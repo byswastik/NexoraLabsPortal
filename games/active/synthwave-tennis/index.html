@@ -382,6 +382,49 @@
     background: #fff;
     color: var(--ink);
   }
+  .tour-card {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: rgba(9, 14, 42, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+  }
+  body.tour-on .tour-card { display: flex; }
+  body.tour-on #courtRow { display: none; }
+  .tour-ladder {
+    display: flex;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .tour-ladder li {
+    min-width: 34px;
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #94a3b8;
+    border: 1px dashed rgba(148, 163, 184, 0.45);
+  }
+  .tour-ladder li.won { color: var(--ink); background: #7dd3fc; border: 1px solid #7dd3fc; }
+  .tour-ladder li.next { color: var(--ink); background: var(--ball); border: 1px solid var(--ball); }
+  .tour-ladder li.trophy.won { background: #fbbf24; border-color: #fbbf24; }
+  .tour-next {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #e2e8f0;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  }
+  .tour-next b { color: var(--ball); }
   .link-btn {
     margin-top: 14px;
     background: rgba(8, 12, 26, 0.72);
@@ -555,6 +598,8 @@
     .opt-label { min-width: 0; text-align: center; }
     .mode-btn { min-width: 0; padding: 0 14px; min-height: 44px; }
     .options { margin-top: 22px; gap: 12px; }
+    .tour-ladder li { min-width: 30px; font-size: 11px; }
+    .tour-next { font-size: 13px; }
     .over-scoreline { font-size: 44px; }
     .stat { min-width: 96px; }
   }
@@ -646,12 +691,19 @@
         <div class="opt-row" role="group" aria-label="Opponent">
           <span class="opt-label">Opponent</span>
           <div class="seg">
-            <button type="button" class="mode-btn active" id="btn-mode-ai-novice">Easy</button>
+            <button type="button" class="mode-btn active" id="btn-mode-tour">Tour</button>
+            <button type="button" class="mode-btn" id="btn-mode-ai-novice">Easy</button>
             <button type="button" class="mode-btn" id="btn-mode-ai-pro">Pro</button>
             <button type="button" class="mode-btn" id="btn-mode-2p">2 Players</button>
           </div>
         </div>
-        <div class="opt-row" role="group" aria-label="Court">
+        <div class="tour-card" id="tourCard" aria-live="polite">
+          <ol class="tour-ladder" id="tourLadder">
+            <li id="tour-r0">R1</li><li id="tour-r1">R2</li><li id="tour-r2">R3</li><li id="tour-r3">QF</li><li id="tour-r4">SF</li><li id="tour-r5" class="trophy">F</li>
+          </ol>
+          <p class="tour-next"><span id="tourRound">First round:</span> <b id="tourName">Leo Park</b><span id="tourWhere">, hard court</span></p>
+        </div>
+        <div class="opt-row" id="courtRow" role="group" aria-label="Court">
           <span class="opt-label">Court</span>
           <div class="seg">
             <button type="button" class="mode-btn active" id="btn-surface-hard">Hard</button>
@@ -1122,13 +1174,28 @@ function playSound(type, extra = 0) { if (window.NexoraFeel) NexoraFeel.cue(type
 }
 
 // ── 4. Game Modes, Court Surfaces & Entities ───────────────────────────
-let gameMode = 'ai_novice'; // 'ai_novice' | 'ai_pro' | '2p'
+let gameMode = 'tour'; // 'tour' | 'ai_novice' | 'ai_pro' | '2p'
 let courtSurface = 'hard';  // 'hard' | 'clay' | 'grass'
 const COURT_SURFACES = {
   hard:  { label: 'Hard',  bounce: 0.82, pace: 1.00, apron: ['#123f37', '#17574a', '#0f3a30'], wall: '#0c2e3b', court: ['#1b4a91', '#2059ad', '#2767c4'], alley: '#1d6b52', dust: '#e2f0ff', mark: 'rgba(255,255,255,0.35)', stripe: 0 },
   clay:  { label: 'Clay',  bounce: 0.90, pace: 0.88, apron: ['#7a2e12', '#93391a', '#6c2710'], wall: '#3f1a0b', court: ['#a9481a', '#bf5523', '#d0622c'], alley: '#b24c1d', dust: '#e9915a', mark: 'rgba(120,40,10,0.45)', stripe: 0 },
   grass: { label: 'Grass', bounce: 0.72, pace: 1.14, apron: ['#0d4a2a', '#125c34', '#0b3f24'], wall: '#0b3122', court: ['#2f7d3a', '#3a8f44', '#43a04d'], alley: '#357f3e', dust: '#a8e07c', mark: 'rgba(30,60,20,0.4)', stripe: 1 }
 };
+// The tour: six named opponents, each one a little sharper, each on its own court.
+// skill 0 plays like Easy, 1 like Pro; the champion is a touch beyond Pro.
+const TOUR = [
+  { round: 'First round',   short: 'R1', name: 'Leo Park',     surface: 'hard',  skill: 0 },
+  { round: 'Second round',  short: 'R2', name: 'Ana Ruiz',     surface: 'clay',  skill: 0.25 },
+  { round: 'Round of 16',   short: 'R3', name: 'Kofi Mensah',  surface: 'grass', skill: 0.45 },
+  { round: 'Quarterfinal',  short: 'QF', name: 'Mei Tanaka',   surface: 'hard',  skill: 0.65 },
+  { round: 'Semifinal',     short: 'SF', name: 'Ivan Petrov',  surface: 'clay',  skill: 0.85 },
+  { round: 'Final',         short: 'F',  name: 'Sofia Lind',   surface: 'grass', skill: 1.12 }
+];
+let tourStep = 0;           // index of the next opponent
+let tourTitles = 0;         // tours won
+let tourPrevSurface = null; // the player's own court pick, put back when they leave the tour
+tourStep = Math.max(0, Math.min(5, Number(store.get('tour_step', 0)) || 0));
+tourTitles = Math.max(0, Number(store.get('tour_titles', 0)) || 0);
 let gameState = 'START';    // 'START' | 'PLAYING' | 'POINT_OVER' | 'GAMEOVER'
 let roundState = 'LIVE';    // 'LIVE' | 'POINT_OVER' (prevents 60Hz multi-point spam during serve pause)
 let lastPointWinner = 'p1';
@@ -1291,14 +1358,47 @@ function showBanner(title, sub, color) {
   banner = { title, sub: sub || '', color, t: 0, dur: 1.55 };
 }
 
+function tourRival() { return TOUR[Math.max(0, Math.min(TOUR.length - 1, tourStep))]; }
+function rivalName() { return gameMode === 'tour' ? tourRival().name : 'Computer'; }
+function aiSkill(attract) {
+  if (attract || gameMode === 'ai_pro') return 1;
+  if (gameMode === 'tour') return tourRival().skill;
+  return 0;
+}
+
 function sideName(side) {
   if (side === 'p1') return gameMode === '2p' ? 'Player 1' : 'You';
-  return gameMode === '2p' ? 'Player 2' : 'Computer';
+  return gameMode === '2p' ? 'Player 2' : rivalName();
 }
 
 function pointTitle(p1Won) {
   if (gameMode === '2p') return p1Won ? "Player 1's point" : "Player 2's point";
-  return p1Won ? 'Your point' : "Computer's point";
+  return p1Won ? 'Your point' : rivalName() + "'s point";
+}
+
+function refreshTour() {
+  const on = gameMode === 'tour';
+  if (document.body && document.body.classList) document.body.classList.toggle('tour-on', on);
+  if (on) {
+    if (tourPrevSurface === null) tourPrevSurface = courtSurface;
+    setSurface(tourRival().surface);
+  } else if (tourPrevSurface !== null) {
+    setSurface(tourPrevSurface);
+    tourPrevSurface = null;
+  }
+  TOUR.forEach((r, i) => {
+    const li = document.getElementById('tour-r' + i);
+    if (!li) return;
+    li.className = (i < tourStep ? 'won' : i === tourStep ? 'next' : '') + (i === TOUR.length - 1 ? ' trophy' : '');
+    li.title = r.round + ': ' + r.name;
+  });
+  const r = tourRival();
+  const roundEl = document.getElementById('tourRound');
+  const nameEl = document.getElementById('tourName');
+  const whereEl = document.getElementById('tourWhere');
+  if (roundEl) roundEl.textContent = r.round + ':';
+  if (nameEl) nameEl.textContent = r.name;
+  if (whereEl) whereEl.textContent = ', ' + COURT_SURFACES[r.surface].label.toLowerCase() + ' court' + (tourTitles > 0 ? '  ·  Titles ' + tourTitles : '');
 }
 
 function popClass(el, cls) {
@@ -1327,7 +1427,7 @@ function updateScoreboard() {
     _shownRally = rallyCount;
   }
   if (tagP1) tagP1.textContent = sideName('p1');
-  if (tagP2) tagP2.textContent = gameMode === '2p' ? 'Player 2' : 'Computer';
+  if (tagP2) tagP2.textContent = sideName('p2');
   if (callout) {
     const p1MatchPt = p1Score >= 6 && p1Score - p2Score >= 1;
     const p2MatchPt = p2Score >= 6 && p2Score - p1Score >= 1;
@@ -1394,6 +1494,7 @@ function setBodyState(state) {
 
 function startMatch() {
   if (!IS_PREVIEW) initAudio();
+  if (gameMode === 'tour') refreshTour();
   resetChallengeSeedIfPresent();
   isPaused = false;
   pausedBy = null;
@@ -1496,6 +1597,15 @@ function triggerMatchOver(p1Won) {
   crowdExcite = 1;
   banner = null;
   const humanWon = p1Won || gameMode === '2p';
+  // Tour: a win moves the player up the ladder; winning the final banks a title
+  const tour = gameMode === 'tour';
+  const tourMatch = tour ? tourRival() : null;
+  let tourChampion = false;
+  if (tour && p1Won) {
+    if (tourStep >= TOUR.length - 1) { tourChampion = true; tourTitles += 1; tourStep = 0; store.set('tour_titles', tourTitles); }
+    else tourStep += 1;
+    store.set('tour_step', tourStep);
+  }
   playSound(humanWon ? 'cheer' : 'groan', 1);
   playSound(humanWon ? 'win' : 'lose');
   if (humanWon) spawnConfetti(REDUCED_MOTION ? 40 : 160);
@@ -1512,10 +1622,11 @@ function triggerMatchOver(p1Won) {
   if (winnerEl) {
     winnerEl.textContent = gameMode === '2p'
       ? (p1Won ? 'Player 1 wins!' : 'Player 2 wins!')
+      : tour ? (tourChampion ? 'Tour champion!' : p1Won ? 'You beat ' + tourMatch.name + '!' : tourMatch.name + ' wins')
       : (p1Won ? 'You win!' : 'Computer wins');
     winnerEl.classList.toggle('lost', !humanWon);
   }
-  if (subEl) subEl.textContent = gameMode === '2p' ? 'Match over' : (p1Won ? 'Match won' : 'Match lost');
+  if (subEl) subEl.textContent = gameMode === '2p' ? 'Match over' : tour ? tourMatch.round + (p1Won ? ' won' : ' lost') : (p1Won ? 'Match won' : 'Match lost');
   if (scoreline) {
     const s1 = scoreline.querySelector ? scoreline.querySelector('.s1') : null;
     const s2 = scoreline.querySelector ? scoreline.querySelector('.s2') : null;
@@ -1556,16 +1667,21 @@ function triggerMatchOver(p1Won) {
   if (shared) {
     overFocusTimer = 0;
     const margin = p1Score - p2Score;
+    const nextUp = tour ? tourRival() : null;
+    const tourTip = !tour ? '' : tourChampion
+      ? 'Titles won: ' + tourTitles + '. A new tour starts in the first round.'
+      : p1Won ? 'Next: ' + nextUp.round + ' against ' + nextUp.name + ' on ' + COURT_SURFACES[nextUp.surface].label.toLowerCase() + ' court'
+        : 'Win this match to reach the ' + (TOUR[tourStep + 1] ? TOUR[tourStep + 1].round.toLowerCase() : 'title');
     shared.end({
       outcome: gameMode === '2p' ? 'over' : humanWon ? 'win' : 'lose',
-      kicker: `Final score ${p1Score} - ${p2Score}`,
+      kicker: tour ? `${tourMatch.round}  ·  ${p1Score} - ${p2Score}` : `Final score ${p1Score} - ${p2Score}`,
       title: winnerEl ? winnerEl.textContent.replace(/!$/, '') : (humanWon ? 'You win' : 'Computer wins'),
       line: statsEl ? statsEl.textContent : '',
       stars: solo && humanWon ? (margin >= 5 ? 3 : margin >= 3 ? 2 : 1) : (solo ? 0 : undefined),
       score: solo ? finalScore : undefined, best: solo ? prevBest : undefined, newBest: solo && isNewBest,
       stats: [['Longest rally', String(maxRally)], ['Smashes', String(smashCount)]],
-      tip: solo && (!humanWon || margin < 5) ? 'Win by five points for three stars' : '',
-      primary: { label: 'Rematch', run: () => document.getElementById('btn-rematch').click() },
+      tip: tour ? tourTip : solo && (!humanWon || margin < 5) ? 'Win by five points for three stars' : '',
+      primary: { label: tour ? (tourChampion ? 'New tour' : p1Won ? 'Next match' : 'Try again') : 'Rematch', run: () => document.getElementById('btn-rematch').click() },
       secondary: [{ label: 'Menu', run: () => document.getElementById('btn-menu')?.click() }]
     });
   }
@@ -1642,7 +1758,7 @@ window.addEventListener('keydown', e => {
   if (gameState === 'START' || gameState === 'GAMEOVER') {
     if (e.code === 'KeyM' || e.key === 'm' || e.key === 'M') {
       if (!e.repeat) {
-        setMode(gameMode === '2p' ? 'ai_novice' : '2p');
+        setMode(gameMode === '2p' ? 'tour' : '2p');
         playSound('toggle');
       }
       if (e.preventDefault) e.preventDefault();
@@ -1777,11 +1893,12 @@ canvas.addEventListener('touchcancel', releaseCourtTouches, { passive: true });
 // Mode Selection Buttons
 function setMode(mode) {
   gameMode = mode;
-  ['ai-novice', 'ai-pro', '2p'].forEach(m => {
+  ['tour', 'ai-novice', 'ai-pro', '2p'].forEach(m => {
     const btn = document.getElementById(`btn-mode-${m}`);
     if (btn) btn.classList.toggle('active', mode === m.replace('-', '_'));
   });
   document.getElementById('deskmateBadge')?.classList.toggle('visible', mode === '2p' && gameState === 'PLAYING');
+  if (typeof setSurface === 'function') refreshTour();
   updateScoreboard();
 }
 
@@ -1795,9 +1912,10 @@ function uiClick(fn) {
   };
 }
 
-document.getElementById('btn-mode-ai-novice').addEventListener('click', uiClick(() => { setMode('ai_novice'); playSound('toggle'); }));
-document.getElementById('btn-mode-ai-pro').addEventListener('click', uiClick(() => { setMode('ai_pro'); playSound('toggle'); }));
-document.getElementById('btn-mode-2p').addEventListener('click', uiClick(() => { setMode('2p'); playSound('toggle'); }));
+document.getElementById('btn-mode-tour').addEventListener('click', uiClick(() => { setMode('tour'); store.set('mode', 'tour'); playSound('toggle'); }));
+document.getElementById('btn-mode-ai-novice').addEventListener('click', uiClick(() => { setMode('ai_novice'); store.set('mode', 'ai_novice'); playSound('toggle'); }));
+document.getElementById('btn-mode-ai-pro').addEventListener('click', uiClick(() => { setMode('ai_pro'); store.set('mode', 'ai_pro'); playSound('toggle'); }));
+document.getElementById('btn-mode-2p').addEventListener('click', uiClick(() => { setMode('2p'); store.set('mode', '2p'); playSound('toggle'); }));
 
 function setSurface(surf) {
   if (!COURT_SURFACES[surf]) surf = 'hard';
@@ -1813,6 +1931,10 @@ document.getElementById('btn-surface-hard').addEventListener('click', uiClick(()
 document.getElementById('btn-surface-clay').addEventListener('click', uiClick(() => { setSurface('clay'); store.set('surface', 'clay'); playSound('toggle'); }));
 document.getElementById('btn-surface-grass').addEventListener('click', uiClick(() => { setSurface('grass'); store.set('surface', 'grass'); playSound('toggle'); }));
 setSurface(String(store.get('surface', 'hard') || 'hard'));
+{
+  const savedMode = String(store.get('mode', 'tour') || 'tour');
+  setMode(['tour', 'ai_novice', 'ai_pro', '2p'].includes(savedMode) ? savedMode : 'tour');
+}
 
 document.getElementById('btn-start').addEventListener('click', uiClick(() => { playSound('start'); startMatch(); }));
 document.getElementById('btn-rematch').addEventListener('click', uiClick(() => {
@@ -1881,13 +2003,15 @@ function updatePlayers(dt, attract) {
     else player2.spin = 0;
   } else {
     // Realistic human-reaction AI curve (finite speed + subtle misread offset)
-    const isPro = gameMode === 'ai_pro' || attract;
+    // skill 0 is the old Easy player, 1 the old Pro, in between for the tour
+    const sk = aiSkill(attract);
     const live = roundState === 'LIVE';
+    const misread = Math.sin(ball.z * 0.01) * 42 + aiAimOffset;
     const rawTarget = ball.vz > 0 && live
-      ? (ball.x + (isPro ? aiAimOffset * 0.42 : Math.sin(ball.z * 0.01) * 42 + aiAimOffset))
+      ? (ball.x + misread + (aiAimOffset * 0.42 - misread) * Math.min(1, sk))
       : 0;
-    aiReactPos += (rawTarget - aiReactPos) * Math.min(1, dt * (isPro ? 6.5 : 4.2));
-    const aiSpeed = isPro ? 430 : 350;
+    aiReactPos += (rawTarget - aiReactPos) * Math.min(1, dt * (4.2 + 2.3 * sk));
+    const aiSpeed = 350 + 80 * sk;
 
     if (ball.vz > 0 && live) {
       if (player2.x < aiReactPos - 14) player2.x += aiSpeed * dt;
@@ -1897,7 +2021,7 @@ function updatePlayers(dt, attract) {
       else if (player2.x > 12) player2.x -= aiSpeed * 0.55 * dt;
     }
     player2.x = Math.max(-TRAMLINE_X - 20, Math.min(TRAMLINE_X + 20, player2.x));
-    player2.spin = isPro && Math.sin(ball.z * 0.02) > 0.25 ? 0.85 : 0;
+    player2.spin = sk >= 0.6 && Math.sin(ball.z * 0.02) > 0.25 ? 0.85 * Math.min(1, sk) : 0;
   }
 
   // Animation state: running speed, ready stance as the ball comes in

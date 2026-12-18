@@ -228,6 +228,11 @@ jobs:
           NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
         run: node scripts/drift-tracks.js
 
+      - name: Play the game ladders and seasons
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/progress-check.js
+
       - name: Upload clips
         if: always()
         uses: actions/upload-artifact@v4

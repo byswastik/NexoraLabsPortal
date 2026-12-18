@@ -1,0 +1,158 @@
+/**
+ * Progress check: plays the level, ladder and season systems of the built-in games the way
+ * a player moves through them, and logs what opened, what each step looked like and how hard
+ * it was. Pictures of each step go to feel-clips/progress (and into the log with
+ * NEXORA_AUDIT_INLINE=1). It never fails the build: it is a report to read.
+ *
+ *   npm run build && node scripts/progress-check.js
+ */
+
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+const distDir = path.join(rootDir, 'dist');
+const outDir = path.join(rootDir, 'feel-clips', 'progress');
+const INLINE = process.env.NEXORA_AUDIT_INLINE === '1';
+const PORT = Number(process.env.PROGRESS_PORT || 8814);
+const ORIGIN = `http://127.0.0.1:${PORT}`;
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2'
+};
+
+function log(line) { process.stdout.write(`${line}\n`); }
+
+function startServer() {
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, ORIGIN);
+    let file = path.join(distDir, decodeURIComponent(url.pathname));
+    if (!file.startsWith(distDir)) { res.writeHead(403); res.end(); return; }
+    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
+    if (!fs.existsSync(file)) { res.writeHead(404); res.end('not found'); return; }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  return new Promise(resolve => server.listen(PORT, '127.0.0.1', () => resolve(server)));
+}
+
+async function shot(page, name) {
+  const buf = await page.screenshot({ type: 'jpeg', quality: 55 }).catch(() => null);
+  if (!buf) return;
+  fs.writeFileSync(path.join(outDir, `${name}.jpg`), buf);
+  if (INLINE) {
+    log(`=====INLINE-JPEG ${name} BEGIN=====`);
+    const b64 = buf.toString('base64');
+    for (let i = 0; i < b64.length; i += 2000) log(b64.slice(i, i + 2000));
+    log(`=====INLINE-JPEG ${name} END=====`);
+  }
+}
+
+
+const GAME = (id) => `/games/active/${id}/index.html`;
+
+/** A steady test player for Grand Slam Tennis: chases the ball with a human-ish lag. */
+function tennisBot() {
+  /* global ball, player1, keys, roundState */
+  clearInterval(window.__nxBot);
+  let aim = 0;
+  window.__nxBot = setInterval(() => {
+    const target = ball.vz < 0 && roundState === 'LIVE' ? ball.x : 0;
+    aim += (target - aim) * 0.12;
+    keys.ArrowLeft = player1.x > aim + 16;
+    keys.ArrowRight = player1.x < aim - 16;
+  }, 16);
+}
+
+async function tennis(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e.message || e).slice(0, 160)));
+  await page.goto(`${ORIGIN}${GAME('synthwave-tennis')}`, { waitUntil: 'load' });
+  await page.waitForTimeout(1500);
+  const has = await page.evaluate(() => typeof TOUR !== 'undefined').catch(() => false);
+  if (!has) { log('TENNIS tour: no TOUR in the page'); await ctx.close(); return; }
+  log(`TENNIS fresh save: mode ${await page.evaluate(() => gameMode)}, next ${await page.evaluate(() => tourRival().name)}`);
+  await shot(page, 'tennis-title-fresh');
+
+  // Real matches against the first, middle and last opponent with the same test player,
+  // so the log shows how much harder each step is.
+  for (const step of [0, 2, 5]) {
+    await page.evaluate((k) => { tourStep = k; setMode('tour'); showTitle(); }, step);
+    await page.waitForTimeout(500);
+    await page.evaluate(() => startMatch());
+    await page.evaluate(tennisBot);
+    const t0 = Date.now();
+    let snapped = false;
+    let state = 'PLAYING';
+    while (Date.now() - t0 < 120000) {
+      await page.waitForTimeout(500);
+      state = await page.evaluate(() => gameState).catch(() => 'gone');
+      if (!snapped && Date.now() - t0 > 7000) { await shot(page, `tennis-match-${step + 1}`); snapped = true; }
+      if (state === 'GAMEOVER') break;
+    }
+    const r = await page.evaluate(() => { clearInterval(window.__nxBot); return { p1: p1Score, p2: p2Score, rally: maxRally, surface: courtSurface, tag: document.getElementById('tag-p2')?.textContent }; });
+    log(`TENNIS ${TOUR_NAME(step)}: ${state === 'GAMEOVER' ? 'played out' : 'NOT OVER after 120s'}, test player ${r.p1} - ${r.p2} ${r.tag}, ${r.surface} court, longest rally ${r.rally}`);
+    await page.waitForTimeout(1800);
+    await shot(page, `tennis-end-${step + 1}`);
+  }
+
+  // Walk the ladder: win each match and follow the end card's main button
+  await page.evaluate(() => { tourStep = 0; tourTitles = 0; store.set('tour_step', 0); store.set('tour_titles', 0); setMode('tour'); showTitle(); });
+  const walk = [];
+  for (let i = 0; i < 6; i++) {
+    const before = await page.evaluate(() => ({ name: tourRival().name, surface: courtSurface }));
+    await page.evaluate(() => { startMatch(); p1Score = 7; p2Score = 3; triggerMatchOver(true); });
+    await page.waitForTimeout(1600);
+    const card = await page.evaluate(() => {
+      const t = (sel) => (document.querySelector(sel)?.textContent || '').trim();
+      return { title: t('.nx-title'), tip: t('.nx-tip'), primary: t('.nx-btn--primary') };
+    });
+    walk.push(`${before.name} (${before.surface}) won, card "${card.title}" / "${card.tip}" / button "${card.primary}"`);
+    if (i === 0 || i === 5) await shot(page, `tennis-ladder-${i + 1}-end`);
+    await page.evaluate(() => { const b = document.querySelector('.nx-btn--primary'); if (b) b.click(); else document.getElementById('btn-rematch').click(); });
+    await page.waitForTimeout(600);
+    if (i === 0) await shot(page, 'tennis-ladder-next-match');
+  }
+  log(`TENNIS ladder walk: ${walk.join('; ')}`);
+  log(`TENNIS after the walk: titles ${await page.evaluate(() => tourTitles)}, next ${await page.evaluate(() => tourRival().name)}`);
+  await page.evaluate(() => { tourStep = 3; showTitle(); refreshTour(); });
+  await page.waitForTimeout(600);
+  await shot(page, 'tennis-title-midtour');
+  log(`TENNIS page errors: ${errors.length ? errors.slice(0, 3).join(' | ') : 'none'}`);
+  await ctx.close();
+
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const m = await phone.newPage();
+  await m.goto(`${ORIGIN}${GAME('synthwave-tennis')}`, { waitUntil: 'load' });
+  await m.waitForTimeout(1500);
+  await m.evaluate(() => { tourStep = 4; tourTitles = 1; refreshTour(); });
+  await m.waitForTimeout(300);
+  await shot(m, 'tennis-phone-title');
+  await phone.close();
+}
+
+const TOUR_NAME = (k) => ['first round', 'second round', 'round of 16', 'quarterfinal', 'semifinal', 'final'][k];
+
+const CHECKS = { tennis };
+
+async function main() {
+  fs.mkdirSync(outDir, { recursive: true });
+  const server = await startServer();
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const only = (process.env.PROGRESS || '').split(',').map(s => s.trim()).filter(Boolean);
+  for (const [name, run] of Object.entries(CHECKS)) {
+    if (only.length && !only.includes(name)) continue;
+    try { await run(browser); } catch (err) { log(`${name.toUpperCase()} check stopped: ${err && err.message}`); }
+  }
+  await browser.close();
+  server.close();
+}
+
+main().catch((err) => { log(`Progress check failed to run: ${err && err.message}`); process.exitCode = 0; });
