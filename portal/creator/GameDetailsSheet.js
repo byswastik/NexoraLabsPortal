@@ -14,6 +14,9 @@ import { FocusTrap, announcer } from '../utils/a11y.js';
 import { GAME_TOOLS, publishGame, updateGame, deleteGame, MAX_GAME_HTML_BYTES, canCompress } from './gamesApi.js';
 import { getCreatorName, setCreatorName, buildKeyBackup, downloadText } from './creatorIdentity.js';
 import { validateCartridgeHtml } from '../cartridge/cartridgeValidator.js';
+import { i18n } from '../utils/i18n.js';
+
+const pt = (key, params) => i18n.t(`cpub.${key}`, params);
 
 const LAST_TOOL_STORAGE = 'nexora_creator_last_tool_v1';
 
@@ -66,10 +69,10 @@ export class GameDetailsSheet {
     const visibility = g.visibility || 'unlisted';
     const wantsListing = isEdit ? visibility === 'listed' || visibility === 'pending' : false;
     const listingNote = {
-      listed: 'Listed in the public gallery.',
-      pending: 'Waiting for review before it shows in the gallery.',
-      rejected: 'Not accepted for the gallery. The link still works.',
-      unlisted: 'Only people with the link can find it.'
+      listed: pt('note_listed'),
+      pending: pt('note_pending'),
+      rejected: pt('note_rejected'),
+      unlisted: pt('note_unlisted')
     }[visibility] || '';
 
     const el = document.createElement('div');
@@ -80,31 +83,31 @@ export class GameDetailsSheet {
     el.innerHTML = `
       <form class="creator-sheet" id="creator-sheet-form" novalidate>
         <div class="creator-sheet-head">
-          <h2 id="creator-sheet-title">${isEdit ? 'Edit your game' : 'Publish your game'}</h2>
-          <button type="button" class="close-btn" data-sheet-close aria-label="Close">&times;</button>
+          <h2 id="creator-sheet-title">${escapeHtml(pt(isEdit ? 'sheet_edit' : 'sheet_publish'))}</h2>
+          <button type="button" class="close-btn" data-sheet-close aria-label="${escapeAttribute(pt('close'))}">&times;</button>
         </div>
         ${isEdit ? '' : `
-          <p class="creator-sheet-lede">You get a link anyone can open and play. Nothing to install, no account needed.</p>
+          <p class="creator-sheet-lede">${escapeHtml(pt('lede'))}</p>
         `}
         ${this._coverToSend() ? `
           <figure class="creator-sheet-cover">
             <img src="${escapeAttribute(this._coverToSend())}" alt="" width="160" height="90">
-            <figcaption>Cover picture, taken from your game</figcaption>
+            <figcaption>${escapeHtml(pt('cover_caption'))}</figcaption>
           </figure>
         ` : ''}
 
         <label class="creator-field">
-          <span class="creator-field-label">Game name</span>
+          <span class="creator-field-label">${escapeHtml(pt('field_name'))}</span>
           <input name="title" type="text" maxlength="80" required value="${escapeAttribute(this.defaultTitle)}" autocomplete="off">
         </label>
 
         <label class="creator-field">
-          <span class="creator-field-label">Your name</span>
-          <input name="author" type="text" maxlength="40" value="${escapeAttribute(g.author || getCreatorName())}" placeholder="Shown as the maker" autocomplete="nickname">
+          <span class="creator-field-label">${escapeHtml(pt('field_author'))}</span>
+          <input name="author" type="text" maxlength="40" value="${escapeAttribute(g.author || getCreatorName())}" placeholder="${escapeAttribute(pt('author_ph'))}" autocomplete="nickname">
         </label>
 
         <fieldset class="creator-field creator-tool-field">
-          <legend class="creator-field-label">Made with</legend>
+          <legend class="creator-field-label">${escapeHtml(pt('field_tool'))}</legend>
           <div class="creator-tool-chips">
             ${GAME_TOOLS.map(t => `
               <label class="creator-tool-chip">
@@ -116,29 +119,29 @@ export class GameDetailsSheet {
         </fieldset>
 
         <label class="creator-field">
-          <span class="creator-field-label">How to play <span class="creator-field-hint">(optional)</span></span>
-          <textarea name="description" rows="3" maxlength="280" placeholder="Arrow keys to move, space to jump.">${escapeHtml(g.description || '')}</textarea>
+          <span class="creator-field-label">${escapeHtml(pt('field_howto'))} <span class="creator-field-hint">${escapeHtml(pt('optional'))}</span></span>
+          <textarea name="description" rows="3" maxlength="280" placeholder="${escapeAttribute(pt('howto_ph'))}">${escapeHtml(g.description || '')}</textarea>
         </label>
 
         <label class="creator-check">
           <input type="checkbox" name="hasScores" ${hasScores ? 'checked' : ''}>
           <span>
-            <strong>Daily score board</strong>
-            <span class="creator-check-sub">For games that call <code>NexoraCartridge.reportScore(score)</code>. Scores come from the game itself, so treat them as bragging rights, not prizes.</span>
+            <strong>${escapeHtml(pt('scores_title'))}</strong>
+            <span class="creator-check-sub">${escapeHtml(pt('scores_sub')).replace('{code}', '<code>NexoraCartridge.reportScore(score)</code>')}</span>
           </span>
         </label>
 
         <label class="creator-check">
           <input type="checkbox" name="requestListing" ${wantsListing ? 'checked' : ''}>
           <span>
-            <strong>Show it in the public gallery</strong>
-            <span class="creator-check-sub">Games that players report can be taken down. Your link works straight away either way.${isEdit && listingNote ? ` Right now: ${escapeHtml(listingNote)}` : ''}</span>
+            <strong>${escapeHtml(pt('listing_title'))}</strong>
+            <span class="creator-check-sub">${escapeHtml(pt('listing_sub'))}${isEdit && listingNote ? ` ${escapeHtml(pt('right_now', { note: listingNote }))}` : ''}</span>
           </span>
         </label>
 
         ${isEdit ? `
           <div class="creator-sheet-row">
-            <button type="button" class="btn-cyber-outline" data-sheet-replace>Replace game file</button>
+            <button type="button" class="btn-cyber-outline" data-sheet-replace>${escapeHtml(pt('replace_file'))}</button>
             <span class="creator-replace-name" id="creator-replace-name" aria-live="polite"></span>
             <input type="file" class="sr-only" id="creator-replace-input" accept=".html,.htm,text/html">
           </div>
@@ -147,13 +150,13 @@ export class GameDetailsSheet {
         <p class="creator-sheet-status" id="creator-sheet-status" role="status" aria-live="polite"></p>
 
         <div class="creator-sheet-actions">
-          ${isEdit ? '<button type="button" class="creator-danger-btn" data-sheet-delete>Delete game</button>' : ''}
+          ${isEdit ? `<button type="button" class="creator-danger-btn" data-sheet-delete>${escapeHtml(pt('delete_game'))}</button>` : ''}
           <span class="creator-sheet-spacer"></span>
-          <button type="button" class="btn-cyber-outline" data-sheet-close>Cancel</button>
-          <button type="submit" class="btn-cyber" id="creator-sheet-submit">${isEdit ? 'Save changes' : 'Publish'}</button>
+          <button type="button" class="btn-cyber-outline" data-sheet-close>${escapeHtml(pt('cancel'))}</button>
+          <button type="submit" class="btn-cyber" id="creator-sheet-submit">${escapeHtml(pt(isEdit ? 'save_changes' : 'publish'))}</button>
         </div>
         ${isEdit ? '' : `
-          <p class="creator-sheet-fineprint">Publishing saves a private key in this browser that lets you edit or delete the game later. You can download a copy of it from My games.</p>
+          <p class="creator-sheet-fineprint">${escapeHtml(pt('fineprint'))}</p>
         `}
       </form>
     `;
@@ -196,16 +199,16 @@ export class GameDetailsSheet {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const text = await file.text().catch(() => '');
-      const check = validateCartridgeHtml(text, { fallbackTitle: this.game?.title || 'My game' });
+      const check = validateCartridgeHtml(text, { fallbackTitle: this.game?.title || pt('my_game') });
       const nameEl = el.querySelector('#creator-replace-name');
       if (!check.valid) {
         this.replacementHtml = null;
         if (nameEl) nameEl.textContent = '';
-        this._status(check.error || 'That file is not a playable HTML game.', 'error');
+        this._status(check.error || pt('not_html'), 'error');
         return;
       }
       this.replacementHtml = check.sanitizedHtml;
-      if (nameEl) nameEl.textContent = `${file.name} will replace the current version.`;
+      if (nameEl) nameEl.textContent = pt('will_replace', { name: file.name });
       this._status('');
     });
 
@@ -244,27 +247,27 @@ export class GameDetailsSheet {
     if (this._busy) return;
     const fields = this._readForm();
     if (!fields.title) {
-      this._status('Give your game a name.', 'error');
+      this._status(pt('need_name'), 'error');
       this.element.querySelector('input[name="title"]')?.focus();
       return;
     }
     if (!canCompress()) {
-      this._status('This browser is too old to publish games. Try a current Chrome, Edge, Firefox or Safari.', 'error');
+      this._status(pt('old_browser'), 'error');
       return;
     }
     const html = this.mode === 'edit' ? this.replacementHtml : this.html;
     if (html && new TextEncoder().encode(html).byteLength > MAX_GAME_HTML_BYTES) {
-      this._status('This game is larger than 512 KB. Ask your AI to make it smaller, for example by drawing shapes instead of embedding images.', 'error');
+      this._status(pt('too_big'), 'error');
       return;
     }
     setCreatorName(fields.author);
     rememberTool(fields.tool);
 
     if (this.mode === 'edit') {
-      this._setBusy(true, 'Saving…');
+      this._setBusy(true, pt('saving'));
       const cover = this._coverToSend();
       const res = await updateGame(this.game.id, { ...fields, ...(html ? { html } : {}), ...(cover ? { cover } : {}) });
-      this._setBusy(false, 'Save changes');
+      this._setBusy(false, pt('save_changes'));
       if (!res.ok) {
         this._status(res.error, 'error');
         return;
@@ -273,9 +276,9 @@ export class GameDetailsSheet {
       return;
     }
 
-    this._setBusy(true, 'Publishing…');
+    this._setBusy(true, pt('publishing'));
     const res = await publishGame({ html, ...fields, cover: this._coverToSend() });
-    this._setBusy(false, 'Publish');
+    this._setBusy(false, pt('publish'));
     if (!res.ok) {
       this._status(res.error, 'error');
       return;
@@ -293,7 +296,7 @@ export class GameDetailsSheet {
   async _onDelete() {
     if (this._busy || !this.game) return;
     const ok = typeof window.confirm === 'function'
-      ? window.confirm(`Delete "${this.game.title}"? Its link, plays, likes and scores go away for good.`)
+      ? window.confirm(pt('delete_confirm', { title: this.game.title }))
       : false;
     if (!ok) return;
     this._setBusy(true);
