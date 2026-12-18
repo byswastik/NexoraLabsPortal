@@ -8,6 +8,7 @@
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { toolLabel } from './gamesApi.js';
 import { formatCount } from './creatorGamePanel.js';
+import { i18n } from '../utils/i18n.js';
 
 export function coverSeed(id) {
   let h = 2166136261;
@@ -23,34 +24,35 @@ function safeCoverUrl(cover) {
   return /^\/api\/games\/[A-Za-z0-9_-]+\/cover\?v=\d+$/.test(url) ? url : '';
 }
 
-function countLabel(n, word) {
+function countLabel(n, key) {
   const num = Number(n) || 0;
-  return `${formatCount(num)} ${word}${num === 1 ? '' : 's'}`;
+  return i18n.t(`creator.${key}`, { count: num, n: formatCount(num) });
 }
 
 export function renderCreatorGameCard(game, { showState = false } = {}) {
   const { hue, pattern } = coverSeed(game.id);
   const coverUrl = safeCoverUrl(game.cover);
   const stateLabel = {
-    listed: 'In gallery',
-    pending: 'Waiting for review',
-    rejected: 'Not in gallery',
-    unlisted: 'Link only'
-  }[game.visibility] || '';
+    listed: 'state_listed',
+    pending: 'state_pending',
+    rejected: 'state_rejected',
+    unlisted: 'state_unlisted'
+  }[game.visibility];
+  const stateText = stateLabel ? i18n.t(`creator.${stateLabel}`) : '';
   // A brand-new game shows no "0 plays · 0 likes": only counts that have started.
   const statsText = [
-    Number(game.plays) > 0 ? countLabel(game.plays, 'play') : '',
-    Number(game.likes) > 0 ? countLabel(game.likes, 'like') : ''
+    Number(game.plays) > 0 ? countLabel(game.plays, 'plays') : '',
+    Number(game.likes) > 0 ? countLabel(game.likes, 'likes') : ''
   ].filter(Boolean).join(' · ');
   return `
     <article class="ugc-card" data-game-id="${escapeAttribute(game.id)}">
-      <a class="ugc-card-link" href="/g/${encodeURIComponent(game.id)}" data-link aria-label="${escapeAttribute(`${game.title} by ${game.author}, made with ${toolLabel(game.tool)}`)}">
+      <a class="ugc-card-link" href="/g/${encodeURIComponent(game.id)}" data-link aria-label="${escapeAttribute(i18n.t('creator.card_aria', { title: game.title, author: game.author, tool: toolLabel(game.tool) }))}">
         <div class="ugc-cover${coverUrl ? ' ugc-cover--picture' : ''}" data-hue="${hue}" data-pattern="${pattern}" aria-hidden="true">
           ${coverUrl
             ? `<img class="ugc-cover-img" src="${escapeAttribute(coverUrl)}" alt="" loading="lazy" decoding="async" width="480" height="300">`
             : `<span class="ugc-cover-name">${escapeHtml(game.title)}</span>`}
           <span class="ugc-cover-tool">${escapeHtml(toolLabel(game.tool))}</span>
-          ${game.hasScores ? '<span class="ugc-cover-board">Daily board</span>' : ''}
+          ${game.hasScores ? `<span class="ugc-cover-board">${escapeHtml(i18n.t('creator.daily_board'))}</span>` : ''}
         </div>
         <div class="ugc-card-body">
           <h3 class="ugc-card-title">${escapeHtml(game.title)}</h3>
@@ -58,7 +60,7 @@ export function renderCreatorGameCard(game, { showState = false } = {}) {
             <span class="ugc-card-author">${escapeHtml(game.author)}</span>
             ${statsText ? `<span class="ugc-card-stats">${escapeHtml(statsText)}</span>` : ''}
           </div>
-          ${showState && stateLabel ? `<span class="ugc-card-state" data-state="${escapeAttribute(game.visibility)}">${escapeHtml(stateLabel)}</span>` : ''}
+          ${showState && stateText ? `<span class="ugc-card-state" data-state="${escapeAttribute(game.visibility)}">${escapeHtml(stateText)}</span>` : ''}
         </div>
       </a>
     </article>

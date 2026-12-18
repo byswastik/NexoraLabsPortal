@@ -13,6 +13,9 @@ import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { GAME_TOOLS, listGames } from '../creator/gamesApi.js';
 import { renderCreatorGameCard } from '../creator/creatorCards.js';
 import { toolPage, toolPageHeading, toolPageTitle } from '../../shared/tool-pages.js';
+import { i18n } from '../utils/i18n.js';
+
+const ct = (key, params) => i18n.t(`creator.${key}`, params);
 
 const SPONSOR_TILE_AFTER = 6;
 
@@ -36,17 +39,17 @@ export class ExploreView {
         <header class="creator-page-head">
           <h1 id="explore-heading">${escapeHtml(this._heading())}</h1>
           <p id="explore-intro">${escapeHtml(this._intro())}</p>
-          <a class="btn-cyber" href="/" data-link>Add your game</a>
+          <a class="btn-cyber" href="/" data-link>${escapeHtml(ct('add_your_game'))}</a>
         </header>
 
-        <div class="creator-filter-bar" role="group" aria-label="Sort and filter">
+        <div class="creator-filter-bar" role="group" aria-label="${escapeAttribute(ct('sort_filter'))}">
           <div class="creator-seg" role="radiogroup" aria-label="Sort">
             ${['new', 'popular'].map(s => `
-              <button type="button" class="creator-seg-btn" role="radio" data-sort="${s}" aria-checked="${this.sort === s ? 'true' : 'false'}">${s === 'new' ? 'Newest' : 'Most played'}</button>
+              <button type="button" class="creator-seg-btn" role="radio" data-sort="${s}" aria-checked="${this.sort === s ? 'true' : 'false'}">${escapeHtml(ct(s === 'new' ? 'sort_new' : 'sort_popular'))}</button>
             `).join('')}
           </div>
-          <div class="creator-tool-filter" role="radiogroup" aria-label="Made with">
-            <button type="button" class="creator-filter-chip" role="radio" data-tool="" aria-checked="${this.tool ? 'false' : 'true'}">All tools</button>
+          <div class="creator-tool-filter" role="radiogroup" aria-label="${escapeAttribute(ct('made_with'))}">
+            <button type="button" class="creator-filter-chip" role="radio" data-tool="" aria-checked="${this.tool ? 'false' : 'true'}">${escapeHtml(ct('all_tools'))}</button>
             ${GAME_TOOLS.map(t => `
               <button type="button" class="creator-filter-chip" role="radio" data-tool="${escapeAttribute(t.id)}" aria-checked="${this.tool === t.id ? 'true' : 'false'}">${escapeHtml(t.label)}</button>
             `).join('')}
@@ -59,20 +62,20 @@ export class ExploreView {
           </div>
         </div>
         <div class="load-more-wrapper hidden" id="explore-more-wrap">
-          <button type="button" class="btn-cyber-3d" id="explore-more-btn">Show more</button>
+          <button type="button" class="btn-cyber-3d" id="explore-more-btn">${escapeHtml(ct('show_more'))}</button>
         </div>
       </div>
     `;
   }
 
   _heading() {
-    return this.tool ? toolPageHeading(this.tool) : 'Games people made with AI';
+    return this.tool ? toolPageHeading(this.tool) : ct('gallery_title');
   }
 
   _intro() {
     return this.tool
       ? toolPage(this.tool).intro
-      : 'Every game here was made by someone with Claude, ChatGPT, Gemini, Cursor or another AI tool. Play any of them free in your browser, with no download and no account.';
+      : ct('gallery_intro');
   }
 
   _updateSeo() {
@@ -142,7 +145,7 @@ export class ExploreView {
     if (!res.ok) {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel">
-          <h2 class="player-section-subhead">The gallery could not load</h2>
+          <h2 class="player-section-subhead">${escapeHtml(ct('gallery_failed'))}</h2>
           <p class="player-sheet-body">${escapeHtml(res.error)}</p>
         </div>`;
       document.getElementById('explore-more-wrap')?.classList.add('hidden');
@@ -154,9 +157,9 @@ export class ExploreView {
     if (this.games.length === 0) {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel">
-          <h2 class="player-section-subhead">${this.tool ? 'No games from this tool yet' : 'The gallery is empty so far'}</h2>
-          <p class="player-sheet-body">Made a game with AI? Add it and ask for a spot here.</p>
-          <a href="/" data-link class="btn-cyber">Add your game</a>
+          <h2 class="player-section-subhead">${escapeHtml(ct(this.tool ? 'tool_empty' : 'gallery_empty'))}</h2>
+          <p class="player-sheet-body">${escapeHtml(ct('gallery_empty_desc'))}</p>
+          <a href="/" data-link class="btn-cyber">${escapeHtml(ct('add_your_game'))}</a>
         </div>`;
     } else {
       const cards = this.games.map(g => renderCreatorGameCard(g));

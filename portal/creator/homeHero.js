@@ -15,20 +15,22 @@ import { saveCartridge } from '../cartridge/cartridgeVault.js';
 import { STARTER_PROMPT } from './starterPrompt.js';
 import { GAME_TOOLS, listGames } from './gamesApi.js';
 import { renderCreatorGameCard } from './creatorCards.js';
+import { i18n } from '../utils/i18n.js';
 
 const TOOL_NAMES = GAME_TOOLS.filter(t => t.id !== 'other').map(t => t.label);
+const ct = (key, params) => i18n.t(`creator.${key}`, params);
 
 export function renderHomeHero() {
   return `
     <section class="byog-hero" id="byog-hero" aria-labelledby="byog-hero-title">
       <div class="byog-hero-copy">
-        <p class="byog-hero-eyebrow">For games made with ${escapeHtml(TOOL_NAMES.slice(0, 4).join(', '))} and other AI tools</p>
-        <h2 class="byog-hero-title" id="byog-hero-title">Made a game with AI? Give it a home.</h2>
-        <p class="byog-hero-sub">Drop the HTML file to play it in a locked-down sandbox, then publish it for a link with plays, likes and a daily score board. Free, no account.</p>
+        <p class="byog-hero-eyebrow">${escapeHtml(ct('hero_eyebrow', { tools: TOOL_NAMES.slice(0, 4).join(', ') }))}</p>
+        <h2 class="byog-hero-title" id="byog-hero-title">${escapeHtml(ct('hero_title'))}</h2>
+        <p class="byog-hero-sub">${escapeHtml(ct('hero_sub'))}</p>
         <div class="byog-hero-actions">
-          <button type="button" class="btn-cyber" id="byog-hero-pick">Choose a file</button>
-          <button type="button" class="btn-cyber-outline" id="byog-hero-paste-toggle" aria-expanded="false" aria-controls="byog-hero-paste">Paste code</button>
-          <button type="button" class="btn-cyber-outline" id="byog-hero-prompt">Copy a starter prompt</button>
+          <button type="button" class="btn-cyber" id="byog-hero-pick">${escapeHtml(ct('choose_file'))}</button>
+          <button type="button" class="btn-cyber-outline" id="byog-hero-paste-toggle" aria-expanded="false" aria-controls="byog-hero-paste">${escapeHtml(ct('paste_code'))}</button>
+          <button type="button" class="btn-cyber-outline" id="byog-hero-prompt">${escapeHtml(ct('copy_prompt'))}</button>
         </div>
         <input type="file" id="byog-hero-file" class="sr-only" accept=".html,.htm,text/html" tabindex="-1" aria-hidden="true">
       </div>
@@ -37,14 +39,14 @@ export function renderHomeHero() {
         <span class="byog-hero-drop-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
         </span>
-        <span class="byog-hero-drop-title">Drop the .html file here</span>
-        <span class="byog-hero-drop-sub" id="byog-hero-drop-sub">One file, up to 512 KB</span>
+        <span class="byog-hero-drop-title">${escapeHtml(ct('drop_title'))}</span>
+        <span class="byog-hero-drop-sub" id="byog-hero-drop-sub">${escapeHtml(ct('drop_sub'))}</span>
       </div>
 
       <form class="byog-hero-paste hidden" id="byog-hero-paste">
-        <label for="byog-hero-paste-text" class="creator-field-label">Paste the whole file your AI gave you</label>
+        <label for="byog-hero-paste-text" class="creator-field-label">${escapeHtml(ct('paste_label'))}</label>
         <textarea id="byog-hero-paste-text" rows="6" spellcheck="false" placeholder="<!DOCTYPE html>…"></textarea>
-        <button type="submit" class="btn-cyber">Play it</button>
+        <button type="submit" class="btn-cyber">${escapeHtml(ct('play_it'))}</button>
       </form>
 
       <p class="byog-hero-status" id="byog-hero-status" role="status" aria-live="polite"></p>
@@ -63,9 +65,9 @@ async function copyToClipboard(text) {
 
 /** Validates, saves to this browser and opens the private play page. */
 async function ingest(html, fallbackTitle, router, setStatus) {
-  const check = validateCartridgeHtml(html, { fallbackTitle: fallbackTitle || 'My game' });
+  const check = validateCartridgeHtml(html, { fallbackTitle: fallbackTitle || ct('my_game') });
   if (!check.valid) {
-    setStatus(check.error || 'That does not look like a playable HTML game.', 'error');
+    setStatus(check.error || ct('not_playable'), 'error');
     return false;
   }
   try {
@@ -80,7 +82,7 @@ async function ingest(html, fallbackTitle, router, setStatus) {
     else window.location.href = path;
     return true;
   } catch (err) {
-    setStatus(err?.message || 'This browser could not save the game. Try again, or use a different browser.', 'error');
+    setStatus(err?.message || ct('save_failed'), 'error');
     return false;
   }
 }
@@ -103,12 +105,12 @@ export function initHomeHero(router) {
   const handleFile = async (file) => {
     if (!file) return;
     if (!/\.(html?|txt)$/i.test(file.name || '') && file.type && file.type !== 'text/html') {
-      setStatus('Choose the .html file your AI tool made.', 'error');
+      setStatus(ct('need_html'), 'error');
       return;
     }
     const text = await file.text().catch(() => '');
     const title = String(file.name || '').replace(/\.(html?|txt)$/i, '').replace(/[-_]+/g, ' ').trim();
-    setStatus('Checking your game…');
+    setStatus(ct('checking'));
     await ingest(text, title, router, setStatus);
   };
 
@@ -126,7 +128,7 @@ export function initHomeHero(router) {
     if (e.target.closest('#byog-hero-prompt')) {
       const ok = await copyToClipboard(STARTER_PROMPT);
       if (ok) {
-        showToast('Prompt copied. Paste it into your AI tool and add your idea at the end.');
+        showToast(ct('prompt_copied'));
       } else {
         pasteForm.classList.remove('hidden');
         const ta = pasteForm.querySelector('textarea');
@@ -134,7 +136,7 @@ export function initHomeHero(router) {
           ta.value = STARTER_PROMPT;
           ta.select();
         }
-        setStatus('Copy the prompt from the box, then clear it before pasting a game.');
+        setStatus(ct('prompt_manual'));
       }
     }
   };
@@ -149,10 +151,10 @@ export function initHomeHero(router) {
     e.preventDefault();
     const text = pasteForm.querySelector('textarea')?.value || '';
     if (!text.trim()) {
-      setStatus('Paste the game code first.', 'error');
+      setStatus(ct('paste_first'), 'error');
       return;
     }
-    await ingest(text, 'My game', router, setStatus);
+    await ingest(text, ct('my_game'), router, setStatus);
   };
 
   // Accept drops anywhere on the hero, not just the box: people aim loosely.
