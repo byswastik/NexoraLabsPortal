@@ -228,7 +228,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: feel-clips
-          path: feel-clips/*.mp4
+          path: feel-clips/
           if-no-files-found: ignore
           retention-days: 14
 

@@ -220,24 +220,32 @@ async function recordGame(browser, game) {
   const videoPath = video ? await video.path() : null;
   const audioPath = path.join(dir, 'audio.webm');
   if (info.audio) fs.writeFileSync(audioPath, Buffer.from(info.audio, 'base64'));
-  const out = path.join(outDir, `clip-${game.id}.mp4`);
   const delayMs = info.started ? Math.max(0, info.started - videoStart) : 0;
-  const args = ['-y', '-hide_banner', '-loglevel', 'error', '-i', videoPath];
-  if (info.audio) args.push('-i', audioPath, '-filter_complex', `[1:a]adelay=${delayMs}|${delayMs},apad[a]`, '-map', '0:v', '-map', '[a]', '-shortest');
-  args.push('-vf', 'scale=720:-2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-pix_fmt', 'yuv420p', '-movflags', '+faststart');
-  if (info.audio) args.push('-c:a', 'aac', '-b:a', '128k');
-  args.push(out);
-  execFileSync('ffmpeg', args, { stdio: 'inherit' });
-
   const counts = {};
   for (const c of info.cues || []) counts[c] = (counts[c] || 0) + 1;
-  const loud = info.audio ? describeLoudness(audioPath) : 'no audio captured';
-  log(`CLIP ${game.id}: ${Math.round(fs.statSync(out).size / 1024)}KB, sound ${loud}, audio starts at ${(delayMs / 1000).toFixed(1)}s, music ${JSON.stringify(info.music)}, cues ${JSON.stringify(counts)}${errors.length ? `, errors: ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0;
+  const loud = !info.audio ? 'no audio captured' : hasFfmpeg ? describeLoudness(audioPath) : `${Math.round(info.audio.length * 0.75 / 1024)}KB recorded`;
+  let joined = null;
+  if (hasFfmpeg && videoPath) {
+    joined = path.join(outDir, `clip-${game.id}.mp4`);
+    const args = ['-y', '-hide_banner', '-loglevel', 'error', '-i', videoPath];
+    if (info.audio) args.push('-i', audioPath, '-filter_complex', `[1:a]adelay=${delayMs}|${delayMs},apad[a]`, '-map', '0:v', '-map', '[a]', '-shortest');
+    args.push('-vf', 'scale=720:-2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-pix_fmt', 'yuv420p', '-movflags', '+faststart');
+    if (info.audio) args.push('-c:a', 'aac', '-b:a', '128k');
+    args.push(joined);
+    execFileSync('ffmpeg', args, { stdio: 'inherit' });
+  }
+  log(`CLIP ${game.id}: sound ${loud}, audio starts at ${(delayMs / 1000).toFixed(1)}s, music ${JSON.stringify(info.music)}, cues ${JSON.stringify(counts)}${errors.length ? `, errors: ${errors.slice(0, 2).join(' | ')}` : ''}`);
   if (INLINE) {
-    log(`=====INLINE-JPEG clip-${game.id}.mp4 BEGIN=====`);
-    const b64 = fs.readFileSync(out).toString('base64');
-    for (let i = 0; i < b64.length; i += 2000) log(b64.slice(i, i + 2000));
-    log(`=====INLINE-JPEG clip-${game.id}.mp4 END=====`);
+    // Without ffmpeg on the runner, the picture and the sound are printed separately and joined later.
+    const files = joined ? [[`clip-${game.id}.mp4`, joined]] : [[`video-${game.id}.webm`, videoPath], [`audio-${game.id}-at${delayMs}ms.webm`, info.audio ? audioPath : null]];
+    for (const [name, file] of files) {
+      if (!file || !fs.existsSync(file)) continue;
+      log(`=====INLINE-JPEG ${name} BEGIN=====`);
+      const b64 = fs.readFileSync(file).toString('base64');
+      for (let i = 0; i < b64.length; i += 2000) log(b64.slice(i, i + 2000));
+      log(`=====INLINE-JPEG ${name} END=====`);
+    }
   }
 }
 
