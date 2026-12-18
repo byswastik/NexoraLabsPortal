@@ -267,7 +267,10 @@ export class CartridgePlayView {
     }
 
     const safeTitle = escapeHtml(this.cartridge.title);
-    const authorName = this.cartridge.author || cp('anon_author');
+    const rawAuthor = String(this.cartridge.author || '').trim();
+    const authorLine = (!rawAuthor || /^(Local|Imported) Creator$/i.test(rawAuthor)) && this.isSavedLocally
+      ? i18n.t('studio.by_you')
+      : cp('by', { author: rawAuthor || cp('anon_author') });
     const kb = Math.max(1, Math.round((this.compiled.byteSize || 0) / 1024));
     const game = this.creatorGame;
     const isOwner = Boolean(game && getCreatorId() && getCreatorId() === game.creatorId);
@@ -323,8 +326,8 @@ export class CartridgePlayView {
                 ${!game || isOwner ? `<span class="player-category-chip">${kb} KB</span>` : ''}
               </div>
               ${game
-                ? `<a class="cartridge-author-label creator-maker-link" href="/u/${escapeAttribute(encodeURIComponent(game.creatorId))}" data-link>${escapeHtml(cp('by', { author: authorName }))}</a>`
-                : `<span class="cartridge-author-label">${escapeHtml(cp('by', { author: authorName }))}</span>`}
+                ? `<a class="cartridge-author-label creator-maker-link" href="/u/${escapeAttribute(encodeURIComponent(game.creatorId))}" data-link>${escapeHtml(authorLine)}</a>`
+                : `<span class="cartridge-author-label">${escapeHtml(authorLine)}</span>`}
             </div>
 
             <div class="control-group">

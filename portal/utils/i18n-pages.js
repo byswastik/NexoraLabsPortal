@@ -280,6 +280,80 @@ export const PAGE_TRANSLATIONS = {
       "board_fine": "Scores come from the game's own code, so they can be faked. Play for fun.",
       "board_empty": "No scores yet today. Be the first.",
       "board_failed": "Scores could not load right now."
+    },
+    "studio": {
+      "eyebrow": "Play a game from any AI tool",
+      "title": "Your games in this browser",
+      "close": "Close",
+      "safety_pill": "Locked sandbox",
+      "safety_copy": "Games run without internet access and can't see your accounts. Three.js, PixiJS and Rapier are built in.",
+      "drop_aria": "Drop or choose an .html game or a backup file",
+      "drop_title": "Drop an .html game here",
+      "drop_sub": "Up to 512 KB. Made with any AI tool. Backup files work too.",
+      "play_demo": "Play the 3D demo",
+      "copy_prompt": "Copy a starter prompt",
+      "choose_file": "Choose a file",
+      "saved_title": "Saved in this browser ({count} of {max})",
+      "persist_on": "Your browser keeps these safe",
+      "persist_off": "Download a backup now and then",
+      "empty": "No games saved here yet. Drop an .html game above, or play the 3D demo.",
+      "by_you": "Made by you",
+      "play": "Play",
+      "share": "Share",
+      "export": "Backup",
+      "export_title": "Download a backup file of this game",
+      "remove": "Remove",
+      "remove_aria": "Remove {title}",
+      "backup_all": "Download a backup of all",
+      "restore": "Restore a backup",
+      "supporter_title": "Supporter key",
+      "supporter_active": "Gold frame on for {name}",
+      "supporter_optional": "Optional. Everything here is free.",
+      "supporter_ph": "Paste a supporter key",
+      "supporter_update": "Update key",
+      "supporter_activate": "Unlock",
+      "supporter_reset": "Remove key",
+      "supporter_get": "Get a supporter key",
+      "supporter_note": "Have a supporter key? Paste it here to turn on the gold game frame.",
+      "supporter_bad": "That supporter key is not valid.",
+      "supporter_cleared": "Supporter key removed",
+      "toolkit_title": "Tools for game makers",
+      "toolkit_badge": "Links to other sites",
+      "tk": {
+        "kenney": {
+          "tag": "Free assets",
+          "desc": "Thousands of free 3D models, sprites and UI packs you can use in any game."
+        },
+        "meshy": {
+          "tag": "AI 3D models",
+          "desc": "Make 3D models and textures from a short description."
+        },
+        "elevenlabs": {
+          "tag": "AI sound",
+          "desc": "Make game sound effects from a short description."
+        },
+        "cursor": {
+          "tag": "AI code editor",
+          "desc": "Write single-file HTML games with our starter prompt."
+        }
+      },
+      "read_failed": "This file could not be read.",
+      "restored": "Restored {count} game",
+      "restored_plural": "Restored {count} games",
+      "bad_file": "This file is damaged or is not a NexoraPlay backup.",
+      "added": "Added \"{title}\"",
+      "not_html": "That file is not a playable HTML game.",
+      "default_title": "My AI game",
+      "add_failed": "This game could not be added.",
+      "demo_starting": "Starting the 3D demo",
+      "prompt_copied": "Prompt copied. Paste it into your AI tool and add your idea at the end.",
+      "prompt_toast": "Starter prompt copied",
+      "copy_blocked": "Copying was blocked. Press the button again.",
+      "backup_done": "Backup file downloaded",
+      "backup_failed": "The backup could not be made.",
+      "removed": "Removed \"{title}\"",
+      "link_copied": "Link copied",
+      "too_big_for_link": "This game is too big for a link, so a backup file was downloaded for you to send instead."
     }
   },
   "es": {
@@ -559,6 +633,80 @@ export const PAGE_TRANSLATIONS = {
       "board_fine": "Las puntuaciones salen del código del juego, así que se pueden falsear. Juega por diversión.",
       "board_empty": "Aún no hay puntuaciones hoy. Sé el primero.",
       "board_failed": "Las puntuaciones no se pudieron cargar ahora."
+    },
+    "studio": {
+      "eyebrow": "Juega un juego de cualquier herramienta de IA",
+      "title": "Tus juegos en este navegador",
+      "close": "Cerrar",
+      "safety_pill": "Entorno aislado",
+      "safety_copy": "Los juegos funcionan sin internet y no ven tus cuentas. Three.js, PixiJS y Rapier vienen incluidos.",
+      "drop_aria": "Suelta o elige un juego .html o un archivo de copia",
+      "drop_title": "Suelta aquí un juego .html",
+      "drop_sub": "Hasta 512 KB. Hecho con cualquier IA. También sirven los archivos de copia.",
+      "play_demo": "Jugar la demo 3D",
+      "copy_prompt": "Copiar un prompt inicial",
+      "choose_file": "Elegir un archivo",
+      "saved_title": "Guardados en este navegador ({count} de {max})",
+      "persist_on": "Tu navegador los guarda de forma segura",
+      "persist_off": "Descarga una copia de vez en cuando",
+      "empty": "Aún no hay juegos guardados aquí. Suelta un juego .html arriba o juega la demo 3D.",
+      "by_you": "Hecho por ti",
+      "play": "Jugar",
+      "share": "Compartir",
+      "export": "Copia",
+      "export_title": "Descargar una copia de este juego",
+      "remove": "Quitar",
+      "remove_aria": "Quitar {title}",
+      "backup_all": "Descargar copia de todos",
+      "restore": "Restaurar una copia",
+      "supporter_title": "Clave de apoyo",
+      "supporter_active": "Marco dorado activo para {name}",
+      "supporter_optional": "Opcional. Todo aquí es gratis.",
+      "supporter_ph": "Pega una clave de apoyo",
+      "supporter_update": "Actualizar clave",
+      "supporter_activate": "Desbloquear",
+      "supporter_reset": "Quitar clave",
+      "supporter_get": "Conseguir una clave de apoyo",
+      "supporter_note": "¿Tienes una clave de apoyo? Pégala aquí para activar el marco dorado.",
+      "supporter_bad": "Esa clave de apoyo no es válida.",
+      "supporter_cleared": "Clave de apoyo quitada",
+      "toolkit_title": "Herramientas para crear juegos",
+      "toolkit_badge": "Enlaces a otros sitios",
+      "tk": {
+        "kenney": {
+          "tag": "Recursos gratis",
+          "desc": "Miles de modelos 3D, sprites y paquetes de interfaz gratis para cualquier juego."
+        },
+        "meshy": {
+          "tag": "Modelos 3D con IA",
+          "desc": "Crea modelos 3D y texturas a partir de una descripción corta."
+        },
+        "elevenlabs": {
+          "tag": "Sonido con IA",
+          "desc": "Crea efectos de sonido para juegos a partir de una descripción corta."
+        },
+        "cursor": {
+          "tag": "Editor de código con IA",
+          "desc": "Escribe juegos HTML de un solo archivo con nuestro prompt inicial."
+        }
+      },
+      "read_failed": "No se pudo leer este archivo.",
+      "restored": "Se restauró {count} juego",
+      "restored_plural": "Se restauraron {count} juegos",
+      "bad_file": "Este archivo está dañado o no es una copia de NexoraPlay.",
+      "added": "Añadido «{title}»",
+      "not_html": "Ese archivo no es un juego HTML jugable.",
+      "default_title": "Mi juego con IA",
+      "add_failed": "No se pudo añadir este juego.",
+      "demo_starting": "Iniciando la demo 3D",
+      "prompt_copied": "Prompt copiado. Pégalo en tu herramienta de IA y añade tu idea al final.",
+      "prompt_toast": "Prompt inicial copiado",
+      "copy_blocked": "Se bloqueó la copia. Pulsa el botón otra vez.",
+      "backup_done": "Copia descargada",
+      "backup_failed": "No se pudo hacer la copia.",
+      "removed": "Quitado «{title}»",
+      "link_copied": "Enlace copiado",
+      "too_big_for_link": "Este juego es demasiado grande para un enlace, así que se descargó una copia para que la envíes."
     }
   },
   "pt-br": {
@@ -838,6 +986,80 @@ export const PAGE_TRANSLATIONS = {
       "board_fine": "As pontuações vêm do código do jogo, então podem ser falsas. Jogue por diversão.",
       "board_empty": "Nenhuma pontuação hoje ainda. Seja o primeiro.",
       "board_failed": "Não foi possível carregar as pontuações agora."
+    },
+    "studio": {
+      "eyebrow": "Jogue um jogo de qualquer ferramenta de IA",
+      "title": "Seus jogos neste navegador",
+      "close": "Fechar",
+      "safety_pill": "Ambiente isolado",
+      "safety_copy": "Os jogos rodam sem internet e não veem suas contas. Three.js, PixiJS e Rapier já vêm incluídos.",
+      "drop_aria": "Solte ou escolha um jogo .html ou um arquivo de cópia",
+      "drop_title": "Solte um jogo .html aqui",
+      "drop_sub": "Até 512 KB. Feito com qualquer IA. Arquivos de cópia também funcionam.",
+      "play_demo": "Jogar a demo 3D",
+      "copy_prompt": "Copiar um prompt inicial",
+      "choose_file": "Escolher um arquivo",
+      "saved_title": "Salvos neste navegador ({count} de {max})",
+      "persist_on": "Seu navegador guarda estes com segurança",
+      "persist_off": "Baixe uma cópia de vez em quando",
+      "empty": "Nenhum jogo salvo aqui ainda. Solte um jogo .html acima ou jogue a demo 3D.",
+      "by_you": "Feito por você",
+      "play": "Jogar",
+      "share": "Compartilhar",
+      "export": "Cópia",
+      "export_title": "Baixar uma cópia deste jogo",
+      "remove": "Remover",
+      "remove_aria": "Remover {title}",
+      "backup_all": "Baixar cópia de todos",
+      "restore": "Restaurar uma cópia",
+      "supporter_title": "Chave de apoiador",
+      "supporter_active": "Moldura dourada ativa para {name}",
+      "supporter_optional": "Opcional. Tudo aqui é grátis.",
+      "supporter_ph": "Cole uma chave de apoiador",
+      "supporter_update": "Atualizar chave",
+      "supporter_activate": "Desbloquear",
+      "supporter_reset": "Remover chave",
+      "supporter_get": "Obter uma chave de apoiador",
+      "supporter_note": "Tem uma chave de apoiador? Cole aqui para ativar a moldura dourada.",
+      "supporter_bad": "Essa chave de apoiador não é válida.",
+      "supporter_cleared": "Chave de apoiador removida",
+      "toolkit_title": "Ferramentas para criar jogos",
+      "toolkit_badge": "Links para outros sites",
+      "tk": {
+        "kenney": {
+          "tag": "Recursos grátis",
+          "desc": "Milhares de modelos 3D, sprites e pacotes de interface grátis para qualquer jogo."
+        },
+        "meshy": {
+          "tag": "Modelos 3D com IA",
+          "desc": "Crie modelos 3D e texturas a partir de uma descrição curta."
+        },
+        "elevenlabs": {
+          "tag": "Som com IA",
+          "desc": "Crie efeitos sonoros para jogos a partir de uma descrição curta."
+        },
+        "cursor": {
+          "tag": "Editor de código com IA",
+          "desc": "Escreva jogos HTML de um arquivo só com nosso prompt inicial."
+        }
+      },
+      "read_failed": "Não foi possível ler este arquivo.",
+      "restored": "{count} jogo restaurado",
+      "restored_plural": "{count} jogos restaurados",
+      "bad_file": "Este arquivo está danificado ou não é uma cópia do NexoraPlay.",
+      "added": "\"{title}\" adicionado",
+      "not_html": "Esse arquivo não é um jogo HTML jogável.",
+      "default_title": "Meu jogo com IA",
+      "add_failed": "Não foi possível adicionar este jogo.",
+      "demo_starting": "Abrindo a demo 3D",
+      "prompt_copied": "Prompt copiado. Cole na sua ferramenta de IA e adicione sua ideia no final.",
+      "prompt_toast": "Prompt inicial copiado",
+      "copy_blocked": "A cópia foi bloqueada. Toque no botão de novo.",
+      "backup_done": "Cópia baixada",
+      "backup_failed": "Não foi possível fazer a cópia.",
+      "removed": "\"{title}\" removido",
+      "link_copied": "Link copiado",
+      "too_big_for_link": "Este jogo é grande demais para um link, então baixamos uma cópia para você enviar."
     }
   },
   "de": {
@@ -1117,6 +1339,80 @@ export const PAGE_TRANSLATIONS = {
       "board_fine": "Die Punkte kommen aus dem Code des Spiels und lassen sich fälschen. Spiel zum Spaß.",
       "board_empty": "Heute noch keine Punkte. Sei der Erste.",
       "board_failed": "Die Punkte konnten gerade nicht geladen werden."
+    },
+    "studio": {
+      "eyebrow": "Spiel ein Spiel aus jedem KI-Tool",
+      "title": "Deine Spiele in diesem Browser",
+      "close": "Schließen",
+      "safety_pill": "Abgeschirmt",
+      "safety_copy": "Spiele laufen ohne Internetzugriff und sehen deine Konten nicht. Three.js, PixiJS und Rapier sind eingebaut.",
+      "drop_aria": "Ein .html-Spiel oder eine Sicherungsdatei ablegen oder auswählen",
+      "drop_title": "Leg hier ein .html-Spiel ab",
+      "drop_sub": "Bis 512 KB. Mit jedem KI-Tool gemacht. Sicherungsdateien gehen auch.",
+      "play_demo": "3D-Demo spielen",
+      "copy_prompt": "Start-Prompt kopieren",
+      "choose_file": "Datei auswählen",
+      "saved_title": "In diesem Browser gespeichert ({count} von {max})",
+      "persist_on": "Dein Browser bewahrt sie sicher auf",
+      "persist_off": "Lade ab und zu eine Sicherung herunter",
+      "empty": "Hier sind noch keine Spiele gespeichert. Leg oben ein .html-Spiel ab oder spiel die 3D-Demo.",
+      "by_you": "Von dir gemacht",
+      "play": "Spielen",
+      "share": "Teilen",
+      "export": "Sicherung",
+      "export_title": "Sicherungsdatei dieses Spiels herunterladen",
+      "remove": "Entfernen",
+      "remove_aria": "{title} entfernen",
+      "backup_all": "Sicherung von allen herunterladen",
+      "restore": "Sicherung wiederherstellen",
+      "supporter_title": "Unterstützer-Schlüssel",
+      "supporter_active": "Goldrahmen an für {name}",
+      "supporter_optional": "Optional. Alles hier ist kostenlos.",
+      "supporter_ph": "Unterstützer-Schlüssel einfügen",
+      "supporter_update": "Schlüssel ändern",
+      "supporter_activate": "Freischalten",
+      "supporter_reset": "Schlüssel entfernen",
+      "supporter_get": "Unterstützer-Schlüssel holen",
+      "supporter_note": "Hast du einen Unterstützer-Schlüssel? Füg ihn hier ein, um den goldenen Spielrahmen einzuschalten.",
+      "supporter_bad": "Dieser Unterstützer-Schlüssel ist ungültig.",
+      "supporter_cleared": "Unterstützer-Schlüssel entfernt",
+      "toolkit_title": "Werkzeuge für Spielemacher",
+      "toolkit_badge": "Links zu anderen Seiten",
+      "tk": {
+        "kenney": {
+          "tag": "Kostenlose Assets",
+          "desc": "Tausende kostenlose 3D-Modelle, Sprites und UI-Pakete für jedes Spiel."
+        },
+        "meshy": {
+          "tag": "KI-3D-Modelle",
+          "desc": "Erstelle 3D-Modelle und Texturen aus einer kurzen Beschreibung."
+        },
+        "elevenlabs": {
+          "tag": "KI-Sound",
+          "desc": "Erstelle Soundeffekte für Spiele aus einer kurzen Beschreibung."
+        },
+        "cursor": {
+          "tag": "KI-Code-Editor",
+          "desc": "Schreib HTML-Spiele in einer Datei mit unserem Start-Prompt."
+        }
+      },
+      "read_failed": "Diese Datei konnte nicht gelesen werden.",
+      "restored": "{count} Spiel wiederhergestellt",
+      "restored_plural": "{count} Spiele wiederhergestellt",
+      "bad_file": "Diese Datei ist beschädigt oder keine NexoraPlay-Sicherung.",
+      "added": "„{title}“ hinzugefügt",
+      "not_html": "Diese Datei ist kein spielbares HTML-Spiel.",
+      "default_title": "Mein KI-Spiel",
+      "add_failed": "Dieses Spiel konnte nicht hinzugefügt werden.",
+      "demo_starting": "3D-Demo startet",
+      "prompt_copied": "Prompt kopiert. Füg ihn in dein KI-Tool ein und schreib deine Idee ans Ende.",
+      "prompt_toast": "Start-Prompt kopiert",
+      "copy_blocked": "Kopieren wurde blockiert. Tipp noch einmal auf den Knopf.",
+      "backup_done": "Sicherung heruntergeladen",
+      "backup_failed": "Die Sicherung konnte nicht erstellt werden.",
+      "removed": "„{title}“ entfernt",
+      "link_copied": "Link kopiert",
+      "too_big_for_link": "Dieses Spiel ist zu groß für einen Link, deshalb wurde eine Sicherungsdatei zum Verschicken heruntergeladen."
     }
   },
   "fr": {
@@ -1396,6 +1692,80 @@ export const PAGE_TRANSLATIONS = {
       "board_fine": "Les scores viennent du code du jeu, ils peuvent donc être truqués. Joue pour le plaisir.",
       "board_empty": "Pas encore de score aujourd'hui. Sois le premier.",
       "board_failed": "Impossible de charger les scores pour l'instant."
+    },
+    "studio": {
+      "eyebrow": "Joue à un jeu fait avec n'importe quelle IA",
+      "title": "Tes jeux dans ce navigateur",
+      "close": "Fermer",
+      "safety_pill": "Espace isolé",
+      "safety_copy": "Les jeux tournent sans accès à internet et ne voient pas tes comptes. Three.js, PixiJS et Rapier sont inclus.",
+      "drop_aria": "Dépose ou choisis un jeu .html ou un fichier de sauvegarde",
+      "drop_title": "Dépose un jeu .html ici",
+      "drop_sub": "Jusqu'à 512 Ko. Fait avec n'importe quelle IA. Les fichiers de sauvegarde marchent aussi.",
+      "play_demo": "Jouer à la démo 3D",
+      "copy_prompt": "Copier un prompt de départ",
+      "choose_file": "Choisir un fichier",
+      "saved_title": "Enregistrés dans ce navigateur ({count} sur {max})",
+      "persist_on": "Ton navigateur les garde en sécurité",
+      "persist_off": "Télécharge une sauvegarde de temps en temps",
+      "empty": "Aucun jeu enregistré ici pour l'instant. Dépose un jeu .html ci-dessus ou joue à la démo 3D.",
+      "by_you": "Fait par toi",
+      "play": "Jouer",
+      "share": "Partager",
+      "export": "Sauvegarde",
+      "export_title": "Télécharger une sauvegarde de ce jeu",
+      "remove": "Retirer",
+      "remove_aria": "Retirer {title}",
+      "backup_all": "Télécharger une sauvegarde de tout",
+      "restore": "Restaurer une sauvegarde",
+      "supporter_title": "Clé de soutien",
+      "supporter_active": "Cadre doré activé pour {name}",
+      "supporter_optional": "Facultatif. Tout est gratuit ici.",
+      "supporter_ph": "Colle une clé de soutien",
+      "supporter_update": "Changer de clé",
+      "supporter_activate": "Débloquer",
+      "supporter_reset": "Retirer la clé",
+      "supporter_get": "Obtenir une clé de soutien",
+      "supporter_note": "Tu as une clé de soutien ? Colle-la ici pour activer le cadre doré.",
+      "supporter_bad": "Cette clé de soutien n'est pas valide.",
+      "supporter_cleared": "Clé de soutien retirée",
+      "toolkit_title": "Outils pour créer des jeux",
+      "toolkit_badge": "Liens vers d'autres sites",
+      "tk": {
+        "kenney": {
+          "tag": "Ressources gratuites",
+          "desc": "Des milliers de modèles 3D, sprites et kits d'interface gratuits pour tous les jeux."
+        },
+        "meshy": {
+          "tag": "Modèles 3D par IA",
+          "desc": "Crée des modèles 3D et des textures à partir d'une courte description."
+        },
+        "elevenlabs": {
+          "tag": "Son par IA",
+          "desc": "Crée des effets sonores de jeu à partir d'une courte description."
+        },
+        "cursor": {
+          "tag": "Éditeur de code IA",
+          "desc": "Écris des jeux HTML en un seul fichier avec notre prompt de départ."
+        }
+      },
+      "read_failed": "Impossible de lire ce fichier.",
+      "restored": "{count} jeu restauré",
+      "restored_plural": "{count} jeux restaurés",
+      "bad_file": "Ce fichier est abîmé ou n'est pas une sauvegarde NexoraPlay.",
+      "added": "« {title} » ajouté",
+      "not_html": "Ce fichier n'est pas un jeu HTML jouable.",
+      "default_title": "Mon jeu IA",
+      "add_failed": "Impossible d'ajouter ce jeu.",
+      "demo_starting": "Lancement de la démo 3D",
+      "prompt_copied": "Prompt copié. Colle-le dans ton outil d'IA et ajoute ton idée à la fin.",
+      "prompt_toast": "Prompt de départ copié",
+      "copy_blocked": "La copie a été bloquée. Appuie encore sur le bouton.",
+      "backup_done": "Sauvegarde téléchargée",
+      "backup_failed": "Impossible de faire la sauvegarde.",
+      "removed": "« {title} » retiré",
+      "link_copied": "Lien copié",
+      "too_big_for_link": "Ce jeu est trop gros pour un lien, alors une sauvegarde a été téléchargée pour que tu l'envoies."
     }
   },
   "tr": {
@@ -1675,6 +2045,80 @@ export const PAGE_TRANSLATIONS = {
       "board_fine": "Skorlar oyunun kendi kodundan gelir, bu yüzden sahte olabilir. Eğlenmek için oyna.",
       "board_empty": "Bugün henüz skor yok. İlk sen ol.",
       "board_failed": "Skorlar şu an yüklenemedi."
+    },
+    "studio": {
+      "eyebrow": "Herhangi bir yapay zekâ aracından bir oyun oyna",
+      "title": "Bu tarayıcıdaki oyunların",
+      "close": "Kapat",
+      "safety_pill": "Korumalı alan",
+      "safety_copy": "Oyunlar internete erişmeden çalışır ve hesaplarını göremez. Three.js, PixiJS ve Rapier hazır gelir.",
+      "drop_aria": "Bir .html oyunu ya da yedek dosyası bırak veya seç",
+      "drop_title": "Bir .html oyununu buraya bırak",
+      "drop_sub": "En fazla 512 KB. Herhangi bir yapay zekâyla yapılmış. Yedek dosyaları da olur.",
+      "play_demo": "3D demoyu oyna",
+      "copy_prompt": "Başlangıç komutunu kopyala",
+      "choose_file": "Dosya seç",
+      "saved_title": "Bu tarayıcıda kayıtlı ({count} / {max})",
+      "persist_on": "Tarayıcın bunları güvende tutuyor",
+      "persist_off": "Arada bir yedek indir",
+      "empty": "Burada henüz kayıtlı oyun yok. Yukarıya bir .html oyunu bırak ya da 3D demoyu oyna.",
+      "by_you": "Senin yapımın",
+      "play": "Oyna",
+      "share": "Paylaş",
+      "export": "Yedek",
+      "export_title": "Bu oyunun yedek dosyasını indir",
+      "remove": "Kaldır",
+      "remove_aria": "{title} oyununu kaldır",
+      "backup_all": "Hepsinin yedeğini indir",
+      "restore": "Yedeği geri yükle",
+      "supporter_title": "Destekçi anahtarı",
+      "supporter_active": "{name} için altın çerçeve açık",
+      "supporter_optional": "İsteğe bağlı. Buradaki her şey ücretsiz.",
+      "supporter_ph": "Bir destekçi anahtarı yapıştır",
+      "supporter_update": "Anahtarı güncelle",
+      "supporter_activate": "Kilidi aç",
+      "supporter_reset": "Anahtarı kaldır",
+      "supporter_get": "Destekçi anahtarı al",
+      "supporter_note": "Destekçi anahtarın var mı? Altın oyun çerçevesini açmak için buraya yapıştır.",
+      "supporter_bad": "Bu destekçi anahtarı geçerli değil.",
+      "supporter_cleared": "Destekçi anahtarı kaldırıldı",
+      "toolkit_title": "Oyun yapanlar için araçlar",
+      "toolkit_badge": "Başka sitelere bağlantılar",
+      "tk": {
+        "kenney": {
+          "tag": "Ücretsiz içerik",
+          "desc": "Her oyunda kullanabileceğin binlerce ücretsiz 3D model, sprite ve arayüz paketi."
+        },
+        "meshy": {
+          "tag": "Yapay zekâ 3D model",
+          "desc": "Kısa bir açıklamadan 3D model ve doku üret."
+        },
+        "elevenlabs": {
+          "tag": "Yapay zekâ ses",
+          "desc": "Kısa bir açıklamadan oyun ses efektleri üret."
+        },
+        "cursor": {
+          "tag": "Yapay zekâ kod editörü",
+          "desc": "Başlangıç komutumuzla tek dosyalık HTML oyunları yaz."
+        }
+      },
+      "read_failed": "Bu dosya okunamadı.",
+      "restored": "{count} oyun geri yüklendi",
+      "restored_plural": "{count} oyun geri yüklendi",
+      "bad_file": "Bu dosya bozuk ya da bir NexoraPlay yedeği değil.",
+      "added": "\"{title}\" eklendi",
+      "not_html": "Bu dosya oynanabilir bir HTML oyunu değil.",
+      "default_title": "Yapay zekâ oyunum",
+      "add_failed": "Bu oyun eklenemedi.",
+      "demo_starting": "3D demo başlıyor",
+      "prompt_copied": "Komut kopyalandı. Yapay zekâ aracına yapıştır ve fikrini sona ekle.",
+      "prompt_toast": "Başlangıç komutu kopyalandı",
+      "copy_blocked": "Kopyalama engellendi. Düğmeye bir kez daha bas.",
+      "backup_done": "Yedek dosya indirildi",
+      "backup_failed": "Yedek oluşturulamadı.",
+      "removed": "\"{title}\" kaldırıldı",
+      "link_copied": "Bağlantı kopyalandı",
+      "too_big_for_link": "Bu oyun bir bağlantı için çok büyük, bu yüzden göndermen için bir yedek dosya indirildi."
     }
   },
   "ar": {
@@ -1954,6 +2398,80 @@ export const PAGE_TRANSLATIONS = {
       "board_fine": "النتائج تأتي من شيفرة اللعبة نفسها، لذا يمكن تزويرها. العب للمتعة.",
       "board_empty": "لا نتائج اليوم بعد. كن الأول.",
       "board_failed": "تعذر تحميل النتائج الآن."
+    },
+    "studio": {
+      "eyebrow": "العب لعبة من أي أداة ذكاء اصطناعي",
+      "title": "ألعابك في هذا المتصفح",
+      "close": "إغلاق",
+      "safety_pill": "بيئة معزولة",
+      "safety_copy": "تعمل الألعاب بلا اتصال بالإنترنت ولا ترى حساباتك. Three.js وPixiJS وRapier مدمجة.",
+      "drop_aria": "أفلت أو اختر لعبة ‎.html‎ أو ملفًا احتياطيًا",
+      "drop_title": "أفلت لعبة ‎.html‎ هنا",
+      "drop_sub": "حتى 512 كيلوبايت. مصنوعة بأي أداة ذكاء اصطناعي. الملفات الاحتياطية تعمل أيضًا.",
+      "play_demo": "العب العرض ثلاثي الأبعاد",
+      "copy_prompt": "انسخ طلبًا للبدء",
+      "choose_file": "اختر ملفًا",
+      "saved_title": "محفوظة في هذا المتصفح ({count} من {max})",
+      "persist_on": "متصفحك يحفظها بأمان",
+      "persist_off": "نزّل نسخة احتياطية بين حين وآخر",
+      "empty": "لا توجد ألعاب محفوظة هنا بعد. أفلت لعبة ‎.html‎ في الأعلى أو العب العرض ثلاثي الأبعاد.",
+      "by_you": "من صنعك",
+      "play": "العب",
+      "share": "شارك",
+      "export": "نسخة",
+      "export_title": "نزّل نسخة احتياطية من هذه اللعبة",
+      "remove": "أزل",
+      "remove_aria": "أزل {title}",
+      "backup_all": "نزّل نسخة احتياطية من الكل",
+      "restore": "استعد نسخة احتياطية",
+      "supporter_title": "مفتاح الداعم",
+      "supporter_active": "الإطار الذهبي مفعّل لـ {name}",
+      "supporter_optional": "اختياري. كل شيء هنا مجاني.",
+      "supporter_ph": "الصق مفتاح داعم",
+      "supporter_update": "حدّث المفتاح",
+      "supporter_activate": "افتح",
+      "supporter_reset": "أزل المفتاح",
+      "supporter_get": "احصل على مفتاح داعم",
+      "supporter_note": "لديك مفتاح داعم؟ الصقه هنا لتفعيل إطار اللعبة الذهبي.",
+      "supporter_bad": "مفتاح الداعم هذا غير صالح.",
+      "supporter_cleared": "أُزيل مفتاح الداعم",
+      "toolkit_title": "أدوات لصانعي الألعاب",
+      "toolkit_badge": "روابط لمواقع أخرى",
+      "tk": {
+        "kenney": {
+          "tag": "موارد مجانية",
+          "desc": "آلاف النماذج ثلاثية الأبعاد والرسوم وحزم الواجهات المجانية لأي لعبة."
+        },
+        "meshy": {
+          "tag": "نماذج ثلاثية الأبعاد بالذكاء الاصطناعي",
+          "desc": "اصنع نماذج ثلاثية الأبعاد وخامات من وصف قصير."
+        },
+        "elevenlabs": {
+          "tag": "صوت بالذكاء الاصطناعي",
+          "desc": "اصنع مؤثرات صوتية للألعاب من وصف قصير."
+        },
+        "cursor": {
+          "tag": "محرر شيفرة بالذكاء الاصطناعي",
+          "desc": "اكتب ألعاب HTML في ملف واحد بطلب البدء الخاص بنا."
+        }
+      },
+      "read_failed": "تعذرت قراءة هذا الملف.",
+      "restored": "استُعيدت لعبة واحدة",
+      "restored_plural": "استُعيدت {count} ألعاب",
+      "bad_file": "هذا الملف تالف أو ليس نسخة احتياطية من NexoraPlay.",
+      "added": "أُضيفت \"{title}\"",
+      "not_html": "هذا الملف ليس لعبة HTML قابلة للعب.",
+      "default_title": "لعبتي بالذكاء الاصطناعي",
+      "add_failed": "تعذرت إضافة هذه اللعبة.",
+      "demo_starting": "جارٍ تشغيل العرض ثلاثي الأبعاد",
+      "prompt_copied": "نُسخ الطلب. الصقه في أداة الذكاء الاصطناعي وأضف فكرتك في آخره.",
+      "prompt_toast": "نُسخ طلب البدء",
+      "copy_blocked": "مُنع النسخ. اضغط الزر مرة أخرى.",
+      "backup_done": "نُزّل الملف الاحتياطي",
+      "backup_failed": "تعذر إنشاء النسخة الاحتياطية.",
+      "removed": "أُزيلت \"{title}\"",
+      "link_copied": "نُسخ الرابط",
+      "too_big_for_link": "هذه اللعبة أكبر من أن تُرسل برابط، لذا نُزّل ملف احتياطي لترسله بدلًا منه."
     }
   },
   "ja": {
@@ -2233,6 +2751,80 @@ export const PAGE_TRANSLATIONS = {
       "board_fine": "スコアはゲーム自身のコードが出すので、ごまかせます。楽しんで遊んでください。",
       "board_empty": "今日のスコアはまだありません。一番乗りをどうぞ。",
       "board_failed": "今はスコアを読み込めません。"
+    },
+    "studio": {
+      "eyebrow": "どのAIツールで作ったゲームでも遊べます",
+      "title": "このブラウザのゲーム",
+      "close": "閉じる",
+      "safety_pill": "隔離環境",
+      "safety_copy": "ゲームはインターネットに接続できず、あなたのアカウントも見えません。Three.js、PixiJS、Rapier を内蔵しています。",
+      "drop_aria": ".html ゲームまたはバックアップファイルをドロップまたは選択",
+      "drop_title": ".html ゲームをここにドロップ",
+      "drop_sub": "512 KB まで。どのAIで作ったものでもOK。バックアップファイルも使えます。",
+      "play_demo": "3Dデモをプレイ",
+      "copy_prompt": "スタータープロンプトをコピー",
+      "choose_file": "ファイルを選択",
+      "saved_title": "このブラウザに保存済み({count} / {max})",
+      "persist_on": "ブラウザが安全に保存しています",
+      "persist_off": "ときどきバックアップをダウンロードしてください",
+      "empty": "まだ保存されたゲームはありません。上に .html ゲームをドロップするか、3Dデモを遊んでください。",
+      "by_you": "あなたが作成",
+      "play": "プレイ",
+      "share": "共有",
+      "export": "バックアップ",
+      "export_title": "このゲームのバックアップをダウンロード",
+      "remove": "削除",
+      "remove_aria": "{title} を削除",
+      "backup_all": "すべてのバックアップをダウンロード",
+      "restore": "バックアップから復元",
+      "supporter_title": "サポーターキー",
+      "supporter_active": "{name} さんのゴールドフレームが有効",
+      "supporter_optional": "任意です。ここはすべて無料です。",
+      "supporter_ph": "サポーターキーを貼り付け",
+      "supporter_update": "キーを更新",
+      "supporter_activate": "有効にする",
+      "supporter_reset": "キーを削除",
+      "supporter_get": "サポーターキーを入手",
+      "supporter_note": "サポーターキーをお持ちですか?ここに貼り付けるとゴールドのゲームフレームが有効になります。",
+      "supporter_bad": "このサポーターキーは無効です。",
+      "supporter_cleared": "サポーターキーを削除しました",
+      "toolkit_title": "ゲーム作りに役立つツール",
+      "toolkit_badge": "外部サイトへのリンク",
+      "tk": {
+        "kenney": {
+          "tag": "無料素材",
+          "desc": "どんなゲームにも使える無料の3Dモデル、スプライト、UIパックが数千点。"
+        },
+        "meshy": {
+          "tag": "AI 3Dモデル",
+          "desc": "短い説明から3Dモデルとテクスチャを作成。"
+        },
+        "elevenlabs": {
+          "tag": "AIサウンド",
+          "desc": "短い説明からゲーム用の効果音を作成。"
+        },
+        "cursor": {
+          "tag": "AIコードエディタ",
+          "desc": "スタータープロンプトで1ファイルの HTML ゲームを作成。"
+        }
+      },
+      "read_failed": "このファイルを読み込めませんでした。",
+      "restored": "{count} 本のゲームを復元しました",
+      "restored_plural": "{count} 本のゲームを復元しました",
+      "bad_file": "このファイルは壊れているか、NexoraPlay のバックアップではありません。",
+      "added": "「{title}」を追加しました",
+      "not_html": "このファイルは遊べる HTML ゲームではありません。",
+      "default_title": "AIゲーム",
+      "add_failed": "このゲームを追加できませんでした。",
+      "demo_starting": "3Dデモを起動中",
+      "prompt_copied": "プロンプトをコピーしました。AIツールに貼り付けて、最後にアイデアを書き足してください。",
+      "prompt_toast": "スタータープロンプトをコピーしました",
+      "copy_blocked": "コピーがブロックされました。もう一度ボタンを押してください。",
+      "backup_done": "バックアップをダウンロードしました",
+      "backup_failed": "バックアップを作成できませんでした。",
+      "removed": "「{title}」を削除しました",
+      "link_copied": "リンクをコピーしました",
+      "too_big_for_link": "このゲームはリンクにするには大きすぎるため、送れるようにバックアップファイルをダウンロードしました。"
     }
   }
 };

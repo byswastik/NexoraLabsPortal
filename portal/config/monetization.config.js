@@ -39,25 +39,29 @@ export const MONETIZATION_CONFIG = {
   },
   creatorToolkit: [
     {
-      name: 'Kenney CC0 Assets',
+      id: 'kenney',
+      name: 'Kenney',
       tag: 'Free CC0',
       desc: 'Thousands of public-domain 3D models, UI packs, and arcade sprites.',
       href: 'https://kenney.nl/assets'
     },
     {
-      name: 'Meshy 3D AI',
+      id: 'meshy',
+      name: 'Meshy',
       tag: 'AI 3D Models',
       desc: 'Generate game-ready .glb meshes and PBR textures from text prompts.',
       href: 'https://www.meshy.ai/'
     },
     {
-      name: 'ElevenLabs SFX',
+      id: 'elevenlabs',
+      name: 'ElevenLabs',
       tag: 'AI Audio',
       desc: 'Synthesize crisp game sound effects and arcade voice cues in seconds.',
       href: 'https://elevenlabs.io/sound-effects'
     },
     {
-      name: 'Cursor AI Editor',
+      id: 'cursor',
+      name: 'Cursor',
       tag: 'AI Builders',
       desc: 'Build single-file HTML5 & Three.js cartridges using our starter prompt.',
       href: 'https://cursor.com/'

@@ -1,18 +1,17 @@
 /**
- * NexoraPlay BYOG AI Cartridge Studio Modal
+ * The Studio window: the games saved in this browser.
  *
- * Accessible WAI-ARIA dialog for importing/playing single-file AI HTML5 & Three.js games:
- *  - Drag-and-drop & file picker for `.html`, `.nxcart`, and `.nxvault`
- *  - 1-click "Copy Antigravity Prompt" & "Try 3D Demo Cartridge"
- *  - IndexedDB local shelf with Play, Share, Export `.nxcart`, and Delete
- *  - Safari ITP storage persistence badge & 1-click `.nxvault` Export / Restore
- *  - Offline Ed25519 Gold Cabinet Supporter Key verifier
- *  - Tasteful Creator Toolkit Affiliate shelf (`rel="noopener noreferrer"`)
+ *  - Drop or choose an .html game, a one-game backup (.nxcart) or a full backup (.nxvault)
+ *  - Play the built-in 3D demo, copy the starter prompt
+ *  - Saved games with Play, Share, Backup and Remove, plus backup and restore of all of them
+ *  - Optional supporter key (checked offline) and a short list of outside tools
+ * All copy comes from the `studio` namespace so the window follows the visitor's language.
  */
 
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { showToast } from './Toast.js';
+import { i18n } from '../utils/i18n.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import {
   buildCartridgeShareLink,
@@ -38,6 +37,19 @@ import {
   getSupporterStatus,
   clearSupporterKey
 } from '../cartridge/supporterKey.js';
+
+/** Studio copy in the visitor's language. */
+const st = (key, params) => i18n.t(`studio.${key}`, params);
+
+/** Stored author names that only mean "made in this browser". */
+const isPlaceholderAuthor = (name) => !name || /^(Local|Imported) Creator$/i.test(String(name).trim());
+
+/** A toolkit card's tag or description, translated when the link has an id we know. */
+function toolkitText(tool, field) {
+  const key = `studio.tk.${tool.id}.${field}`;
+  const text = tool.id ? i18n.t(key) : key;
+  return text === key ? String(tool[field] || '') : text;
+}
 
 const getToolkitLinks = () => Array.isArray(MONETIZATION_CONFIG.creatorToolkit)
   ? MONETIZATION_CONFIG.creatorToolkit
@@ -134,14 +146,14 @@ export class CartridgeStudioModal {
     const vaultListHtml = this._cartridges.length === 0
       ? `
         <div class="byog-empty-vault">
-          <p>No custom AI cartridges saved yet. Drop any <code>.html</code> game above or launch the built-in 3D Three.js demo in 1 click.</p>
+          <p>${escapeHtml(st('empty'))}</p>
         </div>
       `
       : this._cartridges.map(cart => {
           const kb = Math.max(1, Math.round((cart.byteSize || cart.html?.length || 0) / 1024));
           const safeId = escapeAttribute(cart.id);
           const safeTitle = escapeHtml(cart.title);
-          const safeAuthor = escapeHtml(cart.author || 'Local Creator');
+          const safeAuthor = escapeHtml(isPlaceholderAuthor(cart.author) ? st('by_you') : cart.author);
           return `
             <div class="byog-vault-item" role="listitem" data-cart-id="${safeId}">
               <div class="byog-vault-item-main">
@@ -154,10 +166,10 @@ export class CartridgeStudioModal {
                 </div>
               </div>
               <div class="byog-vault-actions">
-                <button type="button" class="byog-mini-btn byog-mini-btn--primary" data-action="play" data-id="${safeId}">Play</button>
-                <button type="button" class="byog-mini-btn" data-action="share" data-id="${safeId}">Share</button>
-                <button type="button" class="byog-mini-btn" data-action="export" data-id="${safeId}" title="Export .nxcart">.nxcart</button>
-                <button type="button" class="byog-mini-btn byog-mini-btn--danger" data-action="delete" data-id="${safeId}" aria-label="Delete ${escapeAttribute(cart.title)}">Remove</button>
+                <button type="button" class="byog-mini-btn byog-mini-btn--primary" data-action="play" data-id="${safeId}">${escapeHtml(st('play'))}</button>
+                <button type="button" class="byog-mini-btn" data-action="share" data-id="${safeId}">${escapeHtml(st('share'))}</button>
+                <button type="button" class="byog-mini-btn" data-action="export" data-id="${safeId}" title="${escapeAttribute(st('export_title'))}">${escapeHtml(st('export'))}</button>
+                <button type="button" class="byog-mini-btn byog-mini-btn--danger" data-action="delete" data-id="${safeId}" aria-label="${escapeAttribute(st('remove_aria', { title: cart.title }))}">${escapeHtml(st('remove'))}</button>
               </div>
             </div>
           `;
@@ -167,36 +179,34 @@ export class CartridgeStudioModal {
       <a href="${escapeAttribute(tool.href)}" target="_blank" rel="noopener noreferrer" class="byog-toolkit-card">
         <div class="byog-toolkit-head">
           <span class="byog-toolkit-name">${escapeHtml(tool.name)}</span>
-          <span class="byog-toolkit-tag">${escapeHtml(tool.tag)}</span>
+          <span class="byog-toolkit-tag">${escapeHtml(toolkitText(tool, 'tag'))}</span>
         </div>
-        <p class="byog-toolkit-desc">${escapeHtml(tool.desc)}</p>
+        <p class="byog-toolkit-desc">${escapeHtml(toolkitText(tool, 'desc'))}</p>
       </a>
     `).join('');
 
-    const persistLabel = this._stats.persisted
-      ? 'Persistent Storage Active'
-      : 'Export .nxvault regularly on Safari';
+    const persistLabel = st(this._stats.persisted ? 'persist_on' : 'persist_off');
 
     const supporterCheckoutUrl = String(MONETIZATION_CONFIG.supporter?.checkoutUrl || '').trim();
     const hasCheckoutUrl = /^https:\/\//i.test(supporterCheckoutUrl);
 
     const supporterBadge = this._supporter.active
-      ? `<span class="byog-gold-badge">Gold Cabinet Active — ${escapeHtml(this._supporter.holder || 'Supporter')}</span>`
-      : `<span class="byog-subtle-badge">${hasCheckoutUrl ? 'Offline Ed25519 Verification' : 'Optional • All Features Free'}</span>`;
+      ? `<span class="byog-gold-badge">${escapeHtml(st('supporter_active', { name: this._supporter.holder || '' }).trim())}</span>`
+      : `<span class="byog-subtle-badge">${escapeHtml(st('supporter_optional'))}</span>`;
 
     this.element.innerHTML = `
       <div class="cartridge-studio-modal">
         <div class="byog-modal-header">
           <div class="byog-header-title-group">
-            <span class="byog-eyebrow">Bring Your Own AI Game</span>
-            <h2 id="cartridge-studio-title">Add &amp; Play AI HTML Games</h2>
+            <span class="byog-eyebrow">${escapeHtml(st('eyebrow'))}</span>
+            <h2 id="cartridge-studio-title">${escapeHtml(st('title'))}</h2>
           </div>
-          <button type="button" class="close-btn" id="byog-close-btn" aria-label="Close AI Cartridge Studio">&times;</button>
+          <button type="button" class="close-btn" id="byog-close-btn" aria-label="${escapeAttribute(st('close'))}">&times;</button>
         </div>
 
         <div class="byog-safety-strip">
-          <span class="byog-safety-pill">Runs in a locked sandbox</span>
-          <span class="byog-safety-copy">Runs in a zero-network <code>null</code>-origin sandbox with offline Three.js, PixiJS v8 &amp; Rapier pre-wired.</span>
+          <span class="byog-safety-pill">${escapeHtml(st('safety_pill'))}</span>
+          <span class="byog-safety-copy">${escapeHtml(st('safety_copy'))}</span>
         </div>
 
         ${this._statusMessage ? `
@@ -205,45 +215,45 @@ export class CartridgeStudioModal {
           </div>
         ` : ''}
 
-        <div class="byog-dropzone" id="byog-dropzone" tabindex="0" role="button" aria-label="Drop or choose an .html, .nxcart, or .nxvault file">
+        <div class="byog-dropzone" id="byog-dropzone" tabindex="0" role="button" aria-label="${escapeAttribute(st('drop_aria'))}">
           <div class="byog-dropzone-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
           </div>
-          <div class="byog-dropzone-title">Drop any <code>.html</code>, <code>.nxcart</code>, or <code>.nxvault</code> file here</div>
-          <div class="byog-dropzone-sub">Up to 512 KB • Made with any AI tool • Plays offline</div>
+          <div class="byog-dropzone-title">${escapeHtml(st('drop_title'))}</div>
+          <div class="byog-dropzone-sub">${escapeHtml(st('drop_sub'))}</div>
           <input type="file" id="byog-file-input" class="sr-only" accept=".html,.htm,.nxcart,.nxvault,text/html,application/json">
         </div>
 
         <div class="byog-quick-actions">
           <button type="button" id="byog-try-demo-btn" class="btn-cyber">
-            Play 3D Demo Cartridge
+            ${escapeHtml(st('play_demo'))}
           </button>
           <button type="button" id="byog-copy-prompt-btn" class="btn-cyber-outline">
-            Copy a starter prompt
+            ${escapeHtml(st('copy_prompt'))}
           </button>
           <button type="button" id="byog-browse-file-btn" class="btn-cyber-outline">
-            Browse File
+            ${escapeHtml(st('choose_file'))}
           </button>
         </div>
 
         <section class="byog-section">
           <div class="byog-section-head">
-            <h3>Your Local Cartridge Vault (${this._stats.count} / ${this._stats.maxCount})</h3>
+            <h3>${escapeHtml(st('saved_title', { count: this._stats.count, max: this._stats.maxCount }))}</h3>
             <span class="byog-persist-chip">${escapeHtml(persistLabel)}</span>
           </div>
           <div class="byog-vault-list" id="byog-vault-list" role="list">
             ${vaultListHtml}
           </div>
           <div class="byog-vault-toolbar">
-            <button type="button" id="byog-export-vault-btn" class="byog-mini-btn">Export Vault (.nxvault)</button>
-            <button type="button" id="byog-restore-vault-btn" class="byog-mini-btn">Restore Vault (.nxvault)</button>
+            <button type="button" id="byog-export-vault-btn" class="byog-mini-btn">${escapeHtml(st('backup_all'))}</button>
+            <button type="button" id="byog-restore-vault-btn" class="byog-mini-btn">${escapeHtml(st('restore'))}</button>
             <input type="file" id="byog-vault-file-input" class="sr-only" accept=".nxvault,.json,application/json">
           </div>
         </section>
 
         <section class="byog-section byog-supporter-section">
           <div class="byog-section-head">
-            <h3>Gold Cabinet Supporter Key</h3>
+            <h3>${escapeHtml(st('supporter_title'))}</h3>
             ${supporterBadge}
           </div>
           <div class="byog-gold-row">
@@ -251,29 +261,29 @@ export class CartridgeStudioModal {
               type="text"
               id="byog-gold-key-input"
               class="byog-text-input"
-              placeholder="Paste NXGOLD-... supporter key"
-              aria-label="Gold Cabinet Supporter Key"
+              placeholder="${escapeAttribute(st('supporter_ph'))}"
+              aria-label="${escapeAttribute(st('supporter_title'))}"
               autocomplete="off"
               spellcheck="false"
             >
             <button type="button" id="byog-gold-key-btn" class="btn-cyber-outline">
-              ${this._supporter.active ? 'Update Key' : 'Activate'}
+              ${escapeHtml(st(this._supporter.active ? 'supporter_update' : 'supporter_activate'))}
             </button>
             ${this._supporter.active
-              ? `<button type="button" id="byog-gold-clear-btn" class="byog-mini-btn">Reset</button>`
+              ? `<button type="button" id="byog-gold-clear-btn" class="byog-mini-btn">${escapeHtml(st('supporter_reset'))}</button>`
               : ''}
           </div>
           <div id="byog-gold-status" class="byog-gold-status" aria-live="polite">
             ${hasCheckoutUrl
-              ? `<a href="${escapeAttribute(supporterCheckoutUrl)}" target="_blank" rel="noopener noreferrer" class="byog-mini-btn">Get a Gold Supporter Key &rarr;</a>`
-              : (!this._supporter.active ? 'Supporter checkout is paused while all BYOG creator tools remain 100% free. Already hold an offline NXGOLD key? Redeem it above.' : '')}
+              ? `<a href="${escapeAttribute(supporterCheckoutUrl)}" target="_blank" rel="noopener noreferrer" class="byog-mini-btn">${escapeHtml(st('supporter_get'))}</a>`
+              : (!this._supporter.active ? escapeHtml(st('supporter_note')) : '')}
           </div>
         </section>
 
         <section class="byog-section">
           <div class="byog-section-head">
-            <h3>Creator Toolkit &amp; Resources</h3>
-            <span class="byog-subtle-badge">Curated Game Dev Tools</span>
+            <h3>${escapeHtml(st('toolkit_title'))}</h3>
+            <span class="byog-subtle-badge">${escapeHtml(st('toolkit_badge'))}</span>
           </div>
           <div class="byog-toolkit-grid">
             ${toolkitHtml}
@@ -307,7 +317,7 @@ export class CartridgeStudioModal {
     try {
       text = await file.text();
     } catch (_) {
-      this._setStatus('Unable to read the selected file.', 'error');
+      this._setStatus(st('read_failed'), 'error');
       return;
     }
 
@@ -315,29 +325,30 @@ export class CartridgeStudioModal {
       if (name.endsWith('.nxvault')) {
         const res = await restoreVaultBackup(text);
         await this.refreshData();
-        this._setStatus(`Restored ${res.restoredCount} cartridge(s) into your local vault.`, 'success');
-        showToast(`Vault restored (${res.restoredCount} games)`);
+        const restoredMsg = st('restored', { count: res.restoredCount });
+        this._setStatus(restoredMsg, 'success');
+        showToast(restoredMsg);
         return;
       }
 
       if (name.endsWith('.nxcart')) {
         const parsed = parseCartridgeFile(text);
         if (!parsed.valid) {
-          this._setStatus(parsed.error || 'Invalid .nxcart file.', 'error');
+          this._setStatus(parsed.error || st('bad_file'), 'error');
           return;
         }
         const saved = await saveCartridge({ ...parsed.cartridge, source: 'nxcart-import' });
         await this.refreshData();
-        showToast(`Imported "${saved.title}"`);
+        showToast(st('added', { title: saved.title }));
         this._launchCartridge(saved.id);
         return;
       }
 
       // Standard single-file HTML cartridge
-      const fallbackTitle = file.name.replace(/\.(html?|txt)$/i, '').replace(/[-_]+/g, ' ').trim() || 'My AI Game';
+      const fallbackTitle = file.name.replace(/\.(html?|txt)$/i, '').replace(/[-_]+/g, ' ').trim() || st('default_title');
       const check = validateCartridgeHtml(text, { fallbackTitle });
       if (!check.valid) {
-        this._setStatus(check.error || 'HTML file failed cartridge validation.', 'error');
+        this._setStatus(check.error || st('not_html'), 'error');
         return;
       }
       const saved = await saveCartridge({
@@ -347,10 +358,10 @@ export class CartridgeStudioModal {
         source: 'html-drop'
       });
       await this.refreshData();
-      showToast(`Loaded "${saved.title}"`);
+      showToast(st('added', { title: saved.title }));
       this._launchCartridge(saved.id);
     } catch (err) {
-      this._setStatus(err?.message || 'Failed to import cartridge.', 'error');
+      this._setStatus(err?.message || st('add_failed'), 'error');
     }
   }
 
@@ -381,7 +392,7 @@ export class CartridgeStudioModal {
         try {
           await saveCartridge(DEMO_THREEJS_CARTRIDGE);
         } catch (_) {}
-        showToast('Launching Skyline Cube Runner 3D');
+        showToast(st('demo_starting'));
         this._launchCartridge(DEMO_CARTRIDGE_ID);
         return;
       }
@@ -389,10 +400,10 @@ export class CartridgeStudioModal {
       if (e.target.closest('#byog-copy-prompt-btn')) {
         const ok = await copyTextSafe(ANTIGRAVITY_STARTER_PROMPT);
         if (ok) {
-          this._setStatus('Prompt copied. Paste it into your AI tool and add your idea at the end.', 'success');
-          showToast('Starter prompt copied');
+          this._setStatus(st('prompt_copied'), 'success');
+          showToast(st('prompt_toast'));
         } else {
-          this._setStatus('Clipboard permission blocked. Try again from a user gesture.', 'error');
+          this._setStatus(st('copy_blocked'), 'error');
         }
         return;
       }
@@ -402,10 +413,10 @@ export class CartridgeStudioModal {
           const json = await exportVaultBackup();
           const stamp = new Date().toISOString().slice(0, 10);
           triggerFileDownload(`nexoraplay-vault-${stamp}.nxvault`, json);
-          this._setStatus('Exported full .nxvault backup file.', 'success');
-          showToast('Vault backup downloaded (.nxvault)');
+          this._setStatus(st('backup_done'), 'success');
+          showToast(st('backup_done'));
         } catch (err) {
-          this._setStatus(err?.message || 'Failed to export vault.', 'error');
+          this._setStatus(err?.message || st('backup_failed'), 'error');
         }
         return;
       }
@@ -423,11 +434,12 @@ export class CartridgeStudioModal {
         const res = await activateSupporterKey(keyStr);
         if (res.valid) {
           this._supporter = { active: true, ...res };
-          this._setStatus(`Gold Cabinet unlocked for ${res.holder}!`, 'success');
-          showToast('Gold Cabinet Supporter Frame unlocked');
+          const unlockedMsg = st('supporter_active', { name: res.holder || '' }).trim();
+          this._setStatus(unlockedMsg, 'success');
+          showToast(unlockedMsg);
         } else {
-          if (statusEl) statusEl.textContent = res.error || 'Invalid Gold Supporter Key.';
-          this._setStatus(res.error || 'Invalid Gold Supporter Key.', 'error');
+          if (statusEl) statusEl.textContent = st('supporter_bad');
+          this._setStatus(st('supporter_bad'), 'error');
         }
         return;
       }
@@ -435,7 +447,7 @@ export class CartridgeStudioModal {
       if (e.target.closest('#byog-gold-clear-btn')) {
         clearSupporterKey();
         this._supporter = { active: false };
-        this._setStatus('Gold Cabinet Supporter Key cleared.', 'info');
+        this._setStatus(st('supporter_cleared'), 'info');
         return;
       }
 
@@ -451,25 +463,25 @@ export class CartridgeStudioModal {
         } else if (action === 'delete') {
           await deleteCartridge(id);
           await this.refreshData();
-          this._setStatus(`Removed "${cart.title}" from your local vault.`, 'info');
+          this._setStatus(st('removed', { title: cart.title }), 'info');
         } else if (action === 'export') {
           const content = exportCartridgeFile(cart);
           const safeSlug = cart.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cartridge';
           triggerFileDownload(`${safeSlug}.nxcart`, content);
-          showToast(`Exported ${safeSlug}.nxcart`);
+          showToast(st('backup_done'));
         } else if (action === 'share') {
           const share = await buildCartridgeShareLink(cart, {
             portalOrigin: window.location.origin
           });
           if (share.ok && share.url) {
             await copyTextSafe(share.url);
-            this._setStatus(`Share link copied (Tier ${share.tier})!`, 'success');
-            showToast(`Cartridge share link copied (Tier ${share.tier})`);
+            this._setStatus(st('link_copied'), 'success');
+            showToast(st('link_copied'));
           } else {
             const content = exportCartridgeFile(cart);
             const safeSlug = cart.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cartridge';
             triggerFileDownload(`${safeSlug}.nxcart`, content);
-            this._setStatus(share.error || 'Exported portable .nxcart file for sharing.', 'info');
+            this._setStatus(st('too_big_for_link'), 'info');
           }
         }
       }
