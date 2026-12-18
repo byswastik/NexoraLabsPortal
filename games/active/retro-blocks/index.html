@@ -220,6 +220,18 @@
   }
   .chip-btn:active { transform: translateY(2px); }
   .title-best { font-size: 15px; font-weight: 600; color: var(--muted); }
+  .mode-seg { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(28, 18, 11, 0.82); border: 1px solid rgba(231, 183, 102, 0.35); }
+  .mode-seg button { min-height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 15px; font-weight: 700; cursor: pointer; }
+  .mode-seg button.on { background: var(--cream); color: #2a1606; }
+  .stage-card { display: none; flex-direction: column; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: rgba(28, 18, 11, 0.82); border: 1px solid rgba(231, 183, 102, 0.35); }
+  body.stages-on .stage-card { display: flex; }
+  .stage-pips { display: grid; grid-template-columns: repeat(6, 38px); gap: 6px; }
+  .stage-pips button { height: 34px; border-radius: 9px; border: 1px solid rgba(231, 183, 102, 0.3); background: rgba(255, 240, 210, 0.05); color: var(--muted); font-size: 14px; font-weight: 800; cursor: pointer; }
+  .stage-pips button.won { color: #2a1606; background: #c99a4b; border-color: #e7b766; }
+  .stage-pips button.sel { outline: 2px solid #fff1c8; outline-offset: 2px; }
+  .stage-pips button:disabled { opacity: 0.35; cursor: default; }
+  .stage-goal { margin: 0; font-size: 15px; font-weight: 600; color: var(--cream); text-align: center; }
+  .stage-goal b { color: var(--brass-hi); }
   .title-best b { font-family: 'JetBrains Mono', ui-monospace, monospace; color: var(--brass-hi); font-weight: 700; }
 
   /* ── Panels (end of run, pause) ── */
@@ -347,6 +359,7 @@
 
   @media (max-width: 520px) {
     #btn-mute { display: none; }
+    .stage-pips { grid-template-columns: repeat(6, 34px); gap: 5px; }
     #top-banner { grid-template-columns: 1fr auto; padding-left: calc(10px + var(--safe-l)); }
     .stat-val { font-size: 21px; }
     .stat-score .stat-val { font-size: 26px; }
@@ -372,6 +385,9 @@
     .logo-word { font-size: clamp(40px, 13vh, 72px); }
     .tagline { font-size: 15px; }
     .play-btn { min-height: 58px; }
+    .title-actions { gap: 8px; }
+    .stage-card { padding: 8px 10px; gap: 6px; }
+    .stage-pips button { height: 28px; }
     .panel { padding: 16px 18px; }
     .final-score { margin-top: 6px; font-size: 40px; }
     .run-stats { grid-template-columns: repeat(4, 1fr); margin: 10px 0; }
@@ -409,7 +425,7 @@
         <span class="stat-val" id="hud-score">0</span>
       </div>
       <div class="stat-group">
-        <span class="stat-label">Lines</span>
+        <span class="stat-label" id="hud-lines-label">Lines</span>
         <span class="stat-val" id="hud-lines">0</span>
       </div>
       <div class="stat-group">
@@ -496,6 +512,17 @@
       <p class="tagline">Fill rows to clear them before the stack reaches the top.</p>
     </div>
     <div class="title-actions">
+      <div class="mode-seg" role="group" aria-label="Mode">
+        <button type="button" id="btn-mode-marathon" class="on">Marathon</button>
+        <button type="button" id="btn-mode-stages">Stages</button>
+      </div>
+      <div class="stage-card" id="stageCard">
+        <div class="stage-pips" id="stagePips">
+          <button type="button" data-stage="0">1</button><button type="button" data-stage="1">2</button><button type="button" data-stage="2">3</button><button type="button" data-stage="3">4</button><button type="button" data-stage="4">5</button><button type="button" data-stage="5">6</button>
+          <button type="button" data-stage="6">7</button><button type="button" data-stage="7">8</button><button type="button" data-stage="8">9</button><button type="button" data-stage="9">10</button><button type="button" data-stage="10">11</button><button type="button" data-stage="11">12</button>
+        </div>
+        <p class="stage-goal">Stage <span id="stageNum">1</span>: clear <b id="stageRows">3</b> stone rows <span id="stageSpeed"></span></p>
+      </div>
       <button class="play-btn" id="btn-play">Play</button>
       <div class="title-secondary">
         <button class="chip-btn" id="btn-title-sound">Sound: On</button>
@@ -1181,6 +1208,51 @@ function stopBgm() {
 let gameState = 'START'; // 'START' (title demo) | 'PLAYING' | 'PAUSED' | 'GAMEOVER'
 let grid = Array.from({ length: TOTAL_ROWS }, () => Array(COLS).fill(0));
 
+// Stages: each starts with rows of stone (one or two gaps per row) to dig out, at a set speed.
+const STAGES = [
+  { rows: 3, holes: 1, level: 1 }, { rows: 4, holes: 1, level: 1 }, { rows: 5, holes: 1, level: 2 },
+  { rows: 6, holes: 1, level: 2 }, { rows: 6, holes: 2, level: 3 }, { rows: 7, holes: 1, level: 4 },
+  { rows: 8, holes: 2, level: 4 }, { rows: 8, holes: 1, level: 5 }, { rows: 9, holes: 2, level: 6 },
+  { rows: 10, holes: 1, level: 7 }, { rows: 11, holes: 2, level: 8 }, { rows: 12, holes: 2, level: 9 }
+];
+let playMode = 'marathon'; // 'marathon' | 'stages'
+let stageIdx = 0;          // the stage picked on the title
+let stageOpen = 0;         // highest stage that can be played
+let startLevel = 1;
+let piecesUsed = 0;
+let stageWon = false;
+let stageStars = [];
+
+stageOpen = Math.max(0, Math.min(STAGES.length - 1, parseInt(store.get('stage_open', 0), 10) || 0));
+stageIdx = Math.max(0, Math.min(stageOpen, parseInt(store.get('stage_sel', stageOpen), 10) || 0));
+playMode = store.get('mode', 'marathon') === 'stages' ? 'stages' : 'marathon';
+stageStars = Array.isArray(store.get('stage_stars', [])) ? store.get('stage_stars', []) : [];
+
+function stoneRowsLeft() {
+  let n = 0;
+  for (let r = 0; r < TOTAL_ROWS; r++) if (grid[r].includes(8)) n++;
+  return n;
+}
+function layStones(idx) {
+  const st = STAGES[idx];
+  let seed = (idx + 1) * 7919;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  let last = -1;
+  for (let i = 0; i < st.rows; i++) {
+    const r = TOTAL_ROWS - 1 - i;
+    let a = Math.floor(rnd() * COLS);
+    if (a === last) a = (a + 3) % COLS;
+    last = a;
+    const gaps = [a];
+    if (st.holes > 1) gaps.push((a + 2 + Math.floor(rnd() * (COLS - 3))) % COLS);
+    for (let c = 0; c < COLS; c++) grid[r][c] = gaps.includes(c) ? 0 : 8;
+  }
+}
+function starsForStage(idx, pieces) {
+  const rows = STAGES[idx].rows;
+  return pieces <= rows * 3 ? 3 : pieces <= rows * 4.5 ? 2 : 1;
+}
+
 let bag = [];
 let nextQueue = [];
 let holdPiece = null;
@@ -1363,10 +1435,11 @@ function addScore(points, pop = true) {
 
 function updateHud() {
   if (isDemo()) return;
-  if (lines !== shownLines) {
-    if (shownLines >= 0 && lines > shownLines) popEl(hudLinesEl);
-    shownLines = lines;
-    if (hudLinesEl) hudLinesEl.innerText = lines;
+  const linesShown = playMode === 'stages' ? stoneRowsLeft() : lines;
+  if (linesShown !== shownLines) {
+    if (shownLines >= 0 && linesShown !== shownLines) popEl(hudLinesEl);
+    shownLines = linesShown;
+    if (hudLinesEl) hudLinesEl.innerText = linesShown;
   }
   if (level !== shownLevel) {
     if (shownLevel >= 0 && level > shownLevel) popEl(hudLevelEl);
@@ -1595,6 +1668,7 @@ function hardDrop() {
 }
 
 function lockPiece() {
+  if (gameState === 'PLAYING') piecesUsed++;
   if (!currentPiece) return;
 
   const tspinResult = detectTSpin();
@@ -1719,7 +1793,7 @@ function clearLines(tspinResult) {
     const prevLevel = level;
     addScore(linePts);
     lines += numLines;
-    level = Math.floor(lines / 10) + 1;
+    level = Math.floor(lines / 10) + startLevel;
     if (level > prevLevel && !isDemo() && window.NexoraSDK && typeof NexoraSDK.levelComplete === 'function') {
       NexoraSDK.levelComplete({ level: prevLevel, score });
     }
@@ -1813,7 +1887,27 @@ function finishClear() {
   lockFlash.length = 0;
   clearAnim = null;
   canHold = true;
+  if (playMode === 'stages' && gameState === 'PLAYING' && stoneRowsLeft() === 0) {
+    winStage();
+    return;
+  }
+  updateHud();
   spawnPiece();
+}
+
+function winStage() {
+  stageWon = true;
+  const stars = starsForStage(stageIdx, piecesUsed);
+  stageStars[stageIdx] = Math.max(stageStars[stageIdx] || 0, stars);
+  store.set('stage_stars', stageStars);
+  if (stageIdx + 1 < STAGES.length && stageOpen < stageIdx + 1) {
+    stageOpen = stageIdx + 1;
+    store.set('stage_open', stageOpen);
+  }
+  addCallout('Stage clear!', { color: '#ffd257', edge: '#7a4510', size: 1.3, life: 1.6 });
+  playSfx('levelup');
+  levelGlow = 1;
+  triggerGameOver();
 }
 
 function spawnPiece() {
@@ -1999,6 +2093,7 @@ function startDemo() {
     for (let c = 0; c < COLS; c++) grid[r][c] = c === gap ? 0 : 1 + ((r * 7 + c * 3) % 7);
   }
   spawnPiece();
+  if (typeof refreshStageUi === 'function') refreshStageUi();
 }
 
 function triggerGameOver() {
@@ -2008,11 +2103,13 @@ function triggerGameOver() {
   dasDirection = 0;
   isSoftDropping = false;
   stopBgm();
-  playSfx('gameover');
-  addTrauma(0.65);
-  kickV += CELL_SIZE * 3;
+  if (!stageWon) {
+    playSfx('gameover');
+    addTrauma(0.65);
+    kickV += CELL_SIZE * 3;
+  }
 
-  if (score > highScore) {
+  if (playMode === 'marathon' && score > highScore) {
     highScore = score;
     store.set('highscore', highScore);
     wasNewBest = true;
@@ -2060,6 +2157,34 @@ function showEndPanel() {
   }
   const shared = window.NexoraScreens;
   if (modal && modal.classList) modal.classList.toggle('nx-replaced', Boolean(shared));
+  if (shared && playMode === 'stages') {
+    const st = STAGES[stageIdx];
+    const last = stageIdx + 1 >= STAGES.length;
+    shared.end(stageWon ? {
+      outcome: 'win',
+      kicker: `Stage ${stageIdx + 1} of ${STAGES.length}`,
+      title: last ? 'All stages cleared' : 'Stage cleared',
+      line: last ? 'Every stone row is gone. Marathon is waiting.' : `Stage ${stageIdx + 2} is open: ${STAGES[stageIdx + 1].rows} stone rows.`,
+      stars: starsForStage(stageIdx, piecesUsed),
+      score, best: score, newBest: false,
+      stats: [['Pieces', String(piecesUsed)], ['Stone rows', String(st.rows)], ['Lines', String(lines)], ['Level', String(level)]],
+      tip: starsForStage(stageIdx, piecesUsed) < 3 ? `Use ${st.rows * 3} pieces or fewer for three stars` : '',
+      primary: last
+        ? { label: 'Play again', run: () => document.getElementById('btn-restart').click() }
+        : { label: 'Next stage', run: () => { stageIdx += 1; store.set('stage_sel', stageIdx); document.getElementById('btn-restart').click(); } }
+    } : {
+      outcome: 'lose',
+      kicker: `Stage ${stageIdx + 1} of ${STAGES.length}`,
+      title: 'The stack topped out',
+      line: `${stoneRowsLeft()} stone ${stoneRowsLeft() === 1 ? 'row' : 'rows'} left to clear.`,
+      stars: 0,
+      score, best: score, newBest: false,
+      stats: [['Pieces', String(piecesUsed)], ['Stone left', String(stoneRowsLeft())], ['Lines', String(lines)], ['Level', String(level)]],
+      tip: 'Drop pieces into the gaps to break the stone',
+      primary: { label: 'Try again', run: () => document.getElementById('btn-restart').click() }
+    });
+    return;
+  }
   if (shared) {
     shared.end({
       outcome: 'over',
@@ -2104,6 +2229,20 @@ function resetGame() {
   shownLines = -1;
   shownLevel = -1;
   if (!hintsDone && !IS_PREVIEW) startHints();
+
+  startLevel = 1;
+  piecesUsed = 0;
+  stageWon = false;
+  const linesLabel = document.getElementById('hud-lines-label');
+  if (playMode === 'stages') {
+    const st = STAGES[stageIdx];
+    startLevel = st.level;
+    level = st.level;
+    dropInterval = Math.max(70, Math.floor(1000 * Math.pow(0.85, level - 1)));
+    layStones(stageIdx);
+    if (linesLabel) linesLabel.innerText = 'Stone';
+    addCallout(`Stage ${stageIdx + 1}`, { sub: `Clear ${st.rows} stone rows`, color: '#ffe2a1', edge: '#6b3f12', size: 1, life: 2 });
+  } else if (linesLabel) linesLabel.innerText = 'Lines';
 
   gameState = 'PLAYING';
   updateHud();
@@ -2483,6 +2622,43 @@ function onTap(id, fn) {
   });
 }
 onTap('btn-play', () => beginFromTitle());
+
+function refreshStageUi() {
+  document.body.classList.toggle('stages-on', playMode === 'stages');
+  const mBtn = document.getElementById('btn-mode-marathon');
+  const sBtn = document.getElementById('btn-mode-stages');
+  if (mBtn) mBtn.classList.toggle('on', playMode === 'marathon');
+  if (sBtn) sBtn.classList.toggle('on', playMode === 'stages');
+  document.querySelectorAll('#stagePips button').forEach(b => {
+    const i = Number(b.dataset.stage);
+    b.disabled = i > stageOpen;
+    b.classList.toggle('sel', i === stageIdx);
+    b.classList.toggle('won', (stageStars[i] || 0) > 0);
+    b.setAttribute('aria-label', `Stage ${i + 1}${i > stageOpen ? ', locked' : (stageStars[i] ? `, ${stageStars[i]} stars` : '')}`);
+  });
+  setText('stageNum', stageIdx + 1);
+  setText('stageRows', STAGES[stageIdx].rows);
+  setText('stageSpeed', STAGES[stageIdx].level > 1 ? `at speed ${STAGES[stageIdx].level}` : '');
+}
+function setPlayMode(m) {
+  playMode = m;
+  store.set('mode', m);
+  playSfx('ui');
+  refreshStageUi();
+}
+onTap('btn-mode-marathon', () => setPlayMode('marathon'));
+onTap('btn-mode-stages', () => setPlayMode('stages'));
+document.querySelectorAll('#stagePips button').forEach(b => {
+  b.addEventListener('click', () => {
+    const i = Number(b.dataset.stage);
+    if (i > stageOpen) return;
+    stageIdx = i;
+    store.set('stage_sel', i);
+    playSfx('ui');
+    refreshStageUi();
+  });
+});
+refreshStageUi();
 onTap('btn-restart', () => {
   if (gameState !== 'GAMEOVER' || !endShown || elapsed - endShownAt < 0.25) return;
   playSfx('ui');

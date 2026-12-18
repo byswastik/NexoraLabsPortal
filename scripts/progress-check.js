@@ -275,9 +275,70 @@ async function pinball(browser) {
   await phone.close();
 }
 
+async function blocks(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e.message || e).slice(0, 160)));
+  await page.goto(`${ORIGIN}${GAME('retro-blocks')}`, { waitUntil: 'load' });
+  await page.waitForTimeout(1500);
+  /* global STAGES, stageOpen, stageIdx, playMode, stageStars, refreshStageUi, setPlayMode, resetGame, finishClear, stoneRowsLeft, triggerGameOver, grid, piecesUsed, clearAnim, gameState, level, TOTAL_ROWS, COLS */
+  const has = await page.evaluate(() => typeof STAGES !== 'undefined');
+  if (!has) { log('BLOCKS stages: no STAGES in the page'); await ctx.close(); return; }
+  log(`BLOCKS fresh save: mode ${await page.evaluate(() => playMode)}, stages open ${await page.evaluate(() => stageOpen + 1)} of ${await page.evaluate(() => STAGES.length)}`);
+  await page.click('#btn-mode-stages');
+  await page.waitForTimeout(400);
+  await shot(page, 'blocks-title-stages');
+  await page.click('#btn-play');
+  await page.waitForTimeout(2200);
+  log(`BLOCKS stage 1 start: state ${await page.evaluate(() => gameState)}, stone rows ${await page.evaluate(() => stoneRowsLeft())}, level ${await page.evaluate(() => level)}`);
+  await shot(page, 'blocks-stage1-play');
+  // Walk every stage: break the stone in a live game and follow the end card's main button
+  const walk = [];
+  for (let k = 0; k < 12; k++) {
+    const st = await page.evaluate(() => ({ i: stageIdx + 1, rows: stoneRowsLeft(), lvl: level, state: gameState }));
+    await page.evaluate(() => {
+      for (let r = 0; r < TOTAL_ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c] === 8) grid[r][c] = 0;
+      piecesUsed = 14;
+      clearAnim = { rows: [TOTAL_ROWS - 1], t: 0, dur: 0.1 };
+      finishClear();
+    });
+    await page.waitForTimeout(2600);
+    const card = await page.evaluate(() => {
+      const t = document.querySelector('.nx-title');
+      const b = document.querySelector('.nx-btn--primary');
+      return { title: t ? t.textContent.trim() : '', btn: b ? b.textContent.trim() : '' };
+    });
+    walk.push(`${st.i}:${st.rows} rows at speed ${st.lvl} -> "${card.title}" [${card.btn}]`);
+    if (k === 0) await shot(page, 'blocks-stage-clear');
+    if (k === 11) break;
+    await page.evaluate(() => { const b = document.querySelector('.nx-btn--primary'); if (b) b.click(); else { stageIdx += 1; resetGame(); } });
+    await page.waitForTimeout(1800);
+  }
+  log(`BLOCKS stage walk: ${walk.join('; ')}`);
+  log(`BLOCKS after the walk: open ${await page.evaluate(() => stageOpen + 1)}, stars ${await page.evaluate(() => JSON.stringify(stageStars))}`);
+  // A top-out in a stage
+  await page.evaluate(() => { stageIdx = 2; resetGame(); });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => triggerGameOver());
+  await page.waitForTimeout(2600);
+  await shot(page, 'blocks-stage-lost');
+  log(`BLOCKS page errors: ${errors.length ? errors.slice(0, 3).join(' | ') : 'none'}`);
+  await ctx.close();
+
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const m = await phone.newPage();
+  await m.goto(`${ORIGIN}${GAME('retro-blocks')}`, { waitUntil: 'load' });
+  await m.waitForTimeout(1500);
+  await m.evaluate(() => { stageOpen = 5; stageStars = [3, 2, 3, 1, 2]; setPlayMode('stages'); });
+  await m.waitForTimeout(300);
+  await shot(m, 'blocks-phone-title');
+  await phone.close();
+}
+
 const TOUR_NAME = (k) => ['first round', 'second round', 'round of 16', 'quarterfinal', 'semifinal', 'final'][k];
 
-const CHECKS = { tennis, gridiron, pinball };
+const CHECKS = { blocks, tennis, gridiron, pinball };
 
 async function main() {
   fs.mkdirSync(outDir, { recursive: true });
