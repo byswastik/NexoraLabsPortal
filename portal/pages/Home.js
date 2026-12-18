@@ -480,6 +480,8 @@ export class HomeView {
 
         ${renderStage()}
 
+        ${shelvesMarkup}
+
         ${renderKinds()}
 
         ${renderStarRoad()}
@@ -503,8 +505,6 @@ export class HomeView {
             </button>
           </div>
         ` : ''}
-
-        ${shelvesMarkup}
 
         <section class="home-fresh-strip hidden" id="home-fresh-strip" aria-labelledby="home-fresh-title">
           <div class="section-title">
