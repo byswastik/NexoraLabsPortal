@@ -427,6 +427,22 @@ export const PAGE_TRANSLATIONS = {
       "share_too_big": "This game is too big for a link. Use Backup to save it as a file instead.",
       "quarantined": "This game was taken down and can't be published.",
       "load_failed": "We couldn't load this game."
+    },
+    "toolpage": {
+      "heading": "Games made with {name}",
+      "heading_other": "Games made with other AI tools",
+      "title": "Games made with {name}: play free in your browser",
+      "title_other": "Games made with other AI tools: play free",
+      "intro": {
+        "claude": "Browser games people built by chatting with Claude, Anthropic's AI. Each one is a single page that runs right here, with no download and no account.",
+        "chatgpt": "Games people made by describing them to ChatGPT. Pick one and play it in your browser in a second, on a phone or a computer.",
+        "gemini": "Games made with Google Gemini, from quick arcade ideas to full puzzle runs. All free to play in your browser.",
+        "cursor": "Games built in the Cursor code editor with its AI. Play them free in your browser, no install.",
+        "antigravity": "Games built with Google Antigravity's coding agents. Every one runs in your browser, free.",
+        "grok": "Games people made with Grok. Free to play in your browser, with no download.",
+        "copilot": "Games built with GitHub Copilot or Microsoft Copilot. Play them free, right in your browser.",
+        "other": "Games made with AI tools beyond the big names. Each one runs in your browser, free, with no account."
+      }
     }
   },
   "es": {
@@ -853,6 +869,22 @@ export const PAGE_TRANSLATIONS = {
       "share_too_big": "Este juego es demasiado grande para un enlace. Usa Copia para guardarlo como archivo.",
       "quarantined": "Este juego fue retirado y no se puede publicar.",
       "load_failed": "No pudimos cargar este juego."
+    },
+    "toolpage": {
+      "heading": "Juegos hechos con {name}",
+      "heading_other": "Juegos hechos con otras herramientas de IA",
+      "title": "Juegos hechos con {name}: juega gratis en tu navegador",
+      "title_other": "Juegos hechos con otras herramientas de IA: juega gratis",
+      "intro": {
+        "claude": "Juegos que la gente creó conversando con Claude, la IA de Anthropic. Cada uno es una sola página que funciona aquí mismo, sin descargas ni cuenta.",
+        "chatgpt": "Juegos que la gente creó describiéndolos a ChatGPT. Elige uno y juégalo en tu navegador al instante, en el móvil o en el ordenador.",
+        "gemini": "Juegos hechos con Google Gemini, desde ideas arcade rápidas hasta puzles completos. Todos gratis en tu navegador.",
+        "cursor": "Juegos creados en el editor Cursor con su IA. Juega gratis en tu navegador, sin instalar nada.",
+        "antigravity": "Juegos creados con los agentes de Google Antigravity. Todos funcionan gratis en tu navegador.",
+        "grok": "Juegos que la gente creó con Grok. Gratis en tu navegador, sin descargas.",
+        "copilot": "Juegos creados con GitHub Copilot o Microsoft Copilot. Juégalos gratis en tu navegador.",
+        "other": "Juegos hechos con otras herramientas de IA. Todos funcionan gratis en tu navegador, sin cuenta."
+      }
     }
   },
   "pt-br": {
@@ -1279,6 +1311,22 @@ export const PAGE_TRANSLATIONS = {
       "share_too_big": "Este jogo é grande demais para um link. Use Backup para salvá-lo como arquivo.",
       "quarantined": "Este jogo foi removido e não pode ser publicado.",
       "load_failed": "Não conseguimos carregar este jogo."
+    },
+    "toolpage": {
+      "heading": "Jogos feitos com {name}",
+      "heading_other": "Jogos feitos com outras ferramentas de IA",
+      "title": "Jogos feitos com {name}: jogue grátis no navegador",
+      "title_other": "Jogos feitos com outras ferramentas de IA: jogue grátis",
+      "intro": {
+        "claude": "Jogos que as pessoas criaram conversando com o Claude, a IA da Anthropic. Cada um é uma única página que roda aqui mesmo, sem download e sem conta.",
+        "chatgpt": "Jogos que as pessoas criaram descrevendo para o ChatGPT. Escolha um e jogue no navegador na hora, no celular ou no computador.",
+        "gemini": "Jogos feitos com o Google Gemini, de ideias de arcade rápidas a quebra-cabeças completos. Todos grátis no navegador.",
+        "cursor": "Jogos criados no editor Cursor com a IA dele. Jogue grátis no navegador, sem instalar.",
+        "antigravity": "Jogos criados com os agentes do Google Antigravity. Todos rodam grátis no navegador.",
+        "grok": "Jogos que as pessoas fizeram com o Grok. Grátis no navegador, sem download.",
+        "copilot": "Jogos criados com GitHub Copilot ou Microsoft Copilot. Jogue grátis no navegador.",
+        "other": "Jogos feitos com outras ferramentas de IA. Todos rodam grátis no navegador, sem conta."
+      }
     }
   },
   "de": {
@@ -1705,6 +1753,22 @@ export const PAGE_TRANSLATIONS = {
       "share_too_big": "Dieses Spiel ist zu groß für einen Link. Speichere es mit Sicherung als Datei.",
       "quarantined": "Dieses Spiel wurde entfernt und kann nicht veröffentlicht werden.",
       "load_failed": "Wir konnten dieses Spiel nicht laden."
+    },
+    "toolpage": {
+      "heading": "Spiele gemacht mit {name}",
+      "heading_other": "Spiele gemacht mit anderen KI-Tools",
+      "title": "Spiele gemacht mit {name}: kostenlos im Browser spielen",
+      "title_other": "Spiele gemacht mit anderen KI-Tools: kostenlos spielen",
+      "intro": {
+        "claude": "Browserspiele, die Leute im Chat mit Claude, der KI von Anthropic, gebaut haben. Jedes ist eine einzelne Seite, die direkt hier läuft, ohne Download und ohne Konto.",
+        "chatgpt": "Spiele, die Leute ChatGPT beschrieben haben. Wähl eins und spiel es sofort im Browser, am Handy oder am Computer.",
+        "gemini": "Spiele gemacht mit Google Gemini, von schnellen Arcade-Ideen bis zu ganzen Rätselrunden. Alle kostenlos im Browser.",
+        "cursor": "Spiele, gebaut im Code-Editor Cursor mit seiner KI. Kostenlos im Browser spielen, ohne Installation.",
+        "antigravity": "Spiele, gebaut mit den Coding-Agenten von Google Antigravity. Alle laufen kostenlos im Browser.",
+        "grok": "Spiele, die Leute mit Grok gemacht haben. Kostenlos im Browser, ohne Download.",
+        "copilot": "Spiele, gebaut mit GitHub Copilot oder Microsoft Copilot. Kostenlos direkt im Browser spielen.",
+        "other": "Spiele, gemacht mit anderen KI-Tools. Alle laufen kostenlos im Browser, ohne Konto."
+      }
     }
   },
   "fr": {
@@ -2131,6 +2195,22 @@ export const PAGE_TRANSLATIONS = {
       "share_too_big": "Ce jeu est trop lourd pour un lien. Utilisez Sauvegarde pour l'enregistrer en fichier.",
       "quarantined": "Ce jeu a été retiré et ne peut pas être publié.",
       "load_failed": "Nous n'avons pas pu charger ce jeu."
+    },
+    "toolpage": {
+      "heading": "Jeux faits avec {name}",
+      "heading_other": "Jeux faits avec d'autres outils d'IA",
+      "title": "Jeux faits avec {name} : jouez gratuitement dans le navigateur",
+      "title_other": "Jeux faits avec d'autres outils d'IA : jouez gratuitement",
+      "intro": {
+        "claude": "Des jeux créés en discutant avec Claude, l'IA d'Anthropic. Chacun tient en une seule page qui tourne ici même, sans téléchargement ni compte.",
+        "chatgpt": "Des jeux créés en les décrivant à ChatGPT. Choisissez-en un et jouez tout de suite dans le navigateur, sur téléphone ou ordinateur.",
+        "gemini": "Des jeux faits avec Google Gemini, de petites idées d'arcade à de vrais puzzles. Tous gratuits dans le navigateur.",
+        "cursor": "Des jeux créés dans l'éditeur Cursor avec son IA. Jouez gratuitement dans le navigateur, sans installation.",
+        "antigravity": "Des jeux créés avec les agents de Google Antigravity. Tous tournent gratuitement dans le navigateur.",
+        "grok": "Des jeux faits avec Grok. Gratuits dans le navigateur, sans téléchargement.",
+        "copilot": "Des jeux créés avec GitHub Copilot ou Microsoft Copilot. Jouez gratuitement dans le navigateur.",
+        "other": "Des jeux faits avec d'autres outils d'IA. Tous tournent gratuitement dans le navigateur, sans compte."
+      }
     }
   },
   "tr": {
@@ -2557,6 +2637,22 @@ export const PAGE_TRANSLATIONS = {
       "share_too_big": "Bu oyun bağlantı için çok büyük. Dosya olarak kaydetmek için Yedek'i kullan.",
       "quarantined": "Bu oyun kaldırıldı ve yayınlanamaz.",
       "load_failed": "Bu oyunu yükleyemedik."
+    },
+    "toolpage": {
+      "heading": "{name} ile yapılan oyunlar",
+      "heading_other": "Diğer yapay zeka araçlarıyla yapılan oyunlar",
+      "title": "{name} ile yapılan oyunlar: tarayıcında ücretsiz oyna",
+      "title_other": "Diğer yapay zeka araçlarıyla yapılan oyunlar: ücretsiz oyna",
+      "intro": {
+        "claude": "İnsanların Anthropic'in yapay zekası Claude ile sohbet ederek yaptığı oyunlar. Her biri burada çalışan tek bir sayfa; indirme ve hesap yok.",
+        "chatgpt": "İnsanların ChatGPT'ye anlatarak yaptığı oyunlar. Birini seç, telefonda ya da bilgisayarda tarayıcında hemen oyna.",
+        "gemini": "Google Gemini ile yapılan oyunlar; hızlı arcade fikirlerinden tam bulmacalara. Hepsi tarayıcında ücretsiz.",
+        "cursor": "Cursor kod düzenleyicisinde yapay zekasıyla yapılan oyunlar. Kurulum yok, tarayıcında ücretsiz oyna.",
+        "antigravity": "Google Antigravity'nin kodlama ajanlarıyla yapılan oyunlar. Hepsi tarayıcında ücretsiz çalışır.",
+        "grok": "İnsanların Grok ile yaptığı oyunlar. Tarayıcında ücretsiz, indirme yok.",
+        "copilot": "GitHub Copilot ya da Microsoft Copilot ile yapılan oyunlar. Tarayıcında ücretsiz oyna.",
+        "other": "Diğer yapay zeka araçlarıyla yapılan oyunlar. Hepsi tarayıcında ücretsiz, hesap gerekmez."
+      }
     }
   },
   "ar": {
@@ -2983,6 +3079,22 @@ export const PAGE_TRANSLATIONS = {
       "share_too_big": "هذه اللعبة كبيرة جدًا على رابط. استخدم النسخ الاحتياطي لحفظها كملف.",
       "quarantined": "أُزيلت هذه اللعبة ولا يمكن نشرها.",
       "load_failed": "تعذر تحميل هذه اللعبة."
+    },
+    "toolpage": {
+      "heading": "ألعاب صُنعت باستخدام {name}",
+      "heading_other": "ألعاب صُنعت بأدوات ذكاء اصطناعي أخرى",
+      "title": "ألعاب صُنعت باستخدام {name}: العب مجانًا في المتصفح",
+      "title_other": "ألعاب صُنعت بأدوات ذكاء اصطناعي أخرى: العب مجانًا",
+      "intro": {
+        "claude": "ألعاب متصفح صنعها الناس بالحديث مع Claude، الذكاء الاصطناعي من Anthropic. كل لعبة صفحة واحدة تعمل هنا مباشرة، بلا تنزيل وبلا حساب.",
+        "chatgpt": "ألعاب صنعها الناس بوصفها لـ ChatGPT. اختر لعبة والعبها في المتصفح فورًا، على الهاتف أو الكمبيوتر.",
+        "gemini": "ألعاب صُنعت باستخدام Google Gemini، من أفكار أركيد سريعة إلى ألغاز كاملة. كلها مجانية في المتصفح.",
+        "cursor": "ألعاب صُنعت في محرر Cursor بذكائه الاصطناعي. العبها مجانًا في المتصفح بلا تثبيت.",
+        "antigravity": "ألعاب صُنعت بوكلاء البرمجة في Google Antigravity. كلها تعمل مجانًا في المتصفح.",
+        "grok": "ألعاب صنعها الناس باستخدام Grok. مجانية في المتصفح بلا تنزيل.",
+        "copilot": "ألعاب صُنعت باستخدام GitHub Copilot أو Microsoft Copilot. العبها مجانًا في المتصفح.",
+        "other": "ألعاب صُنعت بأدوات ذكاء اصطناعي أخرى. كلها تعمل مجانًا في المتصفح بلا حساب."
+      }
     }
   },
   "ja": {
@@ -3409,6 +3521,22 @@ export const PAGE_TRANSLATIONS = {
       "share_too_big": "このゲームはリンクにするには大きすぎます。バックアップでファイルとして保存してください。",
       "quarantined": "このゲームは削除されたため公開できません。",
       "load_failed": "このゲームを読み込めませんでした。"
+    },
+    "toolpage": {
+      "heading": "{name}で作られたゲーム",
+      "heading_other": "ほかのAIツールで作られたゲーム",
+      "title": "{name}で作られたゲーム:ブラウザで無料プレイ",
+      "title_other": "ほかのAIツールで作られたゲーム:無料プレイ",
+      "intro": {
+        "claude": "AnthropicのAI、Claudeとの会話から生まれたブラウザゲーム。どれも1ページで完結し、ダウンロードもアカウントも不要です。",
+        "chatgpt": "ChatGPTに説明して作られたゲーム。スマホでもパソコンでも、選んですぐブラウザで遊べます。",
+        "gemini": "Google Geminiで作られたゲーム。手軽なアーケードから本格パズルまで、すべて無料でブラウザで遊べます。",
+        "cursor": "コードエディタCursorのAIで作られたゲーム。インストール不要、ブラウザで無料で遊べます。",
+        "antigravity": "Google Antigravityのコーディングエージェントで作られたゲーム。すべてブラウザで無料で動きます。",
+        "grok": "Grokで作られたゲーム。ダウンロード不要、ブラウザで無料で遊べます。",
+        "copilot": "GitHub CopilotやMicrosoft Copilotで作られたゲーム。ブラウザで無料で遊べます。",
+        "other": "ほかのAIツールで作られたゲーム。どれもブラウザで無料、アカウント不要です。"
+      }
     }
   }
 };

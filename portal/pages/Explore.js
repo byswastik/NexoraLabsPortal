@@ -12,7 +12,17 @@ import { pickCampaign } from '../../shared/sponsor-campaigns.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { GAME_TOOLS, listGames } from '../creator/gamesApi.js';
 import { renderCreatorGameCard } from '../creator/creatorCards.js';
-import { toolPage, toolPageHeading, toolPageTitle } from '../../shared/tool-pages.js';
+import { toolPage } from '../../shared/tool-pages.js';
+
+/* The edge page for search engines keeps the English copy in shared/tool-pages.js;
+   the app shows the same words in the player's language. */
+function toolText(id, field) {
+  const page = toolPage(id);
+  if (!page) return '';
+  if (field === 'intro') return i18n.t(`toolpage.intro.${id}`);
+  const key = id === 'other' ? `toolpage.${field}_other` : `toolpage.${field}`;
+  return i18n.t(key, { name: page.name });
+}
 import { i18n } from '../utils/i18n.js';
 
 const ct = (key, params) => i18n.t(`creator.${key}`, params);
@@ -69,23 +79,20 @@ export class ExploreView {
   }
 
   _heading() {
-    return this.tool ? toolPageHeading(this.tool) : ct('gallery_title');
+    return this.tool ? toolText(this.tool, 'heading') : ct('gallery_title');
   }
 
   _intro() {
     return this.tool
-      ? toolPage(this.tool).intro
+      ? toolText(this.tool, 'intro')
       : ct('gallery_intro');
   }
 
   _updateSeo() {
     if (this.tool) {
-      updatePageSEO(toolPageTitle(this.tool), toolPage(this.tool).intro);
+      updatePageSEO(`${toolText(this.tool, 'title')} | NexoraPlay`, toolText(this.tool, 'intro'));
     } else {
-      updatePageSEO(
-        'Games made with AI: play free browser games by creators | NexoraPlay',
-        'Play free browser games people made with Claude, ChatGPT, Gemini, Cursor and other AI tools. No download, no account.'
-      );
+      updatePageSEO(`${ct('gallery_title')} | NexoraPlay`, ct('gallery_intro'));
     }
   }
 
