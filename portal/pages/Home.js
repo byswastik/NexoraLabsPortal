@@ -407,7 +407,7 @@ export class HomeView {
             </button>
           `).join('')}
           <button type="button" id="pill-filter-offline" class="category-pill-tab" data-cat="offline" aria-pressed="false">
-            <span>${escapeHtml(i18n.t('home.offline_vault') || 'Offline Vault')}</span>
+            <span>${escapeHtml(i18n.t('home.offline_vault'))}</span>
           </button>
         </div>
         <button type="button" id="home-cmd-palette-btn" class="category-pill-tab home-cmd-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="command-palette-modal" aria-label="${escapeAttribute(i18n.t('header.command_palette_aria'))}">

@@ -112,7 +112,7 @@ export const TRANSLATIONS = {
       search_placeholder: "Search instant games...",
       command_palette_placeholder: "Search games, genres, creators...",
       all_games: "All Games",
-      offline_vault: "Offline Vault",
+      offline_vault: "Plays offline",
       quests: "Quests",
       daily_quests: "Daily Quests",
       shuffle: "Shuffle",
@@ -240,7 +240,7 @@ export const TRANSLATIONS = {
       quests_banner_title: "Daily Quests",
       quests_banner_desc: "Complete fun challenges to earn XP and level up!",
       open_quests: "Open Quests",
-      offline_vault: "Offline Vault"
+      offline_vault: "Plays offline"
     },
     player: {
       quick_play: "More games",
@@ -380,7 +380,7 @@ export const TRANSLATIONS = {
       search_placeholder: "Buscar juegos...",
       command_palette_placeholder: "Buscar juegos, géneros, creadores...",
       all_games: "Todos los Juegos",
-      offline_vault: "Bóveda Offline",
+      offline_vault: "Sin conexión",
       quests: "Misiones",
       daily_quests: "Misiones Diarias",
       shuffle: "Aleatorio",
@@ -508,7 +508,7 @@ export const TRANSLATIONS = {
       quests_banner_title: "Misiones Diarias",
       quests_banner_desc: "¡Completa desafíos para ganar XP y subir de nivel!",
       open_quests: "Abrir Misiones",
-      offline_vault: "Bóveda Offline"
+      offline_vault: "Sin conexión"
     },
     player: {
       quick_play: "JUEGO RÁPIDO",
@@ -648,7 +648,7 @@ export const TRANSLATIONS = {
       search_placeholder: "Buscar jogos...",
       command_palette_placeholder: "Buscar jogos, gêneros, desenvolvedores...",
       all_games: "Todos os Jogos",
-      offline_vault: "Cofre Offline",
+      offline_vault: "Funciona offline",
       quests: "Missões",
       daily_quests: "Missões Diárias",
       shuffle: "Aleatório",
@@ -776,7 +776,7 @@ export const TRANSLATIONS = {
       quests_banner_title: "Missões Diárias",
       quests_banner_desc: "Complete desafios divertidos para ganhar XP e subir de nível!",
       open_quests: "Abrir Missões",
-      offline_vault: "Cofre Offline"
+      offline_vault: "Funciona offline"
     },
     player: {
       quick_play: "JOGO RÁPIDO",
@@ -916,7 +916,7 @@ export const TRANSLATIONS = {
       search_placeholder: "Spiele durchsuchen...",
       command_palette_placeholder: "Spiele, Genres, Entwickler suchen...",
       all_games: "Alle Spiele",
-      offline_vault: "Offline-Tresor",
+      offline_vault: "Offline spielbar",
       quests: "Quests",
       daily_quests: "Tägliche Quests",
       shuffle: "Zufall",
@@ -1044,7 +1044,7 @@ export const TRANSLATIONS = {
       quests_banner_title: "Tägliche Quests",
       quests_banner_desc: "Meistere spannende Aufgaben für XP und Level-Ups!",
       open_quests: "Quests öffnen",
-      offline_vault: "Offline-Tresor"
+      offline_vault: "Offline spielbar"
     },
     player: {
       quick_play: "SCHNELLSTART",
@@ -1184,7 +1184,7 @@ export const TRANSLATIONS = {
       search_placeholder: "Rechercher des jeux...",
       command_palette_placeholder: "Rechercher jeux, genres, créateurs...",
       all_games: "Tous les Jeux",
-      offline_vault: "Coffre Hors-ligne",
+      offline_vault: "Hors ligne",
       quests: "Quêtes",
       daily_quests: "Quêtes Quotidiennes",
       shuffle: "Aléatoire",
@@ -1312,7 +1312,7 @@ export const TRANSLATIONS = {
       quests_banner_title: "Quêtes Quotidiennes",
       quests_banner_desc: "Relevez des défis pour gagner de l'XP et monter de niveau !",
       open_quests: "Ouvrir les Quêtes",
-      offline_vault: "Coffre Hors-Ligne"
+      offline_vault: "Hors ligne"
     },
     player: {
       quick_play: "JEU RAPIDE",
@@ -1452,7 +1452,7 @@ export const TRANSLATIONS = {
       search_placeholder: "Oyun ara...",
       command_palette_placeholder: "Oyun, kategori, geliştirici ara...",
       all_games: "Tüm Oyunlar",
-      offline_vault: "Çevrimdışı Kasa",
+      offline_vault: "Çevrimdışı oynanır",
       quests: "Görevler",
       daily_quests: "Günlük Görevler",
       shuffle: "Rastgele",
@@ -1580,7 +1580,7 @@ export const TRANSLATIONS = {
       quests_banner_title: "Günlük Görevler",
       quests_banner_desc: "XP kazanmak ve seviye atlamak için görevleri tamamla!",
       open_quests: "Görevleri Aç",
-      offline_vault: "Çevrimdışı Kasa"
+      offline_vault: "Çevrimdışı oynanır"
     },
     player: {
       quick_play: "HIZLI OYNA",
@@ -1988,7 +1988,7 @@ export const TRANSLATIONS = {
       search_placeholder: "ゲームを検索...",
       command_palette_placeholder: "ゲーム、ジャンル、開発者を検索...",
       all_games: "全ゲーム一覧",
-      offline_vault: "オフライン保管庫",
+      offline_vault: "オフラインで遊べる",
       quests: "クエスト",
       daily_quests: "デイリークエスト",
       shuffle: "シャッフル",
@@ -2116,7 +2116,7 @@ export const TRANSLATIONS = {
       quests_banner_title: "デイリークエスト",
       quests_banner_desc: "チャレンジを達成してXPを獲得しレベルアップしよう！",
       open_quests: "クエストを開く",
-      offline_vault: "オフライン保管庫"
+      offline_vault: "オフラインで遊べる"
     },
     player: {
       quick_play: "クイックプレイ",
