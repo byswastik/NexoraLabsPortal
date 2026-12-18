@@ -36,10 +36,20 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
+// Same rule as portal/pages/Category.js: the 2-player page also takes any game for two.
+function gamesForCategory(cat) {
+  if (cat === '2-player') {
+    return GAMES_DATABASE.filter(g => String(g.category || '').toLowerCase() === '2-player' ||
+      (Array.isArray(g.tags) && g.tags.some(t => String(t).toLowerCase() === '2-player')) ||
+      Number(g.players) >= 2);
+  }
+  return GAMES_DATABASE.filter(g => String(g.category || '').toLowerCase() === cat.toLowerCase());
+}
+
 function generateSitemap() {
   console.log('Generating production sitemap.xml maps...');
 
-  const categories = ['arcade', 'action', 'puzzle', 'racing'];
+  const categories = ['arcade', 'action', 'puzzle', 'racing', '2-player'];
   const legalPages = ['privacy', 'terms', 'about', 'contact', 'dmca'];
   const today = new Date().toISOString().split('T')[0];
   const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
@@ -78,7 +88,7 @@ ${buildHreflangLinks(`/${page}`)}  </url>\n`;
 
   // Render static category portals with granular latest updatedAt
   categories.forEach(cat => {
-    const catGames = GAMES_DATABASE.filter(g => g.category.toLowerCase() === cat.toLowerCase());
+    const catGames = gamesForCategory(cat);
     const latestCatMod = catGames.reduce((latest, g) => {
       const d = g.updatedAt || g.releaseDate || '2025-02-15';
       return d > latest ? d : latest;
@@ -591,14 +601,14 @@ async function generatePreRenderedRoutes() {
   });
 
   // 2. Generate for Categories across all 8 locales
-  const categories = ['arcade', 'action', 'puzzle', 'racing'];
+  const categories = ['arcade', 'action', 'puzzle', 'racing', '2-player'];
   categories.forEach(cat => {
-    const catGames = GAMES_DATABASE.filter(g => g.category.toLowerCase() === cat.toLowerCase());
+    const catGames = gamesForCategory(cat);
 
     LOCALES.forEach(loc => {
       i18n.setLocale(loc);
       const isEn = loc === 'en';
-      const catName = i18n.t(`seo.cat_${cat}`);
+      const catName = cat === '2-player' ? i18n.t('navigation.two_player') : i18n.t(`seo.cat_${cat}`);
       const canonical = isEn ? `${domain}/category/${cat}` : `${domain}/${loc}/category/${cat}`;
       const routePath = isEn ? `/category/${cat}` : `/${loc}/category/${cat}`;
       const title = i18n.t('seo.category_title', { cat: catName, site: SITE_CONFIG.name });
