@@ -59,7 +59,10 @@ function loadFeel(id, opts = {}) {
   const store = new Map();
   const win = {
     location: { pathname: `/games/active/${id}/index.html` },
-    navigator: { vibrate: (p) => { vibrations.push(p); return true; } },
+    navigator: {
+      vibrate: (p) => { vibrations.push(p); return true; },
+      userActivation: opts.active === undefined ? undefined : { hasBeenActive: opts.active }
+    },
     matchMedia: () => ({ matches: opts.coarse !== false }),
     localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
     setInterval: (fn) => { intervals.push(fn); return intervals.length; },
@@ -153,7 +156,7 @@ check('Impact layers play on mapped cues and are rate limited', () => {
   assert.strictEqual(a.stats.started - before, one, 'unmapped sounds add nothing');
 });
 
-check('Phones buzz on mapped moments; desktops and the off switch never buzz', () => {
+check('Phones buzz on mapped moments; desktops, the off switch and a page not yet tapped never buzz', () => {
   const phone = loadFeel('neon-knight');
   phone.feel.cue('hammerSlam');
   phone.feel.cue('gameOver');
@@ -166,6 +169,12 @@ check('Phones buzz on mapped moments; desktops and the off switch never buzz', (
   const desk = loadFeel('neon-knight', { coarse: false });
   desk.feel.cue('hammerSlam');
   assert.strictEqual(desk.vibrations.length, 0);
+  const untapped = loadFeel('neon-knight', { active: false });
+  untapped.feel.cue('hammerSlam');
+  assert.strictEqual(untapped.vibrations.length, 0, 'browsers refuse a buzz before the first tap, so none is sent');
+  const tapped = loadFeel('neon-knight', { active: true });
+  tapped.feel.cue('hammerSlam');
+  assert.strictEqual(tapped.vibrations.length, 1);
 });
 
 check('The music switch is remembered and stops the song', () => {

@@ -57,7 +57,7 @@ function startServer() {
 function tapAudio() {
   const connect = AudioNode.prototype.connect;
   const taps = new Map();
-  window.__nxClip = { started: 0, chunks: [], rec: null, cues: [] };
+  window.__nxClip = { started: 0, chunks: [], rec: null, cues: [], notes: [] };
   AudioNode.prototype.connect = function (dest, ...rest) {
     const out = connect.call(this, dest, ...rest);
     try {
@@ -67,15 +67,18 @@ function tapAudio() {
         if (!tap && !window.__nxClip.rec) {
           tap = ctx.createMediaStreamDestination();
           taps.set(ctx, tap);
-          const rec = new MediaRecorder(tap.stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 128000 });
+          const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+          const rec = new MediaRecorder(tap.stream, type ? { mimeType: type, audioBitsPerSecond: 128000 } : {});
           rec.ondataavailable = e => { if (e.data && e.data.size) window.__nxClip.chunks.push(e.data); };
+          rec.onerror = e => window.__nxClip.notes.push('recorder error ' + String(e.error && e.error.name));
+          window.__nxClip.notes.push(`recording ${type || 'default'} from a ${ctx.state} context`);
           rec.start(250);
           window.__nxClip.rec = rec;
           window.__nxClip.started = Date.now();
         }
         if (tap) connect.call(this, tap);
       }
-    } catch (e) { /* recording is best effort */ }
+    } catch (e) { window.__nxClip.notes.push(String(e && e.message || e).slice(0, 160)); }
     return out;
   };
 }
@@ -201,18 +204,22 @@ async function recordGame(browser, game) {
   await page.waitForTimeout(600);
 
   const info = await page.evaluate(async () => {
-    const clip = window.__nxClip;
+    const clip = window.__nxClip || { cues: [], notes: ['init script did not run'] };
     const feel = window.NexoraFeel;
     const music = feel ? { has: feel.hasMusic && feel.hasMusic(), playing: feel.playing && feel.playing() } : null;
-    if (!clip.rec) return { started: 0, audio: '', music, cues: clip.cues };
-    await new Promise(resolve => { clip.rec.onstop = resolve; clip.rec.stop(); });
+    const ctxState = clip.rec ? clip.rec.stream.getAudioTracks().map(t => t.readyState).join(',') : '';
+    if (!clip.rec) return { started: 0, audio: '', music, cues: clip.cues, notes: clip.notes };
+    clip.notes.push(`recorder ${clip.rec.state}, track ${ctxState}, ${clip.chunks.length} chunks`);
+    if (clip.rec.state !== 'inactive') {
+      await new Promise(resolve => { clip.rec.onstop = resolve; clip.rec.stop(); setTimeout(resolve, 3000); });
+    }
     const blob = new Blob(clip.chunks, { type: 'audio/webm' });
     const b64 = await new Promise(resolve => {
       const r = new FileReader();
       r.onload = () => resolve(String(r.result).split(',')[1] || '');
       r.readAsDataURL(blob);
     });
-    return { started: clip.started, audio: b64, music, cues: clip.cues };
+    return { started: clip.started, audio: b64, music, cues: clip.cues, notes: clip.notes };
   }).catch(err => ({ started: 0, audio: '', error: String(err.message || err) }));
 
   const video = page.video();
@@ -235,7 +242,7 @@ async function recordGame(browser, game) {
     args.push(joined);
     execFileSync('ffmpeg', args, { stdio: 'inherit' });
   }
-  log(`CLIP ${game.id}: sound ${loud}, audio starts at ${(delayMs / 1000).toFixed(1)}s, music ${JSON.stringify(info.music)}, cues ${JSON.stringify(counts)}${errors.length ? `, errors: ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  log(`CLIP ${game.id}: sound ${loud}, audio starts at ${(delayMs / 1000).toFixed(1)}s, music ${JSON.stringify(info.music)}, cues ${JSON.stringify(counts)}, notes ${JSON.stringify((info.notes || []).slice(0, 4))}${info.error ? `, failed: ${info.error.slice(0, 200)}` : ''}${errors.length ? `, errors: ${errors.slice(0, 2).join(' | ')}` : ''}`);
   if (INLINE) {
     // Without ffmpeg on the runner, the picture and the sound are printed separately and joined later.
     const files = joined ? [[`clip-${game.id}.mp4`, joined]] : [[`video-${game.id}.webm`, videoPath], [`audio-${game.id}-at${delayMs}ms.webm`, info.audio ? audioPath : null]];

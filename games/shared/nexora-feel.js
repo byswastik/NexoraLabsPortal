@@ -477,6 +477,8 @@
 
   function buzz(kind) {
     if (!hapticsOn || !coarse || !nav || typeof nav.vibrate !== 'function') return;
+    // Browsers refuse (and log) a vibration before the player's first tap.
+    if (nav.userActivation && !nav.userActivation.hasBeenActive) return;
     const now = Date.now();
     const heavy = kind === 'big' || kind === 'win' || kind === 'lose';
     if (!heavy && now - lastBuzz < 70) return;

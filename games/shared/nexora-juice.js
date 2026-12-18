@@ -656,7 +656,8 @@
               }
             } catch (_) {}
           }
-          if (!hapticTriggered && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          if (!hapticTriggered && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
+          && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) {
             try {
               navigator.vibrate(Math.round(trauma * 80));
             } catch (_) {}
