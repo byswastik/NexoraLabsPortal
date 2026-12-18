@@ -212,7 +212,7 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      - name: Build (games kept readable: the drivers below read game internals)
+      - name: Build with readable games, because the drivers below read game internals
         env:
           NEXORA_READABLE_GAMES: '1'
         run: npm run build
