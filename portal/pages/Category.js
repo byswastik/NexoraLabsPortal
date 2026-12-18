@@ -10,6 +10,15 @@ import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 
+const CATEGORY_IDS = ['arcade', 'action', 'puzzle', 'racing', '2-player'];
+const MORE_GAMES_LIMIT = 8;
+
+function categoryLabel(catKey) {
+  return catKey === '2-player'
+    ? i18n.t('navigation.two_player')
+    : i18n.t(`common.categories.${catKey}`);
+}
+
 function filterGamesForCategory(categoryId) {
   const catLower = String(categoryId || '').toLowerCase();
   if (catLower === '2-player') {
@@ -41,14 +50,14 @@ export class CategoryView {
   async render() {
     const details = getCategoryDetails(this.categoryId);
     const catKey = String(this.categoryId || '').toLowerCase();
-    const localizedCat = (catKey === '2-player'
-      ? i18n.t('navigation.two_player')
-      : i18n.t(`common.categories.${catKey}`)) || details.title;
-    const categoryGames = filterGamesForCategory(this.categoryId);
-    const filteredGames = categoryGames;
+    const localizedCat = categoryLabel(catKey) || details.title;
+    const filteredGames = filterGamesForCategory(this.categoryId);
     const visibleGames = filteredGames.slice(0, this.visibleCount);
+    const inCategory = new Set(filteredGames.map(g => g.id));
+    // A short category should not end the page after two cards: the rest of
+    // the catalogue follows under its own heading, so there is always a next game.
+    const moreGames = GAMES_DATABASE.filter(g => !inCategory.has(g.id)).slice(0, MORE_GAMES_LIMIT);
 
-    // Dynamic Game Cards List
     let cardsMarkup = '';
     if (filteredGames.length > 0) {
       cardsMarkup = visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('');
@@ -62,21 +71,24 @@ export class CategoryView {
       `;
     }
 
+    const chips = CATEGORY_IDS.map(id => {
+      const current = id === catKey;
+      return `<a href="/category/${id}" data-link class="category-chip${current ? ' is-current' : ''}"${current ? ' aria-current="page"' : ''}>${escapeHtml(categoryLabel(id))}</a>`;
+    }).join('');
+
     const showLoadMore = filteredGames.length > this.visibleCount;
 
     return `
-      <div class="page-container">
-        <div class="glass-panel category-hero-card">
+      <div class="page-container category-page">
+        <header class="category-head">
           <h1>${escapeHtml(i18n.t('pages.category_title', { cat: localizedCat }))}</h1>
           <p>${escapeHtml(i18n.getLocale() === 'en' ? details.description : i18n.t('pages.category_subtitle', { cat: localizedCat }))}</p>
-        </div>
+          <span class="category-count">${escapeHtml(i18n.t('pages.games_count', { count: filteredGames.length }))}</span>
+        </header>
 
-        <div class="section-title">
-          <span>${escapeHtml(i18n.t('pages.category_title', { cat: localizedCat }))}</span>
-          <span class="section-meta-count">${escapeHtml(i18n.t('pages.games_count', { count: filteredGames.length }))}</span>
-        </div>
+        <nav class="category-chips" aria-label="${escapeHtml(i18n.t('pages.category_browse'))}">${chips}</nav>
 
-        <div class="game-grid">
+        <div class="game-grid" id="category-grid">
           ${cardsMarkup}
         </div>
 
@@ -84,6 +96,15 @@ export class CategoryView {
           <div class="load-more-wrapper">
             <button type="button" id="load-more-btn" class="btn-cyber-3d">${escapeHtml(i18n.t('home.load_more'))}</button>
           </div>
+        ` : ''}
+
+        ${moreGames.length ? `
+          <section class="category-more" aria-labelledby="category-more-title">
+            <h2 id="category-more-title" class="category-more-title">${escapeHtml(i18n.t('pages.category_more'))}</h2>
+            <div class="game-grid" id="category-more-grid">
+              ${moreGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('')}
+            </div>
+          </section>
         ` : ''}
       </div>
     `;
@@ -97,7 +118,9 @@ export class CategoryView {
     }
 
     // Initialize shared GameCard animations (stagger + 3D tilt)
-    initGameCards(document.querySelector('.game-grid'));
+    initGameCards(document.getElementById('category-grid'));
+    const moreGrid = document.getElementById('category-more-grid');
+    if (moreGrid) initGameCards(moreGrid);
 
     // Bind load-more button
     const loadMoreBtn = document.getElementById('load-more-btn');
@@ -111,7 +134,7 @@ export class CategoryView {
     const canonical = `${SITE_CONFIG.url}/category/${this.categoryId}`;
     updatePageSEO(
       `Free ${details.title} Games Online (Instant Play) | NexoraPlay`,
-      `Explore the best collection of ${details.title} games on NexoraPlay. ${details.description} High performance, instant loading, and no downloads required.`,
+      `${details.description} Free to play in your browser on phone or computer, with no download and no account.`,
       categoryGames[0]?.thumbnail || null,
       {
         "@context": "https://schema.org",
@@ -120,7 +143,7 @@ export class CategoryView {
             "@type": "CollectionPage",
             "@id": `${canonical}#category`,
             "name": `Free ${details.title} Games Online`,
-            "description": `Explore the best collection of ${details.title} games on NexoraPlay.`,
+            "description": details.description,
             "url": canonical,
             "numberOfItems": categoryGames.length
           },
@@ -164,7 +187,7 @@ export class CategoryView {
     } catch (_) {}
 
     const newGames = categoryGames.slice(prevCount, this.visibleCount);
-    const grid = document.querySelector('.game-grid');
+    const grid = document.getElementById('category-grid');
     if (grid && newGames.length) {
       const fragment = document.createRange().createContextualFragment(
         newGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('')

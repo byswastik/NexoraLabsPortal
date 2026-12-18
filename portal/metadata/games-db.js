@@ -1063,10 +1063,11 @@ export const GAMES_DATABASE = [
 
 export function getCategoryDetails(id) {
   const cats = {
-    'action': { title: 'Action & Adventure', description: 'High-octane platformers, shooters, and fast-paced survival.' },
-    'racing': { title: 'Racing & Driving', description: 'High-speed drifts, open highways, and vehicle physics challenges.' },
-    'puzzle': { title: 'Puzzle & Strategy', description: 'Brain-bending logic, matching, and tactical challenges.' },
-    'arcade': { title: 'Classic Arcade', description: 'Score attacks, wave defense, and retro reimaginings.' },
+    'action': { title: 'Action & Adventure', description: 'Hold the wall, clear the swarm and outfight the hex grid. Short rounds that get harder every level.' },
+    'racing': { title: 'Racing & Driving', description: 'Drift mountain passes and tight city corners. Every track has its own lines to learn.' },
+    'puzzle': { title: 'Puzzle & Strategy', description: 'Chess, falling blocks, light beams, colour sorting and word grids. Think it through at your own pace.' },
+    'arcade': { title: 'Classic Arcade', description: 'Pinball, tennis, football, rope swings and dungeon runs. Easy to start, hard to put down.' },
+    '2-player': { title: '2 Player', description: 'Games you can play against a friend on the same screen, like chess and tennis.' },
     'offline-ready': { title: 'Offline Ready (No WiFi Needed)', description: 'Play studio-crafted games 100% offline with zero lag and zero data usage.' },
     'Offline Ready': { title: 'Offline Ready (No WiFi Needed)', description: 'Play studio-crafted games 100% offline with zero lag and zero data usage.' }
   };

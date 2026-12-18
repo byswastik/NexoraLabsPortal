@@ -424,6 +424,23 @@ async function run() {
       return `tool h1="${tool}"`;
     });
 
+    await step('Category page: one heading, category chips, more games below', async () => {
+      await page.goto(`${ORIGIN}/category/racing`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(800);
+      await shot(page, 'category-racing', { fullPage: true });
+      const info = await page.evaluate(() => ({
+        h1: document.querySelectorAll('h1').length,
+        own: document.querySelectorAll('#category-grid .game-card, #category-grid [data-game-id]').length,
+        more: document.querySelectorAll('#category-more-grid .game-card, #category-more-grid [data-game-id]').length,
+        current: document.querySelector('.category-chip[aria-current="page"]')?.textContent?.trim() || ''
+      }));
+      expect(info.h1 === 1, `category page has ${info.h1} h1 headings`);
+      expect(info.own >= 1, 'racing category shows no games');
+      expect(info.more >= 3, `only ${info.more} games under "more games"`);
+      expect(info.current.length > 0, 'no category chip is marked as the current page');
+      return JSON.stringify(info);
+    });
+
     await step('Legal, about and 404 pages render', async () => {
       for (const p of ['/about', '/privacy', '/terms']) {
         await page.goto(`${ORIGIN}${p}`, { waitUntil: 'networkidle' });
@@ -535,6 +552,13 @@ async function run() {
       await m.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
       await m.waitForTimeout(1000);
       await shot(m, 'phone-explore');
+    });
+    await step('Phone: category page', async () => {
+      await m.goto(`${ORIGIN}/category/puzzle`, { waitUntil: 'networkidle' });
+      await m.waitForTimeout(800);
+      await shot(m, 'phone-category');
+      const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow <= 1, `category page is ${overflow}px wider than the screen`);
     });
     await step('Phone: menu', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
