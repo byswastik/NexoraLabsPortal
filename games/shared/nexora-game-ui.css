@@ -41,6 +41,16 @@ html,
 body {
   font-family: var(--nx-font-sans);
   -webkit-font-smoothing: antialiased;
+  /* Phones: a swipe on the game never bounces the page or pulls to refresh. */
+  overscroll-behavior: none;
+}
+
+/* Phones: a long press on the play field never opens the save-image sheet
+   or selects text, so holding a control works like a held key. */
+canvas {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 button {

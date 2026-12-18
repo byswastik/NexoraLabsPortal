@@ -1495,6 +1495,14 @@ class FloatNotice {
 const floatingScores = Array.from({ length: 30 }, () => new FloatNotice());
 let floatIdx = 0;
 function addFloatText(x, y, text, color = '#ffd700', isCrit = false) {
+  // The same word twice in one spot (two foes through the gate at once) would
+  // print on top of itself: restart the one already showing instead.
+  for (const g of floatingScores) {
+    if (g.active && g.text === text && Math.abs(g.x - x) < 60 && g.maxLife - g.life < 0.5) {
+      g.init(x, y, text, color, isCrit);
+      return;
+    }
+  }
   const f = floatingScores[floatIdx];
   floatIdx = (floatIdx + 1) % floatingScores.length;
   f.init(x, y, text, color, isCrit);

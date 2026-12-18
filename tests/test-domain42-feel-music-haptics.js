@@ -198,4 +198,11 @@ check('The feel file stays free of samples, network calls and Math.random', () =
   assert(!/Math\.random/.test(FEEL_SRC), 'cosmetic randomness is seeded');
 });
 
+check('Phones: no page bounce, no long-press menu or image sheet on the play field', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'games/shared/nexora-game-ui.css'), 'utf8');
+  assert(/overscroll-behavior:\s*none/.test(css), 'html and body stop the swipe bounce');
+  assert(/canvas\s*\{[^}]*-webkit-touch-callout:\s*none/.test(css), 'canvas has no long-press callout');
+  assert(/addEventListener\('contextmenu'[\s\S]{0,120}CANVAS[\s\S]{0,40}preventDefault/.test(SCREENS_SRC), 'long press on a canvas opens no menu');
+});
+
 console.log(`\nDomain 42: ${passed} checks passed.`);

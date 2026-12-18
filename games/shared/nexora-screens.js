@@ -346,6 +346,14 @@
     return value >= three ? 3 : value >= two ? 2 : 1;
   }
 
+  // Phones: a long press on the play field (a held control) never opens the
+  // browser's context menu. Only canvases: menus, links and inputs keep theirs.
+  if (global.document && global.document.addEventListener) {
+    global.document.addEventListener('contextmenu', (e) => {
+      if (e.target && e.target.tagName === 'CANVAS') e.preventDefault();
+    });
+  }
+
   global.NexoraScreens = Object.freeze({
     end, levels, start, close, starsFor,
     isOpen: () => !!root
