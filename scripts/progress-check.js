@@ -138,9 +138,70 @@ async function tennis(browser) {
   await phone.close();
 }
 
+async function gridiron(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e.message || e).slice(0, 160)));
+  await page.goto(`${ORIGIN}${GAME('pixel-gridiron')}`, { waitUntil: 'load' });
+  await page.waitForTimeout(1500);
+  const has = await page.evaluate(() => typeof SEASON !== 'undefined').catch(() => false);
+  if (!has) { log('GRIDIRON season: no SEASON in the page'); await ctx.close(); return; }
+  log(`GRIDIRON fresh save: week ${await page.evaluate(() => seasonWeek + 1)}, ${await page.evaluate(() => foe().name)}`);
+  await shot(page, 'gridiron-title-fresh');
+  const card = () => page.evaluate(() => {
+    const t = (sel) => (document.querySelector(sel)?.textContent || '').trim();
+    return { kicker: t('.nx-kicker'), title: t('.nx-title'), tip: t('.nx-tip'), primary: t('.nx-btn--primary') };
+  });
+  const press = () => page.evaluate(() => { const b = document.querySelector('.nx-btn--primary'); if (b) b.click(); });
+
+  // A loss first: the season must not move
+  await page.evaluate(() => startGame());
+  await page.waitForTimeout(1200);
+  await shot(page, 'gridiron-week1-play');
+  await page.evaluate(() => { score = 3; totalTouchdowns = 0; endGame(); });
+  await page.waitForTimeout(1500);
+  const lost = await card();
+  log(`GRIDIRON loss card: "${lost.kicker}" / "${lost.title}" / "${lost.tip}" / button "${lost.primary}", week now ${await page.evaluate(() => seasonWeek + 1)}`);
+  await shot(page, 'gridiron-loss-end');
+  await press();
+  await page.waitForTimeout(800);
+
+  // Then win every week and follow the card's main button
+  const walk = [];
+  for (let i = 0; i < 6; i++) {
+    const f = await page.evaluate(() => ({ name: foe().name, target: foe().target, jersey: TEAM.away.jersey, pocket: pocketMax }));
+    if (i === 1 || i === 5) await shot(page, `gridiron-week${i + 1}-play`);
+    await page.evaluate((t) => { score = t + 4; totalTouchdowns = Math.ceil((t + 4) / 7); endGame(); }, f.target);
+    await page.waitForTimeout(1500);
+    const c = await card();
+    walk.push(`${f.name} (beat ${f.target}, kit ${f.jersey}, pocket ${f.pocket}s): "${c.title}" / "${c.tip}" / button "${c.primary}"`);
+    if (i === 0 || i === 5) await shot(page, `gridiron-week${i + 1}-win-end`);
+    await press();
+    await page.waitForTimeout(900);
+  }
+  log(`GRIDIRON season walk: ${walk.join('; ')}`);
+  log(`GRIDIRON after the walk: titles ${await page.evaluate(() => seasonTitles)}, week ${await page.evaluate(() => seasonWeek + 1)}`);
+  log(`GRIDIRON page errors: ${errors.length ? errors.slice(0, 3).join(' | ') : 'none'}`);
+  await ctx.close();
+
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const m = await phone.newPage();
+  await m.addInitScript(() => { try { localStorage.setItem('pixel_gridiron_week', '3'); } catch (_) {} });
+  await m.goto(`${ORIGIN}${GAME('pixel-gridiron')}`, { waitUntil: 'load' });
+  await m.waitForTimeout(1500);
+  await m.evaluate(() => { seasonWeek = 3; seasonTitles = 1; refreshSeason(); });
+  await m.waitForTimeout(300);
+  await shot(m, 'gridiron-phone-title');
+  await m.evaluate(() => startGame());
+  await m.waitForTimeout(1500);
+  await shot(m, 'gridiron-phone-play');
+  await phone.close();
+}
+
 const TOUR_NAME = (k) => ['first round', 'second round', 'round of 16', 'quarterfinal', 'semifinal', 'final'][k];
 
-const CHECKS = { tennis };
+const CHECKS = { tennis, gridiron };
 
 async function main() {
   fs.mkdirSync(outDir, { recursive: true });

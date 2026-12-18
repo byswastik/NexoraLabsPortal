@@ -725,6 +725,50 @@
   .chip-btn:active {
     transform: scale(0.95);
   }
+  .season-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(8, 18, 34, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    animation: fadeUp 0.6s 0.3s ease-out both;
+  }
+  .season-pips {
+    display: flex;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .season-pips li {
+    min-width: 36px;
+    height: 26px;
+    padding: 0 7px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #94a3b8;
+    border: 1px dashed rgba(148, 163, 184, 0.5);
+  }
+  .season-pips li.won { color: var(--navy); background: #3ddc84; border: 1px solid #3ddc84; }
+  .season-pips li.next { color: var(--navy); background: var(--gold); border: 1px solid var(--gold); }
+  .season-next {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #e6edf6;
+    text-align: center;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+  }
+  .season-next b { color: var(--gold); }
+  .hud-chip.foe-chip { border-color: rgba(226, 234, 245, 0.3); }
+  .foe-chip .hud-val { color: #ffb4b4; }
   .title-best {
     font-size: 15px;
     font-weight: 700;
@@ -910,6 +954,8 @@
     .hide-narrow {
       display: none;
     }
+    .season-pips li { min-width: 30px; padding: 0 5px; font-size: 11px; }
+    .season-next { font-size: 14px; }
     .play-title {
       font-size: 14px;
     }
@@ -988,7 +1034,8 @@
       <div class="hud-chip" id="down-chip"><span class="hud-label" id="ballon-val">Own 20</span><span class="hud-val" id="down-val">1st &amp; 10</span></div>
     </div>
     <div class="hud-group">
-      <div class="hud-chip score-chip" id="score-chip"><span class="hud-label">Score</span><span class="hud-val" id="score-val">0</span></div>
+      <div class="hud-chip score-chip" id="score-chip"><span class="hud-label">You</span><span class="hud-val" id="score-val">0</span></div>
+      <div class="hud-chip foe-chip" id="foe-chip"><span class="hud-label" id="foe-label">Gulls</span><span class="hud-val" id="foe-val">3</span></div>
     </div>
     <div class="hud-group">
       <div class="hud-chip" id="drive-chip"><span class="hud-label">Drive</span><span class="hud-val" id="drive-val">1/4</span></div>
@@ -1063,6 +1110,12 @@
       <span class="logo-bottom">Blitz</span>
     </div>
     <p class="title-line">Call the route, make the throw, run it in.</p>
+    <div class="season-card" id="season-card" aria-live="polite">
+      <ol class="season-pips">
+        <li id="season-w0">W1</li><li id="season-w1">W2</li><li id="season-w2">W3</li><li id="season-w3">W4</li><li id="season-w4">W5</li><li id="season-w5" class="trophy">Final</li>
+      </ol>
+      <p class="season-next"><span id="season-week">Week 1:</span> <b id="season-foe">Harbor Gulls</b> <span id="season-goal">score 3 in four drives</span></p>
+    </div>
     <button type="button" class="btn-play" id="title-play"><span>Play</span></button>
     <div class="title-row">
       <button type="button" class="chip-btn" id="title-sound">Sound: On</button>
@@ -1146,6 +1199,8 @@ const titleScreen = document.getElementById('title-screen');
 const titlePlayBtn = document.getElementById('title-play');
 const titleSoundBtn = document.getElementById('title-sound');
 const titleBestEl = document.getElementById('title-best');
+const foeLabelEl = document.getElementById('foe-label');
+const foeValEl = document.getElementById('foe-val');
 const pauseMenu = document.getElementById('pause-menu');
 const pauseBtn = document.getElementById('pause-btn');
 const pauseResumeBtn = document.getElementById('pause-resume');
@@ -1826,6 +1881,23 @@ let ballYardline = 20; // 0 to 100 (100 is touchdown endzone)
 let pocketTimer = 2.8; // Time before pass rush sacks QB
 let driveNumber = 1;
 const MAX_DRIVES = 4;
+
+// The season: six opponents, each with a points total to beat over four drives,
+// a faster defense and a quicker pass rush than the week before.
+const SEASON = [
+  { week: 'Week 1', name: 'Harbor Gulls',  short: 'Gulls',   target: 3,  def: 0.90, pocket: 3.1,  kit: { jersey: '#0e7490', dark: '#155e75', trim: '#f4f7fb', helmet: '#e2e8f0', stripe: '#0e7490', num: '#ffffff', pants: '#e2e8f0', sock: '#0e7490' } },
+  { week: 'Week 2', name: 'Mesa Coyotes',  short: 'Coyotes', target: 7,  def: 0.96, pocket: 2.95, kit: { jersey: '#d9711c', dark: '#9a4a10', trim: '#1c1917', helmet: '#1c1917', stripe: '#d9711c', num: '#ffffff', pants: '#f5e6d3', sock: '#d9711c' } },
+  { week: 'Week 3', name: 'Ridge Rams',    short: 'Rams',    target: 10, def: 1.00, pocket: 2.8,  kit: { jersey: '#15803d', dark: '#14532d', trim: '#facc15', helmet: '#facc15', stripe: '#15803d', num: '#facc15', pants: '#f4f7fb', sock: '#15803d' } },
+  { week: 'Week 4', name: 'Delta Hawks',   short: 'Hawks',   target: 14, def: 1.05, pocket: 2.7,  kit: { jersey: '#6d28d9', dark: '#4c1d95', trim: '#f4f7fb', helmet: '#d4d4d8', stripe: '#6d28d9', num: '#ffffff', pants: '#18181b', sock: '#6d28d9' } },
+  { week: 'Week 5', name: 'Iron Bison',    short: 'Bison',   target: 17, def: 1.10, pocket: 2.6,  kit: { jersey: '#27272a', dark: '#09090b', trim: '#f97316', helmet: '#3f3f46', stripe: '#27272a', num: '#f97316', pants: '#a1a1aa', sock: '#27272a' } },
+  { week: 'Final', name: 'Summit Wolves',  short: 'Wolves',  target: 20, def: 1.15, pocket: 2.5,  kit: { jersey: '#c92020', dark: '#7c1414', trim: '#f4f7fb', helmet: '#c7cfdb', stripe: '#c92020', num: '#ffffff', pants: '#232c3b', sock: '#c92020' } }
+];
+let seasonWeek = 0;
+let seasonTitles = 0;
+let pocketMax = 2.8;
+seasonWeek = Math.max(0, Math.min(5, parseInt(Storage.get('pixel_gridiron_week', 0), 10) || 0));
+seasonTitles = Math.max(0, parseInt(Storage.get('pixel_gridiron_titles', 0), 10) || 0);
+function foe() { return SEASON[Math.max(0, Math.min(SEASON.length - 1, seasonWeek))]; }
 let runTime = 0;
 let previewTimer = 0;
 let endScoreShown = 0;
@@ -1992,7 +2064,9 @@ function setupPlay() {
   const fxScale = Math.min(1, Math.max(0.56, bounds.fieldW / 400));
   const scrimmageY = yardToY(ballYardline);
   qb = mk(W / 2, Math.min(bounds.fieldBottom - 16, scrimmageY + 34 * bounds.ps), 'home', 12, { armAngle: 0, throwAnim: 0 });
-  pocketTimer = 2.8;
+  const f = foe();
+  pocketMax = f.pocket;
+  pocketTimer = pocketMax;
   ballCarrier = null;
   football.active = false;
   looseBall.active = false;
@@ -2007,17 +2081,17 @@ function setupPlay() {
 
   const lineSpacing = Math.round(28 * fxScale * bounds.ps);
   offensiveLine = [
-    mk(W / 2 - lineSpacing, scrimmageY + 8, 'home', 72, { blockTimer: 2.8 }),
-    mk(W / 2, scrimmageY + 8, 'home', 64, { blockTimer: 2.8 }),
-    mk(W / 2 + lineSpacing, scrimmageY + 8, 'home', 77, { blockTimer: 2.8 })
+    mk(W / 2 - lineSpacing, scrimmageY + 8, 'home', 72, { blockTimer: pocketMax }),
+    mk(W / 2, scrimmageY + 8, 'home', 64, { blockTimer: pocketMax }),
+    mk(W / 2 + lineSpacing, scrimmageY + 8, 'home', 77, { blockTimer: pocketMax })
   ];
 
   // Pick one randomized blitzer tell so reading the defense matters
   const blitzIdx = Math.floor(Math.random() * 3);
   defensiveLine = [
-    mk(W / 2 - lineSpacing, scrimmageY - 14 * bounds.ps, 'away', 91, { speed: blitzIdx === 0 ? 132 : 108, engaged: true, isBlitz: blitzIdx === 0 }),
-    mk(W / 2, scrimmageY - 14 * bounds.ps, 'away', 95, { speed: blitzIdx === 1 ? 132 : 108, engaged: true, isBlitz: blitzIdx === 1 }),
-    mk(W / 2 + lineSpacing, scrimmageY - 14 * bounds.ps, 'away', 97, { speed: blitzIdx === 2 ? 132 : 108, engaged: true, isBlitz: blitzIdx === 2 })
+    mk(W / 2 - lineSpacing, scrimmageY - 14 * bounds.ps, 'away', 91, { speed: (blitzIdx === 0 ? 132 : 108) * f.def, engaged: true, isBlitz: blitzIdx === 0 }),
+    mk(W / 2, scrimmageY - 14 * bounds.ps, 'away', 95, { speed: (blitzIdx === 1 ? 132 : 108) * f.def, engaged: true, isBlitz: blitzIdx === 1 }),
+    mk(W / 2 + lineSpacing, scrimmageY - 14 * bounds.ps, 'away', 97, { speed: (blitzIdx === 2 ? 132 : 108) * f.def, engaged: true, isBlitz: blitzIdx === 2 })
   ];
 
   const wrLeftX = Math.max(bounds.sideMargin + 22, W / 2 - 120 * fxScale);
@@ -2040,9 +2114,9 @@ function setupPlay() {
   ];
 
   defenders = [
-    mk(wrLeftX, scrimmageY - 56, 'away', 24, { speed: 145, coverage: 'man', targetWR: 0 }),
-    mk(wrRightX, scrimmageY - 56, 'away', 31, { speed: 145, coverage: 'man', targetWR: 1 }),
-    mk(W / 2, Math.max(bounds.fieldTop + 20, scrimmageY - 135), 'away', 22, { speed: 158, coverage: 'zone' })
+    mk(wrLeftX, scrimmageY - 56, 'away', 24, { speed: 145 * f.def, coverage: 'man', targetWR: 0 }),
+    mk(wrRightX, scrimmageY - 56, 'away', 31, { speed: 145 * f.def, coverage: 'man', targetWR: 1 }),
+    mk(W / 2, Math.max(bounds.fieldTop + 20, scrimmageY - 135), 'away', 22, { speed: 158 * f.def, coverage: 'zone' })
   ];
 
   updateHUD();
@@ -2073,6 +2147,25 @@ function updateHUD() {
   if (driveVal) driveVal.textContent = Math.min(driveNumber, MAX_DRIVES) + '/' + MAX_DRIVES;
   if (lastDriveShown !== driveNumber) { lastDriveShown = driveNumber; popChip(driveChip); }
   highVal.textContent = highScore;
+  const f = foe();
+  if (foeLabelEl) foeLabelEl.textContent = f.short;
+  if (foeValEl) foeValEl.textContent = f.target;
+}
+
+function refreshSeason() {
+  Object.assign(TEAM.away, foe().kit);
+  SEASON.forEach((w, i) => {
+    const li = document.getElementById('season-w' + i);
+    if (!li) return;
+    li.className = (i < seasonWeek ? 'won' : i === seasonWeek ? 'next' : '') + (i === SEASON.length - 1 ? ' trophy' : '');
+  });
+  const f = foe();
+  const wk = document.getElementById('season-week');
+  const nm = document.getElementById('season-foe');
+  const gl = document.getElementById('season-goal');
+  if (wk) wk.textContent = (f.week === 'Final' ? 'The final' : f.week) + ':';
+  if (nm) nm.textContent = f.name;
+  if (gl) gl.textContent = 'beat ' + f.target + ' points in four drives' + (seasonTitles > 0 ? '  ·  Titles ' + seasonTitles : '');
 }
 
 function selectPlay(type) {
@@ -2301,6 +2394,16 @@ function endGame() {
   finalTdsEl.textContent = totalTouchdowns;
   finalYardsEl.textContent = totalPassYards;
 
+  // Season: beat this week's total to move on; winning the final banks a title
+  const played = foe();
+  const won = score > played.target;
+  let champion = false;
+  if (won) {
+    if (seasonWeek >= SEASON.length - 1) { champion = true; seasonTitles += 1; seasonWeek = 0; Storage.set('pixel_gridiron_titles', seasonTitles); }
+    else seasonWeek += 1;
+    Storage.set('pixel_gridiron_week', seasonWeek);
+  }
+  const next = foe();
   const isNewBest = score > highScore && score > 0;
   const prevBest = highScore;
   if (score > highScore) {
@@ -2322,16 +2425,19 @@ function endGame() {
   const shared = window.NexoraScreens;
   gameoverModal.classList.toggle('nx-replaced', Boolean(shared));
   if (shared) {
+    const tds = totalTouchdowns > 0 ? `${totalTouchdowns} ${totalTouchdowns === 1 ? 'touchdown' : 'touchdowns'}` : 'No touchdowns';
     shared.end({
-      outcome: 'over',
-      kicker: 'Final whistle',
-      title: totalTouchdowns > 0 ? `${totalTouchdowns} ${totalTouchdowns === 1 ? 'touchdown' : 'touchdowns'} in ${MAX_DRIVES} drives` : 'No touchdowns this game',
-      line: `${totalPassYards} passing yards.`,
+      outcome: won ? 'win' : 'lose',
+      kicker: `${played.week}  ·  ${score} - ${played.target} ${played.short}`,
+      title: champion ? 'Season champions' : won ? `You beat the ${played.name}` : `The ${played.name} win`,
+      line: `${tds}, ${totalPassYards} passing yards.`,
       stars: totalTouchdowns >= 3 ? 3 : totalTouchdowns >= 2 ? 2 : totalTouchdowns >= 1 ? 1 : 0,
       score, best: prevBest, newBest: isNewBest,
       stats: [['Touchdowns', String(totalTouchdowns)], ['Pass yards', String(totalPassYards)]],
-      tip: totalTouchdowns < 3 ? 'Score 3 touchdowns for three stars' : '',
-      primary: { label: 'Play again', run: () => goAgainBtn.click() }
+      tip: champion ? `Titles won: ${seasonTitles}. A new season starts in week 1.`
+        : won ? `Next: ${next.week === 'Final' ? 'the final' : next.week} against the ${next.name}. Beat ${next.target}.`
+          : `Score more than ${played.target} to beat the ${played.short}.`,
+      primary: { label: champion ? 'New season' : won ? 'Next game' : 'Try again', run: () => goAgainBtn.click() }
     });
   } else {
     try { goAgainBtn.focus({ preventScroll: true }); } catch (_) {}
@@ -2347,6 +2453,7 @@ function endGame() {
 
 function restartGame() {
   resetChallengeSeedIfPresent();
+  refreshSeason();
   window.NexoraSDK?.gameplayStart?.();
   score = 0;
   displayScore = 0;
@@ -3474,7 +3581,7 @@ function drawLines(t) {
 
   // Pocket clock ring around the quarterback
   if (playState === 'pocket') {
-    const frac = Math.max(0, pocketTimer / 2.8);
+    const frac = Math.max(0, pocketTimer / pocketMax);
     const r = 24 * FB.ps;
     ctx.lineWidth = 4;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
@@ -3954,6 +4061,7 @@ resize();
 applyMute();
 highVal.textContent = highScore;
 if (titleBestEl) titleBestEl.textContent = highScore > 0 ? 'Best ' + highScore : '';
+refreshSeason();
 setupPlay();
 if (IS_PREVIEW) {
   document.body.classList.add('preview-mode');
