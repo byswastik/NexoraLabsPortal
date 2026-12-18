@@ -1253,12 +1253,8 @@
   .star-road-games {
     list-style: none;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 12px;
-  }
-
-  .star-road--new .star-road-games {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .star-road-game {
@@ -1330,8 +1326,23 @@
       padding: 16px;
     }
 
+    .star-road-games {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .star-road--new .star-road-games {
       grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .star-road-game {
+      grid-template-columns: 48px 1fr;
+    }
+
+    .star-road-game img {
+      width: 48px;
+      height: 36px;
     }
   }
 

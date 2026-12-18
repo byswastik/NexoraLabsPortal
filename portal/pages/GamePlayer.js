@@ -2892,6 +2892,8 @@ export class GamePlayerView {
           if (!gameId) break;
           const before = StarRoad.total();
           const added = StarRoad.record(gameId, p.goal, p.stars, p.goalCount);
+          // a finished stage or level is real play: count it as played (recents, quests) now
+          if (added > 0 || Number(p.stars) > 0) this._commitActivePlayRewards();
           if (added > 0) {
             const total = before + added;
             const xp = clampGameXp(added * XP_AWARDS.STAR_EARNED);
