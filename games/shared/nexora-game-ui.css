@@ -340,6 +340,22 @@ button {
   .nx-score-value { font-size: 38px; }
   .nx-level-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
 }
+/* Short screens (a laptop's landscape game frame): the end card fits whole,
+   so its main button is on screen without scrolling. */
+@media (max-height: 620px) {
+  .nx-card { padding: 18px 22px 16px; }
+  .nx-line { margin-top: 4px; font-size: 14px; }
+  .nx-stars { margin: 10px 0 2px; }
+  .nx-star { width: 40px; height: 40px; }
+  .nx-star--mid { width: 52px; height: 52px; margin-bottom: 8px; }
+  .nx-score { margin: 10px auto 2px; padding: 8px 14px 10px; }
+  .nx-score-value { font-size: 34px; }
+  .nx-stats { margin-top: 8px; }
+  .nx-stat { padding: 6px 12px; }
+  .nx-tip { margin-top: 10px; }
+  .nx-actions { margin-top: 14px; }
+  .nx-btn--primary { min-height: 48px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .nx-screen, .nx-card, .nx-btn, .nx-level { transition: none; }
   .nx-star.is-on, .nx-star.is-on::after { animation: none; }
