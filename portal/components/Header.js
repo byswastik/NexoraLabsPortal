@@ -680,11 +680,11 @@ export function initHeader(routerInstance) {
     });
 
     langItems.forEach((item, idx) => {
-      item.addEventListener('click', (e) => {
+      item.addEventListener('click', async (e) => {
         e.stopPropagation();
         const targetLocale = item.getAttribute('data-locale');
         if (targetLocale && targetLocale !== i18n.getLocale()) {
-          i18n.setLocale(targetLocale);
+          await i18n.setLocaleReady(targetLocale);
           const locObj = SUPPORTED_LOCALES[targetLocale];
           showToast(`Language switched: ${locObj ? locObj.name : targetLocale.toUpperCase()}`);
           if (routerInstance && typeof routerInstance.localizePath === 'function') {

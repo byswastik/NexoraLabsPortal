@@ -859,9 +859,13 @@ function boot() {
   }
 }
 
-// Bootstrap once DOM content is allocated
+// Start once the page is parsed and the visitor's language file (if not English) is in.
+function start() {
+  i18n.loadLocale(i18n.resolveInitialLocale()).finally(boot);
+}
+
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', boot);
+  document.addEventListener('DOMContentLoaded', start);
 } else {
-  boot();
+  start();
 }

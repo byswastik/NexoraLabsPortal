@@ -189,6 +189,9 @@ export default defineConfig({
       output: {
         manualChunks: (id) => {
           if (id.includes('vite/preload-helper')) return 'shared-core';
+          // Each language other than English is its own small file, fetched only by people who use it.
+          const localeMatch = id.match(/\/portal\/utils\/locales\/([a-z-]+)\.js$/);
+          if (localeMatch && localeMatch[1] !== 'en') return `locale-${localeMatch[1]}`;
           if (id.includes('node_modules')) return 'vendor';
           if (id.includes('/metadata/')) return 'metadata';
           if (
