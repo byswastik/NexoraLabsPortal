@@ -411,8 +411,25 @@ function clampMetaDescription(text, max = 158) {
   return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).replace(/[\s,.;:·-]+$/, '')}…`;
 }
 
+let localeChunkMap = null;
+// The app fetches a language's words before it starts; a preload hint lets the browser get them alongside the main code.
+function localeChunkFor(locale) {
+  if (!localeChunkMap) {
+    localeChunkMap = {};
+    try {
+      const assetsDir = path.join(rootDir, 'dist', 'assets');
+      for (const file of fs.readdirSync(assetsDir)) {
+        const m = file.match(/^locale-([a-z-]+)\.[A-Za-z0-9_-]+\.js$/);
+        if (m) localeChunkMap[m[1]] = `/assets/${file}`;
+      }
+    } catch (_) {}
+  }
+  return localeChunkMap[locale] || null;
+}
+
 function applyMetaReplacements(html, { title, desc: fullDesc, canonical, image = null, robots = null }, locale = 'en') {
   const desc = clampMetaDescription(fullDesc);
+  const localeChunk = locale !== 'en' ? localeChunkFor(locale) : null;
   const isRtl = locale === 'ar';
   const dir = isRtl ? 'rtl' : 'ltr';
 
@@ -427,6 +444,10 @@ function applyMetaReplacements(html, { title, desc: fullDesc, canonical, image =
     .replace(/<meta (?:name|property)="twitter:title" content=".*?">/, `<meta name="twitter:title" content="${title}">`)
     .replace(/<meta (?:name|property)="twitter:description" content=".*?">/, `<meta name="twitter:description" content="${desc}">`)
     .replace(/<meta (?:name|property)="twitter:url" content=".*?">/, `<meta name="twitter:url" content="${canonical}">`);
+
+  if (localeChunk && !updated.includes(localeChunk)) {
+    updated = updated.replace('</head>', `  <link rel="modulepreload" crossorigin href="${localeChunk}">\n</head>`);
+  }
 
   if (isRtl && !updated.includes('rtl-mode')) {
     updated = updated.replace(/<body(\s+class=")([^"]*)(")/i, '<body$1$2 rtl-mode$3')
