@@ -114,6 +114,136 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  games-review:
+    name: Built-in games review (screenshots, desktop and phone)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Play every built-in game
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/games-review.js
+
+      - name: Upload Game Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: games-review-screenshots
+          path: games-review-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Game art changes often, so card pictures and hover clips are re-recorded from the
+      # current games here. The files are reviewed by eye before they are committed.
+      - name: Record fresh card pictures and hover clips
+        if: always()
+        continue-on-error: true
+        run: |
+          ids=$(node --input-type=module -e "import { GAMES_DATABASE } from './portal/metadata/games-db.js'; console.log(GAMES_DATABASE.map(g => g.id).join(' '))")
+          for id in $ids; do
+            node scripts/capture-previews.js --only=$id || echo "capture failed for $id"
+            node scripts/capture-previews.js --only=$id --hero || echo "hero capture failed for $id"
+          done
+          # Pull-request runs print the large card pictures into the log for review.
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            for f in public/thumbs/*-lg.webp; do
+              n=$(basename "$f" .webp)
+              echo "=====INLINE-JPEG card-$n BEGIN====="
+              base64 -w 2000 "$f"
+              echo "=====INLINE-JPEG card-$n END====="
+            done
+            for f in public/hero/*.webp public/previews/*.webm; do
+              [ -f "$f" ] || continue
+              n=$(basename "$f")
+              echo "=====INLINE-JPEG media-$n BEGIN====="
+              base64 -w 2000 "$f"
+              echo "=====INLINE-JPEG media-$n END====="
+            done
+          fi
+
+      - name: Upload card pictures and hover clips
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-card-media
+          path: |
+            public/thumbs/
+            public/previews/
+            public/hero/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  feel-clips:
+    name: Feel clips (short gameplay clips with sound)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build with readable games, because the drivers below read game internals
+        env:
+          NEXORA_READABLE_GAMES: '1'
+        run: npm run build
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Record clips with sound
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/feel-clips.js
+
+      - name: Race the drift cup's six tracks
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/drift-tracks.js
+
+      - name: Play the game ladders and seasons
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/progress-check.js
+
+      - name: Upload clips
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: feel-clips
+          path: feel-clips/
+          if-no-files-found: ignore
+          retention-days: 14
+
   # Frame-rate gates need a real GPU. GitHub's hosted runners have none, so this
   # job is expected to fail there. It is kept (not skipped) so the gates still
   # run on any machine with a GPU, and so their results stay visible.

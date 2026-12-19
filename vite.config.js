@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { minifyGames } from './scripts/minify-games.js';
 
 function copyStaticGamesAndSwPlugin() {
   return {
@@ -30,6 +31,12 @@ function copyStaticGamesAndSwPlugin() {
       if (fs.existsSync(sharedSrc)) {
         fs.cpSync(sharedSrc, sharedDest, { recursive: true, force: true });
       }
+
+      // Ship the games minified, the same as the portal bundle: inline game scripts and shared
+      // game files lose whitespace, comments and local names. Top-level names stay, because the
+      // shared files and the page talk through them. NEXORA_READABLE_GAMES=1 keeps them readable
+      // for the CI job whose test drivers read game internals.
+      if (process.env.NEXORA_READABLE_GAMES !== '1') minifyGames(activeDest, sharedDest);
 
       // Copy sw.js and inject production hashed asset bundles into PRECACHE_SHELL
       const swSrc = path.resolve(rootDir, 'sw.js');
@@ -182,6 +189,9 @@ export default defineConfig({
       output: {
         manualChunks: (id) => {
           if (id.includes('vite/preload-helper')) return 'shared-core';
+          // Each language other than English is its own small file, fetched only by people who use it.
+          const localeMatch = id.match(/\/portal\/utils\/locales\/([a-z-]+)\.js$/);
+          if (localeMatch && localeMatch[1] !== 'en') return `locale-${localeMatch[1]}`;
           if (id.includes('node_modules')) return 'vendor';
           if (id.includes('/metadata/')) return 'metadata';
           if (

@@ -4,7 +4,6 @@
     flex-direction: column;
     min-height: 100vh;
     width: 100%;
-    background: var(--bg-canvas);
   }
 
   .main-viewport {
@@ -713,6 +712,29 @@
     border-radius: 999px;
   }
 
+  .profile-stars-link {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 2px 0 4px;
+    padding: 7px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface);
+    color: var(--star-ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .profile-stars-link:hover {
+    background: var(--bg-surface-alt);
+  }
+
+  .profile-stars-link:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
   .scoreboard-container {
     margin-top: 8px;
   }
@@ -1328,6 +1350,14 @@
 }
 
 @layer utilities {
+  /* The phone header rules below live in this layer, so this one must too.
+     The bottom bar already offers Install on phones; the header keeps that room for search. */
+  @media (max-width: 768px) {
+    body:not(.on-game-page) #header-install-btn {
+      display: none;
+    }
+  }
+
   /* ── Header Search Bar & Compact Desktop/Mobile Width Polish ──────────── */
   @media (max-width: 1520px) {
     .search-container {
@@ -1464,5 +1494,19 @@
       align-items: center;
       justify-content: center;
     }
+  }
+
+  /* ── Night Arcade backdrop: two soft lights behind the page ──────────── */
+  /* No solid fill here: the page's own art glows sit behind this layer. */
+  html[data-theme="oled"] .portal-container {
+    background-image:
+      radial-gradient(1100px 560px at 10% -10%, rgba(139, 123, 255, 0.16), transparent 62%),
+      radial-gradient(820px 460px at 100% -4%, rgba(255, 107, 139, 0.08), transparent 60%);
+    background-repeat: no-repeat;
+  }
+
+  html[data-theme="oled"] .top-header {
+    background: rgba(10, 9, 18, 0.78);
+    backdrop-filter: blur(14px) saturate(1.3);
   }
 }

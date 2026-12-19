@@ -173,8 +173,8 @@ async function run() {
           .map(el => `${el.tagName}#${el.id}.${el.className}(${Math.round(el.getBoundingClientRect().right)}>${winW})`);
         return { winW, scrollW, overflow };
       });
-      assert.ok(mobAudit.scrollW <= mobAudit.winW + 2, `${id} mobile scrollW ${mobAudit.scrollW} > ${mobAudit.winW}`);
       assert.strictEqual(mobAudit.overflow.length, 0, `${id} mobile overflowing elements: ${JSON.stringify(mobAudit.overflow)}`);
+      assert.ok(mobAudit.scrollW <= mobAudit.winW + 2, `${id} mobile scrollW ${mobAudit.scrollW} > ${mobAudit.winW}`);
     }
     console.log('✔ [PASS] DEF-37-03: All 5 active games fit cleanly inside 356px mobile iframe with 0 overflow');
 

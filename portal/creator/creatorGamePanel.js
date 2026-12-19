@@ -9,6 +9,9 @@
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { getBoard } from './gamesApi.js';
 import { getPlayerName } from './creatorIdentity.js';
+import { i18n } from '../utils/i18n.js';
+
+const pt = (key, params) => i18n.t(`cpub.${key}`, params);
 
 export function formatCount(n) {
   const v = Number(n) || 0;
@@ -47,49 +50,46 @@ export function buildChallengeUrl(origin, gameId, score, name) {
 
 export function renderCreatorPanel(game, { challenge = null } = {}) {
   const published = game.createdAt ? new Date(game.createdAt) : null;
-  const dateText = published ? published.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
+  const dateText = published ? published.toLocaleDateString(i18n.currentLocale || undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
   return `
-    <section class="glass-panel creator-game-panel" id="creator-game-panel" aria-label="About this game">
+    <section class="glass-panel creator-game-panel" id="creator-game-panel" aria-label="${escapeAttribute(pt('panel_aria'))}">
       ${challenge ? `
         <div class="creator-challenge-banner" role="status">
-          <strong>${escapeHtml(challenge.by)} scored ${escapeHtml(formatScore(challenge.beat))}.</strong>
-          <span>Can you beat it?</span>
+          <strong>${escapeHtml(pt('challenge_scored', { name: challenge.by, score: formatScore(challenge.beat) }))}</strong>
+          <span>${escapeHtml(pt('challenge_q'))}</span>
         </div>
       ` : ''}
       <div class="creator-panel-grid">
         <div class="creator-panel-about">
           <div class="creator-panel-meta">
-            ${dateText ? `<span class="creator-panel-date">Published ${escapeHtml(dateText)}</span>` : ''}
+            ${dateText ? `<span class="creator-panel-date">${escapeHtml(pt('published_on', { date: dateText }))}</span>` : ''}
+            ${Number(game.plays) > 0 ? `<span class="creator-panel-plays">${escapeHtml(pt('plays', { count: Number(game.plays), n: formatCount(game.plays) }))}</span>` : ''}
           </div>
           ${game.description ? `<p class="creator-panel-desc">${escapeHtml(game.description)}</p>` : ''}
-          <dl class="creator-panel-stats">
-            <div><dt>Plays</dt><dd id="creator-stat-plays">${escapeHtml(formatCount(game.plays))}</dd></div>
-            <div><dt>Likes</dt><dd id="creator-stat-likes">${escapeHtml(formatCount(game.likes))}</dd></div>
-          </dl>
           ${game.visibility !== 'listed' ? `
             <p class="creator-panel-note">${game.visibility === 'pending'
-              ? 'Waiting for review before it appears in the gallery. Anyone with the link can play it now.'
-              : 'Not in the public gallery. Anyone with the link can play it.'}</p>
+              ? escapeHtml(pt('panel_pending'))
+              : escapeHtml(pt('panel_unlisted'))}</p>
           ` : ''}
         </div>
         ${game.hasScores ? `
           <div class="creator-board" id="creator-board">
             <div class="creator-board-head">
-              <h2 class="creator-board-title">Today's best</h2>
-              <span class="creator-board-sub">Resets at midnight UTC</span>
+              <h2 class="creator-board-title">${escapeHtml(pt('board_title'))}</h2>
+              <span class="creator-board-sub">${escapeHtml(pt('board_sub'))}</span>
             </div>
             <ol class="creator-board-list" id="creator-board-list" aria-live="polite">
-              <li class="creator-board-empty">Loading scores…</li>
+              <li class="creator-board-empty">${escapeHtml(pt('board_loading'))}</li>
             </ol>
             <div class="creator-board-you">
-              <span>Your best this run: <strong id="creator-run-best">–</strong></span>
-              <button type="button" class="btn-cyber-outline creator-challenge-btn" id="creator-challenge-btn" disabled>Challenge a friend</button>
+              <span>${escapeHtml(pt('run_best'))} <strong id="creator-run-best">–</strong></span>
+              <button type="button" class="btn-cyber-outline creator-challenge-btn" id="creator-challenge-btn" disabled>${escapeHtml(pt('challenge_btn'))}</button>
             </div>
             <label class="creator-board-name">
-              <span>Name on the board</span>
+              <span>${escapeHtml(pt('board_name'))}</span>
               <input type="text" id="creator-player-name" maxlength="24" value="${escapeAttribute(getPlayerName())}" autocomplete="nickname">
             </label>
-            <p class="creator-board-fineprint">Scores come from the game's own code, so they can be faked. Play for fun.</p>
+            <p class="creator-board-fineprint">${escapeHtml(pt('board_fine'))}</p>
           </div>
         ` : ''}
       </div>
@@ -99,7 +99,7 @@ export function renderCreatorPanel(game, { challenge = null } = {}) {
 
 export function renderBoardRows(scores = []) {
   if (!Array.isArray(scores) || scores.length === 0) {
-    return '<li class="creator-board-empty">No scores yet today. Be the first.</li>';
+    return `<li class="creator-board-empty">${escapeHtml(pt('board_empty'))}</li>`;
   }
   return scores.map(s => `
     <li class="creator-board-row">
@@ -118,5 +118,5 @@ export async function refreshBoard(gameId) {
   if (!target) return;
   target.innerHTML = res.ok
     ? renderBoardRows(res.scores)
-    : '<li class="creator-board-empty">Scores could not load right now.</li>';
+    : `<li class="creator-board-empty">${escapeHtml(pt('board_failed'))}</li>`;
 }

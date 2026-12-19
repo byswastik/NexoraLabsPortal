@@ -166,7 +166,14 @@ async function publish(page, { title, author, tool, description, listed }) {
   if (listed) await page.check('#creator-sheet-form input[name="requestListing"]', { force: true });
   await shot(page, `publish-sheet-${tool}`);
   await page.click('#creator-sheet-submit');
-  await page.waitForURL(/\/g\/[a-z0-9]+/i, { timeout: 15000 });
+  try {
+    // Game ids are base64url, so they can start with _ or -.
+    await page.waitForURL(/\/g\/[A-Za-z0-9_-]{10}(?:[/?#]|$)/, { timeout: 15000 });
+  } catch (err) {
+    const status = await page.locator('#creator-sheet-status').textContent({ timeout: 1000 }).catch(() => '(sheet closed)');
+    await shot(page, `publish-stuck-${tool}`).catch(() => {});
+    throw new Error(`Publish did not reach the game page. Sheet status: "${status}". URL: ${page.url()}. ${err.message.split('\n')[0]}`);
+  }
   await page.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
   return new URL(page.url()).pathname.split('/').pop();
 }
@@ -344,7 +351,17 @@ async function run() {
       await page.waitForTimeout(1000);
       await shot(page, 'search-hopper');
       const body = await page.locator('body').innerText();
-      return body.includes('Sky Hopper') ? 'found' : 'search does NOT find creator games';
+      if (!body.includes('Sky Hopper')) return 'search does NOT find creator games';
+      const heading = await page.locator('#search-title-text').innerText().catch(() => '');
+      expect(!/^0 /.test(heading.trim()), `search heading says "${heading}" above a game it found`);
+      const emptyShown = await page.locator('#search-empty:not(.hidden)').count();
+      expect(emptyShown === 0, 'search shows "no matching games" above a game it found');
+      await page.goto(`${ORIGIN}/search?q=zzqxv`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(800);
+      await shot(page, 'search-nothing');
+      const suggestions = await page.locator('#search-empty .search-suggest-grid .game-card').count();
+      expect(suggestions >= 3, `a search with no match offers games to try (got ${suggestions})`);
+      return `found; heading "${heading}"; empty search offers ${suggestions} games`;
     });
 
     await step('Bundled first-party game page plays', async () => {
@@ -357,18 +374,39 @@ async function run() {
       return href;
     });
 
-    await step('Sponsor banner sits under a published game, labelled and counted', async () => {
+    await step('Star Road: stars from a game reach the home page', async () => {
+      const frame = page.frames().find(f => f.url().includes('/games/active/'));
+      expect(frame, 'no built-in game frame on the game page');
+      await frame.waitForFunction(() => !!window.NexoraSDK, null, { timeout: 8000 });
+      await frame.evaluate(() => window.NexoraSDK.reportStars('level-1', 3, 10));
+      await page.waitForTimeout(700);
+      await shot(page, 'star-road-toast');
+      const toast = await page.locator('.toast, [role="status"]').allInnerTexts().catch(() => []);
+      const chipText = (await page.locator('#player-stars-text').first().innerText().catch(() => '')).trim();
+      expect(/^3\/\d+ stars$/.test(chipText), `game page star chip reads "${chipText}" after a 3-star report`);
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(800);
+      const road = page.locator('.star-road').first();
+      await road.scrollIntoViewIfNeeded().catch(() => {});
+      await page.waitForTimeout(700);
+      await shot(page, 'star-road-home');
+      const total = await page.locator('.star-road-total').first().innerText().catch(() => '');
+      expect(total.trim() === '3', `Star Road total is "${total}" after a 3-star report`);
+      const chip = await page.locator('.card-stars-chip').count();
+      expect(chip >= 1, 'no star chip on the game card');
+      return `toast="${toast.join(' | ').slice(0, 80)}" page chip="${chipText}" total=${total} chips=${chip}`;
+    });
+
+    await step('No placeholder ad under a published game when no sponsor is booked', async () => {
       await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1500);
-      const banner = page.locator('#cartridge-sponsor-slot [data-sponsor-id]');
-      await banner.scrollIntoViewIfNeeded({ timeout: 6000 });
+      const slots = await page.locator('#cartridge-sponsor-slot').count();
+      const house = await page.locator('[data-sponsor-id="house-advertise"]').count();
+      await page.evaluate(() => window.scrollTo(0, 600));
       await page.waitForTimeout(400);
       await shot(page, 'game-sponsor-banner');
-      const href = await banner.getAttribute('href');
-      const text = await banner.innerText();
-      expect(href, 'no sponsor banner under the game');
-      const stats = await (await fetch(`${ORIGIN}/api/sponsor/stats`)).json().catch(() => ({}));
-      return `href=${href} text="${text.replace(/\s+/g, ' ').slice(0, 80)}" stats views=${stats.bannerViews} clicks=${stats.bannerClicks}`;
+      expect(house === 0, 'the "your banner here" placeholder shows to players under a game');
+      return `sponsor slots=${slots} placeholder=${house}`;
     });
 
     await step('Advertise page and tool landing pages render', async () => {
@@ -384,6 +422,23 @@ async function run() {
       const raw = await (await fetch(`${ORIGIN}/made-with/claude`)).text();
       expect(!raw.includes('byog-hero'), 'tool page HTML still carries the home page');
       return `tool h1="${tool}"`;
+    });
+
+    await step('Category page: one heading, category chips, more games below', async () => {
+      await page.goto(`${ORIGIN}/category/racing`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(800);
+      await shot(page, 'category-racing', { fullPage: true });
+      const info = await page.evaluate(() => ({
+        h1: document.querySelectorAll('h1').length,
+        own: document.querySelectorAll('#category-grid .game-card, #category-grid [data-game-id]').length,
+        more: document.querySelectorAll('#category-more-grid .game-card, #category-more-grid [data-game-id]').length,
+        current: document.querySelector('.category-chip[aria-current="page"]')?.textContent?.trim() || ''
+      }));
+      expect(info.h1 === 1, `category page has ${info.h1} h1 headings`);
+      expect(info.own >= 1, 'racing category shows no games');
+      expect(info.more >= 3, `only ${info.more} games under "more games"`);
+      expect(info.current.length > 0, 'no category chip is marked as the current page');
+      return JSON.stringify(info);
     });
 
     await step('Legal, about and 404 pages render', async () => {
@@ -478,6 +533,14 @@ async function run() {
       await shot(m, 'phone-home-full', { fullPage: true });
       const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow <= 1, `page is ${overflow}px wider than the screen`);
+      // The bottom bar offers Install on phones, so the header pill should leave its room to search.
+      const pill = await m.evaluate(() => {
+        const b = document.getElementById('header-install-btn');
+        if (!b) return { found: false };
+        return { found: true, display: getComputedStyle(b).display, cls: b.className, body: document.body.className };
+      });
+      expect(!pill.found || pill.display === 'none', `phone header still shows Install: ${JSON.stringify(pill)}`);
+      return `header install pill: ${JSON.stringify(pill)}`;
     });
     await step('Phone: play a published game', async () => {
       await m.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
@@ -489,6 +552,13 @@ async function run() {
       await m.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
       await m.waitForTimeout(1000);
       await shot(m, 'phone-explore');
+    });
+    await step('Phone: category page', async () => {
+      await m.goto(`${ORIGIN}/category/puzzle`, { waitUntil: 'networkidle' });
+      await m.waitForTimeout(800);
+      await shot(m, 'phone-category');
+      const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow <= 1, `category page is ${overflow}px wider than the screen`);
     });
     await step('Phone: menu', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });

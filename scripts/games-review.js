@@ -1,0 +1,263 @@
+/**
+ * Built-in games review: opens every game in the catalog in a real browser, on a computer-sized
+ * window and on a phone, plays it for a few seconds with real input, and records what a player
+ * would see: the title screen, gameplay, the frame rate, and any errors.
+ *
+ *   npm run build && node scripts/games-review.js            (screenshots in games-review-results/)
+ *   NEXORA_AUDIT_INLINE=1 node scripts/games-review.js       (also prints them into the log for CI)
+ *   GAMES=neon-knight,water-sort node scripts/games-review.js (only some games)
+ *
+ * It fails only when a game throws errors or never draws anything, because how good a game looks
+ * is judged from the screenshots, not by a script.
+ */
+
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+const distDir = path.join(rootDir, 'dist');
+const outDir = path.join(rootDir, 'games-review-results');
+const INLINE = process.env.NEXORA_AUDIT_INLINE === '1';
+const ONLY = (process.env.GAMES || '').split(',').map(s => s.trim()).filter(Boolean);
+const PORT = Number(process.env.GAMES_REVIEW_PORT || 8811);
+const ORIGIN = `http://127.0.0.1:${PORT}`;
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
+  '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml',
+  '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.wasm': 'application/wasm',
+  '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json'
+};
+
+function log(line) { process.stdout.write(`${line}\n`); }
+
+function startServer() {
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, ORIGIN);
+    let file = path.join(distDir, decodeURIComponent(url.pathname));
+    if (!file.startsWith(distDir)) { res.writeHead(403); res.end(); return; }
+    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
+    if (!fs.existsSync(file)) { res.writeHead(404); res.end('not found'); return; }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  return new Promise(resolve => server.listen(PORT, '127.0.0.1', () => resolve(server)));
+}
+
+let shotIndex = 0;
+async function shot(page, name) {
+  shotIndex += 1;
+  const file = `${String(shotIndex).padStart(2, '0')}-${name}`;
+  await page.screenshot({ path: path.join(outDir, `${file}.png`) }).catch(() => {});
+  if (INLINE) {
+    const buf = await page.screenshot({ type: 'jpeg', quality: 45 }).catch(() => null);
+    if (buf) {
+      log(`=====INLINE-JPEG ${file} BEGIN=====`);
+      log(buf.toString('base64'));
+      log(`=====INLINE-JPEG ${file} END=====`);
+    }
+  }
+}
+
+async function measureFps(page) {
+  return page.evaluate(() => new Promise(resolve => {
+    const deltas = [];
+    let last = performance.now();
+    function tick(now) {
+      deltas.push(now - last);
+      last = now;
+      if (deltas.length < 90) requestAnimationFrame(tick);
+      else {
+        const sorted = deltas.slice(5).sort((a, b) => a - b);
+        const avg = sorted.reduce((a, b) => a + b, 0) / sorted.length;
+        resolve({ fps: Math.round(1000 / avg), p95: Math.round(sorted[Math.floor(sorted.length * 0.95)]) });
+      }
+    }
+    requestAnimationFrame(tick);
+  })).catch(() => ({ fps: 0, p95: 0 }));
+}
+
+/** Whether the screen shows a real picture: a flat or empty frame compresses to a tiny JPEG. */
+async function screenDetail(page) {
+  const buf = await page.screenshot({ type: 'jpeg', quality: 60 }).catch(() => null);
+  return buf ? Math.round(buf.length / 1024) : 0;
+}
+
+/** Presses the usual "start" inputs, then plays with the keys the game lists. */
+const START_WORDS = /^(play|start|launch|enter|serve|dive|descend|race|begin|tap to play|new game|continue)/i;
+
+/** Presses the game's own start button when one is visible, the way a player would. */
+async function pressStart(page, { touch = false } = {}) {
+  const handle = await page.evaluateHandle((pattern) => {
+    const re = new RegExp(pattern, 'i');
+    return [...document.querySelectorAll('button, [role="button"], a')].find(el => {
+      const r = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return r.width > 20 && r.height > 14 && style.visibility !== 'hidden' && style.display !== 'none'
+        && Number(style.opacity) > 0.2 && re.test((el.textContent || '').trim());
+    }) || null;
+  }, START_WORDS.source).catch(() => null);
+  const el = handle && handle.asElement();
+  if (!el) return false;
+  const box = await el.boundingBox().catch(() => null);
+  if (!box) return false;
+  if (touch) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2).catch(() => {});
+  else await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2).catch(() => {});
+  return true;
+}
+
+async function play(page, game, { touch = false } = {}) {
+  const box = page.viewportSize();
+  const cx = box.width / 2;
+  const cy = box.height / 2;
+  if (await pressStart(page, { touch })) {
+    await page.waitForTimeout(700);
+    await pressStart(page, { touch });
+    await page.waitForTimeout(500);
+  }
+  if (touch) {
+    await page.touchscreen.tap(cx, cy).catch(() => {});
+    await page.waitForTimeout(500);
+    await page.touchscreen.tap(cx, cy + box.height * 0.15).catch(() => {});
+    await page.waitForTimeout(400);
+    for (let i = 0; i < 6; i++) {
+      await page.touchscreen.tap(cx + (i % 2 ? 80 : -80), cy + 60).catch(() => {});
+      await page.waitForTimeout(250);
+    }
+    return;
+  }
+  await page.mouse.click(cx, cy).catch(() => {});
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Enter').catch(() => {});
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Space').catch(() => {});
+  await page.waitForTimeout(500);
+  const keys = (game.controls?.keyboard || []).join(' ');
+  const steer = /Arrow|WASD|A\/D/i.test(keys) || game.category === 'racing' || game.category === 'action';
+  if (steer) {
+    for (const [key, ms] of [['ArrowUp', 700], ['ArrowRight', 500], ['ArrowLeft', 500], ['ArrowUp', 600], ['Space', 120], ['ArrowRight', 400]]) {
+      await page.keyboard.down(key);
+      await page.waitForTimeout(ms);
+      await page.keyboard.up(key);
+    }
+  } else {
+    for (let i = 0; i < 6; i++) {
+      await page.mouse.click(cx + (i - 3) * 60, cy + ((i % 3) - 1) * 70).catch(() => {});
+      await page.waitForTimeout(350);
+    }
+  }
+}
+
+async function reviewGame(browser, game) {
+  const problems = [];
+  const result = { id: game.id, title: game.title };
+  const watch = (page, label) => {
+    page.on('pageerror', e => problems.push(`${label}: ${String(e.message || e).slice(0, 200)}`));
+    page.on('console', m => { if (m.type() === 'error') problems.push(`${label} console: ${m.text().slice(0, 200)}`); });
+  };
+
+  const desk = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const p = await desk.newPage();
+  watch(p, 'desktop');
+  await p.goto(`${ORIGIN}${game.src}`, { waitUntil: 'load' });
+  await p.waitForTimeout(1800);
+  await shot(p, `${game.id}-title`);
+  result.title_kb = await screenDetail(p);
+  await play(p, game);
+  await p.waitForTimeout(600);
+  await shot(p, `${game.id}-play`);
+  result.play_kb = await screenDetail(p);
+  result.fps = await measureFps(p);
+  // Shared screens: show the game's own level picker and a sample end card, themed by the game.
+  const hasScreens = await p.evaluate(() => Boolean(window.NexoraScreens)).catch(() => false);
+  if (hasScreens) {
+    const openedLevels = await p.evaluate(() => {
+      if (typeof window.openLevelSelect !== 'function') return false;
+      window.openLevelSelect();
+      return window.NexoraScreens.isOpen();
+    }).catch(() => false);
+    if (openedLevels) {
+      await p.waitForTimeout(700);
+      await shot(p, `${game.id}-levels`);
+      await p.evaluate(() => window.NexoraScreens.close(true)).catch(() => {});
+    }
+    await p.evaluate(() => window.NexoraScreens.end({
+      outcome: 'win', kicker: 'Sample end card', title: 'Level complete', line: 'Cleared with time to spare',
+      stars: 3, score: 12480, best: 9020, newBest: true,
+      stats: [['Time', '1:42'], ['Combo', 'x8']],
+      primary: { label: 'Next level', run: () => {} },
+      secondary: [{ label: 'Replay', run: () => {} }]
+    })).catch(() => {});
+    await p.waitForTimeout(2200);
+    await shot(p, `${game.id}-end`);
+  }
+  await desk.close();
+
+  const phone = await browser.newContext({
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+  });
+  const m = await phone.newPage();
+  watch(m, 'phone');
+  await m.goto(`${ORIGIN}${game.src}`, { waitUntil: 'load' });
+  await m.waitForTimeout(1500);
+  await play(m, game, { touch: true });
+  await m.waitForTimeout(500);
+  await shot(m, `${game.id}-phone`);
+  // The pause menu on a phone, where the Music switch sits beside Sound.
+  const paused = await m.evaluate(() => {
+    const seen = (el) => el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+    const btn = [...document.querySelectorAll('button, [role="button"]')]
+      .find((b) => seen(b) && /^pause$/i.test((b.getAttribute('aria-label') || b.textContent || '').trim()));
+    if (!btn) return 'no pause button';
+    btn.click();
+    return 'opened';
+  }).catch((e) => String(e.message || e));
+  await m.waitForTimeout(700);
+  result.music = await m.evaluate(() => {
+    const b = document.getElementById('nx-music-btn');
+    if (!b) return 'none';
+    return b.getClientRects().length ? `shown "${b.textContent.trim()}"` : 'hidden';
+  }).catch(() => 'unknown');
+  result.pause = paused;
+  await shot(m, `${game.id}-pause`);
+  await phone.close();
+
+  result.problems = problems;
+  const drew = result.play_kb > 12;
+  result.ok = problems.length === 0 && drew;
+  return result;
+}
+
+async function main() {
+  if (!fs.existsSync(distDir)) throw new Error('Run npm run build first.');
+  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.mkdirSync(outDir, { recursive: true });
+  const server = await startServer();
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const games = GAMES_DATABASE.filter(g => !ONLY.length || ONLY.includes(g.id));
+  const results = [];
+  for (const game of games) {
+    try {
+      const r = await reviewGame(browser, game);
+      results.push(r);
+      log(`${r.ok ? 'OK  ' : 'BAD '} ${game.id}  fps=${r.fps?.fps} p95=${r.fps?.p95}ms  detail title=${r.title_kb}KB play=${r.play_kb}KB  pause=${r.pause} music=${r.music}${r.problems.length ? `  problems: ${r.problems.slice(0, 3).join(' | ')}` : ''}`);
+    } catch (err) {
+      results.push({ id: game.id, ok: false, problems: [String(err.message || err)] });
+      log(`BAD  ${game.id}  ${String(err.message || err).split('\n')[0]}`);
+    }
+  }
+  await browser.close();
+  server.close();
+  fs.writeFileSync(path.join(outDir, 'summary.json'), JSON.stringify(results, null, 2));
+  const bad = results.filter(r => !r.ok);
+  log(`\n${results.length - bad.length}/${results.length} games ran cleanly.`);
+  process.exit(bad.length ? 1 : 0);
+}
+
+main().catch(err => { console.error(err); process.exit(1); });

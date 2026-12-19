@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+import { minifyGamesUnlessReadable } from './minify-games.js';
 import { GAMES_DATABASE, TAGS_METADATA, getTagDetails } from '../portal/metadata/games-db.js';
 import { SITE_CONFIG } from '../site.config.js';
 import { generateGameSchema, normalizeCanonical } from '../portal/metadata/seo-manager.js';
@@ -35,10 +36,20 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
+// Same rule as portal/pages/Category.js: the 2-player page also takes any game for two.
+function gamesForCategory(cat) {
+  if (cat === '2-player') {
+    return GAMES_DATABASE.filter(g => String(g.category || '').toLowerCase() === '2-player' ||
+      (Array.isArray(g.tags) && g.tags.some(t => String(t).toLowerCase() === '2-player')) ||
+      Number(g.players) >= 2);
+  }
+  return GAMES_DATABASE.filter(g => String(g.category || '').toLowerCase() === cat.toLowerCase());
+}
+
 function generateSitemap() {
   console.log('Generating production sitemap.xml maps...');
 
-  const categories = ['arcade', 'action', 'puzzle', 'racing'];
+  const categories = ['arcade', 'action', 'puzzle', 'racing', '2-player'];
   const legalPages = ['privacy', 'terms', 'about', 'contact', 'dmca'];
   const today = new Date().toISOString().split('T')[0];
   const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
@@ -77,7 +88,7 @@ ${buildHreflangLinks(`/${page}`)}  </url>\n`;
 
   // Render static category portals with granular latest updatedAt
   categories.forEach(cat => {
-    const catGames = GAMES_DATABASE.filter(g => g.category.toLowerCase() === cat.toLowerCase());
+    const catGames = gamesForCategory(cat);
     const latestCatMod = catGames.reduce((latest, g) => {
       const d = g.updatedAt || g.releaseDate || '2025-02-15';
       return d > latest ? d : latest;
@@ -222,6 +233,7 @@ function syncGamesDirectory() {
     copyFolderRecursiveSync(path.join(gamesSrc, 'active'), path.join(gamesDest, 'active'));
     copyFolderRecursiveSync(path.join(gamesSrc, 'shared'), path.join(gamesDest, 'shared'));
     injectNoindexToIframeGames(path.join(gamesDest, 'active'));
+    minifyGamesUnlessReadable(path.join(gamesDest, 'active'), path.join(gamesDest, 'shared'));
     console.log('[ Games Sync ] games/active and games/shared mirrored to /dist/games (templates excluded, noindex active).');
   } catch (err) {
     console.error('Failed to mirror games directory to dist:', err);
@@ -390,12 +402,39 @@ function injectDynamicSchema(html, schema) {
   return html.replace('</head>', `  ${scriptTag}\n</head>`);
 }
 
-function applyMetaReplacements(html, { title, desc, canonical, image = null, robots = null }, locale = 'en') {
+// Search results show about 155 characters of a description; cut longer ones at a word.
+function clampMetaDescription(text, max = 158) {
+  const value = String(text || '').trim();
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).replace(/[\s,.;:·-]+$/, '')}…`;
+}
+
+let localeChunkMap = null;
+// The app fetches a language's words before it starts; a preload hint lets the browser get them alongside the main code.
+function localeChunkFor(locale) {
+  if (!localeChunkMap) {
+    localeChunkMap = {};
+    try {
+      const assetsDir = path.join(rootDir, 'dist', 'assets');
+      for (const file of fs.readdirSync(assetsDir)) {
+        const m = file.match(/^locale-([a-z-]+)\.[A-Za-z0-9_-]+\.js$/);
+        if (m) localeChunkMap[m[1]] = `/assets/${file}`;
+      }
+    } catch (_) {}
+  }
+  return localeChunkMap[locale] || null;
+}
+
+function applyMetaReplacements(html, { title, desc: fullDesc, canonical, image = null, robots = null }, locale = 'en') {
+  const desc = clampMetaDescription(fullDesc);
+  const localeChunk = locale !== 'en' ? localeChunkFor(locale) : null;
   const isRtl = locale === 'ar';
   const dir = isRtl ? 'rtl' : 'ltr';
 
   let updated = html
-    .replace(/<html(\s+[^>]*)?>/i, `<html lang="${locale}" dir="${dir}" data-theme="sunlit">`)
+    .replace(/<html(\s+[^>]*)?>/i, `<html lang="${locale}" dir="${dir}" data-theme="oled">`)
     .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
     .replace(/<meta name="description" content=".*?">/, `<meta name="description" content="${desc}">`)
     .replace(/<link rel="canonical" href=".*?">/, `<link rel="canonical" href="${canonical}">`)
@@ -405,6 +444,10 @@ function applyMetaReplacements(html, { title, desc, canonical, image = null, rob
     .replace(/<meta (?:name|property)="twitter:title" content=".*?">/, `<meta name="twitter:title" content="${title}">`)
     .replace(/<meta (?:name|property)="twitter:description" content=".*?">/, `<meta name="twitter:description" content="${desc}">`)
     .replace(/<meta (?:name|property)="twitter:url" content=".*?">/, `<meta name="twitter:url" content="${canonical}">`);
+
+  if (localeChunk && !updated.includes(localeChunk)) {
+    updated = updated.replace('</head>', `  <link rel="modulepreload" crossorigin href="${localeChunk}">\n</head>`);
+  }
 
   if (isRtl && !updated.includes('rtl-mode')) {
     updated = updated.replace(/<body(\s+class=")([^"]*)(")/i, '<body$1$2 rtl-mode$3')
@@ -589,14 +632,14 @@ async function generatePreRenderedRoutes() {
   });
 
   // 2. Generate for Categories across all 8 locales
-  const categories = ['arcade', 'action', 'puzzle', 'racing'];
+  const categories = ['arcade', 'action', 'puzzle', 'racing', '2-player'];
   categories.forEach(cat => {
-    const catGames = GAMES_DATABASE.filter(g => g.category.toLowerCase() === cat.toLowerCase());
+    const catGames = gamesForCategory(cat);
 
     LOCALES.forEach(loc => {
       i18n.setLocale(loc);
       const isEn = loc === 'en';
-      const catName = i18n.t(`seo.cat_${cat}`);
+      const catName = cat === '2-player' ? i18n.t('navigation.two_player') : i18n.t(`seo.cat_${cat}`);
       const canonical = isEn ? `${domain}/category/${cat}` : `${domain}/${loc}/category/${cat}`;
       const routePath = isEn ? `/category/${cat}` : `/${loc}/category/${cat}`;
       const title = i18n.t('seo.category_title', { cat: catName, site: SITE_CONFIG.name });
@@ -806,7 +849,11 @@ async function generatePreRenderedRoutes() {
       const homeLabel = i18n.t('seo.breadcrumb_home');
 
       const title = i18n.t('seo.game_title', { title: game.title, site: SITE_CONFIG.name });
-      const desc = i18n.t('seo.game_desc', { title: game.title, site: SITE_CONFIG.name, desc: game.description });
+      // The home page's one-line pitch for each game is written in every language; the catalog text is English only.
+      const lineKey = `home_page.lines.${game.id}`;
+      const localLine = i18n.t(lineKey);
+      const gameLine = localLine && localLine !== lineKey ? localLine : game.description;
+      const desc = i18n.t('seo.game_desc', { title: game.title, site: SITE_CONFIG.name, desc: gameLine });
       const image = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${game.thumbnail}`;
 
       const q1 = i18n.t('seo.faq_q1', { title: game.title });

@@ -13,6 +13,7 @@
  *    enough, otherwise the starter games.
  */
 
+import { friendlyError } from '../utils/friendlyErrors.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
@@ -41,7 +42,7 @@ import { getGame, getGameHtml, countPlay, likeGame, listGames, reportGame, start
 import { renderCreatorGrid } from '../creator/creatorCards.js';
 import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported } from '../creator/creatorIdentity.js';
 import { ScoreTracker } from '../creator/scoreTracker.js';
-import { mountSponsorSlot } from '../components/SponsorSlot.js';
+import { mountSponsorSlot, hasLiveBanner } from '../components/SponsorSlot.js';
 import {
   renderCreatorPanel,
   refreshBoard,
@@ -53,6 +54,9 @@ import {
 
 // Same-site host page for cartridges (served with the /games/* CSP, see public/_headers).
 const CARTRIDGE_HOST_URL = '/games/shared/cartridge-host.html';
+
+/** Creator game page copy in the visitor's language. */
+const cp = (key, params) => i18n.t(`cplay.${key}`, params);
 
 const FLAGSHIP_TRENDING_IDS = [
   'neon-drift-3d',
@@ -85,6 +89,18 @@ async function copyText(text) {
   }
 }
 
+const ICON = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICONS = {
+  share: ICON('M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z'),
+  download: ICON('M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z'),
+  pad: ICON('M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z'),
+  sound: ICON('M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z'),
+  restart: ICON('M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z'),
+  flag: ICON('M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z'),
+  plus: ICON('M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'),
+  fullscreen: ICON('M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z')
+};
+
 export class CartridgePlayView {
   constructor(params, router) {
     this.params = params || {};
@@ -100,8 +116,8 @@ export class CartridgePlayView {
     this._gamepadRaf = null;
     this._onGamepadConnected = null;
     this._onGamepadDisconnected = null;
-    this._thumbTimer = null;
-    this._thumbTimerLate = null;
+    this._thumbTimers = [];
+    this._coverDetail = 0;
     this._latestCover = '';
     this._lastPadState = {};
     // Set when the page shows a published creator game (`/g/:id`).
@@ -112,10 +128,10 @@ export class CartridgePlayView {
   async _resolveCreatorGame(gameId) {
     const meta = await getGame(gameId);
     if (!meta.ok || !meta.game) {
-      return { error: meta.status === 404 ? 'This game was removed or the link is wrong.' : meta.error };
+      return { error: meta.status === 404 ? cp('removed') : meta.error };
     }
     const file = await getGameHtml(gameId, meta.game.build);
-    if (!file.ok) return { error: file.error || 'This game could not load.' };
+    if (!file.ok) return { error: file.error || cp('load_body') };
     this.creatorGame = meta.game;
     return {
       cartridge: {
@@ -134,7 +150,7 @@ export class CartridgePlayView {
     this.creatorGame = null;
     const gameId = String(this.params.gameId || '').trim();
     if (gameId) {
-      if (!/^[A-Za-z0-9_-]{10}$/.test(gameId)) return { error: 'This game link is not valid.' };
+      if (!/^[A-Za-z0-9_-]{10}$/.test(gameId)) return { error: cp('bad_link') };
       return this._resolveCreatorGame(gameId);
     }
 
@@ -159,7 +175,7 @@ export class CartridgePlayView {
           savedLocally: false
         };
       }
-      return { error: decoded.error || 'Shared cartridge link is invalid or corrupted.' };
+      return { error: decoded.error ? friendlyError(decoded.error) : cp('share_broken') };
     }
 
     // 2. Local IndexedDB vault lookup
@@ -182,10 +198,10 @@ export class CartridgePlayView {
         this.cartridgeId = id;
         return { cartridge: remote, savedLocally: false };
       }
-      return { error: remote.error || `Cartridge "${id}" could not be found.` };
+      return { error: remote.error ? friendlyError(remote.error) : cp('not_found') };
     }
 
-    return { error: 'No cartridge specified. Drop an .html game or launch the 3D Demo from Cartridge Studio.' };
+    return { error: cp('no_game') };
   }
 
   async render() {
@@ -197,7 +213,7 @@ export class CartridgePlayView {
 
     const resolved = await this._resolveCartridge();
     if (resolved.error || !resolved.cartridge) {
-      this.loadError = resolved.error || 'Cartridge unavailable.';
+      this.loadError = resolved.error || cp('unavailable');
       this.cartridge = null;
       this.compiled = null;
     } else {
@@ -211,7 +227,7 @@ export class CartridgePlayView {
         title: this.cartridge.title
       });
       if (!this.compiled.valid) {
-        this.loadError = this.compiled.error || 'Cartridge failed security validation.';
+        this.loadError = this.compiled.error ? friendlyError(this.compiled.error) : cp('failed_check');
       }
     }
 
@@ -228,21 +244,21 @@ export class CartridgePlayView {
           <div class="back-btn-container">
             <a href="/" data-link class="player-back-link">
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-              <span>Back to All Games</span>
+              <span>${escapeHtml(cp('all_games'))}</span>
             </a>
           </div>
 
           <section class="glass-panel cartridge-error-panel">
-            <h1>Cartridge Could Not Load</h1>
-            <p class="player-sheet-body">${escapeHtml(this.loadError || 'Unable to load cartridge.')}</p>
+            <h1>${escapeHtml(cp('load_title'))}</h1>
+            <p class="player-sheet-body">${escapeHtml(this.loadError || cp('load_body'))}</p>
             <div class="cartridge-error-actions">
-              <button type="button" id="cartridge-open-studio-btn" class="btn-cyber">Open AI Cartridge Studio</button>
-              <a href="/cartridge/${escapeAttribute(DEMO_CARTRIDGE_ID)}" data-link class="btn-cyber-outline">Play 3D Demo Cartridge</a>
+              <button type="button" id="cartridge-open-studio-btn" class="btn-cyber">${escapeHtml(cp('open_studio'))}</button>
+              <a href="/cartridge/${escapeAttribute(DEMO_CARTRIDGE_ID)}" data-link class="btn-cyber-outline">${escapeHtml(cp('play_demo'))}</a>
             </div>
           </section>
 
           <section class="glass-panel related-section-card">
-            <h2 class="player-section-heading">More games to play</h2>
+            <h2 class="player-section-heading">${escapeHtml(cp('more_games'))}</h2>
             <div class="related-scroller" id="cartridge-flagships-grid">
               ${flagshipCardsHtml}
             </div>
@@ -252,7 +268,10 @@ export class CartridgePlayView {
     }
 
     const safeTitle = escapeHtml(this.cartridge.title);
-    const safeAuthor = escapeHtml(this.cartridge.author || 'AI Creator');
+    const rawAuthor = String(this.cartridge.author || '').trim();
+    const authorLine = (!rawAuthor || /^(Local|Imported) Creator$/i.test(rawAuthor)) && this.isSavedLocally
+      ? i18n.t('studio.by_you')
+      : cp('by', { author: rawAuthor || cp('anon_author') });
     const kb = Math.max(1, Math.round((this.compiled.byteSize || 0) / 1024));
     const game = this.creatorGame;
     const isOwner = Boolean(game && getCreatorId() && getCreatorId() === game.creatorId);
@@ -265,12 +284,12 @@ export class CartridgePlayView {
         <div class="cartridge-top-bar">
           <a href="/" data-link class="player-back-link">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-            <span>All Games</span>
+            <span>${escapeHtml(cp('all_games'))}</span>
           </a>
 
           <div class="cartridge-sandbox-pill" id="cartridge-sandbox-pill" role="status">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
-            <span>Sandboxed game: never type a password here</span>
+            <span>${escapeHtml(cp('sandbox_pill'))}</span>
           </div>
         </div>
 
@@ -281,21 +300,21 @@ export class CartridgePlayView {
               class="game-iframe"
               sandbox="allow-scripts allow-pointer-lock"
               referrerpolicy="no-referrer"
-              title="${escapeAttribute(this.cartridge.title)}, game"
+              title="${escapeAttribute(cp('frame_title', { title: this.cartridge.title }))}"
             ></iframe>
 
-            <div class="cartridge-touch-overlay hidden" id="cartridge-touch-overlay" aria-label="Virtual Touch Controls">
+            <div class="cartridge-touch-overlay hidden" id="cartridge-touch-overlay" aria-label="${escapeAttribute(cp('touch_controls'))}">
               <div class="cartridge-dpad-cluster">
-                <button type="button" class="cartridge-pad-btn" data-key="ArrowLeft" data-code="ArrowLeft" aria-label="Move Left">◀</button>
+                <button type="button" class="cartridge-pad-btn" data-key="ArrowLeft" data-code="ArrowLeft" aria-label="${escapeAttribute(cp('move_left'))}">◀</button>
                 <div class="cartridge-dpad-vertical">
-                  <button type="button" class="cartridge-pad-btn" data-key="ArrowUp" data-code="ArrowUp" aria-label="Move Up">▲</button>
-                  <button type="button" class="cartridge-pad-btn" data-key="ArrowDown" data-code="ArrowDown" aria-label="Move Down">▼</button>
+                  <button type="button" class="cartridge-pad-btn" data-key="ArrowUp" data-code="ArrowUp" aria-label="${escapeAttribute(cp('move_up'))}">▲</button>
+                  <button type="button" class="cartridge-pad-btn" data-key="ArrowDown" data-code="ArrowDown" aria-label="${escapeAttribute(cp('move_down'))}">▼</button>
                 </div>
-                <button type="button" class="cartridge-pad-btn" data-key="ArrowRight" data-code="ArrowRight" aria-label="Move Right">▶</button>
+                <button type="button" class="cartridge-pad-btn" data-key="ArrowRight" data-code="ArrowRight" aria-label="${escapeAttribute(cp('move_right'))}">▶</button>
               </div>
               <div class="cartridge-action-cluster">
-                <button type="button" class="cartridge-pad-btn cartridge-pad-btn--secondary" data-key="Shift" data-code="ShiftLeft" aria-label="Secondary Action or Dash">B</button>
-                <button type="button" class="cartridge-pad-btn cartridge-pad-btn--action" data-key=" " data-code="Space" aria-label="Jump or Action">A</button>
+                <button type="button" class="cartridge-pad-btn cartridge-pad-btn--secondary" data-key="Shift" data-code="ShiftLeft" aria-label="${escapeAttribute(cp('action_b'))}">B</button>
+                <button type="button" class="cartridge-pad-btn cartridge-pad-btn--action" data-key=" " data-code="Space" aria-label="${escapeAttribute(cp('action_a'))}">A</button>
               </div>
             </div>
           </div>
@@ -304,87 +323,90 @@ export class CartridgePlayView {
             <div class="control-bar-header">
               <div class="player-title-row">
                 <h1 class="player-game-title">${safeTitle}</h1>
-                <span class="player-category-chip">${game ? escapeHtml(`Made with ${toolLabel(game.tool)}`) : 'AI Cartridge'}</span>
-                <span class="player-category-chip">${kb} KB</span>
+                <span class="player-category-chip player-tool-chip">${escapeHtml(game ? cp('made_with', { tool: toolLabel(game.tool) }) : cp('private_chip'))}</span>
+                ${!game || isOwner ? `<span class="player-category-chip">${kb} KB</span>` : ''}
               </div>
               ${game
-                ? `<a class="cartridge-author-label creator-maker-link" href="/u/${escapeAttribute(encodeURIComponent(game.creatorId))}" data-link>by ${safeAuthor}</a>`
-                : `<span class="cartridge-author-label">by ${safeAuthor}</span>`}
+                ? `<a class="cartridge-author-label creator-maker-link" href="/u/${escapeAttribute(encodeURIComponent(game.creatorId))}" data-link>${escapeHtml(authorLine)}</a>`
+                : `<span class="cartridge-author-label">${escapeHtml(authorLine)}</span>`}
             </div>
 
             <div class="control-group">
               ${canPublish ? `
                 <button type="button" id="cartridge-publish-btn" class="control-btn control-btn--primary">
-                  Publish
+                  ${escapeHtml(cp('publish'))}
                 </button>
               ` : ''}
               ${isOwner ? `
                 <button type="button" id="cartridge-edit-btn" class="control-btn control-btn--primary">
-                  Edit
+                  ${escapeHtml(cp('edit'))}
                 </button>
               ` : ''}
               ${game ? `
-                <button type="button" id="cartridge-like-btn" class="control-btn" aria-pressed="${liked ? 'true' : 'false'}">
-                  <span>${liked ? 'Liked' : 'Like'}</span>
-                  <span class="control-btn-count" id="cartridge-like-count">${escapeHtml(formatCount(game.likes))}</span>
+                <button type="button" id="cartridge-like-btn" class="control-btn control-btn--like" aria-pressed="${liked ? 'true' : 'false'}">
+                  <span>${escapeHtml(cp(liked ? 'liked' : 'like'))}</span>
+                  <span class="control-btn-count" id="cartridge-like-count">${Number(game.likes) > 0 ? escapeHtml(formatCount(game.likes)) : ''}</span>
                 </button>
               ` : ''}
               ${!this.isSavedLocally && !game ? `
                 <button type="button" id="cartridge-save-btn" class="control-btn control-btn--primary">
-                  Save to Vault
+                  ${escapeHtml(cp('save_here'))}
                 </button>
               ` : ''}
               <button type="button" id="cartridge-share-btn" class="control-btn">
-                Share
+                ${ICONS.share}<span>${escapeHtml(cp('share'))}</span>
               </button>
+              <span class="control-group-divider" aria-hidden="true"></span>
               ${game ? '' : `
-                <button type="button" id="cartridge-export-btn" class="control-btn">
-                  .nxcart
+                <button type="button" id="cartridge-export-btn" class="control-btn control-btn--icon" title="${escapeAttribute(cp('download_file'))}">
+                  ${ICONS.download}<span class="sr-only">${escapeHtml(cp('download_file'))}</span>
                 </button>
               `}
-              <button type="button" id="cartridge-touch-btn" class="control-btn" aria-pressed="false">
-                Touch Pad
+              <button type="button" id="cartridge-touch-btn" class="control-btn control-btn--icon" aria-pressed="false" title="${escapeAttribute(cp('touch_pad'))}">
+                ${ICONS.pad}<span class="sr-only">${escapeHtml(cp('touch_pad'))}</span>
               </button>
-              <button type="button" id="cartridge-mute-btn" class="control-btn" aria-pressed="${this.isMuted ? 'true' : 'false'}">
-                <span>${this.isMuted ? 'Unmute' : 'Mute'}</span>
+              <button type="button" id="cartridge-mute-btn" class="control-btn control-btn--icon" aria-pressed="${this.isMuted ? 'true' : 'false'}" title="${escapeAttribute(cp('sound'))}">
+                <span class="sr-only">${escapeHtml(cp(this.isMuted ? 'unmute' : 'mute'))}</span>${ICONS.sound}
               </button>
-              <button type="button" id="cartridge-restart-btn" class="control-btn">
-                Restart
-              </button>
-              <button type="button" id="cartridge-fullscreen-btn" class="control-btn">
-                Fullscreen
+              <button type="button" id="cartridge-restart-btn" class="control-btn control-btn--icon" title="${escapeAttribute(cp('restart'))}">
+                ${ICONS.restart}<span class="sr-only">${escapeHtml(cp('restart'))}</span>
               </button>
               ${(this.cartridgeId && this.cartridgeId !== DEMO_CARTRIDGE_ID) || (game && !isOwner) ? `
-                <button type="button" id="cartridge-report-btn" class="control-btn" aria-label="${escapeAttribute(i18n.t('pocket_hud.report_btn'))}">
-                  ${escapeHtml(i18n.t('pocket_hud.report_btn'))}
+                <button type="button" id="cartridge-report-btn" class="control-btn control-btn--icon" title="${escapeAttribute(i18n.t('pocket_hud.report_btn'))}">
+                  ${ICONS.flag}<span class="sr-only">${escapeHtml(i18n.t('pocket_hud.report_btn'))}</span>
                 </button>
               ` : ''}
-              <button type="button" id="cartridge-studio-switch-btn" class="control-btn">
-                + Studio
+              ${!game || isOwner ? `
+                <button type="button" id="cartridge-studio-switch-btn" class="control-btn control-btn--icon" title="${escapeAttribute(cp('open_studio'))}">
+                  ${ICONS.plus}<span class="sr-only">${escapeHtml(cp('open_studio'))}</span>
+                </button>
+              ` : ''}
+              <button type="button" id="cartridge-fullscreen-btn" class="control-btn control-btn--icon control-btn--fs" title="${escapeAttribute(cp('fullscreen'))}">
+                ${ICONS.fullscreen}<span class="sr-only">${escapeHtml(cp('fullscreen'))}</span>
               </button>
             </div>
           </div>
         </div>
 
         ${game ? renderCreatorPanel(game, { challenge: this.challenge }) : ''}
-        ${game ? `
+        ${game && hasLiveBanner('game-below') ? `
         <div class="player-ad-wrap">
-          <div id="cartridge-sponsor-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" role="region" aria-label="Sponsor"></div>
+          <div id="cartridge-sponsor-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" role="region" aria-label="${escapeAttribute(cp('sponsor'))}"></div>
         </div>` : ''}
         ${canPublish ? `
           <section class="glass-panel creator-publish-nudge">
             <div>
-              <h2 class="player-section-subhead">Only you can see this game right now</h2>
-              <p class="player-sheet-body">It lives in this browser. Publish it to get a link anyone can play, with an optional daily score board.</p>
+              <h2 class="player-section-subhead">${escapeHtml(cp('nudge_title'))}</h2>
+              <p class="player-sheet-body">${escapeHtml(cp('nudge_body'))}</p>
             </div>
-            <button type="button" class="btn-cyber" id="cartridge-publish-nudge-btn">Publish and get a link</button>
+            <button type="button" class="btn-cyber" id="cartridge-publish-nudge-btn">${escapeHtml(cp('nudge_btn'))}</button>
           </section>
         ` : ''}
 
         <section class="glass-panel related-section-card">
           <div class="controls-card-header">
-            <h2 class="player-section-heading" id="cartridge-more-heading">More games to play</h2>
-            <a href="/explore" data-link class="player-tag" id="cartridge-more-link">See all games</a>
+            <h2 class="player-section-heading" id="cartridge-more-heading">${escapeHtml(cp('more_games'))}</h2>
+            <a href="/explore" data-link class="player-tag" id="cartridge-more-link">${escapeHtml(cp('see_all'))}</a>
           </div>
           <div class="related-scroller" id="cartridge-flagships-grid">
             ${flagshipCardsHtml}
@@ -412,20 +434,20 @@ export class CartridgePlayView {
     }
 
     if (this.loadError || !this.compiled?.valid || !this.cartridge) {
-      updatePageSEO('AI Cartridge Deck | NexoraPlay', 'Play single-file AI HTML5 & 3D games in an offline air-gapped sandbox.');
+      updatePageSEO(cp('seo_missing_title'), cp('seo_missing_desc'));
       return;
     }
 
     const game = this.creatorGame;
     if (game) {
       updatePageSEO(
-        `${game.title} by ${game.author} | Made with ${toolLabel(game.tool)} | NexoraPlay`,
-        game.description || `Play ${game.title}, a browser game ${game.author} made with ${toolLabel(game.tool)}. No download.`
+        cp('seo_game_title', { title: game.title, author: game.author, tool: toolLabel(game.tool) }),
+        game.description || cp('seo_game_desc', { title: game.title, author: game.author, tool: toolLabel(game.tool) })
       );
     } else {
       updatePageSEO(
-        `${this.cartridge.title}: play your AI game | NexoraPlay`,
-        `Play ${this.cartridge.title} in NexoraPlay's locked-down sandbox. It runs in your browser and never sees your accounts.`
+        cp('seo_private_title', { title: this.cartridge.title }),
+        cp('seo_private_desc', { title: this.cartridge.title })
       );
     }
 
@@ -496,20 +518,21 @@ export class CartridgePlayView {
         if (this.isMuted) {
           postToCartridge({ type: 'NEXORA_SDK_MUTE_TOGGLE', payload: { isMuted: true } });
         }
-        // Take a picture a moment in, once the game has drawn something, and again a few
-        // seconds later when play is under way. The latest one becomes the cover on publish.
-        clearTimeout(this._thumbTimer);
-        clearTimeout(this._thumbTimerLate);
-        this._thumbTimer = setTimeout(() => {
+        // Take pictures through the first fifteen seconds. Each comes with a detail score,
+        // and the most detailed frame becomes the cover on publish.
+        (this._thumbTimers || []).forEach(clearTimeout);
+        this._thumbTimers = [900, 2500, 4500, 8000, 15000].map(ms => setTimeout(() => {
           postToCartridge({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' });
-        }, 900);
-        this._thumbTimerLate = setTimeout(() => {
-          postToCartridge({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' });
-        }, 4500);
+        }, ms));
       } else if (data.type === 'NEXORA_CARTRIDGE_THUMB' && typeof data.payload?.dataUrl === 'string') {
         const dataUrl = data.payload.dataUrl;
         if (!/^data:image\/(?:webp|jpeg|png);base64,/.test(dataUrl) || dataUrl.length > 140000) return;
+        const raw = Number(data.payload.detail);
+        const detail = Number.isFinite(raw) ? Math.min(1, Math.max(0, raw)) : 0;
+        // A later frame wins unless it is clearly plainer than the best one so far.
+        if (this._latestCover && detail < (this._coverDetail || 0) * 0.85) return;
         this._latestCover = dataUrl;
+        this._coverDetail = Math.max(detail, this._coverDetail || 0);
         if (this.isSavedLocally && this.cartridge?.id) {
           updateCartridgeThumbnail(this.cartridge.id, dataUrl).catch(() => {});
         }
@@ -536,9 +559,9 @@ export class CartridgePlayView {
           this.isSavedLocally = true;
           saveBtn.classList.add('hidden');
           postToCartridge({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' });
-          showToast(`Saved "${saved.title}" to local Vault`);
+          showToast(cp('saved_here', { title: saved.title }));
         } catch (err) {
-          showToast(err?.message || 'Unable to save cartridge');
+          showToast(err?.message || cp('save_failed'));
         }
       });
     }
@@ -550,7 +573,7 @@ export class CartridgePlayView {
         if (game) {
           const link = `${window.location.origin}/g/${encodeURIComponent(game.id)}`;
           const copied = await copyText(link);
-          showToast(copied ? 'Link copied' : link);
+          showToast(copied ? cp('link_copied') : link);
           return;
         }
         const res = await buildCartridgeShareLink(this.cartridge, {
@@ -558,7 +581,7 @@ export class CartridgePlayView {
         });
         if (res.ok && res.url) {
           await copyText(res.url);
-          showToast(`Share link copied (Tier ${res.tier})`);
+          showToast(cp('link_copied'));
         } else {
           const json = exportCartridgeFile(this.cartridge);
           const slug = this.cartridge.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cartridge';
@@ -570,7 +593,7 @@ export class CartridgePlayView {
           document.body.appendChild(a);
           a.click();
           setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 150);
-          showToast('Exported portable .nxcart file for sharing');
+          showToast(cp('file_downloaded'));
         }
       });
     }
@@ -589,7 +612,7 @@ export class CartridgePlayView {
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 150);
-        showToast(`Downloaded ${slug}.nxcart`);
+        showToast(cp('file_downloaded'));
       });
     }
 
@@ -601,7 +624,7 @@ export class CartridgePlayView {
         try { localStorage.setItem('nexora_game_muted', String(this.isMuted)); } catch (_) {}
         muteBtn.setAttribute('aria-pressed', String(this.isMuted));
         const label = muteBtn.querySelector('span');
-        if (label) label.textContent = this.isMuted ? 'Unmute' : 'Mute';
+        if (label) label.textContent = cp(this.isMuted ? 'unmute' : 'mute');
         postToCartridge({ type: 'NEXORA_SDK_MUTE_TOGGLE', payload: { isMuted: this.isMuted } });
       });
     }
@@ -613,7 +636,7 @@ export class CartridgePlayView {
         if (this.scoreTracker) this.scoreTracker.newRun();
         postToCartridge({ type: 'NEXORA_CARTRIDGE_DESTROY' });
         loadIntoFrame();
-        showToast('Cartridge restarted');
+        showToast(cp('restarted'));
       });
     }
 
@@ -638,19 +661,19 @@ export class CartridgePlayView {
     if (reportBtn && game) {
       reportBtn.addEventListener('click', async () => {
         if (hasReported(game.id)) {
-          showToast('You already reported this game. Thank you.');
+          showToast(cp('already_reported'));
           return;
         }
         const reasonInput = typeof window.prompt === 'function'
-          ? window.prompt('What is wrong with this game? A person will review it.', '')
+          ? window.prompt(cp('report_prompt'), '')
           : '';
         if (reasonInput === null) return;
         reportBtn.disabled = true;
-        const res = await reportGame(game.id, String(reasonInput || 'No reason given').trim() || 'No reason given');
+        const res = await reportGame(game.id, String(reasonInput || cp('no_reason')).trim() || cp('no_reason'));
         reportBtn.disabled = false;
         if (res.ok) {
           markReported(game.id);
-          showToast('Thanks. A person will look at it.');
+          showToast(cp('report_thanks'));
         } else {
           showToast(res.error);
         }
@@ -659,7 +682,7 @@ export class CartridgePlayView {
       reportBtn.addEventListener('click', async () => {
         const promptText = i18n.t('pocket_hud.report_prompt');
         const reasonInput = (typeof window !== 'undefined' && typeof window.prompt === 'function')
-          ? window.prompt(promptText, 'Policy or safety concern')
+          ? window.prompt(promptText, cp('report_default'))
           : 'User policy report';
         if (reasonInput === null) return;
         const reason = String(reasonInput || 'Policy report').trim().slice(0, 200) || 'Policy report';
@@ -793,7 +816,7 @@ export class CartridgePlayView {
     grid.className = 'cartridge-more-grid';
     grid.innerHTML = renderCreatorGrid(more);
     const heading = document.getElementById('cartridge-more-heading');
-    if (heading) heading.textContent = `More made with ${toolLabel(game.tool)}`;
+    if (heading) heading.textContent = cp('more_made_with', { tool: toolLabel(game.tool) });
     const link = document.getElementById('cartridge-more-link');
     if (link) link.setAttribute('href', `/made-with/${encodeURIComponent(game.tool)}`);
   }
@@ -815,7 +838,7 @@ export class CartridgePlayView {
         markLiked(game.id);
         likeBtn.setAttribute('aria-pressed', 'true');
         const label = likeBtn.querySelector('span');
-        if (label) label.textContent = 'Liked';
+        if (label) label.textContent = cp('liked');
         const text = formatCount(res.likes);
         const count = document.getElementById('cartridge-like-count');
         if (count) count.textContent = text;
@@ -831,12 +854,12 @@ export class CartridgePlayView {
         const result = await new GameDetailsSheet().open({ mode: 'edit', game, cover: this._latestCover || '' });
         if (!result) return;
         if (result.action === 'deleted') {
-          showToast('Game deleted');
+          showToast(cp('deleted'));
           if (this.router?.navigateTo) this.router.navigateTo('/me');
           else window.location.href = '/me';
           return;
         }
-        showToast('Changes saved');
+        showToast(cp('changes_saved'));
         if (this.router?.navigateTo) this.router.navigateTo(`/g/${encodeURIComponent(game.id)}`, { replace: true });
         else window.location.reload();
       });
@@ -868,7 +891,7 @@ export class CartridgePlayView {
         if (challengeBtn) challengeBtn.disabled = false;
         if (this.challenge && score > this.challenge.beat && !this._beatAnnounced) {
           this._beatAnnounced = true;
-          showToast(`You beat ${this.challenge.by}!`);
+          showToast(cp('beat', { name: this.challenge.by }));
         }
       },
       onSubmitted: () => refreshBoard(game.id)
@@ -880,13 +903,13 @@ export class CartridgePlayView {
         const score = this.scoreTracker?.runBest || 0;
         if (!score) return;
         const url = buildChallengeUrl(window.location.origin, game.id, score, getPlayerName());
-        const text = `I scored ${formatScore(score)} in ${game.title}. Beat that: ${url}`;
+        const text = cp('challenge_text', { score: formatScore(score), title: game.title, url });
         if (navigator.share && window.matchMedia?.('(pointer: coarse)').matches) {
           navigator.share({ title: game.title, text, url }).catch(() => {});
           return;
         }
         const copied = await copyText(text);
-        showToast(copied ? 'Challenge copied. Paste it to a friend.' : url);
+        showToast(copied ? cp('challenge_copied') : url);
       });
     }
 
@@ -916,12 +939,17 @@ export class CartridgePlayView {
       });
       if (!result || result.action !== 'published' || !result.game) return;
       const link = `${window.location.origin}/g/${encodeURIComponent(result.game.id)}`;
-      const copied = await copyText(link);
-      showToast(copied ? 'Published. Link copied.' : 'Published.');
+      // A clipboard write can stay pending (a permission prompt, or focus inside the game
+      // frame), so it never holds up the move to the game's public page.
+      const copied = await Promise.race([
+        copyText(link),
+        new Promise(resolve => setTimeout(() => resolve(false), 700))
+      ]);
+      showToast(cp(copied ? 'published_copied' : 'published'));
       if (firstTime) {
         setTimeout(() => {
           const keep = typeof window.confirm === 'function' && window.confirm(
-            'Save a backup of your creator key? You need it to edit or delete your games from another browser, or if this browser\'s data is cleared.'
+            cp('backup_key')
           );
           if (keep) saveKeyBackupFile();
         }, 400);
@@ -942,8 +970,8 @@ export class CartridgePlayView {
       document.removeEventListener('visibilitychange', this._onVisibility);
       this._onVisibility = null;
     }
-    clearTimeout(this._thumbTimer);
-    clearTimeout(this._thumbTimerLate);
+    (this._thumbTimers || []).forEach(clearTimeout);
+    this._thumbTimers = [];
     if (Array.isArray(this._blobImportUrls)) {
       this._blobImportUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
       this._blobImportUrls = [];

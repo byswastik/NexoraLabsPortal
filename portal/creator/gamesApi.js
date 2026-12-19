@@ -8,6 +8,7 @@
  * Every call resolves to { ok:true, ...data } or { ok:false, status, error } and never throws.
  */
 
+import { friendlyError, friendlyStatusError } from '../utils/friendlyErrors.js';
 import { getOrCreateCreatorKey, peekCreatorKey, rememberCreatorId, getDeviceId } from './creatorIdentity.js';
 
 export const GAME_TOOLS = Object.freeze([
@@ -102,22 +103,15 @@ async function request(path, { method = 'GET', body, keepalive = false, headers 
       return {
         ok: false,
         status: res.status,
-        error: (data && typeof data.error === 'string' && data.error) || friendlyStatus(res.status)
+        error: (data && typeof data.error === 'string' && data.error) ? friendlyError(data.error) : friendlyStatusError(res.status)
       };
     }
     return { ok: true, status: res.status, ...(data || {}) };
   } catch (_) {
-    return { ok: false, status: 0, error: 'You seem to be offline. Check your connection and try again.' };
+    return { ok: false, status: 0, error: friendlyError('', 'offline') };
   }
 }
 
-function friendlyStatus(status) {
-  if (status === 404) return 'Not found.';
-  if (status === 429) return 'Too many tries. Please wait a while and try again.';
-  if (status === 413) return 'This game file is too large.';
-  if (status >= 500) return 'The server could not do that right now. Please try again soon.';
-  return 'Something went wrong. Please try again.';
-}
 
 const enc = encodeURIComponent;
 
@@ -140,11 +134,11 @@ export function getGame(id) {
 export async function getGameHtml(id, build) {
   try {
     const res = await fetch(`/api/games/${enc(id)}/payload${build ? `?b=${enc(build)}` : ''}`);
-    if (!res.ok) return { ok: false, status: res.status, error: friendlyStatus(res.status) };
+    if (!res.ok) return { ok: false, status: res.status, error: friendlyStatusError(res.status) };
     const html = await decompressPayload(await res.arrayBuffer());
     return { ok: true, html };
   } catch (err) {
-    return { ok: false, status: 0, error: err?.message || 'Unable to load this game.' };
+    return { ok: false, status: 0, error: err?.message ? friendlyError(err.message) : friendlyError('', 'load_failed') };
   }
 }
 
@@ -180,7 +174,7 @@ export async function publishGame({ html, title, author, tool, description, hasS
 
 export async function updateGame(id, changes = {}) {
   const key = peekCreatorKey();
-  if (!key) return { ok: false, status: 401, error: 'This browser has no creator key for that game.' };
+  if (!key) return { ok: false, status: 401, error: friendlyError('', 'no_key') };
   const body = { creatorKey: key };
   for (const field of ['title', 'author', 'tool', 'description', 'hasScores', 'requestListing']) {
     if (changes[field] !== undefined) body[field] = changes[field];
@@ -192,7 +186,7 @@ export async function updateGame(id, changes = {}) {
 
 export function deleteGame(id) {
   const key = peekCreatorKey();
-  if (!key) return Promise.resolve({ ok: false, status: 401, error: 'This browser has no creator key for that game.' });
+  if (!key) return Promise.resolve({ ok: false, status: 401, error: friendlyError('', 'no_key') });
   return request(`/api/games/${enc(id)}`, { method: 'DELETE', body: { creatorKey: key } });
 }
 

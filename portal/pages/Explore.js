@@ -12,7 +12,20 @@ import { pickCampaign } from '../../shared/sponsor-campaigns.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { GAME_TOOLS, listGames } from '../creator/gamesApi.js';
 import { renderCreatorGameCard } from '../creator/creatorCards.js';
-import { toolPage, toolPageHeading, toolPageTitle } from '../../shared/tool-pages.js';
+import { toolPage } from '../../shared/tool-pages.js';
+
+/* The edge page for search engines keeps the English copy in shared/tool-pages.js;
+   the app shows the same words in the player's language. */
+function toolText(id, field) {
+  const page = toolPage(id);
+  if (!page) return '';
+  if (field === 'intro') return i18n.t(`toolpage.intro.${id}`);
+  const key = id === 'other' ? `toolpage.${field}_other` : `toolpage.${field}`;
+  return i18n.t(key, { name: page.name });
+}
+import { i18n } from '../utils/i18n.js';
+
+const ct = (key, params) => i18n.t(`creator.${key}`, params);
 
 const SPONSOR_TILE_AFTER = 6;
 
@@ -36,17 +49,17 @@ export class ExploreView {
         <header class="creator-page-head">
           <h1 id="explore-heading">${escapeHtml(this._heading())}</h1>
           <p id="explore-intro">${escapeHtml(this._intro())}</p>
-          <a class="btn-cyber" href="/" data-link>Add your game</a>
+          <a class="btn-cyber" href="/" data-link>${escapeHtml(ct('add_your_game'))}</a>
         </header>
 
-        <div class="creator-filter-bar" role="group" aria-label="Sort and filter">
+        <div class="creator-filter-bar" role="group" aria-label="${escapeAttribute(ct('sort_filter'))}">
           <div class="creator-seg" role="radiogroup" aria-label="Sort">
             ${['new', 'popular'].map(s => `
-              <button type="button" class="creator-seg-btn" role="radio" data-sort="${s}" aria-checked="${this.sort === s ? 'true' : 'false'}">${s === 'new' ? 'Newest' : 'Most played'}</button>
+              <button type="button" class="creator-seg-btn" role="radio" data-sort="${s}" aria-checked="${this.sort === s ? 'true' : 'false'}">${escapeHtml(ct(s === 'new' ? 'sort_new' : 'sort_popular'))}</button>
             `).join('')}
           </div>
-          <div class="creator-tool-filter" role="radiogroup" aria-label="Made with">
-            <button type="button" class="creator-filter-chip" role="radio" data-tool="" aria-checked="${this.tool ? 'false' : 'true'}">All tools</button>
+          <div class="creator-tool-filter" role="radiogroup" aria-label="${escapeAttribute(ct('made_with'))}">
+            <button type="button" class="creator-filter-chip" role="radio" data-tool="" aria-checked="${this.tool ? 'false' : 'true'}">${escapeHtml(ct('all_tools'))}</button>
             ${GAME_TOOLS.map(t => `
               <button type="button" class="creator-filter-chip" role="radio" data-tool="${escapeAttribute(t.id)}" aria-checked="${this.tool === t.id ? 'true' : 'false'}">${escapeHtml(t.label)}</button>
             `).join('')}
@@ -59,30 +72,27 @@ export class ExploreView {
           </div>
         </div>
         <div class="load-more-wrapper hidden" id="explore-more-wrap">
-          <button type="button" class="btn-cyber-3d" id="explore-more-btn">Show more</button>
+          <button type="button" class="btn-cyber-3d" id="explore-more-btn">${escapeHtml(ct('show_more'))}</button>
         </div>
       </div>
     `;
   }
 
   _heading() {
-    return this.tool ? toolPageHeading(this.tool) : 'Games people made with AI';
+    return this.tool ? toolText(this.tool, 'heading') : ct('gallery_title');
   }
 
   _intro() {
     return this.tool
-      ? toolPage(this.tool).intro
-      : 'Every game here was made by someone with Claude, ChatGPT, Gemini, Cursor or another AI tool. Play any of them free in your browser, with no download and no account.';
+      ? toolText(this.tool, 'intro')
+      : ct('gallery_intro');
   }
 
   _updateSeo() {
     if (this.tool) {
-      updatePageSEO(toolPageTitle(this.tool), toolPage(this.tool).intro);
+      updatePageSEO(`${toolText(this.tool, 'title')} | NexoraPlay`, toolText(this.tool, 'intro'));
     } else {
-      updatePageSEO(
-        'Games made with AI: play free browser games by creators | NexoraPlay',
-        'Play free browser games people made with Claude, ChatGPT, Gemini, Cursor and other AI tools. No download, no account.'
-      );
+      updatePageSEO(`${ct('gallery_title')} | NexoraPlay`, ct('gallery_intro'));
     }
   }
 
@@ -142,7 +152,7 @@ export class ExploreView {
     if (!res.ok) {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel">
-          <h2 class="player-section-subhead">The gallery could not load</h2>
+          <h2 class="player-section-subhead">${escapeHtml(ct('gallery_failed'))}</h2>
           <p class="player-sheet-body">${escapeHtml(res.error)}</p>
         </div>`;
       document.getElementById('explore-more-wrap')?.classList.add('hidden');
@@ -154,9 +164,9 @@ export class ExploreView {
     if (this.games.length === 0) {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel">
-          <h2 class="player-section-subhead">${this.tool ? 'No games from this tool yet' : 'The gallery is empty so far'}</h2>
-          <p class="player-sheet-body">Made a game with AI? Add it and ask for a spot here.</p>
-          <a href="/" data-link class="btn-cyber">Add your game</a>
+          <h2 class="player-section-subhead">${escapeHtml(ct(this.tool ? 'tool_empty' : 'gallery_empty'))}</h2>
+          <p class="player-sheet-body">${escapeHtml(ct('gallery_empty_desc'))}</p>
+          <a href="/" data-link class="btn-cyber">${escapeHtml(ct('add_your_game'))}</a>
         </div>`;
     } else {
       const cards = this.games.map(g => renderCreatorGameCard(g));
@@ -164,7 +174,10 @@ export class ExploreView {
       // that it never crowds them out.
       if (cards.length > SPONSOR_TILE_AFTER) {
         if (this._sponsor === undefined) this._sponsor = pickCampaign('gallery-tile');
-        const tile = renderSponsorMarkup(this._sponsor, 'gallery-tile', { variant: 'tile' });
+        // The house "advertise here" tile stays off the gallery: only a booked sponsor shows.
+        const tile = this._sponsor && this._sponsor.kind !== 'house'
+          ? renderSponsorMarkup(this._sponsor, 'gallery-tile', { variant: 'tile' })
+          : '';
         if (tile) cards.splice(SPONSOR_TILE_AFTER, 0, `<div class="ugc-card sponsor-tile-wrap">${tile}</div>`);
       }
       target.innerHTML = `<div class="ugc-grid">${cards.join('')}</div>`;

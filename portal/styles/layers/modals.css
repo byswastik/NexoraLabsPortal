@@ -627,6 +627,10 @@
     color: var(--accent-primary);
   }
 
+  .toast--star .toast-icon {
+    color: var(--star-ink);
+  }
+
   .legal-page-container {
     max-width: 920px;
     margin: 0 auto;

@@ -2,344 +2,711 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Color Fluid Lab</title>
 <link rel="stylesheet" href="/games/shared/nexora-game-ui.css">
 <style>
+  :root {
+    --ink: #2b2118;
+    --ink-soft: #6b5846;
+    --paper: #fffaf1;
+    --paper-2: #f6eddc;
+    --line: rgba(110, 78, 45, 0.22);
+    --teal: #0f766e;
+    --nx-game-accent: #0f766e; --nx-game-best: #a8620a;
+    --nx-game-accent-ink: #ffffff;
+    --nx-game-card: #fffaf1;
+    --nx-game-card-2: #f3e6cf;
+    --nx-game-text: #2b2118;
+    --nx-game-muted: #6b5846;
+    --nx-game-veil: 70, 46, 22;
+    --teal-deep: #0a524c;
+    --amber: #d97706;
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
   *, *::before, *::after {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
   }
   body, canvas {
     touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
   }
   body {
-    background: linear-gradient(175deg, #f7f2e7 0%, #ede6d6 55%, #ded8c7 100%);
+    background: #eadcc2;
     overflow: hidden;
     font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-    color: #1e293b;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    color: var(--ink);
   }
   #canvas-container {
     position: relative;
     width: 100vw;
     height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    height: 100dvh;
+    overflow: hidden;
   }
   canvas {
     display: block;
     width: 100%;
     height: 100%;
   }
-  #ui-layer {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 16px;
-    z-index: 20;
-  }
-  .hud-bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    max-width: 820px;
-    margin: 0 auto;
-    pointer-events: auto;
-    gap: 8px;
-  }
-  .hud-badge {
-    background: rgba(255, 252, 245, 0.92);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(140, 105, 65, 0.3);
-    border-radius: 9999px;
-    padding: 8px 18px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #334155;
-    box-shadow: 0 4px 16px rgba(68, 48, 25, 0.12);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .hud-badge span {
-    color: #0369a1;
-    font-weight: 800;
-  }
-  .hud-btn-group {
-    display: flex;
-    gap: 8px;
-  }
-  .hud-action-btn {
-    background: rgba(255, 252, 245, 0.94);
-    border: 1px solid rgba(140, 105, 65, 0.35);
-    border-radius: 9999px;
-    color: #1e293b;
-    font-size: 13px;
-    font-weight: 800;
-    min-height: 44px;
-    padding: 8px 16px;
+  button {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
     cursor: pointer;
-    transition: all 0.15s ease-out;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+  button:focus { outline: none; }
+  button:focus-visible { outline: 3px solid rgba(15, 118, 110, 0.55); outline-offset: 3px; }
+
+  /* ── HUD ─────────────────────────────────────────── */
+  #hud {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: start;
+    gap: 8px;
+    padding: calc(10px + var(--safe-t)) calc(12px + var(--safe-r)) 0 calc(12px + var(--safe-l));
+    pointer-events: none;
+    transition: opacity 0.35s var(--ease-out), transform 0.45s var(--ease-out);
+  }
+  .hud-block {
+    pointer-events: auto;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-self: start;
+    min-width: 76px;
+    min-height: 56px;
+    padding: 7px 14px 8px;
+    border-radius: 18px;
+    background: rgba(255, 250, 241, 0.86);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 6px 18px rgba(76, 52, 28, 0.13);
+    border: 1px solid var(--line);
+    text-align: left;
+    transition: transform 0.12s ease-out, background 0.15s;
+  }
+  button.hud-block:active { transform: scale(0.95); }
+  .hud-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    line-height: 1.1;
+  }
+  .hud-num {
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    display: inline-block;
+    transform-origin: 50% 70%;
+  }
+  .hud-level .hud-num::after {
+    content: '';
+    display: inline-block;
+    width: 7px; height: 7px;
+    margin-left: 7px;
+    border-right: 2.5px solid var(--ink-soft);
+    border-bottom: 2.5px solid var(--ink-soft);
+    transform: translateY(-5px) rotate(45deg);
+  }
+  .hud-score {
+    justify-self: center;
+    align-items: center;
+    text-align: center;
+    min-width: 116px;
+  }
+  .hud-best {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .hud-best b { color: #a15c07; font-weight: 800; }
+  .hud-num.pop { animation: numPop 0.42s var(--ease-back); }
+  @keyframes numPop {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.28); color: var(--teal); }
+    100% { transform: scale(1); }
+  }
+  .hud-right {
+    justify-self: end;
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .icon-btn {
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    box-shadow: 0 3px 10px rgba(68, 48, 25, 0.1);
+    background: rgba(255, 250, 241, 0.86);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 6px 18px rgba(76, 52, 28, 0.13);
+    transition: transform 0.12s ease-out;
+    color: var(--ink);
   }
-  .hud-action-btn:hover {
-    background: #ffffff;
-    transform: translateY(-1px);
-  }
-  .hud-action-btn:active {
-    transform: translateY(1px);
-  }
-  .hud-action-btn.btn-powerup {
-    background: linear-gradient(135deg, #0284c7, #0d9488);
-    border-color: rgba(255, 255, 255, 0.45);
-    color: #ffffff;
-    box-shadow: 0 4px 14px rgba(13, 148, 136, 0.3);
-  }
-  .hud-action-btn.disabled {
-    opacity: 0.42;
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn svg { width: 24px; height: 24px; }
+  .icon-btn .ico-off { display: none; }
+  .icon-btn.is-off .ico-on { display: none; }
+  .icon-btn.is-off .ico-off { display: inline; }
+
+  /* ── Bottom toolbar ──────────────────────────────── */
+  #toolbar {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    gap: clamp(14px, 6vw, 34px);
+    padding: 0 calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l));
     pointer-events: none;
+    transition: opacity 0.35s var(--ease-out), transform 0.45s var(--ease-out);
   }
+  .tool {
+    pointer-events: auto;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    min-width: 64px;
+    transition: opacity 0.2s;
+  }
+  .tool-icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: 0 4px 0 #d9c7a6, 0 10px 20px rgba(76, 52, 28, 0.16);
+    transition: transform 0.1s ease-out, box-shadow 0.1s ease-out;
+    color: var(--ink);
+  }
+  .tool-icon svg { width: 26px; height: 26px; }
+  .tool:active .tool-icon { transform: translateY(3px); box-shadow: 0 1px 0 #d9c7a6, 0 4px 10px rgba(76, 52, 28, 0.14); }
+  .tool-label {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink);
+    text-shadow: 0 1px 0 rgba(255, 250, 240, 0.8);
+    white-space: nowrap;
+  }
+  .tool-accent .tool-icon {
+    background: linear-gradient(160deg, #14b8a6, var(--teal));
+    border-color: rgba(255, 255, 255, 0.5);
+    color: #fff;
+    box-shadow: 0 4px 0 var(--teal-deep), 0 10px 20px rgba(15, 118, 110, 0.3);
+  }
+  .tool-accent:active .tool-icon { box-shadow: 0 1px 0 var(--teal-deep), 0 4px 10px rgba(15, 118, 110, 0.25); }
+  .tool-badge {
+    position: absolute;
+    top: -4px;
+    right: 2px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 11px;
+    background: #f59e0b;
+    color: #3b2204;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 22px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(120, 70, 10, 0.3);
+  }
+  .tool.disabled { opacity: 0.38; pointer-events: none; }
+  .tool.disabled .tool-badge { display: none; }
+  .tool.pulse-hint .tool-icon { animation: toolPulse 0.9s ease-in-out infinite alternate; }
+  @keyframes toolPulse {
+    from { transform: scale(1); box-shadow: 0 4px 0 #d9c7a6, 0 0 0 0 rgba(245, 158, 11, 0.6); }
+    to { transform: scale(1.08); box-shadow: 0 4px 0 #d9c7a6, 0 0 0 10px rgba(245, 158, 11, 0); }
+  }
+
+  #toast {
+    position: absolute;
+    left: 50%;
+    bottom: calc(112px + var(--safe-b));
+    z-index: 25;
+    max-width: calc(100% - 32px);
+    padding: 12px 18px;
+    border-radius: 16px;
+    background: rgba(43, 33, 24, 0.9);
+    color: #fff7e8;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, 12px);
+    transition: opacity 0.25s var(--ease-out), transform 0.35s var(--ease-out), visibility 0s linear 0.35s;
+  }
+  #toast.show {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition: opacity 0.25s var(--ease-out), transform 0.35s var(--ease-back), visibility 0s;
+  }
+
+  body.state-title #hud,
+  body.state-title #toolbar {
+    opacity: 0;
+    visibility: hidden;
+  }
+  body.state-title #hud { transform: translateY(-16px); }
+  body.state-title #toolbar { transform: translateY(16px); }
+
+  /* ── Overlays ────────────────────────────────────── */
   .modal-overlay {
     position: absolute;
     inset: 0;
-    background: rgba(45, 38, 28, 0.36);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
+    background: rgba(48, 34, 20, 0.34);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.28s var(--ease-out), visibility 0s linear 0.28s;
+  }
+  #modal-complete.is-replaced,
+  #modal-complete.is-replaced.active,
+  #modal-select.is-replaced,
+  #modal-select.is-replaced.active { opacity: 0; visibility: hidden; pointer-events: none; }
+  .modal-overlay.active {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.28s var(--ease-out), visibility 0s;
+  }
+  .sheet {
+    width: min(420px, 100%);
+    max-height: 100%;
+    overflow-y: auto;
+    background: linear-gradient(170deg, var(--paper), var(--paper-2));
+    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 30px 60px rgba(40, 26, 12, 0.3), 0 1px 0 #fff inset;
+    padding: 26px 24px 22px;
+    text-align: center;
+    transform: translateY(28px) scale(0.96);
+    transition: transform 0.45s var(--ease-back);
+  }
+  .modal-overlay.active .sheet { transform: none; }
+  .sheet-title {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    line-height: 1.15;
+  }
+  .sheet-sub {
+    margin-top: 6px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .btn-primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 62px;
+    margin-top: 20px;
+    border-radius: 20px;
+    background: linear-gradient(170deg, #14a394, var(--teal));
+    color: #fff;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    box-shadow: 0 6px 0 var(--teal-deep), 0 16px 28px rgba(15, 118, 110, 0.3);
+    transition: transform 0.1s ease-out, box-shadow 0.1s ease-out;
+  }
+  .btn-primary:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--teal-deep), 0 6px 14px rgba(15, 118, 110, 0.25); }
+  .btn-secondary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 56px;
+    margin-top: 10px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 17px;
+    font-weight: 800;
+    transition: transform 0.1s ease-out, background 0.15s;
+  }
+  .btn-secondary:active { transform: scale(0.97); background: #fff; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row .btn-secondary { flex: 1; }
+
+  /* Title screen: the lab itself stays visible behind */
+  .title-screen {
+    background: none;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: calc(4vh + var(--safe-t)) calc(20px + var(--safe-r)) calc(4vh + var(--safe-b)) calc(20px + var(--safe-l));
+    pointer-events: none;
+  }
+  .title-screen.active { pointer-events: none; }
+  .title-screen .title-top,
+  .title-screen .title-actions,
+  .title-screen .title-corner { pointer-events: auto; }
+  .title-top {
+    text-align: center;
+    transform: translateY(-18px);
+    opacity: 0;
+    transition: transform 0.7s var(--ease-out), opacity 0.6s var(--ease-out);
+  }
+  .title-screen.active .title-top { transform: none; opacity: 1; }
+  .logo {
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    color: var(--ink);
+  }
+  .logo-color {
+    display: block;
+    font-size: clamp(64px, 17vw, 132px);
+  }
+  .logo-color span {
+    display: inline-block;
+    text-shadow: 0 0.05em 0 rgba(43, 33, 24, 0.22), 0 0.14em 0.22em rgba(76, 52, 28, 0.18);
+    animation: letterBob 2.8s ease-in-out infinite;
+  }
+  .logo-color span:nth-child(1) { color: #e5484d; animation-delay: 0s; }
+  .logo-color span:nth-child(2) { color: #f59e0b; animation-delay: -0.35s; }
+  .logo-color span:nth-child(3) { color: #12a594; animation-delay: -0.7s; }
+  .logo-color span:nth-child(4) { color: #3e63dd; animation-delay: -1.05s; }
+  .logo-color span:nth-child(5) { color: #8e4ec6; animation-delay: -1.4s; }
+  @keyframes letterBob {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-0.06em) rotate(-2deg); }
+  }
+  .logo-rest {
+    display: block;
+    margin-top: 0.08em;
+    font-size: clamp(34px, 8.6vw, 64px);
+    letter-spacing: -0.03em;
+    text-shadow: 0 2px 0 rgba(255, 250, 240, 0.9);
+  }
+  .tagline {
+    margin-top: 14px;
+    font-size: clamp(15px, 2.2vw, 18px);
+    font-weight: 600;
+    color: var(--ink-soft);
+    text-shadow: 0 1px 0 rgba(255, 250, 240, 0.9);
+  }
+  .title-actions {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    gap: 10px;
+    width: min(300px, 100%);
+    transform: translateY(18px);
     opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.25s ease-out;
-    z-index: 50;
-    padding: 20px;
-    text-align: center;
+    transition: transform 0.7s var(--ease-out) 0.1s, opacity 0.6s var(--ease-out) 0.1s;
   }
-  .modal-overlay.active {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .lab-card {
-    background: linear-gradient(155deg, rgba(255, 252, 246, 0.97), rgba(245, 239, 226, 0.98));
-    border: 2px solid rgba(140, 105, 65, 0.35);
+  .title-screen.active .title-actions { transform: none; opacity: 1; }
+  .btn-play {
+    width: 100%;
+    min-height: 72px;
     border-radius: 24px;
-    padding: 32px 36px;
-    max-width: 440px;
-    width: 92%;
-    box-shadow: 0 22px 54px rgba(30, 24, 16, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  }
-  .lab-title {
+    background: linear-gradient(170deg, #17b3a3, var(--teal));
+    color: #fff;
     font-size: 28px;
-    font-weight: 900;
-    letter-spacing: -0.02em;
-    color: #1e293b;
-    margin-bottom: 8px;
-  }
-  .lab-desc {
-    font-size: 14px;
-    color: #475569;
-    line-height: 1.5;
-    margin-bottom: 18px;
-  }
-  .lab-btn {
-    background: linear-gradient(135deg, #0d9488, #0284c7);
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    color: #ffffff;
-    font-size: 15px;
     font-weight: 800;
-    min-height: 46px;
-    padding: 12px 34px;
-    cursor: pointer;
-    border-radius: 9999px;
-    box-shadow: 0 6px 20px rgba(13, 148, 136, 0.32);
-    transition: transform 0.15s, box-shadow 0.15s;
-    margin-top: 8px;
-    letter-spacing: 0.03em;
-    font-family: inherit;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    letter-spacing: -0.01em;
+    box-shadow: 0 7px 0 var(--teal-deep), 0 18px 34px rgba(15, 118, 110, 0.35);
+    transition: transform 0.1s ease-out, box-shadow 0.1s ease-out;
+    animation: playBreath 2.4s ease-in-out infinite;
   }
-  .lab-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(13, 148, 136, 0.45);
+  .btn-play:active { transform: translateY(6px); box-shadow: 0 1px 0 var(--teal-deep), 0 6px 14px rgba(15, 118, 110, 0.3); animation: none; }
+  @keyframes playBreath {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.08); }
   }
-  .lab-btn:active {
-    transform: translateY(1px);
+  .btn-ghost {
+    min-height: 56px;
+    padding: 0 26px;
+    border-radius: 18px;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--ink);
+    background: rgba(255, 250, 241, 0.72);
+    border: 1px solid var(--line);
+    transition: transform 0.1s ease-out;
   }
-  .star-row {
+  .btn-ghost:active { transform: scale(0.96); }
+  .title-corner {
+    position: absolute;
+    top: calc(12px + var(--safe-t));
+    right: calc(12px + var(--safe-r));
+  }
+
+  /* Level complete */
+  .stars {
     display: flex;
     justify-content: center;
-    gap: 12px;
-    font-size: 32px;
-    margin-bottom: 16px;
-    color: #d97706;
+    gap: 10px;
+    margin-bottom: 10px;
   }
+  .star {
+    width: 54px;
+    height: 54px;
+    color: rgba(110, 78, 45, 0.18);
+    transform: scale(0.4) rotate(-30deg);
+    opacity: 0;
+  }
+  .star:nth-child(2) { width: 66px; height: 66px; margin-top: -10px; }
+  .star svg { width: 100%; height: 100%; display: block; }
+  .modal-overlay.active .star { animation: starIn 0.5s var(--ease-back) forwards; }
+  .modal-overlay.active .star:nth-child(1) { animation-delay: 0.18s; }
+  .modal-overlay.active .star:nth-child(2) { animation-delay: 0.36s; }
+  .modal-overlay.active .star:nth-child(3) { animation-delay: 0.54s; }
+  .star.on { color: #f5a524; }
+  @keyframes starIn {
+    to { transform: none; opacity: 1; }
+  }
+  .result-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .result {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 10px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.66);
+    border: 1px solid var(--line);
+  }
+  .result-label { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+  .result-val {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .result-val.gold { color: #a15c07; }
+  .newbest {
+    display: none;
+    margin: 14px auto 0;
+    padding: 8px 16px;
+    width: max-content;
+    border-radius: 999px;
+    background: linear-gradient(170deg, #fde68a, #f59e0b);
+    color: #3b2204;
+    font-size: 16px;
+    font-weight: 800;
+    box-shadow: 0 6px 16px rgba(180, 100, 10, 0.3);
+  }
+  .newbest.show { display: block; animation: bestIn 0.6s var(--ease-back) 0.5s both; }
+  @keyframes bestIn {
+    from { transform: scale(0.3) rotate(-8deg); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+
+  /* Level select */
   .level-grid {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     gap: 8px;
-    margin: 12px 0;
-    max-height: min(320px, 52vh);
-    overflow-y: auto;
-    padding: 4px;
-    box-sizing: border-box;
-  }
-  @media (max-width: 440px) {
-    .level-grid { gap: 6px; max-height: min(280px, 48vh); }
-    .level-node { font-size: 12px; min-height: 40px; padding: 8px 0; }
-  }
-  .hud-action-btn.pulse-hint {
-    border-color: #f59e0b;
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35);
-    animation: wsPulseHint 0.9s ease-in-out infinite alternate;
-  }
-  @keyframes wsPulseHint {
-    from { transform: scale(1); }
-    to { transform: scale(1.06); }
+    margin: 18px 0 4px;
   }
   .level-node {
+    min-height: 56px;
+    border-radius: 16px;
     background: rgba(255, 255, 255, 0.78);
-    border: 1px solid rgba(140, 105, 65, 0.28);
-    border-radius: 12px;
-    min-height: 44px;
-    padding: 10px 0;
+    border: 1px solid var(--line);
+    font-size: 18px;
     font-weight: 800;
-    font-size: 13px;
-    color: #1e293b;
-    cursor: pointer;
-    transition: all 0.12s;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    transition: transform 0.1s ease-out, background 0.15s;
   }
-  .level-node:hover {
-    background: #0284c7;
-    border-color: #0284c7;
-    color: #ffffff;
+  .level-node:active { transform: scale(0.93); }
+  .level-node.done { background: #e6f4f1; border-color: rgba(15, 118, 110, 0.3); color: var(--teal-deep); }
+  .level-node.current { background: var(--teal); border-color: var(--teal-deep); color: #fff; }
+  .level-node.locked { opacity: 0.35; pointer-events: none; }
+
+  @media (max-width: 420px) {
+    .hud-block { min-width: 68px; padding: 7px 12px 8px; }
+    .hud-score { min-width: 104px; }
+    .sheet { padding: 22px 18px 18px; border-radius: 24px; }
+    .level-grid { gap: 6px; }
   }
-  .level-node.locked {
-    opacity: 0.38;
-    pointer-events: none;
+  @media (max-height: 520px) {
+    #hud { padding-top: calc(6px + var(--safe-t)); }
+    .hud-block { min-height: 50px; padding: 5px 12px 6px; }
+    .hud-num { font-size: 21px; }
+    .icon-btn { width: 52px; height: 52px; }
+    #toolbar { padding-bottom: calc(6px + var(--safe-b)); }
+    .tool-icon { width: 52px; height: 52px; }
+    .tool-label { display: none; }
+    #toast { bottom: calc(72px + var(--safe-b)); }
+    .logo-color { font-size: clamp(44px, 12vh, 80px); }
+    .logo-rest { font-size: clamp(26px, 7vh, 44px); }
+    .tagline { margin-top: 6px; }
+    .btn-play { min-height: 60px; font-size: 24px; }
+    .title-actions { flex-direction: row; width: auto; }
+    .title-actions .btn-play { width: 220px; }
+    .sheet { padding: 16px 18px 14px; }
+    .stars { margin-bottom: 4px; }
+    .star { width: 40px; height: 40px; }
+    .star:nth-child(2) { width: 48px; height: 48px; margin-top: -6px; }
+    .result-row { margin-top: 10px; }
+    .btn-primary { margin-top: 12px; min-height: 56px; }
+    .level-grid { grid-template-columns: repeat(9, 1fr); }
   }
-  .level-node.current {
-    background: #0d9488;
-    border-color: #0f766e;
-    color: #ffffff;
+  @media (prefers-reduced-motion: reduce) {
+    .logo-color span, .btn-play, .tool.pulse-hint .tool-icon { animation: none; }
+    .sheet, .title-top, .title-actions { transition: opacity 0.2s; }
   }
-  @media (max-width: 560px), (max-height: 480px) {
-    #ui-layer { padding: 8px; }
-    .hud-bar { flex-wrap: wrap; gap: 6px; justify-content: center; }
-    .hud-badge { padding: 6px 12px; font-size: 12px; gap: 5px; }
-    .hud-btn-group { gap: 6px; }
-    .hud-action-btn { min-height: 44px; padding: 8px 14px; font-size: 12px; }
-    .modal-overlay { padding: 10px; }
-    .lab-card { padding: 18px 16px; border-radius: 18px; max-height: calc(100vh - 16px); overflow-y: auto; }
-    .lab-title { font-size: 22px; margin-bottom: 6px; }
-    .lab-desc { font-size: 12.5px; margin-bottom: 12px; line-height: 1.4; }
-    .lab-btn { min-height: 44px; padding: 10px 26px; font-size: 14px; margin-top: 6px; }
-  }
-  @media (max-height: 290px) {
-    .lab-sub-tag, .lab-desc, .start-hint { display: none; }
-    .lab-title { margin-bottom: 8px; }
-  }
-  .hud-action-btn.symbols-on {
-    background: #0f766e;
-    border-color: #115e59;
-    color: #ffffff;
-  }
-  body.preview-mode #ui-layer,
+  body.preview-mode #hud,
+  body.preview-mode #toolbar,
+  body.preview-mode #toast,
   body.preview-mode .modal-overlay,
   body.preview-mode .modal-overlay.active {
     display: none;
   }
 </style>
 <script src="/games/shared/nexora-sdk.js"></script>
+<script src="/games/shared/nexora-screens.js" defer></script>
+<script src="/games/shared/nexora-feel.js" defer></script>
 </head>
-<body>
+<body class="state-title">
 <div id="canvas-container">
   <canvas id="canvas"></canvas>
 
-  <div id="ui-layer">
-    <!-- Top HUD Bar -->
-    <div class="hud-bar">
-      <div class="hud-badge" id="hud-level-badge" style="cursor:pointer;" title="Level Select">
-        LEVEL <span id="hud-level">1</span> / 25
-      </div>
-      <div class="hud-badge">
-        SCORE <span id="hud-score">0</span> &bull; BEST <span id="hud-best" style="color:#b45309;">0</span>
-      </div>
-      <div class="hud-btn-group">
-        <button class="hud-action-btn symbols-on" id="btn-symbols" title="Toggle colorblind symbols (S)">SYM: ON</button>
-        <button class="hud-action-btn btn-powerup" id="btn-add-tube" title="Add empty test tube once per level">+ TUBE</button>
-        <button class="hud-action-btn" id="btn-undo" title="Undo last move (Ctrl+Z)">UNDO</button>
-        <button class="hud-action-btn" id="btn-reset" title="Restart level">RESET</button>
-      </div>
+  <!-- HUD -->
+  <div id="hud">
+    <button class="hud-block hud-level" id="hud-level-badge" aria-label="Choose a level">
+      <span class="hud-label">Level</span>
+      <span class="hud-num" id="hud-level">1</span>
+    </button>
+    <div class="hud-block hud-score">
+      <span class="hud-label">Score</span>
+      <span class="hud-num" id="hud-score">0</span>
+      <span class="hud-best">Best <b id="hud-best">0</b></span>
     </div>
-    <div></div>
-  </div>
-
-  <!-- Start Screen Modal -->
-  <div id="modal-start" class="modal-overlay active">
-    <div class="lab-card">
-      <h1 class="lab-title">COLOR FLUID LAB</h1>
-      <p class="lab-sub-tag" style="font-size:12px; letter-spacing:0.1em; color:#0f766e; text-transform:uppercase; margin-bottom:10px; font-weight:800;">
-        Botanical Apothecary Glass Studio
-      </p>
-      <p class="lab-desc">
-        Decant pure botanical tinctures into glass flasks until each vial holds a single vibrant reagent.
-        All 25 experiments are guaranteed solvable.
-      </p>
-      <p class="start-hint" style="font-size:12.5px; color:#64748b; margin-bottom:16px;">
-        Tap a flask to lift, then tap a matching destination flask to pour.
-      </p>
-      <button class="lab-btn" id="btn-start">ENTER LAB</button>
+    <div class="hud-right">
+      <button class="icon-btn" id="btn-pause" aria-label="Pause">
+        <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+      </button>
     </div>
   </div>
 
-  <!-- Level Complete Modal -->
+  <!-- Bottom tools -->
+  <div id="toolbar">
+    <button class="tool" id="btn-undo" aria-label="Undo">
+      <span class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></span>
+      <span class="tool-label">Undo</span>
+    </button>
+    <button class="tool tool-accent" id="btn-add-tube" aria-label="Add an extra tube">
+      <span class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v13a3 3 0 0 0 6 0V3"/><path d="M7.5 3h9"/><path d="M19 9v6M16 12h6"/></svg></span>
+      <span class="tool-label">Extra tube</span>
+      <span class="tool-badge">1</span>
+    </button>
+    <button class="tool" id="btn-reset" aria-label="Restart level">
+      <span class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span>
+      <span class="tool-label">Restart</span>
+    </button>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Title screen -->
+  <div id="modal-start" class="modal-overlay title-screen active">
+    <div class="title-top" id="title-top">
+      <h1 class="logo" aria-label="Color Fluid Lab">
+        <span class="logo-color" aria-hidden="true"><span>C</span><span>o</span><span>l</span><span>o</span><span>r</span></span>
+        <span class="logo-rest" aria-hidden="true">Fluid Lab</span>
+      </h1>
+      <p class="tagline">Pour until every tube holds one color.</p>
+    </div>
+    <div class="title-actions" id="title-actions">
+      <button class="btn-play" id="btn-start">Play</button>
+      <button class="btn-ghost" id="btn-title-levels">Levels</button>
+    </div>
+    <div class="title-corner">
+      <button class="icon-btn" id="btn-mute" aria-label="Sound on or off">
+        <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+        <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="m17 9 5 6M22 9l-5 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Level complete -->
   <div id="modal-complete" class="modal-overlay">
-    <div class="lab-card">
-      <div class="star-row" id="complete-stars">
-        <span>&#9733;</span><span>&#9733;</span><span>&#9733;</span>
+    <div class="sheet">
+      <div class="stars" id="complete-stars">
+        <span class="star"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5L2.6 9.4l6.5-.8z"/></svg></span>
+        <span class="star"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5L2.6 9.4l6.5-.8z"/></svg></span>
+        <span class="star"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5L2.6 9.4l6.5-.8z"/></svg></span>
       </div>
-      <h2 class="lab-title" style="color:#0f766e;">REAGENTS PURIFIED!</h2>
-      <p class="lab-desc" id="complete-desc">
-        Level Completed in 8 moves!
-      </p>
-      <div style="background:rgba(140, 105, 65, 0.1); border-radius:12px; padding:12px; margin-bottom:16px; border:1px solid rgba(140, 105, 65, 0.25);">
-        <div style="font-size:12px; font-weight:700; color:#64748b; margin-bottom:4px;">LEVEL SCORE</div>
-        <div style="font-size:24px; font-weight:800; color:#b45309;" id="complete-score">+250</div>
+      <h2 class="sheet-title" id="complete-title">Level complete</h2>
+      <p class="sheet-sub" id="complete-desc">Solved in 8 moves</p>
+      <div class="result-row">
+        <div class="result"><span class="result-label">Score</span><span class="result-val" id="complete-score">0</span></div>
+        <div class="result"><span class="result-label">Best</span><span class="result-val gold" id="complete-best">0</span></div>
       </div>
-      <button class="lab-btn" id="btn-next">NEXT LEVEL &rarr;</button>
+      <div class="newbest" id="complete-newbest">New best!</div>
+      <button class="btn-primary" id="btn-next">Next level</button>
+      <button class="btn-secondary" id="btn-replay">Replay level</button>
     </div>
   </div>
 
-  <!-- Level Select Modal -->
+  <!-- Pause -->
+  <div id="modal-pause" class="modal-overlay">
+    <div class="sheet">
+      <h2 class="sheet-title">Paused</h2>
+      <button class="btn-primary" id="btn-resume">Resume</button>
+      <button class="btn-secondary" id="btn-pause-restart">Restart</button>
+      <div class="btn-row">
+        <button class="btn-secondary" id="btn-sound">Sound: On</button>
+        <button class="btn-secondary" id="btn-symbols">Symbols: On</button>
+      </div>
+      <button class="btn-secondary" id="btn-pause-levels">Levels</button>
+    </div>
+  </div>
+
+  <!-- Level select -->
   <div id="modal-select" class="modal-overlay">
-    <div class="lab-card">
-      <h2 class="lab-title">LEVEL SELECT</h2>
-      <p class="lab-desc">Select an unlocked apothecary experiment</p>
+    <div class="sheet">
+      <h2 class="sheet-title">Levels</h2>
       <div class="level-grid" id="level-grid-container"></div>
-      <button class="hud-action-btn" id="btn-close-select" style="margin: 12px auto 0;">CLOSE</button>
+      <button class="btn-secondary" id="btn-close-select">Close</button>
     </div>
   </div>
 </div>
@@ -347,15 +714,15 @@
 <script>
 
 let isGraphicsLost = false;
-    let __nexoraDestroyed = false;
+let __nexoraDestroyed = false;
 /**
- * Color Fluid Sort - Liquid Lab
- * Guaranteed Solvability Engine via BFS reverse-scrambling,
- * 25 Progressive Levels, Borosilicate Glass Visuals with Meniscus Physics,
- * Sloshing Harmonics, Full Undo Stack, and Compliant NexoraSDK Integration.
+ * Color Fluid Lab
+ * Solvable-by-construction levels (reverse scramble + BFS check), 25 levels,
+ * hand-drawn glass tubes with tilting liquid, pour arcs, synthesized glass and
+ * liquid sounds, undo, extra tube, pause menu and NexoraSDK integration.
  */
 
-// ── 1. Storage & Persistence (NexoraSDK Storage Only) ──────────────────
+// ── 1. Storage (NexoraSDK storage, in-memory fallback) ─────────────────
 const _wsMemStore = new Map();
 const store = {
   get(key, fallback) {
@@ -372,21 +739,23 @@ const store = {
   }
 };
 
-let highScore = store.get('highscore', 0);
-let maxUnlockedLevel = store.get('max_level', 1);
+let highScore = Number(store.get('highscore', 0)) || 0;
+let maxUnlockedLevel = Math.max(1, Math.min(25, Number(store.get('max_level', 1)) || 1));
+let userMuted = store.get('sound_off', false) === true;
+let hintDone = store.get('hint_done', false) === true;
 
-// ── 2. Color Palette & Laboratory Visuals ──────────────────────────────
+// ── 2. Palette & constants ─────────────────────────────────────────────
 const PALETTE = [
-  '#ef4444', // 0: Crimson Alizarin
-  '#3b82f6', // 1: Cobalt Blue
-  '#10b981', // 2: Emerald Green
-  '#f59e0b', // 3: Amber Gold
-  '#8b5cf6', // 4: Violet Amethyst
-  '#ec4899', // 5: Rose Tourmaline
-  '#06b6d4', // 6: Cyan Aquamarine
-  '#84cc16', // 7: Peridot Lime
-  '#f97316', // 8: Tangerine Topaz
-  '#6366f1'  // 9: Royal Indigo
+  '#e5484d', // red
+  '#3e63dd', // blue
+  '#12a594', // teal green
+  '#f5a524', // amber
+  '#8e4ec6', // violet
+  '#e93d82', // pink
+  '#05a2c2', // cyan
+  '#7cb518', // lime
+  '#f76b15', // orange
+  '#5b5bd6'  // indigo
 ];
 
 const COLOR_SYMBOLS = ['●', '▲', '■', '★', '◆', '✚', '▼', '✦', '◈', '⬟', '✖', '⬢'];
@@ -401,10 +770,26 @@ function notifyGameReadyOnce() {
 let levelCompleteAt = 0;
 
 const TUBE_CAPACITY = 4; // 4 units per test tube
+const TUBE_ASPECT = 3.75; // tube height / width
+const REDUCE_MOTION = (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || Boolean(window.NexoraSDK?.prefersReducedMotion);
+let inputMode = (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ? 'touch' : 'mouse';
 
-// ── 3. Web Audio Synthesis ─────────────────────────────────────────────
+function setClass(el, cls, on) {
+  if (!el || !el.classList) return;
+  if (on) el.classList.add(cls); else el.classList.remove(cls);
+}
+function $(id) { return document.getElementById(id); }
+function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeOutBack(t) { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+function easeInOutSine(t) { return -(Math.cos(Math.PI * t) - 1) / 2; }
+
+// ── 3. Web Audio synthesis ─────────────────────────────────────────────
 let audioCtx = null;
-let isMuted = Boolean(window.NexoraSDK?.isMuted);
+let sdkMuted = Boolean(window.NexoraSDK?.isMuted);
+let isMuted = sdkMuted || userMuted;
 
 function initAudio() {
   if (!audioCtx) {
@@ -418,23 +803,16 @@ function initAudio() {
       }
     } catch (_) {}
   }
-  if (audioCtx && audioCtx.state === 'suspended' && !isMuted) {
+  if (audioCtx && audioCtx.state === 'suspended' && !isMuted && !isPaused) {
     audioCtx.resume().catch(() => {});
   }
 }
 
-function setMute(muted) {
-  isMuted = !!muted;
-  if (window.NexoraSDK && NexoraSDK.audio && NexoraSDK.audio.setMuted) {
-    NexoraSDK.audio.setMuted(isMuted);
-  }
-}
-
-let _audioBus = null, _audioBusCtx = null, _pourNoiseBuf = null, _pourNoiseCtx = null;
+let _audioBus = null, _audioBusCtx = null, _masterGain = null, _pourNoiseBuf = null, _pourNoiseCtx = null;
 function getPourNoiseBuffer(ctx) {
   if (_pourNoiseBuf && _pourNoiseCtx === ctx) return _pourNoiseBuf;
   _pourNoiseCtx = ctx;
-  const len = Math.floor(ctx.sampleRate * 0.42);
+  const len = Math.floor(ctx.sampleRate * 0.6);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
   const ch = buf.getChannelData(0);
   for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
@@ -446,169 +824,173 @@ function getAudioBus(ctx) {
   if (!ctx) return null;
   if (_audioBus && _audioBusCtx === ctx) return _audioBus;
   _audioBusCtx = ctx;
+  _masterGain = ctx.createGain();
+  _masterGain.gain.setValueAtTime(userMuted ? 0.0001 : 0.9, ctx.currentTime);
+  (window.NexoraFeelQ = window.NexoraFeelQ || []).push([ctx, _masterGain]);
   if (typeof ctx.createDynamicsCompressor === 'function') {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.setValueAtTime(-12, ctx.currentTime);
     comp.ratio.setValueAtTime(4, ctx.currentTime);
+    _masterGain.connect(comp);
     comp.connect(ctx.destination);
-    _audioBus = comp;
   } else {
-    _audioBus = ctx.destination;
+    _masterGain.connect(ctx.destination);
   }
+  _audioBus = _masterGain;
   return _audioBus;
 }
 
-function playSound(type, extra = 0) {
+function applyMute() {
+  isMuted = sdkMuted || userMuted;
+  if (audioCtx && _masterGain && audioCtx.state !== 'closed') {
+    try { _masterGain.gain.setTargetAtTime(userMuted ? 0.0001 : 0.9, audioCtx.currentTime, 0.03); } catch (_) {}
+  }
+  if (audioCtx && !isMuted && !isPaused && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+  updateSoundUI();
+}
+
+// Portal mute (NEXORA_SDK_MUTE_TOGGLE / NexoraSDK.onMute)
+function setMute(muted) {
+  sdkMuted = !!muted;
+  if (window.NexoraSDK && NexoraSDK.audio && NexoraSDK.audio.setMuted) {
+    try { NexoraSDK.audio.setMuted(sdkMuted); } catch (_) {}
+  }
+  applyMute();
+}
+
+// In-game sound toggle, remembered between visits
+function toggleUserMute() {
+  userMuted = !userMuted;
+  store.set('sound_off', userMuted);
+  initAudio();
+  applyMute();
+  if (!userMuted) playSound('ui');
+}
+
+function tone(bus, type, f0, f1, t, dur, vol, filterHz) {
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(f0, t);
+  if (f1 && f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur * 0.9);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + Math.min(0.006, dur * 0.2));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  let flt = null;
+  if (filterHz) {
+    flt = audioCtx.createBiquadFilter();
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(filterHz, t);
+    osc.connect(flt); flt.connect(g);
+  } else {
+    osc.connect(g);
+  }
+  g.connect(bus);
+  osc.onended = () => { try { osc.disconnect(); g.disconnect(); if (flt) flt.disconnect(); } catch (_) {} };
+  osc.start(t); osc.stop(t + dur + 0.02);
+}
+
+function noise(bus, t, dur, type, f0, f1, q, vol) {
+  const nBuf = getPourNoiseBuffer(audioCtx);
+  if (!nBuf) return;
+  const src = audioCtx.createBufferSource();
+  src.buffer = nBuf;
+  const flt = audioCtx.createBiquadFilter();
+  flt.type = type;
+  flt.frequency.setValueAtTime(f0, t);
+  if (f1 && f1 !== f0) flt.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+  flt.Q.setValueAtTime(q, t);
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(vol, t + Math.min(0.03, dur * 0.25));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(flt); flt.connect(g); g.connect(bus);
+  src.onended = () => { try { src.disconnect(); flt.disconnect(); g.disconnect(); } catch (_) {} };
+  src.start(t, Math.random() * 0.2); src.stop(t + dur + 0.02);
+}
+
+// A glass "tink": a few inharmonic sine partials with fast decays
+function clink(bus, t, base, vol) {
+  const partials = [1, 2.71, 5.18];
+  const decays = [0.22, 0.12, 0.06];
+  for (let i = 0; i < partials.length; i++) {
+    tone(bus, 'sine', base * partials[i], 0, t, decays[i], vol / (1 + i * 1.4), 0);
+  }
+}
+
+function playSound(type, extra = 0, delay = 0) { if (window.NexoraFeel) NexoraFeel.cue(type);
   if (isMuted || !audioCtx || audioCtx.state === 'closed') return;
   try {
-    const t = audioCtx.currentTime;
+    const t = audioCtx.currentTime + 0.005 + delay;
     const bus = getAudioBus(audioCtx);
+    const jitter = 0.96 + Math.random() * 0.08;
 
     if (type === 'select') {
-      // Borosilicate twin-partial crystal glass clink
-      [1880, 4260].forEach((f, idx) => {
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, t);
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(idx === 0 ? 0.08 : 0.035, t + 0.002);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.065);
-        osc.connect(g); g.connect(bus);
-        osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch(_){} };
-        osc.start(t); osc.stop(t + 0.07);
-      });
+      clink(bus, t, 2350 * jitter, 0.075);
+    } else if (type === 'drop') {
+      clink(bus, t, 1650 * jitter, 0.05);
+    } else if (type === 'land') {
+      clink(bus, t, 1900 * jitter, 0.035);
+      tone(bus, 'triangle', 240, 180, t, 0.05, 0.03, 900);
     } else if (type === 'pour') {
-      // Filtered flowing water noise + rising flask pitch glug
-      const baseFreq = 390 * (1.05946 ** Math.min(12, extra * 2));
-      const nBuf = getPourNoiseBuffer(audioCtx);
-      if (nBuf) {
-        const src = audioCtx.createBufferSource();
-        src.buffer = nBuf;
-        const bp = audioCtx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(480, t);
-        bp.frequency.exponentialRampToValueAtTime(1150, t + 0.25);
-        bp.Q.setValueAtTime(2.4, t);
-        const ng = audioCtx.createGain();
-        ng.gain.setValueAtTime(0.0001, t);
-        ng.gain.linearRampToValueAtTime(0.11, t + 0.025);
-        ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.27);
-        src.connect(bp); bp.connect(ng); ng.connect(bus);
-        src.onended = () => { try { src.disconnect(); bp.disconnect(); ng.disconnect(); } catch(_){} };
-        src.start(t); src.stop(t + 0.28);
+      // extra = destination fill level; liquid pitch rises as it fills
+      const count = Math.max(1, Math.round(delay ? 1 : (playSound._count || 1)));
+      const dur = 0.26 + count * 0.07;
+      noise(bus, t, dur, 'bandpass', 520, 1250, 1.8, 0.07);
+      noise(bus, t, dur * 0.8, 'lowpass', 380, 260, 0.7, 0.05);
+      const glugs = 3 + count;
+      for (let i = 0; i < glugs; i++) {
+        const fill = extra + (count * (i + 1)) / glugs;
+        const f = 260 + fill * 85 + Math.random() * 30;
+        const gt = t + 0.02 + i * (dur / glugs) + Math.random() * 0.015;
+        tone(bus, 'sine', f, f * 1.6, gt, 0.07, 0.07, 0);
       }
-      // Harmonic liquid fill swell + droplets
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(baseFreq, t);
-      osc.frequency.linearRampToValueAtTime(baseFreq * 1.38, t + 0.24);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.09, t + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
-      osc.connect(g); g.connect(bus);
-      osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch(_){} };
-      osc.start(t); osc.stop(t + 0.26);
-
-      [0.05, 0.13].forEach((offset, i) => {
-        const drop = audioCtx.createOscillator();
-        const dg = audioCtx.createGain();
-        drop.type = 'sine';
-        drop.frequency.setValueAtTime(baseFreq * (2.1 + i * 0.45), t + offset);
-        drop.frequency.exponentialRampToValueAtTime(baseFreq * (3.0 + i * 0.6), t + offset + 0.05);
-        dg.gain.setValueAtTime(0.0001, t + offset);
-        dg.gain.linearRampToValueAtTime(0.055, t + offset + 0.004);
-        dg.gain.exponentialRampToValueAtTime(0.0001, t + offset + 0.06);
-        drop.connect(dg); dg.connect(bus);
-        drop.onended = () => { try { drop.disconnect(); dg.disconnect(); } catch(_){} };
-        drop.start(t + offset); drop.stop(t + offset + 0.065);
-      });
     } else if (type === 'tube_complete') {
-      // Cork pop + crystalline apothecary bell chord
-      const pop = audioCtx.createOscillator();
-      const pg = audioCtx.createGain();
-      pop.type = 'sine';
-      pop.frequency.setValueAtTime(190, t);
-      pop.frequency.exponentialRampToValueAtTime(420, t + 0.045);
-      pg.gain.setValueAtTime(0.0001, t);
-      pg.gain.linearRampToValueAtTime(0.14, t + 0.004);
-      pg.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
-      pop.connect(pg); pg.connect(bus);
-      pop.onended = () => { try { pop.disconnect(); pg.disconnect(); } catch(_){} };
-      pop.start(t); pop.stop(t + 0.06);
-
-      const freqs = [523.25, 659.25, 783.99, 1046.50];
-      freqs.forEach((f, idx) => {
-        const st = t + 0.03 + idx * 0.045;
-        const o = audioCtx.createOscillator();
-        const cg = audioCtx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(f, st);
-        cg.gain.setValueAtTime(0.0001, st);
-        cg.gain.linearRampToValueAtTime(0.11, st + 0.005);
-        cg.gain.exponentialRampToValueAtTime(0.0001, st + 0.36);
-        o.connect(cg);
-        cg.connect(bus);
-        o.onended = () => { try { o.disconnect(); cg.disconnect(); } catch(_){} };
-        o.start(st);
-        o.stop(st + 0.37);
-      });
+      // Cork pop, then a little sparkle chime
+      noise(bus, t, 0.05, 'highpass', 1800, 1800, 0.8, 0.09);
+      tone(bus, 'sine', 170, 560, t, 0.07, 0.13, 0);
+      const notes = [1318.5, 1568, 2093, 2637];
+      for (let i = 0; i < notes.length; i++) {
+        tone(bus, 'triangle', notes[i], 0, t + 0.06 + i * 0.05, 0.32, 0.045, 0);
+        tone(bus, 'sine', notes[i] * 2, 0, t + 0.06 + i * 0.05, 0.18, 0.02, 0);
+      }
+      [523.25, 659.25, 783.99].forEach(f => tone(bus, 'sine', f, 0, t + 0.04, 0.7, 0.03, 0));
     } else if (type === 'unseal') {
-      // Wax/cork mystery layer crystal chime
-      [783.99, 1046.50, 1318.51].forEach((f, idx) => {
-        const st = t + idx * 0.035;
-        const o = audioCtx.createOscillator();
-        const cg = audioCtx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(f, st);
-        cg.gain.setValueAtTime(0.0001, st);
-        cg.gain.linearRampToValueAtTime(0.085, st + 0.004);
-        cg.gain.exponentialRampToValueAtTime(0.0001, st + 0.28);
-        o.connect(cg);
-        cg.connect(bus);
-        o.onended = () => { try { o.disconnect(); cg.disconnect(); } catch(_){} };
-        o.start(st);
-        o.stop(st + 0.29);
-      });
+      [987.8, 1318.5, 1760, 2349].forEach((f, i) => tone(bus, 'sine', f, 0, t + i * 0.035, 0.3, 0.045, 0));
     } else if (type === 'win') {
-      // Victory fanfare arpeggio
-      const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
-      notes.forEach((f, idx) => {
-        const st = t + idx * 0.07;
-        const o = audioCtx.createOscillator();
-        const cg = audioCtx.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(f, st);
-        cg.gain.setValueAtTime(0.0001, st);
-        cg.gain.linearRampToValueAtTime(0.2, st + 0.004);
-        cg.gain.exponentialRampToValueAtTime(0.001, st + 0.5);
-        o.connect(cg);
-        cg.connect(bus);
-        o.onended = () => { try { o.disconnect(); cg.disconnect(); } catch(_){} };
-        o.start(st);
-        o.stop(st + 0.5);
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+      notes.forEach((f, i) => {
+        tone(bus, 'triangle', f, 0, t + i * 0.08, 0.55, 0.11, 3200);
+        tone(bus, 'sine', f * 2, 0, t + i * 0.08, 0.35, 0.03, 0);
       });
+      for (let i = 0; i < 6; i++) clink(bus, t + 0.45 + i * 0.07, 1800 + i * 240, 0.04);
+    } else if (type === 'star') {
+      const f = [880, 1108.7, 1318.5][Math.min(2, extra)];
+      tone(bus, 'triangle', f, 0, t, 0.4, 0.08, 4000);
+      clink(bus, t, f * 2, 0.03);
+    } else if (type === 'newbest') {
+      [784, 988, 1175, 1568, 1976, 2349].forEach((f, i) => tone(bus, 'triangle', f, 0, t + i * 0.06, 0.4, 0.06, 5000));
     } else if (type === 'undo') {
-      // Reverse whoosh
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.connect(g);
-      g.connect(bus);
-      osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch(_){} };
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(600, t);
-      osc.frequency.exponentialRampToValueAtTime(280, t + 0.12);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(0.12, t + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
-      osc.start(t);
-      osc.stop(t + 0.12);
+      noise(bus, t, 0.18, 'bandpass', 1400, 500, 2.2, 0.06);
+      tone(bus, 'sine', 720, 300, t, 0.16, 0.08, 0);
+    } else if (type === 'extra') {
+      tone(bus, 'triangle', 210, 120, t, 0.09, 0.12, 900);
+      noise(bus, t, 0.05, 'lowpass', 900, 500, 0.8, 0.06);
+      clink(bus, t + 0.08, 2100, 0.06);
+    } else if (type === 'reset') {
+      noise(bus, t, 0.32, 'bandpass', 500, 2200, 1.4, 0.06);
+      tone(bus, 'sine', 330, 660, t, 0.2, 0.05, 0);
+    } else if (type === 'nope') {
+      tone(bus, 'triangle', 190, 140, t, 0.13, 0.08, 700);
+    } else if (type === 'ui') {
+      tone(bus, 'sine', 1150, 900, t, 0.05, 0.05, 0);
     }
   } catch (_) {}
 }
 
-// ── 4. BFS Solver & Guaranteed Solvability Level Generator ────────────
+// ── 4. BFS solver & solvable level generator ───────────────────────────
 /**
  * Fast breadth-first search solver to verify that a tube layout is 100% solvable.
  */
@@ -681,17 +1063,9 @@ function solveLevelBFS(tubesState) {
 }
 
 /**
- * Generate 25 mathematically guaranteed solvable levels by reverse-scrambling from solved state.
+ * Generate solvable levels by reverse-scrambling from the solved state, then verifying with BFS.
  */
 function createSolvableLevel(lvl) {
-  // Level Progression Specs:
-  // lvl 1-2: 3 tubes (2 colors, 1 empty)
-  // lvl 3-5: 4-5 tubes (3 colors, 1-2 empty)
-  // lvl 6-10: 5-6 tubes (4 colors, 1-2 empty)
-  // lvl 11-15: 7-8 tubes (5-6 colors, 2 empty)
-  // lvl 16-20: 8-9 tubes (6-7 colors, 2 empty)
-  // lvl 21-25: 9-10 tubes (7-8 colors, 2 empty)
-
   let numColors;
   let numEmpty = 2;
 
@@ -721,7 +1095,6 @@ function createSolvableLevel(lvl) {
     numEmpty = 2;
   }
 
-  const numTubes = numColors + numEmpty;
   const colorsToUse = PALETTE.slice(0, numColors);
 
   // Attempt reverse-scrambling until verified solvable
@@ -739,7 +1112,6 @@ function createSolvableLevel(lvl) {
     const scrambleSteps = Math.min(60, 16 + lvl * 2 + attempt * 2);
 
     for (let step = 0; step < scrambleSteps; step++) {
-      // Find candidate tubes that have at least 1 color
       const nonEmptyIndices = [];
       for (let i = 0; i < candidate.length; i++) {
         if (candidate[i].length > 0) nonEmptyIndices.push(i);
@@ -747,9 +1119,7 @@ function createSolvableLevel(lvl) {
       if (nonEmptyIndices.length === 0) break;
 
       const src = nonEmptyIndices[Math.floor(Math.random() * nonEmptyIndices.length)];
-      const color = candidate[src][candidate[src].length - 1];
 
-      // Find tubes that have room
       const validDestinations = [];
       for (let d = 0; d < candidate.length; d++) {
         if (d !== src && candidate[d].length < TUBE_CAPACITY) {
@@ -762,7 +1132,7 @@ function createSolvableLevel(lvl) {
       candidate[dst].push(candidate[src].pop());
     }
 
-    // 3. Ensure candidate is not trivially 2-move solved
+    // 3. Ensure candidate is not trivially solved
     const isAlreadySolved = candidate.every(t =>
       t.length === 0 || (t.length === TUBE_CAPACITY && t.every(c => c === t[0]))
     );
@@ -785,18 +1155,18 @@ function createSolvableLevel(lvl) {
     fallback.push(new Array(TUBE_CAPACITY).fill(colorsToUse[i]));
   }
   for (let i = 0; i < numEmpty; i++) fallback.push([]);
-  // Perform minimal guaranteed valid scramble
   fallback[numColors].push(fallback[0].pop());
   fallback[numColors].push(fallback[1].pop());
   return fallback;
 }
 
-// ── 5. Game State, Undo Stack & Powerup ────────────────────────────────
+// ── 5. Game state, undo stack & extra tube ─────────────────────────────
 let currentLevel = 1;
 let tubes = [];
 let initialTubes = [];
 let hiddenMasks = [];
 let initialMasks = [];
+let tubeFx = [];
 let cursorTube = 0;
 let showTubeCursor = false;
 let isDeadlocked = false;
@@ -807,14 +1177,35 @@ let score = 0;
 let levelMoves = 0;
 let hasUsedExtraTube = false;
 let gameState = 'START'; // 'START' | 'PLAYING' | 'POURING' | 'WIN'
+let isPaused = false;
+let autoPaused = false;
+let pendingTap = -1;
+let bestAtLevelStart = 0;
+let crossedBestShown = false;
+let winRevealTimer = -1;
+let pendingWin = null;
+let hitStopTimer = 0;
+let demoTimer = 1.2;
+let demoResetTimer = -1;
 
-// Animation & Pouring State
+// Animation & pouring state
 let activePour = null;
 let screenTrauma = 0;
-let particles = [];
+const particles = [];
+for (let i = 0; i < 260; i++) particles.push({ active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, size: 2, color: '#fff', kind: 0, rot: 0, vr: 0 });
+let particleCursor = 0;
 let popups = [];
 
+function newFx(delay) {
+  return { lift: 0, liftV: 0, wob: 0, wobV: 0, shake: 0, corkT: -1, flash: 0, hop: 0, hopDelay: -1, appear: delay === undefined ? 1 : -delay, bubbles: [] };
+}
+function syncFx() {
+  while (tubeFx.length < tubes.length) tubeFx.push(newFx());
+  if (tubeFx.length > tubes.length) tubeFx.length = tubes.length;
+}
+
 function triggerTrauma(amount) {
+  if (REDUCE_MOTION) return;
   screenTrauma = Math.min(1.0, screenTrauma + amount);
 }
 
@@ -832,60 +1223,97 @@ function resetChallengeSeedIfPresent() {
     }
   } catch (_) {}
 }
+function hasChallenge() {
+  try {
+    return Boolean((window.location && /[?&]seed=/.test(window.location.search || '')) || window.NexoraSDK?.challengeData);
+  } catch (_) { return false; }
+}
 
-function spawnParticles(x, y, color, count = 12, speed = 160) {
+// kind: 0 droplet (gravity), 1 sparkle (twinkle), 2 confetti (tumbling)
+function spawnParticles(x, y, color, count = 12, speed = 160, kind = 1) {
   for (let i = 0; i < count; i++) {
+    const p = particles[particleCursor];
+    particleCursor = (particleCursor + 1) % particles.length;
     const angle = cosmeticRand() * Math.PI * 2;
-    const spd = (0.2 + cosmeticRand() * 0.8) * speed;
-    particles.push({
-      x, y,
-      vx: Math.cos(angle) * spd,
-      vy: Math.sin(angle) * spd,
-      color,
-      size: 2 + cosmeticRand() * 3,
-      life: 1.0,
-      decay: 1.5 + cosmeticRand() * 1.5
-    });
+    const spd = (0.25 + cosmeticRand() * 0.75) * speed;
+    p.active = true;
+    p.x = x; p.y = y;
+    p.vx = Math.cos(angle) * spd;
+    p.vy = Math.sin(angle) * spd - (kind === 0 ? speed * 0.5 : (kind === 2 ? speed * 0.6 : 0));
+    p.color = color;
+    p.kind = kind;
+    p.size = kind === 2 ? 4 + cosmeticRand() * 4 : (kind === 1 ? 2.5 + cosmeticRand() * 3.5 : 1.6 + cosmeticRand() * 2.2);
+    p.max = p.life = kind === 2 ? 1.4 + cosmeticRand() * 0.8 : 0.5 + cosmeticRand() * 0.5;
+    p.rot = cosmeticRand() * Math.PI;
+    p.vr = (cosmeticRand() - 0.5) * 12;
   }
 }
 
-function addFloatText(x, y, text, color = '#38bdf8') {
-  popups.push({
-    x, y,
-    text,
-    color,
-    vy: -55,
-    life: 1.2
-  });
+function addFloatText(x, y, text, color = '#0f766e', size = 20) {
+  if (popups.length > 12) popups.shift();
+  popups.push({ x, y, text, color, vy: -48, life: 1.15, size, scale: 0.4 });
+}
+
+let toastTimer = 0;
+function showToast(text, seconds) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = text;
+  setClass(el, 'show', true);
+  toastTimer = seconds || 2.6;
+}
+function hideToast() {
+  toastTimer = 0;
+  setClass($('toast'), 'show', false);
+}
+
+// HUD numbers count up and pop
+let displayScore = 0;
+let shownScore = -1;
+let shownBest = -1;
+let shownLevel = -1;
+function popEl(el) {
+  if (!el || !el.classList) return;
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.classList.add('pop');
 }
 
 function updateHud() {
-  const l = document.getElementById('hud-level');
-  const s = document.getElementById('hud-score');
-  const b = document.getElementById('hud-best');
-  const u = document.getElementById('btn-undo');
-  const p = document.getElementById('btn-add-tube');
+  const u = $('btn-undo');
+  const p = $('btn-add-tube');
+  const playing = gameState === 'PLAYING' || gameState === 'POURING';
 
-  if (l) l.innerText = currentLevel;
-  if (s) s.innerText = score;
-  if (b) b.innerText = highScore;
-
-  if (u) {
-    if (moveHistory.length > 0 && gameState === 'PLAYING') {
-      u.classList.remove('disabled');
-    } else {
-      u.classList.add('disabled');
-    }
-    u.classList.toggle('pulse-hint', Boolean(isDeadlocked && moveHistory.length > 0 && gameState === 'PLAYING'));
+  if (shownLevel !== currentLevel) {
+    shownLevel = currentLevel;
+    const l = $('hud-level');
+    if (l) l.textContent = String(currentLevel);
+  }
+  if (shownBest !== highScore) {
+    shownBest = highScore;
+    const b = $('hud-best');
+    if (b) b.textContent = fmt(highScore);
   }
 
+  if (u) {
+    setClass(u, 'disabled', !(moveHistory.length > 0 && playing));
+    setClass(u, 'pulse-hint', Boolean(isDeadlocked && moveHistory.length > 0 && gameState === 'PLAYING'));
+  }
   if (p) {
-    if (!hasUsedExtraTube && tubes.length < 11 && gameState === 'PLAYING') {
-      p.classList.remove('disabled');
-    } else {
-      p.classList.add('disabled');
-    }
-    p.classList.toggle('pulse-hint', Boolean(isDeadlocked && !hasUsedExtraTube && gameState === 'PLAYING'));
+    setClass(p, 'disabled', !(!hasUsedExtraTube && tubes.length < 11 && playing));
+    setClass(p, 'pulse-hint', Boolean(isDeadlocked && !hasUsedExtraTube && gameState === 'PLAYING'));
+  }
+}
+
+function tickHudScore(dt) {
+  const diff = score - displayScore;
+  if (Math.abs(diff) < 0.5) displayScore = score;
+  else displayScore += diff * Math.min(1, dt * 9);
+  const r = Math.round(displayScore);
+  if (r !== shownScore) {
+    const el = $('hud-score');
+    if (el) el.textContent = fmt(r);
+    shownScore = r;
   }
 }
 
@@ -910,6 +1338,35 @@ function hasAnyValidPour() {
   return false;
 }
 
+function isTubeSolved(t) {
+  return t.length === TUBE_CAPACITY && t.every(c => c === t[0]);
+}
+
+function canPour(i, j) {
+  if (i === j || !tubes[i] || !tubes[j]) return false;
+  const src = tubes[i], dst = tubes[j];
+  if (src.length === 0 || dst.length >= TUBE_CAPACITY || isTubeSolved(src)) return false;
+  const top = src[src.length - 1];
+  return dst.length === 0 || dst[dst.length - 1] === top;
+}
+
+function hideAllModals() {
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
+  ['modal-start', 'modal-complete', 'modal-select', 'modal-pause'].forEach(id => setClass($(id), 'active', false));
+}
+function isModalOpen(id) {
+  const el = $(id);
+  return Boolean(el && el.classList && el.classList.contains('active'));
+}
+function setBodyState(title) {
+  setClass(document.body, 'state-title', title);
+  setClass(document.body, 'state-play', !title);
+  layoutZoneDirty = true;
+}
+function blurActive() {
+  try { document.activeElement?.blur?.(); } catch (_) {}
+}
+
 function startLevel(lvl) {
   currentLevel = Math.max(1, Math.min(25, lvl));
   tubes = createSolvableLevel(currentLevel);
@@ -920,6 +1377,7 @@ function startLevel(lvl) {
   });
   initialTubes = tubes.map(t => [...t]);
   initialMasks = hiddenMasks.map(m => [...m]);
+  tubeFx = tubes.map((_, i) => newFx(i * 0.045));
   levelParMoves = Math.max(4, Math.round(tubes.length * 1.9));
   selectedTube = -1;
   cursorTube = 0;
@@ -928,11 +1386,18 @@ function startLevel(lvl) {
   levelMoves = 0;
   hasUsedExtraTube = false;
   activePour = null;
+  pendingTap = -1;
+  pendingWin = null;
+  winRevealTimer = -1;
+  isPaused = false;
+  autoPaused = false;
+  bestAtLevelStart = highScore;
   gameState = 'PLAYING';
 
-  document.getElementById('modal-start').classList.remove('active');
-  document.getElementById('modal-complete').classList.remove('active');
-  document.getElementById('modal-select').classList.remove('active');
+  hideAllModals();
+  hideToast();
+  setBodyState(false);
+  blurActive();
 
   updateHud();
   if (!IS_PREVIEW && window.NexoraSDK && NexoraSDK.gameplayStart) {
@@ -948,6 +1413,7 @@ function resetCurrentLevel() {
   } else {
     tubes = createSolvableLevel(currentLevel);
   }
+  tubeFx = tubes.map((_, i) => newFx(i * 0.03));
   selectedTube = -1;
   cursorTube = Math.max(0, Math.min(cursorTube, tubes.length - 1));
   moveHistory = [];
@@ -955,9 +1421,10 @@ function resetCurrentLevel() {
   hasUsedExtraTube = false;
   isDeadlocked = false;
   activePour = null;
+  pendingTap = -1;
+  hideToast();
   updateHud();
-  addFloatText(width / 2, height / 2 - 40, 'LEVEL RESET', '#f59e0b');
-  playSound('select');
+  playSound('reset');
 }
 
 function undoLastMove() {
@@ -971,12 +1438,14 @@ function undoLastMove() {
     if (hiddenMasks[last.dst]) hiddenMasks[last.dst].pop();
     if (hiddenMasks[last.src]) hiddenMasks[last.src].push(false);
   }
+  syncFx();
+  if (tubeFx[last.src]) { tubeFx[last.src].wobV += 3.5; tubeFx[last.src].hop = 0.6; tubeFx[last.src].hopDelay = 0; }
+  if (tubeFx[last.dst]) tubeFx[last.dst].wobV -= 3;
   selectedTube = -1;
   isDeadlocked = !hasAnyValidPour();
   levelMoves = Math.max(0, levelMoves - 1);
   playSound('undo');
-  triggerTrauma(0.1);
-  addFloatText(width / 2, height / 2 - 40, 'MOVE UNDONE', '#06b6d4');
+  hideToast();
   updateHud();
 }
 
@@ -985,12 +1454,14 @@ function addExtraTubePowerup() {
   hasUsedExtraTube = true;
   tubes.push([]);
   hiddenMasks.push([]);
+  tubeFx.push(newFx(0.05));
   selectedTube = -1;
   isDeadlocked = false;
-  triggerTrauma(0.25);
-  playSound('tube_complete');
-  spawnParticles(width / 2, height / 2, '#38bdf8', 25, 220);
-  addFloatText(width / 2, height / 2 - 50, '+1 EXTRA TUBE!', '#38bdf8');
+  hideToast();
+  playSound('extra');
+  const L = getTubeLayout();
+  const m = L.homeMouth(tubes.length - 1);
+  spawnParticles(m.x, m.y + L.tubeH * 0.5, '#ffffff', 18, 160, 1);
   updateHud();
 }
 
@@ -1000,49 +1471,63 @@ function checkLevelWin() {
   );
 }
 
+function nudgeNope(index) {
+  const fx = tubeFx[index];
+  if (fx) fx.shake = 0.35;
+  playSound('nope');
+}
+
 function handleTubeClick(index) {
+  if (isPaused) return;
+  if (gameState === 'POURING' && activePour) {
+    pendingTap = index; // queue one tap so fast players are never ignored
+    return;
+  }
   if (gameState !== 'PLAYING' || activePour) return;
   initAudio();
+  syncFx();
 
   if (selectedTube === -1) {
-    // Cannot select empty tube as source
-    if (tubes[index].length === 0) return;
-    // Don't allow selecting fully sorted tubes
-    const topCol = tubes[index][tubes[index].length - 1];
-    if (tubes[index].length === TUBE_CAPACITY && tubes[index].every(c => c === topCol)) {
+    // Cannot select an empty tube or a finished tube as source
+    if (tubes[index].length === 0 || isTubeSolved(tubes[index])) {
+      nudgeNope(index);
       return;
     }
     selectedTube = index;
+    tubeFx[index].wobV += 2.2;
     playSound('select');
   } else if (selectedTube === index) {
-    // Deselect if clicked same tube
     selectedTube = -1;
-    playSound('select');
+    tubeFx[index].wobV -= 1.5;
+    playSound('drop');
   } else {
-    // Attempt pour from selectedTube to index
     const srcIndex = selectedTube;
     const dstIndex = index;
     const srcTube = tubes[srcIndex];
     const dstTube = tubes[dstIndex];
 
     if (dstTube.length >= TUBE_CAPACITY) {
-      // Destination full, switch selection
-      if (dstTube.length > 0) {
+      // Destination full: pick it up instead when it can be poured
+      if (!isTubeSolved(dstTube)) {
         selectedTube = dstIndex;
+        tubeFx[dstIndex].wobV += 2.2;
         playSound('select');
+      } else {
+        nudgeNope(dstIndex);
       }
       return;
     }
 
     const pourColor = srcTube[srcTube.length - 1];
     if (dstTube.length > 0 && dstTube[dstTube.length - 1] !== pourColor) {
-      // Color mismatch, switch selection to clicked tube if valid
+      // Color mismatch: switch selection to the clicked tube
       selectedTube = dstIndex;
+      tubeFx[dstIndex].wobV += 2.2;
+      tubeFx[srcIndex].shake = 0.3;
       playSound('select');
       return;
     }
 
-    // Count how many consecutive items of pourColor can be moved
     let run = 0;
     for (let r = srcTube.length - 1; r >= 0; r--) {
       if (srcTube[r] === pourColor) run++;
@@ -1052,37 +1537,57 @@ function handleTubeClick(index) {
     const pourCount = Math.min(run, availableSpace);
 
     if (pourCount > 0) {
-      // Launch smooth pouring arc animation
-      gameState = 'POURING';
-      activePour = {
-        src: srcIndex,
-        dst: dstIndex,
-        color: pourColor,
-        count: pourCount,
-        progress: 0,
-        tilt: 0
-      };
-      playSound('pour', dstTube.length);
+      beginPour(srcIndex, dstIndex, pourColor, pourCount);
       selectedTube = -1;
     }
   }
 }
 
-// ── 6. Canvas Rendering & Laboratory Fluid Visuals ────────────────────
+function beginPour(srcIndex, dstIndex, color, count) {
+  const L = getTubeLayout();
+  const a = L.homeMouth(srcIndex);
+  const b = L.homeMouth(dstIndex);
+  const dir = b.x >= a.x ? 1 : -1;
+  const willEmpty = tubes[srcIndex].length === count;
+  gameState = gameState === 'START' ? 'START' : 'POURING';
+  activePour = {
+    src: srcIndex,
+    dst: dstIndex,
+    color,
+    count,
+    progress: 0,
+    tilt: 0,
+    dir,
+    dur: 0.72 + count * 0.05,
+    a1: 0.95,
+    a2: willEmpty ? 1.42 : 1.12 + (TUBE_CAPACITY - tubes[srcIndex].length + count) * 0.06,
+    fromLift: tubeFx[srcIndex] ? tubeFx[srcIndex].lift : 0,
+    srcLen: tubes[srcIndex].length,
+    dstLen: tubes[dstIndex].length,
+    soundPlayed: false,
+    splashT: 0,
+    mx: a.x, my: a.y, amount: 0, streamW: 0
+  };
+}
+
+// ── 6. Canvas, layout & rendering ──────────────────────────────────────
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 let width = window.innerWidth;
 let height = window.innerHeight;
 let lastShakeX = 0;
 let lastShakeY = 0;
+let layoutZoneDirty = true;
+let zoneTop = 0, zoneBottom = 0;
+let bgCache = null, bgKey = '';
 
 function resize() {
   if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
-    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight, preserveCssSize: true });
-    width = m.width;
-    height = m.height;
+    const m = NexoraSDK.setupCanvas(canvas, { width: window.innerWidth, height: window.innerHeight, preserveCssSize: true, maxDpr: 2 });
+    width = m.width || window.innerWidth;
+    height = m.height || window.innerHeight;
   } else {
-    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2.5));
+    const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
     width = window.innerWidth;
     height = window.innerHeight;
     const targetW = Math.max(1, Math.round(width * dpr));
@@ -1095,6 +1600,7 @@ function resize() {
     }
     ctx.setTransform(targetW / width, 0, 0, targetH / height, 0, 0);
   }
+  layoutZoneDirty = true;
 }
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
   NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
@@ -1107,243 +1613,686 @@ if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
 }
 resize();
 
-// Sloshing waves clock
-let wavePhase = 0;
-
-function drawBorosilicateTube(x, y, tubeW, tubeH, contents, isSelected, tiltAngle = 0, tubeMask = null) {
-  ctx.save();
-  ctx.translate(x + tubeW / 2, y + tubeH);
-  ctx.rotate(tiltAngle);
-  ctx.translate(-(x + tubeW / 2), -(y + tubeH));
-
-  const radius = tubeW / 2;
-  const contentH = (tubeH - radius) / TUBE_CAPACITY;
-  const isSolved = contents.length === TUBE_CAPACITY && contents.every(c => c === contents[0]);
-
-  // 0. Soft bench ambient shadow behind lifted/seated flask
-  ctx.fillStyle = isSelected ? 'rgba(40, 30, 18, 0.16)' : 'rgba(40, 30, 18, 0.08)';
-  ctx.beginPath();
-  ctx.moveTo(x + 3, y + 6);
-  ctx.lineTo(x + 3, y + tubeH - radius + 4);
-  ctx.arc(x + radius + 3, y + tubeH - radius + 4, radius, Math.PI, 0, true);
-  ctx.lineTo(x + tubeW + 3, y + 6);
-  ctx.closePath();
-  ctx.fill();
-
-  // 1. Back Glass Wall Cool Studio Tint & Refraction
-  ctx.fillStyle = 'rgba(210, 232, 240, 0.34)';
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x, y + tubeH - radius);
-  ctx.arc(x + radius, y + tubeH - radius, radius, Math.PI, 0, true);
-  ctx.lineTo(x + tubeW, y);
-  ctx.closePath();
-  ctx.fill();
-
-  // 2. Liquid Segments with Meniscus Physics & Harmonic Waves (plus Mystery '?' Seals >= Level 5)
-  for (let j = 0; j < contents.length; j++) {
-    const isMystery = Boolean(tubeMask && tubeMask[j]);
-    const col = isMystery ? '#475569' : contents[j];
-    const segBottom = y + tubeH - radius - j * contentH;
-    const segTop = segBottom - contentH;
-
-    ctx.save();
-    ctx.fillStyle = col;
-
-    ctx.beginPath();
-    if (j === 0) {
-      ctx.moveTo(x + 2, segTop);
-      ctx.lineTo(x + 2, y + tubeH - radius);
-      ctx.arc(x + radius, y + tubeH - radius, radius - 2, Math.PI, 0, true);
-      ctx.lineTo(x + tubeW - 2, segTop);
+// The area the tubes may use: between the HUD and the tools while playing,
+// between the logo and the Play button on the title screen.
+function measureZones() {
+  layoutZoneDirty = false;
+  let top = 0, bottom = 0;
+  try {
+    if (gameState === 'START') {
+      const a = $('title-top')?.getBoundingClientRect?.();
+      const b = $('title-actions')?.getBoundingClientRect?.();
+      if (a && b) { top = a.bottom + 12; bottom = b.top - 14; }
     } else {
-      ctx.rect(x + 2, segTop, tubeW - 4, contentH + 1);
+      const a = $('hud')?.getBoundingClientRect?.();
+      const b = $('toolbar')?.getBoundingClientRect?.();
+      if (a && b) { top = a.bottom + 10; bottom = b.top - 10; }
     }
-    ctx.fill();
-
-    if (isMystery) {
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = `900 ${Math.max(12, Math.round(tubeW * 0.36))}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('?', x + radius, segTop + contentH * 0.5);
-    }
-
-    // Top surface meniscus curve & slosh
-    if (j === contents.length - 1) {
-      const sloshOffset = Math.sin(wavePhase * 3.5 + x) * 2.2;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
-      ctx.beginPath();
-      ctx.ellipse(x + radius, segTop + sloshOffset, radius - 3, 3.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Studio Glass Cylinder Lighting (warm left rim, soft depth right rim)
-    const grad = ctx.createLinearGradient(x + 2, 0, x + tubeW - 2, 0);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 0.36)');
-    grad.addColorStop(0.28, 'rgba(255, 255, 255, 0.05)');
-    grad.addColorStop(0.74, 'rgba(15, 23, 42, 0.08)');
-    grad.addColorStop(1, 'rgba(15, 23, 42, 0.24)');
-    ctx.fillStyle = grad;
-    if (j === 0) {
-      ctx.beginPath();
-      ctx.moveTo(x + 2, segTop);
-      ctx.lineTo(x + 2, y + tubeH - radius);
-      ctx.arc(x + radius, y + tubeH - radius, radius - 2, Math.PI, 0, true);
-      ctx.lineTo(x + tubeW - 2, segTop);
-      ctx.fill();
-    } else {
-      ctx.fillRect(x + 2, segTop, tubeW - 4, contentH + 1);
-    }
-
-    if (!isMystery && showColorblindSymbols) {
-      const palIdx = PALETTE.indexOf(col);
-      const sym = COLOR_SYMBOLS[(palIdx >= 0 ? palIdx : 0) % COLOR_SYMBOLS.length];
-      const symSize = Math.max(11, Math.min(20, Math.round(Math.min(tubeW * 0.42, contentH * 0.6))));
-      const symY = j === 0 ? segTop + contentH * 0.46 : segTop + contentH * 0.5;
-      ctx.font = `900 ${symSize}px "Noto Sans Symbols", "Apple Symbols", system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
-      ctx.strokeText(sym, x + radius, symY);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-      ctx.fillText(sym, x + radius, symY);
-    }
-
-    ctx.restore();
+  } catch (_) {}
+  if (!(bottom - top > 140) || bottom > height || top < 0) {
+    top = height * (gameState === 'START' ? 0.36 : 0.14);
+    bottom = height * (gameState === 'START' ? 0.8 : 0.84);
   }
+  zoneTop = top;
+  zoneBottom = bottom;
+}
 
-  // 3. Etched Graduation Tick Marks
-  ctx.strokeStyle = 'rgba(30, 58, 74, 0.35)';
-  ctx.lineWidth = 1;
-  for (let m = 1; m < TUBE_CAPACITY; m++) {
-    const my = y + tubeH - radius - m * contentH;
-    ctx.beginPath();
-    ctx.moveTo(x + 5, my);
-    ctx.lineTo(x + 12, my);
+let _layoutCache = null, _layoutKey = '';
+/** Responsive tube sizing: picks 1–3 rows to make the tubes as large as the space allows. */
+function getTubeLayout() {
+  if (layoutZoneDirty) measureZones();
+  const numTubes = Math.max(1, tubes.length);
+  const key = numTubes + '|' + width + '|' + height + '|' + zoneTop + '|' + zoneBottom;
+  if (_layoutCache && key === _layoutKey) return _layoutCache;
+
+  const sidePad = Math.max(12, width * 0.04);
+  const availW = Math.max(200, width - sidePad * 2);
+  const availH = Math.max(140, zoneBottom - zoneTop);
+  const gap = 1.48;
+  const rowUnit = 0.55 + TUBE_ASPECT + 0.5; // lift room + tube + rack
+  const maxW = Math.min(92, Math.max(40, width * 0.17));
+  let best = null;
+  for (let rows = 1; rows <= 3; rows++) {
+    const perRow = Math.ceil(numTubes / rows);
+    if (rows > 1 && perRow < 2) continue;
+    const wByW = availW / (perRow * gap);
+    const wByH = availH / (rows * rowUnit + (rows - 1) * 0.25);
+    const w = Math.min(wByW, wByH, maxW);
+    if (!best || w > best.w * 1.06) best = { rows, perRow, w };
+  }
+  const rows = best.rows;
+  const perRow = best.perRow;
+  const tubeW = Math.max(20, best.w);
+  const tubeH = tubeW * TUBE_ASPECT;
+  const spacing = tubeW * gap;
+  const blockH = (rows * rowUnit + (rows - 1) * 0.25) * tubeW;
+  const startY = zoneTop + Math.max(0, (availH - blockH) / 2);
+  const rowMouthY = [];
+  const rowCount = [];
+  const rowStartX = [];
+  for (let r = 0; r < rows; r++) {
+    const count = r < rows - 1 ? perRow : numTubes - perRow * (rows - 1);
+    rowCount.push(count);
+    rowStartX.push((width - count * spacing) / 2 + (spacing - tubeW) / 2);
+    rowMouthY.push(startY + r * (rowUnit + 0.25) * tubeW + 0.55 * tubeW);
+  }
+  const mouths = [];
+  for (let i = 0; i < numTubes; i++) {
+    const row = Math.min(rows - 1, Math.floor(i / perRow));
+    const col = i - row * perRow;
+    mouths.push({ x: rowStartX[row] + col * spacing + tubeW / 2, y: rowMouthY[row], row, col });
+  }
+  const layout = {
+    numTubes,
+    rows,
+    tubesPerRow: perRow,
+    useTwoRows: rows > 1,
+    tubeW,
+    tubeH,
+    spacing,
+    rowMouthY,
+    rowCount,
+    rowStartX,
+    homeMouth: (i) => mouths[Math.max(0, Math.min(mouths.length - 1, i))],
+    getTubeCoords: (i) => {
+      const m = mouths[Math.max(0, Math.min(mouths.length - 1, i))];
+      return { x: m.x - tubeW / 2, y: m.y };
+    },
+    rackY: (row) => rowMouthY[row] + tubeH + tubeW * 0.02
+  };
+  _layoutCache = layout;
+  _layoutKey = key;
+  return layout;
+}
+
+// Tube geometry in tube-local space: origin at the mouth centre, y down to the bottom.
+function tubeGeom(w) {
+  const r = w / 2;
+  const h = w * TUBE_ASPECT;
+  const inset = Math.max(1.6, w * 0.075);
+  const u = (h - r - r * 0.6) / TUBE_CAPACITY;
+  return { w, r, h, inset, u };
+}
+function levelY(k, g) {
+  return k <= 1 ? g.h - k * (g.r + g.u) : g.h - g.r - k * g.u;
+}
+function outerPath(c, g) {
+  c.beginPath();
+  c.moveTo(-g.r, 0);
+  c.lineTo(-g.r, g.h - g.r);
+  c.arc(0, g.h - g.r, g.r, Math.PI, 0, true);
+  c.lineTo(g.r, 0);
+}
+function innerPath(c, g) {
+  const ri = g.r - g.inset;
+  c.beginPath();
+  c.moveTo(-ri, -2);
+  c.lineTo(-ri, g.h - g.r);
+  c.arc(0, g.h - g.r, ri, Math.PI, 0, true);
+  c.lineTo(ri, -2);
+  c.closePath();
+}
+function bandPath(c, yLow, yHigh, t, X) {
+  c.beginPath();
+  c.moveTo(-X, yLow + X * t);
+  c.lineTo(X, yLow - X * t);
+  c.lineTo(X, yHigh - X * t);
+  c.lineTo(-X, yHigh + X * t);
+  c.closePath();
+}
+
+let _gradCacheW = -1, _shadeGrad = null, _backGrad = null;
+function ensureTubeGradients(g) {
+  if (_gradCacheW === g.w && _shadeGrad) return;
+  _gradCacheW = g.w;
+  const ri = g.r - g.inset;
+  _shadeGrad = ctx.createLinearGradient(-ri, 0, ri, 0);
+  _shadeGrad.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+  _shadeGrad.addColorStop(0.2, 'rgba(255, 255, 255, 0.1)');
+  _shadeGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0)');
+  _shadeGrad.addColorStop(1, 'rgba(40, 20, 8, 0.3)');
+  _backGrad = ctx.createLinearGradient(-g.r, 0, g.r, 0);
+  _backGrad.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+  _backGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.1)');
+  _backGrad.addColorStop(1, 'rgba(120, 90, 60, 0.12)');
+}
+
+// layers: array of { color, amount, mystery }
+const _layerScratch = [];
+for (let i = 0; i < 8; i++) _layerScratch.push({ color: '', amount: 0, mystery: false });
+
+function buildLayers(i, removeTop, addColor, addAmount) {
+  const contents = tubes[i] || [];
+  const mask = hiddenMasks[i];
+  let n = 0;
+  let remaining = contents.length - removeTop;
+  for (let j = 0; j < contents.length && n < 7; j++) {
+    const amt = Math.max(0, Math.min(1, remaining - j));
+    if (amt <= 0) break;
+    const L = _layerScratch[n++];
+    L.color = contents[j];
+    L.amount = amt;
+    L.mystery = Boolean(mask && mask[j]);
+  }
+  if (addAmount > 0 && n < 8) {
+    const L = _layerScratch[n++];
+    L.color = addColor;
+    L.amount = addAmount;
+    L.mystery = false;
+  }
+  return n;
+}
+
+function drawTube(i, mx, my, angle, alpha, layerCount, g, fx, selected, cursor) {
+  ensureTubeGradients(g);
+  ctx.save();
+  ctx.translate(mx, my);
+  if (angle) ctx.rotate(angle);
+  if (alpha < 1) ctx.globalAlpha = alpha;
+
+  // Selection halo
+  if (selected || cursor) {
+    outerPath(ctx, g);
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = selected ? 'rgba(255, 205, 110, 0.28)' : 'rgba(20, 160, 150, 0.22)';
+    ctx.lineWidth = g.w * 0.34;
+    ctx.stroke();
+    ctx.strokeStyle = selected ? 'rgba(255, 228, 160, 0.75)' : 'rgba(20, 160, 150, 0.55)';
+    ctx.lineWidth = g.w * 0.12;
     ctx.stroke();
   }
 
-  // 4. Outer Borosilicate Glass Rim (crisp slate-teal contrast on sunlit background)
-  ctx.strokeStyle = isSelected ? '#0284c7' : 'rgba(51, 78, 96, 0.62)';
-  ctx.lineWidth = isSelected ? 2.8 : 2;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(x, y + tubeH - radius);
-  ctx.arc(x + radius, y + tubeH - radius, radius, Math.PI, 0, true);
-  ctx.lineTo(x + tubeW, y);
-  ctx.stroke();
-
-  // 5. Flanged Glass Lip Collar
-  ctx.beginPath();
-  ctx.ellipse(x + radius, y, radius + 3.5, 3.5, 0, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(235, 246, 250, 0.65)';
+  // Back glass
+  innerPath(ctx, g);
+  ctx.fillStyle = _backGrad;
   ctx.fill();
-  ctx.strokeStyle = isSelected ? '#0284c7' : 'rgba(51, 78, 96, 0.72)';
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
 
-  // 6. Longitudinal Window Specular Highlight Streak
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(x + 6, y + 9);
-  ctx.lineTo(x + 6, y + tubeH - radius - 8);
-  ctx.stroke();
-
-  // 7. Cork Stopper on Completed Pure Reagents
-  if (isSolved) {
-    const corkW = tubeW * 0.76;
-    const corkH = 14;
-    const cx = x + (tubeW - corkW) / 2;
-    const cy = y - corkH + 3;
-    const corkGrad = ctx.createLinearGradient(cx, 0, cx + corkW, 0);
-    corkGrad.addColorStop(0, '#a16207');
-    corkGrad.addColorStop(0.35, '#d9a45b');
-    corkGrad.addColorStop(1, '#854d0e');
-    ctx.fillStyle = corkGrad;
-    ctx.strokeStyle = '#713f12';
-    ctx.lineWidth = 1.4;
+  // Liquid: layer boundaries stay level with the world while the tube tilts
+  if (layerCount > 0) {
+    ctx.save();
+    innerPath(ctx, g);
+    ctx.clip();
+    const tilt = angle + (fx ? fx.wob : 0);
+    const t = Math.max(-5, Math.min(5, Math.tan(tilt)));
+    const X = g.r + 2;
+    let level = 0;
+    let surfaceY = g.h;
+    for (let j = 0; j < layerCount; j++) {
+      const L = _layerScratch[j];
+      const yLow = j === 0 ? g.h + g.r * 4 : levelY(level, g);
+      level += L.amount;
+      const yHigh = levelY(level, g);
+      surfaceY = yHigh;
+      bandPath(ctx, yLow, yHigh - 0.5, t, X);
+      ctx.fillStyle = L.mystery ? '#5d534a' : L.color;
+      ctx.fill();
+      // depth inside each band: lighter where light enters at the top, deeper below
+      const yBot = Math.min(yLow, g.h + g.r);
+      if (yBot - yHigh > 2) {
+        const dg = ctx.createLinearGradient(0, yHigh, 0, yBot);
+        dg.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+        dg.addColorStop(0.45, 'rgba(255, 255, 255, 0)');
+        dg.addColorStop(1, 'rgba(20, 8, 30, 0.16)');
+        ctx.fillStyle = dg;
+        ctx.fill();
+      }
+      if (j > 0) {
+        ctx.strokeStyle = 'rgba(30, 15, 5, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-X, yLow + X * t);
+        ctx.lineTo(X, yLow - X * t);
+        ctx.stroke();
+      }
+    }
+    // cylinder shading over the whole liquid column
+    bandPath(ctx, g.h + g.r * 4, surfaceY, t, X);
+    ctx.fillStyle = _shadeGrad;
+    ctx.fill();
+    // meniscus: bright surface line + soft band
+    bandPath(ctx, surfaceY + g.w * 0.09, surfaceY, t, X);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.lineWidth = Math.max(1.3, g.w * 0.045);
     ctx.beginPath();
-    ctx.moveTo(cx + 2, cy);
-    ctx.lineTo(cx + corkW - 2, cy);
-    ctx.lineTo(cx + corkW, cy + corkH);
-    ctx.lineTo(cx, cy + corkH);
+    ctx.moveTo(-X, surfaceY + X * t);
+    ctx.lineTo(X, surfaceY - X * t);
+    ctx.stroke();
+
+    // bubbles rising after a pour
+    if (fx && fx.bubbles.length) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+      ctx.lineWidth = 1;
+      for (let b = 0; b < fx.bubbles.length; b++) {
+        const bb = fx.bubbles[b];
+        const by = g.h - bb.y;
+        if (by < surfaceY + bb.r + 1) continue;
+        ctx.beginPath();
+        ctx.arc(bb.x * (g.r - g.inset), by, bb.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // symbols and "?" marks, drawn while the tube is roughly upright
+    if (Math.abs(angle) < 0.3) {
+      level = 0;
+      for (let j = 0; j < layerCount; j++) {
+        const L = _layerScratch[j];
+        const yA = levelY(level, g);
+        level += L.amount;
+        const yB = levelY(level, g);
+        if (L.amount < 0.7) continue;
+        const cy = j === 0 ? (yA + yB) / 2 - g.r * 0.18 : (yA + yB) / 2;
+        if (L.mystery) {
+          ctx.fillStyle = 'rgba(255, 246, 232, 0.92)';
+          ctx.font = `800 ${Math.max(13, Math.round(g.w * 0.42))}px 'Plus Jakarta Sans', system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('?', 0, cy);
+        } else if (showColorblindSymbols) {
+          const palIdx = PALETTE.indexOf(L.color);
+          const sym = COLOR_SYMBOLS[(palIdx >= 0 ? palIdx : 0) % COLOR_SYMBOLS.length];
+          const symSize = Math.max(11, Math.min(22, Math.round(Math.min(g.w * 0.4, g.u * 0.55))));
+          ctx.font = `900 ${symSize}px "Noto Sans Symbols", "Apple Symbols", system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+          ctx.fillText(sym, 0, cy);
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  // Completion flash
+  if (fx && fx.flash > 0) {
+    innerPath(ctx, g);
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.55 * fx.flash})`;
+    ctx.fill();
+  }
+
+  // Front glass
+  outerPath(ctx, g);
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(74, 52, 34, 0.5)';
+  ctx.lineWidth = Math.max(1.4, g.w * 0.042);
+  ctx.stroke();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+  ctx.lineWidth = Math.max(2, g.r * 0.2);
+  ctx.beginPath();
+  ctx.moveTo(-g.r * 0.56, g.r * 0.75);
+  ctx.lineTo(-g.r * 0.56, g.h - g.r * 1.25);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+  ctx.lineWidth = Math.max(1, g.r * 0.08);
+  ctx.beginPath();
+  ctx.moveTo(g.r * 0.52, g.r * 1.1);
+  ctx.lineTo(g.r * 0.52, g.h * 0.55);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+  ctx.lineWidth = Math.max(1, g.r * 0.1);
+  ctx.beginPath();
+  ctx.arc(0, g.h - g.r, g.r * 0.68, Math.PI * 0.62, Math.PI * 0.9);
+  ctx.stroke();
+
+  // Flared lip
+  ctx.beginPath();
+  ctx.ellipse(0, 0, g.r + g.w * 0.08, Math.max(2, g.w * 0.09), 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(74, 52, 34, 0.55)';
+  ctx.lineWidth = Math.max(1.2, g.w * 0.035);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, g.r - g.inset, Math.max(1.2, g.w * 0.045), 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(80, 55, 30, 0.14)';
+  ctx.fill();
+
+  // Cork on finished tubes, dropped in with a bounce
+  if (fx && fx.corkT >= 0) {
+    const c = Math.min(1, fx.corkT);
+    const drop = (1 - easeOutBack(c)) * g.w * 1.4;
+    const topW = g.w * 0.9, botW = g.w * 0.7, ch = g.w * 0.46;
+    const y0 = g.w * 0.16 - ch - drop;
+    ctx.globalAlpha = Math.min(1, c * 4) * alpha;
+    ctx.beginPath();
+    ctx.moveTo(-topW / 2, y0);
+    ctx.lineTo(topW / 2, y0);
+    ctx.lineTo(botW / 2, y0 + ch);
+    ctx.lineTo(-botW / 2, y0 + ch);
     ctx.closePath();
-    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c99355';
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 236, 200, 0.45)';
+    ctx.fillRect(-topW / 2 + 2, y0 + 1.5, topW - 4, Math.max(2, ch * 0.18));
+    ctx.fillStyle = 'rgba(110, 66, 25, 0.45)';
+    for (let k = 0; k < 5; k++) {
+      const sx = ((k * 37) % 11) / 11 - 0.5;
+      const sy = ((k * 53) % 7) / 7;
+      ctx.beginPath();
+      ctx.arc(sx * botW * 0.8, y0 + ch * (0.3 + sy * 0.6), Math.max(0.8, g.w * 0.03), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(96, 58, 22, 0.7)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-topW / 2, y0);
+    ctx.lineTo(topW / 2, y0);
+    ctx.lineTo(botW / 2, y0 + ch);
+    ctx.lineTo(-botW / 2, y0 + ch);
+    ctx.closePath();
+    ctx.stroke();
   }
 
   ctx.restore();
 }
 
-function drawWoodenRack(rackX, rackY, rackW) {
-  // Soft workbench drop shadow under rack
-  ctx.fillStyle = 'rgba(42, 28, 14, 0.22)';
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(rackX + 3, rackY + 5, rackW, 16, 7);
-  else ctx.rect(rackX + 3, rackY + 5, rackW, 16);
-  ctx.fill();
+function shelfGlassPath(c, cx, by, w, h, kind) {
+  const r = w / 2;
+  c.beginPath();
+  if (kind === 0) { // round-bottom flask
+    const nw = w * 0.22, rr = r;
+    c.moveTo(cx - nw, by - h);
+    c.lineTo(cx - nw, by - rr * 1.7);
+    c.arc(cx, by - rr, rr, Math.PI * 1.32, Math.PI * 1.68, true);
+    c.lineTo(cx + nw, by - h);
+    c.closePath();
+  } else if (kind === 1) { // conical flask
+    const nw = w * 0.16;
+    c.moveTo(cx - nw, by - h);
+    c.lineTo(cx - nw, by - h * 0.62);
+    c.lineTo(cx - r, by - 3);
+    c.quadraticCurveTo(cx - r, by, cx - r + 3, by);
+    c.lineTo(cx + r - 3, by);
+    c.quadraticCurveTo(cx + r, by, cx + r, by - 3);
+    c.lineTo(cx + nw, by - h * 0.62);
+    c.lineTo(cx + nw, by - h);
+    c.closePath();
+  } else if (kind === 2) { // apothecary bottle with shoulders
+    const nw = w * 0.2, sh = h * 0.7;
+    c.moveTo(cx - nw, by - h);
+    c.lineTo(cx - nw, by - sh - 5);
+    c.quadraticCurveTo(cx - r, by - sh, cx - r, by - sh + 8);
+    c.lineTo(cx - r, by - 2);
+    c.lineTo(cx + r, by - 2);
+    c.lineTo(cx + r, by - sh + 8);
+    c.quadraticCurveTo(cx + r, by - sh, cx + nw, by - sh - 5);
+    c.lineTo(cx + nw, by - h);
+    c.closePath();
+  } else { // beaker
+    c.moveTo(cx - r - 2, by - h * 0.7);
+    c.lineTo(cx - r, by - 2);
+    c.lineTo(cx + r, by - 2);
+    c.lineTo(cx + r, by - h * 0.7);
+    c.lineTo(cx + r + 3, by - h * 0.7 - 3);
+    c.closePath();
+  }
+}
+function drawShelfGlass(c, cx, by, w, h, kind, tint, fill) {
+  const top = kind === 3 ? by - h * 0.7 : by - h;
+  c.save();
+  // soft contact shadow on the shelf
+  c.fillStyle = 'rgba(90, 58, 30, 0.18)';
+  c.beginPath(); c.ellipse(cx + 2, by + 1, w * 0.55, 3, 0, 0, Math.PI * 2); c.fill();
+  // glass body tinted by the wall behind
+  shelfGlassPath(c, cx, by, w, h, kind);
+  c.fillStyle = 'rgba(255, 255, 255, 0.28)';
+  c.fill();
+  // liquid inside, clipped to the glass
+  c.save();
+  shelfGlassPath(c, cx, by, w, h, kind);
+  c.clip();
+  const ly = by - (by - top) * fill;
+  const lg = c.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
+  lg.addColorStop(0, tint);
+  lg.addColorStop(0.65, tint);
+  lg.addColorStop(1, 'rgba(40, 20, 10, 0.35)');
+  c.globalAlpha = 0.72;
+  c.fillStyle = lg;
+  c.fillRect(cx - w, ly, w * 2, by - ly + 2);
+  c.globalAlpha = 1;
+  c.fillStyle = 'rgba(255, 255, 255, 0.5)';
+  c.fillRect(cx - w, ly, w * 2, 1.5);
+  c.restore();
+  // outline and highlights
+  shelfGlassPath(c, cx, by, w, h, kind);
+  c.strokeStyle = 'rgba(96, 70, 46, 0.45)';
+  c.lineWidth = 1.2;
+  c.lineJoin = 'round';
+  c.stroke();
+  c.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+  c.lineWidth = 2;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(cx - w * 0.3, by - (by - top) * 0.25);
+  c.lineTo(cx - w * 0.3, by - (by - top) * 0.55);
+  c.stroke();
+  // cork or rim on top
+  if (kind !== 3) {
+    const cw2 = w * (kind === 1 ? 0.4 : 0.5);
+    c.fillStyle = '#b98550';
+    c.fillRect(cx - cw2 / 2, top - 7, cw2, 8);
+    c.fillStyle = 'rgba(255, 230, 190, 0.5)';
+    c.fillRect(cx - cw2 / 2, top - 7, cw2, 2);
+  }
+  c.restore();
+}
 
-  // Warm sunlit oak/walnut shelf body
-  const woodGrad = ctx.createLinearGradient(0, rackY, 0, rackY + 15);
-  woodGrad.addColorStop(0, '#b57c4a');
-  woodGrad.addColorStop(0.28, '#915b30');
-  woodGrad.addColorStop(1, '#5e371a');
-  ctx.fillStyle = woodGrad;
-  ctx.strokeStyle = '#472811';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(rackX, rackY, rackW, 15, 6);
-  else ctx.rect(rackX, rackY, rackW, 15);
-  ctx.fill();
-  ctx.stroke();
+// Static backdrop: sunlit wall, window light, table, shelves. Cached per layout.
+function buildBackground(L) {
+  const lastRack = L.rackY(L.rows - 1);
+  const tableTop = Math.min(height - 24, lastRack + L.tubeW * 0.26);
+  const key = width + 'x' + height + '|' + Math.round(tableTop) + '|' + L.rows + '|' + Math.round(L.tubeW);
+  if (bgCache && bgKey === key) return bgCache;
+  bgKey = key;
+  if (!bgCache) bgCache = document.createElement('canvas');
+  const dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+  bgCache.width = Math.max(1, Math.round(width * dpr));
+  bgCache.height = Math.max(1, Math.round(height * dpr));
+  const c = bgCache.getContext('2d');
+  if (!c) return bgCache;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  // Top wood bevel highlight
-  ctx.fillStyle = 'rgba(255, 240, 215, 0.35)';
-  ctx.fillRect(rackX + 6, rackY + 1.5, Math.max(0, rackW - 12), 2);
+  // Wall
+  const wall = c.createLinearGradient(0, 0, 0, tableTop);
+  wall.addColorStop(0, '#f1e6d1');
+  wall.addColorStop(0.7, '#e8d9bd');
+  wall.addColorStop(1, '#ddc9a6');
+  c.fillStyle = wall;
+  c.fillRect(0, 0, width, tableTop);
+  // Painted wall panelling
+  c.fillStyle = 'rgba(255, 255, 255, 0.07)';
+  for (let x = 0; x < width; x += 34) c.fillRect(x, 0, 14, tableTop);
+  c.fillStyle = 'rgba(140, 100, 60, 0.07)';
+  c.fillRect(0, tableTop - Math.min(120, height * 0.14), width, 2);
+
+  // Window light falling across the wall
+  c.save();
+  const beam = c.createLinearGradient(0, 0, width * 0.3, tableTop);
+  beam.addColorStop(0, 'rgba(255, 249, 228, 0.7)');
+  beam.addColorStop(1, 'rgba(255, 249, 228, 0.05)');
+  c.fillStyle = beam;
+  c.beginPath();
+  c.moveTo(width * 0.02, 0);
+  c.lineTo(width * 0.46, 0);
+  c.lineTo(width * 0.84, tableTop);
+  c.lineTo(width * 0.32, tableTop);
+  c.closePath();
+  c.fill();
+  // window mullion shadows inside the beam
+  c.fillStyle = 'rgba(150, 105, 55, 0.07)';
+  for (const f of [0.33, 0.66]) {
+    const x0 = width * (0.02 + 0.44 * f);
+    const x1 = width * (0.32 + 0.52 * f);
+    c.beginPath();
+    c.moveTo(x0 - 5, 0); c.lineTo(x0 + 5, 0); c.lineTo(x1 + 9, tableTop); c.lineTo(x1 - 9, tableTop);
+    c.closePath();
+    c.fill();
+  }
+  c.restore();
+
+  // Shelf of lab glassware high on the wall: flasks and bottles with a little
+  // coloured liquid, drawn crisp but kept soft in tone so the play area stays clear.
+  const shelfY = Math.max(64, Math.min(height * 0.2, (L.rowMouthY[0] || height * 0.3) - L.tubeW * 0.9));
+  const glassTints = ['#5fb39a', '#d98a5a', '#8f86d8', '#e0b04c', '#5f9fd0', '#d46f86', '#7fbf6a'];
+  let bx = 14;
+  let bi = 0;
+  while (bx < width - 36) {
+    const kind = bi % 4;
+    const gw = kind === 1 ? 34 + ((bi * 7) % 10) : 24 + ((bi * 17) % 18);
+    const gh = 38 + ((bi * 29) % 34);
+    const gcx = bx + gw / 2;
+    // Leave the shelf bare behind the level, score and pause boxes so the HUD reads cleanly.
+    const underHud = shelfY - gh < 96 && (gcx < 104 || Math.abs(gcx - width / 2) < 84 || gcx > width - 84);
+    if (!underHud) drawShelfGlass(c, gcx, shelfY, gw, gh, kind, glassTints[(bi * 3) % glassTints.length], 0.35 + ((bi * 37) % 50) / 100);
+    bx += gw + 10 + ((bi * 13) % 20);
+    bi++;
+  }
+  c.fillStyle = '#b48a5f';
+  c.fillRect(0, shelfY, width, 7);
+  c.fillStyle = 'rgba(90, 58, 30, 0.25)';
+  c.fillRect(0, shelfY + 7, width, 5);
+
+  // Shelves for upper rows of tubes
+  for (let r = 0; r < L.rows - 1; r++) {
+    const y = L.rackY(r) + L.tubeW * 0.24;
+    const x0 = L.rowStartX[r] - L.tubeW * 0.9;
+    const x1 = L.rowStartX[r] + (L.rowCount[r] - 1) * L.spacing + L.tubeW * 1.9;
+    c.fillStyle = 'rgba(70, 45, 22, 0.18)';
+    c.fillRect(x0 + 4, y + 8, x1 - x0, 10);
+    c.fillStyle = '#a77a4f';
+    c.fillRect(x0, y, x1 - x0, 9);
+    c.fillStyle = 'rgba(255, 235, 200, 0.4)';
+    c.fillRect(x0, y, x1 - x0, 2);
+    c.fillStyle = '#8a6038';
+    for (const bx2 of [x0 + 16, x1 - 26]) {
+      c.beginPath();
+      c.moveTo(bx2, y + 9); c.lineTo(bx2 + 10, y + 9); c.lineTo(bx2 + 10, y + 30); c.closePath();
+      c.fill();
+    }
+  }
+
+  // Wall to table shadow
+  const ws = c.createLinearGradient(0, tableTop - 40, 0, tableTop);
+  ws.addColorStop(0, 'rgba(80, 50, 25, 0)');
+  ws.addColorStop(1, 'rgba(80, 50, 25, 0.2)');
+  c.fillStyle = ws;
+  c.fillRect(0, tableTop - 40, width, 40);
+
+  // Wooden table
+  const tg = c.createLinearGradient(0, tableTop, 0, height);
+  tg.addColorStop(0, '#c49a6c');
+  tg.addColorStop(0.25, '#b0845a');
+  tg.addColorStop(1, '#8a5f3b');
+  c.fillStyle = tg;
+  c.fillRect(0, tableTop, width, height - tableTop);
+  c.strokeStyle = 'rgba(90, 55, 25, 0.13)';
+  c.lineWidth = 1.2;
+  for (let k = 0; k < 16; k++) {
+    const gy = tableTop + 8 + ((k * 37) % 100) / 100 * (height - tableTop - 8);
+    c.beginPath();
+    c.moveTo(0, gy);
+    for (let x = 0; x <= width; x += 40) {
+      c.lineTo(x, gy + Math.sin(x * 0.012 + k * 1.7) * 3 + Math.sin(x * 0.041 + k) * 1.2);
+    }
+    c.stroke();
+  }
+  c.fillStyle = 'rgba(255, 238, 205, 0.5)';
+  c.fillRect(0, tableTop, width, 2);
+  const sheen = c.createLinearGradient(0, tableTop, 0, tableTop + 60);
+  sheen.addColorStop(0, 'rgba(255, 240, 210, 0.22)');
+  sheen.addColorStop(1, 'rgba(255, 240, 210, 0)');
+  c.fillStyle = sheen;
+  c.fillRect(0, tableTop, width, 60);
+
+  // Vignette
+  const vg = c.createRadialGradient(width / 2, height * 0.46, Math.min(width, height) * 0.3, width / 2, height * 0.5, Math.max(width, height) * 0.78);
+  vg.addColorStop(0, 'rgba(60, 35, 15, 0)');
+  vg.addColorStop(1, 'rgba(60, 35, 15, 0.3)');
+  c.fillStyle = vg;
+  c.fillRect(0, 0, width, height);
+  return bgCache;
+}
+
+// Dust motes drifting through the window light
+const motes = [];
+for (let i = 0; i < 28; i++) motes.push({ u: Math.random(), v: Math.random(), s: 0.6 + Math.random() * 1.6, sp: 0.004 + Math.random() * 0.01, ph: Math.random() * 6.28 });
+let wavePhase = 0;
+
+function drawRack(L, row) {
+  const w = L.tubeW;
+  const y = L.rackY(row);
+  const x0 = L.rowStartX[row] - w * 0.45;
+  const x1 = L.rowStartX[row] + (L.rowCount[row] - 1) * L.spacing + w * 1.45;
+  const th = w * 0.3;
+  const rodY = L.rowMouthY[row] + L.tubeH * 0.42;
+  // uprights and back rod
+  ctx.fillStyle = '#7d5230';
+  ctx.fillRect(x0 + w * 0.08, rodY - w * 0.06, w * 0.16, y - rodY + w * 0.06);
+  ctx.fillRect(x1 - w * 0.24, rodY - w * 0.06, w * 0.16, y - rodY + w * 0.06);
+  ctx.fillStyle = '#956339';
+  ctx.fillRect(x0 + w * 0.08, rodY - w * 0.06, x1 - x0 - w * 0.16, w * 0.12);
+  // contact shadow
+  ctx.fillStyle = 'rgba(55, 32, 14, 0.22)';
+  ctx.beginPath();
+  ctx.ellipse((x0 + x1) / 2, y + th + w * 0.06, (x1 - x0) * 0.52, w * 0.16, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // base plank
+  ctx.fillStyle = '#c28c58';
+  ctx.fillRect(x0, y, x1 - x0, th * 0.38);
+  ctx.fillStyle = '#93603a';
+  ctx.fillRect(x0, y + th * 0.38, x1 - x0, th * 0.62);
+  ctx.fillStyle = 'rgba(255, 236, 205, 0.5)';
+  ctx.fillRect(x0, y, x1 - x0, Math.max(1, th * 0.08));
+  ctx.fillStyle = 'rgba(60, 35, 15, 0.25)';
+  ctx.fillRect(x0, y + th - 1.5, x1 - x0, 1.5);
+}
+
+function getRenderMouth(i, L) {
+  const m = L.homeMouth(i);
+  const fx = tubeFx[i];
+  let x = m.x, y = m.y;
+  if (fx) {
+    y -= fx.lift * L.tubeW * 0.5;
+    if (fx.appear < 1) y -= (1 - easeOutCubic(clamp01(fx.appear))) * L.tubeW * 2.2;
+    if (fx.hop > 0) y -= Math.sin(Math.min(1, fx.hop) * Math.PI) * L.tubeW * 0.35;
+    if (fx.shake > 0) x += Math.sin(fx.shake * 55) * L.tubeW * 0.07 * (fx.shake / 0.35);
+  }
+  return { x, y };
 }
 
 function render(dt) {
-      if (isGraphicsLost || __nexoraDestroyed) return;
+  if (isGraphicsLost || __nexoraDestroyed) return;
   wavePhase += dt;
+  const L = getTubeLayout();
+  const g = tubeGeom(L.tubeW);
+  syncFx();
 
-  // Sunlit Botanical Apothecary Backdrop
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-  bgGrad.addColorStop(0, '#f8f4ea');
-  bgGrad.addColorStop(0.55, '#ede5d5');
-  bgGrad.addColorStop(1, '#dcd3c0');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, width, height);
+  // Backdrop (cached)
+  const bg = buildBackground(L);
+  ctx.clearRect(0, 0, width, height);
+  try { ctx.drawImage(bg, 0, 0, width, height); } catch (_) {}
 
-  // Diagonal sunlit window rays
-  ctx.save();
-  ctx.fillStyle = 'rgba(255, 253, 240, 0.32)';
-  ctx.beginPath();
-  ctx.moveTo(width * 0.1, 0);
-  ctx.lineTo(width * 0.38, 0);
-  ctx.lineTo(width * 0.72, height);
-  ctx.lineTo(width * 0.42, height);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-
-  // Warm apothecary tabletop horizon plane
-  const benchY = height * 0.84;
-  const benchGrad = ctx.createLinearGradient(0, benchY, 0, height);
-  benchGrad.addColorStop(0, '#d6c7b0');
-  benchGrad.addColorStop(1, '#bfa98a');
-  ctx.fillStyle = benchGrad;
-  ctx.fillRect(0, benchY, width, height - benchY);
-  ctx.fillStyle = 'rgba(120, 88, 52, 0.22)';
-  ctx.fillRect(0, benchY, width, 2);
+  // Dust in the light
+  ctx.fillStyle = 'rgba(255, 252, 238, 0.7)';
+  for (let k = 0; k < motes.length; k++) {
+    const m = motes[k];
+    const v = (m.v + wavePhase * m.sp) % 1;
+    const yy = v * height * 0.82;
+    const xx = width * (0.04 + 0.44 * (yy / Math.max(1, height * 0.82))) + m.u * width * 0.34 + Math.sin(wavePhase * 0.6 + m.ph) * 12;
+    ctx.globalAlpha = 0.25 + 0.35 * Math.sin(wavePhase * 1.3 + m.ph) * Math.sin(wavePhase * 1.3 + m.ph);
+    ctx.beginPath();
+    ctx.arc(xx, yy, m.s, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 
   ctx.save();
   // Screen shake (tracked for inverse pointer unprojection)
   if (screenTrauma > 0) {
-    const shakeMag = screenTrauma * screenTrauma * 16;
+    const shakeMag = screenTrauma * screenTrauma * 14;
     lastShakeX = (cosmeticRand() * 2 - 1) * shakeMag;
     lastShakeY = (cosmeticRand() * 2 - 1) * shakeMag;
     ctx.translate(lastShakeX, lastShakeY);
@@ -1355,329 +2304,656 @@ function render(dt) {
     NexoraSDK.juice.setShakeTransform(lastShakeX, lastShakeY);
   }
 
-  const layout = getTubeLayout();
-  const { numTubes, useTwoRows, tubesPerRow, tubeW, tubeH, spacing, getTubeCoords } = layout;
+  // Racks
+  for (let r = 0; r < L.rows; r++) drawRack(L, r);
 
-  // 1. Draw Carved Oak Laboratory Rack Stands
-  if (useTwoRows) {
-    [0, 1].forEach(row => {
-      const countInRow = row === 0 ? tubesPerRow : numTubes - tubesPerRow;
-      const rowTotalW = countInRow * spacing;
-      const startX = (width - rowTotalW) / 2;
-      const rowY = row === 0 ? height * 0.32 + tubeH / 2 + 6 : height * 0.72 + tubeH / 2 + 6;
-      drawWoodenRack(startX - 14, rowY, rowTotalW + 28);
-    });
-  } else {
-    const totalW = numTubes * spacing;
-    const startX = (width - totalW) / 2;
-    const startY = height * 0.52 + tubeH / 2 + 6;
-    drawWoodenRack(startX - 18, startY, totalW + 36);
+  // Coloured light thrown on the wood by each tube
+  for (let i = 0; i < tubes.length; i++) {
+    const t = tubes[i];
+    if (!t.length || (activePour && activePour.src === i)) continue;
+    const m = L.homeMouth(i);
+    const y = L.rackY(m.row) + L.tubeW * 0.12;
+    ctx.globalAlpha = 0.1 + 0.05 * Math.min(4, t.length);
+    ctx.fillStyle = t[t.length - 1];
+    ctx.beginPath();
+    ctx.ellipse(m.x + L.tubeW * 0.32, y, L.tubeW * 0.62, L.tubeW * 0.11, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Tubes (the pouring tube is drawn last, above the stream)
+  const p = activePour;
+  for (let i = 0; i < tubes.length; i++) {
+    if (p && p.src === i) continue;
+    const fx = tubeFx[i];
+    if (fx && fx.appear <= 0) continue;
+    const pos = getRenderMouth(i, L);
+    const addAmt = p && p.dst === i ? p.amount : 0;
+    const n = buildLayers(i, 0, p ? p.color : '', addAmt);
+    const isSel = selectedTube === i && !p;
+    const isCur = showTubeCursor && cursorTube === i && gameState === 'PLAYING' && !isSel;
+    const alpha = fx ? clamp01(fx.appear * 2.2) : 1;
+    drawTube(i, pos.x, pos.y, 0, alpha, n, g, fx, isSel, isCur);
   }
 
-  // 2. Render Each Test Tube
-  for (let i = 0; i < numTubes; i++) {
-    let { x, y } = getTubeCoords(i);
-    const isSelected = selectedTube === i && !activePour;
-    if (isSelected) {
-      y -= 20; // Smooth lift
-    }
-
-    let tiltAngle = 0;
-    if (activePour && activePour.src === i) {
-      tiltAngle = activePour.tilt;
-    }
-
-    drawBorosilicateTube(x, y, tubeW, tubeH, tubes[i], isSelected, tiltAngle, hiddenMasks[i]);
-
-    if (showTubeCursor && cursorTube === i && gameState === 'PLAYING') {
+  if (p) {
+    const dstM = L.homeMouth(p.dst);
+    // Stream from the lip into the destination
+    if (p.streamW > 0.2) {
+      const lipX = p.mx + p.dir * g.r * Math.cos(p.tilt * p.dir);
+      const lipY = p.my + g.r * Math.sin(Math.abs(p.tilt));
+      const surf = dstM.y + levelY(p.dstLen + p.amount, g);
       ctx.save();
-      ctx.strokeStyle = '#0ea5e9';
-      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = p.streamW;
       ctx.beginPath();
-      ctx.arc(x + tubeW / 2, y + tubeH + 14, 5, 0, Math.PI * 2);
-      ctx.fillStyle = '#0ea5e9';
-      ctx.fill();
+      ctx.moveTo(lipX, lipY);
+      ctx.quadraticCurveTo(lipX + p.dir * g.w * 0.16, lipY + (surf - lipY) * 0.18, dstM.x + Math.sin(wavePhase * 30) * 0.6, surf);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+      ctx.lineWidth = Math.max(1, p.streamW * 0.28);
+      ctx.beginPath();
+      ctx.moveTo(lipX - p.dir * p.streamW * 0.15, lipY + 1);
+      ctx.quadraticCurveTo(lipX + p.dir * g.w * 0.1, lipY + (surf - lipY) * 0.18, dstM.x - p.streamW * 0.2, surf - 2);
+      ctx.stroke();
       ctx.restore();
     }
+    const fx = tubeFx[p.src];
+    const n = buildLayers(p.src, p.amount, '', 0);
+    drawTube(p.src, p.mx, p.my, p.tilt, 1, n, g, fx, false, false);
   }
 
-  // 3. Fluid Pouring Stream Parabolic Arc (pure render — particles spawned inside update!)
-  if (activePour) {
-    const srcCoords = getTubeCoords(activePour.src);
-    const dstCoords = getTubeCoords(activePour.dst);
-    const isPouringRight = dstCoords.x >= srcCoords.x;
-
-    const streamStartX = isPouringRight ? srcCoords.x + tubeW + 8 : srcCoords.x - 8;
-    const streamStartY = srcCoords.y + 4;
-    const streamEndX = dstCoords.x + tubeW / 2;
-    const streamEndY = dstCoords.y + 12;
-
-    ctx.save();
-    ctx.lineCap = 'round';
-    const ctrlX = (streamStartX + streamEndX) / 2;
-    const ctrlY = Math.min(streamStartY, streamEndY) - 35;
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.moveTo(streamStartX, streamStartY);
-    ctx.quadraticCurveTo(ctrlX, ctrlY, streamEndX, streamEndY);
-    ctx.stroke();
-
-    ctx.strokeStyle = activePour.color;
-    ctx.lineWidth = 5;
-    ctx.stroke();
-
-    // Specular core highlight
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.lineWidth = 1.8;
-    ctx.stroke();
-    ctx.restore();
+  // Particles
+  for (let k = 0; k < particles.length; k++) {
+    const q = particles[k];
+    if (!q.active) continue;
+    const a = clamp01(q.life / q.max);
+    ctx.globalAlpha = q.kind === 1 ? a * (0.6 + 0.4 * Math.sin(q.life * 30)) : a;
+    ctx.fillStyle = q.color;
+    if (q.kind === 1) {
+      const s = q.size * (0.5 + a * 0.7);
+      ctx.beginPath();
+      ctx.moveTo(q.x, q.y - s * 1.8);
+      ctx.lineTo(q.x + s * 0.4, q.y - s * 0.4);
+      ctx.lineTo(q.x + s * 1.8, q.y);
+      ctx.lineTo(q.x + s * 0.4, q.y + s * 0.4);
+      ctx.lineTo(q.x, q.y + s * 1.8);
+      ctx.lineTo(q.x - s * 0.4, q.y + s * 0.4);
+      ctx.lineTo(q.x - s * 1.8, q.y);
+      ctx.lineTo(q.x - s * 0.4, q.y - s * 0.4);
+      ctx.closePath();
+      ctx.fill();
+    } else if (q.kind === 2) {
+      ctx.save();
+      ctx.translate(q.x, q.y);
+      ctx.rotate(q.rot);
+      ctx.fillRect(-q.size / 2, -q.size * 0.3, q.size, q.size * 0.6 * Math.abs(Math.cos(q.rot * 1.7)) + 1);
+      ctx.restore();
+    } else {
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, q.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
+  ctx.globalAlpha = 1;
 
-  // 4. Particles
-  for (const p of particles) {
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, p.life);
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
+  // First-play hint drawn in the world
+  drawHint(L, g);
 
-  // 5. Floating Score Popups (crisp dark-ink/white contrast, zero shadowBlur)
+  // Floating score text
   for (const pop of popups) {
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, pop.life);
-    ctx.font = '800 17px system-ui, sans-serif';
+    const a = clamp01(pop.life * 1.6);
+    ctx.globalAlpha = a;
+    const s = Math.round(pop.size * pop.scale);
+    ctx.font = `800 ${s}px 'Plus Jakarta Sans', system-ui, sans-serif`;
     ctx.textAlign = 'center';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
-    ctx.lineWidth = 3.5;
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(255, 250, 240, 0.95)';
+    ctx.lineWidth = Math.max(3, s * 0.2);
     ctx.strokeText(pop.text, pop.x, pop.y);
     ctx.fillStyle = pop.color;
     ctx.fillText(pop.text, pop.x, pop.y);
-    ctx.restore();
   }
+  ctx.globalAlpha = 1;
 
   ctx.restore();
 }
 
-// ── 7. Animation Loop & Delta Time ────────────────────────────────────
+function findHintMove() {
+  if (selectedTube >= 0) {
+    for (let j = 0; j < tubes.length; j++) if (canPour(selectedTube, j)) return { src: selectedTube, dst: j };
+    return null;
+  }
+  // prefer pouring onto a matching colour, then into an empty tube
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < tubes.length; i++) {
+      for (let j = 0; j < tubes.length; j++) {
+        if (!canPour(i, j)) continue;
+        if (pass === 0 && tubes[j].length === 0) continue;
+        return { src: i, dst: j };
+      }
+    }
+  }
+  return null;
+}
+
+function drawHint(L, g) {
+  if (hintDone || gameState !== 'PLAYING' || currentLevel !== 1 || activePour || isPaused || IS_PREVIEW) return;
+  const mv = findHintMove();
+  if (!mv) return;
+  const target = selectedTube >= 0 ? mv.dst : mv.src;
+  const pos = getRenderMouth(target, L);
+  const bob = Math.sin(wavePhase * 5) * 6;
+  const kb = inputMode === 'keyboard';
+  let text;
+  if (kb) text = selectedTube >= 0 ? 'Space to pour here' : '← → choose, Space to pick up';
+  else if (inputMode === 'touch') text = selectedTube >= 0 ? 'Tap where to pour' : 'Tap a tube to pick it up';
+  else text = selectedTube >= 0 ? 'Click where to pour' : 'Click a tube to pick it up';
+
+  // pulsing ring on the tube
+  const ringT = (wavePhase * 1.4) % 1;
+  ctx.strokeStyle = `rgba(15, 118, 110, ${0.5 * (1 - ringT)})`;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.ellipse(pos.x, pos.y + g.h * 0.55, g.w * (0.7 + ringT * 0.6), g.w * (0.7 + ringT * 0.6), 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // arrow pointing down at the tube
+  const ay = pos.y - g.w * 0.45 - 12 + bob;
+  ctx.fillStyle = '#0f766e';
+  ctx.beginPath();
+  ctx.moveTo(pos.x, ay + 12);
+  ctx.lineTo(pos.x - 11, ay - 2);
+  ctx.lineTo(pos.x - 4, ay - 2);
+  ctx.lineTo(pos.x - 4, ay - 16);
+  ctx.lineTo(pos.x + 4, ay - 16);
+  ctx.lineTo(pos.x + 4, ay - 2);
+  ctx.lineTo(pos.x + 11, ay - 2);
+  ctx.closePath();
+  ctx.fill();
+
+  // label pill
+  ctx.font = "700 15px 'Plus Jakarta Sans', system-ui, sans-serif";
+  const tw = ctx.measureText(text).width;
+  const pw = tw + 28, ph = 34;
+  let px = pos.x - pw / 2;
+  px = Math.max(10, Math.min(width - pw - 10, px));
+  const py = ay - 26 - ph;
+  ctx.fillStyle = 'rgba(43, 33, 24, 0.9)';
+  ctx.beginPath();
+  ctx.moveTo(px + 17, py);
+  ctx.arcTo(px + pw, py, px + pw, py + ph, 17);
+  ctx.arcTo(px + pw, py + ph, px, py + ph, 17);
+  ctx.arcTo(px, py + ph, px, py, 17);
+  ctx.arcTo(px, py, px + pw, py, 17);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#fff7e8';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, px + 14, py + ph / 2 + 1);
+}
+
+// ── 7. Update loop ─────────────────────────────────────────────────────
 let lastTime = null;
 let rafId = null;
 
 window.addEventListener('nexora:resume', () => { lastTime = null; });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) lastTime = null; });
+
+function updateFx(dt) {
+  for (let i = 0; i < tubeFx.length; i++) {
+    const fx = tubeFx[i];
+    const target = (selectedTube === i && !activePour) ? 1 : 0;
+    // lift spring
+    const k = 240, d = 20;
+    fx.liftV += (-k * (fx.lift - target) - d * fx.liftV) * dt;
+    fx.lift += fx.liftV * dt;
+    // liquid wobble spring
+    fx.wobV += (-180 * fx.wob - 7 * fx.wobV) * dt;
+    fx.wob += fx.wobV * dt;
+    if (fx.wob > 0.35) fx.wob = 0.35; else if (fx.wob < -0.35) fx.wob = -0.35;
+    if (fx.shake > 0) fx.shake = Math.max(0, fx.shake - dt);
+    if (fx.flash > 0) fx.flash = Math.max(0, fx.flash - dt * 2.2);
+    if (fx.appear < 1) fx.appear = Math.min(1, fx.appear + dt * 2.6);
+    if (fx.hopDelay >= 0) {
+      fx.hopDelay -= dt;
+      if (fx.hopDelay < 0) { fx.hop = 0.0001; fx.hopDelay = -1; }
+    } else if (fx.hop > 0) {
+      fx.hop += dt * 3.2;
+      if (fx.hop >= 1) fx.hop = 0;
+    }
+    const solved = tubes[i] && isTubeSolved(tubes[i]) && !(activePour && (activePour.dst === i || activePour.src === i));
+    if (solved) {
+      if (fx.corkT < 0) fx.corkT = 0;
+      else if (fx.corkT < 1) fx.corkT = Math.min(1, fx.corkT + dt * 2.4);
+    } else {
+      fx.corkT = -1;
+    }
+    for (let b = fx.bubbles.length - 1; b >= 0; b--) {
+      const bb = fx.bubbles[b];
+      bb.y += bb.vy * dt;
+      bb.x += Math.sin((bb.y + b * 13) * 0.2) * dt * 0.4;
+      bb.life -= dt;
+      if (bb.life <= 0) fx.bubbles.splice(b, 1);
+    }
+  }
+}
+
+function updatePour(dt) {
+  const p = activePour;
+  if (!p) return;
+  const L = getTubeLayout();
+  const g = tubeGeom(L.tubeW);
+  p.progress = Math.min(1, p.progress + dt / p.dur);
+  const t = p.progress;
+  const moveT = easeInOutCubic(clamp01(t / 0.3));
+  const pourT = clamp01((t - 0.3) / 0.42);
+  const retT = easeInOutCubic(clamp01((t - 0.74) / 0.26));
+
+  const ang = t < 0.3 ? p.a1 * moveT : (t < 0.74 ? p.a1 + (p.a2 - p.a1) * easeInOutSine(pourT) : p.a2 * (1 - retT));
+  p.tilt = p.dir * ang;
+
+  const home = L.homeMouth(p.src);
+  const dstM = L.homeMouth(p.dst);
+  const lipTX = dstM.x - p.dir * g.w * 0.08;
+  const lipTY = dstM.y - g.w * 0.62;
+  const a = Math.abs(t < 0.74 ? ang : p.a2);
+  const tgtX = lipTX - p.dir * g.r * Math.cos(a);
+  const tgtY = lipTY - g.r * Math.sin(a);
+  const homeY = home.y - p.fromLift * L.tubeW * 0.5;
+  if (t < 0.74) {
+    p.mx = home.x + (tgtX - home.x) * moveT;
+    p.my = homeY + (tgtY - homeY) * moveT - Math.sin(moveT * Math.PI) * g.w * 0.5;
+  } else {
+    p.mx = tgtX + (home.x - tgtX) * retT;
+    p.my = tgtY + (home.y - tgtY) * retT - Math.sin(retT * Math.PI) * g.w * 0.35;
+  }
+
+  p.amount = p.count * easeInOutSine(pourT);
+  p.streamW = g.w * 0.17 * Math.min(1, pourT * 7, (1 - pourT) * 7);
+
+  if (pourT > 0 && !p.soundPlayed) {
+    p.soundPlayed = true;
+    playSound._count = p.count;
+    playSound('pour', p.dstLen);
+  }
+  if (pourT > 0 && pourT < 1) {
+    const dfx = tubeFx[p.dst];
+    p.splashT -= dt;
+    if (p.splashT <= 0) {
+      p.splashT = 0.05;
+      const surf = dstM.y + levelY(p.dstLen + p.amount, g);
+      spawnParticles(dstM.x, surf, p.color, 1, 60, 0);
+      if (dfx && dfx.bubbles.length < 12) {
+        dfx.bubbles.push({ x: (cosmeticRand() - 0.5) * 1.4, y: (p.dstLen + p.amount - 0.6 - cosmeticRand() * 0.8) > 0 ? (g.h - levelY(Math.max(0.2, p.dstLen + p.amount - 0.4 - cosmeticRand() * 0.9), g)) : g.r * 0.5, r: 1 + cosmeticRand() * 2, vy: 18 + cosmeticRand() * 30, life: 1.2 });
+      }
+      if (dfx) dfx.wobV += (cosmeticRand() - 0.5) * 1.6;
+    }
+  }
+
+  if (p.progress >= 1) finishPour();
+}
+
+function finishPour() {
+  const p = activePour;
+  if (!p) return;
+  const srcIndex = p.src;
+  const dstIndex = p.dst;
+  const count = p.count;
+  const color = p.color;
+  const L = getTubeLayout();
+  const dstM = L.homeMouth(dstIndex);
+
+  for (let i = 0; i < count; i++) {
+    tubes[dstIndex].push(tubes[srcIndex].pop());
+    if (hiddenMasks[srcIndex]) hiddenMasks[srcIndex].pop();
+    if (hiddenMasks[dstIndex]) hiddenMasks[dstIndex].push(false);
+  }
+  activePour = null;
+  if (tubeFx[srcIndex]) { tubeFx[srcIndex].lift = 0; tubeFx[srcIndex].liftV = 0; tubeFx[srcIndex].wobV += 2.5; }
+  if (tubeFx[dstIndex]) tubeFx[dstIndex].wobV -= 2;
+  const isComplete = isTubeSolved(tubes[dstIndex]);
+
+  if (gameState === 'START') {
+    // Title-screen demo pour: visuals only
+    if (isComplete) {
+      if (tubeFx[dstIndex]) tubeFx[dstIndex].flash = 1;
+      burstTube(dstIndex, color, L, 0.6);
+    }
+    demoTimer = 0.55 + Math.random() * 0.5;
+    return;
+  }
+
+  let unmaskedIdx = -1;
+  const srcTopIdx = tubes[srcIndex].length - 1;
+  if (srcTopIdx >= 0 && hiddenMasks[srcIndex] && hiddenMasks[srcIndex][srcTopIdx]) {
+    hiddenMasks[srcIndex][srcTopIdx] = false;
+    unmaskedIdx = srcTopIdx;
+    playSound('unseal');
+    const sm = L.homeMouth(srcIndex);
+    spawnParticles(sm.x, sm.y + levelY(srcTopIdx + 0.5, tubeGeom(L.tubeW)), tubes[srcIndex][srcTopIdx], 14, 120, 1);
+    addFloatText(sm.x, sm.y - L.tubeW * 0.6, 'Revealed', '#7c4a12', 17);
+  }
+
+  moveHistory.push({ src: srcIndex, dst: dstIndex, count, unmaskedIdx });
+  levelMoves++;
+  gameState = 'PLAYING';
+  playSound('land');
+
+  score += 10;
+  addFloatText(dstM.x, dstM.y - L.tubeW * 0.5, '+10', '#6b5846', 18);
+
+  if (isComplete) {
+    score += 50;
+    hitStopTimer = 0.07;
+    triggerTrauma(0.22);
+    playSound('tube_complete');
+    if (tubeFx[dstIndex]) tubeFx[dstIndex].flash = 1;
+    burstTube(dstIndex, color, L, 1);
+    addFloatText(dstM.x, dstM.y - L.tubeW * 1.0, '+50', '#a15c07', 26);
+  }
+
+  if (currentLevel === 1 && !hintDone) {
+    hintDone = true;
+    store.set('hint_done', true);
+  }
+
+  if (score > highScore) {
+    highScore = score;
+    store.set('highscore', highScore);
+  }
+  const won = checkLevelWin();
+  isDeadlocked = !won && !hasAnyValidPour();
+  updateHud();
+
+  if (!won && isDeadlocked) {
+    showToast(!hasUsedExtraTube ? 'No moves left. Undo or add a tube.' : 'No moves left. Undo or restart.', 4);
+  }
+
+  if (won) {
+    handleWin();
+  } else if (pendingTap >= 0) {
+    const tap = pendingTap;
+    pendingTap = -1;
+    handleTubeClick(tap);
+  }
+}
+
+function burstTube(i, color, L, power) {
+  const g = tubeGeom(L.tubeW);
+  const m = L.homeMouth(i);
+  const n = Math.round(22 * power);
+  for (let k = 0; k < n; k++) {
+    const y = m.y + g.h * (0.15 + cosmeticRand() * 0.8);
+    spawnParticles(m.x + (cosmeticRand() - 0.5) * g.w, y, k % 3 === 0 ? '#ffffff' : (k % 3 === 1 ? '#ffd57a' : color), 1, 150 * power, 1);
+  }
+  spawnParticles(m.x, m.y - g.w * 0.2, color, Math.round(10 * power), 180 * power, 0);
+}
+
+function handleWin() {
+  gameState = 'WIN';
+  pendingTap = -1;
+  hitStopTimer = 0.09;
+  triggerTrauma(0.4);
+  playSound('win');
+  const stars = levelMoves <= levelParMoves ? 3 : (levelMoves <= Math.ceil(levelParMoves * 1.45) ? 2 : 1);
+  const starBonus = stars * 50;
+  const levelBonus = 100 * currentLevel + starBonus;
+  const scoreBefore = score;
+  score += levelBonus;
+
+  const prevBestMoves = Number(store.get('best_moves_' + currentLevel, 0)) || 0;
+  const movesRecord = prevBestMoves > 0 && levelMoves < prevBestMoves;
+  if (!prevBestMoves || levelMoves < prevBestMoves) store.set('best_moves_' + currentLevel, levelMoves);
+  if (stars > (Number(store.get('stars_' + currentLevel, 0)) || 0)) store.set('stars_' + currentLevel, stars);
+  const crossedBest = score > bestAtLevelStart && !crossedBestShown && bestAtLevelStart > 0;
+  if (crossedBest) crossedBestShown = true;
+
+  if (score > highScore) {
+    highScore = score;
+    store.set('highscore', highScore);
+  }
+
+  if (currentLevel >= maxUnlockedLevel && currentLevel < 25) {
+    maxUnlockedLevel = currentLevel + 1;
+    store.set('max_level', maxUnlockedLevel);
+  }
+
+  // celebration: every tube hops in a wave and sparkles
+  const L = getTubeLayout();
+  for (let i = 0; i < tubeFx.length; i++) {
+    tubeFx[i].hopDelay = 0.12 + i * 0.06;
+    if (tubes[i].length) burstTube(i, tubes[i][0], L, 0.5);
+  }
+  const confetti = ['#e5484d', '#f5a524', '#12a594', '#3e63dd', '#8e4ec6', '#e93d82'];
+  for (let k = 0; k < 70; k++) {
+    spawnParticles(cosmeticRand() * width, -10 - cosmeticRand() * 40, confetti[k % confetti.length], 1, 120, 2);
+  }
+
+  pendingWin = {
+    stars,
+    levelBonus,
+    scoreBefore,
+    total: score,
+    newBest: movesRecord || crossedBest,
+    movesRecord,
+    bestMoves: movesRecord ? levelMoves : (prevBestMoves || levelMoves)
+  };
+  winRevealTimer = 0.85;
+  updateHud();
+
+  // SDK Call: levelComplete (only fire gameOver when all 25 stages are completed)
+  if (window.NexoraSDK) {
+    NexoraSDK.gameplayStop?.();
+    if (typeof NexoraSDK.levelComplete === 'function') {
+      NexoraSDK.levelComplete({ level: currentLevel, score });
+    }
+    if (currentLevel >= 25 && typeof NexoraSDK.gameOver === 'function') {
+      NexoraSDK.gameOver({ score, gameId: 'water-sort' });
+    }
+  }
+}
+
+let countUp = null;
+function showCompleteSheet() {
+  const w = pendingWin;
+  if (!w) return;
+  const starEls = document.querySelectorAll ? document.querySelectorAll('#complete-stars .star') : [];
+  for (let i = 0; i < starEls.length; i++) setClass(starEls[i], 'on', i < w.stars);
+  const title = $('complete-title');
+  if (title) title.textContent = currentLevel >= 25 ? 'All 25 levels done!' : `Level ${currentLevel} complete`;
+  const desc = $('complete-desc');
+  if (desc) desc.textContent = `Solved in ${levelMoves} ${levelMoves === 1 ? 'move' : 'moves'}` + (w.bestMoves && !w.movesRecord && w.bestMoves < levelMoves ? ` · Best ${w.bestMoves}` : '');
+  const sc = $('complete-score');
+  if (sc) sc.textContent = fmt(w.scoreBefore);
+  const bs = $('complete-best');
+  if (bs) bs.textContent = fmt(highScore);
+  const nb = $('complete-newbest');
+  if (nb) {
+    nb.textContent = w.movesRecord ? 'New best: fewest moves!' : 'New best score!';
+    setClass(nb, 'show', w.newBest);
+  }
+  const next = $('btn-next');
+  if (next) next.textContent = currentLevel >= 25 ? 'Play again' : 'Next level';
+  const shared = window.NexoraScreens;
+  setClass($('modal-complete'), 'is-replaced', Boolean(shared));
+  setClass($('modal-complete'), 'active', true);
+  levelCompleteAt = performance.now();
+  countUp = { from: w.scoreBefore, to: w.total, t: 0 };
+  if (shared) {
+    const lastLevel = currentLevel >= 25;
+    const bestNote = w.bestMoves && !w.movesRecord && w.bestMoves < levelMoves ? `Your best is ${w.bestMoves}` : (w.movesRecord ? 'Fewest moves yet' : 'Fewer moves earns more stars');
+    shared.end({
+      outcome: 'win',
+      kicker: lastLevel ? 'Every flask sorted' : `Level ${currentLevel} of 25`,
+      title: lastLevel ? 'All 25 levels done' : 'Level complete',
+      line: `Solved in ${levelMoves} ${levelMoves === 1 ? 'move' : 'moves'}`,
+      stars: w.stars,
+      goal: 'level-' + currentLevel, goalCount: 25,
+      score: w.total,
+      best: highScore,
+      newBest: w.newBest,
+      stats: [['Moves', String(levelMoves)], ['Level', `${currentLevel}/25`]],
+      tip: bestNote,
+      primary: { label: lastLevel ? 'Play again' : 'Next level', run: () => $('btn-next').click() },
+      secondary: [
+        { label: 'Replay level', run: () => $('btn-replay').click() },
+        { label: 'All levels', run: () => { setClass($('modal-complete'), 'active', false); openLevelSelect(); } }
+      ]
+    });
+    if (w.newBest) {
+      const confetti = ['#f5a524', '#ffd57a', '#ffffff', '#12a594'];
+      for (let k = 0; k < 60; k++) spawnParticles(width / 2 + (cosmeticRand() - 0.5) * 200, height * 0.3, confetti[k % 4], 1, 420, 2);
+    }
+    return;
+  }
+  for (let i = 0; i < w.stars; i++) playSound('star', i, 0.2 + i * 0.18);
+  if (w.newBest) {
+    playSound('newbest', 0, 0.75);
+    const confetti = ['#f5a524', '#ffd57a', '#ffffff', '#12a594'];
+    for (let k = 0; k < 60; k++) spawnParticles(width / 2 + (cosmeticRand() - 0.5) * 200, height * 0.3, confetti[k % 4], 1, 420, 2);
+  }
+  try { next?.focus?.({ preventScroll: true }); } catch (_) {}
+}
+
+// Title-screen demo: the lab sorts itself while you decide to play
+function stepDemo(dt) {
+  if (gameState !== 'START' || activePour || IS_PREVIEW) return;
+  if (demoResetTimer >= 0) {
+    demoResetTimer -= dt;
+    if (demoResetTimer < 0) setupDemo();
+    return;
+  }
+  demoTimer -= dt;
+  if (demoTimer > 0) return;
+  // choose a helpful pour
+  let best = null, bestScore = -1;
+  for (let i = 0; i < tubes.length; i++) {
+    for (let j = 0; j < tubes.length; j++) {
+      if (!canPour(i, j)) continue;
+      const src = tubes[i];
+      const uniform = src.every(c => c === src[0]);
+      if (tubes[j].length === 0 && uniform) continue;
+      let s = Math.random();
+      if (tubes[j].length > 0) s += 2;
+      if (tubes[j].length > 0 && tubes[j].every(c => c === tubes[j][0])) s += 2;
+      if (s > bestScore) { bestScore = s; best = { i, j }; }
+    }
+  }
+  if (!best || checkLevelWin()) {
+    demoResetTimer = 1.6;
+    return;
+  }
+  const src = tubes[best.i];
+  const color = src[src.length - 1];
+  let run = 0;
+  for (let r = src.length - 1; r >= 0 && src[r] === color; r--) run++;
+  const count = Math.min(run, TUBE_CAPACITY - tubes[best.j].length);
+  tubeFx[best.i].lift = 0.8;
+  beginPour(best.i, best.j, color, count);
+}
+
+function setupDemo() {
+  tubes = createSolvableLevel(4);
+  hiddenMasks = tubes.map(t => new Array(t.length).fill(false));
+  tubeFx = tubes.map((_, i) => newFx(i * 0.06));
+  demoTimer = 1.4;
+  demoResetTimer = -1;
+  activePour = null;
+}
 
 function mainLoop(timestamp) {
   rafId = requestAnimationFrame(mainLoop);
+  if (isGraphicsLost || __nexoraDestroyed) return;
   if (lastTime === null) lastTime = timestamp;
   const rawDt = (timestamp - lastTime) / 1000;
   const dt = Math.max(0, Math.min(Number.isFinite(rawDt) ? rawDt : 0, 0.05)); // Clamped dt
   lastTime = timestamp;
+  if (typeof document !== 'undefined' && document.hidden) return;
 
-  // Trauma decay
-  if (screenTrauma > 0) {
-    screenTrauma = Math.max(0, screenTrauma - dt * 2.5);
+  const simDt = isPaused ? 0 : dt;
+  let animDt = simDt;
+  if (hitStopTimer > 0) {
+    hitStopTimer -= simDt;
+    animDt = 0;
   }
 
-  // Update particles
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.life -= dt * p.decay;
-    if (p.life <= 0) particles.splice(i, 1);
+  if (screenTrauma > 0) screenTrauma = Math.max(0, screenTrauma - simDt * 2.6);
+
+  for (let i = 0; i < particles.length; i++) {
+    const q = particles[i];
+    if (!q.active) continue;
+    q.life -= animDt;
+    if (q.life <= 0) { q.active = false; continue; }
+    if (q.kind === 0) { q.vy += 900 * animDt; }
+    else if (q.kind === 2) { q.vy += 260 * animDt; q.vx *= Math.pow(0.4, animDt); q.vy *= Math.pow(0.7, animDt); q.rot += q.vr * animDt; }
+    else { q.vx *= Math.pow(0.08, animDt); q.vy = q.vy * Math.pow(0.08, animDt) - 14 * animDt; }
+    q.x += q.vx * animDt;
+    q.y += q.vy * animDt;
   }
 
-  // Update popups
   for (let i = popups.length - 1; i >= 0; i--) {
     const pop = popups[i];
-    pop.y += pop.vy * dt;
-    pop.life -= dt * 1.5;
+    pop.y += pop.vy * simDt;
+    pop.vy *= Math.pow(0.25, simDt);
+    pop.scale += (1 - pop.scale) * Math.min(1, simDt * 14);
+    pop.life -= simDt;
     if (pop.life <= 0) popups.splice(i, 1);
   }
 
-  // Update Pouring Animation
-  if (activePour) {
-    activePour.progress += dt * 3.2; // ~310ms duration
-    const isPouringRight = getTubeIndexX(activePour.dst) >= getTubeIndexX(activePour.src);
-    const targetTilt = isPouringRight ? 0.95 : -0.95;
-    activePour.tilt = Math.sin(Math.min(1, activePour.progress) * Math.PI) * targetTilt;
+  updateFx(animDt);
+  updatePour(animDt);
+  stepDemo(simDt);
 
-    if (activePour.progress >= 1.0) {
-      // Execute the actual move in tubes
-      const srcIndex = activePour.src;
-      const dstIndex = activePour.dst;
-      const count = activePour.count;
-      const color = activePour.color;
-
-      for (let i = 0; i < count; i++) {
-        tubes[dstIndex].push(tubes[srcIndex].pop());
-        if (hiddenMasks[srcIndex]) hiddenMasks[srcIndex].pop();
-        if (hiddenMasks[dstIndex]) hiddenMasks[dstIndex].push(false);
-      }
-
-      let unmaskedIdx = -1;
-      const srcTopIdx = tubes[srcIndex].length - 1;
-      if (srcTopIdx >= 0 && hiddenMasks[srcIndex] && hiddenMasks[srcIndex][srcTopIdx]) {
-        hiddenMasks[srcIndex][srcTopIdx] = false;
-        unmaskedIdx = srcTopIdx;
-        playSound('unseal');
-        const srcCoords = getTubeLayout().getTubeCoords(srcIndex);
-        spawnParticles(srcCoords.x + 24, srcCoords.y + 40, tubes[srcIndex][srcTopIdx], 12, 140);
-        addFloatText(srcCoords.x + 24, srcCoords.y - 12, 'UNSEALED!', '#fde68a');
-      }
-
-      moveHistory.push({ src: srcIndex, dst: dstIndex, count, unmaskedIdx });
-      levelMoves++;
-      activePour = null;
-      gameState = 'PLAYING';
-
-      score += 10;
-      triggerTrauma(0.18);
-      addFloatText(width / 2, height / 2 - 30, '+10 POUR', color);
-
-      // Check if destination tube was completed
-      const isComplete = (tubes[dstIndex].length === TUBE_CAPACITY && tubes[dstIndex].every(c => c === color));
-      if (isComplete) {
-        score += 50;
-        triggerTrauma(0.35);
-        playSound('tube_complete');
-        spawnParticles(width / 2, height / 2, color, 30, 240);
-        addFloatText(width / 2, height / 2 - 60, 'VIAL COMPLETED! +50', '#34d399');
-      }
-
-      if (score > highScore) {
-        highScore = score;
-        store.set('highscore', highScore);
-      }
-      const won = checkLevelWin();
-      isDeadlocked = !won && !hasAnyValidPour();
-      updateHud();
-
-      if (!won && isDeadlocked) {
-        addFloatText(width / 2, height * 0.25, !hasUsedExtraTube ? 'NO MOVES LEFT — UNDO OR +TUBE!' : 'NO MOVES LEFT — UNDO OR RESET!', '#f59e0b');
-      }
-
-      // Check Level Victory
-      if (won) {
-        gameState = 'WIN';
-        triggerTrauma(0.55);
-        playSound('win');
-        const stars = levelMoves <= levelParMoves ? 3 : (levelMoves <= Math.ceil(levelParMoves * 1.45) ? 2 : 1);
-        const starBonus = stars * 50;
-        const levelBonus = 100 * currentLevel + starBonus;
-        score += levelBonus;
-
-        if (score > highScore) {
-          highScore = score;
-          store.set('highscore', highScore);
-        }
-
-        if (currentLevel >= maxUnlockedLevel && currentLevel < 25) {
-          maxUnlockedLevel = currentLevel + 1;
-          store.set('max_level', maxUnlockedLevel);
-        }
-
-        document.getElementById('complete-desc').innerText = `Level ${currentLevel} Purified in ${levelMoves} moves! (Par ${levelParMoves})`;
-        document.getElementById('complete-score').innerText = `+${levelBonus} PTS`;
-
-        const starRow = document.getElementById('complete-stars');
-        if (starRow) {
-          starRow.innerHTML = '&#9733;'.repeat(stars) + '<span style="color:#475569;">' + '&#9733;'.repeat(3 - stars) + '</span>';
-        }
-
-        document.getElementById('modal-complete').classList.add('active');
-        spawnParticles(width / 2, height / 2, '#38bdf8', 40, 260);
-        spawnParticles(width / 2, height / 2, '#34d399', 40, 260);
-        spawnParticles(width / 2, height / 2, '#facc15', 40, 260);
-        addFloatText(width / 2, height / 2 - 80, `LEVEL ${currentLevel} CLEARED!`, '#facc15');
-
-        levelCompleteAt = performance.now();
-        // SDK Call: levelComplete (only fire gameOver when all 25 stages are completed)
-        if (window.NexoraSDK) {
-          NexoraSDK.gameplayStop?.();
-          if (typeof NexoraSDK.levelComplete === 'function') {
-            NexoraSDK.levelComplete({ level: currentLevel, score });
-          }
-          if (currentLevel >= 25 && typeof NexoraSDK.gameOver === 'function') {
-            NexoraSDK.gameOver({ score, gameId: 'water-sort' });
-          }
-        }
-      }
-    }
+  if (winRevealTimer >= 0 && !isPaused) {
+    winRevealTimer -= dt;
+    if (winRevealTimer < 0) showCompleteSheet();
   }
+  if (countUp) {
+    countUp.t = Math.min(1, countUp.t + dt / 0.7);
+    const v = countUp.from + (countUp.to - countUp.from) * easeOutCubic(countUp.t);
+    const sc = $('complete-score');
+    if (sc) sc.textContent = fmt(v);
+    if (countUp.t >= 1) countUp = null;
+  }
+  if (toastTimer > 0) {
+    toastTimer -= simDt;
+    if (toastTimer <= 0) hideToast();
+  }
+  const prevShown = shownScore;
+  tickHudScore(dt);
+  if (score > 0 && shownScore !== prevShown && Math.round(displayScore) === score) popEl($('hud-score'));
 
   render(dt);
   notifyGameReadyOnce();
 }
 
-function getTubeIndexX(index) {
-  const numTubes = tubes.length;
-  const useTwoRows = numTubes > 6 && width < 900;
-  const tubesPerRow = useTwoRows ? Math.ceil(numTubes / 2) : numTubes;
-  const spacing = 50 * 1.55;
-  const col = useTwoRows ? (index < tubesPerRow ? index : index - tubesPerRow) : index;
-  return col * spacing;
-}
-
-/** Computes responsive flask sizing and row coordinates with safe viewport margins. */
-function getTubeLayout() {
-  const numTubes = tubes.length;
-  const useTwoRows = numTubes > 6 && width < 900;
-  const tubesPerRow = useTwoRows ? Math.ceil(numTubes / 2) : numTubes;
-  const gapFactor = width < 520 ? 1.38 : 1.55;
-  const usableW = Math.max(240, width - 36);
-  const tubeW = Math.max(34, Math.min(64, usableW / (tubesPerRow * gapFactor)));
-  const spacing = tubeW * gapFactor;
-  const tubeH = Math.min(tubeW * 3.8, height * (useTwoRows ? 0.32 : 0.62));
-
-  const getTubeCoords = (index) => {
-    if (useTwoRows) {
-      const row = index < tubesPerRow ? 0 : 1;
-      const col = index < tubesPerRow ? index : index - tubesPerRow;
-      const countInRow = row === 0 ? tubesPerRow : numTubes - tubesPerRow;
-      const rowTotalW = countInRow * spacing;
-      const startX = (width - rowTotalW) / 2 + (spacing - tubeW) / 2;
-      const rowY = row === 0 ? height * 0.32 - tubeH / 2 : height * 0.72 - tubeH / 2;
-      return { x: startX + col * spacing, y: rowY };
-    }
-    const totalW = numTubes * spacing;
-    const startX = (width - totalW) / 2 + (spacing - tubeW) / 2;
-    const startY = height * 0.52 - tubeH / 2;
-    return { x: startX + index * spacing, y: startY };
-  };
-
-  return { numTubes, useTwoRows, tubesPerRow, tubeW, tubeH, spacing, getTubeCoords };
-}
-
-// ── 8. Input Handling (Taps, Clicks, Keyboard) ─────────────────────────
+// ── 8. Input (taps, clicks, keyboard) ──────────────────────────────────
 function getClickedTubeIndex(clientX, clientY) {
-  const { numTubes, tubeW, tubeH, getTubeCoords } = getTubeLayout();
-
+  const L = getTubeLayout();
+  const { numTubes, tubeW, tubeH, spacing } = L;
+  const padX = Math.max(8, (spacing - tubeW) / 2);
+  let bestIdx = -1, bestD = Infinity;
   for (let i = 0; i < numTubes; i++) {
-    const { x, y } = getTubeCoords(i);
-
-    // Touch hit padding for fingers
-    const hitPadding = 14;
-    if (
-      clientX >= x - hitPadding &&
-      clientX <= x + tubeW + hitPadding &&
-      clientY >= y - hitPadding - 20 &&
-      clientY <= y + tubeH + hitPadding
-    ) {
-      return i;
+    const m = L.homeMouth(i);
+    const x = m.x - tubeW / 2;
+    const y = m.y;
+    if (clientX >= x - padX && clientX <= x + tubeW + padX && clientY >= y - tubeW * 0.9 && clientY <= y + tubeH + tubeW * 0.45) {
+      const d = Math.abs(clientX - m.x);
+      if (d < bestD) { bestD = d; bestIdx = i; }
     }
   }
-  return -1;
+  return bestIdx;
 }
 
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
   initAudio();
+  inputMode = e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'mouse';
   showTubeCursor = false;
+  if (gameState === 'START' || isPaused) return;
   const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width, height };
   const localX = (e.clientX - (rect.left || 0)) * (width / (rect.width || width || 1));
   const localY = (e.clientY - (rect.top || 0)) * (height / (rect.height || height || 1));
@@ -1687,65 +2963,173 @@ canvas.addEventListener('pointerdown', e => {
   const clickedIdx = getClickedTubeIndex(unp.x, unp.y);
   if (clickedIdx !== -1) {
     handleTubeClick(clickedIdx);
+  } else if (selectedTube !== -1 && gameState === 'PLAYING') {
+    tubeFx[selectedTube] && (tubeFx[selectedTube].wobV -= 1.2);
+    selectedTube = -1;
+    playSound('drop');
   }
 });
 
 function updateSymbolButtonUI() {
-  const symBtn = document.getElementById('btn-symbols');
+  const symBtn = $('btn-symbols');
   if (!symBtn) return;
-  symBtn.innerText = showColorblindSymbols ? 'SYM: ON' : 'SYM: OFF';
-  symBtn.classList.toggle('symbols-on', showColorblindSymbols);
+  symBtn.textContent = showColorblindSymbols ? 'Symbols: On' : 'Symbols: Off';
+}
+
+function updateSoundUI() {
+  const b = $('btn-sound');
+  if (b) b.textContent = userMuted ? 'Sound: Off' : 'Sound: On';
+  setClass($('btn-mute'), 'is-off', userMuted);
 }
 
 function toggleColorblindSymbols() {
   showColorblindSymbols = !showColorblindSymbols;
   store.set('symbols', showColorblindSymbols);
   updateSymbolButtonUI();
+  playSound('ui');
 }
 updateSymbolButtonUI();
+updateSoundUI();
+
+function openPause(auto) {
+  if (isPaused || IS_PREVIEW) return;
+  if (gameState !== 'PLAYING' && gameState !== 'POURING') return;
+  isPaused = true;
+  autoPaused = !!auto;
+  setClass($('modal-pause'), 'active', true);
+  window.NexoraSDK?.gameplayStop?.();
+  if (!auto) {
+    playSound('ui');
+    try { $('btn-resume')?.focus?.({ preventScroll: true }); } catch (_) {}
+  }
+}
+function closePause() {
+  if (!isPaused) return;
+  isPaused = false;
+  autoPaused = false;
+  setClass($('modal-pause'), 'active', false);
+  blurActive();
+  lastTime = null;
+  initAudio();
+  if (gameState === 'PLAYING' || gameState === 'POURING') window.NexoraSDK?.gameplayStart?.();
+}
+
+function openLevelSelect() {
+  const shared = window.NexoraScreens;
+  if (shared && typeof shared.levels === 'function') {
+    const stars = [];
+    for (let i = 1; i <= 25; i++) stars.push(Number(store.get('stars_' + i, 0)) || (i < maxUnlockedLevel ? 1 : 0));
+    shared.levels({
+      title: 'Pick a level',
+      line: 'Each new lab adds colors and tighter tubes.',
+      count: 25,
+      unlocked: maxUnlockedLevel,
+      stars,
+      current: gameState !== 'START' ? currentLevel : maxUnlockedLevel,
+      pick: (i) => { initAudio(); playSound('ui'); setClass($('modal-select'), 'active', false); resetChallengeSeedIfPresent(); startLevel(i); },
+      close: () => { playSound('ui'); closeLevelSelect(); },
+      closeLabel: 'Close'
+    });
+    setClass($('modal-select'), 'is-replaced', true);
+    setClass($('modal-select'), 'active', true);
+    return;
+  }
+  const gridEl = $('level-grid-container');
+  if (!gridEl) return;
+  gridEl.innerHTML = '';
+  for (let i = 1; i <= 25; i++) {
+    const btn = document.createElement('button');
+    const cls = ['level-node'];
+    if (i > maxUnlockedLevel) cls.push('locked');
+    else if (i < maxUnlockedLevel) cls.push('done');
+    if (i === currentLevel && gameState !== 'START') cls.push('current');
+    btn.className = cls.join(' ');
+    btn.textContent = String(i);
+    btn.setAttribute?.('aria-label', i > maxUnlockedLevel ? `Level ${i}, locked` : `Level ${i}`);
+    btn.onclick = () => {
+      initAudio();
+      playSound('ui');
+      resetChallengeSeedIfPresent();
+      startLevel(i);
+    };
+    gridEl.appendChild(btn);
+  }
+  setClass($('modal-select'), 'active', true);
+}
+function closeLevelSelect() {
+  setClass($('modal-select'), 'active', false);
+  if (isPaused && !isModalOpen('modal-pause')) closePause();
+}
+
+function anyBlockingModal() {
+  return isModalOpen('modal-select') || isModalOpen('modal-pause') || isModalOpen('modal-complete');
+}
 
 window.addEventListener('keydown', e => {
+  const key = (e.key || '').toLowerCase();
+  const onButton = Boolean(document.activeElement && document.activeElement.tagName === 'BUTTON');
   if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
-    if (document.getElementById('modal-start')?.classList.contains('active')) {
+    if (isModalOpen('modal-start')) {
       e.preventDefault();
-      document.getElementById('btn-start').click();
+      $('btn-start').click();
       return;
     }
-    if (document.getElementById('modal-complete')?.classList.contains('active') && performance.now() - levelCompleteAt > 120) {
-      e.preventDefault();
-      document.getElementById('btn-next').click();
+    if (isModalOpen('modal-complete')) {
+      if (performance.now() - levelCompleteAt > 300 && !onButton) {
+        e.preventDefault();
+        $('btn-next').click();
+      }
+      return;
+    }
+    if (isModalOpen('modal-pause')) {
+      if (!onButton) { e.preventDefault(); closePause(); }
       return;
     }
   }
-  if (e.ctrlKey && e.key.toLowerCase() === 'z') {
+  if (e.code === 'Escape' || key === 'p') {
+    if (isModalOpen('modal-select')) { closeLevelSelect(); e.preventDefault(); return; }
+    if (isPaused) { closePause(); e.preventDefault(); return; }
+    if (e.code === 'Escape' && selectedTube !== -1) { selectedTube = -1; playSound('drop'); e.preventDefault(); return; }
+    openPause(false);
+    e.preventDefault();
+    return;
+  }
+  if (key === 'm' && !e.repeat) { toggleUserMute(); e.preventDefault(); return; }
+  if (anyBlockingModal() || isPaused) return;
+  if ((e.ctrlKey || e.metaKey) && key === 'z') {
     undoLastMove();
     e.preventDefault();
-  } else if (e.key.toLowerCase() === 'r') {
+  } else if (!e.repeat && (key === 'z' || key === 'u') && !e.ctrlKey && !e.metaKey) {
+    undoLastMove();
+    e.preventDefault();
+  } else if (!e.repeat && key === 'r' && !e.ctrlKey && !e.metaKey) {
     resetCurrentLevel();
     e.preventDefault();
-  } else if (!e.repeat && e.key.toLowerCase() === 's') {
+  } else if (!e.repeat && key === 's') {
     toggleColorblindSymbols();
     e.preventDefault();
-  } else if (gameState === 'PLAYING' && !activePour) {
-    if (e.code === 'ArrowLeft') {
+  } else if (gameState === 'PLAYING' || gameState === 'POURING') {
+    const L = getTubeLayout();
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown') {
+      inputMode = 'keyboard';
+      if (showTubeCursor) {
+        if (e.code === 'ArrowLeft') cursorTube = (cursorTube - 1 + tubes.length) % tubes.length;
+        else if (e.code === 'ArrowRight') cursorTube = (cursorTube + 1) % tubes.length;
+        else if (e.code === 'ArrowUp' && cursorTube - L.tubesPerRow >= 0) cursorTube -= L.tubesPerRow;
+        else if (e.code === 'ArrowDown' && cursorTube + L.tubesPerRow < tubes.length) cursorTube += L.tubesPerRow;
+      }
       showTubeCursor = true;
-      cursorTube = (cursorTube - 1 + tubes.length) % tubes.length;
-      e.preventDefault();
-    } else if (e.code === 'ArrowRight') {
-      showTubeCursor = true;
-      cursorTube = (cursorTube + 1) % tubes.length;
       e.preventDefault();
     } else if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
+      inputMode = 'keyboard';
       showTubeCursor = true;
       initAudio();
       handleTubeClick(cursorTube);
       e.preventDefault();
-    } else if (e.code === 'Escape') {
-      selectedTube = -1;
-      e.preventDefault();
     } else if (!e.repeat && /^Digit[0-9]$/.test(e.code)) {
       const n = e.code === 'Digit0' ? 9 : (parseInt(e.code.slice(5), 10) - 1);
       if (n >= 0 && n < tubes.length) {
+        inputMode = 'keyboard';
         showTubeCursor = true;
         cursorTube = n;
         initAudio();
@@ -1756,74 +3140,112 @@ window.addEventListener('keydown', e => {
   }
 });
 
-// HUD & Modal Buttons
-document.getElementById('btn-symbols')?.addEventListener('click', toggleColorblindSymbols);
-document.getElementById('btn-undo').addEventListener('click', undoLastMove);
-document.getElementById('btn-reset').addEventListener('click', resetCurrentLevel);
-document.getElementById('btn-add-tube').addEventListener('click', addExtraTubePowerup);
+// Buttons
+function onTap(id, fn) {
+  const el = $(id);
+  if (el) el.addEventListener('click', (ev) => { initAudio(); fn(ev); if (ev && ev.detail > 0) { try { el.blur?.(); } catch (_) {} } });
+}
+onTap('btn-symbols', toggleColorblindSymbols);
+onTap('btn-undo', undoLastMove);
+onTap('btn-reset', resetCurrentLevel);
+onTap('btn-add-tube', addExtraTubePowerup);
+onTap('btn-pause', () => openPause(false));
+onTap('btn-resume', () => { playSound('ui'); closePause(); });
+onTap('btn-pause-restart', () => { closePause(); resetCurrentLevel(); });
+onTap('btn-sound', toggleUserMute);
+onTap('btn-mute', toggleUserMute);
+onTap('btn-pause-levels', () => { playSound('ui'); openLevelSelect(); });
+onTap('btn-title-levels', () => { playSound('ui'); openLevelSelect(); });
+onTap('hud-level-badge', () => {
+  if (gameState !== 'PLAYING') return;
+  playSound('ui');
+  openLevelSelect();
+});
+onTap('btn-close-select', () => { playSound('ui'); closeLevelSelect(); });
 
-document.getElementById('btn-start').addEventListener('click', () => {
-  initAudio();
+onTap('btn-start', () => {
   resetChallengeSeedIfPresent();
-  startLevel(1);
+  playSound('select');
+  startLevel(hasChallenge() ? 1 : maxUnlockedLevel);
 });
 
-document.getElementById('btn-next').addEventListener('click', () => {
-  initAudio();
+onTap('btn-next', () => {
+  if (performance.now() - levelCompleteAt < 150) return;
+  countUp = null;
+  playSound('ui');
   if (currentLevel < 25) {
     startLevel(currentLevel + 1);
   } else {
     // Beaten all 25 levels!
+    score = 0;
+    displayScore = 0;
+    crossedBestShown = false;
     startLevel(1);
   }
 });
-
-// Level Select UI
-const hudLevelBadge = document.getElementById('hud-level-badge');
-if (hudLevelBadge) {
-  hudLevelBadge.addEventListener('click', () => {
-    if (gameState !== 'PLAYING') return;
-    const gridEl = document.getElementById('level-grid-container');
-    if (!gridEl) return;
-    gridEl.innerHTML = '';
-    for (let i = 1; i <= 25; i++) {
-      const btn = document.createElement('div');
-      btn.className = `level-node ${i <= maxUnlockedLevel ? '' : 'locked'} ${i === currentLevel ? 'current' : ''}`;
-      btn.innerText = i;
-      btn.onclick = () => {
-        startLevel(i);
-      };
-      gridEl.appendChild(btn);
-    }
-    const modalSel = document.getElementById('modal-select');
-    if (modalSel) modalSel.classList.add('active');
-  });
-}
-
-document.getElementById('btn-close-select').addEventListener('click', () => {
-  document.getElementById('modal-select').classList.remove('active');
+onTap('btn-replay', () => {
+  countUp = null;
+  playSound('ui');
+  startLevel(currentLevel);
 });
 
-// ── 9. Nexora SDK Integration & Teardown ───────────────────────────────
+// ── 9. Nexora SDK integration, pause & teardown ────────────────────────
+function hydrateSaved() {
+  const hs = Number(store.get('highscore', 0)) || 0;
+  if (hs > highScore) highScore = hs;
+  const ml = Math.max(1, Math.min(25, Number(store.get('max_level', 1)) || 1));
+  if (ml > maxUnlockedLevel) maxUnlockedLevel = ml;
+  userMuted = store.get('sound_off', false) === true;
+  hintDone = hintDone || store.get('hint_done', false) === true;
+  showColorblindSymbols = store.get('symbols', true) !== false;
+  updateSymbolButtonUI();
+  applyMute();
+  updateHud();
+}
+if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
+  try { NexoraSDK.storage.onStateLoaded(hydrateSaved); } catch (_) {}
+}
+window.addEventListener('nexora:state_hydrated', hydrateSaved);
+
+function destroyGame() {
+  __nexoraDestroyed = true;
+  if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
+  gameState = 'WIN';
+  if (rafId) cancelAnimationFrame(rafId);
+  if (audioCtx && audioCtx.state !== 'closed') {
+    try { audioCtx.close(); } catch (_) {}
+  }
+  if (bgCache) { bgCache.width = 0; bgCache.height = 0; bgCache = null; }
+}
+
+function externalPause() {
+  if (gameState === 'PLAYING' || gameState === 'POURING') openPause(true);
+  window.NexoraSDK?.gameplayStop?.();
+}
+function externalResume() {
+  lastTime = null;
+  if (isPaused && autoPaused) closePause();
+  else if (gameState === 'PLAYING' && !isPaused) window.NexoraSDK?.gameplayStart?.();
+}
+
+window.addEventListener('nexora:pause', externalPause);
+window.addEventListener('nexora:resume', externalResume);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) externalPause();
+  else lastTime = null;
+});
+
 if (window.NexoraSDK) {
   NexoraSDK.init?.();
-  isMuted = Boolean(NexoraSDK.isMuted);
+  sdkMuted = Boolean(NexoraSDK.isMuted);
+  isMuted = sdkMuted || userMuted;
   NexoraSDK.onMuteChange?.(m => { setMute(m); });
   NexoraSDK.onMute(m => { setMute(m); });
-  NexoraSDK.onPause?.(() => { window.NexoraSDK?.gameplayStop?.(); });
-  NexoraSDK.onResume?.(() => { lastTime = null; if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.(); });
-  NexoraSDK.onRestart?.(() => { resetChallengeSeedIfPresent(); startLevel(1); });
-  NexoraSDK.onChallenge?.(() => { resetChallengeSeedIfPresent(); startLevel(1); });
-  NexoraSDK.onDestroy(() => {
-      __nexoraDestroyed = true;
-      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
-    gameState = 'WIN';
-    if (rafId) cancelAnimationFrame(rafId);
-    if (audioCtx && audioCtx.state !== 'closed') {
-      try { audioCtx.close(); } catch (_) {}
-    }
-    if (canvas) { canvas.width = 0; canvas.height = 0; }
-  });
+  NexoraSDK.onPause?.(() => { externalPause(); });
+  NexoraSDK.onResume?.(() => { externalResume(); });
+  NexoraSDK.onRestart?.(() => { resetChallengeSeedIfPresent(); score = 0; displayScore = 0; startLevel(1); });
+  NexoraSDK.onChallenge?.(() => { resetChallengeSeedIfPresent(); score = 0; displayScore = 0; startLevel(1); });
+  NexoraSDK.onDestroy(() => { destroyGame(); });
 }
 
 window.addEventListener('message', e => {
@@ -1833,19 +3255,11 @@ window.addEventListener('message', e => {
     const muted = !!(e.data?.payload?.isMuted ?? e.data?.muted);
     setMute(muted);
   } else if (e.data.type === 'NEXORA_PAUSE_GAME' || e.data === 'NEXORA_PAUSE_GAME') {
-    window.NexoraSDK?.gameplayStop?.();
+    externalPause();
   } else if (e.data.type === 'NEXORA_RESUME_GAME' || e.data === 'NEXORA_RESUME_GAME') {
-    lastTime = null;
-    if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStart?.();
+    externalResume();
   } else if (e.data.type === 'NEXORA_DESTROY_GAME' || e.data === 'NEXORA_DESTROY_GAME') {
-      __nexoraDestroyed = true;
-      if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
-    gameState = 'WIN';
-    if (rafId) cancelAnimationFrame(rafId);
-    if (audioCtx && audioCtx.state !== 'closed') {
-      try { audioCtx.close(); } catch (_) {}
-    }
-    if (canvas) { canvas.width = 0; canvas.height = 0; }
+    destroyGame();
   }
 });
 
@@ -1853,6 +3267,8 @@ window.addEventListener('message', e => {
 if (IS_PREVIEW) {
   document.body.classList.add('preview-mode');
   startLevel(4);
+} else {
+  setupDemo();
 }
 rafId = requestAnimationFrame(mainLoop);
 
@@ -1872,6 +3288,8 @@ rafId = requestAnimationFrame(mainLoop);
         }, false);
         canvas.addEventListener('contextrestored', () => {
           isGraphicsLost = false;
+          bgKey = '';
+          _gradCacheW = -1;
           if (typeof resize === 'function') { resize(); }
           if (window.NexoraSDK && NexoraSDK.graphics && typeof NexoraSDK.graphics.clearAllGlowSprites === 'function') {
             NexoraSDK.graphics.clearAllGlowSprites();

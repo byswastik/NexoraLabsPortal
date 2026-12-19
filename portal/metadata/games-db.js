@@ -1009,7 +1009,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "NexoraPlay",
     "description": "Vintage Scrabble tabletop word puzzle with polished maple letter tiles and brass point values. Trace continuous paths across adjacent letter blocks to spell verified English dictionary words.",
-    "howToPlay": "Spell words by connecting adjacent maple letter tiles in Puzzle, Timed Blitz, or Endless mode! Controls: Click and drag across neighboring letters, tap adjacent tiles one-by-one (double-tap last tile or tap SUBMIT to submit), or navigate with Arrow keys + Space/Enter. Use Shuffle carefully (costs 1 Move in Puzzle mode).",
+    "howToPlay": "Spell words by linking letter tiles that touch. Drag across neighbouring letters, or tap them one by one and tap the word strip to play it. Keyboard: arrow keys to move, Space to pick a letter, Enter to play the word. Play against a move limit or a 60-second clock; Shuffle costs one move.",
     "thumbnail": "/thumbs/word-block.webp",
     "screenshots": [
       "/thumbs/word-block.webp"
@@ -1063,10 +1063,11 @@ export const GAMES_DATABASE = [
 
 export function getCategoryDetails(id) {
   const cats = {
-    'action': { title: 'Action & Adventure', description: 'High-octane platformers, shooters, and fast-paced survival.' },
-    'racing': { title: 'Racing & Driving', description: 'High-speed drifts, open highways, and vehicle physics challenges.' },
-    'puzzle': { title: 'Puzzle & Strategy', description: 'Brain-bending logic, matching, and tactical challenges.' },
-    'arcade': { title: 'Classic Arcade', description: 'Score attacks, wave defense, and retro reimaginings.' },
+    'action': { title: 'Action & Adventure', description: 'Hold the wall, clear the swarm and outfight the hex grid. Short rounds that get harder every level.' },
+    'racing': { title: 'Racing & Driving', description: 'Drift mountain passes and tight city corners. Every track has its own lines to learn.' },
+    'puzzle': { title: 'Puzzle & Strategy', description: 'Chess, falling blocks, light beams, colour sorting and word grids. Think it through at your own pace.' },
+    'arcade': { title: 'Classic Arcade', description: 'Pinball, tennis, football, rope swings and dungeon runs. Easy to start, hard to put down.' },
+    '2-player': { title: '2 Player', description: 'Games you can play against a friend on the same screen, like chess and tennis.' },
     'offline-ready': { title: 'Offline Ready (No WiFi Needed)', description: 'Play studio-crafted games 100% offline with zero lag and zero data usage.' },
     'Offline Ready': { title: 'Offline Ready (No WiFi Needed)', description: 'Play studio-crafted games 100% offline with zero lag and zero data usage.' }
   };

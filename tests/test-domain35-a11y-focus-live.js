@@ -112,7 +112,7 @@ try {
       assert.strictEqual(outlines[t].style, 'solid', `Theme ${t} focus ring style must be solid`);
     }
     assert.strictEqual(outlines.sunlit.color, 'rgb(15, 23, 42)', 'Sunlit focus ring uses #0f172a');
-    assert.strictEqual(outlines.oled.color, 'rgb(96, 165, 250)', 'Midnight OLED focus ring uses #60a5fa');
+    assert.strictEqual(outlines.oled.color, 'rgb(255, 197, 61)', 'Night theme focus ring uses gold #ffc53d (high contrast on the dark background)');
     assert.notStrictEqual(outlines.sunlit.color, outlines.oled.color, 'Sunlit and OLED focus rings use distinct high-contrast colors');
 
     // Language dropdown Tab closes menu & updates aria-expanded

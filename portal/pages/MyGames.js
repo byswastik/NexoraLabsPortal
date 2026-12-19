@@ -9,6 +9,9 @@ import { showToast } from '../components/Toast.js';
 import { listMyGames } from '../creator/gamesApi.js';
 import { renderCreatorGameCard } from '../creator/creatorCards.js';
 import { peekCreatorKey, restoreKeyBackup, getCreatorId } from '../creator/creatorIdentity.js';
+import { i18n } from '../utils/i18n.js';
+
+const pt = (key, params) => i18n.t(`cpub.${key}`, params);
 
 export class MyGamesView {
   constructor(params, router) {
@@ -21,9 +24,9 @@ export class MyGamesView {
     return `
       <div class="page-container creator-page">
         <header class="creator-page-head">
-          <h1>My games</h1>
-          <p>Games published from this browser. Open one and press Edit to change it, replace the file, or delete it.</p>
-          <a class="btn-cyber" href="/" data-link>Add a game</a>
+          <h1>${escapeHtml(pt('mg_title'))}</h1>
+          <p>${escapeHtml(pt('mg_intro'))}</p>
+          <a class="btn-cyber" href="/" data-link>${escapeHtml(pt('mg_add'))}</a>
         </header>
 
         <div id="mygames-results" aria-live="polite">
@@ -33,31 +36,31 @@ export class MyGamesView {
             </div>
           ` : `
             <div class="glass-panel empty-state-panel">
-              <h2 class="player-section-subhead">Nothing published from this browser yet</h2>
-              <p class="player-sheet-body">Drop a game on the home page, play it, then press Publish. If you published from another browser, restore your key below.</p>
+              <h2 class="player-section-subhead">${escapeHtml(pt('mg_none_title'))}</h2>
+              <p class="player-sheet-body">${escapeHtml(pt('mg_none_body'))}</p>
             </div>
           `}
         </div>
 
         <section class="glass-panel creator-key-panel">
-          <h2 class="player-section-subhead">Your creator key</h2>
-          <p class="player-sheet-body">There are no passwords here. A private key saved in this browser lets you edit and delete your games. If you clear this browser's data or switch devices, you need a backup of the key.</p>
+          <h2 class="player-section-subhead">${escapeHtml(pt('key_title'))}</h2>
+          <p class="player-sheet-body">${escapeHtml(pt('key_body'))}</p>
           <div class="creator-key-actions">
-            <button type="button" class="btn-cyber-outline" id="mygames-backup-btn" ${hasKey ? '' : 'disabled'}>Download key backup</button>
-            <button type="button" class="btn-cyber-outline" id="mygames-restore-btn">Restore from backup</button>
+            <button type="button" class="btn-cyber-outline" id="mygames-backup-btn" ${hasKey ? '' : 'disabled'}>${escapeHtml(pt('key_backup'))}</button>
+            <button type="button" class="btn-cyber-outline" id="mygames-restore-btn">${escapeHtml(pt('key_restore'))}</button>
             <input type="file" class="sr-only" id="mygames-restore-input" accept=".json,application/json">
           </div>
-          <p class="creator-sheet-fineprint">Keep the backup private. Anyone who has it can edit or delete your games.</p>
+          <p class="creator-sheet-fineprint">${escapeHtml(pt('key_fine'))}</p>
         </section>
       </div>
     `;
   }
 
   async init() {
-    updatePageSEO('My games | NexoraPlay', 'Games you published on NexoraPlay.');
+    updatePageSEO(pt('mg_seo_title'), pt('mg_seo_desc'));
     document.getElementById('mygames-backup-btn')?.addEventListener('click', async () => {
       const { saveKeyBackupFile } = await import('../creator/GameDetailsSheet.js');
-      if (saveKeyBackupFile()) showToast('Key backup downloaded');
+      if (saveKeyBackupFile()) showToast(pt('key_downloaded'));
     });
     const input = document.getElementById('mygames-restore-input');
     document.getElementById('mygames-restore-btn')?.addEventListener('click', () => input?.click());
@@ -66,7 +69,7 @@ export class MyGamesView {
       if (!file) return;
       const text = await file.text().catch(() => '');
       if (peekCreatorKey() && typeof window.confirm === 'function' &&
-          !window.confirm('This browser already has a creator key. Replace it with the one in the backup? Games made with the current key stay online, but you can only edit them with that key.')) {
+          !window.confirm(pt('key_replace_confirm'))) {
         input.value = '';
         return;
       }
@@ -76,7 +79,7 @@ export class MyGamesView {
         showToast(res.error);
         return;
       }
-      showToast('Key restored');
+      showToast(pt('key_restored'));
       if (this.router?.navigateTo) this.router.navigateTo('/me', { replace: true });
     });
 
@@ -90,7 +93,7 @@ export class MyGamesView {
     if (!res.ok) {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel">
-          <h2 class="player-section-subhead">Your games could not load</h2>
+          <h2 class="player-section-subhead">${escapeHtml(pt('mg_failed'))}</h2>
           <p class="player-sheet-body">${escapeHtml(res.error)}</p>
         </div>`;
       return;
@@ -99,15 +102,15 @@ export class MyGamesView {
     if (games.length === 0) {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel">
-          <h2 class="player-section-subhead">No published games yet</h2>
-          <p class="player-sheet-body">Drop a game on the home page, play it, then press Publish.</p>
+          <h2 class="player-section-subhead">${escapeHtml(pt('mg_empty_title'))}</h2>
+          <p class="player-sheet-body">${escapeHtml(pt('mg_empty_body'))}</p>
         </div>`;
       return;
     }
     const creatorId = getCreatorId();
     target.innerHTML = `
       <div class="ugc-grid">${games.map(g => renderCreatorGameCard(g, { showState: true })).join('')}</div>
-      ${creatorId ? `<p class="creator-profile-link"><a href="/u/${encodeURIComponent(creatorId)}" data-link>See your public page</a></p>` : ''}
+      ${creatorId ? `<p class="creator-profile-link"><a href="/u/${encodeURIComponent(creatorId)}" data-link>${escapeHtml(pt('mg_public_page'))}</a></p>` : ''}
     `;
   }
 }

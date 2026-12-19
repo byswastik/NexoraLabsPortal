@@ -228,7 +228,7 @@ check('Upgraded kinetic juice (trauma, squash/stretch, hitStop, popups) present 
     'stickman-rope triggers trauma, squash, and stage callout');
 
   const { combined: qp } = readGameScript('quantum-pinball');
-  assert(/bumperStreak\}x BUMPER!/.test(qp) && /ball\.scaleX\s*=\s*1\.28/.test(qp),
+  assert(/bumperStreak\}× bumper streak/.test(qp) && /ball\.scaleX\s*=\s*1\.28/.test(qp),
     'quantum-pinball triggers bumper streak callout and ball squash');
 
   const { combined: rb } = readGameScript('retro-blocks');

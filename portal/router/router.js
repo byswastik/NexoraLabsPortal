@@ -378,13 +378,13 @@ export class Router {
     // unprefixed URLs preserve persisted localStorage and navigator.languages detection cleanly.
     let activeLocale = explicitLocale || (typeof i18n !== 'undefined' ? i18n.getLocale() : pathLocale);
     if (explicitLocale && typeof i18n !== 'undefined' && explicitLocale !== i18n.getLocale()) {
-      i18n.setLocale(explicitLocale);
+      await i18n.setLocaleReady(explicitLocale);
     } else if (!explicitLocale && typeof i18n !== 'undefined') {
       const queryLang = normalizeLocaleCode(searchParams.get('lang'));
       if (queryLang) {
         activeLocale = queryLang;
         if (queryLang !== i18n.getLocale()) {
-          i18n.setLocale(queryLang);
+          await i18n.setLocaleReady(queryLang);
         }
       }
     }

@@ -10,6 +10,7 @@ import { triggerStarBurst } from '../utils/confetti.js';
 import { escapeHtml, escapeAttribute, safeHighlight } from '../utils/escapeHtml.js';
 import { announcer } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
+import { StarRoad } from '../utils/starRoad.js';
 
 function highlightText(text, query) {
   return safeHighlight(text, query);
@@ -38,7 +39,9 @@ function getCardHonestMeta(game, cardSize = '1x1') {
       }
     } catch (_) {}
   }
-  if ((Array.isArray(game?.tags) && game.tags.includes('2-player')) || Number(game?.players) >= 2) {
+  // A 1x1 card already shows 2-player support as its corner badge, so the chip only
+  // carries it on featured cards, whose corner says "Featured".
+  if (cardSize === '2x2' && ((Array.isArray(game?.tags) && game.tags.includes('2-player')) || Number(game?.players) >= 2)) {
     const label2p = typeof i18n !== 'undefined' ? i18n.t('common.players_2p') : '2P';
     return { isRating: false, text: label2p, aria: `, ${label2p}`, title: label2p };
   }
@@ -62,6 +65,11 @@ export function renderGameCard(game, options = {}) {
   }
 
   const honestMeta = getCardHonestMeta(game, cardSize);
+  const road = game?.id ? StarRoad.forGame(game.id) : { stars: 0, max: 0 };
+  const starsHtml = road.stars > 0
+    ? `<span class="card-stars-chip" title="${escapeAttribute(i18n.t('star_road.card_title'))}"><svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>${road.stars}/${road.max}</span></span>`
+    : '';
+  const starsAria = road.stars > 0 ? i18n.t('star_road.card_aria', { stars: road.stars, max: road.max }) : '';
 
   let badgeHtml = '';
   if (cardSize === '2x2') {
@@ -74,6 +82,14 @@ export function renderGameCard(game, options = {}) {
     const hotTxt = escapeHtml(i18n.t('home.hot_badge') || 'Hot');
     badgeHtml = `<div class="card-badge badge-hot">${hotTxt}</div>`;
   }
+
+  // Built-in games ship a sharp 800x600 picture beside the 400x300 one; let wide and
+  // high-density screens pick it.
+  const thumbSrc = String(game.thumbnail || '');
+  const lgMatch = /^\/thumbs\/([a-z0-9-]+)\.webp$/.exec(thumbSrc);
+  const srcsetAttr = lgMatch
+    ? ` srcset="${escapeAttribute(thumbSrc)} 400w, /thumbs/${lgMatch[1]}-lg.webp 800w" sizes="${cardSize === '2x2' ? '(max-width: 640px) 100vw, 460px' : '(max-width: 640px) 50vw, 230px'}"`
+    : '';
 
   const sizeClass = `game-card--${cardSize}`;
   const isAboveFold = staggerIndex < 16;
@@ -91,14 +107,14 @@ export function renderGameCard(game, options = {}) {
          style="--stagger-delay: ${delay}ms;"
          data-stagger-delay="${delay}" data-game-id="${safeIdAttr}" data-card-size="${cardSize}" data-category="${safeCatAttr}">
       <a href="/game/${safeIdAttr}" class="game-card-link" data-link
-         aria-label="${safeTitleAttr}, ${safeCatAttr} game${escapeAttribute(honestMeta.aria)}">
+         aria-label="${safeTitleAttr}, ${safeCatAttr} game${escapeAttribute(honestMeta.aria)}${starsAria}">
         <div class="card-thumbnail-wrapper">
           <div class="thumbnail-skeleton"></div>
           ${badgeHtml}
 
           <div class="card-media-box">
             <img class="card-thumbnail"
-                 src="${escapeHtml(game.thumbnail)}"
+                 src="${escapeHtml(game.thumbnail)}"${srcsetAttr}
                  alt="${safeTitleAttr}"
                  width="400"
                  height="300"
@@ -119,6 +135,7 @@ export function renderGameCard(game, options = {}) {
                 ${honestMeta.isRating ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>' : ''}
                 <span>${escapeHtml(honestMeta.text)}</span>
               </span>` : ''}
+              ${starsHtml}
             </div>
           </div>
         </div>
