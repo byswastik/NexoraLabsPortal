@@ -904,9 +904,10 @@
     margin-top: 20px;
   }
 
+  /* auto-fit: a short list of games stretches across the row instead of leaving an empty gap at the end */
   .related-scroller {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
     grid-auto-rows: 175px;
     gap: 14px;
     margin-top: 14px;
