@@ -75,7 +75,7 @@ export function applyMeta(html, { title, description, url, robots, image, jsonLd
     // JSON in a script tag: escape "<" so no value can close the tag early.
     const json = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
     out = out.replace(
-      /<script type="application\/ld\+json" id="seo-schema-dynamic"><\/script>/i,
+      /<script type="application\/ld\+json" id="seo-schema-dynamic">(?:\{\})?<\/script>/i,
       () => `<script type="application/ld+json" id="seo-schema-dynamic">${json}</script>`
     );
   }
