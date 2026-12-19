@@ -269,7 +269,9 @@ export default {
     "t_theater": "Theater mode (Shift+T)",
     "t_lights": "Dim the lights (Shift+C)",
     "t_share": "Share (Shift+S)",
-    "rival": "a rival"
+    "rival": "a rival",
+    "made_by": "Made by",
+    "tags_label": "Tags"
   },
   "consent": {
     "banner_aria": "Cookie and Privacy Consent",

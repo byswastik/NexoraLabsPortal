@@ -266,7 +266,9 @@ export default {
     "t_theater": "Modo cinema (Shift+T)",
     "t_lights": "Apagar as luzes (Shift+C)",
     "t_share": "Compartilhar (Shift+S)",
-    "rival": "um rival"
+    "rival": "um rival",
+    "made_by": "Feito por",
+    "tags_label": "Tags"
   },
   "consent": {
     "banner_aria": "Preferências de Cookies e Privacidade",

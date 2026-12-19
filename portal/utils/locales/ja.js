@@ -266,7 +266,9 @@ export default {
     "t_theater": "シアターモード (Shift+T)",
     "t_lights": "まわりを暗くする (Shift+C)",
     "t_share": "共有 (Shift+S)",
-    "rival": "ライバル"
+    "rival": "ライバル",
+    "made_by": "制作",
+    "tags_label": "タグ"
   },
   "consent": {
     "banner_aria": "Cookieとプライバシー設定",

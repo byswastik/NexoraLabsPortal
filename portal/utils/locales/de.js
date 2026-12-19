@@ -266,7 +266,9 @@ export default {
     "t_theater": "Kinomodus (Shift+T)",
     "t_lights": "Licht dimmen (Shift+C)",
     "t_share": "Teilen (Shift+S)",
-    "rival": "ein Rivale"
+    "rival": "ein Rivale",
+    "made_by": "Gemacht von",
+    "tags_label": "Schlagwörter"
   },
   "consent": {
     "banner_aria": "Cookie- und Datenschutzeinwilligung",

@@ -500,10 +500,12 @@ export class GamePlayerView {
     const sideRailMarkup = sideRailGames.map((rg) => {
       const rgId = escapeAttribute(rg.id);
       const rgTitle = escapeHtml(rg.title);
-      const rgCat = escapeHtml((rg.category || 'arcade').toUpperCase());
+      const rgCatKey = String(rg.category || 'arcade').toLowerCase();
+      const rgCatLabel = rgCatKey === '2-player' ? i18n.t('navigation.two_player') : i18n.t(`common.categories.${rgCatKey}`);
+      const rgCat = escapeHtml(rgCatLabel);
       const honestMeta = this._getGameHonestMeta(rg);
       return `
-        <a href="/game/${rgId}" data-link class="quick-play-card" aria-label="${escapeAttribute(rg.title)}, ${escapeAttribute(rg.category)} game${escapeAttribute(honestMeta.ariaSuffix)}">
+        <a href="/game/${rgId}" data-link class="quick-play-card" aria-label="${escapeAttribute(rg.title)}, ${escapeAttribute(rgCatLabel)}${escapeAttribute(honestMeta.ariaSuffix)}">
           <img src="${escapeHtml(rg.thumbnail)}" alt="" width="84" height="63" loading="eager" decoding="async" class="quick-play-thumb">
           <div class="quick-play-info">
             <div class="quick-play-title">${rgTitle}</div>
@@ -806,12 +808,12 @@ export class GamePlayerView {
         <div class="player-meta-grid">
           <div class="glass-panel player-sheet-card player-meta-col player-meta-col--about">
             <div>
-              <h2 class="player-section-heading">${escapeHtml(i18n.t('common.player_controls.about_game').toUpperCase())}</h2>
+              <h2 class="player-section-heading">${escapeHtml(i18n.t('common.player_controls.about_game'))}</h2>
               <p class="player-sheet-body">
                 ${escapeHtml(this._gameLine())}
               </p>
               ${this.game.howToPlay ? `
-              <h3 class="player-section-subhead">${escapeHtml(i18n.t('common.player_controls.how_to_play').toUpperCase())}</h3>
+              <h3 class="player-section-subhead">${escapeHtml(i18n.t('common.player_controls.how_to_play'))}</h3>
               <p class="player-sheet-body">
                 ${escapeHtml(this.game.howToPlay)}
               </p>
@@ -820,7 +822,7 @@ export class GamePlayerView {
             
             <!-- High Score Personal Record Box -->
             <div class="player-highscore-box">
-              <span class="player-record-label">${escapeHtml(i18n.t('common.player_controls.personal_record').toUpperCase())}</span>
+              <span class="player-record-label">${escapeHtml(i18n.t('common.player_controls.personal_record'))}</span>
               <span class="player-record-val" id="player-record-val">
                 ${escapeHtml(String(Math.max(0, parseInt((() => { try { return localStorage.getItem(`nexora_highscore_${this.game.id}`); } catch (_) { return '0'; } })() || '0', 10) || 0)))}
               </span>
@@ -829,14 +831,14 @@ export class GamePlayerView {
           
           <div class="glass-panel player-meta-col">
             <div>
-              <div class="player-meta-label">Developer</div>
+              <div class="player-meta-label">${escapeHtml(i18n.t('player.made_by'))}</div>
               <div class="player-creator-row">
                 <div class="player-creator-name">${escapeHtml(this.game.creator)}</div>
                 <span class="kid-safe-chip">${escapeHtml(i18n.t('seo.kid_safe_badge'))}</span>
               </div>
             </div>
             <div>
-              <div class="player-meta-label">Tags</div>
+              <div class="player-meta-label">${escapeHtml(i18n.t('player.tags_label'))}</div>
               <div class="player-tags-list">
                 ${tagsMarkup}
               </div>
@@ -846,11 +848,11 @@ export class GamePlayerView {
 
         <!-- Visible FAQ Section Matching Schema.org FAQPage (DEF-12-02) -->
         <section class="glass-panel game-faq-section" aria-label="${escapeAttribute(i18n.t('seo.faq_heading'))}">
-          <h2 class="player-section-heading">${escapeHtml(i18n.t('seo.faq_heading').toUpperCase())}</h2>
+          <h2 class="player-section-heading">${escapeHtml(i18n.t('seo.faq_heading'))}</h2>
           <div class="faq-list">
             <div class="faq-item">
               <h3>${escapeHtml(i18n.t('seo.faq_q1', { title: this.game.title }))}</h3>
-              <p>${escapeHtml(String(i18n.t('seo.faq_a1', { title: this.game.title, cat: this.game.category, controls: String((this.game.controls && (this.game.controls.summary || this.game.controls.touch)) || 'Touchscreen taps or keyboard arrows/WASD').trim().replace(/[.。]+$/, '') })).replace(/\.{2,}/g, '.'))}</p>
+              <p>${escapeHtml(String(i18n.t('seo.faq_a1', { title: this.game.title, cat: i18n.t(`common.categories.${String(this.game.category || '').toLowerCase()}`), controls: String((this.game.controls && (this.game.controls.summary || this.game.controls.touch)) || 'Touchscreen taps or keyboard arrows/WASD').trim().replace(/[.。]+$/, '') })).replace(/\.{2,}/g, '.'))}</p>
             </div>
             <div class="faq-item">
               <h3>${escapeHtml(i18n.t('seo.faq_q2', { title: this.game.title }))}</h3>
@@ -872,7 +874,7 @@ export class GamePlayerView {
         <div class="glass-panel related-section-card">
           <h2 class="player-section-heading">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
-            ${escapeHtml(i18n.t('common.player_controls.more_games_like_this').toUpperCase())}
+            ${escapeHtml(i18n.t('common.player_controls.more_games_like_this'))}
           </h2>
           <div class="related-scroller">
             ${relatedMarkup}

@@ -266,7 +266,9 @@ export default {
     "t_theater": "Sinema modu (Shift+T)",
     "t_lights": "Işıkları kıs (Shift+C)",
     "t_share": "Paylaş (Shift+S)",
-    "rival": "bir rakip"
+    "rival": "bir rakip",
+    "made_by": "Yapan",
+    "tags_label": "Etiketler"
   },
   "consent": {
     "banner_aria": "Çerez ve Gizlilik Onayı",

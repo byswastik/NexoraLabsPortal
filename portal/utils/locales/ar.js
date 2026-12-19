@@ -266,7 +266,9 @@ export default {
     "t_theater": "وضع السينما (Shift+T)",
     "t_lights": "خفت الأضواء (Shift+C)",
     "t_share": "مشاركة (Shift+S)",
-    "rival": "منافس"
+    "rival": "منافس",
+    "made_by": "من صنع",
+    "tags_label": "الوسوم"
   },
   "consent": {
     "banner_aria": "تفضيلات الخصوصية وملفات الارتباط",
