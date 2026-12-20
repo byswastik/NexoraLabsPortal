@@ -530,6 +530,12 @@
     margin: 8px 0;
   }
 
+  .rev-local-note {
+    margin: 8px 0 0;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+  }
+
   .rev-tags-select {
     display: flex;
     flex-wrap: wrap;

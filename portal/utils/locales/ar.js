@@ -463,16 +463,16 @@ export default {
     "rank_label": "المستوى"
   },
   "reviews": {
-    "title": "تفاعلات اللاعبين",
+    "title": "قيّم هذه اللعبة",
     "quick_prompt": "هل أعجبتك اللعبة؟ شارك تقييمك السريع:",
     "thumbs_up": "أعجبتني",
     "thumbs_down": "ليست مناسبة لي",
     "voted_thanks": "شكراً لتقييمك!",
     "write_btn": "كتابة مراجعة",
     "placeholder": "شارك ما يميز هذه اللعبة...",
-    "submit_btn": "نشر التقييم",
+    "submit_btn": "احفظ المراجعة",
     "empty": "لا توجد مراجعات مكتوبة بعد — شارك تفاعلك السريع أعلاه!",
-    "verified_count": "{count} مراجعات",
+    "verified_count": "{count} مراجعة محفوظة على هذا الجهاز",
     "rating_aria": "تقييمك",
     "star_aria": "{count} نجمة",
     "star_aria_plural": "{count} نجوم",
@@ -480,7 +480,11 @@ export default {
     "tag_smooth": "يعمل بسلاسة",
     "tag_fun": "ممتعة",
     "tag_art": "رسومات رائعة",
-    "tag_hard": "صعبة"
+    "tag_hard": "صعبة",
+    "verified_count_plural": "{count} مراجعات محفوظة على هذا الجهاز",
+    "saved": "تم حفظ المراجعة على هذا الجهاز.",
+    "local_note": "تُحفظ المراجعات في هذا المتصفح فقط حاليًا.",
+    "you": "أنت"
   },
   "reset_modal": {
     "title": "إعادة ضبط البيانات المحلية؟",

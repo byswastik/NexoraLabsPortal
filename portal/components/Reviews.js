@@ -47,7 +47,7 @@ export class Reviews {
             rating: Math.max(1, Math.min(5, Number(rating) || 5)),
             text: String(text || '').slice(0, 500),
             tags: Array.isArray(tags) ? tags.slice(0, 4) : [],
-            date: 'Just now'
+            date: new Date().toISOString()
         };
 
         this.reviews.unshift(newReview);
@@ -66,7 +66,7 @@ export class Reviews {
         }
 
         this.render();
-        showToast('Review submitted successfully!');
+        showToast(i18n.t('reviews.saved'));
     }
 
     render() {
@@ -112,6 +112,7 @@ export class Reviews {
                         <button type="button" class="rev-tag-opt" aria-pressed="false">${escapeHtml(i18n.t('reviews.tag_hard'))}</button>
                     </div>
                     <button type="button" id="submit-review" class="btn-cyber">${escapeHtml(i18n.t('reviews.submit_btn'))}</button>
+                    <p class="rev-local-note">${escapeHtml(i18n.t('reviews.local_note'))}</p>
                 </div>
 
                 ${hasReviews ? `
@@ -119,8 +120,8 @@ export class Reviews {
                     ${this.reviews.map(r => `
                         <div class="rev-item">
                             <div class="rev-item-header">
-                                <span class="rev-user">${escapeHtml(r.user || 'Player')}</span>
-                                <span class="rev-date">${escapeHtml(r.date || 'Recently')}</span>
+                                <span class="rev-user">${escapeHtml(r.user || i18n.t('reviews.you'))}</span>
+                                <span class="rev-date">${escapeHtml(this.formatDate(r.date))}</span>
                             </div>
                             <div class="rev-item-stars">${this.getStarsHtml(r.rating || 5)}</div>
                             <p class="rev-text">${escapeHtml(r.text || '')}</p>
@@ -132,6 +133,17 @@ export class Reviews {
                 </div>` : ''}
             </div>
         `;
+    }
+
+    /** A saved ISO date in the player's language; older entries kept plain text, shown as is. */
+    formatDate(value) {
+        const d = value ? new Date(value) : null;
+        if (!d || Number.isNaN(d.getTime())) return String(value || '');
+        try {
+            return new Intl.DateTimeFormat(i18n.currentLocale || undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+        } catch (_) {
+            return d.toISOString().slice(0, 10);
+        }
     }
 
     getStarsHtml(rating) {

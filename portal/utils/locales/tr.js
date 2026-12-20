@@ -463,16 +463,16 @@ export default {
     "rank_label": "Derece"
   },
   "reviews": {
-    "title": "Oyuncu Tepkileri",
+    "title": "Bu oyunu puanla",
     "quick_prompt": "Bu oyunu beğendin mi? Hızlı tepki bırak:",
     "thumbs_up": "Beğendim",
     "thumbs_down": "Bana göre değil",
     "voted_thanks": "Geri bildirimin için teşekkürler!",
     "write_btn": "Yorum Yaz",
     "placeholder": "Bu oyunu neyin eğlenceli kıldığını paylaş...",
-    "submit_btn": "Gönder",
+    "submit_btn": "Değerlendirmeyi kaydet",
     "empty": "Henüz yazılı yorum yok — yukarıdan hızlıca oyla!",
-    "verified_count": "{count} yorum",
+    "verified_count": "Bu cihazda {count} değerlendirme",
     "rating_aria": "Puanın",
     "star_aria": "{count} yıldız",
     "star_aria_plural": "{count} yıldız",
@@ -480,7 +480,11 @@ export default {
     "tag_smooth": "Akıcı çalışıyor",
     "tag_fun": "Eğlenceli",
     "tag_art": "Harika grafikler",
-    "tag_hard": "Zorlayıcı"
+    "tag_hard": "Zorlayıcı",
+    "verified_count_plural": "Bu cihazda {count} değerlendirme",
+    "saved": "Değerlendirme bu cihaza kaydedildi.",
+    "local_note": "Değerlendirmeler şimdilik yalnızca bu tarayıcıda saklanır.",
+    "you": "Sen"
   },
   "reset_modal": {
     "title": "Yerel Veriler Sıfırlansın mı?",

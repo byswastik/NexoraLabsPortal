@@ -468,16 +468,16 @@ export default {
     "rank_label": "Rank"
   },
   "reviews": {
-    "title": "What players think",
+    "title": "Rate this game",
     "quick_prompt": "Enjoying this game? Leave a quick reaction:",
     "thumbs_up": "I like it",
     "thumbs_down": "Not for me",
     "voted_thanks": "Thanks for your reaction!",
     "write_btn": "Write a review",
     "placeholder": "Share what makes this game fun...",
-    "submit_btn": "Post review",
+    "submit_btn": "Save review",
     "empty": "No written reviews yet — cast a quick reaction above!",
-    "verified_count": "{count} player reviews",
+    "verified_count": "{count} review saved on this device",
     "rating_aria": "Your rating",
     "star_aria": "{count} star",
     "star_aria_plural": "{count} stars",
@@ -485,7 +485,11 @@ export default {
     "tag_smooth": "Runs smoothly",
     "tag_fun": "Fun to play",
     "tag_art": "Great art",
-    "tag_hard": "Challenging"
+    "tag_hard": "Challenging",
+    "verified_count_plural": "{count} reviews saved on this device",
+    "saved": "Review saved on this device.",
+    "local_note": "Reviews are saved in this browser only, for now.",
+    "you": "You"
   },
   "reset_modal": {
     "title": "Reset your progress on this browser?",

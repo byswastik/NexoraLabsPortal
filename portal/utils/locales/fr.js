@@ -465,16 +465,16 @@ export default {
     "rank_label": "Rang"
   },
   "reviews": {
-    "title": "Avis des Joueurs",
+    "title": "Notez ce jeu",
     "quick_prompt": "Ce jeu vous plaît ? Donnez un avis rapide :",
     "thumbs_up": "J'aime",
     "thumbs_down": "Pas pour moi",
     "voted_thanks": "Merci pour votre réaction !",
     "write_btn": "Écrire un Avis",
     "placeholder": "Partagez ce qui rend ce jeu amusant...",
-    "submit_btn": "Publier",
+    "submit_btn": "Enregistrer l'avis",
     "empty": "Pas encore d'avis écrit — votez rapidement ci-dessus !",
-    "verified_count": "{count} avis",
+    "verified_count": "{count} avis enregistré sur cet appareil",
     "rating_aria": "Votre note",
     "star_aria": "{count} étoile",
     "star_aria_plural": "{count} étoiles",
@@ -482,7 +482,11 @@ export default {
     "tag_smooth": "Tourne bien",
     "tag_fun": "Amusant",
     "tag_art": "Superbes graphismes",
-    "tag_hard": "Exigeant"
+    "tag_hard": "Exigeant",
+    "verified_count_plural": "{count} avis enregistrés sur cet appareil",
+    "saved": "Avis enregistré sur cet appareil.",
+    "local_note": "Pour l'instant, les avis sont enregistrés dans ce navigateur uniquement.",
+    "you": "Vous"
   },
   "reset_modal": {
     "title": "Réinitialiser les Données Locales ?",

@@ -465,16 +465,16 @@ export default {
     "rank_label": "Ranque"
   },
   "reviews": {
-    "title": "Reações dos Jogadores",
+    "title": "Avalie este jogo",
     "quick_prompt": "Curtindo este jogo? Deixe uma reação rápida:",
     "thumbs_up": "Curti",
     "thumbs_down": "Não é pra mim",
     "voted_thanks": "Obrigado pelo feedback!",
     "write_btn": "Escrever Avaliação",
     "placeholder": "Conte o que torna este jogo divertido...",
-    "submit_btn": "Publicar",
+    "submit_btn": "Salvar avaliação",
     "empty": "Nenhuma avaliação escrita ainda — vote rapidamente acima!",
-    "verified_count": "{count} avaliações",
+    "verified_count": "{count} avaliação salva neste aparelho",
     "rating_aria": "Sua avaliação",
     "star_aria": "{count} estrela",
     "star_aria_plural": "{count} estrelas",
@@ -482,7 +482,11 @@ export default {
     "tag_smooth": "Roda liso",
     "tag_fun": "Divertido",
     "tag_art": "Arte incrível",
-    "tag_hard": "Desafiador"
+    "tag_hard": "Desafiador",
+    "verified_count_plural": "{count} avaliações salvas neste aparelho",
+    "saved": "Avaliação salva neste aparelho.",
+    "local_note": "Por enquanto, as avaliações ficam salvas só neste navegador.",
+    "you": "Você"
   },
   "reset_modal": {
     "title": "Redefinir Dados Locais?",

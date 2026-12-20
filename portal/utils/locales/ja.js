@@ -463,16 +463,16 @@ export default {
     "rank_label": "ランク"
   },
   "reviews": {
-    "title": "プレイヤーの反応",
+    "title": "このゲームを評価",
     "quick_prompt": "このゲームはどうでしたか？クイック評価:",
     "thumbs_up": "いいね",
     "thumbs_down": "イマイチ",
     "voted_thanks": "評価ありがとうございます！",
     "write_btn": "レビューを書く",
     "placeholder": "ゲームの面白いポイントを共有しよう...",
-    "submit_btn": "投稿する",
+    "submit_btn": "レビューを保存",
     "empty": "まだレビューはありません — 上からクイック評価できます！",
-    "verified_count": "{count}件のレビュー",
+    "verified_count": "この端末に{count}件のレビュー",
     "rating_aria": "あなたの評価",
     "star_aria": "星{count}つ",
     "star_aria_plural": "星{count}つ",
@@ -480,7 +480,11 @@ export default {
     "tag_smooth": "動きがなめらか",
     "tag_fun": "楽しい",
     "tag_art": "絵がきれい",
-    "tag_hard": "歯ごたえあり"
+    "tag_hard": "歯ごたえあり",
+    "verified_count_plural": "この端末に{count}件のレビュー",
+    "saved": "この端末にレビューを保存しました。",
+    "local_note": "レビューは今のところこのブラウザにだけ保存されます。",
+    "you": "あなた"
   },
   "reset_modal": {
     "title": "ローカルデータを初期化しますか？",

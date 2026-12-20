@@ -465,16 +465,16 @@ export default {
     "rank_label": "Rango"
   },
   "reviews": {
-    "title": "Opiniones de Jugadores",
+    "title": "Valora este juego",
     "quick_prompt": "¿Te gusta este juego? Deja una reacción rápida:",
     "thumbs_up": "Me Gusta",
     "thumbs_down": "No es para mí",
     "voted_thanks": "¡Gracias por tu valoración!",
     "write_btn": "Escribir Reseña",
     "placeholder": "Cuéntanos qué hace divertido este juego...",
-    "submit_btn": "Publicar Reseña",
+    "submit_btn": "Guardar reseña",
     "empty": "Sin reseñas escritas aún — deja tu reacción rápida arriba.",
-    "verified_count": "{count} reseñas",
+    "verified_count": "{count} reseña guardada en este dispositivo",
     "rating_aria": "Tu valoración",
     "star_aria": "{count} estrella",
     "star_aria_plural": "{count} estrellas",
@@ -482,7 +482,11 @@ export default {
     "tag_smooth": "Va fluido",
     "tag_fun": "Divertido",
     "tag_art": "Gran arte",
-    "tag_hard": "Desafiante"
+    "tag_hard": "Desafiante",
+    "verified_count_plural": "{count} reseñas guardadas en este dispositivo",
+    "saved": "Reseña guardada en este dispositivo.",
+    "local_note": "Por ahora, las reseñas solo se guardan en este navegador.",
+    "you": "Tú"
   },
   "reset_modal": {
     "title": "¿Restablecer Datos Locales?",

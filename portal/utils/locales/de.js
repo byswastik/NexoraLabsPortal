@@ -465,16 +465,16 @@ export default {
     "rank_label": "Rang"
   },
   "reviews": {
-    "title": "Spieler-Reaktionen",
+    "title": "Bewerte dieses Spiel",
     "quick_prompt": "Gefällt dir dieses Spiel? Kurze Reaktion abgeben:",
     "thumbs_up": "Gefällt mir",
     "thumbs_down": "Nicht meins",
     "voted_thanks": "Danke für dein Feedback!",
     "write_btn": "Bewertung schreiben",
     "placeholder": "Teile mit, was an diesem Spiel Spaß macht...",
-    "submit_btn": "Absenden",
+    "submit_btn": "Bewertung speichern",
     "empty": "Noch keine schriftlichen Bewertungen — stimme oben schnell ab!",
-    "verified_count": "{count} Bewertungen",
+    "verified_count": "{count} Bewertung auf diesem Gerät",
     "rating_aria": "Deine Bewertung",
     "star_aria": "{count} Stern",
     "star_aria_plural": "{count} Sterne",
@@ -482,7 +482,11 @@ export default {
     "tag_smooth": "Läuft flüssig",
     "tag_fun": "Macht Spaß",
     "tag_art": "Tolle Grafik",
-    "tag_hard": "Fordernd"
+    "tag_hard": "Fordernd",
+    "verified_count_plural": "{count} Bewertungen auf diesem Gerät",
+    "saved": "Bewertung auf diesem Gerät gespeichert.",
+    "local_note": "Bewertungen werden vorerst nur in diesem Browser gespeichert.",
+    "you": "Du"
   },
   "reset_modal": {
     "title": "Lokale Arcade-Daten zurücksetzen?",
