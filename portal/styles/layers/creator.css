@@ -1049,7 +1049,7 @@
     margin: 0;
   }
 
-  .creator-more {
+  .creator-page .more-to-play {
     margin-top: clamp(28px, 4vw, 48px);
   }
 

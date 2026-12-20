@@ -24,6 +24,7 @@ function toolText(id, field) {
   return i18n.t(key, { name: page.name });
 }
 import { i18n } from '../utils/i18n.js';
+import { renderMoreToPlay, initMoreToPlay } from '../components/MoreToPlay.js';
 
 const ct = (key, params) => i18n.t(`creator.${key}`, params);
 
@@ -74,6 +75,7 @@ export class ExploreView {
         <div class="load-more-wrapper hidden" id="explore-more-wrap">
           <button type="button" class="btn-cyber-3d" id="explore-more-btn">${escapeHtml(ct('show_more'))}</button>
         </div>
+        <div id="explore-more-games"></div>
       </div>
     `;
   }
@@ -184,6 +186,17 @@ export class ExploreView {
       trackSponsorElement(target.querySelector('[data-sponsor-id]'));
     }
     document.getElementById('explore-more-wrap')?.classList.toggle('hidden', !this.hasMore);
+    // A thin gallery (or one filtered to a quiet tool) still leads somewhere to play.
+    const more = document.getElementById('explore-more-games');
+    if (more) {
+      const thin = !this.hasMore && this.games.length < 4;
+      if (thin && !more.childElementCount) {
+        more.innerHTML = renderMoreToPlay();
+        initMoreToPlay(more);
+      } else if (!thin) {
+        more.innerHTML = '';
+      }
+    }
   }
 
   unmount() {
