@@ -234,7 +234,7 @@ export default {
     "shuffle": "Zufall",
     "search": "Suche",
     "profile": "Profil",
-    "install": "Installieren",
+    "install": "App laden",
     "nav_aria": "Mobile Navigation",
     "install_aria": "Offline-App installieren",
     "shuffle_toast": "Zufallsspiel: {title}!",
