@@ -89,7 +89,7 @@
     --text-primary: #0f172a;
     --text-medium: #334155;
     --text-secondary: #475569;
-    --text-dim: #64748b;
+    --text-dim: #586375; /* 5.4:1 or better on every light surface (WCAG AA) */
 
     --accent-primary: #2563eb;
     --accent-primary-hover: #1d4ed8;
