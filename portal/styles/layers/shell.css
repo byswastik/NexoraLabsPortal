@@ -746,10 +746,10 @@
     justify-content: space-between;
     background: transparent;
     border: none;
-    font-size: 0.76rem;
+    font-size: 0.86rem;
     font-weight: 700;
     color: var(--text-medium);
-    padding: 4px 0;
+    padding: 6px 0;
   }
 
   .scoreboard-list {
