@@ -7,9 +7,9 @@
       "copy drop"
       "paste paste"
       "status status";
-    gap: 14px 28px;
+    gap: 0 28px;
     align-items: center;
-    padding: 26px 28px 16px;
+    padding: 26px 28px;
     margin: 34px 0 8px;
     background:
       radial-gradient(120% 140% at 0% 0%, var(--accent-primary-soft), transparent 60%),
@@ -126,6 +126,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+    margin-top: 16px;
   }
 
   .byog-hero-paste textarea {
@@ -149,9 +150,13 @@
   .byog-hero-status {
     grid-area: status;
     margin: 0;
-    min-height: 1.2em;
     font-size: 0.9rem;
     color: var(--text-secondary);
+  }
+
+  /* Rows with nothing in them take no space, so the panel ends right under its buttons */
+  .byog-hero-status:not(:empty) {
+    margin-top: 12px;
   }
 
   .byog-hero-status[data-kind="error"] {
@@ -166,12 +171,13 @@
         "drop"
         "paste"
         "status";
-      padding: 20px 16px 12px;
+      padding: 20px 16px;
       margin-top: 26px;
     }
 
     .byog-hero-drop {
       min-height: 110px;
+      margin-top: 16px;
     }
   }
 
