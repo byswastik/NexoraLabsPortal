@@ -7,7 +7,7 @@ export default {
     "action": "Action",
     "puzzle": "Puzzle",
     "racing": "Racing",
-    "two_player": "2-Player",
+    "two_player": "2 players",
     "home": "Home",
     "ai_lab": "Add a game",
     "made_with_ai": "Made with AI",
@@ -110,7 +110,7 @@ export default {
       "action": "Action",
       "puzzle": "Puzzle",
       "racing": "Racing",
-      "2-player": "2-Player"
+      "2-player": "2 players"
     },
     "player_controls": {
       "game_controls": "How to play",
@@ -242,7 +242,7 @@ export default {
     "install_aria": "Install the app",
     "shuffle_toast": "Random pick: {title}",
     "daily": "Daily",
-    "two_player": "2-Player",
+    "two_player": "2 players",
     "ai_lab": "Add game",
     "gallery": "AI games"
   },
@@ -437,7 +437,8 @@ export default {
     "search_seo_title": "Search: \"{query}\" | {site}",
     "search_seo_title_all": "Search free games | {site}",
     "search_seo_desc": "Games matching \"{query}\" on {site}. Free to play in your browser.",
-    "search_seo_desc_all": "Search every free game on {site}. No download and no account."
+    "search_seo_desc_all": "Search every free game on {site}. No download and no account.",
+    "two_player_title": "2-player games"
   },
   "legal": {
     "back_to_arcade": "Back to home",

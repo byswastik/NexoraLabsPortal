@@ -7,7 +7,7 @@ export default {
     "action": "アクション",
     "puzzle": "パズル",
     "racing": "レース",
-    "two_player": "2人対戦",
+    "two_player": "2人プレイ",
     "home": "ホーム",
     "ai_lab": "ゲームを追加",
     "made_with_ai": "AIで作ったゲーム",
@@ -239,7 +239,7 @@ export default {
     "install_aria": "オフラインアプリをインストール",
     "shuffle_toast": "シャッフル: {title} を選択しました！",
     "daily": "デイリー",
-    "two_player": "2人対戦",
+    "two_player": "2人プレイ",
     "ai_lab": "追加",
     "gallery": "AIゲーム"
   },
@@ -432,7 +432,8 @@ export default {
     "search_seo_title": "検索:「{query}」| {site}",
     "search_seo_title_all": "無料ゲームを検索 | {site}",
     "search_seo_desc": "{site}で「{query}」に合うゲーム。ブラウザで無料。",
-    "search_seo_desc_all": "{site}の無料ゲームをすべて検索。ダウンロードもアカウントも不要。"
+    "search_seo_desc_all": "{site}の無料ゲームをすべて検索。ダウンロードもアカウントも不要。",
+    "two_player_title": "2人で遊べるゲーム"
   },
   "legal": {
     "back_to_arcade": "ホームに戻る",

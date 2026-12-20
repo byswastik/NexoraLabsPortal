@@ -7,7 +7,7 @@ export default {
     "action": "Acción",
     "puzzle": "Puzzles",
     "racing": "Carreras",
-    "two_player": "2 Jugadores",
+    "two_player": "2 jugadores",
     "home": "Inicio",
     "ai_lab": "Añadir juego",
     "made_with_ai": "Hecho con IA",
@@ -110,7 +110,7 @@ export default {
       "action": "Acción",
       "puzzle": "Puzzles",
       "racing": "Carreras",
-      "2-player": "2 Jugadores"
+      "2-player": "2 jugadores"
     },
     "player_controls": {
       "game_controls": "Controles del Juego",
@@ -239,7 +239,7 @@ export default {
     "install_aria": "Instalar App Offline",
     "shuffle_toast": "¡Aleatorio: {title}!",
     "daily": "Diario",
-    "two_player": "2 Jugadores",
+    "two_player": "2 jugadores",
     "ai_lab": "Añadir",
     "gallery": "Juegos IA"
   },
@@ -434,7 +434,8 @@ export default {
     "search_seo_title": "Buscar: \"{query}\" | {site}",
     "search_seo_title_all": "Buscar juegos gratis | {site}",
     "search_seo_desc": "Juegos que coinciden con \"{query}\" en {site}. Gratis en tu navegador.",
-    "search_seo_desc_all": "Busca todos los juegos gratis de {site}. Sin descargas ni cuenta."
+    "search_seo_desc_all": "Busca todos los juegos gratis de {site}. Sin descargas ni cuenta.",
+    "two_player_title": "Juegos para 2 jugadores"
   },
   "legal": {
     "back_to_arcade": "Volver al Inicio",

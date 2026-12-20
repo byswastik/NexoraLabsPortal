@@ -51,6 +51,7 @@ export class CategoryView {
     const details = getCategoryDetails(this.categoryId);
     const catKey = String(this.categoryId || '').toLowerCase();
     const localizedCat = categoryLabel(catKey) || details.title;
+    const catKeyIsTwoPlayer = catKey === '2-player';
     const filteredGames = filterGamesForCategory(this.categoryId);
     const visibleGames = filteredGames.slice(0, this.visibleCount);
     const inCategory = new Set(filteredGames.map(g => g.id));
@@ -81,7 +82,7 @@ export class CategoryView {
     return `
       <div class="page-container category-page">
         <header class="category-head">
-          <h1>${escapeHtml(i18n.t('pages.category_title', { cat: localizedCat }))}</h1>
+          <h1>${escapeHtml(catKeyIsTwoPlayer ? i18n.t('pages.two_player_title') : i18n.t('pages.category_title', { cat: localizedCat }))}</h1>
           <p>${escapeHtml(i18n.getLocale() === 'en' ? details.description : i18n.t('pages.category_subtitle', { cat: localizedCat }))}</p>
           <span class="category-count">${escapeHtml(i18n.t('pages.games_count', { count: filteredGames.length }))}</span>
         </header>

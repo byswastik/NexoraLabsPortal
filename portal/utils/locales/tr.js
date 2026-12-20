@@ -7,7 +7,7 @@ export default {
     "action": "Aksiyon",
     "puzzle": "Bulmaca",
     "racing": "Yarış",
-    "two_player": "2 Oyunculu",
+    "two_player": "2 oyuncu",
     "home": "Ana Sayfa",
     "ai_lab": "Oyun ekle",
     "made_with_ai": "Yapay zekâyla yapılan",
@@ -110,7 +110,7 @@ export default {
       "action": "Aksiyon",
       "puzzle": "Bulmaca",
       "racing": "Yarış",
-      "2-player": "2 Kişilik"
+      "2-player": "2 oyuncu"
     },
     "player_controls": {
       "game_controls": "Oyun Kontrolleri",
@@ -239,7 +239,7 @@ export default {
     "install_aria": "Çevrimdışı Uygulamayı Yükle",
     "shuffle_toast": "Rastgele Oyun: {title} seçildi!",
     "daily": "Günlük",
-    "two_player": "2 Oyunculu",
+    "two_player": "2 oyuncu",
     "ai_lab": "Ekle",
     "gallery": "YZ oyunları"
   },
@@ -432,7 +432,8 @@ export default {
     "search_seo_title": "Ara: \"{query}\" | {site}",
     "search_seo_title_all": "Ücretsiz oyun ara | {site}",
     "search_seo_desc": "{site} üzerinde \"{query}\" ile eşleşen oyunlar. Tarayıcıda ücretsiz.",
-    "search_seo_desc_all": "{site} üzerindeki tüm ücretsiz oyunları ara. İndirme ve hesap yok."
+    "search_seo_desc_all": "{site} üzerindeki tüm ücretsiz oyunları ara. İndirme ve hesap yok.",
+    "two_player_title": "2 kişilik oyunlar"
   },
   "legal": {
     "back_to_arcade": "Ana Sayfaya Dön",

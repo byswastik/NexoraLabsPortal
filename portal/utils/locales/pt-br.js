@@ -7,7 +7,7 @@ export default {
     "action": "Ação",
     "puzzle": "Quebra-cabeça",
     "racing": "Corrida",
-    "two_player": "2 Jogadores",
+    "two_player": "2 jogadores",
     "home": "Início",
     "ai_lab": "Adicionar jogo",
     "made_with_ai": "Feito com IA",
@@ -110,7 +110,7 @@ export default {
       "action": "Ação",
       "puzzle": "Quebra-cabeça",
       "racing": "Corrida",
-      "2-player": "2 Jogadores"
+      "2-player": "2 jogadores"
     },
     "player_controls": {
       "game_controls": "Controles do Jogo",
@@ -239,7 +239,7 @@ export default {
     "install_aria": "Instalar App Offline",
     "shuffle_toast": "Sorteio: {title}!",
     "daily": "Diário",
-    "two_player": "2 Jogadores",
+    "two_player": "2 jogadores",
     "ai_lab": "Adicionar",
     "gallery": "Jogos IA"
   },
@@ -434,7 +434,8 @@ export default {
     "search_seo_title": "Buscar: \"{query}\" | {site}",
     "search_seo_title_all": "Buscar jogos grátis | {site}",
     "search_seo_desc": "Jogos que combinam com \"{query}\" no {site}. Grátis no navegador.",
-    "search_seo_desc_all": "Busque todos os jogos grátis do {site}. Sem download e sem conta."
+    "search_seo_desc_all": "Busque todos os jogos grátis do {site}. Sem download e sem conta.",
+    "two_player_title": "Jogos para 2 jogadores"
   },
   "legal": {
     "back_to_arcade": "Voltar ao Início",

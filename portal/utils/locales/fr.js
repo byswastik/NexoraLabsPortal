@@ -7,7 +7,7 @@ export default {
     "action": "Action",
     "puzzle": "Puzzle",
     "racing": "Course",
-    "two_player": "2 Joueurs",
+    "two_player": "2 joueurs",
     "home": "Accueil",
     "ai_lab": "Ajouter un jeu",
     "made_with_ai": "Créés avec l'IA",
@@ -110,7 +110,7 @@ export default {
       "action": "Action",
       "puzzle": "Puzzle",
       "racing": "Course",
-      "2-player": "2 Joueurs"
+      "2-player": "2 joueurs"
     },
     "player_controls": {
       "game_controls": "Commandes du Jeu",
@@ -239,7 +239,7 @@ export default {
     "install_aria": "Installer l'App Hors-Ligne",
     "shuffle_toast": "Aléatoire : {title} !",
     "daily": "Quotidien",
-    "two_player": "2 Joueurs",
+    "two_player": "2 joueurs",
     "ai_lab": "Ajouter",
     "gallery": "Jeux IA"
   },
@@ -434,7 +434,8 @@ export default {
     "search_seo_title": "Recherche : « {query} » | {site}",
     "search_seo_title_all": "Chercher des jeux gratuits | {site}",
     "search_seo_desc": "Jeux correspondant à « {query} » sur {site}. Gratuits dans le navigateur.",
-    "search_seo_desc_all": "Cherchez tous les jeux gratuits de {site}. Sans téléchargement ni compte."
+    "search_seo_desc_all": "Cherchez tous les jeux gratuits de {site}. Sans téléchargement ni compte.",
+    "two_player_title": "Jeux à 2 joueurs"
   },
   "legal": {
     "back_to_arcade": "Retour à l'Accueil",

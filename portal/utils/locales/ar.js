@@ -432,7 +432,8 @@ export default {
     "search_seo_title": "بحث: \"{query}\" | {site}",
     "search_seo_title_all": "ابحث عن ألعاب مجانية | {site}",
     "search_seo_desc": "ألعاب تطابق \"{query}\" على {site}. مجانية في المتصفح.",
-    "search_seo_desc_all": "ابحث في كل الألعاب المجانية على {site}. بلا تنزيل ولا حساب."
+    "search_seo_desc_all": "ابحث في كل الألعاب المجانية على {site}. بلا تنزيل ولا حساب.",
+    "two_player_title": "ألعاب لاعبَين"
   },
   "legal": {
     "back_to_arcade": "العودة للرئيسية",
