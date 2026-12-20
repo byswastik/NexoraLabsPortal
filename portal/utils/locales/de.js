@@ -367,7 +367,7 @@ export default {
     "faq_q1": "Wie spielt man {title} online?",
     "faq_a1": "{title} ist ein kostenloses {cat}-Sofortspiel im Browser. Steuerung: {controls}.",
     "faq_q2": "Ist {title} kostenlos ohne Download?",
-    "faq_a2": "Ja, {title} ist 100% kostenlos ohne Downloads oder Registrierung.",
+    "faq_a2": "Ja, {title} ist kostenlos ohne Downloads oder Registrierung.",
     "faq_q3": "Kann man {title} offline spielen?",
     "faq_a3": "Ja. Wenn du {title} einmal geöffnet hast, läuft es auch ohne Internet, etwa im Zug oder im Flugzeug.",
     "more_free_games": "Mehr kostenlose {cat}-Spiele",

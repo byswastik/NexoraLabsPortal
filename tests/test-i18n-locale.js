@@ -175,7 +175,7 @@ if (fs.existsSync(gameHtmlPath)) {
   assert(gameHtml.includes('Frequently asked questions'), 'Pre-rendered HTML must contain visible Frequently asked questions section');
   assert(gameHtml.includes('How do you play'), 'Pre-rendered HTML must contain visible Question 1 text matching FAQPage schema');
   assert(gameHtml.includes('free to play without download?'), 'Pre-rendered HTML must contain visible Question 2 text matching FAQPage schema');
-  assert(gameHtml.includes('offline on school Chromebook or mobile?'), 'Pre-rendered HTML must contain visible Question 3 text matching FAQPage schema');
+  assert(gameHtml.includes('offline or on my phone?'), 'Pre-rendered HTML must contain visible Question 3 text matching FAQPage schema');
   assert(gameHtml.includes('width="400" height="300"'), 'Pre-rendered thumbnail must specify natural 400x300 dimensions (DEF-SEO-09)');
   console.log('✓ Visible FAQ text alignment with FAQPage structured data schema verified.');
 }

@@ -367,7 +367,7 @@ export default {
     "faq_q1": "{title} online nasıl oynanır?",
     "faq_a1": "{title}, modern tarayıcılarda ücretsiz anında oynanan bir {cat} oyunudur. Kontroller: {controls}.",
     "faq_q2": "{title} indirmeden ücretsiz mi?",
-    "faq_a2": "Evet, {title} indirme veya kayıt olmadan %100 ücretsizdir.",
+    "faq_a2": "Evet, {title} indirme veya kayıt olmadan ücretsizdir.",
     "faq_q3": "{title} çevrimdışı oynanabilir mi?",
     "faq_a3": "Evet. {title} oyununu bir kez açtıktan sonra internet olmadan da çalışır; trende ya da uçakta oynayabilirsin.",
     "more_free_games": "Daha Fazla Ücretsiz {cat} Oyunu",

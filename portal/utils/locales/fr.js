@@ -367,7 +367,7 @@ export default {
     "faq_q1": "Comment jouer à {title} en ligne ?",
     "faq_a1": "{title} est un jeu instantané de {cat} gratuit dans tout navigateur moderne. Contrôles : {controls}.",
     "faq_q2": "{title} est-il gratuit sans téléchargement ?",
-    "faq_a2": "Oui, {title} est 100% gratuit sans téléchargement ni inscription.",
+    "faq_a2": "Oui, {title} est gratuit sans téléchargement ni inscription.",
     "faq_q3": "Puis-je jouer à {title} hors ligne ?",
     "faq_a3": "Oui. Une fois {title} ouvert, il fonctionne sans internet, dans le train comme dans l'avion.",
     "more_free_games": "Plus de Jeux de {cat} Gratuits",

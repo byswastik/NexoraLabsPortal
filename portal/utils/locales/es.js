@@ -367,7 +367,7 @@ export default {
     "faq_q1": "¿Cómo se juega a {title} online?",
     "faq_a1": "{title} es un juego instantáneo de {cat} gratis en cualquier navegador moderno. Controles: {controls}.",
     "faq_q2": "¿Es {title} gratis sin descargas?",
-    "faq_a2": "Sí, {title} es 100% gratis sin descargas ni registro.",
+    "faq_a2": "Sí, {title} es gratis sin descargas ni registro.",
     "faq_q3": "¿Puedo jugar {title} sin conexión?",
     "faq_a3": "Sí. Después de abrir {title} una vez, funciona sin internet, así que puedes jugar en el tren o en el avión.",
     "more_free_games": "Más Juegos de {cat} Gratis",
