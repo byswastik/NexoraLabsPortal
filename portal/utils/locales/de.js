@@ -869,5 +869,26 @@ export default {
       "copilot": "Spiele, gebaut mit GitHub Copilot oder Microsoft Copilot. Kostenlos direkt im Browser spielen.",
       "other": "Spiele, gemacht mit anderen KI-Tools. Alle laufen kostenlos im Browser, ohne Konto."
     }
+  },
+  "quests": {
+    "done": "Aufgabe geschafft: {title}",
+    "title": {
+      "play_3_games": "Drei Spiele testen",
+      "score_arcade": "Punkte holen",
+      "play_5_mins": "Fünf Minuten spielen",
+      "play_puzzle": "Rätselzeit",
+      "play_action": "Actionzeit",
+      "beat_pb": "Bestleistung schlagen",
+      "daily_challenge": "Tägliche Challenge"
+    },
+    "desc": {
+      "play_3_games": "Spiele heute drei verschiedene Spiele je mindestens 15 Sekunden",
+      "score_arcade": "Hol in einem Spiel mindestens 25 Punkte oder gewinne",
+      "play_5_mins": "Spiele heute insgesamt 5 Minuten",
+      "play_puzzle": "Spiele ein Rätselspiel mindestens 15 Sekunden",
+      "play_action": "Spiele ein Action- oder Arcadespiel mindestens 15 Sekunden",
+      "beat_pb": "Stell in einem Spiel eine neue Bestleistung auf",
+      "daily_challenge": "Spiel eine Runde der heutigen Challenge"
+    }
   }
 };

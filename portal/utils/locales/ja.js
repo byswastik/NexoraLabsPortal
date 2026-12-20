@@ -867,5 +867,26 @@ export default {
       "copilot": "GitHub CopilotやMicrosoft Copilotで作られたゲーム。ブラウザで無料で遊べます。",
       "other": "ほかのAIツールで作られたゲーム。どれもブラウザで無料、アカウント不要です。"
     }
+  },
+  "quests": {
+    "done": "クエスト達成:{title}",
+    "title": {
+      "play_3_games": "3つのゲームを遊ぶ",
+      "score_arcade": "スコアを出す",
+      "play_5_mins": "5分間遊ぶ",
+      "play_puzzle": "パズルの時間",
+      "play_action": "アクションの時間",
+      "beat_pb": "自己ベストを更新",
+      "daily_challenge": "今日のチャレンジ"
+    },
+    "desc": {
+      "play_3_games": "今日、違うゲームを3つ、それぞれ15秒以上遊ぼう",
+      "score_arcade": "どれかのゲームで25点以上を取るか、勝とう",
+      "play_5_mins": "今日合計5分遊ぼう",
+      "play_puzzle": "パズルゲームを15秒以上遊ぼう",
+      "play_action": "アクションかアーケードのゲームを15秒以上遊ぼう",
+      "beat_pb": "どれかのゲームで自己ベストを更新しよう",
+      "daily_challenge": "今日のチャレンジを1回遊ぼう"
+    }
   }
 };

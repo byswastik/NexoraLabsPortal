@@ -6,6 +6,14 @@
 
 import { addXP } from './xpManager.js';
 import { showToast } from '../components/Toast.js';
+import { i18n } from './i18n.js';
+
+/** A quest's title or description in the player's language; falls back to the stored English text. */
+export function questText(q, field = 'title') {
+  const key = `quests.${field}.${q?.id}`;
+  const val = i18n.t(key);
+  return val && val !== key ? val : (q?.[field === 'title' ? 'title' : 'desc'] || '');
+}
 
 const STORAGE_KEY = 'nexora_daily_quests';
 
@@ -157,7 +165,7 @@ export class QuestManager {
           q.progress = Math.min(q.target, q.history.length);
           changed = true;
           if (q.progress === q.target) {
-            showToast(`🎯 Quest Complete: ${q.title}!`);
+            showToast(i18n.t('quests.done', { title: questText(q) }));
           }
         }
       } else if (q.type === 'play_genre' && category) {
@@ -168,7 +176,7 @@ export class QuestManager {
         if (acceptedGenres.some(g => g.toLowerCase() === normalizedCat) && q.progress < q.target) {
           q.progress = 1;
           changed = true;
-          showToast(`🎯 Quest Complete: ${q.title}!`);
+          showToast(i18n.t('quests.done', { title: questText(q) }));
         }
       }
     });
@@ -196,7 +204,7 @@ export class QuestManager {
         if (val >= threshold && q.progress < q.target) {
           q.progress = 1;
           changed = true;
-          showToast(`🎯 Quest Complete: ${q.title}!`);
+          showToast(i18n.t('quests.done', { title: questText(q) }));
         }
       }
     });
@@ -216,7 +224,7 @@ export class QuestManager {
         if (q.progress < q.target) {
           q.progress = 1;
           changed = true;
-          showToast(`🎯 Quest Complete: ${q.title}!`);
+          showToast(i18n.t('quests.done', { title: questText(q) }));
         }
       }
     });
@@ -234,7 +242,7 @@ export class QuestManager {
       if (q.type === 'daily_challenge' && !q.claimed && q.progress < q.target) {
         q.progress = 1;
         changed = true;
-        showToast(`🎯 Quest Complete: ${q.title}!`);
+        showToast(i18n.t('quests.done', { title: questText(q) }));
       }
     });
     if (changed) this.saveQuests(quests);
@@ -259,7 +267,7 @@ export class QuestManager {
           q.progress = Math.min(q.target, q.progress + minutes);
           changed = true;
           if (q.progress === q.target) {
-            showToast(`🎯 Quest Complete: ${q.title}!`);
+            showToast(i18n.t('quests.done', { title: questText(q) }));
           }
         }
       }

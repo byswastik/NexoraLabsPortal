@@ -6,7 +6,7 @@
 
 // Central dynamic inline SVG avatar assets
 import { XPManager } from '../utils/xpManager.js';
-import { QuestManager } from '../utils/questManager.js';
+import { QuestManager, questText } from '../utils/questManager.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
@@ -661,7 +661,7 @@ function renderQuests(container) {
     return `
       <div class="quest-card">
         <div class="quest-info">
-          <h4>${escapeHtml(q.title)}</h4>
+          <h4>${escapeHtml(questText(q))}</h4>
           <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
             <div class="progress-bar" style="--quest-pct: ${pct}%;"></div>
           </div>

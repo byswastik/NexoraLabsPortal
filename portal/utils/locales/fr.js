@@ -869,5 +869,26 @@ export default {
       "copilot": "Des jeux créés avec GitHub Copilot ou Microsoft Copilot. Jouez gratuitement dans le navigateur.",
       "other": "Des jeux faits avec d'autres outils d'IA. Tous tournent gratuitement dans le navigateur, sans compte."
     }
+  },
+  "quests": {
+    "done": "Quête réussie : {title}",
+    "title": {
+      "play_3_games": "Essayer trois jeux",
+      "score_arcade": "Marquer des points",
+      "play_5_mins": "Cinq minutes de jeu",
+      "play_puzzle": "Moment puzzle",
+      "play_action": "Moment action",
+      "beat_pb": "Battre son record",
+      "daily_challenge": "Défi du jour"
+    },
+    "desc": {
+      "play_3_games": "Jouez aujourd'hui à trois jeux différents, au moins 15 secondes chacun",
+      "score_arcade": "Marquez au moins 25 points, ou gagnez, dans un jeu",
+      "play_5_mins": "Jouez 5 minutes au total aujourd'hui",
+      "play_puzzle": "Jouez à un jeu de puzzle pendant au moins 15 secondes",
+      "play_action": "Jouez à un jeu d'action ou d'arcade pendant au moins 15 secondes",
+      "beat_pb": "Établissez un nouveau record dans un jeu",
+      "daily_challenge": "Jouez une partie du défi du jour"
+    }
   }
 };

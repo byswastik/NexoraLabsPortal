@@ -867,5 +867,26 @@ export default {
       "copilot": "GitHub Copilot ya da Microsoft Copilot ile yapılan oyunlar. Tarayıcında ücretsiz oyna.",
       "other": "Diğer yapay zeka araçlarıyla yapılan oyunlar. Hepsi tarayıcında ücretsiz, hesap gerekmez."
     }
+  },
+  "quests": {
+    "done": "Görev tamam: {title}",
+    "title": {
+      "play_3_games": "Üç oyun dene",
+      "score_arcade": "Skor yap",
+      "play_5_mins": "Beş dakika oyna",
+      "play_puzzle": "Bulmaca zamanı",
+      "play_action": "Aksiyon zamanı",
+      "beat_pb": "Rekorunu kır",
+      "daily_challenge": "Günlük meydan okuma"
+    },
+    "desc": {
+      "play_3_games": "Bugün üç farklı oyunu en az 15 saniye oyna",
+      "score_arcade": "Herhangi bir oyunda en az 25 puan yap ya da kazan",
+      "play_5_mins": "Bugün toplam 5 dakika oyna",
+      "play_puzzle": "Herhangi bir bulmaca oyununu en az 15 saniye oyna",
+      "play_action": "Herhangi bir aksiyon ya da arcade oyununu en az 15 saniye oyna",
+      "beat_pb": "Herhangi bir oyunda yeni rekor kır",
+      "daily_challenge": "Bugünkü meydan okumada bir el oyna"
+    }
   }
 };

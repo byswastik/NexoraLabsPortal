@@ -10,7 +10,7 @@
  * - Retains active focus on dynamic quest claim re-renders
  */
 
-import { QuestManager } from '../utils/questManager.js';
+import { QuestManager, questText } from '../utils/questManager.js';
 import { XPManager } from '../utils/xpManager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer, FOCUSABLE_SELECTOR } from '../utils/a11y.js';
@@ -61,13 +61,14 @@ export class DailyQuestsModal {
     const questHtml = quests.map(q => {
       const isComplete = q.progress >= q.target;
       const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
-      const safeTitleAttr = escapeAttribute(q.title);
+      const qTitle = questText(q);
+      const safeTitleAttr = escapeAttribute(qTitle);
 
       return `
         <div class="quest-card ${q.claimed ? 'claimed' : ''} ${isComplete && !q.claimed ? 'completed' : ''}" role="listitem">
           <div class="quest-info">
-            <h4>${escapeHtml(q.title)}</h4>
-            <p>${escapeHtml(q.desc || '')}</p>
+            <h4>${escapeHtml(qTitle)}</h4>
+            <p>${escapeHtml(questText(q, 'desc'))}</p>
             <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${safeTitleAttr} progress">
               <div class="progress-bar" style="--quest-pct: ${pct}%"></div>
             </div>

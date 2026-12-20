@@ -872,5 +872,26 @@ export default {
       "copilot": "Games built with GitHub Copilot or Microsoft Copilot. Play them free, right in your browser.",
       "other": "Games made with AI tools beyond the big names. Each one runs in your browser, free, with no account."
     }
+  },
+  "quests": {
+    "done": "Quest done: {title}",
+    "title": {
+      "play_3_games": "Try three games",
+      "score_arcade": "Post a score",
+      "play_5_mins": "Five minutes of play",
+      "play_puzzle": "Puzzle time",
+      "play_action": "Action time",
+      "beat_pb": "Beat your best",
+      "daily_challenge": "Daily challenge"
+    },
+    "desc": {
+      "play_3_games": "Play three different games for at least 15 seconds each today",
+      "score_arcade": "Score at least 25 points, or win, in any game",
+      "play_5_mins": "Play for 5 minutes in total today",
+      "play_puzzle": "Play any puzzle game for at least 15 seconds",
+      "play_action": "Play any action or arcade game for at least 15 seconds",
+      "beat_pb": "Set a new best score in any game",
+      "daily_challenge": "Play a run of today's daily challenge"
+    }
   }
 };
