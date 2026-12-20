@@ -63,10 +63,10 @@ await runCheck('DEF-36-02: Header.js, Sidebar.js and MobileNav.js render Arabic 
     assert(!sidebarHtml.includes('>Home<'), 'Arabic sidebar must not render untranslated English Home');
 
     const mobileHtml = renderMobileNav('/');
-    assert(mobileHtml.includes('آركيد'), 'MobileNav must render localized Arabic Arcade label');
+    assert(mobileHtml.includes('الرئيسية'), 'MobileNav must render localized Arabic Home label');
     assert(mobileHtml.includes('لاعبان'), 'MobileNav must render localized Arabic 2-Player label');
     assert(mobileHtml.includes('اليومي'), 'MobileNav must render localized Arabic Daily label');
-    assert(mobileHtml.includes('مختبر AI'), 'MobileNav must render localized Arabic AI Lab label');
+    assert(mobileHtml.includes('أضف لعبة'), 'MobileNav must render localized Arabic Add game label');
     assert(!mobileHtml.includes('>Shuffle<'), 'Arabic MobileNav must not render untranslated English Shuffle');
   } finally {
     i18n.setLocale(prev);

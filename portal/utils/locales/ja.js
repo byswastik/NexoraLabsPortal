@@ -206,8 +206,8 @@ export default {
     "shuffle_toast": "シャッフル: {title} を選択しました！",
     "daily": "デイリー",
     "two_player": "2人対戦",
-    "ai_lab": "AIラボ",
-    "gallery": "ギャラリー"
+    "ai_lab": "追加",
+    "gallery": "AIゲーム"
   },
   "home": {
     "featured_game": "注目ゲーム",
@@ -597,7 +597,10 @@ export default {
     "browse_gallery": "ギャラリーを見る",
     "creator_games": "ギャラリーに{count}本",
     "creator_games_plural": "ギャラリーに{count}本",
-    "manage_games": "マイゲームを管理"
+    "manage_games": "マイゲームを管理",
+    "more_to_play": "ほかのゲームも遊ぼう",
+    "profile_seo_title": "{name}のゲーム | NexoraPlay",
+    "profile_seo_desc": "{name}がAIツールで作ったゲームを遊ぼう。無料、ブラウザで。"
   },
   "cplay": {
     "all_games": "すべてのゲーム",

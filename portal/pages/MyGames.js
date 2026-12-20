@@ -21,12 +21,16 @@ export class MyGamesView {
 
   async render() {
     const hasKey = Boolean(peekCreatorKey());
+    const creatorId = hasKey ? getCreatorId() : null;
     return `
       <div class="page-container creator-page">
         <header class="creator-page-head">
           <h1>${escapeHtml(pt('mg_title'))}</h1>
           <p>${escapeHtml(pt('mg_intro'))}</p>
-          <a class="btn-cyber" href="/" data-link>${escapeHtml(pt('mg_add'))}</a>
+          <div class="creator-page-actions">
+            <a class="btn-cyber" href="/" data-link>${escapeHtml(pt('mg_add'))}</a>
+            ${creatorId ? `<a class="btn-cyber-outline" href="/u/${encodeURIComponent(creatorId)}" data-link>${escapeHtml(pt('mg_public_page'))}</a>` : ''}
+          </div>
         </header>
 
         <div id="mygames-results" aria-live="polite">
@@ -107,10 +111,8 @@ export class MyGamesView {
         </div>`;
       return;
     }
-    const creatorId = getCreatorId();
     target.innerHTML = `
       <div class="ugc-grid">${games.map(g => renderCreatorGameCard(g, { showState: true })).join('')}</div>
-      ${creatorId ? `<p class="creator-profile-link"><a href="/u/${encodeURIComponent(creatorId)}" data-link>${escapeHtml(pt('mg_public_page'))}</a></p>` : ''}
     `;
   }
 }

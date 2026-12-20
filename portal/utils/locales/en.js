@@ -209,8 +209,8 @@ export default {
     "shuffle_toast": "Random pick: {title}",
     "daily": "Daily",
     "two_player": "2-Player",
-    "ai_lab": "AI Lab",
-    "gallery": "Gallery"
+    "ai_lab": "Add game",
+    "gallery": "AI games"
   },
   "home": {
     "featured_game": "Featured",
@@ -602,7 +602,10 @@ export default {
     "browse_gallery": "Browse the gallery",
     "creator_games": "{count} game in the gallery",
     "creator_games_plural": "{count} games in the gallery",
-    "manage_games": "Manage my games"
+    "manage_games": "Manage my games",
+    "more_to_play": "More games to play",
+    "profile_seo_title": "{name}'s games | NexoraPlay",
+    "profile_seo_desc": "Play games {name} made with AI tools. Free, in the browser."
   },
   "cplay": {
     "all_games": "All games",

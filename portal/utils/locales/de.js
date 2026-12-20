@@ -206,8 +206,8 @@ export default {
     "shuffle_toast": "Zufallsspiel: {title}!",
     "daily": "Täglich",
     "two_player": "2 Spieler",
-    "ai_lab": "KI-Labor",
-    "gallery": "Galerie"
+    "ai_lab": "Hinzufügen",
+    "gallery": "KI-Spiele"
   },
   "home": {
     "featured_game": "Top-Spiel",
@@ -599,7 +599,10 @@ export default {
     "browse_gallery": "Zur Galerie",
     "creator_games": "{count} Spiel in der Galerie",
     "creator_games_plural": "{count} Spiele in der Galerie",
-    "manage_games": "Meine Spiele verwalten"
+    "manage_games": "Meine Spiele verwalten",
+    "more_to_play": "Weitere Spiele",
+    "profile_seo_title": "Spiele von {name} | NexoraPlay",
+    "profile_seo_desc": "Spiele, die {name} mit KI-Tools gemacht hat. Kostenlos im Browser."
   },
   "cplay": {
     "all_games": "Alle Spiele",

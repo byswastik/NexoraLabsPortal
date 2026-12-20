@@ -206,8 +206,8 @@ export default {
     "shuffle_toast": "لعبة عشوائية: تم اختيار {title}!",
     "daily": "اليومي",
     "two_player": "لاعبان",
-    "ai_lab": "مختبر AI",
-    "gallery": "المعرض"
+    "ai_lab": "أضف لعبة",
+    "gallery": "ألعاب AI"
   },
   "home": {
     "featured_game": "لعبة مميزة",
@@ -597,7 +597,10 @@ export default {
     "browse_gallery": "تصفّح المعرض",
     "creator_games": "{count} لعبة في المعرض",
     "creator_games_plural": "{count} ألعاب في المعرض",
-    "manage_games": "إدارة ألعابي"
+    "manage_games": "إدارة ألعابي",
+    "more_to_play": "ألعاب أخرى للعب",
+    "profile_seo_title": "ألعاب {name} | NexoraPlay",
+    "profile_seo_desc": "العب الألعاب التي صنعها {name} بأدوات الذكاء الاصطناعي. مجانًا، في المتصفح."
   },
   "cplay": {
     "all_games": "كل الألعاب",

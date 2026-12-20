@@ -206,8 +206,8 @@ export default {
     "shuffle_toast": "Sorteio: {title}!",
     "daily": "Diário",
     "two_player": "2 Jogadores",
-    "ai_lab": "Lab IA",
-    "gallery": "Galeria"
+    "ai_lab": "Adicionar",
+    "gallery": "Jogos IA"
   },
   "home": {
     "featured_game": "Jogo em Destaque",
@@ -599,7 +599,10 @@ export default {
     "browse_gallery": "Ver a galeria",
     "creator_games": "{count} jogo na galeria",
     "creator_games_plural": "{count} jogos na galeria",
-    "manage_games": "Gerenciar meus jogos"
+    "manage_games": "Gerenciar meus jogos",
+    "more_to_play": "Mais jogos para jogar",
+    "profile_seo_title": "Jogos de {name} | NexoraPlay",
+    "profile_seo_desc": "Jogue os jogos que {name} fez com ferramentas de IA. Grátis, no navegador."
   },
   "cplay": {
     "all_games": "Todos os jogos",

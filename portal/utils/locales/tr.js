@@ -206,8 +206,8 @@ export default {
     "shuffle_toast": "Rastgele Oyun: {title} seçildi!",
     "daily": "Günlük",
     "two_player": "2 Oyunculu",
-    "ai_lab": "YZ Lab",
-    "gallery": "Galeri"
+    "ai_lab": "Ekle",
+    "gallery": "YZ oyunları"
   },
   "home": {
     "featured_game": "Öne Çıkan Oyun",
@@ -597,7 +597,10 @@ export default {
     "browse_gallery": "Galeriye göz at",
     "creator_games": "Galeride {count} oyun",
     "creator_games_plural": "Galeride {count} oyun",
-    "manage_games": "Oyunlarımı yönet"
+    "manage_games": "Oyunlarımı yönet",
+    "more_to_play": "Oynanacak daha fazla oyun",
+    "profile_seo_title": "{name} oyunları | NexoraPlay",
+    "profile_seo_desc": "{name} adlı kişinin yapay zekâ araçlarıyla yaptığı oyunları oyna. Ücretsiz, tarayıcıda."
   },
   "cplay": {
     "all_games": "Tüm oyunlar",

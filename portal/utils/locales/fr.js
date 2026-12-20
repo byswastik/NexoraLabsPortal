@@ -206,8 +206,8 @@ export default {
     "shuffle_toast": "Aléatoire : {title} !",
     "daily": "Quotidien",
     "two_player": "2 Joueurs",
-    "ai_lab": "Lab IA",
-    "gallery": "Galerie"
+    "ai_lab": "Ajouter",
+    "gallery": "Jeux IA"
   },
   "home": {
     "featured_game": "Jeu en Vedette",
@@ -599,7 +599,10 @@ export default {
     "browse_gallery": "Voir la galerie",
     "creator_games": "{count} jeu dans la galerie",
     "creator_games_plural": "{count} jeux dans la galerie",
-    "manage_games": "Gérer mes jeux"
+    "manage_games": "Gérer mes jeux",
+    "more_to_play": "Plus de jeux à essayer",
+    "profile_seo_title": "Jeux de {name} | NexoraPlay",
+    "profile_seo_desc": "Jouez aux jeux que {name} a créés avec des outils d'IA. Gratuit, dans le navigateur."
   },
   "cplay": {
     "all_games": "Tous les jeux",
