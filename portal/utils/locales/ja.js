@@ -387,7 +387,8 @@ export default {
     "dmca": "DMCA",
     "cookies": "Cookie設定",
     "offline_vault": "オフラインでも遊べる",
-    "copyright": "© {year} {site}. ダウンロード不要の無料ブラウザゲーム。"
+    "copyright": "© {year} {site}. ダウンロード不要の無料ブラウザゲーム。",
+    "legal": "規約"
   },
   "pages": {
     "category_title": "{cat}ゲーム",

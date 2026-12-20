@@ -42,7 +42,7 @@ export function renderFooter() {
         </div>
 
         <div class="footer-col">
-          <div class="footer-col-title">${escapeHtml(i18n.t('footer.privacy'))}</div>
+          <div class="footer-col-title">${escapeHtml(i18n.t('footer.legal'))}</div>
           <ul class="footer-link-list">
             <li><a href="/privacy" data-link class="footer-link">${escapeHtml(i18n.t('footer.privacy'))}</a></li>
             <li><a href="/terms" data-link class="footer-link">${escapeHtml(i18n.t('footer.terms'))}</a></li>

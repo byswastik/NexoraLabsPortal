@@ -387,7 +387,8 @@ export default {
     "dmca": "حقوق النشر",
     "cookies": "إعدادات الخصوصية",
     "offline_vault": "يعمل بدون إنترنت",
-    "copyright": "© {year} {site}. ألعاب متصفح فورية مجانية."
+    "copyright": "© {year} {site}. ألعاب متصفح فورية مجانية.",
+    "legal": "قانوني"
   },
   "pages": {
     "category_title": "ألعاب {cat}",

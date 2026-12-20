@@ -387,7 +387,8 @@ export default {
     "dmca": "DMCA",
     "cookies": "Cookie-Einstellungen",
     "offline_vault": "Läuft offline",
-    "copyright": "© {year} {site}. Kostenlose Browserspiele ohne Download."
+    "copyright": "© {year} {site}. Kostenlose Browserspiele ohne Download.",
+    "legal": "Rechtliches"
   },
   "pages": {
     "category_title": "{cat}-Spiele",

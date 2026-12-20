@@ -387,7 +387,8 @@ export default {
     "dmca": "DMCA",
     "cookies": "Préférences Cookies",
     "offline_vault": "Fonctionne hors ligne",
-    "copyright": "© {year} {site}. Jeux gratuits instantanés sur navigateur."
+    "copyright": "© {year} {site}. Jeux gratuits instantanés sur navigateur.",
+    "legal": "Mentions légales"
   },
   "pages": {
     "category_title": "Jeux de {cat}",

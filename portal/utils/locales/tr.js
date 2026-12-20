@@ -387,7 +387,8 @@ export default {
     "dmca": "DMCA",
     "cookies": "Çerez Ayarları",
     "offline_vault": "Çevrimdışı çalışır",
-    "copyright": "© {year} {site}. Ücretsiz anlık tarayıcı oyunları."
+    "copyright": "© {year} {site}. Ücretsiz anlık tarayıcı oyunları.",
+    "legal": "Yasal"
   },
   "pages": {
     "category_title": "{cat} Oyunları",

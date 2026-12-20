@@ -390,7 +390,8 @@ export default {
     "dmca": "DMCA",
     "cookies": "Cookie settings",
     "offline_vault": "Plays offline",
-    "copyright": "© {year} {site}. Free browser games."
+    "copyright": "© {year} {site}. Free browser games.",
+    "legal": "Legal"
   },
   "pages": {
     "category_title": "{cat} games",
