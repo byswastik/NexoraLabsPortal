@@ -2,7 +2,7 @@
 export default {
   "navigation": {
     "dashboard": "ホーム",
-    "collection": "コレクション",
+    "collection": "保存したゲーム",
     "arcade": "アーケード",
     "action": "アクション",
     "puzzle": "パズル",

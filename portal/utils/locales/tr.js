@@ -2,7 +2,7 @@
 export default {
   "navigation": {
     "dashboard": "Ana Sayfa",
-    "collection": "Koleksiyon",
+    "collection": "Kayıtlı oyunlar",
     "arcade": "Arcade",
     "action": "Aksiyon",
     "puzzle": "Bulmaca",

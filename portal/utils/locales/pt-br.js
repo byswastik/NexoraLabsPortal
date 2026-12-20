@@ -2,7 +2,7 @@
 export default {
   "navigation": {
     "dashboard": "Início",
-    "collection": "Coleção",
+    "collection": "Jogos salvos",
     "arcade": "Fliperama",
     "action": "Ação",
     "puzzle": "Quebra-cabeça",

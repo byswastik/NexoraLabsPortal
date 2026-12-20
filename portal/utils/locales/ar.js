@@ -2,7 +2,7 @@
 export default {
   "navigation": {
     "dashboard": "الرئيسية",
-    "collection": "المجموعة",
+    "collection": "الألعاب المحفوظة",
     "arcade": "آركيد",
     "action": "أكشن",
     "puzzle": "ألغاز",

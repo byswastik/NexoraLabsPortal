@@ -2,7 +2,7 @@
 export default {
   "navigation": {
     "dashboard": "Startseite",
-    "collection": "Sammlung",
+    "collection": "Gespeicherte Spiele",
     "arcade": "Arcade",
     "action": "Action",
     "puzzle": "Rätsel",
