@@ -48,7 +48,9 @@ export default {
     "profile": "الملف",
     "daily": "اليومي",
     "search_short": "بحث",
-    "command_palette_aria": "فتح البحث السريع ولوحة الأوامر"
+    "command_palette_aria": "فتح البحث السريع ولوحة الأوامر",
+    "theme_toast": "المظهر: {name}",
+    "language_toast": "اللغة: {name}"
   },
   "hud": {
     "mute": "كتم الصوت",
@@ -140,7 +142,11 @@ export default {
       "rank_tier": "المستوى",
       "player": "اللاعب",
       "link_copied": "تم نسخ الرابط إلى الحافظة!",
-      "downloaded": "تم تحميل بطاقة الإنجاز!"
+      "downloaded": "تم حفظ البطاقة.",
+      "shared": "تمت مشاركة البطاقة.",
+      "link_shared": "تمت مشاركة الرابط.",
+      "copied": "تم نسخ الرابط.",
+      "copy_failed": "تعذّر نسخ الرابط. انسخه من شريط العنوان."
     },
     "quests_modal": {
       "title": "المهمات اليومية",
@@ -215,11 +221,12 @@ export default {
     "about": "حول",
     "dmca": "حقوق النشر",
     "lvl_prefix": "مستوى",
-    "avatar_updated": "تم تحديث الصورة الرمزية: {name}!",
+    "avatar_updated": "تم تحديث الصورة الرمزية.",
     "profile_card_title": "انقر لعرض الملف الشخصي والإنجازات",
     "switch_avatar_aria": "تبديل الصورة الرمزية",
     "username_aria": "اسم اللاعب",
-    "reset_title": "إعادة ضبط الإحصائيات وأعلى النقاط"
+    "reset_title": "إعادة ضبط الإحصائيات وأعلى النقاط",
+    "name_updated": "تم تغيير الاسم إلى {name}."
   },
   "mobile_nav": {
     "home": "الرئيسية",
@@ -484,7 +491,8 @@ export default {
     "verified_count_plural": "{count} مراجعات محفوظة على هذا الجهاز",
     "saved": "تم حفظ المراجعة على هذا الجهاز.",
     "local_note": "تُحفظ المراجعات في هذا المتصفح فقط حاليًا.",
-    "you": "أنت"
+    "you": "أنت",
+    "type_first": "اكتب بضع كلمات أولًا."
   },
   "reset_modal": {
     "title": "إعادة ضبط البيانات المحلية؟",

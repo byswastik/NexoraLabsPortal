@@ -48,7 +48,9 @@ export default {
     "profile": "Profil",
     "daily": "Quotidien",
     "search_short": "Rechercher",
-    "command_palette_aria": "Ouvrir la recherche rapide et palette de commandes"
+    "command_palette_aria": "Ouvrir la recherche rapide et palette de commandes",
+    "theme_toast": "Thème : {name}",
+    "language_toast": "Langue : {name}"
   },
   "hud": {
     "mute": "Muet",
@@ -140,7 +142,11 @@ export default {
       "rank_tier": "Rang",
       "player": "Joueur",
       "link_copied": "Lien Copié !",
-      "downloaded": "Carte Téléchargée avec Succès !"
+      "downloaded": "Carte enregistrée.",
+      "shared": "Carte partagée.",
+      "link_shared": "Lien partagé.",
+      "copied": "Lien copié.",
+      "copy_failed": "Impossible de copier le lien. Copiez-le depuis la barre d'adresse."
     },
     "quests_modal": {
       "title": "Quêtes du jour",
@@ -215,11 +221,12 @@ export default {
     "about": "À propos",
     "dmca": "DMCA",
     "lvl_prefix": "NIV",
-    "avatar_updated": "Avatar mis à jour : {name} !",
+    "avatar_updated": "Avatar mis à jour.",
     "profile_card_title": "Cliquer pour voir Profil et Succès",
     "switch_avatar_aria": "Changer d'avatar débloqué",
     "username_aria": "Nom du joueur",
-    "reset_title": "Réinitialiser les statistiques et scores"
+    "reset_title": "Réinitialiser les statistiques et scores",
+    "name_updated": "Nom changé en {name}."
   },
   "mobile_nav": {
     "home": "Accueil",
@@ -486,7 +493,8 @@ export default {
     "verified_count_plural": "{count} avis enregistrés sur cet appareil",
     "saved": "Avis enregistré sur cet appareil.",
     "local_note": "Pour l'instant, les avis sont enregistrés dans ce navigateur uniquement.",
-    "you": "Vous"
+    "you": "Vous",
+    "type_first": "Écrivez quelques mots d'abord."
   },
   "reset_modal": {
     "title": "Réinitialiser les Données Locales ?",

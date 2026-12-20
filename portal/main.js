@@ -420,7 +420,7 @@ window.updateProfileAvatar = function(idx) {
     
     // Flash dynamic toast
     import('./components/Toast.js').then(module => {
-      module.showToast(`Player avatar updated.`);
+      module.showToast(i18n.t('sidebar.avatar_updated'));
     }).catch(() => {});
 
     // Update avatar selection state in place so FocusTrap & focus stay intact

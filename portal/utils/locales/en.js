@@ -48,7 +48,9 @@ export default {
     "profile": "Profile",
     "daily": "Daily",
     "search_short": "Search",
-    "command_palette_aria": "Open quick search and command palette"
+    "command_palette_aria": "Open quick search and command palette",
+    "theme_toast": "Theme: {name}",
+    "language_toast": "Language: {name}"
   },
   "hud": {
     "mute": "Mute",
@@ -140,7 +142,11 @@ export default {
       "rank_tier": "Rank",
       "player": "Player",
       "link_copied": "Link copied.",
-      "downloaded": "Card saved."
+      "downloaded": "Score card saved.",
+      "shared": "Score card shared.",
+      "link_shared": "Link shared.",
+      "copied": "Link copied.",
+      "copy_failed": "Couldn't copy the link. You can copy it from the address bar."
     },
     "quests_modal": {
       "title": "Daily quests",
@@ -218,11 +224,12 @@ export default {
     "about": "About",
     "dmca": "DMCA",
     "lvl_prefix": "LVL",
-    "avatar_updated": "Avatar updated: {name}!",
+    "avatar_updated": "Avatar updated.",
     "profile_card_title": "Click to view Player Profile & Achievements",
     "switch_avatar_aria": "Change avatar",
     "username_aria": "Player name",
-    "reset_title": "Reset player stats and high scores"
+    "reset_title": "Reset player stats and high scores",
+    "name_updated": "Name changed to {name}."
   },
   "mobile_nav": {
     "home": "Home",
@@ -489,7 +496,8 @@ export default {
     "verified_count_plural": "{count} reviews saved on this device",
     "saved": "Review saved on this device.",
     "local_note": "Reviews are saved in this browser only, for now.",
-    "you": "You"
+    "you": "You",
+    "type_first": "Write a few words first."
   },
   "reset_modal": {
     "title": "Reset your progress on this browser?",

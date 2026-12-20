@@ -48,7 +48,9 @@ export default {
     "profile": "プロフィール",
     "daily": "デイリー",
     "search_short": "検索",
-    "command_palette_aria": "クイック検索・コマンドパレットを開く"
+    "command_palette_aria": "クイック検索・コマンドパレットを開く",
+    "theme_toast": "テーマ: {name}",
+    "language_toast": "言語: {name}"
   },
   "hud": {
     "mute": "消音",
@@ -140,7 +142,11 @@ export default {
       "rank_tier": "ランク",
       "player": "プレイヤー",
       "link_copied": "リンクをコピーしました！",
-      "downloaded": "実績カードを保存しました！"
+      "downloaded": "スコアカードを保存しました。",
+      "shared": "スコアカードを共有しました。",
+      "link_shared": "リンクを共有しました。",
+      "copied": "リンクをコピーしました。",
+      "copy_failed": "リンクをコピーできませんでした。アドレスバーからコピーしてください。"
     },
     "quests_modal": {
       "title": "デイリークエスト",
@@ -215,11 +221,12 @@ export default {
     "about": "概要",
     "dmca": "DMCA",
     "lvl_prefix": "LVL",
-    "avatar_updated": "アバターを更新しました: {name}",
+    "avatar_updated": "アバターを変更しました。",
     "profile_card_title": "クリックしてプロフィールと実績を表示",
     "switch_avatar_aria": "アバターを切り替え",
     "username_aria": "プレイヤー名",
-    "reset_title": "統計とハイスコアをリセット"
+    "reset_title": "統計とハイスコアをリセット",
+    "name_updated": "名前を{name}に変更しました。"
   },
   "mobile_nav": {
     "home": "ホーム",
@@ -484,7 +491,8 @@ export default {
     "verified_count_plural": "この端末に{count}件のレビュー",
     "saved": "この端末にレビューを保存しました。",
     "local_note": "レビューは今のところこのブラウザにだけ保存されます。",
-    "you": "あなた"
+    "you": "あなた",
+    "type_first": "先にひとこと書いてください。"
   },
   "reset_modal": {
     "title": "ローカルデータを初期化しますか？",

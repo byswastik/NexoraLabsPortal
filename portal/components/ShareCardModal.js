@@ -325,7 +325,7 @@ export class ShareCardModal {
           const filePayload = { ...fullPayload, files: [this.preRenderedFile] };
           if (navigator.canShare(filePayload)) {
             await navigator.share(filePayload);
-            showToast('Achievement Card Shared!');
+            showToast(i18n.t('common.share.shared'));
             return;
           }
           const filesOnlyPayload = {
@@ -335,14 +335,14 @@ export class ShareCardModal {
           };
           if (navigator.canShare(filesOnlyPayload)) {
             await navigator.share(filesOnlyPayload);
-            showToast('Achievement Card Shared!');
+            showToast(i18n.t('common.share.shared'));
             return;
           }
         }
 
         if (typeof navigator.canShare !== 'function' || navigator.canShare(fullPayload)) {
           await navigator.share(fullPayload);
-          showToast('Achievement Link Shared!');
+          showToast(i18n.t('common.share.link_shared'));
           return;
         }
       } catch (err) {
@@ -376,7 +376,7 @@ export class ShareCardModal {
     link.download = `Nexora-${this.gameId || 'game'}-Score.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
-    showToast('Achievement Card Downloaded!');
+    showToast(i18n.t('common.share.downloaded'));
   }
 
   fallbackCopyText(text) {
@@ -388,9 +388,9 @@ export class ShareCardModal {
     ta.select();
     try {
       document.execCommand('copy');
-      showToast('Link Copied to Clipboard!');
+      showToast(i18n.t('common.share.copied'));
     } catch (_) {
-      showToast('Could not copy link automatically.');
+      showToast(i18n.t('common.share.copy_failed'));
     }
     if (ta.parentNode) document.body.removeChild(ta);
   }

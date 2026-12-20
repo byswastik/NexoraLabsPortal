@@ -48,7 +48,9 @@ export default {
     "profile": "Perfil",
     "daily": "Diario",
     "search_short": "Buscar",
-    "command_palette_aria": "Abrir búsqueda rápida y paleta de comandos"
+    "command_palette_aria": "Abrir búsqueda rápida y paleta de comandos",
+    "theme_toast": "Tema: {name}",
+    "language_toast": "Idioma: {name}"
   },
   "hud": {
     "mute": "Silenciar",
@@ -140,7 +142,11 @@ export default {
       "rank_tier": "Rango",
       "player": "Jugador",
       "link_copied": "¡Enlace Copiado al Portapapeles!",
-      "downloaded": "¡Tarjeta de Logro Descargada!"
+      "downloaded": "Tarjeta guardada.",
+      "shared": "Tarjeta compartida.",
+      "link_shared": "Enlace compartido.",
+      "copied": "Enlace copiado.",
+      "copy_failed": "No se pudo copiar el enlace. Cópialo desde la barra de direcciones."
     },
     "quests_modal": {
       "title": "Misiones diarias",
@@ -215,11 +221,12 @@ export default {
     "about": "Acerca de",
     "dmca": "DMCA",
     "lvl_prefix": "NVL",
-    "avatar_updated": "¡Avatar actualizado: {name}!",
+    "avatar_updated": "Avatar actualizado.",
     "profile_card_title": "Haz clic para ver Perfil y Logros",
     "switch_avatar_aria": "Cambiar avatar desbloqueado",
     "username_aria": "Nombre de usuario",
-    "reset_title": "Restablecer estadísticas y récords"
+    "reset_title": "Restablecer estadísticas y récords",
+    "name_updated": "Nombre cambiado a {name}."
   },
   "mobile_nav": {
     "home": "Inicio",
@@ -486,7 +493,8 @@ export default {
     "verified_count_plural": "{count} reseñas guardadas en este dispositivo",
     "saved": "Reseña guardada en este dispositivo.",
     "local_note": "Por ahora, las reseñas solo se guardan en este navegador.",
-    "you": "Tú"
+    "you": "Tú",
+    "type_first": "Escribe unas palabras primero."
   },
   "reset_modal": {
     "title": "¿Restablecer Datos Locales?",

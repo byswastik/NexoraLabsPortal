@@ -302,7 +302,7 @@ export function initSidebar() {
       } catch (_) {}
 
       import('./Toast.js').then(module => {
-        module.showToast(`Player name updated: ${newName}`);
+        module.showToast(i18n.t('sidebar.name_updated', { name: newName }));
       });
     });
 

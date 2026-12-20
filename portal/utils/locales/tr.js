@@ -48,7 +48,9 @@ export default {
     "profile": "Profil",
     "daily": "Günlük",
     "search_short": "Ara",
-    "command_palette_aria": "Hızlı arama ve komut paletini aç"
+    "command_palette_aria": "Hızlı arama ve komut paletini aç",
+    "theme_toast": "Tema: {name}",
+    "language_toast": "Dil: {name}"
   },
   "hud": {
     "mute": "Sessiz",
@@ -140,7 +142,11 @@ export default {
       "rank_tier": "Rütbe",
       "player": "Oyuncu",
       "link_copied": "Bağlantı Panoya Kopyalandı!",
-      "downloaded": "Başarı Kartı İndirildi!"
+      "downloaded": "Skor kartı kaydedildi.",
+      "shared": "Skor kartı paylaşıldı.",
+      "link_shared": "Bağlantı paylaşıldı.",
+      "copied": "Bağlantı kopyalandı.",
+      "copy_failed": "Bağlantı kopyalanamadı. Adres çubuğundan kopyalayabilirsin."
     },
     "quests_modal": {
       "title": "Günlük Görevler",
@@ -215,11 +221,12 @@ export default {
     "about": "Hakkında",
     "dmca": "DMCA",
     "lvl_prefix": "SVY",
-    "avatar_updated": "Avatar güncellendi: {name}!",
+    "avatar_updated": "Avatar güncellendi.",
     "profile_card_title": "Profil ve Başarılar için tıklayın",
     "switch_avatar_aria": "Açılan avatarı değiştir",
     "username_aria": "Oyuncu Kullanıcı Adı",
-    "reset_title": "Oyuncu istatistiklerini ve rekorları sıfırla"
+    "reset_title": "Oyuncu istatistiklerini ve rekorları sıfırla",
+    "name_updated": "Ad {name} olarak değişti."
   },
   "mobile_nav": {
     "home": "Ana Sayfa",
@@ -484,7 +491,8 @@ export default {
     "verified_count_plural": "Bu cihazda {count} değerlendirme",
     "saved": "Değerlendirme bu cihaza kaydedildi.",
     "local_note": "Değerlendirmeler şimdilik yalnızca bu tarayıcıda saklanır.",
-    "you": "Sen"
+    "you": "Sen",
+    "type_first": "Önce birkaç kelime yaz."
   },
   "reset_modal": {
     "title": "Yerel Veriler Sıfırlansın mı?",

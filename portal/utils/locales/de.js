@@ -48,7 +48,9 @@ export default {
     "profile": "Profil",
     "daily": "Täglich",
     "search_short": "Suche",
-    "command_palette_aria": "Schnellsuche und Befehlspalette öffnen"
+    "command_palette_aria": "Schnellsuche und Befehlspalette öffnen",
+    "theme_toast": "Design: {name}",
+    "language_toast": "Sprache: {name}"
   },
   "hud": {
     "mute": "Stummschalten",
@@ -140,7 +142,11 @@ export default {
       "rank_tier": "Rang",
       "player": "Spieler",
       "link_copied": "Link in die Zwischenablage kopiert!",
-      "downloaded": "Erfolgskarte Heruntergeladen!"
+      "downloaded": "Punktekarte gespeichert.",
+      "shared": "Punktekarte geteilt.",
+      "link_shared": "Link geteilt.",
+      "copied": "Link kopiert.",
+      "copy_failed": "Der Link ließ sich nicht kopieren. Kopiere ihn aus der Adressleiste."
     },
     "quests_modal": {
       "title": "Tägliche Aufgaben",
@@ -215,11 +221,12 @@ export default {
     "about": "Über uns",
     "dmca": "DMCA",
     "lvl_prefix": "LVL",
-    "avatar_updated": "Avatar aktualisiert: {name}!",
+    "avatar_updated": "Avatar geändert.",
     "profile_card_title": "Klicken für Profil & Erfolge",
     "switch_avatar_aria": "Freigeschalteten Avatar wechseln",
     "username_aria": "Spielername",
-    "reset_title": "Statistiken und Highscores zurücksetzen"
+    "reset_title": "Statistiken und Highscores zurücksetzen",
+    "name_updated": "Name geändert in {name}."
   },
   "mobile_nav": {
     "home": "Start",
@@ -486,7 +493,8 @@ export default {
     "verified_count_plural": "{count} Bewertungen auf diesem Gerät",
     "saved": "Bewertung auf diesem Gerät gespeichert.",
     "local_note": "Bewertungen werden vorerst nur in diesem Browser gespeichert.",
-    "you": "Du"
+    "you": "Du",
+    "type_first": "Schreib zuerst ein paar Worte."
   },
   "reset_modal": {
     "title": "Lokale Arcade-Daten zurücksetzen?",

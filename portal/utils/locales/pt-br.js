@@ -48,7 +48,9 @@ export default {
     "profile": "Perfil",
     "daily": "Diário",
     "search_short": "Buscar",
-    "command_palette_aria": "Abrir busca rápida e paleta de comandos"
+    "command_palette_aria": "Abrir busca rápida e paleta de comandos",
+    "theme_toast": "Tema: {name}",
+    "language_toast": "Idioma: {name}"
   },
   "hud": {
     "mute": "Silenciar",
@@ -140,7 +142,11 @@ export default {
       "rank_tier": "Classificação",
       "player": "Jogador",
       "link_copied": "Link Copiado!",
-      "downloaded": "Cartão Baixado com Sucesso!"
+      "downloaded": "Cartão salvo.",
+      "shared": "Cartão compartilhado.",
+      "link_shared": "Link compartilhado.",
+      "copied": "Link copiado.",
+      "copy_failed": "Não deu para copiar o link. Copie da barra de endereço."
     },
     "quests_modal": {
       "title": "Missões diárias",
@@ -215,11 +221,12 @@ export default {
     "about": "Sobre",
     "dmca": "DMCA",
     "lvl_prefix": "NVL",
-    "avatar_updated": "Avatar atualizado: {name}!",
+    "avatar_updated": "Avatar atualizado.",
     "profile_card_title": "Clique para ver Perfil e Conquistas",
     "switch_avatar_aria": "Trocar avatar desbloqueado",
     "username_aria": "Nome do jogador",
-    "reset_title": "Redefinir estatísticas e recordes"
+    "reset_title": "Redefinir estatísticas e recordes",
+    "name_updated": "Nome alterado para {name}."
   },
   "mobile_nav": {
     "home": "Início",
@@ -486,7 +493,8 @@ export default {
     "verified_count_plural": "{count} avaliações salvas neste aparelho",
     "saved": "Avaliação salva neste aparelho.",
     "local_note": "Por enquanto, as avaliações ficam salvas só neste navegador.",
-    "you": "Você"
+    "you": "Você",
+    "type_first": "Escreva algumas palavras primeiro."
   },
   "reset_modal": {
     "title": "Redefinir Dados Locais?",

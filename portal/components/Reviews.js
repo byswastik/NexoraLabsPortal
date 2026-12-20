@@ -210,7 +210,7 @@ export class Reviews {
                 const text = textInput ? textInput.value : '';
                 const tags = Array.from(this.element.querySelectorAll('.rev-tag-opt.selected')).map(el => (el.textContent || '').trim());
                 if (!text || text.trim() === '') {
-                    showToast('Please type a review message first.');
+                    showToast(i18n.t('reviews.type_first'));
                     return;
                 }
                 const cleanText = text.trim().slice(0, 500);

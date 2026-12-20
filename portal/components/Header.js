@@ -306,7 +306,7 @@ export function initHeader(routerInstance) {
 
     if (moveFocus) dot.focus();
     const themeLabel = dot.getAttribute('title') || selectedTheme.toUpperCase();
-    showToast(`Theme: ${themeLabel}`);
+    showToast(i18n.t('header.theme_toast', { name: themeLabel }));
     try {
       QuestManager.recordThemeSwitch();
     } catch (_) {}
@@ -363,7 +363,7 @@ export function initHeader(routerInstance) {
     shuffleBtn.addEventListener('click', () => {
       const randomIndex = Math.floor(Math.random() * GAMES_DATABASE.length);
       const chosen = GAMES_DATABASE[randomIndex];
-      showToast(`Random pick: ${chosen.title}`);
+      showToast(i18n.t('mobile_nav.shuffle_toast', { title: chosen.title }));
       if (routerInstance && typeof routerInstance.navigateTo === 'function') {
         const localized = typeof routerInstance.localizePath === 'function'
           ? routerInstance.localizePath('/game/' + chosen.id)
@@ -686,7 +686,7 @@ export function initHeader(routerInstance) {
         if (targetLocale && targetLocale !== i18n.getLocale()) {
           await i18n.setLocaleReady(targetLocale);
           const locObj = SUPPORTED_LOCALES[targetLocale];
-          showToast(`Language switched: ${locObj ? locObj.name : targetLocale.toUpperCase()}`);
+          showToast(i18n.t('header.language_toast', { name: locObj ? locObj.name : targetLocale.toUpperCase() }));
           if (routerInstance && typeof routerInstance.localizePath === 'function') {
             const rawPath = window.location.pathname;
             const { cleanPath } = routerInstance._decomposeLocalePath(rawPath);
