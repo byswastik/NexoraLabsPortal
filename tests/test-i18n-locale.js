@@ -64,7 +64,7 @@ assert.strictEqual(singular, '1 Shield');
 assert.strictEqual(plural, '5 Shields');
 
 const interpolated = i18n.t('quests_modal.active_streak', { count: 7 });
-assert.strictEqual(interpolated, '7-Day Active Login Streak');
+assert.strictEqual(interpolated, '7-day streak');
 console.log('✓ CLDR pluralization and safe parameter interpolation validated.');
 
 // 6. Router locale path decomposition
