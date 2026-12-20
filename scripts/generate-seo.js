@@ -841,6 +841,9 @@ async function generatePreRenderedRoutes() {
       i18n.setLocale(loc);
       const isEn = loc === 'en';
       const catName = i18n.t(`seo.cat_${game.category}`);
+      const summaryKey = `game_controls.${game.id}.summary`;
+      const localSummary = i18n.t(summaryKey);
+      const localControlsText = String(localSummary && localSummary !== summaryKey ? localSummary : controlsText).trim();
       const canonical = isEn ? `${domain}/game/${game.id}` : `${domain}/${loc}/game/${game.id}`;
       const routePath = isEn ? `/game/${game.id}` : `/${loc}/game/${game.id}`;
       const gameLinkPrefix = isEn ? '/game' : `/${loc}/game`;
@@ -857,7 +860,7 @@ async function generatePreRenderedRoutes() {
       const image = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${game.thumbnail}`;
 
       const q1 = i18n.t('seo.faq_q1', { title: game.title });
-      const a1 = i18n.t('seo.faq_a1', { title: game.title, cat: catName, controls: controlsText });
+      const a1 = i18n.t('seo.faq_a1', { title: game.title, cat: catName, controls: localControlsText.replace(/[.。]+$/, '') });
       const q2 = i18n.t('seo.faq_q2', { title: game.title });
       const a2 = i18n.t('seo.faq_a2', { title: game.title });
       const q3 = i18n.t('seo.faq_q3', { title: game.title });
@@ -909,7 +912,7 @@ async function generatePreRenderedRoutes() {
             <p>${escapeHtml(game.howToPlay || game.description)}</p>
 
             <h2>${escapeHtml(i18n.t('seo.controls_keybindings'))}</h2>
-            <p>${escapeHtml(controlsText)}</p>
+            <p>${escapeHtml(localControlsText)}</p>
 
             <div class="prerender-tag-list">
               ${(game.tags || []).map(tag => `<span class="prerender-tag-pill">#${escapeHtml(tag)}</span>`).join('')}

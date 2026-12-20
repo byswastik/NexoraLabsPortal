@@ -987,5 +987,153 @@ export default {
     "perk_streak": "Bônus de sequência: +25 XP por dia, por até 7 dias",
     "continue": "Continuar jogando",
     "announce": "Subiu de nível. Você chegou ao nível {level}, {rank}."
+  },
+  "game_controls": {
+    "neon-drift-3d": {
+      "bindings": [
+        "Acelerar",
+        "Virar para a esquerda ou direita",
+        "Drift",
+        "Nitro"
+      ],
+      "touch": "Direcional na tela, mais botões de drift, nitro e freio",
+      "summary": "Vire com WASD ou as setas, segure Shift ou Z para fazer drift e ganhar pontos, e aperte Espaço para o nitro."
+    },
+    "neon-knight": {
+      "bindings": [
+        "Andar para a esquerda ou direita (S desce da plataforma)",
+        "Pular; aperte de novo para pulo duplo",
+        "Ataque de espada",
+        "Esquiva",
+        "Defesa com escudo"
+      ],
+      "touch": "Direcional na tela, mais botões de pulo, espada, esquiva e defesa",
+      "summary": "Ande com A e D (S para descer), pule com Espaço ou W, ataque com J, Z ou clique esquerdo, esquive com K ou Shift e defenda com L, C ou clique direito."
+    },
+    "draw-to-smash": {
+      "bindings": [
+        "Desenhar formas",
+        "Mover a caneta e desenhar",
+        "Escolher barra, bloco ou cunha"
+      ],
+      "touch": "Desenhe formas com o dedo",
+      "summary": "Desenhe formas no ar com o mouse, o dedo ou a caneta do teclado. Solte para deixá-las cair e quebrar todos os ovos."
+    },
+    "pixel-gridiron": {
+      "bindings": [
+        "Desviar para a esquerda ou direita",
+        "Snap, giro ou chute",
+        "Mergulhar para a frente",
+        "Escolher jogada ou passe rápido"
+      ],
+      "touch": "Toque ou arraste para a frente para lançar; use os botões para girar, mergulhar e desviar",
+      "summary": "Toque ou arraste para a frente para mirar o passe, desvie com A e D ou os botões, aperte Espaço para snap, giro ou chute, e Shift para mergulhar."
+    },
+    "neon-chess": {
+      "bindings": [
+        "Escolher peça e casa",
+        "Mover o cursor do tabuleiro",
+        "Desfazer ou virar o tabuleiro"
+      ],
+      "touch": "Toque numa peça e depois no destino",
+      "summary": "Clique, toque ou use as setas e Espaço para ver os lances válidos. Faça roque, promova e jogue contra o computador ou um amigo no mesmo aparelho."
+    },
+    "retro-blocks": {
+      "bindings": [
+        "Mover o bloco para a esquerda ou direita",
+        "Girar",
+        "Queda rápida",
+        "Guardar peça"
+      ],
+      "touch": "Deslize para os lados para mover, toque para girar, deslize para baixo para soltar",
+      "summary": "Mova com A e D, gire com W, Cima, X ou Z, solte com Espaço e guarde com C ou Shift."
+    },
+    "laser-path": {
+      "bindings": [
+        "Colocar, arrastar e girar peças",
+        "Girar 45° o espelho ou prisma escolhido",
+        "Disparar o laser"
+      ],
+      "touch": "Toque numa peça, toque numa casa para colocar, arraste ou gire para orientar",
+      "summary": "Coloque espelhos, prismas, divisores e portais arrastando ou tocando, aperte R para girar 45° e Espaço para disparar o laser."
+    },
+    "cyber-rogue": {
+      "bindings": [
+        "Andar uma casa",
+        "Esperar um turno (+1 energia)",
+        "Golpe de escudo, estocada ou salto"
+      ],
+      "touch": "Toque numa casa vizinha para andar ou atacar; toque numa habilidade para usar",
+      "summary": "Ande casa a casa com WASD, as setas ou toques, ataque os monstros, gaste energia nas habilidades 1 a 3 e aperte Espaço para esperar."
+    },
+    "glitch-dungeon": {
+      "bindings": [
+        "Andar para a esquerda ou direita",
+        "Pular armadilhas",
+        "Reiniciar a sala"
+      ],
+      "touch": "Botões de esquerda, direita e pulo abaixo do jogo",
+      "summary": "Ande com A e D ou as setas, pule armadilhas com Espaço, W ou Cima, e aperte R para reiniciar."
+    },
+    "grid-overload": {
+      "bindings": [
+        "Pilotar (as armas atiram sozinhas)",
+        "Escolher melhoria"
+      ],
+      "touch": "Arraste em qualquer lugar para pilotar",
+      "summary": "Pilote com WASD, as setas ou o direcional de toque. As armas atiram e miram sozinhas."
+    },
+    "synthwave-tennis": {
+      "bindings": [
+        "Jogador 1: mover para a esquerda ou direita",
+        "Topspin ou slice",
+        "Jogador 2: mover para a esquerda ou direita"
+      ],
+      "touch": "Arraste para os lados para mover a raquete",
+      "summary": "Mova com A e D ou arrastando, dê efeito com W e S, e o jogador 2 usa as setas."
+    },
+    "cyber-drifter-2099": {
+      "bindings": [
+        "Virar e dirigir",
+        "Drift",
+        "Nitro"
+      ],
+      "touch": "Botões de esquerda e direita, mais drift e nitro",
+      "summary": "Vire com WASD ou as setas. Faça drift nas curvas com Espaço e acelere com Shift."
+    },
+    "quantum-pinball": {
+      "bindings": [
+        "Puxar e soltar a mola",
+        "Flipper esquerdo",
+        "Flipper direito",
+        "Empurrar a mesa (3 antes do tilt)"
+      ],
+      "touch": "Toque no lado esquerdo ou direito para bater, arraste a canaleta da mola para lançar",
+      "summary": "Segure Espaço, S ou Baixo para puxar a mola, aperte A ou Esquerda e D ou Direita para bater, e Shift ou N para empurrar."
+    },
+    "stickman-rope": {
+      "bindings": [
+        "Segure para agarrar e balançar; solte para voar"
+      ],
+      "touch": "Segure para agarrar uma âncora; solte para voar",
+      "summary": "Segure o mouse, o dedo ou Espaço para agarrar as âncoras brilhantes e balançar. Solte no alto para voar."
+    },
+    "water-sort": {
+      "bindings": [
+        "Escolha um tubo e despeje em outro",
+        "Mover o cursor ou escolher tubo por número",
+        "Desfazer ou reiniciar a fase"
+      ],
+      "touch": "Toque num tubo e depois no tubo de destino",
+      "summary": "Despeje cores entre os tubos até cada um ter uma só cor."
+    },
+    "word-block": {
+      "bindings": [
+        "Arraste ou toque letras vizinhas",
+        "Ande pela grade, ligue letras e envie"
+      ],
+      "touch": "Arraste ou toque letras ligadas e toque a última para pontuar",
+      "summary": "Trace letras para formar palavras. Cada palavra válida some e a grade se move."
+    }
   }
 };

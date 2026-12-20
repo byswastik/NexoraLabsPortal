@@ -987,5 +987,153 @@ export default {
     "perk_streak": "Bonus de série : +25 XP par jour, jusqu'à 7 jours",
     "continue": "Continuer à jouer",
     "announce": "Niveau supérieur. Vous avez atteint le niveau {level}, {rank}."
+  },
+  "game_controls": {
+    "neon-drift-3d": {
+      "bindings": [
+        "Accélérer",
+        "Tourner à gauche ou à droite",
+        "Drifter",
+        "Nitro"
+      ],
+      "touch": "Stick à l'écran, plus boutons drift, nitro et frein",
+      "summary": "Dirigez avec WASD ou les flèches, maintenez Shift ou Z pour drifter et marquer des points, et appuyez sur Espace pour la nitro."
+    },
+    "neon-knight": {
+      "bindings": [
+        "Aller à gauche ou à droite (S descend d'une plateforme)",
+        "Sauter, encore pour un double saut",
+        "Coup d'épée",
+        "Esquive",
+        "Parade au bouclier"
+      ],
+      "touch": "Croix à l'écran, plus boutons saut, épée, esquive et parade",
+      "summary": "Bougez avec A et D (S pour descendre), sautez avec Espace ou W, frappez avec J, Z ou clic gauche, esquivez avec K ou Shift et parez avec L, C ou clic droit."
+    },
+    "draw-to-smash": {
+      "bindings": [
+        "Dessiner des formes",
+        "Bouger le stylo et dessiner",
+        "Choisir barre, bloc ou cale"
+      ],
+      "touch": "Dessinez des formes du doigt",
+      "summary": "Dessinez des formes en l'air à la souris, au doigt ou au stylo clavier. Lâchez pour les faire tomber et casser tous les œufs."
+    },
+    "pixel-gridiron": {
+      "bindings": [
+        "Esquiver à gauche ou à droite",
+        "Snap, vrille ou coup de pied",
+        "Plonger en avant",
+        "Choisir une action ou une passe rapide"
+      ],
+      "touch": "Touchez ou glissez vers l'avant pour lancer ; boutons pour vriller, plonger et esquiver",
+      "summary": "Touchez ou glissez vers l'avant pour viser la passe, esquivez avec A et D ou les boutons, Espace pour snap, vrille ou coup de pied, et Shift pour plonger."
+    },
+    "neon-chess": {
+      "bindings": [
+        "Choisir une pièce et sa case",
+        "Bouger le curseur",
+        "Annuler ou retourner l'échiquier"
+      ],
+      "touch": "Touchez une pièce, puis sa destination",
+      "summary": "Cliquez, touchez ou utilisez les flèches et Espace pour voir les coups possibles. Roquez, promouvez et jouez contre l'ordinateur ou un ami sur le même appareil."
+    },
+    "retro-blocks": {
+      "bindings": [
+        "Bouger le bloc à gauche ou à droite",
+        "Tourner",
+        "Chute rapide",
+        "Garder la pièce"
+      ],
+      "touch": "Glissez sur le côté pour bouger, touchez pour tourner, glissez vers le bas pour lâcher",
+      "summary": "Bougez avec A et D, tournez avec W, Haut, X ou Z, lâchez avec Espace et gardez avec C ou Shift."
+    },
+    "laser-path": {
+      "bindings": [
+        "Placer, glisser et tourner les pièces",
+        "Tourner de 45° le miroir ou prisme choisi",
+        "Tirer le laser"
+      ],
+      "touch": "Touchez une pièce, puis une case pour la placer ; glissez ou tournez pour l'orienter",
+      "summary": "Placez miroirs, prismes, séparateurs et portails en glissant ou en touchant, R pour tourner de 45° et Espace pour tirer le laser."
+    },
+    "cyber-rogue": {
+      "bindings": [
+        "Avancer d'une case",
+        "Attendre un tour (+1 énergie)",
+        "Coup de bouclier, coup de lance ou bond"
+      ],
+      "touch": "Touchez une case voisine pour bouger ou attaquer ; touchez une compétence pour l'utiliser",
+      "summary": "Avancez case par case avec WASD, les flèches ou au toucher, frappez les monstres, dépensez de l'énergie sur les compétences 1 à 3 et Espace pour attendre."
+    },
+    "glitch-dungeon": {
+      "bindings": [
+        "Aller à gauche ou à droite",
+        "Sauter les pièges",
+        "Recommencer la salle"
+      ],
+      "touch": "Boutons gauche, droite et saut sous le jeu",
+      "summary": "Bougez avec A et D ou les flèches, sautez les pièges avec Espace, W ou Haut, et R pour recommencer."
+    },
+    "grid-overload": {
+      "bindings": [
+        "Diriger (les armes tirent seules)",
+        "Choisir une amélioration"
+      ],
+      "touch": "Glissez n'importe où pour diriger",
+      "summary": "Dirigez avec WASD, les flèches ou le stick tactile. Les armes visent et tirent seules."
+    },
+    "synthwave-tennis": {
+      "bindings": [
+        "Joueur 1 : aller à gauche ou à droite",
+        "Lift ou slice",
+        "Joueur 2 : aller à gauche ou à droite"
+      ],
+      "touch": "Glissez sur le côté pour bouger la raquette",
+      "summary": "Bougez avec A et D ou en glissant, donnez de l'effet avec W et S, et le joueur 2 utilise les flèches."
+    },
+    "cyber-drifter-2099": {
+      "bindings": [
+        "Diriger et conduire",
+        "Drifter",
+        "Nitro"
+      ],
+      "touch": "Boutons gauche et droite, plus drift et nitro",
+      "summary": "Dirigez avec WASD ou les flèches. Driftez dans les virages avec Espace et boostez avec Shift."
+    },
+    "quantum-pinball": {
+      "bindings": [
+        "Tirer et lâcher le lanceur",
+        "Flipper gauche",
+        "Flipper droit",
+        "Secouer la table (3 avant le tilt)"
+      ],
+      "touch": "Touchez à gauche ou à droite pour frapper, glissez le couloir du lanceur pour lancer",
+      "summary": "Maintenez Espace, S ou Bas pour tirer le lanceur, A ou Gauche et D ou Droite pour les flippers, et Shift ou N pour secouer."
+    },
+    "stickman-rope": {
+      "bindings": [
+        "Maintenir pour s'accrocher et se balancer, lâcher pour voler"
+      ],
+      "touch": "Maintenez pour vous accrocher, lâchez pour voler",
+      "summary": "Maintenez la souris, le doigt ou Espace pour vous accrocher aux ancres lumineuses et vous balancer. Lâchez en haut pour voler."
+    },
+    "water-sort": {
+      "bindings": [
+        "Choisir un tube et le verser dans un autre",
+        "Bouger le curseur ou choisir un tube par numéro",
+        "Annuler ou recommencer le niveau"
+      ],
+      "touch": "Touchez un tube, puis le tube où verser",
+      "summary": "Versez les couleurs d'un tube à l'autre jusqu'à ce que chacun n'ait qu'une couleur."
+    },
+    "word-block": {
+      "bindings": [
+        "Glisser ou toucher des lettres voisines",
+        "Se déplacer, relier les lettres et valider"
+      ],
+      "touch": "Glissez ou touchez des lettres reliées, puis touchez la dernière pour marquer",
+      "summary": "Reliez des lettres pour former des mots. Chaque mot valide disparaît et la grille se décale."
+    }
   }
 };

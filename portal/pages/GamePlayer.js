@@ -543,15 +543,16 @@ export class GamePlayerView {
       `;
     } else if (this.game.controls && typeof this.game.controls === 'object') {
       const kb = this.game.controls.keybindings || [];
+      const localControls = this._localControls();
       controlsContent = `
         <div class="controls-diagram-grid">
           <div class="controls-group-box">
             <div class="controls-group-title">${escapeHtml(i18n.t('common.player_controls.keyboard_commands'))}</div>
             <div class="controls-binding-list">
-              ${kb.map(b => `
+              ${kb.map((b, i) => `
                 <div class="controls-binding-row">
                   <div class="controls-keycap-cluster">${b.keys.map(k => `<kbd class="cyber-keycap">${escapeHtml(k)}</kbd>`).join('')}</div>
-                  <span class="controls-binding-label">${escapeHtml(b.label)}</span>
+                  <span class="controls-binding-label">${escapeHtml(localControls.bindings[i] || b.label)}</span>
                 </div>
               `).join('')}
             </div>
@@ -559,10 +560,10 @@ export class GamePlayerView {
           <div class="controls-group-box">
             <div class="controls-group-title">${escapeHtml(i18n.t('common.player_controls.mobile_touch_gestures'))}</div>
             <div class="touch-control-badge">
-              <span>${escapeHtml(this.game.controls.touch || 'Touchscreen Tap / Swipe')}</span>
+              <span>${escapeHtml(localControls.touch || this.game.controls.touch || i18n.t('player.tap_drag'))}</span>
             </div>
             <div class="controls-touch-summary">
-              ${escapeHtml(this.game.controls.summary || i18n.t('player.tap_drag'))}
+              ${escapeHtml(localControls.summary || this.game.controls.summary || i18n.t('player.tap_drag'))}
             </div>
           </div>
         </div>
@@ -852,7 +853,7 @@ export class GamePlayerView {
           <div class="faq-list">
             <div class="faq-item">
               <h3>${escapeHtml(i18n.t('seo.faq_q1', { title: this.game.title }))}</h3>
-              <p>${escapeHtml(String(i18n.t('seo.faq_a1', { title: this.game.title, cat: i18n.t(`common.categories.${String(this.game.category || '').toLowerCase()}`), controls: String((this.game.controls && (this.game.controls.summary || this.game.controls.touch)) || 'Touchscreen taps or keyboard arrows/WASD').trim().replace(/[.。]+$/, '') })).replace(/\.{2,}/g, '.'))}</p>
+              <p>${escapeHtml(String(i18n.t('seo.faq_a1', { title: this.game.title, cat: i18n.t(`common.categories.${String(this.game.category || '').toLowerCase()}`), controls: String(this._localControls().summary || (this.game.controls && (this.game.controls.summary || this.game.controls.touch)) || i18n.t('player.tap_drag')).trim().replace(/[.。]+$/, '') })).replace(/\.{2,}/g, '.'))}</p>
             </div>
             <div class="faq-item">
               <h3>${escapeHtml(i18n.t('seo.faq_q2', { title: this.game.title }))}</h3>
@@ -885,6 +886,21 @@ export class GamePlayerView {
     `;
   }
 
+
+  /**
+   * This game's control labels in the player's language (game_controls.<id> in the locale files).
+   * Missing pieces fall back to the English in games-db, so a new game still shows its controls.
+   */
+  _localControls() {
+    const key = `game_controls.${this.game?.id}`;
+    const val = i18n.t(key);
+    const obj = val && typeof val === 'object' ? val : {};
+    return {
+      bindings: Array.isArray(obj.bindings) ? obj.bindings : [],
+      touch: typeof obj.touch === 'string' ? obj.touch : '',
+      summary: typeof obj.summary === 'string' ? obj.summary : ''
+    };
+  }
 
   /** The Star Road count for this game, beside its title. Built-in games only. */
   _starsChipMarkup() {

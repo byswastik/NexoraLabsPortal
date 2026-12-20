@@ -987,5 +987,153 @@ export default {
     "perk_streak": "Serienbonus: +25 XP pro Tag, bis zu 7 Tage",
     "continue": "Weiterspielen",
     "announce": "Level-up. Du hast Level {level} erreicht, {rank}."
+  },
+  "game_controls": {
+    "neon-drift-3d": {
+      "bindings": [
+        "Gas geben",
+        "Nach links oder rechts lenken",
+        "Driften",
+        "Nitro"
+      ],
+      "touch": "Stick auf dem Bildschirm, dazu Drift-, Nitro- und Bremstasten",
+      "summary": "Lenke mit WASD oder den Pfeiltasten, halte Shift oder Z zum Driften für Punkte und drücke Leertaste für Nitro."
+    },
+    "neon-knight": {
+      "bindings": [
+        "Nach links oder rechts (S lässt dich durchfallen)",
+        "Springen, nochmal für Doppelsprung",
+        "Schwerthieb",
+        "Ausweichen",
+        "Schildblock"
+      ],
+      "touch": "Steuerkreuz auf dem Bildschirm, dazu Sprung, Schwert, Ausweichen und Block",
+      "summary": "Laufe mit A und D (S nach unten), springe mit Leertaste oder W, schlage mit J, Z oder Linksklick, weiche mit K oder Shift aus und blocke mit L, C oder Rechtsklick."
+    },
+    "draw-to-smash": {
+      "bindings": [
+        "Formen zeichnen",
+        "Stift bewegen und zeichnen",
+        "Stange, Block oder Keil wählen"
+      ],
+      "touch": "Zeichne Formen mit dem Finger",
+      "summary": "Zeichne Formen in die Luft mit Maus, Finger oder Tastaturstift. Lass los, damit sie fallen und jedes Ei zerschlagen."
+    },
+    "pixel-gridiron": {
+      "bindings": [
+        "Nach links oder rechts ausweichen",
+        "Snap, Drehung oder Field Goal",
+        "Nach vorn hechten",
+        "Spielzug oder schnellen Pass wählen"
+      ],
+      "touch": "Tippe oder ziehe nach vorn zum Werfen; Tasten zum Drehen, Hechten und Ausweichen",
+      "summary": "Tippe oder ziehe nach vorn, um zu passen, weiche mit A und D oder den Tasten aus, drücke Leertaste für Snap, Drehung oder Kick und Shift zum Hechten."
+    },
+    "neon-chess": {
+      "bindings": [
+        "Figur und Feld wählen",
+        "Brett-Cursor bewegen",
+        "Zug zurück oder Brett drehen"
+      ],
+      "touch": "Tippe eine Figur an, dann ihr Ziel",
+      "summary": "Klicke, tippe oder nutze Pfeiltasten und Leertaste für erlaubte Züge. Rochiere, wandle um und spiele gegen den Computer oder jemanden am selben Gerät."
+    },
+    "retro-blocks": {
+      "bindings": [
+        "Block nach links oder rechts",
+        "Drehen",
+        "Sofort fallen lassen",
+        "Teil halten"
+      ],
+      "touch": "Wische zur Seite zum Bewegen, tippe zum Drehen, wische nach unten zum Fallenlassen",
+      "summary": "Bewege mit A und D, drehe mit W, Hoch, X oder Z, lass mit Leertaste fallen und halte mit C oder Shift."
+    },
+    "laser-path": {
+      "bindings": [
+        "Teile setzen, ziehen und drehen",
+        "Gewählten Spiegel oder Prisma um 45° drehen",
+        "Laser abfeuern"
+      ],
+      "touch": "Tippe ein Teil an, dann ein Feld zum Setzen; ziehen oder drehen zum Ausrichten",
+      "summary": "Setze Spiegel, Prismen, Teiler und Portale per Ziehen oder Tippen, drehe sie mit R um 45° und feuere den Laser mit Leertaste."
+    },
+    "cyber-rogue": {
+      "bindings": [
+        "Ein Feld gehen",
+        "Eine Runde warten (+1 Energie)",
+        "Schildstoß, Speerstoß oder Sprung"
+      ],
+      "touch": "Tippe ein Nachbarfeld zum Gehen oder Angreifen; tippe eine Fähigkeit zum Nutzen",
+      "summary": "Gehe Feld für Feld mit WASD, Pfeiltasten oder Tippen, triff die Monster, nutze Energie für Fähigkeiten 1 bis 3 und drücke Leertaste zum Warten."
+    },
+    "glitch-dungeon": {
+      "bindings": [
+        "Nach links oder rechts",
+        "Über Fallen springen",
+        "Raum neu starten"
+      ],
+      "touch": "Links-, Rechts- und Sprungtasten unter dem Spiel",
+      "summary": "Laufe mit A und D oder den Pfeilen, springe mit Leertaste, W oder Hoch über Fallen und drücke R für einen Neustart."
+    },
+    "grid-overload": {
+      "bindings": [
+        "Steuern (Waffen feuern selbst)",
+        "Upgrade wählen"
+      ],
+      "touch": "Ziehe irgendwo, um zu steuern",
+      "summary": "Steuere mit WASD, den Pfeilen oder dem Touch-Stick. Die Waffen zielen und feuern selbst."
+    },
+    "synthwave-tennis": {
+      "bindings": [
+        "Spieler 1: nach links oder rechts",
+        "Topspin oder Slice",
+        "Spieler 2: nach links oder rechts"
+      ],
+      "touch": "Ziehe seitlich, um den Schläger zu bewegen",
+      "summary": "Bewege dich mit A und D oder durch Ziehen, gib mit W und S Spin, Spieler 2 nutzt die Pfeiltasten."
+    },
+    "cyber-drifter-2099": {
+      "bindings": [
+        "Lenken und fahren",
+        "Driften",
+        "Nitro"
+      ],
+      "touch": "Links- und Rechtstasten, dazu Drift und Nitro",
+      "summary": "Lenke mit WASD oder den Pfeiltasten. Drifte mit Leertaste durch Kurven und boost mit Shift."
+    },
+    "quantum-pinball": {
+      "bindings": [
+        "Feder spannen und abschießen",
+        "Linker Flipper",
+        "Rechter Flipper",
+        "Tisch anstoßen (3 vor dem Tilt)"
+      ],
+      "touch": "Tippe links oder rechts zum Schlagen, ziehe die Federbahn zum Abschießen",
+      "summary": "Halte Leertaste, S oder Runter zum Spannen, drücke A oder Links und D oder Rechts für die Flipper und Shift oder N zum Anstoßen."
+    },
+    "stickman-rope": {
+      "bindings": [
+        "Halten zum Greifen und Schwingen, loslassen zum Fliegen"
+      ],
+      "touch": "Halten zum Greifen eines Ankers, loslassen zum Fliegen",
+      "summary": "Halte Maus, Finger oder Leertaste, um dich an den leuchtenden Ankern festzuhalten und zu schwingen. Lass oben los, um zu fliegen."
+    },
+    "water-sort": {
+      "bindings": [
+        "Röhre wählen und in eine andere gießen",
+        "Cursor bewegen oder Röhre per Zahl wählen",
+        "Zug zurück oder Level neu starten"
+      ],
+      "touch": "Tippe eine Röhre an, dann die Ziel-Röhre",
+      "summary": "Gieße Farben zwischen Röhren um, bis jede nur eine Farbe hat."
+    },
+    "word-block": {
+      "bindings": [
+        "Nachbarbuchstaben ziehen oder antippen",
+        "Im Raster bewegen, Buchstaben verbinden und senden"
+      ],
+      "touch": "Verbundene Buchstaben ziehen oder antippen, den letzten antippen für Punkte",
+      "summary": "Verbinde Buchstaben zu Wörtern. Jedes echte Wort verschwindet und das Raster rückt nach."
+    }
   }
 };

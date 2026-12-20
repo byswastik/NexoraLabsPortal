@@ -990,5 +990,153 @@ export default {
     "perk_streak": "Daily streak bonus: +25 XP a day, for up to 7 days",
     "continue": "Keep playing",
     "announce": "Level up. You reached level {level}, {rank}."
+  },
+  "game_controls": {
+    "neon-drift-3d": {
+      "bindings": [
+        "Accelerate",
+        "Steer left or right",
+        "Drift",
+        "Nitro boost"
+      ],
+      "touch": "On-screen stick, plus drift, nitro and brake buttons",
+      "summary": "Steer with WASD or the arrow keys, hold Shift or Z to drift for points, and press Space for nitro."
+    },
+    "neon-knight": {
+      "bindings": [
+        "Move left or right (S drops through a ledge)",
+        "Jump, press again to double jump",
+        "Sword attack",
+        "Dash",
+        "Shield parry"
+      ],
+      "touch": "On-screen pad, plus jump, sword, dash and parry buttons",
+      "summary": "Move with A and D (S drops down), jump with Space or W, slash with J, Z or left click, dash with K or Shift, and parry with L, C or right click."
+    },
+    "draw-to-smash": {
+      "bindings": [
+        "Draw shapes",
+        "Move the pen and draw",
+        "Pick a bar, block or wedge shape"
+      ],
+      "touch": "Draw shapes with your finger",
+      "summary": "Draw shapes in mid-air with the mouse, your finger or the keyboard pen. Let go to drop them and smash every egg."
+    },
+    "pixel-gridiron": {
+      "bindings": [
+        "Dodge left or right",
+        "Snap, spin or kick a field goal",
+        "Dive forward",
+        "Pick a play or a quick pass"
+      ],
+      "touch": "Tap or drag downfield to throw; use the buttons to spin, dive and dodge",
+      "summary": "Tap or drag downfield to aim a pass, dodge with A and D or the buttons, press Space to snap, spin or kick, and Shift to dive."
+    },
+    "neon-chess": {
+      "bindings": [
+        "Pick a piece and its square",
+        "Move the board cursor",
+        "Undo a move or flip the board"
+      ],
+      "touch": "Tap a piece, then tap where it goes",
+      "summary": "Click, tap or use the arrows and Space to see legal moves. Castle, promote, and play the computer or a friend on the same device."
+    },
+    "retro-blocks": {
+      "bindings": [
+        "Move the block left or right",
+        "Rotate",
+        "Hard drop",
+        "Hold piece"
+      ],
+      "touch": "Swipe left or right to move, tap to rotate, swipe down to drop",
+      "summary": "Move with A and D, rotate with W, Up, X or Z, hard drop with Space, and hold with C or Shift."
+    },
+    "laser-path": {
+      "bindings": [
+        "Place, drag and turn pieces",
+        "Turn the selected mirror or prism 45°",
+        "Fire the laser"
+      ],
+      "touch": "Tap a piece, tap a tile to place it, drag or spin to turn it",
+      "summary": "Place mirrors, prisms, splitters and portals by dragging or tapping, press R to turn them 45°, and Space to fire the laser."
+    },
+    "cyber-rogue": {
+      "bindings": [
+        "Move one hex",
+        "Wait a turn (+1 energy)",
+        "Shield bash, spear lunge or leap"
+      ],
+      "touch": "Tap a nearby hex to move or attack; tap a skill to use it",
+      "summary": "Move hex by hex with WASD, the arrows or taps, hit the monsters, spend energy on skills 1 to 3, and press Space to wait."
+    },
+    "glitch-dungeon": {
+      "bindings": [
+        "Move left or right",
+        "Jump over traps",
+        "Restart the room"
+      ],
+      "touch": "Left, right and jump buttons under the game",
+      "summary": "Move with A and D or the arrows, jump traps with Space, W or Up, and press R to restart."
+    },
+    "grid-overload": {
+      "bindings": [
+        "Steer (weapons fire by themselves)",
+        "Pick an upgrade"
+      ],
+      "touch": "Drag anywhere to steer",
+      "summary": "Steer with WASD, the arrows or the touch stick. Weapons fire and aim by themselves."
+    },
+    "synthwave-tennis": {
+      "bindings": [
+        "Player 1: move left or right",
+        "Topspin or slice",
+        "Player 2: move left or right"
+      ],
+      "touch": "Drag sideways to move your racket",
+      "summary": "Move with A and D or by dragging, add spin with W and S, and player 2 uses the arrow keys."
+    },
+    "cyber-drifter-2099": {
+      "bindings": [
+        "Steer and drive",
+        "Drift",
+        "Nitro boost"
+      ],
+      "touch": "Left and right buttons, plus drift and nitro",
+      "summary": "Steer with WASD or the arrow keys. Drift through bends with Space and boost with Shift."
+    },
+    "quantum-pinball": {
+      "bindings": [
+        "Pull and launch the plunger",
+        "Left flipper",
+        "Right flipper",
+        "Nudge the table (3 nudges before tilt)"
+      ],
+      "touch": "Tap the left or right side to flip, drag the plunger lane to launch",
+      "summary": "Hold Space, S or Down to pull the plunger, press A or Left and D or Right to flip, and Shift or N to nudge."
+    },
+    "stickman-rope": {
+      "bindings": [
+        "Hold to grab a pillar and swing, let go to fly"
+      ],
+      "touch": "Hold to grab an anchor, let go to fly",
+      "summary": "Hold the mouse, your finger or Space to grab the glowing anchors and swing. Let go at the top of the swing to fly."
+    },
+    "water-sort": {
+      "bindings": [
+        "Pick a tube, then pour into another",
+        "Move the tube cursor or pick a tube by number",
+        "Undo or restart the level"
+      ],
+      "touch": "Tap a tube, then tap the tube to pour into",
+      "summary": "Pour colors between tubes until each tube holds one color."
+    },
+    "word-block": {
+      "bindings": [
+        "Drag or tap letters next to each other",
+        "Move around the grid, chain letters and submit"
+      ],
+      "touch": "Drag or tap linked letters, then tap the last one to score",
+      "summary": "Trace letters to make words. Each real word clears and the grid shifts."
+    }
   }
 };

@@ -985,5 +985,153 @@ export default {
     "perk_streak": "Seri bonusu: 7 güne kadar günde +25 XP",
     "continue": "Oynamaya devam et",
     "announce": "Seviye atladın. {level}. seviye, {rank}."
+  },
+  "game_controls": {
+    "neon-drift-3d": {
+      "bindings": [
+        "Gaz ver",
+        "Sola ya da sağa dön",
+        "Drift yap",
+        "Nitro"
+      ],
+      "touch": "Ekranda çubuk, ayrıca drift, nitro ve fren düğmeleri",
+      "summary": "WASD ya da ok tuşlarıyla dön, puan için Shift ya da Z'yi basılı tutup drift yap, nitro için Boşluk'a bas."
+    },
+    "neon-knight": {
+      "bindings": [
+        "Sola ya da sağa git (S ile platformdan in)",
+        "Zıpla, tekrar basınca çift zıpla",
+        "Kılıç saldırısı",
+        "Kaçış",
+        "Kalkanla savuşturma"
+      ],
+      "touch": "Ekranda yön tuşları, ayrıca zıplama, kılıç, kaçış ve savuşturma düğmeleri",
+      "summary": "A ve D ile yürü (S ile aşağı in), Boşluk ya da W ile zıpla, J, Z ya da sol tıkla vur, K ya da Shift ile kaç, L, C ya da sağ tıkla savuştur."
+    },
+    "draw-to-smash": {
+      "bindings": [
+        "Şekil çiz",
+        "Kalemi oynat ve çiz",
+        "Çubuk, blok ya da kama seç"
+      ],
+      "touch": "Parmağınla şekil çiz",
+      "summary": "Fare, parmak ya da klavye kalemiyle havada şekiller çiz. Bırakınca düşüp bütün yumurtaları kırarlar."
+    },
+    "pixel-gridiron": {
+      "bindings": [
+        "Sola ya da sağa çalım at",
+        "Snap, dönüş ya da şut",
+        "İleri atıl",
+        "Oyun ya da hızlı pas seç"
+      ],
+      "touch": "Atmak için ileri dokun ya da sürükle; dönmek, atılmak ve çalım için düğmeler",
+      "summary": "Pas için ileri dokun ya da sürükle, A ve D ya da düğmelerle çalım at, snap, dönüş ya da şut için Boşluk, atılmak için Shift."
+    },
+    "neon-chess": {
+      "bindings": [
+        "Taşı ve kareyi seç",
+        "Tahta imlecini oynat",
+        "Hamleyi geri al ya da tahtayı çevir"
+      ],
+      "touch": "Bir taşa, sonra gideceği yere dokun",
+      "summary": "Geçerli hamleleri görmek için tıkla, dokun ya da oklar ve Boşluk'u kullan. Rok yap, terfi ettir, bilgisayara ya da aynı cihazdaki bir arkadaşına karşı oyna."
+    },
+    "retro-blocks": {
+      "bindings": [
+        "Bloğu sola ya da sağa kaydır",
+        "Döndür",
+        "Hızlı bırak",
+        "Parçayı sakla"
+      ],
+      "touch": "Kaydırmak için yana kaydır, döndürmek için dokun, bırakmak için aşağı kaydır",
+      "summary": "A ve D ile kaydır, W, Yukarı, X ya da Z ile döndür, Boşluk ile bırak, C ya da Shift ile sakla."
+    },
+    "laser-path": {
+      "bindings": [
+        "Parçaları yerleştir, sürükle ve döndür",
+        "Seçili aynayı ya da prizmayı 45° döndür",
+        "Lazeri ateşle"
+      ],
+      "touch": "Bir parçaya, sonra bir kareye dokunup yerleştir; döndürmek için sürükle ya da çevir",
+      "summary": "Ayna, prizma, bölücü ve portalları sürükleyerek ya da dokunarak yerleştir, R ile 45° döndür, Boşluk ile lazeri ateşle."
+    },
+    "cyber-rogue": {
+      "bindings": [
+        "Bir kare ilerle",
+        "Bir tur bekle (+1 enerji)",
+        "Kalkan darbesi, mızrak hamlesi ya da sıçrama"
+      ],
+      "touch": "Yürümek ya da saldırmak için yakın kareye, kullanmak için yeteneğe dokun",
+      "summary": "WASD, oklar ya da dokunarak kare kare ilerle, canavarlara vur, 1-3 yetenekleri için enerji harca, beklemek için Boşluk'a bas."
+    },
+    "glitch-dungeon": {
+      "bindings": [
+        "Sola ya da sağa git",
+        "Tuzakların üstünden zıpla",
+        "Odayı baştan başlat"
+      ],
+      "touch": "Oyunun altında sol, sağ ve zıplama düğmeleri",
+      "summary": "A ve D ya da oklarla git, Boşluk, W ya da Yukarı ile tuzaklardan zıpla, R ile baştan başla."
+    },
+    "grid-overload": {
+      "bindings": [
+        "Yön ver (silahlar kendi ateş eder)",
+        "Geliştirme seç"
+      ],
+      "touch": "Yön vermek için herhangi bir yeri sürükle",
+      "summary": "WASD, oklar ya da dokunmatik çubukla yön ver. Silahlar kendi nişan alıp ateş eder."
+    },
+    "synthwave-tennis": {
+      "bindings": [
+        "1. oyuncu: sola ya da sağa git",
+        "Topspin ya da slice",
+        "2. oyuncu: sola ya da sağa git"
+      ],
+      "touch": "Raketi oynatmak için yana sürükle",
+      "summary": "A ve D ile ya da sürükleyerek git, W ve S ile falso ver, 2. oyuncu ok tuşlarını kullanır."
+    },
+    "cyber-drifter-2099": {
+      "bindings": [
+        "Yön ver ve sür",
+        "Drift yap",
+        "Nitro"
+      ],
+      "touch": "Sol ve sağ düğmeleri, ayrıca drift ve nitro",
+      "summary": "WASD ya da ok tuşlarıyla yön ver. Virajlarda Boşluk ile drift yap, Shift ile hızlan."
+    },
+    "quantum-pinball": {
+      "bindings": [
+        "Yayı çek ve fırlat",
+        "Sol palet",
+        "Sağ palet",
+        "Masayı it (tilt öncesi 3 kez)"
+      ],
+      "touch": "Vurmak için sola ya da sağa dokun, fırlatmak için yay şeridini sürükle",
+      "summary": "Yayı çekmek için Boşluk, S ya da Aşağı'yı basılı tut, paletler için A ya da Sol ve D ya da Sağ'a, itmek için Shift ya da N'ye bas."
+    },
+    "stickman-rope": {
+      "bindings": [
+        "Tutunup sallanmak için basılı tut, uçmak için bırak"
+      ],
+      "touch": "Çapaya tutunmak için basılı tut, uçmak için bırak",
+      "summary": "Parlayan çapalara tutunup sallanmak için fareyi, parmağını ya da Boşluk'u basılı tut. Salınımın tepesinde bırakıp uç."
+    },
+    "water-sort": {
+      "bindings": [
+        "Bir tüp seç ve başka bir tüpe dök",
+        "İmleci oynat ya da numarayla tüp seç",
+        "Geri al ya da bölümü baştan başlat"
+      ],
+      "touch": "Bir tüpe, sonra döküleceği tüpe dokun",
+      "summary": "Her tüpte tek renk kalana kadar renkleri tüpler arasında dök."
+    },
+    "word-block": {
+      "bindings": [
+        "Yan yana harfleri sürükle ya da dokun",
+        "Izgarada gez, harfleri bağla ve gönder"
+      ],
+      "touch": "Bağlı harfleri sürükle ya da dokun, puan için sonuncuya dokun",
+      "summary": "Kelime kurmak için harfleri birleştir. Her geçerli kelime silinir ve ızgara kayar."
+    }
   }
 };
