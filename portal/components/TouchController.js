@@ -11,6 +11,9 @@
  * - Tactile on-screen action buttons (A, B) with circular Voronoi hit-testing for smooth thumb-roll (DEF-05-10)
  */
 
+import { i18n } from '../utils/i18n.js';
+import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
+
 function setCssVar(el, prop, value) {
   if (el?.style && typeof el.style.setProperty === 'function') {
     el.style.setProperty(prop, String(value));
@@ -85,9 +88,9 @@ export class TouchController {
 
   render() {
     this.element.innerHTML = `
-      <div class="tc-container ${this.flipped ? 'flipped' : ''}" style="--tc-opacity: ${this.opacity}">
+      <div class="tc-container ${this.flipped ? 'flipped' : ''}">
         <!-- Dynamic Floating Virtual Analog Thumbstick Zone -->
-        <div class="tc-joystick-zone" id="tc-joystick-zone" aria-label="Analog Thumbstick">
+        <div class="tc-joystick-zone" id="tc-joystick-zone" aria-label="${escapeAttribute(i18n.t('touch.stick_aria'))}">
           <div class="tc-joystick-base" id="tc-joystick-base">
             <div class="tc-joystick-crosshair"></div>
             <div class="tc-joystick-knob" id="tc-joystick-knob">
@@ -97,27 +100,29 @@ export class TouchController {
         </div>
 
         <!-- Tactile Action Buttons Zone -->
-        <div class="tc-actions" aria-label="Action Buttons">
-          <button class="tc-btn tc-action-b" id="tc-btn-b" data-key="Shift" aria-label="Button B Jump">
+        <div class="tc-actions" aria-label="${escapeAttribute(i18n.t('touch.buttons_aria'))}">
+          <button class="tc-btn tc-action-b" id="tc-btn-b" data-key="Shift" aria-label="${escapeAttribute(i18n.t('touch.b_aria'))}">
             <span class="tc-btn-label">B</span>
-            <span class="tc-btn-sub">JUMP</span>
+            <span class="tc-btn-sub">${escapeHtml(i18n.t('touch.jump'))}</span>
           </button>
-          <button class="tc-btn tc-action-a" id="tc-btn-a" data-key=" " aria-label="Button A Fire">
+          <button class="tc-btn tc-action-a" id="tc-btn-a" data-key=" " aria-label="${escapeAttribute(i18n.t('touch.a_aria'))}">
             <span class="tc-btn-label">A</span>
-            <span class="tc-btn-sub">FIRE</span>
+            <span class="tc-btn-sub">${escapeHtml(i18n.t('touch.fire'))}</span>
           </button>
         </div>
 
         <!-- Controller Preferences -->
         <div class="tc-controls">
-          <button id="tc-flip" class="tc-hud-btn" title="Flip controller layout">FLIP</button>
+          <button id="tc-flip" class="tc-hud-btn" title="${escapeAttribute(i18n.t('touch.flip'))}" aria-label="${escapeAttribute(i18n.t('touch.flip'))}">${escapeHtml(i18n.t('touch.flip_short'))}</button>
           <div class="tc-opacity-wrapper">
-            <input type="range" id="tc-opacity" min="0.2" max="1" step="0.05" value="${this.opacity}" title="Controller Opacity">
+            <input type="range" id="tc-opacity" min="0.2" max="1" step="0.05" value="${this.opacity}" title="${escapeAttribute(i18n.t('touch.opacity'))}" aria-label="${escapeAttribute(i18n.t('touch.opacity'))}">
           </div>
-          <button id="tc-close" class="tc-hud-btn tc-close-btn" title="Close touch HUD">&times;</button>
+          <button id="tc-close" class="tc-hud-btn tc-close-btn" title="${escapeAttribute(i18n.t('touch.close'))}" aria-label="${escapeAttribute(i18n.t('touch.close'))}">&times;</button>
         </div>
       </div>
     `;
+    const container = this.element.querySelector('.tc-container');
+    if (container) setCssVar(container, '--tc-opacity', this.opacity);
   }
 
   _updateCachedRects() {

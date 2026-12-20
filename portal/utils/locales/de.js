@@ -173,7 +173,27 @@ export default {
     "up_next": "Als Nächstes",
     "search_games": "Spiele suchen...",
     "previous": "Zurück",
-    "next": "Weiter"
+    "next": "Weiter",
+    "palette": {
+      "title": "Spiele suchen",
+      "close_aria": "Suche schließen",
+      "cats_aria": "Nach Kategorie filtern",
+      "results_aria": "Ergebnisse",
+      "no_results": "Kein Spiel passt zu dieser Suche.",
+      "nav": "bewegen",
+      "launch": "spielen",
+      "close": "schließen",
+      "play": "Spielen",
+      "announce_query": "{count} Spiel gefunden für „{q}“",
+      "announce_query_plural": "{count} Spiele gefunden für „{q}“",
+      "announce_cat": "{count} {cat}-Spiel verfügbar",
+      "announce_cat_plural": "{count} {cat}-Spiele verfügbar",
+      "announce_all": "{count} Spiele verfügbar",
+      "opened": "Suche geöffnet. Tippe, um ein Spiel zu finden, und nutze die Pfeiltasten hoch und runter."
+    },
+    "close_menu": "Menü schließen",
+    "main_nav": "Hauptmenü",
+    "close": "Schließen"
   },
   "sidebar": {
     "categories_label": "Spielkategorien",
@@ -230,7 +250,9 @@ export default {
     "quests_banner_title": "Tägliche Quests",
     "quests_banner_desc": "Meistere spannende Aufgaben für XP und Level-Ups!",
     "open_quests": "Quests öffnen",
-    "offline_vault": "Offline spielbar"
+    "offline_vault": "Offline spielbar",
+    "offline_empty_title": "Noch keine Spiele offline gespeichert",
+    "offline_empty_body": "Öffne ein Spiel einmal online, dann läuft es hier auch offline."
   },
   "player": {
     "quick_play": "SCHNELLSTART",
@@ -277,7 +299,10 @@ export default {
     "t_share": "Teilen (Shift+S)",
     "rival": "ein Rivale",
     "made_by": "Gemacht von",
-    "tags_label": "Schlagwörter"
+    "tags_label": "Schlagwörter",
+    "timeout_title": "Das Spiel braucht zu lange zum Starten",
+    "timeout_desc": "Eine langsame Verbindung oder ein Werbeblocker kann das Laden verhindern.",
+    "timeout_retry": "Erneut versuchen"
   },
   "consent": {
     "banner_aria": "Cookie- und Datenschutzeinwilligung",
@@ -438,7 +463,15 @@ export default {
     "placeholder": "Teile mit, was an diesem Spiel Spaß macht...",
     "submit_btn": "Absenden",
     "empty": "Noch keine schriftlichen Bewertungen — stimme oben schnell ab!",
-    "verified_count": "{count} Bewertungen"
+    "verified_count": "{count} Bewertungen",
+    "rating_aria": "Deine Bewertung",
+    "star_aria": "{count} Stern",
+    "star_aria_plural": "{count} Sterne",
+    "tags_aria": "Was dir gefiel",
+    "tag_smooth": "Läuft flüssig",
+    "tag_fun": "Macht Spaß",
+    "tag_art": "Tolle Grafik",
+    "tag_hard": "Fordernd"
   },
   "reset_modal": {
     "title": "Lokale Arcade-Daten zurücksetzen?",
@@ -904,5 +937,40 @@ export default {
       "beat_pb": "Stell in einem Spiel eine neue Bestleistung auf",
       "daily_challenge": "Spiel eine Runde der heutigen Challenge"
     }
+  },
+  "pwa": {
+    "close_aria": "Schließen",
+    "title": "{brand} installieren",
+    "desc": "Spiele im Vollbild und offline, auf Handy, Tablet oder Computer.",
+    "install": "App installieren",
+    "later": "Nicht jetzt",
+    "ios_title": "NexoraPlay zum Home-Bildschirm hinzufügen",
+    "ios_desc": "In zwei Schritten im Vollbild und offline auf iPhone oder iPad spielen:",
+    "ios_step1": "Tippe unten in Safari auf {share}.",
+    "ios_step2": "Scrolle nach unten und tippe auf {add}.",
+    "ios_share": "Teilen",
+    "ios_add": "Zum Home-Bildschirm",
+    "ios_ok": "Verstanden"
+  },
+  "touch": {
+    "stick_aria": "Bewegungsstick",
+    "buttons_aria": "Aktionstasten",
+    "b_aria": "B-Taste: springen",
+    "a_aria": "A-Taste: feuern",
+    "jump": "Sprung",
+    "fire": "Feuer",
+    "flip": "Seiten tauschen",
+    "flip_short": "Tauschen",
+    "opacity": "Deckkraft der Steuerung",
+    "close": "Touch-Steuerung ausblenden"
+  },
+  "levelup": {
+    "heading": "Level {level}",
+    "tag": "Level-up",
+    "desc": "Du hast Level {level} erreicht.",
+    "perk_title": "Dein Rang, {rank}, steht neben deinen Punkten",
+    "perk_streak": "Serienbonus: +25 XP pro Tag, bis zu 7 Tage",
+    "continue": "Weiterspielen",
+    "announce": "Level-up. Du hast Level {level} erreicht, {rank}."
   }
 };

@@ -173,7 +173,27 @@ export default {
     "up_next": "A Continuación",
     "search_games": "Buscar juegos...",
     "previous": "Anterior",
-    "next": "Siguiente"
+    "next": "Siguiente",
+    "palette": {
+      "title": "Buscar juegos",
+      "close_aria": "Cerrar búsqueda",
+      "cats_aria": "Filtrar por categoría",
+      "results_aria": "Resultados",
+      "no_results": "Ningún juego coincide con la búsqueda.",
+      "nav": "mover",
+      "launch": "jugar",
+      "close": "cerrar",
+      "play": "Jugar",
+      "announce_query": "{count} juego encontrado para \"{q}\"",
+      "announce_query_plural": "{count} juegos encontrados para \"{q}\"",
+      "announce_cat": "{count} juego de {cat} disponible",
+      "announce_cat_plural": "{count} juegos de {cat} disponibles",
+      "announce_all": "{count} juegos disponibles",
+      "opened": "Búsqueda abierta. Escribe para encontrar un juego y usa las flechas arriba y abajo para moverte."
+    },
+    "close_menu": "Cerrar menú",
+    "main_nav": "Menú principal",
+    "close": "Cerrar"
   },
   "sidebar": {
     "categories_label": "Categorías de Juegos",
@@ -230,7 +250,9 @@ export default {
     "quests_banner_title": "Misiones Diarias",
     "quests_banner_desc": "¡Completa desafíos para ganar XP y subir de nivel!",
     "open_quests": "Abrir Misiones",
-    "offline_vault": "Sin conexión"
+    "offline_vault": "Sin conexión",
+    "offline_empty_title": "Aún no hay juegos guardados sin conexión",
+    "offline_empty_body": "Abre un juego una vez con conexión y también funcionará aquí sin conexión."
   },
   "player": {
     "quick_play": "JUEGO RÁPIDO",
@@ -277,7 +299,10 @@ export default {
     "t_share": "Compartir (Shift+S)",
     "rival": "un rival",
     "made_by": "Hecho por",
-    "tags_label": "Etiquetas"
+    "tags_label": "Etiquetas",
+    "timeout_title": "El juego tarda demasiado en empezar",
+    "timeout_desc": "Una conexión lenta o un bloqueador de anuncios puede impedir que cargue.",
+    "timeout_retry": "Reintentar"
   },
   "consent": {
     "banner_aria": "Consentimiento de Cookies y Privacidad",
@@ -438,7 +463,15 @@ export default {
     "placeholder": "Cuéntanos qué hace divertido este juego...",
     "submit_btn": "Publicar Reseña",
     "empty": "Sin reseñas escritas aún — deja tu reacción rápida arriba.",
-    "verified_count": "{count} reseñas"
+    "verified_count": "{count} reseñas",
+    "rating_aria": "Tu valoración",
+    "star_aria": "{count} estrella",
+    "star_aria_plural": "{count} estrellas",
+    "tags_aria": "Lo que te gustó",
+    "tag_smooth": "Va fluido",
+    "tag_fun": "Divertido",
+    "tag_art": "Gran arte",
+    "tag_hard": "Desafiante"
   },
   "reset_modal": {
     "title": "¿Restablecer Datos Locales?",
@@ -904,5 +937,40 @@ export default {
       "beat_pb": "Consigue un nuevo récord en cualquier juego",
       "daily_challenge": "Juega una partida del desafío diario de hoy"
     }
+  },
+  "pwa": {
+    "close_aria": "Cerrar",
+    "title": "Instala {brand}",
+    "desc": "Juega a pantalla completa y sin conexión, en móvil, tablet u ordenador.",
+    "install": "Instalar la app",
+    "later": "Ahora no",
+    "ios_title": "Añade NexoraPlay a tu pantalla de inicio",
+    "ios_desc": "Juega a pantalla completa y sin conexión en iPhone o iPad en dos pasos:",
+    "ios_step1": "Toca {share} en la parte inferior de Safari.",
+    "ios_step2": "Desplázate y toca {add}.",
+    "ios_share": "Compartir",
+    "ios_add": "Añadir a pantalla de inicio",
+    "ios_ok": "Entendido"
+  },
+  "touch": {
+    "stick_aria": "Palanca de movimiento",
+    "buttons_aria": "Botones de acción",
+    "b_aria": "Botón B: saltar",
+    "a_aria": "Botón A: disparar",
+    "jump": "Saltar",
+    "fire": "Disparar",
+    "flip": "Cambiar lado",
+    "flip_short": "Cambiar",
+    "opacity": "Opacidad de los controles",
+    "close": "Ocultar controles táctiles"
+  },
+  "levelup": {
+    "heading": "Nivel {level}",
+    "tag": "Subes de nivel",
+    "desc": "Has llegado al nivel {level}.",
+    "perk_title": "Tu rango, {rank}, aparece junto a tus puntuaciones",
+    "perk_streak": "Bonus de racha: +25 XP al día, hasta 7 días",
+    "continue": "Seguir jugando",
+    "announce": "Subes de nivel. Has llegado al nivel {level}, {rank}."
   }
 };

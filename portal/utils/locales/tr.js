@@ -173,7 +173,27 @@ export default {
     "up_next": "Sıradaki",
     "search_games": "Oyun ara...",
     "previous": "Önceki",
-    "next": "Sonraki"
+    "next": "Sonraki",
+    "palette": {
+      "title": "Oyun ara",
+      "close_aria": "Aramayı kapat",
+      "cats_aria": "Kategoriye göre süz",
+      "results_aria": "Sonuçlar",
+      "no_results": "Bu aramayla eşleşen oyun yok.",
+      "nav": "gezin",
+      "launch": "oyna",
+      "close": "kapat",
+      "play": "Oyna",
+      "announce_query": "\"{q}\" için {count} oyun bulundu",
+      "announce_query_plural": "\"{q}\" için {count} oyun bulundu",
+      "announce_cat": "{count} {cat} oyunu var",
+      "announce_cat_plural": "{count} {cat} oyunu var",
+      "announce_all": "{count} oyun var",
+      "opened": "Arama açıldı. Oyun bulmak için yaz, yukarı ve aşağı oklarla gezin."
+    },
+    "close_menu": "Menüyü kapat",
+    "main_nav": "Ana menü",
+    "close": "Kapat"
   },
   "sidebar": {
     "categories_label": "Oyun Kategorileri",
@@ -230,7 +250,9 @@ export default {
     "quests_banner_title": "Günlük Görevler",
     "quests_banner_desc": "XP kazanmak ve seviye atlamak için görevleri tamamla!",
     "open_quests": "Görevleri Aç",
-    "offline_vault": "Çevrimdışı oynanır"
+    "offline_vault": "Çevrimdışı oynanır",
+    "offline_empty_title": "Henüz çevrimdışı kayıtlı oyun yok",
+    "offline_empty_body": "Bir oyunu çevrimiçiyken bir kez aç, burada çevrimdışı da oynanır."
   },
   "player": {
     "quick_play": "HIZLI OYNA",
@@ -277,7 +299,10 @@ export default {
     "t_share": "Paylaş (Shift+S)",
     "rival": "bir rakip",
     "made_by": "Yapan",
-    "tags_label": "Etiketler"
+    "tags_label": "Etiketler",
+    "timeout_title": "Oyunun açılması çok uzun sürüyor",
+    "timeout_desc": "Yavaş bağlantı ya da reklam engelleyici yüklenmesini durdurabilir.",
+    "timeout_retry": "Tekrar dene"
   },
   "consent": {
     "banner_aria": "Çerez ve Gizlilik Onayı",
@@ -436,7 +461,15 @@ export default {
     "placeholder": "Bu oyunu neyin eğlenceli kıldığını paylaş...",
     "submit_btn": "Gönder",
     "empty": "Henüz yazılı yorum yok — yukarıdan hızlıca oyla!",
-    "verified_count": "{count} yorum"
+    "verified_count": "{count} yorum",
+    "rating_aria": "Puanın",
+    "star_aria": "{count} yıldız",
+    "star_aria_plural": "{count} yıldız",
+    "tags_aria": "Neyi sevdin",
+    "tag_smooth": "Akıcı çalışıyor",
+    "tag_fun": "Eğlenceli",
+    "tag_art": "Harika grafikler",
+    "tag_hard": "Zorlayıcı"
   },
   "reset_modal": {
     "title": "Yerel Veriler Sıfırlansın mı?",
@@ -902,5 +935,40 @@ export default {
       "beat_pb": "Herhangi bir oyunda yeni rekor kır",
       "daily_challenge": "Bugünkü meydan okumada bir el oyna"
     }
+  },
+  "pwa": {
+    "close_aria": "Kapat",
+    "title": "{brand} uygulamasını yükle",
+    "desc": "Telefonda, tablette ya da bilgisayarda tam ekran ve çevrimdışı oyna.",
+    "install": "Uygulamayı yükle",
+    "later": "Şimdi değil",
+    "ios_title": "NexoraPlay'i ana ekranına ekle",
+    "ios_desc": "iPhone ya da iPad'de iki adımda tam ekran ve çevrimdışı oyna:",
+    "ios_step1": "Safari'nin altındaki {share} düğmesine dokun.",
+    "ios_step2": "Aşağı kaydır ve {add} seçeneğine dokun.",
+    "ios_share": "Paylaş",
+    "ios_add": "Ana Ekrana Ekle",
+    "ios_ok": "Anladım"
+  },
+  "touch": {
+    "stick_aria": "Hareket çubuğu",
+    "buttons_aria": "Eylem düğmeleri",
+    "b_aria": "B düğmesi: zıpla",
+    "a_aria": "A düğmesi: ateş",
+    "jump": "Zıpla",
+    "fire": "Ateş",
+    "flip": "Taraf değiştir",
+    "flip_short": "Değiştir",
+    "opacity": "Kontrol saydamlığı",
+    "close": "Dokunmatik kontrolleri gizle"
+  },
+  "levelup": {
+    "heading": "Seviye {level}",
+    "tag": "Seviye atladın",
+    "desc": "{level}. seviyeye ulaştın.",
+    "perk_title": "Rütben {rank}, skorlarının yanında görünür",
+    "perk_streak": "Seri bonusu: 7 güne kadar günde +25 XP",
+    "continue": "Oynamaya devam et",
+    "announce": "Seviye atladın. {level}. seviye, {rank}."
   }
 };

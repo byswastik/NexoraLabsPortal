@@ -173,7 +173,27 @@ export default {
     "up_next": "次のゲーム",
     "search_games": "ゲームを検索...",
     "previous": "前へ",
-    "next": "次へ"
+    "next": "次へ",
+    "palette": {
+      "title": "ゲームを検索",
+      "close_aria": "検索を閉じる",
+      "cats_aria": "カテゴリで絞り込む",
+      "results_aria": "結果",
+      "no_results": "その検索に合うゲームはありません。",
+      "nav": "移動",
+      "launch": "プレイ",
+      "close": "閉じる",
+      "play": "プレイ",
+      "announce_query": "「{q}」で{count}件のゲーム",
+      "announce_query_plural": "「{q}」で{count}件のゲーム",
+      "announce_cat": "{cat}のゲームが{count}件",
+      "announce_cat_plural": "{cat}のゲームが{count}件",
+      "announce_all": "{count}件のゲーム",
+      "opened": "検索を開きました。入力してゲームを探し、上下の矢印キーで移動できます。"
+    },
+    "close_menu": "メニューを閉じる",
+    "main_nav": "メインメニュー",
+    "close": "閉じる"
   },
   "sidebar": {
     "categories_label": "ゲームカテゴリー",
@@ -230,7 +250,9 @@ export default {
     "quests_banner_title": "デイリークエスト",
     "quests_banner_desc": "チャレンジを達成してXPを獲得しレベルアップしよう！",
     "open_quests": "クエストを開く",
-    "offline_vault": "オフラインで遊べる"
+    "offline_vault": "オフラインで遊べる",
+    "offline_empty_title": "オフライン用のゲームはまだありません",
+    "offline_empty_body": "オンラインで一度開いたゲームは、ここでオフラインでも遊べます。"
   },
   "player": {
     "quick_play": "クイックプレイ",
@@ -277,7 +299,10 @@ export default {
     "t_share": "共有 (Shift+S)",
     "rival": "ライバル",
     "made_by": "制作",
-    "tags_label": "タグ"
+    "tags_label": "タグ",
+    "timeout_title": "ゲームの起動に時間がかかっています",
+    "timeout_desc": "回線が遅いか、広告ブロッカーが読み込みを止めている可能性があります。",
+    "timeout_retry": "もう一度試す"
   },
   "consent": {
     "banner_aria": "Cookieとプライバシー設定",
@@ -436,7 +461,15 @@ export default {
     "placeholder": "ゲームの面白いポイントを共有しよう...",
     "submit_btn": "投稿する",
     "empty": "まだレビューはありません — 上からクイック評価できます！",
-    "verified_count": "{count}件のレビュー"
+    "verified_count": "{count}件のレビュー",
+    "rating_aria": "あなたの評価",
+    "star_aria": "星{count}つ",
+    "star_aria_plural": "星{count}つ",
+    "tags_aria": "よかったところ",
+    "tag_smooth": "動きがなめらか",
+    "tag_fun": "楽しい",
+    "tag_art": "絵がきれい",
+    "tag_hard": "歯ごたえあり"
   },
   "reset_modal": {
     "title": "ローカルデータを初期化しますか？",
@@ -902,5 +935,40 @@ export default {
       "beat_pb": "どれかのゲームで自己ベストを更新しよう",
       "daily_challenge": "今日のチャレンジを1回遊ぼう"
     }
+  },
+  "pwa": {
+    "close_aria": "閉じる",
+    "title": "{brand}をインストール",
+    "desc": "スマホ、タブレット、パソコンで、全画面でもオフラインでも遊べます。",
+    "install": "アプリをインストール",
+    "later": "あとで",
+    "ios_title": "NexoraPlayをホーム画面に追加",
+    "ios_desc": "2ステップでiPhoneやiPadで全画面・オフラインで遊べます:",
+    "ios_step1": "Safari下部の{share}をタップします。",
+    "ios_step2": "下にスクロールして{add}をタップします。",
+    "ios_share": "共有",
+    "ios_add": "ホーム画面に追加",
+    "ios_ok": "OK"
+  },
+  "touch": {
+    "stick_aria": "移動スティック",
+    "buttons_aria": "アクションボタン",
+    "b_aria": "Bボタン: ジャンプ",
+    "a_aria": "Aボタン: 発射",
+    "jump": "ジャンプ",
+    "fire": "発射",
+    "flip": "左右を入れ替え",
+    "flip_short": "入替",
+    "opacity": "操作ボタンの透明度",
+    "close": "タッチ操作を隠す"
+  },
+  "levelup": {
+    "heading": "レベル{level}",
+    "tag": "レベルアップ",
+    "desc": "レベル{level}になりました。",
+    "perk_title": "ランク「{rank}」がスコアの横に表示されます",
+    "perk_streak": "連続ボーナス: 1日+25 XP、最大7日",
+    "continue": "遊び続ける",
+    "announce": "レベルアップ。レベル{level}、{rank}になりました。"
   }
 };

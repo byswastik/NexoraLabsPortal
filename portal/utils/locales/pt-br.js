@@ -173,7 +173,27 @@ export default {
     "up_next": "A Seguir",
     "search_games": "Buscar jogos...",
     "previous": "Anterior",
-    "next": "Próximo"
+    "next": "Próximo",
+    "palette": {
+      "title": "Buscar jogos",
+      "close_aria": "Fechar busca",
+      "cats_aria": "Filtrar por categoria",
+      "results_aria": "Resultados",
+      "no_results": "Nenhum jogo corresponde à busca.",
+      "nav": "mover",
+      "launch": "jogar",
+      "close": "fechar",
+      "play": "Jogar",
+      "announce_query": "{count} jogo encontrado para \"{q}\"",
+      "announce_query_plural": "{count} jogos encontrados para \"{q}\"",
+      "announce_cat": "{count} jogo de {cat} disponível",
+      "announce_cat_plural": "{count} jogos de {cat} disponíveis",
+      "announce_all": "{count} jogos disponíveis",
+      "opened": "Busca aberta. Digite para encontrar um jogo e use as setas para cima e para baixo para mover."
+    },
+    "close_menu": "Fechar menu",
+    "main_nav": "Menu principal",
+    "close": "Fechar"
   },
   "sidebar": {
     "categories_label": "Categorias de Jogos",
@@ -230,7 +250,9 @@ export default {
     "quests_banner_title": "Missões Diárias",
     "quests_banner_desc": "Complete desafios divertidos para ganhar XP e subir de nível!",
     "open_quests": "Abrir Missões",
-    "offline_vault": "Funciona offline"
+    "offline_vault": "Funciona offline",
+    "offline_empty_title": "Ainda não há jogos salvos para jogar offline",
+    "offline_empty_body": "Abra um jogo uma vez online e ele também vai rodar offline aqui."
   },
   "player": {
     "quick_play": "JOGO RÁPIDO",
@@ -277,7 +299,10 @@ export default {
     "t_share": "Compartilhar (Shift+S)",
     "rival": "um rival",
     "made_by": "Feito por",
-    "tags_label": "Tags"
+    "tags_label": "Tags",
+    "timeout_title": "O jogo está demorando para começar",
+    "timeout_desc": "Uma conexão lenta ou um bloqueador de anúncios pode impedir o carregamento.",
+    "timeout_retry": "Tentar de novo"
   },
   "consent": {
     "banner_aria": "Preferências de Cookies e Privacidade",
@@ -438,7 +463,15 @@ export default {
     "placeholder": "Conte o que torna este jogo divertido...",
     "submit_btn": "Publicar",
     "empty": "Nenhuma avaliação escrita ainda — vote rapidamente acima!",
-    "verified_count": "{count} avaliações"
+    "verified_count": "{count} avaliações",
+    "rating_aria": "Sua avaliação",
+    "star_aria": "{count} estrela",
+    "star_aria_plural": "{count} estrelas",
+    "tags_aria": "O que você curtiu",
+    "tag_smooth": "Roda liso",
+    "tag_fun": "Divertido",
+    "tag_art": "Arte incrível",
+    "tag_hard": "Desafiador"
   },
   "reset_modal": {
     "title": "Redefinir Dados Locais?",
@@ -904,5 +937,40 @@ export default {
       "beat_pb": "Faça um novo recorde em qualquer jogo",
       "daily_challenge": "Jogue uma partida do desafio diário de hoje"
     }
+  },
+  "pwa": {
+    "close_aria": "Fechar",
+    "title": "Instale o {brand}",
+    "desc": "Jogue em tela cheia e offline, no celular, tablet ou computador.",
+    "install": "Instalar o app",
+    "later": "Agora não",
+    "ios_title": "Adicione o NexoraPlay à tela inicial",
+    "ios_desc": "Jogue em tela cheia e offline no iPhone ou iPad em dois passos:",
+    "ios_step1": "Toque em {share} na parte de baixo do Safari.",
+    "ios_step2": "Role para baixo e toque em {add}.",
+    "ios_share": "Compartilhar",
+    "ios_add": "Adicionar à Tela de Início",
+    "ios_ok": "Entendi"
+  },
+  "touch": {
+    "stick_aria": "Direcional de movimento",
+    "buttons_aria": "Botões de ação",
+    "b_aria": "Botão B: pular",
+    "a_aria": "Botão A: atirar",
+    "jump": "Pular",
+    "fire": "Atirar",
+    "flip": "Trocar lado",
+    "flip_short": "Trocar",
+    "opacity": "Opacidade dos controles",
+    "close": "Ocultar controles de toque"
+  },
+  "levelup": {
+    "heading": "Nível {level}",
+    "tag": "Subiu de nível",
+    "desc": "Você chegou ao nível {level}.",
+    "perk_title": "Seu rank, {rank}, aparece ao lado das suas pontuações",
+    "perk_streak": "Bônus de sequência: +25 XP por dia, por até 7 dias",
+    "continue": "Continuar jogando",
+    "announce": "Subiu de nível. Você chegou ao nível {level}, {rank}."
   }
 };

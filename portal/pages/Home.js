@@ -645,8 +645,8 @@ export class HomeView {
         if (resolvedCat === 'offline' && filtered.length === 0) {
           homeGrid.innerHTML = `
             <div class="glass-panel empty-state-panel">
-              <h2 class="player-section-subhead">Syncing Offline Vault</h2>
-              <p class="player-sheet-body">Games you open are saved here for offline play. Open a game once while online to add it.</p>
+              <h2 class="player-section-subhead">${escapeHtml(i18n.t('home.offline_empty_title'))}</h2>
+              <p class="player-sheet-body">${escapeHtml(i18n.t('home.offline_empty_body'))}</p>
             </div>
           `;
           document.querySelector('.load-more-wrapper')?.classList.toggle('hidden', true);

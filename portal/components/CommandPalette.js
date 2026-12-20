@@ -11,6 +11,16 @@ import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
 
+const pp = (key, params) => i18n.t(`common.palette.${key}`, params);
+
+/** A category's name in the player's language, falling back to the stored label. */
+function catName(cat) {
+  const key = String(cat || '').toLowerCase();
+  if (key === '2-player') return i18n.t('navigation.two_player');
+  const val = i18n.t(`common.categories.${key}`);
+  return val && val !== `common.categories.${key}` ? val : String(cat || '');
+}
+
 export class CommandPalette {
   constructor(router = null) {
     this.router = router;
@@ -43,7 +53,7 @@ export class CommandPalette {
   render() {
     this.element.innerHTML = `
       <div class="command-palette">
-        <h2 id="cp-modal-title" class="sr-only">Command Palette Search</h2>
+        <h2 id="cp-modal-title" class="sr-only">${escapeHtml(pp('title'))}</h2>
         <div class="cp-header">
           <svg class="cp-search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
           <input 
@@ -54,26 +64,26 @@ export class CommandPalette {
             aria-expanded="false" 
             aria-controls="cp-results" 
             aria-activedescendant=""
-            placeholder="${escapeAttribute(i18n.t('common.command_palette_placeholder') || 'Search all games, genres...')}" 
+            placeholder="${escapeAttribute(i18n.t('common.command_palette_placeholder'))}" 
             autocomplete="off"
             spellcheck="false"
             maxlength="64"
           >
-          <button type="button" id="cp-close" class="cp-close-btn" aria-label="Close command palette">&times;</button>
+          <button type="button" id="cp-close" class="cp-close-btn" aria-label="${escapeAttribute(pp('close_aria'))}">&times;</button>
         </div>
-        <div class="cp-categories" role="tablist" aria-label="Filter Categories">
-          <button type="button" class="cp-cat-btn active" role="tab" aria-selected="true" tabindex="0" data-cat="All">All Games</button>
-          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="action">Action</button>
-          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="racing">Racing</button>
-          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="puzzle">Puzzle</button>
-          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="arcade">Arcade</button>
-          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="2-player">2-Player</button>
+        <div class="cp-categories" role="tablist" aria-label="${escapeAttribute(pp('cats_aria'))}">
+          <button type="button" class="cp-cat-btn active" role="tab" aria-selected="true" tabindex="0" data-cat="All">${escapeHtml(i18n.t('common.all_games'))}</button>
+          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="action">${escapeHtml(catName('action'))}</button>
+          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="racing">${escapeHtml(catName('racing'))}</button>
+          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="puzzle">${escapeHtml(catName('puzzle'))}</button>
+          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="arcade">${escapeHtml(catName('arcade'))}</button>
+          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="2-player">${escapeHtml(catName('2-player'))}</button>
         </div>
-        <div class="cp-results" id="cp-results" role="listbox" aria-label="Search Results"></div>
+        <div class="cp-results" id="cp-results" role="listbox" aria-label="${escapeAttribute(pp('results_aria'))}"></div>
         <div class="cp-footer" aria-hidden="true">
-          <span><kbd>↑</kbd> <kbd>↓</kbd> navigate</span>
-          <span><kbd>Enter</kbd> launch</span>
-          <span><kbd>Esc</kbd> close</span>
+          <span><kbd>↑</kbd> <kbd>↓</kbd> ${escapeHtml(pp('nav'))}</span>
+          <span><kbd>Enter</kbd> ${escapeHtml(pp('launch'))}</span>
+          <span><kbd>Esc</kbd> ${escapeHtml(pp('close'))}</span>
         </div>
       </div>
     `;
@@ -208,11 +218,11 @@ export class CommandPalette {
     if (this.isOpen()) {
       const count = this.filteredResults.length;
       if (q) {
-        announcer.announce(`${count} game${count === 1 ? '' : 's'} found for "${q}".`, 'polite');
+        announcer.announce(pp('announce_query', { count, q }), 'polite');
       } else if (this.activeCategory !== 'All') {
-        announcer.announce(`${count} ${this.activeCategory} game${count === 1 ? '' : 's'} available.`, 'polite');
+        announcer.announce(pp('announce_cat', { count, cat: catName(this.activeCategory) }), 'polite');
       } else {
-        announcer.announce(`${count} games available.`, 'polite');
+        announcer.announce(pp('announce_all', { count }), 'polite');
       }
     }
   }
@@ -222,7 +232,7 @@ export class CommandPalette {
     const input = this.element.querySelector('#cp-search');
 
     if (this.filteredResults.length === 0) {
-      resultsEl.innerHTML = '<div class="cp-no-results">No games found matching your search.</div>';
+      resultsEl.innerHTML = `<div class="cp-no-results">${escapeHtml(pp('no_results'))}</div>`;
       input.setAttribute('aria-activedescendant', '');
       return;
     }
@@ -243,11 +253,11 @@ export class CommandPalette {
           <div class="cp-item-info">
             <h4>${item.highlightedTitle || escapeHtml(game.title)}</h4>
             <div class="cp-item-tags">
-              <span class="cp-tag">${escapeHtml(game.category)}</span>
+              <span class="cp-tag">${escapeHtml(catName(game.category))}</span>
               ${(game.tags || []).slice(0, 2).map(t => `<span class="cp-tag outline">${escapeHtml(t)}</span>`).join('')}
             </div>
           </div>
-          <div class="cp-item-launch" aria-hidden="true">Launch ➜</div>
+          <div class="cp-item-launch" aria-hidden="true">${escapeHtml(pp('play'))}</div>
         </div>
       `;
     }).join('');
@@ -344,7 +354,7 @@ export class CommandPalette {
     }
 
     // Announce open to screen readers
-    announcer.announce('Command palette search opened. Type to search games, press up and down arrows to navigate.', 'polite');
+    announcer.announce(pp('opened'), 'polite');
 
     // Centralized FocusTrap activation
     if (this.focusTrap) {

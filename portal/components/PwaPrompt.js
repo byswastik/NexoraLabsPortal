@@ -10,6 +10,20 @@
  */
 
 import { FocusTrap } from '../utils/a11y.js';
+import { i18n } from '../utils/i18n.js';
+import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
+
+/**
+ * Translated text with trusted markup slotted in: the words are escaped, then each
+ * {name} placeholder is swapped for markup this file builds itself.
+ */
+function withMarkup(key, slots) {
+  const marks = Object.keys(slots);
+  const tokens = Object.fromEntries(marks.map((k, i) => [k, `%%SLOT${i}%%`]));
+  let out = escapeHtml(i18n.t(key, tokens));
+  marks.forEach((k, i) => { out = out.split(`%%SLOT${i}%%`).join(slots[k]); });
+  return out;
+}
 
 let deferredPrompt = null;
 let isPromptActive = false;
@@ -169,7 +183,7 @@ export function showCustomPwaPrompt(force = false) {
 
   modal.innerHTML = `
     <div class="profile-modal-box pwa-modal-box">
-      <button class="profile-modal-close" id="pwa-close-btn" aria-label="Dismiss install prompt" title="Dismiss">
+      <button class="profile-modal-close" id="pwa-close-btn" aria-label="${escapeAttribute(i18n.t('pwa.close_aria'))}" title="${escapeAttribute(i18n.t('pwa.close_aria'))}">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
       </button>
 
@@ -179,21 +193,13 @@ export function showCustomPwaPrompt(force = false) {
         </svg>
       </div>
 
-      <h2 id="pwa-prompt-title" class="pwa-prompt-title">
-        Install <span class="pwa-brand-accent">NexoraPlay</span>
-      </h2>
+      <h2 id="pwa-prompt-title" class="pwa-prompt-title">${withMarkup('pwa.title', { brand: '<span class="pwa-brand-accent">NexoraPlay</span>' })}</h2>
 
-      <p class="pwa-prompt-desc">
-        Get instant fullscreen gaming, zero lag, and full access to our Offline Vault on Chromebook, desktop, and mobile.
-      </p>
+      <p class="pwa-prompt-desc">${escapeHtml(i18n.t('pwa.desc'))}</p>
 
-      <button id="pwa-install-btn" class="btn-cyber-3d pwa-install-btn">
-        INSTALL APP
-      </button>
+      <button type="button" id="pwa-install-btn" class="btn-cyber-3d pwa-install-btn">${escapeHtml(i18n.t('pwa.install'))}</button>
 
-      <button id="pwa-decline-btn" class="pwa-decline-btn">
-        Maybe Later
-      </button>
+      <button type="button" id="pwa-decline-btn" class="pwa-decline-btn">${escapeHtml(i18n.t('pwa.later'))}</button>
     </div>
   `;
 
@@ -279,17 +285,13 @@ export function showIosSafariSheet() {
 
   sheet.innerHTML = `
     <div class="profile-modal-box pwa-ios-box">
-      <h3 class="pwa-ios-title">Install NexoraPlay on iOS</h3>
-      <p class="pwa-ios-desc">
-        Enjoy fullscreen play and offline games on your iPhone or iPad in 2 quick steps:
-      </p>
-      <div class="pwa-ios-steps">
-        <div>1. Tap the <strong>Share</strong> button <span class="pwa-ios-glyph">⎋</span> at the bottom of Safari.</div>
-        <div>2. Scroll down and tap <strong>Add to Home Screen</strong> <span class="pwa-ios-glyph">⊞</span>.</div>
-      </div>
-      <button class="btn-cyber-3d pwa-ios-close-btn" id="ios-sheet-close">
-        GOT IT
-      </button>
+      <h3 class="pwa-ios-title">${escapeHtml(i18n.t('pwa.ios_title'))}</h3>
+      <p class="pwa-ios-desc">${escapeHtml(i18n.t('pwa.ios_desc'))}</p>
+      <ol class="pwa-ios-steps">
+        <li>${withMarkup('pwa.ios_step1', { share: `<strong>${escapeHtml(i18n.t('pwa.ios_share'))}</strong> <span class="pwa-ios-glyph" aria-hidden="true">⎋</span>` })}</li>
+        <li>${withMarkup('pwa.ios_step2', { add: `<strong>${escapeHtml(i18n.t('pwa.ios_add'))}</strong> <span class="pwa-ios-glyph" aria-hidden="true">⊞</span>` })}</li>
+      </ol>
+      <button type="button" class="btn-cyber-3d pwa-ios-close-btn" id="ios-sheet-close">${escapeHtml(i18n.t('pwa.ios_ok'))}</button>
     </div>
   `;
 

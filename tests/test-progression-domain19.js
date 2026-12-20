@@ -413,7 +413,7 @@ assert(overlay, 'LevelUpModal overlay mounted into DOM');
 assert(!overlay.innerHTML.includes('Profile Frame &amp; Theme Perks'), 'Hollow perk "Profile Frame & Theme Perks" eradicated');
 assert(!overlay.innerHTML.includes('+500 Energy'), 'Hollow energy capacity perks eradicated');
 assert(overlay.innerHTML.includes(testRank.perkTitle), `Authentic perk "${testRank.perkTitle}" rendered`);
-assert(overlay.innerHTML.includes(`Title "${testRank.title}" Displayed on Scores`), 'Authentic title reward rendered');
+assert(overlay.innerHTML.includes(`Your rank, ${testRank.title}, shows next to your scores`), 'Authentic title reward rendered');
 pass('GEMINI.md Invariant 4 verified: Zero hollow perks in LevelUpModal');
 
 // Audio mute discipline check (LevelUpModal multiplexes shared host AudioContext & decouples from nexora_game_muted per Rule 6)

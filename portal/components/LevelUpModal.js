@@ -15,6 +15,7 @@ import { triggerConfetti } from '../utils/confetti.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { getPortalHostAudioContext, isUiSoundActive } from '../utils/audioSynth.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
+import { i18n } from '../utils/i18n.js';
 import { SHARE_CARD_THEMES } from '../utils/xpRules.js';
 
 export class LevelUpModal {
@@ -113,7 +114,7 @@ export class LevelUpModal {
       <div class="level-up-backdrop" aria-hidden="true"></div>
       <div class="level-up-card" role="document">
         <div class="level-up-glow-ring" aria-hidden="true"></div>
-        <div class="level-up-header-tag" aria-hidden="true">LEVEL UP!</div>
+        <div class="level-up-header-tag" aria-hidden="true">${escapeHtml(i18n.t('levelup.tag'))}</div>
         
         <div class="level-up-badge-container" aria-hidden="true">
           <div class="level-up-badge-glow"></div>
@@ -122,9 +123,9 @@ export class LevelUpModal {
           </div>
         </div>
 
-        <h2 class="level-up-heading" id="level-up-heading-id">LEVEL UP!</h2>
+        <h2 class="level-up-heading" id="level-up-heading-id">${escapeHtml(i18n.t('levelup.heading', { level: safeLevel }))}</h2>
         <h3 class="level-up-title">${rankTitleSafe}</h3>
-        <p class="level-up-subtitle" id="level-up-desc-id">Awesome streak! You've reached a new player rank: Level ${safeLevel}.</p>
+        <p class="level-up-subtitle" id="level-up-desc-id">${escapeHtml(i18n.t('levelup.desc', { level: safeLevel }))}</p>
 
         <div class="level-up-perks-grid">
           <div class="level-up-perk-item">
@@ -133,24 +134,22 @@ export class LevelUpModal {
           </div>
           <div class="level-up-perk-item">
             <span class="perk-icon" aria-hidden="true">🎖️</span>
-            <span class="perk-text">Title "${rankTitleSafe}" Displayed on Scores</span>
+            <span class="perk-text">${escapeHtml(i18n.t('levelup.perk_title', { rank: this.rank.title || 'Grid Runner' }))}</span>
           </div>
           <div class="level-up-perk-item">
             <span class="perk-icon" aria-hidden="true">🔥</span>
-            <span class="perk-text">Daily Streak Bonus (+25 XP/day, up to 7d)</span>
+            <span class="perk-text">${escapeHtml(i18n.t('levelup.perk_streak'))}</span>
           </div>
         </div>
 
-        <button class="btn-cyber-3d level-up-claim-btn" id="level-up-claim-btn" aria-label="Claim perks and continue gaming">
-          CLAIM &amp; CONTINUE GAMING
-        </button>
+        <button type="button" class="btn-cyber-3d level-up-claim-btn" id="level-up-claim-btn">${escapeHtml(i18n.t('levelup.continue'))}</button>
       </div>
     `;
 
     document.body.appendChild(this.element);
 
     // Announce level up to screen readers
-    announcer.announce(`Level Up! You reached Level ${this.rank.level}, ${this.rank.title}.`, 'assertive');
+    announcer.announce(i18n.t('levelup.announce', { level: this.rank.level, rank: this.rank.title }), 'assertive');
 
     // Initialize centralized FocusTrap
     this.focusTrap = new FocusTrap(this.element, {

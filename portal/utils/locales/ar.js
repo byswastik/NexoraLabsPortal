@@ -173,7 +173,27 @@ export default {
     "up_next": "التالي",
     "search_games": "ابحث عن الألعاب...",
     "previous": "السابق",
-    "next": "التالي"
+    "next": "التالي",
+    "palette": {
+      "title": "ابحث عن ألعاب",
+      "close_aria": "إغلاق البحث",
+      "cats_aria": "تصفية حسب الفئة",
+      "results_aria": "النتائج",
+      "no_results": "لا توجد ألعاب تطابق هذا البحث.",
+      "nav": "تنقّل",
+      "launch": "العب",
+      "close": "إغلاق",
+      "play": "العب",
+      "announce_query": "تم العثور على {count} لعبة لـ \"{q}\"",
+      "announce_query_plural": "تم العثور على {count} ألعاب لـ \"{q}\"",
+      "announce_cat": "{count} لعبة {cat} متاحة",
+      "announce_cat_plural": "{count} ألعاب {cat} متاحة",
+      "announce_all": "{count} ألعاب متاحة",
+      "opened": "تم فتح البحث. اكتب للعثور على لعبة، واستخدم السهمين لأعلى ولأسفل للتنقّل."
+    },
+    "close_menu": "إغلاق القائمة",
+    "main_nav": "القائمة الرئيسية",
+    "close": "إغلاق"
   },
   "sidebar": {
     "categories_label": "تصنيفات الألعاب",
@@ -230,7 +250,9 @@ export default {
     "quests_banner_title": "المهمات اليومية",
     "quests_banner_desc": "أكمل التحديات الممتعة لكسب نقاط الخبرة والارتقاء بمستواك!",
     "open_quests": "فتح المهمات",
-    "offline_vault": "ألعاب بدون إنترنت"
+    "offline_vault": "ألعاب بدون إنترنت",
+    "offline_empty_title": "لا توجد ألعاب محفوظة للعب دون اتصال بعد",
+    "offline_empty_body": "افتح لعبة مرة واحدة وأنت متصل وستعمل هنا دون اتصال أيضًا."
   },
   "player": {
     "quick_play": "لعب سريع",
@@ -277,7 +299,10 @@ export default {
     "t_share": "مشاركة (Shift+S)",
     "rival": "منافس",
     "made_by": "من صنع",
-    "tags_label": "الوسوم"
+    "tags_label": "الوسوم",
+    "timeout_title": "تستغرق اللعبة وقتًا طويلًا لتبدأ",
+    "timeout_desc": "قد يمنع الاتصال البطيء أو مانع الإعلانات تحميلها.",
+    "timeout_retry": "حاول مرة أخرى"
   },
   "consent": {
     "banner_aria": "تفضيلات الخصوصية وملفات الارتباط",
@@ -436,7 +461,15 @@ export default {
     "placeholder": "شارك ما يميز هذه اللعبة...",
     "submit_btn": "نشر التقييم",
     "empty": "لا توجد مراجعات مكتوبة بعد — شارك تفاعلك السريع أعلاه!",
-    "verified_count": "{count} مراجعات"
+    "verified_count": "{count} مراجعات",
+    "rating_aria": "تقييمك",
+    "star_aria": "{count} نجمة",
+    "star_aria_plural": "{count} نجوم",
+    "tags_aria": "ما أعجبك",
+    "tag_smooth": "يعمل بسلاسة",
+    "tag_fun": "ممتعة",
+    "tag_art": "رسومات رائعة",
+    "tag_hard": "صعبة"
   },
   "reset_modal": {
     "title": "إعادة ضبط البيانات المحلية؟",
@@ -902,5 +935,40 @@ export default {
       "beat_pb": "حقق أفضل نتيجة جديدة في أي لعبة",
       "daily_challenge": "العب جولة من تحدي اليوم"
     }
+  },
+  "pwa": {
+    "close_aria": "إغلاق",
+    "title": "ثبّت {brand}",
+    "desc": "العب بملء الشاشة ودون اتصال، على الهاتف أو الجهاز اللوحي أو الكمبيوتر.",
+    "install": "ثبّت التطبيق",
+    "later": "ليس الآن",
+    "ios_title": "أضف NexoraPlay إلى شاشتك الرئيسية",
+    "ios_desc": "العب بملء الشاشة ودون اتصال على iPhone أو iPad في خطوتين:",
+    "ios_step1": "اضغط على {share} في أسفل Safari.",
+    "ios_step2": "مرّر لأسفل واضغط على {add}.",
+    "ios_share": "مشاركة",
+    "ios_add": "إضافة إلى الشاشة الرئيسية",
+    "ios_ok": "حسنًا"
+  },
+  "touch": {
+    "stick_aria": "عصا الحركة",
+    "buttons_aria": "أزرار الحركة",
+    "b_aria": "الزر B: قفز",
+    "a_aria": "الزر A: إطلاق",
+    "jump": "قفز",
+    "fire": "إطلاق",
+    "flip": "بدّل الجانبين",
+    "flip_short": "بدّل",
+    "opacity": "شفافية الأزرار",
+    "close": "إخفاء أزرار اللمس"
+  },
+  "levelup": {
+    "heading": "المستوى {level}",
+    "tag": "ارتقيت مستوى",
+    "desc": "وصلت إلى المستوى {level}.",
+    "perk_title": "يظهر رتبتك {rank} بجانب نتائجك",
+    "perk_streak": "مكافأة السلسلة: +25 XP يوميًا لمدة تصل إلى 7 أيام",
+    "continue": "واصل اللعب",
+    "announce": "ارتقيت مستوى. وصلت إلى المستوى {level}، {rank}."
   }
 };

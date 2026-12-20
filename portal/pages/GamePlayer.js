@@ -2189,14 +2189,9 @@ export class GamePlayerView {
           overlay.classList.remove('hidden');
           overlay.innerHTML = `
             <div class="glass-panel player-timeout-card">
-              <div class="player-timeout-icon">⚠️</div>
-              <h3 class="player-timeout-title">Game Boot Timeout</h3>
-              <p class="player-timeout-desc">
-                The game took longer than expected to launch. This may be due to a slow network connection or adblocker.
-              </p>
-              <button id="retry-boot-btn" class="control-btn active player-retry-btn">
-                🔄 Try Again
-              </button>
+              <h3 class="player-timeout-title">${escapeHtml(i18n.t('player.timeout_title'))}</h3>
+              <p class="player-timeout-desc">${escapeHtml(i18n.t('player.timeout_desc'))}</p>
+              <button type="button" id="retry-boot-btn" class="control-btn active player-retry-btn">${escapeHtml(i18n.t('player.timeout_retry'))}</button>
             </div>
           `;
           document.getElementById('retry-boot-btn')?.addEventListener('click', () => {

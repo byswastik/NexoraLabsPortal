@@ -176,7 +176,27 @@ export default {
     "up_next": "Up next",
     "search_games": "Search games...",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "palette": {
+      "title": "Search games",
+      "close_aria": "Close search",
+      "cats_aria": "Filter by category",
+      "results_aria": "Results",
+      "no_results": "No games match that search.",
+      "nav": "move",
+      "launch": "play",
+      "close": "close",
+      "play": "Play",
+      "announce_query": "{count} game found for \"{q}\"",
+      "announce_query_plural": "{count} games found for \"{q}\"",
+      "announce_cat": "{count} {cat} game available",
+      "announce_cat_plural": "{count} {cat} games available",
+      "announce_all": "{count} games available",
+      "opened": "Search opened. Type to find a game, and use the up and down arrows to move."
+    },
+    "close_menu": "Close menu",
+    "main_nav": "Main menu",
+    "close": "Close"
   },
   "sidebar": {
     "categories_label": "Categories",
@@ -233,7 +253,9 @@ export default {
     "quests_banner_title": "Daily quests",
     "quests_banner_desc": "Complete fun challenges to earn XP and level up!",
     "open_quests": "See quests",
-    "offline_vault": "Plays offline"
+    "offline_vault": "Plays offline",
+    "offline_empty_title": "No games saved for offline yet",
+    "offline_empty_body": "Open a game once while you're online and it will play offline here too."
   },
   "player": {
     "quick_play": "More games",
@@ -280,7 +302,10 @@ export default {
     "t_share": "Share (Shift+S)",
     "rival": "a rival",
     "made_by": "Made by",
-    "tags_label": "Tags"
+    "tags_label": "Tags",
+    "timeout_title": "The game is taking too long to start",
+    "timeout_desc": "A slow connection or an ad blocker can stop it loading.",
+    "timeout_retry": "Try again"
   },
   "consent": {
     "banner_aria": "Cookies and privacy",
@@ -441,7 +466,15 @@ export default {
     "placeholder": "Share what makes this game fun...",
     "submit_btn": "Post review",
     "empty": "No written reviews yet — cast a quick reaction above!",
-    "verified_count": "{count} player reviews"
+    "verified_count": "{count} player reviews",
+    "rating_aria": "Your rating",
+    "star_aria": "{count} star",
+    "star_aria_plural": "{count} stars",
+    "tags_aria": "What you liked",
+    "tag_smooth": "Runs smoothly",
+    "tag_fun": "Fun to play",
+    "tag_art": "Great art",
+    "tag_hard": "Challenging"
   },
   "reset_modal": {
     "title": "Reset your progress on this browser?",
@@ -907,5 +940,40 @@ export default {
       "beat_pb": "Set a new best score in any game",
       "daily_challenge": "Play a run of today's daily challenge"
     }
+  },
+  "pwa": {
+    "close_aria": "Close",
+    "title": "Install {brand}",
+    "desc": "Play full screen and keep your games playable offline, on phone, tablet or computer.",
+    "install": "Install the app",
+    "later": "Not now",
+    "ios_title": "Add NexoraPlay to your home screen",
+    "ios_desc": "Play full screen and offline on iPhone or iPad in two steps:",
+    "ios_step1": "Tap {share} at the bottom of Safari.",
+    "ios_step2": "Scroll down and tap {add}.",
+    "ios_share": "Share",
+    "ios_add": "Add to Home Screen",
+    "ios_ok": "Got it"
+  },
+  "touch": {
+    "stick_aria": "Movement stick",
+    "buttons_aria": "Action buttons",
+    "b_aria": "B button: jump",
+    "a_aria": "A button: fire",
+    "jump": "Jump",
+    "fire": "Fire",
+    "flip": "Swap sides",
+    "flip_short": "Swap",
+    "opacity": "Controls opacity",
+    "close": "Hide touch controls"
+  },
+  "levelup": {
+    "heading": "Level {level}",
+    "tag": "Level up",
+    "desc": "You reached level {level}.",
+    "perk_title": "Your rank, {rank}, shows next to your scores",
+    "perk_streak": "Daily streak bonus: +25 XP a day, for up to 7 days",
+    "continue": "Keep playing",
+    "announce": "Level up. You reached level {level}, {rank}."
   }
 };

@@ -109,10 +109,10 @@ export function renderSidebar(activePath = '/') {
           <img src="/assets/logo-sm.webp" alt="NexoraPlay" width="28" height="28" decoding="async" class="brand-logo-img">
           <span class="brand-wordmark" dir="ltr">Nexora<span class="brand-wordmark-accent">Play</span></span>
         </a>
-        <button type="button" id="sidebar-drawer-close" class="sidebar-drawer-close" aria-label="Close navigation menu" title="Close menu">&times;</button>
+        <button type="button" id="sidebar-drawer-close" class="sidebar-drawer-close" aria-label="${escapeHtml(i18n.t('common.close_menu'))}" title="${escapeHtml(i18n.t('common.close_menu'))}">&times;</button>
       </div>
 
-      <nav aria-label="Main Navigation">
+      <nav aria-label="${escapeHtml(i18n.t('common.main_nav'))}">
         <ul class="nav-menu">
           <li>
             <a href="/" data-link class="nav-link ${activePath === '/' ? 'active' : ''}"${activePath === '/' ? ' aria-current="page"' : ''}>

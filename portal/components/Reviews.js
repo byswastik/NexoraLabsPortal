@@ -101,15 +101,15 @@ export class Reviews {
 
                 <div class="rev-form ${showForm ? '' : 'hidden'}">
                     <h4 class="rev-form-title">${escapeHtml(i18n.t('reviews.write_btn'))}</h4>
-                    <div class="rev-input-stars" id="rev-input-stars" role="radiogroup" aria-label="Game Star Rating">
-                        ${[1, 2, 3, 4, 5].map(i => `<button type="button" role="radio" aria-checked="${i === this.selectedRating ? 'true' : 'false'}" aria-label="${i} star${i === 1 ? '' : 's'}" tabindex="${i === this.selectedRating ? '0' : '-1'}" data-val="${i}" class="rev-star-btn ${i <= this.selectedRating ? 'filled' : ''}">★</button>`).join('')}
+                    <div class="rev-input-stars" id="rev-input-stars" role="radiogroup" aria-label="${escapeHtml(i18n.t('reviews.rating_aria'))}">
+                        ${[1, 2, 3, 4, 5].map(i => `<button type="button" role="radio" aria-checked="${i === this.selectedRating ? 'true' : 'false'}" aria-label="${escapeHtml(i18n.t('reviews.star_aria', { count: i }))}" tabindex="${i === this.selectedRating ? '0' : '-1'}" data-val="${i}" class="rev-star-btn ${i <= this.selectedRating ? 'filled' : ''}">★</button>`).join('')}
                     </div>
                     <textarea id="rev-text" aria-label="${escapeHtml(i18n.t('reviews.write_btn'))}" maxlength="500" placeholder="${escapeHtml(i18n.t('reviews.placeholder'))}"></textarea>
-                    <div class="rev-tags-select" role="group" aria-label="Review tags">
-                        <button type="button" class="rev-tag-opt selected" aria-pressed="true">Smooth 60FPS</button>
-                        <button type="button" class="rev-tag-opt" aria-pressed="false">Fun Gameplay</button>
-                        <button type="button" class="rev-tag-opt" aria-pressed="false">Great Art</button>
-                        <button type="button" class="rev-tag-opt" aria-pressed="false">Challenging</button>
+                    <div class="rev-tags-select" role="group" aria-label="${escapeHtml(i18n.t('reviews.tags_aria'))}">
+                        <button type="button" class="rev-tag-opt selected" aria-pressed="true">${escapeHtml(i18n.t('reviews.tag_smooth'))}</button>
+                        <button type="button" class="rev-tag-opt" aria-pressed="false">${escapeHtml(i18n.t('reviews.tag_fun'))}</button>
+                        <button type="button" class="rev-tag-opt" aria-pressed="false">${escapeHtml(i18n.t('reviews.tag_art'))}</button>
+                        <button type="button" class="rev-tag-opt" aria-pressed="false">${escapeHtml(i18n.t('reviews.tag_hard'))}</button>
                     </div>
                     <button type="button" id="submit-review" class="btn-cyber">${escapeHtml(i18n.t('reviews.submit_btn'))}</button>
                 </div>

@@ -801,7 +801,7 @@ console.log('✔ public/manifest.webmanifest verified (single manifest)');
     // When zero games are cached, offline pill must show syncing notice cleanly
     ls.removeItem('nexora_cached_neon-drift-3d');
     pillOffline.click();
-    assert(homeGridEl.innerHTML.includes('Syncing Offline Vault'),
+    assert(homeGridEl.innerHTML.includes('No games saved for offline yet'),
       'Offline vault filter with 0 cached titles must show syncing notice');
 
     home.unmount();

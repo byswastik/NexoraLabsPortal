@@ -173,7 +173,27 @@ export default {
     "up_next": "À Suivre",
     "search_games": "Rechercher des jeux...",
     "previous": "Précédent",
-    "next": "Suivant"
+    "next": "Suivant",
+    "palette": {
+      "title": "Chercher des jeux",
+      "close_aria": "Fermer la recherche",
+      "cats_aria": "Filtrer par catégorie",
+      "results_aria": "Résultats",
+      "no_results": "Aucun jeu ne correspond à cette recherche.",
+      "nav": "naviguer",
+      "launch": "jouer",
+      "close": "fermer",
+      "play": "Jouer",
+      "announce_query": "{count} jeu trouvé pour « {q} »",
+      "announce_query_plural": "{count} jeux trouvés pour « {q} »",
+      "announce_cat": "{count} jeu {cat} disponible",
+      "announce_cat_plural": "{count} jeux {cat} disponibles",
+      "announce_all": "{count} jeux disponibles",
+      "opened": "Recherche ouverte. Tapez pour trouver un jeu et utilisez les flèches haut et bas pour naviguer."
+    },
+    "close_menu": "Fermer le menu",
+    "main_nav": "Menu principal",
+    "close": "Fermer"
   },
   "sidebar": {
     "categories_label": "Catégories de Jeux",
@@ -230,7 +250,9 @@ export default {
     "quests_banner_title": "Quêtes Quotidiennes",
     "quests_banner_desc": "Relevez des défis pour gagner de l'XP et monter de niveau !",
     "open_quests": "Ouvrir les Quêtes",
-    "offline_vault": "Hors ligne"
+    "offline_vault": "Hors ligne",
+    "offline_empty_title": "Aucun jeu enregistré hors ligne pour l'instant",
+    "offline_empty_body": "Ouvrez un jeu une fois en ligne et il marchera aussi hors ligne ici."
   },
   "player": {
     "quick_play": "JEU RAPIDE",
@@ -277,7 +299,10 @@ export default {
     "t_share": "Partager (Shift+S)",
     "rival": "un rival",
     "made_by": "Créé par",
-    "tags_label": "Tags"
+    "tags_label": "Tags",
+    "timeout_title": "Le jeu met trop de temps à démarrer",
+    "timeout_desc": "Une connexion lente ou un bloqueur de pubs peut l'empêcher de charger.",
+    "timeout_retry": "Réessayer"
   },
   "consent": {
     "banner_aria": "Consentement aux Cookies",
@@ -438,7 +463,15 @@ export default {
     "placeholder": "Partagez ce qui rend ce jeu amusant...",
     "submit_btn": "Publier",
     "empty": "Pas encore d'avis écrit — votez rapidement ci-dessus !",
-    "verified_count": "{count} avis"
+    "verified_count": "{count} avis",
+    "rating_aria": "Votre note",
+    "star_aria": "{count} étoile",
+    "star_aria_plural": "{count} étoiles",
+    "tags_aria": "Ce que vous avez aimé",
+    "tag_smooth": "Tourne bien",
+    "tag_fun": "Amusant",
+    "tag_art": "Superbes graphismes",
+    "tag_hard": "Exigeant"
   },
   "reset_modal": {
     "title": "Réinitialiser les Données Locales ?",
@@ -904,5 +937,40 @@ export default {
       "beat_pb": "Établissez un nouveau record dans un jeu",
       "daily_challenge": "Jouez une partie du défi du jour"
     }
+  },
+  "pwa": {
+    "close_aria": "Fermer",
+    "title": "Installer {brand}",
+    "desc": "Jouez en plein écran et hors ligne, sur téléphone, tablette ou ordinateur.",
+    "install": "Installer l'app",
+    "later": "Pas maintenant",
+    "ios_title": "Ajoutez NexoraPlay à votre écran d'accueil",
+    "ios_desc": "Jouez en plein écran et hors ligne sur iPhone ou iPad en deux étapes :",
+    "ios_step1": "Touchez {share} en bas de Safari.",
+    "ios_step2": "Faites défiler et touchez {add}.",
+    "ios_share": "Partager",
+    "ios_add": "Sur l'écran d'accueil",
+    "ios_ok": "Compris"
+  },
+  "touch": {
+    "stick_aria": "Stick de déplacement",
+    "buttons_aria": "Boutons d'action",
+    "b_aria": "Bouton B : sauter",
+    "a_aria": "Bouton A : tirer",
+    "jump": "Saut",
+    "fire": "Tir",
+    "flip": "Inverser",
+    "flip_short": "Inverser",
+    "opacity": "Opacité des commandes",
+    "close": "Masquer les commandes tactiles"
+  },
+  "levelup": {
+    "heading": "Niveau {level}",
+    "tag": "Niveau supérieur",
+    "desc": "Vous avez atteint le niveau {level}.",
+    "perk_title": "Votre rang, {rank}, s'affiche à côté de vos scores",
+    "perk_streak": "Bonus de série : +25 XP par jour, jusqu'à 7 jours",
+    "continue": "Continuer à jouer",
+    "announce": "Niveau supérieur. Vous avez atteint le niveau {level}, {rank}."
   }
 };
