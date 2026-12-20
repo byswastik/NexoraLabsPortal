@@ -843,9 +843,9 @@
       grid-column: 1 / -1;
     }
 
-    /* The same four legal links already sit in the columns above */
-    .footer-bottom-links {
-      display: none;
+    /* The long games list takes the left column; the two short lists stack on the right */
+    .footer-grid-container > .footer-col:nth-child(2) {
+      grid-row: span 2;
     }
   }
 
@@ -948,6 +948,13 @@
 
   .footer-bottom-links a {
     text-decoration: none;
+  }
+
+  /* Phones: the same four legal links already sit in the columns above */
+  @media (max-width: 640px) {
+    .footer-bottom-links {
+      display: none;
+    }
   }
 
   .mobile-bottom-nav {
