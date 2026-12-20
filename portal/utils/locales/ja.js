@@ -398,9 +398,9 @@ export default {
     "category_more": "ほかのゲームも遊ぶ",
     "category_browse": "ほかのカテゴリー",
     "games_count": "{count}本",
-    "tag_title": "#{tag} ゲーム",
-    "tag_subtitle": "#{tag} タグ付きのHTML5タイトル。インストール不要。",
-    "tag_empty_title": "#{tag} のゲームが見つかりません",
+    "tag_title": "{tag}のゲーム",
+    "tag_subtitle": "ブラウザですぐ遊べる無料の{tag}ゲーム。ダウンロード不要。",
+    "tag_empty_title": "{tag}のゲームが見つかりません",
     "tag_empty_desc": "ホームから全ラインナップをご覧いただけます。",
     "search_title": "ゲーム検索",
     "search_placeholder": "タイトル、ジャンル、操作性で検索...",
@@ -1151,5 +1151,20 @@ export default {
     "stickman-rope": "峡谷のアーチを振り子で渡り、空中で回転しよう。風のリングを続けてくぐると加速し、マントも手に入ります。",
     "water-sort": "すべての試験管が1色になるよう色を分けよう。手作りのステージには隠れた色の面もあります。",
     "word-block": "触れ合う文字をつないで単語を作ろう。手数制限か60秒タイマーで遊べます。シャッフルは1手消費。"
+  },
+  "tag_names": {
+    "racing": "レース",
+    "arcade": "アーケード",
+    "action": "アクション",
+    "runner": "ランナー",
+    "physics": "物理",
+    "puzzle": "パズル",
+    "casual": "カジュアル",
+    "sports": "スポーツ",
+    "board": "ボード",
+    "strategy": "戦略",
+    "2-player": "2人プレイ",
+    "shooter": "シューティング",
+    "word": "ことば"
   }
 };

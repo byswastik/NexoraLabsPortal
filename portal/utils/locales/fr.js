@@ -399,9 +399,9 @@ export default {
     "category_browse": "Autres catégories",
     "games_count": "{count} jeu",
     "games_count_plural": "{count} jeux",
-    "tag_title": "Jeux #{tag}",
-    "tag_subtitle": "Titres HTML5 sélectionnés avec le tag #{tag}. Sans installation.",
-    "tag_empty_title": "Aucun jeu trouvé pour #{tag}",
+    "tag_title": "Jeux : {tag}",
+    "tag_subtitle": "Jeux gratuits de type {tag}, directement dans le navigateur. Sans téléchargement.",
+    "tag_empty_title": "Aucun jeu pour {tag}",
     "tag_empty_desc": "Parcourez tout le catalogue depuis la page d'accueil.",
     "search_title": "Rechercher",
     "search_placeholder": "Rechercher jeux, genres, mécaniques...",
@@ -1153,5 +1153,20 @@ export default {
     "stickman-rope": "Balancez-vous entre les arches du canyon et faites des saltos. Traversez plusieurs anneaux de vent d'affilée pour accélérer et débloquez des capes.",
     "water-sort": "Triez les couleurs pour que chaque tube n'en ait qu'une, sur des niveaux faits main, certains aux couleurs cachées.",
     "word-block": "Formez des mots avec des lettres qui se touchent. Jouez avec une limite de coups ou un chrono de 60 secondes ; mélanger coûte un coup."
+  },
+  "tag_names": {
+    "racing": "Course",
+    "arcade": "Arcade",
+    "action": "Action",
+    "runner": "Runner",
+    "physics": "Physique",
+    "puzzle": "Réflexion",
+    "casual": "Détente",
+    "sports": "Sport",
+    "board": "Plateau",
+    "strategy": "Stratégie",
+    "2-player": "2 joueurs",
+    "shooter": "Tir",
+    "word": "Mots"
   }
 };

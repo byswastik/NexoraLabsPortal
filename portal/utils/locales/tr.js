@@ -398,9 +398,9 @@ export default {
     "category_more": "Oynanacak diğer oyunlar",
     "category_browse": "Diğer kategoriler",
     "games_count": "{count} Oyun",
-    "tag_title": "#{tag} Oyunları",
-    "tag_subtitle": "#{tag} etiketiyle seçilmiş HTML5 oyunlar. İndirme yok.",
-    "tag_empty_title": "#{tag} için oyun bulunamadı",
+    "tag_title": "{tag} oyunları",
+    "tag_subtitle": "Tarayıcıda oynanan ücretsiz {tag} oyunları. İndirme yok.",
+    "tag_empty_title": "{tag} için oyun yok",
     "tag_empty_desc": "Ana sayfadan tüm kataloğa göz atın.",
     "search_title": "Oyun Ara",
     "search_placeholder": "Oyun, tür veya mekanik ara...",
@@ -1151,5 +1151,20 @@ export default {
     "stickman-rope": "Kanyon kemerleri arasında sallan ve havada takla at. Hız için art arda rüzgâr halkalarından geç ve pelerinlerin kilidini aç.",
     "water-sort": "Her tüpte tek renk kalacak şekilde renkleri ayır; bazıları gizli renkli el yapımı bölümlerde.",
     "word-block": "Birbirine değen harflerle kelime kur. Hamle sınırına ya da 60 saniyelik saate karşı oyna; karıştırmak bir hamle harcar."
+  },
+  "tag_names": {
+    "racing": "Yarış",
+    "arcade": "Arcade",
+    "action": "Aksiyon",
+    "runner": "Koşu",
+    "physics": "Fizik",
+    "puzzle": "Bulmaca",
+    "casual": "Gündelik",
+    "sports": "Spor",
+    "board": "Masa",
+    "strategy": "Strateji",
+    "2-player": "2 oyuncu",
+    "shooter": "Nişancı",
+    "word": "Kelime"
   }
 };

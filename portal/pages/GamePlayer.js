@@ -520,7 +520,7 @@ export class GamePlayerView {
 
     // Dynamic Tags with crawlable deep links to /tag/:tag (P2-26)
     const tagsMarkup = (this.game.tags || []).map(tag => `
-      <a href="/tag/${encodeURIComponent(tag.toLowerCase())}" data-link class="player-tag">#${escapeHtml(tag)}</a>
+      <a href="/tag/${encodeURIComponent(tag.toLowerCase())}" data-link class="player-tag">#${escapeHtml(((k) => { const v = i18n.t(k); return typeof v === 'string' && v !== k ? v : tag; })(`tag_names.${tag.toLowerCase()}`))}</a>
     `).join('');
 
     // Generate authentic controls diagram markup (P1-17, P1-18)

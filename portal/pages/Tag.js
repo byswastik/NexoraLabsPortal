@@ -11,6 +11,13 @@ import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 
+/** A tag's name in the player's language, or the tag itself when no name is written. */
+function tagName(tag) {
+  const key = `tag_names.${tag}`;
+  const val = i18n.t(key);
+  return typeof val === 'string' && val !== key ? val : tag;
+}
+
 export class TagView {
   constructor(params, router) {
     this.params = params;
@@ -41,7 +48,7 @@ export class TagView {
     } else {
       cardsMarkup = `
         <div class="glass-panel empty-state-panel">
-          <h2 class="player-section-subhead">${escapeHtml(i18n.t('pages.tag_empty_title', { tag: this.tagId }))}</h2>
+          <h2 class="player-section-subhead">${escapeHtml(i18n.t('pages.tag_empty_title', { tag: tagName(this.tagId) }))}</h2>
           <p class="player-sheet-body">${escapeHtml(i18n.t('pages.tag_empty_desc'))}</p>
           <a href="/" data-link class="btn-cyber">${escapeHtml(i18n.t('common.back_to_home'))}</a>
         </div>
@@ -53,7 +60,7 @@ export class TagView {
       const isActive = tag === this.tagId;
       return `
         <a href="/tag/${encodeURIComponent(tag)}" data-link class="btn-filter ${isActive ? 'active' : ''}">
-          #${escapeHtml(tag)}
+          #${escapeHtml(tagName(tag))}
         </a>
       `;
     }).join('');
@@ -63,9 +70,9 @@ export class TagView {
     return `
       <div class="page-container">
         <div class="glass-panel category-hero-card">
-          <span class="profile-eyebrow">#${escapeHtml(this.tagId)}</span>
-          <h1>${escapeHtml(i18n.t('pages.tag_title', { tag: this.tagId }))}</h1>
-          <p>${escapeHtml(i18n.getLocale() === 'en' ? details.description : i18n.t('pages.tag_subtitle', { tag: this.tagId }))}</p>
+          <span class="profile-eyebrow">#${escapeHtml(tagName(this.tagId))}</span>
+          <h1>${escapeHtml(i18n.t('pages.tag_title', { tag: tagName(this.tagId) }))}</h1>
+          <p>${escapeHtml(i18n.getLocale() === 'en' ? details.description : i18n.t('pages.tag_subtitle', { tag: tagName(this.tagId) }))}</p>
         </div>
 
         <div class="filter-pills">
@@ -73,7 +80,7 @@ export class TagView {
         </div>
 
         <div class="section-title">
-          <span>${escapeHtml(i18n.t('pages.tag_title', { tag: this.tagId }))}</span>
+          <span>${escapeHtml(i18n.t('pages.tag_title', { tag: tagName(this.tagId) }))}</span>
           <span class="section-meta-count">${escapeHtml(i18n.t('pages.games_count', { count: tagGames.length }))}</span>
         </div>
 

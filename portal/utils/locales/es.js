@@ -399,9 +399,9 @@ export default {
     "category_browse": "Otras categorías",
     "games_count": "{count} juego",
     "games_count_plural": "{count} juegos",
-    "tag_title": "Juegos #{tag}",
-    "tag_subtitle": "Títulos HTML5 seleccionados con la etiqueta #{tag}. Sin descargas.",
-    "tag_empty_title": "No hay juegos para #{tag}",
+    "tag_title": "Juegos de {tag}",
+    "tag_subtitle": "Juegos gratis de {tag} que se juegan en el navegador. Sin descargas.",
+    "tag_empty_title": "No hay juegos de {tag}",
     "tag_empty_desc": "Explora todo el catálogo desde la página de inicio.",
     "search_title": "Buscar en el Arcade",
     "search_placeholder": "Buscar juegos, géneros, mecánicas...",
@@ -1153,5 +1153,20 @@ export default {
     "stickman-rope": "Balancéate entre arcos del cañón y da volteretas en el aire. Pasa por anillos de viento seguidos para ir más rápido y desbloquea capas.",
     "water-sort": "Ordena los colores para que cada tubo tenga uno solo, en niveles hechos a mano, algunos con colores ocultos.",
     "word-block": "Forma palabras con letras que se tocan. Juega con límite de movimientos o reloj de 60 segundos; mezclar cuesta un movimiento."
+  },
+  "tag_names": {
+    "racing": "Carreras",
+    "arcade": "Arcade",
+    "action": "Acción",
+    "runner": "Corredor",
+    "physics": "Física",
+    "puzzle": "Puzle",
+    "casual": "Casual",
+    "sports": "Deportes",
+    "board": "Tablero",
+    "strategy": "Estrategia",
+    "2-player": "2 jugadores",
+    "shooter": "Disparos",
+    "word": "Palabras"
   }
 };

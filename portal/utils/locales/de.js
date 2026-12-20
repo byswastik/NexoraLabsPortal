@@ -399,9 +399,9 @@ export default {
     "category_browse": "Andere Kategorien",
     "games_count": "{count} Spiel",
     "games_count_plural": "{count} Spiele",
-    "tag_title": "#{tag}-Spiele",
-    "tag_subtitle": "Ausgewählte HTML5-Titel mit #{tag}. Sofort spielbar.",
-    "tag_empty_title": "Keine Spiele für #{tag} gefunden",
+    "tag_title": "Spiele: {tag}",
+    "tag_subtitle": "Kostenlose Spiele aus {tag}, direkt im Browser. Ohne Download.",
+    "tag_empty_title": "Keine Spiele für {tag}",
     "tag_empty_desc": "Stöbern Sie auf der Startseite durch das gesamte Angebot.",
     "search_title": "Arcade durchsuchen",
     "search_placeholder": "Spiele, Genres, Mechaniken suchen...",
@@ -1153,5 +1153,20 @@ export default {
     "stickman-rope": "Schwinge über Canyonbögen und schlage Saltos in der Luft. Fliege durch mehrere Windringe hintereinander für mehr Tempo und schalte Umhänge frei.",
     "water-sort": "Sortiere die Farben, bis jede Röhre nur eine hat, in handgemachten Levels, manche mit versteckten Farben.",
     "word-block": "Bilde Wörter aus Buchstaben, die sich berühren. Spiele mit Zuglimit oder 60-Sekunden-Uhr; Mischen kostet einen Zug."
+  },
+  "tag_names": {
+    "racing": "Rennen",
+    "arcade": "Arcade",
+    "action": "Action",
+    "runner": "Runner",
+    "physics": "Physik",
+    "puzzle": "Rätsel",
+    "casual": "Casual",
+    "sports": "Sport",
+    "board": "Brettspiel",
+    "strategy": "Strategie",
+    "2-player": "2 Spieler",
+    "shooter": "Shooter",
+    "word": "Wörter"
   }
 };

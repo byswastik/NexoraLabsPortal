@@ -402,9 +402,9 @@ export default {
     "category_browse": "Other categories",
     "games_count": "{count} game",
     "games_count_plural": "{count} games",
-    "tag_title": "#{tag} games",
-    "tag_subtitle": "Free #{tag} games that play right in your browser. No download, no pop-ups.",
-    "tag_empty_title": "No games found for #{tag}",
+    "tag_title": "{tag} games",
+    "tag_subtitle": "Free {tag} games that play right in your browser. No download, no pop-ups.",
+    "tag_empty_title": "No games found for {tag}",
     "tag_empty_desc": "See every game on the home page.",
     "search_title": "Search",
     "search_placeholder": "Search games",
@@ -1156,5 +1156,20 @@ export default {
     "stickman-rope": "Swing across canyon arches and flip through the air. Fly through wind rings in a row for extra speed, and unlock new cloaks.",
     "water-sort": "Sort the colors so each tube holds one, across handmade levels, some with hidden colors.",
     "word-block": "Spell words from letters that touch. Play against a move limit or a 60-second clock; shuffling costs one move."
+  },
+  "tag_names": {
+    "racing": "Racing",
+    "arcade": "Arcade",
+    "action": "Action",
+    "runner": "Runner",
+    "physics": "Physics",
+    "puzzle": "Puzzle",
+    "casual": "Casual",
+    "sports": "Sports",
+    "board": "Board",
+    "strategy": "Strategy",
+    "2-player": "2-player",
+    "shooter": "Shooter",
+    "word": "Word"
   }
 };

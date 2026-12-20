@@ -399,9 +399,9 @@ export default {
     "category_browse": "Outras categorias",
     "games_count": "{count} jogo",
     "games_count_plural": "{count} jogos",
-    "tag_title": "Jogos #{tag}",
-    "tag_subtitle": "Títulos HTML5 selecionados com a tag #{tag}. Sem downloads.",
-    "tag_empty_title": "Nenhum jogo encontrado para #{tag}",
+    "tag_title": "Jogos de {tag}",
+    "tag_subtitle": "Jogos grátis de {tag} que rodam no navegador. Sem downloads.",
+    "tag_empty_title": "Nenhum jogo de {tag}",
     "tag_empty_desc": "Veja todos os jogos na página inicial.",
     "search_title": "Buscar no Arcade",
     "search_placeholder": "Buscar jogos, gêneros, mecânicas...",
@@ -1153,5 +1153,20 @@ export default {
     "stickman-rope": "Balance entre arcos do cânion e dê piruetas no ar. Passe por anéis de vento seguidos para ganhar velocidade e desbloqueie capas.",
     "water-sort": "Separe as cores para que cada tubo tenha uma só, em fases feitas à mão, algumas com cores escondidas.",
     "word-block": "Forme palavras com letras que se tocam. Jogue com limite de jogadas ou relógio de 60 segundos; embaralhar custa uma jogada."
+  },
+  "tag_names": {
+    "racing": "Corrida",
+    "arcade": "Arcade",
+    "action": "Ação",
+    "runner": "Corredor",
+    "physics": "Física",
+    "puzzle": "Quebra-cabeça",
+    "casual": "Casual",
+    "sports": "Esportes",
+    "board": "Tabuleiro",
+    "strategy": "Estratégia",
+    "2-player": "2 jogadores",
+    "shooter": "Tiro",
+    "word": "Palavras"
   }
 };
