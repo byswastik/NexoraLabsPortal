@@ -381,7 +381,10 @@ export default {
     "not_found_desc": "Cette borne d'arcade est introuvable. Lancez l'un de ces titres :",
     "recommended_games": "Recommandés pour Vous",
     "back_home": "Retour à l'Accueil",
-    "search_made_with_ai": "Jeux créés par des joueurs avec l'IA"
+    "search_made_with_ai": "Jeux créés par des joueurs avec l'IA",
+    "search_announce": "{count} jeu trouvé pour « {query} »",
+    "search_announce_plural": "{count} jeux trouvés pour « {query} »",
+    "search_announce_all": "Les {count} jeux"
   },
   "legal": {
     "back_to_arcade": "Retour à l'Accueil",
@@ -887,7 +890,7 @@ export default {
     },
     "desc": {
       "play_3_games": "Jouez aujourd'hui à trois jeux différents, au moins 15 secondes chacun",
-      "score_arcade": "Marquez au moins 25 points, ou gagnez, dans un jeu",
+      "score_arcade": "Faites un bon score, ou gagnez, dans un jeu",
       "play_5_mins": "Jouez 5 minutes au total aujourd'hui",
       "play_puzzle": "Jouez à un jeu de puzzle pendant au moins 15 secondes",
       "play_action": "Jouez à un jeu d'action ou d'arcade pendant au moins 15 secondes",

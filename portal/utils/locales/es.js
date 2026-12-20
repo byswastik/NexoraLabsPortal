@@ -381,7 +381,10 @@ export default {
     "not_found_desc": "No encontramos esa cabina arcade. Juega ahora a una de estas recomendaciones:",
     "recommended_games": "Recomendados Ahora",
     "back_home": "Volver al Inicio",
-    "search_made_with_ai": "Juegos que la gente hizo con IA"
+    "search_made_with_ai": "Juegos que la gente hizo con IA",
+    "search_announce": "{count} juego encontrado para \"{query}\"",
+    "search_announce_plural": "{count} juegos encontrados para \"{query}\"",
+    "search_announce_all": "Mostrando los {count} juegos"
   },
   "legal": {
     "back_to_arcade": "Volver al Inicio",
@@ -887,7 +890,7 @@ export default {
     },
     "desc": {
       "play_3_games": "Juega hoy a tres juegos distintos durante al menos 15 segundos cada uno",
-      "score_arcade": "Consigue al menos 25 puntos, o gana, en cualquier juego",
+      "score_arcade": "Consigue una buena puntuación, o gana, en cualquier juego",
       "play_5_mins": "Juega 5 minutos en total hoy",
       "play_puzzle": "Juega a cualquier puzle durante al menos 15 segundos",
       "play_action": "Juega a cualquier juego de acción o arcade durante al menos 15 segundos",

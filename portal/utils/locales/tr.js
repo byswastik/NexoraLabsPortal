@@ -379,7 +379,10 @@ export default {
     "not_found_desc": "Bu oyun kabini bulunamadı. Hemen şu önerilerden birini oynayın:",
     "recommended_games": "Şimdi Önerilenler",
     "back_home": "Ana Sayfaya Dön",
-    "search_made_with_ai": "İnsanların yapay zekâyla yaptığı oyunlar"
+    "search_made_with_ai": "İnsanların yapay zekâyla yaptığı oyunlar",
+    "search_announce": "\"{query}\" için {count} oyun bulundu",
+    "search_announce_plural": "\"{query}\" için {count} oyun bulundu",
+    "search_announce_all": "{count} oyunun tümü gösteriliyor"
   },
   "legal": {
     "back_to_arcade": "Ana Sayfaya Dön",
@@ -885,7 +888,7 @@ export default {
     },
     "desc": {
       "play_3_games": "Bugün üç farklı oyunu en az 15 saniye oyna",
-      "score_arcade": "Herhangi bir oyunda en az 25 puan yap ya da kazan",
+      "score_arcade": "Herhangi bir oyunda iyi bir skor yap ya da kazan",
       "play_5_mins": "Bugün toplam 5 dakika oyna",
       "play_puzzle": "Herhangi bir bulmaca oyununu en az 15 saniye oyna",
       "play_action": "Herhangi bir aksiyon ya da arcade oyununu en az 15 saniye oyna",

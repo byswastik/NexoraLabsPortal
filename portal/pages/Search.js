@@ -237,8 +237,8 @@ export class SearchView {
 
     announcer.announce(
       this.query
-        ? i18n.t('pages.search_results', { count: results.length, query: this.query })
-        : i18n.t('pages.games_count', { count: results.length }),
+        ? i18n.t('pages.search_announce', { count: results.length, query: this.query })
+        : i18n.t('pages.search_announce_all', { count: results.length }),
       'polite'
     );
   }

@@ -384,7 +384,10 @@ export default {
     "not_found_desc": "We couldn't find that page. Try one of these games instead.",
     "recommended_games": "Games to try",
     "back_home": "Back to home",
-    "search_made_with_ai": "Games people made with AI"
+    "search_made_with_ai": "Games people made with AI",
+    "search_announce": "{count} game found for \"{query}\"",
+    "search_announce_plural": "{count} games found for \"{query}\"",
+    "search_announce_all": "Showing all {count} games"
   },
   "legal": {
     "back_to_arcade": "Back to home",
@@ -890,7 +893,7 @@ export default {
     },
     "desc": {
       "play_3_games": "Play three different games for at least 15 seconds each today",
-      "score_arcade": "Score at least 25 points, or win, in any game",
+      "score_arcade": "Post a good score, or win, in any game",
       "play_5_mins": "Play for 5 minutes in total today",
       "play_puzzle": "Play any puzzle game for at least 15 seconds",
       "play_action": "Play any action or arcade game for at least 15 seconds",

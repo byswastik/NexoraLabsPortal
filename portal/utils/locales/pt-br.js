@@ -381,7 +381,10 @@ export default {
     "not_found_desc": "Essa máquina arcade não foi encontrada. Jogue uma destas recomendações:",
     "recommended_games": "Recomendados Agora",
     "back_home": "Voltar ao Início",
-    "search_made_with_ai": "Jogos que as pessoas fizeram com IA"
+    "search_made_with_ai": "Jogos que as pessoas fizeram com IA",
+    "search_announce": "{count} jogo encontrado para \"{query}\"",
+    "search_announce_plural": "{count} jogos encontrados para \"{query}\"",
+    "search_announce_all": "Mostrando todos os {count} jogos"
   },
   "legal": {
     "back_to_arcade": "Voltar ao Início",
@@ -887,7 +890,7 @@ export default {
     },
     "desc": {
       "play_3_games": "Jogue hoje três jogos diferentes por pelo menos 15 segundos cada",
-      "score_arcade": "Faça pelo menos 25 pontos, ou vença, em qualquer jogo",
+      "score_arcade": "Faça uma boa pontuação, ou vença, em qualquer jogo",
       "play_5_mins": "Jogue 5 minutos no total hoje",
       "play_puzzle": "Jogue qualquer quebra-cabeça por pelo menos 15 segundos",
       "play_action": "Jogue qualquer jogo de ação ou arcade por pelo menos 15 segundos",

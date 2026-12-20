@@ -379,7 +379,10 @@ export default {
     "not_found_desc": "お探しのページは見つかりませんでした。こちらのおすすめゲームをどうぞ：",
     "recommended_games": "おすすめタイトル",
     "back_home": "ホームに戻る",
-    "search_made_with_ai": "みんながAIで作ったゲーム"
+    "search_made_with_ai": "みんながAIで作ったゲーム",
+    "search_announce": "「{query}」で{count}件のゲームが見つかりました",
+    "search_announce_plural": "「{query}」で{count}件のゲームが見つかりました",
+    "search_announce_all": "全{count}件のゲームを表示中"
   },
   "legal": {
     "back_to_arcade": "ホームに戻る",
@@ -885,7 +888,7 @@ export default {
     },
     "desc": {
       "play_3_games": "今日、違うゲームを3つ、それぞれ15秒以上遊ぼう",
-      "score_arcade": "どれかのゲームで25点以上を取るか、勝とう",
+      "score_arcade": "どれかのゲームでいいスコアを出すか、勝とう",
       "play_5_mins": "今日合計5分遊ぼう",
       "play_puzzle": "パズルゲームを15秒以上遊ぼう",
       "play_action": "アクションかアーケードのゲームを15秒以上遊ぼう",

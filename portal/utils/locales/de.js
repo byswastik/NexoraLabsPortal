@@ -381,7 +381,10 @@ export default {
     "not_found_desc": "Dieser Automat wurde nicht gefunden. Starten Sie direkt eines dieser Spiele:",
     "recommended_games": "Jetzt Empfohlen",
     "back_home": "Zur Startseite",
-    "search_made_with_ai": "Spiele, die Leute mit KI gemacht haben"
+    "search_made_with_ai": "Spiele, die Leute mit KI gemacht haben",
+    "search_announce": "{count} Spiel gefunden für „{query}“",
+    "search_announce_plural": "{count} Spiele gefunden für „{query}“",
+    "search_announce_all": "Alle {count} Spiele"
   },
   "legal": {
     "back_to_arcade": "Zur Startseite",
@@ -887,7 +890,7 @@ export default {
     },
     "desc": {
       "play_3_games": "Spiele heute drei verschiedene Spiele je mindestens 15 Sekunden",
-      "score_arcade": "Hol in einem Spiel mindestens 25 Punkte oder gewinne",
+      "score_arcade": "Hol in einem Spiel eine gute Punktzahl oder gewinne",
       "play_5_mins": "Spiele heute insgesamt 5 Minuten",
       "play_puzzle": "Spiele ein Rätselspiel mindestens 15 Sekunden",
       "play_action": "Spiele ein Action- oder Arcadespiel mindestens 15 Sekunden",
