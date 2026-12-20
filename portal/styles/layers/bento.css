@@ -399,6 +399,13 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
+  }
+
+  /* A "See all" link beside a long heading stays one line on a phone. */
+  .section-title > a {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   .section-meta-count {
