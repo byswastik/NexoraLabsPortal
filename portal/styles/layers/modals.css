@@ -2086,6 +2086,27 @@
     border-color: var(--accent-primary);
   }
 
+  /* Same pill as the reactions, in the accent colour, so it reads as the next step */
+  .rev-write-toggle {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--accent-primary);
+    background: transparent;
+    color: var(--accent-primary);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 140ms ease;
+  }
+
+  .rev-write-toggle:hover,
+  .rev-write-toggle[aria-expanded="true"] {
+    background: var(--accent-primary-soft);
+  }
+
   .rev-toggle-wrap {
     margin-bottom: 10px;
   }

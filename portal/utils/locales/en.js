@@ -366,7 +366,7 @@ export default {
     "about_game": "About {title}",
     "how_to_play": "How to Play & Strategy",
     "controls_keybindings": "Controls & Keybindings",
-    "faq_heading": "Frequently Asked Questions",
+    "faq_heading": "Frequently asked questions",
     "faq_q1": "How do you play {title} online?",
     "faq_a1": "{title} is an instant-play {cat} game playable for free in any modern web browser. Controls: {controls}.",
     "faq_q2": "Is {title} free to play without download?",

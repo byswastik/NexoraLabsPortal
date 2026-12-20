@@ -363,7 +363,7 @@ export default {
     "about_game": "À propos de {title}",
     "how_to_play": "Comment Jouer et Astuces",
     "controls_keybindings": "Contrôles et Touches",
-    "faq_heading": "Questions Fréquentes",
+    "faq_heading": "Questions fréquentes",
     "faq_q1": "Comment jouer à {title} en ligne ?",
     "faq_a1": "{title} est un jeu instantané de {cat} gratuit dans tout navigateur moderne. Contrôles : {controls}.",
     "faq_q2": "{title} est-il gratuit sans téléchargement ?",

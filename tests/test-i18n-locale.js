@@ -172,7 +172,7 @@ console.log('✓ Media play button preservation in RTL validated.');
 const gameHtmlPath = path.join(rootDir, 'dist', 'game', 'neon-drift-3d', 'index.html');
 if (fs.existsSync(gameHtmlPath)) {
   const gameHtml = fs.readFileSync(gameHtmlPath, 'utf8');
-  assert(gameHtml.includes('Frequently Asked Questions'), 'Pre-rendered HTML must contain visible Frequently Asked Questions section');
+  assert(gameHtml.includes('Frequently asked questions'), 'Pre-rendered HTML must contain visible Frequently asked questions section');
   assert(gameHtml.includes('How do you play'), 'Pre-rendered HTML must contain visible Question 1 text matching FAQPage schema');
   assert(gameHtml.includes('free to play without download?'), 'Pre-rendered HTML must contain visible Question 2 text matching FAQPage schema');
   assert(gameHtml.includes('offline on school Chromebook or mobile?'), 'Pre-rendered HTML must contain visible Question 3 text matching FAQPage schema');

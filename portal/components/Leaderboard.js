@@ -352,7 +352,7 @@ export class Leaderboard {
         return `
             ${submitNotice}
             <div class="lb-empty-state">
-                <div class="lb-empty-icon" aria-hidden="true">${escapeHtml(xpRank.perkIcon || '🎮')}</div>
+                <div class="lb-empty-icon" aria-hidden="true">🏆</div>
                 <div class="lb-empty-title">${escapeHtml(i18n.t('leaderboard.empty_title'))}</div>
                 <div>${escapeHtml(i18n.t('leaderboard.empty_desc'))}</div>
                 <div class="lb-xp-crest">${escapeHtml(i18n.t('sidebar.lvl_prefix'))} ${xpRank.level} · ${escapeHtml(rankLabel(xpRank.title))}</div>
