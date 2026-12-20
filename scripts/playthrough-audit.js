@@ -466,6 +466,23 @@ async function run() {
       await shot(page, 'game-oled');
     });
 
+    await step('Light (sunlit) theme', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.click('#header-prefs-btn').catch(() => {});
+      await page.click('.theme-dot[data-theme="sunlit"]', { timeout: 4000 });
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(500);
+      await shot(page, 'home-sunlit');
+      await page.goto(`${ORIGIN}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1500);
+      await shot(page, 'game-sunlit');
+      // Back to the default theme so later steps look as before
+      await page.click('#header-prefs-btn').catch(() => {});
+      await page.click('.theme-dot[data-theme="oled"]', { timeout: 4000 }).catch(() => {});
+      await page.keyboard.press('Escape');
+      return 'light theme home and game page captured';
+    });
+
     await step('Link previews: /g/ page HTML has the game title', async () => {
       const html = await (await fetch(`${ORIGIN}/g/${games.nova}`)).text();
       const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
