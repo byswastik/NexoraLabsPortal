@@ -233,7 +233,7 @@ window.toggleGlobalMute = function() {
     } catch (_) {}
   });
 
-  announcer.announce(newMuted ? 'Mute: Audio Silenced' : 'Unmute: Audio Restored', 'polite');
+  announcer.announce(i18n.t(newMuted ? 'player.audio_off' : 'player.audio_on'), 'polite');
   return newMuted;
 };
 

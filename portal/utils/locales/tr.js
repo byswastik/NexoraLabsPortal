@@ -302,7 +302,13 @@ export default {
     "tags_label": "Etiketler",
     "timeout_title": "Oyunun açılması çok uzun sürüyor",
     "timeout_desc": "Yavaş bağlantı ya da reklam engelleyici yüklenmesini durdurabilir.",
-    "timeout_retry": "Tekrar dene"
+    "timeout_retry": "Tekrar dene",
+    "audio_off": "Ses kapatıldı",
+    "audio_on": "Ses açıldı",
+    "missing_title": "Oyun bulunamadı",
+    "missing_desc": "Bu oyunu bulamadık. Diğer oyunlar bir tık uzakta.",
+    "missing_back": "Oyunlara dön",
+    "controls_in_game": "Oyun açılınca kontrollerini gösterir."
   },
   "consent": {
     "banner_aria": "Çerez ve Gizlilik Onayı",

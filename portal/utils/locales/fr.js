@@ -302,7 +302,13 @@ export default {
     "tags_label": "Tags",
     "timeout_title": "Le jeu met trop de temps à démarrer",
     "timeout_desc": "Une connexion lente ou un bloqueur de pubs peut l'empêcher de charger.",
-    "timeout_retry": "Réessayer"
+    "timeout_retry": "Réessayer",
+    "audio_off": "Audio coupé",
+    "audio_on": "Audio rétabli",
+    "missing_title": "Jeu introuvable",
+    "missing_desc": "Ce jeu est introuvable. Tous les autres sont à un clic.",
+    "missing_back": "Retour aux jeux",
+    "controls_in_game": "Le jeu affiche ses commandes au démarrage."
   },
   "consent": {
     "banner_aria": "Consentement aux Cookies",

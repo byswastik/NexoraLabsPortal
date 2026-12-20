@@ -302,7 +302,13 @@ export default {
     "tags_label": "Schlagwörter",
     "timeout_title": "Das Spiel braucht zu lange zum Starten",
     "timeout_desc": "Eine langsame Verbindung oder ein Werbeblocker kann das Laden verhindern.",
-    "timeout_retry": "Erneut versuchen"
+    "timeout_retry": "Erneut versuchen",
+    "audio_off": "Audio stummgeschaltet",
+    "audio_on": "Audio wieder an",
+    "missing_title": "Spiel nicht gefunden",
+    "missing_desc": "Dieses Spiel gibt es nicht. Alle anderen sind einen Klick entfernt.",
+    "missing_back": "Zurück zu den Spielen",
+    "controls_in_game": "Das Spiel zeigt die Steuerung beim Start."
   },
   "consent": {
     "banner_aria": "Cookie- und Datenschutzeinwilligung",

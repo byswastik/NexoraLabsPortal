@@ -305,7 +305,13 @@ export default {
     "tags_label": "Tags",
     "timeout_title": "The game is taking too long to start",
     "timeout_desc": "A slow connection or an ad blocker can stop it loading.",
-    "timeout_retry": "Try again"
+    "timeout_retry": "Try again",
+    "audio_off": "Audio silenced",
+    "audio_on": "Audio restored",
+    "missing_title": "Game not found",
+    "missing_desc": "We couldn't find that game. Every other game is one click away.",
+    "missing_back": "Back to games",
+    "controls_in_game": "The game shows its controls when it starts."
   },
   "consent": {
     "banner_aria": "Cookies and privacy",

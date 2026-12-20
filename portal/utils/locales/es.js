@@ -302,7 +302,13 @@ export default {
     "tags_label": "Etiquetas",
     "timeout_title": "El juego tarda demasiado en empezar",
     "timeout_desc": "Una conexión lenta o un bloqueador de anuncios puede impedir que cargue.",
-    "timeout_retry": "Reintentar"
+    "timeout_retry": "Reintentar",
+    "audio_off": "Audio silenciado",
+    "audio_on": "Audio restaurado",
+    "missing_title": "Juego no encontrado",
+    "missing_desc": "No encontramos ese juego. Los demás están a un clic.",
+    "missing_back": "Volver a los juegos",
+    "controls_in_game": "El juego muestra sus controles al empezar."
   },
   "consent": {
     "banner_aria": "Consentimiento de Cookies y Privacidad",

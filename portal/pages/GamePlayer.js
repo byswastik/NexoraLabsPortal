@@ -482,9 +482,9 @@ export class GamePlayerView {
       return `
         <div class="page-container">
           <div class="glass-panel player-not-found-card">
-            <h2 class="player-not-found-title">GAME NOT FOUND</h2>
-            <p class="player-not-found-desc">We couldn't find that game in the catalog. Let's get you back to the arcade!</p>
-            <a href="/" data-link class="btn-cyber-3d">BACK TO GAMES</a>
+            <h1 class="player-not-found-title">${escapeHtml(i18n.t('player.missing_title'))}</h1>
+            <p class="player-not-found-desc">${escapeHtml(i18n.t('player.missing_desc'))}</p>
+            <a href="/" data-link class="btn-cyber-3d">${escapeHtml(i18n.t('player.missing_back'))}</a>
           </div>
         </div>
       `;
@@ -569,7 +569,7 @@ export class GamePlayerView {
       `;
     } else {
       controlsContent = `
-        <p class="controls-fallback-note">See in-game tutorial for controls and navigation instructions.</p>
+        <p class="controls-fallback-note">${escapeHtml(i18n.t('player.controls_in_game'))}</p>
       `;
     }
 
@@ -2564,7 +2564,7 @@ export class GamePlayerView {
       }, '*');
     }
 
-    showToast(this.isMuted ? 'Mute: Audio Silenced' : 'Unmute: Audio Restored');
+    showToast(i18n.t(this.isMuted ? 'player.audio_off' : 'player.audio_on'));
     this.focusGameFrame();
   }
 

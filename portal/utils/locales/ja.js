@@ -302,7 +302,13 @@ export default {
     "tags_label": "タグ",
     "timeout_title": "ゲームの起動に時間がかかっています",
     "timeout_desc": "回線が遅いか、広告ブロッカーが読み込みを止めている可能性があります。",
-    "timeout_retry": "もう一度試す"
+    "timeout_retry": "もう一度試す",
+    "audio_off": "音声をミュートしました",
+    "audio_on": "音声を戻しました",
+    "missing_title": "ゲームが見つかりません",
+    "missing_desc": "そのゲームは見つかりませんでした。ほかのゲームはすぐ遊べます。",
+    "missing_back": "ゲーム一覧へ",
+    "controls_in_game": "操作方法はゲーム開始時に表示されます。"
   },
   "consent": {
     "banner_aria": "Cookieとプライバシー設定",
