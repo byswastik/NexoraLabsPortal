@@ -71,6 +71,7 @@ export class SearchView {
     const empty = document.getElementById('search-empty');
     if (title) title.textContent = this._titleText(total);
     if (count) count.textContent = i18n.t('pages.games_count', { count: total });
+    this._syncMore(total);
     if (!empty) return;
     const settled = this._creatorCount !== null;
     const showEmpty = this._builtInCount === 0 && settled && total === 0;
@@ -99,8 +100,13 @@ export class SearchView {
         </div>
 
         <section class="search-creator-results hidden" id="search-creator-results" aria-live="polite">
-          <h2 class="section-title"><span>Games people made with AI</span></h2>
+          <h2 class="section-title"><span>${escapeHtml(i18n.t('pages.search_made_with_ai'))}</span></h2>
           <div id="search-creator-grid"></div>
+        </section>
+
+        <section class="search-more hidden" id="search-more" aria-labelledby="search-more-title">
+          <h2 class="section-title" id="search-more-title"><span>${escapeHtml(i18n.t('creator.more_to_play'))}</span></h2>
+          <div class="game-grid" id="search-more-grid"></div>
         </section>
 
         <div class="search-empty-wrap hidden" id="search-empty" aria-live="polite"></div>
@@ -135,6 +141,30 @@ export class SearchView {
       this._previousRobots = robotsMeta.getAttribute('content');
       robotsMeta.setAttribute('content', 'noindex, follow');
     }
+  }
+
+  /**
+   * With only a few matches, our own games fill the rest of the page so a short result
+   * list still leads somewhere to play. Waits until the creator gallery has answered.
+   */
+  _syncMore(total) {
+    const section = document.getElementById('search-more');
+    const grid = document.getElementById('search-more-grid');
+    if (!section || !grid) return;
+    const show = Boolean(this.query) && this._creatorCount !== null && total > 0 && total < 4;
+    if (!show) {
+      section.classList.add('hidden');
+      grid.innerHTML = '';
+      this._moreKey = '';
+      return;
+    }
+    if (this._moreKey === this.query) return;
+    this._moreKey = this.query;
+    const shown = new Set(fuzzySearch(this.query, GAMES_DATABASE).map(r => (r.game || r).id));
+    const picks = GAMES_DATABASE.filter(g => !shown.has(g.id)).slice(0, 8);
+    grid.innerHTML = picks.map((g, i) => renderGameCard(g, { staggerIndex: i })).join('');
+    initGameCards(grid);
+    section.classList.toggle('hidden', picks.length === 0);
   }
 
   /** Asks the gallery for approved creator games whose name or maker matches the query. */
@@ -207,8 +237,8 @@ export class SearchView {
 
     announcer.announce(
       this.query
-        ? `${results.length} game${results.length === 1 ? '' : 's'} found for "${this.query}".`
-        : `Showing all ${results.length} games.`,
+        ? i18n.t('pages.search_results', { count: results.length, query: this.query })
+        : i18n.t('pages.games_count', { count: results.length }),
       'polite'
     );
   }

@@ -380,7 +380,8 @@ export default {
     "not_found_title": "Page Introuvable",
     "not_found_desc": "Cette borne d'arcade est introuvable. Lancez l'un de ces titres :",
     "recommended_games": "Recommandés pour Vous",
-    "back_home": "Retour à l'Accueil"
+    "back_home": "Retour à l'Accueil",
+    "search_made_with_ai": "Jeux créés par des joueurs avec l'IA"
   },
   "legal": {
     "back_to_arcade": "Retour à l'Accueil",

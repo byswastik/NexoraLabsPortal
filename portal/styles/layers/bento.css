@@ -738,6 +738,10 @@
     margin-top: 8px;
   }
 
+  .search-page .search-more {
+    margin-top: clamp(24px, 3vw, 40px);
+  }
+
   .load-more-wrapper {
     display: flex;
     justify-content: center;

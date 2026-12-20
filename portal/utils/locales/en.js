@@ -383,7 +383,8 @@ export default {
     "not_found_title": "Page not found",
     "not_found_desc": "We couldn't find that page. Try one of these games instead.",
     "recommended_games": "Games to try",
-    "back_home": "Back to home"
+    "back_home": "Back to home",
+    "search_made_with_ai": "Games people made with AI"
   },
   "legal": {
     "back_to_arcade": "Back to home",

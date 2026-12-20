@@ -378,7 +378,8 @@ export default {
     "not_found_title": "ページが見つかりません",
     "not_found_desc": "お探しのページは見つかりませんでした。こちらのおすすめゲームをどうぞ：",
     "recommended_games": "おすすめタイトル",
-    "back_home": "ホームに戻る"
+    "back_home": "ホームに戻る",
+    "search_made_with_ai": "みんながAIで作ったゲーム"
   },
   "legal": {
     "back_to_arcade": "ホームに戻る",

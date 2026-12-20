@@ -380,7 +380,8 @@ export default {
     "not_found_title": "Página Não Encontrada",
     "not_found_desc": "Essa máquina arcade não foi encontrada. Jogue uma destas recomendações:",
     "recommended_games": "Recomendados Agora",
-    "back_home": "Voltar ao Início"
+    "back_home": "Voltar ao Início",
+    "search_made_with_ai": "Jogos que as pessoas fizeram com IA"
   },
   "legal": {
     "back_to_arcade": "Voltar ao Início",

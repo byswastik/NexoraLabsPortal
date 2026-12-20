@@ -380,7 +380,8 @@ export default {
     "not_found_title": "Seite nicht gefunden",
     "not_found_desc": "Dieser Automat wurde nicht gefunden. Starten Sie direkt eines dieser Spiele:",
     "recommended_games": "Jetzt Empfohlen",
-    "back_home": "Zur Startseite"
+    "back_home": "Zur Startseite",
+    "search_made_with_ai": "Spiele, die Leute mit KI gemacht haben"
   },
   "legal": {
     "back_to_arcade": "Zur Startseite",

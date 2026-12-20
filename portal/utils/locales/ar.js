@@ -378,7 +378,8 @@ export default {
     "not_found_title": "الصفحة غير موجودة",
     "not_found_desc": "لم نعثر على هذا المسار. يمكنك بدء اللعب فوراً في أحد هذه العناوين:",
     "recommended_games": "مقترحة لك الآن",
-    "back_home": "العودة للرئيسية"
+    "back_home": "العودة للرئيسية",
+    "search_made_with_ai": "ألعاب صنعها الناس بالذكاء الاصطناعي"
   },
   "legal": {
     "back_to_arcade": "العودة للرئيسية",

@@ -378,7 +378,8 @@ export default {
     "not_found_title": "Sayfa Bulunamadı",
     "not_found_desc": "Bu oyun kabini bulunamadı. Hemen şu önerilerden birini oynayın:",
     "recommended_games": "Şimdi Önerilenler",
-    "back_home": "Ana Sayfaya Dön"
+    "back_home": "Ana Sayfaya Dön",
+    "search_made_with_ai": "İnsanların yapay zekâyla yaptığı oyunlar"
   },
   "legal": {
     "back_to_arcade": "Ana Sayfaya Dön",
