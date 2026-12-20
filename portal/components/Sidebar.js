@@ -657,17 +657,24 @@ function renderQuests(container) {
   const quests = QuestManager.getQuests();
   container.innerHTML = quests.map(q => {
     const isDone = q.progress >= q.target;
-    const pct = Math.min(100, (q.progress / q.target) * 100);
+    const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
+    const title = questText(q);
+    const state = q.claimed
+      ? i18n.t('quests_modal.claimed')
+      : (isDone ? i18n.t('quests_modal.ready') : i18n.t('quests_modal.reward', { reward: q.reward }));
     return `
       <div class="quest-card">
         <div class="quest-info">
-          <h4>${escapeHtml(questText(q))}</h4>
-          <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
-            <div class="progress-bar" style="--quest-pct: ${pct}%;"></div>
+          <h4>${escapeHtml(title)}</h4>
+          <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeHtml(i18n.t('quests_modal.progress_aria', { title }))}">
+            <div class="progress-bar" data-pct="${pct}"></div>
           </div>
         </div>
-        <span class="telemetry-value">${q.claimed ? 'CLAIMED' : (isDone ? 'READY' : `+${q.reward} XP`)}</span>
+        <span class="telemetry-value">${escapeHtml(state)}</span>
       </div>
     `;
   }).join('');
+  container.querySelectorAll('.progress-bar[data-pct]').forEach(bar => {
+    bar.style.setProperty('--quest-pct', `${bar.dataset.pct}%`);
+  });
 }

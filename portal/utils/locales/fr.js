@@ -143,14 +143,21 @@ export default {
       "downloaded": "Carte Téléchargée avec Succès !"
     },
     "quests_modal": {
-      "title": "Quêtes Quotidiennes",
-      "claimed": "Réclamé ✓",
+      "title": "Quêtes du jour",
+      "claimed": "Réclamé",
       "claim_reward": "Réclamer +{reward} XP",
       "active_streak": "Série Active de {count} Jours",
       "shields": "{count} Bouclier",
       "shields_plural": "{count} Boucliers",
       "day": "Jour {day}",
-      "quest_claimed_toast": "Quête terminée : {title} ! +{reward} XP accordés."
+      "quest_claimed_toast": "+{reward} XP pour {title}",
+      "close_aria": "Fermer les quêtes du jour",
+      "opened": "Quêtes du jour ouvertes.",
+      "reward": "+{reward} XP",
+      "claim_aria": "Récupérer +{reward} XP pour {title}",
+      "progress_aria": "Progression : {title}",
+      "shields_hint": "Un bouclier garde votre série si vous manquez un jour",
+      "ready": "Prêt à récupérer"
     },
     "error_boundary": {
       "title": "Erreur de Synchronisation",

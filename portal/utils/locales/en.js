@@ -144,7 +144,7 @@ export default {
     },
     "quests_modal": {
       "title": "Daily quests",
-      "claimed": "Claimed ✓",
+      "claimed": "Claimed",
       "claim_reward": "Claim +{reward} XP",
       "active_streak": "{count}-day streak",
       "shields": {
@@ -153,7 +153,14 @@ export default {
       },
       "shields_plural": "{count} Shields",
       "day": "Day {day}",
-      "quest_claimed_toast": "Quest claimed: {title}! +{reward} XP awarded."
+      "quest_claimed_toast": "+{reward} XP for {title}",
+      "close_aria": "Close daily quests",
+      "opened": "Daily quests opened.",
+      "reward": "+{reward} XP",
+      "claim_aria": "Claim +{reward} XP for {title}",
+      "progress_aria": "{title} progress",
+      "shields_hint": "A shield keeps your streak if you miss a day",
+      "ready": "Ready to claim"
     },
     "error_boundary": {
       "title": "Something went wrong on this page",

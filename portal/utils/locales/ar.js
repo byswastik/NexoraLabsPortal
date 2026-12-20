@@ -144,13 +144,20 @@ export default {
     },
     "quests_modal": {
       "title": "المهمات اليومية",
-      "claimed": "تم الاستلام ✓",
+      "claimed": "تم الاستلام",
       "claim_reward": "استلام +{reward} نقطة",
       "active_streak": "سلسلة تسجيل الدخول: {count} أيام",
       "shields": "{count} درع حماية",
       "shields_plural": "{count} دروع حماية",
       "day": "اليوم {day}",
-      "quest_claimed_toast": "تمت المهمة: {title}! حصلت على +{reward} نقطة."
+      "quest_claimed_toast": "+{reward} XP مقابل {title}",
+      "close_aria": "إغلاق المهام اليومية",
+      "opened": "تم فتح المهام اليومية.",
+      "reward": "+{reward} XP",
+      "claim_aria": "احصل على +{reward} XP مقابل {title}",
+      "progress_aria": "تقدّم {title}",
+      "shields_hint": "يحافظ الدرع على سلسلتك إذا فاتك يوم",
+      "ready": "جاهز للاستلام"
     },
     "error_boundary": {
       "title": "خطأ في المزامنة",

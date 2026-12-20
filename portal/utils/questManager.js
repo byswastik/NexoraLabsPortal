@@ -292,7 +292,7 @@ export class QuestManager {
       this.saveQuests(quests);
       // Pass isDailyQuestOrStreak = true and completion timestamp to bypass daily gameplay XP cap with monotonic validation (DEF-10-03)
       addXP(quest.reward, true, { questId, timestamp: now });
-      showToast(`✨ Claimed +${quest.reward} XP for ${quest.title}! ✨`);
+      showToast(i18n.t('quests_modal.quest_claimed_toast', { reward: quest.reward, title: questText(quest) }));
       return true;
     }
     return false;

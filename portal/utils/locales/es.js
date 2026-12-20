@@ -143,14 +143,21 @@ export default {
       "downloaded": "¡Tarjeta de Logro Descargada!"
     },
     "quests_modal": {
-      "title": "Misiones Diarias",
-      "claimed": "Reclamado ✓",
+      "title": "Misiones diarias",
+      "claimed": "Reclamado",
       "claim_reward": "Reclamar +{reward} XP",
       "active_streak": "Racha Activa de {count} Días",
       "shields": "{count} Escudo",
       "shields_plural": "{count} Escudos",
       "day": "Día {day}",
-      "quest_claimed_toast": "¡Misión completada: {title}! +{reward} XP ganados."
+      "quest_claimed_toast": "+{reward} XP por {title}",
+      "close_aria": "Cerrar misiones diarias",
+      "opened": "Misiones diarias abiertas.",
+      "reward": "+{reward} XP",
+      "claim_aria": "Reclamar +{reward} XP por {title}",
+      "progress_aria": "Progreso de {title}",
+      "shields_hint": "Un escudo mantiene tu racha si faltas un día",
+      "ready": "Listo para reclamar"
     },
     "error_boundary": {
       "title": "Error de Sincronización",

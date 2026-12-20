@@ -143,14 +143,21 @@ export default {
       "downloaded": "Cartão Baixado com Sucesso!"
     },
     "quests_modal": {
-      "title": "Missões Diárias",
-      "claimed": "Resgatado ✓",
+      "title": "Missões diárias",
+      "claimed": "Resgatado",
       "claim_reward": "Resgatar +{reward} XP",
       "active_streak": "Sequência de {count} Dias",
       "shields": "{count} Escudo",
       "shields_plural": "{count} Escudos",
       "day": "Dia {day}",
-      "quest_claimed_toast": "Missão concluída: {title}! +{reward} XP ganhos."
+      "quest_claimed_toast": "+{reward} XP por {title}",
+      "close_aria": "Fechar missões diárias",
+      "opened": "Missões diárias abertas.",
+      "reward": "+{reward} XP",
+      "claim_aria": "Resgatar +{reward} XP por {title}",
+      "progress_aria": "Progresso de {title}",
+      "shields_hint": "Um escudo mantém sua sequência se você faltar um dia",
+      "ready": "Pronto para resgatar"
     },
     "error_boundary": {
       "title": "Erro de Sincronização",

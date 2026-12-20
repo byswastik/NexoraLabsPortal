@@ -14,6 +14,9 @@ import { QuestManager, questText } from '../utils/questManager.js';
 import { XPManager } from '../utils/xpManager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer, FOCUSABLE_SELECTOR } from '../utils/a11y.js';
+import { i18n } from '../utils/i18n.js';
+
+const qm = (key, params) => i18n.t(`quests_modal.${key}`, params);
 
 export class DailyQuestsModal {
   constructor() {
@@ -62,15 +65,14 @@ export class DailyQuestsModal {
       const isComplete = q.progress >= q.target;
       const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
       const qTitle = questText(q);
-      const safeTitleAttr = escapeAttribute(qTitle);
 
       return `
         <div class="quest-card ${q.claimed ? 'claimed' : ''} ${isComplete && !q.claimed ? 'completed' : ''}" role="listitem">
           <div class="quest-info">
             <h4>${escapeHtml(qTitle)}</h4>
             <p>${escapeHtml(questText(q, 'desc'))}</p>
-            <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${safeTitleAttr} progress">
-              <div class="progress-bar" style="--quest-pct: ${pct}%"></div>
+            <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeAttribute(qm('progress_aria', { title: qTitle }))}">
+              <div class="progress-bar" data-pct="${pct}"></div>
             </div>
             <span class="quest-count-text">
               ${q.progress} / ${q.target}
@@ -78,10 +80,10 @@ export class DailyQuestsModal {
           </div>
           <div class="quest-action">
             ${q.claimed 
-              ? '<span class="status quest-status-pill">Claimed ✓</span>' 
+              ? `<span class="status quest-status-pill">${escapeHtml(qm('claimed'))}</span>` 
               : (isComplete 
-                  ? `<button type="button" class="claim-btn" data-id="${escapeAttribute(String(q.id))}" aria-label="Claim +${q.reward} XP for ${safeTitleAttr}">Claim +${q.reward} XP</button>` 
-                  : `<span class="status quest-status-pill">+${q.reward} XP</span>`)}
+                  ? `<button type="button" class="claim-btn" data-id="${escapeAttribute(String(q.id))}" aria-label="${escapeAttribute(qm('claim_aria', { reward: q.reward, title: qTitle }))}">${escapeHtml(qm('claim_reward', { reward: q.reward }))}</button>` 
+                  : `<span class="status quest-status-pill">${escapeHtml(qm('reward', { reward: q.reward }))}</span>`)}
           </div>
         </div>
       `;
@@ -90,27 +92,31 @@ export class DailyQuestsModal {
     this.element.innerHTML = `
       <div class="quests-modal">
         <div class="quests-header">
-          <h2 id="quests-modal-title">Daily Quests</h2>
-          <button type="button" class="close-btn" aria-label="Close quests dialog">&times;</button>
+          <h2 id="quests-modal-title">${escapeHtml(qm('title'))}</h2>
+          <button type="button" class="close-btn" aria-label="${escapeAttribute(qm('close_aria'))}">&times;</button>
         </div>
         <div class="quests-list" role="list">
           ${questHtml}
         </div>
         <div class="streak-panel">
           <div class="streak-panel-head">
-            <h3>${currentStreak}-Day Active Login Streak</h3>
-            <span class="streak-freeze-badge" title="Streak Shields protect your login streak from resetting if you miss a day">
-              🛡️ ${streakFreezes} Shield${streakFreezes === 1 ? '' : 's'}
+            <h3>${escapeHtml(qm('active_streak', { count: currentStreak }))}</h3>
+            <span class="streak-freeze-badge" title="${escapeAttribute(qm('shields_hint'))}">
+              ${escapeHtml(qm('shields', { count: streakFreezes }))}
             </span>
           </div>
           <div class="streak-days">
             ${[1, 2, 3, 4, 5, 6, 7].map(d => `
-              <div class="streak-day ${d <= currentStreak ? 'active' : ''}">Day ${d}</div>
+              <div class="streak-day ${d <= currentStreak ? 'active' : ''}">${escapeHtml(qm('day', { day: d }))}</div>
             `).join('')}
           </div>
         </div>
       </div>
     `;
+
+    this.element.querySelectorAll('.progress-bar[data-pct]').forEach(bar => {
+      bar.style.setProperty('--quest-pct', `${bar.dataset.pct}%`);
+    });
 
     // A11Y-05: Preserve focus on re-render to prevent focus leaking to document.body
     if (this.isOpen()) {
@@ -225,7 +231,7 @@ export class DailyQuestsModal {
     this.element.classList.remove('hidden');
     this._syncTriggerExpanded(true);
 
-    announcer.announce('Daily Quests modal opened.', 'polite');
+    announcer.announce(qm('opened'), 'polite');
 
     if (this.focusTrap) {
       this.focusTrap.deactivate({ restoreFocus: false });

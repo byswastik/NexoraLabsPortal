@@ -143,14 +143,21 @@ export default {
       "downloaded": "Erfolgskarte Heruntergeladen!"
     },
     "quests_modal": {
-      "title": "Tägliche Quests",
-      "claimed": "Eingelöst ✓",
-      "claim_reward": "+{reward} XP Einfordern",
+      "title": "Tägliche Aufgaben",
+      "claimed": "Eingelöst",
+      "claim_reward": "+{reward} XP abholen",
       "active_streak": "{count}-Tage Anmeldeserie",
       "shields": "{count} Schild",
       "shields_plural": "{count} Schilde",
       "day": "Tag {day}",
-      "quest_claimed_toast": "Quest abgeschlossen: {title}! +{reward} XP erhalten."
+      "quest_claimed_toast": "+{reward} XP für {title}",
+      "close_aria": "Tägliche Aufgaben schließen",
+      "opened": "Tägliche Aufgaben geöffnet.",
+      "reward": "+{reward} XP",
+      "claim_aria": "+{reward} XP für {title} abholen",
+      "progress_aria": "Fortschritt: {title}",
+      "shields_hint": "Ein Schild rettet deine Serie, wenn du einen Tag verpasst",
+      "ready": "Bereit zum Abholen"
     },
     "error_boundary": {
       "title": "Synchronisierungsfehler",

@@ -144,13 +144,20 @@ export default {
     },
     "quests_modal": {
       "title": "デイリークエスト",
-      "claimed": "獲得済み ✓",
+      "claimed": "獲得済み",
       "claim_reward": "+{reward} XPを獲得",
       "active_streak": "{count}日連続ログイン中",
       "shields": "{count} シールド",
       "shields_plural": "{count} シールド",
       "day": "{day}日目",
-      "quest_claimed_toast": "クエスト達成: {title}！ +{reward} XP獲得。"
+      "quest_claimed_toast": "{title}で+{reward} XP",
+      "close_aria": "デイリークエストを閉じる",
+      "opened": "デイリークエストを開きました。",
+      "reward": "+{reward} XP",
+      "claim_aria": "{title}の+{reward} XPを受け取る",
+      "progress_aria": "{title}の進み具合",
+      "shields_hint": "1日休んでもシールドが連続記録を守ります",
+      "ready": "受け取れます"
     },
     "error_boundary": {
       "title": "同期エラー",

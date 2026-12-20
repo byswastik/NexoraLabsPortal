@@ -144,13 +144,20 @@ export default {
     },
     "quests_modal": {
       "title": "Günlük Görevler",
-      "claimed": "Alındı ✓",
+      "claimed": "Alındı",
       "claim_reward": "+{reward} XP Al",
       "active_streak": "{count} Günlük Giriş Serisi",
       "shields": "{count} Kalkan",
       "shields_plural": "{count} Kalkan",
       "day": "{day}. Gün",
-      "quest_claimed_toast": "Görev tamamlandı: {title}! +{reward} XP kazanıldı."
+      "quest_claimed_toast": "{title} için +{reward} XP",
+      "close_aria": "Günlük görevleri kapat",
+      "opened": "Günlük görevler açıldı.",
+      "reward": "+{reward} XP",
+      "claim_aria": "{title} için +{reward} XP al",
+      "progress_aria": "{title} ilerlemesi",
+      "shields_hint": "Bir gün kaçırırsan kalkan serini korur",
+      "ready": "Almaya hazır"
     },
     "error_boundary": {
       "title": "Senkronizasyon Hatası",
