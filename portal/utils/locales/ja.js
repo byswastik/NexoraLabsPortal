@@ -420,7 +420,11 @@ export default {
     "search_made_with_ai": "みんながAIで作ったゲーム",
     "search_announce": "「{query}」で{count}件のゲームが見つかりました",
     "search_announce_plural": "「{query}」で{count}件のゲームが見つかりました",
-    "search_announce_all": "全{count}件のゲームを表示中"
+    "search_announce_all": "全{count}件のゲームを表示中",
+    "search_seo_title": "検索:「{query}」| {site}",
+    "search_seo_title_all": "無料ゲームを検索 | {site}",
+    "search_seo_desc": "{site}で「{query}」に合うゲーム。ブラウザで無料。",
+    "search_seo_desc_all": "{site}の無料ゲームをすべて検索。ダウンロードもアカウントも不要。"
   },
   "legal": {
     "back_to_arcade": "ホームに戻る",

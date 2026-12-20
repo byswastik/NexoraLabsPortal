@@ -52,6 +52,20 @@ export class SearchView {
     `;
   }
 
+  _seoTitle() {
+    const site = SITE_CONFIG.name;
+    return this.query
+      ? i18n.t('pages.search_seo_title', { query: this.query, site })
+      : i18n.t('pages.search_seo_title_all', { site });
+  }
+
+  _seoDesc() {
+    const site = SITE_CONFIG.name;
+    return this.query
+      ? i18n.t('pages.search_seo_desc', { query: this.query, site })
+      : i18n.t('pages.search_seo_desc_all', { site });
+  }
+
   /** Heading text for the current query and total count (built-in plus creator games found so far). */
   _titleText(total) {
     return this.query
@@ -124,11 +138,7 @@ export class SearchView {
     this._syncSummary();
     this._loadCreatorResults();
 
-    const searchTitle = this.query ? `Search: "${this.query}" | ${SITE_CONFIG.name}` : `Search Free Games Online | ${SITE_CONFIG.name}`;
-    const searchDesc = this.query 
-      ? `Search results for "${this.query}" on ${SITE_CONFIG.name}. Play free instant HTML5 browser games.`
-      : `Search free instant HTML5 browser games on ${SITE_CONFIG.name}. Fast, responsive, and mobile-ready.`;
-    updatePageSEO(searchTitle, searchDesc, null, null);
+    updatePageSEO(this._seoTitle(), this._seoDesc(), null, null);
 
     // Prevent indexing internal search result pages per Google Search Essentials
     if (typeof document !== 'undefined') {
@@ -217,7 +227,7 @@ export class SearchView {
     this.query = (newQuery || '').trim().slice(0, 64);
     this.params.query = this.query;
     if (typeof document !== 'undefined') {
-      document.title = this.query ? `Search: "${this.query}" | ${SITE_CONFIG.name}` : `Search Free Games Online | ${SITE_CONFIG.name}`;
+      document.title = this._seoTitle();
     }
 
     const results = fuzzySearch(this.query, GAMES_DATABASE);

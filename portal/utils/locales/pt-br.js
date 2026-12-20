@@ -422,7 +422,11 @@ export default {
     "search_made_with_ai": "Jogos que as pessoas fizeram com IA",
     "search_announce": "{count} jogo encontrado para \"{query}\"",
     "search_announce_plural": "{count} jogos encontrados para \"{query}\"",
-    "search_announce_all": "Mostrando todos os {count} jogos"
+    "search_announce_all": "Mostrando todos os {count} jogos",
+    "search_seo_title": "Buscar: \"{query}\" | {site}",
+    "search_seo_title_all": "Buscar jogos grátis | {site}",
+    "search_seo_desc": "Jogos que combinam com \"{query}\" no {site}. Grátis no navegador.",
+    "search_seo_desc_all": "Busque todos os jogos grátis do {site}. Sem download e sem conta."
   },
   "legal": {
     "back_to_arcade": "Voltar ao Início",

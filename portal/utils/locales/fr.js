@@ -422,7 +422,11 @@ export default {
     "search_made_with_ai": "Jeux créés par des joueurs avec l'IA",
     "search_announce": "{count} jeu trouvé pour « {query} »",
     "search_announce_plural": "{count} jeux trouvés pour « {query} »",
-    "search_announce_all": "Les {count} jeux"
+    "search_announce_all": "Les {count} jeux",
+    "search_seo_title": "Recherche : « {query} » | {site}",
+    "search_seo_title_all": "Chercher des jeux gratuits | {site}",
+    "search_seo_desc": "Jeux correspondant à « {query} » sur {site}. Gratuits dans le navigateur.",
+    "search_seo_desc_all": "Cherchez tous les jeux gratuits de {site}. Sans téléchargement ni compte."
   },
   "legal": {
     "back_to_arcade": "Retour à l'Accueil",

@@ -422,7 +422,11 @@ export default {
     "search_made_with_ai": "Spiele, die Leute mit KI gemacht haben",
     "search_announce": "{count} Spiel gefunden für „{query}“",
     "search_announce_plural": "{count} Spiele gefunden für „{query}“",
-    "search_announce_all": "Alle {count} Spiele"
+    "search_announce_all": "Alle {count} Spiele",
+    "search_seo_title": "Suche: „{query}“ | {site}",
+    "search_seo_title_all": "Kostenlose Spiele suchen | {site}",
+    "search_seo_desc": "Spiele zu „{query}“ auf {site}. Kostenlos im Browser.",
+    "search_seo_desc_all": "Durchsuche alle kostenlosen Spiele auf {site}. Ohne Download, ohne Konto."
   },
   "legal": {
     "back_to_arcade": "Zur Startseite",

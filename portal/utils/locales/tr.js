@@ -420,7 +420,11 @@ export default {
     "search_made_with_ai": "İnsanların yapay zekâyla yaptığı oyunlar",
     "search_announce": "\"{query}\" için {count} oyun bulundu",
     "search_announce_plural": "\"{query}\" için {count} oyun bulundu",
-    "search_announce_all": "{count} oyunun tümü gösteriliyor"
+    "search_announce_all": "{count} oyunun tümü gösteriliyor",
+    "search_seo_title": "Ara: \"{query}\" | {site}",
+    "search_seo_title_all": "Ücretsiz oyun ara | {site}",
+    "search_seo_desc": "{site} üzerinde \"{query}\" ile eşleşen oyunlar. Tarayıcıda ücretsiz.",
+    "search_seo_desc_all": "{site} üzerindeki tüm ücretsiz oyunları ara. İndirme ve hesap yok."
   },
   "legal": {
     "back_to_arcade": "Ana Sayfaya Dön",

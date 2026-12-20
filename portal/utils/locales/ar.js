@@ -420,7 +420,11 @@ export default {
     "search_made_with_ai": "ألعاب صنعها الناس بالذكاء الاصطناعي",
     "search_announce": "تم العثور على {count} لعبة لـ \"{query}\"",
     "search_announce_plural": "تم العثور على {count} ألعاب لـ \"{query}\"",
-    "search_announce_all": "عرض كل الألعاب ({count})"
+    "search_announce_all": "عرض كل الألعاب ({count})",
+    "search_seo_title": "بحث: \"{query}\" | {site}",
+    "search_seo_title_all": "ابحث عن ألعاب مجانية | {site}",
+    "search_seo_desc": "ألعاب تطابق \"{query}\" على {site}. مجانية في المتصفح.",
+    "search_seo_desc_all": "ابحث في كل الألعاب المجانية على {site}. بلا تنزيل ولا حساب."
   },
   "legal": {
     "back_to_arcade": "العودة للرئيسية",

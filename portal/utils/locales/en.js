@@ -425,7 +425,11 @@ export default {
     "search_made_with_ai": "Games people made with AI",
     "search_announce": "{count} game found for \"{query}\"",
     "search_announce_plural": "{count} games found for \"{query}\"",
-    "search_announce_all": "Showing all {count} games"
+    "search_announce_all": "Showing all {count} games",
+    "search_seo_title": "Search: \"{query}\" | {site}",
+    "search_seo_title_all": "Search free games | {site}",
+    "search_seo_desc": "Games matching \"{query}\" on {site}. Free to play in your browser.",
+    "search_seo_desc_all": "Search every free game on {site}. No download and no account."
   },
   "legal": {
     "back_to_arcade": "Back to home",
