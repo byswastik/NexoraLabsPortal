@@ -16,6 +16,7 @@ import { FocusTrap, announcer } from '../utils/a11y.js';
 import { getPortalHostAudioContext, isUiSoundActive } from '../utils/audioSynth.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
+import { rankLabel } from '../utils/rankLabel.js';
 import { SHARE_CARD_THEMES } from '../utils/xpRules.js';
 
 export class LevelUpModal {
@@ -105,7 +106,8 @@ export class LevelUpModal {
     this.element.setAttribute('aria-describedby', 'level-up-desc-id');
 
     const matchedTheme = SHARE_CARD_THEMES.find(t => t.id === this.rank.shareThemeId);
-    const rankTitleSafe = escapeHtml(this.rank.title || 'Grid Runner');
+    const rankName = rankLabel(this.rank.title || 'Grid Runner');
+    const rankTitleSafe = escapeHtml(rankName);
     const perkTitleSafe = escapeHtml(this.rank.perkTitle || (matchedTheme ? matchedTheme.name : 'Cobalt Studio Share Frame'));
     const perkIconSafe = escapeHtml(this.rank.perkIcon || '🎨');
     const safeLevel = Math.max(1, Math.floor(Number(this.rank.level) || 1));
@@ -134,7 +136,7 @@ export class LevelUpModal {
           </div>
           <div class="level-up-perk-item">
             <span class="perk-icon" aria-hidden="true">🎖️</span>
-            <span class="perk-text">${escapeHtml(i18n.t('levelup.perk_title', { rank: this.rank.title || 'Grid Runner' }))}</span>
+            <span class="perk-text">${escapeHtml(i18n.t('levelup.perk_title', { rank: rankName }))}</span>
           </div>
           <div class="level-up-perk-item">
             <span class="perk-icon" aria-hidden="true">🔥</span>
@@ -149,7 +151,7 @@ export class LevelUpModal {
     document.body.appendChild(this.element);
 
     // Announce level up to screen readers
-    announcer.announce(i18n.t('levelup.announce', { level: this.rank.level, rank: this.rank.title }), 'assertive');
+    announcer.announce(i18n.t('levelup.announce', { level: this.rank.level, rank: rankLabel(this.rank.title) }), 'assertive');
 
     // Initialize centralized FocusTrap
     this.focusTrap = new FocusTrap(this.element, {

@@ -1180,5 +1180,15 @@ export default {
     "2-player": "2-player",
     "shooter": "Shooter",
     "word": "Word"
+  },
+  "ranks": {
+    "level_1": "Arcade Novice",
+    "level_5": "Grid Runner",
+    "level_10": "Arcade Knight",
+    "level_20": "Score Master",
+    "level_35": "Arcade Champion",
+    "level_50": "Nexus Grandmaster",
+    "level_75": "Arcade Ascendant",
+    "level_100": "Nexora Legend"
   }
 };

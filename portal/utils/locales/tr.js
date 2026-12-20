@@ -1175,5 +1175,15 @@ export default {
     "2-player": "2 oyuncu",
     "shooter": "Nişancı",
     "word": "Kelime"
+  },
+  "ranks": {
+    "level_1": "Arcade çaylağı",
+    "level_5": "Koşucu",
+    "level_10": "Arcade şövalyesi",
+    "level_20": "Skor ustası",
+    "level_35": "Arcade şampiyonu",
+    "level_50": "Nexus büyükustası",
+    "level_75": "Arcade yıldızı",
+    "level_100": "Nexora efsanesi"
   }
 };

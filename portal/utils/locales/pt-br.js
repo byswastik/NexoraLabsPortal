@@ -1177,5 +1177,15 @@ export default {
     "2-player": "2 jogadores",
     "shooter": "Tiro",
     "word": "Palavras"
+  },
+  "ranks": {
+    "level_1": "Novato do arcade",
+    "level_5": "Corredor",
+    "level_10": "Cavaleiro do arcade",
+    "level_20": "Mestre dos pontos",
+    "level_35": "Campeão do arcade",
+    "level_50": "Grão-mestre Nexus",
+    "level_75": "Estrela do arcade",
+    "level_100": "Lenda Nexora"
   }
 };

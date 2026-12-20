@@ -12,6 +12,7 @@ import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
+import { rankLabel } from '../utils/rankLabel.js';
 import { StarRoad } from '../utils/starRoad.js';
 
 export const AVATAR_SVGS = [
@@ -170,7 +171,7 @@ export function renderSidebar(activePath = '/') {
             </div>
             <div class="profile-xp-stats">
               <div class="profile-rank-row">
-                <span class="profile-rank-label">${escapeHtml(profile.title)}</span>
+                <span class="profile-rank-label">${escapeHtml(rankLabel(profile.title))}</span>
                 <button type="button" id="profile-open-modal-btn" class="profile-level-badge" aria-label="${escapeAttribute(i18n.t('sidebar.profile_card_title'))} (${escapeAttribute(i18n.t('sidebar.lvl_prefix'))} ${profile.level})" aria-haspopup="dialog" title="${escapeAttribute(i18n.t('sidebar.profile_card_title'))}">${escapeHtml(i18n.t('sidebar.lvl_prefix'))} ${profile.level}</button>
               </div>
               <span class="profile-xp-text">${profile.xp} / ${profile.nextLevelXp} XP</span>
@@ -543,12 +544,12 @@ export function initSidebar() {
   }
   window._nexoraXpUpdatedHandler = () => {
     const profile = getUserProfile();
-    const rankLabel = document.querySelector('.profile-rank-label');
+    const rankEl = document.querySelector('.profile-rank-label');
     const xpText = document.querySelector('.profile-xp-text');
     const xpBadge = document.querySelector('.profile-level-badge');
     const xpBar = document.querySelector('.profile-xp-bar-fill');
 
-    if (rankLabel) rankLabel.textContent = profile.title;
+    if (rankEl) rankEl.textContent = rankLabel(profile.title);
     if (xpText) xpText.textContent = `${profile.xp} / ${profile.nextLevelXp} XP`;
     if (xpBadge) xpBadge.textContent = `${i18n.t('sidebar.lvl_prefix')} ${profile.level}`;
     if (xpBar) xpBar.style.setProperty('--xp-pct', `${profile.xpPercentage}%`);
