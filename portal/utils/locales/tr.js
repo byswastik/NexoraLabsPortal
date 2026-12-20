@@ -454,9 +454,9 @@ export default {
     "erase_fail": "Sunucuya şu an ulaşılamıyor. Lütfen daha sonra tekrar deneyin."
   },
   "leaderboard": {
-    "title": "Küresel Liderlik Tablosu",
+    "title": "En iyi skorlar",
     "daily_tab": "Günlük Tohum ({seed})",
-    "all_time_tab": "Tüm Zamanlar",
+    "all_time_tab": "Tüm zamanlar",
     "your_rank": "Sıran",
     "offline_503": "Liderlik tablosu geçici olarak kapalı (503). Skorun yerel kaydedildi — Yeniden Dene'ye dokun.",
     "retry_btn": "Yeniden Dene",
@@ -468,7 +468,17 @@ export default {
     "gold": "Altın",
     "local_only": "Yerel kaydedildi",
     "score_submitted": "Skor tabloya doğrulandı!",
-    "rank_label": "Derece"
+    "rank_label": "Derece",
+    "tab_best": "Rekorun",
+    "tab_top": "İlk 10",
+    "tabs_aria": "Skor tablosu görünümleri",
+    "scope_aria": "Zaman aralığı",
+    "loading": "Skorlar yükleniyor…",
+    "col_rank": "Sıra",
+    "col_player": "Oyuncu",
+    "col_score": "Skor",
+    "col_medal": "Madalya",
+    "no_medal": "Henüz yok"
   },
   "reviews": {
     "title": "Bu oyunu puanla",

@@ -2,6 +2,7 @@ import { escapeHtml } from '../utils/escapeHtml.js';
 import { XPManager } from '../utils/xpManager.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { i18n } from '../utils/i18n.js';
+import { rankLabel } from '../utils/rankLabel.js';
 
 const PAR_THRESHOLDS = {
   'neon-chess': [1, 3, 10],
@@ -25,6 +26,13 @@ const PAR_THRESHOLDS = {
 export function getParTargetsForGame(gameId) {
   const [bronze, silver, gold] = PAR_THRESHOLDS[gameId] || [25, 100, 300];
   return { bronze, silver, gold };
+}
+
+/** A tab's label in the player's language, with the English label kept for when a word is missing. */
+function tabLabel(key, english) {
+    const full = `leaderboard.${key}`;
+    const val = i18n.t(full);
+    return typeof val === 'string' && val !== full ? val : english;
 }
 
 export class Leaderboard {
@@ -72,15 +80,17 @@ export class Leaderboard {
         return stored ? parseInt(stored, 10) : 0;
     }
 
+    /**
+     * The medal this player's best score has earned against this game's own score targets
+     * (bronze, silver, gold), or '' when it has not reached bronze yet.
+     */
     getMyRank() {
         const myScore = this.getMyScore();
-        if (myScore >= 10000) return 'Grandmaster';
-        if (myScore >= 5000) return 'Master';
-        if (myScore >= 2000) return 'Diamond';
-        if (myScore >= 1000) return 'Platinum';
-        if (myScore >= 500) return 'Gold';
-        if (myScore > 0) return 'Silver';
-        return 'Challenger';
+        const pars = getParTargetsForGame(this.gameId);
+        if (myScore >= pars.gold) return 'gold';
+        if (myScore >= pars.silver) return 'silver';
+        if (myScore >= pars.bronze) return 'bronze';
+        return '';
     }
 
     async _submitScoreToEdge(numScore, opts = {}) {
@@ -305,7 +315,7 @@ export class Leaderboard {
         `;
         const submitNotice = this.submitError ? `
             <div class="lb-error-banner" role="alert">
-                <span>${escapeHtml(i18n.t('leaderboard.offline_503'))} (${Number(this.submitError.status) || 503})</span>
+                <span>${escapeHtml(i18n.t('leaderboard.offline_503'))}</span>
                 <button type="button" class="btn-cyber-outline lb-retry-btn" data-action="retry-submit">${escapeHtml(i18n.t('leaderboard.retry_btn'))}</button>
             </div>
         ` : '';
@@ -316,10 +326,9 @@ export class Leaderboard {
                 <table class="lb-table">
                     <thead>
                         <tr>
-                            <th>${escapeHtml(i18n.t('labels.player'))}</th>
+                            <th>${escapeHtml(i18n.t('leaderboard.col_player'))}</th>
                             <th>${escapeHtml(i18n.t('common.player_controls.personal_record'))}</th>
-                            <th>${escapeHtml(i18n.t('leaderboard.rank_label'))}</th>
-                            <th>XP</th>
+                            <th>${escapeHtml(i18n.t('leaderboard.col_medal'))}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -331,8 +340,9 @@ export class Leaderboard {
                                 </div>
                             </td>
                             <td class="lb-score">${myScore.toLocaleString()}</td>
-                            <td><span class="lb-badge ${rankBadge.toLowerCase()}">${escapeHtml(rankBadge)}</span></td>
-                            <td class="lb-status"><span class="lb-xp-crest">${escapeHtml(xpRank.perkIcon || '🏅')} Lv.${xpRank.level} ${escapeHtml(xpRank.title)}</span></td>
+                            <td>${rankBadge
+                                ? `<span class="lb-badge ${rankBadge}">${escapeHtml(i18n.t(`leaderboard.${rankBadge}`))}</span>`
+                                : `<span class="lb-badge lb-badge--none">${escapeHtml(i18n.t('leaderboard.no_medal'))}</span>`}</td>
                         </tr>
                     </tbody>
                 </table>
@@ -345,22 +355,21 @@ export class Leaderboard {
                 <div class="lb-empty-icon" aria-hidden="true">${escapeHtml(xpRank.perkIcon || '🎮')}</div>
                 <div class="lb-empty-title">${escapeHtml(i18n.t('leaderboard.empty_title'))}</div>
                 <div>${escapeHtml(i18n.t('leaderboard.empty_desc'))}</div>
-                <div class="lb-xp-crest">${escapeHtml(xpRank.perkIcon || '🏅')} Lv.${xpRank.level} ${escapeHtml(xpRank.title)}</div>
+                <div class="lb-xp-crest">${escapeHtml(i18n.t('sidebar.lvl_prefix'))} ${xpRank.level} · ${escapeHtml(rankLabel(xpRank.title))}</div>
             </div>
             ${parStrip}
         `;
     }
 
     _renderGlobalPanel(myName) {
-        const { status, mode, httpStatus, entries } = this.globalState;
+        const { status, entries } = this.globalState;
         const isAll = this.globalScope !== 'daily';
         const scopeBar = `
             <div class="lb-scope-bar">
-                <div class="lb-scope-group" role="group" aria-label="Leaderboard timeframe">
+                <div class="lb-scope-group" role="group" aria-label="${escapeHtml(i18n.t('leaderboard.scope_aria'))}">
                     <button type="button" class="lb-scope-btn ${isAll ? 'active' : ''}" data-scope="all" aria-pressed="${isAll ? 'true' : 'false'}">${escapeHtml(i18n.t('leaderboard.all_time_tab'))}</button>
                     <button type="button" class="lb-scope-btn ${!isAll ? 'active' : ''}" data-scope="daily" aria-pressed="${!isAll ? 'true' : 'false'}">${escapeHtml(i18n.t('leaderboard.daily_tab', { seed: new Date().toISOString().slice(0, 10) }))}</button>
                 </div>
-                <span class="lb-mode-pill">${status === 'error' ? `HTTP ${httpStatus || 503}` : 'Global Edge D1'}</span>
             </div>
         `;
 
@@ -368,7 +377,7 @@ export class Leaderboard {
             return `
                 ${scopeBar}
                 <div class="lb-empty-state lb-loading" role="status">
-                    <div>Loading global standings...</div>
+                    <div>${escapeHtml(i18n.t('leaderboard.loading'))}</div>
                 </div>
             `;
         }
@@ -399,9 +408,9 @@ export class Leaderboard {
             <table class="lb-table">
                 <thead>
                     <tr>
-                        <th>Rank</th>
-                        <th>Player</th>
-                        <th>Score</th>
+                        <th>${escapeHtml(i18n.t('leaderboard.col_rank'))}</th>
+                        <th>${escapeHtml(i18n.t('leaderboard.col_player'))}</th>
+                        <th>${escapeHtml(i18n.t('leaderboard.col_score'))}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -438,10 +447,10 @@ export class Leaderboard {
         this.element.innerHTML = `
             <div class="leaderboard-card">
                 <div class="lb-header">
-                    <h3>Leaderboard &amp; Rank</h3>
-                    <div class="lb-tabs" role="tablist" aria-label="Leaderboard views">
-                        <button type="button" class="lb-tab ${isRecord ? 'active' : ''}" id="lb-tab-record-${safeId}" role="tab" aria-selected="${isRecord ? 'true' : 'false'}" aria-controls="lb-panel-${safeId}" tabindex="${isRecord ? '0' : '-1'}" data-tab="record">Your Best</button>
-                        <button type="button" class="lb-tab ${!isRecord ? 'active' : ''}" id="lb-tab-global-${safeId}" role="tab" aria-selected="${!isRecord ? 'true' : 'false'}" aria-controls="lb-panel-${safeId}" tabindex="${!isRecord ? '0' : '-1'}" data-tab="global">Global Top 10</button>
+                    <h3>${escapeHtml(i18n.t('leaderboard.title'))}</h3>
+                    <div class="lb-tabs" role="tablist" aria-label="${escapeHtml(i18n.t('leaderboard.tabs_aria'))}">
+                        <button type="button" class="lb-tab ${isRecord ? 'active' : ''}" id="lb-tab-record-${safeId}" role="tab" aria-selected="${isRecord ? 'true' : 'false'}" aria-controls="lb-panel-${safeId}" tabindex="${isRecord ? '0' : '-1'}" data-tab="record">${escapeHtml(tabLabel('tab_best', 'Your Best'))}</button>
+                        <button type="button" class="lb-tab ${!isRecord ? 'active' : ''}" id="lb-tab-global-${safeId}" role="tab" aria-selected="${!isRecord ? 'true' : 'false'}" aria-controls="lb-panel-${safeId}" tabindex="${!isRecord ? '0' : '-1'}" data-tab="global">${escapeHtml(tabLabel('tab_top', 'Global Top 10'))}</button>
                     </div>
                 </div>
                 <div class="lb-content" id="lb-panel-${safeId}" role="tabpanel" aria-labelledby="${isRecord ? `lb-tab-record-${safeId}` : `lb-tab-global-${safeId}`}">

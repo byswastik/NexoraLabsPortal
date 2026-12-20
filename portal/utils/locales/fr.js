@@ -456,9 +456,9 @@ export default {
     "erase_fail": "Service indisponible pour le moment. Réessayez plus tard."
   },
   "leaderboard": {
-    "title": "Classement Mondial",
+    "title": "Meilleurs scores",
     "daily_tab": "Graine du Jour ({seed})",
-    "all_time_tab": "Général",
+    "all_time_tab": "Tous les temps",
     "your_rank": "Votre Rang",
     "offline_503": "Classement temporairement indisponible (503). Score sauvé localement — cliquez sur Réessayer.",
     "retry_btn": "Réessayer",
@@ -470,7 +470,17 @@ export default {
     "gold": "Or",
     "local_only": "Sauvé localement",
     "score_submitted": "Score validé au classement !",
-    "rank_label": "Rang"
+    "rank_label": "Rang",
+    "tab_best": "Votre record",
+    "tab_top": "Top 10",
+    "tabs_aria": "Vues du classement",
+    "scope_aria": "Période",
+    "loading": "Chargement des scores…",
+    "col_rank": "Rang",
+    "col_player": "Joueur",
+    "col_score": "Score",
+    "col_medal": "Médaille",
+    "no_medal": "Pas encore"
   },
   "reviews": {
     "title": "Notez ce jeu",

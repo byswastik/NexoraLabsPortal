@@ -456,9 +456,9 @@ export default {
     "erase_fail": "No pudimos conectar con el servidor ahora. Inténtalo más tarde."
   },
   "leaderboard": {
-    "title": "Clasificación Global",
+    "title": "Mejores puntuaciones",
     "daily_tab": "Semilla Diaria ({seed})",
-    "all_time_tab": "Histórico",
+    "all_time_tab": "Siempre",
     "your_rank": "Tu Puesto",
     "offline_503": "Clasificación temporalmente no disponible (503). Tu récord local está seguro — pulsa Reintentar.",
     "retry_btn": "Reintentar",
@@ -470,7 +470,17 @@ export default {
     "gold": "Oro",
     "local_only": "Guardado localmente",
     "score_submitted": "¡Puntuación verificada en la clasificación!",
-    "rank_label": "Rango"
+    "rank_label": "Rango",
+    "tab_best": "Tu récord",
+    "tab_top": "Top 10",
+    "tabs_aria": "Vistas de puntuaciones",
+    "scope_aria": "Periodo",
+    "loading": "Cargando puntuaciones…",
+    "col_rank": "Puesto",
+    "col_player": "Jugador",
+    "col_score": "Puntos",
+    "col_medal": "Medalla",
+    "no_medal": "Aún no"
   },
   "reviews": {
     "title": "Valora este juego",

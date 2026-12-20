@@ -456,7 +456,7 @@ export default {
     "erase_fail": "Não foi possível conectar ao servidor agora. Tente novamente mais tarde."
   },
   "leaderboard": {
-    "title": "Ranking Global",
+    "title": "Melhores pontuações",
     "daily_tab": "Semente Diária ({seed})",
     "all_time_tab": "Geral",
     "your_rank": "Sua Posição",
@@ -470,7 +470,17 @@ export default {
     "gold": "Ouro",
     "local_only": "Salvo localmente",
     "score_submitted": "Pontuação confirmada no ranking!",
-    "rank_label": "Ranque"
+    "rank_label": "Ranque",
+    "tab_best": "Seu recorde",
+    "tab_top": "Top 10",
+    "tabs_aria": "Visões do placar",
+    "scope_aria": "Período",
+    "loading": "Carregando pontuações…",
+    "col_rank": "Posição",
+    "col_player": "Jogador",
+    "col_score": "Pontos",
+    "col_medal": "Medalha",
+    "no_medal": "Ainda não"
   },
   "reviews": {
     "title": "Avalie este jogo",

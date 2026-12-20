@@ -454,9 +454,9 @@ export default {
     "erase_fail": "現在サーバーに接続できません。時間をおいてお試しください。"
   },
   "leaderboard": {
-    "title": "グローバルランキング",
+    "title": "ハイスコア",
     "daily_tab": "デイリーシード ({seed})",
-    "all_time_tab": "通算",
+    "all_time_tab": "全期間",
     "your_rank": "あなたの順位",
     "offline_503": "ランキングに一時接続できません (503)。ローカル記録は保存済みです — 再試行してください。",
     "retry_btn": "再試行",
@@ -468,7 +468,17 @@ export default {
     "gold": "ゴールド",
     "local_only": "ローカル保存",
     "score_submitted": "ランキングに登録されました！",
-    "rank_label": "ランク"
+    "rank_label": "ランク",
+    "tab_best": "自己ベスト",
+    "tab_top": "トップ10",
+    "tabs_aria": "スコア表の表示",
+    "scope_aria": "期間",
+    "loading": "スコアを読み込み中…",
+    "col_rank": "順位",
+    "col_player": "プレイヤー",
+    "col_score": "スコア",
+    "col_medal": "メダル",
+    "no_medal": "まだ"
   },
   "reviews": {
     "title": "このゲームを評価",

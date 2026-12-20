@@ -456,7 +456,7 @@ export default {
     "erase_fail": "Server derzeit nicht erreichbar. Bitte später erneut versuchen."
   },
   "leaderboard": {
-    "title": "Globale Bestenliste",
+    "title": "Bestenliste",
     "daily_tab": "Tages-Seed ({seed})",
     "all_time_tab": "Gesamt",
     "your_rank": "Dein Rang",
@@ -470,7 +470,17 @@ export default {
     "gold": "Gold",
     "local_only": "Lokal gespeichert",
     "score_submitted": "Punktzahl in der Bestenliste bestätigt!",
-    "rank_label": "Rang"
+    "rank_label": "Rang",
+    "tab_best": "Dein Bestwert",
+    "tab_top": "Top 10",
+    "tabs_aria": "Ansichten der Bestenliste",
+    "scope_aria": "Zeitraum",
+    "loading": "Punkte werden geladen…",
+    "col_rank": "Platz",
+    "col_player": "Spieler",
+    "col_score": "Punkte",
+    "col_medal": "Medaille",
+    "no_medal": "Noch nicht"
   },
   "reviews": {
     "title": "Bewerte dieses Spiel",

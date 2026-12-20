@@ -454,7 +454,7 @@ export default {
     "erase_fail": "تعذر الاتصال بالخادم حالياً. حاول لاحقاً."
   },
   "leaderboard": {
-    "title": "لوحة الصدارة العالمية",
+    "title": "أفضل النتائج",
     "daily_tab": "تحدي اليوم ({seed})",
     "all_time_tab": "كل الأوقات",
     "your_rank": "ترتيبك",
@@ -468,7 +468,17 @@ export default {
     "gold": "ذهبي",
     "local_only": "محفوظ محلياً",
     "score_submitted": "تم توثيق نتيجتك في لوحة الصدارة!",
-    "rank_label": "المستوى"
+    "rank_label": "المستوى",
+    "tab_best": "أفضل نتيجة لك",
+    "tab_top": "أفضل 10",
+    "tabs_aria": "عروض لوحة النتائج",
+    "scope_aria": "الفترة",
+    "loading": "جارٍ تحميل النتائج…",
+    "col_rank": "المركز",
+    "col_player": "اللاعب",
+    "col_score": "النتيجة",
+    "col_medal": "الميدالية",
+    "no_medal": "ليس بعد"
   },
   "reviews": {
     "title": "قيّم هذه اللعبة",

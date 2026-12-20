@@ -461,7 +461,7 @@ export default {
   "leaderboard": {
     "title": "Top scores",
     "daily_tab": "Today ({seed})",
-    "all_time_tab": "All-Time",
+    "all_time_tab": "All time",
     "your_rank": "Your rank",
     "offline_503": "The score board is offline right now. Your score is saved on this device. Tap Retry to send it.",
     "retry_btn": "Retry",
@@ -473,7 +473,17 @@ export default {
     "gold": "Gold",
     "local_only": "Saved locally",
     "score_submitted": "Score saved to the board.",
-    "rank_label": "Rank"
+    "rank_label": "Rank",
+    "tab_best": "Your best",
+    "tab_top": "Top 10",
+    "tabs_aria": "Score board views",
+    "scope_aria": "Time range",
+    "loading": "Loading scores…",
+    "col_rank": "Rank",
+    "col_player": "Player",
+    "col_score": "Score",
+    "col_medal": "Medal",
+    "no_medal": "Not yet"
   },
   "reviews": {
     "title": "Rate this game",
