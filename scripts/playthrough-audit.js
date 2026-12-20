@@ -397,6 +397,19 @@ async function run() {
       return `toast="${toast.join(' | ').slice(0, 80)}" page chip="${chipText}" total=${total} chips=${chip}`;
     });
 
+    await step('Score board panel on a built-in game page', async () => {
+      await page.goto(`${ORIGIN}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1500);
+      const board = page.locator('#player-leaderboard-mount .leaderboard-card').first();
+      await board.scrollIntoViewIfNeeded({ timeout: 4000 }).catch(() => {});
+      await page.waitForTimeout(400);
+      await shot(page, 'score-board');
+      const heading = (await board.locator('h3').first().innerText().catch(() => '')).trim();
+      const techLabel = await page.locator('.lb-mode-pill').count();
+      expect(techLabel === 0, 'a technical server label shows on the score board');
+      return `heading="${heading}"`;
+    });
+
     await step('No placeholder ad under a published game when no sponsor is booked', async () => {
       await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1500);
