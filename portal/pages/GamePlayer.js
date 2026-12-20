@@ -813,10 +813,10 @@ export class GamePlayerView {
               <p class="player-sheet-body">
                 ${escapeHtml(this._gameLine())}
               </p>
-              ${this.game.howToPlay ? `
+              ${this._howToText() ? `
               <h3 class="player-section-subhead">${escapeHtml(i18n.t('common.player_controls.how_to_play'))}</h3>
               <p class="player-sheet-body">
-                ${escapeHtml(this.game.howToPlay)}
+                ${escapeHtml(this._howToText())}
               </p>
               ` : ''}
             </div>
@@ -886,6 +886,13 @@ export class GamePlayerView {
     `;
   }
 
+
+  /** The short how-to line in the player's language, or the game's own text when none is written. */
+  _howToText() {
+    const key = `game_howto.${this.game?.id}`;
+    const val = i18n.t(key);
+    return typeof val === 'string' && val !== key ? val : (this.game?.howToPlay || '');
+  }
 
   /**
    * This game's control labels in the player's language (game_controls.<id> in the locale files).

@@ -1133,5 +1133,23 @@ export default {
       "touch": "Bağlı harfleri sürükle ya da dokun, puan için sonuncuya dokun",
       "summary": "Kelime kurmak için harfleri birleştir. Her geçerli kelime silinir ve ızgara kayar."
     }
+  },
+  "game_howto": {
+    "neon-drift-3d": "Touring, Touge Sprint ya da Grand Prix modunda dağ yollarından in ya da kendi pistini kur. İpucu: Bariyere çarpmamak için drifte virajdan önce başla.",
+    "neon-knight": "Kale kapısını istilacı dalgalarına karşı koru. İpucu: Oklardan kaçmak için atıl ve dalgalar arasında tapınakta iyileş.",
+    "draw-to-smash": "Düşüp her kötü yumurtayı kıran şekiller çiz. Mürekkebin düşene kadar tehlikeler yerinde durur, az mürekkep daha çok yıldız getirir.",
+    "pixel-gridiron": "Dört hücumda touchdown yap. Uzun sürükleme yüksek pas atar, dönüş de bir topu kapma girişimini kırar.",
+    "neon-chess": "Bilgisayara ya da bir arkadaşına karşı tam kurallı satranç oyna ya da bulmaca çöz. U geri alır, F tahtayı çevirir, R rövanş başlatır.",
+    "retro-blocks": "Düşen blokları üst üste koy ve dolu satırları temizle. İpucu: T-spin puanı için T parçalarını boşluklara sok.",
+    "laser-path": "Ayna, prizma, bölücü ve portalları yerleştir, sonra her alıcıyı yakmak için lazeri ateşle.",
+    "cyber-rogue": "Altıgen zindanın on katını inerek boss'a ulaş. İpucu: Canavarları lavlara it.",
+    "glitch-dungeon": "15 tuzaklı odadan geçip çıkışa canlı ulaş. Çöken köprülere, dönen yerçekimine ve kayan kapılara dikkat et.",
+    "grid-overload": "Deniz altında büyüyen sürülere karşı hayatta kal. Silahlar kendi ateş eder, her seviyede yeni bir geliştirme seçersin.",
+    "synthwave-tennis": "Tek başına ya da bir arkadaşınla hızlı arcade tenisi oyna. Servis için Boşluk ya da Enter.",
+    "cyber-drifter-2099": "Kıyı boyunca kıvrılan pistlerde rakiplerle yarış. İpucu: Her virajdaki hız pedlerine bas, çakıla değmeden geniş drift yap.",
+    "quantum-pinball": "Topu fırlat ve tamponlarla oyunda tut. Masayı nazikçe it: fazla itersen masa kilitlenir.",
+    "stickman-rope": "Kanyon kemerleri arasında sallan ve havada takla at. Hız için art arda rüzgâr halkalarından geç ve pelerinlerin kilidini aç.",
+    "water-sort": "Her tüpte tek renk kalacak şekilde renkleri ayır; bazıları gizli renkli el yapımı bölümlerde.",
+    "word-block": "Birbirine değen harflerle kelime kur. Hamle sınırına ya da 60 saniyelik saate karşı oyna; karıştırmak bir hamle harcar."
   }
 };

@@ -1135,5 +1135,23 @@ export default {
       "touch": "Arrastra o toca letras unidas y toca la última para puntuar",
       "summary": "Traza letras para formar palabras. Cada palabra válida desaparece y la cuadrícula se mueve."
     }
+  },
+  "game_howto": {
+    "neon-drift-3d": "Baja carreteras de montaña en Touring, Touge Sprint o Grand Prix, o crea tu propio circuito. Consejo: empieza a derrapar antes de la curva para no tocar la barrera.",
+    "neon-knight": "Defiende la puerta del castillo contra oleadas de invasores. Consejo: esquiva las flechas con un dash y cúrate en el santuario entre oleadas.",
+    "draw-to-smash": "Dibuja formas que caen y rompen cada huevo malo. Los peligros quedan quietos hasta que cae tu tinta, y gastar menos tinta da más estrellas.",
+    "pixel-gridiron": "Anota touchdowns en cuatro series. Arrastrar largo lanza un pase alto, y un giro rompe un placaje.",
+    "neon-chess": "Juega ajedrez completo contra la máquina o un amigo, o resuelve problemas. Pulsa U para deshacer, F para girar el tablero y R para revancha.",
+    "retro-blocks": "Apila bloques que caen y completa líneas. Consejo: mete las piezas T en huecos para ganar puntos de T-spin.",
+    "laser-path": "Coloca espejos, prismas, divisores y portales, y dispara el láser para encender cada receptor.",
+    "cyber-rogue": "Baja diez pisos de mazmorra hexagonal hasta el jefe. Consejo: empuja a los monstruos a la lava.",
+    "glitch-dungeon": "Llega vivo a la salida a través de 15 salas trampa. Cuidado con puentes que se rompen, gravedad que cambia y puertas que se mueven.",
+    "grid-overload": "Sobrevive a enjambres cada vez mayores bajo el mar. Las armas disparan solas y cada nivel te deja elegir una mejora.",
+    "synthwave-tennis": "Juega tenis arcade rápido solo o con un amigo. Pulsa Espacio o Enter para sacar.",
+    "cyber-drifter-2099": "Corre contra rivales en circuitos costeros. Consejo: pisa los turbos de cada curva y abre el derrape sin tocar la grava.",
+    "quantum-pinball": "Lanza la bola y mantenla en juego con los bumpers. Empuja con cuidado: demasiados empujones bloquean la mesa.",
+    "stickman-rope": "Balancéate entre arcos del cañón y da volteretas en el aire. Pasa por anillos de viento seguidos para ir más rápido y desbloquea capas.",
+    "water-sort": "Ordena los colores para que cada tubo tenga uno solo, en niveles hechos a mano, algunos con colores ocultos.",
+    "word-block": "Forma palabras con letras que se tocan. Juega con límite de movimientos o reloj de 60 segundos; mezclar cuesta un movimiento."
   }
 };

@@ -844,6 +844,9 @@ async function generatePreRenderedRoutes() {
       const summaryKey = `game_controls.${game.id}.summary`;
       const localSummary = i18n.t(summaryKey);
       const localControlsText = String(localSummary && localSummary !== summaryKey ? localSummary : controlsText).trim();
+      const howKey = `game_howto.${game.id}`;
+      const howVal = i18n.t(howKey);
+      const localHowTo = typeof howVal === 'string' && howVal !== howKey ? howVal : (game.howToPlay || game.description);
       const canonical = isEn ? `${domain}/game/${game.id}` : `${domain}/${loc}/game/${game.id}`;
       const routePath = isEn ? `/game/${game.id}` : `/${loc}/game/${game.id}`;
       const gameLinkPrefix = isEn ? '/game' : `/${loc}/game`;
@@ -906,10 +909,10 @@ async function generatePreRenderedRoutes() {
 
           <article class="prerender-surface prerender-article">
             <h2>${escapeHtml(i18n.t('seo.about_game', { title: game.title }))}</h2>
-            <p>${escapeHtml(game.description)}</p>
+            <p>${escapeHtml(isEn ? game.description : gameLine)}</p>
             
             <h2>${escapeHtml(i18n.t('seo.how_to_play'))}</h2>
-            <p>${escapeHtml(game.howToPlay || game.description)}</p>
+            <p>${escapeHtml(localHowTo)}</p>
 
             <h2>${escapeHtml(i18n.t('seo.controls_keybindings'))}</h2>
             <p>${escapeHtml(localControlsText)}</p>

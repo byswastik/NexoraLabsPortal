@@ -1138,5 +1138,23 @@ export default {
       "touch": "Drag or tap linked letters, then tap the last one to score",
       "summary": "Trace letters to make words. Each real word clears and the grid shifts."
     }
+  },
+  "game_howto": {
+    "neon-drift-3d": "Race down mountain roads in Touring, Touge Sprint or Grand Prix, or build your own track. Tip: start the drift before the corner so you stay off the barrier.",
+    "neon-knight": "Hold the castle gate against waves of invaders. Tip: dash through arrows to dodge them, and heal at the shrine between waves.",
+    "draw-to-smash": "Draw shapes that fall and break every bad egg. Hazards stay frozen until your ink drops, and using less ink earns more stars.",
+    "pixel-gridiron": "Score touchdowns across four drives. Long drags throw a high lob, and a spin breaks a tackle.",
+    "neon-chess": "Play full chess against the computer or a friend, or solve puzzles. Press U to undo, F to flip the board and R for a rematch.",
+    "retro-blocks": "Stack falling blocks and clear full lines. Tip: tuck T pieces into gaps for T-spin bonus points.",
+    "laser-path": "Place mirrors, prisms, splitters and portals, then fire the laser to light every receiver.",
+    "cyber-rogue": "Fight down ten floors of hex dungeon to the boss. Tip: knock monsters into lava.",
+    "glitch-dungeon": "Reach the exit alive through 15 trick rooms. Watch for crumbling bridges, flipping gravity and doors that move.",
+    "grid-overload": "Survive growing swarms under the sea. Weapons fire by themselves, and each level up lets you pick a new upgrade.",
+    "synthwave-tennis": "Play quick arcade tennis on your own or with a friend. Press Space or Enter to serve.",
+    "cyber-drifter-2099": "Race rivals around winding coastal tracks. Tip: hit the boost pads at each corner and keep drifts wide without touching the gravel.",
+    "quantum-pinball": "Launch the ball and keep it in play off the bumpers. Nudge gently: too many nudges tilt the table.",
+    "stickman-rope": "Swing across canyon arches and flip through the air. Fly through wind rings in a row for extra speed, and unlock new cloaks.",
+    "water-sort": "Sort the colors so each tube holds one, across handmade levels, some with hidden colors.",
+    "word-block": "Spell words from letters that touch. Play against a move limit or a 60-second clock; shuffling costs one move."
   }
 };

@@ -1135,5 +1135,23 @@ export default {
       "touch": "Arraste ou toque letras ligadas e toque a última para pontuar",
       "summary": "Trace letras para formar palavras. Cada palavra válida some e a grade se move."
     }
+  },
+  "game_howto": {
+    "neon-drift-3d": "Desça estradas de montanha no Touring, Touge Sprint ou Grand Prix, ou crie sua pista. Dica: comece o drift antes da curva para não bater na barreira.",
+    "neon-knight": "Defenda o portão do castelo contra ondas de invasores. Dica: use a esquiva para passar pelas flechas e cure-se no santuário entre as ondas.",
+    "draw-to-smash": "Desenhe formas que caem e quebram cada ovo malvado. Os perigos ficam parados até sua tinta cair, e gastar menos tinta dá mais estrelas.",
+    "pixel-gridiron": "Marque touchdowns em quatro campanhas. Arrastar longo lança um passe alto, e um giro escapa do tackle.",
+    "neon-chess": "Jogue xadrez completo contra o computador ou um amigo, ou resolva problemas. Aperte U para desfazer, F para virar o tabuleiro e R para revanche.",
+    "retro-blocks": "Empilhe blocos que caem e complete linhas. Dica: encaixe peças T em vãos para ganhar pontos de T-spin.",
+    "laser-path": "Coloque espelhos, prismas, divisores e portais e dispare o laser para acender cada receptor.",
+    "cyber-rogue": "Desça dez andares de masmorra hexagonal até o chefe. Dica: empurre monstros na lava.",
+    "glitch-dungeon": "Chegue vivo à saída por 15 salas com armadilhas. Cuidado com pontes que desabam, gravidade que vira e portas que se mexem.",
+    "grid-overload": "Sobreviva a enxames cada vez maiores no fundo do mar. As armas atiram sozinhas e cada nível deixa você escolher uma melhoria.",
+    "synthwave-tennis": "Jogue tênis arcade rápido sozinho ou com um amigo. Aperte Espaço ou Enter para sacar.",
+    "cyber-drifter-2099": "Corra contra rivais em pistas costeiras. Dica: passe nos turbos de cada curva e faça drifts abertos sem tocar o cascalho.",
+    "quantum-pinball": "Lance a bola e mantenha-a em jogo nos bumpers. Empurre com cuidado: empurrões demais travam a mesa.",
+    "stickman-rope": "Balance entre arcos do cânion e dê piruetas no ar. Passe por anéis de vento seguidos para ganhar velocidade e desbloqueie capas.",
+    "water-sort": "Separe as cores para que cada tubo tenha uma só, em fases feitas à mão, algumas com cores escondidas.",
+    "word-block": "Forme palavras com letras que se tocam. Jogue com limite de jogadas ou relógio de 60 segundos; embaralhar custa uma jogada."
   }
 };

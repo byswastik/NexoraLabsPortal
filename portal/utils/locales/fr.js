@@ -1135,5 +1135,23 @@ export default {
       "touch": "Glissez ou touchez des lettres reliées, puis touchez la dernière pour marquer",
       "summary": "Reliez des lettres pour former des mots. Chaque mot valide disparaît et la grille se décale."
     }
+  },
+  "game_howto": {
+    "neon-drift-3d": "Dévalez des routes de montagne en Touring, Touge Sprint ou Grand Prix, ou créez votre circuit. Astuce : lancez le drift avant le virage pour éviter la glissière.",
+    "neon-knight": "Défendez la porte du château contre des vagues d'envahisseurs. Astuce : esquivez les flèches d'un dash et soignez-vous au sanctuaire entre deux vagues.",
+    "draw-to-smash": "Dessinez des formes qui tombent et cassent chaque mauvais œuf. Les dangers restent figés jusqu'à ce que l'encre tombe, et moins d'encre rapporte plus d'étoiles.",
+    "pixel-gridiron": "Marquez des touchdowns en quatre séries. Un long glisser lance une passe en cloche, une vrille casse un plaquage.",
+    "neon-chess": "Jouez aux échecs contre l'ordinateur ou un ami, ou résolvez des problèmes. U pour annuler, F pour retourner l'échiquier, R pour la revanche.",
+    "retro-blocks": "Empilez les blocs qui tombent et complétez des lignes. Astuce : glissez les pièces T dans les trous pour des points de T-spin.",
+    "laser-path": "Placez miroirs, prismes, séparateurs et portails, puis tirez le laser pour allumer chaque récepteur.",
+    "cyber-rogue": "Descendez dix étages d'un donjon hexagonal jusqu'au boss. Astuce : poussez les monstres dans la lave.",
+    "glitch-dungeon": "Atteignez la sortie vivant à travers 15 salles piégées. Attention aux ponts qui s'effondrent, à la gravité qui bascule et aux portes qui bougent.",
+    "grid-overload": "Survivez à des essaims toujours plus grands sous la mer. Les armes tirent seules et chaque niveau vous laisse choisir une amélioration.",
+    "synthwave-tennis": "Jouez au tennis arcade, seul ou avec un ami. Espace ou Entrée pour servir.",
+    "cyber-drifter-2099": "Affrontez des rivaux sur des circuits côtiers sinueux. Astuce : passez sur les boosts de chaque virage et driftez large sans toucher le gravier.",
+    "quantum-pinball": "Lancez la bille et gardez-la en jeu grâce aux bumpers. Secouez doucement : trop de secousses bloquent la table.",
+    "stickman-rope": "Balancez-vous entre les arches du canyon et faites des saltos. Traversez plusieurs anneaux de vent d'affilée pour accélérer et débloquez des capes.",
+    "water-sort": "Triez les couleurs pour que chaque tube n'en ait qu'une, sur des niveaux faits main, certains aux couleurs cachées.",
+    "word-block": "Formez des mots avec des lettres qui se touchent. Jouez avec une limite de coups ou un chrono de 60 secondes ; mélanger coûte un coup."
   }
 };

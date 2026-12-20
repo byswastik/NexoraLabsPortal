@@ -1135,5 +1135,23 @@ export default {
       "touch": "Verbundene Buchstaben ziehen oder antippen, den letzten antippen für Punkte",
       "summary": "Verbinde Buchstaben zu Wörtern. Jedes echte Wort verschwindet und das Raster rückt nach."
     }
+  },
+  "game_howto": {
+    "neon-drift-3d": "Rase Bergstraßen hinab in Touring, Touge Sprint oder Grand Prix, oder baue deine eigene Strecke. Tipp: Beginne den Drift vor der Kurve, dann bleibst du von der Leitplanke weg.",
+    "neon-knight": "Halte das Burgtor gegen Wellen von Angreifern. Tipp: Weiche Pfeilen mit einem Dash aus und heile dich zwischen den Wellen am Schrein.",
+    "draw-to-smash": "Zeichne Formen, die fallen und jedes böse Ei zerschlagen. Gefahren bleiben stehen, bis deine Tinte fällt, und wenig Tinte bringt mehr Sterne.",
+    "pixel-gridiron": "Erziele Touchdowns in vier Angriffen. Langes Ziehen wirft einen hohen Pass, eine Drehung bricht einen Tackle.",
+    "neon-chess": "Spiele echtes Schach gegen den Computer oder jemanden neben dir, oder löse Aufgaben. U nimmt zurück, F dreht das Brett, R startet eine Revanche.",
+    "retro-blocks": "Staple fallende Blöcke und räume volle Reihen ab. Tipp: Schiebe T-Teile in Lücken für T-Spin-Bonuspunkte.",
+    "laser-path": "Setze Spiegel, Prismen, Teiler und Portale und feuere den Laser, um jeden Empfänger zu treffen.",
+    "cyber-rogue": "Kämpfe dich zehn Ebenen eines Hex-Dungeons hinab bis zum Boss. Tipp: Stoße Monster in die Lava.",
+    "glitch-dungeon": "Erreiche lebend den Ausgang durch 15 Fallenräume. Achte auf bröckelnde Brücken, kippende Schwerkraft und wandernde Türen.",
+    "grid-overload": "Überlebe immer größere Schwärme in der Tiefsee. Die Waffen feuern selbst, und jedes Level-up bringt ein neues Upgrade.",
+    "synthwave-tennis": "Spiele schnelles Arcade-Tennis allein oder zu zweit. Leertaste oder Enter zum Aufschlag.",
+    "cyber-drifter-2099": "Fahre gegen Rivalen auf kurvigen Küstenstrecken. Tipp: Triff die Boost-Felder in jeder Kurve und drifte weit, ohne den Kies zu berühren.",
+    "quantum-pinball": "Schieße die Kugel ab und halte sie an den Bumpern im Spiel. Stoße sanft an: zu oft, und der Tisch sperrt.",
+    "stickman-rope": "Schwinge über Canyonbögen und schlage Saltos in der Luft. Fliege durch mehrere Windringe hintereinander für mehr Tempo und schalte Umhänge frei.",
+    "water-sort": "Sortiere die Farben, bis jede Röhre nur eine hat, in handgemachten Levels, manche mit versteckten Farben.",
+    "word-block": "Bilde Wörter aus Buchstaben, die sich berühren. Spiele mit Zuglimit oder 60-Sekunden-Uhr; Mischen kostet einen Zug."
   }
 };
