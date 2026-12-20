@@ -491,7 +491,7 @@ export default {
     "write_btn": "Écrire un Avis",
     "placeholder": "Partagez ce qui rend ce jeu amusant...",
     "submit_btn": "Enregistrer l'avis",
-    "empty": "Pas encore d'avis écrit — votez rapidement ci-dessus !",
+    "empty": "Pas encore d'avis écrit. Soyez le premier à en écrire un.",
     "verified_count": "{count} avis enregistré sur cet appareil",
     "rating_aria": "Votre note",
     "star_aria": "{count} étoile",

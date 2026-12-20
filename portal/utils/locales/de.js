@@ -491,7 +491,7 @@ export default {
     "write_btn": "Bewertung schreiben",
     "placeholder": "Teile mit, was an diesem Spiel Spaß macht...",
     "submit_btn": "Bewertung speichern",
-    "empty": "Noch keine schriftlichen Bewertungen — stimme oben schnell ab!",
+    "empty": "Noch keine schriftlichen Bewertungen. Schreib die erste.",
     "verified_count": "{count} Bewertung auf diesem Gerät",
     "rating_aria": "Deine Bewertung",
     "star_aria": "{count} Stern",

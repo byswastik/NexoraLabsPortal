@@ -489,7 +489,7 @@ export default {
     "write_btn": "レビューを書く",
     "placeholder": "ゲームの面白いポイントを共有しよう...",
     "submit_btn": "レビューを保存",
-    "empty": "まだレビューはありません — 上からクイック評価できます！",
+    "empty": "まだレビューはありません。最初のレビューを書いてみましょう。",
     "verified_count": "この端末に{count}件のレビュー",
     "rating_aria": "あなたの評価",
     "star_aria": "星{count}つ",

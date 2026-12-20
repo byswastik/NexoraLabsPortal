@@ -489,7 +489,7 @@ export default {
     "write_btn": "Yorum Yaz",
     "placeholder": "Bu oyunu neyin eğlenceli kıldığını paylaş...",
     "submit_btn": "Değerlendirmeyi kaydet",
-    "empty": "Henüz yazılı yorum yok — yukarıdan hızlıca oyla!",
+    "empty": "Henüz yazılı yorum yok. İlk yorumu sen yaz.",
     "verified_count": "Bu cihazda {count} değerlendirme",
     "rating_aria": "Puanın",
     "star_aria": "{count} yıldız",

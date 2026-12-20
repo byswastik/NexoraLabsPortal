@@ -491,7 +491,7 @@ export default {
     "write_btn": "Escribir Reseña",
     "placeholder": "Cuéntanos qué hace divertido este juego...",
     "submit_btn": "Guardar reseña",
-    "empty": "Sin reseñas escritas aún — deja tu reacción rápida arriba.",
+    "empty": "Aún no hay reseñas escritas. Sé el primero en escribir una.",
     "verified_count": "{count} reseña guardada en este dispositivo",
     "rating_aria": "Tu valoración",
     "star_aria": "{count} estrella",

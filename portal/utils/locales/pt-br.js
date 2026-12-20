@@ -491,7 +491,7 @@ export default {
     "write_btn": "Escrever Avaliação",
     "placeholder": "Conte o que torna este jogo divertido...",
     "submit_btn": "Salvar avaliação",
-    "empty": "Nenhuma avaliação escrita ainda — vote rapidamente acima!",
+    "empty": "Ainda não há avaliações escritas. Seja o primeiro a escrever uma.",
     "verified_count": "{count} avaliação salva neste aparelho",
     "rating_aria": "Sua avaliação",
     "star_aria": "{count} estrela",
