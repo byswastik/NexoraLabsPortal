@@ -408,6 +408,18 @@
     white-space: nowrap;
   }
 
+  .section-title h2 {
+    font-size: 1.6rem;
+    line-height: 1.15;
+  }
+
+  /* Phones: long headings like "Made with AI by players" fit on one line. */
+  @media (max-width: 640px) {
+    .section-title h2 {
+      font-size: 1.3rem;
+    }
+  }
+
   .section-meta-count {
     font-family: var(--font-body);
     font-size: 0.82rem;
