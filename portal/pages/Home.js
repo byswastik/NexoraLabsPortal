@@ -426,14 +426,16 @@ export class HomeView {
               <span id="shelf-recent-title">${escapeHtml(i18n.t('home.jump_back_in'))}</span>
               <span class="shelf-pill-badge" id="shelf-recent-badge">${recentGames.length}</span>
             </div>
+            ${recentGames.length > 4 ? `
             <div class="shelf-actions">
-              <button type="button" class="shelf-nav-btn shelf-prev" data-target="shelf-recent-track" aria-label="Previous">
+              <button type="button" class="shelf-nav-btn shelf-prev" data-target="shelf-recent-track" aria-label="${escapeAttribute(i18n.t('common.previous'))}">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
               </button>
-              <button type="button" class="shelf-nav-btn shelf-next" data-target="shelf-recent-track" aria-label="Next">
+              <button type="button" class="shelf-nav-btn shelf-next" data-target="shelf-recent-track" aria-label="${escapeAttribute(i18n.t('common.next'))}">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
               </button>
             </div>
+            ` : ''}
           </div>
           <div class="shelf-track" id="shelf-recent-track">
             ${recentMarkup}
@@ -447,14 +449,16 @@ export class HomeView {
               <span>${escapeHtml(i18n.t('home.favorites'))}</span>
               <span class="shelf-pill-badge" id="shelf-favorites-badge">${favoriteGames.length}</span>
             </div>
+            ${favoriteGames.length > 4 ? `
             <div class="shelf-actions">
-              <button type="button" class="shelf-nav-btn shelf-prev" data-target="shelf-fav-track" aria-label="Previous">
+              <button type="button" class="shelf-nav-btn shelf-prev" data-target="shelf-fav-track" aria-label="${escapeAttribute(i18n.t('common.previous'))}">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
               </button>
-              <button type="button" class="shelf-nav-btn shelf-next" data-target="shelf-fav-track" aria-label="Next">
+              <button type="button" class="shelf-nav-btn shelf-next" data-target="shelf-fav-track" aria-label="${escapeAttribute(i18n.t('common.next'))}">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
               </button>
             </div>
+            ` : ''}
           </div>
           <div class="shelf-track" id="shelf-fav-track">
             ${favoritesMarkup}

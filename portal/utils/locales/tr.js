@@ -164,7 +164,9 @@ export default {
     "players_2p": "2K Yerel",
     "daily_challenge": "Günlük Görev",
     "up_next": "Sıradaki",
-    "search_games": "Oyun ara..."
+    "search_games": "Oyun ara...",
+    "previous": "Önceki",
+    "next": "Sonraki"
   },
   "sidebar": {
     "categories_label": "Oyun Kategorileri",

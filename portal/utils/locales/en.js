@@ -167,7 +167,9 @@ export default {
     "players_2p": "2P Local",
     "daily_challenge": "Daily challenge",
     "up_next": "Up next",
-    "search_games": "Search games..."
+    "search_games": "Search games...",
+    "previous": "Previous",
+    "next": "Next"
   },
   "sidebar": {
     "categories_label": "Categories",

@@ -164,7 +164,9 @@ export default {
     "players_2p": "2J Local",
     "daily_challenge": "Défi du Jour",
     "up_next": "À Suivre",
-    "search_games": "Rechercher des jeux..."
+    "search_games": "Rechercher des jeux...",
+    "previous": "Précédent",
+    "next": "Suivant"
   },
   "sidebar": {
     "categories_label": "Catégories de Jeux",

@@ -164,7 +164,9 @@ export default {
     "players_2p": "2J Local",
     "daily_challenge": "Desafío Diario",
     "up_next": "A Continuación",
-    "search_games": "Buscar juegos..."
+    "search_games": "Buscar juegos...",
+    "previous": "Anterior",
+    "next": "Siguiente"
   },
   "sidebar": {
     "categories_label": "Categorías de Juegos",

@@ -164,7 +164,9 @@ export default {
     "players_2p": "2人ローカル",
     "daily_challenge": "デイリー挑戦",
     "up_next": "次のゲーム",
-    "search_games": "ゲームを検索..."
+    "search_games": "ゲームを検索...",
+    "previous": "前へ",
+    "next": "次へ"
   },
   "sidebar": {
     "categories_label": "ゲームカテゴリー",

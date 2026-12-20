@@ -164,7 +164,9 @@ export default {
     "players_2p": "لاعبان محلي",
     "daily_challenge": "التحدي اليومي",
     "up_next": "التالي",
-    "search_games": "ابحث عن الألعاب..."
+    "search_games": "ابحث عن الألعاب...",
+    "previous": "السابق",
+    "next": "التالي"
   },
   "sidebar": {
     "categories_label": "تصنيفات الألعاب",

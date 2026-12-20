@@ -164,7 +164,9 @@ export default {
     "players_2p": "2S Lokal",
     "daily_challenge": "Tages-Challenge",
     "up_next": "Als Nächstes",
-    "search_games": "Spiele suchen..."
+    "search_games": "Spiele suchen...",
+    "previous": "Zurück",
+    "next": "Weiter"
   },
   "sidebar": {
     "categories_label": "Spielkategorien",
