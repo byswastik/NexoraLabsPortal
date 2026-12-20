@@ -168,7 +168,7 @@ export default {
     "featured_badge": "Destaque",
     "fps_badge": "60FPS",
     "offline_badge": "Offline",
-    "players_2p": "2J Local",
+    "players_2p": "2 jogadores",
     "daily_challenge": "Desafio Diário",
     "up_next": "A Seguir",
     "search_games": "Buscar jogos...",

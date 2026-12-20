@@ -168,7 +168,7 @@ export default {
     "featured_badge": "注目",
     "fps_badge": "60FPS",
     "offline_badge": "オフライン",
-    "players_2p": "2人ローカル",
+    "players_2p": "2人プレイ",
     "daily_challenge": "デイリー挑戦",
     "up_next": "次のゲーム",
     "search_games": "ゲームを検索...",

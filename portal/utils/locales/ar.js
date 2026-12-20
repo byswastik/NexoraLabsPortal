@@ -168,7 +168,7 @@ export default {
     "featured_badge": "مميز",
     "fps_badge": "60 إطار",
     "offline_badge": "بلا إنترنت",
-    "players_2p": "لاعبان محلي",
+    "players_2p": "لاعبان",
     "daily_challenge": "التحدي اليومي",
     "up_next": "التالي",
     "search_games": "ابحث عن الألعاب...",

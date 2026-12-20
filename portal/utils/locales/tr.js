@@ -168,7 +168,7 @@ export default {
     "featured_badge": "Öne Çıkan",
     "fps_badge": "60FPS",
     "offline_badge": "Çevrimdışı",
-    "players_2p": "2K Yerel",
+    "players_2p": "2 oyuncu",
     "daily_challenge": "Günlük Görev",
     "up_next": "Sıradaki",
     "search_games": "Oyun ara...",

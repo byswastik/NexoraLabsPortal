@@ -842,6 +842,11 @@
     .footer-grid-container > .footer-col:first-child {
       grid-column: 1 / -1;
     }
+
+    /* The same four legal links already sit in the columns above */
+    .footer-bottom-links {
+      display: none;
+    }
   }
 
   .footer-brand-header {

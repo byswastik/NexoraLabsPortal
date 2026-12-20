@@ -171,7 +171,7 @@ export default {
     "featured_badge": "Featured",
     "fps_badge": "60FPS",
     "offline_badge": "Offline",
-    "players_2p": "2P Local",
+    "players_2p": "2 players",
     "daily_challenge": "Daily challenge",
     "up_next": "Up next",
     "search_games": "Search games...",
