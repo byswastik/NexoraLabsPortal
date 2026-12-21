@@ -51,7 +51,7 @@ export class JamView {
           <p class="jam-dates">${escapeHtml(weekDates(jam))}${this.isCurrent ? ` · ${escapeHtml(jt('ends_in', { count: this._daysLeft() }, `${this._daysLeft()} days left`))}` : ''}</p>
           ${this.isCurrent ? `
             <div class="jam-actions">
-              <a class="btn-cyber" href="/" data-link>${escapeHtml(jt('enter_cta', undefined, 'Make a game for it'))}</a>
+              <a class="btn-cyber" href="/create" data-link>${escapeHtml(jt('enter_cta', undefined, 'Make a game for it'))}</a>
               <a class="btn-cyber-outline" href="/me" data-link>${escapeHtml(jt('enter_existing', undefined, 'Enter a game you made'))}</a>
             </div>
             <p class="creator-sheet-fineprint">${escapeHtml(jt('how_to_enter', undefined, "Publish to the gallery and tick Enter this week's theme. Entries are listed by likes from players."))}</p>

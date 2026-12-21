@@ -318,6 +318,8 @@ async function run() {
       const body = await page.locator('#jam-entries').innerText();
       expect(body.includes('Nova Dash'), 'entered game is missing from the theme page');
       expect(!body.includes('Sky Hopper'), 'a game that did not enter shows on the theme page');
+      await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
+      expect(await page.locator('.player-jam-chip').count() === 1, 'entered game page has no link to its theme');
       return 'Nova Dash listed';
     });
 

@@ -5,10 +5,12 @@
  * With no token configured every request is refused.
  *
  *  GET  /api/admin/games?state=pending|reported   review queue
+ *  GET  /api/admin/makers                          do makers come back? (see makerReturn)
  *  POST /api/admin/games/:id  { action }          approve | reject | unlist | remove | restore
  */
 
 import { isAllowedOrigin, jsonResponse, purgeEdgeCacheUrls, readBodyWithLimit } from '../../../shared/edge-security.js';
+import { currentJam, pastJams } from '../../../shared/jams.js';
 import {
   GAME_ID_RE,
   PUBLIC_GAME_COLUMNS,
@@ -50,6 +52,10 @@ export async function onRequest(context) {
       : await db.prepare('SELECT campaign, placement, SUM(views) AS views, SUM(clicks) AS clicks FROM sponsor_stats WHERE day >= ? GROUP BY campaign, placement ORDER BY views DESC').bind(since).all();
     const rows = (res?.results || []).map(r => ({ ...r, views: Number(r.views) || 0, clicks: Number(r.clicks) || 0 }));
     return jsonResponse({ ok: true, since, campaign: campaign || null, rows });
+  }
+
+  if (p.length === 1 && p[0] === 'makers' && method === 'GET') {
+    return jsonResponse({ ok: true, ...(await makerReturn(db, Date.now())) });
   }
 
   if (p.length === 1 && p[0] === 'games' && method === 'GET') {
@@ -102,4 +108,47 @@ export async function onRequest(context) {
   }
 
   return jsonResponse({ error: 'Not found.' }, 404);
+}
+
+const DAY_MS = 86400000;
+
+/**
+ * The numbers that say whether Nexora is working, from rows it already keeps (no visitor tracking):
+ *  - makers: everyone who published a game;
+ *  - back_after_7_days / back_after_30_days: makers who published another game at least 7 or 30
+ *    days after their first one ("does anyone come back with a second piece of work?");
+ *  - old_game_likes_30d: likes given in the last 30 days to games made more than 30 days before
+ *    the like (do players still pick up older games?);
+ *  - themes: entries and distinct makers for the last 8 weekly themes.
+ * Visits and plays are left out on purpose: they are easy to inflate and say little.
+ */
+export async function makerReturn(db, now) {
+  const m = await db.prepare(
+    `SELECT COUNT(*) AS makers,
+            SUM(CASE WHEN last_at - first_at >= ? THEN 1 ELSE 0 END) AS back7,
+            SUM(CASE WHEN last_at - first_at >= ? THEN 1 ELSE 0 END) AS back30,
+            SUM(CASE WHEN games >= 2 THEN 1 ELSE 0 END) AS two_or_more
+       FROM (SELECT creator_id, MIN(created_at) AS first_at, MAX(created_at) AS last_at, COUNT(*) AS games
+               FROM games WHERE status = 'active' GROUP BY creator_id)`
+  ).bind(7 * DAY_MS, 30 * DAY_MS).first();
+  const l = await db.prepare(
+    `SELECT COUNT(*) AS n FROM game_likes gl JOIN games g ON g.id = gl.game_id
+      WHERE gl.created_at >= ? AND gl.created_at - g.created_at >= ?`
+  ).bind(now - 30 * DAY_MS, 30 * DAY_MS).first();
+  const weeks = [currentJam(now), ...pastJams(now, 7)].filter(Boolean);
+  const themes = [];
+  for (const w of weeks) {
+    const r = await db.prepare(
+      "SELECT COUNT(*) AS entries, COUNT(DISTINCT creator_id) AS makers FROM games WHERE jam = ? AND status = 'active'"
+    ).bind(w.id).first();
+    themes.push({ id: w.id, theme: w.theme, entries: Number(r?.entries) || 0, makers: Number(r?.makers) || 0 });
+  }
+  return {
+    makers: Number(m?.makers) || 0,
+    made_two_or_more: Number(m?.two_or_more) || 0,
+    back_after_7_days: Number(m?.back7) || 0,
+    back_after_30_days: Number(m?.back30) || 0,
+    old_game_likes_30d: Number(l?.n) || 0,
+    themes
+  };
 }

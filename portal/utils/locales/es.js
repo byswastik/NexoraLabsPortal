@@ -1264,6 +1264,7 @@ export default {
         "title": "A oscuras",
         "brief": "Solo ves una pequeña parte del mundo."
       }
-    }
+    },
+    "chip": "Tema: {theme}"
   }
 };

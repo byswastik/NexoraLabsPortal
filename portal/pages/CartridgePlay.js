@@ -40,6 +40,8 @@ import {
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
 import { getGame, getGameHtml, countPlay, likeGame, listGames, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
 import { renderCreatorGrid } from '../creator/creatorCards.js';
+import { jamById } from '../../shared/jams.js';
+import { jt, themeTitle } from '../creator/jamText.js';
 import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported } from '../creator/creatorIdentity.js';
 import { ScoreTracker } from '../creator/scoreTracker.js';
 import { mountSponsorSlot, hasLiveBanner } from '../components/SponsorSlot.js';
@@ -324,6 +326,7 @@ export class CartridgePlayView {
               <div class="player-title-row">
                 <h1 class="player-game-title">${safeTitle}</h1>
                 <span class="player-category-chip player-tool-chip">${escapeHtml(game ? cp('made_with', { tool: toolLabel(game.tool) }) : cp('private_chip'))}</span>
+                ${this._jamChip(game)}
                 ${!game || isOwner ? `<span class="player-category-chip">${kb} KB</span>` : ''}
               </div>
               ${game
@@ -924,6 +927,14 @@ export class CartridgePlayView {
       if (document.visibilityState === 'hidden') this.scoreTracker?.flush({ keepalive: true });
     };
     document.addEventListener('visibilitychange', this._onVisibility);
+  }
+
+  /** A link to the weekly theme the game was entered in, if any. */
+  _jamChip(game) {
+    const jam = game?.jam ? jamById(game.jam) : null;
+    if (!jam) return '';
+    const label = jt('chip', { theme: themeTitle(jam.theme) }, `Theme: ${themeTitle(jam.theme)}`);
+    return `<a class="player-category-chip player-jam-chip" href="/jam/${escapeAttribute(jam.id)}" data-link>${escapeHtml(label)}</a>`;
   }
 
   _initPublishButtons() {

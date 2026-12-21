@@ -261,6 +261,26 @@ await check('AUTO_APPROVE_LISTINGS=true lists games straight away', async () => 
   assert.equal(g.json.games.length, 1);
 });
 
+await check('admin makers report counts makers who came back, from stored rows only', async () => {
+  freshEnv();
+  const DAY = 86400000;
+  const a1 = (await publish({ title: 'First' })).json.game.id;
+  await publish({ title: 'Second' });
+  await call('POST', [], { creatorKey: KEY_B, title: 'Only one', author: 'B', tool: 'gemini', html: GAME_HTML }, { ip: nextIp() });
+  // Pretend maker A's first game is 40 days old and got a like today.
+  db.sqlite.prepare('UPDATE games SET created_at = created_at - ? WHERE id = ?').run(40 * DAY, a1);
+  await call('POST', [a1, 'like'], { deviceId: 'device-old-like-1' }, { ip: nextIp() });
+  const r = await adminCall('GET', ['makers']);
+  assert.equal(r.res.status, 200);
+  assert.equal(r.json.makers, 2);
+  assert.equal(r.json.made_two_or_more, 1);
+  assert.equal(r.json.back_after_7_days, 1);
+  assert.equal(r.json.back_after_30_days, 1);
+  assert.equal(r.json.old_game_likes_30d, 1);
+  assert.ok(Array.isArray(r.json.themes) && r.json.themes.length >= 1);
+  assert.equal((await adminCall('GET', ['makers'], undefined, { token: '' })).res.status, 401);
+});
+
 await check('admin endpoints refuse a missing or wrong token', async () => {
   freshEnv();
   assert.equal((await adminCall('GET', ['games'], undefined, { token: '' })).res.status, 401);

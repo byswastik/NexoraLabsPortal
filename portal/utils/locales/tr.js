@@ -1262,6 +1262,7 @@ export default {
         "title": "Karanlıkta",
         "brief": "Dünyanın yalnızca küçük bir kısmını görürsün."
       }
-    }
+    },
+    "chip": "Tema: {theme}"
   }
 };

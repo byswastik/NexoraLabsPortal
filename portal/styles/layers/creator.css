@@ -1316,29 +1316,15 @@
     position: relative;
     min-width: 0;
   }
-  .jam-entry::before {
+  /* The rank sits before the title, so it never covers the tool and score tags on the cover. */
+  .jam-entry .ugc-card-title::before {
     counter-increment: jam-rank;
-    content: counter(jam-rank);
-    position: absolute;
-    z-index: 2;
-    top: 8px;
-    left: 8px;
-    min-width: 28px;
-    height: 28px;
-    padding: 0 8px;
-    display: grid;
-    place-items: center;
-    border-radius: 999px;
-    font: 800 0.85rem/1 var(--font-display);
-    color: var(--text-high);
-    background: color-mix(in srgb, var(--bg-canvas) 78%, transparent);
-    border: var(--border-subtle);
-    pointer-events: none;
+    content: "#" counter(jam-rank) "\00a0";
+    color: var(--text-medium);
+    font-variant-numeric: tabular-nums;
   }
-  .jam-entry:first-child::before {
-    color: var(--bg-canvas);
-    background: var(--accent-primary);
-    border-color: transparent;
+  .jam-entry:first-child .ugc-card-title::before {
+    color: var(--accent-primary);
   }
   .jam-archive-list {
     list-style: none;
@@ -1374,6 +1360,16 @@
   }
   .jam-sponsor:empty {
     display: none;
+  }
+  .player-jam-chip {
+    text-transform: none;
+    text-decoration: none;
+    color: var(--accent-primary);
+    background: var(--accent-primary-soft);
+  }
+  .player-jam-chip:hover,
+  .player-jam-chip:focus-visible {
+    text-decoration: underline;
   }
   .creator-jam-check {
     margin-top: 4px;

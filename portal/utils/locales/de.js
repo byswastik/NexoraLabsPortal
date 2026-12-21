@@ -1264,6 +1264,7 @@ export default {
         "title": "Im Dunkeln",
         "brief": "Du siehst nur einen kleinen Teil der Welt."
       }
-    }
+    },
+    "chip": "Thema: {theme}"
   }
 };

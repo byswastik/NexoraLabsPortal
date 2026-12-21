@@ -1262,6 +1262,7 @@ export default {
         "title": "暗闇の中",
         "brief": "世界のほんの一部しか見えません。"
       }
-    }
+    },
+    "chip": "テーマ：{theme}"
   }
 };

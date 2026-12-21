@@ -1268,6 +1268,7 @@ export default {
         "title": "In the dark",
         "brief": "You can only see a small part of the world."
       }
-    }
+    },
+    "chip": "Theme: {theme}"
   }
 };
