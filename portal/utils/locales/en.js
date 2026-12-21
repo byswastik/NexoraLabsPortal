@@ -606,11 +606,11 @@ export default {
     "name": "Star Road",
     "intro": "Every game here has stages, tracks or levels worth up to three stars. Earn them anywhere and they add up to one road.",
     "start_here": "Start here",
-    "more_for": "{count} more for {title}.",
+    "more_for": "{count} more star to reach {title}.",
     "all_titles": "Every title on the road is yours.",
     "progress_label": "Stars to the next title",
-    "hint": "{count} game has stars you have not looked for yet.",
-    "hint_plural": "{count} games have stars you have not looked for yet.",
+    "hint": "{count} more game has stars to earn.",
+    "hint_plural": "{count} more games have stars to earn.",
     "game_aria": "{title}, {stars} of {max} stars",
     "no_stars": "No stars yet",
     "no_stars_aria": "{title}, no stars yet",
@@ -632,7 +632,8 @@ export default {
       "collector": "Star collector",
       "constellation": "Constellation",
       "night": "Night sky"
-    }
+    },
+    "more_for_plural": "{count} more stars to reach {title}."
   },
   "creator": {
     "hero_eyebrow": "For games made with {tools} and other AI tools",

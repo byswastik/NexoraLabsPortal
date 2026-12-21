@@ -1507,7 +1507,8 @@
     font-size: 0.8rem;
   }
 
-  .star-road--new .star-road-game-stars {
+  .star-road--new .star-road-game-stars,
+  .star-road-game--new .star-road-game-stars {
     color: var(--text-dim);
     font-family: inherit;
     font-weight: 600;
