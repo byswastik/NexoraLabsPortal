@@ -1278,6 +1278,8 @@ export default {
     "top_past": "{title} got the most likes that week.",
     "badge_btn": "Get a badge",
     "badge_alt": "Play {title} on NexoraPlay",
-    "badge_copied": "Badge code copied. Paste it on your site or README."
+    "badge_copied": "Badge code copied. Paste it on your site or README.",
+    "published_entered": "Published and entered in this week's theme, {theme}.",
+    "published_entered_copied": "Published and entered in this week's theme, {theme}. Link copied."
   }
 };

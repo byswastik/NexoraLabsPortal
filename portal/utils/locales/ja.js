@@ -1272,6 +1272,8 @@ export default {
     "top_past": "その週いちばん「いいね」を集めたのは {title} です。",
     "badge_btn": "バッジを取得",
     "badge_alt": "NexoraPlay で {title} を遊ぶ",
-    "badge_copied": "バッジのコードをコピーしました。サイトや README に貼り付けてください。"
+    "badge_copied": "バッジのコードをコピーしました。サイトや README に貼り付けてください。",
+    "published_entered": "公開して今週のテーマ「{theme}」に参加しました。",
+    "published_entered_copied": "公開して今週のテーマ「{theme}」に参加しました。リンクをコピーしました。"
   }
 };

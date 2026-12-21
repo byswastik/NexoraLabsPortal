@@ -1272,6 +1272,8 @@ export default {
     "top_past": "O hafta en çok beğeniyi {title} aldı.",
     "badge_btn": "Rozet al",
     "badge_alt": "{title} oyununu NexoraPlay'de oyna",
-    "badge_copied": "Rozet kodu kopyalandı. Sitene veya README dosyana yapıştır."
+    "badge_copied": "Rozet kodu kopyalandı. Sitene veya README dosyana yapıştır.",
+    "published_entered": "Yayınlandı ve bu haftanın temasına katıldı: {theme}.",
+    "published_entered_copied": "Yayınlandı ve bu haftanın temasına katıldı: {theme}. Bağlantı kopyalandı."
   }
 };

@@ -992,7 +992,10 @@ export class CartridgePlayView {
         copyText(link),
         new Promise(resolve => setTimeout(() => resolve(false), 700))
       ]);
-      showToast(cp(copied ? 'published_copied' : 'published'));
+      const enteredJam = result.game.jam ? jamById(String(result.game.jam)) : null;
+      showToast(enteredJam
+        ? jt(copied ? 'published_entered_copied' : 'published_entered', { theme: themeTitle(enteredJam.theme) }, `Published and entered in this week's theme, ${themeTitle(enteredJam.theme)}.`)
+        : cp(copied ? 'published_copied' : 'published'));
       if (firstTime) {
         setTimeout(() => {
           const keep = typeof window.confirm === 'function' && window.confirm(

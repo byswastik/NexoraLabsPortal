@@ -1274,6 +1274,8 @@ export default {
     "top_past": "{title} foi o mais curtido daquela semana.",
     "badge_btn": "Pegar selo",
     "badge_alt": "Jogue {title} no NexoraPlay",
-    "badge_copied": "Código do selo copiado. Cole no seu site ou README."
+    "badge_copied": "Código do selo copiado. Cole no seu site ou README.",
+    "published_entered": "Publicado e inscrito no tema desta semana: {theme}.",
+    "published_entered_copied": "Publicado e inscrito no tema desta semana: {theme}. Link copiado."
   }
 };

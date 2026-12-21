@@ -1274,6 +1274,8 @@ export default {
     "top_past": "{title} bekam in dieser Woche die meisten Likes.",
     "badge_btn": "Badge holen",
     "badge_alt": "Spiele {title} auf NexoraPlay",
-    "badge_copied": "Badge-Code kopiert. Füge ihn auf deiner Website oder im README ein."
+    "badge_copied": "Badge-Code kopiert. Füge ihn auf deiner Website oder im README ein.",
+    "published_entered": "Veröffentlicht und beim Thema dieser Woche eingereicht: {theme}.",
+    "published_entered_copied": "Veröffentlicht und beim Thema dieser Woche eingereicht: {theme}. Link kopiert."
   }
 };

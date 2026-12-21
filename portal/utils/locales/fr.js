@@ -1274,6 +1274,8 @@ export default {
     "top_past": "{title} a reçu le plus de j’aime cette semaine-là.",
     "badge_btn": "Obtenir un badge",
     "badge_alt": "Jouez à {title} sur NexoraPlay",
-    "badge_copied": "Code du badge copié. Collez-le sur votre site ou dans votre README."
+    "badge_copied": "Code du badge copié. Collez-le sur votre site ou dans votre README.",
+    "published_entered": "Publié et inscrit au thème de la semaine : {theme}.",
+    "published_entered_copied": "Publié et inscrit au thème de la semaine : {theme}. Lien copié."
   }
 };

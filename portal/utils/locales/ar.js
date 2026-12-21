@@ -1272,6 +1272,8 @@ export default {
     "top_past": "حصلت {title} على أكثر الإعجابات في ذلك الأسبوع.",
     "badge_btn": "احصل على شارة",
     "badge_alt": "العب {title} على NexoraPlay",
-    "badge_copied": "تم نسخ رمز الشارة. الصقه في موقعك أو ملف README."
+    "badge_copied": "تم نسخ رمز الشارة. الصقه في موقعك أو ملف README.",
+    "published_entered": "تم النشر والمشاركة في موضوع هذا الأسبوع: {theme}.",
+    "published_entered_copied": "تم النشر والمشاركة في موضوع هذا الأسبوع: {theme}. تم نسخ الرابط."
   }
 };
