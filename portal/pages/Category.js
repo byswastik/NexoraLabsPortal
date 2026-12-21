@@ -47,6 +47,11 @@ export class CategoryView {
     this.visibleCount = restored >= 24 ? restored : 24;
   }
 
+  /** True when the card's genre is this page's genre, so its genre pill would say nothing new. */
+  _isOwnGenre(game) {
+    return String(game?.category || '').toLowerCase() === String(this.categoryId || '').toLowerCase();
+  }
+
   async render() {
     const details = getCategoryDetails(this.categoryId);
     const catKey = String(this.categoryId || '').toLowerCase();
@@ -61,7 +66,7 @@ export class CategoryView {
 
     let cardsMarkup = '';
     if (filteredGames.length > 0) {
-      cardsMarkup = visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('');
+      cardsMarkup = visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i, hideGenre: this._isOwnGenre(game) })).join('');
     } else {
       cardsMarkup = `
         <div class="glass-panel empty-state-panel">
@@ -195,7 +200,7 @@ export class CategoryView {
     const grid = document.getElementById('category-grid');
     if (grid && newGames.length) {
       const fragment = document.createRange().createContextualFragment(
-        newGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('')
+        newGames.map((game, i) => renderGameCard(game, { staggerIndex: i, hideGenre: this._isOwnGenre(game) })).join('')
       );
       grid.appendChild(fragment);
       initGameCards(grid);

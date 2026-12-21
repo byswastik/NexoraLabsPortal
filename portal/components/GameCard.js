@@ -50,7 +50,8 @@ function getCardHonestMeta(game, cardSize = '1x1') {
 }
 
 export function renderGameCard(game, options = {}) {
-  const { highlight = null, staggerIndex = 0, cardSize = '1x1' } = options;
+  // hideGenre: on a genre's own page every card would repeat the same genre pill.
+  const { highlight = null, staggerIndex = 0, cardSize = '1x1', hideGenre = false } = options;
   const displayTitle = highlight ? highlightText(game.title, highlight) : escapeHtml(game.title);
   const delay = Math.min(staggerIndex * 45, 450);
 
@@ -130,7 +131,7 @@ export function renderGameCard(game, options = {}) {
           <div class="card-info-slide card-info-dock">
             <div class="card-info-title" title="${safeTitleAttr}">${displayTitle}</div>
             <div class="card-info-meta">
-              <span class="card-genre-pill">${escapeHtml(i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category)}</span>
+              ${hideGenre ? '' : `<span class="card-genre-pill">${escapeHtml(i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category)}</span>`}
               ${honestMeta.text ? `<span class="card-rating-chip" title="${escapeAttribute(honestMeta.title)}">
                 ${honestMeta.isRating ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>' : ''}
                 <span>${escapeHtml(honestMeta.text)}</span>
