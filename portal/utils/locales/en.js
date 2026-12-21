@@ -154,10 +154,10 @@ export default {
       "claim_reward": "Claim +{reward} XP",
       "active_streak": "{count}-day streak",
       "shields": {
-        "one": "{count} Shield",
-        "other": "{count} Shields"
+        "one": "{count} streak shield",
+        "other": "{count} streak shields"
       },
-      "shields_plural": "{count} Shields",
+      "shields_plural": "{count} streak shields",
       "day": "Day {day}",
       "quest_claimed_toast": "+{reward} XP for {title}",
       "close_aria": "Close daily quests",

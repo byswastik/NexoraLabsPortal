@@ -270,19 +270,24 @@
     color: var(--accent-primary);
   }
 
+  /* One row of seven, so the week reads as a week, even on a phone. */
   .streak-days {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 6px;
+    list-style: none;
   }
 
   .streak-day {
-    padding: 7px 4px;
+    padding: 7px 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
     border-radius: 10px;
     background: var(--bg-surface-alt);
     text-align: center;
-    font-size: 0.74rem;
-    font-weight: 600;
+    font-size: 0.84rem;
+    font-weight: 700;
     color: var(--text-dim);
   }
 

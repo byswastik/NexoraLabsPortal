@@ -105,11 +105,11 @@ export class DailyQuestsModal {
               ${escapeHtml(qm('shields', { count: streakFreezes }))}
             </span>
           </div>
-          <div class="streak-days">
+          <ol class="streak-days">
             ${[1, 2, 3, 4, 5, 6, 7].map(d => `
-              <div class="streak-day ${d <= currentStreak ? 'active' : ''}">${escapeHtml(qm('day', { day: d }))}</div>
+              <li class="streak-day ${d <= currentStreak ? 'active' : ''}" title="${escapeAttribute(qm('day', { day: d }))}"><span class="sr-only">${escapeHtml(qm('day', { day: d }))}</span><span aria-hidden="true">${d}</span></li>
             `).join('')}
-          </div>
+          </ol>
         </div>
       </div>
     `;

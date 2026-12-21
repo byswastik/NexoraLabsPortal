@@ -60,8 +60,8 @@ console.log('✓ Shorthand flat key lookups validated.');
 i18n.setLocale('en');
 const singular = i18n.t('quests_modal.shields', { count: 1 });
 const plural = i18n.t('quests_modal.shields', { count: 5 });
-assert.strictEqual(singular, '1 Shield');
-assert.strictEqual(plural, '5 Shields');
+assert.strictEqual(singular, '1 streak shield');
+assert.strictEqual(plural, '5 streak shields');
 
 const interpolated = i18n.t('quests_modal.active_streak', { count: 7 });
 assert.strictEqual(interpolated, '7-day streak');
