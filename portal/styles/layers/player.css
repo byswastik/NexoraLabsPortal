@@ -251,7 +251,7 @@
   }
 
   .speedrun-time-val {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-variant-numeric: tabular-nums;
     font-size: 1.1rem;
     font-weight: 700;
@@ -549,7 +549,7 @@
   }
 
   .quick-play-rating {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-weight: 700;
     color: var(--accent-amber);
   }
@@ -843,7 +843,7 @@
   }
 
   .player-record-val {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-variant-numeric: tabular-nums;
     font-size: 1.15rem;
     font-weight: 800;
@@ -1551,7 +1551,7 @@
 
   .countdown-number-label {
     position: absolute;
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 0.78rem;
     font-weight: 700;
     color: var(--text-high);

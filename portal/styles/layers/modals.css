@@ -217,13 +217,13 @@
   .quest-count-text {
     display: inline-block;
     margin-top: 4px;
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 0.72rem;
     color: var(--text-dim);
   }
 
   .quest-status-pill {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 0.78rem;
     font-weight: 700;
     color: var(--accent-primary);
@@ -519,7 +519,7 @@
   }
 
   .lb-score {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-weight: 700;
     color: var(--accent-primary);
   }
@@ -836,7 +836,7 @@
 
   .quest-status-pill,
   .quest-action .status {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 0.78rem;
     font-weight: 700;
     color: var(--accent-primary);
@@ -1191,7 +1191,7 @@
   }
 
   .lb-mode-pill {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 0.7rem;
     font-weight: 700;
     padding: 3px 9px;
@@ -1202,7 +1202,7 @@
   }
 
   .lb-rank-cell {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-weight: 700;
     color: var(--text-dim);
     width: 48px;
@@ -1294,7 +1294,7 @@
   }
 
   .rev-score {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-size: 1.15rem;
     font-weight: 800;
     color: var(--text-high);

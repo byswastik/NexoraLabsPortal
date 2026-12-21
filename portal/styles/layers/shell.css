@@ -768,7 +768,7 @@
   }
 
   .telemetry-value {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-variant-numeric: tabular-nums;
     font-weight: 700;
     color: var(--accent-primary);
