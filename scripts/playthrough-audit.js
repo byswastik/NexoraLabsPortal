@@ -356,6 +356,7 @@ async function run() {
       await page.goto(`${ORIGIN}${href}`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1000);
       await shot(page, 'creator-page');
+      expect(await page.locator('.creator-profile-themes .player-jam-chip').count() === 1, 'creator page does not show the weekly theme Nova Dash entered');
       return href;
     });
 

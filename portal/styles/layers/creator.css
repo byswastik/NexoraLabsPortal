@@ -1371,6 +1371,18 @@
   .player-jam-chip:focus-visible {
     text-decoration: underline;
   }
+  .creator-profile-themes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .creator-profile-themes-label {
+    font-size: 0.85rem;
+    color: var(--text-medium);
+    margin-right: 4px;
+  }
   .creator-jam-check {
     margin-top: 4px;
   }

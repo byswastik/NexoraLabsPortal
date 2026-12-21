@@ -1272,6 +1272,7 @@ export default {
     "chip": "Theme: {theme}",
     "share_entry": "I made {title} for this week's NexoraPlay theme, {theme}. Play it free in your browser.",
     "share_mine": "I made {title} with AI. Play it free in your browser.",
-    "share_other": "Play {title}, free in your browser."
+    "share_other": "Play {title}, free in your browser.",
+    "profile_label": "Weekly themes entered"
   }
 };

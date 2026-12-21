@@ -10,6 +10,8 @@ import { formatCount } from '../creator/creatorGamePanel.js';
 import { getCreatorId } from '../creator/creatorIdentity.js';
 import { i18n } from '../utils/i18n.js';
 import { renderMoreToPlay, initMoreToPlay } from '../components/MoreToPlay.js';
+import { jamById } from '../../shared/jams.js';
+import { jt, themeTitle } from '../creator/jamText.js';
 
 export class CreatorProfileView {
   constructor(params, router) {
@@ -48,12 +50,25 @@ export class CreatorProfileView {
         <header class="creator-page-head creator-profile-head">
           <h1>${escapeHtml(d.name)}</h1>
           <p>${escapeHtml(`${i18n.t('creator.creator_games', { count: d.games.length })} · ${i18n.t('creator.plays', { count: Number(d.totalPlays) || 0, n: formatCount(d.totalPlays) })}`)}</p>
+          ${this._themesMarkup(d.games)}
           ${isMe ? `<a class="btn-cyber-outline" href="/me" data-link>${escapeHtml(i18n.t('creator.manage_games'))}</a>` : ''}
         </header>
         <div class="ugc-grid">${d.games.map(g => renderCreatorGameCard(g)).join('')}</div>
         ${renderMoreToPlay()}
       </div>
     `;
+  }
+
+  /** The weekly themes this maker entered, newest first, each linking to its week. */
+  _themesMarkup(games) {
+    const ids = [...new Set((games || []).map(g => g.jam).filter(Boolean))].sort().reverse();
+    const weeks = ids.map(id => jamById(String(id))).filter(Boolean);
+    if (!weeks.length) return '';
+    return `
+          <div class="creator-profile-themes">
+            <span class="creator-profile-themes-label">${escapeHtml(jt('profile_label', undefined, 'Weekly themes entered'))}</span>
+            ${weeks.map(w => `<a class="player-category-chip player-jam-chip" href="/jam/${escapeHtml(w.id)}" data-link>${escapeHtml(themeTitle(w.theme))}</a>`).join('')}
+          </div>`;
   }
 
   init() {

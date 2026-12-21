@@ -2,12 +2,14 @@
  * Cloudflare Pages Function: `/sitemap-games.xml` — a sitemap built live from the gallery, so a
  * game a person approves is in front of search engines within the hour without a rebuild.
  * Lists the gallery, every tool page that has games, every approved game (with its cover picture
- * in an image sitemap entry) and every maker with an approved game. Only approved games appear.
+ * in an image sitemap entry), every maker with an approved game, this week's theme and each past
+ * theme week that has an approved entry. Only approved games appear.
  */
 
 import { coverUrlFor } from '../shared/games-core.js';
 import { escapeHtmlAttr } from '../shared/page-shell.js';
 import { TOOL_PAGES } from '../shared/tool-pages.js';
+import { currentJam, jamById } from '../shared/jams.js';
 
 const MAX_GAMES = 5000;
 const CACHE_SECONDS = 3600;
@@ -24,7 +26,7 @@ export async function onRequestGet(context) {
   if (db) {
     try {
       const res = await db
-        .prepare("SELECT id, title, tool, creator_id, updated_at, cover_version FROM games WHERE visibility = 'listed' AND status = 'active' ORDER BY listed_at DESC LIMIT ?")
+        .prepare("SELECT id, title, tool, creator_id, updated_at, cover_version, jam FROM games WHERE visibility = 'listed' AND status = 'active' ORDER BY listed_at DESC LIMIT ?")
         .bind(MAX_GAMES)
         .all();
       games = res?.results || [];
@@ -38,6 +40,18 @@ export async function onRequestGet(context) {
   const urls = [];
   urls.push(`  <url><loc>${e(origin)}/advertise</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>`);
   urls.push(`  <url><loc>${e(origin)}/explore</loc><lastmod>${isoDate(newest)}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`);
+
+  const now = Date.now();
+  const week = currentJam(now);
+  if (week) urls.push(`  <url><loc>${e(origin)}/jam</loc><changefreq>daily</changefreq><priority>0.8</priority></url>`);
+  const pastWeeks = new Map();
+  for (const g of games) {
+    if (!g.jam || g.jam === week?.id || !jamById(String(g.jam), now)) continue;
+    pastWeeks.set(g.jam, Math.max(pastWeeks.get(g.jam) || 0, Number(g.updated_at) || 0));
+  }
+  for (const [id, t] of pastWeeks) {
+    urls.push(`  <url><loc>${e(origin)}/jam/${e(id)}</loc><lastmod>${isoDate(t)}</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>`);
+  }
 
   const tools = new Map();
   const creators = new Map();

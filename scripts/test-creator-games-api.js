@@ -611,6 +611,13 @@ await check('the live sitemap lists the gallery, tool pages with games, approved
   assert.match(xml, /<image:title>Comet &amp; Hop<\/image:title>/);
   assert.match(xml, new RegExp(`/u/${listed.creatorId}</loc>`));
   assert.doesNotMatch(xml, new RegExp(hidden), 'unlisted games stay out');
+  if (currentJam(Date.now())) assert.match(xml, /<loc>https:\/\/nexoraplay.pages.dev\/jam<\/loc>/);
+  // A past week with an approved entry gets its own page in the sitemap; a made-up week never does.
+  db.sqlite.prepare("UPDATE games SET jam = '2026-12-21' WHERE id = ?").run(listed.game.id);
+  db.sqlite.prepare("UPDATE games SET jam = '2031-01-06' WHERE id = ?").run(hidden);
+  const xml2 = await (await sitemapGet({ request: new Request(`${ORIGIN}/sitemap-games.xml`), env, params: {}, waitUntil() {} })).text();
+  if (currentJam(Date.now())?.id !== '2026-12-21') assert.match(xml2, /\/jam\/2026-12-21<\/loc>/);
+  assert.doesNotMatch(xml2, /2031-01-06/);
 });
 
 await check('weekly themes: the schedule is pure date math and never shows a future week', async () => {

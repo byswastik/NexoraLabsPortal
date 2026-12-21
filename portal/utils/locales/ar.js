@@ -1266,6 +1266,7 @@ export default {
     "chip": "الموضوع: {theme}",
     "share_entry": "صنعت {title} لموضوع NexoraPlay هذا الأسبوع: {theme}. العبها مجانًا في متصفحك.",
     "share_mine": "صنعت {title} بالذكاء الاصطناعي. العبها مجانًا في متصفحك.",
-    "share_other": "العب {title} مجانًا في متصفحك."
+    "share_other": "العب {title} مجانًا في متصفحك.",
+    "profile_label": "المواضيع الأسبوعية التي شارك فيها"
   }
 };
