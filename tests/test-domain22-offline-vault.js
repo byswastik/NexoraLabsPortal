@@ -392,7 +392,7 @@ for (const filePath of ['offline.html', 'public/offline.html']) {
   const offlineHtml = fs.readFileSync(filePath, 'utf8');
   assert(!/LOCAL OFFLINE PROTOCOL ENGAGED|Matrix Offline Mode|REBOOT MATRIX/i.test(offlineHtml),
     `${filePath} must be free of AI sci-fi jargon`);
-  assert(offlineHtml.includes('OFFLINE ARCADE MODE'), `${filePath} must display human arcade heading`);
+  assert(offlineHtml.includes("You're offline"), `${filePath} must display a plain offline heading`);
 
   const homeAnchors = [...offlineHtml.matchAll(/<a\b[^>]*href=["']\/["'][^>]*>/gi)].map(m => m[0]);
   assert(homeAnchors.length > 0 && homeAnchors.every(a => /target=["']_top["']/i.test(a)),
