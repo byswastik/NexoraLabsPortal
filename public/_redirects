@@ -93,7 +93,3 @@
 # Creator games: gallery, "my games" and moderation are client-side pages.
 /me                              /                        200
 /admin                           /                        200
-
-# Weekly theme page and its archive (client-side).
-/jam                             /                        200
-/jam/*                           /                        200

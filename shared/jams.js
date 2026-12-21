@@ -10,7 +10,7 @@ export const JAM_EPOCH = Date.UTC(2026, 11, 21); // Monday 21 Dec 2026, the firs
 export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 export const JAM_ID_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Theme ids, in schedule order. Words for each live in the locale files under jams.themes.<id>. */
+/** Theme ids, in schedule order. Translated words live in the locale files under jams.themes.<id>. */
 export const JAM_THEMES = [
   'one-button',
   'tiny-world',
@@ -23,6 +23,20 @@ export const JAM_THEMES = [
   'out-of-control',
   'in-the-dark'
 ];
+
+/** English words for each theme: the server pages use them, and the browser falls back to them. */
+export const JAM_THEME_WORDS_EN = Object.freeze({
+  'one-button': { title: "One button", brief: "The whole game is played with a single button." },
+  'tiny-world': { title: "Tiny world", brief: "Everything happens on one small map." },
+  'against-the-clock': { title: "Against the clock", brief: "Every run is a race with a timer." },
+  'no-words': { title: "No words", brief: "No text on screen. The game has to explain itself." },
+  'one-room': { title: "One room", brief: "The whole game takes place in a single room." },
+  'gravity': { title: "Gravity", brief: "Gravity is the main thing you play with." },
+  'two-players': { title: "Two players", brief: "Made for two people on one screen or keyboard." },
+  'everything-grows': { title: "Everything grows", brief: "Things get bigger the longer you play." },
+  'out-of-control': { title: "Out of control", brief: "You are never fully in charge of what happens." },
+  'in-the-dark': { title: "In the dark", brief: "You can only see a small part of the world." }
+});
 
 function pad(n) {
   return String(n).padStart(2, '0');

@@ -12,12 +12,13 @@ import { onRequest as adminRoute } from '../functions/api/admin/[[path]].js';
 import { onRequestGet as gamePageGet } from '../functions/g/[[id]].js';
 import { onRequestGet as creatorPageGet } from '../functions/u/[[id]].js';
 import { onRequestGet as madeWithGet } from '../functions/made-with/[[tool]].js';
+import { onRequestGet as jamPageGet } from '../functions/jam/[[week]].js';
 import { onRequestGet as exploreGet } from '../functions/explore/index.js';
 import { onRequestGet as sitemapGet } from '../functions/sitemap-games.xml.js';
 import { bytesToBase64Url } from '../shared/edge-security.js';
 import { deriveCreatorIdentity, MAX_GAME_HTML_BYTES, EXACT_PLAY_COUNT_LIMIT, signRunTicket } from '../shared/games-core.js';
 import { createEdgeCache, createSqliteD1 } from './lib/edge-test-harness.js';
-import { currentJam, jamById, jamByIndex, pastJams, weekIndexAt, JAM_THEMES, JAM_EPOCH, WEEK_MS } from '../shared/jams.js';
+import { currentJam, jamById, jamByIndex, pastJams, weekIndexAt, JAM_THEMES, JAM_THEME_WORDS_EN, JAM_EPOCH, WEEK_MS } from '../shared/jams.js';
 
 const ORIGIN = 'https://nexoraplay.pages.dev';
 const ADMIN_TOKEN = 'admin-token-for-tests-0123456789abcdef';
@@ -593,6 +594,33 @@ await check('tool pages, the gallery page and game pages replace the home conten
   html = await (await gamePageGet({ ...req(`/g/${a}`), params: { id: a } })).text();
   assert.match(html, /<h1>Comet Hop<\/h1>/);
   assert.doesNotMatch(html, /byog-hero-title/);
+});
+
+await check('the weekly theme page is served with its own crawlable entry list', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  env.ASSETS = HOME_ASSETS;
+  const week = currentJam(Date.now());
+  const req = (path, segs) => ({ request: new Request(`${ORIGIN}${path}`), env, waitUntil() {}, params: segs ? { week: segs } : {} });
+  if (!week) {
+    assert.equal((await jamPageGet(req('/jam'))).status, 404, 'before the first week there is no theme');
+    return;
+  }
+  const entered = (await publish({ title: 'Tap Tower', requestListing: true, enterJam: true })).json.game.id;
+  await publish({ title: 'Not Entered', requestListing: true });
+  let res = await jamPageGet(req('/jam'));
+  let html = await res.text();
+  assert.equal(res.status, 200);
+  assert.match(html, new RegExp(`<title>${JAM_THEME_WORDS_EN[week.theme].title}: weekly AI game theme \\| NexoraPlay</title>`));
+  assert.match(html, new RegExp(`<a href="/g/${entered}">Tap Tower</a>`));
+  assert.doesNotMatch(html, /Not Entered/);
+  assert.doesNotMatch(html, /byog-hero-title/);
+  assert.match(html, /"@type":"CollectionPage"/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/nexoraplay.pages.dev\/jam"/);
+  res = await jamPageGet(req(`/jam/${week.id}`, [week.id]));
+  assert.equal(res.status, 200);
+  assert.equal((await jamPageGet(req('/jam/2031-01-06', ['2031-01-06']))).status, 404, 'future weeks do not exist');
+  assert.equal((await jamPageGet(req('/jam/nope', ['nope']))).status, 404);
+  assert.equal((await jamPageGet(req('/jam/a/b', ['a', 'b']))).status, 404);
 });
 
 await check('the live sitemap lists the gallery, tool pages with games, approved games with covers, and makers', async () => {

@@ -4,6 +4,7 @@
  */
 
 import { i18n } from '../utils/i18n.js';
+import { JAM_THEME_WORDS_EN } from '../../shared/jams.js';
 
 function t(key, params, fallback) {
   const v = i18n.t(key, params);
@@ -16,11 +17,11 @@ export function jt(key, params, fallback = '') {
 }
 
 export function themeTitle(themeId) {
-  return t(`jams.themes.${themeId}.title`, undefined, themeId);
+  return t(`jams.themes.${themeId}.title`, undefined, JAM_THEME_WORDS_EN[themeId]?.title || themeId);
 }
 
 export function themeBrief(themeId) {
-  return t(`jams.themes.${themeId}.brief`, undefined, '');
+  return t(`jams.themes.${themeId}.brief`, undefined, JAM_THEME_WORDS_EN[themeId]?.brief || '');
 }
 
 /** A week's dates as "Dec 21 to Dec 27" in the visitor's language. The last day shown is Sunday. */

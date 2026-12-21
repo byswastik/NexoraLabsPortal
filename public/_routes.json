@@ -8,7 +8,9 @@
     "/made-with/*",
     "/sitemap-games.xml",
     "/explore",
-    "/advertise"
+    "/advertise",
+    "/jam",
+    "/jam/*"
   ],
   "exclude": []
 }
