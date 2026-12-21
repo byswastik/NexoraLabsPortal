@@ -69,11 +69,11 @@ export class TagView {
 
     return `
       <div class="page-container">
-        <div class="glass-panel category-hero-card">
+        <header class="category-head">
           <span class="profile-eyebrow">#${escapeHtml(tagName(this.tagId))}</span>
           <h1>${escapeHtml((this.tagId === '2-player' ? i18n.t('pages.two_player_title') : i18n.t('pages.tag_title', { tag: tagName(this.tagId) })))}</h1>
           <p>${escapeHtml(i18n.getLocale() === 'en' ? details.description : i18n.t('pages.tag_subtitle', { tag: tagName(this.tagId) }))}</p>
-        </div>
+        </header>
 
         <div class="filter-pills">
           ${tagPillsMarkup}

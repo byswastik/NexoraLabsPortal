@@ -63,10 +63,10 @@ export class FavoritesView {
 
     return `
       <div class="page-container">
-        <div class="glass-panel category-hero-card">
+        <header class="category-head">
           <h1>${escapeHtml(i18n.t('pages.favorites_title'))}</h1>
           <p>${escapeHtml(i18n.t('pages.favorites_subtitle'))}</p>
-        </div>
+        </header>
 
         <div class="section-title favorites-count-row"${filteredGames.length ? '' : ' hidden'}>
           <span class="section-meta-count" id="favorites-count">${escapeHtml(i18n.t('pages.games_count', { count: filteredGames.length }))}</span>
