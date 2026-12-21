@@ -988,12 +988,10 @@
       gap: 14px;
     }
 
+    /* Show the whole intro: a cut-off sentence reads like a bug. */
     .creator-page-head p {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
       font-size: 0.9rem;
+      line-height: 1.45;
     }
 
     .creator-filter-bar {
