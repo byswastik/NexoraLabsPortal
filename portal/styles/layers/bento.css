@@ -1792,6 +1792,7 @@
       scroll-snap-type: x mandatory;
       scrollbar-width: none;
       padding: 4px 2px 8px;
+      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
     }
 
     .home-kinds-row > li {

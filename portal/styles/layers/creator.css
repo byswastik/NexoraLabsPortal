@@ -203,6 +203,12 @@
     scroll-snap-align: start;
   }
 
+  @media (max-width: 640px) {
+    .ugc-row {
+      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    }
+  }
+
   .ugc-card {
     position: relative;
     min-width: 0;
