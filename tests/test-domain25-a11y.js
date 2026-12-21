@@ -442,6 +442,9 @@ try {
     });
     await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.header-nav-links a[href="/explore"]');
+    // The link is in the prerendered HTML before the router runs; a click before then is a full
+    // page load, which (rightly) announces nothing. Wait until the router handles links.
+    await page.waitForSelector('html[data-router="ready"]', { state: 'attached' });
 
     // Cold load must NOT steal focus onto heading/mount
     const coldActiveTag = await page.evaluate(() => document.activeElement?.tagName);

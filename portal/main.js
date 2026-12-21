@@ -556,6 +556,8 @@ function boot() {
 
   // 3. Initialize Router and bind matching routes
   const router = new Router(ROUTES, appViewport);
+  // Marks the moment SPA links are handled by the router, for tests and tooling that click links.
+  document.documentElement.dataset.router = 'ready';
 
   // Initialize Spatial Gamepad Navigation for 10-foot couch & console browsing (DEF-27-01)
   window.gamepadNav = new GamepadNavigation(router);
