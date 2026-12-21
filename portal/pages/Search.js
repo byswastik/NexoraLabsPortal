@@ -89,7 +89,8 @@ export class SearchView {
     if (title) title.textContent = this._titleText(total);
     if (count) {
       count.textContent = i18n.t('pages.games_count', { count: total });
-      count.hidden = total === 0;
+      // With a query the heading already says how many were found.
+      count.hidden = total === 0 || Boolean(this.query);
     }
     this._syncMore(total);
     if (!empty) return;
@@ -112,7 +113,7 @@ export class SearchView {
       <div class="page-container search-page">
         <h1 class="section-title">
           <span id="search-title-text">${escapeHtml(this._titleText(results.length))}</span>
-          <span class="section-meta-count" id="search-count"${results.length === 0 ? ' hidden' : ''}>${escapeHtml(i18n.t('pages.games_count', { count: results.length }))}</span>
+          <span class="section-meta-count" id="search-count"${results.length === 0 || this.query ? ' hidden' : ''}>${escapeHtml(i18n.t('pages.games_count', { count: results.length }))}</span>
         </h1>
 
         <div class="game-grid" id="search-grid">
