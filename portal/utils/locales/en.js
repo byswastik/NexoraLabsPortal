@@ -622,9 +622,9 @@ export default {
     "chip_title": "Stars count toward your Star Road",
     "card_title": "Stars on your Star Road",
     "card_aria": ", {stars} of {max} stars earned",
-    "toast_title": "{title}: {total} stars on your Star Road",
-    "toast_added": "+{count} star. {total} on your Star Road",
-    "toast_added_plural": "+{count} stars. {total} on your Star Road",
+    "toast_title": "You reached {title}, with {total} stars on your Star Road.",
+    "toast_added": "You earned {count} star. Your Star Road now has {total}.",
+    "toast_added_plural": "You earned {count} stars. Your Star Road now has {total}.",
     "titles": {
       "trail": "Trail starter",
       "runner": "Road runner",
