@@ -1104,6 +1104,14 @@
     }
   }
 
+  /* Upright phones: a 16:9 frame is barely 220px tall and cuts off a game's own title and
+     Play button. Give wide games a taller window there; the games scale to fit it. */
+  @media (max-width: 640px) and (orientation: portrait) {
+    .iframe-container:not(.portrait-mode):not(.cartridge-iframe-container) {
+      aspect-ratio: 4 / 5;
+    }
+  }
+
   /* ── Zero-CLS Ad Containers (Pre-Compiled Shell Bounds) ──────────────── */
   .nexora-ad-slot-wrapper,
   .ad-zone-leaderboard {
