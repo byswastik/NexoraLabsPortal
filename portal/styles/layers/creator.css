@@ -1345,6 +1345,10 @@
     border: var(--border-subtle);
     border-radius: var(--radius-lg);
   }
+  /* The page already spaces its blocks; section headings add no extra top margin. */
+  .jam-page .section-title {
+    margin-top: 0;
+  }
   .jam-dates {
     font-variant-numeric: tabular-nums;
     color: var(--text-medium);
