@@ -578,6 +578,13 @@ async function run() {
       await shot(m, 'phone-game');
       await shot(m, 'phone-game-full', { fullPage: true });
     });
+    await step('Phone: built-in game page, whole page', async () => {
+      await m.goto(`${ORIGIN}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
+      await m.waitForTimeout(2000);
+      await shot(m, 'phone-builtin-game-full', { fullPage: true });
+      const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow <= 1, `built-in game page is ${overflow}px wider than the screen`);
+    });
     await step('Phone: gallery', async () => {
       await m.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
       await m.waitForTimeout(1000);
