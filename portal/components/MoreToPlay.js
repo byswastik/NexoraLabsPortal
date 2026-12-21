@@ -9,7 +9,7 @@ import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 
 /** Returns the section markup, or '' when there is nothing to show. */
-export function renderMoreToPlay({ limit = 8, exclude = [] } = {}) {
+export function renderMoreToPlay({ limit = 6, exclude = [] } = {}) {
   const skip = new Set(exclude);
   const picks = GAMES_DATABASE.filter(g => !skip.has(g.id)).slice(0, limit);
   if (!picks.length) return '';
