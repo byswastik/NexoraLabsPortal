@@ -407,6 +407,10 @@
     margin: 24px 0 14px;
   }
 
+  .section-title[hidden] {
+    display: none;
+  }
+
   .section-title-group {
     display: inline-flex;
     align-items: center;

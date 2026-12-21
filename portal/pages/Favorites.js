@@ -9,6 +9,7 @@ import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { SITE_CONFIG } from '../../site.config.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
+import { renderMoreToPlay, initMoreToPlay } from '../components/MoreToPlay.js';
 
 export class FavoritesView {
   constructor(params, router) {
@@ -43,7 +44,7 @@ export class FavoritesView {
         </svg>
         <h2 class="player-section-subhead">${escapeHtml(i18n.t('pages.favorites_empty_title'))}</h2>
         <p class="player-sheet-body">${escapeHtml(i18n.t('pages.favorites_empty_desc'))}</p>
-        <a href="/" data-link class="btn-cyber">${escapeHtml(i18n.t('pages.explore_games'))}</a>
+        <a href="/" data-link class="btn-cyber">${escapeHtml(i18n.t('common.all_games'))}</a>
       </div>
     `;
   }
@@ -67,14 +68,15 @@ export class FavoritesView {
           <p>${escapeHtml(i18n.t('pages.favorites_subtitle'))}</p>
         </div>
 
-        <div class="section-title">
-          <span>${escapeHtml(i18n.t('pages.favorites_title'))}</span>
-          <span class="section-meta-count">${escapeHtml(i18n.t('pages.games_count', { count: filteredGames.length }))}</span>
+        <div class="section-title favorites-count-row"${filteredGames.length ? '' : ' hidden'}>
+          <span class="section-meta-count" id="favorites-count">${escapeHtml(i18n.t('pages.games_count', { count: filteredGames.length }))}</span>
         </div>
 
         <div class="game-grid">
           ${cardsMarkup}
         </div>
+
+        ${filteredGames.length ? '' : renderMoreToPlay()}
 
         ${showLoadMore ? `
           <div class="load-more-wrapper">
@@ -90,6 +92,7 @@ export class FavoritesView {
     if (viewport) viewport.scrollTop = 0;
 
     initGameCards(document.querySelector('.game-grid'));
+    initMoreToPlay(document);
 
     const loadMoreBtn = document.getElementById('load-more-btn');
     if (loadMoreBtn) {
@@ -103,8 +106,10 @@ export class FavoritesView {
       if (!grid) return;
       const favIds = this.getFavoriteIds();
       const favGames = GAMES_DATABASE.filter(g => favIds.includes(g.id));
-      const countEl = document.querySelector('.section-title span:last-child');
-      if (countEl) countEl.textContent = `${favGames.length} saved`;
+      const countEl = document.getElementById('favorites-count');
+      if (countEl) countEl.textContent = i18n.t('pages.games_count', { count: favGames.length });
+      const countRow = document.querySelector('.favorites-count-row');
+      if (countRow) countRow.hidden = favGames.length === 0;
       
       if (favGames.length === 0) {
         grid.innerHTML = this._renderEmptyState();
@@ -121,8 +126,9 @@ export class FavoritesView {
     };
     window.addEventListener('nexora_favorites_updated', this._onFavUpdated);
 
+    const seoTitle = i18n.t('seo.favorites_title', { site: SITE_CONFIG.name });
     updatePageSEO(
-      `My Saved Games | ${SITE_CONFIG.name}`,
+      typeof seoTitle === 'string' && seoTitle !== 'seo.favorites_title' ? seoTitle : `My saved games | ${SITE_CONFIG.name}`,
       `Your personal collection of saved instant browser games on ${SITE_CONFIG.name}.`,
       null,
       null
