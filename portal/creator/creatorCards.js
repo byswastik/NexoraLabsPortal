@@ -9,6 +9,8 @@ import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { toolLabel } from './gamesApi.js';
 import { formatCount } from './creatorGamePanel.js';
 import { i18n } from '../utils/i18n.js';
+import { jamById } from '../../shared/jams.js';
+import { jt, themeTitle } from './jamText.js';
 
 export function coverSeed(id) {
   let h = 2166136261;
@@ -39,6 +41,9 @@ export function renderCreatorGameCard(game, { showState = false } = {}) {
     unlisted: 'state_unlisted'
   }[game.visibility];
   const stateText = stateLabel ? i18n.t(`creator.${stateLabel}`) : '';
+  // On the maker's own cards, say which weekly theme the game entered.
+  const jam = showState && game.jam ? jamById(String(game.jam)) : null;
+  const jamText = jam ? jt('chip', { theme: themeTitle(jam.theme) }, `Theme: ${themeTitle(jam.theme)}`) : '';
   // A brand-new game shows no "0 plays · 0 likes": only counts that have started.
   const statsText = [
     Number(game.plays) > 0 ? countLabel(game.plays, 'plays') : '',
@@ -60,7 +65,7 @@ export function renderCreatorGameCard(game, { showState = false } = {}) {
             <span class="ugc-card-author">${escapeHtml(game.author)}</span>
             ${statsText ? `<span class="ugc-card-stats">${escapeHtml(statsText)}</span>` : ''}
           </div>
-          ${showState && stateText ? `<span class="ugc-card-state" data-state="${escapeAttribute(game.visibility)}">${escapeHtml(stateText)}</span>` : ''}
+          ${showState && (stateText || jamText) ? `<span class="ugc-card-states">${stateText ? `<span class="ugc-card-state" data-state="${escapeAttribute(game.visibility)}">${escapeHtml(stateText)}</span>` : ''}${jamText ? `<span class="ugc-card-state" data-state="jam">${escapeHtml(jamText)}</span>` : ''}</span>` : ''}
         </div>
       </a>
     </article>

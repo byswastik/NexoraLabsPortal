@@ -421,6 +421,18 @@
     color: var(--accent-emerald);
   }
 
+  .ugc-card-states {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ugc-card-states .ugc-card-state {
+    margin-top: 4px;
+  }
+  .ugc-card-state[data-state="jam"] {
+    color: var(--accent-primary);
+  }
+
   .ugc-card-state[data-state="pending"] {
     color: var(--accent-amber);
   }
