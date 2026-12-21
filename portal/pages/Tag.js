@@ -117,8 +117,10 @@ export class TagView {
     );
     const canonical = `${SITE_CONFIG.url}/tag/${this.tagId}`;
     updatePageSEO(
-      `Free ${details.title} Online (Instant Play) | NexoraPlay`,
-      `Play the best collection of ${details.title} on NexoraPlay. ${details.description} High performance, instant loading, no downloads.`,
+      i18n.t('seo.tag_title', { tag: tagName(this.tagId), site: SITE_CONFIG.name }),
+      i18n.getLocale() === 'en'
+        ? `${details.description} Free to play in your browser, with no download and no account.`
+        : i18n.t('seo.tag_desc', { tag: tagName(this.tagId), site: SITE_CONFIG.name }),
       tagGames[0]?.thumbnail || null,
       {
         "@context": "https://schema.org",

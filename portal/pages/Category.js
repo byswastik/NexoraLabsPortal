@@ -134,8 +134,12 @@ export class CategoryView {
     const categoryGames = filterGamesForCategory(this.categoryId);
     const canonical = `${SITE_CONFIG.url}/category/${this.categoryId}`;
     updatePageSEO(
-      `Free ${details.title} Games Online (Instant Play) | NexoraPlay`,
-      `${details.description} Free to play in your browser on phone or computer, with no download and no account.`,
+      this.categoryId === '2-player'
+        ? `${i18n.t('pages.two_player_title')} | ${SITE_CONFIG.name}`
+        : i18n.t('seo.category_title', { cat: categoryLabel(this.categoryId), site: SITE_CONFIG.name }),
+      i18n.getLocale() === 'en'
+        ? `${details.description} Free to play in your browser on phone or computer, with no download and no account.`
+        : i18n.t('seo.category_desc', { cat: categoryLabel(this.categoryId), site: SITE_CONFIG.name }),
       categoryGames[0]?.thumbnail || null,
       {
         "@context": "https://schema.org",
