@@ -277,6 +277,8 @@
     gap: 8px;
     margin-top: 4px;
     font-size: 0.72rem;
+    /* One pill high even when a card has no pill, so titles in a row line up. */
+    min-height: calc(1.5em + 4px);
   }
 
   .card-genre-pill {
