@@ -1265,6 +1265,9 @@ export default {
         "brief": "Você só vê uma pequena parte do mundo."
       }
     },
-    "chip": "Tema: {theme}"
+    "chip": "Tema: {theme}",
+    "share_entry": "Fiz {title} para o tema desta semana do NexoraPlay, {theme}. Jogue grátis no navegador.",
+    "share_mine": "Fiz {title} com IA. Jogue grátis no navegador.",
+    "share_other": "Jogue {title}, grátis no navegador."
   }
 };

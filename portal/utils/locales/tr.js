@@ -1263,6 +1263,9 @@ export default {
         "brief": "Dünyanın yalnızca küçük bir kısmını görürsün."
       }
     },
-    "chip": "Tema: {theme}"
+    "chip": "Tema: {theme}",
+    "share_entry": "{title} oyununu NexoraPlay'in bu haftaki teması için yaptım: {theme}. Tarayıcında ücretsiz oyna.",
+    "share_mine": "{title} oyununu yapay zekâyla yaptım. Tarayıcında ücretsiz oyna.",
+    "share_other": "{title} oyununu tarayıcında ücretsiz oyna."
   }
 };

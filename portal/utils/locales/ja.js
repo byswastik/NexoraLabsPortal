@@ -1263,6 +1263,9 @@ export default {
         "brief": "世界のほんの一部しか見えません。"
       }
     },
-    "chip": "テーマ：{theme}"
+    "chip": "テーマ：{theme}",
+    "share_entry": "NexoraPlay の今週のテーマ「{theme}」で {title} を作りました。ブラウザで無料で遊べます。",
+    "share_mine": "AIで {title} を作りました。ブラウザで無料で遊べます。",
+    "share_other": "{title} をブラウザで無料で遊べます。"
   }
 };

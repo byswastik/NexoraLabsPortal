@@ -1265,6 +1265,9 @@ export default {
         "brief": "Du siehst nur einen kleinen Teil der Welt."
       }
     },
-    "chip": "Thema: {theme}"
+    "chip": "Thema: {theme}",
+    "share_entry": "Ich habe {title} für das NexoraPlay-Thema dieser Woche gemacht: {theme}. Kostenlos im Browser spielen.",
+    "share_mine": "Ich habe {title} mit KI gemacht. Kostenlos im Browser spielen.",
+    "share_other": "Spiel {title}, kostenlos im Browser."
   }
 };

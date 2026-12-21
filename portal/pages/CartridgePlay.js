@@ -575,6 +575,11 @@ export class CartridgePlayView {
       shareBtn.addEventListener('click', async () => {
         if (game) {
           const link = `${window.location.origin}/g/${encodeURIComponent(game.id)}`;
+          // Phones get the share sheet with a sentence a maker would send; desktop copies the bare link.
+          if (navigator.share && window.matchMedia?.('(pointer: coarse)').matches) {
+            navigator.share({ title: game.title, text: this._shareText(game), url: link }).catch(() => {});
+            return;
+          }
           const copied = await copyText(link);
           showToast(copied ? cp('link_copied') : link);
           return;
@@ -927,6 +932,19 @@ export class CartridgePlayView {
       if (document.visibilityState === 'hidden') this.scoreTracker?.flush({ keepalive: true });
     };
     document.addEventListener('visibilitychange', this._onVisibility);
+  }
+
+  /** The sentence that goes with a shared game link. A maker sharing an entry names the theme. */
+  _shareText(game) {
+    const mine = Boolean(getCreatorId() && getCreatorId() === game.creatorId);
+    const jam = game.jam ? jamById(game.jam) : null;
+    if (mine && jam) {
+      return jt('share_entry', { title: game.title, theme: themeTitle(jam.theme) }, `I made ${game.title} for this week's NexoraPlay theme, ${themeTitle(jam.theme)}. Play it free in your browser.`);
+    }
+    if (mine) {
+      return jt('share_mine', { title: game.title }, `I made ${game.title} with AI. Play it free in your browser.`);
+    }
+    return jt('share_other', { title: game.title }, `Play ${game.title}, free in your browser.`);
   }
 
   /** A link to the weekly theme the game was entered in, if any. */
