@@ -1268,6 +1268,7 @@ export default {
     "share_mine": "{title} oyununu yapay zekâyla yaptım. Tarayıcında ücretsiz oyna.",
     "share_other": "{title} oyununu tarayıcında ücretsiz oyna.",
     "profile_label": "Katıldığı haftalık temalar",
-    "feed_link": "Yeni oyunlar akışı"
+    "feed_link": "Yeni oyunlar akışı",
+    "top_past": "O hafta en çok beğeniyi {title} aldı."
   }
 };

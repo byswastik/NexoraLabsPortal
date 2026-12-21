@@ -140,6 +140,12 @@ export class JamView {
       }
       return;
     }
-    target.innerHTML = `<ol class="ugc-grid jam-entries-grid">${games.map((g, i) => `<li class="jam-entry" data-rank="${i + 1}">${renderCreatorGameCard(g)}</li>`).join('')}</ol>`;
+    // Once a week is over, say which entry players liked most. Only real likes count, so a week
+    // where nobody liked anything names no game.
+    const top = games[0];
+    const topNote = !this.isCurrent && Number(top?.likes) > 0
+      ? `<p class="jam-top-note">${escapeHtml(jt('top_past', { title: top.title }, `${top.title} got the most likes that week.`))}</p>`
+      : '';
+    target.innerHTML = `${topNote}<ol class="ugc-grid jam-entries-grid">${games.map((g, i) => `<li class="jam-entry" data-rank="${i + 1}">${renderCreatorGameCard(g)}</li>`).join('')}</ol>`;
   }
 }

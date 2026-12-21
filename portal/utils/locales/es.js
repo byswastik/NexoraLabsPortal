@@ -1270,6 +1270,7 @@ export default {
     "share_mine": "Hice {title} con IA. Juégalo gratis en tu navegador.",
     "share_other": "Juega {title}, gratis en tu navegador.",
     "profile_label": "Temas semanales en los que participó",
-    "feed_link": "Feed de juegos nuevos"
+    "feed_link": "Feed de juegos nuevos",
+    "top_past": "{title} recibió más me gusta que ningún otro esa semana."
   }
 };

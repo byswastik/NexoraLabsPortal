@@ -1270,6 +1270,7 @@ export default {
     "share_mine": "Ich habe {title} mit KI gemacht. Kostenlos im Browser spielen.",
     "share_other": "Spiel {title}, kostenlos im Browser.",
     "profile_label": "Teilgenommene Wochenthemen",
-    "feed_link": "Feed mit neuen Spielen"
+    "feed_link": "Feed mit neuen Spielen",
+    "top_past": "{title} bekam in dieser Woche die meisten Likes."
   }
 };

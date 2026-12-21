@@ -1274,6 +1274,7 @@ export default {
     "share_mine": "I made {title} with AI. Play it free in your browser.",
     "share_other": "Play {title}, free in your browser.",
     "profile_label": "Weekly themes entered",
-    "feed_link": "New games feed"
+    "feed_link": "New games feed",
+    "top_past": "{title} got the most likes that week."
   }
 };

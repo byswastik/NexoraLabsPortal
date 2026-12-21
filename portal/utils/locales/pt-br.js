@@ -1270,6 +1270,7 @@ export default {
     "share_mine": "Fiz {title} com IA. Jogue grátis no navegador.",
     "share_other": "Jogue {title}, grátis no navegador.",
     "profile_label": "Temas semanais em que participou",
-    "feed_link": "Feed de jogos novos"
+    "feed_link": "Feed de jogos novos",
+    "top_past": "{title} foi o mais curtido daquela semana."
   }
 };

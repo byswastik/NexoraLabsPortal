@@ -1270,6 +1270,7 @@ export default {
     "share_mine": "J’ai créé {title} avec l’IA. Jouez gratuitement dans votre navigateur.",
     "share_other": "Jouez à {title}, gratuitement dans votre navigateur.",
     "profile_label": "Participations aux thèmes de la semaine",
-    "feed_link": "Flux des nouveaux jeux"
+    "feed_link": "Flux des nouveaux jeux",
+    "top_past": "{title} a reçu le plus de j’aime cette semaine-là."
   }
 };

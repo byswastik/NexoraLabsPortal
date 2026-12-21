@@ -1268,6 +1268,7 @@ export default {
     "share_mine": "AIで {title} を作りました。ブラウザで無料で遊べます。",
     "share_other": "{title} をブラウザで無料で遊べます。",
     "profile_label": "参加した週のテーマ",
-    "feed_link": "新作ゲームのフィード"
+    "feed_link": "新作ゲームのフィード",
+    "top_past": "その週いちばん「いいね」を集めたのは {title} です。"
   }
 };

@@ -1326,6 +1326,11 @@
   .jam-entry:first-child .ugc-card-title::before {
     color: var(--accent-primary);
   }
+  .jam-top-note {
+    margin: 0 0 14px;
+    font-weight: 700;
+    color: var(--text-high);
+  }
   .jam-archive-list {
     list-style: none;
     margin: 0;
