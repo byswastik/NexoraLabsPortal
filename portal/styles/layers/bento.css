@@ -706,6 +706,11 @@
       display: none;
     }
 
+    /* Fade the right edge so a chip cut off there reads as "swipe for more". */
+    .category-chips {
+      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    }
+
     .category-chip {
       flex: 0 0 auto;
     }
@@ -978,6 +983,7 @@
       flex-wrap: nowrap;
       overflow-x: auto;
       scrollbar-width: none;
+      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
       -webkit-overflow-scrolling: touch;
       padding-bottom: 2px;
       width: 100%;

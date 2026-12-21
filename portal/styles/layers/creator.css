@@ -1007,6 +1007,7 @@
     .creator-tool-filter {
       flex-wrap: nowrap;
       overflow-x: auto;
+      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
       margin-inline: -12px;
       padding: 2px 12px 4px;
       scroll-snap-type: x proximity;
