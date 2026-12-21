@@ -140,6 +140,12 @@ export function renderSidebar(activePath = '/') {
               <span>${escapeHtml(i18n.t('navigation.collection'))}</span>
             </a>
           </li>
+          <li>
+            <a href="/jam" data-link class="nav-link ${String(activePath).startsWith('/jam') ? 'active' : ''}"${String(activePath).startsWith('/jam') ? ' aria-current="page"' : ''}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
+              <span>${escapeHtml(i18n.t('jams.this_week_link'))}</span>
+            </a>
+          </li>
         </ul>
       </nav>
 
