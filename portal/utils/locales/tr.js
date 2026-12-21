@@ -315,7 +315,8 @@ export default {
     "missing_title": "Oyun bulunamadı",
     "missing_desc": "Bu oyunu bulamadık. Diğer oyunlar bir tık uzakta.",
     "missing_back": "Oyunlara dön",
-    "controls_in_game": "Oyun açılınca kontrollerini gösterir."
+    "controls_in_game": "Oyun açılınca kontrollerini gösterir.",
+    "page_shortcuts": "Sayfa kısayolları:"
   },
   "consent": {
     "banner_aria": "Çerez ve Gizlilik Onayı",

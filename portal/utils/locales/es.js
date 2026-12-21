@@ -315,7 +315,8 @@ export default {
     "missing_title": "Juego no encontrado",
     "missing_desc": "No encontramos ese juego. Los demás están a un clic.",
     "missing_back": "Volver a los juegos",
-    "controls_in_game": "El juego muestra sus controles al empezar."
+    "controls_in_game": "El juego muestra sus controles al empezar.",
+    "page_shortcuts": "Atajos de la página:"
   },
   "consent": {
     "banner_aria": "Consentimiento de Cookies y Privacidad",

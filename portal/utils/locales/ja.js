@@ -315,7 +315,8 @@ export default {
     "missing_title": "ゲームが見つかりません",
     "missing_desc": "そのゲームは見つかりませんでした。ほかのゲームはすぐ遊べます。",
     "missing_back": "ゲーム一覧へ",
-    "controls_in_game": "操作方法はゲーム開始時に表示されます。"
+    "controls_in_game": "操作方法はゲーム開始時に表示されます。",
+    "page_shortcuts": "ページのショートカット:"
   },
   "consent": {
     "banner_aria": "Cookieとプライバシー設定",

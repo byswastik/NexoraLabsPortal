@@ -315,7 +315,8 @@ export default {
     "missing_title": "Spiel nicht gefunden",
     "missing_desc": "Dieses Spiel gibt es nicht. Alle anderen sind einen Klick entfernt.",
     "missing_back": "Zurück zu den Spielen",
-    "controls_in_game": "Das Spiel zeigt die Steuerung beim Start."
+    "controls_in_game": "Das Spiel zeigt die Steuerung beim Start.",
+    "page_shortcuts": "Tastenkürzel der Seite:"
   },
   "consent": {
     "banner_aria": "Cookie- und Datenschutzeinwilligung",

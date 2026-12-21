@@ -318,7 +318,8 @@ export default {
     "missing_title": "Game not found",
     "missing_desc": "We couldn't find that game. Every other game is one click away.",
     "missing_back": "Back to games",
-    "controls_in_game": "The game shows its controls when it starts."
+    "controls_in_game": "The game shows its controls when it starts.",
+    "page_shortcuts": "Page shortcuts:"
   },
   "consent": {
     "banner_aria": "Cookies and privacy",

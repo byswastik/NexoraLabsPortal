@@ -803,6 +803,15 @@
     color: var(--text-dim);
   }
 
+  /* Touch screens: keyboard keys and page shortcuts mean nothing there, so show touch first. */
+  @media (hover: none) and (pointer: coarse) {
+    .controls-group-box--keys,
+    .controls-hotkeys-bar,
+    .controls-touch-summary {
+      display: none;
+    }
+  }
+
   .player-meta-grid {
     display: grid;
     grid-template-columns: 1.5fr 1fr;

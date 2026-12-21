@@ -546,7 +546,7 @@ export class GamePlayerView {
       const localControls = this._localControls();
       controlsContent = `
         <div class="controls-diagram-grid">
-          <div class="controls-group-box">
+          <div class="controls-group-box controls-group-box--keys">
             <div class="controls-group-title">${escapeHtml(i18n.t('common.player_controls.keyboard_commands'))}</div>
             <div class="controls-binding-list">
               ${kb.map((b, i) => `
@@ -584,7 +584,7 @@ export class GamePlayerView {
         </div>
         ${controlsContent}
         <div class="controls-hotkeys-bar">
-          <span><strong class="controls-hotkeys-label">Player Hotkeys:</strong></span>
+          <span><strong class="controls-hotkeys-label">${escapeHtml(this._pageShortcutsLabel())}</strong></span>
           <span><kbd class="cyber-keycap cyber-keycap--sm">Shift+F</kbd> ${escapeHtml(i18n.t('hud.fullscreen'))}</span>
           <span><kbd class="cyber-keycap cyber-keycap--sm">Shift+T</kbd> ${escapeHtml(i18n.t('hud.theater'))}</span>
           <span><kbd class="cyber-keycap cyber-keycap--sm">Shift+C</kbd> ${escapeHtml(i18n.t('hud.lights_out'))}</span>
@@ -874,7 +874,7 @@ export class GamePlayerView {
         ${relatedGames.length > 0 ? `
         <div class="glass-panel related-section-card">
           <h2 class="player-section-heading">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>
             ${escapeHtml(i18n.t('common.player_controls.more_games_like_this'))}
           </h2>
           <div class="related-scroller">
@@ -898,6 +898,12 @@ export class GamePlayerView {
    * This game's control labels in the player's language (game_controls.<id> in the locale files).
    * Missing pieces fall back to the English in games-db, so a new game still shows its controls.
    */
+  /** "Page shortcuts:" heading for the Shift+key list, translated where a locale has it. */
+  _pageShortcutsLabel() {
+    const v = i18n.t('player.page_shortcuts');
+    return typeof v === 'string' && v !== 'player.page_shortcuts' ? v : 'Page shortcuts:';
+  }
+
   _localControls() {
     const key = `game_controls.${this.game?.id}`;
     const val = i18n.t(key);

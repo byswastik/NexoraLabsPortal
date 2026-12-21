@@ -315,7 +315,8 @@ export default {
     "missing_title": "Jeu introuvable",
     "missing_desc": "Ce jeu est introuvable. Tous les autres sont à un clic.",
     "missing_back": "Retour aux jeux",
-    "controls_in_game": "Le jeu affiche ses commandes au démarrage."
+    "controls_in_game": "Le jeu affiche ses commandes au démarrage.",
+    "page_shortcuts": "Raccourcis de la page :"
   },
   "consent": {
     "banner_aria": "Consentement aux Cookies",
