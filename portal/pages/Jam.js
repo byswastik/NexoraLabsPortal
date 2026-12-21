@@ -14,6 +14,8 @@ import { listJamEntries } from '../creator/gamesApi.js';
 import { renderCreatorGameCard } from '../creator/creatorCards.js';
 import { jt, themeTitle, themeBrief, weekDates } from '../creator/jamText.js';
 import { renderMoreToPlay, initMoreToPlay } from '../components/MoreToPlay.js';
+import { renderSponsorMarkup, trackSponsorElement } from '../components/SponsorSlot.js';
+import { pickCampaign } from '../../shared/sponsor-campaigns.js';
 
 export class JamView {
   constructor(params, router) {
@@ -57,6 +59,8 @@ export class JamView {
             <a class="btn-cyber-outline" href="/jam" data-link>${escapeHtml(jt('this_week_link', undefined, "This week's theme"))}</a>
           `}
         </header>
+
+        ${this.isCurrent ? `<div class="jam-sponsor" id="jam-sponsor">${renderSponsorMarkup(pickCampaign('jam-page'), 'jam-page')}</div>` : ''}
 
         <section aria-labelledby="jam-entries-title">
           <div class="section-title">
@@ -103,6 +107,7 @@ export class JamView {
       jt('seo_title', { theme: title }, `${title}: weekly AI game theme | NexoraPlay`),
       `${themeBrief(this.jam.theme)} ${jt('seo_desc', undefined, 'Games people made with AI for this week\u2019s theme, free to play in your browser.')}`
     );
+    trackSponsorElement(document.querySelector('#jam-sponsor [data-sponsor-id]'));
     const token = (this._token = (this._token || 0) + 1);
     const res = await listJamEntries(this.jam.id);
     if (token !== this._token) return;

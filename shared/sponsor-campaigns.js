@@ -20,7 +20,8 @@
  * paid sponsor is booked for a placement, and need the link from the affiliate program.
  */
 
-export const SPONSOR_PLACEMENTS = Object.freeze(['game-below', 'gallery-tile']);
+// 'jam-page' is the weekly theme page (/jam). It has no house banner: with nothing booked it shows none.
+export const SPONSOR_PLACEMENTS = Object.freeze(['game-below', 'gallery-tile', 'jam-page']);
 
 export const SPONSOR_ID_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
 

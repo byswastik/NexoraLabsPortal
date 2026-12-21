@@ -210,7 +210,7 @@ export class LegalView {
 
           <div class="legal-contact-card">
             <div class="legal-contact-title">Sponsors</div>
-            <p class="legal-contact-desc">Banner spots and game jams. See the Advertise page for what we offer.</p>
+            <p class="legal-contact-desc">Banner spots and weekly themes. See the Advertise page for what we offer.</p>
             ${contactLink('contact', ' &rarr;')}
           </div>
 

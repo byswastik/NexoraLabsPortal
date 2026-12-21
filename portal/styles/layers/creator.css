@@ -1372,6 +1372,9 @@
     font-size: 0.85rem;
     color: var(--text-medium);
   }
+  .jam-sponsor:empty {
+    display: none;
+  }
   .creator-jam-check {
     margin-top: 4px;
   }

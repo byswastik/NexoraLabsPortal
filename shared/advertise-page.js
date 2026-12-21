@@ -29,10 +29,10 @@ export const ADVERTISE_PAGE = Object.freeze({
       ]
     },
     {
-      heading: 'Sponsor an AI game jam',
+      heading: 'Sponsor a weekly theme',
       points: [
-        'Put your name on a themed jam, like "a game in one prompt" or "made with your tool".',
-        'Your name and link sit on the jam page and on every entry, and the winners go on the home page.'
+        'Every week makers get one theme, like "one button" or "in the dark", with its own page that stays up afterwards.',
+        'Your banner sits on the theme page for the week you book, marked Sponsored. Entries are ranked by real player likes, never by sponsors.'
       ]
     },
     {
