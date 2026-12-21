@@ -8,6 +8,9 @@ import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from '../components/Toast.js';
 import { adminList, adminAction, adminMakers, toolLabel } from '../creator/gamesApi.js';
+import { JAM_THEME_WORDS_EN } from '../../shared/jams.js';
+
+const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
 
 const TOKEN_KEY = 'nexora_admin_token';
 
@@ -152,8 +155,8 @@ export class AdminView {
         <ul class="admin-list">${themes.map(t => `
           <li class="glass-panel admin-row">
             <div class="admin-row-main">
-              <a class="admin-row-title" href="/jam/${escapeAttribute(t.id)}" data-link>${escapeHtml(t.theme)} (${escapeHtml(t.id)})</a>
-              <span class="admin-row-meta">${escapeHtml(`${t.entries} entries from ${t.makers} makers`)}</span>
+              <a class="admin-row-title" href="/jam/${escapeAttribute(t.id)}" data-link>${escapeHtml(JAM_THEME_WORDS_EN[t.theme]?.title || t.theme)} · week of ${escapeHtml(t.id)}</a>
+              <span class="admin-row-meta">${escapeHtml(`${plural(t.entries, 'entry', 'entries')} from ${plural(t.makers, 'maker', 'makers')}`)}</span>
             </div>
           </li>`).join('')}</ul>` : ''}
       <p class="admin-stats-note">Counted from games and likes already stored. Nothing here tracks visitors. A maker counts as back when they publish another game later; that is the number to watch, more than plays.</p>`;
