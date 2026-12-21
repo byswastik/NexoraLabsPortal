@@ -1079,8 +1079,46 @@
 
   .admin-page .admin-token-form {
     display: flex;
+    align-items: flex-end;
     gap: 10px;
     max-width: 520px;
+    padding: 14px 16px;
+  }
+  .admin-token-form .creator-field {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .admin-token-form .btn-cyber {
+    flex: 0 0 auto;
+  }
+
+  .admin-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    margin: 0;
+  }
+  .admin-stat {
+    padding: 14px 16px;
+    background: var(--bg-surface);
+    border: var(--border-subtle);
+    border-radius: var(--radius-md);
+  }
+  .admin-stat dt {
+    font-size: 0.8rem;
+    color: var(--text-medium);
+  }
+  .admin-stat dd {
+    margin: 4px 0 0;
+    font: 800 1.6rem/1.1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-high);
+  }
+  .admin-stats-note {
+    margin: 12px 0 0;
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    max-width: 70ch;
   }
 
   .admin-list {

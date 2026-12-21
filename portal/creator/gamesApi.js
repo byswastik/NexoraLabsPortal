@@ -237,6 +237,10 @@ export function adminList(token, state = 'pending') {
   return request(`/api/admin/games?state=${enc(state)}`, { headers: { Authorization: `Bearer ${token}` } });
 }
 
+export function adminMakers(token) {
+  return request('/api/admin/makers', { headers: { Authorization: `Bearer ${token}` } });
+}
+
 export function adminAction(token, id, action) {
   return request(`/api/admin/games/${enc(id)}`, {
     method: 'POST',

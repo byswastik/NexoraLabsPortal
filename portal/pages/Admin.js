@@ -7,7 +7,7 @@
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from '../components/Toast.js';
-import { adminList, adminAction, toolLabel } from '../creator/gamesApi.js';
+import { adminList, adminAction, adminMakers, toolLabel } from '../creator/gamesApi.js';
 
 const TOKEN_KEY = 'nexora_admin_token';
 
@@ -50,6 +50,7 @@ export class AdminView {
         <div class="creator-seg" role="radiogroup" aria-label="Queue">
           <button type="button" class="creator-seg-btn" role="radio" data-queue="pending" aria-checked="true">Gallery requests</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="reported" aria-checked="false">Reported</button>
+          <button type="button" class="creator-seg-btn" role="radio" data-queue="makers" aria-checked="false">Do makers come back?</button>
         </div>
         <div id="admin-results" aria-live="polite"></div>
       </div>
@@ -98,6 +99,10 @@ export class AdminView {
       return;
     }
     target.innerHTML = '<p class="player-sheet-body">Loading…</p>';
+    if (this.state === 'makers') {
+      this._renderMakers(target, await adminMakers(token));
+      return;
+    }
     const res = await adminList(token, this.state);
     if (!res.ok) {
       if (res.status === 401) setToken('');
@@ -123,5 +128,34 @@ export class AdminView {
           `).join('')}
         </div>
       </li>`).join('')}</ul>`;
+  }
+
+  /** The numbers that say whether Nexora is working: makers who come back, not visits. */
+  _renderMakers(target, res) {
+    if (!res.ok) {
+      if (res.status === 401) setToken('');
+      target.innerHTML = `<p class="player-sheet-body">${escapeHtml(res.status === 401 ? 'That token is not right.' : res.error)}</p>`;
+      return;
+    }
+    const stat = (label, value) => `<div class="admin-stat"><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(String(value))}</dd></div>`;
+    const themes = Array.isArray(res.themes) ? res.themes : [];
+    target.innerHTML = `
+      <dl class="admin-stats">
+        ${stat('Makers who published a game', res.makers)}
+        ${stat('Made two or more games', res.made_two_or_more)}
+        ${stat('Published again 7+ days later', res.back_after_7_days)}
+        ${stat('Published again 30+ days later', res.back_after_30_days)}
+        ${stat('Likes in the last 30 days on games 30+ days old', res.old_game_likes_30d)}
+      </dl>
+      ${themes.length ? `
+        <h2 class="section-title"><span>Weekly themes</span></h2>
+        <ul class="admin-list">${themes.map(t => `
+          <li class="glass-panel admin-row">
+            <div class="admin-row-main">
+              <a class="admin-row-title" href="/jam/${escapeAttribute(t.id)}" data-link>${escapeHtml(t.theme)} (${escapeHtml(t.id)})</a>
+              <span class="admin-row-meta">${escapeHtml(`${t.entries} entries from ${t.makers} makers`)}</span>
+            </div>
+          </li>`).join('')}</ul>` : ''}
+      <p class="admin-stats-note">Counted from games and likes already stored. Nothing here tracks visitors. A maker counts as back when they publish another game later; that is the number to watch, more than plays.</p>`;
   }
 }

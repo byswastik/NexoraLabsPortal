@@ -572,6 +572,15 @@ async function run() {
       await shot(page, 'admin');
     });
 
+    await step('Admin: the maker return numbers load', async () => {
+      await page.locator('[data-queue="makers"]').click();
+      await page.waitForSelector('.admin-stats', { timeout: 8000 });
+      await shot(page, 'admin-makers');
+      const text = await page.locator('#admin-results').innerText();
+      expect(/Makers who published a game\s*\d+/.test(text), `maker numbers missing: ${text.slice(0, 160)}`);
+      return text.split('\n').slice(0, 4).join(' | ');
+    });
+
     // ---------- Phone ----------
     const phone = await browser.newContext({
       viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
