@@ -237,7 +237,7 @@
     bottom: 0;
     z-index: 3;
     padding: 32px 12px 10px;
-    background: linear-gradient(to top, rgba(9, 13, 22, 0.88) 0%, rgba(9, 13, 22, 0.48) 58%, transparent 100%);
+    background: linear-gradient(to top, rgba(9, 13, 22, 0.92) 0%, rgba(9, 13, 22, 0.64) 55%, transparent 100%);
     pointer-events: none;
   }
 
@@ -249,6 +249,7 @@
     letter-spacing: -0.015em;
     line-height: 1.2;
     color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
