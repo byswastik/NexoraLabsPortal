@@ -2024,29 +2024,24 @@
     color: var(--text-high);
   }
 
-  .lb-par-chip.bronze {
+  .lb-par-chip.lb-par-bronze {
     border-color: rgba(217, 119, 6, 0.4);
   }
 
-  .lb-par-chip.silver {
+  .lb-par-chip.lb-par-silver {
     border-color: rgba(148, 163, 184, 0.45);
   }
 
-  .lb-par-chip.gold {
+  .lb-par-chip.lb-par-gold {
     border-color: rgba(234, 179, 8, 0.5);
   }
 
-  .lb-xp-crest {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 9px;
-    border-radius: var(--radius-pill);
-    font-size: 0.72rem;
-    font-weight: 700;
+  /* A target the player has reached reads as earned: solid tint, full-strength text. */
+  .lb-par-chip.achieved {
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--text-high);
   }
+
 
   .lb-error-banner {
     display: flex;

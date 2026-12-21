@@ -1,8 +1,6 @@
 import { escapeHtml } from '../utils/escapeHtml.js';
-import { XPManager } from '../utils/xpManager.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { i18n } from '../utils/i18n.js';
-import { rankLabel } from '../utils/rankLabel.js';
 
 const PAR_THRESHOLDS = {
   'neon-chess': [1, 3, 10],
@@ -303,11 +301,10 @@ export class Leaderboard {
     }
 
     _renderRecordPanel(myScore, myName, rankBadge) {
-        const xpRank = XPManager.getCurrentRank();
         const pars = getParTargetsForGame(this.gameId);
         const parStrip = `
             <div class="lb-par-targets" aria-label="${escapeHtml(i18n.t('leaderboard.par_targets'))}">
-                <span class="lb-par-heading">${escapeHtml(i18n.t('leaderboard.par_targets'))}:</span>
+                <span class="lb-par-label">${escapeHtml(i18n.t('leaderboard.par_targets'))}:</span>
                 <span class="lb-par-chip lb-par-bronze ${myScore >= pars.bronze ? 'achieved' : ''}">🥉 ${escapeHtml(i18n.t('leaderboard.bronze'))} ${pars.bronze.toLocaleString()}</span>
                 <span class="lb-par-chip lb-par-silver ${myScore >= pars.silver ? 'achieved' : ''}">🥈 ${escapeHtml(i18n.t('leaderboard.silver'))} ${pars.silver.toLocaleString()}</span>
                 <span class="lb-par-chip lb-par-gold ${myScore >= pars.gold ? 'achieved' : ''}">🥇 ${escapeHtml(i18n.t('leaderboard.gold'))} ${pars.gold.toLocaleString()}</span>
@@ -355,7 +352,6 @@ export class Leaderboard {
                 <div class="lb-empty-icon" aria-hidden="true">🏆</div>
                 <div class="lb-empty-title">${escapeHtml(i18n.t('leaderboard.empty_title'))}</div>
                 <div>${escapeHtml(i18n.t('leaderboard.empty_desc'))}</div>
-                <div class="lb-xp-crest">${escapeHtml(i18n.t('sidebar.lvl_prefix'))} ${xpRank.level} · ${escapeHtml(rankLabel(xpRank.title))}</div>
             </div>
             ${parStrip}
         `;
