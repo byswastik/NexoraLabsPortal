@@ -1269,6 +1269,7 @@ export default {
     "share_entry": "J’ai créé {title} pour le thème de la semaine sur NexoraPlay : {theme}. Jouez gratuitement dans votre navigateur.",
     "share_mine": "J’ai créé {title} avec l’IA. Jouez gratuitement dans votre navigateur.",
     "share_other": "Jouez à {title}, gratuitement dans votre navigateur.",
-    "profile_label": "Participations aux thèmes de la semaine"
+    "profile_label": "Participations aux thèmes de la semaine",
+    "feed_link": "Flux des nouveaux jeux"
   }
 };

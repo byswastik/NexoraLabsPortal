@@ -15,6 +15,7 @@ import { onRequestGet as madeWithGet } from '../functions/made-with/[[tool]].js'
 import { onRequestGet as jamPageGet } from '../functions/jam/[[week]].js';
 import { onRequestGet as exploreGet } from '../functions/explore/index.js';
 import { onRequestGet as sitemapGet } from '../functions/sitemap-games.xml.js';
+import { onRequestGet as feedGet } from '../functions/feed.xml.js';
 import { bytesToBase64Url } from '../shared/edge-security.js';
 import { deriveCreatorIdentity, MAX_GAME_HTML_BYTES, EXACT_PLAY_COUNT_LIMIT, signRunTicket } from '../shared/games-core.js';
 import { createEdgeCache, createSqliteD1 } from './lib/edge-test-harness.js';
@@ -646,6 +647,23 @@ await check('the live sitemap lists the gallery, tool pages with games, approved
   const xml2 = await (await sitemapGet({ request: new Request(`${ORIGIN}/sitemap-games.xml`), env, params: {}, waitUntil() {} })).text();
   if (currentJam(Date.now())?.id !== '2026-12-21') assert.match(xml2, /\/jam\/2026-12-21<\/loc>/);
   assert.doesNotMatch(xml2, /2031-01-06/);
+});
+
+await check('the Atom feed lists approved games only, newest first, with maker and theme', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const first = (await publish({ title: 'Old & Gold', requestListing: true })).json.game.id;
+  const second = (await publish({ title: 'Fresh One', requestListing: true, enterJam: true, tool: 'gemini' })).json.game.id;
+  const hidden = (await publish({ title: 'Secret' })).json.game.id;
+  db.sqlite.prepare('UPDATE games SET listed_at = listed_at - 60000 WHERE id = ?').run(first);
+  const res = await feedGet({ request: new Request(`${ORIGIN}/feed.xml`), env, params: {}, waitUntil() {} });
+  const xml = await res.text();
+  assert.match(res.headers.get('Content-Type'), /application\/atom\+xml/);
+  assert.ok(xml.indexOf(`/g/${second}`) < xml.indexOf(`/g/${first}`), 'newest first');
+  assert.match(xml, /<title>Fresh One<\/title>/);
+  assert.match(xml, /<title>Old &amp; Gold<\/title>/, 'titles are escaped');
+  assert.match(xml, /made with Gemini/);
+  if (currentJam(Date.now())) assert.match(xml, /Entered in the weekly theme/);
+  assert.doesNotMatch(xml, new RegExp(hidden), 'unlisted games stay out');
 });
 
 await check('weekly themes: the schedule is pure date math and never shows a future week', async () => {

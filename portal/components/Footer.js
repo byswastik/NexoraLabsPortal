@@ -38,6 +38,8 @@ export function renderFooter() {
             <li><a href="/category/arcade" data-link class="footer-link">${escapeHtml(i18n.t('navigation.arcade'))}</a></li>
             <li><a href="/category/2-player" data-link class="footer-link">${escapeHtml(i18n.t('navigation.two_player'))}</a></li>
             <li><a href="/favorites" data-link class="footer-link">${escapeHtml(i18n.t('home.favorites'))}</a></li>
+            <li><a href="/jam" data-link class="footer-link">${escapeHtml(i18n.t('jams.this_week_link'))}</a></li>
+            <li><a href="/feed.xml" class="footer-link" type="application/atom+xml">${escapeHtml(i18n.t('jams.feed_link'))}</a></li>
           </ul>
         </div>
 

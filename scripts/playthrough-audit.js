@@ -323,6 +323,15 @@ async function run() {
       return 'Nova Dash listed';
     });
 
+    await step('The new games feed lists the public games and not the unlisted one', async () => {
+      const res = await page.request.get(`${ORIGIN}/feed.xml`);
+      expect(res.ok(), `feed answered ${res.status()}`);
+      const xml = await res.text();
+      expect(xml.includes('<feed') && xml.includes('Nova Dash') && xml.includes('Sky Hopper'), 'feed is missing a public game');
+      expect(!xml.includes('Star Catcher'), 'unlisted game shows in the feed');
+      return `${(xml.match(/<entry>/g) || []).length} entries`;
+    });
+
     await step('Home shows fresh games', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1200);

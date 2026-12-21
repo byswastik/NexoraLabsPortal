@@ -1269,6 +1269,7 @@ export default {
     "share_entry": "Hice {title} para el tema de esta semana de NexoraPlay, {theme}. Juégalo gratis en tu navegador.",
     "share_mine": "Hice {title} con IA. Juégalo gratis en tu navegador.",
     "share_other": "Juega {title}, gratis en tu navegador.",
-    "profile_label": "Temas semanales en los que participó"
+    "profile_label": "Temas semanales en los que participó",
+    "feed_link": "Feed de juegos nuevos"
   }
 };

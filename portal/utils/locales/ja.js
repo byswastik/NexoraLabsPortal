@@ -1267,6 +1267,7 @@ export default {
     "share_entry": "NexoraPlay の今週のテーマ「{theme}」で {title} を作りました。ブラウザで無料で遊べます。",
     "share_mine": "AIで {title} を作りました。ブラウザで無料で遊べます。",
     "share_other": "{title} をブラウザで無料で遊べます。",
-    "profile_label": "参加した週のテーマ"
+    "profile_label": "参加した週のテーマ",
+    "feed_link": "新作ゲームのフィード"
   }
 };

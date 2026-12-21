@@ -1,0 +1,81 @@
+/**
+ * Cloudflare Pages Function: `/feed.xml` — an Atom feed of the newest approved gallery games.
+ *
+ * A second way in besides search: feed readers, Discord and Slack feed bots and aggregators can
+ * follow new AI-made games without visiting the site. Only approved games appear, newest listed
+ * first, each with its maker, tool, cover and (when it entered one) its weekly theme.
+ */
+
+import { coverUrlFor } from '../shared/games-core.js';
+import { escapeHtmlAttr } from '../shared/page-shell.js';
+import { JAM_THEME_WORDS_EN, jamById } from '../shared/jams.js';
+import { TOOL_PAGES } from '../shared/tool-pages.js';
+
+const FEED_SIZE = 40;
+const CACHE_SECONDS = 900;
+
+function iso(ms) {
+  const n = Number(ms);
+  return new Date(Number.isFinite(n) && n > 0 ? n : Date.now()).toISOString();
+}
+
+export async function onRequestGet(context) {
+  const origin = new URL(context.request.url).origin;
+  const db = context?.env?.DB;
+  let games = [];
+  if (db) {
+    try {
+      const res = await db
+        .prepare("SELECT id, title, author, tool, description, creator_id, listed_at, updated_at, cover_version, jam FROM games WHERE visibility = 'listed' AND status = 'active' ORDER BY listed_at DESC LIMIT ?")
+        .bind(FEED_SIZE)
+        .all();
+      games = res?.results || [];
+    } catch (_) {
+      games = [];
+    }
+  }
+  const e = escapeHtmlAttr;
+  const now = Date.now();
+  const updated = games.reduce((m, g) => Math.max(m, Number(g.listed_at) || 0), 0);
+  const entries = games.map((g) => {
+    const tool = TOOL_PAGES[g.tool]?.name || 'AI';
+    const jam = g.jam ? jamById(String(g.jam), now) : null;
+    const cover = coverUrlFor(g);
+    const lines = [
+      `${g.title} by ${g.author}, made with ${tool}. Free to play in your browser.`,
+      jam ? `Entered in the weekly theme: ${JAM_THEME_WORDS_EN[jam.theme]?.title || jam.theme}.` : '',
+      g.description ? `How to play: ${g.description}` : ''
+    ].filter(Boolean);
+    const html = `${lines.map(l => `<p>${e(l)}</p>`).join('')}${cover ? `<p><img src="${e(origin + cover)}" alt=""></p>` : ''}`;
+    return `  <entry>
+    <id>${e(origin)}/g/${e(g.id)}</id>
+    <title>${e(g.title)}</title>
+    <link rel="alternate" type="text/html" href="${e(origin)}/g/${e(g.id)}"/>
+    <author><name>${e(g.author)}</name><uri>${e(origin)}/u/${e(g.creator_id)}</uri></author>
+    <published>${iso(g.listed_at)}</published>
+    <updated>${iso(Math.max(Number(g.listed_at) || 0, Number(g.updated_at) || 0))}</updated>
+    <category term="${e(g.tool)}" label="${e(tool)}"/>
+    <summary>${e(lines.join(' '))}</summary>
+    <content type="html">${e(html)}</content>
+  </entry>`;
+  });
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <id>${e(origin)}/feed.xml</id>
+  <title>NexoraPlay: new games made with AI</title>
+  <subtitle>Free browser games people made with Claude, ChatGPT, Gemini and other AI tools.</subtitle>
+  <link rel="self" type="application/atom+xml" href="${e(origin)}/feed.xml"/>
+  <link rel="alternate" type="text/html" href="${e(origin)}/explore"/>
+  <updated>${iso(updated || now)}</updated>
+${entries.join('\n')}
+</feed>
+`;
+  return new Response(xml, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/atom+xml; charset=utf-8',
+      'Cache-Control': `public, max-age=${CACHE_SECONDS}, s-maxage=${CACHE_SECONDS}`,
+      'X-Content-Type-Options': 'nosniff'
+    }
+  });
+}
