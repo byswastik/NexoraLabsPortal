@@ -558,6 +558,12 @@
     font-weight: 800;
   }
   .shared-puzzle-pill.show { display: inline-block; }
+  /* Narrow frames (a phone's game window): keep the logo and tagline inside the width. */
+  @media (max-width: 400px) {
+    .title-top { max-width: 100%; }
+    .logo { font-size: clamp(40px, 12vw, 54px); }
+    .tagline { font-size: 17px; }
+  }
   /* Only real landscape screens get the side-by-side title; a small portrait frame keeps the column. */
   @media (max-height: 520px) and (min-aspect-ratio: 4/3) {
     .title-screen {
