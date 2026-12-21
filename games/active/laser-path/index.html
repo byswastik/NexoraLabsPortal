@@ -475,6 +475,10 @@
   @media (pointer: coarse) {
     .action-btn { width: 56px; height: 56px; }
   }
+  /* Upright phones: the one-line logo (word, prism, word) must stay inside the width. */
+  @media (max-width: 420px) {
+    .logo { font-size: clamp(38px, 12.5vw, 54px); }
+  }
   @media (max-height: 520px) {
     #level-banner { display: none; }
     .title-top { margin-top: 0; gap: 4px; }
