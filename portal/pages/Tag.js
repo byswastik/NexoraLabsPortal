@@ -80,7 +80,6 @@ export class TagView {
         </div>
 
         <div class="section-title">
-          <span>${escapeHtml((this.tagId === '2-player' ? i18n.t('pages.two_player_title') : i18n.t('pages.tag_title', { tag: tagName(this.tagId) })))}</span>
           <span class="section-meta-count">${escapeHtml(i18n.t('pages.games_count', { count: tagGames.length }))}</span>
         </div>
 
