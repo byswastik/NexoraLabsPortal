@@ -1271,6 +1271,9 @@ export default {
     "share_other": "Spiel {title}, kostenlos im Browser.",
     "profile_label": "Teilgenommene Wochenthemen",
     "feed_link": "Feed mit neuen Spielen",
-    "top_past": "{title} bekam in dieser Woche die meisten Likes."
+    "top_past": "{title} bekam in dieser Woche die meisten Likes.",
+    "badge_btn": "Badge holen",
+    "badge_alt": "Spiele {title} auf NexoraPlay",
+    "badge_copied": "Badge-Code kopiert. Füge ihn auf deiner Website oder im README ein."
   }
 };

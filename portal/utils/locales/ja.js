@@ -1269,6 +1269,9 @@ export default {
     "share_other": "{title} をブラウザで無料で遊べます。",
     "profile_label": "参加した週のテーマ",
     "feed_link": "新作ゲームのフィード",
-    "top_past": "その週いちばん「いいね」を集めたのは {title} です。"
+    "top_past": "その週いちばん「いいね」を集めたのは {title} です。",
+    "badge_btn": "バッジを取得",
+    "badge_alt": "NexoraPlay で {title} を遊ぶ",
+    "badge_copied": "バッジのコードをコピーしました。サイトや README に貼り付けてください。"
   }
 };

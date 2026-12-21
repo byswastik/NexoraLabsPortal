@@ -1269,6 +1269,9 @@ export default {
     "share_other": "{title} oyununu tarayıcında ücretsiz oyna.",
     "profile_label": "Katıldığı haftalık temalar",
     "feed_link": "Yeni oyunlar akışı",
-    "top_past": "O hafta en çok beğeniyi {title} aldı."
+    "top_past": "O hafta en çok beğeniyi {title} aldı.",
+    "badge_btn": "Rozet al",
+    "badge_alt": "{title} oyununu NexoraPlay'de oyna",
+    "badge_copied": "Rozet kodu kopyalandı. Sitene veya README dosyana yapıştır."
   }
 };

@@ -1271,6 +1271,9 @@ export default {
     "share_other": "Jouez à {title}, gratuitement dans votre navigateur.",
     "profile_label": "Participations aux thèmes de la semaine",
     "feed_link": "Flux des nouveaux jeux",
-    "top_past": "{title} a reçu le plus de j’aime cette semaine-là."
+    "top_past": "{title} a reçu le plus de j’aime cette semaine-là.",
+    "badge_btn": "Obtenir un badge",
+    "badge_alt": "Jouez à {title} sur NexoraPlay",
+    "badge_copied": "Code du badge copié. Collez-le sur votre site ou dans votre README."
   }
 };

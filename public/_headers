@@ -10,6 +10,11 @@
   Permissions-Policy: accelerometer=(), camera=(), geolocation=(), microphone=(), payment=(), unload=()
   Timing-Allow-Origin: *
 
+# "Play on NexoraPlay" badge that makers put on their own sites: a plain picture, no scripts.
+/badge.svg
+  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'
+  Cache-Control: public, max-age=86400
+
 # Dedicated Sandboxed CSP Matrix & Runtime Headers for Active Game Runtimes
 /games/*
   X-Content-Type-Options: nosniff

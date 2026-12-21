@@ -1271,6 +1271,9 @@ export default {
     "share_other": "Jogue {title}, grátis no navegador.",
     "profile_label": "Temas semanais em que participou",
     "feed_link": "Feed de jogos novos",
-    "top_past": "{title} foi o mais curtido daquela semana."
+    "top_past": "{title} foi o mais curtido daquela semana.",
+    "badge_btn": "Pegar selo",
+    "badge_alt": "Jogue {title} no NexoraPlay",
+    "badge_copied": "Código do selo copiado. Cole no seu site ou README."
   }
 };

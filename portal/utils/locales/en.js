@@ -1275,6 +1275,9 @@ export default {
     "share_other": "Play {title}, free in your browser.",
     "profile_label": "Weekly themes entered",
     "feed_link": "New games feed",
-    "top_past": "{title} got the most likes that week."
+    "top_past": "{title} got the most likes that week.",
+    "badge_btn": "Get a badge",
+    "badge_alt": "Play {title} on NexoraPlay",
+    "badge_copied": "Badge code copied. Paste it on your site or README."
   }
 };

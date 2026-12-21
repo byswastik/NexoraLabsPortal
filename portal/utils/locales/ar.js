@@ -1269,6 +1269,9 @@ export default {
     "share_other": "العب {title} مجانًا في متصفحك.",
     "profile_label": "المواضيع الأسبوعية التي شارك فيها",
     "feed_link": "موجز الألعاب الجديدة",
-    "top_past": "حصلت {title} على أكثر الإعجابات في ذلك الأسبوع."
+    "top_past": "حصلت {title} على أكثر الإعجابات في ذلك الأسبوع.",
+    "badge_btn": "احصل على شارة",
+    "badge_alt": "العب {title} على NexoraPlay",
+    "badge_copied": "تم نسخ رمز الشارة. الصقه في موقعك أو ملف README."
   }
 };

@@ -1271,6 +1271,9 @@ export default {
     "share_other": "Juega {title}, gratis en tu navegador.",
     "profile_label": "Temas semanales en los que participó",
     "feed_link": "Feed de juegos nuevos",
-    "top_past": "{title} recibió más me gusta que ningún otro esa semana."
+    "top_past": "{title} recibió más me gusta que ningún otro esa semana.",
+    "badge_btn": "Obtener insignia",
+    "badge_alt": "Juega {title} en NexoraPlay",
+    "badge_copied": "Código de la insignia copiado. Pégalo en tu web o README."
   }
 };

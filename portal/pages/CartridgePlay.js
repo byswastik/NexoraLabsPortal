@@ -345,6 +345,11 @@ export class CartridgePlayView {
                   ${escapeHtml(cp('edit'))}
                 </button>
               ` : ''}
+              ${isOwner && game?.visibility === 'listed' ? `
+                <button type="button" id="cartridge-badge-btn" class="control-btn">
+                  ${escapeHtml(jt('badge_btn', undefined, 'Get a badge'))}
+                </button>
+              ` : ''}
               ${game ? `
                 <button type="button" id="cartridge-like-btn" class="control-btn control-btn--like" aria-pressed="${liked ? 'true' : 'false'}">
                   <span>${escapeHtml(cp(liked ? 'liked' : 'like'))}</span>
@@ -852,6 +857,19 @@ export class CartridgePlayView {
         if (count) count.textContent = text;
         const stat = document.getElementById('creator-stat-likes');
         if (stat) stat.textContent = text;
+      });
+    }
+
+    // A "Play on NexoraPlay" badge makers can paste on their own site or README: a picture and a
+    // link, no frame and no script, so nothing of theirs or ours runs on the other site.
+    const badgeBtn = document.getElementById('cartridge-badge-btn');
+    if (badgeBtn && game) {
+      badgeBtn.addEventListener('click', async () => {
+        const origin = window.location.origin;
+        const alt = jt('badge_alt', { title: game.title }, `Play ${game.title} on NexoraPlay`).replace(/[<>"&]/g, '');
+        const code = `<a href="${origin}/g/${encodeURIComponent(game.id)}"><img src="${origin}/badge.svg" alt="${alt}" width="196" height="40"></a>`;
+        const copied = await copyText(code);
+        showToast(copied ? jt('badge_copied', undefined, 'Badge code copied. Paste it on your site or README.') : code);
       });
     }
 

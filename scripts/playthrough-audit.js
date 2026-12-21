@@ -320,6 +320,15 @@ async function run() {
       expect(!body.includes('Sky Hopper'), 'a game that did not enter shows on the theme page');
       await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
       expect(await page.locator('.player-jam-chip').count() === 1, 'entered game page has no link to its theme');
+      await page.click('#cartridge-badge-btn');
+      await page.waitForTimeout(400);
+      const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+      expect(clip.includes('/badge.svg') && clip.includes(`/g/${games.nova}`), `badge code not copied: ${clip.slice(0, 120)}`);
+      const badge = await page.request.get(`${ORIGIN}/badge.svg`);
+      expect(badge.ok() && (await badge.text()).includes('<svg'), 'badge picture missing');
+      await page.setContent(`<body style="margin:0;padding:40px;background:#fff"><img src="${ORIGIN}/badge.svg" style="zoom:3"><br><br><div style="background:#0b0a12;padding:40px;display:inline-block"><img src="${ORIGIN}/badge.svg" style="zoom:3"></div></body>`);
+      await page.waitForTimeout(500);
+      await shot(page, 'badge');
       return 'Nova Dash listed';
     });
 

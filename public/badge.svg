@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="196" height="40" viewBox="0 0 196 40" role="img" aria-label="Play on NexoraPlay">
+  <title>Play on NexoraPlay</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1530"/>
+      <stop offset="1" stop-color="#0d0b16"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5b7cff"/>
+      <stop offset="1" stop-color="#2f54eb"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="195" height="39" rx="10" fill="url(#bg)" stroke="#8b7cf6" stroke-opacity="0.55"/>
+  <rect x="8" y="8" width="24" height="24" rx="6" fill="url(#mark)"/>
+  <path d="M14.5 27V13h3.2l5.6 8.6V13h2.9v14h-3.1l-5.7-8.7V27z" fill="#fff"/>
+  <text x="42" y="17" fill="#b8b2d6" font-family="Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" font-weight="600" letter-spacing="0.6">PLAY ON</text>
+  <text x="42" y="31" fill="#ffffff" font-family="'Plus Jakarta Sans', Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14" font-weight="800">Nexora<tspan fill="#a78bfa">Play</tspan></text>
+  <path d="M176 14.5v11l8.5-5.5z" fill="#ffc53d"/>
+</svg>
