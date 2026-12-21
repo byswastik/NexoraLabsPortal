@@ -475,10 +475,6 @@
   @media (pointer: coarse) {
     .action-btn { width: 56px; height: 56px; }
   }
-  /* Upright phones: the one-line logo (word, prism, word) must stay inside the width. */
-  @media (max-width: 420px) {
-    .logo { font-size: clamp(38px, 12.5vw, 54px); }
-  }
   @media (max-height: 520px) {
     #level-banner { display: none; }
     .title-top { margin-top: 0; gap: 4px; }
@@ -494,6 +490,12 @@
     .btn-primary { min-height: 56px; font-size: 18px; }
     #toast { bottom: calc(84px + var(--safe-b)); }
   }
+  /* Upright phones: the one-line logo (word, prism, word) must stay inside the width.
+     Placed after the short-screen rule so it wins when both apply. */
+  @media (max-width: 420px) {
+    .logo { font-size: max(34px, min(12.5vw, 14vh, 54px)); }
+  }
+
   @media (max-height: 520px) and (orientation: landscape) {
     .hud-block { min-height: 56px; padding: 5px 11px 6px; }
     .hud-num { font-size: 20px; }
