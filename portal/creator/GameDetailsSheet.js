@@ -236,6 +236,18 @@ export class GameDetailsSheet {
       this._status('');
     });
 
+    // Only gallery games can enter the weekly theme, so the theme box follows the gallery box.
+    const listing = el.querySelector('input[name="requestListing"]');
+    const jamBox = el.querySelector('input[name="enterJam"]');
+    if (listing && jamBox) {
+      const sync = () => {
+        jamBox.disabled = !listing.checked;
+        jamBox.closest('.creator-check')?.classList.toggle('is-disabled', !listing.checked);
+      };
+      listing.addEventListener('change', sync);
+      sync();
+    }
+
     el.querySelector('#creator-sheet-form').addEventListener('submit', (e) => {
       e.preventDefault();
       this._onSubmit();

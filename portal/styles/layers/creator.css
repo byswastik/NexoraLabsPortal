@@ -1386,6 +1386,9 @@
   .creator-jam-check {
     margin-top: 4px;
   }
+  .creator-jam-check.is-disabled {
+    opacity: 0.5;
+  }
 
   .home-jam-strip {
     margin: 26px 0 8px;
