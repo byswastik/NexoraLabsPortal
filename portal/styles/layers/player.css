@@ -1109,6 +1109,10 @@
   @media (max-width: 640px) and (orientation: portrait) {
     .iframe-container:not(.portrait-mode):not(.cartridge-iframe-container) {
       aspect-ratio: 4 / 5;
+      /* Edge to edge, so the game gets the phone's full width, as when it runs on its own. */
+      width: 100vw;
+      margin-inline: calc(50% - 50vw);
+      border-radius: 0;
     }
   }
 
