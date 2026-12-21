@@ -790,6 +790,17 @@
     margin-top: 10px;
   }
 
+  /* The query heading is the page title; the sections under it read as sections. */
+  .search-page > h1.section-title {
+    font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.9rem);
+    line-height: 1.15;
+  }
+
+  .search-page .search-creator-results > h2.section-title,
+  .search-page .search-more > h2.section-title {
+    font-size: 1.3rem;
+  }
+
   .search-page #search-grid:empty {
     display: none;
   }
