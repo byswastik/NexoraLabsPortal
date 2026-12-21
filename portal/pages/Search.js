@@ -68,9 +68,12 @@ export class SearchView {
 
   /** Heading text for the current query and total count (built-in plus creator games found so far). */
   _titleText(total) {
-    return this.query
-      ? i18n.t('pages.search_results', { count: total, query: this.query })
-      : i18n.t('common.all_games');
+    if (!this.query) return i18n.t('common.all_games');
+    if (total === 0) {
+      const none = i18n.t('pages.search_none', { query: this.query });
+      if (typeof none === 'string' && none !== 'pages.search_none') return none;
+    }
+    return i18n.t('pages.search_results', { count: total, query: this.query });
   }
 
   /**
@@ -84,7 +87,10 @@ export class SearchView {
     const count = document.getElementById('search-count');
     const empty = document.getElementById('search-empty');
     if (title) title.textContent = this._titleText(total);
-    if (count) count.textContent = i18n.t('pages.games_count', { count: total });
+    if (count) {
+      count.textContent = i18n.t('pages.games_count', { count: total });
+      count.hidden = total === 0;
+    }
     this._syncMore(total);
     if (!empty) return;
     const settled = this._creatorCount !== null;
@@ -106,7 +112,7 @@ export class SearchView {
       <div class="page-container search-page">
         <h1 class="section-title">
           <span id="search-title-text">${escapeHtml(this._titleText(results.length))}</span>
-          <span class="section-meta-count" id="search-count">${escapeHtml(i18n.t('pages.games_count', { count: results.length }))}</span>
+          <span class="section-meta-count" id="search-count"${results.length === 0 ? ' hidden' : ''}>${escapeHtml(i18n.t('pages.games_count', { count: results.length }))}</span>
         </h1>
 
         <div class="game-grid" id="search-grid">
@@ -171,7 +177,7 @@ export class SearchView {
     if (this._moreKey === this.query) return;
     this._moreKey = this.query;
     const shown = new Set(fuzzySearch(this.query, GAMES_DATABASE).map(r => (r.game || r).id));
-    const picks = GAMES_DATABASE.filter(g => !shown.has(g.id)).slice(0, 8);
+    const picks = GAMES_DATABASE.filter(g => !shown.has(g.id)).slice(0, 6);
     grid.innerHTML = picks.map((g, i) => renderGameCard(g, { staggerIndex: i })).join('');
     initGameCards(grid);
     section.classList.toggle('hidden', picks.length === 0);

@@ -433,7 +433,8 @@ export default {
     "search_seo_title_all": "Ücretsiz oyun ara | {site}",
     "search_seo_desc": "{site} üzerinde \"{query}\" ile eşleşen oyunlar. Tarayıcıda ücretsiz.",
     "search_seo_desc_all": "{site} üzerindeki tüm ücretsiz oyunları ara. İndirme ve hesap yok.",
-    "two_player_title": "2 kişilik oyunlar"
+    "two_player_title": "2 kişilik oyunlar",
+    "search_none": "\"{query}\" için sonuç yok"
   },
   "legal": {
     "back_to_arcade": "Ana Sayfaya Dön",

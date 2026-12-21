@@ -435,7 +435,8 @@ export default {
     "search_seo_title_all": "Buscar jogos grátis | {site}",
     "search_seo_desc": "Jogos que combinam com \"{query}\" no {site}. Grátis no navegador.",
     "search_seo_desc_all": "Busque todos os jogos grátis do {site}. Sem download e sem conta.",
-    "two_player_title": "Jogos para 2 jogadores"
+    "two_player_title": "Jogos para 2 jogadores",
+    "search_none": "Nenhum resultado para \"{query}\""
   },
   "legal": {
     "back_to_arcade": "Voltar ao Início",

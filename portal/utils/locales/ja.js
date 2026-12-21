@@ -433,7 +433,8 @@ export default {
     "search_seo_title_all": "無料ゲームを検索 | {site}",
     "search_seo_desc": "{site}で「{query}」に合うゲーム。ブラウザで無料。",
     "search_seo_desc_all": "{site}の無料ゲームをすべて検索。ダウンロードもアカウントも不要。",
-    "two_player_title": "2人で遊べるゲーム"
+    "two_player_title": "2人で遊べるゲーム",
+    "search_none": "「{query}」に一致するゲームはありません"
   },
   "legal": {
     "back_to_arcade": "ホームに戻る",

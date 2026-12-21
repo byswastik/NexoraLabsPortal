@@ -11,7 +11,7 @@ import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 
 const CATEGORY_IDS = ['arcade', 'action', 'puzzle', 'racing', '2-player'];
-const MORE_GAMES_LIMIT = 8;
+const MORE_GAMES_LIMIT = 6;
 
 function categoryLabel(catKey) {
   return catKey === '2-player'

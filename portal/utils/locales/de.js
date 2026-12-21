@@ -435,7 +435,8 @@ export default {
     "search_seo_title_all": "Kostenlose Spiele suchen | {site}",
     "search_seo_desc": "Spiele zu „{query}“ auf {site}. Kostenlos im Browser.",
     "search_seo_desc_all": "Durchsuche alle kostenlosen Spiele auf {site}. Ohne Download, ohne Konto.",
-    "two_player_title": "Spiele für 2 Spieler"
+    "two_player_title": "Spiele für 2 Spieler",
+    "search_none": "Keine Treffer für „{query}“"
   },
   "legal": {
     "back_to_arcade": "Zur Startseite",

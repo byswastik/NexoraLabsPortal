@@ -438,7 +438,8 @@ export default {
     "search_seo_title_all": "Search free games | {site}",
     "search_seo_desc": "Games matching \"{query}\" on {site}. Free to play in your browser.",
     "search_seo_desc_all": "Search every free game on {site}. No download and no account.",
-    "two_player_title": "2-player games"
+    "two_player_title": "2-player games",
+    "search_none": "No results for \"{query}\""
   },
   "legal": {
     "back_to_arcade": "Back to home",
