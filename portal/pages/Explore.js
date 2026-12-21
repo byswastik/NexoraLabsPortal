@@ -25,6 +25,8 @@ function toolText(id, field) {
 }
 import { i18n } from '../utils/i18n.js';
 import { renderMoreToPlay, initMoreToPlay } from '../components/MoreToPlay.js';
+import { currentJam } from '../../shared/jams.js';
+import { jt, themeTitle } from '../creator/jamText.js';
 
 const ct = (key, params) => i18n.t(`creator.${key}`, params);
 
@@ -44,13 +46,23 @@ export class ExploreView {
     this.error = '';
   }
 
+  /** A quiet link to this week's theme, so gallery visitors find it. */
+  _jamLink() {
+    const jam = currentJam();
+    if (!jam) return '';
+    return `<a class="btn-cyber-outline" href="/jam" data-link>${escapeHtml(jt('home_link', { theme: themeTitle(jam.theme) }, `This week: ${themeTitle(jam.theme)}`))}</a>`;
+  }
+
   async render() {
     return `
       <div class="page-container creator-page">
         <header class="creator-page-head">
           <h1 id="explore-heading">${escapeHtml(this._heading())}</h1>
           <p id="explore-intro">${escapeHtml(this._intro())}</p>
-          <a class="btn-cyber" href="/" data-link>${escapeHtml(ct('add_your_game'))}</a>
+          <div class="jam-actions">
+            <a class="btn-cyber" href="/" data-link>${escapeHtml(ct('add_your_game'))}</a>
+            ${this._jamLink()}
+          </div>
         </header>
 
         <div class="creator-filter-bar" role="group" aria-label="${escapeAttribute(ct('sort_filter'))}">
