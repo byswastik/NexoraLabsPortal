@@ -1203,5 +1203,71 @@ export default {
     "level_50": "Nexus Grandmaster",
     "level_75": "Arcade Ascendant",
     "level_100": "Nexora Legend"
+  },
+  "jams": {
+    "dates": "{start} to {end}",
+    "enter_label": "Enter this week's theme: {theme}",
+    "enter_sub": "Entries need the gallery box ticked. The theme page lists them by likes.",
+    "entered_past": "Entered in the {theme} theme.",
+    "missing_title": "No theme for that week",
+    "missing_desc": "That week has not started, or there was no theme then.",
+    "this_week_link": "This week's theme",
+    "eyebrow_now": "This week's theme",
+    "eyebrow_past": "Past theme",
+    "ends_in": "{count} day left",
+    "ends_in_plural": "{count} days left",
+    "enter_cta": "Make a game for it",
+    "enter_existing": "Enter a game you made",
+    "how_to_enter": "Publish to the gallery and tick Enter this week's theme. Entries are listed by likes from players.",
+    "entries_title": "Entries",
+    "entries_failed": "Entries could not load",
+    "empty_now": "No entries yet. Yours can be the first.",
+    "empty_past": "Nobody entered a game that week.",
+    "archive_title": "Earlier themes",
+    "seo_title": "{theme}: weekly AI game theme | NexoraPlay",
+    "seo_desc": "Games people made with AI for this week's theme, free to play in your browser.",
+    "home_link": "This week: {theme}",
+    "themes": {
+      "one-button": {
+        "title": "One button",
+        "brief": "The whole game is played with a single button."
+      },
+      "tiny-world": {
+        "title": "Tiny world",
+        "brief": "Everything happens on one small map."
+      },
+      "against-the-clock": {
+        "title": "Against the clock",
+        "brief": "Every run is a race with a timer."
+      },
+      "no-words": {
+        "title": "No words",
+        "brief": "No text on screen. The game has to explain itself."
+      },
+      "one-room": {
+        "title": "One room",
+        "brief": "The whole game takes place in a single room."
+      },
+      "gravity": {
+        "title": "Gravity",
+        "brief": "Gravity is the main thing you play with."
+      },
+      "two-players": {
+        "title": "Two players",
+        "brief": "Made for two people on one screen or keyboard."
+      },
+      "everything-grows": {
+        "title": "Everything grows",
+        "brief": "Things get bigger the longer you play."
+      },
+      "out-of-control": {
+        "title": "Out of control",
+        "brief": "You are never fully in charge of what happens."
+      },
+      "in-the-dark": {
+        "title": "In the dark",
+        "brief": "You can only see a small part of the world."
+      }
+    }
   }
 };

@@ -1199,5 +1199,71 @@ export default {
     "level_50": "Nexus-Großmeister",
     "level_75": "Arcade-Star",
     "level_100": "Nexora-Legende"
+  },
+  "jams": {
+    "dates": "{start} bis {end}",
+    "enter_label": "Beim Thema dieser Woche mitmachen: {theme}",
+    "enter_sub": "Dafür muss das Galerie-Häkchen gesetzt sein. Die Themenseite sortiert nach Likes.",
+    "entered_past": "Beim Thema {theme} eingereicht.",
+    "missing_title": "Kein Thema für diese Woche",
+    "missing_desc": "Diese Woche hat noch nicht begonnen oder hatte kein Thema.",
+    "this_week_link": "Thema dieser Woche",
+    "eyebrow_now": "Thema dieser Woche",
+    "eyebrow_past": "Früheres Thema",
+    "ends_in": "Noch {count} Tag",
+    "ends_in_plural": "Noch {count} Tage",
+    "enter_cta": "Ein Spiel dafür bauen",
+    "enter_existing": "Ein eigenes Spiel einreichen",
+    "how_to_enter": "In der Galerie veröffentlichen und Beim Thema dieser Woche mitmachen ankreuzen. Einreichungen werden nach Likes der Spieler sortiert.",
+    "entries_title": "Einreichungen",
+    "entries_failed": "Einreichungen konnten nicht geladen werden",
+    "empty_now": "Noch keine Einreichungen. Deine kann die erste sein.",
+    "empty_past": "In dieser Woche hat niemand ein Spiel eingereicht.",
+    "archive_title": "Frühere Themen",
+    "seo_title": "{theme}: wöchentliches KI-Spielthema | NexoraPlay",
+    "seo_desc": "Mit KI gemachte Spiele zum Thema dieser Woche, kostenlos im Browser.",
+    "home_link": "Diese Woche: {theme}",
+    "themes": {
+      "one-button": {
+        "title": "Ein Knopf",
+        "brief": "Das ganze Spiel läuft über einen einzigen Knopf."
+      },
+      "tiny-world": {
+        "title": "Winzige Welt",
+        "brief": "Alles passiert auf einer kleinen Karte."
+      },
+      "against-the-clock": {
+        "title": "Gegen die Uhr",
+        "brief": "Jede Runde ist ein Rennen gegen die Zeit."
+      },
+      "no-words": {
+        "title": "Ohne Worte",
+        "brief": "Kein Text auf dem Bildschirm. Das Spiel erklärt sich selbst."
+      },
+      "one-room": {
+        "title": "Ein Raum",
+        "brief": "Das ganze Spiel spielt in einem einzigen Raum."
+      },
+      "gravity": {
+        "title": "Schwerkraft",
+        "brief": "Mit der Schwerkraft spielst du vor allem."
+      },
+      "two-players": {
+        "title": "Zwei Spieler",
+        "brief": "Für zwei Personen an einem Bildschirm oder einer Tastatur."
+      },
+      "everything-grows": {
+        "title": "Alles wächst",
+        "brief": "Je länger du spielst, desto größer wird alles."
+      },
+      "out-of-control": {
+        "title": "Außer Kontrolle",
+        "brief": "Du hast nie ganz im Griff, was passiert."
+      },
+      "in-the-dark": {
+        "title": "Im Dunkeln",
+        "brief": "Du siehst nur einen kleinen Teil der Welt."
+      }
+    }
   }
 };

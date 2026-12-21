@@ -97,6 +97,8 @@ const ROUTES = [
   { path: '/c/:id', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
   { path: '/g/:gameId', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
   { path: '/explore', loader: () => import('./pages/Explore.js').then(m => m.ExploreView) },
+  { path: '/jam', loader: () => import('./pages/Jam.js').then(m => m.JamView) },
+  { path: '/jam/:week', loader: () => import('./pages/Jam.js').then(m => m.JamView) },
   { path: '/made-with/:tool', loader: () => import('./pages/Explore.js').then(m => m.ExploreView) },
   { path: '/me', loader: () => import('./pages/MyGames.js').then(m => m.MyGamesView) },
   { path: '/u/:creatorId', loader: () => import('./pages/CreatorProfile.js').then(m => m.CreatorProfileView) },

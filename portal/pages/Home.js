@@ -14,6 +14,7 @@ import { i18n } from '../utils/i18n.js';
 import { StarRoad } from '../utils/starRoad.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import { renderHomeHero, initHomeHero, loadFreshStrip } from '../creator/homeHero.js';
+import { renderJamStrip } from '../creator/jamStrip.js';
 
 const FLAGSHIP_HERO_IDS = new Set([
   'neon-drift-3d',
@@ -501,6 +502,8 @@ export class HomeView {
         ${renderKinds()}
 
         ${renderStarRoad()}
+
+        ${renderJamStrip()}
 
         <section class="home-fresh-strip hidden" id="home-fresh-strip" aria-labelledby="home-fresh-title">
           <div class="section-title">

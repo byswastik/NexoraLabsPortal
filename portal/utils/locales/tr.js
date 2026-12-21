@@ -1197,5 +1197,71 @@ export default {
     "level_50": "Nexus büyükustası",
     "level_75": "Arcade yıldızı",
     "level_100": "Nexora efsanesi"
+  },
+  "jams": {
+    "dates": "{start} – {end}",
+    "enter_label": "Bu haftanın temasına katıl: {theme}",
+    "enter_sub": "Galeri kutusunun işaretli olması gerekir. Tema sayfası beğeniye göre sıralar.",
+    "entered_past": "{theme} temasına katıldı.",
+    "missing_title": "O hafta için tema yok",
+    "missing_desc": "O hafta henüz başlamadı ya da teması yoktu.",
+    "this_week_link": "Bu haftanın teması",
+    "eyebrow_now": "Bu haftanın teması",
+    "eyebrow_past": "Geçmiş tema",
+    "ends_in": "{count} gün kaldı",
+    "ends_in_plural": "{count} gün kaldı",
+    "enter_cta": "Bunun için oyun yap",
+    "enter_existing": "Yaptığın bir oyunla katıl",
+    "how_to_enter": "Galeride yayınla ve Bu haftanın temasına katıl kutusunu işaretle. Katılımlar oyuncu beğenilerine göre sıralanır.",
+    "entries_title": "Katılımlar",
+    "entries_failed": "Katılımlar yüklenemedi",
+    "empty_now": "Henüz katılım yok. İlk sen olabilirsin.",
+    "empty_past": "O hafta kimse oyun göndermedi.",
+    "archive_title": "Önceki temalar",
+    "seo_title": "{theme}: haftalık yapay zekâ oyun teması | NexoraPlay",
+    "seo_desc": "Bu haftanın teması için yapay zekâyla yapılmış oyunlar, tarayıcında ücretsiz.",
+    "home_link": "Bu hafta: {theme}",
+    "themes": {
+      "one-button": {
+        "title": "Tek tuş",
+        "brief": "Oyunun tamamı tek bir tuşla oynanır."
+      },
+      "tiny-world": {
+        "title": "Minik dünya",
+        "brief": "Her şey küçük bir haritada geçer."
+      },
+      "against-the-clock": {
+        "title": "Zamana karşı",
+        "brief": "Her tur zamana karşı bir yarış."
+      },
+      "no-words": {
+        "title": "Kelimesiz",
+        "brief": "Ekranda yazı yok. Oyun kendini anlatmalı."
+      },
+      "one-room": {
+        "title": "Tek oda",
+        "brief": "Oyunun tamamı tek bir odada geçer."
+      },
+      "gravity": {
+        "title": "Yerçekimi",
+        "brief": "Asıl oynadığın şey yerçekimi."
+      },
+      "two-players": {
+        "title": "İki oyuncu",
+        "brief": "Tek ekran ya da klavyede iki kişi için."
+      },
+      "everything-grows": {
+        "title": "Her şey büyür",
+        "brief": "Oynadıkça her şey büyür."
+      },
+      "out-of-control": {
+        "title": "Kontrolden çıkmış",
+        "brief": "Olanları hiçbir zaman tam yönetemezsin."
+      },
+      "in-the-dark": {
+        "title": "Karanlıkta",
+        "brief": "Dünyanın yalnızca küçük bir kısmını görürsün."
+      }
+    }
   }
 };

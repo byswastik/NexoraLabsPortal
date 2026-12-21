@@ -126,6 +126,11 @@ export function listGames({ sort = 'new', tool = '', page = 1, q: search = '' } 
   return request(`/api/games?${q.toString()}`);
 }
 
+/** Gallery games entered into one weekly theme, most liked first. */
+export function listJamEntries(jamId) {
+  return request(`/api/games?jam=${enc(jamId)}`);
+}
+
 export function getGame(id) {
   return request(`/api/games/${enc(id)}`);
 }
@@ -152,7 +157,7 @@ export function getCreator(creatorId) {
 
 /* ---------------------------------------------------------------- creator actions */
 
-export async function publishGame({ html, title, author, tool, description, hasScores, requestListing, cover }) {
+export async function publishGame({ html, title, author, tool, description, hasScores, requestListing, enterJam, cover }) {
   const { payload } = await compressHtml(html);
   const res = await request('/api/games', {
     method: 'POST',
@@ -165,6 +170,7 @@ export async function publishGame({ html, title, author, tool, description, hasS
       description,
       hasScores: Boolean(hasScores),
       requestListing: Boolean(requestListing),
+      enterJam: Boolean(enterJam),
       ...(typeof cover === 'string' && cover ? { cover } : {})
     }
   });
@@ -176,7 +182,7 @@ export async function updateGame(id, changes = {}) {
   const key = peekCreatorKey();
   if (!key) return { ok: false, status: 401, error: friendlyError('', 'no_key') };
   const body = { creatorKey: key };
-  for (const field of ['title', 'author', 'tool', 'description', 'hasScores', 'requestListing']) {
+  for (const field of ['title', 'author', 'tool', 'description', 'hasScores', 'requestListing', 'enterJam']) {
     if (changes[field] !== undefined) body[field] = changes[field];
   }
   if (typeof changes.cover === 'string' && changes.cover) body.cover = changes.cover;

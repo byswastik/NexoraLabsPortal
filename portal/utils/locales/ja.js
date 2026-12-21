@@ -1197,5 +1197,71 @@ export default {
     "level_50": "ネクサスグランドマスター",
     "level_75": "アーケードスター",
     "level_100": "Nexoraレジェンド"
+  },
+  "jams": {
+    "dates": "{start}〜{end}",
+    "enter_label": "今週のテーマに参加：{theme}",
+    "enter_sub": "ギャラリーのチェックが必要です。テーマページではいいね順に並びます。",
+    "entered_past": "{theme} のテーマに参加しました。",
+    "missing_title": "その週のテーマはありません",
+    "missing_desc": "その週はまだ始まっていないか、テーマがありませんでした。",
+    "this_week_link": "今週のテーマ",
+    "eyebrow_now": "今週のテーマ",
+    "eyebrow_past": "過去のテーマ",
+    "ends_in": "残り {count} 日",
+    "ends_in_plural": "残り {count} 日",
+    "enter_cta": "このテーマで作る",
+    "enter_existing": "作ったゲームで参加",
+    "how_to_enter": "ギャラリーに公開して「今週のテーマに参加」にチェックしてください。参加作品はプレイヤーのいいね順に並びます。",
+    "entries_title": "参加作品",
+    "entries_failed": "参加作品を読み込めませんでした",
+    "empty_now": "まだ参加作品はありません。最初の一本になれます。",
+    "empty_past": "その週の参加作品はありません。",
+    "archive_title": "過去のテーマ",
+    "seo_title": "{theme}：毎週のAIゲームテーマ | NexoraPlay",
+    "seo_desc": "今週のテーマでAIを使って作られたゲーム。ブラウザで無料で遊べます。",
+    "home_link": "今週：{theme}",
+    "themes": {
+      "one-button": {
+        "title": "ボタンひとつ",
+        "brief": "ゲーム全体をひとつのボタンで遊びます。"
+      },
+      "tiny-world": {
+        "title": "小さな世界",
+        "brief": "すべてが小さなマップの中で起こります。"
+      },
+      "against-the-clock": {
+        "title": "時間との勝負",
+        "brief": "毎回がタイマーとの競争です。"
+      },
+      "no-words": {
+        "title": "言葉なし",
+        "brief": "画面に文字はなし。ゲームが自分で伝えます。"
+      },
+      "one-room": {
+        "title": "ひと部屋",
+        "brief": "ゲーム全体がひとつの部屋で進みます。"
+      },
+      "gravity": {
+        "title": "重力",
+        "brief": "重力が遊びの中心です。"
+      },
+      "two-players": {
+        "title": "ふたりで",
+        "brief": "ひとつの画面やキーボードでふたりで遊べます。"
+      },
+      "everything-grows": {
+        "title": "すべてが育つ",
+        "brief": "遊ぶほどに大きくなっていきます。"
+      },
+      "out-of-control": {
+        "title": "制御不能",
+        "brief": "起こることを完全には操れません。"
+      },
+      "in-the-dark": {
+        "title": "暗闇の中",
+        "brief": "世界のほんの一部しか見えません。"
+      }
+    }
   }
 };

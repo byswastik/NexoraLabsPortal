@@ -17,6 +17,7 @@ import { onRequestGet as sitemapGet } from '../functions/sitemap-games.xml.js';
 import { bytesToBase64Url } from '../shared/edge-security.js';
 import { deriveCreatorIdentity, MAX_GAME_HTML_BYTES, EXACT_PLAY_COUNT_LIMIT, signRunTicket } from '../shared/games-core.js';
 import { createEdgeCache, createSqliteD1 } from './lib/edge-test-harness.js';
+import { currentJam, jamById, jamByIndex, pastJams, weekIndexAt, JAM_THEMES, JAM_EPOCH, WEEK_MS } from '../shared/jams.js';
 
 const ORIGIN = 'https://nexoraplay.pages.dev';
 const ADMIN_TOKEN = 'admin-token-for-tests-0123456789abcdef';
@@ -590,6 +591,70 @@ await check('the live sitemap lists the gallery, tool pages with games, approved
   assert.match(xml, /<image:title>Comet &amp; Hop<\/image:title>/);
   assert.match(xml, new RegExp(`/u/${listed.creatorId}</loc>`));
   assert.doesNotMatch(xml, new RegExp(hidden), 'unlisted games stay out');
+});
+
+await check('weekly themes: the schedule is pure date math and never shows a future week', async () => {
+  assert.equal(currentJam(JAM_EPOCH - 1), null, 'nothing before the first week');
+  const first = currentJam(JAM_EPOCH + 1000);
+  assert.equal(first.id, '2026-12-21');
+  assert.equal(first.theme, JAM_THEMES[0]);
+  const third = jamByIndex(2);
+  assert.equal(third.id, '2027-01-04');
+  assert.equal(third.endsAt - third.startsAt, WEEK_MS);
+  assert.equal(jamByIndex(JAM_THEMES.length).theme, JAM_THEMES[0], 'themes repeat in order');
+  assert.equal(jamById('2027-01-04', third.startsAt + 5).id, '2027-01-04');
+  assert.equal(jamById('2027-01-04', third.startsAt - 5), null, 'a week that has not started is hidden');
+  assert.equal(jamById('2027-01-05', third.startsAt + 5), null, 'not a Monday on the schedule');
+  assert.equal(jamById('2026-12-14', third.startsAt + 5), null, 'before the first week');
+  assert.equal(jamById('2026-13-01'), null);
+  assert.equal(jamById('<script>'), null);
+  assert.deepEqual(pastJams(third.startsAt + 5).map(j => j.id), ['2026-12-28', '2026-12-21']);
+  assert.equal(weekIndexAt(JAM_EPOCH + 3 * WEEK_MS), 3);
+});
+
+await check('weekly themes: gallery games enter this week, stay put, and the theme list ranks them by likes', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const week = currentJam(Date.now());
+  assert.ok(week, 'the test clock is after the first week');
+
+  const entry = (await publish({ title: 'Jam Entry', requestListing: true, enterJam: true })).json.game;
+  assert.equal(entry.jam, week.id, 'a gallery game joins the week running now');
+  const privateOne = (await publish({ title: 'Private', enterJam: true })).json.game;
+  assert.equal(privateOne.jam, null, 'a game kept off the gallery cannot enter a theme');
+  const other = (await publish({ title: 'Other', requestListing: true })).json.game;
+  assert.equal(other.jam, null);
+
+  let r = await call('PUT', [other.id], { creatorKey: KEY_A, enterJam: true }, { ip: nextIp() });
+  assert.equal(r.json.game.jam, week.id, 'an edit can enter a gallery game');
+  for (let i = 0; i < 2; i++) {
+    await call('POST', [other.id, 'like'], { deviceId: `device-jam${i}-111${i}` }, { ip: nextIp() });
+  }
+
+  r = await call('GET', [], undefined, { query: `?jam=${week.id}` });
+  assert.equal(r.res.status, 200);
+  assert.equal(r.json.jam, week.id);
+  assert.deepEqual(r.json.games.map(g => g.title), ['Other', 'Jam Entry'], 'most liked first, only entries');
+  assert.match(r.res.headers.get('Cache-Control'), /max-age=30/);
+
+  r = await call('PUT', [entry.id], { creatorKey: KEY_A, enterJam: false }, { ip: nextIp() });
+  assert.equal(r.json.game.jam, null, 'a game can leave the week while it runs');
+  r = await call('PUT', [other.id], { creatorKey: KEY_A, requestListing: false }, { ip: nextIp() });
+  assert.equal(r.json.game.jam, null, 'taking a game off the gallery takes it out of the week');
+
+  // An entry to a past week keeps its week: put one there directly, then edit it.
+  const past = pastJams(Date.now(), 1)[0];
+  if (past) {
+    await db.prepare('UPDATE games SET jam = ? WHERE id = ?').bind(past.id, entry.id).run();
+    r = await call('PUT', [entry.id], { creatorKey: KEY_A, enterJam: false, title: 'Jam Entry 2' }, { ip: nextIp() });
+    assert.equal(r.json.game.jam, past.id, 'past entries stay in their week');
+    r = await call('PUT', [entry.id], { creatorKey: KEY_A, enterJam: true }, { ip: nextIp() });
+    assert.equal(r.json.game.jam, past.id, 'a past entry cannot move to this week');
+  }
+
+  r = await call('GET', [], undefined, { query: '?jam=2099-01-05' });
+  assert.equal(r.res.status, 404, 'a future or made-up week is not found');
+  r = await call('GET', [], undefined, { query: '?jam=nonsense' });
+  assert.equal(r.res.status, 404);
 });
 
 console.log(`\nSUMMARY: ${passed} creator games API checks passed.`);

@@ -1280,4 +1280,143 @@
     display: inline-flex;
     margin-top: 16px;
   }
+
+  /* ── Weekly theme (pages/Jam.js, creator/jamStrip.js) ─────────────────── */
+  .jam-page {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .jam-head {
+    padding: 26px 28px;
+    background:
+      radial-gradient(120% 140% at 100% 0%, var(--accent-primary-soft), transparent 62%),
+      var(--bg-surface);
+    border: var(--border-subtle);
+    border-radius: var(--radius-lg);
+  }
+  .jam-dates {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-medium);
+    font-size: 0.9rem;
+  }
+  .jam-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .jam-entries-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: jam-rank;
+  }
+  .jam-entry {
+    position: relative;
+    min-width: 0;
+  }
+  .jam-entry::before {
+    counter-increment: jam-rank;
+    content: counter(jam-rank);
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    left: 8px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 8px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    font: 800 0.85rem/1 var(--font-display);
+    color: var(--text-high);
+    background: color-mix(in srgb, var(--bg-canvas) 78%, transparent);
+    border: var(--border-subtle);
+    pointer-events: none;
+  }
+  .jam-entry:first-child::before {
+    color: var(--bg-canvas);
+    background: var(--accent-primary);
+    border-color: transparent;
+  }
+  .jam-archive-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .jam-archive-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 12px 14px;
+    border: var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    color: var(--text-high);
+    text-decoration: none;
+    transition: border-color 160ms ease;
+  }
+  .jam-archive-item:hover,
+  .jam-archive-item:focus-visible,
+  .jam-archive-item.is-current {
+    border-color: var(--accent-primary);
+  }
+  .jam-archive-name {
+    font-weight: 700;
+  }
+  .jam-archive-dates {
+    font-size: 0.85rem;
+    color: var(--text-medium);
+  }
+  .creator-jam-check {
+    margin-top: 4px;
+  }
+
+  .home-jam-strip {
+    margin: 26px 0 8px;
+  }
+  .home-jam-card {
+    display: grid;
+    gap: 6px;
+    padding: 20px 24px;
+    border-radius: var(--radius-lg);
+    color: var(--text-high);
+    text-decoration: none;
+    background:
+      radial-gradient(120% 160% at 100% 0%, var(--accent-primary-soft), transparent 60%),
+      var(--bg-surface);
+    border: var(--border-subtle);
+    transition: border-color 160ms ease, transform 160ms ease;
+  }
+  .home-jam-card:hover,
+  .home-jam-card:focus-visible {
+    border-color: var(--accent-primary);
+  }
+  .home-jam-title {
+    margin: 0;
+    font: 800 clamp(1.3rem, 1rem + 1vw, 1.7rem)/1.15 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .home-jam-brief {
+    margin: 0;
+    color: var(--text-secondary);
+    max-width: 60ch;
+  }
+  .home-jam-go {
+    font-weight: 700;
+    color: var(--accent-primary);
+  }
+
+  @media (max-width: 640px) {
+    .jam-head {
+      padding: 20px 18px;
+    }
+    .home-jam-card {
+      padding: 16px 18px;
+    }
+  }
 }

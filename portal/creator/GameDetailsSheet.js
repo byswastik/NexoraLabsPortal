@@ -16,6 +16,8 @@ import { GAME_TOOLS, publishGame, updateGame, deleteGame, MAX_GAME_HTML_BYTES, c
 import { getCreatorName, setCreatorName, buildKeyBackup, downloadText } from './creatorIdentity.js';
 import { validateCartridgeHtml } from '../cartridge/cartridgeValidator.js';
 import { i18n } from '../utils/i18n.js';
+import { currentJam, jamById } from '../../shared/jams.js';
+import { jt, themeTitle, themeBrief } from './jamText.js';
 
 const pt = (key, params) => i18n.t(`cpub.${key}`, params);
 
@@ -140,6 +142,8 @@ export class GameDetailsSheet {
           </span>
         </label>
 
+        ${this._jamMarkup(isEdit, g)}
+
         ${isEdit ? `
           <div class="creator-sheet-row">
             <button type="button" class="btn-cyber-outline" data-sheet-replace>${escapeHtml(pt('replace_file'))}</button>
@@ -170,6 +174,25 @@ export class GameDetailsSheet {
       returnFocus: true
     });
     this.focusTrap.activate();
+  }
+
+  /** The week's theme: a tick box while a week runs, or a note when the game entered an earlier week. */
+  _jamMarkup(isEdit, g) {
+    const week = currentJam(Date.now());
+    if (!week) return '';
+    if (isEdit && g.jam && g.jam !== week.id) {
+      const past = jamById(g.jam);
+      return past ? `<p class="creator-sheet-fineprint creator-jam-note">${escapeHtml(jt('entered_past', { theme: themeTitle(past.theme) }, `Entered in the ${themeTitle(past.theme)} theme.`))}</p>` : '';
+    }
+    const checked = isEdit ? g.jam === week.id : false;
+    return `
+        <label class="creator-check creator-jam-check">
+          <input type="checkbox" name="enterJam" ${checked ? 'checked' : ''}>
+          <span>
+            <strong>${escapeHtml(jt('enter_label', { theme: themeTitle(week.theme) }, `Enter this week's theme: ${themeTitle(week.theme)}`))}</strong>
+            <span class="creator-check-sub">${escapeHtml(themeBrief(week.theme))} ${escapeHtml(jt('enter_sub', undefined, 'Entries need the gallery box ticked. The theme page lists them by likes.'))}</span>
+          </span>
+        </label>`;
   }
 
   _status(text, kind = 'info') {
@@ -228,7 +251,8 @@ export class GameDetailsSheet {
       tool: String(data.get('tool') || 'other'),
       description: String(data.get('description') || '').trim(),
       hasScores: data.get('hasScores') === 'on',
-      requestListing: data.get('requestListing') === 'on'
+      requestListing: data.get('requestListing') === 'on',
+      ...(form.querySelector('input[name="enterJam"]') ? { enterJam: data.get('enterJam') === 'on' } : {})
     };
   }
 

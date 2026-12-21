@@ -155,7 +155,7 @@ async function uploadGame(page, file) {
   await page.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
 }
 
-async function publish(page, { title, author, tool, description, listed }) {
+async function publish(page, { title, author, tool, description, listed, jam = false }) {
   const btn = page.locator('#cartridge-publish-btn, #cartridge-publish-nudge-btn').first();
   await btn.click();
   await page.waitForSelector('#creator-sheet-form', { timeout: 8000 });
@@ -164,6 +164,7 @@ async function publish(page, { title, author, tool, description, listed }) {
   await page.check(`#creator-sheet-form input[name="tool"][value="${tool}"]`, { force: true });
   await page.fill('#creator-sheet-form textarea[name="description"]', description);
   if (listed) await page.check('#creator-sheet-form input[name="requestListing"]', { force: true });
+  if (jam) await page.check('#creator-sheet-form input[name="enterJam"]', { force: true });
   await shot(page, `publish-sheet-${tool}`);
   await page.click('#creator-sheet-submit');
   try {
@@ -262,7 +263,7 @@ async function run() {
     await step('Publish Nova Dash to the gallery', async () => {
       games.nova = await publish(page, {
         title: 'Nova Dash', author: 'Playthrough', tool: 'gemini',
-        description: 'Drag or tap to dash through enemies. Chain kills to refill energy.', listed: true
+        description: 'Drag or tap to dash through enemies. Chain kills to refill energy.', listed: true, jam: true
       });
       return `/g/${games.nova}`;
     });
@@ -308,6 +309,16 @@ async function run() {
       expect(body.includes('Sky Hopper') && body.includes('Nova Dash'), 'gallery is missing a public game');
       expect(!body.includes('Star Catcher'), 'unlisted game shows in gallery');
       return 'both listed, unlisted hidden';
+    });
+
+    await step("This week's theme page lists the entered game", async () => {
+      await page.goto(`${ORIGIN}/jam`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('.jam-entries-grid, .jam-empty', { timeout: 8000 });
+      await shot(page, 'jam', { fullPage: true });
+      const body = await page.locator('#jam-entries').innerText();
+      expect(body.includes('Nova Dash'), 'entered game is missing from the theme page');
+      expect(!body.includes('Sky Hopper'), 'a game that did not enter shows on the theme page');
+      return 'Nova Dash listed';
     });
 
     await step('Home shows fresh games', async () => {
@@ -596,6 +607,13 @@ async function run() {
       await shot(m, 'phone-category');
       const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow <= 1, `category page is ${overflow}px wider than the screen`);
+    });
+    await step("Phone: this week's theme", async () => {
+      await m.goto(`${ORIGIN}/jam`, { waitUntil: 'networkidle' });
+      await m.waitForSelector('.jam-entries-grid, .jam-empty', { timeout: 8000 });
+      await shot(m, 'phone-jam', { fullPage: true });
+      const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow <= 1, `theme page is ${overflow}px wider than the screen`);
     });
     await step('Phone: saved games page', async () => {
       await m.goto(`${ORIGIN}/favorites`, { waitUntil: 'networkidle' });

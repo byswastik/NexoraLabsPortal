@@ -292,12 +292,13 @@ export function publicGame(row) {
     updatedAt: Number(row.updated_at) || 0,
     listedAt: row.listed_at ? Number(row.listed_at) : null,
     cover: coverUrlFor(row),
+    jam: row.jam || null,
     url: `/g/${row.id}`
   };
 }
 
 export const PUBLIC_GAME_COLUMNS =
-  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version';
+  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version, jam';
 
 export function gameCacheUrls(origin, id) {
   const e = encodeURIComponent(id);

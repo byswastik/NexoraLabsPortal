@@ -2,6 +2,7 @@
  * Cloudflare Pages Function: `/api/games/*` — creator games.
  *
  *  GET    /api/games?sort=new|popular&tool=&page=&q=   public gallery (approved games only; q searches names and makers)
+ *  GET    /api/games?jam=YYYY-MM-DD                  entries to one weekly theme, most liked first
  *  POST   /api/games                                publish a game (creator key required)
  *  POST   /api/games/mine                           list the caller's own games (creator key)
  *  GET    /api/games/:id                            game details
@@ -81,6 +82,7 @@ import {
   toUint8,
   utcDay
 } from '../../../shared/games-core.js';
+import { currentJam, jamById } from '../../../shared/jams.js';
 
 const PAGE_SIZE = 24;
 const MAX_PAGE = 20;
@@ -278,21 +280,31 @@ async function handleGallery(context) {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 48);
+  const jamRaw = url.searchParams.get('jam');
+  const jam = jamRaw ? jamById(jamRaw) : null;
+  if (jamRaw && !jam) return jsonResponse({ error: 'No such weekly theme.' }, 404);
   const cacheKey = `${url.origin}/api/games?sort=${sort}${tool ? `&tool=${tool}` : ''}${page ? `&page=${page}` : ''}`;
 
-  // Searches are not edge cached: the key space is unbounded. They are cheap indexed reads
-  // over approved games only, and each is capped at one page.
-  const cached = q ? null : await matchEdgeCache(env, cacheKey);
+  // Searches and theme pages are not edge cached: entries change while a week runs and the
+  // purge list would grow every week. They are cheap indexed reads capped at one page.
+  const uncached = Boolean(q || jam);
+  const cached = uncached ? null : await matchEdgeCache(env, cacheKey);
   if (cached) {
     return forBrowser(cached, { 'X-Cache': 'HIT' });
   }
 
-  const order = sort === 'popular' ? 'plays DESC, likes DESC, listed_at DESC' : 'listed_at DESC';
+  const order = jam
+    ? 'likes DESC, plays DESC, listed_at ASC'
+    : (sort === 'popular' ? 'plays DESC, likes DESC, listed_at DESC' : 'listed_at DESC');
   const clauses = ["visibility = 'listed'", "status = 'active'"];
   const filterBinds = [];
   if (tool) {
     clauses.push('tool = ?');
     filterBinds.push(tool);
+  }
+  if (jam) {
+    clauses.push('jam = ?');
+    filterBinds.push(jam.id);
   }
   if (q) {
     clauses.push('(title LIKE ? OR author LIKE ?)');
@@ -316,11 +328,12 @@ async function handleGallery(context) {
     sort,
     tool: tool || null,
     q: q || null,
+    jam: jam ? jam.id : null,
     page,
     hasMore: rows.length > PAGE_SIZE,
     games: rows.slice(0, PAGE_SIZE).map(publicGame)
   };
-  if (q) return jsonResponse(body, 200, { 'Cache-Control': 'public, max-age=30' });
+  if (uncached) return jsonResponse(body, 200, { 'Cache-Control': 'public, max-age=30' });
   const cacheControl = `public, max-age=${GALLERY_CACHE_SECONDS}, s-maxage=${GALLERY_CACHE_SECONDS}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cacheControl }));
   return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY, 'X-Cache': 'MISS' });
@@ -370,6 +383,9 @@ async function handlePublish(context) {
   }
   const visibility = listingStateFor(parsed.requestListing === true, env);
   const now = Date.now();
+  // Only a game headed for the gallery can enter the week's theme, since the theme page lists
+  // gallery games. It joins the week running now; that never changes later.
+  const jamId = parsed.enterJam === true && visibility !== 'unlisted' ? (currentJam(now)?.id || null) : null;
 
   let id = '';
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -377,13 +393,13 @@ async function handlePublish(context) {
     try {
       const res = await db
         .prepare(
-          'INSERT OR IGNORE INTO games (id, title, author, tool, description, creator_id, creator_key_hash, payload, byte_size, stored_bytes, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at) ' +
-          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, 0, 1, ?, ?, ?)"
+          'INSERT OR IGNORE INTO games (id, title, author, tool, description, creator_id, creator_key_hash, payload, byte_size, stored_bytes, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, jam) ' +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, 0, 1, ?, ?, ?, ?)"
         )
         .bind(
           candidate, meta.title, meta.author, meta.tool, meta.description,
           identity.creatorId, identity.keyHash, file.stored, file.byteSize, file.stored.byteLength,
-          file.buildHash, meta.hasScores, visibility, now, now, visibility === 'listed' ? now : null
+          file.buildHash, meta.hasScores, visibility, now, now, visibility === 'listed' ? now : null, jamId
         )
         .run();
       if (Number(res?.meta?.changes || 0) > 0) {
@@ -534,6 +550,16 @@ async function handleUpdate(context, id) {
     visibility = 'unlisted';
   }
 
+  // The week's theme: a gallery game can join the week running now, or leave it while that
+  // week runs. An entry to a past week stays where it is, so the archive does not change.
+  const current = currentJam(now);
+  let jamId = row.jam || null;
+  if (parsed.enterJam === true && !jamId && visibility !== 'unlisted' && visibility !== 'rejected' && current) {
+    jamId = current.id;
+  } else if ((parsed.enterJam === false || visibility === 'unlisted') && jamId && current && jamId === current.id) {
+    jamId = null;
+  }
+
   const hasNewFile = (typeof parsed.payload === 'string' && parsed.payload) || typeof parsed.html === 'string';
   try {
     if (hasNewFile) {
@@ -541,17 +567,17 @@ async function handleUpdate(context, id) {
       if (file.error) return file.error;
       await db
         .prepare(
-          'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, ' +
+          'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, ' +
           'payload = ?, byte_size = ?, stored_bytes = ?, build_hash = ?, ' +
           'version = CASE WHEN build_hash = ? THEN version ELSE version + 1 END, updated_at = ? WHERE id = ?'
         )
-        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt,
+        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId,
           file.stored, file.byteSize, file.stored.byteLength, file.buildHash, file.buildHash, now, id)
         .run();
     } else {
       await db
-        .prepare('UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, updated_at = ? WHERE id = ?')
-        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, now, id)
+        .prepare('UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, updated_at = ? WHERE id = ?')
+        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, now, id)
         .run();
     }
   } catch (_) {

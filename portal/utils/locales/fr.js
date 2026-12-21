@@ -1199,5 +1199,71 @@ export default {
     "level_50": "Grand maître Nexus",
     "level_75": "Étoile de l'arcade",
     "level_100": "Légende Nexora"
+  },
+  "jams": {
+    "dates": "Du {start} au {end}",
+    "enter_label": "Participer au thème de la semaine : {theme}",
+    "enter_sub": "La case galerie doit être cochée. La page du thème les classe par j’aime.",
+    "entered_past": "Inscrit au thème {theme}.",
+    "missing_title": "Pas de thème cette semaine-là",
+    "missing_desc": "Cette semaine n’a pas commencé ou n’avait pas de thème.",
+    "this_week_link": "Thème de la semaine",
+    "eyebrow_now": "Thème de la semaine",
+    "eyebrow_past": "Thème passé",
+    "ends_in": "{count} jour restant",
+    "ends_in_plural": "{count} jours restants",
+    "enter_cta": "Créer un jeu pour ce thème",
+    "enter_existing": "Inscrire un de vos jeux",
+    "how_to_enter": "Publiez dans la galerie et cochez Participer au thème de la semaine. Les participations sont classées par j’aime des joueurs.",
+    "entries_title": "Participations",
+    "entries_failed": "Impossible de charger les participations",
+    "empty_now": "Aucune participation pour l’instant. La vôtre peut être la première.",
+    "empty_past": "Personne n’a inscrit de jeu cette semaine-là.",
+    "archive_title": "Thèmes précédents",
+    "seo_title": "{theme} : thème hebdo de jeux IA | NexoraPlay",
+    "seo_desc": "Des jeux créés avec l’IA pour le thème de la semaine, gratuits dans votre navigateur.",
+    "home_link": "Cette semaine : {theme}",
+    "themes": {
+      "one-button": {
+        "title": "Un seul bouton",
+        "brief": "Tout le jeu se joue avec un seul bouton."
+      },
+      "tiny-world": {
+        "title": "Monde minuscule",
+        "brief": "Tout se passe sur une petite carte."
+      },
+      "against-the-clock": {
+        "title": "Contre la montre",
+        "brief": "Chaque partie est une course contre le temps."
+      },
+      "no-words": {
+        "title": "Sans mots",
+        "brief": "Aucun texte à l’écran. Le jeu doit s’expliquer seul."
+      },
+      "one-room": {
+        "title": "Une pièce",
+        "brief": "Tout le jeu se déroule dans une seule pièce."
+      },
+      "gravity": {
+        "title": "Gravité",
+        "brief": "La gravité est ce avec quoi vous jouez."
+      },
+      "two-players": {
+        "title": "Deux joueurs",
+        "brief": "Pour deux personnes sur un écran ou un clavier."
+      },
+      "everything-grows": {
+        "title": "Tout grandit",
+        "brief": "Tout grandit à mesure que vous jouez."
+      },
+      "out-of-control": {
+        "title": "Hors de contrôle",
+        "brief": "Vous ne maîtrisez jamais tout à fait ce qui arrive."
+      },
+      "in-the-dark": {
+        "title": "Dans le noir",
+        "brief": "Vous ne voyez qu’une petite partie du monde."
+      }
+    }
   }
 };

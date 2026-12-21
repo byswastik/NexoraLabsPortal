@@ -1199,5 +1199,71 @@ export default {
     "level_50": "Grão-mestre Nexus",
     "level_75": "Estrela do arcade",
     "level_100": "Lenda Nexora"
+  },
+  "jams": {
+    "dates": "De {start} a {end}",
+    "enter_label": "Participar do tema desta semana: {theme}",
+    "enter_sub": "É preciso marcar a caixa da galeria. A página do tema lista por curtidas.",
+    "entered_past": "Participou do tema {theme}.",
+    "missing_title": "Não há tema nessa semana",
+    "missing_desc": "Essa semana ainda não começou ou não teve tema.",
+    "this_week_link": "Tema desta semana",
+    "eyebrow_now": "Tema desta semana",
+    "eyebrow_past": "Tema anterior",
+    "ends_in": "Falta {count} dia",
+    "ends_in_plural": "Faltam {count} dias",
+    "enter_cta": "Faça um jogo para ele",
+    "enter_existing": "Inscreva um jogo seu",
+    "how_to_enter": "Publique na galeria e marque Participar do tema desta semana. As entradas são listadas pelas curtidas dos jogadores.",
+    "entries_title": "Entradas",
+    "entries_failed": "Não foi possível carregar as entradas",
+    "empty_now": "Nenhuma entrada ainda. A sua pode ser a primeira.",
+    "empty_past": "Ninguém inscreveu um jogo nessa semana.",
+    "archive_title": "Temas anteriores",
+    "seo_title": "{theme}: tema semanal de jogos com IA | NexoraPlay",
+    "seo_desc": "Jogos feitos com IA para o tema desta semana, grátis no navegador.",
+    "home_link": "Nesta semana: {theme}",
+    "themes": {
+      "one-button": {
+        "title": "Um botão",
+        "brief": "O jogo inteiro usa um só botão."
+      },
+      "tiny-world": {
+        "title": "Mundo minúsculo",
+        "brief": "Tudo acontece em um mapa pequeno."
+      },
+      "against-the-clock": {
+        "title": "Contra o relógio",
+        "brief": "Cada partida é uma corrida contra o tempo."
+      },
+      "no-words": {
+        "title": "Sem palavras",
+        "brief": "Nenhum texto na tela. O jogo se explica sozinho."
+      },
+      "one-room": {
+        "title": "Uma sala",
+        "brief": "O jogo inteiro se passa em uma só sala."
+      },
+      "gravity": {
+        "title": "Gravidade",
+        "brief": "A gravidade é a sua principal ferramenta."
+      },
+      "two-players": {
+        "title": "Dois jogadores",
+        "brief": "Para duas pessoas na mesma tela ou teclado."
+      },
+      "everything-grows": {
+        "title": "Tudo cresce",
+        "brief": "As coisas crescem quanto mais você joga."
+      },
+      "out-of-control": {
+        "title": "Fora de controle",
+        "brief": "Você nunca controla tudo o que acontece."
+      },
+      "in-the-dark": {
+        "title": "No escuro",
+        "brief": "Você só vê uma pequena parte do mundo."
+      }
+    }
   }
 };
