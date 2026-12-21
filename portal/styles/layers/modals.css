@@ -1267,6 +1267,7 @@
     padding: 26px 14px;
     color: var(--text-medium);
     font-size: 0.9rem;
+    text-wrap: balance;
   }
 
   .lb-empty-icon {

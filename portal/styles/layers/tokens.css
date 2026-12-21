@@ -21,6 +21,15 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Even line lengths in headings and short notes, so no word sits alone on a line. */
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
   img, picture, svg, video, canvas {
     display: block;
     max-width: 100%;
