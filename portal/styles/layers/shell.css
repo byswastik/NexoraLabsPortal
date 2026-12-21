@@ -663,13 +663,14 @@
     font-weight: 700;
     font-size: 0.88rem;
     color: var(--text-high);
-    padding: 2px 4px;
+    padding: 2px 0;
     border-radius: 6px;
   }
 
   .profile-username-input:focus {
     outline: none;
     background: var(--bg-surface);
+    box-shadow: 0 0 0 4px var(--bg-surface);
   }
 
   .profile-xp-stats {
@@ -779,17 +780,23 @@
     justify-content: flex-end;
   }
 
+  /* A quiet text action: resetting is rare, so it should not shout. */
   .profile-reboot-btn {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 4px 10px;
+    padding: 4px 6px;
     border-radius: var(--radius-pill);
-    border: 1px solid rgba(244, 63, 94, 0.28);
-    background: rgba(244, 63, 94, 0.08);
-    color: var(--accent-coral);
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
     font-size: 0.7rem;
-    font-weight: 700;
+    font-weight: 600;
+  }
+
+  .profile-reboot-btn:hover,
+  .profile-reboot-btn:focus-visible {
+    color: var(--accent-coral);
   }
 
   .sidebar-footer {

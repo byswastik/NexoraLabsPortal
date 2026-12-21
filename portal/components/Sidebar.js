@@ -179,7 +179,7 @@ export function renderSidebar(activePath = '/') {
           </div>
         </div>
         <div class="profile-xp-bar-container">
-          <div class="profile-xp-bar-fill" style="--xp-pct: ${profile.xpPercentage}%;"></div>
+          <div class="profile-xp-bar-fill" data-pct="${Number(profile.xpPercentage) || 0}"></div>
         </div>
         <a href="/" data-link class="profile-stars-link" id="profile-stars-link">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
@@ -268,6 +268,12 @@ export function initSidebar() {
   const sbChevron = document.getElementById('scoreboard-chevron');
   const rebootBtn = document.getElementById('profile-reboot-btn');
   const profileCard = document.querySelector('.profile-card');
+
+  const xpFill = document.querySelector('.profile-xp-bar-fill');
+  if (xpFill) {
+    const pct = Math.max(0, Math.min(100, Number(xpFill.dataset.pct) || 0));
+    xpFill.style.setProperty('--xp-pct', `${pct}%`);
+  }
 
   const starsText = document.getElementById('profile-stars-text');
   if (starsText) {
