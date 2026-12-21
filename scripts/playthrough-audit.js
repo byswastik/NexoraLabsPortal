@@ -597,6 +597,16 @@ async function run() {
       const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow <= 1, `category page is ${overflow}px wider than the screen`);
     });
+    await step('Phone: daily quests sheet', async () => {
+      await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await m.locator('[data-action="daily"]').first().click();
+      await m.waitForTimeout(700);
+      await shot(m, 'phone-daily');
+      const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow <= 1, `daily quests sheet is ${overflow}px wider than the screen`);
+      await m.keyboard.press('Escape');
+      await m.waitForTimeout(300);
+    });
     await step('Phone: menu', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await m.locator('#header-vault-btn').click();
