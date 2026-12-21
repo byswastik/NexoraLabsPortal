@@ -411,7 +411,7 @@ export class HomeView {
           </button>
         </div>
         <button type="button" id="home-cmd-palette-btn" class="category-pill-tab home-cmd-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="command-palette-modal" aria-label="${escapeAttribute(i18n.t('header.command_palette_aria'))}">
-          <span>⌘K</span>
+          <span>${(typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '')) ? '⌘K' : 'Ctrl K'}</span>
           <span>${escapeHtml(i18n.t('header.search_short'))}</span>
         </button>
       </div>
