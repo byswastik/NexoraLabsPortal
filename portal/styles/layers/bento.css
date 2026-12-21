@@ -633,8 +633,13 @@
     gap: 18px;
   }
 
+  .category-head {
+    margin-bottom: 16px;
+  }
+
   .category-head h1 {
     font-family: var(--font-display);
+    word-spacing: 0.08em;
     font-size: clamp(1.6rem, 3vw, 2.3rem);
     font-weight: 800;
     letter-spacing: -0.025em;
