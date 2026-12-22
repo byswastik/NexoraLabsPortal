@@ -254,7 +254,6 @@ export class CommandPalette {
             <h4>${item.highlightedTitle || escapeHtml(game.title)}</h4>
             <div class="cp-item-tags">
               <span class="cp-tag">${escapeHtml(catName(game.category))}</span>
-              ${(game.tags || []).slice(0, 2).map(t => `<span class="cp-tag outline">${escapeHtml(t)}</span>`).join('')}
             </div>
           </div>
           <div class="cp-item-launch" aria-hidden="true">${escapeHtml(pp('play'))}</div>

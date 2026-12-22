@@ -575,9 +575,6 @@ export class GamePlayerView {
             <div class="touch-control-badge">
               <span>${escapeHtml(localControls.touch || this.game.controls.touch || i18n.t('player.tap_drag'))}</span>
             </div>
-            <div class="controls-touch-summary">
-              ${escapeHtml(localControls.summary || this.game.controls.summary || i18n.t('player.tap_drag'))}
-            </div>
           </div>
         </div>
       `;

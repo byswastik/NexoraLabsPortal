@@ -955,12 +955,6 @@
     text-transform: capitalize;
   }
 
-  .cp-tag.outline {
-    background: var(--bg-surface-alt);
-    color: var(--text-dim);
-    border: var(--border-subtle);
-  }
-
   .cp-item-launch {
     flex-shrink: 0;
     white-space: nowrap;

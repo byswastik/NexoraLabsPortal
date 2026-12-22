@@ -970,6 +970,43 @@ async function run() {
       }
       return notes.join(', ');
     });
+    // German has the longest words and Japanese the widest letters: nothing may be cut or push the page wide.
+    await step('Every language: no cut words, no page wider than the screen', async () => {
+      const cut = [];
+      for (const lang of ['de', 'fr', 'es', 'pt-br', 'tr', 'ja', 'ar']) {
+        for (const [device, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 800 }]]) {
+          const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: device === 'phone', hasTouch: device === 'phone' });
+          try {
+            await ctx.addInitScript((l) => { try { localStorage.setItem('nexora_locale', l); } catch (_) {} }, lang);
+            const p = await ctx.newPage();
+            for (const [url, label] of [['/', 'home'], ['/explore', 'explore'], ['/game/water-sort', 'game']]) {
+              await p.goto(`${ORIGIN}${url}`, { waitUntil: 'load' });
+              await p.waitForTimeout(900);
+              const found = await p.evaluate(() => {
+                const out = [];
+                const wide = document.documentElement.scrollWidth - innerWidth;
+                if (wide > 1) out.push(`page ${wide}px too wide`);
+                for (const el of document.querySelectorAll('button, a, h1, h2, h3, .chip, [class*="label"], [class*="title"]')) {
+                  const r = el.getBoundingClientRect();
+                  if (!r.width || !r.height || el.children.length > 0 || !el.textContent.trim()) continue;
+                  const st = getComputedStyle(el);
+                  if (st.overflowX === 'visible' || st.visibility === 'hidden' || r.width <= 2) continue;
+                  if (el.scrollWidth > el.clientWidth + 1) out.push(`"${el.textContent.trim().slice(0, 40)}" cut (${el.className || el.tagName})`);
+                }
+                return [...new Set(out)].slice(0, 6);
+              });
+              if (found.length) cut.push(`${lang} ${device} ${url}: ${found.join('; ')}`);
+              if (['de', 'ja'].includes(lang) && label !== 'explore') await shot(p, `${lang}-${device}-${label}`);
+            }
+          } finally {
+            await ctx.close().catch(() => {});
+          }
+        }
+      }
+      cut.forEach((c) => log(`  cut: ${c}`));
+      expect(!cut.some((c) => /too wide/.test(c)), cut.filter((c) => /too wide/.test(c)).join(' | '));
+      return cut.length ? `${cut.length} places with shortened words (listed above)` : 'all fit';
+    });
   } finally {
     if (browser) await browser.close().catch(() => {});
     server.kill('SIGTERM');

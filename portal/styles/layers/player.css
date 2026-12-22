@@ -444,6 +444,19 @@
     height: 18px;
   }
 
+  /* Wide screens: a hair less air keeps the name, the ratings and the tools on one line */
+  @media (min-width: 1121px) {
+    .control-bar {
+      gap: 8px;
+      padding-inline: 14px;
+    }
+
+    .control-bar .control-btn--icon {
+      width: 34px;
+      height: 34px;
+    }
+  }
+
   .control-group-divider {
     width: 1px;
     height: 22px;
@@ -783,11 +796,6 @@
   }
 
   .controls-binding-label,
-  .controls-touch-summary {
-    font-size: 0.84rem;
-    color: var(--text-medium);
-  }
-
   .touch-control-badge {
     color: var(--text-high);
     font-size: 0.92rem;
@@ -811,9 +819,6 @@
   @media (hover: none) and (pointer: coarse), (max-width: 640px) {
     .controls-group-box--keys,
     .controls-hotkeys-bar,
-    .controls-touch-summary {
-      display: none;
-    }
   }
 
   .player-meta-grid {
@@ -1468,6 +1473,16 @@
 
   .player-meta-col--about {
     justify-content: space-between;
+  }
+
+  /* Both cards of the pair start on the same line; the pair itself carries the gap above */
+  .player-meta-grid > .player-meta-col {
+    margin-top: 0;
+    padding: 22px;
+  }
+
+  .player-meta-col--about .player-section-heading {
+    margin-bottom: 6px;
   }
 
   .player-timeout-card {
