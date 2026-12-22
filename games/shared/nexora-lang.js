@@ -1,0 +1,172 @@
+/**
+ * NexoraLang: the games speak the player's language.
+ *
+ * The portal opens a game with ?lang=xx. This file then loads one word list
+ * (games/shared/lang/xx.js, built from scripts/game-lang/*.txt) and swaps the
+ * English words for it wherever a game shows them: in its page, and in text it
+ * draws on a canvas. A game needs no changes of its own, and anything without a
+ * translation simply stays in English. With English, nothing here runs at all.
+ */
+(function (global) {
+  'use strict';
+  const doc = global.document;
+  if (!doc || global.NexoraLang) return;
+  const LANGS = ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
+  const query = (global.location && global.location.search) || '';
+  const m = /[?&]lang=([a-z-]{2,5})(?:&|$)/i.exec(query);
+  const lang = m ? m[1].toLowerCase() : 'en';
+  const api = global.NexoraLang = { lang: LANGS.includes(lang) ? lang : 'en', t: (s) => s, add() {} };
+  if (api.lang === 'en' || /[?&]preview=1(?:&|$)/.test(query)) { api.lang = 'en'; return; }
+
+  const RTL = api.lang === 'ar';
+  const RLM = '\u200f';
+  const NUM = /\d+(?:[.,:]\d+)*/g;
+  const exact = new Map();
+  const patterns = [];     // lines with {0}: words in the middle that change
+  const seen = new Map();  // what was looked up lately, since a canvas asks every frame
+  const outputs = new Set();
+  // The games review asks for the English lines that have no translation yet
+  const missed = /[?&]langlog=1(?:&|$)/.test(query) ? (api.missed = new Set()) : null;
+
+  const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  /** Called by the word list with { English: translation }, and the lines one game says its own way. */
+  api.add = function (words, own) {
+    const game = (/\/games\/active\/([a-z0-9-]+)\//.exec((global.location && global.location.pathname) || '') || [])[1];
+    if (own && game && own[game]) words = Object.assign({}, words, own[game]);
+    Object.keys(words).forEach((k) => {
+      if (!/\{\d\}/.test(k)) { exact.set(k, words[k]); return; }
+      const order = [];
+      const src = k.split(/(\{\d\}|#)/).map((p) => {
+        if (p === '#') { order.push('#'); return '(\\d+(?:[.,:]\\d+)*)'; }
+        if (/^\{\d\}$/.test(p)) { order.push(p); return '(.+?)'; }
+        return escapeRe(p);
+      }).join('');
+      patterns.push({ re: new RegExp('^' + src + '$'), order, out: words[k] });
+    });
+    seen.clear();
+  };
+
+  function find(s) {
+    if (exact.has(s)) return exact.get(s);
+    const nums = s.match(NUM);
+    if (nums) {
+      const hit = exact.get(s.replace(NUM, '#'));
+      if (hit !== undefined) { let i = 0; return hit.replace(/#/g, () => (i < nums.length ? nums[i++] : '')); }
+    }
+    for (let i = 0; i < patterns.length; i++) {
+      const p = patterns[i];
+      const hit = p.re.exec(s);
+      if (!hit) continue;
+      const words = {};
+      const figures = [];
+      p.order.forEach((slot, n) => {
+        if (slot === '#') figures.push(hit[n + 1]);
+        else { const w = find(hit[n + 1].trim()); words[slot] = w === undefined ? hit[n + 1] : w; }
+      });
+      let f = 0;
+      return p.out.replace(/\{\d\}|#/g, (slot) => (slot === '#' ? (figures[f++] || '') : words[slot]));
+    }
+    return undefined;
+  }
+
+  /** The player's words for an English line, or the line itself. */
+  api.t = function (text) {
+    if (typeof text !== 'string' || text.length < 2 || text.length > 400) return text;
+    if (seen.has(text)) return seen.get(text);
+    let out = text;
+    if (/[A-Za-z]{2}/.test(text)) {
+      const core = text.trim().replace(/\s+/g, ' ');
+      const hit = find(core);
+      if (hit !== undefined) {
+        const lead = /^\s*/.exec(text)[0];
+        const tail = /\s*$/.exec(text)[0];
+        out = lead + (RTL ? RLM + hit + RLM : hit) + tail;
+      }
+    }
+    if (missed && out === text && /[a-z]{2}/.test(text) && missed.size < 400) missed.add(text.trim());
+    if (seen.size > 1500) seen.clear();
+    seen.set(text, out);
+    if (out !== text) {
+      if (outputs.size > 3000) outputs.clear();
+      outputs.add(out);
+    }
+    return out;
+  };
+
+  // ---- The game's own page -------------------------------------------------
+  const SKIP = /^(?:SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/;
+  const ATTRS = ['aria-label', 'title', 'placeholder', 'data-hint', 'alt', 'aria-valuetext'];
+
+  function textNode(n) {
+    const v = n.nodeValue;
+    const host = n.parentElement;
+    if (!v || outputs.has(v) || !host || SKIP.test(host.tagName) || host.closest('[translate="no"]')) return;
+    const out = api.t(v);
+    if (out !== v) n.nodeValue = out;
+  }
+  function attrs(el) {
+    for (let i = 0; i < ATTRS.length; i++) {
+      const v = el.getAttribute(ATTRS[i]);
+      if (!v || outputs.has(v)) continue;
+      const out = api.t(v);
+      if (out !== v) el.setAttribute(ATTRS[i], out);
+    }
+  }
+  function walk(root) {
+    if (root.nodeType === 3) { textNode(root); return; }
+    if (root.nodeType !== 1 || SKIP.test(root.tagName)) return;
+    attrs(root);
+    const it = doc.createTreeWalker(root, 5 /* elements and text */);
+    for (let n = it.nextNode(); n; n = it.nextNode()) {
+      if (n.nodeType === 3) textNode(n); else attrs(n);
+    }
+  }
+  function watch() {
+    doc.documentElement.lang = api.lang === 'pt-br' ? 'pt-BR' : api.lang;
+    walk(doc.documentElement);
+    new MutationObserver((list) => {
+      for (let i = 0; i < list.length; i++) {
+        const r = list[i];
+        if (r.type === 'characterData') textNode(r.target);
+        else if (r.type === 'attributes') attrs(r.target);
+        else r.addedNodes.forEach(walk);
+      }
+    }).observe(doc.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+  }
+
+  // ---- Text drawn on a canvas ----------------------------------------------
+  function patchCanvas(Ctx) {
+    if (!Ctx || !Ctx.prototype) return;
+    ['fillText', 'strokeText', 'measureText'].forEach((name) => {
+      const own = Ctx.prototype[name];
+      if (typeof own !== 'function') return;
+      Ctx.prototype[name] = function (text) {
+        const out = api.t(typeof text === 'string' ? text : String(text));
+        arguments[0] = out;
+        // Spaced letters would pull joined Arabic writing apart
+        if (RTL && out !== text && this.letterSpacing && this.letterSpacing !== '0px') {
+          const was = this.letterSpacing;
+          this.letterSpacing = '0px';
+          try { return own.apply(this, arguments); } finally { this.letterSpacing = was; }
+        }
+        return own.apply(this, arguments);
+      };
+    });
+  }
+
+  patchCanvas(global.CanvasRenderingContext2D);
+  patchCanvas(global.OffscreenCanvasRenderingContext2D);
+  if (RTL) {
+    const st = doc.createElement('style');
+    st.textContent = ':lang(ar), :lang(ar) * { letter-spacing: 0 !important; }';
+    (doc.head || doc.documentElement).appendChild(st);
+  }
+  // The list has to be there before the game draws its first words, so it loads in line.
+  const own = (doc.currentScript && doc.currentScript.src) || '';
+  const src = (/nexora-lang\.js/.test(own) ? own.replace(/nexora-lang\.js.*$/, '') : '/games/shared/') + 'lang/' + api.lang + '.js';
+  if (doc.readyState === 'loading' && typeof doc.write === 'function') doc.write('<script src="' + src + '"><\/script>');
+  else { const s = doc.createElement('script'); s.src = src; s.onload = () => walk(doc.documentElement); (doc.head || doc.documentElement).appendChild(s); }
+  if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', watch, { once: true });
+  else watch();
+})(typeof window !== 'undefined' ? window : globalThis);

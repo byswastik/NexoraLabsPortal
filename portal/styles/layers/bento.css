@@ -1265,7 +1265,7 @@
   }
 
   .home-stage-slide.is-active .home-stage-copy > * {
-    animation: home-stage-rise 760ms var(--ease-out-expo) both;
+    animation: home-stage-rise 760ms var(--ease-out-expo) backwards;
   }
 
   .home-stage-slide.is-active .home-stage-copy > :nth-child(2) {

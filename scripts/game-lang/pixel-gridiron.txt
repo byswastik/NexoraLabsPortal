@@ -1,0 +1,72 @@
+Own # | Propio # | Próprio # | Eigene # | Son # | Kendi # | ملعبك # | 自陣#
+Opp # | Rival # | Rival # | Gegner # | Adv. # | Rakip # | الخصم # | 敵陣#
+Midfield | Medio campo | Meio-campo | Mittelfeld | Milieu | Orta saha | منتصف الملعب | 中央
+Drive | Ataque | Ataque | Drive | Série | Hücum | الهجمة | ドライブ
+Pick a route | Elige una ruta | Escolha uma rota | Wähle eine Route | Choisis un tracé | Bir rota seç | اختر مسارًا | ルートを選ぶ
+Slant | Diagonal | Diagonal | Slant | Oblique | Çapraz | مائل | スラント
+Quick cut inside | Corte rápido hacia dentro | Corte rápido para dentro | Schnell nach innen | Coupe rapide vers l'intérieur | İçeri hızlı kesme | انعطاف سريع للداخل | すばやく内へ
+Post | Poste | Poste | Post | Poteau | Post | العمق | ポスト
+Deep, to the middle | Largo, al centro | Longo, para o meio | Tief zur Mitte | Long, vers le centre | Derin, ortaya | بعيد نحو الوسط | 奥の中央へ
+Out | Fuera | Fora | Out | Extérieur | Dışa | للخارج | アウト
+Break to the sideline | Corte hacia la banda | Corte para a lateral | Zur Seitenlinie | Vers la touche | Kenar çizgisine | نحو خط التماس | サイドラインへ
+Fly | Recto | Reto | Fly | Droit | Düz | مباشر | フライ
+Straight and deep | Recto y largo | Reto e longo | Gerade und tief | Tout droit et loin | Düz ve derin | مستقيم وبعيد | まっすぐ奥へ
+Snap | Saque | Snap | Snap | Snap | Başlat | انطلاق | スナップ
+Field goal | Gol de campo | Field goal | Field Goal | Coup de pied | Saha golü | ركلة مرمى | フィールドゴール
+Kick when the marker is in the green | Patea cuando la marca esté en verde | Chute quando o marcador estiver no verde | Kicke, wenn der Zeiger im Grünen ist | Tire quand le repère est dans le vert | İşaret yeşildeyken vur | اركل حين يكون المؤشر في الأخضر | 印が緑に入ったらキック
+# yards out. Kick when the marker is in the green. | A # yardas. Patea cuando la marca esté en verde. | A # jardas. Chute quando o marcador estiver no verde. | # Yards entfernt. Kicke, wenn der Zeiger im Grünen ist. | À # yards. Tire quand le repère est dans le vert. | # yarda uzakta. İşaret yeşildeyken vur. | على بعد # ياردة. اركل حين يكون المؤشر في الأخضر. | #ヤード。印が緑に入ったらキック。
+Kick | Patear | Chutar | Kicken | Tirer | Vur | اركل | キック
+Go for it instead | Mejor jugársela | Arriscar a jogada | Lieber ausspielen | Tenter le jeu | Bunun yerine oyna | جازف باللعب | キックせず攻める
+Spin | Giro | Giro | Drehen | Vrille | Dön | دوران | スピン
+Dive | Zambullida | Mergulho | Hechten | Plongeon | Dal | انقضاض | ダイブ
+Spin! | ¡Giro! | Giro! | Dreher! | Vrille ! | Dönüş! | دوران! | スピン！
+Dive! | ¡Zambullida! | Mergulho! | Hechtsprung! | Plongeon ! | Dalış! | انقضاض! | ダイブ！
+Call the route, make the throw, run it in. | Elige la ruta, lanza y corre a anotar. | Escolha a rota, lance e corra para pontuar. | Route ansagen, werfen, in die Endzone laufen. | Choisis le tracé, lance et cours marquer. | Rotayı seç, topu at, koşup sayı yap. | اختر المسار وارمِ الكرة واركض للتسجيل. | ルートを決め、投げて、走り込もう。
+Final | Final | Final | Finale | Finale | Final | النهائي | 決勝
+The final | La final | A final | Das Finale | La finale | Final | المباراة النهائية | 決勝
+Week # | Semana # | Semana # | Woche # | Semaine # | #. hafta | الأسبوع # | 第#週
+Week #: | Semana #: | Semana #: | Woche #: | Semaine # : | #. hafta: | الأسبوع #: | 第#週：
+score # in four drives | anota # en cuatro ataques | marque # em quatro ataques | erziele # in vier Drives | marque # en quatre séries | dört hücumda # sayı yap | سجّل # في أربع هجمات | 4ドライブで#点
+Final whistle | Pitido final | Apito final | Schlusspfiff | Coup de sifflet final | Bitiş düdüğü | صافرة النهاية | 試合終了
+Touchdown | Touchdown | Touchdown | Touchdown | Touchdown | Sayı | هدف | タッチダウン
+Touchdowns | Touchdowns | Touchdowns | Touchdowns | Touchdowns | Sayılar | الأهداف | タッチダウン
+Touchdown! | ¡Touchdown! | Touchdown! | Touchdown! | Touchdown ! | Sayı! | هدف! | タッチダウン！
+Yards gained | Yardas ganadas | Jardas ganhas | Raumgewinn | Yards gagnés | Kazanılan yarda | الياردات المكتسبة | 獲得ヤード
+Then tap Snap | Luego toca Saque | Depois toque em Snap | Dann auf Snap tippen | Puis touche Snap | Sonra Başlat'a dokun | ثم اضغط «انطلاق» | そのあとスナップをタップ
+Keys #-#, then Space | Teclas #-# y Espacio | Teclas #-#, depois Espaço | Tasten #-#, dann Leertaste | Touches #-#, puis Espace | #-# tuşları, sonra Boşluk | المفاتيح #-# ثم المسافة | #～#キー、次にスペース
+Field goal! | ¡Gol de campo! | Field goal! | Field Goal! | Coup de pied réussi ! | Saha golü! | ركلة ناجحة! | フィールドゴール！
+No good | Falló | Errou | Daneben | Raté | Olmadı | لم تنجح | 失敗
+Wide of the posts | Fuera de los postes | Fora dos postes | Am Tor vorbei | À côté des poteaux | Direklerin dışı | خارج القائمين | ポストの外
+First down! | ¡Primer down! | Primeira descida! | First Down! | Premier essai ! | İlk hak! | محاولة أولى! | ファーストダウン！
+Turnover on downs | Pérdida de balón | Perda da posse | Ballverlust | Perte du ballon | Top kaybı | خسارة الكرة | 攻守交代
+Drive over | Fin del ataque | Fim do ataque | Drive vorbei | Série terminée | Hücum bitti | انتهت الهجمة | ドライブ終了
+# touchdown | # touchdown | # touchdown | # Touchdown | # touchdown | # sayı | # هدف | タッチダウン#回
+# touchdowns | # touchdowns | # touchdowns | # Touchdowns | # touchdowns | # sayı | # أهداف | タッチダウン#回
+No touchdowns | Sin touchdowns | Nenhum touchdown | Keine Touchdowns | Aucun touchdown | Sayı yok | لا أهداف | タッチダウンなし
+Season champions | Campeones de la temporada | Campeões da temporada | Meister der Saison | Champions de la saison | Sezon şampiyonu | أبطال الموسم | シーズン優勝
+You beat the {0} | Ganaste a los {0} | Você venceu os {0} | Du hast die {0} geschlagen | Tu as battu les {0} | {0} takımını yendin | هزمت {0} | {0}に勝った
+Level with the {0} | Empate con los {0} | Empate com os {0} | Unentschieden gegen die {0} | Égalité avec les {0} | {0} ile berabere | تعادل مع {0} | {0}と引き分け
+The {0} win | Ganan los {0} | Os {0} vencem | Die {0} gewinnen | Les {0} gagnent | {0} kazandı | فاز {0} | {0}の勝ち
+{0}, # passing yards. | {0}, # yardas de pase. | {0}, # jardas de passe. | {0}, # Passyards. | {0}, # yards à la passe. | {0}, # pas yardası. | {0}، # ياردة تمرير. | {0}、パス#ヤード。
+Rating | Valoración | Nota | Wertung | Note | Puan | التقييم | 評価
+Pass yards | Yardas de pase | Jardas de passe | Passyards | Yards à la passe | Pas yardası | ياردات التمرير | パスヤード
+Titles won: #. A new season starts in week #. | Títulos: #. La nueva temporada empieza en la semana #. | Títulos: #. A nova temporada começa na semana #. | Titel: #. Die neue Saison startet in Woche #. | Titres : #. La nouvelle saison commence en semaine #. | Kupa: #. Yeni sezon #. haftada başlar. | الألقاب: #. يبدأ الموسم الجديد في الأسبوع #. | 優勝#回。新シーズンは第#週から。
+Next: {0} against the {1}. Beat #. | Siguiente: {0} contra los {1}. Supera #. | Próximo: {0} contra os {1}. Passe de #. | Als Nächstes: {0} gegen die {1}. Schlag #. | Ensuite : {0} contre les {1}. Dépasse #. | Sırada: {0}, rakip {1}. # sayıyı geç. | التالي: {0} ضد {1}. تجاوز #. | 次：{0}、相手は{1}。#点を超えよう。
+the final | la final | a final | das Finale | la finale | final | النهائي | 決勝
+A tie does not move you on. One more score beats the {0}. | Con empate no avanzas. Una anotación más gana a los {0}. | Empate não classifica. Mais um ponto vence os {0}. | Ein Unentschieden reicht nicht. Ein Punktgewinn mehr schlägt die {0}. | Un nul ne suffit pas. Un score de plus bat les {0}. | Beraberlik yetmez. Bir sayı daha {0} takımını yener. | التعادل لا يكفي. تسجيل آخر يهزم {0}. | 引き分けでは進めない。あと1回得点で{0}に勝てる。
+Score more than # to beat the {0}. | Anota más de # para ganar a los {0}. | Marque mais de # para vencer os {0}. | Erziele mehr als #, um die {0} zu schlagen. | Marque plus de # pour battre les {0}. | {0} takımını yenmek için #'den fazla sayı yap. | سجّل أكثر من # لتهزم {0}. | #点を超えると{0}に勝てる。
+New season | Nueva temporada | Nova temporada | Neue Saison | Nouvelle saison | Yeni sezon | موسم جديد | 新シーズン
+Next game | Siguiente partido | Próximo jogo | Nächstes Spiel | Match suivant | Sonraki maç | المباراة التالية | 次の試合
+Sacked! | ¡Capturado! | Derrubado! | Gesackt! | Plaqué ! | Yakalandın! | أُسقطت! | サック！
+Loss of # | Pierdes # | Perda de # | # verloren | Perte de # | # yarda kayıp | خسارة # | #ヤードロス
+Gain of # | Ganas # | Ganho de # | # gewonnen | Gain de # | # yarda kazanç | مكسب # | #ヤード前進
+Intercepted! | ¡Interceptado! | Interceptado! | Abgefangen! | Intercepté ! | Araya girildi! | قُطعت الكرة! | インターセプト！
+Caught! | ¡Atrapada! | Pegou! | Gefangen! | Attrapé ! | Yakalandı! | التُقطت! | キャッチ！
+Incomplete | Incompleto | Incompleto | Unvollständig | Incomplet | Tutulamadı | غير مكتملة | パス失敗
+Broken tackle! | ¡Placaje roto! | Escapou do bloqueio! | Tackle durchbrochen! | Plaquage cassé ! | Müdahaleden kurtuldun! | أفلتّ من الإيقاف! | タックルを突破！
+Drag, then let go to throw | Arrastra y suelta para lanzar | Arraste e solte para lançar | Ziehen und loslassen zum Werfen | Glisse puis relâche pour lancer | Atmak için sürükle ve bırak | اسحب ثم أفلت للرمي | ドラッグして離すと投げる
+Click a receiver or press # / # | Haz clic en un receptor o pulsa # / # | Clique num recebedor ou aperte # / # | Klicke auf einen Fänger oder drücke # / # | Clique sur un receveur ou appuie sur # / # | Bir alıcıya tıkla ya da # / # bas | انقر على مستلم أو اضغط # / # | レシーバーをクリックか#／#キー
+Hold the arrows to steer | Mantén las flechas para girar | Segure as setas para virar | Pfeile halten zum Lenken | Maintiens les flèches pour diriger | Yönlendirmek için oklara basılı tut | اضغط مطولًا على الأسهم للتوجيه | 矢印を長押しで方向転換
+# & # | # y # | # e # | # und # | # et # | # ve # | # و# | # & #
+Own | Propio | Próprio | Eigene | Son | Kendi | ملعبك | 自陣
+Opp | Rival | Rival | Gegner | Adv. | Rakip | الخصم | 敵陣

@@ -1,0 +1,52 @@
+Room | Sala | Sala | Raum | Salle | Oda | الغرفة | 部屋
+Room # | Sala # | Sala # | Raum # | Salle # | Oda # | الغرفة # | 部屋#
+Deaths | Muertes | Mortes | Tode | Morts | Ölüm | الوفيات | ミス
+Get through 25 rooms that are out to trick you. | Cruza 25 salas que quieren engañarte. | Passe por 25 salas que querem enganar você. | Schaff 25 Räume, die dich reinlegen wollen. | Traverse 25 salles qui veulent te piéger. | Seni kandırmak isteyen 25 odadan geç. | اعبر 25 غرفة تحاول خداعك. | だまそうとしてくる25の部屋を突破しよう。
+Press R in a room to try it again. | Pulsa R en una sala para repetirla. | Aperte R numa sala para tentar de novo. | Drücke R, um einen Raum neu zu starten. | Appuie sur R pour recommencer une salle. | Odayı yeniden denemek için R'ye bas. | اضغط R لإعادة الغرفة. | 部屋の中でRを押すとやり直し。
+You escaped! | ¡Has escapado! | Você escapou! | Entkommen! | Tu t'es échappé ! | Kaçtın! | لقد هربت! | 脱出成功！
+You escaped | Has escapado | Você escapou | Entkommen | Tu t'es échappé | Kaçtın | لقد هربت | 脱出成功
+Rank | Rango | Rank | Rang | Rang | Derece | الرتبة | ランク
+Warm-up | Calentamiento | Aquecimento | Aufwärmen | Échauffement | Isınma | الإحماء | ウォームアップ
+Trust Issues | Desconfianza | Desconfiança | Vertrauensfrage | Méfiance | Güven sorunu | مشكلة ثقة | 疑心暗鬼
+Look Up | Mira arriba | Olhe para cima | Schau nach oben | Lève les yeux | Yukarı bak | انظر للأعلى | 上を見ろ
+Shy Door | Puerta tímida | Porta tímida | Schüchterne Tür | Porte timide | Utangaç kapı | الباب الخجول | 恥ずかしがりの扉
+The Lift | El ascensor | O elevador | Der Aufzug | L'ascenseur | Asansör | المصعد | エレベーター
+Upside Down | Del revés | De cabeça para baixo | Kopfüber | À l'envers | Baş aşağı | رأسًا على عقب | さかさま
+Wrong Door | Puerta falsa | Porta errada | Falsche Tür | Mauvaise porte | Yanlış kapı | الباب الخطأ | ちがう扉
+Thin Ice | Hielo fino | Gelo fino | Dünnes Eis | Glace fine | İnce buz | جليد رقيق | 薄氷
+Vanishing Steps | Escalones fugaces | Degraus que somem | Verschwindende Stufen | Marches fuyantes | Kaybolan basamaklar | درجات تختفي | 消える足場
+The Chase | La persecución | A perseguição | Die Jagd | La poursuite | Kovalamaca | المطاردة | 追跡
+Backwards | Al revés | Ao contrário | Verkehrt herum | À reculons | Tersine | بالعكس | あべこべ
+Lights Out | A oscuras | Às escuras | Licht aus | Dans le noir | Işıklar kapalı | إطفاء الأنوار | 消灯
+Springs | Muelles | Molas | Federn | Ressorts | Yaylar | النوابض | バネ
+The Crusher | La trituradora | O esmagador | Die Presse | Le broyeur | Ezici | الكسارة | プレス機
+Halfway? | ¿A la mitad? | Na metade? | Halbzeit? | À mi-chemin ? | Yarısı mı? | في المنتصف؟ | 折り返し？
+Jumpy Spikes | Púas saltarinas | Espinhos saltitantes | Hüpfende Stacheln | Pointes sauteuses | Zıplayan dikenler | أشواك قافزة | はねるトゲ
+Spot the Fake | Busca el falso | Ache o falso | Finde die Fälschung | Trouve le faux | Sahteyi bul | اكتشف المزيف | にせ物を見抜け
+Mirror Walk | Paseo espejo | Passo espelhado | Spiegelgang | Marche miroir | Ayna yürüyüşü | مشية المرآة | 鏡の道
+Tumble Dryer | Secadora | Secadora | Wäschetrockner | Sèche-linge | Kurutma makinesi | المجفف | ぐるぐる乾燥機
+Cold and Dark | Frío y oscuro | Frio e escuro | Kalt und dunkel | Froid et noir | Soğuk ve karanlık | بارد ومظلم | 寒くて暗い
+Incoming | ¡Que vienen! | Lá vem | Achtung | Attention, ça arrive | Geliyorlar | انتبه، قادم | 来るぞ
+Mind the Gap | Cuidado con el hueco | Cuidado com o vão | Vorsicht, Lücke | Attention au vide | Boşluğa dikkat | احذر الفجوة | すき間に注意
+Rush Hour | Hora punta | Hora do rush | Stoßzeit | Heure de pointe | Yoğun saat | ساعة الذروة | ラッシュアワー
+Everything Breaks | Todo se rompe | Tudo quebra | Alles bricht | Tout casse | Her şey kırılıyor | كل شيء ينهار | すべて崩れる
+Last Trick | El último truco | O último truque | Der letzte Trick | Le dernier tour | Son numara | الخدعة الأخيرة | 最後の罠
+Splat! | ¡Plaf! | Plaft! | Platsch! | Splash ! | Şlap! | طراخ! | ベチャッ！
+Through! | ¡Pasaste! | Passou! | Geschafft! | Passé ! | Geçtin! | عبرت! | 突破！
+Flawless escape! | ¡Fuga perfecta! | Fuga perfeita! | Makellose Flucht! | Évasion parfaite ! | Kusursuz kaçış! | هروب مثالي! | 完ぺきな脱出！
+Flawless escape | Fuga perfecta | Fuga perfeita | Makellose Flucht | Évasion parfaite | Kusursuz kaçış | هروب مثالي | 完ぺきな脱出
+Gravity flipped! | ¡Gravedad invertida! | Gravidade invertida! | Schwerkraft gedreht! | Gravité inversée ! | Yer çekimi ters döndü! | انقلبت الجاذبية! | 重力反転！
+Whoops! | ¡Uy! | Opa! | Hoppla! | Oups ! | Hoppala! | أوبس! | おっと！
+Left is right now! | ¡Izquierda es derecha! | Esquerda virou direita! | Links ist jetzt rechts! | La gauche est la droite ! | Sol artık sağ! | اليسار صار يمينًا! | 左右が逆！
+Going down! | ¡Bajando! | Descendo! | Abwärts! | On descend ! | Aşağı! | إلى الأسفل! | 下へまいります！
+Boing! | ¡Boing! | Boing! | Boing! | Boing ! | Boing! | بوينغ! | ボヨン！
+Click! | ¡Clic! | Clique! | Klick! | Clic ! | Klik! | طق! | カチッ！
+Too slow! | ¡Muy lento! | Lento demais! | Zu langsam! | Trop lent ! | Çok yavaş! | بطيء جدًا! | おそい！
+Up here! | ¡Aquí arriba! | Aqui em cima! | Hier oben! | Ici, en haut ! | Buradayım, yukarıda! | هنا بالأعلى! | こっちだよ、上！
+Fine. It was back here. | Vale. Estaba aquí atrás. | Tá bom. Estava aqui atrás. | Na gut. Es war hier hinten. | Bon. C'était ici, derrière. | Peki. Buradaymış, arkada. | حسنًا. كان هنا في الخلف. | はいはい。後ろにあったよ。
+Nope! Wrong door. | ¡No! Puerta equivocada. | Não! Porta errada. | Nein! Falsche Tür. | Non ! Mauvaise porte. | Hayır! Yanlış kapı. | لا! الباب الخطأ. | ざんねん！ちがう扉。
+Not a single trap caught you. | Ninguna trampa te atrapó. | Nenhuma armadilha pegou você. | Keine einzige Falle hat dich erwischt. | Aucun piège ne t'a eu. | Tek bir tuzağa bile düşmedin. | لم يمسك بك أي فخ. | ひとつも罠にかからなかった。
+# fall on the way out. | # caída por el camino. | # queda pelo caminho. | # Sturz auf dem Weg nach draußen. | # chute en chemin. | Yolda # düşüş. | سقطة # في الطريق. | 脱出までにミス#回。
+# falls on the way out. | # caídas por el camino. | # quedas pelo caminho. | # Stürze auf dem Weg nach draußen. | # chutes en chemin. | Yolda # düşüş. | # سقطات في الطريق. | 脱出までにミス#回。
+Escape with # deaths or fewer for three stars | Escapa con # muertes o menos para tres estrellas | Escape com até # mortes para três estrelas | Entkomme mit höchstens # Toden für drei Sterne | Échappe-toi avec # morts au plus pour trois étoiles | Üç yıldız için en çok # ölümle kaç | اهرب بـ # وفيات أو أقل لثلاث نجوم | ミス#回以内で星3つ
+Continue room # | Seguir en la sala # | Continuar na sala # | Weiter in Raum # | Reprendre salle # | #. odadan devam | تابع الغرفة # | 部屋#から続ける

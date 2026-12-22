@@ -1,0 +1,78 @@
+Steer your little sub. It fires on its own. | Guía tu pequeño submarino. Dispara solo. | Guie seu pequeno submarino. Ele atira sozinho. | Steuere dein kleines U-Boot. Es schießt von allein. | Pilote ton petit sous-marin. Il tire tout seul. | Küçük denizaltını yönet. Kendi kendine ateş eder. | قد غواصتك الصغيرة. إنها تطلق النار وحدها. | 小さな潜水艦を操縦しよう。攻撃は自動だ。
+Shallows: last 2:00 to open the Kelp Forest | Aguas bajas: aguanta 2:00 para abrir el Bosque de algas | Águas rasas: aguente 2:00 para abrir a Floresta de algas | Flachwasser: halte 2:00 durch, um den Tangwald zu öffnen | Hauts-fonds : tiens 2:00 pour ouvrir la Forêt d'algues | Sığlıklar: Yosun Ormanı için 2:00 dayan | المياه الضحلة: اصمد 2:00 لفتح غابة الأعشاب | 浅瀬：2:00生き残るとコンブの森が開く
+Level up! | ¡Subes de nivel! | Subiu de nível! | Aufgestiegen! | Niveau supérieur ! | Seviye atladın! | مستوى جديد! | レベルアップ！
+Pick one upgrade | Elige una mejora | Escolha uma melhoria | Wähle ein Upgrade | Choisis une amélioration | Bir yükseltme seç | اختر ترقية واحدة | 強化を1つ選ぼう
+Survived | Aguantado | Sobreviveu | Überlebt | Survie | Dayandın | مدة الصمود | 生存時間
+Defeated | Vencidos | Derrotados | Besiegt | Vaincus | Yenilen | المهزومون | 撃破数
+Shallows | Aguas bajas | Águas rasas | Flachwasser | Hauts-fonds | Sığlıklar | المياه الضحلة | 浅瀬
+Kelp Forest | Bosque de algas | Floresta de algas | Tangwald | Forêt d'algues | Yosun Ormanı | غابة الأعشاب | コンブの森
+Coral Shelf | Arrecife de coral | Recife de coral | Korallenriff | Récif de corail | Mercan resifi | حافة المرجان | サンゴ棚
+Twilight Zone | Zona crepuscular | Zona crepuscular | Dämmerzone | Zone crépusculaire | Alacakaranlık | منطقة الشفق | 薄明の海
+Abyss | Abismo | Abismo | Tiefsee | Abysses | Uçurum | الهاوية | 深海
+Boss down! +# | ¡Jefe vencido! +# | Chefe derrotado! +# | Boss besiegt! +# | Boss vaincu ! +# | Patron yenildi! +# | سقط الزعيم! +# | ボス撃破！+#
+Magnet! | ¡Imán! | Ímã! | Magnet! | Aimant ! | Mıknatıs! | مغناطيس! | マグネット！
+Harpoon | Arpón | Arpão | Harpune | Harpon | Zıpkın | الحربة | モリ
+Shoots the nearest enemy. | Dispara al enemigo más cercano. | Atira no inimigo mais próximo. | Trifft den nächsten Gegner. | Tire sur l'ennemi le plus proche. | En yakın düşmanı vurur. | تصيب أقرب عدو. | 一番近い敵を撃つ。
+Bubble Shield | Escudo de burbujas | Escudo de bolhas | Blasenschild | Bouclier de bulles | Baloncuk kalkanı | درع الفقاعات | 泡のシールド
+Bubbles circle you and hurt what they touch. | Las burbujas giran a tu alrededor y dañan lo que tocan. | As bolhas giram ao seu redor e ferem o que tocam. | Blasen umkreisen dich und verletzen, was sie berühren. | Des bulles tournent autour de toi et blessent ce qu'elles touchent. | Baloncuklar çevrende döner, dokunduğuna zarar verir. | فقاعات تدور حولك وتؤذي ما تلمسه. | 周りを回る泡が触れた敵を傷つける。
+Lightning | Rayo | Raio | Blitz | Éclair | Yıldırım | البرق | 稲妻
+Zaps random enemies near you. | Electrocuta a enemigos cercanos al azar. | Eletrocuta inimigos próximos ao acaso. | Trifft zufällige Gegner in der Nähe. | Foudroie des ennemis proches au hasard. | Yakındaki rastgele düşmanları çarpar. | يصعق أعداء قريبين عشوائيًا. | 近くの敵をランダムに攻撃。
+Starfish | Estrella de mar | Estrela-do-mar | Seestern | Étoile de mer | Denizyıldızı | نجم البحر | ヒトデ
+Throws a spinning starfish that comes back. | Lanza una estrella giratoria que vuelve. | Lança uma estrela giratória que volta. | Wirft einen Seestern, der zurückkommt. | Lance une étoile qui revient. | Geri dönen bir denizyıldızı fırlatır. | يرمي نجم بحر دوارًا ثم يعود. | 戻ってくるヒトデを投げる。
+Fin Slash | Corte de aleta | Corte de barbatana | Flossenhieb | Coup de nageoire | Yüzgeç darbesi | ضربة الزعنفة | ヒレ斬り
+A spinning slash hits everything around you. | Un corte giratorio golpea todo a tu alrededor. | Um corte giratório acerta tudo ao redor. | Ein Rundumhieb trifft alles um dich. | Un coup tournant frappe tout autour de toi. | Dönen darbe çevrendeki her şeye vurur. | ضربة دوارة تصيب كل ما حولك. | 回転斬りで周りの敵を攻撃。
+Sting Cloud | Nube urticante | Nuvem urticante | Nesselwolke | Nuage urticant | Isırgan bulutu | سحابة لاسعة | 毒の雲
+A cloud around you keeps hurting enemies. | Una nube a tu alrededor daña a los enemigos. | Uma nuvem ao redor fere os inimigos. | Eine Wolke um dich verletzt Gegner. | Un nuage autour de toi blesse les ennemis. | Çevrendeki bulut düşmanlara zarar verir. | سحابة حولك تؤذي الأعداء باستمرار. | 周りの雲が敵を傷つけ続ける。
+Thicker Hull | Casco reforzado | Casco reforçado | Dickere Hülle | Coque renforcée | Kalın gövde | هيكل أسمك | 船体強化
++# max health, healed right away. | +# de vida máxima, curada al instante. | +# de vida máxima, curada na hora. | +# maximales Leben, sofort geheilt. | +# vie max, soignée aussitôt. | +# azami can, hemen iyileşir. | +# للصحة القصوى تُشفى فورًا. | 最大体力+#、すぐ回復。
+Faster Engine | Motor más rápido | Motor mais rápido | Schnellerer Motor | Moteur rapide | Hızlı motor | محرك أسرع | 高速エンジン
+Move #% faster. | Te mueves un #% más rápido. | Mova-se #% mais rápido. | Bewege dich #% schneller. | Avance #% plus vite. | #% daha hızlı git. | تحرك أسرع بنسبة #%. | 移動速度+#%。
+Wider Reach | Mayor alcance | Maior alcance | Größere Reichweite | Portée élargie | Geniş menzil | مدى أوسع | 範囲拡大
+Weapons cover #% more area. | Las armas cubren un #% más. | As armas cobrem #% mais área. | Waffen decken #% mehr Fläche ab. | Les armes couvrent #% de zone en plus. | Silahlar #% daha geniş alanı vurur. | الأسلحة تغطي مساحة أكبر بنسبة #%. | 武器の範囲+#%。
+Quick Reload | Recarga rápida | Recarga rápida | Schnelles Nachladen | Recharge rapide | Hızlı doldurma | تلقيم سريع | 高速リロード
+Weapons fire #% more often. | Las armas disparan un #% más. | As armas atiram #% mais. | Waffen feuern #% öfter. | Les armes tirent #% plus souvent. | Silahlar #% daha sık ateş eder. | الأسلحة تطلق أكثر بنسبة #%. | 攻撃頻度+#%。
+Pearl Magnet | Imán de perlas | Ímã de pérolas | Perlenmagnet | Aimant à perles | İnci mıknatısı | مغناطيس اللؤلؤ | 真珠マグネット
+Pick up pearls from #% farther. | Recoge perlas desde un #% más lejos. | Pegue pérolas de #% mais longe. | Sammle Perlen aus #% größerer Entfernung. | Ramasse les perles #% plus loin. | İncileri #% daha uzaktan topla. | اجمع اللؤلؤ من مسافة أبعد بنسبة #%. | 真珠の回収範囲+#%。
+Triple Harpoon | Arpón triple | Arpão triplo | Dreifachharpune | Triple harpon | Üçlü zıpkın | حربة ثلاثية | 三連モリ
+Fires three fast harpoons at once. | Dispara tres arpones rápidos a la vez. | Atira três arpões rápidos de uma vez. | Feuert drei schnelle Harpunen zugleich. | Tire trois harpons rapides à la fois. | Aynı anda üç hızlı zıpkın atar. | تطلق ثلاث حراب سريعة معًا. | 速いモリを3本同時に撃つ。
+Golden Shield | Escudo dorado | Escudo dourado | Goldschild | Bouclier doré | Altın kalkan | الدرع الذهبي | 黄金のシールド
+Six big golden bubbles in a wider ring. | Seis grandes burbujas doradas en un anillo más ancho. | Seis grandes bolhas douradas num anel maior. | Sechs große goldene Blasen in weiterem Ring. | Six grosses bulles dorées en cercle plus large. | Daha geniş halkada altı büyük altın baloncuk. | ست فقاعات ذهبية كبيرة في حلقة أوسع. | 大きな金の泡6個が広く回る。
+Thunderstorm | Tormenta | Tempestade | Gewitter | Orage | Fırtına | عاصفة رعدية | 雷雨
+Zaps eight enemies, three times as often. | Electrocuta a ocho enemigos, el triple de seguido. | Eletrocuta oito inimigos, três vezes mais. | Trifft acht Gegner, dreimal so oft. | Foudroie huit ennemis, trois fois plus souvent. | Sekiz düşmanı üç kat sık çarpar. | يصعق ثمانية أعداء بثلاثة أضعاف التكرار. | 敵8体を3倍の頻度で攻撃。
+Star Storm | Lluvia de estrellas | Chuva de estrelas | Sternensturm | Tempête d'étoiles | Yıldız fırtınası | عاصفة النجوم | スターストーム
+Four big starfish fly out every second. | Cuatro estrellas grandes salen cada segundo. | Quatro estrelas grandes saem a cada segundo. | Jede Sekunde fliegen vier große Seesterne. | Quatre grosses étoiles partent chaque seconde. | Her saniye dört büyük denizyıldızı çıkar. | أربعة نجوم بحر كبيرة تنطلق كل ثانية. | 毎秒、大きなヒトデ4匹を放つ。
+Whirlpool | Remolino | Redemoinho | Strudel | Tourbillon | Girdap | الدوامة | 渦潮
+A bigger slash that hits harder and more often. | Un corte mayor, más fuerte y más frecuente. | Um corte maior, mais forte e mais frequente. | Ein größerer Hieb, härter und öfter. | Un coup plus grand, plus fort et plus fréquent. | Daha büyük, daha sert ve daha sık darbe. | ضربة أكبر وأقوى وأكثر تكرارًا. | より大きく強く、頻繁な回転斬り。
+Healing Cloud | Nube curativa | Nuvem curativa | Heilwolke | Nuage soignant | Şifa bulutu | سحابة الشفاء | 癒やしの雲
+Stronger cloud that heals you on every kill. | Nube más fuerte que te cura con cada baja. | Nuvem mais forte que cura a cada inimigo vencido. | Stärkere Wolke, die dich pro Sieg heilt. | Nuage plus fort qui soigne à chaque ennemi vaincu. | Her düşmanda seni iyileştiren güçlü bulut. | سحابة أقوى تشفيك مع كل عدو تهزمه. | 敵を倒すたびに回復する強い雲。
+Repair Hull | Reparar casco | Reparar casco | Hülle reparieren | Réparer la coque | Gövdeyi onar | إصلاح الهيكل | 船体修理
++# max health and a full repair. | +# de vida máxima y reparación total. | +# de vida máxima e reparo total. | +# maximales Leben und volle Reparatur. | +# vie max et réparation complète. | +# azami can ve tam onarım. | +# للصحة القصوى وإصلاح كامل. | 最大体力+#と全回復。
+Engine Boost | Motor potenciado | Motor turbinado | Motorschub | Moteur boosté | Motor takviyesi | تعزيز المحرك | エンジン強化
+Move faster and pull pearls from farther. | Muévete más rápido y atrae perlas desde más lejos. | Mova-se mais rápido e puxe pérolas de mais longe. | Schneller fahren und Perlen von weiter her anziehen. | Avance plus vite et attire les perles de plus loin. | Daha hızlı git, incileri daha uzaktan çek. | تحرك أسرع واجذب اللؤلؤ من أبعد. | 速く動き、遠くの真珠も引き寄せる。
+Pearl Rain | Lluvia de perlas | Chuva de pérolas | Perlenregen | Pluie de perles | İnci yağmuru | مطر اللؤلؤ | 真珠の雨
++# score and pull in every pearl. | +# puntos y atrae todas las perlas. | +# pontos e puxa todas as pérolas. | +# Punkte und zieht jede Perle an. | +# points et attire toutes les perles. | +# puan ve bütün incileri çeker. | +# نقطة وجذب كل اللؤلؤ. | +#点、すべての真珠を回収。
+Evolution | Evolución | Evolução | Evolution | Évolution | Evrim | تطور | 進化
+New weapon | Arma nueva | Nova arma | Neue Waffe | Nouvelle arme | Yeni silah | سلاح جديد | 新しい武器
+New | Nuevo | Novo | Neu | Nouveau | Yeni | جديد | 新
+A boss is coming | Llega un jefe | Um chefe está vindo | Ein Boss kommt | Un boss arrive | Bir patron geliyor | زعيم قادم | ボス接近
+Shrine nearby: stand in it | Santuario cerca: entra en él | Santuário perto: entre nele | Schrein in der Nähe: stell dich hinein | Sanctuaire proche : entre dedans | Yakında tapınak var: içinde dur | مزار قريب: قف داخله | 近くに祠：中に入ろう
+{0} cleared! {1} is open | ¡{0} superado! Se abre {1} | {0} concluído! {1} abriu | {0} geschafft! {1} ist offen | {0} : réussi ! {1} est ouvert | {0} geçildi! {1} açıldı | اكتمل {0}! {1} مفتوح الآن | {0}クリア！{1}が開いた
+The Abyss is cleared! | ¡Abismo superado! | Abismo concluído! | Die Tiefsee ist geschafft! | Les Abysses sont vaincus ! | Uçurum geçildi! | اكتملت الهاوية! | 深海クリア！
+Healed! +# | ¡Curado! +# | Curado! +# | Geheilt! +# | Soigné ! +# | İyileştin! +# | شُفيت! +# | 回復！+#
+Move with WASD or arrow keys | Muévete con WASD o las flechas | Mova com WASD ou as setas | Bewege dich mit WASD oder Pfeiltasten | Bouge avec WASD ou les flèches | WASD veya ok tuşlarıyla hareket et | تحرك بمفاتيح WASD أو الأسهم | WASDか矢印キーで移動
+Your weapons fire on their own | Tus armas disparan solas | Suas armas atiram sozinhas | Deine Waffen feuern von allein | Tes armes tirent toutes seules | Silahların kendiliğinden ateş eder | أسلحتك تطلق النار وحدها | 武器は自動で攻撃する
+Grab pearls to level up | Recoge perlas para subir de nivel | Pegue pérolas para subir de nível | Sammle Perlen, um aufzusteigen | Ramasse des perles pour monter de niveau | Seviye atlamak için inci topla | اجمع اللؤلؤ لترتقي | 真珠を集めてレベルアップ
+Old best | Récord anterior | Recorde anterior | Alter Rekord | Ancien record | Eski rekor | الرقم السابق | 前のベスト
+Your first score! | ¡Tu primera puntuación! | Sua primeira pontuação! | Dein erster Wert! | Ton premier score ! | İlk skorun! | أول نتيجة لك! | はじめての記録！
+You beat your best | Has superado tu récord | Você bateu seu recorde | Du hast deinen Rekord geschlagen | Tu as battu ton record | Rekorunu kırdın | لقد حطمت رقمك | 自己ベスト更新
+The swarm got you | El enjambre te atrapó | O enxame pegou você | Der Schwarm hat dich erwischt | L'essaim t'a eu | Sürü seni yakaladı | أمسك بك السرب | 群れにやられた
+The {0} is open. | Se abre {0}. | {0} abriu. | {0} ist offen. | {0} est ouvert. | {0} açıldı. | {0} مفتوح الآن. | {0}が開いた。
+Reached level | Nivel alcanzado | Nível alcançado | Erreichtes Level | Niveau atteint | Ulaşılan seviye | المستوى الذي بلغته | 到達レベル
+# short of clearing the {0}. | Faltaron # para superar {0}. | Faltaram # para concluir {0}. | Es fehlten # bis zum Ziel: {0}. | Il manquait # pour finir {0}. | {0} için # kaldı. | تبقى # لإكمال {0}. | {0}クリアまであと#。
+Last # for three stars | Aguanta # para tres estrellas | Aguente # para três estrelas | Halte # durch für drei Sterne | Tiens # pour trois étoiles | Üç yıldız için # dayan | اصمد # لثلاث نجوم | #生き残ると星3つ
+Last # to clear the dive | Aguanta # para superar la inmersión | Aguente # para concluir o mergulho | Halte # durch, um den Tauchgang zu schaffen | Tiens # pour finir la plongée | Dalışı bitirmek için # dayan | اصمد # لإكمال الغوصة | #生き残るとクリア
+Dive deeper | Más profundo | Mais fundo | Tiefer tauchen | Plonger plus bas | Daha derine | أعمق | もっと深く
+Dive again | Otra inmersión | Mergulhar de novo | Noch ein Tauchgang | Replonger | Tekrar dal | اغطس مجددًا | もう一度もぐる
+Same dive | Misma inmersión | Mesmo mergulho | Gleicher Tauchgang | Même plongée | Aynı dalış | الغوصة نفسها | 同じ深さ
+{0}: last # to open the {1} | {0}: aguanta # para abrir {1} | {0}: aguente # para abrir {1} | {0}: halte # durch, dann öffnet {1} | {0} : tiens # pour ouvrir {1} | {0}: {1} için # dayan | {0}: اصمد # لفتح {1} | {0}：#生き残ると{1}が開く
+{0}: last # | {0}: aguanta # | {0}: aguente # | {0}: halte # durch | {0} : tiens # | {0}: # dayan | {0}: اصمد # | {0}：#生き残ろう

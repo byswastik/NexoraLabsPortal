@@ -24,6 +24,8 @@ const distDir = path.join(rootDir, 'dist');
 const outDir = path.join(rootDir, 'games-review-results');
 const INLINE = process.env.NEXORA_AUDIT_INLINE === '1';
 const ONLY = (process.env.GAMES || '').split(',').map(s => s.trim()).filter(Boolean);
+// GAMES_LANGS=de,ar,ja plays the games in those languages instead, on a small phone
+const LANGS = (process.env.GAMES_LANGS || '').split(',').map(s => s.trim()).filter(Boolean);
 const PORT = Number(process.env.GAMES_REVIEW_PORT || 8811);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 
@@ -92,7 +94,7 @@ async function screenDetail(page) {
 const START_WORDS = /^(play|start|launch|enter|serve|dive|descend|race|begin|tap to play|new game|continue)/i;
 
 /** Presses the game's own start button when one is visible, the way a player would. */
-async function pressStart(page, { touch = false } = {}) {
+async function pressStart(page, { touch = false, words = START_WORDS.source } = {}) {
   const handle = await page.evaluateHandle((pattern) => {
     const re = new RegExp(pattern, 'i');
     return [...document.querySelectorAll('button, [role="button"], a')].find(el => {
@@ -101,7 +103,7 @@ async function pressStart(page, { touch = false } = {}) {
       return r.width > 20 && r.height > 14 && style.visibility !== 'hidden' && style.display !== 'none'
         && Number(style.opacity) > 0.2 && re.test((el.textContent || '').trim());
     }) || null;
-  }, START_WORDS.source).catch(() => null);
+  }, words).catch(() => null);
   const el = handle && handle.asElement();
   if (!el) return false;
   const box = await el.boundingBox().catch(() => null);
@@ -111,13 +113,13 @@ async function pressStart(page, { touch = false } = {}) {
   return true;
 }
 
-async function play(page, game, { touch = false } = {}) {
+async function play(page, game, { touch = false, words } = {}) {
   const box = page.viewportSize();
   const cx = box.width / 2;
   const cy = box.height / 2;
-  if (await pressStart(page, { touch })) {
+  if (await pressStart(page, { touch, words })) {
     await page.waitForTimeout(700);
-    await pressStart(page, { touch });
+    await pressStart(page, { touch, words });
     await page.waitForTimeout(500);
   }
   if (touch) {
@@ -335,6 +337,55 @@ async function cutButtons(page, where) {
   return found.map((f) => `${where}: ${f}`);
 }
 
+/** Words that do not fit the button or label they stand in. */
+async function cutWords(page, where) {
+  const found = await page.evaluate(() => [...document.querySelectorAll('button, [class*="chip"], [class*="tagline"], h1, h2, h3, label, dt, dd')].filter((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0 || r.left >= innerWidth || r.top >= innerHeight || r.right <= 0 || r.bottom <= 0) return false;
+    if (!(el.textContent || '').trim() || getComputedStyle(el).visibility === 'hidden') return false;
+    for (let p = el; p; p = p.parentElement) if (Number(getComputedStyle(p).opacity) <= 0.2) return false;
+    return el.scrollWidth > el.clientWidth + 3 && getComputedStyle(el).display !== 'inline';
+  }).map((el) => `${el.id || el.className || el.tagName} "${(el.textContent || '').trim().slice(0, 40)}" needs ${el.scrollWidth}px and has ${el.clientWidth}px`)).catch(() => []);
+  return found.map((f) => `${where}: ${f}`);
+}
+
+/** The game in the player's language on a small phone: it starts, its words fit, and little stays in English. */
+async function reviewLanguages(browser, game) {
+  const problems = [];
+  const left = new Set();
+  for (const lang of LANGS) {
+    const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
+    const p = await ctx.newPage();
+    p.on('pageerror', e => problems.push(`${lang}: ${String(e.message || e).slice(0, 200)}`));
+    p.on('console', m => { if (m.type() === 'error') problems.push(`${lang} console: ${m.text().slice(0, 200)}`); });
+    await p.goto(`${ORIGIN}${game.src}${game.src.includes('?') ? '&' : '?'}lang=${lang}&langlog=1`, { waitUntil: 'load' });
+    await p.waitForTimeout(1300);
+    const word = await p.evaluate(() => (window.NexoraLang ? window.NexoraLang.t('Play').replace(/\u200f/g, '') : 'Play'));
+    if (word === 'Play') problems.push(`${lang}: the word list did not load`);
+    problems.push(...await cutButtons(p, `${lang} start`), ...await cutWords(p, `${lang} start`));
+    await shot(p, `${game.id}-${lang}-start`);
+    await play(p, game, { touch: true, words: `^${word}$` });
+    await p.waitForTimeout(400);
+    await shot(p, `${game.id}-${lang}`);
+    problems.push(...await cutButtons(p, `${lang} play`), ...await cutWords(p, `${lang} play`));
+    const still = await p.evaluate((w) => [...document.querySelectorAll('button')].some((b) => {
+      const r = b.getBoundingClientRect();
+      if ((b.textContent || '').replace(/\u200f/g, '').trim() !== w || r.width === 0 || r.top >= innerHeight) return false;
+      for (let q = b; q; q = q.parentElement) if (Number(getComputedStyle(q).opacity) <= 0.2 || getComputedStyle(q).visibility === 'hidden') return false;
+      return true;
+    }), word).catch(() => false);
+    if (still) problems.push(`${lang}: the start button did not start the game`);
+    // Pause, the way a player opens it on a phone, for the words of the pause menu
+    await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /pause/i.test(x.id + ' ' + x.className)); if (b) b.click(); }).catch(() => {});
+    await p.waitForTimeout(700);
+    await shot(p, `${game.id}-${lang}-pause`);
+    problems.push(...await cutButtons(p, `${lang} pause`), ...await cutWords(p, `${lang} pause`));
+    (await p.evaluate(() => [...((window.NexoraLang && window.NexoraLang.missed) || [])]).catch(() => [])).forEach((t) => left.add(t));
+    await ctx.close();
+  }
+  return { id: game.id, title: game.title, ok: problems.length === 0, problems, left: [...left] };
+}
+
 async function main() {
   if (!fs.existsSync(distDir)) throw new Error('Run npm run build first.');
   fs.rmSync(outDir, { recursive: true, force: true });
@@ -343,7 +394,15 @@ async function main() {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const games = GAMES_DATABASE.filter(g => !ONLY.length || ONLY.includes(g.id));
   const results = [];
-  for (const game of games) {
+  if (LANGS.length) {
+    for (const game of games) {
+      const r = await reviewLanguages(browser, game).catch((err) => ({ id: game.id, ok: false, problems: [String(err.message || err)], left: [] }));
+      results.push(r);
+      log(`${r.ok ? 'OK  ' : 'BAD '} ${r.id}  ${LANGS.join(', ')}${r.problems.length ? `  problems: ${r.problems.slice(0, 8).join(' | ')}` : ''}`);
+      if (r.left.length) log(`      still English: ${JSON.stringify(r.left)}`);
+    }
+  }
+  for (const game of LANGS.length ? [] : games) {
     try {
       const r = await reviewGame(browser, game);
       results.push(r);

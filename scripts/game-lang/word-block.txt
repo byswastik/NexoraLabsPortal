@@ -1,0 +1,46 @@
+Goal # | Meta # | Meta # | Ziel # | Objectif # | Hedef # | الهدف # | 目標 #
+Shuffle | Mezclar | Embaralhar | Mischen | Mélanger | Karıştır | خلط | シャッフル
+Drag across letters to spell a word | Arrastra por las letras para formar una palabra | Arraste pelas letras para formar uma palavra | Zieh über Buchstaben, um ein Wort zu bilden | Glisse sur les lettres pour former un mot | Kelime yazmak için harflerin üzerinden sürükle | اسحب فوق الحروف لتكوين كلمة | 文字をなぞって単語を作ろう
+Link touching letters to spell words. | Une letras vecinas para formar palabras en inglés. | Ligue letras vizinhas para formar palavras em inglês. | Verbinde Nachbarbuchstaben zu englischen Wörtern. | Relie des lettres voisines pour former des mots anglais. | İngilizce kelimeler için komşu harfleri birleştir. | صل الحروف المتجاورة لتكوّن كلمات إنجليزية. | 隣り合う文字をつないで英単語を作ろう。
+Mode: Moves | Modo: jugadas | Modo: jogadas | Modus: Züge | Mode : coups | Mod: hamle | الوضع: حركات | モード：手数
+Mode: Timed | Modo: contrarreloj | Modo: tempo | Modus: Zeit | Mode : chrono | Mod: süreli | الوضع: بالوقت | モード：タイム
+Level cleared | Nivel superado | Fase concluída | Level geschafft | Niveau réussi | Seviye geçildi | اكتمل المستوى | レベルクリア
+Level # cleared | Nivel # superado | Fase # concluída | Level # geschafft | Niveau # réussi | Seviye # geçildi | اكتمل المستوى # | レベル#クリア
+You reached the goal. | Has llegado a la meta. | Você atingiu a meta. | Du hast das Ziel erreicht. | Tu as atteint l'objectif. | Hedefe ulaştın. | بلغت الهدف. | 目標に到達した。
+Out of moves | Sin jugadas | Sem jogadas | Keine Züge mehr | Plus de coups | Hamle bitti | نفدت الحركات | 手数切れ
+So close. | Casi lo logras. | Quase. | So knapp. | Presque. | Çok yaklaştın. | اقتربت كثيرًا. | あと少し。
+Type a word, then press Enter | Escribe una palabra y pulsa Enter | Digite uma palavra e aperte Enter | Tippe ein Wort und drücke Enter | Tape un mot, puis Entrée | Bir kelime yaz, Enter'a bas | اكتب كلمة ثم اضغط Enter | 単語を入力してEnter
+Drag across letters, or type a word | Arrastra por las letras o escribe una palabra | Arraste pelas letras ou digite uma palavra | Zieh über Buchstaben oder tippe ein Wort | Glisse sur les lettres ou tape un mot | Harflerin üzerinden sürükle ya da kelime yaz | اسحب فوق الحروف أو اكتب كلمة | 文字をなぞるか単語を入力
+Not a word | No es una palabra | Não é uma palavra | Kein Wort | Ce n'est pas un mot | Kelime değil | ليست كلمة | 単語ではない
+Not a word yet | Aún no es una palabra | Ainda não é uma palavra | Noch kein Wort | Pas encore un mot | Henüz kelime değil | ليست كلمة بعد | まだ単語ではない
+Already used | Ya usada | Já usada | Schon benutzt | Déjà utilisé | Zaten kullanıldı | مستخدمة من قبل | 使用済み
+Ice melted | Hielo derretido | Gelo derretido | Eis geschmolzen | Glace fondue | Buz eridi | ذاب الجليد | 氷がとけた
+Streak x# | Racha x# | Sequência x# | Serie x# | Série x# | Seri x# | سلسلة x# | 連続 x#
+Goal reached with # moves to spare, worth #. | Meta lograda con # jugadas de sobra: +#. | Meta atingida com # jogadas de sobra: +#. | Ziel mit # Zügen übrig erreicht: +#. | Objectif atteint avec # coups restants : +#. | Hedefe # hamle artarak ulaşıldı: +#. | بلغت الهدف مع بقاء # حركات: +#. | #手残して目標達成、+#点。
+Goal reached with # move to spare, worth #. | Meta lograda con # jugada de sobra: +#. | Meta atingida com # jogada de sobra: +#. | Ziel mit # Zug übrig erreicht: +#. | Objectif atteint avec # coup restant : +#. | Hedefe # hamle artarak ulaşıldı: +#. | بلغت الهدف مع بقاء # حركة: +#. | #手残して目標達成、+#点。
+Goal reached on the last move. | Meta lograda en la última jugada. | Meta atingida na última jogada. | Ziel im letzten Zug erreicht. | Objectif atteint au dernier coup. | Hedefe son hamlede ulaşıldı. | بلغت الهدف في الحركة الأخيرة. | 最後の一手で目標達成。
+Longest word: {0} | Palabra más larga: {0} | Palavra mais longa: {0} | Längstes Wort: {0} | Mot le plus long : {0} | En uzun kelime: {0} | أطول كلمة: {0} | 最長の単語：{0}
+Longest: {0} | Más larga: {0} | Mais longa: {0} | Längstes: {0} | Plus long : {0} | En uzun: {0} | الأطول: {0} | 最長：{0}
+Longest | Más larga | Mais longa | Längstes | Plus long | En uzun | الأطول | 最長
+Moves left | Jugadas restantes | Jogadas restantes | Züge übrig | Coups restants | Kalan hamle | الحركات المتبقية | 残り手数
+Words | Palabras | Palavras | Wörter | Mots | Kelime | الكلمات | 単語
+Finish with # moves to spare for three stars | Termina con # jugadas de sobra para tres estrellas | Termine com # jogadas de sobra para três estrelas | Beende mit # Zügen übrig für drei Sterne | Finis avec # coups restants pour trois étoiles | Üç yıldız için # hamle artır | أنهِ مع بقاء # حركات لثلاث نجوم | #手残してクリアで星3つ
+Timed | Contrarreloj | Tempo | Zeit | Chrono | Süreli | بالوقت | タイム
+Timed run | Contrarreloj | Contra o tempo | Zeitlauf | Partie chrono | Süreli oyun | جولة بالوقت | タイムモード
+Long words score far more than short ones | Las palabras largas dan muchos más puntos | Palavras longas valem bem mais | Lange Wörter bringen viel mehr Punkte | Les mots longs rapportent bien plus | Uzun kelimeler çok daha fazla puan verir | الكلمات الطويلة تمنح نقاطًا أكثر بكثير | 長い単語ほど高得点
+Rare letters like Q and Z are worth the most | Las letras raras como Q y Z valen más | Letras raras como Q e Z valem mais | Seltene Buchstaben wie Q und Z zählen am meisten | Les lettres rares comme Q et Z valent le plus | Q ve Z gibi nadir harfler en değerlisi | الحروف النادرة مثل Q وZ هي الأعلى قيمة | QやZなどの珍しい文字が高得点
+No best yet | Aún sin récord | Sem recorde ainda | Noch kein Rekord | Pas encore de record | Henüz rekor yok | لا رقم قياسي بعد | 記録なし
+Not enough moves to shuffle | No quedan jugadas para mezclar | Faltam jogadas para embaralhar | Zu wenig Züge zum Mischen | Pas assez de coups pour mélanger | Karıştırmak için hamle yetmiyor | لا حركات كافية للخلط | シャッフルする手数がない
+Shuffle ready in # | Mezclar en # | Embaralhar em # | Mischen in # | Mélange dans # | Karıştırma: # | الخلط بعد # | シャッフルまで#
+Shuffled, # move used | Mezclado: # jugada menos | Embaralhado: # jogada a menos | Gemischt, # Zug verbraucht | Mélangé, # coup utilisé | Karıştırıldı, # hamle gitti | خُلطت، استُخدمت # حركة | シャッフル、#手使用
+Shuffled | Mezclado | Embaralhado | Gemischt | Mélangé | Karıştırıldı | خُلطت | シャッフルした
+Type any word | Escribe una palabra | Digite uma palavra | Tippe ein Wort | Tape un mot | Bir kelime yaz | اكتب أي كلمة | 単語を入力
+Enter plays it | Enter la juega | Enter joga | Enter spielt es | Entrée le joue | Enter oynar | Enter يلعبها | Enterで決定
+Type a word you see, Enter plays it | Escribe una palabra que veas, Enter la juega | Digite uma palavra que você vê, Enter joga | Tippe ein Wort, das du siehst, Enter spielt es | Tape un mot que tu vois, Entrée le joue | Gördüğün kelimeyi yaz, Enter oynar | اكتب كلمة تراها، وEnter يلعبها | 見つけた単語を入力、Enterで決定
+Drag across letters | Arrastra por las letras | Arraste pelas letras | Zieh über Buchstaben | Glisse sur les lettres | Harflerin üzerinden sürükle | اسحب فوق الحروف | 文字をなぞる
+Drag across letters, | Arrastra por las letras | Arraste pelas letras | Zieh über Buchstaben, | Glisse sur les lettres, | Harflerin üzerinden sürükle, | اسحب فوق الحروف، | 文字をなぞって
+then let go | y suelta | e solte | dann loslassen | puis relâche | sonra bırak | ثم أفلت | 離す
+Drag across letters, then let go | Arrastra por las letras y suelta | Arraste pelas letras e solte | Zieh über Buchstaben, dann loslassen | Glisse sur les lettres, puis relâche | Harflerin üzerinden sürükle, sonra bırak | اسحب فوق الحروف ثم أفلت | 文字をなぞって離す
+Streak x | Racha x | Sequência x | Serie x | Série x | Seri x | سلسلة x | 連続 x
+Longest word: | Palabra más larga: | Palavra mais longa: | Längstes Wort: | Mot le plus long : | En uzun kelime: | أطول كلمة: | 最長の単語：
+Longest: | Más larga: | Mais longa: | Längstes: | Plus long : | En uzun: | الأطول: | 最長：

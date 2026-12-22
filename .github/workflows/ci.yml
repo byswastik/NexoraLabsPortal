@@ -124,6 +124,48 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  games-languages:
+    name: Games in other languages (screenshots, small phone)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright Browsers
+        # The runner image already has Chrome's system libraries, and fetching them again took up to
+        # 14 minutes. Only fetch them if the browser will not start without them.
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
+            || npx playwright install --with-deps chromium
+
+      - name: Fetch a Japanese font for the pictures
+        # Phones and computers bring their own; without one here the pictures show boxes
+        continue-on-error: true
+        timeout-minutes: 3
+        run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+
+      - name: Play every built-in game in three languages
+        env:
+          GAMES_LANGS: de,ar,ja
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/games-review.js
+
   games-review:
     name: Built-in games review (screenshots, desktop and phone)
     runs-on: ubuntu-latest

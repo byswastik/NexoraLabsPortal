@@ -1,0 +1,56 @@
+Best # m | Récord # m | Recorde # m | Rekord # m | Record # m | Rekor # m | الأفضل # م | ベスト #m
+Ring chain x# | Cadena de anillos x# | Corrente de anéis x# | Ringkette x# | Chaîne d'anneaux x# | Halka zinciri x# | سلسلة حلقات x# | リング連続 x#
+Chain x# | Cadena x# | Corrente x# | Kette x# | Chaîne x# | Zincir x# | سلسلة x# | 連続 x#
+Hold to grab the wire. Let go to fly. | Mantén para agarrar el cable. Suelta para volar. | Segure para agarrar o cabo. Solte para voar. | Halten zum Greifen. Loslassen zum Fliegen. | Maintiens pour saisir le câble. Lâche pour voler. | Teli tutmak için basılı tut. Uçmak için bırak. | اضغط مطولًا للإمساك بالحبل. أفلت لتطير. | 長押しでワイヤーをつかみ、離して飛ぼう。
+Outfits | Trajes | Trajes | Outfits | Tenues | Kıyafetler | الأزياء | 衣装
+Earn new outfits with flips, distance and stages. | Gana trajes con volteretas, distancia y etapas. | Ganhe trajes com piruetas, distância e etapas. | Verdiene Outfits mit Saltos, Distanz und Etappen. | Gagne des tenues avec saltos, distance et étapes. | Takla, mesafe ve etaplarla kıyafet kazan. | اكسب أزياء جديدة بالشقلبات والمسافة والمراحل. | フリップ、距離、ステージで新しい衣装をもらおう。
+Fell into the canyon | Caíste al cañón | Caiu no cânion | In den Canyon gestürzt | Tombé dans le canyon | Kanyona düştün | سقطت في الوادي | 谷に落ちた
+Flips | Volteretas | Piruetas | Saltos | Saltos | Takla | الشقلبات | フリップ
+Rings | Anillos | Anéis | Ringe | Anneaux | Halka | الحلقات | リング
+Canyon Scout | Explorador del cañón | Batedor do cânion | Canyon-Späher | Éclaireur du canyon | Kanyon İzcisi | كشاف الوادي | 渓谷の偵察者
+Shadow Acrobat | Acróbata sombrío | Acrobata das sombras | Schattenakrobat | Acrobate de l'ombre | Gölge Akrobatı | بهلوان الظل | 影の曲芸師
+Sunburst Hero | Héroe solar | Herói solar | Sonnenheld | Héros solaire | Güneş Kahramanı | بطل الشمس | 太陽のヒーロー
+High-Altitude Pilot | Piloto de altura | Piloto das alturas | Höhenpilot | Pilote d'altitude | Yüksek İrtifa Pilotu | طيار المرتفعات | 高空パイロット
+Arcane Traveler | Viajero arcano | Viajante arcano | Arkaner Reisender | Voyageur des arcanes | Gizemli Gezgin | الرحالة الغامض | 神秘の旅人
+Golden Champion | Campeón dorado | Campeão dourado | Goldener Champion | Champion doré | Altın Şampiyon | البطل الذهبي | 黄金の王者
+Sky Corsair | Corsario del cielo | Corsário do céu | Himmelskorsar | Corsaire du ciel | Gök Korsanı | قرصان السماء | 空の海賊
+Phantom Bones | Huesos fantasma | Ossos fantasma | Phantomknochen | Os fantômes | Hayalet Kemik | عظام الشبح | 亡霊の骨
+Clockwork Automaton | Autómata de relojería | Autômato de relógio | Uhrwerk-Automat | Automate à rouages | Çarklı Otomat | الآلي ذو التروس | ぜんまい人形
+Ember Nomad | Nómada de brasas | Nômade das brasas | Glutnomade | Nomade des braises | Kor Göçebesi | رحالة الجمر | 残り火の放浪者
+Do # flips (# done) | Haz # volteretas (llevas #) | Faça # piruetas (# feitas) | Mach # Saltos (# geschafft) | Fais # saltos (# faits) | # takla at (# yapıldı) | نفّذ # شقلبة (أُنجز #) | フリップ#回（現在#回）
+Reach # m (best # m) | Llega a # m (récord # m) | Chegue a # m (recorde # m) | Erreiche # m (Rekord # m) | Atteins # m (record # m) | # m'ye ulaş (rekor # m) | صل إلى # م (الأفضل # م) | #m到達（ベスト#m）
+Reach # m (best #) | Llega a # m (récord #) | Chegue a # m (recorde #) | Erreiche # m (Rekord #) | Atteins # m (record #) | # m'ye ulaş (rekor #) | صل إلى # م (الأفضل #) | #m到達（ベスト#）
+Reach stage # | Llega a la etapa # | Chegue à etapa # | Erreiche Etappe # | Atteins l'étape # | #. etaba ulaş | صل إلى المرحلة # | ステージ#に到達
+Ready | Listo | Pronto | Bereit | Prêt | Hazır | جاهز | 準備OK
+Wearing | Puesto | Usando | Angezogen | Porté | Giyili | مرتدى | 着用中
+Tap to wear | Toca para usar | Toque para usar | Tippen zum Anziehen | Touche pour porter | Giymek için dokun | اضغط للارتداء | タップで着る
+First run | Primera partida | Primeira partida | Erster Lauf | Première partie | İlk oyun | الجولة الأولى | はじめての挑戦
+Close one! | ¡Por los pelos! | Por um triz! | Das war knapp! | De justesse ! | Kıl payı! | كادت! | あぶない！
+Close! | ¡Casi! | Quase! | Knapp! | C'était juste ! | Az kalsın! | قريب! | おしい！
+Caught you! Hold to swing | ¡Te tengo! Mantén para balancearte | Peguei você! Segure para balançar | Hab dich! Halten zum Schwingen | Je te tiens ! Maintiens pour te balancer | Yakaladım! Sallanmak için basılı tut | أمسكت بك! اضغط مطولًا للتأرجح | つかまえた！長押しでスイング
+Anchor broke! | ¡Se rompió el anclaje! | A âncora quebrou! | Anker gebrochen! | L'ancre a cédé ! | Kanca koptu! | انكسر المرساة! | 支点が壊れた！
+#x flip! | ¡Voltereta x#! | Pirueta x#! | #facher Salto! | Salto x# ! | #x takla! | شقلبة ×#! | #回転フリップ！
+Flip! | ¡Voltereta! | Pirueta! | Salto! | Salto ! | Takla! | شقلبة! | フリップ！
+Flip x# | Voltereta x# | Pirueta x# | Salto x# | Salto x# | Takla x# | شقلبة x# | フリップ x#
+Flip | Voltereta | Pirueta | Salto | Salto | Takla | شقلبة | フリップ
+STAGE #! | ¡ETAPA #! | ETAPA #! | ETAPPE #! | ÉTAPE # ! | #. ETAP! | المرحلة #! | ステージ#！
+Bounce! | ¡Rebote! | Quique! | Hüpfer! | Rebond ! | Sekme! | ارتداد! | バウンド！
+Boost | Impulso | Impulso | Schub | Élan | Hızlanma | دفعة | ブースト
+Speed boost! | ¡Impulso! | Impulso! | Tempo! | Accélération ! | Hız takviyesi! | دفعة سرعة! | スピードブースト！
+Updraft! | ¡Corriente de aire! | Corrente de ar! | Aufwind! | Courant d'air ! | Hava akımı! | تيار صاعد! | 上昇気流！
+# m more unlocks the {0} outfit. | # m más desbloquean el traje {0}. | Mais # m liberam o traje {0}. | Noch # m bis zum Outfit {0}. | Encore # m pour la tenue {0}. | {0} kıyafeti için # m daha. | # م أخرى تفتح زي {0}. | あと#mで「{0}」の衣装。
+# more flips unlock the {0} outfit. | # volteretas más desbloquean el traje {0}. | Mais # piruetas liberam o traje {0}. | Noch # Saltos bis zum Outfit {0}. | Encore # saltos pour la tenue {0}. | {0} kıyafeti için # takla daha. | # شقلبات أخرى تفتح زي {0}. | あとフリップ#回で「{0}」の衣装。
+Reach stage # to unlock the {0} outfit. | Llega a la etapa # para desbloquear el traje {0}. | Chegue à etapa # para liberar o traje {0}. | Erreiche Etappe # für das Outfit {0}. | Atteins l'étape # pour la tenue {0}. | {0} kıyafeti için #. etaba ulaş. | صل إلى المرحلة # لفتح زي {0}. | ステージ#到達で「{0}」の衣装。
+Hit a saw | Chocaste con una sierra | Bateu numa serra | In eine Säge geraten | Touché par une scie | Testereye çarptın | اصطدمت بمنشار | のこぎりに当たった
+You beat your old best by # m. | Superaste tu récord por # m. | Você bateu seu recorde por # m. | Du hast deinen Rekord um # m übertroffen. | Tu as battu ton record de # m. | Rekorunu # m geçtin. | تجاوزت رقمك السابق بـ # م. | 自己ベストを#m更新した。
+Your first distance is on the board. | Tu primera distancia está anotada. | Sua primeira distância está marcada. | Deine erste Distanz steht. | Ta première distance est inscrite. | İlk mesafen yazıldı. | سُجلت أول مسافة لك. | はじめての記録がついた。
+You tied your best. One more swing? | Igualaste tu récord. ¿Otra vez? | Você igualou seu recorde. Mais uma? | Rekord eingestellt. Noch ein Schwung? | Record égalé. Encore un essai ? | Rekorunu egale ettin. Bir daha? | عادلت رقمك. تأرجح مرة أخرى؟ | 自己ベストと同じ。もう一回？
+Only # m short of your best. | A solo # m de tu récord. | Faltaram só # m para o recorde. | Nur # m unter deinem Rekord. | À seulement # m de ton record. | Rekoruna yalnızca # m kaldı. | تبقى # م فقط لبلوغ رقمك. | ベストまであと#mだった。
+That was #% of your best. | Fue el #% de tu récord. | Foi #% do seu recorde. | Das waren #% deines Rekords. | C'était #% de ton record. | Rekorunun #%'i kadardı. | كان ذلك #% من رقمك. | 自己ベストの#%だった。
+New outfit unlocked: {0} | Traje nuevo: {0} | Novo traje: {0} | Neues Outfit: {0} | Nouvelle tenue : {0} | Yeni kıyafet: {0} | زي جديد: {0} | 新しい衣装：{0}
+New longest swing | Tu balanceo más largo | Seu balanço mais longo | Dein weitester Schwung | Ton plus long vol | En uzun sallanışın | أطول تأرجح لك | 最長スイング更新
+Distance (m) | Distancia (m) | Distância (m) | Distanz (m) | Distance (m) | Mesafe (m) | المسافة (م) | 距離（m）
+Touch and hold to grab | Mantén pulsado para agarrar | Toque e segure para agarrar | Berühren und halten zum Greifen | Touche et maintiens pour saisir | Tutmak için dokunup bekle | المس واضغط مطولًا للإمساك | タッチして長押しでつかむ
+Hold the mouse button to grab | Mantén el botón del ratón para agarrar | Segure o botão do mouse para agarrar | Maustaste halten zum Greifen | Maintiens le bouton de la souris pour saisir | Tutmak için fare düğmesine basılı tut | اضغط زر الفأرة مطولًا للإمساك | マウスボタン長押しでつかむ
+Hold Space to grab | Mantén Espacio para agarrar | Segure Espaço para agarrar | Leertaste halten zum Greifen | Maintiens Espace pour saisir | Tutmak için Boşluk'a basılı tut | اضغط المسافة مطولًا للإمساك | スペース長押しでつかむ
+Let go to fly | Suelta para volar | Solte para voar | Loslassen zum Fliegen | Lâche pour voler | Uçmak için bırak | أفلت لتطير | 離して飛ぼう

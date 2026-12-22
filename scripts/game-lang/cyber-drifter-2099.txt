@@ -1,0 +1,63 @@
+1st | 1.º | 1º | 1. | 1er | 1. | الأول | 1位
+2nd | 2.º | 2º | 2. | 2e | 2. | الثاني | 2位
+3rd | 3.º | 3º | 3. | 3e | 3. | الثالث | 3位
+4th | 4.º | 4º | 4. | 4e | 4. | الرابع | 4位
+of # | de # | de # | von # | sur # | / # | من # | / #
+Lap | Vuelta | Volta | Runde | Tour | Tur | اللفة | ラップ
+Lap # | Vuelta # | Volta # | Runde # | Tour # | #. tur | اللفة # | ラップ#
+Lap # / # | Vuelta # / # | Volta # / # | Runde # / # | Tour # / # | Tur # / # | اللفة # / # | ラップ # / #
+Drift points | Puntos de derrape | Pontos de drift | Driftpunkte | Points de dérapage | Drift puanı | نقاط الانزلاق | ドリフトポイント
+Lap time | Vuelta | Volta | Runde | Tour | Tur süresi | زمن اللفة | ラップタイム
+Best lap | Mejor vuelta | Melhor volta | Beste Runde | Meilleur tour | En iyi tur | أفضل لفة | ベストラップ
+Nitro | Nitro | Nitro | Nitro | Nitro | Nitro | نيترو | ニトロ
+Hold to steer | Mantén para girar | Segure para virar | Halten zum Lenken | Maintiens pour diriger | Direksiyon için basılı tut | اضغط مطولًا للتوجيه | 長押しでハンドル
+steer | girar | virar | lenken | diriger | direksiyon | توجيه | ハンドル
+Hold Drift in corners | Mantén Derrape en las curvas | Segure Drift nas curvas | Drift in Kurven halten | Maintiens Drift dans les virages | Virajlarda Drift'e basılı tut | اضغط مطولًا على الانزلاق في المنعطفات | コーナーでドリフトを長押し
+Drift | Derrape | Drift | Drift | Drift | Drift | انزلاق | ドリフト
+Five laps against three rivals. Slide through corners to charge your nitro. | Cinco vueltas contra tres rivales. Derrapa en las curvas para cargar el nitro. | Cinco voltas contra três rivais. Derrape nas curvas para carregar o nitro. | Fünf Runden gegen drei Rivalen. Drifte durch Kurven und lade dein Nitro. | Cinq tours contre trois rivaux. Dérape dans les virages pour charger ta nitro. | Üç rakibe karşı beş tur. Nitronu doldurmak için virajlarda kay. | خمس لفات ضد ثلاثة منافسين. انزلق في المنعطفات لتشحن النيترو. | 3台のライバルと5周勝負。コーナーで滑ってニトロをためよう。
+Track | Pista | Pista | Strecke | Piste | Pist | الحلبة | コース
+Canyon | Cañón | Cânion | Canyon | Canyon | Kanyon | الوادي | 渓谷
+Alpine | Alpes | Alpes | Alpen | Alpes | Alpler | الجبال | 山岳
+Harbor | Puerto | Porto | Hafen | Port | Liman | الميناء | 港
+Vineyard | Viñedo | Vinhedo | Weinberg | Vignoble | Bağ | الكروم | ぶどう園
+Salt Flats | Salar | Salar | Salzwüste | Désert de sel | Tuz çölü | السهول المالحة | 塩湖
+Night Docks | Muelle nocturno | Docas à noite | Nachthafen | Quais de nuit | Gece rıhtımı | أرصفة الليل | 夜の埠頭
+Canyon Loops | Curvas del Cañón | Voltas do Cânion | Canyon-Schleifen | Boucles du Canyon | Kanyon Turları | حلقات الوادي | 渓谷ループ
+Alpine Switchbacks | Zigzag Alpino | Zigue-zague Alpino | Alpen-Serpentinen | Lacets Alpins | Alp Virajları | منعطفات الجبال | 山岳つづら折り
+Harbor Chicane | Chicane del Puerto | Chicane do Porto | Hafen-Schikane | Chicane du Port | Liman Şikanı | منعرج الميناء | 港シケイン
+Vineyard Esses | Eses del Viñedo | Esses do Vinhedo | Weinberg-S-Kurven | S du Vignoble | Bağ Virajları | منحنيات الكروم | ぶどう園S字
+1st place | 1.er puesto | 1º lugar | 1. Platz | 1re place | 1. sıra | المركز الأول | 1位
+2nd place | 2.º puesto | 2º lugar | 2. Platz | 2e place | 2. sıra | المركز الثاني | 2位
+3rd place | 3.er puesto | 3º lugar | 3. Platz | 3e place | 3. sıra | المركز الثالث | 3位
+4th place | 4.º puesto | 4º lugar | 4. Platz | 4e place | 4. sıra | المركز الرابع | 4位
+New best time! | ¡Nuevo mejor tiempo! | Novo melhor tempo! | Neue Bestzeit! | Nouveau meilleur temps ! | Yeni en iyi süre! | أفضل وقت جديد! | ベストタイム更新！
+Change track | Cambiar pista | Trocar pista | Strecke wechseln | Changer de piste | Pist değiştir | تغيير الحلبة | コースを変える
+Finish top 3 on | Queda entre los 3 primeros en | Fique entre os 3 primeiros em | Werde Top 3 auf | Termine dans le top 3 sur | İlk 3'e gir: | أنهِ ضمن الثلاثة الأوائل في | 3位以内に入ろう：
+Cup: | Copa: | Copa: | Cup: | Coupe : | Kupa: | الكأس: | カップ：
+Best finish: | Mejor puesto: | Melhor posição: | Bester Platz: | Meilleure place : | En iyi derece: | أفضل مركز: | 最高順位：
+Blue | Azul | Azul | Blau | Bleu | Mavi | الأزرق | 青
+Amber | Ámbar | Âmbar | Bernstein | Ambre | Kehribar | الكهرماني | 琥珀
+Violet | Violeta | Violeta | Violett | Violet | Mor | البنفسجي | 紫
+Tap Nitro to boost | Toca Nitro para acelerar | Toque em Nitro para acelerar | Tippe auf Nitro für Schub | Touche Nitro pour accélérer | Hızlanmak için Nitro'ya dokun | اضغط نيترو للانطلاق | ニトロをタップで加速
+Boost! | ¡Turbo! | Turbo! | Schub! | Boost ! | Turbo! | انطلاق! | ブースト！
+Wrong way | Dirección contraria | Contramão | Falsche Richtung | Mauvais sens | Ters yön | اتجاه خاطئ | 逆走
+Turn around | Da la vuelta | Dê meia-volta | Umdrehen | Fais demi-tour | Geri dön | استدر | 向きを変えよう
+Final lap | Última vuelta | Última volta | Letzte Runde | Dernier tour | Son tur | اللفة الأخيرة | 最終ラップ
+Last lap | Última vuelta | Última volta | Letzte Runde | Dernier tour | Son tur | اللفة الأخيرة | 最終ラップ
+You lead | Vas primero | Você lidera | Du führst | Tu es en tête | Öndesin | أنت في الصدارة | トップに立った
+Moved up | Has subido | Você subiu | Aufgeholt | Tu gagnes une place | Yükseldin | تقدمت مركزًا | 順位アップ
+Dropped back | Has bajado | Você caiu | Zurückgefallen | Tu perds une place | Geriledin | تراجعت مركزًا | 順位ダウン
+Finish | Meta | Chegada | Ziel | Arrivée | Bitiş | النهاية | ゴール
+Podium: | Podio: | Pódio: | Podium: | Podium : | Kürsü: | منصة التتويج: | 表彰台：
+Race score | Puntos de carrera | Pontos da corrida | Rennpunkte | Score de course | Yarış skoru | نقاط السباق | レーススコア
+Race time | Tiempo de carrera | Tempo da corrida | Rennzeit | Temps de course | Yarış süresi | زمن السباق | レースタイム
+New track open: {0} | Nueva pista: {0} | Nova pista: {0} | Neue Strecke: {0} | Nouvelle piste : {0} | Yeni pist: {0} | حلبة جديدة: {0} | 新コース：{0}
+You won the last track of the cup | Has ganado la última pista de la copa | Você venceu a última pista da copa | Du hast die letzte Strecke des Cups gewonnen | Tu as gagné la dernière piste de la coupe | Kupanın son pistini kazandın | فزت بآخر حلبة في الكأس | カップの最終コースに勝った
+Finish top 3 to open {0} | Queda entre los 3 primeros para abrir {0} | Fique entre os 3 primeiros para abrir {0} | Werde Top 3, um {0} zu öffnen | Termine dans le top 3 pour ouvrir {0} | {0} için ilk 3'e gir | أنهِ ضمن الثلاثة الأوائل لفتح {0} | 3位以内で{0}が開く
+Finish first for three stars | Gana para conseguir tres estrellas | Chegue em primeiro para ganhar três estrelas | Werde Erster für drei Sterne | Termine premier pour trois étoiles | Üç yıldız için birinci ol | احصل على المركز الأول لثلاث نجوم | 1位で星3つ
+New best time on this track | Nuevo mejor tiempo en esta pista | Novo melhor tempo nesta pista | Neue Bestzeit auf dieser Strecke | Nouveau meilleur temps sur cette piste | Bu pistte yeni en iyi süre | أفضل وقت جديد على هذه الحلبة | このコースのベストタイム更新
+Next track | Siguiente pista | Próxima pista | Nächste Strecke | Piste suivante | Sonraki pist | الحلبة التالية | 次のコース
+Race again | Correr otra vez | Correr de novo | Noch ein Rennen | Refaire la course | Tekrar yarış | اسباق مجددًا | もう一度レース
+New best time and score! | ¡Nuevo récord de tiempo y puntos! | Novo recorde de tempo e pontos! | Neue Bestzeit und Bestwert! | Record de temps et de score ! | Yeni en iyi süre ve skor! | أفضل وقت ونتيجة جديدان! | タイムもスコアも更新！
+New track open: | Nueva pista: | Nova pista: | Neue Strecke: | Nouvelle piste : | Yeni pist: | حلبة جديدة: | 新コース：
+Finish top 3 to open | Queda entre los 3 primeros para abrir | Fique entre os 3 primeiros para abrir | Werde Top 3 für | Termine dans le top 3 pour ouvrir | İlk 3'e girerek aç: | أنهِ ضمن الثلاثة الأوائل لفتح | 3位以内で開く：

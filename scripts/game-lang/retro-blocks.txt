@@ -1,0 +1,58 @@
+Lines | Líneas | Linhas | Reihen | Lignes | Satır | الصفوف | ライン
+The stack reached the top. | La pila llegó arriba. | A pilha chegou ao topo. | Der Stapel ist oben angekommen. | La pile a atteint le haut. | Yığın tepeye ulaştı. | وصلت الكومة إلى الأعلى. | 積み上がってしまった。
+#-line clears | Líneas de # | Linhas de # | #er-Reihen | Lignes de # | #'lü satır | صفوف رباعية | #ライン消し
+T-spins | T-spins | T-spins | T-Spins | T-spins | T-spin | T-spin | Tスピン
+T-spin | T-spin | T-spin | T-Spin | T-spin | T-spin | T-spin | Tスピン
+T-spin mini | T-spin mini | T-spin mini | T-Spin Mini | T-spin mini | Mini T-spin | T-spin صغير | Tスピンミニ
+Hold | Guardar | Guardar | Halten | Garder | Sakla | احتفظ | ホールド
+Drop | Soltar | Soltar | Fallen | Lâcher | Bırak | إسقاط | 落とす
+Fill rows to clear them before the stack reaches the top. | Completa filas para borrarlas antes de que la pila llegue arriba. | Complete linhas para limpá-las antes que a pilha chegue ao topo. | Fülle Reihen, bevor der Stapel oben ankommt. | Remplis des lignes avant que la pile n'atteigne le haut. | Yığın tepeye varmadan satırları doldurup temizle. | املأ الصفوف لتمسحها قبل أن تصل الكومة إلى الأعلى. | 積み上がる前に、横一列をそろえて消そう。
+Marathon | Maratón | Maratona | Marathon | Marathon | Maraton | ماراثون | マラソン
+Stages | Etapas | Etapas | Etappen | Étapes | Etaplar | المراحل | ステージ
+Stage | Etapa | Etapa | Etappe | Étape | Etap | المرحلة | ステージ
+Stage # | Etapa # | Etapa # | Etappe # | Étape # | #. etap | المرحلة # | ステージ#
+: clear | : borra | : limpe | : räume | : efface | : temizle | : امسح | ：消す
+stone rows | filas de piedra | linhas de pedra | Steinreihen | lignes de pierre | taş satır | صفوف حجرية | 石の列
+Single | Simple | Simples | Einfach | Simple | Tekli | مفرد | シングル
+Double | Doble | Duplo | Doppelt | Double | İkili | مزدوج | ダブル
+Triple | Triple | Triplo | Dreifach | Triple | Üçlü | ثلاثي | トリプル
+Back-to-back | Seguidos | Em sequência | Back-to-back | D'affilée | Art arda | على التوالي | 連続ボーナス
+Combo | Combo | Combo | Combo | Combo | Kombo | سلسلة | コンボ
+Combo ×# | Combo ×# | Combo ×# | Combo ×# | Combo ×# | Kombo ×# | سلسلة ×# | コンボ ×#
+Faster now | Más rápido | Mais rápido | Jetzt schneller | Plus vite | Artık daha hızlı | أسرع الآن | スピードアップ
+Stage clear! | ¡Etapa superada! | Etapa concluída! | Etappe geschafft! | Étape réussie ! | Etap tamam! | اكتملت المرحلة! | ステージクリア！
+Your best run yet. | Tu mejor partida hasta ahora. | Sua melhor partida até agora. | Dein bislang bester Lauf. | Ta meilleure partie. | Şimdiye kadarki en iyi oyunun. | أفضل جولة لك حتى الآن. | これまでで最高の結果。
+All stages cleared | Todas las etapas superadas | Todas as etapas concluídas | Alle Etappen geschafft | Toutes les étapes réussies | Bütün etaplar tamam | اكتملت كل المراحل | 全ステージクリア
+Stage cleared | Etapa superada | Etapa concluída | Etappe geschafft | Étape réussie | Etap tamam | اكتملت المرحلة | ステージクリア
+Every stone row is gone. Marathon is waiting. | No queda piedra. Te espera el maratón. | Não sobrou pedra. A maratona espera. | Alle Steinreihen sind weg. Der Marathon wartet. | Plus aucune pierre. Le marathon t'attend. | Taş satır kalmadı. Maraton bekliyor. | اختفت كل الصفوف الحجرية. الماراثون بانتظارك. | 石の列はすべて消えた。次はマラソン。
+Stage # is open: # stone rows. | Etapa # abierta: # filas de piedra. | Etapa # aberta: # linhas de pedra. | Etappe # ist offen: # Steinreihen. | Étape # ouverte : # lignes de pierre. | #. etap açıldı: # taş satır. | المرحلة # مفتوحة: # صفوف حجرية. | ステージ#が開いた：石の列#。
+Stone rows | Filas de piedra | Linhas de pedra | Steinreihen | Lignes de pierre | Taş satır | الصفوف الحجرية | 石の列
+Use # pieces or fewer for three stars | Usa # piezas o menos para tres estrellas | Use até # peças para três estrelas | Nimm höchstens # Teile für drei Sterne | Utilise # pièces au plus pour trois étoiles | Üç yıldız için en çok # parça kullan | استخدم # قطعة أو أقل لثلاث نجوم | #個以内で星3つ
+Next stage | Siguiente etapa | Próxima etapa | Nächste Etappe | Étape suivante | Sonraki etap | المرحلة التالية | 次のステージ
+The stack topped out | La pila llegó arriba | A pilha chegou ao topo | Der Stapel ist voll | La pile a débordé | Yığın taştı | امتلأت الكومة | 積み上がった
+Stack topped out | La pila llegó arriba | A pilha chegou ao topo | Der Stapel ist voll | La pile a débordé | Yığın taştı | امتلأت الكومة | 積み上がった
+# stone row left to clear. | Queda # fila de piedra. | Resta # linha de pedra. | Noch # Steinreihe. | Il reste # ligne de pierre. | # taş satır kaldı. | بقي صف حجري واحد (#). | 石の列はあと#。
+# stone rows left to clear. | Quedan # filas de piedra. | Restam # linhas de pedra. | Noch # Steinreihen. | Il reste # lignes de pierre. | # taş satır kaldı. | بقيت # صفوف حجرية. | 石の列はあと#。
+Stone left | Piedra restante | Pedra restante | Stein übrig | Pierre restante | Kalan taş | الحجر المتبقي | 残りの石
+Drop pieces into the gaps to break the stone | Encaja piezas en los huecos para romper la piedra | Encaixe peças nos vãos para quebrar a pedra | Lass Teile in die Lücken fallen, um den Stein zu brechen | Pose des pièces dans les trous pour casser la pierre | Taşı kırmak için boşluklara parça bırak | أسقط القطع في الفجوات لتكسر الحجر | すき間にブロックを入れて石を壊そう
+Fours | Cuádruples | Quádruplos | Vierer | Quadruples | Dörtlü | رباعيات | 4ライン
+Clear # lines for two stars | Borra # líneas para dos estrellas | Limpe # linhas para duas estrelas | Räume # Reihen für zwei Sterne | Efface # lignes pour deux étoiles | İki yıldız için # satır temizle | امسح # صفًا لنجمتين | #ラインで星2つ
+Clear # lines for three stars | Borra # líneas para tres estrellas | Limpe # linhas para três estrelas | Räume # Reihen für drei Sterne | Efface # lignes pour trois étoiles | Üç yıldız için # satır temizle | امسح # صفًا لثلاث نجوم | #ラインで星3つ
+Clear # stone rows | Borra # filas de piedra | Limpe # linhas de pedra | Räume # Steinreihen | Efface # lignes de pierre | # taş satır temizle | امسح # صفوف حجرية | 石の列を#消そう
+Space drop | Espacio soltar | Espaço soltar | Leertaste fallen | Espace lâcher | Boşluk bırak | المسافة إسقاط | スペース 落とす
+C hold a piece | C guardar pieza | C guardar peça | C Teil halten | C garder une pièce | C parça sakla | C احتفظ بقطعة | C ホールド
+Drag or tap the arrows to move | Arrastra o toca las flechas para mover | Arraste ou toque nas setas para mover | Ziehen oder Pfeile tippen zum Bewegen | Glisse ou touche les flèches pour bouger | Sürükle ya da oklara dokun | اسحب أو اضغط الأسهم للتحريك | ドラッグか矢印タップで移動
+Tap the board to rotate | Toca el tablero para girar | Toque no tabuleiro para girar | Tippe aufs Feld zum Drehen | Touche le plateau pour tourner | Döndürmek için tahtaya dokun | اضغط على اللوح للتدوير | 盤をタップで回転
+Swipe down to drop | Desliza abajo para soltar | Deslize para baixo para soltar | Nach unten wischen zum Fallenlassen | Glisse vers le bas pour lâcher | Bırakmak için aşağı kaydır | مرر للأسفل للإسقاط | 下にスワイプで落とす
+Hold saves a piece for later | Guardar reserva una pieza | Guardar reserva uma peça | Halten hebt ein Teil für später auf | Garder met une pièce de côté | Sakla bir parçayı sonraya ayırır | «احتفظ» يحفظ قطعة لوقت لاحق | ホールドでブロックを取っておける
+Stage #, locked | Etapa #, bloqueada | Etapa #, bloqueada | Etappe #, gesperrt | Étape #, verrouillée | #. etap, kilitli | المرحلة #، مقفلة | ステージ#、ロック中
+Stage #, # of 3 stars | Etapa #, # de 3 estrellas | Etapa #, # de 3 estrelas | Etappe #, # von 3 Sternen | Étape #, # étoiles sur 3 | #. etap, 3 yıldızdan # | المرحلة #، # من 3 نجوم | ステージ#、星3つ中#つ
+Level up | Nivel siguiente | Próximo nível | Nächstes Level | Niveau suivant | Seviye atlama | المستوى القادم | 次のレベル
+This run | Esta partida | Esta partida | Dieser Lauf | Cette partie | Bu oyun | هذه الجولة | 今回
+# lines | # líneas | # linhas | # Reihen | # lignes | # satır | # صفوف | #ライン
+# line | # línea | # linha | # Reihe | # ligne | # satır | # صف | #ライン
+T-spin mini {0} | T-spin mini {0} | T-spin mini {0} | T-Spin Mini {0} | T-spin mini {0} | Mini T-spin {0} | T-spin صغير {0} | Tスピンミニ・{0}
+T-spin {0} | T-spin {0} | T-spin {0} | T-Spin {0} | T-spin {0} | T-spin {0} | T-spin {0} | Tスピン・{0}
+single | simple | simples | einfach | simple | tekli | مفرد | シングル
+double | doble | duplo | doppelt | double | ikili | مزدوج | ダブル
+triple | triple | triplo | dreifach | triple | üçlü | ثلاثي | トリプル

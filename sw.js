@@ -39,6 +39,7 @@ const PRECACHE_SHELL = [
 
 const PRECACHE_SHARED = [
   '/games/shared/nexora-sdk.js',
+  '/games/shared/nexora-lang.js',
   '/games/shared/protocol.js',
   '/games/shared/nexora-engine.js',
   '/games/shared/nexora-game-ui.css',

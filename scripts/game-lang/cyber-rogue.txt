@@ -1,0 +1,80 @@
+Energy | Energía | Energia | Energie | Énergie | Enerji | الطاقة | エネルギー
+Floor | Piso | Andar | Etage | Étage | Kat | الطابق | 階
+Floor # | Piso # | Andar # | Etage # | Étage # | #. kat | الطابق # | #階
+Bash | Golpe | Golpe | Schlag | Choc | Darbe | ضربة | バッシュ
+Leap | Salto | Salto | Sprung | Bond | Sıçra | قفزة | ジャンプ
+Throw | Lanzar | Lançar | Wurf | Lancer | Fırlat | رمي | 投げる
+Wait | Esperar | Esperar | Warten | Attendre | Bekle | انتظر | 待つ
+Lead one spearman down ten floors of monsters. | Guía a un lancero por diez pisos de monstruos. | Leve um lanceiro por dez andares de monstros. | Führe einen Speerkämpfer durch zehn Etagen voller Monster. | Mène un lancier à travers dix étages de monstres. | Bir mızraklıyı on kat canavarın içinden geçir. | قد رامي رمح عبر عشرة طوابق من الوحوش. | 槍兵ひとりで、怪物の待つ10階を突破しよう。
+Floor #, score # | Piso #, puntos # | Andar #, pontos # | Etage #, Punkte # | Étage #, score # | #. kat, skor # | الطابق #، النقاط # | #階、スコア#
+Esc or P to resume | Esc o P para seguir | Esc ou P para continuar | Esc oder P zum Weiterspielen | Échap ou P pour reprendre | Devam için Esc veya P | اضغط Esc أو P للمتابعة | EscかPで再開
+Shrine | Santuario | Santuário | Schrein | Sanctuaire | Tapınak | المزار | 祠
+Pick one gift for the rest of this run. | Elige un don para el resto de la partida. | Escolha um dom para o resto da partida. | Wähle eine Gabe für den Rest des Laufs. | Choisis un don pour le reste de la partie. | Oyunun geri kalanı için bir armağan seç. | اختر هدية لبقية هذه الجولة. | この挑戦で使う恵みを1つ選ぼう。
+Fallen on floor # | Caído en el piso # | Caiu no andar # | Gefallen auf Etage # | Tombé à l'étage # | #. katta düştün | سقطت في الطابق # | #階で倒れた
+Floor # cleared | Piso # superado | Andar # concluído | Etage # geschafft | Étage # réussi | #. kat temizlendi | اكتمل الطابق # | #階クリア
+Floor cleared | Piso superado | Andar concluído | Etage geschafft | Étage réussi | Kat temizlendi | اكتمل الطابق | 階クリア
+Floor bonus +# and one health back. | Bonus de piso +# y recuperas una vida. | Bônus de andar +# e uma vida de volta. | Etagenbonus +# und ein Leben zurück. | Bonus d'étage +# et un point de vie rendu. | Kat bonusu +# ve bir can geri. | مكافأة الطابق +# واستعادة نقطة صحة. | 階ボーナス+#、体力1回復。
+Next floor | Siguiente piso | Próximo andar | Nächste Etage | Étage suivant | Sonraki kat | الطابق التالي | 次の階
+Enter or Space for the next floor | Enter o Espacio para el siguiente piso | Enter ou Espaço para o próximo andar | Enter oder Leertaste für die nächste Etage | Entrée ou Espace pour l'étage suivant | Sonraki kat için Enter veya Boşluk | Enter أو المسافة للطابق التالي | Enterかスペースで次の階へ
+Sweeping spear | Lanza barredora | Lança giratória | Schwungspeer | Lance balayante | Savuran mızrak | الرمح الكاسح | なぎ払いの槍
+Spear strikes also hit every monster next to you. | Los golpes de lanza también dan a todos los monstruos a tu lado. | Os golpes de lança também acertam todos os monstros ao seu lado. | Speerstöße treffen auch alle Monster neben dir. | Les coups de lance touchent aussi tous les monstres voisins. | Mızrak vuruşları yanındaki bütün canavarlara da değer. | ضربات الرمح تصيب أيضًا كل الوحوش المجاورة لك. | 槍の攻撃が隣の怪物すべてに当たる。
+Burning shield | Escudo ardiente | Escudo ardente | Brennender Schild | Bouclier ardent | Yanan kalkan | الدرع الملتهب | 燃える盾
+Bash burns the target and leaves fire behind. | El golpe quema al objetivo y deja fuego. | O golpe queima o alvo e deixa fogo. | Der Schlag verbrennt das Ziel und hinterlässt Feuer. | Le choc brûle la cible et laisse du feu. | Darbe hedefi yakar ve ardında ateş bırakır. | الضربة تحرق الهدف وتترك نارًا خلفها. | バッシュが敵を燃やし、炎を残す。
+Life steal | Robo de vida | Roubo de vida | Lebensraub | Vol de vie | Can çalma | سرقة الحياة | 吸血
+A spear kill heals #. | Matar con la lanza cura #. | Matar com a lança cura #. | Ein Speersieg heilt #. | Tuer à la lance soigne #. | Mızrakla öldürmek # iyileştirir. | القتل بالرمح يعيد # صحة. | 槍で倒すと体力#回復。
+Bronze armor | Armadura de bronce | Armadura de bronze | Bronzerüstung | Armure de bronze | Bronz zırh | درع برونزي | 青銅の鎧
++# max health, and you heal fully now. | +# de vida máxima y te curas del todo. | +# de vida máxima e cura total agora. | +# maximales Leben und volle Heilung. | +# vie max et soin complet. | +# azami can ve hemen tam iyileşme. | +# للصحة القصوى مع شفاء كامل الآن. | 最大体力+#、今すぐ全回復。
+Quake leap | Salto sísmico | Salto sísmico | Bebensprung | Bond sismique | Deprem sıçrayışı | قفزة الزلزال | 地震ジャンプ
+Leap hits everything next to where you land for #. | El salto hace # de daño a todo lo que haya junto a donde caes. | O salto causa # de dano a tudo perto de onde você cai. | Der Sprung trifft alles neben der Landestelle für #. | Le bond inflige # à tout ce qui entoure l'arrivée. | Sıçrayış, indiğin yerin yanındaki her şeye # hasar verir. | القفزة تصيب كل ما حول موضع هبوطك بمقدار #. | 着地点の隣すべてに#ダメージ。
+Returning spear | Lanza que vuelve | Lança que volta | Rückkehrspeer | Lance de retour | Dönen mızrak | الرمح العائد | 戻る槍
+A thrown spear flies back to you next turn. | La lanza que lanzas vuelve al turno siguiente. | A lança lançada volta no próximo turno. | Ein geworfener Speer kehrt nächste Runde zurück. | La lance lancée revient au tour suivant. | Fırlatılan mızrak sonraki tur geri döner. | الرمح المرمي يعود إليك في الدور التالي. | 投げた槍が次のターンに戻ってくる。
+Footman | Soldado | Soldado | Fußsoldat | Fantassin | Piyade | جندي مشاة | 歩兵
+Archer | Arquero | Arqueiro | Bogenschütze | Archer | Okçu | رامي سهام | 弓兵
+Fire mage | Mago de fuego | Mago de fogo | Feuermagier | Mage de feu | Ateş büyücüsü | ساحر النار | 炎の魔術師
+Brute | Bruto | Brutamontes | Schläger | Brute | Zorba | العملاق | 巨漢
+Overlord | Señor oscuro | Soberano | Oberherr | Seigneur | Efendi | السيد الأعلى | 覇王
+A footman's arrow got you. | Te alcanzó la flecha de un soldado. | A flecha de um soldado acertou você. | Der Pfeil eines Fußsoldaten hat dich erwischt. | La flèche d'un fantassin t'a eu. | Bir piyadenin oku seni vurdu. | أصابك سهم جندي. | 歩兵の矢にやられた。
+An archer's arrow got you. | Te alcanzó la flecha de un arquero. | A flecha de um arqueiro acertou você. | Der Pfeil eines Bogenschützen hat dich erwischt. | La flèche d'un archer t'a eu. | Bir okçunun oku seni vurdu. | أصابك سهم رامٍ. | 弓兵の矢にやられた。
+A fire mage's fire got you. | Te alcanzó el fuego de un mago. | O fogo de um mago acertou você. | Das Feuer eines Magiers hat dich erwischt. | Le feu d'un mage t'a eu. | Bir büyücünün ateşi seni yaktı. | أصابتك نار ساحر. | 魔術師の炎にやられた。
+The Overlord struck you down. | El Señor oscuro te derribó. | O Soberano derrubou você. | Der Oberherr hat dich niedergestreckt. | Le Seigneur t'a abattu. | Efendi seni devirdi. | أسقطك السيد الأعلى. | 覇王に倒された。
+A footman got you. | Te venció un soldado. | Um soldado venceu você. | Ein Fußsoldat hat dich erwischt. | Un fantassin t'a eu. | Bir piyade seni yendi. | هزمك جندي. | 歩兵にやられた。
+A footman cut you down. | Te derribó un soldado. | Um soldado derrubou você. | Ein Fußsoldat hat dich niedergestreckt. | Un fantassin t'a abattu. | Bir piyade seni devirdi. | أسقطك جندي. | 歩兵に倒された。
+An archer cut you down. | Te derribó un arquero. | Um arqueiro derrubou você. | Ein Bogenschütze hat dich niedergestreckt. | Un archer t'a abattu. | Bir okçu seni devirdi. | أسقطك رامٍ. | 弓兵に倒された。
+A fire mage cut you down. | Te derribó un mago de fuego. | Um mago de fogo derrubou você. | Ein Feuermagier hat dich niedergestreckt. | Un mage de feu t'a abattu. | Bir ateş büyücüsü seni devirdi. | أسقطك ساحر نار. | 炎の魔術師に倒された。
+A brute cut you down. | Te derribó un bruto. | Um brutamontes derrubou você. | Ein Schläger hat dich niedergestreckt. | Une brute t'a abattu. | Bir zorba seni devirdi. | أسقطك عملاق. | 巨漢に倒された。
+Burned -# | Quemado -# | Queimado -# | Verbrannt -# | Brûlé -# | Yandın -# | احترقت -# | やけど -#
+You stepped into lava. | Pisaste la lava. | Você pisou na lava. | Du bist in Lava getreten. | Tu as marché dans la lave. | Lava bastın. | دست على الحمم. | 溶岩に踏み込んだ。
+Spear back | Lanza recuperada | Lança de volta | Speer zurück | Lance récupérée | Mızrak döndü | عاد الرمح | 槍を回収
+Beat the Overlord first | Primero vence al Señor oscuro | Vença o Soberano primeiro | Besiege zuerst den Oberherrn | Bats d'abord le Seigneur | Önce Efendi'yi yen | اهزم السيد الأعلى أولًا | 先に覇王を倒そう
++# health | +# vida | +# vida | +# Leben | +# vie | +# can | +# صحة | 体力+#
+Slammed -# | Estampado -# | Esmagado -# | Gerammt -# | Percuté -# | Çarpıldı -# | اصطدام -# | 激突 -#
+Into the lava! +# | ¡A la lava! +# | Na lava! +# | In die Lava! +# | Dans la lave ! +# | Lavaya! +# | إلى الحمم! +# | 溶岩へ！+#
+Stunned -# | Aturdido -# | Atordoado -# | Betäubt -# | Étourdi -# | Sersemledi -# | مصعوق -# | 気絶 -#
+Burning -# | En llamas -# | Em chamas -# | Brennt -# | En feu -# | Yanıyor -# | يحترق -# | 炎上 -#
+Shockwave -# | Onda -# | Onda -# | Schockwelle -# | Onde de choc -# | Şok dalgası -# | موجة صدمة -# | 衝撃波 -#
++# energy | +# energía | +# energia | +# Energie | +# énergie | +# enerji | +# طاقة | エネルギー+#
+Enemy attack | Ataque enemigo | Ataque inimigo | Feindlicher Angriff | Attaque ennemie | Düşman saldırısı | هجوم العدو | 敵の攻撃
+Reach floor # for three stars | Llega al piso # para tres estrellas | Chegue ao andar # para três estrelas | Erreiche Etage # für drei Sterne | Atteins l'étage # pour trois étoiles | Üç yıldız için #. kata ulaş | صل إلى الطابق # لثلاث نجوم | #階到達で星3つ
+The Overlord falls! | ¡Cae el Señor oscuro! | O Soberano caiu! | Der Oberherr fällt! | Le Seigneur tombe ! | Efendi düştü! | سقط السيد الأعلى! | 覇王を倒した！
+The Overlord falls | Cae el Señor oscuro | O Soberano caiu | Der Oberherr fällt | Le Seigneur tombe | Efendi düştü | سقط السيد الأعلى | 覇王を倒した
+The next ten floors hit harder. Keep going as deep as you dare. | Los siguientes diez pisos pegan más fuerte. Baja hasta donde te atrevas. | Os próximos dez andares batem mais forte. Desça até onde tiver coragem. | Die nächsten zehn Etagen sind härter. Geh so tief, wie du dich traust. | Les dix étages suivants frappent plus fort. Descends aussi bas que tu l'oses. | Sonraki on kat daha sert. Cesaretin yettiği kadar in. | الطوابق العشرة التالية أصعب. انزل بقدر ما تجرؤ. | 次の10階はさらに手ごわい。行けるところまで進もう。
+Next floor: +# points and one health back. | Siguiente piso: +# puntos y una vida. | Próximo andar: +# pontos e uma vida. | Nächste Etage: +# Punkte und ein Leben. | Étage suivant : +# points et un point de vie. | Sonraki kat: +# puan ve bir can. | الطابق التالي: +# نقطة ونقطة صحة. | 次の階：+#点と体力1回復。
+Health left | Vida restante | Vida restante | Leben übrig | Vie restante | Kalan can | الصحة المتبقية | 残り体力
+Clear a floor without losing health for three stars | Supera un piso sin perder vida para tres estrellas | Passe um andar sem perder vida para três estrelas | Schaffe eine Etage ohne Schaden für drei Sterne | Finis un étage sans perdre de vie pour trois étoiles | Üç yıldız için can kaybetmeden bir kat geç | أكمل طابقًا دون خسارة صحة لثلاث نجوم | 無傷で階をクリアすると星3つ
+Rest | Descanso | Descanso | Rast | Repos | Dinlen | راحة | 休む
+Heal #, refill energy and gain # points. | Cura #, rellena la energía y gana # puntos. | Cure #, recarregue a energia e ganhe # pontos. | Heile #, fülle Energie auf und erhalte # Punkte. | Soigne #, recharge l'énergie et gagne # points. | # iyileş, enerjini doldur ve # puan kazan. | استعد # صحة واملأ الطاقة واكسب # نقطة. | 体力#回復、エネルギー全回復、#点獲得。
+Final floor | Último piso | Último andar | Letzte Etage | Dernier étage | Son kat | الطابق الأخير | 最終階
+Defeat the Overlord to open the stairs | Vence al Señor oscuro para abrir la escalera | Vença o Soberano para abrir a escada | Besiege den Oberherrn, um die Treppe zu öffnen | Bats le Seigneur pour ouvrir l'escalier | Merdiveni açmak için Efendi'yi yen | اهزم السيد الأعلى لفتح الدرج | 覇王を倒すと階段が開く
+Reach the stairs | Llega a la escalera | Chegue à escada | Erreiche die Treppe | Atteins l'escalier | Merdivene ulaş | صل إلى الدرج | 階段を目指そう
+Stairs | Escalera | Escada | Treppe | Escalier | Merdiven | الدرج | 階段
+Pick a monster next to you | Elige un monstruo a tu lado | Escolha um monstro ao seu lado | Wähle ein Monster neben dir | Choisis un monstre voisin | Yanındaki bir canavarı seç | اختر وحشًا بجانبك | 隣の怪物を選ぼう
+Pick a lit tile # or # steps away | Elige una casilla iluminada a # o # pasos | Escolha uma casa iluminada a # ou # passos | Wähle ein leuchtendes Feld # oder # Schritte entfernt | Choisis une case éclairée à # ou # pas | # ya da # adım ötede parlak bir kare seç | اختر مربعًا مضيئًا على بعد # أو # خطوات | #～#歩先の光るマスを選ぼう
+Pick a target up to # tiles away | Elige un objetivo a # casillas como máximo | Escolha um alvo a até # casas | Wähle ein Ziel bis zu # Felder entfernt | Choisis une cible à # cases maximum | En çok # kare ötede bir hedef seç | اختر هدفًا على بعد # مربعات كحد أقصى | #マス以内の敵を選ぼう
+Tap a lit tile to move | Toca una casilla iluminada para moverte | Toque numa casa iluminada para mover | Tippe auf ein leuchtendes Feld | Touche une case éclairée pour bouger | Gitmek için parlak bir kareye dokun | اضغط على مربع مضيء للتحرك | 光るマスをタップで移動
+W A S D or arrow keys to move | W A S D o flechas para moverte | W A S D ou setas para mover | W A S D oder Pfeiltasten zum Bewegen | W A S D ou les flèches pour bouger | Hareket için W A S D veya ok tuşları | W A S D أو الأسهم للتحرك | WASDか矢印キーで移動
+Click a lit tile to move | Haz clic en una casilla iluminada | Clique numa casa iluminada para mover | Klicke auf ein leuchtendes Feld | Clique sur une case éclairée pour bouger | Gitmek için parlak bir kareye tıkla | انقر على مربع مضيء للتحرك | 光るマスをクリックで移動
+Tap a monster next to you to strike | Toca un monstruo a tu lado para atacar | Toque num monstro ao lado para atacar | Tippe auf ein Monster neben dir | Touche un monstre voisin pour frapper | Vurmak için yanındaki canavara dokun | اضغط على وحش بجانبك لضربه | 隣の怪物をタップで攻撃
+Move into a monster to strike it | Muévete hacia un monstruo para golpearlo | Mova-se até um monstro para atacar | Lauf in ein Monster, um es zu treffen | Avance sur un monstre pour le frapper | Vurmak için canavara doğru yürü | تحرك نحو الوحش لضربه | 怪物に向かって動くと攻撃
+Press #, # or # to use a skill | Pulsa #, # o # para usar una habilidad | Aperte #, # ou # para usar uma habilidade | Drücke #, # oder # für eine Fähigkeit | Appuie sur #, # ou # pour une compétence | Yetenek için #, # veya #'e bas | اضغط # أو # أو # لاستخدام مهارة | #・#・#でスキルを使う
+Try Bash, Leap or Throw below | Prueba Golpe, Salto o Lanzar abajo | Experimente Golpe, Salto ou Lançar abaixo | Probier unten Schlag, Sprung oder Wurf | Essaie Choc, Bond ou Lancer en bas | Aşağıdan Darbe, Sıçra veya Fırlat'ı dene | جرّب الضربة أو القفزة أو الرمي بالأسفل | 下のスキルを使ってみよう
+Red tiles get hit next turn | Las casillas rojas reciben el golpe el próximo turno | Casas vermelhas serão atingidas no próximo turno | Rote Felder werden nächste Runde getroffen | Les cases rouges seront frappées au prochain tour | Kırmızı kareler sonraki tur vurulur | المربعات الحمراء ستُضرب في الدور القادم | 赤いマスは次のターンに攻撃される

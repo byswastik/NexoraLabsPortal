@@ -1,0 +1,61 @@
+Gate | Puerta | Portão | Tor | Porte | Kapı | البوابة | 城門
+Wave | Oleada | Onda | Welle | Vague | Dalga | الموجة | ウェーブ
+Wave # | Oleada # | Onda # | Welle # | Vague # | #. dalga | الموجة # | ウェーブ#
+Wave # · Best # | Oleada # · Récord # | Onda # · Recorde # | Welle # · Rekord # | Vague # · Record # | Dalga # · Rekor # | الموجة # · الأفضل # | ウェーブ#・ベスト#
+Daily challenge | Desafío diario | Desafio diário | Tägliche Herausforderung | Défi du jour | Günün görevi | تحدي اليوم | デイリーチャレンジ
+The Gatekeeper | El Guardián | O Guardião | Der Torwächter | Le Gardien | Kapı Bekçisi | حارس البوابة | 門番
+Hold the castle gate against the night. | Defiende la puerta del castillo contra la noche. | Defenda o portão do castelo contra a noite. | Halte das Burgtor gegen die Nacht. | Défends la porte du château contre la nuit. | Kale kapısını geceye karşı savun. | دافع عن بوابة القلعة في وجه الليل. | 夜の軍勢から城門を守れ。
+Start at the Outer Wall | Empezar en la Muralla exterior | Começar na Muralha externa | Start an der Außenmauer | Commencer au Mur extérieur | Dış Sur'dan başla | ابدأ من السور الخارجي | 外壁から始める
+The rampart waits for you. | La muralla te espera. | A muralha espera por você. | Der Wall wartet auf dich. | Le rempart t'attend. | Sur seni bekliyor. | السور في انتظارك. | 城壁が君を待っている。
+The gate has fallen | La puerta ha caído | O portão caiu | Das Tor ist gefallen | La porte est tombée | Kapı düştü | سقطت البوابة | 城門が落ちた
+You held the wall until wave #. | Aguantaste la muralla hasta la oleada #. | Você segurou a muralha até a onda #. | Du hast den Wall bis Welle # gehalten. | Tu as tenu le mur jusqu'à la vague #. | Suru #. dalgaya kadar tuttun. | صمدت على السور حتى الموجة #. | ウェーブ#まで城壁を守った。
+Outer Wall | Muralla exterior | Muralha externa | Außenmauer | Mur extérieur | Dış Sur | السور الخارجي | 外壁
+Skeletons, gargoyles and archers | Esqueletos, gárgolas y arqueros | Esqueletos, gárgulas e arqueiros | Skelette, Gargoyles und Bogenschützen | Squelettes, gargouilles et archers | İskeletler, gargoyleler ve okçular | هياكل عظمية وغرغول ورماة | ガイコツ、ガーゴイル、弓兵
+Bell Tower | Campanario | Torre do sino | Glockenturm | Clocher | Çan Kulesi | برج الجرس | 鐘楼
+Archers line the tower | Los arqueros llenan la torre | Arqueiros por toda a torre | Bogenschützen säumen den Turm | Des archers bordent la tour | Kule okçularla dolu | الرماة يملؤون البرج | 弓兵が塔に並ぶ
+Old Bridge | Puente viejo | Ponte velha | Alte Brücke | Vieux pont | Eski Köprü | الجسر القديم | 古い橋
+Gargoyles swoop low | Las gárgolas vuelan bajo | Gárgulas em voo baixo | Gargoyles stürzen herab | Les gargouilles piquent bas | Gargoyleler alçaktan dalar | الغرغول ينقض منخفضًا | ガーゴイルが低く襲う
+Keep Gate | Puerta del torreón | Portão da torre | Bergfriedtor | Porte du donjon | İç Kale Kapısı | بوابة الحصن | 本丸の門
+Heavy shield walls | Muros de escudos | Paredes de escudos | Schwere Schildwälle | Lourds murs de boucliers | Ağır kalkan duvarları | جدران دروع ثقيلة | 重い盾の壁
+Crown Hall | Salón de la corona | Salão da coroa | Kronsaal | Salle du trône | Taç Salonu | قاعة التاج | 王の間
+Everything, faster | Todo, más rápido | Tudo, mais rápido | Alles, nur schneller | Tout, en plus rapide | Hepsi, daha hızlı | كل شيء، لكن أسرع | すべてがより速く
+Deflected | Desviado | Desviado | Abgelenkt | Dévié | Saptırıldı | صُدّ | はじいた
+Wait for the hammer, then strike | Espera el martillazo y ataca | Espere a martelada e ataque | Warte auf den Hammer, dann schlag zu | Attends le marteau, puis frappe | Çekici bekle, sonra vur | انتظر المطرقة ثم اضرب | ハンマーを待ってから攻撃
+Keep them away from the gate | Aléjalos de la puerta | Mantenha-os longe do portão | Halte sie vom Tor fern | Éloigne-les de la porte | Onları kapıdan uzak tut | أبعدهم عن البوابة | 城門に近づけるな
+Wave #: {0} | Oleada #: {0} | Onda #: {0} | Welle #: {0} | Vague # : {0} | #. dalga: {0} | الموجة #: {0} | ウェーブ#：{0}
+skeletons, gargoyles and archers | esqueletos, gárgolas y arqueros | esqueletos, gárgulas e arqueiros | Skelette, Gargoyles und Bogenschützen | squelettes, gargouilles et archers | iskeletler, gargoyleler ve okçular | هياكل عظمية وغرغول ورماة | ガイコツ、ガーゴイル、弓兵
+archers line the tower | los arqueros llenan la torre | arqueiros por toda a torre | Bogenschützen säumen den Turm | des archers bordent la tour | kule okçularla dolu | الرماة يملؤون البرج | 弓兵が塔に並ぶ
+gargoyles swoop low | las gárgolas vuelan bajo | gárgulas em voo baixo | Gargoyles stürzen herab | les gargouilles piquent bas | gargoyleler alçaktan dalar | الغرغول ينقض منخفضًا | ガーゴイルが低く襲う
+heavy shield walls | muros de escudos | paredes de escudos | schwere Schildwälle | lourds murs de boucliers | ağır kalkan duvarları | جدران دروع ثقيلة | 重い盾の壁
+everything, faster | todo, más rápido | tudo, mais rápido | alles, nur schneller | tout, en plus rapide | hepsi, daha hızlı | كل شيء، لكن أسرع | すべてがより速く
+The knight has fallen | El caballero ha caído | O cavaleiro caiu | Der Ritter ist gefallen | Le chevalier est tombé | Şövalye düştü | سقط الفارس | 騎士が倒れた
+They broke through on the first wave. | Entraron en la primera oleada. | Eles passaram na primeira onda. | Sie brachen in der ersten Welle durch. | Ils sont passés dès la première vague. | İlk dalgada içeri girdiler. | اخترقوا من الموجة الأولى. | 最初のウェーブで突破された。
+Daily gauntlet | Reto diario | Prova diária | Täglicher Spießrutenlauf | Épreuve du jour | Günlük sınav | تحدي اليوم | デイリー試練
+{0}, wave # | {0}, oleada # | {0}, onda # | {0}, Welle # | {0}, vague # | {0}, #. dalga | {0}، الموجة # | {0}、ウェーブ#
+Wave reached | Oleada alcanzada | Onda alcançada | Erreichte Welle | Vague atteinte | Ulaşılan dalga | الموجة التي بلغتها | 到達ウェーブ
+Ramparts held | Murallas defendidas | Muralhas defendidas | Gehaltene Wälle | Remparts tenus | Savunulan surlar | الأسوار المصانة | 守った城壁
+Ramparts open | Murallas abiertas | Muralhas abertas | Offene Wälle | Remparts ouverts | Açık surlar | الأسوار المفتوحة | 開いた城壁
+{0} is open: start there from the title | {0} está abierto: empieza ahí desde el título | {0} abriu: comece lá pela tela inicial | {0} ist offen: Starte dort vom Titel aus | {0} est ouvert : commence là depuis le titre | {0} açıldı: başlık ekranından oradan başla | {0} مفتوح: ابدأ منه من الشاشة الرئيسية | {0}が開いた：タイトルから始められる
+Block just before a hit lands to parry and stun | Bloquea justo antes del golpe para parar y aturdir | Bloqueie logo antes do golpe para aparar e atordoar | Blocke kurz vor dem Treffer, um zu parieren und zu betäuben | Bloque juste avant le coup pour parer et étourdir | Savuşturup sersemletmek için darbeden hemen önce blokla | صدّ قبل الضربة مباشرة لتصعق العدو | 攻撃の直前にガードするとパリィで気絶させる
++# points. Next: {0} | +# puntos. Siguiente: {0} | +# pontos. Próxima: {0} | +# Punkte. Als Nächstes: {0} | +# points. Ensuite : {0} | +# puan. Sırada: {0} | +# نقطة. التالي: {0} | +#点。次：{0}
++# points. Every rampart held | +# puntos. Todas las murallas defendidas | +# pontos. Todas as muralhas defendidas | +# Punkte. Alle Wälle gehalten | +# points. Tous les remparts tenus | +# puan. Bütün surlar savunuldu | +# نقطة. صمدت كل الأسوار | +#点。すべての城壁を守った
+Gatekeeper defeated | Guardián vencido | Guardião derrotado | Torwächter besiegt | Gardien vaincu | Bekçi yenildi | هُزم الحارس | 門番を撃破
+Shield broken | Escudo roto | Escudo quebrado | Schild zerbrochen | Bouclier brisé | Kalkan kırıldı | تحطم الدرع | 盾を破壊
+Blocked | Bloqueado | Bloqueado | Geblockt | Bloqué | Bloklandı | صُدّت | ガード
+Enraged | Enfurecido | Furioso | Rasend | Enragé | Öfkeli | هائج | 激怒
+The gate was hit | Golpearon la puerta | O portão foi atingido | Das Tor wurde getroffen | La porte est touchée | Kapı darbe aldı | أصيبت البوابة | 城門が攻撃された
+Parried | Parada perfecta | Aparou | Pariert | Paré | Savuşturuldu | صدّ مثالي | パリィ
+Here they come | Ahí vienen | Lá vêm eles | Da kommen sie | Les voilà | İşte geliyorlar | ها هم قادمون | 来るぞ
+Dodged | Esquivado | Esquivou | Ausgewichen | Esquivé | Kaçındın | تفاديت | 回避
+Swing your sword | Usa la espada | Use a espada | Schwing dein Schwert | Donne un coup d'épée | Kılıcını savur | لوّح بسيفك | 剣を振ろう
+Tap the sword to swing | Toca la espada para atacar | Toque na espada para atacar | Tippe auf das Schwert | Touche l'épée pour frapper | Vurmak için kılıca dokun | اضغط على السيف للضرب | 剣をタップで攻撃
+Jump | Saltar | Pular | Springen | Sauter | Zıpla | اقفز | ジャンプ
+Tap the up arrow to jump | Toca la flecha arriba para saltar | Toque na seta para cima para pular | Tippe auf den Pfeil nach oben | Touche la flèche haut pour sauter | Zıplamak için yukarı oka dokun | اضغط السهم العلوي للقفز | 上矢印をタップでジャンプ
+Block the arrow | Bloquea la flecha | Bloqueie a flecha | Blocke den Pfeil | Bloque la flèche | Oku blokla | صدّ السهم | 矢をガードしよう
+Tap the shield to block | Toca el escudo para bloquear | Toque no escudo para bloquear | Tippe auf den Schild | Touche le bouclier pour bloquer | Bloklamak için kalkana dokun | اضغط على الدرع للصد | 盾をタップでガード
+Dash past danger | Esquiva el peligro | Esquive do perigo | Weich der Gefahr aus | Esquive le danger | Tehlikeden sıyrıl | اندفع بعيدًا عن الخطر | ダッシュでかわそう
+Tap the dash button | Toca el botón de esquivar | Toque no botão de esquiva | Tippe auf den Ausweichknopf | Touche le bouton d'esquive | Atılma düğmesine dokun | اضغط زر الاندفاع | ダッシュボタンをタップ
+{0}, locked | {0}, bloqueado | {0}, bloqueado | {0}, gesperrt | {0}, verrouillé | {0}, kilitli | {0}، مقفل | {0}、ロック中
+Beat the Gatekeeper on wave # to open the Bell Tower | Vence al Guardián en la oleada # para abrir el Campanario | Vença o Guardião na onda # para abrir a Torre do sino | Besiege den Torwächter in Welle #, um den Glockenturm zu öffnen | Bats le Gardien à la vague # pour ouvrir le Clocher | Çan Kulesi için #. dalgada Bekçi'yi yen | اهزم الحارس في الموجة # لفتح برج الجرس | ウェーブ#の門番を倒すと鐘楼が開く
+Start at the {0}, wave # | Empezar en {0}, oleada # | Começar em {0}, onda # | Start: {0}, Welle # | Commencer : {0}, vague # | Başlangıç: {0}, #. dalga | البدء من {0}، الموجة # | {0}、ウェーブ#から始める
+You held the wall until wave | Aguantaste la muralla hasta la oleada | Você segurou a muralha até a onda | Du hast den Wall gehalten bis Welle | Tu as tenu le mur jusqu'à la vague | Suru tuttuğun dalga: | صمدت على السور حتى الموجة | 城壁を守ったウェーブ：

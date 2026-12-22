@@ -44,6 +44,12 @@ import { StorageVault } from '../utils/storageEngine.js';
 import { icon } from '../utils/icons.js';
 import { StarRoad } from '../utils/starRoad.js';
 
+/** The game opens in the player's language (games/shared/nexora-lang.js); English needs no word list. */
+const gameLangParam = () => {
+  const locale = i18n.getLocale();
+  return locale && locale !== 'en' ? `&lang=${encodeURIComponent(locale)}` : '';
+};
+
 function computeDailySeed4(gameId = 'nx') {
   const dayUtc = new Date().toISOString().slice(0, 10);
   const input = `${String(gameId || 'nx')}:${dayUtc}`;
@@ -378,7 +384,7 @@ export class GamePlayerView {
       } catch (_) {}
     }
 
-    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}&muted=${isMuted ? '1' : '0'}${initialStateParam}${forwardedShareParams}`;
+    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}&muted=${isMuted ? '1' : '0'}${gameLangParam()}${initialStateParam}${forwardedShareParams}`;
   }
 
   /**

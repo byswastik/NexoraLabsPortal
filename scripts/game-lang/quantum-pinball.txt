@@ -1,0 +1,58 @@
+Mission # | Misión # | Missão # | Mission # | Mission # | Görev # | المهمة # | ミッション#
+Mission # of #: | Misión # de #: | Missão # de #: | Mission # von #: | Mission # sur # : | Görev # / #: | المهمة # من #: | ミッション#/#：
+Light the A B C lanes | Ilumina los carriles A B C | Acenda as pistas A B C | Beleuchte die Bahnen A B C | Allume les couloirs A B C | A B C şeritlerini yak | أضئ الممرات A B C | A・B・Cのレーンを点灯
+Balls | Bolas | Bolas | Kugeln | Billes | Top | الكرات | ボール
+Keep the ball in play and light up the table. | Mantén la bola en juego e ilumina la mesa. | Mantenha a bola em jogo e acenda a mesa. | Halte die Kugel im Spiel und bring den Tisch zum Leuchten. | Garde la bille en jeu et illumine la table. | Topu oyunda tut ve masayı aydınlat. | أبقِ الكرة في اللعب وأضئ الطاولة. | ボールを落とさず、台を光らせよう。
+Rookie | Novato | Novato | Neuling | Débutant | Çaylak | مبتدئ | ルーキー
+Regular | Habitual | Regular | Stammgast | Habitué | Müdavim | معتاد | 常連
+Pro | Pro | Pro | Profi | Pro | Profesyonel | محترف | プロ
+Ace | As | Ás | Ass | As | As | بطل | エース
+Drop the P I N targets | Derriba los blancos P I N | Derrube os alvos P I N | Triff die Ziele P I N | Abats les cibles P I N | P I N hedeflerini düşür | أسقط أهداف P I N | P・I・Nの的を落とす
+Hit the bumpers # times | Golpea los bumpers # veces | Acerte os bumpers # vezes | Triff die Bumper # Mal | Touche les bumpers # fois | Tamponlara # kez vur | اضرب المصدات # مرة | バンパーに#回当てる
+Make a skill shot | Haz un tiro de precisión | Faça um tiro certeiro | Schaffe einen Skill Shot | Réussis un tir précis | Hassas atış yap | نفّذ رمية دقيقة | スキルショットを決める
+Reach the ×# multiplier | Llega al multiplicador ×# | Chegue ao multiplicador ×# | Erreiche den Multiplikator ×# | Atteins le multiplicateur ×# | ×# çarpanına ulaş | صل إلى المضاعف ×# | 倍率×#に到達
+Score # in one game | Consigue # en una partida | Faça # em um jogo | Erziele # in einem Spiel | Marque # en une partie | Tek oyunda # puan yap | سجّل # في لعبة واحدة | 1ゲームで#点
+Light the lanes # times in one game | Ilumina los carriles # veces en una partida | Acenda as pistas # vezes em um jogo | Beleuchte die Bahnen # Mal in einem Spiel | Allume les couloirs # fois en une partie | Tek oyunda şeritleri # kez yak | أضئ الممرات # مرات في لعبة واحدة | 1ゲームでレーンを#回点灯
+Hit the slingshots # times | Golpea los slingshots # veces | Acerte os slingshots # vezes | Triff die Slingshots # Mal | Touche les slingshots # fois | Sapanlara # kez vur | اضرب المقاليع # مرة | スリングショットに#回当てる
+#× bumper streak | Racha de bumpers ×# | Sequência de bumpers ×# | Bumper-Serie ×# | Série de bumpers ×# | Tampon serisi ×# | سلسلة مصدات ×# | バンパー連続 ×#
+Tilt! | ¡Falta! | Tilt! | Tilt! | Tilt ! | Tilt! | إمالة! | ティルト！
+Tilt warning | Aviso de falta | Aviso de tilt | Tilt-Warnung | Attention, tilt | Tilt uyarısı | تحذير إمالة | ティルト警告
+Nudge | Empujón | Empurrão | Schubs | Secousse | Dürtme | هزة | 揺らし
+Mission complete +# | Misión cumplida +# | Missão concluída +# | Mission erfüllt +# | Mission réussie +# | Görev tamam +# | اكتملت المهمة +# | ミッション達成 +#
+Table master! | ¡Maestro de la mesa! | Mestre da mesa! | Meister des Tischs! | Maître de la table ! | Masanın ustası! | سيد الطاولة! | 台の達人！
+Multiball! | ¡Multibola! | Multibola! | Multiball! | Multibille ! | Çoklu top! | كرات متعددة! | マルチボール！
+All three balls drained | Se fueron las tres bolas | As três bolas se foram | Alle drei Kugeln weg | Les trois billes sont perdues | Üç top da gitti | ضاعت الكرات الثلاث | 3球すべて終了
+New table record | Nuevo récord de la mesa | Novo recorde da mesa | Neuer Tischrekord | Nouveau record de la table | Masanın yeni rekoru | رقم قياسي للطاولة | 台の新記録
+The best score this table has seen from you. | Tu mejor puntuación en esta mesa. | Sua melhor pontuação nesta mesa. | Dein bester Wert an diesem Tisch. | Ton meilleur score sur cette table. | Bu masadaki en iyi skorun. | أفضل نتيجة لك على هذه الطاولة. | この台での自己ベスト。
+The table keeps playing while you decide. | La mesa sigue jugando mientras decides. | A mesa continua enquanto você decide. | Der Tisch spielt weiter, während du überlegst. | La table joue pendant que tu choisis. | Sen karar verirken masa oynamaya devam eder. | الطاولة تواصل اللعب ريثما تقرر. | 選んでいる間も台は動いている。
+Missions done this game: #. Next: {0} | Misiones en esta partida: #. Siguiente: {0} | Missões neste jogo: #. Próxima: {0} | Missionen in diesem Spiel: #. Nächste: {0} | Missions de cette partie : #. Suivante : {0} | Bu oyunda görev: #. Sıradaki: {0} | مهام هذه اللعبة: #. التالية: {0} | 達成ミッション：#。次：{0}
+Lit mission: {0} | Misión activa: {0} | Missão ativa: {0} | Aktive Mission: {0} | Mission en cours : {0} | Aktif görev: {0} | المهمة الحالية: {0} | 現在のミッション：{0}
+Light the A B C lanes. | Ilumina los carriles A B C. | Acenda as pistas A B C. | Beleuchte die Bahnen A B C. | Allume les couloirs A B C. | A B C şeritlerini yak. | أضئ الممرات A B C. | A・B・Cのレーンを点灯。
+Drop the P I N targets. | Derriba los blancos P I N. | Derrube os alvos P I N. | Triff die Ziele P I N. | Abats les cibles P I N. | P I N hedeflerini düşür. | أسقط أهداف P I N. | P・I・Nの的を落とす。
+Hit the bumpers # times. | Golpea los bumpers # veces. | Acerte os bumpers # vezes. | Triff die Bumper # Mal. | Touche les bumpers # fois. | Tamponlara # kez vur. | اضرب المصدات # مرة. | バンパーに#回当てる。
+Make a skill shot. | Haz un tiro de precisión. | Faça um tiro certeiro. | Schaffe einen Skill Shot. | Réussis un tir précis. | Hassas atış yap. | نفّذ رمية دقيقة. | スキルショットを決める。
+Reach the ×# multiplier. | Llega al multiplicador ×#. | Chegue ao multiplicador ×#. | Erreiche den Multiplikator ×#. | Atteins le multiplicateur ×#. | ×# çarpanına ulaş. | صل إلى المضاعف ×#. | 倍率×#に到達。
+Score # in one game. | Consigue # en una partida. | Faça # em um jogo. | Erziele # in einem Spiel. | Marque # en une partie. | Tek oyunda # puan yap. | سجّل # في لعبة واحدة. | 1ゲームで#点。
+Light the lanes # times in one game. | Ilumina los carriles # veces en una partida. | Acenda as pistas # vezes em um jogo. | Beleuchte die Bahnen # Mal in einem Spiel. | Allume les couloirs # fois en une partie. | Tek oyunda şeritleri # kez yak. | أضئ الممرات # مرات في لعبة واحدة. | 1ゲームでレーンを#回点灯。
+Hit the slingshots # times. | Golpea los slingshots # veces. | Acerte os slingshots # vezes. | Triff die Slingshots # Mal. | Touche les slingshots # fois. | Sapanlara # kez vur. | اضرب المقاليع # مرة. | スリングショットに#回当てる。
+Skill shot +# | Tiro de precisión +# | Tiro certeiro +# | Skill Shot +# | Tir précis +# | Hassas atış +# | رمية دقيقة +# | スキルショット +#
+All targets down! ×# | ¡Todos los blancos! ×# | Todos os alvos! ×# | Alle Ziele gefallen! ×# | Toutes les cibles ! ×# | Bütün hedefler düştü! ×# | سقطت كل الأهداف! ×# | 的をすべて撃破！×#
+All lanes lit! ×# | ¡Carriles iluminados! ×# | Pistas acesas! ×# | Alle Bahnen leuchten! ×# | Couloirs allumés ! ×# | Bütün şeritler yandı! ×# | أضيئت كل الممرات! ×# | 全レーン点灯！×#
+Ball saved | Bola salvada | Bola salva | Kugel gerettet | Bille sauvée | Top kurtarıldı | أُنقذت الكرة | ボールセーブ
+Ball save | Salvabolas | Salva-bola | Kugelschutz | Bille protégée | Top koruma | حماية الكرة | ボールセーブ
+Last ball | Última bola | Última bola | Letzte Kugel | Dernière bille | Son top | الكرة الأخيرة | 最後のボール
+Ball # | Bola # | Bola # | Kugel # | Bille # | #. top | الكرة # | ボール#
+Table goals | Objetivos | Objetivos | Tischziele | Objectifs | Masa hedefleri | أهداف الطاولة | 台の目標
+Light A B C | Ilumina A B C | Acenda A B C | A B C beleuchten | Allume A B C | A B C'yi yak | أضئ A B C | A B Cを点灯
+Spell PIN | Forma PIN | Forme PIN | PIN bilden | Épelle PIN | PIN yaz | كوّن PIN | PINをそろえる
+Multiplier | Multiplicador | Multiplicador | Multiplikator | Multiplicateur | Çarpan | المضاعف | 倍率
+Best to beat | Récord a batir | Recorde a bater | Zu schlagen | Record à battre | Geçilecek rekor | الرقم المطلوب | 目標ベスト
+None yet, set one now | Aún no hay, márcalo tú | Ainda não há, marque um | Noch keiner, leg los | Aucun, à toi de jouer | Henüz yok, şimdi yap | لا يوجد بعد، سجّل واحدًا | まだなし。今すぐ記録しよう
+Hold the right side, let go to launch | Mantén el lado derecho y suelta para lanzar | Segure o lado direito e solte para lançar | Rechte Seite halten, loslassen zum Start | Maintiens à droite, relâche pour lancer | Sağ tarafa basılı tut, bırakınca fırlar | اضغط مطولًا على اليمين ثم أفلت للإطلاق | 右側を長押しし、離して発射
+Hold, then let go to launch | Mantén y suelta para lanzar | Segure e solte para lançar | Halten, dann loslassen zum Start | Maintiens puis relâche pour lancer | Basılı tut, bırakınca fırlar | اضغط مطولًا ثم أفلت للإطلاق | 長押しして離すと発射
+Tap left | Toca a la izquierda | Toque à esquerda | Links tippen | Touche à gauche | Sola dokun | اضغط يسارًا | 左をタップ
+Tap right | Toca a la derecha | Toque à direita | Rechts tippen | Touche à droite | Sağa dokun | اضغط يمينًا | 右をタップ
+Click left | Clic a la izquierda | Clique à esquerda | Links klicken | Clique à gauche | Sola tıkla | انقر يسارًا | 左をクリック
+Click right | Clic a la derecha | Clique à direita | Rechts klicken | Clique à droite | Sağa tıkla | انقر يمينًا | 右をクリック
+Left flipper | Flipper izquierdo | Palheta esquerda | Linker Flipper | Flipper gauche | Sol kanat | المضرب الأيسر | 左フリッパー
+Right flipper | Flipper derecho | Palheta direita | Rechter Flipper | Flipper droit | Sağ kanat | المضرب الأيمن | 右フリッパー

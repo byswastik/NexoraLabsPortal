@@ -1,0 +1,76 @@
+Ink | Tinta | Tinta | Tinte | Encre | Mürekkep | الحبر | インク
+Draw | Dibujar | Desenhar | Zeichnen | Dessiner | Çiz | ارسم | 描く
+Builder | Editor | Editor | Baukasten | Éditeur | Yapıcı | المحرر | 作る
+Level builder | Editor de niveles | Editor de fases | Level-Baukasten | Éditeur de niveaux | Seviye yapıcı | محرر المستويات | レベル作成
+Shared puzzle loaded | Puzzle compartido cargado | Puzzle compartilhado carregado | Geteiltes Rätsel geladen | Puzzle partagé chargé | Paylaşılan bulmaca yüklendi | تم تحميل اللغز المشترك | 共有パズルを読み込みました
+Draw a shape, let it drop, crack every bad egg. | Dibuja una forma, déjala caer y rompe todos los huevos malos. | Desenhe uma forma, solte e quebre todos os ovos malvados. | Zeichne eine Form, lass sie fallen und knacke jedes böse Ei. | Dessine une forme, laisse-la tomber et casse tous les méchants œufs. | Bir şekil çiz, bırak düşsün, bütün kötü yumurtaları kır. | ارسم شكلًا ودعه يسقط ليكسر كل البيض الشرير. | 図形を描いて落とし、悪いタマゴを全部割ろう。
+All eggs cracked! | ¡Todos los huevos rotos! | Todos os ovos quebrados! | Alle Eier geknackt! | Tous les œufs cassés ! | Bütün yumurtalar kırıldı! | انكسر كل البيض! | タマゴ全滅！
+All eggs cracked | Todos los huevos rotos | Todos os ovos quebrados | Alle Eier geknackt | Tous les œufs cassés | Bütün yumurtalar kırıldı | انكسر كل البيض | タマゴ全滅
+Every egg cracked! | ¡Todos los huevos rotos! | Todos os ovos quebrados! | Jedes Ei geknackt! | Tous les œufs cassés ! | Bütün yumurtalar kırıldı! | انكسر كل البيض! | タマゴ全滅！
+Every egg cracked | Todos los huevos rotos | Todos os ovos quebrados | Jedes Ei geknackt | Tous les œufs cassés | Bütün yumurtalar kırıldı | انكسر كل البيض | タマゴ全滅
+Level #: {0} | Nivel #: {0} | Fase #: {0} | Level #: {0} | Niveau # : {0} | Seviye #: {0} | المستوى #: {0} | レベル#：{0}
+The First Drop | La primera caída | A primeira queda | Der erste Fall | La première chute | İlk düşüş | السقطة الأولى | 最初の一滴
+Twin Mischief | Gemelos traviesos | Gêmeos travessos | Freche Zwillinge | Jumeaux farceurs | Yaramaz ikizler | توأمان مشاغبان | いたずら双子
+Under the Roof | Bajo el techo | Sob o telhado | Unter dem Dach | Sous le toit | Çatının altında | تحت السقف | 屋根の下
+Boulder Bowling | Bolos con rocas | Boliche de pedra | Fels-Bowling | Bowling de rochers | Kaya bowlingi | بولينغ الصخور | 岩ボウリング
+See-Saw Catapult | Catapulta balancín | Catapulta gangorra | Wippen-Katapult | Catapulte à bascule | Tahterevalli mancınığı | منجنيق الأرجوحة | シーソー投石機
+The Spiked Pendulum | El péndulo con púas | O pêndulo com espinhos | Das Stachelpendel | Le pendule à pointes | Dikenli sarkaç | البندول الشائك | トゲ振り子
+Wooden Cage Slat | La jaula de madera | A jaula de madeira | Der Holzkäfig | La cage en bois | Tahta kafes | القفص الخشبي | 木のオリ
+Trampoline Launch | Salto en trampolín | Salto de trampolim | Trampolinstart | Envol en trampoline | Trambolin fırlatması | قفزة الترامبولين | トランポリン発射
+TNT Blast Zone | Zona de TNT | Zona de TNT | TNT-Zone | Zone de TNT | TNT bölgesi | منطقة المتفجرات | TNT爆破地帯
+Spike Hazard Cavern | Cueva de púas | Caverna de espinhos | Stachelhöhle | Grotte à pointes | Diken mağarası | كهف الأشواك | トゲの洞くつ
+Domino Cascade | Cascada de dominó | Cascata de dominó | Domino-Kaskade | Cascade de dominos | Domino şelalesi | شلال الدومينو | ドミノ倒し
+Portal Wormhole | Agujero de portales | Túnel de portais | Portal-Wurmloch | Trou de portails | Portal tüneli | ثقب البوابات | ポータルの穴
+Double Trouble & TNT | Doble lío con TNT | Encrenca dupla com TNT | Doppelter Ärger mit TNT | Double danger et TNT | Çifte bela ve TNT | متاعب مضاعفة ومتفجرات | 二重のピンチとTNT
+Pendulum & Trampoline | Péndulo y trampolín | Pêndulo e trampolim | Pendel und Trampolin | Pendule et trampoline | Sarkaç ve trambolin | بندول وترامبولين | 振り子とトランポリン
+Citadel of the Egg King | La ciudadela del Rey Huevo | A cidadela do Rei Ovo | Zitadelle des Eierkönigs | La citadelle du Roi Œuf | Yumurta Kralı'nın kalesi | قلعة ملك البيض | タマゴ王の城
+Ink left | Tinta restante | Tinta restante | Tinte übrig | Encre restante | Kalan mürekkep | الحبر المتبقي | 残りインク
+Total score | Puntuación total | Pontuação total | Gesamtpunkte | Score total | Toplam skor | مجموع النقاط | 合計スコア
+Try for 3 stars | Intenta las 3 estrellas | Tente as 3 estrelas | Hol dir 3 Sterne | Vise les 3 étoiles | 3 yıldızı dene | جرّب الحصول على 3 نجوم | 星3つをねらう
+The eggs survived | Los huevos sobrevivieron | Os ovos sobreviveram | Die Eier haben überlebt | Les œufs ont survécu | Yumurtalar kurtuldu | نجا البيض | タマゴは無事だった
+Drop something heavier, or let it fall from higher up. | Suelta algo más pesado o déjalo caer desde más alto. | Solte algo mais pesado ou deixe cair de mais alto. | Lass etwas Schwereres fallen oder aus größerer Höhe. | Lâche quelque chose de plus lourd, ou de plus haut. | Daha ağır bir şey bırak ya da daha yüksekten düşür. | أسقط شيئًا أثقل أو من مكان أعلى. | もっと重い物を、もっと高い所から落とそう。
+Drop something heavier, or from higher up. | Suelta algo más pesado o desde más alto. | Solte algo mais pesado ou de mais alto. | Lass etwas Schwereres fallen oder aus größerer Höhe. | Lâche quelque chose de plus lourd, ou de plus haut. | Daha ağır bir şey ya da daha yüksekten bırak. | أسقط شيئًا أثقل أو من مكان أعلى. | もっと重い物を、もっと高い所から落とそう。
+# eggs are still in one piece. Drop something heavier, or from higher up. | Quedan # huevos enteros. Suelta algo más pesado o desde más alto. | Ainda há # ovos inteiros. Solte algo mais pesado ou de mais alto. | # Eier sind noch ganz. Lass etwas Schwereres fallen oder aus größerer Höhe. | # œufs sont encore entiers. Lâche quelque chose de plus lourd, ou de plus haut. | # yumurta hâlâ sağlam. Daha ağır bir şey ya da daha yüksekten bırak. | بقيت # بيضات سليمة. أسقط شيئًا أثقل أو من مكان أعلى. | まだ#個残っている。もっと重い物を、もっと高い所から。
+One egg is still in one piece. Drop something heavier, or from higher up. | Queda un huevo entero. Suelta algo más pesado o desde más alto. | Ainda há um ovo inteiro. Solte algo mais pesado ou de mais alto. | Ein Ei ist noch ganz. Lass etwas Schwereres fallen oder aus größerer Höhe. | Un œuf est encore entier. Lâche quelque chose de plus lourd, ou de plus haut. | Bir yumurta hâlâ sağlam. Daha ağır bir şey ya da daha yüksekten bırak. | بقيت بيضة واحدة سليمة. أسقط شيئًا أثقل أو من مكان أعلى. | あと1個残っている。もっと重い物を、もっと高い所から。
+Spend less ink to earn more stars. | Gasta menos tinta para ganar más estrellas. | Gaste menos tinta para ganhar mais estrelas. | Weniger Tinte bringt mehr Sterne. | Moins d'encre donne plus d'étoiles. | Daha az mürekkep, daha çok yıldız. | حبر أقل يعني نجومًا أكثر. | インクが少ないほど星が増える。
+Pick a piece, then tap the sheet to place it. | Elige una pieza y toca la hoja para colocarla. | Escolha uma peça e toque na folha para colocar. | Wähle ein Teil und tippe auf das Blatt. | Choisis une pièce, puis touche la feuille. | Bir parça seç, sonra kâğıda dokun. | اختر قطعة ثم اضغط على الورقة لوضعها. | 部品を選び、紙をタップして置こう。
+Egg | Huevo | Ovo | Ei | Œuf | Yumurta | بيضة | タマゴ
+Wood | Madera | Madeira | Holz | Bois | Tahta | خشب | 木
+Glass | Vidrio | Vidro | Glas | Verre | Cam | زجاج | ガラス
+Stone | Piedra | Pedra | Stein | Pierre | Taş | حجر | 石
+Egg, #° | Huevo, #° | Ovo, #° | Ei, #° | Œuf, #° | Yumurta, #° | بيضة، #° | タマゴ、#°
+Wood Plank | Tabla de madera | Tábua | Holzbrett | Planche | Tahta | لوح خشبي | 木の板
+Glass Block | Bloque de vidrio | Bloco de vidro | Glasblock | Bloc de verre | Cam blok | مكعب زجاجي | ガラスブロック
+Stone Pillar | Pilar de piedra | Pilar de pedra | Steinsäule | Pilier de pierre | Taş sütun | عمود حجري | 石の柱
+Hazard TNT | TNT | TNT | TNT | TNT | TNT | متفجرات | TNT
+{0}, #° | {0}, #° | {0}, #° | {0}, #° | {0}, #° | {0}, #° | {0}، #° | {0}、#°
+Pieces: # / # | Piezas: # / # | Peças: # / # | Teile: # / # | Pièces : # / # | Parça: # / # | القطع: # / # | 部品：# / #
+Rotate | Girar | Girar | Drehen | Tourner | Döndür | تدوير | 回転
+Sample | Ejemplo | Exemplo | Beispiel | Exemple | Örnek | مثال | 見本
+Clear | Borrar | Limpar | Leeren | Effacer | Temizle | مسح | 消す
+Play it | Jugarlo | Jogar | Spielen | Y jouer | Oyna | العبه | 遊ぶ
+Copy link | Copiar enlace | Copiar link | Link kopieren | Copier le lien | Bağlantıyı kopyala | نسخ الرابط | リンクをコピー
+Crack! | ¡Crac! | Crac! | Knack! | Crac ! | Çat! | طق! | パキッ！
+Smash! | ¡Zas! | Pá! | Zack! | Vlan ! | Güm! | تحطم! | ガシャン！
+Crunch! | ¡Crunch! | Croc! | Knirsch! | Crounch ! | Kırt! | قرقشة! | バリッ！
+Boom! | ¡Bum! | Bum! | Bumm! | Boum ! | Bum! | بوم! | ドカン！
+Clonk! | ¡Clonc! | Clonc! | Klonk! | Clonc ! | Tonk! | طنين! | ゴンッ！
+Ha ha! | ¡Ja, ja! | Ha ha! | Haha! | Ha ha ! | Ha ha! | هاها! | ハハッ！
+One more hit! | ¡Un golpe más! | Mais um golpe! | Noch ein Treffer! | Encore un coup ! | Bir vuruş daha! | ضربة أخرى! | あと一発！
+Custom level | Nivel propio | Fase própria | Eigenes Level | Niveau perso | Özel seviye | مستوى خاص | オリジナルレベル
+Custom level: {0} | Nivel propio: {0} | Fase própria: {0} | Eigenes Level: {0} | Niveau perso : {0} | Özel seviye: {0} | مستوى خاص: {0} | オリジナル：{0}
+Your own puzzle | Tu propio puzzle | Seu próprio puzzle | Dein eigenes Rätsel | Ton propre puzzle | Kendi bulmacan | لغزك الخاص | 自分のパズル
+Custom Blueprint | Plano propio | Projeto próprio | Eigener Bauplan | Plan perso | Özel plan | مخطط خاص | 自作の設計図
+Out of ink | Sin tinta | Sem tinta | Keine Tinte mehr | Plus d'encre | Mürekkep bitti | نفد الحبر | インク切れ
+Draw another | Dibuja otra | Desenhe outra | Zeichne noch eine | Dessine encore | Bir tane daha çiz | ارسم شكلًا آخر | もう1つ描こう
+Main levels | Niveles principales | Fases principais | Hauptlevel | Niveaux principaux | Ana seviyeler | المستويات الأساسية | メインレベル
+All levels | Todos los niveles | Todas as fases | Alle Level | Tous les niveaux | Bütün seviyeler | كل المستويات | 全レベル
+Replay level | Repetir nivel | Repetir fase | Level wiederholen | Rejouer le niveau | Seviyeyi tekrarla | إعادة المستوى | もう一度挑戦
+Ink saved | Tinta ahorrada | Tinta poupada | Tinte gespart | Encre gardée | Kalan mürekkep | الحبر الموفر | 節約インク
+Use less ink for three stars | Usa menos tinta para tres estrellas | Use menos tinta para três estrelas | Nimm weniger Tinte für drei Sterne | Utilise moins d'encre pour trois étoiles | Üç yıldız için daha az mürekkep kullan | استخدم حبرًا أقل لثلاث نجوم | インクを減らすと星3つ
+The eggs win this round | Los huevos ganan esta ronda | Os ovos venceram esta rodada | Diese Runde geht an die Eier | Les œufs gagnent cette manche | Bu turu yumurtalar kazandı | فاز البيض بهذه الجولة | この勝負はタマゴの勝ち
+Heavy blocks dropped from higher up crack eggs best | Los bloques pesados desde lo alto rompen mejor los huevos | Blocos pesados soltos do alto quebram melhor | Schwere Blöcke aus großer Höhe knacken Eier am besten | Les blocs lourds lâchés de haut cassent mieux les œufs | Yüksekten bırakılan ağır bloklar en iyisidir | الكتل الثقيلة من الأعلى تكسر البيض أفضل | 重い物を高くから落とすのがコツ
+Link copied. Send it to a friend. | Enlace copiado. Envíaselo a un amigo. | Link copiado. Mande para um amigo. | Link kopiert. Schick ihn einem Freund. | Lien copié. Envoie-le à un ami. | Bağlantı kopyalandı. Bir arkadaşına gönder. | تم نسخ الرابط. أرسله إلى صديق. | リンクをコピーしました。友だちに送ろう。
+The link could not be copied. | No se pudo copiar el enlace. | Não foi possível copiar o link. | Der Link ließ sich nicht kopieren. | Le lien n'a pas pu être copié. | Bağlantı kopyalanamadı. | تعذر نسخ الرابط. | リンクをコピーできませんでした。
+The link is in the address bar, ready to copy. | El enlace está en la barra de direcciones. | O link está na barra de endereço. | Der Link steht in der Adressleiste. | Le lien est dans la barre d'adresse. | Bağlantı adres çubuğunda. | الرابط في شريط العنوان. | リンクはアドレスバーにあります。
+A friend's puzzle: # pieces | El puzzle de un amigo: # piezas | O puzzle de um amigo: # peças | Rätsel von einem Freund: # Teile | Le puzzle d'un ami : # pièces | Bir arkadaşının bulmacası: # parça | لغز من صديق: # قطعة | 友だちのパズル：部品#個

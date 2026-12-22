@@ -1,0 +1,79 @@
+Your move | Tu turno | Sua vez | Du bist am Zug | À toi de jouer | Sıra sende | دورك | あなたの番
+vs Computer · {0} | contra la máquina · {0} | contra o computador · {0} | gegen Computer · {0} | contre l'ordinateur · {0} | bilgisayara karşı · {0} | ضد الحاسوب · {0} | 対コンピューター・{0}
+Points | Puntos | Pontos | Punkte | Points | Puan | النقاط | ポイント
+No moves yet | Sin jugadas aún | Nenhum lance ainda | Noch keine Züge | Aucun coup | Henüz hamle yok | لا حركات بعد | まだ指し手なし
+Calm, full-rules chess on a walnut board. | Ajedrez tranquilo y completo en un tablero de nogal. | Xadrez calmo e completo num tabuleiro de nogueira. | Ruhiges Schach mit allen Regeln auf Walnussholz. | Des échecs complets et calmes sur un plateau en noyer. | Ceviz tahtada sakin, tam kurallı satranç. | شطرنج هادئ بكل القواعد على لوح من الجوز. | クルミの盤で楽しむ、落ち着いた本格チェス。
+Two players | Dos jugadores | Dois jogadores | Zwei Spieler | Deux joueurs | İki oyuncu | لاعبان | 2人で対戦
+Puzzles | Puzzles | Puzzles | Rätsel | Problèmes | Bulmacalar | ألغاز | パズル
+Level: {0} | Nivel: {0} | Nível: {0} | Stufe: {0} | Niveau : {0} | Seviye: {0} | المستوى: {0} | 強さ：{0}
+Opponent | Rival | Adversário | Gegner | Adversaire | Rakip | الخصم | 相手
+Computer | Máquina | Computador | Computer | Ordinateur | Bilgisayar | الحاسوب | コンピューター
+Turn board for Black | Girar para negras | Girar para as pretas | Brett für Schwarz drehen | Tourner pour les Noirs | Siyah için tahtayı çevir | اقلب اللوح للأسود | 黒番で盤を回す
+Checkmate | Jaque mate | Xeque-mate | Schachmatt | Échec et mat | Şah mat | كش مات | チェックメイト
+A well played game. | Una partida bien jugada. | Uma partida bem jogada. | Eine gute Partie. | Une belle partie. | İyi oynanmış bir oyun. | مباراة رائعة. | 見事な対局。
+See the board | Ver el tablero | Ver o tabuleiro | Brett ansehen | Voir l'échiquier | Tahtayı gör | شاهد اللوح | 盤を見る
+Promote your pawn | Corona tu peón | Promova seu peão | Bauern umwandeln | Promouvoir le pion | Piyonunu terfi ettir | رقِّ بيدقك | ポーンの昇格
+Queen | Dama | Dama | Dame | Dame | Vezir | الوزير | クイーン
+Rook | Torre | Torre | Turm | Tour | Kale | القلعة | ルーク
+Bishop | Alfil | Bispo | Läufer | Fou | Fil | الفيل | ビショップ
+Knight | Caballo | Cavalo | Springer | Cavalier | At | الحصان | ナイト
+Pawn | Peón | Peão | Bauer | Pion | Piyon | البيدق | ポーン
+King | Rey | Rei | König | Roi | Şah | الملك | キング
+Novice | Principiante | Iniciante | Anfänger | Débutant | Acemi | مبتدئ | 初級
+Intermediate | Intermedio | Intermediário | Fortgeschritten | Intermédiaire | Orta seviye | متوسط المستوى | 中級
+Master | Maestro | Mestre | Meister | Maître | Usta | محترف | 上級
+Arrow keys to aim, Space to pick up | Flechas para apuntar, Espacio para coger | Setas para mirar, Espaço para pegar | Pfeiltasten zielen, Leertaste nimmt auf | Flèches pour viser, Espace pour prendre | Oklarla seç, Boşluk ile al | الأسهم للتصويب والمسافة للالتقاط | 矢印で選び、スペースで持つ
+Arrow keys to aim, Enter to pick up | Flechas para apuntar, Enter para coger | Setas para mirar, Enter para pegar | Pfeiltasten zielen, Enter nimmt auf | Flèches pour viser, Entrée pour prendre | Oklarla seç, Enter ile al | الأسهم للتصويب وEnter للالتقاط | 矢印で選び、Enterで持つ
+W A S D to aim, Space to pick up | W A S D para apuntar, Espacio para coger | W A S D para mirar, Espaço para pegar | W A S D zielen, Leertaste nimmt auf | W A S D pour viser, Espace pour prendre | W A S D ile seç, Boşluk ile al | W A S D للتصويب والمسافة للالتقاط | WASDで選び、スペースで持つ
+Tap a piece to pick it up | Toca una pieza para cogerla | Toque numa peça para pegar | Tippe auf eine Figur | Touche une pièce pour la prendre | Almak için bir taşa dokun | اضغط على قطعة لالتقاطها | 駒をタップして持つ
+Click a piece to pick it up | Haz clic en una pieza para cogerla | Clique numa peça para pegar | Klicke auf eine Figur | Clique sur une pièce pour la prendre | Almak için bir taşa tıkla | انقر على قطعة لالتقاطها | 駒をクリックして持つ
+Aim at a dot, then press Space | Apunta a un punto y pulsa Espacio | Mire num ponto e aperte Espaço | Ziele auf einen Punkt, dann Leertaste | Vise un point, puis Espace | Bir noktaya gel, Boşluk'a bas | صوّب نحو نقطة ثم اضغط المسافة | 点を選んでスペース
+Aim at a dot, then press Enter | Apunta a un punto y pulsa Enter | Mire num ponto e aperte Enter | Ziele auf einen Punkt, dann Enter | Vise un point, puis Entrée | Bir noktaya gel, Enter'a bas | صوّب نحو نقطة ثم اضغط Enter | 点を選んでEnter
+Tap a dot to move there | Toca un punto para mover ahí | Toque num ponto para mover | Tippe auf einen Punkt, um zu ziehen | Touche un point pour y aller | Oynamak için bir noktaya dokun | اضغط على نقطة للتحرك إليها | 点をタップして動かす
+Click a dot to move there | Haz clic en un punto para mover ahí | Clique num ponto para mover | Klicke auf einen Punkt, um zu ziehen | Clique sur un point pour y aller | Oynamak için bir noktaya tıkla | انقر على نقطة للتحرك إليها | 点をクリックして動かす
+Puzzle | Puzzle | Puzzle | Rätsel | Problème | Bulmaca | لغز | パズル
+White | Blancas | Brancas | Weiß | Blancs | Beyaz | الأبيض | 白
+Black | Negras | Pretas | Schwarz | Noirs | Siyah | الأسود | 黒
+Mate in one | Mate en una | Mate em um | Matt in eins | Mat en un coup | Tek hamlede mat | مات في نقلة | 1手詰め
+Mate in one · # | Mate en una · # | Mate em um · # | Matt in eins · # | Mat en un coup · # | Tek hamlede mat · # | مات في نقلة · # | 1手詰め・#
+Checkmated | Jaque mate | Levou mate | Matt gesetzt | Maté | Mat oldu | مات | 詰み
+Winner | Ganador | Vencedor | Sieger | Gagnant | Kazanan | الفائز | 勝者
+Check! | ¡Jaque! | Xeque! | Schach! | Échec ! | Şah! | كش! | チェック！
+Thinking | Pensando | Pensando | Denkt nach | Réfléchit | Düşünüyor | يفكر | 考え中
+To move | Juega | Joga | Am Zug | Au trait | Sırada | دوره | 手番
+No captures yet | Sin capturas aún | Nenhuma captura ainda | Noch nichts geschlagen | Aucune prise | Henüz taş alınmadı | لا قطع مأخوذة بعد | まだ取った駒なし
+Press M again to switch mode | Pulsa M otra vez para cambiar de modo | Aperte M de novo para trocar o modo | Drücke noch mal M für den Moduswechsel | Appuie encore sur M pour changer de mode | Mod değiştirmek için M'ye tekrar bas | اضغط M مجددًا لتغيير الوضع | もう一度Mでモード変更
+Not mate. Try again | No es mate. Inténtalo otra vez | Não é mate. Tente de novo | Kein Matt. Noch einmal | Ce n'est pas mat. Réessaie | Mat değil. Tekrar dene | ليس ماتًا. حاول مجددًا | 詰みではない。もう一度
+No legal moves and no check, so it is a draw. | Sin jugadas legales ni jaque: son tablas. | Sem lances legais e sem xeque: empate. | Kein legaler Zug und kein Schach, also remis. | Aucun coup légal et pas d'échec : partie nulle. | Yasal hamle ve şah yok, berabere. | لا حركات قانونية ولا كش، فالنتيجة تعادل. | 合法手もチェックもないので引き分け。
+The same position came up three times. | La misma posición salió tres veces. | A mesma posição apareceu três vezes. | Dieselbe Stellung kam dreimal vor. | La même position est apparue trois fois. | Aynı konum üç kez oluştu. | تكرر الوضع نفسه ثلاث مرات. | 同じ局面が3回現れた。
+Fifty moves passed without a capture or a pawn move. | Cincuenta jugadas sin captura ni avance de peón. | Cinquenta lances sem captura nem lance de peão. | Fünfzig Züge ohne Schlagen oder Bauernzug. | Cinquante coups sans prise ni coup de pion. | Elli hamle taş alınmadan ve piyon oynanmadan geçti. | مرت خمسون نقلة دون أخذ أو تحريك بيدق. | 50手の間、駒の取り合いもポーンの動きもなかった。
+Neither side has enough pieces left to checkmate. | Ningún bando tiene piezas para dar mate. | Nenhum lado tem peças para dar mate. | Keine Seite hat genug Figuren zum Matt. | Aucun camp n'a assez de pièces pour mater. | İki tarafın da mat için yeterli taşı yok. | لا يملك أي طرف قطعًا كافية للمات. | どちらも詰ませる駒が足りない。
+The game is drawn. | La partida es tablas. | A partida empatou. | Die Partie ist remis. | La partie est nulle. | Oyun berabere. | المباراة تعادل. | 引き分け。
+You beat the computer on {0}. | Has ganado a la máquina en {0}. | Você venceu o computador no {0}. | Du hast den Computer auf {0} geschlagen. | Tu as battu l'ordinateur en {0}. | Bilgisayarı {0} seviyesinde yendin. | هزمت الحاسوب على مستوى {0}. | {0}のコンピューターに勝った。
+The computer wins this one. | Esta vez gana la máquina. | Desta vez o computador venceu. | Diesmal gewinnt der Computer. | L'ordinateur gagne cette fois. | Bu kez bilgisayar kazandı. | فاز الحاسوب هذه المرة. | 今回はコンピューターの勝ち。
+White wins. | Ganan las blancas. | As brancas vencem. | Weiß gewinnt. | Les Blancs gagnent. | Beyaz kazandı. | فاز الأبيض. | 白の勝ち。
+Black wins. | Ganan las negras. | As pretas vencem. | Schwarz gewinnt. | Les Noirs gagnent. | Siyah kazandı. | فاز الأسود. | 黒の勝ち。
+Time's up | Se acabó el tiempo | Tempo esgotado | Zeit abgelaufen | Temps écoulé | Süre doldu | انتهى الوقت | 時間切れ
+You solved 1 puzzle. | Resolviste 1 puzzle. | Você resolveu 1 puzzle. | Du hast 1 Rätsel gelöst. | Tu as résolu 1 problème. | 1 bulmaca çözdün. | حللت لغزًا واحدًا. | パズルを1問解いた。
+You solved # puzzles. | Resolviste # puzzles. | Você resolveu # puzzles. | Du hast # Rätsel gelöst. | Tu as résolu # problèmes. | # bulmaca çözdün. | حللت # ألغاز. | パズルを#問解いた。
+Stalemate | Ahogado | Afogado | Patt | Pat | Pat | جمود | ステイルメイト
+Draw by repetition | Tablas por repetición | Empate por repetição | Remis durch Wiederholung | Nulle par répétition | Tekrardan berabere | تعادل بالتكرار | 千日手
+Puzzle rush | Carrera de puzzles | Corrida de puzzles | Rätseljagd | Course aux problèmes | Bulmaca yarışı | سباق الألغاز | パズルラッシュ
+Against the computer, {0} | Contra la máquina, {0} | Contra o computador, {0} | Gegen den Computer, {0} | Contre l'ordinateur, {0} | Bilgisayara karşı, {0} | ضد الحاسوب، {0} | 対コンピューター、{0}
+Beat the Hard computer for three stars | Gana a la máquina en Difícil para tres estrellas | Vença o computador no Difícil para três estrelas | Schlag den Computer auf Schwer für drei Sterne | Bats l'ordinateur en Difficile pour trois étoiles | Üç yıldız için Zor bilgisayarı yen | اهزم الحاسوب على الصعب لثلاث نجوم | 「むずかしい」に勝つと星3つ
+Solve # puzzles for three stars | Resuelve # puzzles para tres estrellas | Resolva # puzzles para três estrelas | Löse # Rätsel für drei Sterne | Résous # problèmes pour trois étoiles | Üç yıldız için # bulmaca çöz | حل # ألغاز لثلاث نجوم | #問解くと星3つ
+Puzzle # of # · # solved | Puzzle # de # · # resueltos | Puzzle # de # · # resolvidos | Rätsel # von # · # gelöst | Problème # sur # · # résolus | Bulmaca # / # · # çözüldü | اللغز # من # · حُل # | パズル#/#・#問正解
+Checkmate. You win | Jaque mate. Has ganado | Xeque-mate. Você venceu | Schachmatt. Du gewinnst | Échec et mat. Tu as gagné | Şah mat. Kazandın | كش مات. لقد فزت | チェックメイト。あなたの勝ち
+Checkmate. Computer wins | Jaque mate. Gana la máquina | Xeque-mate. O computador venceu | Schachmatt. Der Computer gewinnt | Échec et mat. L'ordinateur gagne | Şah mat. Bilgisayar kazandı | كش مات. فاز الحاسوب | チェックメイト。コンピューターの勝ち
+Checkmate. White wins | Jaque mate. Ganan las blancas | Xeque-mate. As brancas vencem | Schachmatt. Weiß gewinnt | Échec et mat. Les Blancs gagnent | Şah mat. Beyaz kazandı | كش مات. فاز الأبيض | チェックメイト。白の勝ち
+Checkmate. Black wins | Jaque mate. Ganan las negras | Xeque-mate. As pretas vencem | Schachmatt. Schwarz gewinnt | Échec et mat. Les Noirs gagnent | Şah mat. Siyah kazandı | كش مات. فاز الأسود | チェックメイト。黒の勝ち
+Check! Your move | ¡Jaque! Tu turno | Xeque! Sua vez | Schach! Du bist am Zug | Échec ! À toi de jouer | Şah! Sıra sende | كش! دورك | チェック！あなたの番
+Computer is thinking | La máquina está pensando | O computador está pensando | Der Computer denkt nach | L'ordinateur réfléchit | Bilgisayar düşünüyor | الحاسوب يفكر | コンピューターが考え中
+White to move | Juegan blancas | Brancas jogam | Weiß am Zug | Trait aux Blancs | Sıra beyazda | دور الأبيض | 白の番
+Black to move | Juegan negras | Pretas jogam | Schwarz am Zug | Trait aux Noirs | Sıra siyahta | دور الأسود | 黒の番
+White to move · Check! | Juegan blancas · ¡Jaque! | Brancas jogam · Xeque! | Weiß am Zug · Schach! | Trait aux Blancs · Échec ! | Sıra beyazda · Şah! | دور الأبيض · كش! | 白の番・チェック！
+Black to move · Check! | Juegan negras · ¡Jaque! | Pretas jogam · Xeque! | Schwarz am Zug · Schach! | Trait aux Noirs · Échec ! | Sıra siyahta · Şah! | دور الأسود · كش! | 黒の番・チェック！
+Back to a full game | Volver a la partida | Voltar à partida | Zurück zur Partie | Retour à la partie | Tam oyuna dön | العودة إلى مباراة كاملة | 対局に戻る
+Restart puzzles | Reiniciar puzzles | Recomeçar puzzles | Rätsel neu starten | Recommencer les problèmes | Bulmacaları baştan başlat | إعادة الألغاز | パズルを最初から
+Back to the board | Volver al tablero | Voltar ao tabuleiro | Zurück zum Brett | Retour à l'échiquier | Tahtaya dön | العودة إلى اللوح | 盤に戻る
+Draw | Tablas | Empate | Remis | Nulle | Berabere | تعادل | 引き分け

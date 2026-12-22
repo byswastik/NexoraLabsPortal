@@ -4,6 +4,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { i18n, NexoraI18n, SUPPORTED_LOCALES, DEFAULT_LOCALE, TRANSLATIONS, t } from '../portal/utils/i18n.js';
 import { Router } from '../portal/router/router.js';
+import vm from 'vm';
+import { buildLists, GAME_LANGS } from '../scripts/build-game-lang.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -188,6 +190,46 @@ assert(!robotsContent.includes('Disallow: /games/\n'), 'robots.txt must NOT disa
 assert(robotsContent.includes('Allow: /games/active/'), 'robots.txt must explicitly allow /games/active/ for Googlebot Chromium WRS');
 assert(robotsContent.includes('Allow: /assets/'), 'robots.txt must explicitly allow /assets/');
 console.log('✓ robots.txt crawler accessibility and WRS rendering directives verified.');
+
+// The games speak the same languages: tables are complete, the built lists are current, every game loads them
+const { lists: gameLists, problems: gameLangProblems, count: gameLines } = buildLists();
+assert.deepStrictEqual(gameLangProblems, [], 'every line in scripts/game-lang must have all languages and the same {n} words');
+assert.deepStrictEqual([...GAME_LANGS].sort(), expectedLocales.filter(l => l !== 'en').sort(), 'games must cover every portal language');
+GAME_LANGS.forEach(loc => {
+  assert.strictEqual(fs.readFileSync(path.join(rootDir, `games/shared/lang/${loc}.js`), 'utf8'), gameLists[loc], `games/shared/lang/${loc}.js is out of date: run node scripts/build-game-lang.js`);
+});
+const gamesDir = path.join(rootDir, 'games/active');
+fs.readdirSync(gamesDir).filter(id => fs.existsSync(path.join(gamesDir, id, 'index.html'))).forEach(id => {
+  const html = fs.readFileSync(path.join(gamesDir, id, 'index.html'), 'utf8');
+  const at = html.indexOf('/games/shared/nexora-lang.js');
+  assert(at > 0 && at < html.indexOf('/games/shared/nexora-sdk.js'), `${id} must load nexora-lang.js before anything draws words`);
+});
+const gameInLanguage = (loc, game = 'neon-chess') => {
+  const drawn = [];
+  class Ctx { fillText(text) { drawn.push(text); } }
+  const page = {
+    location: { search: `?seed=AB12&lang=${loc}`, pathname: `/games/active/${game}/index.html` },
+    CanvasRenderingContext2D: Ctx,
+    MutationObserver: class { observe() {} },
+    document: { readyState: 'loading', documentElement: { appendChild() {} }, createElement: () => ({}), write() {}, addEventListener() {} }
+  };
+  page.window = page;
+  vm.createContext(page);
+  vm.runInContext(fs.readFileSync(path.join(rootDir, 'games/shared/nexora-lang.js'), 'utf8'), page);
+  if (loc !== 'en') vm.runInContext(gameLists[loc], page);
+  return (text) => { new Ctx().fillText(text); return drawn.pop(); };
+};
+const german = gameInLanguage('de');
+assert.strictEqual(german('Paused'), 'Pause');
+assert.strictEqual(german('Best 12,480'), 'Rekord 12,480', 'numbers must survive the translation');
+assert.strictEqual(german('Level 3: Under the Roof'), 'Level 3: Unter dem Dach', 'words inside a line are translated too');
+assert.strictEqual(german('12,480'), '12,480');
+assert.strictEqual(german('Anything new'), 'Anything new', 'a line without a translation stays as it is');
+assert.strictEqual(german('Draw'), 'Remis', 'a game may give a word its own meaning');
+assert.strictEqual(gameInLanguage('de', 'draw-to-smash')('Draw'), 'Zeichnen');
+assert.strictEqual(gameInLanguage('en')('Paused'), 'Paused');
+assert(gameInLanguage('ar')('Paused').startsWith('\u200f'), 'Arabic lines keep their punctuation on the right side');
+console.log(`✓ All games speak ${GAME_LANGS.length + 1} languages (${gameLines} lines each).`);
 
 console.log('\n======================================================');
 console.log('ALL DOMAIN 26 i18n & RTL SUITE TESTS PASSED PERFECTLY!');

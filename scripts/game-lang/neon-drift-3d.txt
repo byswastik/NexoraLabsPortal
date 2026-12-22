@@ -1,0 +1,73 @@
+Stage # / # | Etapa # / # | Etapa # / # | Etappe # / # | Étape # / # | Etap # / # | المرحلة # / # | ステージ # / #
+Stage #/# | Etapa #/# | Etapa #/# | Etappe #/# | Étape #/# | Etap #/# | المرحلة #/# | ステージ #/#
+Rival | Rival | Rival | Rivale | Rival | Rakip | المنافس | ライバル
+Credits | Créditos | Créditos | Credits | Crédits | Kredi | الرصيد | クレジット
+km/h | km/h | km/h | km/h | km/h | km/s | كم/س | km/h
+Brake | Freno | Freio | Bremse | Frein | Fren | فرامل | ブレーキ
+Drift down the mountain pass and dodge the traffic. | Baja el puerto derrapando y esquiva el tráfico. | Desça a serra no drift e desvie do trânsito. | Drifte den Bergpass hinab und weiche dem Verkehr aus. | Descends le col en dérapant et évite le trafic. | Dağ geçidinden kayarak in, trafikten kaç. | انزلق نزولًا في الممر الجبلي وتفادَ السيارات. | 峠をドリフトで下り、車をよけよう。
+Garage | Garaje | Garagem | Garage | Garage | Garaj | المرآب | ガレージ
+Track builder | Editor de pistas | Editor de pistas | Streckenbau | Éditeur de piste | Pist yapıcı | محرر الطرق | コース作成
+Cars | Coches | Carros | Autos | Voitures | Arabalar | السيارات | 車
+Upgrades | Mejoras | Melhorias | Upgrades | Améliorations | Yükseltmeler | الترقيات | 強化
+Pick 4 to 16 pieces, then race your own road. | Elige de 4 a 16 piezas y corre en tu carretera. | Escolha de 4 a 16 peças e corra na sua estrada. | Wähle 4 bis 16 Teile und fahre deine eigene Straße. | Choisis de 4 à 16 pièces, puis roule sur ta route. | 4 ile 16 parça seç, sonra kendi yolunda yarış. | اختر من 4 إلى 16 قطعة ثم تسابق على طريقك. | 部品を4～16個選んで、自分の道を走ろう。
+Your road | Tu carretera | Sua estrada | Deine Straße | Ta route | Yolun | طريقك | あなたの道
+# / # pieces | # / # piezas | # / # peças | # / # Teile | # / # pièces | # / # parça | # / # قطعة | 部品 #/#
+Reset | Vaciar | Limpar | Zurücksetzen | Vider | Sıfırla | إعادة ضبط | リセット
+Race it | Correr | Correr | Losfahren | Rouler | Yarış | انطلق | 走る
+Copy share link | Copiar enlace | Copiar link | Link kopieren | Copier le lien | Bağlantıyı kopyala | نسخ الرابط | 共有リンクをコピー
+Crashed | Choque | Bateu | Unfall | Accident | Kaza | تصادم | クラッシュ
+You hit another car. | Chocaste con otro coche. | Você bateu em outro carro. | Du bist in ein anderes Auto gefahren. | Tu as percuté une autre voiture. | Başka bir arabaya çarptın. | اصطدمت بسيارة أخرى. | ほかの車にぶつかった。
+Credits earned | Créditos ganados | Créditos ganhos | Credits verdient | Crédits gagnés | Kazanılan kredi | الرصيد المكتسب | 獲得クレジット
+Share your run | Comparte tu carrera | Compartilhe sua corrida | Lauf teilen | Partager ta course | Yarışını paylaş | شارك سباقك | 走りを共有
+Light 80s coupe. Easy to slide and easy to catch. | Cupé ligero de los 80. Fácil de derrapar y de controlar. | Cupê leve dos anos 80. Fácil de derrapar e de controlar. | Leichtes 80er-Coupé. Rutscht leicht und fängt sich leicht. | Coupé léger des années 80. Glisse et se rattrape sans effort. | Hafif bir 80'ler kupesi. Kaydırması da toparlaması da kolay. | كوبيه خفيفة من الثمانينيات. سهلة الانزلاق والسيطرة. | 80年代の軽いクーペ。滑らせやすく戻しやすい。
+Low wedge with a big turbo. Quick off the line. | Cuña baja con gran turbo. Sale muy rápido. | Baixo, com um turbo grande. Arranca rápido. | Flacher Keil mit großem Turbo. Schnell am Start. | Coin bas et gros turbo. Démarre très vite. | Büyük turbolu alçak kama. Kalkışı hızlı. | منخفضة بشاحن توربيني كبير. انطلاقتها سريعة. | 低い車体に大型ターボ。発進が速い。
+Big wing, lots of grip, sharp steering. | Gran alerón, mucho agarre y dirección precisa. | Asa grande, muita aderência e direção precisa. | Großer Flügel, viel Grip, präzise Lenkung. | Grand aileron, beaucoup d'adhérence, direction vive. | Büyük kanat, bol tutuş, keskin direksiyon. | جناح كبير وتماسك عالٍ وتوجيه دقيق. | 大きな羽、強いグリップ、鋭いハンドル。
+Wide twin-turbo monster with the strongest nitro. | Monstruo biturbo con el nitro más potente. | Monstro biturbo com o nitro mais forte. | Breites Biturbo-Monster mit dem stärksten Nitro. | Monstre biturbo avec la nitro la plus forte. | En güçlü nitrolu, çift turbolu canavar. | وحش عريض بشاحنين وأقوى نيترو. | 最強ニトロのツインターボ。
+Engine | Motor | Motor | Motor | Moteur | Motor | المحرك | エンジン
++# km/h top speed | +# km/h de velocidad máxima | +# km/h de velocidade máxima | +# km/h Höchstgeschwindigkeit | +# km/h de vitesse max | +# km/s azami hız | +# كم/س للسرعة القصوى | 最高速+#km/h
+Nitro tank | Depósito de nitro | Tanque de nitro | Nitrotank | Réservoir de nitro | Nitro deposu | خزان النيترو | ニトロタンク
++#% more nitro | +#% de nitro | +#% de nitro | +#% mehr Nitro | +#% de nitro | +#% nitro | نيترو أكثر +#% | ニトロ+#%
+Drift tyres | Neumáticos de derrape | Pneus de drift | Driftreifen | Pneus de dérapage | Drift lastiği | إطارات الانزلاق | ドリフトタイヤ
+Drift multiplier builds #% faster | El multiplicador sube un #% más rápido | O multiplicador sobe #% mais rápido | Driftmultiplikator steigt #% schneller | Le multiplicateur monte #% plus vite | Drift çarpanı #% hızlı artar | مضاعف الانزلاق يرتفع أسرع بنسبة #% | ドリフト倍率の上昇+#%
+Nitro refill | Recarga de nitro | Recarga de nitro | Nitro-Nachschub | Recharge de nitro | Nitro dolumu | إعادة تعبئة النيترو | ニトロ回復
+Nitro refills #% faster | El nitro se recarga un #% más rápido | O nitro recarrega #% mais rápido | Nitro lädt #% schneller | La nitro se recharge #% plus vite | Nitro #% daha hızlı dolar | يمتلئ النيترو أسرع بنسبة #% | ニトロ回復速度+#%
+Straight | Recta | Reta | Gerade | Ligne droite | Düz | مستقيم | 直線
+Left bend | Curva izquierda | Curva à esquerda | Linkskurve | Virage à gauche | Sol viraj | منعطف يسار | 左カーブ
+Right bend | Curva derecha | Curva à direita | Rechtskurve | Virage à droite | Sağ viraj | منعطف يمين | 右カーブ
+Left hairpin | Horquilla izquierda | Grampo à esquerda | Linke Haarnadel | Épingle à gauche | Sol keskin viraj | منعطف حاد يسار | 左ヘアピン
+Right hairpin | Horquilla derecha | Grampo à direita | Rechte Haarnadel | Épingle à droite | Sağ keskin viraj | منعطف حاد يمين | 右ヘアピン
+S-bend | Curva en S | Curva em S | S-Kurve | Virage en S | S viraj | منعطف S | S字
+Tunnel | Túnel | Túnel | Tunnel | Tunnel | Tünel | نفق | トンネル
+Steep drop | Bajada fuerte | Descida forte | Steiles Gefälle | Forte descente | Dik iniş | منحدر حاد | 急な下り
+Boost bridge | Puente turbo | Ponte turbo | Turbobrücke | Pont turbo | Turbo köprüsü | جسر الدفع | ブースト橋
+Finish line | Meta | Chegada | Ziellinie | Arrivée | Bitiş çizgisi | خط النهاية | ゴール
+Steer with the arrow keys or A and D | Gira con las flechas o A y D | Vire com as setas ou A e D | Lenke mit Pfeiltasten oder A und D | Dirige avec les flèches ou A et D | Oklarla ya da A ve D ile yönlendir | وجّه بالأسهم أو A وD | 矢印かA・Dでハンドル
+Hold Shift or Z to drift through corners | Mantén Shift o Z para derrapar en las curvas | Segure Shift ou Z para derrapar nas curvas | Halte Shift oder Z, um durch Kurven zu driften | Maintiens Shift ou Z pour déraper dans les virages | Virajlarda kaymak için Shift veya Z'ye basılı tut | اضغط مطولًا Shift أو Z للانزلاق في المنعطفات | ShiftかZを長押しでドリフト
+Press Space for nitro | Pulsa Espacio para usar nitro | Aperte Espaço para usar nitro | Leertaste für Nitro | Espace pour la nitro | Nitro için Boşluk'a bas | اضغط المسافة للنيترو | スペースでニトロ
+Drag here to steer | Arrastra aquí para girar | Arraste aqui para virar | Hier ziehen zum Lenken | Glisse ici pour diriger | Yönlendirmek için burada sürükle | اسحب هنا للتوجيه | ここをドラッグでハンドル
+Hold Drift through corners | Mantén Derrape en las curvas | Segure Drift nas curvas | Halte Drift in Kurven | Maintiens Drift dans les virages | Virajlarda Drift'e basılı tut | اضغط مطولًا على الانزلاق في المنعطفات | コーナーでドリフトを長押し
+Tap Nitro for a boost | Toca Nitro para acelerar | Toque em Nitro para acelerar | Tippe auf Nitro für Schub | Touche Nitro pour accélérer | Hızlanmak için Nitro'ya dokun | اضغط نيترو للانطلاق | ニトロをタップで加速
+Near miss +# | ¡Por poco! +# | Por pouco! +# | Knapp vorbei +# | De justesse +# | Kıl payı +# | تفادٍ قريب +# | ニアミス +#
+Your track | Tu pista | Sua pista | Deine Strecke | Ta piste | Senin pistin | طريقك الخاص | あなたのコース
+Remove this piece | Quitar esta pieza | Remover esta peça | Dieses Teil entfernen | Retirer cette pièce | Bu parçayı kaldır | إزالة هذه القطعة | この部品を外す
+Add at least # pieces first. | Añade al menos # piezas primero. | Adicione pelo menos # peças primeiro. | Füge zuerst mindestens # Teile hinzu. | Ajoute d'abord au moins # pièces. | Önce en az # parça ekle. | أضف # قطع على الأقل أولًا. | 先に部品を#個以上置こう。
+Link copied: #-piece track. | Enlace copiado: pista de # piezas. | Link copiado: pista de # peças. | Link kopiert: Strecke mit # Teilen. | Lien copié : piste de # pièces. | Bağlantı kopyalandı: # parçalık pist. | نُسخ الرابط: طريق من # قطعة. | リンクをコピー：部品#個のコース。
+Link copied: #-piece track with your ghost car. | Enlace copiado: pista de # piezas con tu coche fantasma. | Link copiado: pista de # peças com seu carro fantasma. | Link kopiert: Strecke mit # Teilen und deinem Geisterauto. | Lien copié : piste de # pièces avec ta voiture fantôme. | Bağlantı kopyalandı: hayalet arabanla # parçalık pist. | نُسخ الرابط: طريق من # قطعة مع سيارتك الشبح. | リンクをコピー：部品#個のコースとゴーストカー。
+Link copied: a race against your ghost car. | Enlace copiado: una carrera contra tu coche fantasma. | Link copiado: uma corrida contra seu carro fantasma. | Link kopiert: ein Rennen gegen dein Geisterauto. | Lien copié : une course contre ta voiture fantôme. | Bağlantı kopyalandı: hayalet arabana karşı yarış. | نُسخ الرابط: سباق ضد سيارتك الشبح. | リンクをコピー：ゴーストカーとの勝負。
+Could not make a share link. | No se pudo crear el enlace. | Não foi possível criar o link. | Der Link ließ sich nicht erstellen. | Impossible de créer le lien. | Bağlantı oluşturulamadı. | تعذر إنشاء الرابط. | リンクを作れませんでした。
+Shared #-piece track loaded | Pista compartida de # piezas cargada | Pista compartilhada de # peças carregada | Geteilte Strecke mit # Teilen geladen | Piste partagée de # pièces chargée | Paylaşılan # parçalık pist yüklendi | تم تحميل طريق مشترك من # قطعة | 共有コース（部品#個）を読み込みました
+Rival ghost car ready (# s) | Coche fantasma rival listo (# s) | Carro fantasma rival pronto (# s) | Geisterauto des Rivalen bereit (# s) | Voiture fantôme prête (# s) | Rakip hayalet araba hazır (# sn) | سيارة الشبح المنافسة جاهزة (# ث) | ライバルのゴースト準備完了（#秒）
+Finish! | ¡Meta! | Chegada! | Ziel! | Arrivée ! | Bitiş! | النهاية! | ゴール！
+You reached the finish in # s. | Llegaste a la meta en # s. | Você chegou em # s. | Du warst in # s im Ziel. | Tu as atteint l'arrivée en # s. | Bitişe # saniyede ulaştın. | وصلت إلى النهاية في # ث. | #秒でゴール。
+You reached the bottom in # s. | Llegaste abajo en # s. | Você chegou embaixo em # s. | Du warst in # s unten. | Tu es arrivé en bas en # s. | Aşağıya # saniyede indin. | وصلت إلى الأسفل في # ث. | #秒でふもとに到着。
+Early crash. Weave between the lanes and drift through the corners. | Choque temprano. Cambia de carril y derrapa en las curvas. | Batida cedo. Troque de faixa e derrape nas curvas. | Früher Unfall. Wechsle die Spuren und drifte durch die Kurven. | Accident rapide. Change de voie et dérape dans les virages. | Erken kaza. Şerit değiştir ve virajlarda kay. | تصادم مبكر. تنقل بين المسارات وانزلق في المنعطفات. | 早めのクラッシュ。車線を変え、コーナーはドリフトで。
+All five stages | Las cinco etapas | As cinco etapas | Alle fünf Etappen | Les cinq étapes | Beş etabın hepsi | المراحل الخمس كلها | 全5ステージ
+Stage # of # | Etapa # de # | Etapa # de # | Etappe # von # | Étape # sur # | Etap # / # | المرحلة # من # | ステージ#/#
+Clear all five stages for three stars | Supera las cinco etapas para tres estrellas | Passe as cinco etapas para três estrelas | Schaffe alle fünf Etappen für drei Sterne | Réussis les cinq étapes pour trois étoiles | Üç yıldız için beş etabı da geç | أكمل المراحل الخمس لثلاث نجوم | 全5ステージ制覇で星3つ
+Edit track | Editar pista | Editar pista | Strecke ändern | Modifier la piste | Pisti düzenle | تعديل الطريق | コースを編集
+Best score # | Récord # | Recorde # | Bestwert # | Record # | En yüksek skor # | أفضل نتيجة # | ベストスコア #
+Bumper on | Parachoques listo | Para-choque ativo | Stoßstange dran | Pare-chocs en place | Tampon takılı | المصد جاهز | バンパーあり
+Bumper gone | Sin parachoques | Sem para-choque | Stoßstange weg | Pare-chocs perdu | Tampon gitti | فُقد المصد | バンパーなし
+Stage # clear +# | Etapa # superada +# | Etapa # concluída +# | Etappe # geschafft +# | Étape # réussie +# | #. etap tamam +# | اكتملت المرحلة # +# | ステージ#クリア +#
+Nitro x# | Nitro x# | Nitro x# | Nitro x# | Nitro x# | Nitro x# | نيترو x# | ニトロ x#
+Full nitro! | ¡Nitro lleno! | Nitro cheio! | Volles Nitro! | Nitro pleine ! | Nitro dolu! | نيترو ممتلئ! | ニトロ満タン！
