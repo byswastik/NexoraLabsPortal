@@ -36,6 +36,17 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
+// The home page's one-line pitch for each game is written in every language; the catalog text is English only.
+function localLineOf(game) {
+  const key = `home_page.lines.${game.id}`;
+  const line = i18n.t(key);
+  return line && line !== key ? line : game.description;
+}
+/** What a card says about a game on the page being written now. */
+function gameLineNow(game) {
+  return i18n.getLocale() === 'en' ? game.description : localLineOf(game);
+}
+
 // Same rule as portal/pages/Category.js: the 2-player page also takes any game for two.
 function gamesForCategory(cat) {
   if (cat === '2-player') {
@@ -707,7 +718,7 @@ async function generatePreRenderedRoutes() {
                   <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="240" height="150" loading="lazy" class="prerender-card-thumb" />
                   <div class="prerender-card-body">
                     <h2 class="prerender-card-title">${escapeHtml(g.title)}</h2>
-                    <p class="prerender-card-desc">${escapeHtml(g.description)}</p>
+                    <p class="prerender-card-desc">${escapeHtml(gameLineNow(g))}</p>
                   </div>
                 </a>
               `).join('')}
@@ -804,7 +815,7 @@ async function generatePreRenderedRoutes() {
                   <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="240" height="150" loading="lazy" class="prerender-card-thumb" />
                   <div class="prerender-card-body">
                     <h2 class="prerender-card-title">${escapeHtml(g.title)}</h2>
-                    <p class="prerender-card-desc">${escapeHtml(g.description)}</p>
+                    <p class="prerender-card-desc">${escapeHtml(gameLineNow(g))}</p>
                   </div>
                 </a>
               `).join('')}
@@ -855,10 +866,7 @@ async function generatePreRenderedRoutes() {
       const homeLabel = i18n.t('seo.breadcrumb_home');
 
       const title = i18n.t('seo.game_title', { title: game.title, site: SITE_CONFIG.name });
-      // The home page's one-line pitch for each game is written in every language; the catalog text is English only.
-      const lineKey = `home_page.lines.${game.id}`;
-      const localLine = i18n.t(lineKey);
-      const gameLine = localLine && localLine !== lineKey ? localLine : game.description;
+      const gameLine = localLineOf(game);
       const desc = i18n.t('seo.game_desc', { title: game.title, site: SITE_CONFIG.name, desc: gameLine });
       const image = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${game.thumbnail}`;
 
@@ -949,7 +957,7 @@ async function generatePreRenderedRoutes() {
                   <img src="${rel.thumbnail}" alt="${escapeHtml(rel.title)}" width="200" height="120" class="prerender-card-thumb prerender-card-thumb--sm" loading="lazy" />
                   <div class="prerender-card-body">
                     <h3 class="prerender-card-title">${escapeHtml(rel.title)}</h3>
-                    <p class="prerender-card-desc prerender-card-desc--single">${escapeHtml(rel.description)}</p>
+                    <p class="prerender-card-desc prerender-card-desc--single">${escapeHtml(gameLineNow(rel))}</p>
                   </div>
                 </a>
               `).join('')}
