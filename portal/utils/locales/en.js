@@ -207,7 +207,8 @@ export default {
     "card_unsave": "Remove {title} from saved games",
     "card_saved": "{title} saved.",
     "card_unsaved": "{title} removed from saved games.",
-    "card_rated": "rated {rating} out of 5"
+    "card_rated": "rated {rating} out of 5",
+    "navigated": "Navigated to {title}"
   },
   "sidebar": {
     "categories_label": "Categories",

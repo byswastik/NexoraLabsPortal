@@ -204,7 +204,8 @@ export default {
     "card_unsave": "Retirer {title} des jeux enregistrés",
     "card_saved": "{title} enregistré.",
     "card_unsaved": "{title} retiré des jeux enregistrés.",
-    "card_rated": "noté {rating} sur 5"
+    "card_rated": "noté {rating} sur 5",
+    "navigated": "Page ouverte : {title}"
   },
   "sidebar": {
     "categories_label": "Catégories de Jeux",

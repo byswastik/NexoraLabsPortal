@@ -5,6 +5,8 @@
  * Adheres strictly to WCAG 2.1/2.2 AA & AAA standards (WCAG 2.1.2, 2.4.3, 4.1.2, 4.1.3).
  */
 
+import { i18n } from './i18n.js';
+
 const _activeTrapStack = [];
 
 export const FOCUSABLE_SELECTOR = [
@@ -600,7 +602,7 @@ class ScreenReaderAnnouncer {
   announceRouteChange(title) {
     const cleanTitle = String(title || '').replace(/\s+/g, ' ').trim();
     if (!cleanTitle) return;
-    this.announce(`Navigated to ${cleanTitle}`, 'polite');
+    this.announce(i18n.t('common.navigated', { title: cleanTitle }), 'polite');
   }
 
   flushQueue() {

@@ -204,7 +204,8 @@ export default {
     "card_unsave": "إزالة {title} من الألعاب المحفوظة",
     "card_saved": "تم حفظ {title}.",
     "card_unsaved": "تمت إزالة {title} من الألعاب المحفوظة.",
-    "card_rated": "التقييم {rating} من 5"
+    "card_rated": "التقييم {rating} من 5",
+    "navigated": "فُتحت صفحة {title}"
   },
   "sidebar": {
     "categories_label": "تصنيفات الألعاب",

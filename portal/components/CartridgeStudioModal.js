@@ -544,7 +544,6 @@ export class CartridgeStudioModal {
     this.element.classList.remove('hidden');
     this._syncTriggerExpanded(true);
 
-    announcer.announce('AI Cartridge Studio dialog opened.', 'polite');
 
     if (this.focusTrap) {
       this.focusTrap.deactivate({ restoreFocus: false });

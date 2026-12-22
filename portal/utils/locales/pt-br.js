@@ -204,7 +204,8 @@ export default {
     "card_unsave": "Tirar {title} dos jogos salvos",
     "card_saved": "{title} salvo.",
     "card_unsaved": "{title} saiu dos jogos salvos.",
-    "card_rated": "nota {rating} de 5"
+    "card_rated": "nota {rating} de 5",
+    "navigated": "Você abriu {title}"
   },
   "sidebar": {
     "categories_label": "Categorias de Jogos",

@@ -204,7 +204,8 @@ export default {
     "card_unsave": "{title} oyununu kaydedilenlerden çıkar",
     "card_saved": "{title} kaydedildi.",
     "card_unsaved": "{title} kaydedilenlerden çıkarıldı.",
-    "card_rated": "5 üzerinden {rating}"
+    "card_rated": "5 üzerinden {rating}",
+    "navigated": "{title} açıldı"
   },
   "sidebar": {
     "categories_label": "Oyun Kategorileri",

@@ -204,7 +204,8 @@ export default {
     "card_unsave": "{title}を保存したゲームから外す",
     "card_saved": "{title}を保存しました。",
     "card_unsaved": "{title}を保存したゲームから外しました。",
-    "card_rated": "5点中{rating}点"
+    "card_rated": "5点中{rating}点",
+    "navigated": "{title}を開きました"
   },
   "sidebar": {
     "categories_label": "ゲームカテゴリー",

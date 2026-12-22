@@ -204,7 +204,8 @@ export default {
     "card_unsave": "{title} aus den gespeicherten Spielen entfernen",
     "card_saved": "{title} gespeichert.",
     "card_unsaved": "{title} aus den gespeicherten Spielen entfernt.",
-    "card_rated": "mit {rating} von 5 bewertet"
+    "card_rated": "mit {rating} von 5 bewertet",
+    "navigated": "{title} geöffnet"
   },
   "sidebar": {
     "categories_label": "Spielkategorien",

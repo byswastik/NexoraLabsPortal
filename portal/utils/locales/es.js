@@ -204,7 +204,8 @@ export default {
     "card_unsave": "Quitar {title} de los juegos guardados",
     "card_saved": "{title} guardado.",
     "card_unsaved": "{title} ya no está en los juegos guardados.",
-    "card_rated": "valorado con {rating} de 5"
+    "card_rated": "valorado con {rating} de 5",
+    "navigated": "Has abierto {title}"
   },
   "sidebar": {
     "categories_label": "Categorías de Juegos",
