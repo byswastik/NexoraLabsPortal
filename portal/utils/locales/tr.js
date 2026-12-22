@@ -1028,7 +1028,7 @@ export default {
   "game_controls": {
     "neon-drift-3d": {
       "bindings": [
-        "Gaz ver",
+        "Fren (araba kendi kendine gider)",
         "Sola ya da sağa dön",
         "Drift yap",
         "Nitro"

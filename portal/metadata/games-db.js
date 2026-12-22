@@ -11,7 +11,7 @@ export const GAMES_DATABASE = [
     "category": "racing",
     "creator": "NexoraPlay",
     "description": "Race a classic coupe down a misty mountain pass in five stages. Slide through hairpins, thread the traffic and save nitro for the straights.",
-    "howToPlay": "Reach each stage gate with the car in one piece. Accelerate with W or Up, brake with S or Down, steer with A and D or the arrow keys, hold Shift or Z to drift, and press Space for nitro. The bumper forgives one knock per stage; the next one ends the run. Passing cars closely and drifting through corners earns points and credits for the garage. You can also build your own track and share it as a link.",
+    "howToPlay": "Reach each stage gate with the car in one piece. The car drives itself: brake with S or Down, steer with A and D or the arrow keys, hold Shift or Z to drift, and press Space for nitro. The bumper forgives one knock per stage; the next one ends the run. Passing cars closely and drifting through corners earns points and credits for the garage. You can also build your own track and share it as a link.",
     "thumbnail": "/thumbs/neon-drift-3d.webp",
     "screenshots": [
       "/thumbs/neon-drift-3d.webp"
@@ -43,10 +43,10 @@ export const GAMES_DATABASE = [
       "keybindings": [
         {
           "keys": [
-            "W",
-            "Up"
+            "S",
+            "Down"
           ],
-          "label": "Accelerate"
+          "label": "Brake (the car drives itself)"
         },
         {
           "keys": [

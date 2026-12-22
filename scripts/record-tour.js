@@ -1,0 +1,101 @@
+/**
+ * Films Touge Legends in its 3D version for the hover clip, one short shot per stage.
+ *
+ * A machine without a graphics card draws the 3D road a few times a second, so a normal
+ * recording stutters. Here the page's clock is held still and moved on by exactly one
+ * film frame at a time: the clip comes out smooth however long each picture takes.
+ *
+ * Writes tour-results/<shot>-<frame>.jpg. With NEXORA_AUDIT_INLINE=1 the frames are also
+ * printed to the log, packed as one file, for scripts that turn them into the clip.
+ */
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const outDir = path.join(rootDir, 'tour-results');
+const PORT = 4291;
+const ORIGIN = `http://127.0.0.1:${PORT}`;
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
+const FPS = 25;
+const SHOTS = 5;
+const WARM = 30;   // frames driven before each shot, so the car is already moving
+const FRAMES = 36; // frames kept, a few of them for the fade between two shots
+
+const server = http.createServer((req, res) => {
+  const name = decodeURIComponent(new URL(req.url, ORIGIN).pathname);
+  const file = path.join(name.startsWith('/games/') ? rootDir : path.join(rootDir, 'public'), name);
+  if (!file.startsWith(rootDir) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end('not found'); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+  let body = fs.readFileSync(file);
+  if (name.endsWith('/neon-drift-3d/index.html')) body = Buffer.from(body.toString('utf8').replace('</body>', '<script>window.__at = (code) => eval(code);</script></body>'));
+  res.end(body);
+});
+
+// Replaces the page's clock. Until hold() everything runs in real time.
+function heldClock() {
+  const realNow = performance.now.bind(performance);
+  const realRaf = window.requestAnimationFrame.bind(window);
+  let held = false;
+  let at = 0;
+  let queue = new Map();
+  let ids = 1e6;
+  performance.now = () => (held ? at : realNow());
+  window.requestAnimationFrame = (cb) => {
+    if (!held) return realRaf((t) => (held ? window.requestAnimationFrame(cb) : cb(t)));
+    ids += 1;
+    queue.set(ids, cb);
+    return ids;
+  };
+  const realCancel = window.cancelAnimationFrame.bind(window);
+  window.cancelAnimationFrame = (id) => { if (!queue.delete(id)) realCancel(id); };
+  window.__hold = () => { at = realNow(); held = true; };
+  window.__frame = (ms) => {
+    at += ms;
+    const run = queue;
+    queue = new Map();
+    for (const cb of run.values()) cb(at);
+  };
+}
+
+await new Promise((resolve) => server.listen(PORT, '127.0.0.1', resolve));
+fs.mkdirSync(outDir, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+const context = await browser.newContext({ viewport: { width: 640, height: 480 } });
+await context.addInitScript(() => { window.__NEXORA_FORCE_WEBGL = true; });
+await context.addInitScript(heldClock);
+const page = await context.newPage();
+page.on('pageerror', (e) => console.log('page error', String(e.message || e).slice(0, 200)));
+await page.goto(`${ORIGIN}/games/active/neon-drift-3d/index.html?preview=1`, { waitUntil: 'load' });
+await page.waitForFunction(() => window.__tougeWebGL && window.__tougeWebGL.ready, null, { timeout: 120000 });
+await page.waitForTimeout(1500);
+await page.evaluate(() => window.__hold());
+await page.waitForTimeout(1500); // the last real frame hands its callback over
+
+const packed = [];
+const began = Date.now();
+for (let s = 0; s < SHOTS; s++) {
+  await page.evaluate((stage) => window.__at(`stagesCleared = ${stage}; position = (${stage} * STAGE_SEGMENTS + ${stage ? 230 : 40}) * SEGMENT_LENGTH; speed = 300; playerX = 0; bumper = true;`), s);
+  for (let f = 0; f < WARM + FRAMES; f++) {
+    await page.evaluate((ms) => window.__frame(ms), 1000 / FPS);
+    if (f < WARM) continue;
+    const buf = await page.screenshot({ type: 'jpeg', quality: 82 });
+    const name = `${s}-${String(f - WARM).padStart(2, '0')}.jpg`;
+    fs.writeFileSync(path.join(outDir, name), buf);
+    packed.push(buf);
+  }
+  console.log(`shot ${s} filmed, ${Math.round((Date.now() - began) / 1000)}s so far`);
+}
+await browser.close();
+server.close();
+if (process.env.NEXORA_AUDIT_INLINE === '1') {
+  // Frames one after another, each with its length in front: small enough to read back from the log
+  const body = Buffer.concat(packed.flatMap((b) => { const n = Buffer.alloc(4); n.writeUInt32BE(b.length); return [n, b]; }));
+  console.log('=====INLINE-JPEG tour-neon-drift-3d.frames BEGIN=====');
+  const text = body.toString('base64');
+  for (let i = 0; i < text.length; i += 2000) console.log(text.slice(i, i + 2000));
+  console.log('=====INLINE-JPEG tour-neon-drift-3d.frames END=====');
+}
+console.log(`${packed.length} frames filmed`);

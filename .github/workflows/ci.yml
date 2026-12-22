@@ -202,6 +202,14 @@ jobs:
           NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
         run: node scripts/games-later-levels.js
 
+      # Frames for Touge's hover clip, filmed in 3D with the clock held still so they come out smooth
+      - name: Film Touge Legends in 3D
+        if: always()
+        timeout-minutes: 12
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/record-tour.js
+
   games-review:
     name: Built-in games review (screenshots, desktop and phone)
     runs-on: ubuntu-latest

@@ -1034,7 +1034,7 @@ export default {
   "game_controls": {
     "neon-drift-3d": {
       "bindings": [
-        "Accelerate",
+        "Brake (the car drives itself)",
         "Steer left or right",
         "Drift",
         "Nitro boost"

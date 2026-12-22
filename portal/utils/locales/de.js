@@ -1030,7 +1030,7 @@ export default {
   "game_controls": {
     "neon-drift-3d": {
       "bindings": [
-        "Gas geben",
+        "Bremsen (das Auto fährt von allein)",
         "Nach links oder rechts lenken",
         "Driften",
         "Nitro"

@@ -492,7 +492,7 @@
   /* ── In-world control hints (first run) ── */
   .hint {
     position: absolute; z-index: 30; pointer-events: none;
-    left: 50%; top: 58%; transform: translate(-50%, 8px);
+    left: 50%; top: 24%; transform: translate(-50%, 8px);
     display: flex; flex-direction: column; align-items: center; gap: 8px;
     opacity: 0; transition: opacity 0.35s ease-out, transform 0.35s var(--ease-out);
   }
@@ -4401,7 +4401,8 @@
         keys.up = 1;
       }
       const autopilot = isPreviewMode || attract;
-      const inUp = attract ? 1 : keys.up;
+      // The car drives itself on every input: steering is the game, and Brake wins over the gas
+      const inUp = attract || !keys.down ? 1 : 0;
       const inDown = attract ? 0 : keys.down;
       const inNitro = attract ? 0 : keys.nitro;
       const inDrift = attract ? 0 : keys.drift;

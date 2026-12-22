@@ -49,7 +49,7 @@ export const SCENES = {
   'neon-chess': [
     ['puzzle', `startGame('puzzle'); ${wait(300)} loadChessPuzzle(4);`, 1200],
     ['menu', `startGame('ai'); ${wait(500)} openMenu(false);`, 900],
-    ['mate', `startGame('2p'); ${wait(700)} for (const [a, b] of [[53, 45], [12, 28], [54, 38], [3, 39]]) { selectSquare(a); ${wait(250)} selectSquare(b); ${wait(900)} }`, 3200]
+    ['mate', `startGame('2p'); ${wait(700)} for (const [a, b] of [[53, 45], [12, 28], [54, 38], [3, 39]]) { onSquareInteracted(a); ${wait(250)} onSquareInteracted(b); ${wait(900)} }`, 3200]
   ],
   'retro-blocks': [
     ['level-9', `resetGame(); level = 9; lines = 84; score = 48210; for (let r = TOTAL_ROWS - 11; r < TOTAL_ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = (c === (r * 3) % COLS || (r < TOTAL_ROWS - 7 && c > 2 && c < 7)) ? 0 : 1 + ((r * 7 + c * 3) % 7);`, 1500],

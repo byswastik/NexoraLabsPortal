@@ -1028,7 +1028,7 @@ export default {
   "game_controls": {
     "neon-drift-3d": {
       "bindings": [
-        "アクセル",
+        "ブレーキ(車は自動で走ります)",
         "左右にハンドル",
         "ドリフト",
         "ニトロ"

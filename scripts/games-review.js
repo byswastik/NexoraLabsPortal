@@ -345,7 +345,7 @@ async function cutButtons(page, where) {
 async function cutWords(page, where) {
   const found = await page.evaluate(() => [...document.querySelectorAll('button, [class*="chip"], [class*="hint"], [class*="tagline"], h1, h2, h3, label, dt, dd')].filter((el) => {
     const r = el.getBoundingClientRect();
-    if (r.width === 0 || r.height === 0 || r.left >= innerWidth || r.top >= innerHeight || r.right <= 0 || r.bottom <= 0) return false;
+    if (r.width <= 2 || r.height <= 2 || r.left >= innerWidth || r.top >= innerHeight || r.right <= 0 || r.bottom <= 0) return false;
     if (!(el.textContent || '').trim() || getComputedStyle(el).visibility === 'hidden') return false;
     for (let p = el; p; p = p.parentElement) if (Number(getComputedStyle(p).opacity) <= 0.2) return false;
     return getComputedStyle(el).display !== 'inline';

@@ -1030,7 +1030,7 @@ export default {
   "game_controls": {
     "neon-drift-3d": {
       "bindings": [
-        "Accélérer",
+        "Freiner (la voiture avance toute seule)",
         "Tourner à gauche ou à droite",
         "Drifter",
         "Nitro"
