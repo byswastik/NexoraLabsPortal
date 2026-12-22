@@ -794,6 +794,8 @@ async function run() {
       await shot(m, 'phone-admin-picks', { fullPage: true });
       const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow <= 1, `admin page is ${overflow}px wider than the phone`);
+      const tabs = await m.evaluate(() => [...document.querySelectorAll('[data-queue]')].map(b => Math.round(b.getBoundingClientRect().height)));
+      expect(Math.max(...tabs) <= 40, `admin queue tabs wrap onto two lines on a phone: ${tabs.join(', ')}px tall`);
       const form = await m.evaluate(() => {
         const f = document.querySelector('.admin-pick-form');
         if (!f) return null;

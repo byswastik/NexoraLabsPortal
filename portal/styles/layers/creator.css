@@ -1365,6 +1365,23 @@
     color: var(--text-dim);
   }
 
+  .admin-reasons {
+    margin: 0;
+    padding-inline-start: 1.1em;
+  }
+
+  /* Four queue tabs do not fit a phone: keep each on one line and let the row scroll. */
+  .admin-page .creator-seg {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .admin-page .creator-seg .creator-seg-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
   .admin-row-desc {
     margin: 0;
     font-size: 0.88rem;
