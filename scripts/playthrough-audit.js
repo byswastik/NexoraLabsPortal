@@ -732,6 +732,8 @@ async function run() {
         return r ? Math.round(r.right - window.innerWidth) : 0;
       });
       expect(overflowRight <= 0, `the With prompt button runs ${overflowRight}px off the phone screen`);
+      const firstChipLeft = await m.evaluate(() => Math.round(document.querySelector('.creator-tool-filter .creator-filter-chip')?.getBoundingClientRect().left ?? -1));
+      expect(firstChipLeft >= 8, `the first tool chip sits ${firstChipLeft}px from the screen edge`);
     });
     await step('Phone: category page', async () => {
       await m.goto(`${ORIGIN}/category/puzzle`, { waitUntil: 'networkidle' });

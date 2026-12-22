@@ -1191,6 +1191,8 @@
       mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
       margin-inline: -12px;
       padding: 2px 12px 4px;
+      /* Snap to the padding edge, or the first chip sits flush against the screen. */
+      scroll-padding-inline: 12px;
       scroll-snap-type: x proximity;
       scrollbar-width: none;
     }
