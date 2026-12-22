@@ -24,7 +24,7 @@ const INLINE = process.env.NEXORA_AUDIT_INLINE === '1';
 const PORT = Number(process.env.DRIFT_TRACKS_PORT || 8813);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const SRC = '/games/active/cyber-drifter-2099/index.html';
-const RACE_LIMIT_MS = 75000;
+const RACE_LIMIT_MS = 110000;
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',

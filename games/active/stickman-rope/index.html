@@ -1411,14 +1411,18 @@ let camX = 0, camY = 0;
 
 function streamWorldAhead(targetX) {
   while (streamExtX < targetX) {
-    const spacing = 190 + Math.random() * 90;
+    // Hazards follow the stage the anchor stands in, so a stage brings something new the moment it
+    // starts: moving anchors at 2, crumbling ones at 3, saws at 4, and wider gaps all the way to 10.
+    const here = Math.floor(streamExtX / 2500) + 1;
+    const ramp = Math.min(1, Math.max(0, here - 1) / 9);
+    const spacing = 190 + ramp * 90 + Math.random() * (90 + ramp * 60);
     streamExtX += spacing;
 
     // Anchor in fixed 720-unit virtual canyon coordinates
     const ny = VH * 0.22 + Math.random() * (VH * 0.25);
     const rollType = Math.random();
-    const isMoving = stage >= 2 && rollType < 0.34;
-    const isCrumble = stage >= 2 && !isMoving && rollType < 0.62;
+    const isMoving = here >= 2 && rollType < 0.34;
+    const isCrumble = here >= 3 && !isMoving && rollType < 0.56 + ramp * 0.2;
     nodes.push({
       x: streamExtX,
       y: ny,
@@ -1426,28 +1430,28 @@ function streamWorldAhead(targetX) {
       radius: 12,
       pulse: Math.random() * Math.PI * 2,
       moving: isMoving,
-      ampY: isMoving ? (28 + Math.min(24, stage * 5)) : 0,
+      ampY: isMoving ? (28 + Math.min(34, here * 5)) : 0,
       freq: isMoving ? (1.5 + Math.random() * 0.7) : 0,
       phase: Math.random() * Math.PI * 2,
       crumble: isCrumble,
       crumbleTimer: 0,
-      crumbleMax: 0.75,
+      crumbleMax: 0.95 - ramp * 0.3,
       broken: false,
       shakeX: 0
     });
 
     // Bounce pad on the lower floor
-    if (Math.random() < (stage === 1 ? 0.58 : 0.34)) {
+    if (Math.random() < (here === 1 ? 0.58 : 0.38 - ramp * 0.18)) {
       trampolines.push({
         x: streamExtX + 60,
         y: VH * 0.82,
-        w: stage === 1 ? 120 : 95, h: 18,
+        w: here === 1 ? 120 : 95, h: 18,
         compression: 0, cv: 0
       });
     }
 
     // Rising updrafts (boost glides across wide gaps)
-    if (Math.random() < (stage >= 2 ? 0.32 : 0.18)) {
+    if (Math.random() < (here >= 2 ? 0.32 : 0.18)) {
       updrafts.push({
         x: streamExtX + 95,
         w: 88,
@@ -1469,8 +1473,8 @@ function streamWorldAhead(targetX) {
       });
     }
 
-    // Spinning saws (stage 2+)
-    if (stage >= 2 && Math.random() < 0.24) {
+    // Spinning saws (stage 4+)
+    if (here >= 4 && Math.random() < 0.16 + ramp * 0.22) {
       saws.push({
         x: streamExtX + 90,
         y: ny + 125,
@@ -1966,6 +1970,11 @@ if (wardrobeEl) {
 });
 
 function startRunFromPause() {
+  // A restart must not throw away a best that this run already set
+  if (score > highScore) {
+    highScore = score;
+    store.set('stickman_rope_hi', highScore);
+  }
   showScreen(pauseMenuEl, false);
   initAudio();
   ensureWind();
@@ -3691,7 +3700,9 @@ function loop(time) {
 
   if (!isPaused) {
     clock += dt;
-    updateGame(dt);
+    // Slow frames are split up, so a fast swing never skips through a saw or a ring
+    const steps = Math.max(1, Math.ceil(dt / 0.0175));
+    for (let i = 0; i < steps; i++) updateGame(dt / steps);
   }
   drawGame();
 

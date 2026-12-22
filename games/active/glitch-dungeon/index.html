@@ -502,7 +502,7 @@
 <div id="dungeon-stage">
 <canvas id="gc"></canvas>
 <div id="hud">
-  <div class="hud-chip hud-room"><span class="hud-label">Room</span><b id="roomDisp">1/15</b></div>
+  <div class="hud-chip hud-room"><span class="hud-label">Room</span><b id="roomDisp">1/25</b></div>
   <div class="hud-chip hud-time"><b id="timerDisp">0:00.0</b></div>
   <div class="hud-right">
     <div class="hud-chip hud-deaths"><span class="hud-label">Deaths</span><b id="deathDisp">0</b></div>
@@ -519,9 +519,10 @@
     </div>
     <div class="title-gap"></div>
     <div class="title-bottom">
-      <p class="title-line">Get through 15 rooms that are out to trick you.</p>
+      <p class="title-line">Get through 25 rooms that are out to trick you.</p>
       <button type="button" id="btnPlay" class="btn-play">Play</button>
       <div class="title-sub">
+        <button type="button" id="btnNewRun" class="btn-ghost" hidden>New run</button>
         <button type="button" id="btnTitleSound" class="btn-ghost">Sound: On</button>
         <span id="titleBest" class="title-best" hidden>Best <b id="titleBestNum">0</b></span>
       </div>
@@ -653,7 +654,9 @@ let flashColor = '#ffffff';
 const ROOM_NAMES = [
   'Warm-up', 'Trust Issues', 'Look Up', 'Shy Door', 'The Lift',
   'Upside Down', 'Wrong Door', 'Thin Ice', 'Vanishing Steps', 'The Chase',
-  'Backwards', 'Lights Out', 'Springs', 'The Crusher', 'Last Trick'
+  'Backwards', 'Lights Out', 'Springs', 'The Crusher', 'Halfway?',
+  'Jumpy Spikes', 'Spot the Fake', 'Mirror Walk', 'Tumble Dryer', 'Cold and Dark',
+  'Incoming', 'Mind the Gap', 'Rush Hour', 'Everything Breaks', 'Last Trick'
 ];
 function flash(color, amt) { flashColor = color; flashT = Math.max(flashT, amt); }
 // End-of-run tablet
@@ -670,7 +673,7 @@ let autoPaused = false;
 const gameEventsAc = new AbortController();
 let deaths = 0;
 let currentRoom = 0;
-const TOTAL_ROOMS = 15;
+const TOTAL_ROOMS = 25;
 let cleanStreak = 0;
 let speedrunTimer = 0;
 let roomTimer = 0;
@@ -1190,6 +1193,9 @@ const isTouchDevice = ('ontouchstart' in window || navigator.maxTouchPoints > 0)
 
 // ── Dual Controls: Keyboard & Virtual Mobile Buttons ───────────────
 const keys = {};
+// Letters are stored in lower case, so letting go of a key while Shift is down still counts
+const keyName = (k) => (k && k.length === 1 ? k.toLowerCase() : k);
+let jumpCut = false; // true from a jump until it peaks: letting go early makes a shorter hop
 let tL = false, tR = false, tJ = false;
 let coyoteTimer = 0;
 let jumpBufferTimer = 0;
@@ -1279,21 +1285,23 @@ document.addEventListener('keydown', e => {
     if (state === 'title' || (state === 'gameover' && goScr.classList.contains('active') && endCountT > 0.25)) {
       if (onButton) return; // the focused button's own click starts the run
       prevent();
-      startGame();
+      startGame(state === 'title');
       return;
     }
   }
   if (isPaused) return;
-  keys[k] = true;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  keys[keyName(k)] = true;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(k)) prevent();
-  if (['ArrowUp', 'w', 'W', ' '].includes(k)) {
+  if (!e.repeat && ['ArrowUp', 'w', 'W', ' '].includes(k)) {
     jumpBufferTimer = 0.15;
   }
-  if (k === 'r' || k === 'R') {
+  if (!e.repeat && (k === 'r' || k === 'R')) {
     if (state === 'play' && player && player.alive) die();
   }
 }, { signal: gameEventsAc.signal });
-document.addEventListener('keyup', e => { keys[e.key] = false; }, { signal: gameEventsAc.signal });
+document.addEventListener('keyup', e => { if (e) keys[keyName(e.key)] = false; }, { signal: gameEventsAc.signal });
+window.addEventListener('blur', () => { for (const key in keys) keys[key] = false; releaseTouch(); }, { signal: gameEventsAc.signal });
 
 // ── Nexora SDK Handshake & Protocol Messaging ──────────────────────
 const IS_PREVIEW = typeof URLSearchParams === 'function' ? new URLSearchParams(window?.location?.search || '').get('preview') === '1' : /(?:^|[?&])preview=1(?:&|$)/.test(window?.location?.search || '');
@@ -1424,7 +1432,7 @@ let springs = [];
 let buttons = [];
 let torches = [];
 let door = { x: 560, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
-let fakeDoor = null;
+let fakeDoors = [];
 let roomFlags = {};
 
 function makePlayer(x, y) {
@@ -1442,14 +1450,15 @@ function loadRoom(n) {
   if (deathRespawnTimer) { clearTimeout(deathRespawnTimer); deathRespawnTimer = null; }
   roomTimer = 0;
   spikes = []; platforms = []; springs = []; buttons = []; torches = [];
-  fakeDoor = null;
+  fakeDoors = [];
   invertedControls = false;
+  jumpCut = false;
   squishDeathTimer = 0;
 
   roomFlags = {
     ceilY: 0, ceilDrop: false,
-    doorMoved: 0, doorTargetX: 560,
-    doorSpeed: 0,
+    doorMoved: 0,
+    shyDoor: false, herdDoor: false, gravityZones: null, crusher: 0, lastTrick: false,
     fakeDoorTriggered: false,
     switchPressed: false,
     trollLaugh: false,
@@ -1521,15 +1530,15 @@ function loadRoom(n) {
         { x: 250, y: GH - 64, w: 80, h: 12, type: 'static' }
       ];
       door = { x: 420, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
-      roomFlags.doorTargetX = 420;
+      roomFlags.shyDoor = true;
       break;
 
     // Room 5: "The Fake Lift" - Elevator moving platform drops you right into spikes
     case 4:
       platforms = [
         { x: 0, y: GH - 20, w: 140, h: 20, type: 'static' },
-        { x: 180, y: GH - 40, w: 100, h: 14, type: 'elevator', vy: -70, minY: 150, maxY: GH - 40, dropTrap: false },
-        { x: 420, y: 170, w: 220, h: 20, type: 'static' },
+        { x: 180, y: GH - 40, w: 100, h: 14, type: 'elevator', vy: -70, minY: 150, maxY: GH - 40, dropTrap: true },
+        { x: 396, y: 170, w: 244, h: 20, type: 'static' },
         wl, wr, ceil
       ];
       for (let i = 0; i < 9; i++) {
@@ -1552,6 +1561,7 @@ function loadRoom(n) {
       for (let i = 0; i < 4; i++) {
         spikes.push({ x: 96 + i * 32, y: 16, w: 22, h: 20, active: true, type: 'ceiling' });
       }
+      roomFlags.gravityZones = [[250, GW]];
       door = { x: 550, y: 40, w: 26, h: 44, glow: 0, locked: false };
       break;
 
@@ -1561,7 +1571,7 @@ function loadRoom(n) {
         fl, wl, wr, ceil,
         { x: 420, y: GH - 90, w: 130, h: 14, type: 'static' }
       ];
-      fakeDoor = { x: 470, y: GH - 134, w: 26, h: 44, glow: 0 };
+      fakeDoors.push({ x: 470, y: GH - 134, w: 26, h: 44 });
       door = { x: 560, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
       break;
 
@@ -1605,7 +1615,7 @@ function loadRoom(n) {
       // Switch traps the door so it can't run away!
       buttons.push({ x: 140, y: GH - 26, w: 24, h: 6, pressed: false, id: 'gate' });
       door = { x: 360, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
-      roomFlags.doorTargetX = 360;
+      roomFlags.herdDoor = true;
       break;
 
     // Room 11: "Confusion Rune" - Inverted controls rune in the center!
@@ -1650,18 +1660,19 @@ function loadRoom(n) {
     // Room 14: "Crushing Ceiling" - Descending spike ceiling with safety pockets
     case 13:
       platforms = [
-        // Two safety alcove niches carved in floor
+        // Two trenches in the floor, just deep enough to sit out the crush
         { x: 0, y: GH - 20, w: 140, h: 20, type: 'static' },
         { x: 190, y: GH - 20, w: 140, h: 20, type: 'static' },
         { x: 380, y: GH - 20, w: 260, h: 20, type: 'static' },
+        { x: 140, y: GH - 5, w: 50, h: 5, type: 'static' },
+        { x: 330, y: GH - 5, w: 50, h: 5, type: 'static' },
         wl, wr, ceil
       ];
-      // Ceil spikes attach to moving ceiling
-      roomFlags.crushCycle = 0;
+      roomFlags.crusher = 3.6; // seconds per cycle
       door = { x: 560, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
       break;
 
-    // Room 15: "Grand Finale Troll" - The ultimate Cursed Crypt gauntlet!
+    // Room 15: "Halfway?" - a short gauntlet of what came before
     case 14:
       platforms = [
         { x: 0, y: GH - 20, w: 160, h: 20, type: 'static' },
@@ -1678,6 +1689,169 @@ function loadRoom(n) {
       }
       buttons.push({ x: 520, y: GH - 156, w: 22, h: 6, pressed: false, id: 'lockDoor' });
       door = { x: 580, y: GH - 194, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 16: "Jumpy Spikes" - spikes leap out of the floor just after you come near
+    case 15:
+      platforms = [
+        fl, wl, wr, ceil,
+        { x: 290, y: GH - 66, w: 64, h: 12, type: 'static' }
+      ];
+      for (const x of [130, 210, 300, 400, 480]) {
+        spikes.push({ x, y: GH - 20, w: 40, h: 20, type: 'pop', phase: 'in', t: 0, wait: 0, out: 0 });
+      }
+      break;
+
+    // Room 17: "Spot the Fake" - three doors; only one hangs its sign straight
+    case 16:
+      platforms = [
+        fl, wl, wr, ceil,
+        { x: 150, y: GH - 72, w: 90, h: 14, type: 'static' },
+        { x: 290, y: GH - 124, w: 90, h: 14, type: 'static' },
+        { x: 430, y: GH - 72, w: 90, h: 14, type: 'static' }
+      ];
+      fakeDoors.push({ x: 462, y: GH - 116, w: 26, h: 44 });
+      fakeDoors.push({ x: 560, y: GH - 64, w: 26, h: 44 });
+      door = { x: 322, y: GH - 168, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 18: "Mirror Walk" - left and right are swapped from the first step
+    case 17:
+      platforms = [
+        { x: 0, y: GH - 20, w: 170, h: 20, type: 'static' },
+        { x: 230, y: GH - 50, w: 90, h: 14, type: 'static' },
+        { x: 380, y: GH - 80, w: 90, h: 14, type: 'static' },
+        { x: 530, y: GH - 20, w: 110, h: 20, type: 'static' },
+        wl, wr, ceil
+      ];
+      for (let i = 0; i < 9; i++) {
+        spikes.push({ x: 174 + i * 39, y: GH - 2, w: 30, h: 16, active: true, type: 'floor' });
+      }
+      invertedControls = true;
+      door = { x: 578, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 19: "Tumble Dryer" - gravity flips, and flips back
+    case 18:
+      platforms = [
+        { x: 0, y: GH - 20, w: 190, h: 20, type: 'static' },
+        { x: 330, y: GH - 20, w: 110, h: 20, type: 'static' },
+        { x: 560, y: GH - 20, w: 80, h: 20, type: 'static' },
+        { x: 0, y: 0, w: GW, h: 16, type: 'static' },
+        { x: 150, y: 150, w: 150, h: 16, type: 'static' },
+        { x: 420, y: 150, w: 130, h: 16, type: 'static' },
+        wl, wr
+      ];
+      roomFlags.gravityZones = [[170, 300], [430, 550]];
+      for (let i = 0; i < 4; i++) {
+        spikes.push({ x: 192 + i * 34, y: GH - 2, w: 28, h: 16, active: true, type: 'floor' });
+      }
+      for (let i = 0; i < 3; i++) {
+        spikes.push({ x: 444 + i * 38, y: GH - 2, w: 28, h: 16, active: true, type: 'floor' });
+      }
+      door = { x: 584, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 20: "Cold and Dark" - ice, and only your lantern to see it by
+    case 19:
+      platforms = [
+        { x: 0, y: GH - 20, w: 90, h: 20, type: 'static' },
+        { x: 90, y: GH - 20, w: 210, h: 20, type: 'ice' },
+        { x: 380, y: GH - 20, w: 170, h: 20, type: 'ice' },
+        { x: 550, y: GH - 20, w: 90, h: 20, type: 'static' },
+        wl, wr, ceil
+      ];
+      roomFlags.darkness = true;
+      spikes.push({ x: 190, y: GH - 20, w: 30, h: 18, active: true, type: 'floor' });
+      spikes.push({ x: 304, y: GH - 2, w: 34, h: 16, active: true, type: 'floor' });
+      spikes.push({ x: 342, y: GH - 2, w: 34, h: 16, active: true, type: 'floor' });
+      spikes.push({ x: 470, y: GH - 20, w: 30, h: 18, active: true, type: 'floor' });
+      door = { x: 578, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 21: "Incoming" - springs below, loose rock above
+    case 20:
+      platforms = [
+        { x: 0, y: GH - 20, w: 130, h: 20, type: 'static' },
+        { x: 250, y: GH - 120, w: 90, h: 14, type: 'static' },
+        { x: 480, y: GH - 170, w: 160, h: 20, type: 'static' },
+        wl, wr, ceil
+      ];
+      springs.push({ x: 180, y: GH - 26, w: 34, h: 10, power: -560 });
+      springs.push({ x: 390, y: GH - 26, w: 34, h: 10, power: -640 });
+      for (const x of [262, 306, 500, 536]) {
+        spikes.push({ x, y: 16, w: 24, h: 22, active: true, type: 'ceilingDrop', triggered: false, shakeTimer: 0, vy: 0 });
+      }
+      door = { x: 584, y: GH - 214, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 22: "Mind the Gap" - two lifts, and one of them has a sense of humour
+    case 21:
+      platforms = [
+        { x: 0, y: GH - 20, w: 110, h: 20, type: 'static' },
+        { x: 150, y: GH - 40, w: 80, h: 14, type: 'elevator', vy: -80, minY: 190, maxY: GH - 40, dropTrap: false },
+        { x: 290, y: 200, w: 60, h: 14, type: 'static' },
+        { x: 400, y: 200, w: 80, h: 14, type: 'elevator', vy: -60, minY: 110, maxY: GH - 60, dropTrap: true },
+        { x: 520, y: 120, w: 120, h: 20, type: 'static' },
+        wl, wr, ceil
+      ];
+      for (let i = 0; i < 13; i++) {
+        spikes.push({ x: 114 + i * 39, y: GH - 2, w: 30, h: 18, active: true, type: 'floor' });
+      }
+      door = { x: 580, y: 76, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 23: "Rush Hour" - the crusher again, faster, over ice
+    case 22:
+      platforms = [
+        { x: 0, y: GH - 20, w: 120, h: 20, type: 'static' },
+        { x: 170, y: GH - 20, w: 110, h: 20, type: 'ice' },
+        { x: 330, y: GH - 20, w: 110, h: 20, type: 'ice' },
+        { x: 490, y: GH - 20, w: 150, h: 20, type: 'static' },
+        { x: 120, y: GH - 5, w: 50, h: 5, type: 'static' },
+        { x: 280, y: GH - 5, w: 50, h: 5, type: 'static' },
+        { x: 440, y: GH - 5, w: 50, h: 5, type: 'static' },
+        wl, wr, ceil
+      ];
+      roomFlags.crusher = 2.9;
+      door = { x: 578, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 24: "Everything Breaks" - nothing here holds you for long
+    case 23:
+      platforms = [
+        { x: 0, y: GH - 20, w: 90, h: 20, type: 'static' },
+        { x: 130, y: GH - 58, w: 60, h: 14, type: 'disappear', timer: 0, gone: false },
+        { x: 236, y: GH - 96, w: 60, h: 14, type: 'crumble', timer: 0, dropped: false, vy: 0, oy: GH - 96 },
+        { x: 342, y: GH - 60, w: 60, h: 14, type: 'disappear', timer: 0, gone: false },
+        { x: 446, y: GH - 100, w: 60, h: 14, type: 'crumble', timer: 0, dropped: false, vy: 0, oy: GH - 100 },
+        { x: 548, y: GH - 140, w: 92, h: 20, type: 'static' },
+        wl, wr, ceil
+      ];
+      for (let i = 0; i < 14; i++) {
+        spikes.push({ x: 94 + i * 38, y: GH - 2, w: 30, h: 18, active: true, type: 'floor' });
+      }
+      spikes.push({ x: 360, y: 16, w: 24, h: 22, active: true, type: 'ceilingDrop', triggered: false, shakeTimer: 0, vy: 0 });
+      door = { x: 588, y: GH - 184, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 25: "Last Trick" - the grand door at the far end is not the way out
+    case 24:
+      platforms = [
+        { x: 0, y: GH - 20, w: 200, h: 20, type: 'static' },
+        { x: 200, y: GH - 20, w: 90, h: 20, type: 'crumble', timer: 0, dropped: false, vy: 0, oy: GH - 20 },
+        { x: 290, y: GH - 20, w: 350, h: 20, type: 'static' },
+        { x: 470, y: GH - 74, w: 100, h: 14, type: 'static' },
+        wl, wr, ceil
+      ];
+      for (let i = 0; i < 3; i++) {
+        spikes.push({ x: 203 + i * 29, y: GH - 2, w: 24, h: 18, active: true, type: 'floor' });
+      }
+      spikes.push({ x: 340, y: GH - 20, w: 40, h: 20, type: 'pop', phase: 'in', t: 0, wait: 0, out: 0 });
+      spikes.push({ x: 420, y: 16, w: 24, h: 22, active: true, type: 'ceilingDrop', triggered: false, shakeTimer: 0, vy: 0 });
+      fakeDoors.push({ x: 508, y: GH - 118, w: 26, h: 44 });
+      roomFlags.lastTrick = true;
+      door = { x: -200, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
       break;
   }
 
@@ -1775,6 +1949,7 @@ function completeRoom() {
 
   if (currentRoom >= TOTAL_ROOMS) {
     state = 'gameover';
+    clearRun();
     currentRoom = TOTAL_ROOMS - 1;
     player.alive = false;
     player.exited = true;
@@ -1795,14 +1970,14 @@ function completeRoom() {
     $('goTime').textContent = timeFormatted;
 
     let rank = 'S+';
-    if (deaths > 20) rank = 'D';
-    else if (deaths > 12) rank = 'C';
-    else if (deaths > 6) rank = 'B';
-    else if (deaths > 2) rank = 'A';
+    if (deaths > 40) rank = 'D';
+    else if (deaths > 24) rank = 'C';
+    else if (deaths > 12) rank = 'B';
+    else if (deaths > 4) rank = 'A';
     else if (deaths > 0) rank = 'S';
     $('goRating').textContent = rank;
 
-    const finalScore = Math.max(100, Math.floor(15000 - deaths * 130 - totalSeconds * 18));
+    const finalScore = Math.max(100, Math.floor(25000 - deaths * 150 - totalSeconds * 18));
     const prevBest = Number(Storage.get('bestScore', 0)) || 0;
     endNewBest = finalScore > prevBest;
     if (endNewBest) Storage.set('bestScore', finalScore);
@@ -1830,6 +2005,7 @@ function completeRoom() {
     if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
       window.NexoraSDK.levelComplete({ level: currentRoom, score: currentRoom * 150 });
     }
+    saveRun();
     loadRoom(currentRoom);
     // arrival: a golden ring and sparkles where the new room opens around the hero
     if (player) {
@@ -1839,6 +2015,8 @@ function completeRoom() {
     }
   }
 }
+
+const CRUSH_LOW = GH - 54; // lowest point of the crusher's plate; its teeth hang 16 below
 
 function rectOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -1904,8 +2082,8 @@ function update(dt) {
   }
 
   // Input polling
-  let ml = keys['ArrowLeft'] || keys['a'] || keys['A'] || tL;
-  let mr = keys['ArrowRight'] || keys['d'] || keys['D'] || tR;
+  let ml = keys['ArrowLeft'] || keys['a'] || tL;
+  let mr = keys['ArrowRight'] || keys['d'] || tR;
   if (demo) {
     // Scripted attract-mode hero: run right, hop the plinths in room 1
     ml = false; mr = true;
@@ -1919,9 +2097,12 @@ function update(dt) {
   const jumpForce = -330;
   const grav = 920;
 
-  player.vx = 0;
-  if (ml) { player.vx = -runSpd; player.facing = -1; }
-  if (mr) { player.vx = runSpd; player.facing = 1; }
+  let wantVx = 0;
+  if (ml) { wantVx = -runSpd; player.facing = -1; }
+  if (mr) { wantVx = runSpd; player.facing = 1; }
+  // On ice, and in a jump that started on ice, speed builds and fades slowly; stone answers at once
+  if (player.slick) player.vx += (wantVx - player.vx) * (1 - Math.exp(-3.4 * dt));
+  else player.vx = wantVx;
   if (!demo && !hintMoveDone && Math.abs(player.x - 36) > 46) markHint('move');
 
   // Footstep sound & particles
@@ -1938,8 +2119,9 @@ function update(dt) {
   }
 
   // ── Room 6: Gravity Inversion past x=250 ────────────────────────
-  if (currentRoom === 5) {
-    const wantFlip = (player.x + player.w * 0.5) >= 250;
+  if (roomFlags.gravityZones) {
+    const px = player.x + player.w * 0.5;
+    const wantFlip = roomFlags.gravityZones.some((z) => px >= z[0] && px < z[1]);
     if (wantFlip && !roomFlags.gravFlipped) {
       roomFlags.gravFlipped = true;
       sfxGravity(true);
@@ -1972,10 +2154,20 @@ function update(dt) {
     player.grounded = false;
     coyoteTimer = 0;
     jumpBufferTimer = 0;
+    jumpCut = true;
     squash.trigger(-0.32);
     sfxJump();
     if (!demo) markHint('jump');
     emitDust(player.x + player.w / 2, player.y + (gravSign > 0 ? player.h : 0), 5, 12, gravSign > 0 ? -25 : 25);
+  }
+
+  if (jumpCut && !demo) {
+    const rising = player.vy * gravSign < 0;
+    if (!rising) jumpCut = false;
+    else if (!(keys['ArrowUp'] || keys['w'] || keys[' '] || tJ) && player.vy * gravSign < -150) {
+      player.vy = -150 * gravSign;
+      jumpCut = false;
+    }
   }
 
   const prevX = player.x;
@@ -1998,6 +2190,8 @@ function update(dt) {
       if (!wasGrounded) landImpact(player.vy, player.y + player.h, -1);
       player.grounded = true;
       player.vy = 0;
+      player.slick = p.type === 'ice';
+      if (p.type === 'elevator') p.rider = 0.05;
 
       // Platform special triggers
       if (p.type === 'disappear' && !p.gone) {
@@ -2057,8 +2251,21 @@ function update(dt) {
   // Elevator platform motion & crumble platform fall
   for (const p of platforms) {
     if (p.type === 'elevator') {
+      const before = p.y;
+      p.rider = Math.max(0, (p.rider || 0) - dt);
+      // A trick lift changes its mind once: it drops back to the bottom with you on it, then behaves
+      if (p.dropTrap && !p.tricked && p.rider > 0 && p.vy < 0 && p.y < p.minY + 70) {
+        p.tricked = true;
+        p.vy = 330;
+        sfxTrollBuzzer();
+        addTrauma(0.25);
+        if (!demo) spawnScore(p.x + p.w / 2, p.y - 34, 'Going down!', '#ffd27a');
+      }
       p.y += p.vy * dt;
-      if (p.y <= p.minY || p.y >= p.maxY) p.vy = -p.vy;
+      if (p.y <= p.minY) { p.y = p.minY; p.vy = Math.abs(p.vy); }
+      else if (p.y >= p.maxY) { p.y = p.maxY; p.vy = -(p.tricked ? 105 : Math.abs(p.vy)); }
+      // Riders move with the lift, so standing on one is steady
+      if (p.rider > 0 && player.grounded && player.x + player.w > p.x && player.x < p.x + p.w) player.y += p.y - before;
     }
     if (p.type === 'crumble' && p.dropped) {
       p.vy += 650 * dt;
@@ -2071,6 +2278,8 @@ function update(dt) {
     if (rectOverlap(player, sp) && player.vy >= 0) {
       player.vy = sp.power;
       player.grounded = false;
+      player.slick = false;
+      jumpCut = false;
       sp.squish = 1;
       squash.trigger(-0.45);
       sfxSpring();
@@ -2123,6 +2332,20 @@ function update(dt) {
         }
       }
       if (rectOverlap(player, { x: s.x, y: s.y, w: s.w, h: s.h })) die();
+    } else if (s.type === 'pop') {
+      // Hidden spikes: they jump out just after you come close, wait, then sink back
+      const near = Math.abs((player.x + player.w / 2) - (s.x + s.w / 2)) < s.w / 2 + 30 && Math.abs(player.y + player.h - s.y) < 90;
+      if (s.phase === 'in') {
+        s.wait = Math.max(0, s.wait - dt);
+        if (near && s.wait <= 0) { s.phase = 'warn'; s.t = 0.16; sfxTick(0.2); }
+      } else {
+        s.t -= dt;
+        if (s.phase === 'warn' && s.t <= 0) { s.phase = 'out'; s.t = 0.8; sfxSnap(); }
+        else if (s.phase === 'out' && s.t <= 0) { s.phase = 'in'; s.wait = 0.75; }
+      }
+      const wantOut = s.phase === 'out' ? 1 : (s.phase === 'warn' ? 0.18 : 0);
+      s.out += (wantOut - s.out) * Math.min(1, dt * 26);
+      if (s.phase === 'out' && s.out > 0.5 && rectOverlap(player, { x: s.x + 2, y: s.y - s.h * s.out, w: s.w - 4, h: s.h * s.out })) die();
     } else if (s.type === 'ceiling') {
       if (rectOverlap(player, { x: s.x, y: s.y, w: s.w, h: s.h })) die();
     } else {
@@ -2132,7 +2355,7 @@ function update(dt) {
   }
 
   // ── Room 4 & 10 Shy / Moving Door Mechanics ──────────────────────
-  if (currentRoom === 3) {
+  if (roomFlags.shyDoor) {
     const dist = Math.hypot((player.x + player.w / 2) - (door.x + door.w / 2), (player.y + player.h / 2) - (door.y + door.h / 2));
     if (dist < 115 && roomFlags.doorMoved < 3) {
       roomFlags.doorMoved++;
@@ -2144,7 +2367,7 @@ function update(dt) {
       spawnScore(door.x + door.w / 2, door.y - 18, 'Too slow!', '#ffd27a');
     }
   }
-  if (currentRoom === 9 && !door.locked) {
+  if (roomFlags.herdDoor && !door.locked) {
     // Room 10: Door retreats atop reachable alcove ledge (GH - 72 - 44 = GH - 116)
     const dist = Math.hypot((player.x + player.w / 2) - (door.x + door.w / 2), (player.y + player.h / 2) - (door.y + door.h / 2));
     if (dist < 100 && roomFlags.doorMoved < 2) {
@@ -2159,20 +2382,20 @@ function update(dt) {
   }
 
   // ── Room 14: Crushing Ceiling Cycle ──────────────────────────────
-  if (currentRoom === 13) {
+  if (roomFlags.crusher) {
     roomFlags.crushCycle = (roomFlags.crushCycle || 0) + dt;
-    const period = 3.6;
+    const period = roomFlags.crusher;
     const progress = (roomFlags.crushCycle % period) / period;
     let ceilDown = 0;
     if (progress < 0.4) {
       // Descend
-      ceilDown = (progress / 0.4) * (GH - 75);
+      ceilDown = (progress / 0.4) * CRUSH_LOW;
     } else if (progress < 0.6) {
       // Hold at bottom
-      ceilDown = GH - 75;
+      ceilDown = CRUSH_LOW;
     } else {
       // Ascend
-      ceilDown = (1 - (progress - 0.6) / 0.4) * (GH - 75);
+      ceilDown = (1 - (progress - 0.6) / 0.4) * CRUSH_LOW;
     }
     roomFlags.ceilY = ceilDown;
     // Slam at the bottom of each cycle, grind as it starts down
@@ -2188,28 +2411,32 @@ function update(dt) {
       roomFlags.crushPhase = phase;
     }
 
-    // Check if player is crushed against floor outside safety alcoves
-    if (player.y < roomFlags.ceilY + 20) {
-      const inAlcove1 = (player.x > 140 && player.x + player.w < 190);
-      const inAlcove2 = (player.x > 330 && player.x + player.w < 380);
-      if (!inAlcove1 && !inAlcove2 && roomFlags.ceilY > GH - 100) {
-        die();
-      }
-    }
+    // Its teeth reach a hero standing on the floor, but not one tucked into a trench
+    if (player.y < roomFlags.ceilY + 14) die();
   }
 
   // ── Fake Door Troll Check ────────────────────────────────────────
-  if (fakeDoor && rectOverlap(player, fakeDoor)) {
+  const fakeDoor = fakeDoors.find((d) => rectOverlap(player, d));
+  if (fakeDoor) {
     sfxTrollBuzzer();
     addTrauma(0.45);
     hitStop = Math.max(hitStop, 0.06);
     flash('#ff8a5c', 0.12);
     emitDust(fakeDoor.x + fakeDoor.w / 2, fakeDoor.y + fakeDoor.h, 12, fakeDoor.w, -40);
-    spawnScore(GW / 2, GH / 2 - 20, 'Nope! Wrong door.', '#ff8a5c');
+    if (roomFlags.lastTrick && !roomFlags.fakeDoorTriggered) {
+      // The real way out was behind you all along
+      roomFlags.fakeDoorTriggered = true;
+      door.x = 96;
+      spawnScore(GW / 2, GH / 2 - 20, 'Fine. It was back here.', '#ffd27a');
+    } else {
+      spawnScore(GW / 2, GH / 2 - 20, 'Nope! Wrong door.', '#ff8a5c');
+    }
     emitDust(48, GH - 22, 10, 20, -40);
     irisT = IRIS_DUR * 0.45;
     player.x = 36;
     player.y = GH - 64;
+    player.slick = false;
+    if (roomFlags.gravFlipped) roomFlags.gravFlipped = false;
     player.vx = 0;
     player.vy = 0;
   }
@@ -3179,6 +3406,21 @@ function drawSpike(x, y, w, h, up, hidden) {
   }
 }
 
+// Hidden spikes: a row of small slots in the stone gives them away
+function drawPopSpike(s) {
+  const n = Math.max(1, Math.round(s.w / 22));
+  if (s.out > 0.04) {
+    X.save();
+    X.beginPath();
+    X.rect(s.x - 14, s.y - s.h - 16, s.w + 28, s.h + 17);
+    X.clip();
+    drawSpike(s.x, s.y + s.h * (1 - s.out), s.w, s.h, true, s.out < 0.5);
+    X.restore();
+  }
+  X.fillStyle = '#0d0906';
+  for (let i = 0; i < n; i++) X.fillRect(s.x + (i + 0.5) * (s.w / n) - 4, s.y, 8, 2.5);
+}
+
 function drawStalactite(s) {
   let x = s.x;
   if (s.triggered && s.shakeTimer > 0) x += Math.sin(animT * 90) * 2.4;
@@ -3459,7 +3701,7 @@ function drawCrusher() {
   const cy = roomFlags.ceilY;
   if (cy <= 0) return;
   // its shadow gathers on the floor as it comes down
-  const near = clamp01(cy / (GH - 75));
+  const near = clamp01(cy / CRUSH_LOW);
   X.fillStyle = `rgba(0, 0, 0, ${0.12 + 0.3 * near})`;
   X.fillRect(14, GH - 24, GW - 28, 6);
   X.fillStyle = 'rgba(0, 0, 0, 0.35)';
@@ -3909,10 +4151,10 @@ function draw() {
   for (const t of torches) drawTorch(t);
   if (!roomFlags.darkness) drawMotes();
 
-  if (currentRoom === 5 && state !== 'title') drawGravityHint();
+  if (roomFlags.gravityZones && state !== 'title') drawGravityHint();
 
   // 3. Crushing ceiling (room 14)
-  if (currentRoom === 13) drawCrusher();
+  if (roomFlags.crusher) drawCrusher();
 
   // Spikes waiting under a crumbling floor sit behind it until it falls
   for (const s of spikes) {
@@ -3936,11 +4178,12 @@ function draw() {
   for (const s of spikes) {
     if (s.type === 'ceilingDrop') drawStalactite(s);
     else if (s.type === 'ceiling') drawSpike(s.x, s.y, s.w, s.h, false);
+    else if (s.type === 'pop') drawPopSpike(s);
     else if (!spikeHidden(s)) drawSpike(s.x, s.y, s.w, s.h, true);
   }
 
   // 7. Doors (the fake one has a crooked sign and a nervous light)
-  if (fakeDoor) drawDoorShape(fakeDoor, true);
+  for (const d of fakeDoors) drawDoorShape(d, true);
   drawDoorShape(door, false);
 
   // 8. Hero, or the little ghost after a mistake
@@ -4102,7 +4345,11 @@ function loop(t) {
       }
     }
   }
-  if (state === 'play' || state === 'title') update(dt);
+  if (state === 'play' || state === 'title') {
+    // Slow frames are split up, so jumps and landings feel the same at any frame rate
+    const steps = Math.max(1, Math.ceil(dt / 0.0175));
+    for (let i = 0; i < steps; i++) update(dt / steps);
+  }
   if (state === 'gameover') updateEndScreen(dt);
 
   for (let i = 0; i < particlePool.length; i++) particlePool[i].update(dt);
@@ -4125,11 +4372,11 @@ function showEndScreen() {
       kicker: 'Rank ' + endInfo.rank,
       title: endInfo.deaths === 0 ? 'Flawless escape' : 'You escaped',
       line: endInfo.deaths === 0 ? 'Not a single trap caught you.' : `${endInfo.deaths} ${endInfo.deaths === 1 ? 'fall' : 'falls'} on the way out.`,
-      stars: endInfo.deaths <= 2 ? 3 : endInfo.deaths <= 6 ? 2 : 1,
+      stars: endInfo.deaths <= 4 ? 3 : endInfo.deaths <= 12 ? 2 : 1,
       goal: 'escape', goalCount: 1,
       score: endScore, best: endInfo.prevBest, newBest: endNewBest,
       stats: [['Time', endInfo.time], ['Deaths', String(endInfo.deaths)], ['Rank', endInfo.rank]],
-      tip: endInfo.deaths > 2 ? 'Escape with 2 deaths or fewer for three stars' : '',
+      tip: endInfo.deaths > 4 ? 'Escape with 4 deaths or fewer for three stars' : '',
       primary: { label: 'Play again', run: () => $('btnAgain').click() }
     });
     return;
@@ -4174,7 +4421,22 @@ function updateEndScreen(dt) {
   }
 }
 
-function startGame() {
+// A run is kept room by room, so closing the tab in room 14 does not mean starting over
+function savedRun() {
+  const r = Storage.get('run', null);
+  if (!r || typeof r !== 'object') return null;
+  const room = Math.floor(Number(r.room)), d = Math.floor(Number(r.deaths)), time = Number(r.time);
+  if (!(room > 0 && room < TOTAL_ROOMS) || !(d >= 0) || !(time >= 0)) return null;
+  return { room, deaths: d, time };
+}
+function saveRun() {
+  if (IS_PREVIEW) return;
+  Storage.set('run', { room: currentRoom, deaths, time: Math.round(speedrunTimer * 10) / 10 });
+}
+function clearRun() { Storage.set('run', null); }
+
+function startGame(resume) {
+  const run = resume === true ? savedRun() : null;
   resetChallengeSeedIfPresent();
   if (isPaused) {
     isPaused = false;
@@ -4185,10 +4447,11 @@ function startGame() {
   if (ae && ae.blur && ae.tagName === 'BUTTON') { try { ae.blur(); } catch (_) {} }
   lastTime = performance.now();
   state = 'play';
-  deaths = 0;
-  currentRoom = 0;
+  deaths = run ? run.deaths : 0;
+  currentRoom = run ? run.room : 0;
   cleanStreak = 0;
-  speedrunTimer = 0;
+  speedrunTimer = run ? run.time : 0;
+  if (!run) clearRun();
   respawnIn = 0;
   hitStop = 0;
   endShowIn = 0;
@@ -4232,7 +4495,8 @@ function onTap(id, fn) {
   el.addEventListener('pointerleave', up, { signal: gameEventsAc.signal });
   el.addEventListener('pointercancel', up, { signal: gameEventsAc.signal });
 }
-onTap('btnPlay', () => { if (state === 'title') startGame(); });
+onTap('btnPlay', () => { if (state === 'title') startGame(true); });
+onTap('btnNewRun', () => { if (state === 'title') startGame(); });
 onTap('btnAgain', () => { if (state === 'gameover') startGame(); });
 onTap('btnPause', () => { if (isPaused) closePause(); else openPause(false); });
 onTap('btnResume', () => closePause());
@@ -4246,6 +4510,10 @@ function showTitleBest() {
   if (el) el.hidden = !(best > 0);
   const num = $('titleBestNum');
   if (num) num.textContent = fmtInt(best);
+  const run = savedRun();
+  const play = $('btnPlay'), fresh = $('btnNewRun');
+  if (play) play.textContent = run ? `Continue room ${run.room + 1}` : 'Play';
+  if (fresh) fresh.hidden = !run;
 }
 showTitleBest();
 

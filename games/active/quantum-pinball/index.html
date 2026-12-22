@@ -1027,6 +1027,10 @@ let plungerCompress = 0;
 let plungerCharging = false;
 let plungerWaitTimer = 0;
 let skillShotTimer = 0;
+// Ball save: a ball that drains within seconds of its launch comes back, once per ball.
+const BALL_SAVE_SEC = 9;
+let ballSaveTimer = 0;
+let ballSaveUsed = false;
 let skillShotGateX = boardW - 42;
 
 let bumpers = [
@@ -1176,6 +1180,7 @@ function releasePlunger() {
     });
     if (launched) {
         skillShotTimer = 3.5;
+        if (!ballSaveUsed && !attractMode && balls.length === 1) ballSaveTimer = BALL_SAVE_SEC;
         playSound('plunger');
     }
     plungerCompress = 0;
@@ -1618,7 +1623,9 @@ window.addEventListener('nexora:resume', _rebaseEngineClock);
 window.addEventListener('nexora:pause', externalPause);
 window.addEventListener('nexora:resume', externalResume);
 
-function launchBall(autoPulse = false) {
+function launchBall(autoPulse = false, saved = false) {
+    ballSaveTimer = 0;
+    ballSaveUsed = saved;
     const mainBall = createPinball(boardW - 21, boardH - 54, 0, 0, false);
     balls = [mainBall];
     ball = mainBall;
@@ -1695,7 +1702,7 @@ function showEndScreen() {
             kicker: 'All three balls drained',
             title: endIsBest ? 'New table record' : 'Game over',
             line: endIsBest ? 'The best score this table has seen from you.' : 'The table keeps playing while you decide.',
-            stars: shared.starsFor(endCountTo, 25000, 80000),
+            stars: shared.starsFor(endCountTo, 40000, 150000),
             goal: 'table', goalCount: 1,
             score: endCountTo, best: endPrevBest, newBest: endIsBest,
             tip: endMissions > 0
@@ -1895,6 +1902,7 @@ function fixedStepPhysics(dtTotal) {
 
     if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.update(dtTotal);
     if (skillShotTimer > 0) skillShotTimer = Math.max(0, skillShotTimer - dtTotal);
+    if (ballSaveTimer > 0) ballSaveTimer = Math.max(0, ballSaveTimer - dtTotal);
 
     // Interactive spring plunger charge (manual hold OR friendly 1.1s auto-launch safety)
     if (isBallInPlunger()) {
@@ -2076,6 +2084,13 @@ function fixedStepPhysics(dtTotal) {
         // Demo: endless balls, and the demo score never piles up.
         if (score > 250000) resetTableState();
         launchBall(true);
+        return;
+    }
+    if (balls.length === 0 && ballSaveTimer > 0) {
+        launchBall(true, true);
+        const sp = toScreen(180, 300);
+        spawnPinballPopup(sp.x, sp.y, 'Ball saved', '#7fd0ff');
+        playSound('award');
         return;
     }
     if (balls.length === 0) {
@@ -2727,6 +2742,16 @@ function draw(alpha = 1, frameDt = 0) {
         ctx.beginPath(); ctx.arc(PIN_LAMP_X, tg.y, 4.5, 0, Math.PI * 2); ctx.fill();
         glow(PIN_LAMP_X, tg.y, 14, '#ff5a40', 0.6);
     });
+
+    // Ball save lamp in the drain: steady, then blinking for its last three seconds
+    if (ballSaveTimer > 0 && (ballSaveTimer > 3 || Math.sin(t * 14) > 0)) {
+        glow(179, boardH - 13, 34, '#4fb4ff', 0.4);
+        ctx.font = "800 11px 'Plus Jakarta Sans', Inter, sans-serif";
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#cfeaff';
+        ctx.fillText('Ball save', 179, boardH - 12);
+    }
 
     // 2. A / B / C rollover lamps (B blinks while the skill shot is live)
     rollovers.forEach(r => {
