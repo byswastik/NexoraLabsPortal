@@ -1024,18 +1024,8 @@ let isGraphicsLost = false;
       window.NexoraSDK.init({ manualReady: true, gameId: 'draw-to-smash' });
     }
 /**
- * DRAW & SMASH: BAD EGG PHYSICS
- * Poki-Grade Architectural Canvas Physics Masterpiece
- * 
- * Features:
- * - 15 Handcrafted Physics Puzzle Levels with dynamic egg nests, rolling boulders,
- *   swinging rope pendulums, bouncy trampolines, explosive TNT barrels, and paired wormholes.
- * - Robust Matter.js compound body collision detection resolving child-part/parent softlocks.
- * - Dynamic ink efficiency budget with 3-star rating progression.
- * - Bespoke Blueprint Parchment drafting aesthetic with procedural graph grid and drafting compasses.
- * - Procedural Web Audio: pencil friction sketching, egg cracking splatters, heavy stone clatter,
- *   TNT radial blast roar, and ascending star fanfares.
- * - Clamped dt accumulator physics, screen trauma shake, particle bursts, and floating combat scores.
+ * Draw & Smash: draw a shape, let it fall, crack every bad egg.
+ * Fifteen machines, a level builder, and a known solution for each level (LEVEL_DEFS[].how).
  */
 
 const cosmeticRand = () => (window.NexoraSDK && typeof NexoraSDK.cosmeticRandom === 'function')
@@ -2019,6 +2009,29 @@ function boxSize(b) {
   return [b.bounds.max.x - b.bounds.min.x, b.bounds.max.y - b.bounds.min.y];
 }
 
+function followRapier(transforms) {
+  for (const id in transforms) {
+    const mb = rapierBodyMap.get(id);
+    if (!mb || mb.isStatic || mb.shattered || mb.detonated) continue;
+    const tr = transforms[id];
+    Body.setPosition(mb, { x: tr.x, y: tr.y });
+    Body.setAngle(mb, tr.angle);
+    Body.setVelocity(mb, { x: tr.vx / 60, y: tr.vy / 60 });
+  }
+}
+
+// Pieces in a player's own puzzle are placed by eye and may hang in the air: let them come to rest
+// before the first turn, so that no egg cracks just because the world starts moving
+let customAtRest = true;
+function restCustomPuzzle(rapier) {
+  if (customAtRest || !activeCustomPuzzle) return;
+  customAtRest = true;
+  let res = null;
+  for (let i = 0; i < 180; i++) res = rapier.step(1 / 60);
+  if (res) followRapier(res.transforms);
+  for (const b of [...eggs, ...dynamicProps]) Body.setVelocity(b, { x: 0, y: 0 });
+}
+
 function syncCurrentSceneToRapier() {
   const rapier = getActiveRapier();
   if (!rapier || !W || !H) return;
@@ -2075,6 +2088,7 @@ function syncCurrentSceneToRapier() {
       rapier.addDrawnCompound(id, db.__segments, db.position.x, db.position.y);
     }
   }
+  restCustomPuzzle(rapier);
 }
 
 // Level Definitions (proportionally fit desktop + mobile 4/5 viewports)
@@ -2831,6 +2845,7 @@ function loadCustomPuzzle(puzzleObj, keepStartState = false) {
   currentPath = [];
   isPointerDown = false;
   simulationTimer = 0;
+  customAtRest = false;
   levelGraceTimer = 0.45;
 
   const wallThick = 80;
@@ -5017,15 +5032,7 @@ framePacer = new NexoraEngine({
       const rapier = getActiveRapier();
       if (rapier) {
         const res = rapier.step(fixedDt);
-        const transforms = res.transforms;
-        for (const id in transforms) {
-          const mb = rapierBodyMap.get(id);
-          if (!mb || mb.isStatic || mb.shattered || mb.detonated) continue;
-          const tr = transforms[id];
-          Body.setPosition(mb, { x: tr.x, y: tr.y });
-          Body.setAngle(mb, tr.angle);
-          Body.setVelocity(mb, { x: tr.vx / 60, y: tr.vy / 60 });
-        }
+        followRapier(res.transforms);
         if (res.collisions && res.collisions.length > 0) {
           handleRapierCollisions(res.collisions);
         }

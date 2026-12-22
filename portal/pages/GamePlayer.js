@@ -655,7 +655,7 @@ export class GamePlayerView {
         </div>
         ` : ''}
 
-        <!-- Two-Column Stage Grid for Desktop Poki Parity -->
+        <!-- Two columns on a computer: the game and more games beside it -->
         ${(() => {
           const rawAspect = String(this.game?.aspectRatio || this.game?.aspect || (this.game?.orientation === 'portrait' ? '9 / 16' : '16 / 9')).trim().replace(/\s*:\s*/g, ' / ');
           const aspectMatch = rawAspect.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
