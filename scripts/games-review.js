@@ -214,7 +214,7 @@ async function reviewGame(browser, game) {
     const st = getComputedStyle(b);
     return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && Number(st.opacity) > 0.2
       && (r.right > innerWidth + 2 || r.left < -2);
-  }).map((b) => b.id || (b.textContent || '').trim().slice(0, 20))).catch(() => []);
+  }).map((b) => { const r = b.getBoundingClientRect(); return `${b.id || b.className || 'button'} "${(b.textContent || '').trim().slice(0, 20)}" at ${Math.round(r.left)}..${Math.round(r.right)}`; })).catch(() => []);
   if (cut.length) problems.push(`phone: runs off the side of the screen: ${cut.join(', ')}`);
   // The pause menu on a phone, where the Music switch sits beside Sound.
   const paused = await m.evaluate(() => {

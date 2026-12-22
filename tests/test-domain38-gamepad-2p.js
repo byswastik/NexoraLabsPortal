@@ -198,6 +198,8 @@ async function run() {
     await page.mouse.move(1050, 120);
     await page.mouse.down();
     await page.mouse.up();
+    // The player runs to the touched spot rather than jumping there
+    await page.waitForFunction(() => player2.x > 100, null, { timeout: 3000 }).catch(() => {});
     const tennisPos = await page.evaluate(() => ({ mode: gameMode, p1x: Math.round(player1.x), p2x: Math.round(player2.x) }));
     assert.strictEqual(tennisPos.mode, '2p', 'KeyM must toggle 2p mode on start screen');
     assert.strictEqual(tennisPos.p1x, 0, `Touching P2 court must not hijack player1.x (got ${tennisPos.p1x})`);

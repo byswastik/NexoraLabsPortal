@@ -15,3 +15,6 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | classic/p5.min.js | p5.js | 1.11.13 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
 | classic/matter.min.js | Matter.js | 0.20.0 | MIT, Copyright Liam Brummitt and contributors |
 | classic/howler.min.js | howler.js | 2.2.4 | MIT, Copyright James Simpson of GoldFire Studios |
+
+Fonts in /fonts/ are open licensed too: Alegreya (SIL OFL 1.1, The Alegreya Project Authors, license in /fonts/ALEGREYA-OFL.txt).
+Cipher Blocks checks words against the public-domain ENABLE word list.

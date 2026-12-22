@@ -70,7 +70,7 @@
   .title-top { display: flex; flex-direction: column; align-items: center; margin-top: 5vh; }
   .logo { display: flex; flex-direction: column; align-items: center; line-height: 0.9; margin: 0; font-weight: inherit; }
   .logo-grand {
-    font-family: Georgia, 'Times New Roman', 'Noto Serif', serif;
+    font-family: 'Alegreya', Georgia, 'Times New Roman', 'Noto Serif', serif;
     font-style: italic;
     font-weight: 700;
     font-size: clamp(64px, 15vmin, 136px);
@@ -373,7 +373,7 @@
   }
   .card-title {
     margin: 0 0 14px;
-    font-family: Georgia, 'Times New Roman', 'Noto Serif', serif;
+    font-family: 'Alegreya', Georgia, 'Times New Roman', 'Noto Serif', serif;
     font-style: italic;
     font-weight: 700;
     font-size: 40px;
@@ -2286,7 +2286,7 @@ function paintPlayfield(g) {
     g.save();
     g.translate(180, 330);
     g.rotate(-0.08);
-    g.font = "italic 700 46px Georgia, 'Times New Roman', serif";
+    g.font = "italic 700 50px Alegreya, Georgia, 'Times New Roman', serif";
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillStyle = 'rgba(120, 18, 26, 0.55)';
@@ -3175,6 +3175,12 @@ function drawHints(dt) {
 resize();
 refreshMenus();
 setBodyState('is-title');
+// Text painted into the table art is painted again once the title font has arrived
+try {
+    document.fonts?.load?.('italic 700 50px Alegreya').then((f) => {
+        if (f && f.length && !__nexoraDestroyed) playfieldCacheKey = '';
+    }).catch(() => {});
+} catch (_) {}
 if (IS_PREVIEW) {
     // Gallery preview: no menus, just the table playing itself.
     document.body.classList.add('preview-mode');

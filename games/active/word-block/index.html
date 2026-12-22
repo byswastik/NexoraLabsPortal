@@ -1235,7 +1235,7 @@ function drawLooseTile(o, x, y, s, ch, pts, rot) {
   o.fillStyle = '#3a2412';
   o.textAlign = 'center';
   o.textBaseline = 'middle';
-  o.font = '800 ' + Math.round(s * 0.56) + 'px Georgia, "Times New Roman", serif';
+  o.font = '800 ' + Math.round(s * 0.56) + 'px Alegreya, Georgia, "Times New Roman", serif';
   o.fillText(ch, -s * 0.03, -s * 0.02);
   o.font = '700 ' + Math.round(s * 0.2) + 'px system-ui, sans-serif';
   o.fillText(String(pts), s * 0.3, s * 0.3);
@@ -1315,7 +1315,7 @@ function getBackdrop() {
     o.save();
     o.translate(gx, gy);
     o.rotate((rand() - 0.5) * 0.5);
-    o.font = '900 ' + Math.round(size) + 'px Georgia, "Times New Roman", serif';
+    o.font = '900 ' + Math.round(size) + 'px Alegreya, Georgia, "Times New Roman", serif';
     o.fillStyle = i % 3 === 0 ? 'rgba(255, 214, 170, 0.06)' : 'rgba(60, 12, 2, 0.16)';
     o.fillText(glyphs[i % glyphs.length], 0, 0);
     o.restore();
@@ -3432,6 +3432,13 @@ if (IS_PREVIEW) {
   updatePreviewWord();
 }
 rafId = requestAnimationFrame(gameLoop);
+
+// Text painted into cached pictures is painted again once the title font has arrived
+try {
+  document.fonts?.load?.("800 40px Alegreya").then((f) => {
+    if (f && f.length && !__nexoraDestroyed) { bgKey = ''; }
+  }).catch(() => {});
+} catch (_) {}
 
     // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
       if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {

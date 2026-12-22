@@ -495,8 +495,10 @@ async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1
     if (!isValidWebm(webmBuf)) {
       throw new Error(`Invalid WebM header for ${game.id}`);
     }
-    if (webmBuf.length >= 450000 && durationScale > 0.6) {
-      return captureGame(browser, helperPage, baseUrl, game, durationScale * 0.72);
+    if (webmBuf.length >= 450000 && durationScale > 0.2) {
+      // Busy scenes make heavy clips: record again, shorter by as much as the clip was over
+      const shrink = Math.max(0.3, Math.min(0.8, 420000 / webmBuf.length));
+      return captureGame(browser, helperPage, baseUrl, game, durationScale * shrink);
     }
     if (webmBuf.length <= 4096 || webmBuf.length >= 450000) {
       throw new Error(`WebM size out of bounds for ${game.id}: ${webmBuf.length} bytes`);
