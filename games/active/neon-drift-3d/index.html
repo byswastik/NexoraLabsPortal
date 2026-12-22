@@ -2180,7 +2180,7 @@
               roadside,
               color: (Math.floor(segIndex / 3) % 2 === 0)
                 ? { road: def.boost ? '#1e3a5f' : '#2b313d', grass: def.bridge ? '#172554' : '#2f3d27', curb: def.bridge ? '#f59e0b' : '#dc2626', strip: '#f8fafc' }
-                : { road: def.boost ? '#172e4d' : '#242934', grass: def.bridge ? '#1e3a8a' : '#37462c', curb: '#f8fafc', strip: 'transparent' }
+                : { road: def.boost ? '#172e4d' : '#272d38', grass: def.bridge ? '#1e3a8a' : '#37462c', curb: '#f8fafc', strip: 'transparent' }
             });
             curElev = nextElev;
             segIndex++;
@@ -2239,9 +2239,14 @@
             roadside,
             color: (Math.floor(k / 3) % 2 === 0)
               ? { road: '#2b313d', grass: '#2f3d27', curb: '#dc2626', strip: '#f8fafc' }
-              : { road: '#242934', grass: '#37462c', curb: '#f8fafc', strip: 'transparent' }
+              : { road: '#272d38', grass: '#37462c', curb: '#f8fafc', strip: 'transparent' }
           });
         }
+      }
+
+      // Each strip ends at the height where the next one starts, so slopes are slopes, not steps
+      for (let k = 0; k < segments.length; k++) {
+        segments[k].p2.world.y = segments[(k + 1) % segments.length].p1.world.y;
       }
 
       decorateSegments();
@@ -3470,9 +3475,9 @@
       const relZ = Math.max(1, worldZ - cameraZ);
       const scale = dynamicDepth / relZ;
       out.scale = scale;
-      out.x = Math.round((W * 0.5) + (scale * (worldX - cameraX) * W * 0.5));
-      out.y = Math.round((H * 0.5) - (scale * (worldY - cameraY) * H * 0.5));
-      out.w = Math.round(scale * ROAD_WIDTH * W * 0.5);
+      out.x = (W * 0.5) + (scale * (worldX - cameraX) * W * 0.5);
+      out.y = (H * 0.5) - (scale * (worldY - cameraY) * H * 0.5);
+      out.w = scale * ROAD_WIDTH * W * 0.5;
     }
 
     function renderPolygon(x1, y1, x2, y2, x3, y3, x4, y4, color) {
@@ -4603,7 +4608,7 @@
       const fovDilation = 1.0 - (speed / baseMaxSpeed) * (activeNitroTier > 0 ? 0.28 : 0.16);
       const dynamicDepth = CAMERA_DEPTH * fovDilation;
       const cameraX = playerX * ROAD_WIDTH;
-      const cameraY = CAMERA_HEIGHT + baseSegment.p1.world.y;
+      const cameraY = CAMERA_HEIGHT + baseSegment.p1.world.y + (baseSegment.p2.world.y - baseSegment.p1.world.y) * basePercent;
 
       let dx = -(baseSegment.curve * basePercent);
       let curX = 0;
@@ -4624,7 +4629,7 @@
         entry.segIdx = segIdx;
         entry.clipY = maxY;
 
-        projectPointInto(entry.p1, curX, seg.p1.world.y, segRelZ, cameraX, cameraY, 0, dynamicDepth);
+        projectPointInto(entry.p1, curX, n === 0 ? seg.p1.world.y + (seg.p2.world.y - seg.p1.world.y) * basePercent : seg.p1.world.y, segRelZ, cameraX, cameraY, 0, dynamicDepth);
         projectPointInto(entry.p2, curX + dx, seg.p2.world.y, Math.max(NEAR_ROAD_Z * 2, trueRelZ + SEGMENT_LENGTH), cameraX, cameraY, 0, dynamicDepth);
 
         if (entry.p2.y > 0 && entry.p2.y < maxY && entry.p1.y > entry.p2.y) {
@@ -4675,6 +4680,9 @@
 
         // Each strip runs a pixel under the nearer one, so no thin lines show between them
         const yb = y1 + 1;
+        const lean = 1 / Math.max(1, y1 - p2.y);
+        x1 += (x1 - p2.x) * lean;
+        w1 += (w1 - p2.w) * lean;
 
         // Curbs
         renderPolygon(

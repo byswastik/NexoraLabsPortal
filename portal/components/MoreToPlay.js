@@ -8,10 +8,30 @@ import { renderGameCard, initGameCards } from './GameCard.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 
+/**
+ * A different handful each day and on each page, games not opened in this browser first,
+ * so every thin page does not end on the same six covers.
+ */
+export function pickGamesToPlay(limit = 6, exclude = []) {
+  const skip = new Set(exclude);
+  let played = new Set();
+  try {
+    played = new Set(Object.keys(localStorage).filter(k => k.startsWith('nexora_highscore_')).map(k => k.slice('nexora_highscore_'.length)));
+  } catch (_) { /* no storage: nothing counts as played */ }
+  const path = typeof window !== 'undefined' && window.location ? String(window.location.pathname) : '';
+  let seed = Math.floor(Date.now() / 86400000);
+  for (let i = 0; i < path.length; i++) seed = (Math.imul(seed, 31) + path.charCodeAt(i)) | 0;
+  const weight = (id) => {
+    let h = seed;
+    for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+    return ((h ^ (h >>> 13)) >>> 0) + (played.has(id) ? 0x100000000 : 0);
+  };
+  return GAMES_DATABASE.filter(g => !skip.has(g.id)).sort((a, b) => weight(a.id) - weight(b.id)).slice(0, limit);
+}
+
 /** Returns the section markup, or '' when there is nothing to show. */
 export function renderMoreToPlay({ limit = 6, exclude = [] } = {}) {
-  const skip = new Set(exclude);
-  const picks = GAMES_DATABASE.filter(g => !skip.has(g.id)).slice(0, limit);
+  const picks = pickGamesToPlay(limit, exclude);
   if (!picks.length) return '';
   return `
     <section class="more-to-play" aria-labelledby="more-to-play-title">

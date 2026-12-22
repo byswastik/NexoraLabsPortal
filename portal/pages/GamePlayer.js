@@ -216,6 +216,17 @@ export class GamePlayerView {
     this._gamepadHudFocusedEl = null;
   }
 
+  /** Keys and touch in one line, for the "how do you play" answer. */
+  _faqControls() {
+    const local = this._localControls();
+    const own = this.game.controls || {};
+    const tidy = (t) => String(t || '').trim().replace(/[.。]+$/, '');
+    const keys = tidy(local.summary || own.summary);
+    const touch = tidy(local.touch || own.touch);
+    if (keys && touch && keys !== touch) return `${keys}. ${i18n.t('common.player_controls.touchscreen_mobile')}: ${touch}`;
+    return keys || touch || tidy(i18n.t('player.tap_drag'));
+  }
+
   _safeStorageGet(key, fallback = null) {
     try {
       if (typeof localStorage === 'undefined') return fallback;
@@ -874,7 +885,7 @@ export class GamePlayerView {
           <div class="faq-list">
             <div class="faq-item">
               <h3>${escapeHtml(i18n.t('seo.faq_q1', { title: this.game.title }))}</h3>
-              <p>${escapeHtml(String(i18n.t('seo.faq_a1', { title: this.game.title, cat: i18n.t(`common.categories.${String(this.game.category || '').toLowerCase()}`), controls: String(this._localControls().summary || (this.game.controls && (this.game.controls.summary || this.game.controls.touch)) || i18n.t('player.tap_drag')).trim().replace(/[.。]+$/, '') })).replace(/\.{2,}/g, '.'))}</p>
+              <p>${escapeHtml(String(i18n.t('seo.faq_a1', { title: this.game.title, cat: i18n.t(`common.categories.${String(this.game.category || '').toLowerCase()}`), controls: this._faqControls() })).replace(/\.{2,}/g, '.'))}</p>
             </div>
             <div class="faq-item">
               <h3>${escapeHtml(i18n.t('seo.faq_q2', { title: this.game.title }))}</h3>
@@ -3541,7 +3552,7 @@ export class GamePlayerView {
       const recordValNode = document.getElementById('player-record-val');
       if (recordValNode) {
         recordValNode.textContent = Number(scoreVal).toLocaleString(i18n.currentLocale || undefined);
-        recordValNode.closest('.player-highscore-box')?.removeAttribute('hidden');
+        recordValNode.closest?.('.player-highscore-box')?.removeAttribute('hidden');
       }
       if (this.leaderboard && typeof this.leaderboard.render === 'function') {
         try { this.leaderboard.render(); } catch (e) {}

@@ -906,7 +906,7 @@ async function generatePreRenderedRoutes() {
           </header>
 
           <div class="prerender-hero-media">
-            <img src="${game.thumbnail}" alt="${escapeHtml(game.title)} gameplay screenshot" width="400" height="300" class="prerender-hero-img" />
+            <img src="${game.thumbnail}" alt="${escapeHtml(game.title)} cover art" width="400" height="300" class="prerender-hero-img" />
           </div>
 
           <article class="prerender-surface prerender-article">

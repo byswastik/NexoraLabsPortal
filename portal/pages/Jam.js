@@ -160,6 +160,12 @@ export class JamView {
       }
       return;
     }
+    // A short list still leads somewhere to play.
+    const moreGames = document.getElementById('jam-more-games');
+    if (moreGames && games.length <= 6 && !moreGames.childElementCount) {
+      moreGames.innerHTML = renderMoreToPlay();
+      initMoreToPlay(moreGames);
+    }
     // Once a week is over, say which entry players liked most. Only real likes count, so a week
     // where nobody liked anything names no game.
     const top = games[0];

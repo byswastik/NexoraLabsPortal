@@ -7,6 +7,7 @@
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { fuzzySearch } from '../utils/fuzzySearch.js';
+import { pickGamesToPlay } from '../components/MoreToPlay.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { SITE_CONFIG } from '../../site.config.js';
@@ -36,7 +37,7 @@ export class SearchView {
   }
 
   _renderEmptyState() {
-    const picks = GAMES_DATABASE.slice(0, 6).map(game => ({ game }));
+    const picks = pickGamesToPlay(6).map(game => ({ game }));
     return `
       <div class="search-empty">
         <svg class="search-empty-icon" viewBox="0 0 24 24" width="36" height="36" fill="currentColor" aria-hidden="true">
@@ -178,7 +179,7 @@ export class SearchView {
     if (this._moreKey === this.query) return;
     this._moreKey = this.query;
     const shown = new Set(fuzzySearch(this.query, GAMES_DATABASE).map(r => (r.game || r).id));
-    const picks = GAMES_DATABASE.filter(g => !shown.has(g.id)).slice(0, 6);
+    const picks = pickGamesToPlay(6, shown);
     grid.innerHTML = picks.map((g, i) => renderGameCard(g, { staggerIndex: i })).join('');
     initGameCards(grid);
     section.classList.toggle('hidden', picks.length === 0);

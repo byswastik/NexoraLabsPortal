@@ -85,6 +85,13 @@
     transition: border-color 160ms ease, transform 160ms var(--ease-out-expo), background-color 160ms ease;
   }
 
+  /* Nothing can be dragged onto a phone: Choose a file, right above, does the job there. */
+  @media (hover: none) and (pointer: coarse) {
+    .byog-hero-drop {
+      display: none;
+    }
+  }
+
   .byog-hero-drop:hover,
   .byog-hero.is-dragging .byog-hero-drop {
     border-color: var(--accent-primary);
@@ -344,7 +351,8 @@
     word-spacing: 0.08em;
     font-size: clamp(1.25rem, 2.2vw, 1.7rem);
     font-weight: 800;
-    line-height: 1.08;
+    line-height: 1.12;
+    padding-bottom: 0.18em;
     letter-spacing: -0.02em;
     text-wrap: balance;
   }
@@ -389,6 +397,7 @@
     word-spacing: 0.08em;
     font-size: 0.98rem;
     font-weight: 800;
+    line-height: 1.35;
     color: var(--text-high);
     overflow: hidden;
     text-overflow: ellipsis;

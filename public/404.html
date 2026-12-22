@@ -35,7 +35,7 @@
     }
     main {
       width: 100%;
-      max-width: 480px;
+      max-width: 640px;
       text-align: center;
     }
     .brand {
@@ -98,6 +98,37 @@
       outline: 3px solid var(--violet);
       outline-offset: 3px;
     }
+    .games {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin: 32px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .games a {
+      position: relative;
+      display: block;
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      color: #fff;
+      text-decoration: none;
+      transition: transform 160ms ease;
+    }
+    .games a:hover { transform: translateY(-3px); }
+    .games img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .games span {
+      position: absolute;
+      inset: auto 0 0;
+      padding: 26px 8px 8px;
+      background: linear-gradient(to top, rgba(8, 6, 16, 0.94), transparent);
+      font: 700 0.86rem/1.2 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    }
+    .games a:focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; }
+    @media (max-width: 560px) { .games { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (prefers-reduced-motion: reduce) { .games a { transition: none; } }
     nav {
       display: flex;
       flex-wrap: wrap;
@@ -130,6 +161,12 @@
     <h1>We couldn't find that page</h1>
     <p>The link may be old or mistyped. Every game is still one click away.</p>
     <a class="cta" href="/" target="_top">Back to the games</a>
+    <ul class="games">
+      <li><a href="/game/neon-drift-3d" target="_top"><img src="/thumbs/neon-drift-3d.webp" alt="" width="400" height="300" decoding="async"><span>Touge Legends 3D</span></a></li>
+      <li><a href="/game/water-sort" target="_top"><img src="/thumbs/water-sort.webp" alt="" width="400" height="300" decoding="async"><span>Color Fluid Lab</span></a></li>
+      <li><a href="/game/neon-knight" target="_top"><img src="/thumbs/neon-knight.webp" alt="" width="400" height="300" decoding="async"><span>Aegis Rampart</span></a></li>
+      <li><a href="/game/synthwave-tennis" target="_top"><img src="/thumbs/synthwave-tennis.webp" alt="" width="400" height="300" decoding="async"><span>Grand Slam Tennis</span></a></li>
+    </ul>
     <nav aria-label="Categories">
       <a href="/category/racing" target="_top">Racing</a>
       <a href="/category/action" target="_top">Action</a>

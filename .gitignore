@@ -77,3 +77,6 @@ playthrough-results/
 .wrangler/
 games-review-results/
 feel-clips/
+
+# stills recorded for review, never shipped
+card-stills/

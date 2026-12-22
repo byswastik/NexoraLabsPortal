@@ -4,8 +4,8 @@
  * Serves the workspace via a local node:http server on 127.0.0.1:0 and drives
  * each curated game in headless Chromium to record:
  *   - public/previews/<id>.webm   (360x270 active gameplay loop, >4 KB & <450 KB)
- *   - public/thumbs/<id>.webp     (400x300 zoomed 78% central focal crop, <40 KB)
- *   - public/thumbs/<id>-lg.webp  (800x600 zoomed 78% central focal crop, <80 KB)
+ *   - card-stills/<id>.webp     (400x300 zoomed 78% central focal crop, <40 KB)
+ *   - card-stills/<id>-lg.webp  (800x600 zoomed 78% central focal crop, <80 KB)
  */
 
 import http from 'node:http';
@@ -20,7 +20,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const PREVIEWS_DIR = path.join(ROOT_DIR, 'public', 'previews');
-const THUMBS_DIR = path.join(ROOT_DIR, 'public', 'thumbs');
+// Stills for review only: the cards show drawn covers (scripts/make-covers.py), never these.
+const THUMBS_DIR = path.join(ROOT_DIR, 'card-stills');
 const HERO_DIR = path.join(ROOT_DIR, 'public', 'hero');
 // Wide home-page banner pictures: the whole 16:9 frame of a running game, no crop.
 const HERO_SIZE = { width: 1600, height: 900 };
