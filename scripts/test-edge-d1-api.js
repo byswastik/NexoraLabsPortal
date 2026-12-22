@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import catalogLimits from '../shared/catalog-limits.json' with { type: 'json' };
 import {
@@ -1283,6 +1283,16 @@ try {
     assert.ok(notFoundHtml.includes('noindex, nofollow'));
     assert.ok(notFoundHtml.includes('target="_top"'));
     assert.ok(!/portal\/main\.js/i.test(notFoundHtml) && !/Segoe UI/i.test(notFoundHtml));
+  });
+
+  // One wrong import path anywhere under functions/ stops every function from being deployed.
+  await runCheck('every file under functions/ loads and has a handler', async () => {
+    const files = fs.readdirSync(path.join(ROOT_DIR, 'functions'), { recursive: true }).map(String).filter(f => f.endsWith('.js'));
+    assert.ok(files.length > 20);
+    for (const file of files) {
+      const mod = await import(pathToFileURL(path.join(ROOT_DIR, 'functions', file)).href);
+      assert.ok(Object.keys(mod).some(k => /^onRequest/.test(k)), `functions/${file} has no onRequest handler`);
+    }
   });
 
   await runCheck('Leaderboard.js uses accessible tablist, /api/leaderboard & /api/scores, submitGlobalScore, with zero inline style attributes', async () => {

@@ -194,7 +194,10 @@ async function run() {
   const problems = [];
   const games = {};
   try {
-    await waitForServer();
+    await waitForServer().catch((err) => {
+      log(server.tail.join('').split('\n').slice(-40).join('\n'));
+      throw err;
+    });
     log(`Server up at ${ORIGIN}`);
     browser = await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
 

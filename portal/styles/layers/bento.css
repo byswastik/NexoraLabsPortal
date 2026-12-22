@@ -1890,6 +1890,11 @@
   }
 
   @media (max-width: 1180px) {
+    /* The banner is narrower here and its art sits closer: keep the words on the dark side. */
+    .home-stage-line {
+      max-width: min(52ch, 42vw);
+    }
+
     .home-stage-rail {
       grid-template-columns: none;
       grid-auto-flow: column;
@@ -1955,6 +1960,7 @@
     }
 
     .home-stage-line {
+      max-width: 52ch;
       font-size: 0.88rem;
       display: -webkit-box;
       -webkit-box-orient: vertical;
