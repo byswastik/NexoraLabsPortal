@@ -1736,6 +1736,7 @@ window.addEventListener('keydown', e => {
   if (k === 'j' || k === 'z') {
     triggerAttack();
   }
+  if (e.repeat) return; // only the sword swings on while its key is held
   // Dash: K / X / Shift
   if (k === 'k' || k === 'x' || e.key === 'Shift') {
     triggerDash();
@@ -1850,8 +1851,9 @@ canvas.addEventListener('pointerdown', e => {
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
 window.addEventListener('keyup', e => {
-  keys[e.key.toLowerCase()] = false;
+  keys[String(e.key || '').toLowerCase()] = false;
 });
+window.addEventListener('blur', () => clearHeldInput());
 
 // Mobile button listeners
 function bindTouch(btnId, onDown, onUp) {
@@ -1915,6 +1917,7 @@ function triggerDash() {
   player.dashCooldown = 0.55;
   noteAction('dash');
   player.iFrameTimer = 0.26; // Invulnerable
+  player.dodgeCredit = true;
   player.vx = player.facing * 580;
   playSound('dash');
   triggerScreenShake(0.1);
@@ -2082,8 +2085,10 @@ function spawnWaveEnemies() {
   }
   for (let i = firstNew; i < enemies.length; i++) {
     const en = enemies[i];
-    en.vx *= rp.speed;
-    en.maxHp = Math.round(en.maxHp * rp.hp);
+    // Past the fifth rampart the siege keeps growing, a little every wave
+    const beyond = Math.max(0, wave - RAMPARTS.length * 5);
+    en.vx *= rp.speed * Math.min(1.6, 1 + beyond * 0.02);
+    en.maxHp = Math.round(en.maxHp * rp.hp * (1 + beyond * 0.05));
     en.hp = en.maxHp;
   }
 }
@@ -2111,7 +2116,17 @@ function retryRun() {
   }
 }
 
+// A run left from the pause menu still counts towards the best score
+function bankBest() {
+  if (score > highScore && !isPreviewMode) {
+    highScore = score;
+    Storage.set('neon_knight_highscore', highScore);
+    showBest();
+  }
+}
+
 function startQuest() {
+  bankBest();
   score = 0;
   wave = 1;
   castleHp = 3;
@@ -2278,6 +2293,8 @@ function tickEnd(dt) {
 }
 
 function showTitle() {
+  bankBest();
+  score = 0;
   gameState = 'START';
   endShown = false;
   enemies = [];
@@ -2653,7 +2670,8 @@ function update(dt) {
           height: 7,
           vx: -340,
           vy: 0,
-          deflected: false
+          deflected: false,
+          owner: en
         });
       }
       // Keep comfortable firing distance
@@ -2711,7 +2729,14 @@ function update(dt) {
 
     // Gate Breach Penalty if enemy slips past left castle rampart!
     if (en.x < -40) {
-      castleHp = Math.max(0, castleHp - 1);
+      const bossBreach = en.type === 'gatekeeper';
+      castleHp = Math.max(0, castleHp - (bossBreach ? 2 : 1));
+      if (bossBreach) {
+        // He is through: the wave ends without holding this rampart
+        activeBoss = null;
+        bossBarContainer.style.display = 'none';
+        waveBreak = 2;
+      }
       if (hudGate) hudGate.innerText = `${castleHp}/3`;
       playSound('gateHit');
       triggerScreenShake(0.45);
@@ -2747,10 +2772,10 @@ function update(dt) {
         emitParticles(player.x, player.y + 20, '#38bdf8', 20, 200);
         spawnRing(player.x + player.width / 2, player.y + player.height / 2, '#f6c75b', 64);
         spawnImpact(player.x + player.width / 2 + player.facing * 16, player.y + player.height * 0.4, 1.3);
-        score += 200;
+        parryPoints(pr.owner || pr, 200);
       } else if (player.iFrameTimer > 0) {
         // Dodged via i-frames
-        addFloatText(player.x, player.y - 12, 'Dodged', '#38bdf8');
+        noteDodge();
       } else {
         // Player takes hit
         takeDamage(pr.type === 'shockwave' ? 35 : 22);
@@ -2815,6 +2840,18 @@ function update(dt) {
   }
 }
 
+// 'Dodged' is for a dash through a blow, once; the grace moment after a hit says nothing
+function noteDodge() {
+  if (!player.dodgeCredit) return;
+  player.dodgeCredit = false;
+  addFloatText(player.x, player.y - 12, 'Dodged', '#38bdf8');
+}
+// Parries pay for the first two against each foe (six for the Gatekeeper), so nobody is kept alive for points
+function parryPoints(foe, pts) {
+  foe.parried = (foe.parried || 0) + 1;
+  if (foe.parried <= (foe.type === 'gatekeeper' ? 6 : 2)) score += pts;
+}
+
 function handlePlayerIncomingHit(enemy, dmg) {
   if (player.isParrying) {
     // Parry melee attacker! Stun & open to crit
@@ -2827,9 +2864,9 @@ function handlePlayerIncomingHit(enemy, dmg) {
     emitParticles(player.x + 20, player.y + 20, '#f1c40f', 22, 200);
     spawnRing(player.x + player.width / 2, player.y + player.height / 2, '#f6c75b', 64);
     spawnImpact(player.x + player.width / 2 + player.facing * 16, player.y + player.height * 0.4, 1.3);
-    score += 150;
+    parryPoints(enemy, 150);
   } else if (player.iFrameTimer > 0) {
-    addFloatText(player.x, player.y - 10, 'Dodged', '#38bdf8');
+    noteDodge();
   } else {
     takeDamage(dmg);
   }
