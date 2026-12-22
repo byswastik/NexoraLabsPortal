@@ -54,3 +54,9 @@ Touch and hold to grab | Mantén pulsado para agarrar | Toque e segure para agar
 Hold the mouse button to grab | Mantén el botón del ratón para agarrar | Segure o botão do mouse para agarrar | Maustaste halten zum Greifen | Maintiens le bouton de la souris pour saisir | Tutmak için fare düğmesine basılı tut | اضغط زر الفأرة مطولًا للإمساك | マウスボタン長押しでつかむ
 Hold Space to grab | Mantén Espacio para agarrar | Segure Espaço para agarrar | Leertaste halten zum Greifen | Maintiens Espace pour saisir | Tutmak için Boşluk'a basılı tut | اضغط المسافة مطولًا للإمساك | スペース長押しでつかむ
 Let go to fly | Suelta para volar | Solte para voar | Loslassen zum Fliegen | Lâche pour voler | Uçmak için bırak | أفلت لتطير | 離して飛ぼう
+You fell | Te caíste | Você caiu | Abgestürzt | Tu as chuté | Düştün | لقد سقطت | 落下した
+Red Canyon | Cañón Rojo | Cânion Vermelho | Roter Canyon | Canyon rouge | Kızıl Kanyon | الوادي الأحمر | 赤い峡谷
+Night City | Ciudad nocturna | Cidade à noite | Stadt bei Nacht | Ville de nuit | Gece Şehri | مدينة الليل | 夜の街
+Jungle Ruins | Ruinas de la selva | Ruínas da selva | Dschungelruinen | Ruines de la jungle | Orman Harabeleri | أطلال الأدغال | 密林の遺跡
+Frozen Peaks | Picos helados | Picos gelados | Eisgipfel | Pics gelés | Buzlu Zirveler | القمم المتجمدة | 氷の峰
+Fire Mountain | Montaña de fuego | Montanha de fogo | Feuerberg | Montagne de feu | Ateş Dağı | جبل النار | 炎の山

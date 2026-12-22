@@ -72,7 +72,7 @@ export const SCENES = {
   'synthwave-tennis': range([1, 3, 5], (k) => [`tour-${k + 1}`, `setMode('tour'); tourStep = ${k}; startMatch();`, 2600]),
   'cyber-drifter-2099': range(['alpine', 'harbor', 'vineyard', 'salt', 'docks'], (id) => [id, `selectCircuit('${id}'); startGame({ countdown: true });`, 6200, ['ArrowUp']]),
   'quantum-pinball': [['multiball', `startGame(); ${wait(3800)} score = 184300; spawnMultiball();`, 900]],
-  'stickman-rope': range([2, 3, 4, 5], (n) => [`stage-${n}`, `startRun(); ${wait(300)} stage = ${n}; const at = player.x; for (let x = at; x < ${(n - 1) * 2500 + 400}; x += 1200) streamWorldAhead(x + 3500); player.x = ${(n - 1) * 2500 + 400}; player.y = 260; player.vx = 420; player.vy = -160;`, 420]),
+  'stickman-rope': range([2, 4, 6, 8], (n) => [`stage-${n}`, `startRun(); ${wait(300)} stage = ${n}; const at = player.x; for (let x = at; x < ${(n - 1) * 2500 + 700}; x += 1200) streamWorldAhead(x + 3500); player.x = ${(n - 1) * 2500 + 700}; player.y = 260; player.vx = 420; player.vy = -160;`, 420]),
   'water-sort': range([14, 45, 90, 120], (n) => [`level-${n}`, `startLevel(${n}); setBodyState(false); document.querySelectorAll('.title-screen, #startScreen').forEach((e) => e.classList.remove('active'));`, 1700]),
   'word-block': [
     ['level-8', `startNewGame(); ${wait(500)} score = 5200; puzzleLevel = 7; gameState = 'LEVEL_CLEAR'; nextLevel();`, 1800]
