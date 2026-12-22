@@ -926,7 +926,7 @@ async function run() {
     });
     await step('Search: the list under the box and the quick search window', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
-      const box = page.locator('header input[type="search"], .header-search input, #header-search-input').first();
+      const box = page.locator('#global-search-input');
       await box.click();
       await box.pressSequentially('gr', { delay: 60 });
       await page.waitForTimeout(700);
