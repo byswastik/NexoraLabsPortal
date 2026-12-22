@@ -600,6 +600,11 @@ await check('tool pages, the gallery page and game pages replace the home conten
   assert.match(html, /<h1>AI games worth your five minutes<\/h1>/);
   assert.match(html, new RegExp(`<li><a href="/g/${a}">Comet Hop</a> by Sas: A tidy little hopper\\.</li>`));
   assert.match(html, /<title>AI games worth your five minutes/);
+  // The search engines' list follows the page: the pick first, each game once.
+  const ld = JSON.parse(html.match(/<script type="application\/ld\+json" id="seo-schema-dynamic">([\s\S]*?)<\/script>/)[1]);
+  const items = (Array.isArray(ld) ? ld.find(x => x['@type'] === 'CollectionPage') : ld).mainEntity.itemListElement;
+  assert.equal(items[0].name, 'Comet Hop');
+  assert.equal(new Set(items.map(i => i.url)).size, items.length, 'no game listed twice');
 
   html = await (await gamePageGet({ ...req(`/g/${a}`), params: { id: a } })).text();
   assert.match(html, /<h1>Comet Hop<\/h1>/);

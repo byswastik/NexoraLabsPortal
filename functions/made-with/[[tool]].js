@@ -67,6 +67,9 @@ export async function serveGalleryPage(context, id) {
     : page.intro;
   const firstCover = [...picks, ...games].map(coverUrlFor).find(Boolean);
 
+  // The list for search engines follows the page: picks first, then the most played games.
+  const pickIds = new Set(picks.map(g => g.id));
+  const listed = [...picks, ...games.filter(g => !pickIds.has(g.id))];
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -76,8 +79,8 @@ export async function serveGalleryPage(context, id) {
     isPartOf: { '@type': 'WebSite', name: 'NexoraPlay', url: origin },
     mainEntity: {
       '@type': 'ItemList',
-      numberOfItems: games.length,
-      itemListElement: games.map((g, i) => ({
+      numberOfItems: listed.length,
+      itemListElement: listed.map((g, i) => ({
         '@type': 'ListItem',
         position: i + 1,
         url: `${origin}/g/${g.id}`,
