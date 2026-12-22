@@ -415,6 +415,11 @@
   .btn-secondary:focus-visible { outline: 3px solid var(--ink-soft); outline-offset: 2px; }
   .btn-row { display: flex; gap: 10px; margin-top: 10px; }
   .btn-row .btn-secondary { margin: 0; }
+  /* Three switches in one narrow row squeeze their words: sound and music share it, the third gets its own */
+  @media (max-width: 480px) {
+    .btn-row:has(> #nx-music-btn) { flex-wrap: wrap; }
+    .btn-row:has(> #nx-music-btn) > * { flex: 1 1 40%; padding-inline: 8px; }
+  }
   .stack-gap { margin-top: 10px; }
 
   /* ---------- Title ---------- */

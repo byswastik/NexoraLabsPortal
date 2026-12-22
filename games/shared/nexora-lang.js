@@ -164,7 +164,7 @@
     ar: ':lang(ar), :lang(ar) *:not(.logo):not(.logo *):not(.game-title):not(.game-title *) { letter-spacing: 0 !important; }'
       + ':lang(ar) :is(p, h2, h3, li, button, div) { unicode-bidi: plaintext; }',
     ja: ':lang(ja) { word-break: auto-phrase; }'
-      + ':lang(ja) :is(button, label, h1, h2, h3, li, [class*="label"], [class*="hud"], [class*="chip"]) { word-break: keep-all; overflow-wrap: anywhere; }'
+      + ':lang(ja) :is(button, label, h1, h2, h3, li, [class*="label"], [class*="hud"], [class*="chip"]) { word-break: keep-all; overflow-wrap: break-word; }'
   }[api.lang];
   if (CSS) {
     const st = doc.createElement('style');

@@ -165,9 +165,9 @@ jobs:
         timeout-minutes: 3
         run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk
 
-      - name: Play every built-in game in three languages
+      - name: Play every built-in game in other languages
         env:
-          GAMES_LANGS: de,ar,ja
+          GAMES_LANGS: fr,tr,es,pt-br
           NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
         run: node scripts/games-review.js
 

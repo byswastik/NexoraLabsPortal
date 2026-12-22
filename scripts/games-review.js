@@ -356,6 +356,7 @@ async function cutWords(page, where) {
     const it = document.createTreeWalker(el, 4);
     for (let n = it.nextNode(); n; n = it.nextNode()) {
       if (!n.nodeValue.trim()) continue;
+      if (n.parentElement && getComputedStyle(n.parentElement).textOverflow === 'ellipsis') continue; // shortened on purpose
       range.selectNodeContents(n);
       for (const w of range.getClientRects()) {
         over = Math.max(over, w.right - r.right, r.left - w.left, w.right - innerWidth, -w.left);

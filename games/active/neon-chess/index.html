@@ -404,7 +404,7 @@
       <span class="turn-dot" id="turnIndicator"></span>
       <span class="hud-chip-text">
         <span id="turnLabel">Your move</span>
-        <span class="hud-sub" id="statusSub">vs Computer · Medium</span>
+        <span class="hud-sub" id="statusSub">vs Computer</span>
       </span>
     </div>
     <div class="hud-right">
@@ -3424,7 +3424,7 @@ function updateTurnHud() {
   } else if (vsAI) {
     if (currentTurn === WHITE) label = inCheck ? 'Check! Your move' : 'Your move';
     else { label = 'Computer is thinking'; thinking = true; }
-    subText = `vs Computer · ${LEVEL_NAMES[aiDifficulty] || 'Hard'}`;
+    subText = 'vs Computer';
   } else {
     label = `${currentTurn === WHITE ? 'White' : 'Black'} to move${inCheck ? ' · Check!' : ''}`;
     subText = 'Two players';
