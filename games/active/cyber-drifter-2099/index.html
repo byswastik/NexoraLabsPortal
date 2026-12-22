@@ -382,6 +382,16 @@
     .glass-card .btn-play { margin-top: 10px; }
     .callout { top: 36%; }
   }
+  /* Sideways phones: name and Play on the left, the tracks beside them on a panel of their own */
+  @media (max-height: 500px) and (min-width: 640px) {
+    .title-screen { justify-content: center; padding: calc(10px + var(--safe-t)) calc(18px + var(--safe-r)) calc(10px + var(--safe-b)) calc(22px + var(--safe-l)); }
+    .title-block { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); column-gap: 26px; align-content: center; width: 100%; max-width: none; }
+    .title-block > .game-title, .title-block > .tagline, .title-block > .btn-play { grid-column: 1; justify-self: start; }
+    .t-sunset { font-size: clamp(54px, 11vw, 88px); }
+    .title-side { grid-column: 2; grid-row: 1 / span 3; align-self: center; padding: 14px 16px; border-radius: 18px; background: rgba(29, 11, 26, 0.72); }
+    .title-side .title-row { margin-top: 0; }
+    .title-side .track-label { flex: 0 0 100%; }
+  }
   @media (max-height: 500px) and (max-width: 560px) {
     .end-stats { grid-template-columns: 1fr 1fr; }
   }
@@ -450,8 +460,9 @@
 <div id="startScreen" class="screen title-screen">
   <div class="title-block">
     <h1 class="game-title"><span class="sun-disc" aria-hidden="true"></span><span class="t-sunset">Sunset</span><span class="t-drift">Micro-Drift</span></h1>
-    <p class="tagline">Three laps against three rivals. Slide through corners to charge your nitro.</p>
+    <p class="tagline">Five laps against three rivals. Slide through corners to charge your nitro.</p>
     <button type="button" class="btn-play" id="startBtn"><span>Play</span></button>
+    <div class="title-side">
     <div class="title-row" id="circuitPicker" role="group" aria-label="Track">
       <span class="track-label">Track</span>
       <button type="button" class="circuit-btn selected" data-circuit="canyon">Canyon</button>
@@ -465,6 +476,7 @@
     <div class="title-meta">
       <span id="titleBest" class="title-best"></span>
       <button type="button" id="titleSoundBtn" class="chip-btn">Sound: On</button>
+    </div>
     </div>
   </div>
 </div>

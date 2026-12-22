@@ -1134,6 +1134,22 @@
       margin-inline: calc(50% - 50vw);
       border-radius: 0;
     }
+
+    /* Upright games take the whole width too, and never reach below the screen's edge. */
+    .iframe-container.portrait-mode:not(.cartridge-iframe-container):not(:fullscreen) {
+      aspect-ratio: auto;
+      height: min(100svh - 56px, 720px);
+      max-height: none;
+      width: 100vw;
+      margin-inline: calc(50% - 50vw);
+      border-radius: 0;
+    }
+
+    .iframe-container.portrait-mode:not(.cartridge-iframe-container) > .game-iframe {
+      width: 100%;
+      aspect-ratio: auto;
+      border-radius: 0;
+    }
   }
 
   /* ── Zero-CLS Ad Containers (Pre-Compiled Shell Bounds) ──────────────── */
