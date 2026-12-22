@@ -852,7 +852,9 @@ export default {
     "prompt_copy_failed": "Could not copy. Select the text instead.",
     "prompt_remix": "Remix this prompt",
     "prompt_remix_note": "Remix copies the prompt with NexoraPlay’s game rules in front, ready to paste into any AI tool.",
-    "prompt_remixed": "Copied with NexoraPlay’s rules. Change what you like and paste it into your AI tool."
+    "prompt_remixed": "Copied with NexoraPlay’s rules. Change what you like and paste it into your AI tool.",
+    "mg_prompt_note": "{count} of your games doesn’t show how it was made. Open it, press Edit and paste the prompt you used, if you’d like to share it.",
+    "mg_prompt_note_plural": "{count} of your games don’t show how they were made. Open one, press Edit and paste the prompt you used, if you’d like to share it."
   },
   "studio": {
     "eyebrow": "Play a game from any AI tool",

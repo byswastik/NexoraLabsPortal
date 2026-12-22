@@ -848,7 +848,9 @@ export default {
     "prompt_copy_failed": "Kopieren fehlgeschlagen. Markiere den Text.",
     "prompt_remix": "Prompt remixen",
     "prompt_remix_note": "Remixen kopiert den Prompt mit den Spielregeln von NexoraPlay davor, bereit für jedes KI-Tool.",
-    "prompt_remixed": "Mit den Regeln von NexoraPlay kopiert. Ändere, was du willst, und füge es in dein KI-Tool ein."
+    "prompt_remixed": "Mit den Regeln von NexoraPlay kopiert. Ändere, was du willst, und füge es in dein KI-Tool ein.",
+    "mg_prompt_note": "{count} deiner Spiele zeigt nicht, wie es gemacht wurde. Öffne es, tippe auf Bearbeiten und füge deinen Prompt ein, wenn du ihn teilen möchtest.",
+    "mg_prompt_note_plural": "{count} deiner Spiele zeigen nicht, wie sie gemacht wurden. Öffne eins, tippe auf Bearbeiten und füge deinen Prompt ein, wenn du ihn teilen möchtest."
   },
   "studio": {
     "eyebrow": "Spiel ein Spiel aus jedem KI-Tool",

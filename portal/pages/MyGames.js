@@ -111,7 +111,10 @@ export class MyGamesView {
         </div>`;
       return;
     }
+    // A quiet nudge, never a badge or a count on the card: sharing a prompt is optional.
+    const withoutPrompt = games.filter(g => !g.hasPrompt).length;
     target.innerHTML = `
+      ${withoutPrompt ? `<p class="creator-sheet-fineprint mygames-prompt-note">${escapeHtml(pt('mg_prompt_note', { count: withoutPrompt }))}</p>` : ''}
       <div class="ugc-grid">${games.map(g => renderCreatorGameCard(g, { showState: true })).join('')}</div>
     `;
   }

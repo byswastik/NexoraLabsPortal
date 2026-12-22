@@ -846,7 +846,9 @@ export default {
     "prompt_copy_failed": "Kopyalanamadı. Metni seç.",
     "prompt_remix": "Bu istemi yeniden kullan",
     "prompt_remix_note": "Bu düğme istemi NexoraPlay oyun kurallarıyla birlikte kopyalar; her yapay zekâ aracına yapıştırabilirsin.",
-    "prompt_remixed": "NexoraPlay kurallarıyla kopyalandı. İstediğini değiştir ve yapay zekâ aracına yapıştır."
+    "prompt_remixed": "NexoraPlay kurallarıyla kopyalandı. İstediğini değiştir ve yapay zekâ aracına yapıştır.",
+    "mg_prompt_note": "{count} oyunun nasıl yapıldığını göstermiyor. Açıp Düzenle’ye dokun ve paylaşmak istersen kullandığın istemi yapıştır.",
+    "mg_prompt_note_plural": "{count} oyunun nasıl yapıldığını göstermiyor. Birini açıp Düzenle’ye dokun ve paylaşmak istersen kullandığın istemi yapıştır."
   },
   "studio": {
     "eyebrow": "Herhangi bir yapay zekâ aracından bir oyun oyna",

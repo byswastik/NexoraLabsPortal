@@ -848,7 +848,9 @@ export default {
     "prompt_copy_failed": "Não deu para copiar. Selecione o texto.",
     "prompt_remix": "Remixar este prompt",
     "prompt_remix_note": "Remixar copia o prompt com as regras de jogo do NexoraPlay na frente, pronto para colar em qualquer IA.",
-    "prompt_remixed": "Copiado com as regras do NexoraPlay. Mude o que quiser e cole na sua IA."
+    "prompt_remixed": "Copiado com as regras do NexoraPlay. Mude o que quiser e cole na sua IA.",
+    "mg_prompt_note": "{count} dos seus jogos não mostra como foi feito. Abra, toque em Editar e cole o prompt que usou, se quiser compartilhar.",
+    "mg_prompt_note_plural": "{count} dos seus jogos não mostram como foram feitos. Abra um, toque em Editar e cole o prompt que usou, se quiser compartilhar."
   },
   "studio": {
     "eyebrow": "Jogue um jogo de qualquer ferramenta de IA",

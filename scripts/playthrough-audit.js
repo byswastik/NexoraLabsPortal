@@ -400,6 +400,8 @@ async function run() {
       await shot(page, 'my-games');
       const body = await page.locator('body').innerText();
       expect(['Sky Hopper', 'Nova Dash', 'Star Catcher'].every(t => body.includes(t)), 'My games is missing a game');
+      const note = await textOf(page, '.mygames-prompt-note');
+      expect(note.startsWith('2 of your games don’t show how they were made'), `prompt note wrong: ${note}`);
       // My games lists the games; Edit sits on each game's own page.
       await page.locator('a[href^="/g/"]').filter({ hasText: 'Sky Hopper' }).first().click();
       await page.waitForSelector('#cartridge-edit-btn', { timeout: 10000 });

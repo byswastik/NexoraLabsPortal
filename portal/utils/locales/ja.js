@@ -846,7 +846,9 @@ export default {
     "prompt_copy_failed": "コピーできませんでした。テキストを選択してください。",
     "prompt_remix": "このプロンプトでリミックス",
     "prompt_remix_note": "NexoraPlay のゲームルールを先頭に付けてコピーします。どのAIツールにも貼り付けられます。",
-    "prompt_remixed": "NexoraPlay のルール付きでコピーしました。好きに変えてAIツールに貼り付けてください。"
+    "prompt_remixed": "NexoraPlay のルール付きでコピーしました。好きに変えてAIツールに貼り付けてください。",
+    "mg_prompt_note": "作り方を公開していないゲームが {count} 本あります。共有したい場合は、ゲームを開いて「編集」から使ったプロンプトを貼り付けてください。",
+    "mg_prompt_note_plural": "作り方を公開していないゲームが {count} 本あります。共有したい場合は、ゲームを開いて「編集」から使ったプロンプトを貼り付けてください。"
   },
   "studio": {
     "eyebrow": "どのAIツールで作ったゲームでも遊べます",
