@@ -1274,6 +1274,140 @@
 
   // Plain sand tile: grain, ripples and pebbles only. Rocks, coral and kelp are
   // placed across the world one by one (see buildWorldProps) so nothing repeats.
+  // ── The five seas ──────────────────────────────────────────────────
+  // Every dive has a sea of its own: sunlit sand, a green kelp forest, a crowded coral reef, a
+  // twilight sea lit by its own creatures, and an abyss of black rock split by fire.
+  // props: decals, vents, rocks, brain corals, grass, anemones, corals, kelp, then the special ones.
+  const SEAS = [
+    { id: 'shallows', stone: ['#c9d9c0', '#6f9a90', '#2a5658'], moss: true, floor: '#3f8a83', grain: ['rgba(232, 240, 200, 0.16)', 'rgba(8, 52, 60, 0.16)', 'rgba(255, 236, 184, 0.2)'], crest: 'rgba(240, 250, 214, 0.16)', trough: 'rgba(6, 54, 62, 0.26)',
+      light: [214, 240, 196], dark: [10, 60, 72], haze: '70, 170, 176', edge: '6, 52, 66', edgeA: 0.6, back: '#2c6f70', ray: 1.7, cau: 1.7, lamp: 0.5, snow: '#f4fff4',
+      props: { decal: 300, vent: 6, rock: 80, brain: 16, grass: 150, anemone: 30, coral: 50, kelp: 14, boat: 9 } },
+    { id: 'kelp', stone: ['#93b58a', '#466f52', '#143022'], moss: true, floor: '#1a4630', grain: ['rgba(170, 214, 120, 0.1)', 'rgba(0, 24, 14, 0.24)', 'rgba(226, 214, 120, 0.12)'], crest: 'rgba(190, 226, 130, 0.09)', trough: 'rgba(0, 24, 14, 0.32)',
+      light: [150, 200, 96], dark: [0, 26, 16], haze: '40, 110, 62', edge: '2, 24, 14', edgeA: 0.8, back: '#123524', ray: 1.25, rayCol: '226, 255, 170', cau: 0.8, lamp: 1, snow: '#e6f7c0',
+      props: { decal: 150, vent: 6, rock: 90, brain: 10, grass: 330, anemone: 12, coral: 10, kelp: 220 } },
+    { id: 'reef', stone: ['#a9b8e6', '#53659f', '#182450'], moss: false, floor: '#1d3f78', grain: ['rgba(180, 206, 255, 0.1)', 'rgba(4, 10, 48, 0.24)', 'rgba(255, 196, 220, 0.13)'], crest: 'rgba(196, 216, 255, 0.12)', trough: 'rgba(6, 12, 54, 0.3)',
+      light: [150, 176, 255], dark: [10, 10, 60], haze: '64, 104, 196', edge: '8, 12, 58', edgeA: 0.72, back: '#16305e', ray: 1.1, rayCol: '196, 224, 255', cau: 1.1, lamp: 0.85, snow: '#e2ecff',
+      props: { decal: 230, vent: 10, rock: 46, brain: 100, grass: 50, anemone: 150, coral: 230, kelp: 8 } },
+    { id: 'twilight', stone: ['#6d78b8', '#343c72', '#0f1230'], moss: false, floor: '#121a3e', grain: ['rgba(130, 150, 230, 0.09)', 'rgba(0, 0, 20, 0.3)', 'rgba(120, 240, 230, 0.1)'], crest: 'rgba(140, 160, 240, 0.08)', trough: 'rgba(0, 0, 20, 0.36)',
+      light: [74, 84, 190], dark: [0, 0, 18], haze: '40, 44, 120', edge: '3, 3, 26', edgeA: 0.9, back: '#0d1230', ray: 0.25, rayCol: '150, 170, 255', cau: 0.16, lamp: 1.5, snow: '#a8f6ff',
+      props: { decal: 90, vent: 12, rock: 110, brain: 8, grass: 30, anemone: 30, coral: 24, kelp: 10, glow: 190 } },
+    { id: 'abyss', stone: ['#6b5654', '#33262a', '#0d080b'], moss: false, floor: '#1b1418', grain: ['rgba(200, 160, 150, 0.07)', 'rgba(0, 0, 0, 0.36)', 'rgba(255, 140, 80, 0.09)'], crest: 'rgba(210, 160, 140, 0.06)', trough: 'rgba(0, 0, 0, 0.4)', lava: true,
+      light: [120, 60, 44], dark: [0, 0, 0], haze: '96, 34, 26', edge: '8, 1, 3', edgeA: 0.92, back: '#140c10', ray: 0, cau: 0, lamp: 1.6, snow: '#ffb489',
+      props: { decal: 60, vent: 26, rock: 170, brain: 0, grass: 0, anemone: 12, coral: 0, kelp: 0, chimney: 60, ribs: 16, glow: 16 } }
+  ];
+  let sea = SEAS[0];
+  function wantedSea() { return SEAS[gameState === 'START' ? depthPick : depthRun] || SEAS[0]; }
+  function setSea(S, next) {
+    sea = next;
+    for (const c of [S.seabed, S.mottle, ...S.rocks]) {
+      if (!c) continue;
+      const at = cacheCanvases.indexOf(c);
+      if (at >= 0) cacheCanvases.splice(at, 1);
+      c.width = 0; c.height = 0;
+    }
+    S.seabed = buildSeabed();
+    S.mottle = buildMottle();
+    S.rocks = [];
+    for (let i = 0; i < 6; i++) S.rocks.push(buildRock(9001 + i * 31, 16 + i * 4));
+    if (!S.special) S.special = {};
+    const p = sea.props;
+    if (p.boat && !S.special.boat) S.special.boat = buildBoat();
+    if (p.glow && !S.special.glow) S.special.glow = [buildGlowcap(1, '120, 255, 230'), buildGlowcap(2, '190, 140, 255'), buildGlowcap(3, '110, 190, 255')];
+    if (p.chimney && !S.special.chimney) S.special.chimney = [buildChimney(5), buildChimney(6)];
+    if (p.ribs && !S.special.ribs) S.special.ribs = buildRibs();
+    worldProps = null;
+    screenDirty = true;
+    waterLightKey = '';
+    S.sea = next;
+  }
+
+  // A small rowing boat that went down long ago, seen from above, half full of sand
+  function buildBoat() {
+    return buildSimple(170, 90, (g) => {
+      const hull = (k) => { g.beginPath(); g.moveTo(-72 * k, 0); g.quadraticCurveTo(-52 * k, -31 * k, 8 * k, -30 * k); g.quadraticCurveTo(58 * k, -27 * k, 76 * k, 0); g.quadraticCurveTo(58 * k, 27 * k, 8 * k, 30 * k); g.quadraticCurveTo(-52 * k, 31 * k, -72 * k, 0); g.closePath(); };
+      g.save(); g.translate(6, 9); g.fillStyle = 'rgba(0, 20, 26, 0.35)'; hull(1.02); g.fill(); g.restore();
+      g.fillStyle = '#6b4a30'; hull(1); g.fill();
+      g.strokeStyle = '#2c1c12'; g.lineWidth = 2.4; g.stroke();
+      g.save(); hull(0.86); g.clip();
+      g.fillStyle = '#3f2a1b'; g.fillRect(-80, -40, 160, 80);
+      g.strokeStyle = 'rgba(20, 10, 6, 0.6)'; g.lineWidth = 1.4;
+      for (let y = -24; y <= 24; y += 8) { g.beginPath(); g.moveTo(-76, y); g.lineTo(80, y * 0.8); g.stroke(); }
+      const sg = g.createRadialGradient(34, 12, 4, 30, 10, 48);
+      sg.addColorStop(0, '#d8cc98'); sg.addColorStop(0.7, '#a9a878'); sg.addColorStop(1, 'rgba(120, 130, 100, 0)');
+      g.fillStyle = sg; g.fillRect(-30, -40, 120, 90);
+      g.restore();
+      g.fillStyle = '#8a6240';
+      for (const x of [-40, -4, 32]) { g.fillRect(x, -27 + Math.abs(x) * 0.1, 9, 54 - Math.abs(x) * 0.2); g.fillStyle = 'rgba(255, 230, 180, 0.3)'; g.fillRect(x, -27 + Math.abs(x) * 0.1, 2, 54 - Math.abs(x) * 0.2); g.fillStyle = '#8a6240'; }
+      g.strokeStyle = 'rgba(255, 232, 190, 0.45)'; g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(-70, -3); g.quadraticCurveTo(-52, -31, 8, -30); g.quadraticCurveTo(56, -27, 73, -3); g.stroke();
+      // barnacles, a broken plank and a starfish on the rim
+      g.fillStyle = '#cfd8c0'; for (const [x, y] of [[-58, 14], [-52, 19], [-46, 23], [52, -17], [58, -12]]) { g.beginPath(); g.arc(x, y, 2.6, 0, TAU); g.fill(); }
+      g.fillStyle = '#5a3d27'; g.save(); g.translate(-30, 30); g.rotate(0.5); g.fillRect(-20, -3, 40, 6); g.restore();
+    });
+  }
+  // Twilight: caps that glow in the dark
+  function buildGlowcap(seed, rgb) {
+    const rnd = seededRand(700 + seed);
+    return buildSimple(76, 76, (g) => {
+      const hg = g.createRadialGradient(0, -4, 2, 0, -4, 36);
+      hg.addColorStop(0, `rgba(${rgb}, 0.5)`); hg.addColorStop(0.5, `rgba(${rgb}, 0.16)`); hg.addColorStop(1, `rgba(${rgb}, 0)`);
+      g.fillStyle = hg; g.fillRect(-38, -42, 76, 76);
+      for (let k = 0; k < 5; k++) {
+        const x = (k - 2) * 8 + (rnd() - 0.5) * 5, h = 12 + rnd() * 16, y = 14 + rnd() * 6, r = 5 + rnd() * 4;
+        g.strokeStyle = `rgba(${rgb}, 0.55)`; g.lineWidth = 2.6; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 2, y - h * 0.5, x + (k - 2) * 1.6, y - h); g.stroke();
+        const cx = x + (k - 2) * 1.6, cy = y - h;
+        const cg = g.createRadialGradient(cx - r * 0.3, cy - r * 0.4, 0.5, cx, cy, r * 1.2);
+        cg.addColorStop(0, '#ffffff'); cg.addColorStop(0.45, `rgb(${rgb})`); cg.addColorStop(1, 'rgba(30, 30, 90, 0.9)');
+        g.fillStyle = cg;
+        g.beginPath(); g.ellipse(cx, cy, r * 1.2, r * 0.9, 0, Math.PI, 0); g.quadraticCurveTo(cx, cy + r * 0.5, cx - r * 1.2, cy); g.fill();
+        g.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        for (let q = -1; q <= 1; q++) { g.beginPath(); g.arc(cx + q * r * 0.6, cy - r * 0.35 + Math.abs(q) * 1.4, 0.9, 0, TAU); g.fill(); }
+      }
+    });
+  }
+  // Abyss: a chimney of black rock with fire in its throat
+  function buildChimney(seed) {
+    const rnd = seededRand(seed * 91);
+    return buildSimple(120, 120, (g) => {
+      const pts = [], n = 13;
+      for (let k = 0; k < n; k++) { const a = (k / n) * TAU, rad = 34 * (0.74 + rnd() * 0.4); pts.push(Math.cos(a) * rad, Math.sin(a) * rad * 0.9); }
+      const hg = g.createRadialGradient(0, 0, 8, 0, 0, 58);
+      hg.addColorStop(0, 'rgba(255, 120, 50, 0.4)'); hg.addColorStop(1, 'rgba(255, 80, 30, 0)');
+      g.fillStyle = hg; g.beginPath(); g.arc(0, 0, 58, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(0, 0, 0, 0.5)'; blobPath(g, pts, 5, 8, 1.05); g.fill();
+      g.fillStyle = '#241a1e'; blobPath(g, pts, 0, 0, 1); g.fill();
+      g.strokeStyle = 'rgba(255, 170, 110, 0.35)'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#38282c'; blobPath(g, pts, -2, -3, 0.74); g.fill();
+      g.fillStyle = '#150d10'; blobPath(g, pts, 0, -1, 0.5); g.fill();
+      const cg = g.createRadialGradient(0, -1, 1, 0, -1, 15);
+      cg.addColorStop(0, '#fff0b0'); cg.addColorStop(0.35, '#ff9a3a'); cg.addColorStop(1, 'rgba(180, 30, 10, 0)');
+      g.fillStyle = cg; g.beginPath(); g.arc(0, -1, 15, 0, TAU); g.fill();
+      g.strokeStyle = '#ff7a2e'; g.lineWidth = 1.5; g.lineCap = 'round';
+      for (let k = 0; k < 5; k++) { const a = rnd() * TAU; g.beginPath(); g.moveTo(Math.cos(a) * 14, Math.sin(a) * 13); g.lineTo(Math.cos(a + 0.2) * 21, Math.sin(a + 0.2) * 19); g.lineTo(Math.cos(a) * 29, Math.sin(a) * 26); g.stroke(); }
+    });
+  }
+  // Abyss: the bones of a whale
+  function buildRibs() {
+    return buildSimple(260, 150, (g) => {
+      g.lineCap = 'round';
+      for (let pass = 0; pass < 3; pass++) {
+        const ox = pass ? 0 : 5, oy = pass ? 0 : 8;
+        g.strokeStyle = g.fillStyle = ['rgba(0, 0, 0, 0.45)', '#a89f8c', '#e4dcc6'][pass];
+        const w = [8, 7, 3][pass];
+        for (let k = 0; k < 9; k++) {
+          const x = -62 + k * 18, L = 52 * Math.sin((k + 1.6) / 11 * Math.PI) + 8;
+          for (const s of [-1, 1]) { g.lineWidth = w * (1 - k * 0.05); g.beginPath(); g.moveTo(x + ox, oy); g.quadraticCurveTo(x + 14 + ox, s * L * 0.7 + oy, x - 6 + ox, s * L + oy); g.stroke(); }
+        }
+        g.lineWidth = w * 1.1; g.beginPath(); g.moveTo(-70 + ox, oy); g.lineTo(118 + ox, oy); g.stroke();
+        for (let k = 0; k < 14; k++) { g.beginPath(); g.ellipse(-66 + k * 13 + ox, oy, [6, 5.4, 2.6][pass], [7, 6.4, 3][pass], 0, 0, TAU); g.fill(); }
+        // skull
+        g.beginPath(); g.moveTo(-120 + ox, oy); g.quadraticCurveTo(-108 + ox, -20 + oy, -78 + ox, -15 + oy); g.lineTo(-70 + ox, oy); g.lineTo(-78 + ox, 15 + oy); g.quadraticCurveTo(-108 + ox, 20 + oy, -120 + ox, oy); g.closePath(); g.fill();
+      }
+      g.fillStyle = '#1b1418'; g.beginPath(); g.ellipse(-88, -8, 5, 3.6, 0.3, 0, TAU); g.ellipse(-88, 8, 5, 3.6, -0.3, 0, TAU); g.fill();
+    });
+  }
+
   function buildSeabed() {
     const T = 512;
     const c = makeCanvas(T * SS, T * SS);
@@ -1281,12 +1415,12 @@
     if (!g) return c;
     g.setTransform(SS, 0, 0, SS, 0, 0);
     const rnd = seededRand(1337);
-    g.fillStyle = '#0f343a';
+    g.fillStyle = sea.floor;
     g.fillRect(0, 0, T, T);
     // Sand grain (wrapped so the tile edges meet)
     for (let i = 0; i < 2600; i++) {
       const v = rnd();
-      g.fillStyle = v < 0.45 ? 'rgba(150, 200, 175, 0.09)' : (v < 0.9 ? 'rgba(0, 20, 26, 0.20)' : 'rgba(230, 210, 160, 0.10)');
+      g.fillStyle = v < 0.45 ? sea.grain[0] : (v < 0.9 ? sea.grain[1] : sea.grain[2]);
       const x = rnd() * T, y = rnd() * T, sz = 1 + rnd() * 2;
       g.fillRect(x, y, sz, sz);
     }
@@ -1295,7 +1429,7 @@
       const y0 = row * (T / 11) + 14;
       const ph = row * 1.7;
       for (let pass = 0; pass < 2; pass++) {
-        g.strokeStyle = pass ? 'rgba(160, 215, 190, 0.08)' : 'rgba(0, 16, 22, 0.28)';
+        g.strokeStyle = pass ? sea.crest : sea.trough;
         g.lineWidth = pass ? 1.6 : 3;
         g.beginPath();
         for (let x = 0; x <= T; x += 8) {
@@ -1303,6 +1437,25 @@
           if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
         }
         g.stroke();
+      }
+    }
+    if (sea.lava) {
+      // cracks with fire deep inside; every crack is drawn nine times so the tile edges meet
+      const cracks = [];
+      for (let i = 0; i < 9; i++) {
+        let x = rnd() * T, y = rnd() * T, a = rnd() * TAU;
+        const p = [x, y], len = 5 + Math.floor(rnd() * 6);
+        for (let j = 0; j < len; j++) { a += (rnd() - 0.5) * 1.5; x += Math.cos(a) * (16 + rnd() * 20); y += Math.sin(a) * (16 + rnd() * 20); p.push(x, y); }
+        cracks.push(p);
+      }
+      g.lineCap = g.lineJoin = 'round';
+      for (const [w, col] of [[13, 'rgba(255, 70, 20, 0.12)'], [6, 'rgba(255, 90, 30, 0.35)'], [3, '#c8401a'], [1.2, '#f08a34']]) {
+        g.strokeStyle = col; g.lineWidth = w;
+        for (const p of cracks) for (let ox = -T; ox <= T; ox += T) for (let oy = -T; oy <= T; oy += T) {
+          g.beginPath(); g.moveTo(p[0] + ox, p[1] + oy);
+          for (let j = 2; j < p.length; j += 2) g.lineTo(p[j] + ox, p[j + 1] + oy);
+          g.stroke();
+        }
       }
     }
     // Pebbles with a lit top and a contact shadow
@@ -1342,8 +1495,8 @@
         const a = lat[iy * L + ix], b = lat[iy * L + x1], cc = lat[y1 * L + ix], dd = lat[y1 * L + x1];
         const v = (a + (b - a) * ux) + ((cc + (dd - cc) * ux) - (a + (b - a) * ux)) * uy;
         const o = (y * N + x) * 4;
-        if (v > 0) { d[o] = 120; d[o + 1] = 196; d[o + 2] = 170; d[o + 3] = Math.min(255, v * 40); }
-        else { d[o] = 0; d[o + 1] = 12; d[o + 2] = 18; d[o + 3] = Math.min(255, -v * 95); }
+        if (v > 0) { d[o] = sea.light[0]; d[o + 1] = sea.light[1]; d[o + 2] = sea.light[2]; d[o + 3] = Math.min(255, v * 58); }
+        else { d[o] = sea.dark[0]; d[o + 1] = sea.dark[1]; d[o + 2] = sea.dark[2]; d[o + 3] = Math.min(255, -v * 105); }
       }
     }
     g.putImageData(img, 0, 0);
@@ -1430,9 +1583,9 @@
         g.fill();
       }
       const rg = g.createRadialGradient(-rr * 0.38, -rr * 0.42, rr * 0.08, 0, 0, rr * 1.15);
-      rg.addColorStop(0, '#8db3a8');
-      rg.addColorStop(0.42, '#46716d');
-      rg.addColorStop(1, '#142f36');
+      rg.addColorStop(0, sea.stone[0]);
+      rg.addColorStop(0.42, sea.stone[1]);
+      rg.addColorStop(1, sea.stone[2]);
       g.fillStyle = rg;
       blobPath(g, pts, 0, 0, 1);
       g.fill();
@@ -1440,13 +1593,13 @@
       blobPath(g, pts, 0, 0, 1);
       g.clip();
       // moss on the lit top
-      for (let m = 0; m < 7; m++) {
+      for (let m = 0; m < (sea.moss ? 7 : 0); m++) {
         const a = -Math.PI * 0.75 + (rnd() - 0.5) * 1.8, d = rr * (0.3 + rnd() * 0.6);
         g.fillStyle = m % 2 ? 'rgba(96, 168, 98, 0.32)' : 'rgba(150, 200, 110, 0.22)';
         g.beginPath(); g.ellipse(Math.cos(a) * d, Math.sin(a) * d, rr * (0.18 + rnd() * 0.2), rr * (0.1 + rnd() * 0.12), rnd() * TAU, 0, TAU); g.fill();
       }
       // cracks
-      g.strokeStyle = 'rgba(8, 26, 30, 0.55)'; g.lineWidth = 1.2; g.lineCap = 'round';
+      g.strokeStyle = sea.lava ? 'rgba(255, 110, 40, 0.75)' : 'rgba(8, 26, 30, 0.55)'; g.lineWidth = 1.2; g.lineCap = 'round';
       for (let k = 0; k < 3; k++) {
         let x = (rnd() - 0.5) * rr, y = (rnd() - 0.5) * rr * 0.8;
         g.beginPath(); g.moveTo(x, y);
@@ -1636,7 +1789,8 @@
   }
 
   // World layout of every decorative prop (built once; plain data, no canvases)
-  const PROP_ROCK = 0, PROP_CORAL = 1, PROP_BRAIN = 2, PROP_ANEMONE = 3, PROP_DECAL = 4, PROP_VENT = 5, PROP_KELP = 6, PROP_GRASS = 7;
+  const PROP_ROCK = 0, PROP_CORAL = 1, PROP_BRAIN = 2, PROP_ANEMONE = 3, PROP_DECAL = 4, PROP_VENT = 5, PROP_KELP = 6, PROP_GRASS = 7,
+    PROP_BOAT = 8, PROP_GLOW = 9, PROP_CHIMNEY = 10, PROP_RIBS = 11;
   let worldProps = null;
   function buildWorldProps() {
     if (worldProps) return worldProps;
@@ -1648,20 +1802,25 @@
         list.push({ kind, x: lo + rnd() * (hi - lo), y: lo + rnd() * (hi - lo), v: Math.floor(rnd() * variants), s: sMin + rnd() * (sMax - sMin), rot: rnd() * TAU, ph: rnd() * TAU, n: 4 + Math.floor(rnd() * 4) });
       }
     };
-    add(PROP_DECAL, 240, 5, 0.8, 1.3);
-    add(PROP_VENT, 14, 1, 0.8, 1.2);
-    add(PROP_ROCK, 100, 6, 0.75, 1.35);
-    add(PROP_BRAIN, 26, 3, 0.8, 1.2);
-    add(PROP_GRASS, 140, 1, 0.7, 1.3);
-    add(PROP_ANEMONE, 44, 3, 0.7, 1.15);
-    add(PROP_CORAL, 80, 6, 0.8, 1.35);
-    add(PROP_KELP, 40, 2, 0.85, 1.3);
+    const p = sea.props;
+    add(PROP_DECAL, p.decal, 5, 0.8, 1.3);
+    add(PROP_VENT, p.vent, 1, 0.8, 1.2);
+    add(PROP_ROCK, p.rock, 6, 0.75, 1.35);
+    add(PROP_BRAIN, p.brain, 3, 0.8, 1.2);
+    add(PROP_GRASS, p.grass, 1, 0.7, 1.3);
+    add(PROP_ANEMONE, p.anemone, 3, 0.7, 1.15);
+    add(PROP_CORAL, p.coral, 6, 0.8, 1.35);
+    add(PROP_KELP, p.kelp, 2, 0.85, 1.3);
+    add(PROP_BOAT, p.boat || 0, 1, 0.9, 1.2);
+    add(PROP_CHIMNEY, p.chimney || 0, 2, 0.7, 1.3);
+    add(PROP_RIBS, p.ribs || 0, 1, 0.8, 1.2);
+    add(PROP_GLOW, p.glow || 0, 3, 0.7, 1.4);
     // Flat props sit under the caustics; tall props sway above them. Each list is
     // sorted back (top) to front (bottom) so nearer props overlap farther ones.
     const flat = [], tall = [];
     for (let i = 0; i < list.length; i++) {
       const k = list[i].kind;
-      (k === PROP_DECAL || k === PROP_VENT || k === PROP_ROCK || k === PROP_BRAIN ? flat : tall).push(list[i]);
+      (k === PROP_DECAL || k === PROP_VENT || k === PROP_ROCK || k === PROP_BRAIN || k === PROP_BOAT || k === PROP_CHIMNEY || k === PROP_RIBS ? flat : tall).push(list[i]);
     }
     flat.sort((a, b) => (a.kind === PROP_DECAL ? 0 : 1) - (b.kind === PROP_DECAL ? 0 : 1) || a.y - b.y);
     tall.sort((a, b) => a.y - b.y);
@@ -1880,13 +2039,11 @@
       goliath: buildEnemySheet('goliath'),
       leviathan: buildEnemySheet('leviathan')
     };
-    s.seabed = buildSeabed();
-    s.mottle = buildMottle();
+    s.seabed = null; s.mottle = null; s.sea = null;   // setSea paints these for the dive you are on
     s.cauFrames = [];
     s.cauFade = 0;
     s.cau = makeCanvas(CAU_N, CAU_N);
     s.rocks = [];
-    for (let i = 0; i < 6; i++) s.rocks.push(buildRock(9001 + i * 31, 16 + i * 4));
     const coralSet = [
       ['#ff7a59', '#ffc2a8', '#7a2414'], ['#ff9ec0', '#ffe0ec', '#7a2048'], ['#ffb347', '#ffe6b0', '#7a4a08'],
       ['#c88cff', '#efdcff', '#4a1f78'], ['#5fe0c8', '#d4fff4', '#105a50'], ['#ff6f91', '#ffd0dc', '#701830']
@@ -2076,22 +2233,22 @@
       g.clearRect(0, 0, w, h);
       // Blue-green water haze thickens with distance from your sub...
       const hz = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.18, w / 2, h / 2, R);
-      hz.addColorStop(0, 'rgba(26, 92, 104, 0)');
-      hz.addColorStop(0.5, 'rgba(26, 92, 104, 0.16)');
-      hz.addColorStop(1, 'rgba(22, 78, 92, 0.34)');
+      hz.addColorStop(0, `rgba(${sea.haze}, 0)`);
+      hz.addColorStop(0.5, `rgba(${sea.haze}, 0.14)`);
+      hz.addColorStop(1, `rgba(${sea.haze}, 0.32)`);
       g.fillStyle = hz;
       g.fillRect(0, 0, w, h);
       // ...and the deep water swallows the far edges
       const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, R * 1.04);
-      vg.addColorStop(0, 'rgba(2, 10, 18, 0)');
-      vg.addColorStop(0.6, 'rgba(2, 12, 20, 0.3)');
-      vg.addColorStop(1, 'rgba(1, 6, 14, 0.8)');
+      vg.addColorStop(0, `rgba(${sea.edge}, 0)`);
+      vg.addColorStop(0.6, `rgba(${sea.edge}, ${(sea.edgeA * 0.36).toFixed(3)})`);
+      vg.addColorStop(1, `rgba(${sea.edge}, ${sea.edgeA})`);
       g.fillStyle = vg;
       g.fillRect(0, 0, w, h);
       // Surface light from above
       const tg = g.createLinearGradient(0, 0, 0, h);
-      tg.addColorStop(0, 'rgba(110, 215, 220, 0.14)');
-      tg.addColorStop(0.4, 'rgba(110, 215, 220, 0)');
+      tg.addColorStop(0, `rgba(${sea.rayCol || '110, 215, 220'}, ${(0.14 * Math.min(1.4, sea.ray)).toFixed(3)})`);
+      tg.addColorStop(0.4, `rgba(${sea.rayCol || '110, 215, 220'}, 0)`);
       g.fillStyle = tg;
       g.fillRect(0, 0, w, h);
     }
@@ -3575,10 +3732,10 @@
       const spread = 0.025 + rnd() * 0.035;
       const len = H * (1.25 + rnd() * 0.5);
       const grad = g.createLinearGradient(ox, oy, ox + Math.cos(a) * len, oy + Math.sin(a) * len);
-      const peak = (0.05 + rnd() * 0.05).toFixed(3);
-      grad.addColorStop(0, 'rgba(200, 255, 240, 0)');
-      grad.addColorStop(0.32, `rgba(200, 255, 240, ${peak})`);
-      grad.addColorStop(1, 'rgba(200, 255, 240, 0)');
+      const peak = ((0.05 + rnd() * 0.05) * sea.ray).toFixed(3), col = sea.rayCol || '200, 255, 240';
+      grad.addColorStop(0, `rgba(${col}, 0)`);
+      grad.addColorStop(0.32, `rgba(${col}, ${peak})`);
+      grad.addColorStop(1, `rgba(${col}, 0)`);
       g.fillStyle = grad;
       g.beginPath();
       g.moveTo(ox, oy);
@@ -3597,14 +3754,14 @@
   function paintWaterDepth(g) {
     // Deeper water at the edges keeps the eye on the sub
     const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.34, W / 2, H / 2, Math.max(W, H) * 0.72);
-    vg.addColorStop(0, 'rgba(2, 16, 26, 0)');
-    vg.addColorStop(1, 'rgba(2, 16, 26, 0.5)');
+    vg.addColorStop(0, `rgba(${sea.edge}, 0)`);
+    vg.addColorStop(1, `rgba(${sea.edge}, ${(sea.edgeA * 0.6).toFixed(3)})`);
     g.fillStyle = vg;
     g.fillRect(0, 0, W, H);
     // A touch of surface light along the top edge
     const top = g.createLinearGradient(0, 0, 0, H * 0.3);
-    top.addColorStop(0, 'rgba(160, 235, 225, 0.12)');
-    top.addColorStop(1, 'rgba(160, 235, 225, 0)');
+    top.addColorStop(0, `rgba(${sea.rayCol || '160, 235, 225'}, ${(0.12 * Math.min(1.4, sea.ray)).toFixed(3)})`);
+    top.addColorStop(1, `rgba(${sea.rayCol || '160, 235, 225'}, 0)`);
     g.fillStyle = top;
     g.fillRect(0, 0, W, H * 0.3);
   }
@@ -3805,16 +3962,33 @@
   function drawFlatProps(S, list, t, vx0, vx1, vy0, vy1) {
     for (let i = 0; i < list.length; i++) {
       const pr = list[i];
-      if (pr.x < vx0 - 90 || pr.x > vx1 + 90 || pr.y < vy0 - 90 || pr.y > vy1 + 90) continue;
+      if (pr.x < vx0 - 160 || pr.x > vx1 + 160 || pr.y < vy0 - 160 || pr.y > vy1 + 160) continue;
       let img = null, rot = 0;
       if (pr.kind === PROP_DECAL) { img = S.decals[pr.v]; rot = pr.rot; }
       else if (pr.kind === PROP_ROCK) img = S.rocks[pr.v];
       else if (pr.kind === PROP_BRAIN) img = S.brains[pr.v % S.brains.length];
       else if (pr.kind === PROP_VENT) img = S.vent;
+      else if (pr.kind === PROP_BOAT) { img = S.special.boat; rot = pr.rot; }
+      else if (pr.kind === PROP_RIBS) { img = S.special.ribs; rot = pr.rot; }
+      else if (pr.kind === PROP_CHIMNEY) img = S.special.chimney[pr.v];
       if (!img || !img.width) continue;
       const w = (img.width / SS) * pr.s, h = (img.height / SS) * pr.s;
       if (rot) { worldXform(pr.x, pr.y, rot, pr.s, pr.s); ctx.drawImage(img, -w / pr.s / 2, -h / pr.s / 2, w / pr.s, h / pr.s); worldBase(); }
       else ctx.drawImage(img, pr.x - w / 2, pr.y - h / 2, w, h);
+      if (pr.kind === PROP_CHIMNEY) {
+        // the throat breathes, and black smoke leans away from it
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.4 + Math.sin(t * 2 + pr.ph) * 0.18;
+        ctx.drawImage(getDot('rgba(255, 130, 50, 0.7)'), pr.x - 40 * pr.s, pr.y - 40 * pr.s, 80 * pr.s, 80 * pr.s);
+        ctx.globalCompositeOperation = 'source-over';
+        for (let k = 0; k < 5; k++) {
+          const u = (t * 0.26 + k / 5 + pr.ph) % 1, sr = (7 + u * 20) * pr.s;
+          ctx.globalAlpha = Math.sin(u * Math.PI) * 0.32;
+          ctx.fillStyle = '#0a0608';
+          ctx.beginPath(); ctx.arc(pr.x + u * 26 + Math.sin(u * 6 + k) * 6, pr.y - u * 62, sr, 0, TAU); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
       if (pr.kind === PROP_VENT) {
         // warm glow and a column of bubbles rising toward you
         ctx.globalCompositeOperation = 'lighter';
@@ -3839,7 +4013,7 @@
 
   function drawCaustics(S, t, vx0, vx1, vy0, vy1) {
     const frames = S.cauFrames, cau = S.cau;
-    if (!frames || !cau || !cau.width) return;
+    if (!frames || !cau || !cau.width || !sea.cau) return;
     if (frames.length < CAU_FRAMES) { frames.push(buildCausticFrame(frames.length)); return; }
     if (S.cauFade < 1) S.cauFade = Math.min(1, S.cauFade + 0.02);
     const cg = S.cauCtx || (S.cauCtx = cau.getContext('2d'));
@@ -3862,7 +4036,7 @@
     for (let layer = 0; layer < 2; layer++) {
       const size = layer ? CAU_WORLD * 1.41 : CAU_WORLD;
       const ox = layer ? -t * 5 : t * 7, oy = layer ? t * 6 : t * 4;
-      ctx.globalAlpha = (layer ? 0.1 : 0.26) * S.cauFade;
+      ctx.globalAlpha = Math.min(0.5, (layer ? 0.1 : 0.26) * sea.cau) * S.cauFade;
       const x0 = Math.floor((vx0 - ox) / size) * size + ox;
       const y0 = Math.floor((vy0 - oy) / size) * size + oy;
       for (let x = x0; x < vx1; x += size) {
@@ -3886,6 +4060,20 @@
         worldXform(pr.x, pr.y, sway, pr.s, pr.s * (1 + Math.sin(t * 1.4 + pr.ph) * 0.02));
         const w = img.width / SS;
         ctx.drawImage(img, -w / 2, -w / 2, w, w);
+      } else if (pr.kind === PROP_GLOW) {
+        const img = S.special.glow[pr.v];
+        if (!img || !img.width) continue;
+        const near = player ? Math.max(0, 1 - Math.hypot(player.x - pr.x, player.y - pr.y) / 230) : 0;
+        const pulse = 0.66 + 0.24 * Math.sin(t * 1.3 + pr.ph) + near * 0.4;
+        const w = img.width / SS;
+        worldXform(pr.x, pr.y, Math.sin(t * 0.9 + pr.ph) * 0.06, pr.s, pr.s);
+        ctx.globalAlpha = Math.min(1, pulse);
+        ctx.drawImage(img, -w / 2, -w / 2, w, w);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = Math.min(0.75, pulse * 0.5);
+        ctx.drawImage(img, -w / 2, -w / 2, w, w);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
       } else if (pr.kind === PROP_ANEMONE) {
         const img = S.anemones[pr.v];
         if (!img || !img.width) continue;
@@ -3965,10 +4153,11 @@
     if (!isFinite(BSX) || BSX <= 0) BSX = 1;
     if (!isFinite(BSY) || BSY <= 0) BSY = 1;
     const S = ensureSprites();
+    if (S.sea !== wantedSea()) setSea(S, wantedSea());
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
     screenBase();
-    ctx.fillStyle = '#0a2930';
+    ctx.fillStyle = sea.back;
     ctx.fillRect(0, 0, W, H);
 
     let shakeX = 0, shakeY = 0;
@@ -4326,17 +4515,17 @@
 
     // Foreground fronds pass in front, out of focus, only near the screen edges
     ctx.globalCompositeOperation = 'source-over';
-    drawFronds(S, t);
+    if (sea.props.kelp > 5 && !sea.props.glow) drawFronds(S, t);
     ctx.globalCompositeOperation = 'lighter';
 
     // God rays from the surface, drifting and breathing slowly
     screenBase();
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < (sea.ray > 0 ? 6 : 0); k++) {
       const span = W + 300;
       let x = ((k * 0.23 + 0.08) * span - camera.x * 0.12 + Math.sin(t * 0.27 + k * 1.7) * 40) % span;
       if (x < 0) x += span;
       x -= 150;
-      ctx.globalAlpha = 0.07 + 0.06 * (0.5 + 0.5 * Math.sin(t * 0.6 + k * 2.1));
+      ctx.globalAlpha = (0.07 + 0.06 * (0.5 + 0.5 * Math.sin(t * 0.6 + k * 2.1))) * sea.ray;
       const wide = 1.3 + (k % 3) * 0.45;
       ctx.setTransform(BSX * wide, 0, BSX * -0.42, BSY * (H / 300), BSX * x, 0);
       ctx.drawImage(S.shaft, -45, 0, 90, 420);
@@ -4353,11 +4542,11 @@
     if (player && gameState !== 'GAMEOVER') {
       ctx.globalCompositeOperation = 'lighter';
       worldXform(player.x, player.y, 0, 1, 1);
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = Math.min(1, 0.55 * sea.lamp);
       ctx.drawImage(S.pool, -130, -130, 260, 260);
       const nose = player.radius * SUB_VIS * 1.1;
       worldXform(player.x + Math.cos(player.angle) * nose, player.y + Math.sin(player.angle) * nose, player.angle, 1, 1);
-      ctx.globalAlpha = 0.36 + Math.sin(t * 11) * 0.015;
+      ctx.globalAlpha = (0.36 + Math.sin(t * 11) * 0.015) * sea.lamp;
       ctx.drawImage(S.lamp, -170, -170, 340, 340);
       ctx.globalAlpha = 0.22;
       ctx.drawImage(S.lamp, -95, -95, 190, 190);
@@ -4386,7 +4575,7 @@
 
     // Marine snow
     screenBase();
-    ctx.fillStyle = '#d8f3ef';
+    ctx.fillStyle = sea.snow;
     for (let i = 0; i < SNOW_COUNT; i++) {
       const z = snow[i * 4 + 2];
       ctx.globalAlpha = 0.12 + z * 0.3;
