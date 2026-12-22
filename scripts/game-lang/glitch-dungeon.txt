@@ -56,3 +56,5 @@ The Frozen Vaults | Las bóvedas heladas | As câmaras geladas | Die gefrorenen 
 The Haunted Library | La biblioteca embrujada | A biblioteca assombrada | Die Geisterbibliothek | La bibliothèque hantée | Perili Kütüphane | المكتبة المسكونة | 幽霊図書館
 The Sunken Crypt | La cripta hundida | A cripta submersa | Die versunkene Krypta | La crypte engloutie | Batık Mezar Odası | السرداب الغارق | 沈んだ墓所
 The Furnace | El horno | A fornalha | Der Schmelzofen | La fournaise | Ocak | الفرن | 溶鉱炉
+Skip this room | Saltar esta sala | Pular esta sala | Raum überspringen | Passer cette salle | Bu odayı atla | تخطَّ هذه الغرفة | この部屋を飛ばす
++# deaths | +# muertes | +# mortes | +# Tode | +# morts | +# ölüm | +# وفيات | ミス+#

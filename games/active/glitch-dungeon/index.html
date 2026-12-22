@@ -277,6 +277,21 @@
     cursor: pointer;
     transition: transform 0.09s ease, background 0.15s ease, border-color 0.15s ease;
   }
+  /* Stuck in one room: a way on, for a price */
+  #btnSkip {
+    position: absolute; left: 50%; bottom: calc(var(--safe-b) + 14px); z-index: 24;
+    transform: translate(-50%, 90px); opacity: 0; visibility: hidden;
+    border-color: rgba(255, 180, 58, 0.6); white-space: nowrap;
+    transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.2s ease, visibility 0s 0.35s;
+  }
+  body.playing #btnSkip.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition-delay: 0s; }
+  #btnSkip small { margin-inline-start: 8px; font-size: 13px; font-weight: 700; color: var(--amber); }
+  body.input-touch #btnSkip kbd { display: none; }
+  @media (orientation: portrait) { body.input-touch #btnSkip { bottom: calc(var(--safe-b) + 122px); } }
+  #btnSkip kbd {
+    margin-inline-end: 8px; padding: 1px 7px 2px; border-radius: 6px; font: inherit; font-size: 13px;
+    background: rgba(243, 227, 195, 0.16); border: 1px solid rgba(243, 227, 195, 0.34);
+  }
   .btn-ghost:hover { background: rgba(58, 42, 28, 0.85); border-color: rgba(255, 180, 58, 0.55); }
   .btn-ghost:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
   .btn-ghost:active, .btn-ghost.is-down { transform: translateY(3px); box-shadow: 0 0 0 rgba(0, 0, 0, 0.4); }
@@ -541,6 +556,7 @@
     <button type="button" id="btnPause" class="hud-pause" aria-label="Pause"><span></span><span></span></button>
   </div>
 </div>
+<button type="button" id="btnSkip" class="btn-ghost" tabindex="-1"><kbd>N</kbd><span>Skip this room</span><small>+5 deaths</small></button>
 </div>
 
 <div id="ui">
@@ -705,6 +721,8 @@ let isPaused = false;
 let autoPaused = false;
 const gameEventsAc = new AbortController();
 let deaths = 0;
+let roomDeaths = 0;          // in the room being played
+const SKIP_AFTER = 8, SKIP_COST = 5;
 let currentRoom = 0;
 const TOTAL_ROOMS = 25;
 let cleanStreak = 0;
@@ -1329,6 +1347,7 @@ document.addEventListener('keydown', e => {
   if (!e.repeat && ['ArrowUp', 'w', 'W', ' '].includes(k)) {
     jumpBufferTimer = 0.15;
   }
+  if (!e.repeat && (k === 'n' || k === 'N')) skipRoom();
   if (!e.repeat && (k === 'r' || k === 'R')) {
     if (state === 'play' && player && player.alive) die();
   }
@@ -1921,6 +1940,8 @@ function die() {
     return;
   }
   deaths++;
+  roomDeaths++;
+  showSkip();
   cleanStreak = 0;
   deathDisp.textContent = deaths;
   bump(deathDisp, 'hit');
@@ -1943,6 +1964,28 @@ function die() {
 
   // Quick respawn keeps the player in the flow (counted in the loop, so pausing freezes it)
   respawnIn = 0.36;
+}
+
+// After eight falls in one room there is a way past it, paid for in deaths so the rank stays honest.
+// The last room has to be escaped.
+function canSkip() { return state === 'play' && roomDeaths >= SKIP_AFTER && currentRoom < TOTAL_ROOMS - 1; }
+function showSkip() {
+  const on = canSkip(), b = $('btnSkip');
+  setClass(b, 'show', on);
+  if (b) b.tabIndex = on ? 0 : -1;
+}
+function skipRoom() {
+  if (!canSkip() || isPaused) return;
+  deaths += SKIP_COST;
+  cleanStreak = 0;
+  roomDeaths = 0;
+  respawnIn = 0;
+  currentRoom++;
+  showSkip();
+  saveRun();
+  loadRoom(currentRoom);
+  bump(deathDisp, 'hit');
+  sfxDoor(0);
 }
 
 // Landing feedback scaled by how hard the hero hit the ground
@@ -1980,6 +2023,8 @@ function completeRoom() {
   spawnScore(door.x + door.w / 2, door.y - 20, 'Through!', '#ffd27a');
 
   currentRoom++;
+  roomDeaths = 0;
+  showSkip();
 
   if (currentRoom >= TOTAL_ROOMS) {
     state = 'gameover';
@@ -4675,6 +4720,7 @@ function startGame(resume) {
   lastTime = performance.now();
   state = 'play';
   deaths = run ? run.deaths : 0;
+  roomDeaths = 0;
   currentRoom = run ? run.room : 0;
   cleanStreak = 0;
   speedrunTimer = run ? run.time : 0;
@@ -4725,6 +4771,7 @@ function onTap(id, fn) {
 onTap('btnPlay', () => { if (state === 'title') startGame(true); });
 onTap('btnNewRun', () => { if (state === 'title') startGame(); });
 onTap('btnAgain', () => { if (state === 'gameover') startGame(); });
+onTap('btnSkip', () => { const b = $('btnSkip'); if (b && b.blur) b.blur(); skipRoom(); });
 onTap('btnPause', () => { if (isPaused) closePause(); else openPause(false); });
 onTap('btnResume', () => closePause());
 onTap('btnPauseTitle', () => window.NexoraScreens?.toTitle());
