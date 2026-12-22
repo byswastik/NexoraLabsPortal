@@ -466,6 +466,7 @@
       <button type="button" class="menu-btn primary" id="pause-resume">Resume</button>
       <button type="button" class="menu-btn" id="pause-restart">Restart</button>
       <button type="button" class="menu-btn" id="pause-sound">Sound: On</button>
+      <button type="button" class="menu-btn" id="pause-title">Main menu</button>
       <div class="pause-hint">Esc or P to resume</div>
     </div>
   </div>
@@ -2768,6 +2769,17 @@
       const dy = player.y - this.y;
       const dist = Math.hypot(dx, dy);
 
+      // Outrunning the swarm does not empty the sea: stragglers come back in ahead of the sub
+      const farOff = Math.max(W, H) * 0.5 + 480;
+      if (dist > farOff && !this.isElite) {
+        const a = Math.atan2(player.vy, player.vx) + (Math.random() - 0.5) * 2.2;
+        const d = Math.max(W, H) * 0.5 + 110 + Math.random() * 80;
+        this.x = player.x + Math.cos(a) * d;
+        this.y = player.y + Math.sin(a) * d;
+        this.kbx = 0; this.kby = 0; this.spawnT = 0;
+        return;
+      }
+
       if (dist > 2) {
         this.x += (dx / dist) * this.speed * dt;
         this.y += (dy / dist) * this.speed * dt;
@@ -4563,7 +4575,7 @@
           primary: depthOpenedRun
             ? { label: 'Dive deeper', run: () => { depthPick = depthRun + 1; Storage.set('swarm_depth_pick', depthPick); refreshDepths(); $('restartBtn').click(); } }
             : { label: 'Dive again', run: () => $('restartBtn').click() },
-          secondary: depthOpenedRun ? [{ label: 'Same dive', run: () => $('restartBtn').click() }] : undefined
+          secondary: (depthOpenedRun ? [{ label: 'Same dive', run: () => $('restartBtn').click() }] : []).concat([{ label: 'Main menu', run: goToTitle }])
         });
         if (isNewBest) {
           const cols = ['#ffd24a', '#ff6f4f', '#8fd8ff', '#7dffb0', '#ff9ec7'];
@@ -4667,6 +4679,25 @@
     for (let i = 0; i < 150; i++) update(1 / 60);
   }
 
+  /** Leaves the dive for the title, where another depth can be picked. */
+  function goToTitle() {
+    if (__nexoraDestroyed) return;
+    if (endTimer) { clearTimeout(endTimer); endTimer = null; }
+    endCount.on = false;
+    pausedBy = null;
+    if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
+    hideEl($('pauseMenu'));
+    hideEl($('gameOverScreen'));
+    hideEl($('hud-layer'));
+    initAudio();
+    startAttract();
+    lastTime = performance.now();
+    showEl($('startScreen'));
+    refreshDepths();
+    updateTitleBest();
+    window.NexoraSDK?.gameplayStop?.();
+  }
+
   window.startGame = function() {
     if (__nexoraDestroyed) return;
     if (!IS_PREVIEW) initAudio();
@@ -4757,6 +4788,7 @@
   wireButton('pause-resume', () => resumeGame());
   wireButton('pause-restart', () => { if (gameState !== 'PAUSED') return; SoundSys.click(); startGame(); });
   wireButton('pause-sound', () => toggleMute());
+  wireButton('pause-title', () => { if (gameState !== 'PAUSED') return; SoundSys.click(); goToTitle(); });
 
   // ── Loop (delta clamped) ───────────────────────────────────────────
   function _rebaseLoopClock() {

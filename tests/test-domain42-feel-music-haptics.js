@@ -16,7 +16,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FEEL_SRC = fs.readFileSync(path.join(ROOT, 'games/shared/nexora-feel.js'), 'utf8');
 const SCREENS_SRC = fs.readFileSync(path.join(ROOT, 'games/shared/nexora-screens.js'), 'utf8');
 const GAMES = fs.readdirSync(path.join(ROOT, 'games/active')).filter((d) => fs.existsSync(path.join(ROOT, 'games/active', d, 'index.html'))).sort();
-const OWN_MUSIC = new Set(['neon-drift-3d', 'retro-blocks']);
+const OWN_MUSIC = new Set(['neon-drift-3d']);
 
 let passed = 0;
 function check(name, fn) {
@@ -266,7 +266,7 @@ check('Every game with its own song gets a Music switch beside its Sound button,
   assert(row && row.classList.contains('setting-row') && row.children[0].textContent === 'Music', 'a settings row game gets its own Music row');
   assert(row.children[1].textContent === 'On' && row.children[1].classList.contains('on'), 'the row toggle reads On');
   const c = fakeDoc('btn-sound', 'Sound: On', false);
-  loadFeel('retro-blocks', { doc: c.doc });
+  loadFeel('neon-drift-3d', { doc: c.doc });
   assert(!c.doc.getElementById('nx-music-btn'), 'games with their own score get no second music switch');
 });
 

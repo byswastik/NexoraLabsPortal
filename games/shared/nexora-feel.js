@@ -39,11 +39,12 @@
     'neon-knight': { bpm: 112, root: 50, scale: 'minor', prog: [0, 5, 6, 4], drums: 'back', bass: 'root8', arp: 'up', lead: 'saw', cutoff: 2400 },
     'pixel-gridiron': { bpm: 126, root: 52, scale: 'mixo', prog: [0, 6, 3, 0], drums: 'back', bass: 'bounce', arp: 'updown', lead: 'square', cutoff: 3000 },
     'quantum-pinball': { bpm: 116, root: 45, scale: 'dorian', prog: [0, 3, 0, 4], drums: 'back', bass: 'walk', arp: 'sparse', lead: 'square', cutoff: 2600 },
+    'retro-blocks': { bpm: 112, root: 50, scale: 'dorian', prog: [0, 3, 4, 0], drums: 'soft', bass: 'bounce', arp: 'updown', lead: 'tri', cutoff: 2000 },
     'stickman-rope': { bpm: 124, root: 52, scale: 'major', prog: [0, 4, 5, 3], drums: 'four', bass: 'bounce', arp: 'up', lead: 'tri', cutoff: 3400, pump: true },
     'synthwave-tennis': { bpm: 108, root: 48, scale: 'major', prog: [0, 5, 3, 4], drums: 'four', bass: 'pulse', arp: 'up', lead: 'saw', cutoff: 2400, pump: true },
     'water-sort': { bpm: 80, root: 53, scale: 'major', prog: [0, 2, 3, 4], drums: 'soft', bass: 'sub', arp: 'sparse', lead: 'tri', cutoff: 1500 },
     'word-block': { bpm: 88, root: 55, scale: 'major', prog: [0, 5, 1, 4], drums: 'soft', bass: 'sub', arp: 'updown', lead: 'tri', cutoff: 1700 }
-    // neon-drift-3d and retro-blocks score their own music, so they get no song here.
+    // neon-drift-3d scores its own music, so it gets no song here.
   };
 
   // ---------- per-game events: which moments get an impact layer and a buzz ----------

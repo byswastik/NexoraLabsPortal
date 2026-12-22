@@ -470,6 +470,7 @@
           <button class="btn-primary" id="btn-resume">Resume</button>
           <button class="btn-secondary" id="btn-pause-restart">Restart</button>
           <button class="btn-secondary" id="btn-sound">Sound: On</button>
+          <button class="btn-secondary" id="btn-pause-menu">Main menu</button>
         </div>
       </div>
     </div>
@@ -841,11 +842,10 @@ const I_WALL_KICKS = {
   '0->3': [[0,0], [-1,0], [2,0], [-1,2], [2,-1]]
 };
 
-// ── 4. Procedural Web Audio Engine & Korobeiniki Synthesizer ──────────
+// ── 4. Procedural Web Audio Engine (the music comes from nexora-feel.js) ──────────
 let audioCtx = null;
 let masterGain = null;
 let sfxGain = null;
-let musicGain = null;
 let sdkMuted = Boolean(window.NexoraSDK?.isMuted);
 let isMuted = sdkMuted || userMuted;
 
@@ -857,16 +857,13 @@ function initAudio() {
         audioCtx = new AudioClass();
         masterGain = audioCtx.createGain();
         sfxGain = audioCtx.createGain();
-        musicGain = audioCtx.createGain();
 
         masterGain.gain.setValueAtTime(isMuted ? 0 : 0.8, audioCtx.currentTime);
 
         (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain]);
         sfxGain.gain.setValueAtTime(0.7, audioCtx.currentTime);
-        musicGain.gain.setValueAtTime(0.3, audioCtx.currentTime);
 
         sfxGain.connect(masterGain);
-        musicGain.connect(masterGain);
         if (typeof audioCtx.createDynamicsCompressor === 'function') {
           const comp = audioCtx.createDynamicsCompressor();
           comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
@@ -1113,95 +1110,6 @@ function playSfx(type, extra = 0) { if (window.NexoraFeel) NexoraFeel.cue(type);
       triggerFilteredTone(330, 440, 0.1, 0.08, 'triangle', 1600, 900);
     }
   } catch (_) {}
-}
-
-// Procedural Chiptune BGM: Authentic Korobeiniki (Classical Chiptune A)
-// Notes and durations in sixteenth notes at 138 BPM
-const KOROBEINIKI_MELODY = [
-  // Measure 1
-  { n: 'E5', d: 4 }, { n: 'B4', d: 2 }, { n: 'C5', d: 2 }, { n: 'D5', d: 4 }, { n: 'C5', d: 2 }, { n: 'B4', d: 2 },
-  // Measure 2
-  { n: 'A4', d: 4 }, { n: 'A4', d: 2 }, { n: 'C5', d: 2 }, { n: 'E5', d: 4 }, { n: 'D5', d: 2 }, { n: 'C5', d: 2 },
-  // Measure 3
-  { n: 'B4', d: 6 }, { n: 'C5', d: 2 }, { n: 'D5', d: 4 }, { n: 'E5', d: 4 },
-  // Measure 4
-  { n: 'C5', d: 4 }, { n: 'A4', d: 4 }, { n: 'A4', d: 6 }, { n: 'rest', d: 2 },
-  // Measure 5
-  { n: 'D5', d: 6 }, { n: 'F5', d: 2 }, { n: 'A5', d: 4 }, { n: 'G5', d: 2 }, { n: 'F5', d: 2 },
-  // Measure 6
-  { n: 'E5', d: 6 }, { n: 'C5', d: 2 }, { n: 'E5', d: 4 }, { n: 'D5', d: 2 }, { n: 'C5', d: 2 },
-  // Measure 7
-  { n: 'B4', d: 4 }, { n: 'B4', d: 2 }, { n: 'C5', d: 2 }, { n: 'D5', d: 4 }, { n: 'E5', d: 4 },
-  // Measure 8
-  { n: 'C5', d: 4 }, { n: 'A4', d: 4 }, { n: 'A4', d: 6 }, { n: 'rest', d: 2 }
-];
-
-const NOTE_FREQS = {
-  'A3': 220.00, 'B3': 246.94, 'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23, 'G4': 392.00,
-  'A4': 440.00, 'B4': 493.88, 'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'F5': 698.46, 'G5': 783.99, 'A5': 880.00
-};
-
-let musicPlaying = false;
-let bgmTimer = null;
-let currentNoteIndex = 0;
-let bgmBpm = 138;
-
-function playNextBgmNote() {
-  if (!musicPlaying || __nexoraDestroyed) return;
-  if (isMuted || !audioCtx || audioCtx.state !== 'running') {
-    bgmTimer = setTimeout(playNextBgmNote, 240);
-    return;
-  }
-
-  const note = KOROBEINIKI_MELODY[currentNoteIndex];
-  const sixteenthSec = (60 / bgmBpm) / 4;
-  const noteDuration = note.d * sixteenthSec;
-
-  if (note.n !== 'rest' && NOTE_FREQS[note.n]) {
-    try {
-      const now = audioCtx.currentTime;
-      // Warm filtered marimba-synth lead melody
-      const osc = audioCtx.createOscillator();
-      const filt = audioCtx.createBiquadFilter();
-      const g = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(NOTE_FREQS[note.n], now);
-      filt.type = 'lowpass';
-      filt.frequency.setValueAtTime(1900, now);
-
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(0.08, now + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.001, now + noteDuration * 0.85);
-
-      osc.connect(filt);
-      filt.connect(g);
-      g.connect(musicGain || masterGain);
-      osc.onended = () => { try { osc.disconnect(); filt.disconnect(); g.disconnect(); } catch(_){} };
-      osc.start(now);
-      osc.stop(now + noteDuration * 0.88);
-
-      // Filtered warm bassline note
-      triggerFilteredTone(NOTE_FREQS[note.n] / 4, NOTE_FREQS[note.n] / 4, noteDuration * 0.88, 0.11, 'triangle', 740, 420, 0, musicGain || masterGain);
-    } catch (_) {}
-  }
-
-  currentNoteIndex = (currentNoteIndex + 1) % KOROBEINIKI_MELODY.length;
-  bgmTimer = setTimeout(playNextBgmNote, noteDuration * 1000);
-}
-
-function startBgm() {
-  if (musicPlaying) return;
-  musicPlaying = true;
-  currentNoteIndex = 0;
-  playNextBgmNote();
-}
-
-function stopBgm() {
-  musicPlaying = false;
-  if (bgmTimer) {
-    clearTimeout(bgmTimer);
-    bgmTimer = null;
-  }
 }
 
 // ── 5. Game State & Logic ─────────────────────────────────────────────
@@ -1634,6 +1542,7 @@ function hardDrop() {
     currentPiece.y++;
     droppedCells++;
   }
+  if (droppedCells > 0) lastMoveWasRotation = false;
   addScore(droppedCells * 2, false);
   updateHud();
   markHint('drop');
@@ -1740,7 +1649,7 @@ function clearLines(tspinResult) {
   const numLines = clearedRows.length;
 
   if (numLines > 0 || tspinResult.isTSpin) {
-    combo++;
+    if (numLines > 0) combo++;
     let linePts = 0;
     let actionName = '';
     let sub = '';
@@ -1785,7 +1694,7 @@ function clearLines(tspinResult) {
     }
 
     // Combo points
-    if (combo > 1) {
+    if (combo > 1 && numLines > 0) {
       const comboBonus = 50 * (combo - 1) * level;
       linePts += comboBonus;
     }
@@ -1799,9 +1708,8 @@ function clearLines(tspinResult) {
     }
     // Speed progression formula
     dropInterval = Math.max(70, Math.floor(1000 * Math.pow(0.85, level - 1)));
-    bgmBpm = Math.min(185, 138 + (level - 1) * 3);
 
-    if (!isDemo() && score > highScore) {
+    if (!isDemo() && playMode === 'marathon' && score > highScore) {
       highScore = score;
       store.set('highscore', highScore);
       wasNewBest = true;
@@ -1822,7 +1730,7 @@ function clearLines(tspinResult) {
         size: isTetris ? 1.35 : 1
       });
     }
-    if (combo > 1) {
+    if (combo > 1 && numLines > 0) {
       addCallout(`Combo ×${combo}`, { color: '#ffb36b', edge: '#5e2a08', size: 0.72, life: 1.1 });
       playSfx('combo', combo);
     }
@@ -2059,7 +1967,6 @@ function clearRunState() {
   dasDirection = 0;
   keysDown.left = false;
   keysDown.right = false;
-  bgmBpm = 138;
 
   particles = [];
   popups = [];
@@ -2102,7 +2009,6 @@ function triggerGameOver() {
   endShown = false;
   dasDirection = 0;
   isSoftDropping = false;
-  stopBgm();
   if (!stageWon) {
     playSfx('gameover');
     addTrauma(0.65);
@@ -2118,7 +2024,7 @@ function triggerGameOver() {
 
   if (window.NexoraSDK) {
     if (NexoraSDK.gameplayStop) NexoraSDK.gameplayStop();
-    if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score, gameId: 'retro-blocks' });
+    if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score: playMode === 'marathon' ? score : 0, gameId: 'retro-blocks' }); // stages start fast, so they stay off the board
   }
 }
 
@@ -2172,7 +2078,8 @@ function showEndPanel() {
       tip: starsForStage(stageIdx, piecesUsed) < 3 ? `Use ${st.rows * 3} pieces or fewer for three stars` : '',
       primary: last
         ? { label: 'Play again', run: () => document.getElementById('btn-restart').click() }
-        : { label: 'Next stage', run: () => { stageIdx += 1; store.set('stage_sel', stageIdx); document.getElementById('btn-restart').click(); } }
+        : { label: 'Next stage', run: () => { stageIdx += 1; store.set('stage_sel', stageIdx); document.getElementById('btn-restart').click(); } },
+      secondary: [{ label: 'Main menu', run: goToTitle }]
     } : {
       outcome: 'lose',
       kicker: `Stage ${stageIdx + 1} of ${STAGES.length}`,
@@ -2182,7 +2089,8 @@ function showEndPanel() {
       score, best: score, newBest: false,
       stats: [['Pieces', String(piecesUsed)], ['Stone left', String(stoneRowsLeft())], ['Lines', String(lines)], ['Level', String(level)]],
       tip: 'Drop pieces into the gaps to break the stone',
-      primary: { label: 'Try again', run: () => document.getElementById('btn-restart').click() }
+      primary: { label: 'Try again', run: () => document.getElementById('btn-restart').click() },
+      secondary: [{ label: 'Main menu', run: goToTitle }]
     });
     return;
   }
@@ -2197,7 +2105,8 @@ function showEndPanel() {
       score, best: highScore, newBest: isBest,
       stats: [['Lines', String(lines)], ['Level', String(level)], ['Fours', String(tetrisesCount)], ['T-spins', String(tspinsCount)]],
       tip: lines < 50 ? (lines < 20 ? 'Clear 20 lines for two stars' : 'Clear 50 lines for three stars') : '',
-      primary: { label: 'Play again', run: () => document.getElementById('btn-restart').click() }
+      primary: { label: 'Play again', run: () => document.getElementById('btn-restart').click() },
+      secondary: [{ label: 'Main menu', run: goToTitle }]
     });
     return;
   }
@@ -2251,13 +2160,27 @@ function resetGame() {
   tickHud(0);
   spawnPiece();
   playSfx('start');
-  if (!IS_PREVIEW) { stopBgm(); startBgm(); }
 
   if (!IS_PREVIEW && window.NexoraSDK && NexoraSDK.gameplayStart) {
     NexoraSDK.gameplayStart();
   }
 }
-function startGame() { resetGame(); }
+/** Leaves the run and shows the title again, where the mode and the stage are picked. */
+function goToTitle() {
+  hideOverlays();
+  isPaused = false;
+  autoPaused = false;
+  endShown = false;
+  endCount = null;
+  wasNewBest = false;
+  stageWon = false;
+  hintStage = -1;
+  startDemo();
+  document.body.classList.add('on-title');
+  document.getElementById('start-modal')?.classList.add('active');
+  showBest();
+  window.NexoraSDK?.gameplayStop?.();
+}
 
 // ── In-world control hints (first runs only) ──
 let inputMode = (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ? 'touch' : 'keys';
@@ -2333,8 +2256,9 @@ function beginFromTitle() {
 }
 
 window.addEventListener('keydown', e => {
-  if (!e) return;
+  if (!e || e.ctrlKey || e.metaKey || e.altKey) return;
   initAudio();
+  if (e.code === 'KeyM' && !e.repeat) { toggleUserMute(); return; }
   if (!e.repeat && inputMode !== 'keys') setInputMode('keys');
   if (e.repeat && ['KeyW', 'ArrowUp', 'KeyX', 'KeyZ', 'Space', 'ShiftLeft', 'ShiftRight', 'KeyC', 'Enter', 'KeyP', 'Escape'].includes(e.code)) {
     return;
@@ -2434,7 +2358,6 @@ function openPause(auto) {
   gameState = 'PAUSED';
   isPaused = true;
   autoPaused = !!auto;
-  stopBgm();
   dasDirection = 0;
   keysDown.left = false;
   keysDown.right = false;
@@ -2456,7 +2379,6 @@ function closePause() {
   gameState = 'PLAYING';
   isPaused = false;
   autoPaused = false;
-  startBgm();
   const modal = document.getElementById('pause-modal');
   if (modal && modal.classList) modal.classList.remove('active');
   blurActive();
@@ -2668,6 +2590,7 @@ onTap('btn-restart', () => {
 });
 onTap('btn-resume', () => { if (gameState === 'PAUSED') closePause(); });
 onTap('btn-pause-restart', () => { if (gameState === 'PAUSED') { playSfx('ui'); resetGame(); } });
+onTap('btn-pause-menu', () => { if (gameState === 'PAUSED') { playSfx('ui'); goToTitle(); } });
 onTap('btn-pause', () => { if (gameState === 'PLAYING') openPause(false); });
 onTap('btn-sound', () => toggleUserMute());
 onTap('btn-title-sound', () => toggleUserMute());
@@ -3624,6 +3547,7 @@ function fixedStepUpdate(dt) {
       dropTimer -= currentInterval;
       if (!checkCollision(currentPiece, 0, 1)) {
         currentPiece.y++;
+        lastMoveWasRotation = false; // it fell after the turn, so this is no spin
         if (isSoftDropping) {
           addScore(1, false);
           updateHud();
@@ -3664,7 +3588,6 @@ function destroyGame() {
   if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
   gameState = 'GAMEOVER';
   engine.stop();
-  stopBgm();
   if (rafId) cancelAnimationFrame(rafId);
   if (audioCtx && audioCtx.state !== 'closed') {
     try { audioCtx.close(); } catch (_) {}

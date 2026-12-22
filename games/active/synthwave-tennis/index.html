@@ -740,6 +740,7 @@
       <button type="button" class="menu-btn primary" id="pause-resume">Resume</button>
       <button type="button" class="menu-btn" id="pause-restart">Restart</button>
       <button type="button" class="menu-btn" id="pause-sound">Sound: On</button>
+      <button type="button" class="menu-btn" id="pause-title">Main menu</button>
     </div>
   </div>
 </div>
@@ -1223,6 +1224,7 @@ let smashCount = 0;
 // Player 1 (Near Court)
 const player1 = {
   x: 0,
+  goalX: null,
   y: 0,
   z: 120,
   vx: 0,
@@ -1243,6 +1245,7 @@ const player1 = {
 // Player 2 / AI (Far Court)
 const player2 = {
   x: 0,
+  goalX: null,
   y: 0,
   z: COURT_LENGTH - 120,
   vx: 0,
@@ -1508,6 +1511,7 @@ function serveBall(towardsP2 = true) {
   aimShot(server, SERVE_PACE, 470 + cosmeticRand() * 120, (cosmeticRand() - 0.5) * 220);
   ball.passedNet = false;
   ball.isSmashEligible = false;
+  lastPointWinner = towardsP2 ? 'p1' : 'p2'; // who hit it last: decides an out call
   trails = [];
   server.swingTimer = 0.24;
   server.swingSide = 1;
@@ -1569,6 +1573,8 @@ function startMatch() {
   player1.x = 0;
   player2.x = 0;
   player1.prevX = 0;
+  player1.goalX = null;
+  player2.goalX = null;
   player2.prevX = 0;
   player1.swingTimer = 0;
   player2.swingTimer = 0;
@@ -1693,7 +1699,9 @@ function triggerMatchOver(p1Won) {
       : `Longest rally: ${maxRally}`;
   }
 
-  const finalScore = p1Score * 100 + maxRally * 20;
+  // Points and rallies count everywhere; a win is worth more against a better rival
+  const winBonus = !p1Won || gameMode === '2p' ? 0 : tour ? 400 * (TOUR.indexOf(tourMatch) + 1) : gameMode === 'ai_pro' ? 1600 : 200;
+  const finalScore = p1Score * 100 + maxRally * 20 + winBonus;
   const solo = gameMode !== '2p';
   const prevBest = highScore;
   let isNewBest = false;
@@ -1743,7 +1751,7 @@ function triggerMatchOver(p1Won) {
 
   if (window.NexoraSDK) {
     if (NexoraSDK.gameplayStop) NexoraSDK.gameplayStop();
-    if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score: finalScore, gameId: 'synthwave-tennis' });
+    if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score: solo ? finalScore : 0, gameId: 'synthwave-tennis' });
   }
 }
 
@@ -1882,14 +1890,13 @@ function applyCourtTouchPos(side, clientX, clientY = 0) {
   if (side === 'p2' && gameMode === '2p') {
     // The far player is small: the whole width of the top half sweeps the whole court
     const relX = (pt.x - width / 2) / (width * 0.4);
-    player2.x = Math.max(-TRAMLINE_X, Math.min(TRAMLINE_X, relX * TRAMLINE_X));
+    player2.goalX = Math.max(-TRAMLINE_X, Math.min(TRAMLINE_X, relX * TRAMLINE_X));
   } else {
     // The near player follows the finger: unproject the screen x at the player's depth
     const scaleAtPlayer = view.fovX / Math.max(40, player1.z - camera.z);
     const worldX = camera.x + (pt.x - width / 2) / scaleAtPlayer;
     const nx = Math.max(-TRAMLINE_X, Math.min(TRAMLINE_X, worldX));
-    hint.moved += Math.abs(nx - player1.x);
-    player1.x = nx;
+    player1.goalX = nx;
   }
 }
 
@@ -2003,6 +2010,7 @@ document.getElementById('pause-btn')?.addEventListener('click', uiClick(() => pa
 document.getElementById('pause-resume')?.addEventListener('click', uiClick(() => resumeGame()));
 document.getElementById('pause-restart')?.addEventListener('click', uiClick(() => { playSound('start'); startMatch(); }));
 document.getElementById('pause-sound')?.addEventListener('click', uiClick(() => toggleMute()));
+document.getElementById('pause-title')?.addEventListener('click', uiClick(() => { playSound('click'); window.NexoraSDK?.gameplayStop?.(); showTitle(); }));
 refreshSoundLabels();
 
 // Pause on hidden tab and on portal pause
@@ -2011,8 +2019,18 @@ document.addEventListener('visibilitychange', () => {
   else lastFrameTime = null;
 });
 window.addEventListener('nexora:pause', () => pauseGame('system'));
+window.addEventListener('nexora:resume', () => { if (isPaused && pausedBy === 'system' && !document.hidden) resumeGame(); });
 
 // ── 6. 3D Physics Simulation & AI Logic ───────────────────────────────
+// A finger or the mouse sets where to run; the player still has to run there
+const POINTER_SPEED = 720;
+function runToGoal(pl, dt) {
+  if (pl.goalX === null) return;
+  const gap = pl.goalX - pl.x;
+  const step = POINTER_SPEED * dt;
+  if (Math.abs(gap) <= step) { pl.x = pl.goalX; pl.goalX = null; }
+  else pl.x += Math.sign(gap) * step;
+}
 function updatePlayers(dt, attract) {
   if (player1.swingTimer > 0) player1.swingTimer = Math.max(0, player1.swingTimer - dt);
   if (player2.swingTimer > 0) player2.swingTimer = Math.max(0, player2.swingTimer - dt);
@@ -2031,8 +2049,10 @@ function updatePlayers(dt, attract) {
     const left = keys['KeyA'] || (solo && keys['ArrowLeft']);
     const right = keys['KeyD'] || (solo && keys['ArrowRight']);
     const before = player1.x;
+    if (left || right) player1.goalX = null;
     if (left) player1.x -= player1.speed * dt;
     if (right) player1.x += player1.speed * dt;
+    runToGoal(player1, dt);
     hint.moved += Math.abs(player1.x - before);
 
     // Player 1 Spin & Shot Style modifier (Topspin W, Slice S, High Lob Q)
@@ -2051,6 +2071,8 @@ function updatePlayers(dt, attract) {
   if (gameMode === '2p' && !attract) {
     if (keys['ArrowLeft']) player2.x -= player2.speed * dt;
     if (keys['ArrowRight']) player2.x += player2.speed * dt;
+    if (keys['ArrowLeft'] || keys['ArrowRight']) player2.goalX = null;
+    runToGoal(player2, dt);
     player2.x = Math.max(-TRAMLINE_X - 40, Math.min(TRAMLINE_X + 40, player2.x));
 
     if (keys['ArrowUp']) player2.spin = 1.0;
@@ -2340,7 +2362,11 @@ function updatePhysics(dt) {
   }
 
   // Out of Bounds behind baselines
-  if (ball.z < -160) {
+  if (ball.bounces === 0 && (ball.z < -160 || ball.z > COURT_LENGTH + 160)) {
+    // It never landed in the court: long, so the point goes to the player it flew past
+    playSound('out');
+    awardPoint(ball.z < 0, 'Ball out');
+  } else if (ball.z < -160) {
     // Ball passed Player 1
     awardPoint(false, gameMode === '2p' ? 'Player 1 missed it' : 'Missed it');
   } else if (ball.z > COURT_LENGTH + 160) {
