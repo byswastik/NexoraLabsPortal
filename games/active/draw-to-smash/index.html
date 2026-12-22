@@ -2417,7 +2417,7 @@ const LEVEL_DEFS = [
     name: "Citadel of the Egg King",
     tip: "Break the wooden roof first, then hit the king twice.",
     how: (w, h) => (() => { const t = Math.max(Math.max(78, 128 * levelScale(w)) + 40, w * 0.22), k = sizeOf(w); return [inkBall(w * 0.5, h * 0.22, 30 * k), inkBall(w * 0.5 + 6, h * 0.3, 26 * k), inkBall(w * 0.5 - 6, h * 0.3, 26 * k), inkBox(w * 0.5 - t, h * 0.22, 18 * k), inkBox(w * 0.5 + t, h * 0.22, 18 * k)]; })(),
-    budget: 1600,
+    budget: 2400,
     setup: (w, h) => {
       const sc = levelScale(w), rGuard = Math.round(22 * Math.max(0.8, sc)), rKing = Math.round(36 * Math.max(0.78, sc));
       const mainKeep = Bodies.rectangle(w * 0.5, h * 0.8, Math.round(300 * sc), 28, { isStatic: true, label: 'stone', friction: 0.85 });

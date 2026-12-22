@@ -159,7 +159,7 @@ export const GAMES_DATABASE = [
     "category": "puzzle",
     "creator": "NexoraPlay",
     "description": "Draw a shape on the page, let go, and it becomes heavy and falls. Use it to smash every bad egg across 15 physics puzzles, or build your own stage and share it.",
-    "howToPlay": "Draw with the mouse or your finger, then let go to drop the shape. Everything on the page waits until your ink lands, and while ink is left you can draw again. Smash every egg to clear the stage; the less ink you use, the more stars you earn. On a keyboard, move the pen with the arrow keys, draw with Space, and pick a ready-made bar, block or wedge with 1, 2 and 3.",
+    "howToPlay": "Draw with the mouse or your finger, then let go to drop the shape. Everything on the page waits until your ink lands, and while ink is left you can draw again. Smash every egg to clear the stage; the less ink you use, the more stars you earn. On a keyboard, move the pen with the arrow keys, draw with Space, and pick a ready-made bar, block or wedge with 1, 2 and 3. From stage 4 on, red hatched areas are off limits for your pen. Stuck? After two misses a bulb shows you a shape that works.",
     "thumbnail": "/thumbs/draw-to-smash.webp",
     "screenshots": [
       "/thumbs/draw-to-smash.webp"
@@ -570,7 +570,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "NexoraPlay",
     "description": "25 torchlit rooms where the floor, the bridges and even the doors can lie to you. Die, laugh, learn the trick and try again.",
-    "howToPlay": "Reach the real exit of each room. Move with A and D or the arrow keys and jump with Space, W or Up; a short press makes a short hop. R restarts the room at once, and your run is saved, so you can come back to the same room later. Fewer deaths and a quicker run give a better score.",
+    "howToPlay": "Reach the real exit of each room. Move with A and D or the arrow keys and jump with Space, W or Up; a short press makes a short hop. R restarts the room at once, and your run is saved, so you can come back to the same room later. Fewer deaths and a quicker run give a better score. Stuck in a room? After eight falls you can skip it for five extra deaths.",
     "thumbnail": "/thumbs/glitch-dungeon.webp",
     "screenshots": [
       "/thumbs/glitch-dungeon.webp"
