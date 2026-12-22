@@ -2082,22 +2082,27 @@
     const segments = [];
     const trafficCars = [];
 
+    const RUN_OUT = 340, PIECE_LENGTH = 2; // a piece takes about two seconds at full speed
     function buildTrack() {
       segments.length = 0;
 
       if (Array.isArray(activeTrackPieces) && activeTrackPieces.length >= 4) {
         let segIndex = 0;
         let curElev = 0;
-        for (let p = 0; p < activeTrackPieces.length; p++) {
-          const def = TRACK_PIECES[activeTrackPieces[p]] || TRACK_PIECES[0];
-          const count = def.segCount || 100;
+        // A track with no finish line gets its gate at the very end, and every track runs out onto level
+        // road, so the driver never sees the start of the mountain hanging above its foot
+        const noGate = !activeTrackPieces.some((id) => TRACK_PIECES[id] && TRACK_PIECES[id].finish);
+        const lastPiece = activeTrackPieces.length - 1;
+        for (let p = 0; p <= lastPiece + 1; p++) {
+          const def = p > lastPiece ? { ...TRACK_PIECES[0], segCount: RUN_OUT } : TRACK_PIECES[activeTrackPieces[p]] || TRACK_PIECES[0];
+          const long = p > lastPiece ? 1 : PIECE_LENGTH, count = (def.segCount || 100) * long;
           for (let s = 0; s < count; s++) {
             const frac = s / count;
             let curve = def.curve;
             if (def.chicane) {
               curve = frac < 0.5 ? -def.curve : def.curve;
             }
-            const nextElev = curElev + (def.elev / count);
+            const nextElev = curElev + (def.elev * long / count);
             let roadside = null;
             if (!def.tunnel && !def.bridge && segIndex % 7 === 0) {
               const side = (segIndex % 14 === 0) ? 1 : -1;
@@ -2112,7 +2117,7 @@
               tunnel: !!def.tunnel,
               bridge: !!def.bridge,
               boost: !!def.boost,
-              finish: !!def.finish && s === Math.floor(count * 0.5),
+              finish: (!!def.finish && s === Math.floor(count * 0.5)) || (noGate && p === lastPiece && s === count - 4),
               roadside,
               color: (Math.floor(segIndex / 3) % 2 === 0)
                 ? { road: def.boost ? '#1e3a5f' : '#2b313d', grass: def.bridge ? '#172554' : '#2f3d27', curb: def.bridge ? '#f59e0b' : '#dc2626', strip: '#f8fafc' }
