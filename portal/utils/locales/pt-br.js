@@ -437,7 +437,8 @@ export default {
     "search_seo_desc": "Jogos que combinam com \"{query}\" no {site}. Grátis no navegador.",
     "search_seo_desc_all": "Busque todos os jogos grátis do {site}. Sem download e sem conta.",
     "two_player_title": "Jogos para 2 jogadores",
-    "search_none": "Nenhum resultado para \"{query}\""
+    "search_none": "Nenhum resultado para \"{query}\"",
+    "favorites_ugc_title": "Jogos de IA nos favoritos"
   },
   "legal": {
     "back_to_arcade": "Voltar ao Início",
@@ -759,7 +760,10 @@ export default {
     "published_copied": "Publicado. Link copiado.",
     "published": "Publicado.",
     "backup_key": "Salvar uma cópia da sua chave de criador? Você precisa dela para editar ou excluir seus jogos em outro navegador, ou se os dados deste navegador forem apagados.",
-    "challenge_text": "Fiz {score} em {title}. Supere isso: {url}"
+    "challenge_text": "Fiz {score} em {title}. Supere isso: {url}",
+    "keep": "Salvar nos favoritos",
+    "kept_added": "Salvo em Jogos Favoritos.",
+    "kept_removed": "Removido de Jogos Favoritos."
   },
   "cpub": {
     "mg_title": "Meus jogos",

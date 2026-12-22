@@ -10,6 +10,8 @@ import { SITE_CONFIG } from '../../site.config.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 import { renderMoreToPlay, initMoreToPlay } from '../components/MoreToPlay.js';
+import { readSavedGames } from '../creator/savedGames.js';
+import { renderCreatorGrid } from '../creator/creatorCards.js';
 
 export class FavoritesView {
   constructor(params, router) {
@@ -55,9 +57,12 @@ export class FavoritesView {
     const filteredGames = favGames;
     const visibleGames = filteredGames.slice(0, this.visibleCount);
 
+    // AI-made games saved with the star on their page live in their own list.
+    const savedUgc = readSavedGames();
+    const nothingSaved = filteredGames.length === 0 && savedUgc.length === 0;
     const cardsMarkup = filteredGames.length > 0
       ? visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('')
-      : this._renderEmptyState();
+      : (nothingSaved ? this._renderEmptyState() : '');
 
     const showLoadMore = filteredGames.length > this.visibleCount;
 
@@ -76,7 +81,17 @@ export class FavoritesView {
           ${cardsMarkup}
         </div>
 
-        ${filteredGames.length ? '' : renderMoreToPlay()}
+        ${savedUgc.length ? `
+          <section class="favorites-ugc" aria-labelledby="favorites-ugc-title">
+            <div class="section-title">
+              <h2 class="section-title-group" id="favorites-ugc-title">${escapeHtml(i18n.t('pages.favorites_ugc_title'))}</h2>
+              <span class="section-meta-count">${escapeHtml(i18n.t('pages.games_count', { count: savedUgc.length }))}</span>
+            </div>
+            ${renderCreatorGrid(savedUgc)}
+          </section>
+        ` : ''}
+
+        ${nothingSaved ? renderMoreToPlay() : ''}
 
         ${showLoadMore ? `
           <div class="load-more-wrapper">
@@ -112,7 +127,7 @@ export class FavoritesView {
       if (countRow) countRow.hidden = favGames.length === 0;
       
       if (favGames.length === 0) {
-        grid.innerHTML = this._renderEmptyState();
+        grid.innerHTML = readSavedGames().length ? '' : this._renderEmptyState();
         const loadMore = document.querySelector('.load-more-wrapper');
         if (loadMore) loadMore.remove();
       } else if (e.detail && !e.detail.isFavorite) {

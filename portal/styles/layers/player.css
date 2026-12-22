@@ -449,6 +449,11 @@
     background: rgba(127, 127, 160, 0.3);
   }
 
+  .control-bar .control-btn--keep[aria-pressed="true"] {
+    color: var(--accent-amber);
+    border-color: currentColor;
+  }
+
   .control-bar .control-btn--like[aria-pressed="true"] {
     color: var(--accent-coral);
     border-color: var(--accent-coral);

@@ -666,6 +666,8 @@ async function run() {
       await m.waitForTimeout(2500);
       await shot(m, 'phone-game');
       await shot(m, 'phone-game-full', { fullPage: true });
+      await m.click('#cartridge-keep-btn');
+      expect(await m.getAttribute('#cartridge-keep-btn', 'aria-pressed') === 'true', 'save star did not turn on');
     });
     await step('Phone: home offers the AI game this player just played', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
@@ -712,6 +714,8 @@ async function run() {
       await m.goto(`${ORIGIN}/favorites`, { waitUntil: 'networkidle' });
       await m.waitForTimeout(800);
       await shot(m, 'phone-saved', { fullPage: true });
+      const savedText = await m.locator('.favorites-ugc').innerText().catch(() => '');
+      expect(savedText.includes('Nova Dash'), `saved AI game missing from Saved games: ${savedText.slice(0, 120)}`);
     });
     await step('Phone: daily quests sheet', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });

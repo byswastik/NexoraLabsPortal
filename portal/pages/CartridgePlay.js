@@ -23,6 +23,7 @@ import { i18n } from '../utils/i18n.js';
 import { STARTER_PROMPT } from '../creator/starterPrompt.js';
 import { copyText } from '../utils/clipboard.js';
 import { rememberPlayedGame, forgetPlayedGame } from '../creator/playedGames.js';
+import { isGameSaved, saveGame, unsaveGame } from '../creator/savedGames.js';
 import {
   compileSandboxedCartridge,
   resolveBlobImportMapHtml,
@@ -82,6 +83,7 @@ const ICONS = {
   restart: ICON('M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z'),
   flag: ICON('M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z'),
   plus: ICON('M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'),
+  star: ICON('M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'),
   fullscreen: ICON('M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z')
 };
 
@@ -337,6 +339,11 @@ export class CartridgePlayView {
                 <button type="button" id="cartridge-like-btn" class="control-btn control-btn--like" aria-pressed="${liked ? 'true' : 'false'}">
                   <span>${escapeHtml(cp(liked ? 'liked' : 'like'))}</span>
                   <span class="control-btn-count" id="cartridge-like-count">${Number(game.likes) > 0 ? escapeHtml(formatCount(game.likes)) : ''}</span>
+                </button>
+              ` : ''}
+              ${game && !isOwner ? `
+                <button type="button" id="cartridge-keep-btn" class="control-btn control-btn--icon control-btn--keep" aria-pressed="${isGameSaved(game.id) ? 'true' : 'false'}" title="${escapeAttribute(cp('keep'))}">
+                  ${ICONS.star}<span class="sr-only">${escapeHtml(cp('keep'))}</span>
                 </button>
               ` : ''}
               ${!this.isSavedLocally && !game ? `
@@ -835,6 +842,16 @@ export class CartridgePlayView {
         // NexoraPlay's rules first (one file, no network, reportScore), then this game's idea.
         const ok = await copyText(`${STARTER_PROMPT}${game.prompt}`);
         showToast(ok ? i18n.t('cpub.prompt_remixed') : i18n.t('cpub.prompt_copy_failed'));
+      });
+    }
+    const keepBtn = document.getElementById('cartridge-keep-btn');
+    if (keepBtn) {
+      keepBtn.addEventListener('click', () => {
+        const kept = keepBtn.getAttribute('aria-pressed') === 'true';
+        if (kept) unsaveGame(game.id);
+        else saveGame(game);
+        keepBtn.setAttribute('aria-pressed', String(!kept));
+        showToast(cp(kept ? 'kept_removed' : 'kept_added'));
       });
     }
     const likeBtn = document.getElementById('cartridge-like-btn');

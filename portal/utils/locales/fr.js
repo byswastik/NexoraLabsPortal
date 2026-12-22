@@ -437,7 +437,8 @@ export default {
     "search_seo_desc": "Jeux correspondant à « {query} » sur {site}. Gratuits dans le navigateur.",
     "search_seo_desc_all": "Cherchez tous les jeux gratuits de {site}. Sans téléchargement ni compte.",
     "two_player_title": "Jeux à 2 joueurs",
-    "search_none": "Aucun résultat pour « {query} »"
+    "search_none": "Aucun résultat pour « {query} »",
+    "favorites_ugc_title": "Jeux IA en favoris"
   },
   "legal": {
     "back_to_arcade": "Retour à l'Accueil",
@@ -759,7 +760,10 @@ export default {
     "published_copied": "Publié. Lien copié.",
     "published": "Publié.",
     "backup_key": "Enregistrer une copie de ta clé de créateur ? Elle te sert à modifier ou supprimer tes jeux depuis un autre navigateur, ou si les données de celui-ci sont effacées.",
-    "challenge_text": "J'ai fait {score} à {title}. Bats ça : {url}"
+    "challenge_text": "J'ai fait {score} à {title}. Bats ça : {url}",
+    "keep": "Ajouter aux favoris",
+    "kept_added": "Ajouté aux Jeux Favoris.",
+    "kept_removed": "Retiré des Jeux Favoris."
   },
   "cpub": {
     "mg_title": "Mes jeux",

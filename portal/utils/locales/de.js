@@ -437,7 +437,8 @@ export default {
     "search_seo_desc": "Spiele zu „{query}“ auf {site}. Kostenlos im Browser.",
     "search_seo_desc_all": "Durchsuche alle kostenlosen Spiele auf {site}. Ohne Download, ohne Konto.",
     "two_player_title": "Spiele für 2 Spieler",
-    "search_none": "Keine Treffer für „{query}“"
+    "search_none": "Keine Treffer für „{query}“",
+    "favorites_ugc_title": "KI-Spiele in deinen Lieblingsspielen"
   },
   "legal": {
     "back_to_arcade": "Zur Startseite",
@@ -759,7 +760,10 @@ export default {
     "published_copied": "Veröffentlicht. Link kopiert.",
     "published": "Veröffentlicht.",
     "backup_key": "Eine Kopie deines Ersteller-Schlüssels speichern? Du brauchst ihn, um deine Spiele in einem anderen Browser zu bearbeiten oder zu löschen, oder wenn die Daten dieses Browsers gelöscht werden.",
-    "challenge_text": "Ich habe {score} in {title} geschafft. Schlag das: {url}"
+    "challenge_text": "Ich habe {score} in {title} geschafft. Schlag das: {url}",
+    "keep": "Zu Lieblingsspielen",
+    "kept_added": "Zu den Lieblingsspielen hinzugefügt.",
+    "kept_removed": "Aus den Lieblingsspielen entfernt."
   },
   "cpub": {
     "mg_title": "Meine Spiele",

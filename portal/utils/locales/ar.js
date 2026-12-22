@@ -435,7 +435,8 @@ export default {
     "search_seo_desc": "ألعاب تطابق \"{query}\" على {site}. مجانية في المتصفح.",
     "search_seo_desc_all": "ابحث في كل الألعاب المجانية على {site}. بلا تنزيل ولا حساب.",
     "two_player_title": "ألعاب لاعبَين",
-    "search_none": "لا نتائج عن \"{query}\""
+    "search_none": "لا نتائج عن \"{query}\"",
+    "favorites_ugc_title": "ألعاب ذكاء اصطناعي في المفضلة"
   },
   "legal": {
     "back_to_arcade": "العودة للرئيسية",
@@ -757,7 +758,10 @@ export default {
     "published_copied": "نُشرت. نُسخ الرابط.",
     "published": "نُشرت.",
     "backup_key": "هل تحفظ نسخة احتياطية من مفتاح الصانع؟ تحتاجه لتعديل ألعابك أو حذفها من متصفح آخر، أو إذا مُسحت بيانات هذا المتصفح.",
-    "challenge_text": "حققت {score} في {title}. تفوّق عليّ: {url}"
+    "challenge_text": "حققت {score} في {title}. تفوّق عليّ: {url}",
+    "keep": "أضف إلى المفضلة",
+    "kept_added": "أُضيفت إلى الألعاب المفضلة.",
+    "kept_removed": "أُزيلت من الألعاب المفضلة."
   },
   "cpub": {
     "mg_title": "ألعابي",

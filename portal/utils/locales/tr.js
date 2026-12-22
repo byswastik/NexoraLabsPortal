@@ -435,7 +435,8 @@ export default {
     "search_seo_desc": "{site} üzerinde \"{query}\" ile eşleşen oyunlar. Tarayıcıda ücretsiz.",
     "search_seo_desc_all": "{site} üzerindeki tüm ücretsiz oyunları ara. İndirme ve hesap yok.",
     "two_player_title": "2 kişilik oyunlar",
-    "search_none": "\"{query}\" için sonuç yok"
+    "search_none": "\"{query}\" için sonuç yok",
+    "favorites_ugc_title": "Favorilerindeki yapay zekâ oyunları"
   },
   "legal": {
     "back_to_arcade": "Ana Sayfaya Dön",
@@ -757,7 +758,10 @@ export default {
     "published_copied": "Yayınlandı. Bağlantı kopyalandı.",
     "published": "Yayınlandı.",
     "backup_key": "Yapımcı anahtarının bir yedeği kaydedilsin mi? Oyunlarını başka bir tarayıcıdan düzenlemek ya da silmek için, ya da bu tarayıcının verileri silinirse buna ihtiyacın olacak.",
-    "challenge_text": "{title} oyununda {score} yaptım. Geç bakalım: {url}"
+    "challenge_text": "{title} oyununda {score} yaptım. Geç bakalım: {url}",
+    "keep": "Favorilere ekle",
+    "kept_added": "Favori Oyunlara eklendi.",
+    "kept_removed": "Favori Oyunlardan çıkarıldı."
   },
   "cpub": {
     "mg_title": "Oyunlarım",

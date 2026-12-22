@@ -440,7 +440,8 @@ export default {
     "search_seo_desc": "Games matching \"{query}\" on {site}. Free to play in your browser.",
     "search_seo_desc_all": "Search every free game on {site}. No download and no account.",
     "two_player_title": "2-player games",
-    "search_none": "No results for \"{query}\""
+    "search_none": "No results for \"{query}\"",
+    "favorites_ugc_title": "AI games you saved"
   },
   "legal": {
     "back_to_arcade": "Back to home",
@@ -763,7 +764,10 @@ export default {
     "published_copied": "Published. Link copied.",
     "published": "Published.",
     "backup_key": "Save a backup of your creator key? You need it to edit or delete your games from another browser, or if this browser's data is cleared.",
-    "challenge_text": "I scored {score} in {title}. Beat that: {url}"
+    "challenge_text": "I scored {score} in {title}. Beat that: {url}",
+    "keep": "Save game",
+    "kept_added": "Saved. Find it in Saved games.",
+    "kept_removed": "Removed from Saved games."
   },
   "cpub": {
     "mg_title": "My games",

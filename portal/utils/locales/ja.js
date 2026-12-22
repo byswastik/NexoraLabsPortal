@@ -435,7 +435,8 @@ export default {
     "search_seo_desc": "{site}で「{query}」に合うゲーム。ブラウザで無料。",
     "search_seo_desc_all": "{site}の無料ゲームをすべて検索。ダウンロードもアカウントも不要。",
     "two_player_title": "2人で遊べるゲーム",
-    "search_none": "「{query}」に一致するゲームはありません"
+    "search_none": "「{query}」に一致するゲームはありません",
+    "favorites_ugc_title": "お気に入りのAIゲーム"
   },
   "legal": {
     "back_to_arcade": "ホームに戻る",
@@ -757,7 +758,10 @@ export default {
     "published_copied": "公開しました。リンクをコピーしました。",
     "published": "公開しました。",
     "backup_key": "クリエイターキーのバックアップを保存しますか?別のブラウザでゲームを編集・削除するときや、このブラウザのデータが消えたときに必要です。",
-    "challenge_text": "{title} で {score} を出しました。超えてみて: {url}"
+    "challenge_text": "{title} で {score} を出しました。超えてみて: {url}",
+    "keep": "お気に入りに追加",
+    "kept_added": "お気に入りゲームに追加しました。",
+    "kept_removed": "お気に入りゲームから外しました。"
   },
   "cpub": {
     "mg_title": "マイゲーム",
