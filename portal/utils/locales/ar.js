@@ -226,7 +226,8 @@ export default {
     "switch_avatar_aria": "تبديل الصورة الرمزية",
     "username_aria": "اسم اللاعب",
     "reset_title": "إعادة ضبط الإحصائيات وأعلى النقاط",
-    "name_updated": "تم تغيير الاسم إلى {name}."
+    "name_updated": "تم تغيير الاسم إلى {name}.",
+    "menu_aria": "القائمة والملف"
   },
   "mobile_nav": {
     "home": "الرئيسية",
@@ -320,7 +321,10 @@ export default {
     "made_by_nexora": "صنعتها Nexora بالذكاء الاصطناعي",
     "ad_label": "إعلان",
     "run_timer": "مؤقّت الجولة",
-    "skip_game": "تخطَّ اللعبة"
+    "skip_game": "تخطَّ اللعبة",
+    "frame_start": "بداية اللعبة",
+    "frame_end": "نهاية اللعبة",
+    "keys_help": "المفاتيح تتحكم في اللعبة. اضغط Control وAlt وE أو Escape للعودة إلى الصفحة."
   },
   "consent": {
     "banner_aria": "تفضيلات الخصوصية وملفات الارتباط",
@@ -342,7 +346,8 @@ export default {
     "ads_title": "بطاقات الرعاة المباشرة",
     "ads_desc": "NexoraPlay خالٍ تماماً من متتبعات الإعلانات. تحكم في البطاقات الثابتة الاختيارية.",
     "reject_all": "رفض الكل",
-    "save_choices": "حفظ الاختيارات"
+    "save_choices": "حفظ الاختيارات",
+    "saved": "تم حفظ تفضيلات الخصوصية."
   },
   "seo": {
     "home_title": "{site} | العب ألعاب HTML5 مجانًا عبر الإنترنت",
@@ -541,7 +546,9 @@ export default {
     "theme_unlocked": "مفتوح عند Lv.{lvl}",
     "theme_locked": "يفتح عند Lv.{lvl}",
     "beat_title": "تغلّب على نتيجتي في {game}",
-    "beat_text": "سجّلت {score} في {game}. هل يمكنك التغلب عليها؟"
+    "beat_text": "سجّلت {score} في {game}. هل يمكنك التغلب عليها؟",
+    "card_aria": "بطاقة نتيجة {game}: {score}",
+    "opened": "تم فتح نافذة المشاركة."
   },
   "home_page": {
     "intro_title": "ألعاب مجانية مباشرة في متصفحك",
@@ -604,7 +611,8 @@ export default {
     "fresh_title": "صنعها لاعبون بالذكاء الاصطناعي",
     "see_all": "عرض الكل",
     "played_title": "ألعاب ذكاء اصطناعي لعبتها مؤخرًا",
-    "played_clear": "مسح"
+    "played_clear": "مسح",
+    "filter_aria": "تصفية الألعاب"
   },
   "star_road": {
     "name": "طريق النجوم",
@@ -702,7 +710,8 @@ export default {
     "picks_week_this": "مختارات هذا الأسبوع",
     "picks_week_last": "مختارات الأسبوع الماضي",
     "picks_week_of": "مختارات أسبوع {date}",
-    "profile_picks": "اختارتها Nexora: {n}"
+    "profile_picks": "اختارتها Nexora: {n}",
+    "sort_aria": "ترتيب"
   },
   "cplay": {
     "all_games": "كل الألعاب",

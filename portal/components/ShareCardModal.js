@@ -142,7 +142,7 @@ export class ShareCardModal {
           <button type="button" class="close-btn" aria-label="${escapeAttribute(i18n.t('common.close'))}">&times;</button>
         </div>
         <div class="share-canvas-container">
-          <canvas id="share-canvas" width="600" height="340" role="img" aria-label="Generated social achievement card with player score and challenge details"></canvas>
+          <canvas id="share-canvas" width="600" height="340" role="img" aria-label="${escapeAttribute(i18n.t('share.card_aria', { game: this.gameInfo?.title || 'NexoraPlay', score: (this.score || 0).toLocaleString() }))}"></canvas>
         </div>
         <div class="share-theme-section">
           <span class="share-theme-label">${themeLabel}:</span>
@@ -446,7 +446,7 @@ export class ShareCardModal {
     this.drawCanvas(this.gameInfo, this.score, this.rankBadge);
 
     // Announce share modal open to screen readers
-    announcer.announce(`Share modal opened for ${stripDangerousControlChars(gameInfo?.title || 'game')}. Score: ${this.score}.`, 'polite');
+    announcer.announce(`${i18n.t('share.opened')} ${i18n.t('share.card_aria', { game: stripDangerousControlChars(gameInfo?.title || 'NexoraPlay'), score: this.score })}`, 'polite');
 
     // Centralized FocusTrap activation
     if (this.focusTrap) {

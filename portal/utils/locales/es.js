@@ -226,7 +226,8 @@ export default {
     "switch_avatar_aria": "Cambiar avatar desbloqueado",
     "username_aria": "Nombre de usuario",
     "reset_title": "Restablecer estadísticas y récords",
-    "name_updated": "Nombre cambiado a {name}."
+    "name_updated": "Nombre cambiado a {name}.",
+    "menu_aria": "Menú y perfil"
   },
   "mobile_nav": {
     "home": "Inicio",
@@ -320,7 +321,10 @@ export default {
     "made_by_nexora": "Hecho por Nexora con IA",
     "ad_label": "Anuncio",
     "run_timer": "Cronómetro",
-    "skip_game": "Saltar el juego"
+    "skip_game": "Saltar el juego",
+    "frame_start": "Inicio del juego",
+    "frame_end": "Fin del juego",
+    "keys_help": "Las teclas controlan el juego. Pulsa Control, Alt y E, o Escape, para volver a la página."
   },
   "consent": {
     "banner_aria": "Consentimiento de Cookies y Privacidad",
@@ -342,7 +346,8 @@ export default {
     "ads_title": "Tarjetas Directas de Patrocinio",
     "ads_desc": "NexoraPlay no usa rastreadores de anuncios. Activa o desactiva tarjetas estáticas opcionales.",
     "reject_all": "Rechazar Todo",
-    "save_choices": "Guardar Opciones"
+    "save_choices": "Guardar Opciones",
+    "saved": "Preferencias de privacidad guardadas."
   },
   "seo": {
     "home_title": "{site} | Juega Gratis en HTML5 Online (Sin Descargas)",
@@ -543,7 +548,9 @@ export default {
     "theme_unlocked": "Desbloqueado en Nvl.{lvl}",
     "theme_locked": "Desbloquear en Nvl.{lvl}",
     "beat_title": "Supera mi puntuación en {game}",
-    "beat_text": "Hice {score} puntos en {game}. ¿Puedes superarme?"
+    "beat_text": "Hice {score} puntos en {game}. ¿Puedes superarme?",
+    "card_aria": "Tarjeta de puntuación de {game}: {score}",
+    "opened": "Ventana para compartir abierta."
   },
   "home_page": {
     "intro_title": "Juegos gratis, directo en tu navegador",
@@ -606,7 +613,8 @@ export default {
     "fresh_title": "Hechos con IA por jugadores",
     "see_all": "Ver todos",
     "played_title": "Juegos de IA que jugaste hace poco",
-    "played_clear": "Borrar"
+    "played_clear": "Borrar",
+    "filter_aria": "Filtrar juegos"
   },
   "star_road": {
     "name": "Camino de Estrellas",
@@ -704,7 +712,8 @@ export default {
     "picks_week_this": "Elegidos esta semana",
     "picks_week_last": "Elegidos la semana pasada",
     "picks_week_of": "Elegidos la semana del {date}",
-    "profile_picks": "Elegidos por Nexora: {n}"
+    "profile_picks": "Elegidos por Nexora: {n}",
+    "sort_aria": "Ordenar"
   },
   "cplay": {
     "all_games": "Todos los juegos",

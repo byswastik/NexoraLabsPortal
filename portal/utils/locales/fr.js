@@ -226,7 +226,8 @@ export default {
     "switch_avatar_aria": "Changer d'avatar débloqué",
     "username_aria": "Nom du joueur",
     "reset_title": "Réinitialiser les statistiques et scores",
-    "name_updated": "Nom changé en {name}."
+    "name_updated": "Nom changé en {name}.",
+    "menu_aria": "Menu et profil"
   },
   "mobile_nav": {
     "home": "Accueil",
@@ -320,7 +321,10 @@ export default {
     "made_by_nexora": "Fait par Nexora avec l’IA",
     "ad_label": "Publicité",
     "run_timer": "Chrono",
-    "skip_game": "Passer le jeu"
+    "skip_game": "Passer le jeu",
+    "frame_start": "Début du jeu",
+    "frame_end": "Fin du jeu",
+    "keys_help": "Les touches contrôlent le jeu. Appuie sur Ctrl, Alt et E, ou sur Échap, pour revenir à la page."
   },
   "consent": {
     "banner_aria": "Consentement aux Cookies",
@@ -342,7 +346,8 @@ export default {
     "ads_title": "Cartes Partenaires Directes",
     "ads_desc": "NexoraPlay n'utilise aucun traceur publicitaire. Activez ou non les cartes statiques.",
     "reject_all": "Tout Refuser",
-    "save_choices": "Enregistrer"
+    "save_choices": "Enregistrer",
+    "saved": "Préférences de confidentialité enregistrées."
   },
   "seo": {
     "home_title": "{site} | Jouez Gratuitement aux Jeux HTML5 en Ligne",
@@ -543,7 +548,9 @@ export default {
     "theme_unlocked": "Débloqué au Nv.{lvl}",
     "theme_locked": "Débloquer au Nv.{lvl}",
     "beat_title": "Bats mon score sur {game}",
-    "beat_text": "J’ai fait {score} points sur {game}. Tu peux faire mieux ?"
+    "beat_text": "J’ai fait {score} points sur {game}. Tu peux faire mieux ?",
+    "card_aria": "Carte de score pour {game} : {score}",
+    "opened": "Fenêtre de partage ouverte."
   },
   "home_page": {
     "intro_title": "Des jeux gratuits, directement dans ton navigateur",
@@ -606,7 +613,8 @@ export default {
     "fresh_title": "Créés avec l'IA par des joueurs",
     "see_all": "Tout voir",
     "played_title": "Jeux IA joués récemment",
-    "played_clear": "Effacer"
+    "played_clear": "Effacer",
+    "filter_aria": "Filtrer les jeux"
   },
   "star_road": {
     "name": "Route des étoiles",
@@ -704,7 +712,8 @@ export default {
     "picks_week_this": "Sélection de cette semaine",
     "picks_week_last": "Sélection de la semaine dernière",
     "picks_week_of": "Sélection de la semaine du {date}",
-    "profile_picks": "Sélectionnés par Nexora : {n}"
+    "profile_picks": "Sélectionnés par Nexora : {n}",
+    "sort_aria": "Trier"
   },
   "cplay": {
     "all_games": "Tous les jeux",

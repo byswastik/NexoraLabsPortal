@@ -105,7 +105,7 @@ export function renderSidebar(activePath = '/') {
   }
 
   return `
-    <aside class="sidebar" id="sidebar-node" aria-label="Player Vault &amp; Navigation">
+    <aside class="sidebar" id="sidebar-node" aria-label="${escapeAttribute(i18n.t('sidebar.menu_aria'))}">
       <div class="sidebar-brand-row">
         <a href="/" data-link class="brand-logo-link">
           <img src="/assets/logo-sm.webp" alt="NexoraPlay" width="28" height="28" decoding="async" class="brand-logo-img">

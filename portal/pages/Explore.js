@@ -93,7 +93,7 @@ export class ExploreView {
 
         <div class="creator-filter-bar" role="group" aria-label="${escapeAttribute(ct('sort_filter'))}">
           <div class="creator-filter-lead">
-            <div class="creator-seg" role="radiogroup" aria-label="Sort">
+            <div class="creator-seg" role="radiogroup" aria-label="${escapeAttribute(ct('sort_aria'))}">
               ${['picks', 'new', 'popular'].map(s => `
                 <button type="button" class="creator-seg-btn" role="radio" data-sort="${s}" aria-checked="${this.sort === s ? 'true' : 'false'}">${escapeHtml(ct({ picks: 'sort_picks', new: 'sort_new', popular: 'sort_popular' }[s]))}</button>
               `).join('')}

@@ -226,7 +226,8 @@ export default {
     "switch_avatar_aria": "アバターを切り替え",
     "username_aria": "プレイヤー名",
     "reset_title": "統計とハイスコアをリセット",
-    "name_updated": "名前を{name}に変更しました。"
+    "name_updated": "名前を{name}に変更しました。",
+    "menu_aria": "メニューとプロフィール"
   },
   "mobile_nav": {
     "home": "ホーム",
@@ -320,7 +321,10 @@ export default {
     "made_by_nexora": "Nexora が AI で制作",
     "ad_label": "広告",
     "run_timer": "タイム",
-    "skip_game": "ゲームをスキップ"
+    "skip_game": "ゲームをスキップ",
+    "frame_start": "ゲームの先頭",
+    "frame_end": "ゲームの末尾",
+    "keys_help": "キー操作はゲームに送られます。ページに戻るには Ctrl と Alt と E、または Escape を押します。"
   },
   "consent": {
     "banner_aria": "Cookieとプライバシー設定",
@@ -342,7 +346,8 @@ export default {
     "ads_title": "ダイレクトスポンサー枠",
     "ads_desc": "NexoraPlayは広告トラッカーを一切読み込みません。静的スポンサー枠の表示切替。",
     "reject_all": "すべて拒否",
-    "save_choices": "設定を保存"
+    "save_choices": "設定を保存",
+    "saved": "プライバシー設定を保存しました。"
   },
   "seo": {
     "home_title": "{site} | 無料HTML5ブラウザゲームを今すぐプレイ",
@@ -541,7 +546,9 @@ export default {
     "theme_unlocked": "Lv.{lvl}で解放",
     "theme_locked": "Lv.{lvl}で解放",
     "beat_title": "{game}のスコアを超えてみて",
-    "beat_text": "{game}で{score}点を取ったよ。超えられる？"
+    "beat_text": "{game}で{score}点を取ったよ。超えられる？",
+    "card_aria": "{game}のスコアカード：{score}",
+    "opened": "シェア画面を開きました。"
   },
   "home_page": {
     "intro_title": "無料ゲームをブラウザですぐに",
@@ -604,7 +611,8 @@ export default {
     "fresh_title": "プレイヤーがAIで作ったゲーム",
     "see_all": "すべて見る",
     "played_title": "最近遊んだAIゲーム",
-    "played_clear": "消去"
+    "played_clear": "消去",
+    "filter_aria": "ゲームを絞り込む"
   },
   "star_road": {
     "name": "スターロード",
@@ -702,7 +710,8 @@ export default {
     "picks_week_this": "今週のおすすめ",
     "picks_week_last": "先週のおすすめ",
     "picks_week_of": "{date}の週のおすすめ",
-    "profile_picks": "Nexoraのおすすめ: {n}"
+    "profile_picks": "Nexoraのおすすめ: {n}",
+    "sort_aria": "並べ替え"
   },
   "cplay": {
     "all_games": "すべてのゲーム",

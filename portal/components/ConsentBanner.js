@@ -78,7 +78,7 @@ export class ConsentManager {
     }
 
     if (hadOpenModal) {
-      announcer.announce('Privacy preferences saved.', 'polite');
+      announcer.announce(i18n.t('consent.saved'), 'polite');
     }
   }
 

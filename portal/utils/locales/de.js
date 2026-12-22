@@ -226,7 +226,8 @@ export default {
     "switch_avatar_aria": "Freigeschalteten Avatar wechseln",
     "username_aria": "Spielername",
     "reset_title": "Statistiken und Highscores zurücksetzen",
-    "name_updated": "Name geändert in {name}."
+    "name_updated": "Name geändert in {name}.",
+    "menu_aria": "Menü und Profil"
   },
   "mobile_nav": {
     "home": "Start",
@@ -320,7 +321,10 @@ export default {
     "made_by_nexora": "Von Nexora mit KI gemacht",
     "ad_label": "Anzeige",
     "run_timer": "Laufzeit",
-    "skip_game": "Spiel überspringen"
+    "skip_game": "Spiel überspringen",
+    "frame_start": "Anfang des Spiels",
+    "frame_end": "Ende des Spiels",
+    "keys_help": "Tasten steuern das Spiel. Mit Strg, Alt und E oder mit Escape kommst du zur Seite zurück."
   },
   "consent": {
     "banner_aria": "Cookie- und Datenschutzeinwilligung",
@@ -342,7 +346,8 @@ export default {
     "ads_title": "Direkte Partner-Karten",
     "ads_desc": "NexoraPlay lädt keine Werbe-Tracker. Schalten Sie statische Sponsoren-Kacheln um.",
     "reject_all": "Alle Ablehnen",
-    "save_choices": "Auswahl Speichern"
+    "save_choices": "Auswahl Speichern",
+    "saved": "Datenschutz-Einstellungen gespeichert."
   },
   "seo": {
     "home_title": "{site} | Kostenlose HTML5-Spiele Online Spielen",
@@ -543,7 +548,9 @@ export default {
     "theme_unlocked": "Freigeschaltet ab Lv.{lvl}",
     "theme_locked": "Freischaltbar ab Lv.{lvl}",
     "beat_title": "Schlag meinen Score in {game}",
-    "beat_text": "Ich habe {score} Punkte in {game}. Schaffst du mehr?"
+    "beat_text": "Ich habe {score} Punkte in {game}. Schaffst du mehr?",
+    "card_aria": "Score-Karte für {game}: {score}",
+    "opened": "Teilen-Fenster geöffnet."
   },
   "home_page": {
     "intro_title": "Kostenlose Spiele, direkt im Browser",
@@ -606,7 +613,8 @@ export default {
     "fresh_title": "Von Spielern mit KI gemacht",
     "see_all": "Alle ansehen",
     "played_title": "KI-Spiele, die du zuletzt gespielt hast",
-    "played_clear": "Leeren"
+    "played_clear": "Leeren",
+    "filter_aria": "Spiele filtern"
   },
   "star_road": {
     "name": "Sternenstraße",
@@ -704,7 +712,8 @@ export default {
     "picks_week_this": "Diese Woche ausgewählt",
     "picks_week_last": "Letzte Woche ausgewählt",
     "picks_week_of": "Ausgewählt in der Woche vom {date}",
-    "profile_picks": "Von Nexora ausgewählt: {n}"
+    "profile_picks": "Von Nexora ausgewählt: {n}",
+    "sort_aria": "Sortieren"
   },
   "cplay": {
     "all_games": "Alle Spiele",

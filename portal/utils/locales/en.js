@@ -229,7 +229,8 @@ export default {
     "switch_avatar_aria": "Change avatar",
     "username_aria": "Player name",
     "reset_title": "Reset player stats and high scores",
-    "name_updated": "Name changed to {name}."
+    "name_updated": "Name changed to {name}.",
+    "menu_aria": "Menu and profile"
   },
   "mobile_nav": {
     "home": "Home",
@@ -323,7 +324,10 @@ export default {
     "made_by_nexora": "Made by Nexora with AI",
     "ad_label": "Ad",
     "run_timer": "Run timer",
-    "skip_game": "Skip past the game"
+    "skip_game": "Skip past the game",
+    "frame_start": "Start of the game",
+    "frame_end": "End of the game",
+    "keys_help": "Keys go to the game. Press Control, Alt and E, or Escape, to come back to the page."
   },
   "consent": {
     "banner_aria": "Cookies and privacy",
@@ -345,7 +349,8 @@ export default {
     "ads_title": "Sponsor tiles",
     "ads_desc": "NexoraPlay uses no ad trackers from other companies. Sponsor tiles are plain pictures you can switch off.",
     "reject_all": "Reject all",
-    "save_choices": "Save choices"
+    "save_choices": "Save choices",
+    "saved": "Privacy preferences saved."
   },
   "seo": {
     "home_title": "{site} | A home for the games you make with AI",
@@ -546,7 +551,9 @@ export default {
     "theme_unlocked": "Unlocked at level {lvl}",
     "theme_locked": "Unlocks at level {lvl}",
     "beat_title": "Beat my score in {game}",
-    "beat_text": "I scored {score} in {game}. Can you beat it?"
+    "beat_text": "I scored {score} in {game}. Can you beat it?",
+    "card_aria": "Score card for {game}: {score}",
+    "opened": "Share window opened."
   },
   "home_page": {
     "intro_title": "Free games, right in your browser",
@@ -609,7 +616,8 @@ export default {
     "fresh_title": "Made with AI by players",
     "see_all": "See all",
     "played_title": "AI games you played lately",
-    "played_clear": "Clear"
+    "played_clear": "Clear",
+    "filter_aria": "Filter games"
   },
   "star_road": {
     "name": "Star Road",
@@ -708,7 +716,8 @@ export default {
     "picks_week_this": "Picked this week",
     "picks_week_last": "Picked last week",
     "picks_week_of": "Picked the week of {date}",
-    "profile_picks": "Picked by Nexora: {n}"
+    "profile_picks": "Picked by Nexora: {n}",
+    "sort_aria": "Sort"
   },
   "cplay": {
     "all_games": "All games",

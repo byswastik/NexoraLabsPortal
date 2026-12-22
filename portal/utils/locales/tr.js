@@ -226,7 +226,8 @@ export default {
     "switch_avatar_aria": "Açılan avatarı değiştir",
     "username_aria": "Oyuncu Kullanıcı Adı",
     "reset_title": "Oyuncu istatistiklerini ve rekorları sıfırla",
-    "name_updated": "Ad {name} olarak değişti."
+    "name_updated": "Ad {name} olarak değişti.",
+    "menu_aria": "Menü ve profil"
   },
   "mobile_nav": {
     "home": "Ana Sayfa",
@@ -320,7 +321,10 @@ export default {
     "made_by_nexora": "Nexora yapay zekâ ile yaptı",
     "ad_label": "Reklam",
     "run_timer": "Süre",
-    "skip_game": "Oyunu atla"
+    "skip_game": "Oyunu atla",
+    "frame_start": "Oyunun başı",
+    "frame_end": "Oyunun sonu",
+    "keys_help": "Tuşlar oyunu kontrol eder. Sayfaya dönmek için Ctrl, Alt ve E’ye ya da Escape’e bas."
   },
   "consent": {
     "banner_aria": "Çerez ve Gizlilik Onayı",
@@ -342,7 +346,8 @@ export default {
     "ads_title": "Doğrudan Sponsor Kartları",
     "ads_desc": "NexoraPlay sıfır reklam takipçisi içerir. İsteğe bağlı statik sponsor kartlarını yönetin.",
     "reject_all": "Tümünü Reddet",
-    "save_choices": "Seçimleri Kaydet"
+    "save_choices": "Seçimleri Kaydet",
+    "saved": "Gizlilik tercihleri kaydedildi."
   },
   "seo": {
     "home_title": "{site} | Ücretsiz Online HTML5 Oyunlar Oyna",
@@ -541,7 +546,9 @@ export default {
     "theme_unlocked": "Sv.{lvl}'de Açıldı",
     "theme_locked": "Sv.{lvl}'de Açılır",
     "beat_title": "{game} skorumu geç",
-    "beat_text": "{game} oyununda {score} puan yaptım. Geçebilir misin?"
+    "beat_text": "{game} oyununda {score} puan yaptım. Geçebilir misin?",
+    "card_aria": "{game} skor kartı: {score}",
+    "opened": "Paylaşım penceresi açıldı."
   },
   "home_page": {
     "intro_title": "Ücretsiz oyunlar, doğrudan tarayıcında",
@@ -604,7 +611,8 @@ export default {
     "fresh_title": "Oyuncuların yapay zekâyla yaptıkları",
     "see_all": "Tümünü gör",
     "played_title": "Son oynadığın yapay zekâ oyunları",
-    "played_clear": "Temizle"
+    "played_clear": "Temizle",
+    "filter_aria": "Oyunları filtrele"
   },
   "star_road": {
     "name": "Yıldız Yolu",
@@ -702,7 +710,8 @@ export default {
     "picks_week_this": "Bu hafta seçilenler",
     "picks_week_last": "Geçen hafta seçilenler",
     "picks_week_of": "{date} haftasında seçilenler",
-    "profile_picks": "Nexora'nın seçtikleri: {n}"
+    "profile_picks": "Nexora'nın seçtikleri: {n}",
+    "sort_aria": "Sırala"
   },
   "cplay": {
     "all_games": "Tüm oyunlar",

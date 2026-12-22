@@ -226,7 +226,8 @@ export default {
     "switch_avatar_aria": "Trocar avatar desbloqueado",
     "username_aria": "Nome do jogador",
     "reset_title": "Redefinir estatísticas e recordes",
-    "name_updated": "Nome alterado para {name}."
+    "name_updated": "Nome alterado para {name}.",
+    "menu_aria": "Menu e perfil"
   },
   "mobile_nav": {
     "home": "Início",
@@ -320,7 +321,10 @@ export default {
     "made_by_nexora": "Feito pela Nexora com IA",
     "ad_label": "Anúncio",
     "run_timer": "Cronômetro",
-    "skip_game": "Pular o jogo"
+    "skip_game": "Pular o jogo",
+    "frame_start": "Início do jogo",
+    "frame_end": "Fim do jogo",
+    "keys_help": "As teclas controlam o jogo. Pressione Control, Alt e E, ou Escape, para voltar à página."
   },
   "consent": {
     "banner_aria": "Preferências de Cookies e Privacidade",
@@ -342,7 +346,8 @@ export default {
     "ads_title": "Cartões Diretos de Patrocínio",
     "ads_desc": "O NexoraPlay não usa rastreadores de anúncios. Ative ou desative cartões estáticos opcionais.",
     "reject_all": "Rejeitar Tudo",
-    "save_choices": "Salvar Opções"
+    "save_choices": "Salvar Opções",
+    "saved": "Preferências de privacidade salvas."
   },
   "seo": {
     "home_title": "{site} | Jogue Jogos HTML5 Grátis Online",
@@ -543,7 +548,9 @@ export default {
     "theme_unlocked": "Liberado no Nv.{lvl}",
     "theme_locked": "Libera no Nv.{lvl}",
     "beat_title": "Supere minha pontuação em {game}",
-    "beat_text": "Fiz {score} pontos em {game}. Consegue superar?"
+    "beat_text": "Fiz {score} pontos em {game}. Consegue superar?",
+    "card_aria": "Cartão de pontuação de {game}: {score}",
+    "opened": "Janela de compartilhar aberta."
   },
   "home_page": {
     "intro_title": "Jogos grátis, direto no seu navegador",
@@ -606,7 +613,8 @@ export default {
     "fresh_title": "Feitos com IA por jogadores",
     "see_all": "Ver todos",
     "played_title": "Jogos de IA que você jogou há pouco",
-    "played_clear": "Limpar"
+    "played_clear": "Limpar",
+    "filter_aria": "Filtrar jogos"
   },
   "star_road": {
     "name": "Estrada das Estrelas",
@@ -704,7 +712,8 @@ export default {
     "picks_week_this": "Escolhidos nesta semana",
     "picks_week_last": "Escolhidos na semana passada",
     "picks_week_of": "Escolhidos na semana de {date}",
-    "profile_picks": "Escolhidos pela Nexora: {n}"
+    "profile_picks": "Escolhidos pela Nexora: {n}",
+    "sort_aria": "Ordenar"
   },
   "cplay": {
     "all_games": "Todos os jogos",

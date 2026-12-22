@@ -699,34 +699,34 @@ export class GamePlayerView {
               </div>
 
               <!-- In-Viewport Floating Pseudo-Fullscreen Exit Button -->
-              <button type="button" class="pseudo-fs-exit-btn hidden" id="pseudo-fs-exit-btn" aria-label="Exit Fullscreen">
+              <button type="button" class="pseudo-fs-exit-btn hidden" id="pseudo-fs-exit-btn" aria-label="${escapeAttribute(i18n.t('player.exit_fullscreen'))}">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-14v3h3v2h-5V5h2z"/></svg>
                 <span>${escapeHtml(i18n.t('player.exit_fullscreen'))}</span>
               </button>
 
               <!-- Accessible Keyboard Skip Bar (WCAG 2.1.2 No Keyboard Trap) -->
               <div class="canvas-a11y-bar">
-                <button type="button" class="skip-canvas-btn" id="skip-canvas-btn" >
+                <button type="button" class="skip-canvas-btn" id="skip-canvas-btn">
                   ${escapeHtml(i18n.t('player.skip_game'))}
                 </button>
                 <span class="sr-only" id="canvas-keyboard-help">
-                  In-game canvas active. Press Control+Alt+E or Escape at any time to return focus to portal controls.
+                  ${escapeHtml(i18n.t('player.keys_help'))}
                 </span>
               </div>
 
-              <div tabindex="0" id="iframe-sentinel-before" class="sr-only" aria-label="Game frame start boundary"></div>
+              <div tabindex="0" id="iframe-sentinel-before" class="sr-only" aria-label="${escapeAttribute(i18n.t('player.frame_start'))}"></div>
               <iframe 
                 src="${this._getIframeSrc()}" 
                 class="game-iframe" 
                 id="nexora-game-frame"
-                title="${escapeHtml(this.game.title)} Game Surface"
+                title="${escapeAttribute(this.game.title)}"
                 tabindex="0"
                 aria-describedby="canvas-keyboard-help"
                 sandbox="allow-scripts allow-pointer-lock allow-same-origin"
                 allow="fullscreen; gamepad; autoplay; vibrate; focus-without-user-activation"
                 allowfullscreen
               ></iframe>
-              <div tabindex="0" id="iframe-sentinel-after" class="sr-only" aria-label="Game frame end boundary"></div>
+              <div tabindex="0" id="iframe-sentinel-after" class="sr-only" aria-label="${escapeAttribute(i18n.t('player.frame_end'))}"></div>
             </div>`;
         })()}
 

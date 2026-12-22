@@ -124,7 +124,7 @@ export function renderGameCard(game, options = {}) {
 
             <div class="card-center-play-cue" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-              <span>Play</span>
+              <span>${escapeHtml(i18n.t('common.palette.play'))}</span>
             </div>
           </div>
 

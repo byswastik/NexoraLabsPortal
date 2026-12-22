@@ -8,6 +8,13 @@ import { i18n, SUPPORTED_LOCALES } from '../utils/i18n.js';
 import { announcer } from '../utils/a11y.js';
 import { icon } from '../utils/icons.js';
 
+function categoryName(category) {
+  const key = `common.categories.${String(category || '').toLowerCase()}`;
+  const name = i18n.t(key);
+  return name === key ? String(category || '') : name;
+}
+
+
 export function normalizeThemeName(rawTheme) {
   // Night Arcade (oled) is the default look; Sunlit is the light option a player can pick.
   if (rawTheme === 'sunlit' || rawTheme === 'hyperpop' || rawTheme === 'cyan') return 'sunlit';
@@ -428,12 +435,12 @@ export function initHeader(routerInstance) {
     if (currentMatches.length === 0) {
       searchDropdown.innerHTML = `
         <div class="search-dropdown-empty">
-          No games found matching "${escapeHtml(trimmed.slice(0, 20))}"
+          ${escapeHtml(i18n.t('common.palette.no_results'))}
         </div>
       `;
-      announcer.announce(`No games found matching "${trimmed.slice(0, 20)}".`, 'polite');
+      announcer.announce(i18n.t('common.palette.no_results'), 'polite');
     } else {
-      announcer.announce(`${currentMatches.length} game suggestion${currentMatches.length === 1 ? '' : 's'} shown for "${trimmed.slice(0, 20)}".`, 'polite');
+      announcer.announce(i18n.t('common.palette.announce_query', { count: currentMatches.length, q: trimmed.slice(0, 20) }), 'polite');
       searchDropdown.innerHTML = `
         <div class="header-search-results">
           ${currentMatches.map((m, idx) => `
@@ -442,21 +449,20 @@ export function initHeader(routerInstance) {
               <div class="search-item-info">
                 <div class="search-item-title">${m.highlightedTitle}</div>
                 <div class="search-item-meta">
-                  <span class="search-item-cat">${escapeHtml(m.game.category)}</span>
-                  <span class="search-item-creator">by ${escapeHtml(m.game.creator)}</span>
+                  <span class="search-item-cat">${escapeHtml(categoryName(m.game.category))}</span>
                 </div>
               </div>
               <div class="search-item-action" aria-hidden="true">
-                <span>PLAY</span>
+                <span>${escapeHtml(i18n.t('common.palette.play'))}</span>
                 <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
               </div>
             </div>
           `).join('')}
         </div>
         <div class="search-dropdown-footer" aria-hidden="true">
-          <span><kbd>↑</kbd> <kbd>↓</kbd> navigate</span>
-          <span><kbd>Enter</kbd> launch</span>
-          <span><kbd>Esc</kbd> dismiss</span>
+          <span><kbd>↑</kbd> <kbd>↓</kbd> ${escapeHtml(i18n.t('common.palette.nav'))}</span>
+          <span><kbd>Enter</kbd> ${escapeHtml(i18n.t('common.palette.launch'))}</span>
+          <span><kbd>Esc</kbd> ${escapeHtml(i18n.t('common.palette.close'))}</span>
         </div>
       `;
 

@@ -396,7 +396,7 @@ export class HomeView {
 
     const filterPillsMarkup = `
       <div class="bento-filter-bar">
-        <div class="filter-pills" role="group" aria-label="Game Category Filters">
+        <div class="filter-pills" role="group" aria-label="${escapeAttribute(i18n.t('home_page.filter_aria'))}">
           <button type="button" class="category-pill-tab active" data-cat="all" aria-pressed="true">
             <span>${escapeHtml(i18n.t('home.all_games') || 'All Games')}</span>
             <span class="cat-pill-count">${GAMES_DATABASE.length}</span>
