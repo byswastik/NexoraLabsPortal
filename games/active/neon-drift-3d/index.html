@@ -119,6 +119,9 @@
     display: inline-block; font-size: 28px; line-height: 1; font-weight: 800; color: var(--cream);
     font-variant-numeric: tabular-nums; transform-origin: 50% 60%;
   }
+  .hud-sub { display: flex; align-items: center; gap: 7px; margin-top: 3px; font-size: 14px; font-weight: 700; color: var(--cream-dim); white-space: nowrap; }
+  .hud-sub svg { width: 17px; height: 17px; fill: var(--mint); stroke: rgba(0, 0, 0, 0.35); stroke-width: 1.5; transition: fill 0.25s ease-out, opacity 0.25s ease-out; }
+  .hud-sub svg.spent { fill: transparent; stroke: var(--rose); stroke-width: 2.5; opacity: 0.75; }
   .hud-unit { font-size: 15px; font-weight: 700; color: var(--cream-dim); margin-left: 3px; }
   .credit-val { color: var(--amber); }
   .hud-pill {
@@ -604,8 +607,9 @@
   <div id="hud">
     <div class="hud-group hud-left">
       <div class="hud-stat" id="hud-distance">
-        <span class="hud-label">Distance</span>
-        <span><span class="hud-num" id="score-val">0</span><span class="hud-unit">m</span></span>
+        <span class="hud-label">Score</span>
+        <span class="hud-num" id="score-val">0</span>
+        <span class="hud-sub"><span id="stage-val">Stage 1 / 5</span><svg id="bumper-icon" viewBox="0 0 24 24" role="img" aria-label="Bumper on"><path d="M12 2 L20 5.5 V11 C20 16.5 16.6 20.4 12 22 C7.4 20.4 4 16.5 4 11 V5.5 Z"/></svg></span>
       </div>
     </div>
     <div class="hud-group hud-center">
@@ -752,10 +756,10 @@
       <div class="result-stripe" aria-hidden="true"><i></i><i></i><i></i></div>
       <h2 class="menu-title result-title" id="go-title">Crashed</h2>
       <p class="menu-sub result-sub" id="go-sub">You hit another car.</p>
-      <div class="result-score"><span class="result-num" id="final-score">0</span><span class="result-unit">m</span></div>
+      <div class="result-score"><span class="result-num" id="final-score">0</span></div>
       <div class="new-best" id="go-newbest">New best!</div>
       <div class="result-stats">
-        <div class="result-stat"><span class="hud-label">Best</span><span class="result-stat-val" id="go-best">0 m</span></div>
+        <div class="result-stat"><span class="hud-label">Best</span><span class="result-stat-val" id="go-best">0</span></div>
         <div class="result-stat"><span class="hud-label">Credits earned</span><span class="result-stat-val credit-val" id="final-credits">+0</span></div>
       </div>
       <button type="button" class="btn-play btn-again" id="btn-play-again">Play again</button>
@@ -773,6 +777,7 @@
       <h2 class="menu-title" id="pause-title">Paused</h2>
       <button type="button" class="btn-main" id="pause-resume">Resume</button>
       <button type="button" class="btn-sub wide" id="pause-restart">Restart</button>
+      <button type="button" class="btn-sub wide" id="pause-title-btn">Main menu</button>
       <button type="button" class="btn-sub wide sound-toggle" id="pause-sound">Sound on</button>
       <p class="pause-hint" id="pause-hint">Esc or P to resume</p>
     </div>
@@ -2122,12 +2127,18 @@
     let bestGhostFrames = [];
     let rivalGhostFrames = [];
     let ghostSampleAccum = 0;
+    const isCustomTrack = () => Array.isArray(activeTrackPieces) && activeTrackPieces.length >= 4;
+    // A ghost only makes sense on the track it was driven on
+    const trackKey = () => (Array.isArray(activeTrackPieces) && activeTrackPieces.length >= 4 ? activeTrackPieces.join('-') : 'pass');
+    let ghostTrackKey = 'pass';
     let raceElapsedSec = 0;
 
     // ── Pseudo-3D Track Definition & Active Traffic AI ────────────────
     const ROAD_WIDTH = 2000;
     const SEGMENT_LENGTH = 200;
-    let NUM_SEGMENTS = 1600;
+    const STAGE_SEGMENTS = 1600;
+    const STAGES = 5;
+    let NUM_SEGMENTS = STAGE_SEGMENTS * STAGES;
     const DRAW_DISTANCE = 240;
     const CAMERA_HEIGHT = 1000;
     const CAMERA_DEPTH = 0.84;
@@ -2177,10 +2188,15 @@
         }
         NUM_SEGMENTS = segments.length;
       } else {
-        NUM_SEGMENTS = 1600;
-        for (let i = 0; i < NUM_SEGMENTS; i++) {
+        // Five stages down the mountain. Each bends its own way, a little tighter than the last.
+        NUM_SEGMENTS = STAGE_SEGMENTS * STAGES;
+        for (let k = 0; k < NUM_SEGMENTS; k++) {
+          const stage = Math.floor(k / STAGE_SEGMENTS);
+          const flip = stage % 2 === 1;
+          // Odd stages run the bends in reverse order and mirrored
+          const i = flip ? STAGE_SEGMENTS - 1 - (k % STAGE_SEGMENTS) : k % STAGE_SEGMENTS;
           let curve = 0;
-          let y = Math.sin(i / 30) * 1200 + Math.sin(i / 15) * 400;
+          let y = Math.sin(k / 30) * 1200 + Math.sin(k / 15) * 400;
 
           // Japanese mountain pass hairpin complexes
           if (i > 80 && i < 220) curve = 3.2;
@@ -2191,6 +2207,7 @@
           if (i > 940 && i < 1100) curve = -3.8;
           if (i > 1140 && i < 1300) curve = 4.5;
           if (i > 1340 && i < 1500) curve = -4.5;
+          curve *= (flip ? -1 : 1) * (1 + stage * 0.05);
 
           // Roadside Japanese alpine pines & armco barriers
           let roadside = null;
@@ -2211,16 +2228,16 @@
           }
 
           segments.push({
-            index: i,
-            p1: { world: { y, z: i * SEGMENT_LENGTH }, screen: { scale: 0, x: 0, y: 0, w: 0 } },
-            p2: { world: { y, z: (i + 1) * SEGMENT_LENGTH }, screen: { scale: 0, x: 0, y: 0, w: 0 } },
+            index: k,
+            p1: { world: { y, z: k * SEGMENT_LENGTH }, screen: { scale: 0, x: 0, y: 0, w: 0 } },
+            p2: { world: { y, z: (k + 1) * SEGMENT_LENGTH }, screen: { scale: 0, x: 0, y: 0, w: 0 } },
             curve,
             tunnel: i > 640 && i < 710,
             bridge: i > 1020 && i < 1090,
             boost: i > 1030 && i < 1080,
-            finish: i === 1560,
+            finish: k % STAGE_SEGMENTS === STAGE_SEGMENTS - 40,
             roadside,
-            color: (Math.floor(i / 3) % 2 === 0)
+            color: (Math.floor(k / 3) % 2 === 0)
               ? { road: '#2b313d', grass: '#2f3d27', curb: '#dc2626', strip: '#f8fafc' }
               : { road: '#242934', grass: '#37462c', curb: '#f8fafc', strip: 'transparent' }
           });
@@ -2235,8 +2252,17 @@
       const AI_COLORS = ['#ffaa00', '#00f3ff', '#ff007f', '#22c55e', '#a855f7', '#f8fafc', '#ef4444', '#eab308'];
       const AI_TYPES = ['sedan', 'sports', 'coupe', 'truck'];
 
-      for (let i = 0; i < 36; i++) {
-        const startZ = (6000 + i * ((totalTrackLen - 8000) / 36) + (Math.random() * 800 - 400)) % totalTrackLen;
+      // Traffic thickens stage by stage, and the first car is far enough off to find the controls
+      const spots = [];
+      const stageLen = STAGE_SEGMENTS * SEGMENT_LENGTH;
+      for (let s = 0; s * stageLen < totalTrackLen - 1000; s++) {
+        const from = s === 0 ? 16000 : s * stageLen + 2000;
+        const to = Math.min(totalTrackLen - 2000, (s + 1) * stageLen);
+        const n = Math.round((to - from) / stageLen * (isCustomTrack() ? 32 : 24 + s * 5));
+        for (let j = 0; j < n; j++) spots.push(from + j * ((to - from) / n) + (Math.random() * 800 - 400));
+      }
+      for (let i = 0; i < spots.length; i++) {
+        const startZ = spots[i] % totalTrackLen;
         const lanes = [-0.6, 0, 0.6];
         const assignedLane = lanes[i % lanes.length];
         const carType = AI_TYPES[i % AI_TYPES.length];
@@ -2288,6 +2314,11 @@
     let isPowerDrifting = false;
     let driftMultiplier = 1.0;
     let distanceTraveled = 0;
+    let stagesCleared = 0;
+    let driftBonusAcc = 0;      // points the drift multiplier has added since the last pop
+    let sharedTrackLoaded = false; // a shared track link keeps Play on that track
+    let bumper = true;          // one knock is forgiven, and every stage cleared gives it back
+    let bumpGrace = 0;
 
     // ── Input mode (keyboard or touch), focus helpers and the pause menu ──
     let inputMode = '';
@@ -2534,6 +2565,7 @@
       }
     });
 
+    window.addEventListener('blur', () => { for (const key in keys) keys[key] = 0; });
     window.addEventListener('keyup', (e) => {
       const k = e.key.toLowerCase();
       if (['arrowleft', 'a'].includes(k)) keys.left = 0;
@@ -2727,7 +2759,8 @@
     }
 
     function onNearMiss(x, y) {
-      runCredits += 180;
+      runCredits += 25;
+      distanceTraveled += 150;
       if (typeof NexoraSDK !== 'undefined' && NexoraSDK.audio && typeof NexoraSDK.audio.playCoin === 'function') {
         NexoraSDK.audio.playCoin();
       }
@@ -2736,11 +2769,12 @@
       triggerHitStop(0.03);
       speedLineBurst = Math.min(1, speedLineBurst + 0.7);
       popEl(hudDom.credit, true);
-      spawnScore('Near miss +180', '#ffb547', x, y);
+      spawnScore('Near miss +150', '#ffb547', x, y);
     }
 
     function resetHudDisplay() {
       hudDom.speedNum = -1;
+      hudDom.stageNum = -1;
       hudDom.distNum = -1;
       hudDom.distMilestone = 0;
       hudDom.driftTenths = -1;
@@ -2779,7 +2813,7 @@
       if (dist !== hudDom.distNum) {
         hudDom.distNum = dist;
         if (hudDom.score) hudDom.score.textContent = dist;
-        const milestone = Math.floor(dist / 500);
+        const milestone = Math.floor(dist / 2500);
         if (milestone > hudDom.distMilestone) {
           hudDom.distMilestone = milestone;
           if (!attract) {
@@ -2800,6 +2834,13 @@
       if (cn !== hudDom.creditNum) {
         hudDom.creditNum = cn;
         if (hudDom.credit) hudDom.credit.textContent = cn;
+      }
+      const stageNow = Math.min(STAGES, stagesCleared + 1);
+      if (stageNow !== hudDom.stageNum) {
+        hudDom.stageNum = stageNow;
+        const sv = document.getElementById('stage-val');
+        if (sv) sv.textContent = isCustomTrack() ? 'Your track' : `Stage ${stageNow} / ${STAGES}`;
+        if (!attract && stageNow > 1) popEl(sv, true);
       }
       // Drift multiplier
       const tenths = Math.max(10, Math.min(50, Math.round(driftMultiplier * 10)));
@@ -2980,10 +3021,19 @@
 
     window.shareTrackAndGhost = async function(statusElementId = 'tb-share-status') {
       const status = document.getElementById(statusElementId);
-      const pieces = (builderPieces.length >= 4 ? builderPieces : (activeTrackPieces || DEFAULT_BUILDER_PIECES)).slice(0, 16);
-      const ghostToShare = recordedGhostFrames.length >= 2
-        ? recordedGhostFrames
-        : (bestGhostFrames.length >= 2 ? bestGhostFrames : rivalGhostFrames);
+      // From the builder: the track on the table. From the results: the track just driven (none for the pass).
+      const fromBuilder = statusElementId === 'tb-share-status';
+      const pieces = (fromBuilder
+        ? (builderPieces.length >= 4 ? builderPieces : DEFAULT_BUILDER_PIECES)
+        : (isCustomTrack() ? activeTrackPieces : [])).slice(0, 16);
+      const sameTrack = !fromBuilder || pieces.join('-') === trackKey();
+      const ghostToShare = !sameTrack ? []
+        : recordedGhostFrames.length >= 2
+          ? recordedGhostFrames
+          : (bestGhostFrames.length >= 2 ? bestGhostFrames : rivalGhostFrames);
+      const doneText = (g) => pieces.length
+        ? `Link copied: ${pieces.length}-piece track${g ? ' with your ghost car' : ''}.`
+        : 'Link copied: a race against your ghost car.';
       try {
         const encoded = await TougeGhostCodec.encodeShareParams(pieces, ghostToShare);
         const inPortalIframe = typeof window.parent !== 'undefined' && window.parent && window.parent !== window;
@@ -2992,7 +3042,7 @@
           const res = await window.NexoraSDK.shareGameUrl(encoded.query);
           window.__lastTougeShareUrl = res.url || `/game/neon-drift-3d${encoded.query}`;
           if (status) {
-            status.innerText = `Link copied: ${pieces.length}-piece track${encoded.g ? ' with your ghost car' : ''}.`;
+            status.innerText = doneText(encoded.g);
           }
           return encoded;
         }
@@ -3006,7 +3056,7 @@
         }
         window.__lastTougeShareUrl = shareUrl;
         if (status) {
-          status.innerText = `Link copied: ${pieces.length}-piece track${encoded.g ? ' with your ghost car' : ''}.`;
+          status.innerText = doneText(encoded.g);
         }
         return encoded;
       } catch (_) {
@@ -3026,13 +3076,15 @@
         let bannerParts = [];
         if (decoded.pieces && decoded.pieces.length >= 4) {
           activeTrackPieces = decoded.pieces.slice();
+          sharedTrackLoaded = true;
           builderPieces = decoded.pieces.slice();
           buildTrack();
-          bannerParts.push(`Shared ${decoded.pieces.length}-Piece track loaded`);
+          bannerParts.push(`Shared ${decoded.pieces.length}-piece track loaded`);
         }
         if (decoded.frames && decoded.frames.length >= 2) {
           rivalGhostFrames = decoded.frames;
-          bannerParts.push(`Rival Ghost car ready (${(decoded.frames.length / TougeGhostCodec.SAMPLE_HZ).toFixed(1)} s)`);
+          ghostTrackKey = trackKey();
+          bannerParts.push(`Rival ghost car ready (${(decoded.frames.length / TougeGhostCodec.SAMPLE_HZ).toFixed(1)} s)`);
         }
         const banner = document.getElementById('shared-challenge-banner');
         if (banner && bannerParts.length) {
@@ -3043,6 +3095,39 @@
     })();
 
     // ── Lifecycle ─────────────────────────────────────────────────────
+    // Leaving a run from the pause menu keeps its credits and a new best
+    function bankRun() {
+      if (gamePhase !== 'play' || isPreviewMode) return;
+      driftCredits += Math.floor(runCredits);
+      runCredits = 0;
+      saveEconomy();
+      const pts = Math.floor(distanceTraveled);
+      if (!isCustomTrack() && pts > bestDistance) {
+        bestDistance = pts;
+        store.set('touge_best_distance', String(bestDistance));
+      }
+    }
+
+    // Back to the title, with the attract drive on the mountain pass behind it
+    function goToTitle() {
+      if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
+      clearResultsTimers();
+      window.NexoraSDK?.gameplayStop?.();
+      document.getElementById('gameover-modal')?.classList.remove('show');
+      document.getElementById('start-modal')?.classList.add('show');
+      isGameOver = true;
+      if (!sharedTrackLoaded) activeTrackPieces = null;
+      buildTrack();
+      position = 0; playerX = 0; speed = 120; raceElapsedSec = 0; driftMultiplier = 1; distanceTraveled = 0; stagesCleared = 0;
+      activeNitroTier = 0;
+      if (engineGain && audioCtx) engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
+      if (tireScreechGain && audioCtx) tireScreechGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
+      lastTime = null;
+      updateTitleBest();
+      setPhase('title');
+      focusSoon('btn-start');
+    }
+
     window.startGame = function() {
       hitStopTimer = 0;
       screenTrauma = 0;
@@ -3081,11 +3166,21 @@
 
       driftMultiplier = 1.0;
       distanceTraveled = 0;
+      stagesCleared = 0;
+      bumper = true;
+      bumpGrace = 0;
+      showBumper();
+      driftBonusAcc = 0;
       runCredits = 0;
       chromaticFlash = 0;
 
       // Reset Traffic & Track
       buildTrack();
+      if (ghostTrackKey !== trackKey()) {
+        ghostTrackKey = trackKey();
+        rivalGhostFrames = [];
+        bestGhostFrames = [];
+      }
 
       const startModal = document.getElementById('start-modal');
       if (startModal) startModal.classList.remove('show');
@@ -3117,7 +3212,8 @@
     function showResults(kind, finalDist, earned) {
       setPhase('over');
       const prevBest = bestDistance;
-      const isNewBest = finalDist > prevBest && finalDist > 0;
+      const custom = isCustomTrack();
+      const isNewBest = !custom && finalDist > prevBest && finalDist > 0;
       if (isNewBest) {
         bestDistance = finalDist;
         store.set('touge_best_distance', String(bestDistance));
@@ -3131,13 +3227,13 @@
       }
       if (sub) {
         sub.innerText = kind === 'finish'
-          ? `You reached the bottom in ${raceElapsedSec.toFixed(1)} s. +500 credit bonus.`
-          : (finalDist < 150 ? 'Early crash. Hold the drift button through the corners.' : 'You hit another car.');
+          ? `You reached the ${custom ? 'finish' : 'bottom'} in ${raceElapsedSec.toFixed(1)} s.`
+          : (finalDist < 1200 ? 'Early crash. Weave between the lanes and drift through the corners.' : 'You hit another car.');
       }
       const scoreEl = document.getElementById('final-score');
       if (scoreEl) scoreEl.innerText = '0';
       const bestEl = document.getElementById('go-best');
-      if (bestEl) bestEl.innerText = `${bestDistance} m`;
+      if (bestEl) bestEl.innerText = String(bestDistance);
       const creditsEl = document.getElementById('final-credits');
       if (creditsEl) creditsEl.innerText = '+' + earned;
       const goShare = document.getElementById('gameover-share-status');
@@ -3154,15 +3250,18 @@
         if (shared) {
           shared.end({
             outcome: kind === 'finish' ? 'win' : 'lose',
-            kicker: kind === 'finish' ? `Down the mountain in ${raceElapsedSec.toFixed(1)} s` : 'Run over',
+            kicker: custom ? 'Your track' : kind === 'finish' ? 'All five stages' : `Stage ${stagesCleared + 1} of ${STAGES}`,
             title: kind === 'finish' ? 'Finish' : 'Crashed',
             line: sub ? sub.innerText : '',
-            stars: kind === 'finish' ? 3 : Math.min(2, shared.starsFor(finalDist, 400, 1000)),
-            goal: 'descent', goalCount: 1,
-            score: finalDist, scoreLabel: 'Distance (m)', best: prevBest, newBest: isNewBest,
+            stars: kind === 'finish' ? 3 : custom ? 1 : stagesCleared >= 3 ? 2 : stagesCleared >= 1 ? 1 : 0,
+            goal: custom ? undefined : 'descent', goalCount: 1,
+            score: finalDist, best: custom ? undefined : prevBest, newBest: isNewBest,
             stats: [['Credits', '+' + earned]],
-            tip: kind === 'finish' ? '' : 'Reach the bottom of the pass for three stars',
-            primary: { label: 'Race again', run: () => document.getElementById('btn-play-again')?.click() }
+            tip: kind === 'finish' || custom ? '' : 'Clear all five stages for three stars',
+            primary: { label: 'Race again', run: () => document.getElementById('btn-play-again')?.click() },
+            secondary: custom
+              ? [{ label: 'Edit track', run: () => { goToTitle(); window.openTrackBuilder(); } }, { label: 'Main menu', run: () => goToTitle() }]
+              : [{ label: 'Garage', run: () => { goToTitle(); window.openShop(); } }, { label: 'Main menu', run: () => goToTitle() }]
           });
           if (isNewBest) { addParticles(W * 0.5, H * 0.3, '#ffb547', 36, 260); idleBackdropDirty = true; }
           return;
@@ -3192,11 +3291,34 @@
     }
     function updateTitleBest() {
       const el = document.getElementById('title-best');
-      if (el) el.innerText = bestDistance > 0 ? `Best run ${bestDistance} m` : '';
+      if (el) el.innerText = bestDistance > 0 ? `Best score ${bestDistance}` : '';
     }
 
+    function showBumper() {
+      const icon = document.getElementById('bumper-icon');
+      if (!icon) return;
+      icon.classList?.toggle('spent', !bumper);
+      icon.setAttribute?.('aria-label', bumper ? 'Bumper on' : 'Bumper gone');
+    }
+
+    // The first knock costs the bumper and the speed; the second one ends the run
     function triggerCrash() {
-      if (isPreviewMode || gamePhase !== 'play') return;
+      if (isPreviewMode || gamePhase !== 'play' || bumpGrace > 0) return;
+      if (bumper) {
+        bumper = false;
+        bumpGrace = 1.6;
+        speed *= 0.35;
+        activeNitroTier = 0;
+        driftMultiplier = 1;
+        triggerTrauma(0.7);
+        triggerHitStop(0.06);
+        triggerFlash(0.5);
+        playCrashSound();
+        addParticles(getCarScreenX(), getCarScreenY(), '#ffb547', 26, 240);
+        spawnScore('Bumper gone', '#ff8a5c', W / 2, H * 0.5);
+        showBumper();
+        return;
+      }
       isGameOver = true;
       crashTimestamp = performance.now();
       idleBackdropDirty = true;
@@ -3231,8 +3353,26 @@
 
       if (window.NexoraSDK) {
         window.NexoraSDK.gameplayStop?.();
-        window.NexoraSDK.gameOver?.({ score: finalDist, gameId: 'neon-drift-3d' });
+        window.NexoraSDK.gameOver?.({ score: isCustomTrack() ? 0 : finalDist, gameId: 'neon-drift-3d' }); // builder tracks stay off the board
       }
+    }
+
+    // A gate between stages: a bonus, a splash of nitro and quicker traffic, without lifting off
+    function clearStage() {
+      stagesCleared++;
+      bumper = true;
+      showBumper();
+      const bonus = 1000 * stagesCleared;
+      distanceTraveled += bonus;
+      runCredits += 50 * stagesCleared;
+      nitro = Math.min(maxNitro, nitro + maxNitro * 0.35);
+      for (const car of trafficCars) car.baseSpeed += 8;
+      playFinishFanfare();
+      triggerFlash(0.35);
+      addParticles(W * 0.3, H * 0.35, '#ffb547', 22, 240);
+      addParticles(W * 0.7, H * 0.35, '#7ee0c3', 22, 240);
+      spawnScore(`Stage ${stagesCleared} clear +${bonus}`, '#7ee0c3', W / 2, H * 0.4);
+      if (window.NexoraSDK) window.NexoraSDK.levelComplete?.({ level: stagesCleared, score: Math.floor(distanceTraveled) });
     }
 
     function triggerFinishLap() {
@@ -3242,7 +3382,7 @@
       idleBackdropDirty = true;
       speed = 0;
       activeNitroTier = 0;
-      runCredits += 500;
+      if (!isCustomTrack()) { distanceTraveled += 1000 * STAGES; runCredits += 300; } else runCredits += 40;
       if (recordedGhostFrames.length >= 2 && recordedGhostFrames.length >= bestGhostFrames.length) {
         bestGhostFrames = recordedGhostFrames.slice();
         if (rivalGhostFrames.length < 2) rivalGhostFrames = bestGhostFrames.slice();
@@ -3261,8 +3401,8 @@
       showResults('finish', finalDist, Math.floor(runCredits));
       if (window.NexoraSDK) {
         window.NexoraSDK.gameplayStop?.();
-        window.NexoraSDK.levelComplete?.({ level: 1, score: finalDist });
-        window.NexoraSDK.gameOver?.({ score: finalDist, gameId: 'neon-drift-3d' });
+        if (!isCustomTrack()) window.NexoraSDK.levelComplete?.({ level: STAGES, score: finalDist });
+        window.NexoraSDK.gameOver?.({ score: isCustomTrack() ? 0 : finalDist, gameId: 'neon-drift-3d' });
       }
     }
 
@@ -3288,7 +3428,7 @@
       el.addEventListener('pointercancel', up);
       el.addEventListener('pointerleave', up);
     }
-    bindButton('btn-start', () => { window.startGame(); }, 1.3);
+    bindButton('btn-start', () => { if (!sharedTrackLoaded) activeTrackPieces = null; window.startGame(); }, 1.3);
     bindButton('btn-open-garage', () => { window.openShop(); });
     bindButton('track-builder-btn', () => { window.openTrackBuilder(); });
     bindButton('shop-close-btn', () => { window.closeShop(); });
@@ -3302,7 +3442,8 @@
     bindButton('btn-gameover-garage', () => { window.openShop(); });
     bindButton('btn-gameover-share', () => { window.shareTrackAndGhost('gameover-share-status'); });
     bindButton('pause-resume', () => { resumeGame(); });
-    bindButton('pause-restart', () => { resumeGame(); window.startGame(); });
+    bindButton('pause-restart', () => { resumeGame(); bankRun(); window.startGame(); });
+    bindButton('pause-title-btn', () => { resumeGame(); bankRun(); goToTitle(); });
     ['title-sound', 'pause-sound'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('click', (e) => {
@@ -4193,13 +4334,15 @@
       }
 
       // Power slide initiated via Drift key or sharp cornering
-      isPowerDrifting = (inDrift || Math.abs(steer) > 0.22) && speed > 160;
+      // A drift needs a corner: holding the button on a straight with the wheel centred is just driving
+      const bend = Math.abs(segments[((Math.floor(position / SEGMENT_LENGTH) % NUM_SEGMENTS) + NUM_SEGMENTS) % NUM_SEGMENTS]?.curve || 0);
+      isPowerDrifting = speed > 160 && ((inDrift && (bend > 1 || Math.abs(steer) > 0.15)) || Math.abs(steer) > 0.6);
       if (!attract && !isPreviewMode) updateHints(dt, steer, !!inDrift, !!(inNitro && activeNitroTier > 0));
       const gripBonus = 1 + (upgrades.grip || 0) * 0.2;
 
       if (isPowerDrifting) {
         driftMultiplier = Math.min(5.0, driftMultiplier + dt * 1.1 * gripBonus);
-        runCredits += dt * 3.5 * driftMultiplier;
+        runCredits += dt * 1.2 * driftMultiplier;
 
         // Rapid Nitro recovery while power drifting!
         nitro = Math.min(maxNitro, nitro + dt * 25 * kersBoost);
@@ -4226,12 +4369,15 @@
           if (typeof NexoraSDK !== 'undefined' && NexoraSDK.audio) {
             NexoraSDK.audio.playCombo(driftStreak);
           }
-          spawnScore('+' + Math.floor(120 * driftMultiplier) + ' drift', '#ffd9a8', W / 2 + (steer < 0 ? -70 : 70), H * 0.62);
+          const gained = Math.floor(driftBonusAcc);
+          driftBonusAcc = 0;
+          if (gained > 0) spawnScore('+' + gained + ' drift', '#ffd9a8', W / 2 + (steer < 0 ? -70 : 70), H * 0.62);
         }
       } else {
         driftMultiplier = Math.max(1.0, driftMultiplier - dt * 1.6);
         driftScoreTimer = 0;
         driftStreak = 0;
+        driftBonusAcc = 0;
       }
 
       playerX += steer * (speed / baseMaxSpeed) * dt * 2.4 * activeCar.steerBonus;
@@ -4269,11 +4415,26 @@
 
       position += speed * dt * 50;
       distanceTraveled += speed * dt * 0.28 * driftMultiplier;
+      if (bumpGrace > 0) bumpGrace = Math.max(0, bumpGrace - dt);
+      driftBonusAcc += speed * dt * 0.28 * (driftMultiplier - 1);
       raceElapsedSec += dt;
 
-      if (!attract && currentSegment && currentSegment.finish && raceElapsedSec > 3.0) {
-        triggerFinishLap();
-        return;
+      // At speed the car covers several segments a frame, so every one it passed is checked for a gate
+      if (!attract && !isPreviewMode && raceElapsedSec > 3.0) {
+        const passed = Math.min(40, Math.floor(position / SEGMENT_LENGTH) - Math.floor((position - speed * dt * 50) / SEGMENT_LENGTH));
+        let gate = false;
+        for (let s = 1; s <= passed && !gate; s++) {
+          const crossed = segments[(currentSegmentIndex + s) % NUM_SEGMENTS];
+          gate = !!(crossed && crossed.finish);
+        }
+        if (gate) {
+          if (isCustomTrack() || stagesCleared >= STAGES - 1) {
+            stagesCleared = Math.min(STAGES, stagesCleared + 1);
+            triggerFinishLap();
+            return;
+          }
+          clearStage();
+        }
       }
 
       // Record 10Hz Ghost Car Replay Frames (zProgress, xOffset, yawAngle, driftFlag)
@@ -4292,9 +4453,11 @@
       }
 
       // Sample Rival Ghost Car & Update Split-Delta Badge
-      const currentGhostSample = rivalGhostFrames.length >= 2
+      const ghostEnd = rivalGhostFrames.length ? (rivalGhostFrames[rivalGhostFrames.length - 1].t || 0) : 0;
+      const currentGhostSample = !attract && rivalGhostFrames.length >= 2 && raceElapsedSec <= ghostEnd + 0.5
         ? TougeGhostCodec.sampleGhostAtTime(rivalGhostFrames, raceElapsedSec)
         : null;
+      if (!currentGhostSample && hudDom.ghostChip) hudDom.ghostChip.classList.remove('active');
       if (currentGhostSample && hudDom.ghostChip && hudDom.ghostVal) {
         if (!hudDom.ghostChip.classList.contains('active')) {
           hudDom.ghostChip.classList.add('active');
