@@ -483,7 +483,7 @@ await check('game page shell carries the game title for link previews; unlisted 
   assert.match(html, /"@type":"VideoGame"/);
   assert.match(html, /"name":"Loud Game"/);
   assert.match(html, /<h1>Loud Game<\/h1>/);
-  assert.match(html, /og:image" content="https:\/\/nexoraplay.pages.dev\/assets\/logos\/og-image.png"/);
+  assert.match(html, /og:image" content="https:\/\/nexoraplay.pages.dev\/assets\/logos\/og-image.jpg"/);
   res = await page('zzzzzzzzzz');
   assert.equal(res.status, 404);
   res = await page('../etc');

@@ -406,7 +406,7 @@ function testStylesAndPwa() {
   if (fs.existsSync(swPath)) {
     const swCode = fs.readFileSync(swPath, 'utf8');
     assert(swCode.includes('PRECACHE_ALL_GAMES'), 'sw.js supports PRECACHE_ALL_GAMES for 100% offline play');
-    assert(!/og-image\.png|icon-512\.png|icon-maskable-512\.png|manifest\.json|nexora-audio\.js|nexora-juice\.js|nexora-touch\.js|rapier3d-compat\.mjs/.test(swCode),
+    assert(!/og-image\.jpg|icon-512\.png|icon-maskable-512\.png|manifest\.json|nexora-audio\.js|nexora-juice\.js|nexora-touch\.js|rapier3d-compat\.mjs/.test(swCode),
       'sw.js precache excludes bloated og-image/512px icons, manifest.json, rapier3d, and dead shared modules');
   }
 }

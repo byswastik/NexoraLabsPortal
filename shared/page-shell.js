@@ -125,7 +125,7 @@ export async function serveShell(context, { cacheKey, cacheControl, title, descr
     description,
     url: `${reqUrl.origin}${reqUrl.pathname}`,
     robots,
-    image: image || `${reqUrl.origin}/assets/logos/og-image.png`,
+    image: image || `${reqUrl.origin}/assets/logos/og-image.jpg`,
     jsonLd,
     prerender,
     ogType

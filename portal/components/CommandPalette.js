@@ -249,7 +249,7 @@ export class CommandPalette {
           aria-selected="${isSelected ? 'true' : 'false'}"
           data-index="${index}"
         >
-          <img src="${escapeAttribute(game.thumbnail || '/assets/logos/og-image.png')}" alt="" class="cp-item-thumb">
+          <img src="${escapeAttribute(game.thumbnail || '/assets/logos/og-image.jpg')}" alt="" class="cp-item-thumb">
           <div class="cp-item-info">
             <h4>${item.highlightedTitle || escapeHtml(game.title)}</h4>
             <div class="cp-item-tags">
@@ -268,7 +268,7 @@ export class CommandPalette {
     }
 
     resultsEl.querySelectorAll('.cp-item-thumb').forEach(img => {
-      img.addEventListener('error', () => { img.src = '/assets/logos/og-image.png'; }, { once: true });
+      img.addEventListener('error', () => { img.src = '/assets/logos/og-image.jpg'; }, { once: true });
     });
 
     // Attach mouse listeners with scroll fighting guard

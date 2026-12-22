@@ -103,7 +103,7 @@ export function updatePageSEO(title, description, image = null, schemaData = nul
   // Resolve canonical image URL
   const imageUrl = resolvedImage
     ? (resolvedImage.startsWith('http') ? resolvedImage : `${SITE_CONFIG.url}${resolvedImage}`)
-    : `${SITE_CONFIG.url}/assets/logos/og-image.png`;
+    : `${SITE_CONFIG.url}/assets/logos/og-image.jpg`;
 
   updateMeta('meta[property="og:title"]', title);
   updateMeta('meta[property="og:description"]', description);

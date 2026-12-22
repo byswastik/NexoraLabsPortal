@@ -36,7 +36,7 @@ _r.rsvg_handle_render_document.restype = C.c_int
 _g.g_object_unref.argtypes = [C.c_void_p]
 
 
-def render(svg_text, w, h):
+def render(svg_text, w, h, mode='RGB'):
     data = svg_text.encode()
     handle = _r.rsvg_handle_new_from_data(data, len(data), None)
     if not handle:
@@ -49,7 +49,8 @@ def render(svg_text, w, h):
     if not ok:
         raise SystemExit('the drawing could not be rendered')
     surface.flush()
-    return Image.frombuffer('RGBA', (w, h), bytes(surface.get_data()), 'raw', 'BGRA', surface.get_stride(), 1).convert('RGB')
+    kind = 'BGRa' if mode == 'RGBA' else 'BGRA'  # cairo keeps color multiplied by alpha
+    return Image.frombuffer('RGBA', (w, h), bytes(surface.get_data()), 'raw', kind, surface.get_stride(), 1).convert(mode)
 
 
 # Short helpers: linear and radial gradients, blur, and the page around a drawing.

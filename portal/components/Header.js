@@ -438,7 +438,7 @@ export function initHeader(routerInstance) {
         <div class="header-search-results">
           ${currentMatches.map((m, idx) => `
             <div class="search-dropdown-item" id="header-search-opt-${idx}" role="option" aria-selected="false" data-game-id="${escapeAttribute(m.game.id)}" data-idx="${idx}">
-              <img src="${escapeAttribute(m.game.thumbnail || '/assets/logos/og-image.png')}" alt="" width="40" height="40" class="search-item-thumb">
+              <img src="${escapeAttribute(m.game.thumbnail || '/assets/logos/og-image.jpg')}" alt="" width="40" height="40" class="search-item-thumb">
               <div class="search-item-info">
                 <div class="search-item-title">${m.highlightedTitle}</div>
                 <div class="search-item-meta">
@@ -461,7 +461,7 @@ export function initHeader(routerInstance) {
       `;
 
       searchDropdown.querySelectorAll('.search-item-thumb').forEach(img => {
-        img.addEventListener('error', () => { img.src = '/assets/logos/og-image.png'; }, { once: true });
+        img.addEventListener('error', () => { img.src = '/assets/logos/og-image.jpg'; }, { once: true });
       });
 
       searchDropdown.querySelectorAll('.search-dropdown-item').forEach(item => {

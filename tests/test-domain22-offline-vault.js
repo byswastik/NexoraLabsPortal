@@ -271,7 +271,7 @@ for (const swPath of ['sw.js']) {
   const shellInstallBucket = sw.cacheMap.get('nexora-shell-v2.3.0');
   assert(shellInstallBucket, `${swPath}: must populate SHELL_CACHE (nexora-shell-v2.3.0)`);
   const shellInstallKeys = await shellInstallBucket.keys();
-  for (const excludedShell of ['og-image.png', 'icon-512.png', 'icon-maskable-512.png', 'manifest.json']) {
+  for (const excludedShell of ['og-image.jpg', 'icon-512.png', 'icon-maskable-512.png', 'manifest.json']) {
     assert(!shellInstallKeys.some(k => k.includes(excludedShell)), `${swPath}: install must NOT precache ${excludedShell}`);
   }
   const sharedBucket = sw.cacheMap.get('nexora-shared-v2');
