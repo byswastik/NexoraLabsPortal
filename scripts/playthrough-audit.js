@@ -778,6 +778,41 @@ async function run() {
       await shot(m, 'phone-menu');
       if (!open) throw new Error('the menu drawer did not open');
     });
+    // The footer says NexoraPlay works offline: a phone that loses its connection still opens
+    // home and a built-in game it played before. Its own context, so the offline requests do not
+    // count as errors of the other steps.
+    await step('Phone: offline, home and a game played before still open', async () => {
+      const off = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      try {
+        const p = await off.newPage();
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        const ready = await p.evaluate(() => Promise.race([
+          navigator.serviceWorker.ready.then(() => true),
+          new Promise(res => setTimeout(() => res(false), 15000))
+        ]));
+        expect(ready, 'the offline worker never became ready');
+        await p.goto(`${ORIGIN}/game/neon-knight`, { waitUntil: 'networkidle' });
+        await p.waitForTimeout(3000);
+        await p.reload({ waitUntil: 'networkidle' });
+        await p.waitForTimeout(2000);
+        await off.setOffline(true);
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' });
+        await p.waitForTimeout(1500);
+        await shot(p, 'phone-offline-home');
+        const home = await p.evaluate(() => ({ mount: Boolean(document.getElementById('app-viewport-mount')), text: document.body.innerText.slice(0, 160) }));
+        expect(home.mount, `home did not open offline: ${home.text}`);
+        await p.goto(`${ORIGIN}/game/neon-knight`, { waitUntil: 'domcontentloaded' });
+        await p.waitForTimeout(3500);
+        await shot(p, 'phone-offline-game');
+        const frame = p.frames().find(f => f.url().includes('/games/'));
+        expect(Boolean(frame), 'the game frame did not load offline');
+        const inside = await frame.evaluate(() => document.body ? document.body.children.length : 0).catch(() => 0);
+        expect(inside > 0, 'the game frame is empty offline');
+        return `home and game opened offline (${inside} elements in the game)`;
+      } finally {
+        await off.close().catch(() => {});
+      }
+    });
     // Arabic reads right to left: the pages must flip and still fit a phone.
     await step('Phone: Arabic, right to left (home, gallery, game page)', async () => {
       await m.evaluate(() => localStorage.setItem('nexora_locale', 'ar'));
