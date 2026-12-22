@@ -1,5 +1,5 @@
 Your move | Tu turno | Sua vez | Du bist am Zug | À toi de jouer | Sıra sende | دورك | あなたの番
-vs Computer | contra la máquina | contra o computador | gegen Computer | contre l'ordinateur | bilgisayara karşı | ضد الحاسوب | 対コンピューター
+vs Computer | contra la máquina | contra o PC | gegen Computer | contre l'ordinateur | bilgisayara karşı | ضد الحاسوب | 対コンピューター
 Points | Puntos | Pontos | Punkte | Points | Puan | النقاط | ポイント
 No moves yet | Sin jugadas aún | Nenhum lance ainda | Noch keine Züge | Aucun coup | Henüz hamle yok | لا حركات بعد | まだ指し手なし
 Calm, full-rules chess on a walnut board. | Ajedrez tranquilo y completo en un tablero de nogal. | Xadrez calmo e completo num tabuleiro de nogueira. | Ruhiges Schach mit allen Regeln auf Walnussholz. | Des échecs complets et calmes sur un plateau en noyer. | Ceviz tahtada sakin, tam kurallı satranç. | شطرنج هادئ بكل القواعد على لوح من الجوز. | クルミの盤で楽しむ、落ち着いた本格チェス。
