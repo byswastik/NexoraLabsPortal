@@ -778,6 +778,26 @@ async function run() {
       await shot(m, 'phone-menu');
       if (!open) throw new Error('the menu drawer did not open');
     });
+    // Arabic reads right to left: the pages must flip and still fit a phone.
+    await step('Phone: Arabic, right to left (home, gallery, game page)', async () => {
+      await m.evaluate(() => localStorage.setItem('nexora_locale', 'ar'));
+      const pages = [['/', 'phone-rtl-home'], ['/explore', 'phone-rtl-explore'], [`/g/${games.nova}`, 'phone-rtl-game'], ['/game/neon-drift-3d', 'phone-rtl-builtin']];
+      const notes = [];
+      try {
+        for (const [url, name] of pages) {
+          await m.goto(`${ORIGIN}${url}`, { waitUntil: 'networkidle' });
+          await m.waitForTimeout(900);
+          await shot(m, name, { fullPage: true });
+          const state = await m.evaluate(() => ({ dir: document.documentElement.dir, lang: document.documentElement.lang, overflow: document.documentElement.scrollWidth - window.innerWidth }));
+          expect(state.dir === 'rtl', `${url} is not right to left: dir=${state.dir} lang=${state.lang}`);
+          expect(state.overflow <= 1, `${url} in Arabic is ${state.overflow}px wider than the screen`);
+          notes.push(`${url} ok`);
+        }
+      } finally {
+        await m.evaluate(() => { try { localStorage.setItem('nexora_locale', 'en'); } catch (_) {} });
+      }
+      return notes.join(', ');
+    });
   } finally {
     if (browser) await browser.close().catch(() => {});
     server.kill('SIGTERM');
