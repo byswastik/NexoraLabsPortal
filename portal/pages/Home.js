@@ -479,6 +479,14 @@ export class HomeView {
 
         ${shelvesMarkup}
 
+        <section class="home-fresh-strip hidden" id="home-played-strip" aria-labelledby="home-played-title">
+          <div class="section-title">
+            <h2 class="section-title-group" id="home-played-title">${escapeHtml(hp('played_title'))}</h2>
+            <button type="button" class="player-tag" id="home-played-clear">${escapeHtml(hp('played_clear'))}</button>
+          </div>
+          <div class="ugc-row" id="home-played-track"></div>
+        </section>
+
         <div class="section-title home-starter-title">
           <h2 class="section-title-group">${escapeHtml(hp('all_games'))}</h2>
           <span class="section-meta-count">${escapeHtml(hp('all_games_meta', { count: GAMES_DATABASE.length }))}</span>
@@ -504,14 +512,6 @@ export class HomeView {
         ${renderStarRoad()}
 
         ${renderJamStrip()}
-
-        <section class="home-fresh-strip hidden" id="home-played-strip" aria-labelledby="home-played-title">
-          <div class="section-title">
-            <h2 class="section-title-group" id="home-played-title">${escapeHtml(hp('played_title'))}</h2>
-            <button type="button" class="player-tag" id="home-played-clear">${escapeHtml(hp('played_clear'))}</button>
-          </div>
-          <div class="ugc-row" id="home-played-track"></div>
-        </section>
 
         <section class="home-fresh-strip hidden" id="home-fresh-strip" aria-labelledby="home-fresh-title">
           <div class="section-title">
