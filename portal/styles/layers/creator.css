@@ -477,8 +477,11 @@
   }
 
   .mygames-prompt-note {
-    margin: 0 0 14px;
     max-width: 70ch;
+  }
+
+  .mygames-prompt-note + .ugc-grid {
+    margin-top: 14px;
   }
 
   .home-fresh-strip button.player-tag {
