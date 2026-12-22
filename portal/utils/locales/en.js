@@ -767,7 +767,8 @@ export default {
     "challenge_text": "I scored {score} in {title}. Beat that: {url}",
     "keep": "Save game",
     "kept_added": "Saved. Find it in Saved games.",
-    "kept_removed": "Removed from Saved games."
+    "kept_removed": "Removed from Saved games.",
+    "more_from": "More from {name}"
   },
   "cpub": {
     "mg_title": "My games",

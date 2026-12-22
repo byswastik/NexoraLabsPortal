@@ -761,7 +761,8 @@ export default {
     "challenge_text": "{title} oyununda {score} yaptım. Geç bakalım: {url}",
     "keep": "Favorilere ekle",
     "kept_added": "Favori Oyunlara eklendi.",
-    "kept_removed": "Favori Oyunlardan çıkarıldı."
+    "kept_removed": "Favori Oyunlardan çıkarıldı.",
+    "more_from": "{name}: diğer oyunlar"
   },
   "cpub": {
     "mg_title": "Oyunlarım",

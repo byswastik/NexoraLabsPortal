@@ -763,7 +763,8 @@ export default {
     "challenge_text": "J'ai fait {score} à {title}. Bats ça : {url}",
     "keep": "Ajouter aux favoris",
     "kept_added": "Ajouté aux Jeux Favoris.",
-    "kept_removed": "Retiré des Jeux Favoris."
+    "kept_removed": "Retiré des Jeux Favoris.",
+    "more_from": "Plus de {name}"
   },
   "cpub": {
     "mg_title": "Mes jeux",

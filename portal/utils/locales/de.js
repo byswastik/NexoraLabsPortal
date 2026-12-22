@@ -763,7 +763,8 @@ export default {
     "challenge_text": "Ich habe {score} in {title} geschafft. Schlag das: {url}",
     "keep": "Zu Lieblingsspielen",
     "kept_added": "Zu den Lieblingsspielen hinzugefügt.",
-    "kept_removed": "Aus den Lieblingsspielen entfernt."
+    "kept_removed": "Aus den Lieblingsspielen entfernt.",
+    "more_from": "Mehr von {name}"
   },
   "cpub": {
     "mg_title": "Meine Spiele",

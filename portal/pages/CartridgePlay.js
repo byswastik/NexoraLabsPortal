@@ -42,7 +42,7 @@ import {
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
-import { getGame, getGameHtml, countPlay, likeGame, listGames, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
+import { getGame, getGameHtml, getCreator, countPlay, likeGame, listGames, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
 import { renderCreatorGrid } from '../creator/creatorCards.js';
 import { jamById } from '../../shared/jams.js';
 import { jt, themeTitle } from '../creator/jamText.js';
@@ -398,6 +398,16 @@ export class CartridgePlayView {
               <p class="player-sheet-body">${escapeHtml(cp('nudge_body'))}</p>
             </div>
             <button type="button" class="btn-cyber" id="cartridge-publish-nudge-btn">${escapeHtml(cp('nudge_btn'))}</button>
+          </section>
+        ` : ''}
+
+        ${game ? `
+          <section class="glass-panel related-section-card hidden" id="cartridge-maker-section" aria-labelledby="cartridge-maker-heading">
+            <div class="controls-card-header">
+              <h2 class="player-section-heading" id="cartridge-maker-heading">${escapeHtml(cp('more_from', { name: game.author }))}</h2>
+              <a href="/u/${escapeAttribute(encodeURIComponent(game.creatorId))}" data-link class="player-tag">${escapeHtml(cp('see_all'))}</a>
+            </div>
+            <div class="cartridge-more-grid" id="cartridge-maker-grid"></div>
           </section>
         ` : ''}
 
@@ -811,9 +821,21 @@ export class CartridgePlayView {
   }
 
   /** Swaps the starter-game row for games made with the same AI tool, when there are enough. */
-  async _loadMoreFromTool(game) {
-    const res = await listGames({ tool: game.tool, sort: 'popular' }).catch(() => null);
+  /** "More from <maker>": their other gallery games. Returns their ids so the tool row skips them. */
+  async _loadMoreFromMaker(game) {
+    const res = await getCreator(game.creatorId).catch(() => null);
     const more = (res?.games || []).filter(g => g.id !== game.id).slice(0, 6);
+    const section = document.getElementById('cartridge-maker-section');
+    const grid = document.getElementById('cartridge-maker-grid');
+    if (!more.length || !section || !grid || !grid.isConnected) return new Set();
+    grid.innerHTML = renderCreatorGrid(more);
+    section.classList.remove('hidden');
+    return new Set(more.map(g => g.id));
+  }
+
+  async _loadMoreFromTool(game, skip = new Set()) {
+    const res = await listGames({ tool: game.tool, sort: 'popular' }).catch(() => null);
+    const more = (res?.games || []).filter(g => g.id !== game.id && !skip.has(g.id)).slice(0, 6);
     const grid = document.getElementById('cartridge-flagships-grid');
     if (more.length < 2 || !grid || !grid.isConnected) return;
     grid.className = 'cartridge-more-grid';
@@ -828,7 +850,7 @@ export class CartridgePlayView {
     // Remember other makers' games for "Played lately" on the home page; your own are in My games.
     if (!(getCreatorId() && getCreatorId() === game.creatorId)) rememberPlayedGame(game);
     mountSponsorSlot(document.getElementById('cartridge-sponsor-slot'), 'game-below');
-    this._loadMoreFromTool(game);
+    this._loadMoreFromMaker(game).then(skip => this._loadMoreFromTool(game, skip));
     const promptCopy = document.getElementById('creator-prompt-copy');
     if (promptCopy && game.prompt) {
       promptCopy.addEventListener('click', async () => {

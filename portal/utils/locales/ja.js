@@ -761,7 +761,8 @@ export default {
     "challenge_text": "{title} で {score} を出しました。超えてみて: {url}",
     "keep": "お気に入りに追加",
     "kept_added": "お気に入りゲームに追加しました。",
-    "kept_removed": "お気に入りゲームから外しました。"
+    "kept_removed": "お気に入りゲームから外しました。",
+    "more_from": "{name} の他のゲーム"
   },
   "cpub": {
     "mg_title": "マイゲーム",

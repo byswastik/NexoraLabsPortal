@@ -761,7 +761,8 @@ export default {
     "challenge_text": "حققت {score} في {title}. تفوّق عليّ: {url}",
     "keep": "أضف إلى المفضلة",
     "kept_added": "أُضيفت إلى الألعاب المفضلة.",
-    "kept_removed": "أُزيلت من الألعاب المفضلة."
+    "kept_removed": "أُزيلت من الألعاب المفضلة.",
+    "more_from": "المزيد من {name}"
   },
   "cpub": {
     "mg_title": "ألعابي",

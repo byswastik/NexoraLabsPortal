@@ -763,7 +763,8 @@ export default {
     "challenge_text": "Hice {score} en {title}. Supéralo: {url}",
     "keep": "Guardar en favoritos",
     "kept_added": "Guardado en Juegos Favoritos.",
-    "kept_removed": "Quitado de Juegos Favoritos."
+    "kept_removed": "Quitado de Juegos Favoritos.",
+    "more_from": "Más de {name}"
   },
   "cpub": {
     "mg_title": "Mis juegos",

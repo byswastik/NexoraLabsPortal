@@ -763,7 +763,8 @@ export default {
     "challenge_text": "Fiz {score} em {title}. Supere isso: {url}",
     "keep": "Salvar nos favoritos",
     "kept_added": "Salvo em Jogos Favoritos.",
-    "kept_removed": "Removido de Jogos Favoritos."
+    "kept_removed": "Removido de Jogos Favoritos.",
+    "more_from": "Mais de {name}"
   },
   "cpub": {
     "mg_title": "Meus jogos",
