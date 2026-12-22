@@ -559,18 +559,18 @@ export default {
       "neon-knight": "Defenda a muralha do castelo contra ondas de esqueletos e morcegos, uma noite de cada vez.",
       "synthwave-tennis": "Tênis noturno sob as luzes do estádio, contra o computador ou um amigo no mesmo teclado.",
       "grid-overload": "Guie um pequeno submarino por um recife cheio de águas-vivas. Suas armas atiram sozinhas: pegue pérolas e fique mais forte.",
-      "glitch-dungeon": "Quinze salas iluminadas por tochas onde o chão, as pontes e até as portas podem enganar você. Encontre a saída de verdade.",
+      "glitch-dungeon": "Vinte e cinco salas à luz de tochas onde o chão, as pontes e até as portas podem mentir para você. Ache a saída de verdade.",
       "draw-to-smash": "Desenhe uma forma, deixe cair e use para esmagar os ovos malvados. Quinze fases de quebra-cabeças de física.",
       "pixel-gridiron": "Futebol americano retrô: leia a defesa, lance para um recebedor livre e drible até o touchdown.",
       "neon-chess": "Xadrez contra o computador ou um amigo na mesma tela, e desafios de mate em um lance.",
       "retro-blocks": "Quebra-cabeça de blocos que caem: gire e solte as peças para fechar linhas e emende jogadas grandes.",
-      "laser-path": "Posicione espelhos e divisores de cor para levar os lasers até o alvo certo, fase por fase.",
+      "laser-path": "Desvie a luz com espelhos, prismas e portais até todos os cristais brilharem. Sempre há quebra-cabeças novos.",
       "cyber-rogue": "Batalhas por turnos em grade hexagonal. Ataque, empurre com o escudo e salte até o chefe final.",
-      "cyber-drifter-2099": "Faça drift com um carrinho de rali em três pistas ao pôr do sol. Drifts longos enchem o nitro.",
+      "cyber-drifter-2099": "Faça drift com um carrinho de rali em seis pistas ao pôr do sol. Drifts longos enchem o nitro para passar os rivais.",
       "quantum-pinball": "Pinball clássico com bumpers, alvos e luzes. Mantenha a bola em jogo e busque o recorde.",
       "stickman-rope": "Balance pelo cânion num gancho, aproveite o vento, desvie das serras e libere novas capas.",
-      "water-sort": "Passe líquido colorido entre tubos até cada um ter uma só cor. Quebra-cabeças calmos e rápidos.",
-      "word-block": "Trace um caminho pelas letras para formar palavras. Palavras longas valem mais pontos."
+      "water-sort": "Passe líquidos coloridos entre os tubos até cada um ter uma cor só. 120 quebra-cabeças calmos, e todos têm solução.",
+      "word-block": "Trace um caminho pelas letras, ou só digite, para formar palavras. Palavras longas valem mais pontos."
     },
     "kinds_title": "Encontre o seu tipo de jogo",
     "kinds": {
@@ -1108,11 +1108,11 @@ export default {
     "laser-path": {
       "bindings": [
         "Colocar, arrastar e girar peças",
-        "Girar 45° o espelho ou prisma escolhido",
+        "Girar a peça escolhida (Shift para passos pequenos)",
         "Disparar o laser"
       ],
-      "touch": "Toque numa peça, toque numa casa para colocar, arraste ou gire para orientar",
-      "summary": "Coloque espelhos, prismas, divisores e portais arrastando ou tocando, aperte R para girar 45° e Espaço para disparar o laser."
+      "touch": "Arraste uma peça para a bancada e gire pelo botão dourado",
+      "summary": "Coloque espelhos, prismas, filtros e portais arrastando ou tocando, gire com Q e E ou pelo botão dourado e aperte Espaço para disparar o laser. H mostra uma dica."
     },
     "cyber-rogue": {
       "bindings": [
@@ -1186,30 +1186,30 @@ export default {
     },
     "word-block": {
       "bindings": [
-        "Arraste ou toque letras vizinhas",
-        "Ande pela grade, ligue letras e envie"
+        "Arraste ou toque em letras vizinhas",
+        "Digite uma palavra e jogue"
       ],
       "touch": "Arraste ou toque letras ligadas e toque a última para pontuar",
-      "summary": "Trace letras para formar palavras. Cada palavra válida some e a grade se move."
+      "summary": "Ligue letras para formar palavras, ou digite e aperte Enter. Cada palavra real some e o tabuleiro se mexe."
     }
   },
   "game_howto": {
-    "neon-drift-3d": "Desça estradas de montanha no Touring, Touge Sprint ou Grand Prix, ou crie sua pista. Dica: comece o drift antes da curva para não bater na barreira.",
+    "neon-drift-3d": "Desça a serra em cinco etapas ou monte sua própria pista. O para-choque perdoa uma batida por etapa, então comece cada drift antes da curva.",
     "neon-knight": "Defenda o portão do castelo contra ondas de invasores. Dica: use a esquiva para passar pelas flechas e cure-se no santuário entre as ondas.",
-    "draw-to-smash": "Desenhe formas que caem e quebram cada ovo malvado. Os perigos ficam parados até sua tinta cair, e gastar menos tinta dá mais estrelas.",
+    "draw-to-smash": "Desenhe formas que caem e quebram todos os ovos maus. Os perigos esperam sua tinta cair, e você pode desenhar de novo enquanto houver tinta. Menos tinta dá mais estrelas.",
     "pixel-gridiron": "Marque touchdowns em quatro campanhas. Arrastar longo lança um passe alto, e um giro escapa do tackle.",
-    "neon-chess": "Jogue xadrez completo contra o computador ou um amigo, ou resolva problemas. Aperte U para desfazer, F para virar o tabuleiro e R para revanche.",
+    "neon-chess": "Jogue xadrez completo contra o computador ou um amigo, ou resolva problemas. Aperte U para desfazer e F para virar o tabuleiro.",
     "retro-blocks": "Empilhe blocos que caem e complete linhas. Dica: encaixe peças T em vãos para ganhar pontos de T-spin.",
-    "laser-path": "Coloque espelhos, prismas, divisores e portais e dispare o laser para acender cada receptor.",
+    "laser-path": "Coloque espelhos, prismas, filtros e portais e dispare o laser para acender todos os cristais. Cristais de duas cores precisam das duas ao mesmo tempo.",
     "cyber-rogue": "Desça dez andares de masmorra hexagonal até o chefe. Dica: empurre monstros na lava.",
-    "glitch-dungeon": "Chegue vivo à saída por 15 salas com armadilhas. Cuidado com pontes que desabam, gravidade que vira e portas que se mexem.",
+    "glitch-dungeon": "Chegue vivo à saída de 25 salas cheias de truques. Cuidado com pontes que desabam, gravidade que inverte e portas que se mexem. Seu progresso fica salvo.",
     "grid-overload": "Sobreviva a enxames cada vez maiores no fundo do mar. As armas atiram sozinhas e cada nível deixa você escolher uma melhoria.",
-    "synthwave-tennis": "Jogue tênis arcade rápido sozinho ou com um amigo. Aperte Espaço ou Enter para sacar.",
-    "cyber-drifter-2099": "Corra contra rivais em pistas costeiras. Dica: passe nos turbos de cada curva e faça drifts abertos sem tocar o cascalho.",
+    "synthwave-tennis": "Tênis arcade rápido, sozinho ou com um amigo. Corra para onde a bola vai cair, segure W para topspin, S para slice e Q para o lob.",
+    "cyber-drifter-2099": "Dispute cinco voltas com os rivais em seis pistas no litoral. Dica: passe pelas placas de impulso e faça drifts abertos sem tocar no cascalho.",
     "quantum-pinball": "Lance a bola e mantenha-a em jogo nos bumpers. Empurre com cuidado: empurrões demais travam a mesa.",
     "stickman-rope": "Balance entre arcos do cânion e dê piruetas no ar. Passe por anéis de vento seguidos para ganhar velocidade e desbloqueie capas.",
-    "water-sort": "Separe as cores para que cada tubo tenha uma só, em fases feitas à mão, algumas com cores escondidas.",
-    "word-block": "Forme palavras com letras que se tocam. Jogue com limite de jogadas ou relógio de 60 segundos; embaralhar custa uma jogada."
+    "water-sort": "Separe as cores até cada tubo ter uma só, em 120 fases, algumas com camadas escondidas. Travou? O botão de dica mostra um movimento que funciona.",
+    "word-block": "Forme palavras em inglês com letras que se tocam. Jogue com limite de jogadas ou contra um relógio de 60 segundos. Palavras longas e em sequência valem mais; embaralhar custa uma jogada."
   },
   "tag_names": {
     "racing": "Corrida",

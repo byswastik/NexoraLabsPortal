@@ -559,18 +559,18 @@ export default {
       "neon-knight": "Halte die Burgmauer gegen Wellen von Skeletten und Fledermäusen, Nacht für Nacht.",
       "synthwave-tennis": "Nachttennis unter Stadionlicht, gegen den Computer oder einen Freund an derselben Tastatur.",
       "grid-overload": "Steuere ein kleines U-Boot durch ein Riff voller Quallen. Deine Waffen feuern von selbst, also sammle Perlen und werde stärker.",
-      "glitch-dungeon": "Fünfzehn fackelbeleuchtete Räume, in denen Boden, Brücken und sogar Türen lügen können. Finde den echten Ausgang.",
+      "glitch-dungeon": "Fünfundzwanzig Räume im Fackelschein, in denen dich Boden, Brücken und sogar Türen täuschen. Finde den echten Ausgang.",
       "draw-to-smash": "Zeichne eine Form, lass sie fallen und zerschmettere damit die bösen Eier. Fünfzehn Physik-Rätsel.",
       "pixel-gridiron": "Retro-Football: lies die Verteidigung, wirf zum freien Receiver und weiche bis zum Touchdown aus.",
       "neon-chess": "Schach gegen den Computer oder einen Freund am selben Bildschirm, dazu Matt-in-eins-Aufgaben.",
       "retro-blocks": "Fallende Blöcke: drehe und setze die Teile, um Reihen zu leeren, und verkette große Abräumer.",
-      "laser-path": "Stelle Spiegel und Farbteiler auf, um Laser in die passenden Ziele zu lenken, Level für Level.",
+      "laser-path": "Lenke Licht mit Spiegeln, Prismen und Portalen, bis jeder Kristall leuchtet. Neue Rätsel gehen nie aus.",
       "cyber-rogue": "Rundenkämpfe auf einem Sechseckfeld. Stich zu, stoß mit dem Schild und spring bis zum Endgegner.",
-      "cyber-drifter-2099": "Drifte mit einem kleinen Rallyeauto über drei Strecken im Abendlicht. Lange Drifts füllen das Nitro.",
+      "cyber-drifter-2099": "Drifte mit einem kleinen Rallyeauto über sechs Strecken im Abendlicht. Lange Drifts füllen dein Nitro, damit du Gegner überholst.",
       "quantum-pinball": "Klassischer Flipper mit Bumpern, Fallzielen und Lichtern. Halte die Kugel im Spiel und jag den Rekord.",
       "stickman-rope": "Schwing dich mit einem Greifseil durch einen Canyon, nutze den Wind, weich Sägen aus und schalte Umhänge frei.",
-      "water-sort": "Gieß farbige Flüssigkeit zwischen Röhrchen um, bis jedes nur eine Farbe hat. Ruhige, schnelle Rätsel.",
-      "word-block": "Zieh einen Pfad durch Buchstaben, um Wörter zu bilden. Lange Wörter bringen mehr Punkte."
+      "water-sort": "Gieße farbige Flüssigkeit um, bis jedes Röhrchen nur eine Farbe enthält. 120 ruhige Rätsel, und jedes ist lösbar.",
+      "word-block": "Ziehe einen Weg durch die Buchstaben oder tippe einfach, um Wörter zu bilden. Längere Wörter bringen mehr Punkte."
     },
     "kinds_title": "Finde deine Art von Spiel",
     "kinds": {
@@ -1108,11 +1108,11 @@ export default {
     "laser-path": {
       "bindings": [
         "Teile setzen, ziehen und drehen",
-        "Gewählten Spiegel oder Prisma um 45° drehen",
-        "Laser abfeuern"
+        "Gewähltes Teil drehen (Umschalt für kleine Schritte)",
+        "Laser einschalten"
       ],
-      "touch": "Tippe ein Teil an, dann ein Feld zum Setzen; ziehen oder drehen zum Ausrichten",
-      "summary": "Setze Spiegel, Prismen, Teiler und Portale per Ziehen oder Tippen, drehe sie mit R um 45° und feuere den Laser mit Leertaste."
+      "touch": "Zieh ein Teil auf den Tisch und dreh es am goldenen Knauf",
+      "summary": "Setze Spiegel, Prismen, Filter und Portale per Ziehen oder Tippen, drehe sie mit Q und E oder am goldenen Knauf und schalte mit der Leertaste den Laser ein. H zeigt einen Tipp."
     },
     "cyber-rogue": {
       "bindings": [
@@ -1186,30 +1186,30 @@ export default {
     },
     "word-block": {
       "bindings": [
-        "Nachbarbuchstaben ziehen oder antippen",
-        "Im Raster bewegen, Buchstaben verbinden und senden"
+        "Benachbarte Buchstaben ziehen oder antippen",
+        "Wort tippen und spielen"
       ],
       "touch": "Verbundene Buchstaben ziehen oder antippen, den letzten antippen für Punkte",
-      "summary": "Verbinde Buchstaben zu Wörtern. Jedes echte Wort verschwindet und das Raster rückt nach."
+      "summary": "Verbinde Buchstaben zu Wörtern oder tippe sie und drücke Enter. Jedes echte Wort verschwindet und das Feld rückt nach."
     }
   },
   "game_howto": {
-    "neon-drift-3d": "Rase Bergstraßen hinab in Touring, Touge Sprint oder Grand Prix, oder baue deine eigene Strecke. Tipp: Beginne den Drift vor der Kurve, dann bleibst du von der Leitplanke weg.",
+    "neon-drift-3d": "Fahre in fünf Etappen einen Bergpass hinunter oder baue deine eigene Strecke. Die Stoßstange verzeiht einen Rempler pro Etappe, also beginne jeden Drift vor der Kurve.",
     "neon-knight": "Halte das Burgtor gegen Wellen von Angreifern. Tipp: Weiche Pfeilen mit einem Dash aus und heile dich zwischen den Wellen am Schrein.",
-    "draw-to-smash": "Zeichne Formen, die fallen und jedes böse Ei zerschlagen. Gefahren bleiben stehen, bis deine Tinte fällt, und wenig Tinte bringt mehr Sterne.",
+    "draw-to-smash": "Zeichne Formen, die fallen und jedes faule Ei zerschlagen. Gefahren warten, bis deine Tinte fällt, und solange Tinte da ist, darfst du weiterzeichnen. Weniger Tinte bringt mehr Sterne.",
     "pixel-gridiron": "Erziele Touchdowns in vier Angriffen. Langes Ziehen wirft einen hohen Pass, eine Drehung bricht einen Tackle.",
-    "neon-chess": "Spiele echtes Schach gegen den Computer oder jemanden neben dir, oder löse Aufgaben. U nimmt zurück, F dreht das Brett, R startet eine Revanche.",
+    "neon-chess": "Spiele richtiges Schach gegen den Computer oder einen Freund oder löse Rätsel. U nimmt einen Zug zurück, F dreht das Brett.",
     "retro-blocks": "Staple fallende Blöcke und räume volle Reihen ab. Tipp: Schiebe T-Teile in Lücken für T-Spin-Bonuspunkte.",
-    "laser-path": "Setze Spiegel, Prismen, Teiler und Portale und feuere den Laser, um jeden Empfänger zu treffen.",
+    "laser-path": "Setze Spiegel, Prismen, Filter und Portale und bringe mit dem Laser jeden Kristall zum Leuchten. Zweifarbige Kristalle brauchen beide Farben gleichzeitig.",
     "cyber-rogue": "Kämpfe dich zehn Ebenen eines Hex-Dungeons hinab bis zum Boss. Tipp: Stoße Monster in die Lava.",
-    "glitch-dungeon": "Erreiche lebend den Ausgang durch 15 Fallenräume. Achte auf bröckelnde Brücken, kippende Schwerkraft und wandernde Türen.",
+    "glitch-dungeon": "Erreiche in 25 Räumen voller Tricks lebend den Ausgang. Achte auf bröckelnde Brücken, kippende Schwerkraft und wandernde Türen. Dein Lauf wird gespeichert.",
     "grid-overload": "Überlebe immer größere Schwärme in der Tiefsee. Die Waffen feuern selbst, und jedes Level-up bringt ein neues Upgrade.",
-    "synthwave-tennis": "Spiele schnelles Arcade-Tennis allein oder zu zweit. Leertaste oder Enter zum Aufschlag.",
-    "cyber-drifter-2099": "Fahre gegen Rivalen auf kurvigen Küstenstrecken. Tipp: Triff die Boost-Felder in jeder Kurve und drifte weit, ohne den Kies zu berühren.",
+    "synthwave-tennis": "Schnelles Arcade-Tennis allein oder zu zweit. Lauf dorthin, wo der Ball landet, halte W für Topspin, S für Slice und Q für einen Lob.",
+    "cyber-drifter-2099": "Fahre fünf Runden gegen Rivalen auf sechs Küstenstrecken. Tipp: Nimm die Boost-Felder mit und drifte weit, ohne den Kies zu berühren.",
     "quantum-pinball": "Schieße die Kugel ab und halte sie an den Bumpern im Spiel. Stoße sanft an: zu oft, und der Tisch sperrt.",
     "stickman-rope": "Schwinge über Canyonbögen und schlage Saltos in der Luft. Fliege durch mehrere Windringe hintereinander für mehr Tempo und schalte Umhänge frei.",
-    "water-sort": "Sortiere die Farben, bis jede Röhre nur eine hat, in handgemachten Levels, manche mit versteckten Farben.",
-    "word-block": "Bilde Wörter aus Buchstaben, die sich berühren. Spiele mit Zuglimit oder 60-Sekunden-Uhr; Mischen kostet einen Zug."
+    "water-sort": "Sortiere die Farben, bis jedes Röhrchen nur eine enthält, in 120 Levels, manche mit verdeckten Schichten. Festgefahren? Der Tipp-Knopf zeigt einen Zug, der funktioniert.",
+    "word-block": "Bilde englische Wörter aus Buchstaben, die sich berühren. Spiele mit begrenzten Zügen oder gegen eine 60-Sekunden-Uhr. Lange Wörter und Serien zählen mehr; Mischen kostet einen Zug."
   },
   "tag_names": {
     "racing": "Rennen",

@@ -562,18 +562,18 @@ export default {
       "neon-knight": "Hold the castle wall against waves of skeletons and bats, one night at a time.",
       "synthwave-tennis": "Night tennis under the stadium lights, against the computer or a friend on the same keyboard.",
       "grid-overload": "Steer a little submarine through a reef full of jellyfish. Your weapons fire on their own, so grab pearls and grow stronger.",
-      "glitch-dungeon": "Fifteen torchlit rooms where the floor, the bridges and even the doors can lie to you. Find the real way out.",
+      "glitch-dungeon": "Twenty-five torchlit rooms where the floor, the bridges and even the doors can lie to you. Find the real way out.",
       "draw-to-smash": "Draw a shape, let it fall, and use it to smash the bad eggs. Fifteen stages of physics puzzles.",
       "pixel-gridiron": "Retro football: read the defense, throw to an open receiver and dodge your way to a touchdown.",
       "neon-chess": "Chess against the computer or a friend on one screen, plus checkmate-in-one puzzles to solve.",
       "retro-blocks": "Falling-block puzzle: turn and drop the pieces to clear lines, and chain big clears for more points.",
-      "laser-path": "Place mirrors and color splitters to guide laser beams into the matching targets, level by level.",
+      "laser-path": "Bend light with mirrors, prisms and portals until every crystal glows. New puzzles never run out.",
       "cyber-rogue": "Turn-based battles on a hex grid. Stab, shield-bash and leap past monsters to reach the final boss.",
-      "cyber-drifter-2099": "Drift a small rally car around three sunset tracks. Long drifts fill your nitro so you can pass rivals.",
+      "cyber-drifter-2099": "Drift a small rally car around six sunset tracks. Long drifts fill your nitro so you can pass rivals.",
       "quantum-pinball": "Classic pinball with bumpers, drop targets and rollover lights. Keep the ball alive and chase the high score.",
       "stickman-rope": "Swing across a canyon on a grapple line, ride the wind, dodge spinning saws and unlock new capes.",
-      "water-sort": "Pour colored liquid between tubes until each tube holds one color. Calm, quick puzzles.",
-      "word-block": "Trace a path through letter tiles to spell words. Longer words score more points."
+      "water-sort": "Pour colored liquid between tubes until each tube holds one color. 120 calm puzzles, and every one can be solved.",
+      "word-block": "Trace a path through letter tiles, or just type, to spell words. Longer words score more points."
     },
     "kinds_title": "Find your kind of game",
     "kinds": {
@@ -1112,11 +1112,11 @@ export default {
     "laser-path": {
       "bindings": [
         "Place, drag and turn pieces",
-        "Turn the selected mirror or prism 45°",
+        "Turn the selected piece (Shift for small steps)",
         "Fire the laser"
       ],
-      "touch": "Tap a piece, tap a tile to place it, drag or spin to turn it",
-      "summary": "Place mirrors, prisms, splitters and portals by dragging or tapping, press R to turn them 45°, and Space to fire the laser."
+      "touch": "Drag a piece onto the bench, then turn it by its gold knob",
+      "summary": "Place mirrors, prisms, filters and portals by dragging or tapping, turn them with Q and E or the gold knob, and press Space to fire the laser. H shows a hint."
     },
     "cyber-rogue": {
       "bindings": [
@@ -1191,29 +1191,29 @@ export default {
     "word-block": {
       "bindings": [
         "Drag or tap letters next to each other",
-        "Move around the grid, chain letters and submit"
+        "Type a word and play it"
       ],
       "touch": "Drag or tap linked letters, then tap the last one to score",
-      "summary": "Trace letters to make words. Each real word clears and the grid shifts."
+      "summary": "Trace letters to make words, or type them and press Enter. Each real word clears and the grid shifts."
     }
   },
   "game_howto": {
-    "neon-drift-3d": "Race down mountain roads in Touring, Touge Sprint or Grand Prix, or build your own track. Tip: start the drift before the corner so you stay off the barrier.",
+    "neon-drift-3d": "Race down a mountain pass in five stages, or build your own track. The bumper forgives one knock per stage, so start each drift before the corner.",
     "neon-knight": "Hold the castle gate against waves of invaders. Tip: dash through arrows to dodge them, and heal at the shrine between waves.",
-    "draw-to-smash": "Draw shapes that fall and break every bad egg. Hazards stay frozen until your ink drops, and using less ink earns more stars.",
+    "draw-to-smash": "Draw shapes that fall and break every bad egg. Hazards stay frozen until your ink drops, and you can draw again while ink is left. Less ink earns more stars.",
     "pixel-gridiron": "Score touchdowns across four drives. Long drags throw a high lob, and a spin breaks a tackle.",
-    "neon-chess": "Play full chess against the computer or a friend, or solve puzzles. Press U to undo, F to flip the board and R for a rematch.",
+    "neon-chess": "Play full chess against the computer or a friend, or solve puzzles. Press U to undo and F to flip the board.",
     "retro-blocks": "Stack falling blocks and clear full lines. Tip: tuck T pieces into gaps for T-spin bonus points.",
-    "laser-path": "Place mirrors, prisms, splitters and portals, then fire the laser to light every receiver.",
+    "laser-path": "Place mirrors, prisms, filters and portals, then fire the laser to light every crystal. Two-color crystals need both of their colors at once.",
     "cyber-rogue": "Fight down ten floors of hex dungeon to the boss. Tip: knock monsters into lava.",
-    "glitch-dungeon": "Reach the exit alive through 15 trick rooms. Watch for crumbling bridges, flipping gravity and doors that move.",
+    "glitch-dungeon": "Reach the exit alive through 25 trick rooms. Watch for crumbling bridges, flipping gravity and doors that move. Your run is saved.",
     "grid-overload": "Survive growing swarms under the sea. Weapons fire by themselves, and each level up lets you pick a new upgrade.",
-    "synthwave-tennis": "Play quick arcade tennis on your own or with a friend. Press Space or Enter to serve.",
-    "cyber-drifter-2099": "Race rivals around winding coastal tracks. Tip: hit the boost pads at each corner and keep drifts wide without touching the gravel.",
+    "synthwave-tennis": "Play quick arcade tennis on your own or with a friend. Run to where the ball will land, hold W for topspin, S for slice and Q for a lob.",
+    "cyber-drifter-2099": "Race rivals for five laps around six coastal tracks. Tip: hit the boost pads and keep drifts wide without touching the gravel.",
     "quantum-pinball": "Launch the ball and keep it in play off the bumpers. Nudge gently: too many nudges tilt the table.",
     "stickman-rope": "Swing across canyon arches and flip through the air. Fly through wind rings in a row for extra speed, and unlock new cloaks.",
-    "water-sort": "Sort the colors so each tube holds one, across handmade levels, some with hidden colors.",
-    "word-block": "Spell words from letters that touch. Play against a move limit or a 60-second clock; shuffling costs one move."
+    "water-sort": "Sort the colors so each tube holds one, across 120 levels, some with hidden layers. Stuck? The hint button shows a pour that works.",
+    "word-block": "Spell words from letters that touch. Play against a move limit or a 60-second clock. Long words and words in a row score more; shuffling costs one move."
   },
   "tag_names": {
     "racing": "Racing",

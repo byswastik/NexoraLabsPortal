@@ -557,18 +557,18 @@ export default {
       "neon-knight": "Kale surunu iskelet ve yarasa dalgalarına karşı her gece yeniden savun.",
       "synthwave-tennis": "Stadyum ışıkları altında gece tenisi; bilgisayara ya da aynı klavyedeki bir arkadaşına karşı.",
       "grid-overload": "Küçük bir denizaltıyı denizanalarıyla dolu bir resifte yönet. Silahların kendiliğinden ateş eder; inci topla ve güçlen.",
-      "glitch-dungeon": "Zeminin, köprülerin ve hatta kapıların seni kandırabildiği on beş meşaleli oda. Gerçek çıkışı bul.",
+      "glitch-dungeon": "Zeminin, köprülerin ve hatta kapıların seni kandırabildiği, meşaleyle aydınlanan yirmi beş oda. Gerçek çıkışı bul.",
       "draw-to-smash": "Bir şekil çiz, düşmesine izin ver ve kötü yumurtaları ez. On beş fizik bulmacası.",
       "pixel-gridiron": "Retro Amerikan futbolu: savunmayı oku, boştaki oyuncuya at ve touchdown'a kadar sıyrıl.",
       "neon-chess": "Bilgisayara ya da aynı ekrandaki bir arkadaşa karşı satranç, ayrıca tek hamlede mat bulmacaları.",
       "retro-blocks": "Düşen bloklar: parçaları çevirip bırakarak sıraları temizle, büyük temizlemeleri peş peşe getir.",
-      "laser-path": "Lazerleri doğru hedefe yönlendirmek için ayna ve renk ayırıcı yerleştir, seviye seviye ilerle.",
+      "laser-path": "Her kristal parlayana kadar ışığı aynalar, prizmalar ve portallarla yönlendir. Yeni bulmacalar hiç bitmez.",
       "cyber-rogue": "Altıgen ızgarada sıra tabanlı savaşlar. Saldır, kalkanla it ve son boss'a kadar canavarların üstünden atla.",
-      "cyber-drifter-2099": "Küçük bir ralli arabasıyla gün batımındaki üç pistte drift at. Uzun driftler nitronu doldurur.",
+      "cyber-drifter-2099": "Küçük bir ralli arabasıyla gün batımındaki altı pistte drift yap. Uzun driftler nitronu doldurur, rakiplerini geçersin.",
       "quantum-pinball": "Tamponlar, hedefler ve ışıklarla klasik langırt. Topu oyunda tut, rekoru kovala.",
       "stickman-rope": "Bir kanyonda kancalı iple sallan, rüzgârı kullan, testerelerden kaç ve yeni pelerinler aç.",
-      "water-sort": "Renkli sıvıları tüpler arasında aktar, her tüpte tek renk kalsın. Sakin ve kısa bulmacalar.",
-      "word-block": "Harflerin üzerinden yol çizerek kelime kur. Uzun kelimeler daha çok puan getirir."
+      "water-sort": "Her tüpte tek renk kalana kadar renkli sıvıları aktar. 120 sakin bulmaca ve hepsi çözülebilir.",
+      "word-block": "Harflerin arasında bir yol çiz ya da yaz, kelimeler kur. Uzun kelimeler daha çok puan verir."
     },
     "kinds_title": "Sana uygun oyunu bul",
     "kinds": {
@@ -1105,12 +1105,12 @@ export default {
     },
     "laser-path": {
       "bindings": [
-        "Parçaları yerleştir, sürükle ve döndür",
-        "Seçili aynayı ya da prizmayı 45° döndür",
+        "Parça yerleştir, sürükle ve döndür",
+        "Seçili parçayı döndür (küçük adımlar için Shift)",
         "Lazeri ateşle"
       ],
-      "touch": "Bir parçaya, sonra bir kareye dokunup yerleştir; döndürmek için sürükle ya da çevir",
-      "summary": "Ayna, prizma, bölücü ve portalları sürükleyerek ya da dokunarak yerleştir, R ile 45° döndür, Boşluk ile lazeri ateşle."
+      "touch": "Bir parçayı masaya sürükle, sonra altın topuzundan döndür",
+      "summary": "Aynaları, prizmaları, filtreleri ve portalları sürükleyerek ya da dokunarak yerleştir, Q ve E ile ya da altın topuzdan döndür, lazeri Boşluk ile ateşle. H ipucu gösterir."
     },
     "cyber-rogue": {
       "bindings": [
@@ -1185,29 +1185,29 @@ export default {
     "word-block": {
       "bindings": [
         "Yan yana harfleri sürükle ya da dokun",
-        "Izgarada gez, harfleri bağla ve gönder"
+        "Bir kelime yaz ve oyna"
       ],
       "touch": "Bağlı harfleri sürükle ya da dokun, puan için sonuncuya dokun",
-      "summary": "Kelime kurmak için harfleri birleştir. Her geçerli kelime silinir ve ızgara kayar."
+      "summary": "Harfleri birleştirip kelime kur ya da yazıp Enter'a bas. Her gerçek kelime silinir ve tahta kayar."
     }
   },
   "game_howto": {
-    "neon-drift-3d": "Touring, Touge Sprint ya da Grand Prix modunda dağ yollarından in ya da kendi pistini kur. İpucu: Bariyere çarpmamak için drifte virajdan önce başla.",
+    "neon-drift-3d": "Beş etapta dağ geçidinden aşağı yarış ya da kendi pistini kur. Tampon her etapta bir çarpmayı affeder, bu yüzden drifte virajdan önce başla.",
     "neon-knight": "Kale kapısını istilacı dalgalarına karşı koru. İpucu: Oklardan kaçmak için atıl ve dalgalar arasında tapınakta iyileş.",
-    "draw-to-smash": "Düşüp her kötü yumurtayı kıran şekiller çiz. Mürekkebin düşene kadar tehlikeler yerinde durur, az mürekkep daha çok yıldız getirir.",
+    "draw-to-smash": "Düşüp bütün kötü yumurtaları kıran şekiller çiz. Tehlikeler mürekkebin düşene kadar bekler, mürekkep kaldıkça yeniden çizebilirsin. Az mürekkep daha çok yıldız getirir.",
     "pixel-gridiron": "Dört hücumda touchdown yap. Uzun sürükleme yüksek pas atar, dönüş de bir topu kapma girişimini kırar.",
-    "neon-chess": "Bilgisayara ya da bir arkadaşına karşı tam kurallı satranç oyna ya da bulmaca çöz. U geri alır, F tahtayı çevirir, R rövanş başlatır.",
+    "neon-chess": "Bilgisayara ya da bir arkadaşına karşı tam satranç oyna ya da bulmaca çöz. U hamleyi geri alır, F tahtayı çevirir.",
     "retro-blocks": "Düşen blokları üst üste koy ve dolu satırları temizle. İpucu: T-spin puanı için T parçalarını boşluklara sok.",
-    "laser-path": "Ayna, prizma, bölücü ve portalları yerleştir, sonra her alıcıyı yakmak için lazeri ateşle.",
+    "laser-path": "Aynaları, prizmaları, filtreleri ve portalları yerleştir, sonra lazeri ateşleyip her kristali yak. İki renkli kristaller iki rengi aynı anda ister.",
     "cyber-rogue": "Altıgen zindanın on katını inerek boss'a ulaş. İpucu: Canavarları lavlara it.",
-    "glitch-dungeon": "15 tuzaklı odadan geçip çıkışa canlı ulaş. Çöken köprülere, dönen yerçekimine ve kayan kapılara dikkat et.",
+    "glitch-dungeon": "Hilelerle dolu 25 odada çıkışa sağ ulaş. Çöken köprülere, ters dönen yerçekimine ve hareket eden kapılara dikkat et. Oyunun kaydedilir.",
     "grid-overload": "Deniz altında büyüyen sürülere karşı hayatta kal. Silahlar kendi ateş eder, her seviyede yeni bir geliştirme seçersin.",
-    "synthwave-tennis": "Tek başına ya da bir arkadaşınla hızlı arcade tenisi oyna. Servis için Boşluk ya da Enter.",
-    "cyber-drifter-2099": "Kıyı boyunca kıvrılan pistlerde rakiplerle yarış. İpucu: Her virajdaki hız pedlerine bas, çakıla değmeden geniş drift yap.",
+    "synthwave-tennis": "Tek başına ya da arkadaşınla hızlı arcade tenisi. Topun düşeceği yere koş, topspin için W, slice için S, aşırtma için Q tuşunu basılı tut.",
+    "cyber-drifter-2099": "Altı sahil pistinde beş tur boyunca rakiplerinle yarış. İpucu: hız şeritlerinden geç ve çakıla değmeden geniş drift yap.",
     "quantum-pinball": "Topu fırlat ve tamponlarla oyunda tut. Masayı nazikçe it: fazla itersen masa kilitlenir.",
     "stickman-rope": "Kanyon kemerleri arasında sallan ve havada takla at. Hız için art arda rüzgâr halkalarından geç ve pelerinlerin kilidini aç.",
-    "water-sort": "Her tüpte tek renk kalacak şekilde renkleri ayır; bazıları gizli renkli el yapımı bölümlerde.",
-    "word-block": "Birbirine değen harflerle kelime kur. Hamle sınırına ya da 60 saniyelik saate karşı oyna; karıştırmak bir hamle harcar."
+    "water-sort": "Bazıları gizli katmanlı 120 bölümde renkleri ayır, her tüpte tek renk kalsın. Takıldın mı? İpucu düğmesi işe yarayan bir hamle gösterir.",
+    "word-block": "Birbirine değen harflerden İngilizce kelimeler kur. Hamle sınırıyla ya da 60 saniyelik saate karşı oyna. Uzun ve art arda kelimeler daha çok puan verir; karıştırmak bir hamleye mal olur."
   },
   "tag_names": {
     "racing": "Yarış",

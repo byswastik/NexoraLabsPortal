@@ -2837,6 +2837,11 @@ window.addEventListener('keydown', (e) => {
     pd();
     return;
   }
+  if ((k === 'f' || e.code === 'KeyF') && gameState === 'PLAYING' && !e.ctrlKey && !e.metaKey) {
+    if (!e.repeat) toggleFlip();
+    pd();
+    return;
+  }
   if ((k === 'u' || e.code === 'KeyU') && gameState === 'PLAYING') {
     if (!e.repeat) undoMove();
     pd();
@@ -3625,12 +3630,13 @@ on('menuModal', (e) => { if (e && e.target === $('menuModal')) closeMenu(); });
 on('soundBtn', () => { toggleUserMute(); });
 on('titleSoundBtn', () => { toggleUserMute(); blurActive(); });
 on('undoBtn', () => { undoMove(); blurActive(); });
-on('flipBtn', () => {
+function toggleFlip() {
   flipBoard = !flipBoard;
   store.set('neon_chess_flip', flipBoard);
   playChessSound('ui');
   syncMenu();
-});
+}
+on('flipBtn', toggleFlip);
 document.querySelectorAll('[data-opp]').forEach((b) => {
   bindClick(b, () => {
     const wantAI = b.getAttribute('data-opp') === 'ai';

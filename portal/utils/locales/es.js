@@ -559,18 +559,18 @@ export default {
       "neon-knight": "Defiende la muralla del castillo de oleadas de esqueletos y murciélagos, noche tras noche.",
       "synthwave-tennis": "Tenis nocturno bajo los focos del estadio, contra la máquina o contra un amigo en el mismo teclado.",
       "grid-overload": "Guía un pequeño submarino por un arrecife lleno de medusas. Tus armas disparan solas: recoge perlas y hazte más fuerte.",
-      "glitch-dungeon": "Quince salas iluminadas con antorchas donde el suelo, los puentes y hasta las puertas pueden engañarte. Encuentra la salida real.",
+      "glitch-dungeon": "Veinticinco salas a la luz de las antorchas donde el suelo, los puentes y hasta las puertas pueden mentirte. Encuentra la salida de verdad.",
       "draw-to-smash": "Dibuja una forma, déjala caer y úsala para aplastar a los huevos malos. Quince fases de puzles de física.",
       "pixel-gridiron": "Fútbol americano retro: lee la defensa, lanza a un receptor libre y esquiva hasta el touchdown.",
       "neon-chess": "Ajedrez contra el ordenador o un amigo en la misma pantalla, y puzles de mate en uno.",
       "retro-blocks": "Puzle de bloques que caen: gira y suelta las piezas para hacer líneas y encadena grandes jugadas.",
-      "laser-path": "Coloca espejos y divisores de color para llevar los láseres a su objetivo, nivel a nivel.",
+      "laser-path": "Desvía la luz con espejos, prismas y portales hasta que brillen todos los cristales. Siempre hay puzles nuevos.",
       "cyber-rogue": "Combates por turnos en una cuadrícula hexagonal. Ataca, empuja con el escudo y salta hasta el jefe final.",
-      "cyber-drifter-2099": "Derrapa con un pequeño coche de rally en tres circuitos al atardecer. Los derrapes largos llenan el nitro.",
+      "cyber-drifter-2099": "Derrapa con un pequeño coche de rally por seis circuitos al atardecer. Los derrapes largos llenan el nitro para adelantar a tus rivales.",
       "quantum-pinball": "Pinball clásico con bumpers, dianas y luces. Mantén viva la bola y busca el récord.",
       "stickman-rope": "Balancéate por un cañón con un gancho, aprovecha el viento, esquiva sierras y desbloquea capas.",
-      "water-sort": "Pasa líquido de colores entre tubos hasta que cada uno tenga un solo color. Puzles tranquilos y rápidos.",
-      "word-block": "Traza un camino entre letras para formar palabras. Las palabras largas dan más puntos."
+      "water-sort": "Vierte líquidos de colores entre los tubos hasta que cada uno tenga un solo color. 120 puzles tranquilos, y todos tienen solución.",
+      "word-block": "Traza un camino entre las letras, o simplemente escribe, para formar palabras. Las palabras largas dan más puntos."
     },
     "kinds_title": "Encuentra tu tipo de juego",
     "kinds": {
@@ -1108,11 +1108,11 @@ export default {
     "laser-path": {
       "bindings": [
         "Colocar, arrastrar y girar piezas",
-        "Girar 45° el espejo o prisma elegido",
+        "Girar la pieza elegida (Mayús para pasos pequeños)",
         "Disparar el láser"
       ],
-      "touch": "Toca una pieza, toca una casilla para colocarla, arrastra o gira para orientarla",
-      "summary": "Coloca espejos, prismas, divisores y portales arrastrando o tocando, pulsa R para girarlos 45° y Espacio para disparar el láser."
+      "touch": "Arrastra una pieza a la mesa y gírala con su pomo dorado",
+      "summary": "Coloca espejos, prismas, filtros y portales arrastrando o tocando, gíralos con Q y E o con el pomo dorado, y pulsa Espacio para disparar el láser. H muestra una pista."
     },
     "cyber-rogue": {
       "bindings": [
@@ -1186,30 +1186,30 @@ export default {
     },
     "word-block": {
       "bindings": [
-        "Arrastra o toca letras vecinas",
-        "Muévete por la cuadrícula, encadena letras y envía"
+        "Arrastra o toca letras que se toquen",
+        "Escribe una palabra y juégala"
       ],
       "touch": "Arrastra o toca letras unidas y toca la última para puntuar",
-      "summary": "Traza letras para formar palabras. Cada palabra válida desaparece y la cuadrícula se mueve."
+      "summary": "Une letras para formar palabras, o escríbelas y pulsa Intro. Cada palabra real desaparece y el tablero se mueve."
     }
   },
   "game_howto": {
-    "neon-drift-3d": "Baja carreteras de montaña en Touring, Touge Sprint o Grand Prix, o crea tu propio circuito. Consejo: empieza a derrapar antes de la curva para no tocar la barrera.",
+    "neon-drift-3d": "Baja un puerto de montaña en cinco etapas o crea tu propia pista. El parachoques perdona un golpe por etapa, así que empieza cada derrape antes de la curva.",
     "neon-knight": "Defiende la puerta del castillo contra oleadas de invasores. Consejo: esquiva las flechas con un dash y cúrate en el santuario entre oleadas.",
-    "draw-to-smash": "Dibuja formas que caen y rompen cada huevo malo. Los peligros quedan quietos hasta que cae tu tinta, y gastar menos tinta da más estrellas.",
+    "draw-to-smash": "Dibuja formas que caen y rompen todos los huevos malos. Los peligros esperan hasta que cae tu tinta, y puedes volver a dibujar mientras quede. Menos tinta da más estrellas.",
     "pixel-gridiron": "Anota touchdowns en cuatro series. Arrastrar largo lanza un pase alto, y un giro rompe un placaje.",
-    "neon-chess": "Juega ajedrez completo contra la máquina o un amigo, o resuelve problemas. Pulsa U para deshacer, F para girar el tablero y R para revancha.",
+    "neon-chess": "Juega al ajedrez completo contra el ordenador o un amigo, o resuelve puzles. Pulsa U para deshacer y F para girar el tablero.",
     "retro-blocks": "Apila bloques que caen y completa líneas. Consejo: mete las piezas T en huecos para ganar puntos de T-spin.",
-    "laser-path": "Coloca espejos, prismas, divisores y portales, y dispara el láser para encender cada receptor.",
+    "laser-path": "Coloca espejos, prismas, filtros y portales y dispara el láser para encender todos los cristales. Los cristales de dos colores necesitan ambos a la vez.",
     "cyber-rogue": "Baja diez pisos de mazmorra hexagonal hasta el jefe. Consejo: empuja a los monstruos a la lava.",
-    "glitch-dungeon": "Llega vivo a la salida a través de 15 salas trampa. Cuidado con puentes que se rompen, gravedad que cambia y puertas que se mueven.",
+    "glitch-dungeon": "Llega vivo a la salida de 25 salas con trampa. Cuidado con los puentes que se rompen, la gravedad que cambia y las puertas que se mueven. Tu partida se guarda.",
     "grid-overload": "Sobrevive a enjambres cada vez mayores bajo el mar. Las armas disparan solas y cada nivel te deja elegir una mejora.",
-    "synthwave-tennis": "Juega tenis arcade rápido solo o con un amigo. Pulsa Espacio o Enter para sacar.",
-    "cyber-drifter-2099": "Corre contra rivales en circuitos costeros. Consejo: pisa los turbos de cada curva y abre el derrape sin tocar la grava.",
+    "synthwave-tennis": "Tenis arcade rápido, a solas o con un amigo. Corre hacia donde caerá la bola, mantén W para el efecto liftado, S para el cortado y Q para el globo.",
+    "cyber-drifter-2099": "Compite con tus rivales durante cinco vueltas en seis circuitos costeros. Consejo: pasa por las zonas de impulso y derrapa ancho sin tocar la grava.",
     "quantum-pinball": "Lanza la bola y mantenla en juego con los bumpers. Empuja con cuidado: demasiados empujones bloquean la mesa.",
     "stickman-rope": "Balancéate entre arcos del cañón y da volteretas en el aire. Pasa por anillos de viento seguidos para ir más rápido y desbloquea capas.",
-    "water-sort": "Ordena los colores para que cada tubo tenga uno solo, en niveles hechos a mano, algunos con colores ocultos.",
-    "word-block": "Forma palabras con letras que se tocan. Juega con límite de movimientos o reloj de 60 segundos; mezclar cuesta un movimiento."
+    "water-sort": "Ordena los colores para que cada tubo tenga uno solo, en 120 niveles, algunos con capas ocultas. ¿Atascado? El botón de pista muestra un vertido que funciona.",
+    "word-block": "Forma palabras en inglés con letras que se toquen. Juega con un límite de movimientos o contra un reloj de 60 segundos. Las palabras largas y seguidas dan más; mezclar cuesta un movimiento."
   },
   "tag_names": {
     "racing": "Carreras",

@@ -559,18 +559,18 @@ export default {
       "neon-knight": "Tiens le rempart du château face aux vagues de squelettes et de chauves-souris, une nuit après l'autre.",
       "synthwave-tennis": "Du tennis de nuit sous les projecteurs, contre l'ordinateur ou un ami sur le même clavier.",
       "grid-overload": "Pilote un petit sous-marin dans un récif plein de méduses. Tes armes tirent toutes seules : ramasse des perles et deviens plus fort.",
-      "glitch-dungeon": "Quinze salles éclairées à la torche où le sol, les ponts et même les portes peuvent te mentir. Trouve la vraie sortie.",
+      "glitch-dungeon": "Vingt-cinq salles éclairées aux torches où le sol, les ponts et même les portes peuvent vous mentir. Trouvez la vraie sortie.",
       "draw-to-smash": "Dessinez une forme, laissez-la tomber et écrasez les méchants œufs. Quinze niveaux de puzzles physiques.",
       "pixel-gridiron": "Football américain rétro : lisez la défense, lancez au receveur démarqué et esquivez jusqu'au touchdown.",
       "neon-chess": "Les échecs contre l'ordinateur ou un ami sur le même écran, avec des problèmes de mat en un coup.",
       "retro-blocks": "Blocs qui tombent : tournez et posez les pièces pour faire des lignes, et enchaînez les gros combos.",
-      "laser-path": "Placez miroirs et séparateurs de couleur pour guider les lasers vers les bonnes cibles, niveau après niveau.",
+      "laser-path": "Déviez la lumière avec des miroirs, des prismes et des portails jusqu'à ce que chaque cristal brille. Il y a toujours de nouvelles énigmes.",
       "cyber-rogue": "Combats au tour par tour sur une grille hexagonale. Frappez, poussez au bouclier et sautez jusqu'au boss.",
-      "cyber-drifter-2099": "Driftez avec une petite voiture de rallye sur trois circuits au coucher du soleil. Les longs drifts remplissent la nitro.",
+      "cyber-drifter-2099": "Faites déraper une petite voiture de rallye sur six circuits au coucher du soleil. Les longs dérapages remplissent la nitro pour doubler vos rivaux.",
       "quantum-pinball": "Flipper classique avec bumpers, cibles et lumières. Gardez la bille en jeu et battez le record.",
       "stickman-rope": "Balancez-vous dans un canyon au grappin, profitez du vent, évitez les scies et débloquez des capes.",
-      "water-sort": "Versez les liquides colorés d'un tube à l'autre jusqu'à une seule couleur par tube. Des puzzles calmes et rapides.",
-      "word-block": "Tracez un chemin entre les lettres pour former des mots. Les mots longs rapportent plus."
+      "water-sort": "Versez les liquides colorés jusqu'à ce que chaque tube n'ait qu'une couleur. 120 énigmes tranquilles, toutes solubles.",
+      "word-block": "Tracez un chemin entre les lettres, ou tapez-les, pour former des mots. Les mots longs rapportent plus."
     },
     "kinds_title": "Trouve ton genre de jeu",
     "kinds": {
@@ -1107,12 +1107,12 @@ export default {
     },
     "laser-path": {
       "bindings": [
-        "Placer, glisser et tourner les pièces",
-        "Tourner de 45° le miroir ou prisme choisi",
-        "Tirer le laser"
+        "Placer, déplacer et tourner les pièces",
+        "Tourner la pièce choisie (Maj pour de petits pas)",
+        "Allumer le laser"
       ],
-      "touch": "Touchez une pièce, puis une case pour la placer ; glissez ou tournez pour l'orienter",
-      "summary": "Placez miroirs, prismes, séparateurs et portails en glissant ou en touchant, R pour tourner de 45° et Espace pour tirer le laser."
+      "touch": "Glissez une pièce sur la table, puis tournez-la par son bouton doré",
+      "summary": "Placez miroirs, prismes, filtres et portails en glissant ou en touchant, tournez-les avec Q et E ou le bouton doré, et appuyez sur Espace pour allumer le laser. H montre un indice."
     },
     "cyber-rogue": {
       "bindings": [
@@ -1187,29 +1187,29 @@ export default {
     "word-block": {
       "bindings": [
         "Glisser ou toucher des lettres voisines",
-        "Se déplacer, relier les lettres et valider"
+        "Taper un mot et le jouer"
       ],
       "touch": "Glissez ou touchez des lettres reliées, puis touchez la dernière pour marquer",
-      "summary": "Reliez des lettres pour former des mots. Chaque mot valide disparaît et la grille se décale."
+      "summary": "Reliez des lettres pour former des mots, ou tapez-les puis Entrée. Chaque vrai mot disparaît et la grille descend."
     }
   },
   "game_howto": {
-    "neon-drift-3d": "Dévalez des routes de montagne en Touring, Touge Sprint ou Grand Prix, ou créez votre circuit. Astuce : lancez le drift avant le virage pour éviter la glissière.",
+    "neon-drift-3d": "Descendez un col en cinq étapes, ou créez votre propre piste. Le pare-chocs pardonne un choc par étape, alors commencez chaque dérapage avant le virage.",
     "neon-knight": "Défendez la porte du château contre des vagues d'envahisseurs. Astuce : esquivez les flèches d'un dash et soignez-vous au sanctuaire entre deux vagues.",
-    "draw-to-smash": "Dessinez des formes qui tombent et cassent chaque mauvais œuf. Les dangers restent figés jusqu'à ce que l'encre tombe, et moins d'encre rapporte plus d'étoiles.",
+    "draw-to-smash": "Dessinez des formes qui tombent et cassent tous les mauvais œufs. Les dangers attendent que l'encre tombe, et vous pouvez redessiner tant qu'il en reste. Moins d'encre donne plus d'étoiles.",
     "pixel-gridiron": "Marquez des touchdowns en quatre séries. Un long glisser lance une passe en cloche, une vrille casse un plaquage.",
-    "neon-chess": "Jouez aux échecs contre l'ordinateur ou un ami, ou résolvez des problèmes. U pour annuler, F pour retourner l'échiquier, R pour la revanche.",
+    "neon-chess": "Jouez aux échecs complets contre l'ordinateur ou un ami, ou résolvez des problèmes. U annule un coup, F retourne l'échiquier.",
     "retro-blocks": "Empilez les blocs qui tombent et complétez des lignes. Astuce : glissez les pièces T dans les trous pour des points de T-spin.",
-    "laser-path": "Placez miroirs, prismes, séparateurs et portails, puis tirez le laser pour allumer chaque récepteur.",
+    "laser-path": "Placez miroirs, prismes, filtres et portails, puis allumez le laser pour éclairer chaque cristal. Les cristaux de deux couleurs ont besoin des deux à la fois.",
     "cyber-rogue": "Descendez dix étages d'un donjon hexagonal jusqu'au boss. Astuce : poussez les monstres dans la lave.",
-    "glitch-dungeon": "Atteignez la sortie vivant à travers 15 salles piégées. Attention aux ponts qui s'effondrent, à la gravité qui bascule et aux portes qui bougent.",
+    "glitch-dungeon": "Atteignez la sortie en vie dans 25 salles piégées. Attention aux ponts qui s'écroulent, à la gravité qui s'inverse et aux portes qui bougent. Votre partie est sauvegardée.",
     "grid-overload": "Survivez à des essaims toujours plus grands sous la mer. Les armes tirent seules et chaque niveau vous laisse choisir une amélioration.",
-    "synthwave-tennis": "Jouez au tennis arcade, seul ou avec un ami. Espace ou Entrée pour servir.",
-    "cyber-drifter-2099": "Affrontez des rivaux sur des circuits côtiers sinueux. Astuce : passez sur les boosts de chaque virage et driftez large sans toucher le gravier.",
+    "synthwave-tennis": "Du tennis arcade rapide, seul ou avec un ami. Courez là où la balle va tomber, maintenez W pour le lift, S pour le slice et Q pour le lob.",
+    "cyber-drifter-2099": "Affrontez vos rivaux sur cinq tours et six circuits en bord de mer. Astuce : passez sur les plaques de turbo et dérapez large sans toucher le gravier.",
     "quantum-pinball": "Lancez la bille et gardez-la en jeu grâce aux bumpers. Secouez doucement : trop de secousses bloquent la table.",
     "stickman-rope": "Balancez-vous entre les arches du canyon et faites des saltos. Traversez plusieurs anneaux de vent d'affilée pour accélérer et débloquez des capes.",
-    "water-sort": "Triez les couleurs pour que chaque tube n'en ait qu'une, sur des niveaux faits main, certains aux couleurs cachées.",
-    "word-block": "Formez des mots avec des lettres qui se touchent. Jouez avec une limite de coups ou un chrono de 60 secondes ; mélanger coûte un coup."
+    "water-sort": "Triez les couleurs pour que chaque tube n'en ait qu'une, sur 120 niveaux, certains avec des couches cachées. Bloqué ? Le bouton indice montre un coup qui marche.",
+    "word-block": "Formez des mots anglais avec des lettres qui se touchent. Jouez avec un nombre de coups limité ou contre un chrono de 60 secondes. Les mots longs et les séries rapportent plus ; mélanger coûte un coup."
   },
   "tag_names": {
     "racing": "Course",
