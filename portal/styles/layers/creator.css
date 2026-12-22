@@ -476,6 +476,11 @@
     margin: 0 0 8px;
   }
 
+  .mygames-prompt-note {
+    margin: 0 0 14px;
+    max-width: 70ch;
+  }
+
   .home-fresh-strip button.player-tag {
     border: none;
     font-family: inherit;
