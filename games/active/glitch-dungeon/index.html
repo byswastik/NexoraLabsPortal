@@ -453,6 +453,21 @@
     .title-gap { display: block; }
     .title-top { align-self: end; padding-bottom: 18px; }
     .title-bottom { align-self: start; padding-top: 18px; }
+    /* The dungeon wall carries on above and below the room, falling into shadow */
+    body {
+      background:
+        linear-gradient(180deg, rgba(14, 10, 7, 0.97) 0%, rgba(14, 10, 7, 0.62) 26%, rgba(14, 10, 7, 0.62) 72%, rgba(14, 10, 7, 0.96) 100%),
+        repeating-linear-gradient(0deg, #0f0a07 0 2px, transparent 2px 30px),
+        linear-gradient(90deg, #0f0a07 0 2px, transparent 2px) 0 0 / 64px 60px,
+        linear-gradient(90deg, #0f0a07 0 2px, transparent 2px) 32px 30px / 64px 60px,
+        #37291f;
+    }
+  }
+  /* Tall phones have room to spare, so the room is drawn larger still (1.8x) */
+  @media (orientation: portrait) and (max-width: 440px) and (min-height: 690px) {
+    #dungeon-stage { aspect-ratio: 8 / 9; }
+    #hud { top: max(calc(var(--safe-t) + 8px), calc(50vh - 56.25vw - 58px)); }
+    .title-screen { grid-template-rows: 1fr 112.5vw 1fr; }
   }
   @media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
     body.input-touch #dungeon-stage { max-width: min(calc(100vw - 2 * (var(--safe-l) + 156px)), 160vh); }
@@ -654,7 +669,7 @@ function easeInCubic(t) { return t * t * t; }
 const REDUCE_MOTION = (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || Boolean(window.NexoraSDK && window.NexoraSDK.prefersReducedMotion);
 
 let W = 0, H = 0, GW = 640, GH = 400, scale = 1, offX = 0, offY = 0;
-const PORTRAIT_ZOOM = 1.5;
+const PORTRAIT_ZOOM = 1.8;   // the stage height in the CSS sets how much of this is used
 let portraitZoom = false, panX = 0, panSnap = true, panRoom = -1;
 let state = 'title'; // 'title' (attract demo behind the title), 'play', 'gameover', 'destroyed'
 // Attract demo: the hero walks the first room, then falls for the collapsing floor

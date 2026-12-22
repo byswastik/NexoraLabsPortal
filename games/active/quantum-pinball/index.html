@@ -239,11 +239,12 @@
   .hud-num.pop { animation: numPop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
   @keyframes numPop {
     0% { scale: 1; }
-    35% { scale: 1.14; color: #ffd27a; }
+    35% { scale: 1.07; color: #ffd27a; }
     100% { scale: 1; }
   }
   .mult-chip {
-    margin-left: 10px;
+    flex: none;
+    margin-left: 14px;
     padding: 3px 8px;
     border-radius: 8px;
     background: var(--gold);
@@ -770,7 +771,7 @@ function playSound(type) { if (window.NexoraFeel) NexoraFeel.cue(type);
                 // Streaks show in the clear band between the A B C lamps and the top
                 // bumper, so they never land on the logo or on the point pops.
                 const sbp = toScreen(180, 107);
-                if (!attractMode && !IS_PREVIEW) NexoraSDK.juice.spawnScore(sbp.x, sbp.y, `${bumperStreak}× bumper streak`, '#fbbf24');
+                spawnPinballPopup(sbp.x, sbp.y, `${bumperStreak}× bumper streak`, '#fbbf24');
             }
         }
     } else if (type === 'wall') {
@@ -901,13 +902,15 @@ let popupLane = 0;
 function spawnPinballPopup(sx, sy, txt, col) {
     if (attractMode || IS_PREVIEW || !window.NexoraSDK || !NexoraSDK.juice) return;
     const now = performance.now();
-    if (now - lastPopupAt < 380) popupLane = (popupLane + 1) % 3;
+    if (now - lastPopupAt < 700) popupLane = (popupLane + 1) % 3;
     else popupLane = 0;
     lastPopupAt = now;
     const minX = Math.min(width * 0.5, 108);
     const maxX = Math.max(width * 0.5, width - 108);
     const clampedX = Math.max(minX, Math.min(maxX, sx));
-    const safeY = Math.max(66, Math.min(height - 70, sy - popupLane * 24));
+    // Messages that come together stack in lanes; near the top of the table they stack downward
+    const baseY = Math.max(66, Math.min(height - 70, sy));
+    const safeY = baseY + (baseY < 150 ? 1 : -1) * popupLane * 26;
     NexoraSDK.juice.spawnScore(clampedX, safeY, txt, col);
 }
 

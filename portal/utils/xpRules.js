@@ -29,19 +29,19 @@ export const XP_LIMITS = {
 
 export const SHARE_CARD_THEMES = [
   { id: 'cobalt-studio', minLevel: 1,  name: 'Cobalt Studio',     bgTop: '#06080e', bgBottom: '#0c1018', border: 'rgba(37, 99, 235, 0.55)',  accent: '#60a5fa', glow: 'rgba(0, 243, 255, 0.15)',  grid: 'rgba(0, 243, 255, 0.08)' },
-  { id: 'ember-drift',   minLevel: 5,  name: 'Ember Drift Frame', bgTop: '#160908', bgBottom: '#25100c', border: 'rgba(249, 115, 22, 0.65)', accent: '#fb923c', glow: 'rgba(249, 115, 22, 0.22)', grid: 'rgba(251, 146, 60, 0.09)' },
-  { id: 'steel-knight',  minLevel: 10, name: 'Knight Slate Frame',bgTop: '#0a1220', bgBottom: '#132033', border: 'rgba(56, 189, 248, 0.65)', accent: '#38bdf8', glow: 'rgba(56, 189, 248, 0.20)', grid: 'rgba(56, 189, 248, 0.09)' },
-  { id: 'crown-gold',    minLevel: 20, name: 'Crown Gold Frame',  bgTop: '#171104', bgBottom: '#261c07', border: 'rgba(250, 204, 21, 0.72)', accent: '#facc15', glow: 'rgba(250, 204, 21, 0.22)', grid: 'rgba(250, 204, 21, 0.09)' },
-  { id: 'hyper-violet',  minLevel: 35, name: 'Hyper Violet Frame',bgTop: '#12081e', bgBottom: '#1e0e33', border: 'rgba(168, 85, 247, 0.72)', accent: '#c084fc', glow: 'rgba(168, 85, 247, 0.24)', grid: 'rgba(192, 132, 252, 0.09)' },
+  { id: 'ember-drift',   minLevel: 5,  name: 'Ember Drift', bgTop: '#160908', bgBottom: '#25100c', border: 'rgba(249, 115, 22, 0.65)', accent: '#fb923c', glow: 'rgba(249, 115, 22, 0.22)', grid: 'rgba(251, 146, 60, 0.09)' },
+  { id: 'steel-knight',  minLevel: 10, name: 'Knight Slate',bgTop: '#0a1220', bgBottom: '#132033', border: 'rgba(56, 189, 248, 0.65)', accent: '#38bdf8', glow: 'rgba(56, 189, 248, 0.20)', grid: 'rgba(56, 189, 248, 0.09)' },
+  { id: 'crown-gold',    minLevel: 20, name: 'Crown Gold',  bgTop: '#171104', bgBottom: '#261c07', border: 'rgba(250, 204, 21, 0.72)', accent: '#facc15', glow: 'rgba(250, 204, 21, 0.22)', grid: 'rgba(250, 204, 21, 0.09)' },
+  { id: 'hyper-violet',  minLevel: 35, name: 'Hyper Violet',bgTop: '#12081e', bgBottom: '#1e0e33', border: 'rgba(168, 85, 247, 0.72)', accent: '#c084fc', glow: 'rgba(168, 85, 247, 0.24)', grid: 'rgba(192, 132, 252, 0.09)' },
   { id: 'prism-legend',  minLevel: 50, name: 'Grandmaster Prism', bgTop: '#071614', bgBottom: '#0f2624', border: 'rgba(45, 212, 191, 0.78)', accent: '#2dd4bf', glow: 'rgba(45, 212, 191, 0.26)', grid: 'rgba(45, 212, 191, 0.11)' }
 ];
 
 export const RANK_TIERS = [
-  { minLevel: 1,   maxLevel: 4,   title: 'Arcade Novice',     perkTitle: 'Cobalt Studio Share Frame', perkIcon: '🎨', shareThemeId: 'cobalt-studio' },
-  { minLevel: 5,   maxLevel: 9,   title: 'Grid Runner',       perkTitle: 'Ember Drift Share Frame',   perkIcon: '🔥', shareThemeId: 'ember-drift' },
-  { minLevel: 10,  maxLevel: 19,  title: 'Arcade Knight',     perkTitle: 'Knight Slate Share Frame',  perkIcon: '🛡️', shareThemeId: 'steel-knight' },
-  { minLevel: 20,  maxLevel: 34,  title: 'Score Master',      perkTitle: 'Crown Gold Share Frame',    perkIcon: '👑', shareThemeId: 'crown-gold' },
-  { minLevel: 35,  maxLevel: 49,  title: 'Arcade Champion',   perkTitle: 'Hyper Violet Share Frame',  perkIcon: '⚡', shareThemeId: 'hyper-violet' },
+  { minLevel: 1,   maxLevel: 4,   title: 'Arcade Novice',     perkTitle: 'Cobalt Studio', perkIcon: '🎨', shareThemeId: 'cobalt-studio' },
+  { minLevel: 5,   maxLevel: 9,   title: 'Grid Runner',       perkTitle: 'Ember Drift',   perkIcon: '🔥', shareThemeId: 'ember-drift' },
+  { minLevel: 10,  maxLevel: 19,  title: 'Arcade Knight',     perkTitle: 'Knight Slate',  perkIcon: '🛡️', shareThemeId: 'steel-knight' },
+  { minLevel: 20,  maxLevel: 34,  title: 'Score Master',      perkTitle: 'Crown Gold',    perkIcon: '👑', shareThemeId: 'crown-gold' },
+  { minLevel: 35,  maxLevel: 49,  title: 'Arcade Champion',   perkTitle: 'Hyper Violet',  perkIcon: '⚡', shareThemeId: 'hyper-violet' },
   { minLevel: 50,  maxLevel: 74,  title: 'Nexus Grandmaster', perkTitle: 'Grandmaster Crest Badge',   perkIcon: '🔮', shareThemeId: 'prism-legend' },
   { minLevel: 75,  maxLevel: 99,  title: 'Arcade Ascendant',  perkTitle: 'Ascendant Star Badge',      perkIcon: '🌟', shareThemeId: 'prism-legend' },
   { minLevel: 100, maxLevel: 999, title: 'Nexora Legend',     perkTitle: 'Prestige Gold Crest',       perkIcon: '🏆', shareThemeId: 'crown-gold' }

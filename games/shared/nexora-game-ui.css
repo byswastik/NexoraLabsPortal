@@ -177,7 +177,8 @@ button {
 .nx-star svg path { fill: currentColor; stroke: rgba(var(--nx-veil), 0.14); stroke-width: 0.8; stroke-linejoin: round; }
 .nx-star.is-on { color: var(--nx-gold); animation: nx-star-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 .nx-star.is-on svg { filter: drop-shadow(0 4px 14px rgba(255, 190, 40, 0.55)); }
-.nx-star.is-on svg path { stroke: #fff3c4; }
+/* Light cards name a darker gold, so the stars keep a clear edge on cream */
+.nx-star.is-on svg path { stroke: var(--nx-game-best, #fff3c4); }
 .nx-star.is-on::after {
   content: '';
   position: absolute;
@@ -218,7 +219,7 @@ button {
   font: 800 12px/1 var(--nx-font-display);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--nx-accent-ink);
+  color: #3a2400;
   background: var(--nx-gold);
   opacity: 0;
   transform: scale(0.6);

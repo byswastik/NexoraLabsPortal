@@ -184,7 +184,6 @@
   .dpad-down { bottom: 0; left: 58px; }
   .dpad-left { top: 58px; left: 0; }
   .dpad-right { top: 58px; right: 0; }
-  .dpad-wait { top: 58px; left: 58px; border-radius: 50%; }
 
   /* Touch layout: pad on the left, abilities on the right */
   body.touch #controls { justify-content: space-between; }
@@ -384,7 +383,6 @@
     .dpad-btn { width: 56px; height: 56px; }
     .dpad-up, .dpad-down { left: 56px; }
     .dpad-left, .dpad-right { top: 56px; }
-    .dpad-wait { top: 56px; left: 56px; }
     body.touch .ability-btn, .ability-btn { width: 80px; }
     #action-bar, body.touch #action-bar { gap: 8px; }
     .hud-chip { padding: 5px 8px 6px; }
@@ -470,7 +468,6 @@
     <div id="mobile-dpad">
       <button class="dpad-btn dpad-up" type="button" data-dir="up" aria-label="Move up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
       <button class="dpad-btn dpad-left" type="button" data-dir="left" aria-label="Move left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
-      <button class="dpad-btn dpad-wait" type="button" data-dir="wait" aria-label="Wait a turn">Wait</button>
       <button class="dpad-btn dpad-right" type="button" data-dir="right" aria-label="Move right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <button class="dpad-btn dpad-down" type="button" data-dir="down" aria-label="Move down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     </div>
@@ -491,7 +488,7 @@
         <span class="ability-label">Throw</span>
       </button>
       <button class="ability-btn" id="btn-wait" type="button" data-ability="wait" aria-label="Wait a turn">
-        <span class="ability-key">Space</span>
+        <span class="ability-key" aria-hidden="true"><svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3v6h16V3"/></svg></span>
         <span class="ability-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#e3d3b0" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2" stroke-linecap="round"/></svg></span>
         <span class="ability-label">Wait</span>
       </button>

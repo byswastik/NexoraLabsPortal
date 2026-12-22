@@ -1993,7 +1993,7 @@ function drawTileBody(tile, x, y, s, depth, isSel, shadow, isBad) {
     const label = tile.frozen ? '2W' : MULT_TAGS[tile.mult];
     const color = tile.frozen ? '#3b8fbf' : MULT_COLORS[tile.mult];
     const fs = Math.max(13, Math.round(s * 0.2));
-    const tw = fs * 1.5, th = fs * 1.12, inset = s * 0.05;
+    const tw = fs * 1.95, th = fs * 1.16, inset = s * 0.05;
     ctx.fillStyle = color;
     rr(ctx, left + inset, y + sink + inset, tw, th, th * 0.32);
     ctx.fill();
