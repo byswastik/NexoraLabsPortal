@@ -3608,8 +3608,11 @@
     // Eased camera that leads a little in the direction you are moving
     const lead = reduceMotion ? 0.1 : 0.22;
     const ck = 1 - Math.exp(-dt * 6);
-    camera.x += (player.x + player.vx * lead - camera.x) * ck;
-    camera.y += (player.y + player.vy * lead - camera.y) * ck;
+    // Behind the title the sub swims where no button covers it: above on a tall screen, to the right on a wide one
+    const title = gameState === 'START', tall = H > W * 1.1;
+    const asideX = title && !tall ? -W * 0.15 : 0, asideY = title && tall ? H * 0.37 : 0;
+    camera.x += (player.x + asideX + player.vx * lead - camera.x) * ck;
+    camera.y += (player.y + asideY + player.vy * lead - camera.y) * ck;
 
     spawnEnemies(dt);
 
