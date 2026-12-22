@@ -1,0 +1,165 @@
+/**
+ * Later levels review: the other review plays the first minute of every game, so this one jumps
+ * straight to the places a player reaches after a while (stage four, a boss wave, room twenty,
+ * the last tour match) and takes a picture there, on a computer and on a phone.
+ *
+ *   node scripts/games-later-levels.js                        (pictures in later-levels-results/)
+ *   GAMES=neon-knight node scripts/games-later-levels.js      (only some games)
+ *   NEXORA_AUDIT_INLINE=1 node scripts/games-later-levels.js  (also prints them into the log for CI)
+ *
+ * It needs no build: the games are served from their source files, and games wrapped in a function
+ * get a small hook at the top of it (only in the copy this script serves) so a scene can set state.
+ * It fails when a jump throws or a game reports an error there.
+ */
+
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const outDir = path.join(rootDir, 'later-levels-results');
+const INLINE = process.env.NEXORA_AUDIT_INLINE === '1';
+const ONLY = (process.env.GAMES || '').split(',').map((s) => s.trim()).filter(Boolean);
+const PORT = Number(process.env.LATER_LEVELS_PORT || 8813);
+const ORIGIN = `http://127.0.0.1:${PORT}`;
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2'
+};
+const log = (line) => process.stdout.write(`${line}\n`);
+
+const wait = (ms) => `await new Promise((r) => setTimeout(r, ${ms}));`;
+const range = (list, make) => list.map(make);
+
+// name, the code that gets there, milliseconds to let it run, keys to hold meanwhile (computer only)
+export const SCENES = {
+  'neon-drift-3d': [
+    ...range([1, 2, 3, 4], (s) => [`stage-${s + 1}`, `window.startGame(); ${wait(500)} stagesCleared = ${s}; position = (${s} * STAGE_SEGMENTS + 260) * SEGMENT_LENGTH; speed = 280;`, 1400]),
+    ['finish', `window.startGame(); ${wait(500)} stagesCleared = STAGES - 1; distanceTraveled = 48200; position = (NUM_SEGMENTS - 90) * SEGMENT_LENGTH; speed = 340;`, 6500]
+  ],
+  'neon-knight': [
+    ...range([1, 2, 3, 4], (k) => [`rampart-${k + 1}`, `rampartPick = ${k}; startQuest();`, 2600, ['ArrowRight']]),
+    ...range([0, 2, 4], (k) => [`boss-${k + 1}`, `rampartPick = ${k}; startQuest(); wave = ${k * 5 + 5}; enemies = []; spawnWaveEnemies();`, 3600])
+  ],
+  'draw-to-smash': range([4, 7, 10, 12, 14], (i) => [`level-${i + 1}`, `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(${i});`, 1400]),
+  'pixel-gridiron': range([1, 3, 5], (w) => [`week-${w + 1}`, `startGame(); seasonWeek = ${w}; restartGame(); ballYardline = 62;`, 1600, ['Space']]),
+  'neon-chess': [
+    ['puzzle', `startGame('puzzle'); ${wait(300)} loadChessPuzzle(4);`, 1200],
+    ['menu', `startGame('ai'); ${wait(500)} openMenu(false);`, 900],
+    ['mate', `startGame('2p'); ${wait(700)} for (const [a, b] of [[53, 45], [12, 28], [54, 38], [3, 39]]) { selectSquare(a); ${wait(250)} selectSquare(b); ${wait(900)} }`, 3200]
+  ],
+  'retro-blocks': [
+    ['level-9', `resetGame(); level = 9; lines = 84; score = 48210; for (let r = TOTAL_ROWS - 11; r < TOTAL_ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = (c === (r * 3) % COLS || (r < TOTAL_ROWS - 7 && c > 2 && c < 7)) ? 0 : 1 + ((r * 7 + c * 3) % 7);`, 1500],
+    ['stage', `setPlayMode('stages'); resetGame();`, 1600]
+  ],
+  'laser-path': [
+    ...range([5, 11, 17, 23], (i) => [`level-${i + 1}`, `startRun(${i}, false);`, 1300]),
+    ['endless', `startRun(0, true);`, 1300]
+  ],
+  'cyber-rogue': [
+    ...range([3, 6, 10], (n) => [`floor-${n}`, `window.startGame(); floorNumber = ${n}; score = ${n * 640}; generateFloor(${n}); updateHUD();`, 1800]),
+    ['shrine', `window.startGame(); ${wait(500)} openAltar();`, 1000],
+    ['cleared', `window.startGame(); ${wait(500)} score = 1840; completeFloor();`, 3400]
+  ],
+  'glitch-dungeon': range([4, 9, 13, 17, 21, 24], (n) => [`room-${n + 1}`, `startGame(); ${wait(300)} currentRoom = ${n}; loadRoom(${n});`, 1500, ['ArrowRight']]),
+  'grid-overload': [
+    ...range([1, 2, 3, 4], (d) => [`dive-${d + 1}`, `depthOpen = 4; depthPick = ${d}; startGame(); player.maxHp = player.hp = 900;`, 4200, ['ArrowRight']]),
+    ['boss', `depthOpen = 4; depthPick = 0; startGame(); player.maxHp = player.hp = 900; player.survivalTime = 95; ${wait(900)} spawnMiniBossEvent(95);`, 3600]
+  ],
+  'synthwave-tennis': range([1, 3, 5], (k) => [`tour-${k + 1}`, `setMode('tour'); tourStep = ${k}; startMatch();`, 2600]),
+  'cyber-drifter-2099': range(['alpine', 'harbor', 'vineyard', 'salt', 'docks'], (id) => [id, `selectCircuit('${id}'); startGame({ countdown: true });`, 6200, ['ArrowUp']]),
+  'quantum-pinball': [['multiball', `startGame(); ${wait(3800)} score = 184300; spawnMultiball();`, 900]],
+  'stickman-rope': range([2, 3, 4, 5], (n) => [`stage-${n}`, `startRun(); ${wait(300)} stage = ${n}; const at = player.x; for (let x = at; x < ${(n - 1) * 2500 + 400}; x += 1200) streamWorldAhead(x + 3500); player.x = ${(n - 1) * 2500 + 400}; player.y = 260; player.vx = 420; player.vy = -160;`, 420]),
+  'water-sort': range([14, 45, 90, 120], (n) => [`level-${n}`, `startLevel(${n}); setBodyState(false); document.querySelectorAll('.title-screen, #startScreen').forEach((e) => e.classList.remove('active'));`, 1700]),
+  'word-block': [
+    ['level-8', `startNewGame(); ${wait(500)} score = 5200; puzzleLevel = 7; gameState = 'LEVEL_CLEAR'; nextLevel();`, 1800]
+  ]
+};
+
+function startServer() {
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, ORIGIN);
+    const name = decodeURIComponent(url.pathname);
+    const base = name.startsWith('/games/') ? rootDir : path.join(rootDir, 'public');
+    const file = path.join(base, name);
+    if (!file.startsWith(base) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end('not found'); return; }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    let body = fs.readFileSync(file);
+    if (/\/games\/active\/[^/]+\/index\.html$/.test(name)) {
+      const hook = 'window.__at = (code) => eval(`(async () => { ${code} })()`);';
+      const html = body.toString('utf8');
+      // The game's own wrapper is the first line that is only "(() => {"
+      const wrapped = /^\(\(\) ?=> ?\{$/m.test(html);
+      body = Buffer.from(wrapped ? html.replace(/^\(\(\) ?=> ?\{$/m, (m) => `${m} ${hook}`) : html.replace('</body>', `<script>${hook}</script></body>`));
+    }
+    res.end(body);
+  });
+  return new Promise((resolve) => server.listen(PORT, '127.0.0.1', () => resolve(server)));
+}
+
+let shotIndex = 0;
+async function shot(page, name) {
+  shotIndex += 1;
+  const file = `${String(shotIndex).padStart(3, '0')}-${name}`;
+  const buf = await page.screenshot({ type: 'jpeg', quality: 45 });
+  fs.writeFileSync(path.join(outDir, `${file}.jpg`), buf);
+  if (INLINE) {
+    log(`=====INLINE-JPEG ${file} BEGIN=====`);
+    log(buf.toString('base64'));
+    log(`=====INLINE-JPEG ${file} END=====`);
+  }
+}
+
+const VIEWS = [
+  ['desk', { viewport: { width: 1280, height: 720 } }],
+  ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }]
+];
+
+async function visit(browser, id, [name, code, ms, keys], [view, options]) {
+  const problems = [];
+  const context = await browser.newContext(options);
+  const page = await context.newPage();
+  page.on('pageerror', (e) => problems.push(String(e.message || e).slice(0, 200)));
+  page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text().slice(0, 200)); });
+  try {
+    await page.goto(`${ORIGIN}/games/active/${id}/index.html`, { waitUntil: 'load' });
+    await page.waitForTimeout(900);
+    await page.mouse.move(5, 5);
+    await page.evaluate((c) => window.__at(c), code);
+    if (view === 'desk') for (const k of keys || []) await page.keyboard.down(k);
+    await page.waitForTimeout(ms);
+    await shot(page, `${id}-${name}-${view}`);
+  } catch (err) {
+    problems.push(String(err.message || err).split('\n')[0].slice(0, 200));
+  }
+  await context.close();
+  return problems;
+}
+
+async function main() {
+  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.mkdirSync(outDir, { recursive: true });
+  const server = await startServer();
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  let bad = 0;
+  for (const [id, scenes] of Object.entries(SCENES)) {
+    if (ONLY.length && !ONLY.includes(id)) continue;
+    for (const scene of scenes) {
+      for (const view of VIEWS) {
+        const problems = await visit(browser, id, scene, view);
+        if (problems.length) bad += 1;
+        log(`${problems.length ? 'BAD ' : 'OK  '} ${id}  ${scene[0]}  ${view[0]}${problems.length ? `  ${problems.slice(0, 3).join(' | ')}` : ''}`);
+      }
+    }
+  }
+  await browser.close();
+  server.close();
+  log(`\n${bad ? `${bad} scenes had problems.` : 'Every later level opened cleanly.'}`);
+  process.exit(bad ? 1 : 0);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => { console.error(err); process.exit(1); });
+}
