@@ -35,6 +35,7 @@ export async function onRequestGet(context) {
       url: `${origin}/advertise`,
       description: ADVERTISE_PAGE.description
     },
-    prerender: renderAdvertiseArticle({ stats })
+    prerender: renderAdvertiseArticle({ stats }),
+    page: 'advertise'
   });
 }

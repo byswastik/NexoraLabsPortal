@@ -1269,10 +1269,15 @@ try {
     const redirects = fs.readFileSync(path.join(ROOT_DIR, 'public/_redirects'), 'utf8');
     assert.ok(redirects.includes('/manifest.json') && redirects.includes('/manifest.webmanifest'));
     assert.ok(!/\/category\/(?:arcade|action|puzzle|racing)\s+301/i.test(redirects));
-    // SPA rewrites must target `/`: Pages answers a rewrite to /index.html with a 308 to the home page.
-    assert.ok(/^\/cartridge\/\*\s+\/\s+200\s*$/m.test(redirects));
-    assert.ok(/^\/me\s+\/\s+200\s*$/m.test(redirects));
-    assert.ok(!/^\S+\s+\/index\.html\s+200\s*$/m.test(redirects));
+    // SPA rewrites must target a folder with its slash (`/`, `/app-shell/`): Pages answers a rewrite to
+    // /index.html, or to a folder without the slash, with a 308 that changes the visitor's address.
+    assert.ok(/^\/create\s+\/\s+200\s*$/m.test(redirects));
+    // Pages that are not the home page get the plain frame, so the home page never shows first.
+    assert.ok(/^\/cartridge\/\*\s+\/app-shell\/\s+200\s*$/m.test(redirects));
+    assert.ok(/^\/me\s+\/app-shell\/\s+200\s*$/m.test(redirects));
+    for (const line of redirects.split(/\r?\n/).filter(l => /\s200\s*$/.test(l) && !l.startsWith('#'))) {
+      assert.ok(/^\S+\s+\/(?:\S+\/)?\s+200\s*$/.test(line), `rewrite must end in a slash: ${line}`);
+    }
 
     const notFoundHtml = fs.readFileSync(path.join(ROOT_DIR, 'public/404.html'), 'utf8');
     assert.ok(notFoundHtml.includes('noindex, nofollow'));

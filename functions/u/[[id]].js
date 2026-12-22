@@ -52,6 +52,7 @@ export async function onRequestGet(context) {
       url: `${origin}/u/${id}`,
       mainEntity: { '@type': 'Person', name: row.author, url: `${origin}/u/${id}` }
     } : undefined,
-    prerender
+    prerender,
+    page: 'maker'
   });
 }

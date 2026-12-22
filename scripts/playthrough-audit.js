@@ -831,6 +831,49 @@ async function run() {
       return notes.join(', ');
     });
 
+    // What a visitor on a slow phone sees before the app has started: with scripts off, that first
+    // picture stays. It must be the page they asked for, never the home page.
+    await step('First paint: a shared game, my games and the gallery never show the home page first', async () => {
+      const still = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, javaScriptEnabled: false });
+      const p = await still.newPage();
+      const notes = [];
+      try {
+        for (const [url, name] of [[`/g/${games.nova}`, 'first-paint-game'], ['/me', 'first-paint-mygames'], ['/explore', 'first-paint-gallery'], [`/ja/g/${games.nova}`, 'first-paint-game-ja']]) {
+          const res = await p.goto(`${ORIGIN}${url}`, { waitUntil: 'load' });
+          expect(res.status() === 200, `${url} answered ${res.status()}`);
+          expect(new URL(p.url()).pathname === url, `${url} was sent on to ${p.url()}`);
+          await shot(p, name);
+          expect(await p.locator('#home-stage').count() === 0, `${url} shows the home page first`);
+          const hints = await p.locator('link[rel="modulepreload"]').evaluateAll(els => els.map(e => e.getAttribute('href').split('/').pop().split('.')[0]));
+          expect(!hints.includes('view-home'), `${url} asks for the home page's code: ${hints.join(', ')}`);
+          if (url.includes('/g/')) {
+            expect(hints.includes('CartridgePlay'), `${url} does not ask early for its own code: ${hints.join(', ')}`);
+            expect(await p.locator('.shell-stage-name').innerText() !== '', 'the stage has no name on it');
+          }
+          notes.push(url);
+        }
+      } finally {
+        await still.close();
+      }
+      return notes.join(', ');
+    });
+
+    // Links inside a language keep its prefix, so every such address has to answer a reload too.
+    await step('Every page of a language can be reloaded and shared', async () => {
+      const bad = [];
+      const paths = ['/explore', '/jam', '/advertise', '/made-with/claude', '/me', '/create', '/search', '/favorites', '/privacy', '/game/neon-chess', '/category/puzzle', `/g/${games.nova}`];
+      for (const lang of ['de', 'pt-br', 'ar']) {
+        const answers = await Promise.all(paths.map(async path => [path, await fetch(`${ORIGIN}/${lang}${path}`)]));
+        for (const [path, res] of answers) {
+          const html = await res.text();
+          if (res.status !== 200) bad.push(`/${lang}${path} answered ${res.status}`);
+          else if (!html.includes(`<html lang="${lang}"`)) bad.push(`/${lang}${path} is not in its language`);
+        }
+      }
+      expect(!bad.length, bad.join('; '));
+      return `${paths.length} pages in 3 languages`;
+    });
+
     // Picks are chosen on a phone, so the moderator's page has to work at phone size.
     await step('Phone: admin page and the To pick list fit the screen', async () => {
       await m.goto(`${ORIGIN}/admin`, { waitUntil: 'networkidle' });

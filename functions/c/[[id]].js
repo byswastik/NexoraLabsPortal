@@ -16,6 +16,7 @@ import {
   matchEdgeCache,
   putEdgeCache
 } from '../../shared/edge-security.js';
+import { applyMeta, escapeHtmlAttr, gameStageMarkup, splitLanguage } from '../../shared/page-shell.js';
 
 const VALID_ID_RE = /^[a-zA-Z0-9_-]{6,32}$/;
 const CARTRIDGE_TTL_SECONDS = Number(catalogLimits.cartridgeCacheTtlSeconds) || 300;
@@ -37,14 +38,6 @@ function buildSecurityHeaders(cacheControl) {
     'X-Frame-Options': 'SAMEORIGIN',
     'Content-Security-Policy': CARTRIDGE_SHELL_CSP
   };
-}
-
-function escapeHtmlAttr(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
 }
 
 async function renderErrorShell(context, reqUrl, status, heading, message) {
@@ -119,7 +112,9 @@ export async function onRequestGet(context) {
   }
 
   const { pageUrl } = getCartridgeCacheUrls(reqUrl.origin, id);
-  if (db) {
+  // A report purges the plain address only, so the language versions are never kept at the edge.
+  const { lang, path } = splitLanguage(reqUrl.pathname);
+  if (db && !lang) {
     const cached = await matchEdgeCache(env, pageUrl);
     if (cached) {
       const headers = new Headers(cached.headers);
@@ -163,7 +158,7 @@ export async function onRequestGet(context) {
   }
 
   // Pages answers /index.html with a 308 redirect to /, which would be rewritten and served as the page.
-  const shellUrl = new URL('/', reqUrl.origin);
+  const shellUrl = new URL(lang ? `/${lang}/` : '/', reqUrl.origin);
   let assetRes = null;
   if (env?.ASSETS && typeof env.ASSETS.fetch === 'function') {
     assetRes = await env.ASSETS.fetch(new Request(shellUrl.toString(), { method: 'GET' }));
@@ -187,99 +182,27 @@ export async function onRequestGet(context) {
   const cleanAuthor = String(row.author || 'Community Creator').trim().slice(0, 60);
   const title = `${cleanTitle} by ${cleanAuthor} | NexoraPlay AI Game Deck`;
   const description = `Play "${cleanTitle}" by ${cleanAuthor} instantly on NexoraPlay inside a private offline sandbox.`;
-  const canonicalUrl = `${reqUrl.origin}${reqUrl.pathname}`;
+  const canonicalUrl = `${reqUrl.origin}${path}`;
   const cacheControl = db ? CARTRIDGE_PAGE_CACHE_CONTROL : 'no-store';
   const secHeaders = buildSecurityHeaders(cacheControl);
 
-  let finalResponse;
-  if (typeof HTMLRewriter === 'function') {
-    let sawRobotsMeta = false;
-    const rewritten = new HTMLRewriter()
-      .on('title', {
-        element(el) {
-          el.setInnerContent(title);
-        }
-      })
-      .on('link[rel="canonical"]', {
-        element(el) {
-          el.setAttribute('href', canonicalUrl);
-        }
-      })
-      .on('meta[name="robots"]', {
-        element(el) {
-          sawRobotsMeta = true;
-          el.setAttribute('content', 'noindex, nofollow');
-        }
-      })
-      .on('head', {
-        element(el) {
-          // Decide at </head>, after any existing robots meta has been seen, so it is never duplicated.
-          el.onEndTag(endTag => {
-            if (!sawRobotsMeta) {
-              endTag.before('<meta name="robots" content="noindex, nofollow">', { html: true });
-            }
-          });
-        }
-      })
-      .on('meta[name="description"]', {
-        element(el) {
-          el.setAttribute('content', description);
-        }
-      })
-      .on('meta[property="og:title"], meta[name="twitter:title"]', {
-        element(el) {
-          el.setAttribute('content', title);
-        }
-      })
-      .on('meta[property="og:description"], meta[name="twitter:description"]', {
-        element(el) {
-          el.setAttribute('content', description);
-        }
-      })
-      .on('meta[property="og:url"], meta[name="twitter:url"]', {
-        element(el) {
-          el.setAttribute('content', canonicalUrl);
-        }
-      })
-      .transform(assetRes);
+  // The built shell is the home page. applyMeta swaps the home content out, so someone who opens a
+  // shared game sees that game's name on its stage, never a flash of the home page.
+  const html = applyMeta(await assetRes.text(), {
+    title,
+    description,
+    url: canonicalUrl,
+    robots: 'noindex, nofollow',
+    prerender: gameStageMarkup({ title: cleanTitle, author: `by ${cleanAuthor}`, lang }),
+    page: 'game'
+  });
+  const finalResponse = new Response(html, { status: 200, headers: secHeaders });
 
-    const headers = new Headers(rewritten.headers);
-    for (const [k, v] of Object.entries(secHeaders)) {
-      headers.set(k, v);
-    }
-    finalResponse = new Response(rewritten.body, { status: rewritten.status, headers });
-  } else {
-    let html = await assetRes.text();
-    const safeTitle = escapeHtmlAttr(title);
-    const safeDesc = escapeHtmlAttr(description);
-    const safeUrl = escapeHtmlAttr(canonicalUrl);
-    html = html
-      .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
-      .replace(/<meta\s+name="description"\s+content="[^"]*"/i, `<meta name="description" content="${safeDesc}"`)
-      .replace(/<meta\s+property="og:title"\s+content="[^"]*"/i, `<meta property="og:title" content="${safeTitle}"`)
-      .replace(/<meta\s+name="twitter:title"\s+content="[^"]*"/i, `<meta name="twitter:title" content="${safeTitle}"`)
-      .replace(/<meta\s+property="og:description"\s+content="[^"]*"/i, `<meta property="og:description" content="${safeDesc}"`)
-      .replace(/<meta\s+name="twitter:description"\s+content="[^"]*"/i, `<meta name="twitter:description" content="${safeDesc}"`)
-      .replace(/<meta\s+property="og:url"\s+content="[^"]*"/i, `<meta property="og:url" content="${safeUrl}"`)
-      .replace(/<meta\s+name="twitter:url"\s+content="[^"]*"/i, `<meta name="twitter:url" content="${safeUrl}"`);
-
-    if (/<meta\s+name="robots"\s+content="[^"]*"/i.test(html)) {
-      html = html.replace(/<meta\s+name="robots"\s+content="[^"]*"/i, '<meta name="robots" content="noindex, nofollow"');
-    } else {
-      html = html.replace(/<\/head>/i, '  <meta name="robots" content="noindex, nofollow">\n</head>');
-    }
-
-    finalResponse = new Response(html, {
-      status: 200,
-      headers: secHeaders
-    });
-  }
-
-  if (db && finalResponse.status === 200) {
+  if (db && !lang && finalResponse.status === 200) {
     await putEdgeCache(context, pageUrl, finalResponse);
   }
 
   const outHeaders = new Headers(finalResponse.headers);
-  outHeaders.set('X-Cache', db ? 'MISS' : 'BYPASS');
+  outHeaders.set('X-Cache', db && !lang ? 'MISS' : 'BYPASS');
   return new Response(finalResponse.body, { status: finalResponse.status, headers: outHeaders });
 }

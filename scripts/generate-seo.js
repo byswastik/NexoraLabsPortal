@@ -438,7 +438,22 @@ function localeChunkFor(locale) {
   return localeChunkMap[locale] || null;
 }
 
-function applyMetaReplacements(html, { title, desc: fullDesc, canonical, image = null, robots = null }, locale = 'en') {
+// main.js only asks for a page's own code once it is running. Naming that file in the page's head
+// lets the browser fetch both together, which saves a round trip before Play works on a slow phone.
+let pageChunkNames = null;
+function pageChunkFor(name) {
+  if (!pageChunkNames) {
+    try {
+      pageChunkNames = fs.readdirSync(path.join(rootDir, 'dist', 'assets')).filter(f => f.endsWith('.js'));
+    } catch (_) {
+      pageChunkNames = [];
+    }
+  }
+  const file = pageChunkNames.find(f => f.startsWith(`${name}.`));
+  return file ? `/assets/${file}` : null;
+}
+
+function applyMetaReplacements(html, { title, desc: fullDesc, canonical, image = null, robots = null, pageChunk = null }, locale = 'en') {
   const desc = clampMetaDescription(fullDesc);
   const localeChunk = locale !== 'en' ? localeChunkFor(locale) : null;
   const isRtl = locale === 'ar';
@@ -458,6 +473,17 @@ function applyMetaReplacements(html, { title, desc: fullDesc, canonical, image =
 
   if (localeChunk && !updated.includes(localeChunk)) {
     updated = updated.replace('</head>', `  <link rel="modulepreload" crossorigin href="${localeChunk}">\n</head>`);
+  }
+
+  const pageChunkHref = pageChunk ? pageChunkFor(pageChunk) : null;
+  if (pageChunkHref && !updated.includes(pageChunkHref)) {
+    // Pages built on request reuse the home page's HTML and swap this hint for the file they need
+    // (shared/page-shell.js), so the home page carries their names beside its own.
+    const others = pageChunk !== 'view-home' ? '' : Object.entries({
+      game: 'CartridgePlay', list: 'Explore', jam: 'Jam', maker: 'CreatorProfile', advertise: 'Advertise'
+    }).map(([page, name]) => [page, pageChunkFor(name)]).filter(([, href]) => href)
+      .map(([page, href]) => ` data-${page}="${href}"`).join('');
+    updated = updated.replace('</head>', `  <link rel="modulepreload" crossorigin href="${pageChunkHref}"${others ? ` data-page-code${others}` : ''}>\n</head>`);
   }
 
   if (isRtl && !updated.includes('rtl-mode')) {
@@ -631,7 +657,8 @@ async function generatePreRenderedRoutes() {
       let html = applyMetaReplacements(template, {
         title: fullTitle,
         desc,
-        canonical
+        canonical,
+        pageChunk: 'view-legal'
       }, loc);
       html = injectDynamicSchema(html, legalSchema);
       html = replaceAppMount(html, wrapInPortalShell(legalContent, routePath, loc));
@@ -731,7 +758,8 @@ async function generatePreRenderedRoutes() {
         title,
         desc,
         canonical,
-        image: catGames[0]?.thumbnail || null
+        image: catGames[0]?.thumbnail || null,
+        pageChunk: 'Category'
       }, loc);
       html = injectDynamicSchema(html, categorySchema);
       html = replaceAppMount(html, wrapInPortalShell(categoryHtml, routePath, loc));
@@ -828,7 +856,8 @@ async function generatePreRenderedRoutes() {
         title,
         desc,
         canonical,
-        image: tagGames[0]?.thumbnail || null
+        image: tagGames[0]?.thumbnail || null,
+        pageChunk: 'Tag'
       }, loc);
       html = injectDynamicSchema(html, tagSchema);
       html = replaceAppMount(html, wrapInPortalShell(tagHtml, routePath, loc));
@@ -970,7 +999,8 @@ async function generatePreRenderedRoutes() {
         title,
         desc,
         canonical,
-        image
+        image,
+        pageChunk: 'view-player'
       }, loc);
       html = injectDynamicSchema(html, schema);
       html = replaceAppMount(html, wrapInPortalShell(gameContent, routePath, loc));
@@ -994,6 +1024,7 @@ async function generatePreRenderedRoutes() {
       title: i18n.t('seo.search_title', { site: SITE_CONFIG.name }),
       desc: i18n.t('seo.search_desc', { site: SITE_CONFIG.name }),
       canonical: searchCanonical,
+      pageChunk: 'Search',
       robots: 'noindex, follow'
     }, loc);
     if (!fs.existsSync(searchDir)) fs.mkdirSync(searchDir, { recursive: true });
@@ -1005,6 +1036,7 @@ async function generatePreRenderedRoutes() {
       title: i18n.t('seo.favorites_title', { site: SITE_CONFIG.name }),
       desc: i18n.t('seo.favorites_desc', { site: SITE_CONFIG.name }),
       canonical: favCanonical,
+      pageChunk: 'Favorites',
       robots: 'noindex, nofollow'
     }, loc);
     if (!fs.existsSync(favDir)) fs.mkdirSync(favDir, { recursive: true });
@@ -1025,13 +1057,28 @@ async function generatePreRenderedRoutes() {
     let rootHtml = applyMetaReplacements(template, {
       title: i18n.t('seo.home_title', { site: SITE_CONFIG.name }),
       desc: i18n.t('seo.home_desc'),
-      canonical: homeCanonical
+      canonical: homeCanonical,
+      pageChunk: 'view-home'
     }, loc);
     rootHtml = replaceAppMount(rootHtml, homePrerenderMarkup);
 
     const homeDir = isEn ? distDir : path.join(distDir, loc);
     if (!fs.existsSync(homeDir)) fs.mkdirSync(homeDir, { recursive: true });
     fs.writeFileSync(path.join(homeDir, 'index.html'), rootHtml, 'utf8');
+
+    // Addresses with no page of their own (/me, /cartridge/...) are answered with this plain frame
+    // (public/_redirects). They used to get the home page, which showed for a moment first.
+    let frameHtml = applyMetaReplacements(template, {
+      title: SITE_CONFIG.name,
+      desc: i18n.t('seo.home_desc'),
+      canonical: homeCanonical,
+      robots: 'noindex, follow'
+    }, loc);
+    frameHtml = replaceAppMount(frameHtml, wrapInPortalShell(
+      '<div class="page-container shell-frame"><div class="skeleton-bento"></div></div>', isEn ? '/app-shell' : `/${loc}/app-shell`, loc));
+    const frameDir = path.join(homeDir, 'app-shell');
+    if (!fs.existsSync(frameDir)) fs.mkdirSync(frameDir, { recursive: true });
+    fs.writeFileSync(path.join(frameDir, 'index.html'), frameHtml, 'utf8');
   }
   i18n.setLocale('en');
   console.log(`[ Pre-render ] dist/index.html and localized homepages compiled with ${GAMES_DATABASE.length} instant-boot game cards.`);

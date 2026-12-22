@@ -398,6 +398,7 @@ try {
       const validHtml = await validPageRes.text();
       assert.ok(validHtml.includes('Edge Pong by Tester'));
       assert.ok(validHtml.includes('name="robots" content="noindex, nofollow"'));
+      assert.strictEqual(validHtml.match(/name="robots"/g).length, 1, 'robots meta must not be doubled');
 
       const validPageCachedRes = await cartridgePageGet({
         request: new Request(`${PROD_ORIGIN}/c/${created.id}`),

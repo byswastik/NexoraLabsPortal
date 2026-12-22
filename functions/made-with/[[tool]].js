@@ -119,6 +119,7 @@ export async function serveGalleryPage(context, id) {
     image: firstCover ? `${origin}${firstCover}` : undefined,
     ogType: 'website',
     jsonLd,
-    prerender
+    prerender,
+    page: 'list'
   });
 }

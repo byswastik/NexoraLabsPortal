@@ -85,6 +85,7 @@ export async function onRequestGet(context) {
     image: firstCover ? `${origin}${firstCover}` : undefined,
     ogType: 'website',
     jsonLd,
-    prerender
+    prerender,
+    page: 'jam'
   });
 }

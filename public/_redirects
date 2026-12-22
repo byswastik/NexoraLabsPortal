@@ -1,10 +1,12 @@
 # NexoraPlay Edge Redirects & SPA Rewrites (Cloudflare Pages)
 # 1. Legacy archived slugs redirect permanently (301) to closest real successor /game/<slug> (avoids Soft 404s)
 # 2. Legacy /manifest.json redirects cleanly to /manifest.webmanifest
-# 3. Dynamic non-prerendered SPA routes rewrite (200) to / while missing static files
+# 3. Dynamic non-prerendered SPA routes rewrite (200) to a built page while missing static files
 #    (e.g. /games/active/missing/index.html) serve public/404.html with HTTP 404.
 #    Never rewrite to /index.html: Pages answers that with a 308 to the home page, which sent
 #    /explore, /me and /create to the home page and made /cartridge/* and /legal/* 404.
+#    /create is the home page with the studio open. The others get the plain frame that
+#    scripts/generate-seo.js builds at /app-shell/, so the home page never shows first.
 
 /game/subway-runner              /game/neon-knight                  301
 /game/suika-merge                /game/draw-to-smash                301
@@ -53,43 +55,50 @@
 /manifest.json                   /manifest.webmanifest              301
 
 # Dynamic SPA routes without pre-rendered static directories (served alongside public/404.html)
-/cartridge/*                     /                        200
-/es/cartridge/*                  /                        200
-/pt-br/cartridge/*               /                        200
-/de/cartridge/*                  /                        200
-/fr/cartridge/*                  /                        200
-/tr/cartridge/*                  /                        200
-/ar/cartridge/*                  /                        200
-/ja/cartridge/*                  /                        200
+/cartridge/*                     /app-shell/              200
+/es/cartridge/*                  /es/app-shell/           200
+/pt-br/cartridge/*               /pt-br/app-shell/        200
+/de/cartridge/*                  /de/app-shell/           200
+/fr/cartridge/*                  /fr/app-shell/           200
+/tr/cartridge/*                  /tr/app-shell/           200
+/ar/cartridge/*                  /ar/app-shell/           200
+/ja/cartridge/*                  /ja/app-shell/           200
 
-/category/offline-ready          /                        200
-/es/category/offline-ready       /                        200
-/pt-br/category/offline-ready    /                        200
-/de/category/offline-ready       /                        200
-/fr/category/offline-ready       /                        200
-/tr/category/offline-ready       /                        200
-/ar/category/offline-ready       /                        200
-/ja/category/offline-ready       /                        200
+/category/offline-ready          /app-shell/              200
+/es/category/offline-ready       /es/app-shell/           200
+/pt-br/category/offline-ready    /pt-br/app-shell/        200
+/de/category/offline-ready       /de/app-shell/           200
+/fr/category/offline-ready       /fr/app-shell/           200
+/tr/category/offline-ready       /tr/app-shell/           200
+/ar/category/offline-ready       /ar/app-shell/           200
+/ja/category/offline-ready       /ja/app-shell/           200
 
-/legal/*                         /                        200
-/es/legal/*                      /                        200
-/pt-br/legal/*                   /                        200
-/de/legal/*                      /                        200
-/fr/legal/*                      /                        200
-/tr/legal/*                      /                        200
-/ar/legal/*                      /                        200
-/ja/legal/*                      /                        200
+/legal/*                         /app-shell/              200
+/es/legal/*                      /es/app-shell/           200
+/pt-br/legal/*                   /pt-br/app-shell/        200
+/de/legal/*                      /de/app-shell/           200
+/fr/legal/*                      /fr/app-shell/           200
+/tr/legal/*                      /tr/app-shell/           200
+/ar/legal/*                      /ar/app-shell/           200
+/ja/legal/*                      /ja/app-shell/           200
 
 # /create has no pre-rendered page, so a direct load or refresh needs the SPA shell too.
 /create                          /                        200
-/es/create                       /                        200
-/pt-br/create                    /                        200
-/de/create                       /                        200
-/fr/create                       /                        200
-/tr/create                       /                        200
-/ar/create                       /                        200
-/ja/create                       /                        200
+/es/create                       /es/                     200
+/pt-br/create                    /pt-br/                  200
+/de/create                       /de/                     200
+/fr/create                       /fr/                     200
+/tr/create                       /tr/                     200
+/ar/create                       /ar/                     200
+/ja/create                       /ja/                     200
 
 # Creator games: gallery, "my games" and moderation are client-side pages.
-/me                              /                        200
-/admin                           /                        200
+/es/me                           /es/app-shell/           200
+/pt-br/me                        /pt-br/app-shell/        200
+/de/me                           /de/app-shell/           200
+/fr/me                           /fr/app-shell/           200
+/tr/me                           /tr/app-shell/           200
+/ar/me                           /ar/app-shell/           200
+/ja/me                           /ja/app-shell/           200
+/me                              /app-shell/              200
+/admin                           /app-shell/              200

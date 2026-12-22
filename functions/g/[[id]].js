@@ -7,7 +7,7 @@
  */
 
 import { GAME_ID_RE, GAME_META_CACHE_SECONDS, coverUrlFor } from '../../shared/games-core.js';
-import { escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
+import { escapeHtmlAttr, gameStageMarkup, notFoundShell, serveShell, splitLanguage } from '../../shared/page-shell.js';
 
 /** Cuts `text` to at most `max` characters at a word break, with an ellipsis when cut. */
 function clampText(text, max) {
@@ -90,6 +90,7 @@ export async function onRequestGet(context) {
 
   const e = escapeHtmlAttr;
   const prerender = `
+    ${gameStageMarkup({ title: row.title, author: `by ${row.author}`, cover, lang: splitLanguage(new URL(context.request.url).pathname).lang })}
     <article class="prerender-page">
       <h1>${e(row.title)}</h1>
       <p>A free browser game by <a href="/u/${e(row.creator_id)}">${e(row.author)}</a>, made with ${e(tool)}.</p>
@@ -110,6 +111,7 @@ export async function onRequestGet(context) {
     image,
     ogType: 'website',
     jsonLd: listed ? jsonLd : undefined,
-    prerender
+    prerender,
+    page: 'game'
   });
 }

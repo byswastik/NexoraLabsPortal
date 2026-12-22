@@ -611,6 +611,39 @@ await check('tool pages, the gallery page and game pages replace the home conten
   // A picked game's link preview says why it was picked.
   assert.match(html, /<meta name="description" content="Picked by Nexora: A tidy little hopper\. /);
   assert.doesNotMatch(html, /byog-hero-title/);
+  // Before any script runs, the visitor sees that game's own stage, not the home page.
+  assert.match(html, /class="shell-stage-name">Comet Hop</);
+  assert.match(html, /<body class="on-game-page"/);
+});
+
+await check('each page asks early for its own code, and a language address works on a reload', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const hint = '<link rel="modulepreload" crossorigin href="/assets/view-home.a.js" data-page-code data-game="/assets/CartridgePlay.b.js" data-list="/assets/Explore.c.js">';
+  const asked = [];
+  env.ASSETS = { fetch: async (r) => {
+    const { pathname } = new URL(r.url);
+    asked.push(pathname);
+    if (pathname !== '/' && pathname !== '/de/') return new Response('<h1>404</h1>', { status: 404 });
+    return new Response(HOME_SHELL.replace('</head>', `${hint}</head>`).replace('<html>', `<html lang="${pathname === '/' ? 'en' : 'de'}">`), { status: 200 });
+  } };
+  const id = (await publish({ title: 'Comet Hop', tool: 'claude', requestListing: true })).json.game.id;
+  const get = async (fn, path, params) => (await fn({ request: new Request(`${ORIGIN}${path}`), env, waitUntil() {}, params })).text();
+
+  let html = await get(gamePageGet, `/g/${id}`, { id });
+  assert.match(html, /<link rel="modulepreload" crossorigin href="\/assets\/CartridgePlay\.b\.js">/);
+  assert.doesNotMatch(html, /view-home\.a\.js|data-page-code/);
+  html = await get(exploreGet, '/explore', {});
+  assert.match(html, /href="\/assets\/Explore\.c\.js"/);
+  // No file listed for makers here: no hint at all beats the home page's.
+  assert.doesNotMatch(await get(madeWithGet, '/made-with/claude', { tool: ['claude'] }), /view-home/);
+
+  html = await get(gamePageGet, `/de/g/${id}`, { lang: 'de', id });
+  assert.ok(asked.includes('/de/'), 'the German shell is used');
+  assert.match(html, /<html lang="de">/);
+  assert.match(html, /<span>Alle Spiele<\/span>/);
+  assert.match(html, new RegExp(`<link rel="canonical" href="${ORIGIN}/g/${id}"`), 'one address for search engines');
+  html = await get(exploreGet, '/de/explore', { lang: 'de' });
+  assert.match(html, new RegExp(`<link rel="canonical" href="${ORIGIN}/explore"`));
 });
 
 await check('the weekly theme page is served with its own crawlable entry list', async () => {
