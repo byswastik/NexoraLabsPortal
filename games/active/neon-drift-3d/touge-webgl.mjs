@@ -29,7 +29,12 @@ function createSkyDome(THREE, withClouds = true) {
       uHazeColor: { value: new THREE.Color('#8c5266') },
       uSunDir: { value: new THREE.Vector3(SUN_DIR[0], SUN_DIR[1], SUN_DIR[2]).normalize() },
       uTime: { value: 0 },
-      uClouds: { value: withClouds ? 1 : 0 }
+      uClouds: { value: withClouds ? 1 : 0 },
+      uGlowTint: { value: new THREE.Vector3(1, 1, 1) },
+      uCloudTint: { value: new THREE.Vector3(1, 1, 1) },
+      uCore: { value: 1 },
+      uStars: { value: 0 },
+      uAurora: { value: 0 }
     },
     vertexShader: `
       varying vec3 vWorldDir;
@@ -47,6 +52,11 @@ function createSkyDome(THREE, withClouds = true) {
       uniform vec3 uSunDir;
       uniform float uTime;
       uniform float uClouds;
+      uniform vec3 uGlowTint;
+      uniform vec3 uCloudTint;
+      uniform float uCore;
+      uniform float uStars;
+      uniform float uAurora;
       varying vec3 vWorldDir;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float vnoise(vec2 p) {
@@ -77,7 +87,21 @@ function createSkyDome(THREE, withClouds = true) {
         col = mix(col, uTopColor, smoothstep(0.4, 0.88, h));
         col = mix(col, horizon * 0.82, 1.0 - smoothstep(-0.08, 0.0, d.y));
         float sunGlow = pow(sunDot, 18.0) * 0.6 + pow(sunDot, 4.0) * 0.22;
-        col += vec3(1.0, 0.72, 0.4) * sunGlow;
+        col += vec3(1.0, 0.72, 0.4) * uGlowTint * sunGlow;
+        if (uStars > 0.02 && d.y > 0.02) {
+          vec2 sp = d.xz / (d.y + 0.35) * 42.0;
+          vec2 cell = floor(sp);
+          float seed = hash(cell);
+          float spark = 1.0 - smoothstep(0.02, 0.13, length(fract(sp) - 0.5));
+          col += vec3(0.85, 0.92, 1.0) * step(0.93, seed) * spark * uStars * smoothstep(0.04, 0.25, h) * (0.55 + 0.45 * sin(uTime * 1.6 + seed * 90.0));
+        }
+        if (uAurora > 0.02 && d.y > 0.0) {
+          float sway = fbm(vec2(d.x * 2.4 + uTime * 0.05, uTime * 0.03)) * 0.24;
+          float foot = h - 0.1 - sway;
+          float curtain = smoothstep(0.0, 0.025, foot) * exp(-foot * 6.5);
+          float rays = 0.55 + 0.45 * vnoise(vec2(d.x * 26.0 + uTime * 0.25, 3.0));
+          col += mix(vec3(0.12, 0.85, 0.5), vec3(0.35, 0.3, 0.95), smoothstep(0.02, 0.3, foot)) * curtain * rays * uAurora * 0.75;
+        }
         if (uClouds > 0.5 && d.y > 0.0) {
           vec2 cp = d.xz / (d.y + 0.14) * 1.15 + vec2(uTime * 0.011, uTime * 0.0035);
           float n = fbm(cp);
@@ -86,11 +110,11 @@ function createSkyDome(THREE, withClouds = true) {
           float rim = (1.0 - smoothstep(0.5, 0.62, n)) * cloud;
           vec3 shade = mix(vec3(0.33, 0.2, 0.36), vec3(0.62, 0.34, 0.46), h * 1.6);
           vec3 lit = vec3(1.0, 0.6, 0.38) * (0.35 + 0.9 * pow(sunDot, 3.0)) + vec3(0.35, 0.16, 0.22);
-          vec3 cloudCol = mix(shade, lit, 0.35 + 0.45 * towardSun);
+          vec3 cloudCol = min(mix(shade, lit, 0.35 + 0.45 * towardSun) * uCloudTint, vec3(1.0));
           col = mix(col, cloudCol, cloud * 0.88);
-          col += vec3(1.0, 0.55, 0.3) * rim * pow(sunDot, 2.0) * 0.55;
+          col += vec3(1.0, 0.55, 0.3) * uGlowTint * rim * pow(sunDot, 2.0) * 0.55;
         }
-        float sunCore = smoothstep(0.9965, 0.9985, sunDot);
+        float sunCore = smoothstep(0.9965, 0.9985, sunDot) * uCore;
         col = mix(col, vec3(1.0, 0.95, 0.78), sunCore);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -107,11 +131,8 @@ function createMountainRing(THREE, radius, segments, elevFn, topHex, baseHex, ri
   const geo = new THREE.CylinderGeometry(radius, radius, 1, segments, 1, true);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
-  const top = new THREE.Color(topHex);
-  const base = new THREE.Color(baseHex);
-  const rim = new THREE.Color(rimHex);
+  const blend = new Float32Array(pos.count); // -1 at the foot, else how much sun the crest catches
   const sunAng = Math.atan2(SUN_DIR[2], SUN_DIR[0]);
-  const tmp = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
@@ -121,19 +142,28 @@ function createMountainRing(THREE, radius, segments, elevFn, topHex, baseHex, ri
       const elev = Math.max(0.5, elevFn(ang)) * Math.PI / 180;
       pos.setY(i, radius * Math.tan(elev));
       const facing = Math.max(0, Math.cos(ang - sunAng));
-      tmp.copy(top).lerp(rim, Math.pow(facing, 6) * 0.55);
+      blend[i] = Math.pow(facing, 6) * 0.55;
     } else {
       pos.setY(i, -radius * Math.tan(2.5 * Math.PI / 180));
-      tmp.copy(base);
+      blend[i] = -1;
     }
-    colors[i * 3] = tmp.r;
-    colors[i * 3 + 1] = tmp.g;
-    colors[i * 3 + 2] = tmp.b;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
+  const top = new THREE.Color(), base = new THREE.Color(), rim = new THREE.Color(), tmp = new THREE.Color();
+  mesh.userData.paint = (topCol, baseCol, rimCol) => {
+    top.set(topCol); base.set(baseCol); rim.set(rimCol);
+    for (let i = 0; i < blend.length; i++) {
+      if (blend[i] < 0) tmp.copy(base); else tmp.copy(top).lerp(rim, blend[i]);
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
+    }
+    geo.attributes.color.needsUpdate = true;
+  };
+  mesh.userData.paint(topHex, baseHex, rimHex);
   return mesh;
 }
 
@@ -1131,7 +1161,8 @@ export async function initTougeWebGL(options = {}) {
   const MAX_ROCKS = 90;
   const vegMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const rockMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  const pineInst = new THREE.InstancedMesh(buildPineGeometry(THREE), vegMat, MAX_PINES);
+  const pineMat = vegMat.clone(); // its own copy, so snow can lie on the pines alone
+  const pineInst = new THREE.InstancedMesh(buildPineGeometry(THREE), pineMat, MAX_PINES);
   const leafInst = new THREE.InstancedMesh(buildBroadleafGeometry(THREE), vegMat, MAX_BROADLEAF);
   const rockInst = new THREE.InstancedMesh(buildRockGeometry(THREE), rockMat, MAX_ROCKS);
   const pineTints = ['#ffffff', '#d9e6d2', '#c4d4c0', '#e8efd9'];
@@ -1678,6 +1709,18 @@ export async function initTougeWebGL(options = {}) {
   skidInst.count = 0;
   skidInst.renderOrder = 1;
   scene.add(skidInst);
+  // Headlight pool on the road ahead, lit once the sun is down
+  const headGeo = new THREE.PlaneGeometry(9.5, 19);
+  headGeo.rotateX(-Math.PI / 2);
+  headGeo.translate(0, 0, -12.2);
+  const headMat = new THREE.MeshBasicMaterial({
+    map: glowTex, color: '#ffe9bf', transparent: true, opacity: 0, depthWrite: false, fog: false,
+    blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4
+  });
+  const headPool = new THREE.Mesh(headGeo, headMat);
+  headPool.renderOrder = 2;
+  headPool.visible = false;
+  scene.add(headPool);
   const skids = Array.from({ length: SKID_MAX }, () => ({ on: false, p0: 0, p1: 0, x0: 0, x1: 0 }));
   let skidCursor = 0;
   const lastWheel = [{ ok: false, pos: 0, x: 0 }, { ok: false, pos: 0, x: 0 }];
@@ -1719,6 +1762,53 @@ export async function initTougeWebGL(options = {}) {
   const pineTintCols = pineTints.map((h) => new THREE.Color(h));
   const leafTintCols = leafTints.map((h) => new THREE.Color(h));
   const rockTintCols = rockTints.map((h) => new THREE.Color(h));
+
+  // The look of the current stage, sent by the game: only touched when it changes
+  let lookKey = '';
+  let broad = 0;
+  const verge = new THREE.Color('#899365');
+  const outer = new THREE.Color('#4b6c55');
+  const pineMul = new THREE.Color(1, 1, 1);
+  const rockMul = new THREE.Color(1, 1, 1);
+  function applyLook(state) {
+    const g = state.look;
+    if (!g || state.lookKey === lookKey) return;
+    lookKey = state.lookKey;
+    broad = state.broad || 0;
+    const u = skyDome.material.uniforms;
+    u.uTopColor.value.set(g.top);
+    u.uMidColor.value.set(g.mid);
+    u.uWarmColor.value.set(g.warm);
+    u.uHorizonColor.value.set(g.horizon);
+    u.uHazeColor.value.set(g.haze);
+    u.uGlowTint.value.fromArray(g.glowT);
+    u.uCloudTint.value.fromArray(g.cloudT);
+    u.uCore.value = g.core;
+    u.uStars.value = state.lookKey === '0>0:1' ? 0 : state.stars || 0;
+    u.uAurora.value = state.aurora || 0;
+    scene.fog.color.set(g.fog);
+    scene.fog.density = g.fogD;
+    scene.background.set(g.fog);
+    hemiLight.color.set(g.hemiSky);
+    hemiLight.groundColor.set(g.hemiGround);
+    hemiLight.intensity = g.hemiI;
+    sunLight.color.set(g.sun);
+    sunLight.intensity = g.sunI;
+    rimLight.color.set(g.rim);
+    rimLight.intensity = g.rimI;
+    [farRidge, midRidge, nearRidge].forEach((ring, i) => ring.userData.paint(...g.ridges[i]));
+    valleyFloor.material.color.set(g.valley);
+    pineMat.emissive.set(g.pineGlow);
+    pineMul.set(g.pine);
+    rockMul.set(g.rock);
+    verge.set(g.verge);
+    outer.set(g.outer);
+    pineTints.forEach((h, i) => pineTintCols[i].set(h).multiply(pineMul));
+    rockTints.forEach((h, i) => rockTintCols[i].set(h).multiply(rockMul));
+    g.leaves.forEach((h, i) => leafTintCols[i].set(h));
+    headMat.opacity = (state.night || 0) * 0.5;
+    headPool.visible = headMat.opacity > 0.05;
+  }
 
   function placeInstance(inst, idx, x, y, z, rotY, sx, sy, sz, tiltZ) {
     dummyObj.position.set(x, y, z);
@@ -1765,6 +1855,7 @@ export async function initTougeWebGL(options = {}) {
   function syncState(state) {
     if (destroyed || !state) return;
 
+    applyLook(state);
     const dt = Math.max(0.001, Math.min(state.dt || 0.016, 0.05));
     elapsed += dt;
     const segments = state.segments || [];
@@ -1879,8 +1970,8 @@ export async function initTougeWebGL(options = {}) {
 
       // Grass verges: dry grass by the road, deep forest further out
       const shade = band ? 1.0 : 0.93;
-      const vR = (isBridge ? 0.09 : 0.25) * shade, vG = (isBridge ? 0.15 : 0.29) * shade, vB = (isBridge ? 0.24 : 0.13) * shade;
-      const oR = (isBridge ? 0.05 : 0.07) * shade, oG = (isBridge ? 0.09 : 0.15) * shade, oB = (isBridge ? 0.16 : 0.09) * shade;
+      const vR = (isBridge ? 0.09 : verge.r) * shade, vG = (isBridge ? 0.15 : verge.g) * shade, vB = (isBridge ? 0.24 : verge.b) * shade;
+      const oR = (isBridge ? 0.05 : outer.r) * shade, oG = (isBridge ? 0.09 : outer.g) * shade, oB = (isBridge ? 0.16 : outer.b) * shade;
       const dropY = isBridge ? y - 8.0 : y - 0.12;
       writeStrip(groundGeo, 0, i, x - 76, dropY - 2.5, z, x - ROAD_HALF_WIDTH - 0.9, y - 0.04, z, oR, oG, oB, vR, vG, vB, texV * 0.6);
       writeStrip(groundGeo, 1, i, x + ROAD_HALF_WIDTH + 0.9, y - 0.04, z, x + 76, dropY - 2.5, z, vR, vG, vB, oR, oG, oB, texV * 0.6);
@@ -1968,7 +2059,7 @@ export async function initTougeWebGL(options = {}) {
           const sc = 0.8 + ihash(salt * 11 + 4) * 0.7;
           const h = ihash(salt * 13 + 5);
           const sway = Math.sin(elapsed * 1.5 + h * 6.283) * swayAmp;
-          if (h < 0.62 && pineUsed < MAX_PINES) {
+          if (h < 0.62 * (1 - broad) && pineUsed < MAX_PINES) {
             pineInst.setColorAt(pineUsed, pineTintCols[Math.floor(h * 40) % pineTintCols.length]);
             placeInstance(pineInst, pineUsed++, px, gy, pz, h * 6.283, sc, sc * (0.9 + h * 0.4), sc, sway);
           } else if (leafUsed < MAX_BROADLEAF) {
@@ -1987,7 +2078,7 @@ export async function initTougeWebGL(options = {}) {
             const pz = z - f * STEP_Z;
             const sc = 1.0 + ihash(rs + 4) * 0.9;
             const h = ihash(rs + 5);
-            if (h < 0.72 && pineUsed < MAX_PINES) {
+            if (h < 0.72 * (1 - broad) && pineUsed < MAX_PINES) {
               pineInst.setColorAt(pineUsed, pineTintCols[Math.floor(h * 40) % pineTintCols.length]);
               placeInstance(pineInst, pineUsed++, px, gy, pz, h * 6.283, sc, sc * (0.9 + h * 0.5), sc, 0);
             } else if (leafUsed < MAX_BROADLEAF) {
@@ -2043,6 +2134,10 @@ export async function initTougeWebGL(options = {}) {
     const carSample = sampleSpline(BEHIND_STEPS + baseFrac);
     const carY = carSample.y + 0.04;
     playerRoot.position.set(renderedCarX, carY, 0.6);
+    if (headPool.visible) {
+      headPool.position.set(renderedCarX, carY + 0.06, 0.6);
+      headPool.rotation.y = splineYaw[BEHIND_STEPS + 2] * 0.5 + bodyYaw * 0.4;
+    }
     playerBodyContainer.rotation.set(bodyPitch, bodyYaw, bodyRoll);
     playerBodyContainer.position.y = buzz;
 

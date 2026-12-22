@@ -4,7 +4,7 @@ Rival | Rival | Rival | Rivale | Rival | Rakip | المنافس | ライバル
 Credits | Créditos | Créditos | Credits | Crédits | Kredi | الرصيد | 賞金
 km/h | km/h | km/h | km/h | km/h | km/s | كم/س | km/h
 Brake | Freno | Freio | Bremse | Frein | Fren | فرامل | ブレーキ
-Drift down the mountain pass and dodge the traffic. | Baja el puerto derrapando y esquiva el tráfico. | Desça a serra no drift e desvie do trânsito. | Drifte den Bergpass hinab und weiche dem Verkehr aus. | Descends le col en dérapant et évite le trafic. | Dağ geçidinden kayarak in, trafikten kaç. | انزلق نزولًا في الممر الجبلي وتفادَ السيارات. | 峠をドリフトで下り、車をよけよう。
+Drift down the mountain from sunset to sunrise. | Derrapa montaña abajo, del atardecer al amanecer. | Desça a serra derrapando, do pôr do sol ao amanhecer. | Drifte den Berg hinab, vom Sonnenuntergang bis zum Morgen. | Dévale la montagne en drift, du coucher au lever du soleil. | Gün batımından gün doğumuna dağdan aşağı drift yap. | انجرف نزولًا من الجبل من الغروب حتى الشروق. | 夕暮れから夜明けまで、峠をドリフトで駆け下りろ。
 Garage | Garaje | Garagem | Garage | Garage | Garaj | المرآب | ガレージ
 Track builder | Editor de pistas | Editor de pistas | Streckenbau | Éditeur de piste | Pist yapıcı | محرر الطرق | コース作成
 Cars | Coches | Carros | Autos | Voitures | Arabalar | السيارات | 車
@@ -71,3 +71,7 @@ Bumper gone | Sin parachoques | Sem para-choque | Stoßstange weg | Pare-chocs p
 Stage # clear +# | Etapa # superada +# | Etapa # concluída +# | Etappe # geschafft +# | Étape # réussie +# | #. etap tamam +# | اكتملت المرحلة # +# | ステージ#クリア +#
 Nitro x# | Nitro x# | Nitro x# | Nitro x# | Nitro x# | Nitro x# | نيترو x# | ニトロ x#
 Full nitro! | ¡Nitro lleno! | Nitro cheio! | Volles Nitro! | Nitro pleine ! | Nitro dolu! | نيترو ممتلئ! | ニトロ満タン！
+Moonlit Cedars | Cedros a la luz de la luna | Cedros ao luar | Zedern im Mondlicht | Cèdres au clair de lune | Ay ışığında sedirler | أشجار أرز تحت القمر | 月明かりの杉
+Midnight Snow | Nieve de medianoche | Neve da meia-noite | Mitternachtsschnee | Neige de minuit | Gece yarısı karı | ثلج منتصف الليل | 真夜中の雪
+Cherry Dawn | Amanecer entre cerezos | Amanhecer nas cerejeiras | Kirschblüten am Morgen | Aube des cerisiers | Kirazlarda şafak | فجر أزهار الكرز | 桜の夜明け
+Morning Valley | Valle matinal | Vale da manhã | Tal am Morgen | Vallée du matin | Sabah vadisi | وادي الصباح | 朝の谷

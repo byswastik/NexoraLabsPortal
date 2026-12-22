@@ -25,7 +25,7 @@ const ONLY = (process.env.GAMES || '').split(',').map((s) => s.trim()).filter(Bo
 const PORT = Number(process.env.LATER_LEVELS_PORT || 8813);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const TYPES = {
-  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.glb': 'model/gltf-binary', '.css': 'text/css', '.json': 'application/json',
   '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2'
 };
 const log = (line) => process.stdout.write(`${line}\n`);
@@ -36,6 +36,7 @@ const range = (list, make) => list.map(make);
 // name, the code that gets there, milliseconds to let it run, keys to hold meanwhile (computer only)
 export const SCENES = {
   'neon-drift-3d': [
+    ['stage-1', 'window.startGame();', 2200],
     ...range([1, 2, 3, 4], (s) => [`stage-${s + 1}`, `window.startGame(); ${wait(500)} stagesCleared = ${s}; position = (${s} * STAGE_SEGMENTS + 260) * SEGMENT_LENGTH; speed = 280;`, 1400]),
     ['finish', `window.startGame(); ${wait(500)} stagesCleared = STAGES - 1; distanceTraveled = 48200; position = (NUM_SEGMENTS - 90) * SEGMENT_LENGTH; speed = 340;`, 6500]
   ],
@@ -116,6 +117,8 @@ const VIEWS = [
   ['desk', { viewport: { width: 1280, height: 720 } }],
   ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }]
 ];
+// Touge has a second, 3D renderer that machines without a graphics card skip: film it once per stage, small
+const VIEW_3D = ['desk-3d', { viewport: { width: 640, height: 360 } }];
 
 async function visit(browser, id, [name, code, ms, keys], [view, options]) {
   const problems = [];
@@ -123,13 +126,15 @@ async function visit(browser, id, [name, code, ms, keys], [view, options]) {
   const page = await context.newPage();
   page.on('pageerror', (e) => problems.push(String(e.message || e).slice(0, 200)));
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text().slice(0, 200)); });
+  if (view === 'desk-3d') await page.addInitScript(() => { window.__NEXORA_FORCE_WEBGL = true; });
   try {
     await page.goto(`${ORIGIN}/games/active/${id}/index.html`, { waitUntil: 'load' });
     await page.waitForTimeout(900);
+    if (view === 'desk-3d') await page.waitForFunction(() => window.__tougeWebGL && window.__tougeWebGL.ready, null, { timeout: 90000 });
     await page.mouse.move(5, 5);
     await page.evaluate((c) => window.__at(c), code);
     if (view === 'desk') for (const k of keys || []) await page.keyboard.down(k);
-    await page.waitForTimeout(ms);
+    await page.waitForTimeout(view === 'desk-3d' ? ms * 3 : ms);
     await shot(page, `${id}-${name}-${view}`);
   } catch (err) {
     problems.push(String(err.message || err).split('\n')[0].slice(0, 200));
@@ -147,7 +152,7 @@ async function main() {
   for (const [id, scenes] of Object.entries(SCENES)) {
     if (ONLY.length && !ONLY.includes(id)) continue;
     for (const scene of scenes) {
-      for (const view of VIEWS) {
+      for (const view of id === 'neon-drift-3d' ? [...VIEWS, VIEW_3D] : VIEWS) {
         const problems = await visit(browser, id, scene, view);
         if (problems.length) bad += 1;
         log(`${problems.length ? 'BAD ' : 'OK  '} ${id}  ${scene[0]}  ${view[0]}${problems.length ? `  ${problems.slice(0, 3).join(' | ')}` : ''}`);
