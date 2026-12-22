@@ -370,8 +370,13 @@ jobs:
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps chromium
 
-      - name: Flagship frame-rate gates
-        run: npm run test:gpu
+      - name: Touge Legends 3D frame-rate gate
+        run: node scripts/test-touge-v2.js
+
+      # Its own step, so it still runs when the 3D gate above finds no graphics card
+      - name: Aegis Rampart and Draw & Smash checks
+        if: always()
+        run: node scripts/test-flagships-v2.js
 
       - name: Games QA spec (includes 60fps benchmarks)
         if: always()
