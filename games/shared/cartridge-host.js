@@ -2,6 +2,8 @@
 // Only the direct parent (the portal's CartridgePlay view) may supply it, and only once.
 (function () {
   if (!window.parent || window.parent === window) return;
+  // Never write a cartridge with the site's own origin: only inside a sandbox with no origin.
+  if (self.origin !== 'null') return;
   var loaded = false;
   function onMessage(event) {
     if (loaded || event.source !== window.parent) return;
