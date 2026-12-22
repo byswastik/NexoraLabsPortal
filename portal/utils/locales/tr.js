@@ -118,9 +118,6 @@ export default {
       "share_card": "Kartı paylaş",
       "download_png": "Resmi indir",
       "challenge_friend": "Arkadaşına meydan oku",
-      "verified_record": "NEXORAPLAY · İMZALI MEYDAN OKUMA",
-      "local_run": "NEXORAPLAY · YEREL SKOR",
-      "high_score_record": "YÜKSEK SKOR REKORU",
       "rank_tier": "Rütbe",
       "player": "Oyuncu",
       "link_copied": "Bağlantı kopyalandı.",
@@ -517,7 +514,9 @@ export default {
     "beat_title": "{game} skorumu geç",
     "beat_text": "{game} oyununda {score} puan yaptım. Geçebilir misin?",
     "card_aria": "{game} skor kartı: {score}",
-    "opened": "Paylaşım penceresi açıldı."
+    "opened": "Paylaşım penceresi açıldı.",
+    "card_score": "Skorum",
+    "card_dare": "Geçebilir misin?"
   },
   "home_page": {
     "intro_title": "Ücretsiz oyunlar, doğrudan tarayıcında",

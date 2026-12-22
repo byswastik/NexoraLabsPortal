@@ -118,9 +118,6 @@ export default {
       "share_card": "Compartir tarjeta",
       "download_png": "Descargar imagen",
       "challenge_friend": "Retar a un amigo",
-      "verified_record": "NEXORAPLAY · DESAFÍO FIRMADO",
-      "local_run": "NEXORAPLAY · PUNTUACIÓN LOCAL",
-      "high_score_record": "RÉCORD DE PUNTUACIÓN",
       "rank_tier": "Rango",
       "player": "Jugador",
       "link_copied": "Enlace copiado.",
@@ -519,7 +516,9 @@ export default {
     "beat_title": "Supera mi puntuación en {game}",
     "beat_text": "Hice {score} puntos en {game}. ¿Puedes superarme?",
     "card_aria": "Tarjeta de puntuación de {game}: {score}",
-    "opened": "Ventana para compartir abierta."
+    "opened": "Ventana para compartir abierta.",
+    "card_score": "Mi puntuación",
+    "card_dare": "¿Puedes superarlo?"
   },
   "home_page": {
     "intro_title": "Juegos gratis, directo en tu navegador",

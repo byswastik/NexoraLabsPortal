@@ -118,9 +118,6 @@ export default {
       "share_card": "Share card",
       "download_png": "Download picture",
       "challenge_friend": "Challenge a friend",
-      "verified_record": "NEXORAPLAY · SIGNED CHALLENGE",
-      "local_run": "NEXORAPLAY · LOCAL SCORE",
-      "high_score_record": "HIGH SCORE RECORD",
       "rank_tier": "Rank",
       "player": "Player",
       "link_copied": "Link copied.",
@@ -522,7 +519,9 @@ export default {
     "beat_title": "Beat my score in {game}",
     "beat_text": "I scored {score} in {game}. Can you beat it?",
     "card_aria": "Score card for {game}: {score}",
-    "opened": "Share window opened."
+    "opened": "Share window opened.",
+    "card_score": "My score",
+    "card_dare": "Can you beat it?"
   },
   "home_page": {
     "intro_title": "Free games, right in your browser",

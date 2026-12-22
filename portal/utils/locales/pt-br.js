@@ -118,9 +118,6 @@ export default {
       "share_card": "Compartilhar cartão",
       "download_png": "Baixar imagem",
       "challenge_friend": "Desafiar um amigo",
-      "verified_record": "NEXORAPLAY · DESAFIO ASSINADO",
-      "local_run": "NEXORAPLAY · PONTUAÇÃO LOCAL",
-      "high_score_record": "RECORDE DE PONTOS",
       "rank_tier": "Classificação",
       "player": "Jogador",
       "link_copied": "Link copiado.",
@@ -519,7 +516,9 @@ export default {
     "beat_title": "Supere minha pontuação em {game}",
     "beat_text": "Fiz {score} pontos em {game}. Consegue superar?",
     "card_aria": "Cartão de pontuação de {game}: {score}",
-    "opened": "Janela de compartilhar aberta."
+    "opened": "Janela de compartilhar aberta.",
+    "card_score": "Minha pontuação",
+    "card_dare": "Consegue superar?"
   },
   "home_page": {
     "intro_title": "Jogos grátis, direto no seu navegador",

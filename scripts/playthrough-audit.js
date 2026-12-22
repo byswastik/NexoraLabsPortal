@@ -970,6 +970,44 @@ async function run() {
       }
       return notes.join(', ');
     });
+    // The picture players send to friends: cover art, their score and a dare, in their language.
+    await step('Share card shows the game, the score and a dare', async () => {
+      const seen = [];
+      for (const [lang, game, score, viewport] of [['en', 'neon-knight', 8450, { width: 1280, height: 860 }], ['tr', 'neon-drift-3d', 1284500, { width: 390, height: 844 }],
+        ['ar', 'quantum-pinball', 96300, { width: 1280, height: 860 }], ['en', 'laser-path', 0, { width: 390, height: 844 }]]) {
+        const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: viewport.width < 500, hasTouch: viewport.width < 500 });
+        try {
+          await ctx.addInitScript(([l, g, n]) => {
+            try {
+              localStorage.setItem('nexora_locale', l);
+              if (n) localStorage.setItem(`nexora_highscore_${g}`, String(n));
+            } catch (_) {}
+          }, [lang, game, score]);
+          const p = await ctx.newPage();
+          await p.goto(`${ORIGIN}/game/${game}`, { waitUntil: 'load' });
+          await p.waitForTimeout(3500);
+          await p.evaluate(() => document.getElementById('ctrl-share-btn').click());
+          await p.waitForSelector('#share-card-modal:not(.hidden) #share-canvas', { timeout: 8000 });
+          await p.waitForTimeout(1500);
+          await shot(p, `share-card-${lang}-${game}`);
+          const card = await p.evaluate(() => {
+            const c = document.getElementById('share-canvas');
+            const px = c.getContext('2d').getImageData(c.width - 420, 40, 300, 200).data;
+            const tones = new Set();
+            for (let i = 0; i < px.length; i += 160) tones.add((px[i] >> 4) * 256 + (px[i + 1] >> 4) * 16 + (px[i + 2] >> 4));
+            const r = c.getBoundingClientRect();
+            return { size: `${c.width}x${c.height}`, tones: tones.size, shown: Math.round(r.width), inView: r.left >= 0 && r.right <= innerWidth + 1 };
+          });
+          expect(card.size === '1200x630', `share card is ${card.size}`);
+          expect(lang === 'ar' || card.tones > 12, `no cover art on the ${game} card (${card.tones} tones)`);
+          expect(card.inView, `the ${game} card runs off the screen`);
+          seen.push(`${lang} ${game}: ${card.tones} tones, ${card.shown}px wide`);
+        } finally {
+          await ctx.close().catch(() => {});
+        }
+      }
+      return seen.join('; ');
+    });
     // German has the longest words and Japanese the widest letters: nothing may be cut or push the page wide.
     await step('Every language: no cut words, no page wider than the screen', async () => {
       const cut = [];

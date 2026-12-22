@@ -677,7 +677,16 @@ await runCheck('ShareCardModal.drawCanvas decodes screenshot via createImageBitm
     beginPath: () => {},
     moveTo: () => {},
     lineTo: () => {},
-    stroke: () => {}
+    arc: () => {},
+    arcTo: () => {},
+    closePath: () => {},
+    stroke: () => {},
+    fill: () => {},
+    save: () => {},
+    restore: () => {},
+    translate: () => {},
+    rotate: () => {},
+    measureText: (text) => ({ width: String(text).length * 20 })
   };
 
   const mockCanvas = {

@@ -118,9 +118,6 @@ export default {
       "share_card": "カードを共有",
       "download_png": "画像を保存",
       "challenge_friend": "友達に挑戦",
-      "verified_record": "NEXORAPLAY · 署名つきチャレンジ",
-      "local_run": "NEXORAPLAY · ローカル記録",
-      "high_score_record": "ハイスコア記録",
       "rank_tier": "ランク",
       "player": "プレイヤー",
       "link_copied": "リンクをコピーしました。",
@@ -517,7 +514,9 @@ export default {
     "beat_title": "{game}のスコアを超えてみて",
     "beat_text": "{game}で{score}点を取ったよ。超えられる？",
     "card_aria": "{game}のスコアカード：{score}",
-    "opened": "シェア画面を開きました。"
+    "opened": "シェア画面を開きました。",
+    "card_score": "マイスコア",
+    "card_dare": "超えられる？"
   },
   "home_page": {
     "intro_title": "無料ゲームをブラウザですぐに",

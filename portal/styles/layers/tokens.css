@@ -50,12 +50,21 @@
 }
 
 @layer tokens {
+  /* Each font has a second, tiny file with the Turkish letters; only pages that show one load it */
   @font-face {
     font-family: 'Plus Jakarta Sans';
     src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
     font-weight: 500 800;
     font-style: normal;
     font-display: swap;
+  }
+  @font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('/fonts/plus-jakarta-sans-turkish.woff2') format('woff2');
+    font-weight: 500 800;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+011E-011F, U+0130, U+015E-015F;
   }
 
   @font-face {
@@ -65,6 +74,14 @@
     font-style: normal;
     font-display: swap;
   }
+  @font-face {
+    font-family: 'Inter';
+    src: url('/fonts/inter-turkish.woff2') format('woff2');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+011E-011F, U+0130, U+015E-015F;
+  }
 
   @font-face {
     font-family: 'JetBrains Mono';
@@ -72,6 +89,14 @@
     font-weight: 600 700;
     font-style: normal;
     font-display: swap;
+  }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    src: url('/fonts/jetbrains-mono-turkish.woff2') format('woff2');
+    font-weight: 600 700;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+011E-011F, U+0130, U+015E-015F;
   }
 
   :root,

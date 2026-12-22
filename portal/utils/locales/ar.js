@@ -118,9 +118,6 @@ export default {
       "share_card": "مشاركة البطاقة",
       "download_png": "تنزيل الصورة",
       "challenge_friend": "تحدَّ صديقك",
-      "verified_record": "NEXORAPLAY · تحدٍّ موقّع",
-      "local_run": "NEXORAPLAY · نتيجة محلية",
-      "high_score_record": "الرقم القياسي",
       "rank_tier": "المستوى",
       "player": "اللاعب",
       "link_copied": "تم نسخ الرابط.",
@@ -517,7 +514,9 @@ export default {
     "beat_title": "تغلّب على نتيجتي في {game}",
     "beat_text": "سجّلت {score} في {game}. هل يمكنك التغلب عليها؟",
     "card_aria": "بطاقة نتيجة {game}: {score}",
-    "opened": "تم فتح نافذة المشاركة."
+    "opened": "تم فتح نافذة المشاركة.",
+    "card_score": "نتيجتي",
+    "card_dare": "هل تتغلب عليها؟"
   },
   "home_page": {
     "intro_title": "ألعاب مجانية مباشرة في متصفحك",

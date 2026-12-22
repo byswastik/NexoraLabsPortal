@@ -118,9 +118,6 @@ export default {
       "share_card": "Karte teilen",
       "download_png": "Bild herunterladen",
       "challenge_friend": "Freunde herausfordern",
-      "verified_record": "NEXORAPLAY · SIGNIERTE CHALLENGE",
-      "local_run": "NEXORAPLAY · LOKALE PUNKTE",
-      "high_score_record": "HIGHSCORE-REKORD",
       "rank_tier": "Rang",
       "player": "Spieler",
       "link_copied": "Link kopiert.",
@@ -519,7 +516,9 @@ export default {
     "beat_title": "Schlag meinen Score in {game}",
     "beat_text": "Ich habe {score} Punkte in {game}. Schaffst du mehr?",
     "card_aria": "Score-Karte für {game}: {score}",
-    "opened": "Teilen-Fenster geöffnet."
+    "opened": "Teilen-Fenster geöffnet.",
+    "card_score": "Meine Punkte",
+    "card_dare": "Schaffst du mehr?"
   },
   "home_page": {
     "intro_title": "Kostenlose Spiele, direkt im Browser",
