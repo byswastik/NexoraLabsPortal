@@ -676,6 +676,9 @@ await check('shared prompts: cleaned, shown on the game only, editable and cappe
   assert.equal(pub.json.game.prompt, clean);
   let one = await call('GET', [id]);
   assert.equal(one.json.game.prompt, clean);
+  env.ASSETS = ASSETS;
+  const page = await (await gamePageGet({ request: new Request(`${ORIGIN}/g/${id}`), env, params: { id }, waitUntil() {} })).text();
+  assert.match(page, /<h2>How it was made<\/h2><p>The prompt Sas gave Claude:<\/p><pre>Make a &lt;canvas&gt; game\.\nOne button\.\n\nKeep it fast\.<\/pre>/);
   const list = await call('GET', [], undefined, { query: '?sort=new' });
   assert.equal(list.json.games.length, 1);
   assert.equal('prompt' in list.json.games[0], false);

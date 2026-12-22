@@ -22,7 +22,7 @@ export async function onRequestGet(context) {
   if (!db) return notFoundShell(context, 'Games are not available on this server yet.');
 
   const row = await db
-    .prepare('SELECT id, title, author, tool, description, creator_id, visibility, status, plays, likes, created_at, updated_at, cover_version FROM games WHERE id = ?')
+    .prepare('SELECT id, title, author, tool, description, prompt, creator_id, visibility, status, plays, likes, created_at, updated_at, cover_version FROM games WHERE id = ?')
     .bind(id)
     .first();
   if (!row || row.status !== 'active') return notFoundShell(context, 'This game was deleted or never existed.');
@@ -81,6 +81,7 @@ export async function onRequestGet(context) {
       <h1>${e(row.title)}</h1>
       <p>A free browser game by <a href="/u/${e(row.creator_id)}">${e(row.author)}</a>, made with ${e(tool)}.</p>
       ${row.description ? `<p>${e(row.description)}</p>` : ''}
+      ${row.prompt ? `<h2>How it was made</h2><p>The prompt ${e(row.author)} gave ${e(tool)}:</p><pre>${e(row.prompt)}</pre>` : ''}
       <p><a href="/g/${e(id)}">Play ${e(row.title)}</a> · ${Number(row.plays) || 0} plays · ${Number(row.likes) || 0} likes</p>
       ${more.length ? `<h2>More games made with ${e(tool)}</h2><ul>${more.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> by ${e(g.author)}</li>`).join('')}</ul>` : ''}
       <p><a href="/made-with/${e(row.tool)}">All games made with ${e(tool)}</a> · <a href="/explore">Browse every AI game</a></p>

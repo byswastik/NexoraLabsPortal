@@ -123,6 +123,7 @@ export class AdminView {
           <a href="/g/${encodeURIComponent(g.id)}" target="_blank" rel="noopener" class="admin-row-title">${escapeHtml(g.title)}</a>
           <span class="admin-row-meta">${escapeHtml(`${g.author} · ${toolLabel(g.tool)} · ${Math.max(1, Math.round(g.byteSize / 1024))} KB · ${g.plays} plays${g.reports ? ` · ${g.reports} reports` : ''}`)}</span>
           ${g.description ? `<p class="admin-row-desc">${escapeHtml(g.description)}</p>` : ''}
+          ${g.prompt ? `<details class="admin-row-prompt"><summary>Shared prompt (public on the game page)</summary><pre>${escapeHtml(g.prompt)}</pre></details>` : ''}
           ${Array.isArray(g.reasons) && g.reasons.length ? `<ul class="admin-reasons">${g.reasons.map(r => `<li>${escapeHtml(r || 'No reason given')}</li>`).join('')}</ul>` : ''}
         </div>
         <div class="admin-row-actions">

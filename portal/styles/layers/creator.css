@@ -1267,6 +1267,25 @@
     color: var(--text-medium);
   }
 
+  .admin-row-prompt summary {
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  .admin-row-prompt pre {
+    margin: 6px 0 0;
+    max-height: 14rem;
+    overflow: auto;
+    font: inherit;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--text-medium);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
   .admin-row-actions {
     display: flex;
     flex-wrap: wrap;
