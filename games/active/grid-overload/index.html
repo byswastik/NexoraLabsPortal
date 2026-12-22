@@ -3107,11 +3107,12 @@
   let waveDifficulty = 1.0;
   // Five dives, each deeper and busier from the start. Lasting a dive's time opens the next.
   const DEPTHS = [
-    { name: 'Shallows', goal: 120, diff: 1.0 },
-    { name: 'Kelp Forest', goal: 180, diff: 2.4 },
-    { name: 'Coral Shelf', goal: 240, diff: 3.6 },
-    { name: 'Twilight Zone', goal: 300, diff: 4.8 },
-    { name: 'Abyss', goal: 360, diff: 6.2 }
+    // diff at the start of the dive, end at its goal, kit = upgrades picked before the swarm arrives
+    { name: 'Shallows', goal: 120, diff: 1.0, end: 4.6, kit: 0 },
+    { name: 'Kelp Forest', goal: 180, diff: 1.4, end: 5.4, kit: 1 },
+    { name: 'Coral Shelf', goal: 240, diff: 1.8, end: 6.2, kit: 2 },
+    { name: 'Twilight Zone', goal: 300, diff: 2.1, end: 6.7, kit: 3 },
+    { name: 'Abyss', goal: 360, diff: 2.4, end: 7.2, kit: 4 }
   ];
   let depthOpen = Math.max(0, Math.min(DEPTHS.length - 1, parseInt(Storage.get('swarm_depth_open', 0), 10) || 0));
   let depthPick = Math.max(0, Math.min(depthOpen, parseInt(Storage.get('swarm_depth_pick', 0), 10) || 0));
@@ -3483,11 +3484,16 @@
   }
 
   // ── Swarm Spawning ─────────────────────────────────────────────────
+  // Rises steadily to the dive's goal, then keeps climbing faster for as long as you last
+  function diveDifficulty(d, t) {
+    return t < d.goal ? d.diff + (d.end - d.diff) * (t / d.goal) : d.end + (t - d.goal) * 0.045;
+  }
+
   function spawnEnemies(dt) {
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
-      waveDifficulty += 0.05;
-      if (attractMode) waveDifficulty = Math.min(waveDifficulty, 4.2);
+      if (attractMode) waveDifficulty = Math.min(waveDifficulty + 0.05, 4.2);
+      else waveDifficulty = diveDifficulty(DEPTHS[depthRun], player.survivalTime);
       const count = Math.min(18, Math.floor(4 + waveDifficulty * 1.5));
 
       for (let i = 0; i < count; i++) {
@@ -4908,6 +4914,8 @@
     depthCleared = false;
     depthOpenedRun = false;
     waveDifficulty = DEPTHS[depthRun].diff;
+    // Deeper dives fit the sub out first: enough experience for a few picks before the swarm arrives
+    for (let i = 0, need = player.xpNext; i < DEPTHS[depthRun].kit; i++, need = Math.floor(need * 1.45 + 5)) player.xp += need;
     spawnTimer = 0.5;
     hitStopTimer = 0;
     pausedBy = null;

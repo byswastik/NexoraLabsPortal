@@ -3326,7 +3326,8 @@ function openResultModal() {
       line: resultView.sub,
       stars: typeof resultView.stars === 'number' ? resultView.stars : undefined,
       goal: resultView.goal, goalCount: 2,
-      score, scoreLabel: 'Points', best: highScore, newBest: resultIsNewBest,
+      // Two people on one board: the win is the result, there are no points to show
+      score: vsAI || puzzleMode ? score : undefined, scoreLabel: 'Points', best: highScore, newBest: resultIsNewBest,
       tip: resultView.tip,
       primary: { label: 'Play again', run: () => $('goPlayAgainBtn')?.click() },
       secondary: [{ label: 'See the board', key: 'Escape', run: () => $('goViewBtn')?.click() }],

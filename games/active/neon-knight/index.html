@@ -1541,11 +1541,11 @@ let bgScroll = 0;
 // Five ramparts of five waves, each ending with the Gatekeeper. Beating him opens the next
 // rampart as a starting point on the title. Each rampart sends a different mix of foes.
 const RAMPARTS = [
-  { name: 'Outer Wall', mix: [0.4, 0.75], speed: 1, hp: 1, note: 'Skeletons, gargoyles and archers' },
-  { name: 'Bell Tower', mix: [0.3, 0.55], speed: 1.05, hp: 1.1, note: 'Archers line the tower' },
-  { name: 'Old Bridge', mix: [0.25, 0.75], speed: 1.15, hp: 1.15, note: 'Gargoyles swoop low' },
-  { name: 'Keep Gate', mix: [0.58, 0.8], speed: 1.15, hp: 1.35, note: 'Heavy shield walls' },
-  { name: 'Crown Hall', mix: [0.36, 0.68], speed: 1.25, hp: 1.5, note: 'Everything, faster' }
+  { name: 'Outer Wall', mix: [0.4, 0.75], speed: 1, hp: 1, hurt: 0.7, note: 'Skeletons, gargoyles and archers' },
+  { name: 'Bell Tower', mix: [0.3, 0.55], speed: 1.05, hp: 1.1, hurt: 0.8, note: 'Archers line the tower' },
+  { name: 'Old Bridge', mix: [0.25, 0.75], speed: 1.15, hp: 1.15, hurt: 0.9, note: 'Gargoyles swoop low' },
+  { name: 'Keep Gate', mix: [0.58, 0.8], speed: 1.15, hp: 1.35, hurt: 1, note: 'Heavy shield walls' },
+  { name: 'Crown Hall', mix: [0.36, 0.68], speed: 1.25, hp: 1.5, hurt: 1.1, note: 'Everything, faster' }
 ];
 function rampartOf(w) { return Math.min(RAMPARTS.length - 1, Math.floor((w - 1) / 5)); }
 let rampartOpen = Math.max(0, Math.min(RAMPARTS.length - 1, parseInt(Storage.get('aegis_rampart_open', 0), 10) || 0));
@@ -2020,8 +2020,10 @@ function spawnWaveEnemies() {
   }
 
   // Regular Rampart Foes (seeded deterministically in Daily Gauntlet mode)
-  const count = 2 + Math.min(6, Math.floor(wave * 0.8));
-  const rp = RAMPARTS[rampartOf(wave)];
+  // Each rampart opens lighter than the last one ended and builds up to its Gatekeeper
+  const rIdx = rampartOf(wave);
+  const rp = RAMPARTS[rIdx];
+  const count = 2 + Math.min(6, Math.floor((wave - 1 - rIdx * 5) * 0.7 + rIdx * 0.9));
   const firstNew = enemies.length;
   for (let i = 0; i < count; i++) {
     const roll = nextWaveRand();
@@ -2869,6 +2871,7 @@ function handlePlayerIncomingHit(enemy, dmg) {
 }
 
 function takeDamage(dmg) {
+  dmg = Math.round(dmg * RAMPARTS[rampartOf(wave)].hurt);
   player.hp = Math.max(0, player.hp - dmg);
   if (hudHp) hudHp.innerText = String(player.hp);
   player.iFrameTimer = 0.6; // Invulnerable grace window

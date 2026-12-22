@@ -1026,7 +1026,7 @@ const CIRCUITS = {
 // The cup: tracks open one after another. A podium (top 3) opens the next
 // one, and rivals get a little quicker on each later track.
 const CUP_ORDER = ['canyon', 'alpine', 'harbor', 'vineyard', 'salt', 'docks'];
-const CUP_PACE = { canyon: 1, alpine: 1, harbor: 1.015, vineyard: 1.03, salt: 1.045, docks: 1.06 };
+const CUP_PACE = { canyon: 0.94, alpine: 0.97, harbor: 1, vineyard: 1.05, salt: 1.09, docks: 1.08 };
 CIRCUITS.canyon.pts = [
   { x: 320, y: 310 }, { x: 640, y: 200 }, { x: 1020, y: 210 }, { x: 1360, y: 360 },
   { x: 1500, y: 640 }, { x: 1390, y: 940 }, { x: 1080, y: 1120 }, { x: 790, y: 1030 },
@@ -2520,7 +2520,7 @@ function stepRivals(dt) {
   const mine = (crossedStart ? currentLap : 0) * wpN + ((currentWaypointIdx - 1 + wpN) % wpN);
   for (const r of rivals) {
     const gap = (mine - (r.lap * wpN + ((r.wpIdx - 1 + wpN) % wpN))) / wpN;
-    r.catchUp = 1 + Math.max(-0.05, Math.min(0.07, gap * 0.35));
+    r.catchUp = 1 + Math.max(-0.09, Math.min(0.07, gap * 0.35));
     stepAiCar(r, dt);
   }
 }
