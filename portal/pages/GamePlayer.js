@@ -2201,7 +2201,7 @@ export class GamePlayerView {
       const newIframe = document.createElement('iframe');
       newIframe.id = 'nexora-game-frame';
       newIframe.className = 'game-iframe';
-      newIframe.title = `${this.game.title} Game Surface`;
+      newIframe.title = this.game.title;
       // Split-Trust Sandbox: curated /games/active/* retain allow-same-origin for NexoraSDK + assets; /c/* cartridges stay opaque
       newIframe.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-same-origin');
       newIframe.setAttribute('allow', 'autoplay; fullscreen; gamepad; vibrate; focus-without-user-activation');

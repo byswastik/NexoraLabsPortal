@@ -209,14 +209,18 @@ async function reviewGame(browser, game) {
   await play(m, game, { touch: true });
   await m.waitForTimeout(500);
   await shot(m, `${game.id}-phone`);
-  const cut = await m.evaluate(() => [...document.querySelectorAll('button')].filter((b) => {
+  const cut = await m.evaluate(() => {
+    // A button inside a list that scrolls may rest below the edge; one that cannot be reached may not.
+    const scrolls = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 2) return true; } return false; };
+    return [...document.querySelectorAll('button')].filter((b) => {
     const r = b.getBoundingClientRect();
     const st = getComputedStyle(b);
     return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && Number(st.opacity) > 0.2
       && r.right > 0 && r.left < innerWidth // parked helpers sit far outside on purpose
-      && (r.right > innerWidth + 2 || r.left < -2);
-  }).map((b) => { const r = b.getBoundingClientRect(); return `${b.id || b.className || 'button'} "${(b.textContent || '').trim().slice(0, 20)}" at ${Math.round(r.left)}..${Math.round(r.right)}`; })).catch(() => []);
-  if (cut.length) problems.push(`phone: runs off the side of the screen: ${cut.join(', ')}`);
+      && (r.right > innerWidth + 2 || r.left < -2 || (r.bottom > innerHeight + 2 && r.top < innerHeight && !scrolls(b)));
+  }).map((b) => { const r = b.getBoundingClientRect(); return `${b.id || b.className || 'button'} "${(b.textContent || '').trim().slice(0, 20)}" at ${Math.round(r.left)}..${Math.round(r.right)}, bottom ${Math.round(r.bottom)}`; });
+  }).catch(() => []);
+  if (cut.length) problems.push(`phone: runs off the screen: ${cut.join(', ')}`);
   // The pause menu on a phone, where the Music switch sits beside Sound.
   // A short run can be over by now: pausing means something only while a run is on, so start the next one.
   const restarted = await m.evaluate(() => {
