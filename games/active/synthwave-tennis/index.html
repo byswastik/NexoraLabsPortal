@@ -632,6 +632,16 @@
   @media (pointer: coarse) {
     #pause-btn { width: 56px; height: 56px; }
   }
+  /* Wide screens: the title stands to one side, so the game behind it is in full view */
+  @media (min-width: 900px) and (min-height: 501px) and (min-aspect-ratio: 3/2) {
+    #modal-start { background: linear-gradient(90deg, rgba(7, 11, 36, 0.86) 0%, rgba(7, 11, 36, 0.55) 30%, rgba(7, 11, 36, 0) 58%); }
+    .title-wrap { align-items: flex-start; max-width: 42vw; margin-inline: clamp(40px, 6vw, 120px) auto; text-align: start; }
+    .game-title { align-items: flex-start; transform-origin: 0 50%; }
+    .t-grand { font-size: clamp(54px, min(7.4vw, 16vh), 104px); }
+    .options { align-items: flex-start; margin-top: 24px; }
+    .opt-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .opt-label { min-width: 0; text-align: start; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .modal-overlay.active .game-title,
     .modal-overlay.active .title-line,

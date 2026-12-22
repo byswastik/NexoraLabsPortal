@@ -384,6 +384,20 @@
   @media (max-width: 640px) and (max-height: 500px) {
     #upgradeCards { flex-direction: row; }
   }
+  /* Wide screens: the title stands to one side, so the game behind it is in full view */
+  @media (min-width: 900px) and (min-height: 501px) and (min-aspect-ratio: 3/2) {
+    #startScreen {
+      align-items: flex-start; justify-content: center; text-align: start;
+      padding: 16px 16px 16px calc(var(--safe-l) + clamp(44px, 7vw, 130px));
+      background: linear-gradient(90deg, rgba(3, 16, 26, 0.84) 0%, rgba(3, 16, 26, 0.5) 30%, rgba(3, 16, 26, 0) 56%);
+    }
+    #startScreen .logo { align-items: flex-start; transform-origin: 0 50%; }
+    #startScreen .logo-top { font-size: clamp(64px, min(8.6vw, 17vh), 116px); }
+    #startScreen .logo-bottom { font-size: clamp(48px, min(6.4vw, 12.6vh), 86px); margin-left: 0.5em; }
+    #startScreen .title-line { padding-inline: 0; background: none; }
+    #startScreen .title-row { justify-content: flex-start; }
+    #startScreen .depth-pick { align-items: flex-start; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .logo, .new-best.show, .health-plate.low .hp-fill { animation: none; }
     .new-best.show { opacity: 1; transform: none; }

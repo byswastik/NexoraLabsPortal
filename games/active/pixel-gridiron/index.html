@@ -1011,6 +1011,19 @@
       font-size: 20px;
     }
   }
+  /* Wide screens: the title stands to one side, so the game behind it is in full view */
+  @media (min-width: 900px) and (min-height: 501px) and (min-aspect-ratio: 3/2) {
+    #title-screen {
+      align-items: flex-start;
+      padding-left: calc(var(--safe-l) + clamp(40px, 6vw, 120px));
+      background: linear-gradient(90deg, rgba(5, 11, 20, 0.92) 0%, rgba(5, 11, 20, 0.74) 28%, rgba(5, 11, 20, 0.12) 56%, rgba(5, 11, 20, 0.3) 100%);
+    }
+    #title-screen .logo { align-items: flex-start; }
+    #title-screen .logo-bottom::before { display: none; }
+    #title-screen .title-line { text-align: start; }
+    #title-screen .season-card { align-items: flex-start; }
+    #title-screen .season-next { text-align: start; }
+  }
   @media (prefers-reduced-motion: reduce) {
     #msg.show {
       animation-name: msgFade;
