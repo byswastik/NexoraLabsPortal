@@ -21,6 +21,15 @@ import { jt, themeTitle, themeBrief } from './jamText.js';
 
 const pt = (key, params) => i18n.t(`cpub.${key}`, params);
 
+/* Send the prompt only when we know what it was, or the maker typed one. An edit opened from a
+   list that never loaded the prompt must not wipe it by sending an empty box. */
+function promptField(form, data) {
+  const box = form.querySelector('textarea[name="prompt"]');
+  if (!box) return {};
+  const value = String(data.get('prompt') || '').trim();
+  return box.dataset.known === '1' || value ? { prompt: value } : {};
+}
+
 const LAST_TOOL_STORAGE = 'nexora_creator_last_tool_v1';
 
 /** Guesses whether a game reports scores, so the box starts ticked for those that do. */
@@ -124,6 +133,12 @@ export class GameDetailsSheet {
         <label class="creator-field">
           <span class="creator-field-label">${escapeHtml(pt('field_howto'))} <span class="creator-field-hint">${escapeHtml(pt('optional'))}</span></span>
           <textarea name="description" rows="3" maxlength="280" placeholder="${escapeAttribute(pt('howto_ph'))}">${escapeHtml(g.description || '')}</textarea>
+        </label>
+
+        <label class="creator-field">
+          <span class="creator-field-label">${escapeHtml(pt('field_prompt'))} <span class="creator-field-hint">${escapeHtml(pt('optional'))}</span></span>
+          <textarea name="prompt" rows="4" maxlength="4000" class="creator-prompt-input" data-known="${g.prompt !== undefined ? '1' : '0'}" placeholder="${escapeAttribute(pt('prompt_ph'))}">${escapeHtml(g.prompt || '')}</textarea>
+          <span class="creator-field-sub">${escapeHtml(pt('prompt_sub'))}</span>
         </label>
 
         <label class="creator-check">
@@ -262,6 +277,7 @@ export class GameDetailsSheet {
       author: String(data.get('author') || '').trim(),
       tool: String(data.get('tool') || 'other'),
       description: String(data.get('description') || '').trim(),
+      ...promptField(form, data),
       hasScores: data.get('hasScores') === 'on',
       requestListing: data.get('requestListing') === 'on',
       ...(form.querySelector('input[name="enterJam"]') ? { enterJam: data.get('enterJam') === 'on' } : {})

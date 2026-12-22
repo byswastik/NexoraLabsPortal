@@ -827,7 +827,15 @@ export default {
     "board_name": "Name auf der Liste",
     "board_fine": "Die Punkte kommen aus dem Code des Spiels und lassen sich fälschen. Spiel zum Spaß.",
     "board_empty": "Heute noch keine Punkte. Sei der Erste.",
-    "board_failed": "Die Punkte konnten gerade nicht geladen werden."
+    "board_failed": "Die Punkte konnten gerade nicht geladen werden.",
+    "field_prompt": "Dein Prompt",
+    "prompt_ph": "Füge ein, worum du dein KI-Tool gebeten hast.",
+    "prompt_sub": "Wird auf der Spielseite gezeigt, damit andere lernen, wie du es gebaut hast. Lass Privates weg.",
+    "prompt_title": "So wurde es gemacht",
+    "prompt_given": "Der Prompt, den {tool} bekommen hat",
+    "prompt_copy": "Prompt kopieren",
+    "prompt_copied": "Prompt kopiert.",
+    "prompt_copy_failed": "Kopieren fehlgeschlagen. Markiere den Text."
   },
   "studio": {
     "eyebrow": "Spiel ein Spiel aus jedem KI-Tool",

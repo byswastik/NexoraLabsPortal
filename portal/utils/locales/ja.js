@@ -825,7 +825,15 @@ export default {
     "board_name": "ボードに載せる名前",
     "board_fine": "スコアはゲーム自身のコードが出すので、ごまかせます。楽しんで遊んでください。",
     "board_empty": "今日のスコアはまだありません。一番乗りをどうぞ。",
-    "board_failed": "今はスコアを読み込めません。"
+    "board_failed": "今はスコアを読み込めません。",
+    "field_prompt": "使ったプロンプト",
+    "prompt_ph": "AIツールに頼んだ内容を貼り付けてください。",
+    "prompt_sub": "ゲームページに表示され、作り方を他の人が学べます。個人的な情報は入れないでください。",
+    "prompt_title": "作り方",
+    "prompt_given": "{tool} に渡したプロンプト",
+    "prompt_copy": "プロンプトをコピー",
+    "prompt_copied": "プロンプトをコピーしました。",
+    "prompt_copy_failed": "コピーできませんでした。テキストを選択してください。"
   },
   "studio": {
     "eyebrow": "どのAIツールで作ったゲームでも遊べます",

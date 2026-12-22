@@ -837,6 +837,13 @@ export class CartridgePlayView {
   _initCreatorGame(game) {
     mountSponsorSlot(document.getElementById('cartridge-sponsor-slot'), 'game-below');
     this._loadMoreFromTool(game);
+    const promptCopy = document.getElementById('creator-prompt-copy');
+    if (promptCopy && game.prompt) {
+      promptCopy.addEventListener('click', async () => {
+        const ok = await copyText(game.prompt);
+        showToast(ok ? i18n.t('cpub.prompt_copied') : i18n.t('cpub.prompt_copy_failed'));
+      });
+    }
     const likeBtn = document.getElementById('cartridge-like-btn');
     if (likeBtn) {
       likeBtn.addEventListener('click', async () => {

@@ -157,7 +157,7 @@ export function getCreator(creatorId) {
 
 /* ---------------------------------------------------------------- creator actions */
 
-export async function publishGame({ html, title, author, tool, description, hasScores, requestListing, enterJam, cover }) {
+export async function publishGame({ html, title, author, tool, description, prompt, hasScores, requestListing, enterJam, cover }) {
   const { payload } = await compressHtml(html);
   const res = await request('/api/games', {
     method: 'POST',
@@ -168,6 +168,7 @@ export async function publishGame({ html, title, author, tool, description, hasS
       author,
       tool,
       description,
+      ...(typeof prompt === 'string' && prompt ? { prompt } : {}),
       hasScores: Boolean(hasScores),
       requestListing: Boolean(requestListing),
       enterJam: Boolean(enterJam),
@@ -182,7 +183,7 @@ export async function updateGame(id, changes = {}) {
   const key = peekCreatorKey();
   if (!key) return { ok: false, status: 401, error: friendlyError('', 'no_key') };
   const body = { creatorKey: key };
-  for (const field of ['title', 'author', 'tool', 'description', 'hasScores', 'requestListing', 'enterJam']) {
+  for (const field of ['title', 'author', 'tool', 'description', 'prompt', 'hasScores', 'requestListing', 'enterJam']) {
     if (changes[field] !== undefined) body[field] = changes[field];
   }
   if (typeof changes.cover === 'string' && changes.cover) body.cover = changes.cover;

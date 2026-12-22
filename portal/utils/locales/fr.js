@@ -827,7 +827,15 @@ export default {
     "board_name": "Nom au classement",
     "board_fine": "Les scores viennent du code du jeu, ils peuvent donc être truqués. Joue pour le plaisir.",
     "board_empty": "Pas encore de score aujourd'hui. Sois le premier.",
-    "board_failed": "Impossible de charger les scores pour l'instant."
+    "board_failed": "Impossible de charger les scores pour l'instant.",
+    "field_prompt": "Le prompt utilisé",
+    "prompt_ph": "Collez ce que vous avez demandé à votre outil d’IA.",
+    "prompt_sub": "Affiché sur la page du jeu pour que d’autres voient comment vous l’avez fait. N’y mettez rien de privé.",
+    "prompt_title": "Comment il a été fait",
+    "prompt_given": "Le prompt donné à {tool}",
+    "prompt_copy": "Copier le prompt",
+    "prompt_copied": "Prompt copié.",
+    "prompt_copy_failed": "Copie impossible. Sélectionnez le texte."
   },
   "studio": {
     "eyebrow": "Joue à un jeu fait avec n'importe quelle IA",

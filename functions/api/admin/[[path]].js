@@ -14,6 +14,7 @@ import { currentJam, pastJams } from '../../../shared/jams.js';
 import {
   GAME_ID_RE,
   PUBLIC_GAME_COLUMNS,
+  SINGLE_GAME_COLUMNS,
   galleryCacheUrls,
   gameCacheUrls,
   publicGame,
@@ -61,8 +62,8 @@ export async function onRequest(context) {
   if (p.length === 1 && p[0] === 'games' && method === 'GET') {
     const state = new URL(req.url).searchParams.get('state') === 'reported' ? 'reported' : 'pending';
     const sql = state === 'reported'
-      ? `SELECT ${PUBLIC_GAME_COLUMNS}, report_count FROM games WHERE status = 'active' AND report_count > 0 ORDER BY report_count DESC, updated_at DESC LIMIT 100`
-      : `SELECT ${PUBLIC_GAME_COLUMNS}, report_count FROM games WHERE status = 'active' AND visibility = 'pending' ORDER BY updated_at ASC LIMIT 100`;
+      ? `SELECT ${SINGLE_GAME_COLUMNS}, report_count FROM games WHERE status = 'active' AND report_count > 0 ORDER BY report_count DESC, updated_at DESC LIMIT 100`
+      : `SELECT ${SINGLE_GAME_COLUMNS}, report_count FROM games WHERE status = 'active' AND visibility = 'pending' ORDER BY updated_at ASC LIMIT 100`;
     const res = await db.prepare(sql).all();
     const games = (res?.results || []).map(r => ({ ...publicGame(r), reports: Number(r.report_count) || 0 }));
     let reasons = {};

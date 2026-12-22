@@ -666,6 +666,33 @@ await check('the Atom feed lists approved games only, newest first, with maker a
   assert.doesNotMatch(xml, new RegExp(hidden), 'unlisted games stay out');
 });
 
+await check('shared prompts: cleaned, shown on the game only, editable and capped', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const raw = 'Make a <canvas> game.\r\nOne button.\u0007   \n\n\n\nKeep it fast.\u202e  ';
+  const pub = await publish({ title: 'Prompted', requestListing: true, prompt: raw });
+  assert.equal(pub.res.status, 201);
+  const id = pub.json.game.id;
+  const clean = 'Make a <canvas> game.\nOne button.\n\nKeep it fast.';
+  assert.equal(pub.json.game.prompt, clean);
+  let one = await call('GET', [id]);
+  assert.equal(one.json.game.prompt, clean);
+  const list = await call('GET', [], undefined, { query: '?sort=new' });
+  assert.equal(list.json.games.length, 1);
+  assert.equal('prompt' in list.json.games[0], false);
+  let r = await call('PUT', [id], { creatorKey: KEY_A, prompt: 'Second try.' }, { ip: nextIp() });
+  assert.equal(r.res.status, 200);
+  assert.equal(r.json.game.prompt, 'Second try.');
+  r = await call('PUT', [id], { creatorKey: KEY_A, title: 'Prompted 2' }, { ip: nextIp() });
+  assert.equal(r.json.game.prompt, 'Second try.');
+  r = await call('PUT', [id], { creatorKey: KEY_A, prompt: '' }, { ip: nextIp() });
+  assert.equal(r.json.game.prompt, '');
+  r = await call('PUT', [id], { creatorKey: KEY_A, prompt: 'x'.repeat(9000) }, { ip: nextIp() });
+  assert.equal(r.json.game.prompt.length, 4000);
+  const plain = await publish({ title: 'No prompt' });
+  one = await call('GET', [plain.json.game.id]);
+  assert.equal(one.json.game.prompt, '');
+});
+
 await check('weekly themes: the schedule is pure date math and never shows a future week', async () => {
   assert.equal(currentJam(JAM_EPOCH - 1), null, 'nothing before the first week');
   const first = currentJam(JAM_EPOCH + 1000);

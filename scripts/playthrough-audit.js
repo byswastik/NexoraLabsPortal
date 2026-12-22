@@ -155,7 +155,7 @@ async function uploadGame(page, file) {
   await page.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
 }
 
-async function publish(page, { title, author, tool, description, listed, jam = false }) {
+async function publish(page, { title, author, tool, description, listed, jam = false, prompt = '' }) {
   const btn = page.locator('#cartridge-publish-btn, #cartridge-publish-nudge-btn').first();
   await btn.click();
   await page.waitForSelector('#creator-sheet-form', { timeout: 8000 });
@@ -163,6 +163,7 @@ async function publish(page, { title, author, tool, description, listed, jam = f
   await page.fill('#creator-sheet-form input[name="author"]', author);
   await page.check(`#creator-sheet-form input[name="tool"][value="${tool}"]`, { force: true });
   await page.fill('#creator-sheet-form textarea[name="description"]', description);
+  if (prompt) await page.fill('#creator-sheet-form textarea[name="prompt"]', prompt);
   if (listed) await page.check('#creator-sheet-form input[name="requestListing"]', { force: true });
   if (jam) await page.check('#creator-sheet-form input[name="enterJam"]', { force: true });
   await shot(page, `publish-sheet-${tool}`);
@@ -178,6 +179,14 @@ async function publish(page, { title, author, tool, description, listed, jam = f
   await page.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
   return new URL(page.url()).pathname.split('/').pop();
 }
+
+const NOVA_PROMPT = [
+  'Make a one-file HTML5 arcade game called Nova Dash.',
+  'The player is a small ship. Drag or tap to dash in that direction; dashing through an enemy destroys it.',
+  'Each dash costs energy. Chaining kills refills it, so good players never stop moving.',
+  '',
+  'Neon on deep navy, no images, only canvas shapes. Keep it under 60 KB and make it work on phones.'
+].join('\n');
 
 async function run() {
   const server = startWrangler();
@@ -263,7 +272,8 @@ async function run() {
     await step('Publish Nova Dash to the gallery', async () => {
       games.nova = await publish(page, {
         title: 'Nova Dash', author: 'Playthrough', tool: 'gemini',
-        description: 'Drag or tap to dash through enemies. Chain kills to refill energy.', listed: true, jam: true
+        description: 'Drag or tap to dash through enemies. Chain kills to refill energy.', listed: true, jam: true,
+        prompt: NOVA_PROMPT
       });
       return `/g/${games.nova}`;
     });
@@ -330,6 +340,25 @@ async function run() {
       await page.waitForTimeout(500);
       await shot(page, 'badge');
       return 'Nova Dash listed';
+    });
+
+    await step('Game page shows how it was made, and the prompt copies', async () => {
+      await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
+      const box = page.locator('#creator-prompt');
+      expect(await box.count() === 1, 'no "how it was made" panel on the game page');
+      await box.locator('summary').click();
+      await box.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(300);
+      const text = await textOf(page, '#creator-prompt-text');
+      expect(text.includes('Chaining kills refills it') && text.includes('\n\nNeon on deep navy'), `prompt not shown as written: ${text.slice(0, 120)}`);
+      await shot(page, 'game-prompt');
+      await page.click('#creator-prompt-copy');
+      await page.waitForTimeout(300);
+      const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+      expect(clip === NOVA_PROMPT, 'copied prompt differs from what was shared');
+      const list = await page.request.get(`${ORIGIN}/api/games?sort=new`);
+      expect(!JSON.stringify(await list.json()).includes('Chaining kills'), 'gallery list sends the prompt');
+      return 'prompt shown and copied';
     });
 
     await step('The new games feed lists the public games and not the unlisted one', async () => {

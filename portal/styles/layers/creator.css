@@ -573,6 +573,18 @@
     resize: vertical;
   }
 
+  .creator-field textarea.creator-prompt-input {
+    min-height: 96px;
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .creator-field-sub {
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+
   .creator-field input:focus-visible,
   .creator-field textarea:focus-visible,
   .creator-board-name input:focus-visible,
@@ -762,6 +774,85 @@
     line-height: 1.55;
     color: var(--text-medium);
     white-space: pre-line;
+  }
+
+  .creator-prompt {
+    margin-top: 14px;
+    border: var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-alt);
+  }
+
+  .creator-prompt-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    padding: 12px 40px 12px 14px;
+    position: relative;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .creator-prompt-head::-webkit-details-marker {
+    display: none;
+  }
+
+  .creator-prompt-head::after {
+    content: "";
+    position: absolute;
+    right: 16px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--text-medium);
+    border-bottom: 2px solid var(--text-medium);
+    transform: translateY(-70%) rotate(45deg);
+    transition: transform 160ms ease;
+  }
+
+  .creator-prompt[open] .creator-prompt-head::after {
+    transform: translateY(-30%) rotate(-135deg);
+  }
+
+  .creator-prompt-head:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  .creator-prompt-title {
+    font-weight: 800;
+    color: var(--text-high);
+  }
+
+  .creator-prompt-sub {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+  }
+
+  .creator-prompt-text {
+    margin: 0 14px;
+    padding: 12px 0 4px;
+    max-height: 22rem;
+    overflow: auto;
+    border-top: var(--border-strong);
+    font: inherit;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--text-medium);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .creator-prompt-copy {
+    margin: 10px 14px 14px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .creator-prompt-head::after {
+      transition: none;
+    }
   }
 
   .creator-panel-plays {

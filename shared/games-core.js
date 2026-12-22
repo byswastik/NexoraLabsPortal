@@ -119,6 +119,24 @@ export function cleanText(raw, maxLen, fallback = '') {
   return cleaned || fallback;
 }
 
+export const PROMPT_MAX = 4000;
+
+/**
+ * The prompt a maker shares: multi-line plain text. Control characters go, line breaks stay,
+ * and it is cut at PROMPT_MAX. Markup is kept as text (prompts often say "use a <canvas>") and is
+ * always shown escaped, never parsed.
+ */
+export function cleanPrompt(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, PROMPT_MAX);
+}
+
 export function cleanName(raw, fallback = 'Anonymous') {
   const cleaned = cleanText(raw, 40, '');
   if (!cleaned) return fallback;
@@ -293,12 +311,17 @@ export function publicGame(row) {
     listedAt: row.listed_at ? Number(row.listed_at) : null,
     cover: coverUrlFor(row),
     jam: row.jam || null,
+    // Only the single-game reads select the prompt; lists leave it out to stay small.
+    ...(row.prompt !== undefined ? { prompt: row.prompt || '' } : {}),
     url: `/g/${row.id}`
   };
 }
 
 export const PUBLIC_GAME_COLUMNS =
   'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version, jam';
+
+/** Columns for reading one game: the public ones plus the maker's shared prompt. */
+export const SINGLE_GAME_COLUMNS = `${PUBLIC_GAME_COLUMNS}, prompt`;
 
 export function gameCacheUrls(origin, id) {
   const e = encodeURIComponent(id);

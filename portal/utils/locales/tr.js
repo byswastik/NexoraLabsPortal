@@ -825,7 +825,15 @@ export default {
     "board_name": "Tablodaki adın",
     "board_fine": "Skorlar oyunun kendi kodundan gelir, bu yüzden sahte olabilir. Eğlenmek için oyna.",
     "board_empty": "Bugün henüz skor yok. İlk sen ol.",
-    "board_failed": "Skorlar şu an yüklenemedi."
+    "board_failed": "Skorlar şu an yüklenemedi.",
+    "field_prompt": "Kullandığın istem",
+    "prompt_ph": "Yapay zekâ aracından ne istediğini yapıştır.",
+    "prompt_sub": "Başkaları nasıl yaptığını öğrensin diye oyun sayfasında görünür. Özel bir şey yazma.",
+    "prompt_title": "Nasıl yapıldı",
+    "prompt_given": "{tool} aracına verilen istem",
+    "prompt_copy": "İstemi kopyala",
+    "prompt_copied": "İstem kopyalandı.",
+    "prompt_copy_failed": "Kopyalanamadı. Metni seç."
   },
   "studio": {
     "eyebrow": "Herhangi bir yapay zekâ aracından bir oyun oyna",

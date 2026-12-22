@@ -831,7 +831,15 @@ export default {
     "board_name": "Name on the board",
     "board_fine": "Scores come from the game's own code, so they can be faked. Play for fun.",
     "board_empty": "No scores yet today. Be the first.",
-    "board_failed": "Scores could not load right now."
+    "board_failed": "Scores could not load right now.",
+    "field_prompt": "The prompt you used",
+    "prompt_ph": "Paste what you asked your AI tool to make.",
+    "prompt_sub": "Shown on the game page so others can learn how you made it. Leave out anything private.",
+    "prompt_title": "How it was made",
+    "prompt_given": "The prompt the maker gave {tool}",
+    "prompt_copy": "Copy prompt",
+    "prompt_copied": "Prompt copied.",
+    "prompt_copy_failed": "Could not copy. Select the text instead."
   },
   "studio": {
     "eyebrow": "Play a game from any AI tool",

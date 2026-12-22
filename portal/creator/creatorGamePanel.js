@@ -7,7 +7,7 @@
  */
 
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
-import { getBoard } from './gamesApi.js';
+import { getBoard, toolLabel } from './gamesApi.js';
 import { getPlayerName } from './creatorIdentity.js';
 import { i18n } from '../utils/i18n.js';
 
@@ -66,6 +66,7 @@ export function renderCreatorPanel(game, { challenge = null } = {}) {
             ${Number(game.plays) > 0 ? `<span class="creator-panel-plays">${escapeHtml(pt('plays', { count: Number(game.plays), n: formatCount(game.plays) }))}</span>` : ''}
           </div>
           ${game.description ? `<p class="creator-panel-desc">${escapeHtml(game.description)}</p>` : ''}
+          ${game.prompt ? renderPromptBlock(game) : ''}
           ${game.visibility !== 'listed' ? `
             <p class="creator-panel-note">${game.visibility === 'pending'
               ? escapeHtml(pt('panel_pending'))
@@ -94,6 +95,20 @@ export function renderCreatorPanel(game, { challenge = null } = {}) {
         ` : ''}
       </div>
     </section>
+  `;
+}
+
+/* "How it was made": the prompt the maker chose to share. Plain text, escaped, kept as written. */
+export function renderPromptBlock(game) {
+  return `
+    <details class="creator-prompt" id="creator-prompt">
+      <summary class="creator-prompt-head">
+        <span class="creator-prompt-title">${escapeHtml(pt('prompt_title'))}</span>
+        <span class="creator-prompt-sub">${escapeHtml(pt('prompt_given', { tool: toolLabel(game.tool) }))}</span>
+      </summary>
+      <pre class="creator-prompt-text" id="creator-prompt-text">${escapeHtml(game.prompt)}</pre>
+      <button type="button" class="btn-cyber-outline creator-prompt-copy" id="creator-prompt-copy">${escapeHtml(pt('prompt_copy'))}</button>
+    </details>
   `;
 }
 

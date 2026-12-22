@@ -827,7 +827,15 @@ export default {
     "board_name": "Nome no placar",
     "board_fine": "As pontuações vêm do código do jogo, então podem ser falsas. Jogue por diversão.",
     "board_empty": "Nenhuma pontuação hoje ainda. Seja o primeiro.",
-    "board_failed": "Não foi possível carregar as pontuações agora."
+    "board_failed": "Não foi possível carregar as pontuações agora.",
+    "field_prompt": "O prompt que você usou",
+    "prompt_ph": "Cole o que você pediu à sua ferramenta de IA.",
+    "prompt_sub": "Aparece na página do jogo para que outras pessoas aprendam como você fez. Não inclua nada privado.",
+    "prompt_title": "Como foi feito",
+    "prompt_given": "O prompt que a pessoa criadora deu ao {tool}",
+    "prompt_copy": "Copiar prompt",
+    "prompt_copied": "Prompt copiado.",
+    "prompt_copy_failed": "Não deu para copiar. Selecione o texto."
   },
   "studio": {
     "eyebrow": "Jogue um jogo de qualquer ferramenta de IA",

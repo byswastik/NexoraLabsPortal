@@ -67,6 +67,8 @@ import {
   MAX_UPDATES_PER_HOUR,
   PLAY_SAMPLE_RATE,
   PUBLIC_GAME_COLUMNS,
+  SINGLE_GAME_COLUMNS,
+  cleanPrompt,
   REPORT_DELIST_THRESHOLD,
   cleanName,
   cleanText,
@@ -238,7 +240,8 @@ function readMeta(parsed, existing = null) {
     description: parsed.description !== undefined
       ? cleanText(parsed.description, 280, '')
       : (existing?.description || ''),
-    hasScores: parsed.hasScores !== undefined ? (parsed.hasScores === true ? 1 : 0) : Number(existing?.has_scores || 0)
+    hasScores: parsed.hasScores !== undefined ? (parsed.hasScores === true ? 1 : 0) : Number(existing?.has_scores || 0),
+    prompt: parsed.prompt !== undefined ? cleanPrompt(parsed.prompt) : (existing?.prompt || '')
   };
 }
 
@@ -246,7 +249,7 @@ async function loadOwnedGame(db, id, creatorKey) {
   const identity = await deriveCreatorIdentity(creatorKey);
   if (!identity) return { error: jsonResponse({ error: 'Missing or invalid creator key.' }, 401) };
   const row = await db
-    .prepare(`SELECT ${PUBLIC_GAME_COLUMNS}, creator_key_hash FROM games WHERE id = ?`)
+    .prepare(`SELECT ${SINGLE_GAME_COLUMNS}, creator_key_hash FROM games WHERE id = ?`)
     .bind(id)
     .first();
   if (!row || row.status !== 'active') return { error: jsonResponse({ error: 'Game not found.' }, 404) };
@@ -393,13 +396,14 @@ async function handlePublish(context) {
     try {
       const res = await db
         .prepare(
-          'INSERT OR IGNORE INTO games (id, title, author, tool, description, creator_id, creator_key_hash, payload, byte_size, stored_bytes, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, jam) ' +
-          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, 0, 1, ?, ?, ?, ?)"
+          'INSERT OR IGNORE INTO games (id, title, author, tool, description, creator_id, creator_key_hash, payload, byte_size, stored_bytes, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, jam, prompt) ' +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, 0, 1, ?, ?, ?, ?, ?)"
         )
         .bind(
           candidate, meta.title, meta.author, meta.tool, meta.description,
           identity.creatorId, identity.keyHash, file.stored, file.byteSize, file.stored.byteLength,
-          file.buildHash, meta.hasScores, visibility, now, now, visibility === 'listed' ? now : null, jamId
+          file.buildHash, meta.hasScores, visibility, now, now, visibility === 'listed' ? now : null, jamId,
+          meta.prompt || null
         )
         .run();
       if (Number(res?.meta?.changes || 0) > 0) {
@@ -418,7 +422,7 @@ async function handlePublish(context) {
     await purgeEdgeCacheUrls(env, [...galleryCacheUrls(origin), `${origin}/api/creators/${encodeURIComponent(identity.creatorId)}`]);
   }
 
-  const row = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
+  const row = await db.prepare(`SELECT ${SINGLE_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
   return jsonResponse(
     { ok: true, game: publicGame(row), creatorId: identity.creatorId },
     201,
@@ -439,7 +443,7 @@ async function handleMine(context) {
   const identity = await deriveCreatorIdentity(parsed.creatorKey);
   if (!identity) return jsonResponse({ error: 'Missing or invalid creator key.' }, 401);
   const res = await db
-    .prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE creator_key_hash = ? AND status = 'active' ORDER BY updated_at DESC LIMIT ?`)
+    .prepare(`SELECT ${SINGLE_GAME_COLUMNS} FROM games WHERE creator_key_hash = ? AND status = 'active' ORDER BY updated_at DESC LIMIT ?`)
     .bind(identity.keyHash, MAX_GAMES_PER_CREATOR)
     .all();
   return jsonResponse({ ok: true, creatorId: identity.creatorId, games: (res?.results || []).map(publicGame) });
@@ -457,7 +461,7 @@ async function handleGetGame(context, id) {
   if (cached) {
     return forBrowser(cached, { 'X-Cache': 'HIT' });
   }
-  const row = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
+  const row = await db.prepare(`SELECT ${SINGLE_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
   if (!row || row.status !== 'active') return jsonResponse({ error: 'Game not found.' }, 404);
   const body = { ok: true, game: publicGame(row) };
   const cc = `public, max-age=${GAME_META_CACHE_SECONDS}, s-maxage=${GAME_META_CACHE_SECONDS}`;
@@ -567,17 +571,17 @@ async function handleUpdate(context, id) {
       if (file.error) return file.error;
       await db
         .prepare(
-          'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, ' +
+          'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, ' +
           'payload = ?, byte_size = ?, stored_bytes = ?, build_hash = ?, ' +
           'version = CASE WHEN build_hash = ? THEN version ELSE version + 1 END, updated_at = ? WHERE id = ?'
         )
-        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId,
+        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, meta.prompt || null,
           file.stored, file.byteSize, file.stored.byteLength, file.buildHash, file.buildHash, now, id)
         .run();
     } else {
       await db
-        .prepare('UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, updated_at = ? WHERE id = ?')
-        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, now, id)
+        .prepare('UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, updated_at = ? WHERE id = ?')
+        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, meta.prompt || null, now, id)
         .run();
     }
   } catch (_) {
@@ -586,7 +590,7 @@ async function handleUpdate(context, id) {
   await saveCoverIfValid(db, id, parsed.cover, now);
 
   await purgeGame(env, new URL(req.url).origin, id, { gallery: true, creatorId: owned.identity.creatorId });
-  const fresh = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
+  const fresh = await db.prepare(`SELECT ${SINGLE_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
   return jsonResponse({ ok: true, game: publicGame(fresh) });
 }
 
