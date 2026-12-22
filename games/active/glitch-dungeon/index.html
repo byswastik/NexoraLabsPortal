@@ -482,6 +482,23 @@
     .hud-pause { width: 56px; height: 56px; gap: 6px; }
     .hud-pause span { height: 18px; }
   }
+  /* Narrow phones: three plates and Pause share the row */
+  @media (max-width: 400px) {
+    #hud { left: calc(var(--safe-l) + 8px); right: calc(var(--safe-r) + 8px); gap: 5px; }
+    .hud-right { gap: 5px; }
+    .hud-chip { padding: 4px 7px 5px; }
+    .hud-label { font-size: 12px; }
+    .hud-chip b, .hud-time b { font-size: 17px; }
+    .hud-pause { width: 48px; height: 48px; }
+  }
+  @media (max-width: 335px) {
+    .hud-time { display: none; }
+  }
+  /* Short upright phones: Play and Sound fit below the room */
+  @media (orientation: portrait) and (max-aspect-ratio: 4/5) and (max-height: 640px) {
+    .title-line { display: none; }
+    .title-bottom { padding-top: 0; margin-top: -26px; gap: 6px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .logo-trick, .new-best.show, .tBtn.hint { animation: none; }
     .new-best.show { transform: scale(1) rotate(-3deg); }

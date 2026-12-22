@@ -541,11 +541,6 @@
   .btn-ghost:hover { background: #ffffff; }
   .btn-ghost:active { transform: translateY(3px); box-shadow: 0 0 0 var(--graphite); }
   .btn-ghost:focus-visible { outline: 3px solid var(--ink-soft); outline-offset: 2px; }
-  .title-mute {
-    position: absolute;
-    top: max(14px, env(safe-area-inset-top));
-    right: max(14px, env(safe-area-inset-right));
-  }
   .shared-puzzle-pill {
     display: none;
     margin-top: 12px;
@@ -581,7 +576,6 @@
     .title-secondary { gap: 8px; }
     .btn-ghost { padding: 0 14px; }
     .btn-play { min-height: 62px; font-size: 26px; }
-    .title-mute { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); }
   }
 
   /* ---------- End screens ---------- */
@@ -879,12 +873,12 @@
     <div class="title-secondary">
       <button class="btn-ghost" id="btn-open-levelselect">Levels</button>
       <button class="btn-ghost" id="btn-open-builder">Builder</button>
-    </div>
-  </div>
-  <button class="icon-btn title-mute" id="btn-mute" aria-label="Sound on or off">
+      <button class="icon-btn title-mute" id="btn-mute" aria-label="Sound on or off">
     <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
     <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="m17 9 5 6M22 9l-5 6"/></svg>
   </button>
+    </div>
+  </div>
 </div>
 
 <!-- Level complete -->

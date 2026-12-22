@@ -368,7 +368,6 @@
   .title-screen.active { pointer-events: none; }
   .title-screen.active .title-top,
   .title-screen.active .title-actions,
-  .title-screen.active .title-corner { pointer-events: auto; }
   .title-top {
     margin-top: 4vh; display: flex; flex-direction: column; align-items: center; gap: 10px;
     transform: translateY(-20px); opacity: 0;
@@ -410,7 +409,9 @@
     50% { box-shadow: 0 6px 0 #6e4a1f, 0 16px 30px rgba(0, 0, 0, 0.45), 0 0 0 14px rgba(246, 220, 156, 0); }
   }
   .btn-play:active { animation: none; }
-  .title-sub { display: flex; gap: 10px; }
+  .title-sub { display: flex; align-items: center; gap: 10px; }
+  .title-sub .icon-btn { width: 56px; height: 56px; border-radius: 18px; flex: none; }
+  @media (max-width: 380px) { .title-sub .btn-ghost { min-width: 0; padding: 0 16px; } }
   .btn-ghost {
     min-height: 56px; min-width: 120px; padding: 0 18px; border-radius: 18px;
     font-size: 17px; font-weight: 700; color: var(--ivory);
@@ -419,9 +420,6 @@
   }
   .btn-ghost:hover { background: rgba(70, 44, 22, 0.85); border-color: var(--brass-hi); }
   .btn-ghost:active { transform: scale(0.95); }
-  .title-corner {
-    position: absolute; top: calc(12px + var(--safe-t)); right: calc(12px + var(--safe-r));
-  }
 
   body.state-title #hud, body.state-title #level-banner { opacity: 0; transform: translateY(-14px); pointer-events: none; }
   body.state-title #bottom-bar { opacity: 0; transform: translateY(18px); }
@@ -513,7 +511,6 @@
     .tool-item { width: 60px; height: 58px; }
     .tool-icon { width: 24px; height: 24px; }
     .fire-btn { min-width: 128px; min-height: 64px; flex-direction: column; gap: 4px; padding: 8px 14px; font-size: 16px; }
-    .title-corner { top: calc(8px + var(--safe-t)); }
     #toast { bottom: calc(16px + var(--safe-b)); }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -651,13 +648,11 @@
     <div class="title-sub">
       <button class="btn-ghost" id="levelsBtn" type="button">Levels</button>
       <button class="btn-ghost" id="endlessStartBtn" type="button">Endless</button>
-    </div>
-  </div>
-  <div class="title-corner">
-    <button class="icon-btn" id="muteBtn" type="button" aria-label="Sound on or off">
+      <button class="icon-btn" id="muteBtn" type="button" aria-label="Sound on or off">
       <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
       <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="m17 9 5 6M22 9l-5 6"/></svg>
     </button>
+    </div>
   </div>
 </div>
 

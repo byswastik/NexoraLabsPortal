@@ -258,8 +258,8 @@ async function reviewGame(browser, game) {
     await shot(s, `${game.id}-${name}-start`);
     await play(s, game, { touch: true });
     await s.waitForTimeout(400);
-    problems.push(...await cutButtons(s, `${name} play`));
     await shot(s, `${game.id}-${name}`);
+    problems.push(...await cutButtons(s, `${name} play`));
     await ctx.close();
   }
 

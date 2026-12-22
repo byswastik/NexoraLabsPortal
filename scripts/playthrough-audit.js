@@ -457,6 +457,7 @@ async function run() {
       await page.goto(`${ORIGIN}${href}`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(2500);
       await shot(page, 'first-party-game');
+      await shot(page, 'first-party-game-full', { fullPage: true });
       return href;
     });
 
