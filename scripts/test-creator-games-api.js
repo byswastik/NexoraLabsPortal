@@ -702,6 +702,15 @@ await check('shared prompts: cleaned, shown on the game only, editable and cappe
   assert.deepEqual(withPrompt.json.games.map(g => g.title), ['Prompted 2']);
   assert.equal(withPrompt.json.prompts, true);
   assert.equal(withPrompt.res.headers.get('X-Cache'), null);
+  // Search reads shared prompts and how-to-play text too; a name match still ranks first.
+  await call('PUT', [id], { creatorKey: KEY_A, prompt: 'A neon racing game with drift boosts.' }, { ip: nextIp() });
+  await publish({ title: 'Neon Rally', requestListing: true });
+  const found = await call('GET', [], undefined, { query: '?q=neon' });
+  assert.deepEqual(found.json.games.map(g => g.title), ['Neon Rally', 'Prompted 2']);
+  assert.equal('prompt' in found.json.games[1], false);
+  await publish({ title: 'Quiet One', description: 'Hop between moons.', requestListing: true });
+  const byHowTo = await call('GET', [], undefined, { query: '?q=moons' });
+  assert.deepEqual(byHowTo.json.games.map(g => g.title), ['Quiet One']);
 });
 
 await check('weekly themes: the schedule is pure date math and never shows a future week', async () => {

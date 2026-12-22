@@ -297,9 +297,12 @@ async function handleGallery(context) {
     return forBrowser(cached, { 'X-Cache': 'HIT' });
   }
 
-  const order = jam
+  const baseOrder = jam
     ? 'likes DESC, plays DESC, listed_at ASC'
     : (sort === 'popular' ? 'plays DESC, likes DESC, listed_at DESC' : 'listed_at DESC');
+  // A search also reads how-to-play text and shared prompts, but name matches come first.
+  const order = q ? `CASE WHEN title LIKE ? THEN 0 WHEN author LIKE ? THEN 1 ELSE 2 END, ${baseOrder}` : baseOrder;
+  const orderBinds = q ? [`%${q}%`, `%${q}%`] : [];
   const clauses = ["visibility = 'listed'", "status = 'active'"];
   const filterBinds = [];
   if (tool) {
@@ -312,11 +315,11 @@ async function handleGallery(context) {
   }
   if (withPrompt) clauses.push("COALESCE(prompt, '') <> ''");
   if (q) {
-    clauses.push('(title LIKE ? OR author LIKE ?)');
-    filterBinds.push(`%${q}%`, `%${q}%`);
+    clauses.push('(title LIKE ? OR author LIKE ? OR description LIKE ? OR prompt LIKE ?)');
+    filterBinds.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
   }
   const where = clauses.join(' AND ');
-  const binds = [...filterBinds, PAGE_SIZE + 1, page * PAGE_SIZE];
+  const binds = [...filterBinds, ...orderBinds, PAGE_SIZE + 1, page * PAGE_SIZE];
   let rows = [];
   try {
     const res = await db
