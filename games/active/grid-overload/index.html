@@ -3424,6 +3424,7 @@
     player.invulnTimer = Math.max(player.invulnTimer, 0.6); // a beat to get your bearings
     updateHUD();
     renderWeaponsTray();
+    if (player.xp >= player.xpNext) { checkLevelUp(); return; } // another pick is waiting
     window.NexoraSDK?.gameplayStart?.();
   }
 
@@ -4940,6 +4941,7 @@
     emitBubbles(player.x, player.y, 12, 30);
     if (!IS_PREVIEW) callout(`${DEPTHS[depthRun].name}: last ${fmtTime(DEPTHS[depthRun].goal)}`, '#8fd8ff');
     if (!IS_PREVIEW) window.NexoraSDK?.gameplayStart?.();
+    if (DEPTHS[depthRun].kit) checkLevelUp(); // the deep dives open with their upgrade picks
 
     gameLoopId = requestAnimationFrame(loop);
   };

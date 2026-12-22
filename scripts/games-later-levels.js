@@ -66,7 +66,7 @@ export const SCENES = {
   ],
   'glitch-dungeon': range([4, 7, 12, 16, 20, 24], (n) => [`room-${n + 1}`, `startGame(); ${wait(300)} currentRoom = ${n}; loadRoom(${n});`, 1500, ['ArrowRight']]),
   'grid-overload': [
-    ...range([1, 2, 3, 4], (d) => [`dive-${d + 1}`, `depthOpen = 4; depthPick = ${d}; startGame(); player.maxHp = player.hp = 900;`, 4200, ['ArrowRight']]),
+    ...range([1, 2, 3, 4], (d) => [`dive-${d + 1}`, `depthOpen = 4; depthPick = ${d}; startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); player.maxHp = player.hp = 900;`, 4200, ['ArrowRight']]),
     ['boss', `depthOpen = 4; depthPick = 0; startGame(); player.maxHp = player.hp = 900; player.survivalTime = 95; ${wait(900)} spawnMiniBossEvent(95);`, 3600]
   ],
   'synthwave-tennis': range([1, 3, 5], (k) => [`tour-${k + 1}`, `setMode('tour'); tourStep = ${k}; startMatch();`, 2600]),
