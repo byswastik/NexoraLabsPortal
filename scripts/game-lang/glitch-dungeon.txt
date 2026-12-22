@@ -51,3 +51,8 @@ Not a single trap caught you. | Ninguna trampa te atrapó. | Nenhuma armadilha p
 Escape with # deaths or fewer for three stars | Escapa con # muertes o menos para tres estrellas | Escape com até # mortes para três estrelas | Entkomme mit höchstens # Toden für drei Sterne | Échappe-toi avec # morts au plus pour trois étoiles | Üç yıldız için en çok # ölümle kaç | اهرب بـ # وفيات أو أقل لثلاث نجوم | ミス#回以内で星3つ
 Continue room # | Seguir en la sala # | Continuar na sala # | Weiter in Raum # | Reprendre salle # | #. odadan devam | تابع الغرفة # | 部屋#から続ける
 Tap to jump | Toca para saltar | Toque para pular | Tippen zum Springen | Touche pour sauter | Zıplamak için dokun | المس للقفز | タップでジャンプ
+The Old Cellar | La vieja bodega | A velha adega | Der alte Keller | La vieille cave | Eski Mahzen | القبو القديم | 古い地下室
+The Frozen Vaults | Las bóvedas heladas | As câmaras geladas | Die gefrorenen Gewölbe | Les voûtes gelées | Donmuş Mahzenler | الأقبية المتجمدة | 凍てつく地下庫
+The Haunted Library | La biblioteca embrujada | A biblioteca assombrada | Die Geisterbibliothek | La bibliothèque hantée | Perili Kütüphane | المكتبة المسكونة | 幽霊図書館
+The Sunken Crypt | La cripta hundida | A cripta submersa | Die versunkene Krypta | La crypte engloutie | Batık Mezar Odası | السرداب الغارق | 沈んだ墓所
+The Furnace | El horno | A fornalha | Der Schmelzofen | La fournaise | Ocak | الفرن | 溶鉱炉

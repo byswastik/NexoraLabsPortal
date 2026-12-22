@@ -1480,6 +1480,7 @@ function makePlayer(x, y) {
 
 // ── 15 Handcrafted Troll Rooms ─────────────────────────────────────
 function loadRoom(n) {
+  setFloor(n);
   if (deathRespawnTimer) { clearTimeout(deathRespawnTimer); deathRespawnTimer = null; }
   roomTimer = 0;
   spikes = []; platforms = []; springs = []; buttons = []; torches = [];
@@ -2515,6 +2516,172 @@ function currentCacheK() {
   const dpr = (C && C.__nexoraDpr) || Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
   return Math.max(1, Math.min(2.5, Math.round(scale * dpr * 4) / 4));
 }
+// ── Five floors of the dungeon, five rooms each ───────────────────
+// The rooms go down through an old cellar, frozen vaults, a haunted library and a sunken crypt to
+// the furnace. `stone` recolours all masonry while keeping how light or dark each stone is.
+const FLOORS = [
+  { id: 'cellar', name: 'The Old Cellar', stone: null, glow: ['255, 196, 110', '255, 130, 40'], flame: ['#c2410c', '#f97316', '#fde68a', '#fff7e0'], spark: '#ffb35c', mote: '#ffd9a0', air: 'dust', beam: '255, 226, 180',
+    cloth: ['#3f110e', '#73211b', 'rgba(214, 160, 60, 0.75)'], cloth2: ['#0f2620', '#1d4a3b', 'rgba(200, 186, 140, 0.7)'] },
+  { id: 'ice', name: 'The Frozen Vaults', stone: [0.8, 1.1, 1.46], glow: ['190, 232, 255', '70, 150, 255'], flame: ['#1d5fc2', '#4fa8f5', '#c8ecff', '#ffffff'], spark: '#a8dcff', mote: '#e8f6ff', air: 'snow', beam: '200, 232, 255',
+    cloth: ['#0f2347', '#1f4f8f', 'rgba(210, 236, 255, 0.8)'], cloth2: ['#12303a', '#23626e', 'rgba(206, 240, 246, 0.7)'] },
+  { id: 'library', name: 'The Haunted Library', stone: [1.16, 0.88, 1.36], glow: ['232, 190, 255', '150, 80, 240'], flame: ['#6b21c8', '#a855f7', '#ecd0ff', '#ffffff'], spark: '#d9a8ff', mote: '#ecd6ff', air: 'pages', beam: '232, 206, 255',
+    cloth: ['#2b1046', '#57248a', 'rgba(255, 210, 110, 0.8)'], cloth2: ['#3a1030', '#74245a', 'rgba(255, 206, 226, 0.7)'] },
+  { id: 'crypt', name: 'The Sunken Crypt', stone: [0.72, 1.2, 1.02], glow: ['190, 255, 206', '40, 200, 130'], flame: ['#0b7a4b', '#28c981', '#c9ffdf', '#ffffff'], spark: '#8dffc4', mote: '#b8ffdc', air: 'drips', beam: '196, 255, 224',
+    cloth: ['#0a2a2a', '#15585a', 'rgba(190, 240, 200, 0.75)'], cloth2: ['#1f2c10', '#40591f', 'rgba(220, 236, 170, 0.7)'] },
+  { id: 'furnace', name: 'The Furnace', stone: [1.42, 0.82, 0.7], glow: ['255, 170, 90', '255, 60, 20'], flame: ['#a81607', '#ff4d14', '#ffd05a', '#fff2c8'], spark: '#ff8a3a', mote: '#ff9a4a', air: 'embers', beam: '255, 150, 80',
+    cloth: ['#1c0c0c', '#3a1614', 'rgba(255, 150, 60, 0.85)'], cloth2: ['#3a0f08', '#7a2010', 'rgba(255, 200, 110, 0.75)'] }
+];
+let floorNow = FLOORS[0];
+function floorOf(n) { return FLOORS[Math.min(FLOORS.length - 1, Math.floor(n / 5))]; }
+function setFloor(n) {
+  const next = floorOf(n);
+  if (next === floorNow) return;
+  floorNow = next;
+  releaseRenderCaches();
+  for (const k of Object.keys(bannerGrads)) delete bannerGrads[k];
+}
+const stoneTints = new Map();
+function Q(c) {
+  const m = floorNow.stone;
+  if (!m) return c;
+  const key = floorNow.id + c;
+  let out = stoneTints.get(key);
+  if (out) return out;
+  let r, g, b, a = null;
+  if (c[0] === '#') { const n = parseInt(c.slice(1), 16); r = n >> 16; g = (n >> 8) & 255; b = n & 255; }
+  else { const p = c.match(/[\d.]+/g).map(Number); r = p[0]; g = p[1]; b = p[2]; if (p.length > 3) a = p[3]; }
+  const l = r * 0.35 + g * 0.45 + b * 0.2;
+  const v = m.map((k) => Math.max(0, Math.min(255, Math.round(l * k))));
+  out = a === null ? `rgb(${v[0]}, ${v[1]}, ${v[2]})` : `rgba(${v[0]}, ${v[1]}, ${v[2]}, ${a})`;
+  if (stoneTints.size > 900) stoneTints.clear();
+  stoneTints.set(key, out);
+  return out;
+}
+
+// What stands in the far hall behind the arches of each floor
+function paintFloorHall(c, LW) {
+  const id = floorNow.id;
+  if (id === 'ice') {
+    for (let i = 0; i < 17; i++) {
+      const big = i > 14;
+      const x = big ? [238, 474][i - 15] : 10 + i * (LW / 15) + hash2(i, 511) * 24, h = big ? 118 : 50 + hash2(i, 513) * 70, w = big ? 17 : 9 + hash2(i, 517) * 12, lean = (hash2(i, 519) - 0.5) * 34;
+      const g = c.createLinearGradient(0, GH - 30 - h, 0, GH - 20);
+      g.addColorStop(0, 'rgba(214, 242, 255, 0.95)'); g.addColorStop(0.4, 'rgba(96, 170, 226, 0.75)'); g.addColorStop(1, 'rgba(30, 74, 130, 0.5)');
+      c.fillStyle = g;
+      c.beginPath(); c.moveTo(x - w, GH - 20); c.lineTo(x - w * 0.8 + lean * 0.7, GH - 30 - h * 0.72); c.lineTo(x + lean, GH - 30 - h); c.lineTo(x + w * 0.7 + lean * 0.7, GH - 30 - h * 0.66); c.lineTo(x + w, GH - 20); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(244, 252, 255, 0.5)';
+      c.beginPath(); c.moveTo(x + lean, GH - 30 - h); c.lineTo(x + w * 0.7 + lean * 0.7, GH - 30 - h * 0.66); c.lineTo(x + w, GH - 20); c.lineTo(x + w * 0.3, GH - 20); c.closePath(); c.fill();
+    }
+  } else if (id === 'library') {
+    // tall shelves, packed with books, and a rolling ladder
+    for (let u = 0; u < 5; u++) {
+      const x0 = [72, 190, 308, 427, 545][u], w = 92;
+      c.fillStyle = '#1d1024'; c.fillRect(x0, 126, w, GH - 146);
+      for (let sh = 0; sh < 7; sh++) {
+        const y1 = 150 + sh * 27;
+        c.fillStyle = '#4b2f3c'; c.fillRect(x0, y1, w, 3);
+        for (let bx = x0 + 4, i = 0; bx < x0 + w - 7; i++) {
+          const h1 = hash2(u * 40 + i, sh + 601), bw = 3 + h1 * 4.5, bh = 13 + hash2(i, u * 9 + sh + 603) * 9;
+          if (h1 > 0.9) { bx += 8; continue; }
+          c.fillStyle = ['#7a2f4c', '#3f3a86', '#2f6a6a', '#8a6230', '#5a2f7a', '#9a4a3a'][(hash2(i + u, sh * 7 + 605) * 6) | 0];
+          c.fillRect(bx, y1 - bh, bw, bh);
+          c.fillStyle = 'rgba(255, 224, 170, 0.45)'; c.fillRect(bx + 0.6, y1 - bh + 3, bw - 1.2, 1.2);
+          bx += bw + 0.8;
+        }
+      }
+      c.fillStyle = '#5c3b48'; c.fillRect(x0 - 3, 122, w + 6, 5); c.fillRect(x0 - 3, 122, 4, GH - 142); c.fillRect(x0 + w - 1, 122, 4, GH - 142);
+    }
+    c.strokeStyle = '#9a6b48'; c.lineWidth = 2.4;
+    for (const lx of [226, 470]) { c.beginPath(); c.moveTo(lx, GH - 22); c.lineTo(lx + 16, 130); c.moveTo(lx + 16, GH - 22); c.lineTo(lx + 30, 130); for (let y = GH - 34; y > 140; y -= 16) { const t = (GH - 22 - y) / (GH - 152); c.moveTo(lx + 16 * t, y); c.lineTo(lx + 16 + 14 * t, y); } c.stroke(); }
+  } else if (id === 'crypt') {
+    // stone coffins stand upright in green light, and black water covers the floor
+    for (let i = 0; i < 9; i++) {
+      const x = -1 + i * 79;   // two of them stand right in the arches
+      const gl = c.createRadialGradient(x, 238, 4, x, 238, 54);
+      gl.addColorStop(0, 'rgba(90, 240, 170, 0.34)'); gl.addColorStop(1, 'rgba(90, 240, 170, 0)');
+      c.fillStyle = gl; c.fillRect(x - 54, 180, 108, 116);
+      c.fillStyle = '#34584a'; c.beginPath(); c.moveTo(x - 11, 186); c.lineTo(x + 11, 186); c.lineTo(x + 18, 214); c.lineTo(x + 11, GH - 26); c.lineTo(x - 11, GH - 26); c.lineTo(x - 18, 214); c.closePath(); c.fill();
+      c.strokeStyle = '#7fb59a'; c.lineWidth = 1.6; c.stroke();
+      c.fillStyle = '#8fc4a8'; c.fillRect(x - 1.4, 200, 2.8, 32); c.fillRect(x - 8, 209, 16, 2.8);
+    }
+    const wt = c.createLinearGradient(0, GH - 60, 0, GH);
+    wt.addColorStop(0, 'rgba(30, 110, 96, 0.85)'); wt.addColorStop(1, 'rgba(6, 34, 34, 0.98)');
+    c.fillStyle = wt; c.fillRect(0, GH - 60, LW, 60);
+    c.fillStyle = 'rgba(180, 255, 224, 0.4)';
+    for (let i = 0; i < 60; i++) c.fillRect(hash2(i, 631) * LW, GH - 58 + hash2(i, 633) * 40, 8 + hash2(i, 637) * 26, 1.2);
+  } else if (id === 'furnace') {
+    // great wheels turning ore, falls of molten metal and a glowing floor
+    const hg = c.createLinearGradient(0, 120, 0, GH);
+    hg.addColorStop(0, 'rgba(255, 80, 20, 0)'); hg.addColorStop(1, 'rgba(255, 110, 30, 0.55)');
+    c.fillStyle = hg; c.fillRect(0, 120, LW, GH - 120);
+    for (const [gx, gy, gr, t] of [[150, 214, 40, 12], [242, 206, 34, 11], [226, 256, 20, 7], [404, 208, 40, 12], [468, 214, 34, 11], [488, 262, 20, 7], [616, 214, 40, 12]]) {
+      c.fillStyle = '#2a1311'; c.beginPath();
+      for (let k = 0; k < t * 2; k++) { const a0 = (k / (t * 2)) * Math.PI * 2, rr = k % 2 ? gr : gr - 7; c.lineTo(gx + Math.cos(a0) * rr, gy + Math.sin(a0) * rr); c.lineTo(gx + Math.cos(a0 + Math.PI / t * 0.8) * rr, gy + Math.sin(a0 + Math.PI / t * 0.8) * rr); }
+      c.closePath(); c.fill(); c.strokeStyle = 'rgba(255, 140, 60, 0.6)'; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = 'rgba(255, 120, 40, 0.4)'; c.beginPath(); c.arc(gx, gy, gr * 0.32, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#4a211a'; c.lineWidth = 5; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3 + 0.3; c.beginPath(); c.moveTo(gx - Math.cos(a) * gr * 0.8, gy - Math.sin(a) * gr * 0.8); c.lineTo(gx + Math.cos(a) * gr * 0.8, gy + Math.sin(a) * gr * 0.8); c.stroke(); }
+    }
+    for (const [lx, w] of [[222, 8], [484, 10], [340, 7]]) {
+      const lg = c.createLinearGradient(lx - w, 0, lx + w, 0);
+      lg.addColorStop(0, 'rgba(255, 90, 20, 0)'); lg.addColorStop(0.3, '#ff7a20'); lg.addColorStop(0.5, '#ffe08a'); lg.addColorStop(0.7, '#ff7a20'); lg.addColorStop(1, 'rgba(255, 90, 20, 0)');
+      c.fillStyle = lg; c.fillRect(lx - w, 120, w * 2, GH - 150);
+    }
+    const fl = c.createLinearGradient(0, GH - 46, 0, GH);
+    fl.addColorStop(0, '#ffb04a'); fl.addColorStop(0.3, '#ff6a1c'); fl.addColorStop(1, '#8a1e0c');
+    c.fillStyle = fl; c.fillRect(0, GH - 46, LW, 46);
+    c.fillStyle = 'rgba(70, 12, 8, 0.6)';
+    for (let i = 0; i < 40; i++) { c.beginPath(); c.ellipse(hash2(i, 651) * LW, GH - 40 + hash2(i, 653) * 34, 8 + hash2(i, 657) * 20, 2.4, 0, 0, Math.PI * 2); c.fill(); }
+  }
+}
+// Small things on the room's own wall, kept flat and dim so nothing looks like a ledge or a spike
+function paintFloorWall(c) {
+  const id = floorNow.id;
+  if (id === 'ice') {
+    for (let i = 0; i < 9; i++) {
+      const x = 20 + hash2(i, 701) * (GW - 40), y = 30 + hash2(i, 703) * (GH - 90), rr = 26 + hash2(i, 707) * 44;
+      const g = c.createRadialGradient(x, y, 2, x, y, rr);
+      g.addColorStop(0, 'rgba(214, 240, 255, 0.24)'); g.addColorStop(1, 'rgba(214, 240, 255, 0)');
+      c.fillStyle = g; c.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+      c.strokeStyle = 'rgba(232, 248, 255, 0.24)'; c.lineWidth = 0.9;
+      for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + hash2(i, 709); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * rr * 0.5, y + Math.sin(a) * rr * 0.5); for (const q of [0.24, 0.36]) { c.moveTo(x + Math.cos(a) * rr * q, y + Math.sin(a) * rr * q); c.lineTo(x + Math.cos(a + 0.4) * rr * (q + 0.12), y + Math.sin(a + 0.4) * rr * (q + 0.12)); c.moveTo(x + Math.cos(a) * rr * q, y + Math.sin(a) * rr * q); c.lineTo(x + Math.cos(a - 0.4) * rr * (q + 0.12), y + Math.sin(a - 0.4) * rr * (q + 0.12)); } c.stroke(); }
+    }
+  } else if (id === 'library') {
+    // portraits whose eyes follow you, painted in the dark between the arches
+    for (const [x, y] of [[118, 214], [320, 196], [522, 214]]) {
+      c.fillStyle = 'rgba(0, 0, 0, 0.4)'; c.fillRect(x - 19, y - 24, 42, 54);
+      c.fillStyle = '#7d5a2c'; c.fillRect(x - 21, y - 27, 42, 54);
+      c.fillStyle = '#c69a4e'; c.fillRect(x - 21, y - 27, 42, 2); c.fillRect(x - 21, y - 27, 2, 54);
+      c.fillStyle = '#231530'; c.fillRect(x - 16, y - 22, 32, 44);
+      c.fillStyle = '#5b4470'; c.beginPath(); c.ellipse(x, y + 18, 14, 12, 0, Math.PI, 0); c.fill();
+      c.fillStyle = '#c9b0c4'; c.beginPath(); c.ellipse(x, y - 4, 7, 9, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#3a2248'; c.beginPath(); c.ellipse(x, y - 11, 8, 5, 0, Math.PI, 0); c.fill();
+      c.fillStyle = '#231530'; c.fillRect(x - 4.4, y - 6, 3, 2.4); c.fillRect(x + 1.4, y - 6, 3, 2.4); c.fillRect(x - 2.4, y + 1, 5, 1);
+    }
+  } else if (id === 'crypt') {
+    for (const [x, y] of [[118, 206], [320, 190], [522, 206]]) {
+      // skulls resting in rounded niches
+      c.fillStyle = '#0c1a16'; c.beginPath(); c.moveTo(x - 17, y + 18); c.lineTo(x - 17, y); c.arc(x, y, 17, Math.PI, 0); c.lineTo(x + 17, y + 18); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(150, 214, 182, 0.35)'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = '#b9ccb6'; c.beginPath(); c.arc(x, y + 5, 7.4, 0, Math.PI * 2); c.fill(); c.fillRect(x - 4.4, y + 9, 8.8, 7);
+      c.fillStyle = '#0c1a16'; c.beginPath(); c.arc(x - 2.9, y + 5, 2, 0, Math.PI * 2); c.arc(x + 2.9, y + 5, 2, 0, Math.PI * 2); c.fill(); for (let k = -1; k <= 1; k++) c.fillRect(x + k * 2.6 - 0.4, y + 12, 0.9, 4);
+    }
+    const wet = c.createLinearGradient(0, GH - 110, 0, GH);
+    wet.addColorStop(0, 'rgba(20, 90, 74, 0)'); wet.addColorStop(1, 'rgba(20, 110, 88, 0.4)');
+    c.fillStyle = wet; c.fillRect(0, GH - 110, GW, 110);
+  } else if (id === 'furnace') {
+    // iron pipes and rivets, with heat glowing between the stones low down
+    c.strokeStyle = '#1c0d0b'; c.lineWidth = 9;
+    for (const [x, y0] of [[44, 14], [596, 14], [268, 14], [372, 14]]) { c.beginPath(); c.moveTo(x, y0); c.lineTo(x, 104); c.stroke(); }
+    c.strokeStyle = 'rgba(255, 170, 110, 0.35)'; c.lineWidth = 1.6;
+    for (const x of [44, 596, 268, 372]) { c.beginPath(); c.moveTo(x - 2.4, 14); c.lineTo(x - 2.4, 104); c.stroke(); c.fillStyle = '#4a221a'; c.fillRect(x - 7, 100, 14, 7); c.fillRect(x - 7, 44, 14, 5); }
+    c.strokeStyle = 'rgba(255, 110, 40, 0.5)'; c.lineWidth = 1.4;
+    for (let i = 0; i < 26; i++) { const x = 20 + ((hash2(i, 741) * 15) | 0) * 40, y = GH - 20 - ((hash2(i, 743) * 5) | 0) * 20; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 18 + hash2(i, 747) * 20, y); c.stroke(); }
+    const ht = c.createLinearGradient(0, GH - 130, 0, GH);
+    ht.addColorStop(0, 'rgba(255, 70, 20, 0)'); ht.addColorStop(1, 'rgba(255, 70, 20, 0.26)');
+    c.fillStyle = ht; c.fillRect(0, GH - 130, GW, 130);
+  }
+}
+
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w));
@@ -2534,7 +2701,7 @@ function makeGlow(inner, mid, size) {
   return c;
 }
 function getWarmGlow() {
-  if (!warmGlow) warmGlow = makeGlow('rgba(255, 196, 110, 1)', 'rgba(255, 130, 40, 0.38)', 128);
+  if (!warmGlow) warmGlow = makeGlow(`rgba(${floorNow.glow[0]}, 1)`, `rgba(${floorNow.glow[1]}, 0.38)`, 128);
   return warmGlow;
 }
 function getVioletGlow() {
@@ -2562,7 +2729,7 @@ function getMasonryCache(k) {
   oc.setTransform(k, 0, 0, k, 0, 0);
 
   // Mortar
-  oc.fillStyle = '#140e0a';
+  oc.fillStyle = Q('#140e0a');
   oc.fillRect(0, 0, GW, GH);
 
   // Hand-laid back-wall bricks: per-brick tone, lit top lip, shadowed base, cracks and moss
@@ -2574,14 +2741,14 @@ function getMasonryCache(k) {
       const x = c * bw + shift;
       const h = hash2(r, c);
       const tone = 42 + Math.floor(h * 13);
-      oc.fillStyle = `rgb(${tone + 9}, ${tone - 1}, ${tone - 11})`;
+      oc.fillStyle = Q(`rgb(${tone + 9}, ${tone - 1}, ${tone - 11})`);
       oc.fillRect(x + 1, y + 1, bw - 2, bh - 2);
-      oc.fillStyle = 'rgba(255, 228, 185, 0.075)';
+      oc.fillStyle = Q('rgba(255, 228, 185, 0.075)');
       oc.fillRect(x + 1, y + 1, bw - 2, 2);
-      oc.fillStyle = 'rgba(0, 0, 0, 0.24)';
+      oc.fillStyle = Q('rgba(0, 0, 0, 0.24)');
       oc.fillRect(x + 1, y + bh - 4, bw - 2, 3);
       if (h > 0.9) {
-        oc.strokeStyle = 'rgba(10, 6, 4, 0.6)';
+        oc.strokeStyle = Q('rgba(10, 6, 4, 0.6)');
         oc.lineWidth = 1;
         oc.beginPath();
         oc.moveTo(x + 8 + h * 10, y + 2);
@@ -2593,7 +2760,7 @@ function getMasonryCache(k) {
       // worn, chipped corners and the odd missing brick
       const h2 = hash2(c + 37, r + 91);
       if (h2 < 0.14) {
-        oc.fillStyle = '#140e0a';
+        oc.fillStyle = Q('#140e0a');
         const cxr = h2 < 0.07 ? x + 1 : x + bw - 1;
         const dx = h2 < 0.07 ? 1 : -1;
         oc.beginPath();
@@ -2603,19 +2770,19 @@ function getMasonryCache(k) {
         oc.closePath();
         oc.fill();
       } else if (h2 > 0.985) {
-        oc.fillStyle = '#0c0806';
+        oc.fillStyle = Q('#0c0806');
         oc.fillRect(x + 1, y + 1, bw - 2, bh - 2);
-        oc.fillStyle = 'rgba(255, 228, 185, 0.06)';
+        oc.fillStyle = Q('rgba(255, 228, 185, 0.06)');
         oc.fillRect(x + 1, y + bh - 3, bw - 2, 2);
       } else if (h2 > 0.93) {
         // a slightly proud stone catching the light
-        oc.fillStyle = 'rgba(255, 228, 185, 0.06)';
+        oc.fillStyle = Q('rgba(255, 228, 185, 0.06)');
         oc.fillRect(x + 1, y + 1, bw - 2, bh - 2);
-        oc.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        oc.fillStyle = Q('rgba(0, 0, 0, 0.28)');
         oc.fillRect(x + bw - 3, y + 2, 2, bh - 3);
       }
       if (y > GH - 100 && hash2(c + 11, r + 7) < 0.2) {
-        oc.fillStyle = 'rgba(96, 124, 56, 0.42)';
+        oc.fillStyle = Q('rgba(96, 124, 56, 0.42)');
         for (let m = 0; m < 4; m++) {
           oc.beginPath();
           oc.arc(x + 6 + m * 7 + hash2(m, c) * 4, y + 2 + hash2(r, m) * 3, 2.2 + hash2(m, r) * 1.6, 0, Math.PI * 2);
@@ -2628,7 +2795,7 @@ function getMasonryCache(k) {
   // Grain: thousands of tiny pits and flecks so no two bricks read as flat fills
   for (let i = 0; i < 2600; i++) {
     const gx = hash2(i, 401) * GW, gy = hash2(i, 977) * GH;
-    oc.fillStyle = hash2(i, 13) < 0.55 ? 'rgba(0, 0, 0, 0.22)' : 'rgba(255, 226, 180, 0.07)';
+    oc.fillStyle = hash2(i, 13) < 0.55 ? Q('rgba(0, 0, 0, 0.22)') : Q('rgba(255, 226, 180, 0.07)');
     oc.fillRect(gx, gy, 1 + hash2(i, 5), 1 + hash2(i, 7));
   }
   // Water seeping down from the ceiling leaves dark streaks
@@ -2637,8 +2804,8 @@ function getMasonryCache(k) {
     const len = 70 + hash2(i, 67) * 170;
     const sw = 5 + hash2(i, 71) * 10;
     const seep = oc.createLinearGradient(0, 14, 0, 14 + len);
-    seep.addColorStop(0, 'rgba(8, 6, 4, 0.34)');
-    seep.addColorStop(1, 'rgba(8, 6, 4, 0)');
+    seep.addColorStop(0, Q('rgba(8, 6, 4, 0.34)'));
+    seep.addColorStop(1, Q('rgba(8, 6, 4, 0)'));
     oc.fillStyle = seep;
     oc.beginPath();
     oc.moveTo(sx - sw / 2, 14);
@@ -2650,8 +2817,8 @@ function getMasonryCache(k) {
   // Soot blackening the stone above each sconce
   for (const [tx, ty] of [[84, 128], [GW * 0.5, 112], [GW - 84, 128]]) {
     const soot = oc.createRadialGradient(tx, ty - 30, 2, tx, ty - 30, 46);
-    soot.addColorStop(0, 'rgba(6, 4, 3, 0.55)');
-    soot.addColorStop(1, 'rgba(6, 4, 3, 0)');
+    soot.addColorStop(0, Q('rgba(6, 4, 3, 0.55)'));
+    soot.addColorStop(1, Q('rgba(6, 4, 3, 0)'));
     oc.fillStyle = soot;
     oc.beginPath();
     oc.ellipse(tx, ty - 30, 22, 48, 0, 0, Math.PI * 2);
@@ -2664,21 +2831,21 @@ function getMasonryCache(k) {
     for (let j = 0; j < n; j++) {
       const vx = mx + (j - n / 2) * 3.2;
       const vl = 8 + hash2(i * 17 + j, 229) * 30;
-      oc.strokeStyle = j % 2 ? 'rgba(84, 112, 48, 0.5)' : 'rgba(116, 146, 66, 0.45)';
+      oc.strokeStyle = j % 2 ? Q('rgba(84, 112, 48, 0.5)') : Q('rgba(116, 146, 66, 0.45)');
       oc.lineWidth = 1.4;
       oc.beginPath();
       oc.moveTo(vx, 14);
       oc.quadraticCurveTo(vx + (hash2(j, i) - 0.5) * 6, 14 + vl * 0.5, vx + (hash2(i, j) - 0.5) * 4, 14 + vl);
       oc.stroke();
     }
-    oc.fillStyle = 'rgba(96, 124, 56, 0.55)';
+    oc.fillStyle = Q('rgba(96, 124, 56, 0.55)');
     oc.beginPath();
     oc.ellipse(mx, 15, n * 2.4, 3, 0, 0, Math.PI * 2);
     oc.fill();
   }
 
   // Cobwebs in the top corners
-  oc.strokeStyle = 'rgba(232, 222, 200, 0.12)';
+  oc.strokeStyle = Q('rgba(232, 222, 200, 0.12)');
   oc.lineWidth = 0.8;
   for (const [wx, dir] of [[14, 1], [GW - 14, -1]]) {
     oc.beginPath();
@@ -2700,12 +2867,14 @@ function getMasonryCache(k) {
 
   // Depth: darker ceiling and floor bands
   const shade = oc.createLinearGradient(0, 0, 0, GH);
-  shade.addColorStop(0, 'rgba(0, 0, 0, 0.5)');
-  shade.addColorStop(0.3, 'rgba(0, 0, 0, 0)');
-  shade.addColorStop(0.78, 'rgba(0, 0, 0, 0)');
-  shade.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
+  shade.addColorStop(0, Q('rgba(0, 0, 0, 0.5)'));
+  shade.addColorStop(0.3, Q('rgba(0, 0, 0, 0)'));
+  shade.addColorStop(0.78, Q('rgba(0, 0, 0, 0)'));
+  shade.addColorStop(1, Q('rgba(0, 0, 0, 0.42)'));
   oc.fillStyle = shade;
   oc.fillRect(0, 0, GW, GH);
+
+  if (floorNow.stone) paintFloorWall(oc);
 
   // Arch openings are cut right through the wall: the deeper parallax layers show behind them
   const archXs = [202, 438];
@@ -2713,6 +2882,7 @@ function getMasonryCache(k) {
     const rad = 46, spring = 196;
     oc.save();
     oc.globalCompositeOperation = 'destination-out';
+    oc.fillStyle = '#000';   // solid, or the opening keeps a ghost of the bricks
     oc.beginPath();
     oc.moveTo(ax - rad, GH);
     oc.lineTo(ax - rad, spring);
@@ -2723,9 +2893,10 @@ function getMasonryCache(k) {
     oc.restore();
     // cool gloom deepening into the opening, so the arch reads as a passage, not a painted outline
     const recess = oc.createLinearGradient(0, spring - rad, 0, GH);
-    recess.addColorStop(0, 'rgba(6, 8, 14, 0.82)');
-    recess.addColorStop(0.55, 'rgba(10, 12, 20, 0.6)');
-    recess.addColorStop(1, 'rgba(14, 12, 12, 0.35)');
+    const gloom = floorNow.stone ? [0.5, 0.16, 0.05] : [0.66, 0.4, 0.2];
+    recess.addColorStop(0, `rgba(6, 8, 14, ${gloom[0]})`);
+    recess.addColorStop(0.55, `rgba(10, 12, 20, ${gloom[1]})`);
+    recess.addColorStop(1, `rgba(14, 12, 12, ${gloom[2]})`);
     oc.fillStyle = recess;
     oc.beginPath();
     oc.moveTo(ax - rad, GH);
@@ -2738,14 +2909,14 @@ function getMasonryCache(k) {
     for (const side of [-1, 1]) {
       const ex = ax + side * rad;
       const rev = oc.createLinearGradient(ex, 0, ex - side * 9, 0);
-      rev.addColorStop(0, 'rgba(70, 56, 44, 0.95)');
-      rev.addColorStop(1, 'rgba(20, 14, 10, 0)');
+      rev.addColorStop(0, Q('rgba(70, 56, 44, 0.95)'));
+      rev.addColorStop(1, Q('rgba(20, 14, 10, 0)'));
       oc.fillStyle = rev;
       oc.fillRect(side < 0 ? ex : ex - 9, spring, 9, GH - spring);
     }
     const soffit = oc.createRadialGradient(ax, spring, rad - 9, ax, spring, rad);
-    soffit.addColorStop(0, 'rgba(20, 14, 10, 0)');
-    soffit.addColorStop(1, 'rgba(70, 56, 44, 0.95)');
+    soffit.addColorStop(0, Q('rgba(20, 14, 10, 0)'));
+    soffit.addColorStop(1, Q('rgba(70, 56, 44, 0.95)'));
     oc.fillStyle = soffit;
     oc.beginPath();
     oc.arc(ax, spring, rad, Math.PI, 0);
@@ -2757,22 +2928,22 @@ function getMasonryCache(k) {
       const a0 = Math.PI + (i / n) * Math.PI;
       const a1 = Math.PI + ((i + 1) / n) * Math.PI;
       const ro = i === 4 ? rad + 15 : rad + 11;
-      oc.fillStyle = i === 4 ? '#6a5846' : (i % 2 ? '#56473a' : '#5e4e3f');
+      oc.fillStyle = i === 4 ? Q('#6a5846') : (i % 2 ? Q('#56473a') : Q('#5e4e3f'));
       oc.beginPath();
       oc.arc(ax, spring, ro, a0 + 0.015, a1 - 0.015);
       oc.arc(ax, spring, rad, a1 - 0.015, a0 + 0.015, true);
       oc.closePath();
       oc.fill();
-      oc.strokeStyle = '#140e0a';
+      oc.strokeStyle = Q('#140e0a');
       oc.lineWidth = 1.2;
       oc.stroke();
     }
     for (const side of [-1, 1]) {
       const jx = side < 0 ? ax - rad - 11 : ax + rad;
       for (let jy = spring; jy < GH; jy += 22) {
-        oc.fillStyle = (jy / 22) % 2 ? '#56473a' : '#5e4e3f';
+        oc.fillStyle = (jy / 22) % 2 ? Q('#56473a') : Q('#5e4e3f');
         oc.fillRect(jx, jy + 1, 11, 20);
-        oc.fillStyle = 'rgba(255, 228, 185, 0.08)';
+        oc.fillStyle = Q('rgba(255, 228, 185, 0.08)');
         oc.fillRect(jx, jy + 1, 11, 2);
       }
     }
@@ -2789,20 +2960,20 @@ function drawSlab(c, p) {
   const isWall = p.type === 'wall';
   const dark = isWall || p.y <= 0;
   if (!isWall && p.y > 20 && p.y + p.h < GH - 4) {
-    c.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    c.fillStyle = Q('rgba(0, 0, 0, 0.3)');
     c.fillRect(p.x + 3, p.y + p.h, p.w - 6, 6);
-    c.fillStyle = 'rgba(0, 0, 0, 0.14)';
+    c.fillStyle = Q('rgba(0, 0, 0, 0.14)');
     c.fillRect(p.x + 7, p.y + p.h + 6, p.w - 14, 7);
   }
-  c.fillStyle = '#120d09';
+  c.fillStyle = Q('#120d09');
   c.fillRect(p.x, p.y, p.w, p.h);
   if (isWall) {
     for (let y = p.y, i = 0; y < p.y + p.h; y += 22, i++) {
       const h = hash2(Math.floor(p.x), i);
       const tone = 34 + Math.floor(h * 10);
-      c.fillStyle = `rgb(${tone + 8}, ${tone}, ${tone - 8})`;
+      c.fillStyle = Q(`rgb(${tone + 8}, ${tone}, ${tone - 8})`);
       c.fillRect(p.x + 1, y + 1, p.w - 2, 20);
-      c.fillStyle = 'rgba(255, 220, 170, 0.06)';
+      c.fillStyle = Q('rgba(255, 220, 170, 0.06)');
       c.fillRect(p.x + 1, y + 1, p.w - 2, 2);
     }
     return;
@@ -2813,27 +2984,27 @@ function drawSlab(c, p) {
     const w = Math.min(seg, p.x + p.w - x);
     const h = hash2(Math.floor(x), Math.floor(p.y));
     const tone = base + Math.floor(h * 14);
-    c.fillStyle = `rgb(${tone + 10}, ${tone - 2}, ${tone - 16})`;
+    c.fillStyle = Q(`rgb(${tone + 10}, ${tone - 2}, ${tone - 16})`);
     c.fillRect(x + 1, p.y + 1, w - 2, p.h - 2);
     if (!dark) {
-      c.fillStyle = 'rgba(255, 214, 150, 0.34)';
+      c.fillStyle = Q('rgba(255, 214, 150, 0.34)');
       c.fillRect(x + 1, p.y + 1, w - 2, 3);
     }
-    c.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    c.fillStyle = Q('rgba(0, 0, 0, 0.3)');
     c.fillRect(x + 1, p.y + p.h - 4, w - 2, 3);
     if (h > 0.72 && w > 12) {
-      c.fillStyle = 'rgba(0, 0, 0, 0.32)';
+      c.fillStyle = Q('rgba(0, 0, 0, 0.32)');
       c.fillRect(x + 4 + h * (w - 12), p.y + 5, 3, 2);
     }
     if (dark) continue;
     // speckled grain and a chipped front edge
     for (let g = 0; g < 6; g++) {
-      c.fillStyle = hash2(i * 7 + g, 3) < 0.5 ? 'rgba(0, 0, 0, 0.2)' : 'rgba(255, 230, 190, 0.12)';
+      c.fillStyle = hash2(i * 7 + g, 3) < 0.5 ? Q('rgba(0, 0, 0, 0.2)') : Q('rgba(255, 230, 190, 0.12)');
       c.fillRect(x + 2 + hash2(g, i + Math.floor(p.y)) * (w - 4), p.y + 4 + hash2(i, g + 9) * (p.h - 7), 1.4, 1.2);
     }
     const h3 = hash2(Math.floor(x) + 17, Math.floor(p.y) + 5);
     if (h3 < 0.3 && w > 10) {
-      c.fillStyle = '#120d09';
+      c.fillStyle = Q('#120d09');
       const nx = x + 3 + h3 * 3 * (w - 8);
       c.beginPath();
       c.moveTo(nx, p.y + 1); c.lineTo(nx + 5, p.y + 1); c.lineTo(nx + 2, p.y + 3.5);
@@ -2843,14 +3014,14 @@ function drawSlab(c, p) {
     // moss tufts on the walking surface, strands hanging off ledges
     if (h3 > 0.55 && w > 14) {
       const mx = x + 4 + (h3 - 0.55) * 2 * (w - 12);
-      c.fillStyle = 'rgba(88, 118, 50, 0.85)';
+      c.fillStyle = Q('rgba(88, 118, 50, 0.85)');
       c.beginPath();
       c.ellipse(mx + 4, p.y + 1.5, 6 + h3 * 3, 2.2, 0, 0, Math.PI * 2);
       c.fill();
-      c.fillStyle = 'rgba(150, 186, 90, 0.7)';
+      c.fillStyle = Q('rgba(150, 186, 90, 0.7)');
       c.fillRect(mx, p.y, 5, 1);
       if (p.y + p.h < GH - 4) {
-        c.strokeStyle = 'rgba(78, 106, 44, 0.8)';
+        c.strokeStyle = Q('rgba(78, 106, 44, 0.8)');
         c.lineWidth = 1.2;
         c.beginPath();
         for (let v = 0; v < 3; v++) {
@@ -2865,9 +3036,9 @@ function drawSlab(c, p) {
   }
   if (!dark) {
     // bevelled ends so slabs read as solid blocks
-    c.fillStyle = 'rgba(255, 220, 160, 0.16)';
+    c.fillStyle = Q('rgba(255, 220, 160, 0.16)');
     c.fillRect(p.x + 1, p.y + 1, 2, p.h - 3);
-    c.fillStyle = 'rgba(0, 0, 0, 0.32)';
+    c.fillStyle = Q('rgba(0, 0, 0, 0.32)');
     c.fillRect(p.x + p.w - 3, p.y + 1, 2, p.h - 2);
   }
 }
@@ -2876,9 +3047,9 @@ function drawSlab(c, p) {
 function drawPitFloor(c) {
   const top = GH - 20;
   const g = c.createLinearGradient(0, top - 10, 0, GH);
-  g.addColorStop(0, 'rgba(8, 5, 4, 0)');
-  g.addColorStop(0.35, 'rgba(8, 5, 4, 0.85)');
-  g.addColorStop(1, '#080504');
+  g.addColorStop(0, Q('rgba(8, 5, 4, 0)'));
+  g.addColorStop(0.35, Q('rgba(8, 5, 4, 0.85)'));
+  g.addColorStop(1, Q('#080504'));
   c.fillStyle = g;
   c.fillRect(0, top - 10, GW, GH - top + 10);
   for (let i = 0; i < 70; i++) {
@@ -2887,11 +3058,11 @@ function drawPitFloor(c) {
     const y = GH - 3 - hash2(i, 13) * 12;
     const r = 2 + hash2(i, 29) * 4;
     const tone = 28 + Math.floor(hash2(i, 5) * 18);
-    c.fillStyle = `rgb(${tone + 8}, ${tone}, ${tone - 6})`;
+    c.fillStyle = Q(`rgb(${tone + 8}, ${tone}, ${tone - 6})`);
     c.beginPath();
     c.ellipse(x, y, r * 1.4, r, 0, 0, Math.PI * 2);
     c.fill();
-    c.fillStyle = 'rgba(255, 220, 170, 0.07)';
+    c.fillStyle = Q('rgba(255, 220, 170, 0.07)');
     c.fillRect(x - r, y - r, r * 1.6, 1);
   }
 }
@@ -2936,9 +3107,9 @@ function getFarLayer() {
   const c = off.getContext('2d');
   c.setTransform(k, 0, 0, k, 0, 0);
   const base = c.createLinearGradient(0, 0, 0, GH);
-  base.addColorStop(0, '#080605');
-  base.addColorStop(0.6, '#110c09');
-  base.addColorStop(1, '#1a130d');
+  base.addColorStop(0, Q('#080605'));
+  base.addColorStop(0.6, Q('#110c09'));
+  base.addColorStop(1, Q('#1a130d'));
   c.fillStyle = base;
   c.fillRect(0, 0, LW, GH);
   // distant, smaller brickwork
@@ -2947,16 +3118,16 @@ function getFarLayer() {
     for (let col = -1; col * bw < LW + bw; col++) {
       const x = col * bw + (r % 2) * (bw / 2), y = r * bh;
       const tone = 22 + Math.floor(hash2(col + 300, r + 300) * 9);
-      c.fillStyle = `rgb(${tone + 6}, ${tone}, ${tone - 6})`;
+      c.fillStyle = Q(`rgb(${tone + 6}, ${tone}, ${tone - 6})`);
       c.fillRect(x + 1, y + 1, bw - 2, bh - 2);
-      c.fillStyle = 'rgba(255, 220, 170, 0.035)';
+      c.fillStyle = Q('rgba(255, 220, 170, 0.035)');
       c.fillRect(x + 1, y + 1, bw - 2, 1);
     }
   }
   // a receding arcade far down the hall
   for (let i = 0; i < 9; i++) {
     const ax = 20 + i * 80, spring = 246, rad = 20;
-    c.fillStyle = '#050302';
+    c.fillStyle = Q('#050302');
     c.beginPath();
     c.moveTo(ax - rad, GH);
     c.lineTo(ax - rad, spring);
@@ -2964,7 +3135,7 @@ function getFarLayer() {
     c.lineTo(ax + rad, GH);
     c.closePath();
     c.fill();
-    c.strokeStyle = 'rgba(120, 96, 72, 0.22)';
+    c.strokeStyle = Q('rgba(120, 96, 72, 0.22)');
     c.lineWidth = 3;
     c.beginPath();
     c.arc(ax, spring, rad + 2, Math.PI, 0);
@@ -2972,27 +3143,28 @@ function getFarLayer() {
   }
   // far floor
   const fl = c.createLinearGradient(0, GH - 46, 0, GH);
-  fl.addColorStop(0, '#16100b');
-  fl.addColorStop(1, '#241a12');
+  fl.addColorStop(0, Q('#16100b'));
+  fl.addColorStop(1, Q('#241a12'));
   c.fillStyle = fl;
   c.fillRect(0, GH - 46, LW, 46);
-  c.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+  c.strokeStyle = Q('rgba(0, 0, 0, 0.35)');
   c.lineWidth = 1;
   for (let y = GH - 40; y < GH; y += 9) { c.beginPath(); c.moveTo(0, y); c.lineTo(LW, y); c.stroke(); }
   // atmospheric haze thickening toward the floor, then distance darkening
   const haze = c.createLinearGradient(0, 120, 0, GH);
-  haze.addColorStop(0, 'rgba(150, 108, 70, 0)');
-  haze.addColorStop(1, 'rgba(150, 108, 70, 0.16)');
+  haze.addColorStop(0, Q('rgba(150, 108, 70, 0)'));
+  haze.addColorStop(1, Q('rgba(150, 108, 70, 0.16)'));
   c.fillStyle = haze;
   c.fillRect(0, 120, LW, GH - 120);
-  c.fillStyle = 'rgba(8, 5, 4, 0.42)';
+  c.fillStyle = Q('rgba(8, 5, 4, 0.42)');
   c.fillRect(0, 0, LW, GH);
+  if (floorNow.stone) paintFloorHall(c, LW);
   // the far hall sits in cool gloom, so the warm room in front reads as nearer
   c.globalCompositeOperation = 'source-atop';
   const cool = c.createLinearGradient(0, 0, 0, GH);
-  cool.addColorStop(0, 'rgba(30, 46, 74, 0.34)');
-  cool.addColorStop(0.7, 'rgba(26, 36, 58, 0.2)');
-  cool.addColorStop(1, 'rgba(20, 24, 34, 0.1)');
+  cool.addColorStop(0, Q('rgba(30, 46, 74, 0.34)'));
+  cool.addColorStop(0.7, Q('rgba(26, 36, 58, 0.2)'));
+  cool.addColorStop(1, Q('rgba(20, 24, 34, 0.1)'));
   c.fillStyle = cool;
   c.fillRect(0, 0, LW, GH);
   c.globalCompositeOperation = 'source-over';
@@ -3010,19 +3182,19 @@ function getMidLayer() {
   for (const px of [176, 236, 412, 474]) {
     const x = px + FAR_PAD, w = 18;
     const col = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
-    col.addColorStop(0, '#3b2f24');
-    col.addColorStop(0.35, '#2c231b');
-    col.addColorStop(1, '#130e0a');
+    col.addColorStop(0, Q('#3b2f24'));
+    col.addColorStop(0.35, Q('#2c231b'));
+    col.addColorStop(1, Q('#130e0a'));
     c.fillStyle = col;
     c.fillRect(x - w / 2, 150, w, GH - 150);
-    c.fillStyle = '#3f3226';
+    c.fillStyle = Q('#3f3226');
     c.fillRect(x - w / 2 - 4, 150, w + 8, 7);
     c.fillRect(x - w / 2 - 4, GH - 30, w + 8, 8);
-    c.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    c.fillStyle = Q('rgba(0, 0, 0, 0.35)');
     for (let y = 172; y < GH - 30; y += 24) c.fillRect(x - w / 2, y, w, 1.5);
   }
   // a chain hanging in the gloom
-  c.strokeStyle = 'rgba(60, 58, 56, 0.9)';
+  c.strokeStyle = Q('rgba(60, 58, 56, 0.9)');
   c.lineWidth = 1.4;
   for (const hx of [206, 444]) {
     for (let cy = 150; cy < 262; cy += 6) {
@@ -3035,14 +3207,14 @@ function getMidLayer() {
   for (let i = 0; i < 40; i++) {
     const x = hash2(i, 801) * LW, r = 2 + hash2(i, 803) * 5;
     const tone = 30 + Math.floor(hash2(i, 807) * 14);
-    c.fillStyle = `rgb(${tone + 6}, ${tone}, ${tone - 5})`;
+    c.fillStyle = Q(`rgb(${tone + 6}, ${tone}, ${tone - 5})`);
     c.beginPath();
     c.ellipse(x, GH - 22 - hash2(i, 809) * 6, r * 1.5, r, 0, 0, Math.PI * 2);
     c.fill();
   }
   const haze = c.createLinearGradient(0, 150, 0, GH);
-  haze.addColorStop(0, 'rgba(8, 5, 4, 0.2)');
-  haze.addColorStop(1, 'rgba(110, 80, 52, 0.12)');
+  haze.addColorStop(0, Q('rgba(8, 5, 4, 0.2)'));
+  haze.addColorStop(1, Q('rgba(110, 80, 52, 0.12)'));
   c.globalCompositeOperation = 'source-atop';
   c.fillStyle = haze;
   c.fillRect(0, 0, LW, GH);
@@ -3140,9 +3312,9 @@ function getShaftSprite() {
   shaftSprite = makeCanvas(sw, sh);
   const c = shaftSprite.getContext('2d');
   const g = c.createLinearGradient(0, 0, 0, sh);
-  g.addColorStop(0, 'rgba(255, 238, 205, 0.9)');
-  g.addColorStop(0.5, 'rgba(255, 214, 160, 0.4)');
-  g.addColorStop(1, 'rgba(255, 190, 120, 0.06)');
+  g.addColorStop(0, `rgba(${floorNow.beam}, 0.9)`);
+  g.addColorStop(0.5, `rgba(${floorNow.beam}, 0.4)`);
+  g.addColorStop(1, `rgba(${floorNow.beam}, 0.05)`);
   c.fillStyle = g;
   c.beginPath();
   c.moveTo(30, 0);
@@ -3176,7 +3348,7 @@ function getBackdrop() {
   const c = backdropCanvas.getContext('2d');
   const dx = C.width / Math.max(1, W), dy = C.height / Math.max(1, H);
   c.setTransform(dx, 0, 0, dy, 0, 0);
-  c.fillStyle = '#0c0806';
+  c.fillStyle = Q('#0c0806');
   c.fillRect(0, 0, W, H);
   const bw = 40 * scale, bh = 20 * scale;
   const r0 = Math.floor(-offY / bh) - 1, r1 = Math.ceil((H - offY) / bh) + 1;
@@ -3186,9 +3358,9 @@ function getBackdrop() {
     for (let col = c0; col <= c1; col++) {
       const x = offX + col * bw + ((r & 1) ? bw / 2 : 0);
       const tone = 30 + Math.floor(hash2(col + 500, r + 500) * 11);
-      c.fillStyle = `rgb(${tone + 8}, ${tone - 1}, ${tone - 10})`;
+      c.fillStyle = Q(`rgb(${tone + 8}, ${tone - 1}, ${tone - 10})`);
       c.fillRect(x + scale, y + scale, bw - 2 * scale, bh - 2 * scale);
-      c.fillStyle = 'rgba(255, 228, 185, 0.05)';
+      c.fillStyle = Q('rgba(255, 228, 185, 0.05)');
       c.fillRect(x + scale, y + scale, bw - 2 * scale, 2 * scale);
     }
   }
@@ -3197,12 +3369,12 @@ function getBackdrop() {
   const cx = offX + sw / 2, cy = offY + sh / 2;
   const far = Math.max(W, H) * 0.75;
   const g = c.createRadialGradient(cx, cy, Math.min(sw, sh) * 0.45, cx, cy, far);
-  g.addColorStop(0, 'rgba(6, 4, 3, 0.45)');
-  g.addColorStop(1, 'rgba(6, 4, 3, 0.94)');
+  g.addColorStop(0, Q('rgba(6, 4, 3, 0.45)'));
+  g.addColorStop(1, Q('rgba(6, 4, 3, 0.94)'));
   c.fillStyle = g;
   c.fillRect(0, 0, W, H);
   // a soft shadow hugging the room frame
-  c.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  c.fillStyle = Q('rgba(0, 0, 0, 0.35)');
   c.fillRect(offX - 6, offY - 6, sw + 12, sh + 12);
   backdropKey = key;
   return backdropCanvas;
@@ -3280,9 +3452,10 @@ function drawChain(cx, top, len, phase) {
 }
 function drawDecor() {
   const w = Math.sin(animT * 0.9) * 2.2 + Math.sin(animT * 2.3) * 0.6;
-  drawBanner(320, 30, 48, 17, w, '#3f110e', '#73211b', 'rgba(214, 160, 60, 0.75)', 'key');
-  drawBanner(202, 46, 40, 12, w * 0.8 + 0.6, '#0f2620', '#1d4a3b', 'rgba(200, 186, 140, 0.7)', 'skull');
-  drawBanner(438, 46, 40, 12, -w * 0.7, '#0f2620', '#1d4a3b', 'rgba(200, 186, 140, 0.7)', 'skull');
+  const a = floorNow.cloth, b = floorNow.cloth2;
+  drawBanner(320, 30, 48, 17, w, a[0], a[1], a[2], 'key');
+  drawBanner(202, 46, 40, 12, w * 0.8 + 0.6, b[0], b[1], b[2], 'skull');
+  drawBanner(438, 46, 40, 12, -w * 0.7, b[0], b[1], b[2], 'skull');
   drawChain(130, 14, 80, 0);
   drawChain(510, 14, 80, 2.1);
 }
@@ -3347,13 +3520,13 @@ function drawTorch(t) {
     X.quadraticCurveTo(t.x - w, t.y - hgt * 0.3, t.x + sway, t.y - hgt);
     X.fill();
   };
-  flame(8, fh, '#c2410c');
-  flame(6, fh * 0.8, '#f97316');
-  flame(3.6, fh * 0.55, '#fde68a');
+  flame(8, fh, floorNow.flame[0]);
+  flame(6, fh * 0.8, floorNow.flame[1]);
+  flame(3.6, fh * 0.55, floorNow.flame[2]);
   // white-hot heart, added on top
   X.globalCompositeOperation = 'lighter';
   X.globalAlpha = 0.5;
-  flame(2, fh * 0.32, '#fff7e0');
+  flame(2, fh * 0.32, floorNow.flame[3]);
   X.globalAlpha = 1;
   X.globalCompositeOperation = 'source-over';
 }
@@ -4042,15 +4215,27 @@ const MOTES = Array.from({ length: 28 }, (_, i) => ({
   x: hash2(i, 3) * GW, y: hash2(i, 9) * GH, sp: 4 + hash2(i, 17) * 8, ph: hash2(i, 23) * 6.28, r: 0.7 + hash2(i, 31) * 1.1
 }));
 function drawMotes() {
-  X.fillStyle = '#ffd9a0';
+  const air = floorNow.air, live = air === 'embers' ? 2.6 : (air === 'snow' ? 2.2 : 1);
+  X.fillStyle = floorNow.mote;
   for (let i = 0; i < MOTES.length; i++) {
     const m = MOTES[i];
-    let y = (m.y - animT * m.sp) % (GH - 40);
+    if (air === 'drips' && i % 3 === 0) {
+      // water falling from the ceiling, then a small ring where it lands
+      const t = (animT * 0.55 + m.ph) % 1.6;
+      if (t < 0.8) { X.globalAlpha = 0.6; X.fillRect(m.x, 16 + t * t * (GH - 36) / 0.64, 1.2, 5); }
+      else if (t < 1.2) { X.globalAlpha = (1.2 - t) * 1.2; X.strokeStyle = floorNow.mote; X.lineWidth = 1; X.beginPath(); X.ellipse(m.x, GH - 20, (t - 0.8) * 22, (t - 0.8) * 5, 0, 0, Math.PI * 2); X.stroke(); }
+      continue;
+    }
+    let y = (m.y + (air === 'snow' ? 1 : -1) * animT * m.sp * live) % (GH - 40);
     if (y < 0) y += GH - 40;
     y += 20;
-    const x = m.x + Math.sin(animT * 0.6 + m.ph) * 10;
-    X.globalAlpha = 0.14 + 0.12 * Math.sin(animT * 1.3 + m.ph);
-    X.fillRect(x, y, m.r, m.r);
+    const x = m.x + Math.sin(animT * 0.6 * live + m.ph) * (air === 'dust' ? 10 : 16);
+    X.globalAlpha = air === 'dust' ? 0.14 + 0.12 * Math.sin(animT * 1.3 + m.ph) : 0.42 + 0.3 * Math.sin(animT * 2 + m.ph);
+    if (air === 'pages' && i % 5 === 0) {
+      // a loose page turning over in the air
+      const w = 5 * Math.abs(Math.cos(animT * 1.4 + m.ph)) + 0.8;
+      X.globalAlpha = 0.6; X.fillRect(x - w / 2, y, w, 6.4);
+    } else X.fillRect(x, y, m.r * (air === 'dust' ? 1 : 1.3), m.r * (air === 'dust' ? 1 : 1.3));
   }
   X.globalAlpha = 1;
 }
@@ -4158,7 +4343,7 @@ function draw() {
       X.globalAlpha = 0.32 * fl;
       X.drawImage(getWarmGlow(), fx - 34, fy - 34, 68, 68);
       X.globalAlpha = 0.9;
-      X.fillStyle = '#ffb35c';
+      X.fillStyle = floorNow.spark;
       X.fillRect(fx - 1, fy - 3 - fl, 2, 3 + fl);
     }
     X.globalAlpha = 1;
@@ -4318,6 +4503,14 @@ function draw() {
     X.strokeText(ROOM_NAMES[currentRoom] || '', W / 2, cy);
     X.fillStyle = '#f3e3c3';
     X.fillText(ROOM_NAMES[currentRoom] || '', W / 2, cy);
+    if (currentRoom % 5 === 0) {
+      // the first room of a floor also names the floor
+      X.font = `800 ${smallSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
+      X.lineWidth = 4;
+      X.strokeText(floorNow.name, W / 2, cy + nameSize * 0.95);
+      X.fillStyle = floorNow.mote;
+      X.fillText(floorNow.name, W / 2, cy + nameSize * 0.95);
+    }
     X.globalAlpha = 1;
     X.lineJoin = 'miter';
   }
