@@ -66,9 +66,9 @@ export function renderCreatorPanel(game, { challenge = null } = {}) {
             ${Number(game.plays) > 0 ? `<span class="creator-panel-plays">${escapeHtml(pt('plays', { count: Number(game.plays), n: formatCount(game.plays) }))}</span>` : ''}
           </div>
           ${game.pickedAt && game.pickNote ? `
-            <p class="creator-panel-pick"><strong>${escapeHtml(pt('picked_by'))}</strong> ${escapeHtml(game.pickNote)}</p>
+            <p class="creator-panel-pick"><strong>${escapeHtml(pt('picked_by'))}</strong> <bdi dir="auto">${escapeHtml(game.pickNote)}</bdi></p>
           ` : ''}
-          ${game.description ? `<p class="creator-panel-desc">${escapeHtml(game.description)}</p>` : ''}
+          ${game.description ? `<p class="creator-panel-desc" dir="auto">${escapeHtml(game.description)}</p>` : ''}
           ${game.prompt ? renderPromptBlock(game) : ''}
           ${game.visibility !== 'listed' ? `
             <p class="creator-panel-note">${game.visibility === 'pending'
@@ -109,7 +109,7 @@ export function renderPromptBlock(game) {
         <span class="creator-prompt-title">${escapeHtml(pt('prompt_title'))}</span>
         <span class="creator-prompt-sub">${escapeHtml(pt('prompt_given', { tool: toolLabel(game.tool) }))}</span>
       </summary>
-      <pre class="creator-prompt-text" id="creator-prompt-text">${escapeHtml(game.prompt)}</pre>
+      <pre class="creator-prompt-text" id="creator-prompt-text" dir="auto">${escapeHtml(game.prompt)}</pre>
       <div class="creator-prompt-actions">
         <button type="button" class="btn-cyber-outline" id="creator-prompt-copy">${escapeHtml(pt('prompt_copy'))}</button>
         <button type="button" class="btn-cyber-outline" id="creator-prompt-remix">${escapeHtml(pt('prompt_remix'))}</button>

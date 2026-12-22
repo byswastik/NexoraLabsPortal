@@ -309,7 +309,7 @@ export class CartridgePlayView {
           <div class="control-bar cartridge-control-bar">
             <div class="control-bar-header">
               <div class="player-title-row">
-                <h1 class="player-game-title">${safeTitle}</h1>
+                <h1 class="player-game-title" dir="auto">${safeTitle}</h1>
                 <span class="player-category-chip player-tool-chip">${escapeHtml(game ? cp('made_with', { tool: toolLabel(game.tool) }) : cp('private_chip'))}</span>
                 ${this._jamChip(game)}
                 ${!game || isOwner ? `<span class="player-category-chip">${kb} KB</span>` : ''}

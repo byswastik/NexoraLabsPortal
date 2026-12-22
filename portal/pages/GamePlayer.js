@@ -724,7 +724,7 @@ export class GamePlayerView {
                     ${escapeHtml(this.game.title)}
                   </h1>
                   <span class="player-category-chip">
-                    ${escapeHtml(this.game.category)}
+                    ${escapeHtml(this._categoryLabel())}
                   </span>
                   <span class="player-category-chip player-tool-chip">${escapeHtml(i18n.t('player.made_by_nexora'))}</span>
                   ${this._starsChipMarkup()}
@@ -917,6 +917,14 @@ export class GamePlayerView {
   }
 
   /** The Star Road count for this game, beside its title. Built-in games only. */
+  /** The game's category in the player's language ("Racing" reads سباقات in Arabic). */
+  _categoryLabel() {
+    const raw = String(this.game?.category || '');
+    const key = `common.categories.${raw.toLowerCase()}`;
+    const label = raw ? i18n.t(key) : '';
+    return label && label !== key ? label : raw;
+  }
+
   _starsChipMarkup() {
     const road = StarRoad.forGame(this.game?.id);
     const text = road.stars > 0 ? i18n.t('star_road.chip_count', { stars: road.stars, max: road.max }) : i18n.t('star_road.chip_new');
