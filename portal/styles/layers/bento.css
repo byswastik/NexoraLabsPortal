@@ -719,7 +719,7 @@
 
     /* Fade the right edge so a chip cut off there reads as "swipe for more". */
     .category-chips {
-      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+      mask-image: linear-gradient(var(--edge-fade-dir, to right), #000 calc(100% - 28px), transparent);
     }
 
     .category-chip {
@@ -1018,7 +1018,7 @@
       flex-wrap: nowrap;
       overflow-x: auto;
       scrollbar-width: none;
-      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+      mask-image: linear-gradient(var(--edge-fade-dir, to right), #000 calc(100% - 28px), transparent);
       -webkit-overflow-scrolling: touch;
       padding-bottom: 2px;
       width: 100%;
@@ -1836,7 +1836,7 @@
       scroll-snap-type: x mandatory;
       scrollbar-width: none;
       padding: 4px 2px 8px;
-      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+      mask-image: linear-gradient(var(--edge-fade-dir, to right), #000 calc(100% - 28px), transparent);
     }
 
     .home-kinds-row > li {

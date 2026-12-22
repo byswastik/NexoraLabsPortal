@@ -880,6 +880,13 @@ async function run() {
           const state = await m.evaluate(() => ({ dir: document.documentElement.dir, lang: document.documentElement.lang, overflow: document.documentElement.scrollWidth - window.innerWidth }));
           expect(state.dir === 'rtl', `${url} is not right to left: dir=${state.dir} lang=${state.lang}`);
           expect(state.overflow <= 1, `${url} in Arabic is ${state.overflow}px wider than the screen`);
+          if (url === '/') {
+            const fade = await m.evaluate(() => {
+              const el = document.querySelector('.category-chips');
+              return el ? (getComputedStyle(el).maskImage || getComputedStyle(el).webkitMaskImage || '') : 'none';
+            });
+            expect(!/to right/.test(fade), `the chip row fades on the wrong edge in Arabic: ${fade}`);
+          }
           if (url.startsWith('/game/')) {
             const chip = await textOf(m, '.player-title-row .player-category-chip');
             expect(!/racing/i.test(chip), `built-in game category is not translated: ${chip}`);

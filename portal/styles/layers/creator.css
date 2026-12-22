@@ -205,7 +205,7 @@
 
   @media (max-width: 640px) {
     .ugc-row {
-      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+      mask-image: linear-gradient(var(--edge-fade-dir, to right), #000 calc(100% - 28px), transparent);
     }
   }
 
@@ -1218,7 +1218,7 @@
     .creator-tool-filter {
       flex-wrap: nowrap;
       overflow-x: auto;
-      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+      mask-image: linear-gradient(var(--edge-fade-dir, to right), #000 calc(100% - 28px), transparent);
       margin-inline: -12px;
       padding: 2px 12px 4px;
       /* Snap to the padding edge, or the first chip sits flush against the screen. */

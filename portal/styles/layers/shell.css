@@ -561,6 +561,12 @@
     transform: translateX(104%);
   }
 
+  /* Rows that scroll sideways fade at the end where more is hidden: the left edge when the
+     page reads right to left. */
+  [dir="rtl"] {
+    --edge-fade-dir: to left;
+  }
+
   .sidebar.open {
     transform: translateX(0);
     visibility: visible;
