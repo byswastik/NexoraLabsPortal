@@ -818,7 +818,9 @@
   /* Phones and touch screens: keyboard keys and page shortcuts mean nothing there, so show touch only. */
   @media (hover: none) and (pointer: coarse), (max-width: 640px) {
     .controls-group-box--keys,
-    .controls-hotkeys-bar,
+    .controls-hotkeys-bar {
+      display: none;
+    }
   }
 
   .player-meta-grid {
