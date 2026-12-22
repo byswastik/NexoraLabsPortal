@@ -19,6 +19,8 @@ function iso(ms) {
   return new Date(Number.isFinite(n) && n > 0 ? n : Date.now()).toISOString();
 }
 
+const FEED_PROMPT_CHARS = 1500;
+
 export async function onRequestGet(context) {
   const origin = new URL(context.request.url).origin;
   const db = context?.env?.DB;
@@ -26,7 +28,7 @@ export async function onRequestGet(context) {
   if (db) {
     try {
       const res = await db
-        .prepare("SELECT id, title, author, tool, description, creator_id, listed_at, updated_at, cover_version, jam FROM games WHERE visibility = 'listed' AND status = 'active' ORDER BY listed_at DESC LIMIT ?")
+        .prepare("SELECT id, title, author, tool, description, prompt, creator_id, listed_at, updated_at, cover_version, jam FROM games WHERE visibility = 'listed' AND status = 'active' ORDER BY listed_at DESC LIMIT ?")
         .bind(FEED_SIZE)
         .all();
       games = res?.results || [];
@@ -46,7 +48,9 @@ export async function onRequestGet(context) {
       jam ? `Entered in the weekly theme: ${JAM_THEME_WORDS_EN[jam.theme]?.title || jam.theme}.` : '',
       g.description ? `How to play: ${g.description}` : ''
     ].filter(Boolean);
-    const html = `${lines.map(l => `<p>${e(l)}</p>`).join('')}${cover ? `<p><img src="${e(origin + cover)}" alt=""></p>` : ''}`;
+    // The shared prompt goes in the full content only, trimmed so 40 entries stay a light read.
+    const prompt = g.prompt ? (g.prompt.length > FEED_PROMPT_CHARS ? `${g.prompt.slice(0, FEED_PROMPT_CHARS).trimEnd()}…` : g.prompt) : '';
+    const html = `${lines.map(l => `<p>${e(l)}</p>`).join('')}${prompt ? `<p>How it was made, the prompt given to ${e(tool)}:</p><pre>${e(prompt)}</pre>` : ''}${cover ? `<p><img src="${e(origin + cover)}" alt=""></p>` : ''}`;
     return `  <entry>
     <id>${e(origin)}/g/${e(g.id)}</id>
     <title>${e(g.title)}</title>

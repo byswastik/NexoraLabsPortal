@@ -654,7 +654,7 @@ await check('the live sitemap lists the gallery, tool pages with games, approved
 await check('the Atom feed lists approved games only, newest first, with maker and theme', async () => {
   freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
   const first = (await publish({ title: 'Old & Gold', requestListing: true })).json.game.id;
-  const second = (await publish({ title: 'Fresh One', requestListing: true, enterJam: true, tool: 'gemini' })).json.game.id;
+  const second = (await publish({ title: 'Fresh One', requestListing: true, enterJam: true, tool: 'gemini', prompt: 'Make a <b>bold</b> runner.' })).json.game.id;
   const hidden = (await publish({ title: 'Secret' })).json.game.id;
   db.sqlite.prepare('UPDATE games SET listed_at = listed_at - 60000 WHERE id = ?').run(first);
   const res = await feedGet({ request: new Request(`${ORIGIN}/feed.xml`), env, params: {}, waitUntil() {} });
@@ -666,6 +666,9 @@ await check('the Atom feed lists approved games only, newest first, with maker a
   assert.match(xml, /made with Gemini/);
   if (currentJam(Date.now())) assert.match(xml, /Entered in the weekly theme/);
   assert.doesNotMatch(xml, new RegExp(hidden), 'unlisted games stay out');
+  // The prompt is escaped twice: once as text inside the HTML, once as that HTML inside the XML.
+  assert.match(xml, /&lt;pre&gt;Make a &amp;lt;b&amp;gt;bold&amp;lt;\/b&amp;gt; runner\.&lt;\/pre&gt;/);
+  assert.doesNotMatch(xml.split('<summary>')[1].split('</summary>')[0], /runner/, 'the summary leaves the prompt out');
 });
 
 await check('shared prompts: cleaned, shown on the game only, editable and capped', async () => {
