@@ -245,7 +245,7 @@ try {
     await page.evaluate(() => { window.__a11yFeed.length = 0; window.toggleGlobalMute(); });
     await page.waitForTimeout(250);
     const muteFeed = await page.evaluate(() => window.__a11yFeed.splice(0));
-    assert(muteFeed.some(t => /Audio (Silenced|Restored)/i.test(t)), `toggleGlobalMute must announce mute state (got ${JSON.stringify(muteFeed)})`);
+    assert(muteFeed.some(t => /Sound (off|on)/i.test(t)), `toggleGlobalMute must announce mute state (got ${JSON.stringify(muteFeed)})`);
 
     // E) /search page live filter announces result count
     await page.goto(`${baseUrl}/search?q=drift`, { waitUntil: 'domcontentloaded' });
