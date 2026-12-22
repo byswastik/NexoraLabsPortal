@@ -915,9 +915,9 @@ function spawnPinballPopup(sx, sy, txt, col) {
     const minX = Math.min(width * 0.5, 108);
     const maxX = Math.max(width * 0.5, width - 108);
     const clampedX = Math.max(minX, Math.min(maxX, sx));
-    // Messages that come together stack in lanes; near the top of the table they stack downward
+    // Messages that come together stack in lanes. They float up, so a new one goes under the last.
     const baseY = Math.max(66, Math.min(height - 70, sy));
-    const safeY = baseY + (baseY < 150 ? 1 : -1) * popupLane * 26;
+    const safeY = Math.min(height - 40, baseY + popupLane * 32);
     NexoraSDK.juice.spawnScore(clampedX, safeY, txt, col);
 }
 

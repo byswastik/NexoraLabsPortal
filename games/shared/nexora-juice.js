@@ -236,6 +236,7 @@
       this.x = x;
       this.y = y;
       this.text = String(text);
+      this.textWidth = undefined;
       this.color = color || '#fbbf24';
       this.maxLife = duration || 0.8;
       this.life = this.maxLife;
@@ -600,6 +601,14 @@
         (cosmeticRandom() - 0.5) * 15, (cosmeticRandom() - 0.5) * 15,
         size, color, 0.2, 0.9, 0, 'circle', 0, 0
       );
+    }
+
+    /** Left and right edge of the canvas in the units being drawn in, or false when it cannot be told. */
+    _visibleSpan(ctx) {
+      if (typeof ctx.getTransform !== 'function' || !ctx.canvas || !ctx.canvas.width) return false;
+      const m = ctx.getTransform();
+      if (!m || !(m.a > 0) || m.b || m.c) return false;
+      return { left: -m.e / m.a, right: (ctx.canvas.width - m.e) / m.a };
     }
 
     spawnScore(x, y, text, color = '#fbbf24', options = {}) {
@@ -1070,24 +1079,35 @@
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
       ctx.lineWidth = 3;
 
+      let view = null;
       for (let i = 0; i < this.scorePoolSize; i++) {
         const sc = this.scorePool[i];
         if (!sc.active || sc.alpha <= 0.01) continue;
 
         ctx.globalAlpha = sc.alpha;
-        const scaleFactor = (sc.baseSize ? (sc.baseSize / 20) : 1) * sc.scale;
+        let scaleFactor = (sc.baseSize ? (sc.baseSize / 20) : 1) * sc.scale;
+        // A long message (or its translation) near an edge moves in, and shrinks if it is wider than the screen.
+        let drawX = sc.x;
+        if (view === null) view = this._visibleSpan(ctx);
+        if (view && typeof ctx.measureText === 'function') {
+          if (sc.textWidth === undefined) sc.textWidth = ctx.measureText(sc.text)?.width || 0;
+          const room = view.right - view.left - 12;
+          if (sc.textWidth * scaleFactor > room) scaleFactor = room / sc.textWidth;
+          const half = (sc.textWidth * scaleFactor) / 2 + 6;
+          drawX = Math.max(view.left + half, Math.min(view.right - half, drawX));
+        }
         if (Math.abs(scaleFactor - 1.0) < 0.02) {
-          ctx.strokeText(sc.text, sc.x, sc.y);
+          ctx.strokeText(sc.text, drawX, sc.y);
           ctx.fillStyle = sc.color;
-          ctx.fillText(sc.text, sc.x, sc.y);
+          ctx.fillText(sc.text, drawX, sc.y);
         } else {
-          ctx.translate(sc.x, sc.y);
+          ctx.translate(drawX, sc.y);
           ctx.scale(scaleFactor, scaleFactor);
           ctx.strokeText(sc.text, 0, 0);
           ctx.fillStyle = sc.color;
           ctx.fillText(sc.text, 0, 0);
           ctx.scale(1 / scaleFactor, 1 / scaleFactor);
-          ctx.translate(-sc.x, -sc.y);
+          ctx.translate(-drawX, -sc.y);
         }
       }
       ctx.restore();
