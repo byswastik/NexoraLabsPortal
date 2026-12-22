@@ -1649,7 +1649,7 @@
     // Spawn Enemies based on Floor
     enemies = [];
     telegraphs = [];
-    const enemyCount = 3 + Math.min(7, Math.floor(level * 1.2));
+    const enemyCount = 3 + Math.min(6, Math.floor((level - 1) * 0.75));
 
     for (let i = 0; i < enemyCount; i++) {
       let ec, er;
@@ -1668,8 +1668,8 @@
       enemies.push(createEnemy(type, ec, er, level));
     }
 
-    // Floor 10 Boss: Obsidian Overlord
-    if (level === 10) {
+    // Every tenth floor belongs to the Overlord, tougher each time
+    if (level % 10 === 0) {
       enemies = [createEnemy('boss', COLS - 3, Math.floor(ROWS / 2), level)];
     }
 
@@ -1685,6 +1685,10 @@
     if (type === 'brute') { hp = 5; maxHp = 5; name = 'Brute'; who = 'A brute'; color = '#d0702a'; }
     if (type === 'boss') { hp = 14; maxHp = 14; name = 'Overlord'; who = 'The Overlord'; color = '#e0405a'; }
 
+    // Past floor 10 every monster gains a heart per ten floors, the Overlord six
+    const depth = Math.floor((level - 1) / 10);
+    hp += depth * (type === 'boss' ? 6 : 1);
+    maxHp = hp;
     const anim = makeAnim();
     anim.face = -1; anim.faceS = -1;
     return {
@@ -1700,10 +1704,11 @@
   function updateTelegraphs() {
     telegraphs = [];
     for (const e of enemies) {
+      e.actionIntent = null; // plans are remade every turn, so nothing strikes without a warning
       if (e.hp <= 0 || e.stunned) continue;
 
       if (e.type === 'archer') {
-        if (hasLineOfSight(e.c, e.r, player.c, player.r) && (e.r === player.r || hexDistance(e.c, e.r, player.c, player.r) <= 5 && (Math.abs(offsetToCube(e.c, e.r).x - offsetToCube(player.c, player.r).x) === 0 || Math.abs(offsetToCube(e.c, e.r).y - offsetToCube(player.c, player.r).y) === 0 || Math.abs(offsetToCube(e.c, e.r).z - offsetToCube(player.c, player.r).z) === 0))) {
+        if (hexDistance(e.c, e.r, player.c, player.r) <= 6 && hasLineOfSight(e.c, e.r, player.c, player.r) && (e.r === player.r || hexDistance(e.c, e.r, player.c, player.r) <= 5 && (Math.abs(offsetToCube(e.c, e.r).x - offsetToCube(player.c, player.r).x) === 0 || Math.abs(offsetToCube(e.c, e.r).y - offsetToCube(player.c, player.r).y) === 0 || Math.abs(offsetToCube(e.c, e.r).z - offsetToCube(player.c, player.r).z) === 0))) {
           telegraphs.push({ type: 'laser', startC: e.c, startR: e.r, targetC: player.c, targetR: player.r });
           e.actionIntent = { type: 'shoot', targetC: player.c, targetR: player.r };
         }
@@ -1730,8 +1735,12 @@
     // 1. Process Enemy Attacks from previous telegraphs (abort immediately if player falls)
     for (const e of enemies) {
       if (gameState !== 'PLAY' || player.hp <= 0) return;
-      if (e.hp <= 0 || e.stunned) {
+      if (e.hp <= 0) continue;
+      if (e.stunned) {
+        // A stunned monster loses this whole turn: no blow (a stale plan is dropped too) and no step
         e.stunned = false;
+        e.actionIntent = null;
+        e.skipMove = true;
         continue;
       }
 
@@ -1774,6 +1783,7 @@
     // 2. Hex Enemy Movement & Positioning AI
     let moveOrder = 0;
     for (const e of enemies) {
+      if (e.skipMove) { e.skipMove = false; continue; }
       if (e.hp <= 0 || e.stunned) continue;
       const fromC = e.c, fromR = e.r;
 
@@ -2127,6 +2137,30 @@
     executeTurn();
   }
 
+  // Landing on a chest or on the thrown spear picks it up, just like walking onto it
+  function collectAt(c, r) {
+    const pos = tileToPx(c, r);
+    if (grid[r][c].type === 4) {
+      grid[r][c].type = 0;
+      score += 150;
+      later(0.4, () => {
+        SoundSys.chest();
+        emitParticles(pos.x, pos.y, '#f0c05a', 26, 220);
+        spawnScore(pos.x, pos.y, '+150', '#f0c05a', true);
+      });
+      if (player.hp < player.maxHp) {
+        player.hp++;
+        later(0.55, () => { SoundSys.heal(); spawnScore(pos.x, pos.y, '+1 health', '#9fd07a'); });
+      }
+      updateHUD();
+    }
+    if (!player.spearEquipped && player.thrownSpear && player.thrownSpear.c === c && player.thrownSpear.r === r) {
+      player.spearEquipped = true;
+      player.thrownSpear = null;
+      later(0.4, () => { SoundSys.chest(); spawnScore(pos.x, pos.y, 'Spear back', '#f0c05a'); });
+    }
+  }
+
   function executeLeap(destC, destR) {
     player.energy = Math.max(0, player.energy - 1);
     player.leapCooldown = 4;
@@ -2135,6 +2169,7 @@
 
     player.c = destC; player.r = destR;
     player.anim.leapNext = true;
+    collectAt(destC, destR);
 
     const pos = tileToPx(destC, destR);
     const leapDmg = player.blessings.has('quake_leap') ? 2 : 1;
@@ -2349,12 +2384,12 @@
       highScore = score;
       Storage.set('highScore', highScore);
     }
-    const wasBoss = floorNumber === 10;
+    const wasBoss = floorNumber % 10 === 0;
     later(0.55, () => {
       if (gameState !== 'VICTORY') return;
       setText('victory-title', wasBoss ? 'The Overlord falls!' : `Floor ${floorNumber} cleared`);
       setText('victory-sub', wasBoss
-        ? 'You beat the final floor. Keep going as deep as you dare.'
+        ? 'The next ten floors hit harder. Keep going as deep as you dare.'
         : `Next floor: +200 points and one health back.`);
       setText('vic-best', String(highScore));
       startCountUp('vic-score', score);
@@ -2367,9 +2402,9 @@
         const hpLeft = player.maxHp > 0 ? player.hp / player.maxHp : 0;
         shared.end({
           outcome: 'win',
-          kicker: wasBoss ? 'Final floor' : `Floor ${floorNumber}`,
+          kicker: `Floor ${floorNumber}`,
           title: wasBoss ? 'The Overlord falls' : 'Floor cleared',
-          line: wasBoss ? 'You beat the final floor. Keep going as deep as you dare.' : 'Next floor: +200 points and one health back.',
+          line: wasBoss ? 'The next ten floors hit harder. Keep going as deep as you dare.' : 'Next floor: +200 points and one health back.',
           stars: hpLeft >= 0.99 ? 3 : hpLeft >= 0.5 ? 2 : 1,
           goal: wasBoss ? 'overlord' : undefined, goalCount: 2,
           score, best: runStartBest, newBest: showBest,
@@ -2657,10 +2692,7 @@
       if (!e.repeat && (code === 'KeyP' || code === 'Escape')) closePause();
       return;
     }
-    if (gameState === 'ALTAR') {
-      if (code === 'Escape') chooseBlessing('olympian_restoration');
-      return;
-    }
+    if (gameState === 'ALTAR') return; // a gift has to be picked: Tab and Enter, or a click
 
     if (gameState !== 'PLAY' || e.repeat) return;
 
@@ -2716,8 +2748,8 @@
         const enemyHere = enemies.some(en => en.hp > 0 && en.c === c && en.r === r);
         let ok = 0;
         if (selectedAbility === 'bash') ok = (enemyHere && d === 1) ? 1 : 0;
-        else if (selectedAbility === 'leap') ok = (d >= 2 && d <= 3 && grid[r][c].type !== 1 && !enemyHere) ? 1 : 0;
-        else if (selectedAbility === 'throw') ok = (d >= 1 && d <= 4 && hasLineOfSight(player.c, player.r, c, r)) ? 1 : 0;
+        else if (selectedAbility === 'leap') ok = (d >= 2 && d <= 3 && grid[r][c].type !== 1 && grid[r][c].type !== 3 && !enemyHere) ? 1 : 0;
+        else if (selectedAbility === 'throw') ok = (d >= 1 && d <= 4 && grid[r][c].type !== 1 && grid[r][c].type !== 3 && hasLineOfSight(player.c, player.r, c, r)) ? 1 : 0;
         else if (d === 1) ok = grid[r][c].type === 1 ? 0 : 2; // plain move / attack
         targetMask[r * COLS + c] = ok;
       }
@@ -2766,12 +2798,12 @@
         return;
       }
     } else if (selectedAbility === 'leap') {
-      if (dHex >= 2 && dHex <= 3 && grid[tile.r][tile.c].type !== 1 && !enemies.some(en => en.hp > 0 && en.c === tile.c && en.r === tile.r)) {
+      if (dHex >= 2 && dHex <= 3 && grid[tile.r][tile.c].type !== 1 && grid[tile.r][tile.c].type !== 3 && !enemies.some(en => en.hp > 0 && en.c === tile.c && en.r === tile.r)) {
         executeLeap(tile.c, tile.r);
         return;
       }
     } else if (selectedAbility === 'throw') {
-      if (dHex >= 1 && dHex <= 4 && hasLineOfSight(player.c, player.r, tile.c, tile.r)) {
+      if (dHex >= 1 && dHex <= 4 && grid[tile.r][tile.c].type !== 1 && grid[tile.r][tile.c].type !== 3 && hasLineOfSight(player.c, player.r, tile.c, tile.r)) {
         executeSpearThrow(tile.c, tile.r);
         return;
       }
@@ -2835,6 +2867,7 @@
   onTap('btn-next', () => { proceedNextFloor(); });
 
   window.startGame = function() {
+    if (score > highScore) { highScore = score; Storage.set('highScore', highScore); } // restarted from pause on a best run
     score = 0; comboStreak = 0; floorNumber = 1; turnCount = 0;
     player.hp = 5; player.maxHp = 5;
     player.energy = player.maxEnergy;

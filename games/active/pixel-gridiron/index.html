@@ -528,6 +528,20 @@
     box-shadow: 0 5px 0 var(--gold-dk);
     transition: transform 0.08s ease, box-shadow 0.08s ease;
   }
+  .go-for-it {
+    min-height: 44px;
+    padding: 6px 14px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .go-for-it:hover { color: #fff; }
   .kick-btn:active {
     transform: translateY(4px);
     box-shadow: 0 1px 0 var(--gold-dk);
@@ -1091,12 +1105,13 @@
   <!-- Field goal -->
   <div id="fgOverlay">
     <div class="fg-title">Field goal</div>
-    <div class="fg-sub">Kick when the marker is in the green</div>
+    <div class="fg-sub" id="fg-sub">Kick when the marker is in the green</div>
     <div class="meter-track">
-      <div class="meter-sweet"></div>
+      <div class="meter-sweet" id="fg-sweet"></div>
       <div class="meter-needle" id="fgNeedle"></div>
     </div>
     <button type="button" class="kick-btn" id="kick-btn">Kick</button>
+    <button type="button" class="go-for-it" id="go-for-it">Go for it instead</button>
   </div>
 
   <!-- Touch run controls -->
@@ -1888,7 +1903,15 @@ let yardsToGo = 10;
 let ballYardline = 20; // 0 to 100 (100 is touchdown endzone)
 let pocketTimer = 2.8; // Time before pass rush sacks QB
 let driveNumber = 1;
+let drivePlays = 0;   // plays used on this drive: a quick touchdown rates higher
+let quickBonus = 0;
+let spinCool = 0;
+let fgZone = 0.28;    // half width of the green part of the kick meter
 const MAX_DRIVES = 4;
+const RUN_SPEED = 145;   // the carrier's pace upfield, in pixels a second on a 760 pixel field
+const PURSUIT = 1.18;    // defenders run harder once the ball is caught
+// Speeds follow the size of the field, so a phone and a big monitor play the same game
+function fieldPace() { return FB.fieldLen / 760; }
 
 // The season: six opponents, each with a points total to beat over four drives,
 // a faster defense and a quicker pass rush than the week before.
@@ -2073,6 +2096,8 @@ function setupPlay() {
   const scrimmageY = yardToY(ballYardline);
   qb = mk(W / 2, Math.min(bounds.fieldBottom - 16, scrimmageY + 34 * bounds.ps), 'home', 12, { armAngle: 0, throwAnim: 0 });
   const f = foe();
+  // Every title won makes the next season's defenses a little faster
+  const defPace = f.def + 0.04 * Math.min(4, seasonTitles);
   pocketMax = f.pocket;
   pocketTimer = pocketMax;
   ballCarrier = null;
@@ -2084,6 +2109,7 @@ function setupPlay() {
   mobileSteer = 0;
   runnerTouchX = null;
   spinTimer = 0;
+  spinCool = 0;
   diveTimer = 0;
   runTime = 0;
 
@@ -2097,9 +2123,9 @@ function setupPlay() {
   // Pick one randomized blitzer tell so reading the defense matters
   const blitzIdx = Math.floor(Math.random() * 3);
   defensiveLine = [
-    mk(W / 2 - lineSpacing, scrimmageY - 14 * bounds.ps, 'away', 91, { speed: (blitzIdx === 0 ? 132 : 108) * f.def, engaged: true, isBlitz: blitzIdx === 0 }),
-    mk(W / 2, scrimmageY - 14 * bounds.ps, 'away', 95, { speed: (blitzIdx === 1 ? 132 : 108) * f.def, engaged: true, isBlitz: blitzIdx === 1 }),
-    mk(W / 2 + lineSpacing, scrimmageY - 14 * bounds.ps, 'away', 97, { speed: (blitzIdx === 2 ? 132 : 108) * f.def, engaged: true, isBlitz: blitzIdx === 2 })
+    mk(W / 2 - lineSpacing, scrimmageY - 14 * bounds.ps, 'away', 91, { speed: (blitzIdx === 0 ? 132 : 108) * defPace, engaged: true, isBlitz: blitzIdx === 0 }),
+    mk(W / 2, scrimmageY - 14 * bounds.ps, 'away', 95, { speed: (blitzIdx === 1 ? 132 : 108) * defPace, engaged: true, isBlitz: blitzIdx === 1 }),
+    mk(W / 2 + lineSpacing, scrimmageY - 14 * bounds.ps, 'away', 97, { speed: (blitzIdx === 2 ? 132 : 108) * defPace, engaged: true, isBlitz: blitzIdx === 2 })
   ];
 
   const wrLeftX = Math.max(bounds.sideMargin + 22, W / 2 - 120 * fxScale);
@@ -2122,9 +2148,9 @@ function setupPlay() {
   ];
 
   defenders = [
-    mk(wrLeftX, scrimmageY - 56, 'away', 24, { speed: 145 * f.def, coverage: 'man', targetWR: 0 }),
-    mk(wrRightX, scrimmageY - 56, 'away', 31, { speed: 145 * f.def, coverage: 'man', targetWR: 1 }),
-    mk(W / 2, Math.max(bounds.fieldTop + 20, scrimmageY - 135), 'away', 22, { speed: 158 * f.def, coverage: 'zone' })
+    mk(wrLeftX, scrimmageY - 56, 'away', 24, { speed: 160 * defPace, coverage: 'man', targetWR: 0 }),
+    mk(wrRightX, scrimmageY - 56, 'away', 31, { speed: 160 * defPace, coverage: 'man', targetWR: 1 }),
+    mk(W / 2, Math.max(bounds.fieldTop + 20, scrimmageY - 135), 'away', 22, { speed: 162 * defPace, coverage: 'zone' })
   ];
 
   updateHUD();
@@ -2199,6 +2225,7 @@ function snapBall() {
   showEl(playbookEl, false);
   showEl(hintEl, false);
   playState = 'pocket';
+  drivePlays++;
   addTrauma(0.06);
   emitTurf(W / 2, yardToY(ballYardline), 6, 90);
 }
@@ -2208,6 +2235,14 @@ function triggerFieldGoal() {
   playState = 'fieldgoal';
   fgLocked = false;
   fgNeedlePos = -1;
+  // A long kick has a small green zone and a quick marker, a chip shot the opposite
+  const far = Math.max(0, Math.min(1, (100 - ballYardline - 5) / 50));
+  fgZone = 0.4 - 0.22 * far;
+  fgNeedleSpeed = 1.7 + 0.9 * far;
+  const sweet = document.getElementById('fg-sweet');
+  if (sweet && sweet.style) { sweet.style.left = `${50 - fgZone * 50}%`; sweet.style.width = `${fgZone * 100}%`; }
+  const fgSub = document.getElementById('fg-sub');
+  if (fgSub) fgSub.textContent = `${Math.round(100 - ballYardline + 17)} yards out. Kick when the marker is in the green.`;
   showEl(fgOverlay, true);
   showEl(playbookEl, false);
   playSound('whistle');
@@ -2219,7 +2254,7 @@ function lockKick() {
   initAudio();
   playSound('boot');
 
-  const isGood = Math.abs(fgNeedlePos) < 0.28;
+  const isGood = Math.abs(fgNeedlePos) < fgZone;
   if (isGood) {
     score += 3;
     playSound('kickGood');
@@ -2243,7 +2278,30 @@ function lockKick() {
   }, 1600);
 }
 
+// Fourth down with points on the table is a choice: kick, or use the last down
+function goForIt() {
+  if (playState !== 'fieldgoal' || fgLocked) return;
+  playSound('select');
+  setupPlay();
+}
+
 // ── Pass Throw Logic ───────────────────────────────────────────────
+const flightTime = (dist, isLob) => Math.max(0.4, dist / ((isLob ? 420 : 620) * fieldPace()));
+
+// Where a receiver will be when the ball gets there: run the route ahead on a copy
+function leadPoint(idx, isLob) {
+  const wr = receivers[idx];
+  let t = 0.4;
+  let at = wr;
+  for (let pass = 0; pass < 3; pass++) {
+    const ghost = Object.assign({}, wr);
+    for (let left = t; left > 0; left -= 1 / 60) stepRoute(ghost, idx, 1, Math.min(left, 1 / 60));
+    at = ghost;
+    t = flightTime(Math.hypot(at.x - qb.x, at.y - qb.y), isLob);
+  }
+  return at;
+}
+
 function throwPass(targetX, targetY, isLob = false) {
   if (playState !== 'pocket') return;
   playState = 'passing';
@@ -2254,7 +2312,7 @@ function throwPass(targetX, targetY, isLob = false) {
   const dx = targetX - qb.x;
   const dy = targetY - qb.y;
   const dist = Math.hypot(dx, dy);
-  const flightDuration = Math.max(0.4, dist / (isLob ? 320 : 480));
+  const flightDuration = flightTime(dist, isLob);
 
   football = {
     active: true,
@@ -2277,8 +2335,9 @@ function throwPass(targetX, targetY, isLob = false) {
 
 // ── Special Moves (Spin & Dive) ────────────────────────────────────
 function triggerSpin() {
-  if (playState !== 'running' || !ballCarrier || spinTimer > 0) return;
+  if (playState !== 'running' || !ballCarrier || spinTimer > 0 || spinCool > 0 || diveTimer > 0) return;
   spinTimer = 0.35;
+  spinCool = 1.1; // one spin beats one tackler, not the whole defense
   playSound('spin');
   emitParticles(ballCarrier.x, ballCarrier.y, '#7dd3fc', 12, 100);
   emitTurf(ballCarrier.x, ballCarrier.y + 14 * FB.ps, 5, 110);
@@ -2287,11 +2346,10 @@ function triggerSpin() {
 
 function triggerDive() {
   if (playState !== 'running' || !ballCarrier || diveTimer > 0) return;
-  diveTimer = 0.4;
+  diveTimer = 0.32;
   ballCarrier.diving = true;
   playSound('dive');
   addTrauma(0.2);
-  ballCarrier.y = Math.max(yardToY(102), ballCarrier.y - 35); // Clamped forward surge
   emitTurf(ballCarrier.x, ballCarrier.y + 16 * FB.ps, 10, 160);
   addFloatText(ballCarrier.x, ballCarrier.y - 28 * FB.ps, 'Dive!', '#ffc425');
 }
@@ -2312,6 +2370,7 @@ function handlePlayEnded(success, gainedYards) {
     if (ballYardline >= 100) {
       score += 7;
       totalTouchdowns++;
+      quickBonus += Math.max(0, 9 - drivePlays) * 25;
       try { window.NexoraSDK?.levelComplete?.({ level: totalTouchdowns, score }); } catch(e){}
       playSound('touchdown');
       playSound('whistle');
@@ -2373,6 +2432,7 @@ function handlePlayEnded(success, gainedYards) {
 
 function advanceDrive() {
   driveNumber++;
+  drivePlays = 0;
   if (driveNumber > MAX_DRIVES) {
     endGame();
   } else {
@@ -2413,8 +2473,11 @@ function endGame() {
     Storage.set('pixel_gridiron_week', seasonWeek);
   }
   const next = foe();
-  const isNewBest = score > highScore && score > 0;
-  const prevBest = highScore;
+  // The rating tells two 28-point games apart: points first, then yards and quick drives
+  const rating = score * 100 + totalPassYards + quickBonus;
+  const prevRating = Number(Storage.get('pixel_gridiron_rating', 0)) || 0;
+  const isNewBest = rating > prevRating && score > 0;
+  if (isNewBest) Storage.set('pixel_gridiron_rating', rating);
   if (score > highScore) {
     highScore = score;
     Storage.set('pixel_gridiron_highscore', highScore);
@@ -2442,7 +2505,7 @@ function endGame() {
       line: `${tds}, ${totalPassYards} passing yards.`,
       stars: totalTouchdowns >= 3 ? 3 : totalTouchdowns >= 2 ? 2 : totalTouchdowns >= 1 ? 1 : 0,
       goal: 'week-' + (SEASON.indexOf(played) + 1), goalCount: SEASON.length,
-      score, best: prevBest, newBest: isNewBest,
+      score: rating, scoreLabel: 'Rating', best: prevRating, newBest: isNewBest,
       stats: [['Touchdowns', String(totalTouchdowns)], ['Pass yards', String(totalPassYards)]],
       tip: champion ? `Titles won: ${seasonTitles}. A new season starts in week 1.`
         : won ? `Next: ${next.week === 'Final' ? 'the final' : next.week} against the ${next.name}. Beat ${next.target}.`
@@ -2457,7 +2520,7 @@ function endGame() {
   try {
     if (window.NexoraSDK) {
       if (typeof window.NexoraSDK.gameplayStop === 'function') window.NexoraSDK.gameplayStop();
-      if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score, touchdowns: totalTouchdowns, gameId: GAME_ID });
+      if (typeof window.NexoraSDK.gameOver === 'function') window.NexoraSDK.gameOver({ score: score > 0 ? rating : 0, touchdowns: totalTouchdowns, gameId: GAME_ID });
     }
   } catch(e) {}
 }
@@ -2472,6 +2535,8 @@ function restartGame() {
   totalTouchdowns = 0;
   totalPassYards = 0;
   driveNumber = 1;
+  drivePlays = 0;
+  quickBonus = 0;
   ballYardline = 20;
   currentDown = 1;
   yardsToGo = 10;
@@ -2598,6 +2663,7 @@ window.addEventListener('keydown', e => {
     e.preventDefault();
   }
 
+  if (e.repeat) return; // holding a key is one press, not a stream of spins
   // Pre-snap Space snaps ball, in-play Space triggers spin move, kick on the field goal meter
   if (e.key === ' ' || e.key === 'Enter') {
     if (playState === 'presnap') snapBall();
@@ -2613,9 +2679,11 @@ window.addEventListener('keydown', e => {
     if (e.key === '4') selectPlay('fly');
   } else if (playState === 'pocket') {
     if ((e.key === '1' || e.key === '2') && receivers[Number(e.key) - 1]) {
-      const wr = receivers[Number(e.key) - 1];
-      throwPass(wr.x, wr.y - 36, e.shiftKey);
+      const to = leadPoint(Number(e.key) - 1, e.shiftKey);
+      throwPass(to.x, to.y, e.shiftKey);
     }
+  } else if (playState === 'fieldgoal' && e.key.toLowerCase() === 'g') {
+    goForIt();
   } else if (playState === 'running' && (e.key === 'Shift' || e.key.toLowerCase() === 'f')) {
     triggerDive();
   }
@@ -2624,6 +2692,7 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => {
   keys[e.key.toLowerCase()] = false;
 }, evOpts);
+window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; mobileSteer = 0; runnerTouchX = null; }, evOpts);
 
 function toLogicalPointer(e) {
   const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width: W, height: H };
@@ -2678,7 +2747,15 @@ canvas.addEventListener('pointerup', e => {
     const dragDist = Math.hypot(pt.x - aimOrigin.x, pt.y - aimOrigin.y);
     const throwDist = Math.hypot(pt.x - qb.x, pt.y - qb.y);
     const isLob = dragDist > 130 || throwDist > H * 0.42;
-    throwPass(pt.x, pt.y, isLob);
+    // A tap on a receiver is a pass to them, thrown to where they are running
+    let to = pt;
+    let nearest = 46 * Math.max(1, FB.ps);
+    receivers.forEach((wr, idx) => {
+      const lead = leadPoint(idx, isLob);
+      const d = Math.min(Math.hypot(pt.x - wr.x, pt.y - wr.y), Math.hypot(pt.x - lead.x, pt.y - lead.y));
+      if (d < nearest) { nearest = d; to = lead; }
+    });
+    throwPass(to.x, to.y, isLob);
   }
 }, evOpts);
 canvas.addEventListener('pointercancel', () => { isDraggingAim = false; runnerTouchX = null; targetReticle.active = false; }, evOpts);
@@ -2717,6 +2794,8 @@ document.querySelectorAll('button').forEach((b) => {
   b.addEventListener('pointerdown', (e) => { notePointerType(e); initAudio(); }, evOpts);
 });
 if (snapBtn) snapBtn.addEventListener('click', () => { if (gamePhase === 'play' && !isPaused) snapBall(); }, evOpts);
+const goForItBtn = document.getElementById('go-for-it');
+if (goForItBtn) goForItBtn.addEventListener('click', () => { if (gamePhase === 'play' && !isPaused) goForIt(); }, evOpts);
 if (kickBtn) kickBtn.addEventListener('click', () => { if (gamePhase === 'play' && !isPaused) lockKick(); }, evOpts);
 if (titlePlayBtn) titlePlayBtn.addEventListener('click', () => startGame(), evOpts);
 if (titleSoundBtn) titleSoundBtn.addEventListener('click', () => toggleMute(), evOpts);
@@ -2836,11 +2915,12 @@ function update(dt) {
 
       // Check if caught by any receiver
       let caughtReceiver = null;
+      let catchDist = 34 * FB.ps;
       for (const r of receivers) {
         const dist = Math.hypot(r.x - football.x, r.y - football.y);
-        if (dist < 36) {
+        if (dist < catchDist) {
           caughtReceiver = r;
-          break;
+          catchDist = dist;
         }
       }
 
@@ -2848,8 +2928,9 @@ function update(dt) {
       let interceptingDefender = null;
       for (const d of defenders) {
         const dist = Math.hypot(d.x - football.x, d.y - football.y);
-        // Interceptions only if low trajectory or safety at peak
-        if (dist < 26 && (!football.isTouchPass || football.z < 20)) {
+        // A defender picks it off when they are on the ball and clearly closer than the receiver;
+        // a lob drops in over the top, so it takes much tighter coverage
+        if (dist < (football.isTouchPass ? 15 : 26) * FB.ps && (!caughtReceiver || dist < catchDist - 6)) {
           interceptingDefender = d;
           break;
         }
@@ -2904,25 +2985,38 @@ function update(dt) {
   if (playState === 'running' && ballCarrier) {
     runTime += dt;
     if (spinTimer > 0) spinTimer -= dt;
-    if (diveTimer > 0) {
-      diveTimer -= dt;
-      if (diveTimer <= 0) ballCarrier.diving = false;
-    }
+    if (spinCool > 0) spinCool -= dt;
+    // A dive is a last lunge: a burst forward that no tackler can stop, and then the play is over
+    const wasDiving = diveTimer > 0;
+    if (wasDiving) diveTimer -= dt;
 
     // Ball carrier forward sprint towards endzone (upwards)
-    let moveSpd = 185;
+    // Securing the catch costs a step before the carrier is at full speed
+    const pace = fieldPace();
+    const moveSpd = (wasDiving ? 330 : RUN_SPEED * Math.min(1, 0.55 + runTime * 1.3)) * pace;
     ballCarrier.y -= moveSpd * dt;
+    if (wasDiving && diveTimer <= 0 && ballCarrier.y > yardToY(100)) {
+      ballCarrier.downed = true;
+      playSound('tackle');
+      addTrauma(0.2);
+      emitTurf(ballCarrier.x, ballCarrier.y + 14 * FB.ps, 14, 200);
+      const gained = Math.round(yToYard(ballCarrier.y) - ballYardline);
+      if (gained > 0) addFloatText(ballCarrier.x, ballCarrier.y - 30 * FB.ps, '+' + gained + ' yd', '#ffffff');
+      handlePlayEnded(gained >= 0, gained);
+      return;
+    }
 
     // Steering controls (keyboard, on-screen juke pills, or direct touch drag toward thumb X)
     const ml = keys['a'] || keys['arrowleft'] || mobileSteer < 0;
     const mr = keys['d'] || keys['arrowright'] || mobileSteer > 0;
-    if (ml) ballCarrier.x -= 240 * dt;
-    if (mr) ballCarrier.x += 240 * dt;
+    const cut = (diveTimer > 0 ? 70 : 185) * pace;
+    if (ml) ballCarrier.x -= cut * dt;
+    if (mr) ballCarrier.x += cut * dt;
     if (IS_PREVIEW && defenders[2]) ballCarrier.x += Math.sign(ballCarrier.x - defenders[2].x || 1) * 120 * dt;
     if (runnerTouchX !== null) {
       const dxThumb = runnerTouchX - ballCarrier.x;
       if (Math.abs(dxThumb) > 6) {
-        ballCarrier.x += Math.sign(dxThumb) * Math.min(Math.abs(dxThumb), 240 * dt);
+        ballCarrier.x += Math.sign(dxThumb) * Math.min(Math.abs(dxThumb), cut * dt);
       }
     }
     if ((ml || mr || runnerTouchX !== null) && runTime > 0.4) markHint('run');
@@ -2940,16 +3034,24 @@ function update(dt) {
       const dist = Math.hypot(dx, dy);
 
       if (dist > 1) {
-        d.x += (dx / dist) * d.speed * dt;
-        d.y += (dy / dist) * d.speed * dt;
+        // They run at where the carrier is heading, and a tackler who was spun past needs a moment
+        d.stumble = Math.max(0, (d.stumble || 0) - dt);
+        const ahead = Math.min(0.55, dist / (420 * pace)) * RUN_SPEED * pace;
+        const px = dx, py = dy - ahead;
+        const pd = Math.hypot(px, py) || 1;
+        const chase = d.speed * PURSUIT * pace * (d.stumble > 0 ? 0.25 : 1);
+        d.x += (px / pd) * chase * dt;
+        d.y += (py / pd) * chase * dt;
       }
 
       // Tackle check!
-      if (dist < 18) {
-        if (spinTimer > 0) {
+      if (dist < 18 * FB.ps) {
+        if (diveTimer > 0) {
+          // Already in the air: the lunge finishes the play by itself
+        } else if (spinTimer > 0) {
           // Evaded tackle via spin move!
-          if (d.speed > 60) {
-            d.speed *= 0.3; // Stumbled
+          if (!(d.stumble > 0)) {
+            d.stumble = 0.9;
             playSound('spin');
             crowdSwell(0.4, 0.6);
             hype(0.2);
@@ -2987,8 +3089,16 @@ function update(dt) {
 function updateReceiversAndDefenders(dt, speedScale) {
   // Receivers route mechanics
   receivers.forEach((r, idx) => {
-    if (r.hasBall) return;
+    if (!r.hasBall) stepRoute(r, idx, speedScale, dt);
+  });
 
+  // Defenders track receivers in man or zone
+  moveDefenders(dt, speedScale);
+}
+
+// One step of a receiver's route (also run ahead on a copy to lead a pass)
+function stepRoute(r, idx, speedScale, dt) {
+    speedScale *= fieldPace();
     if (r.routeType === 'slant') {
       // Sprint forward 5 yards, then cut inside 45 degrees
       r.y += r.vy * speedScale * dt;
@@ -3016,31 +3126,40 @@ function updateReceiversAndDefenders(dt, speedScale) {
 
     const rBounds = getFieldBounds();
     r.x = Math.max(rBounds.sideMargin + 16, Math.min(W - rBounds.sideMargin - 16, r.x));
-  });
+}
 
-  // Defenders track receivers in man or zone
+function moveDefenders(dt, speedScale) {
+  const pace = speedScale * fieldPace();
+  // Cover men see a cut a moment late, less so with every week of the season
+  const lag = Math.max(0.12, 0.42 - 0.05 * seasonWeek - 0.03 * Math.min(4, seasonTitles));
   defenders.forEach(d => {
     if (d.coverage === 'man') {
       const target = receivers[d.targetWR];
       if (target) {
-        const dx = target.x - d.x;
-        const dy = (target.y - 16) - d.y;
+        if (d.seenX === undefined) { d.seenX = target.x; d.seenY = target.y; }
+        const see = 1 - Math.exp(-dt / lag);
+        d.seenX += (target.x - d.seenX) * see;
+        d.seenY += (target.y - d.seenY) * see;
+        const dx = d.seenX - d.x;
+        const dy = (d.seenY - 16) - d.y;
         const dist = Math.hypot(dx, dy);
-        if (dist > 8) {
-          d.x += (dx / dist) * d.speed * speedScale * dt;
-          d.y += (dy / dist) * d.speed * speedScale * dt;
+        if (dist > 4) {
+          const step = Math.min(dist, d.speed * pace * dt);
+          d.x += (dx / dist) * step;
+          d.y += (dy / dist) * step;
         }
       }
     } else {
       // Zone safety tracks ball or deep middle
-      const targetX = football.active ? football.x : W / 2;
-      const targetY = football.active ? football.y : yardToY(ballYardline + 22);
+      const targetX = football.active ? football.targetX : W / 2;
+      const targetY = football.active ? football.targetY : yardToY(Math.min(96, ballYardline + 26));
       const dx = targetX - d.x;
       const dy = targetY - d.y;
       const dist = Math.hypot(dx, dy);
-      if (dist > 12) {
-        d.x += (dx / dist) * d.speed * speedScale * dt;
-        d.y += (dy / dist) * d.speed * speedScale * dt;
+      if (dist > 6) {
+        const step = Math.min(dist, d.speed * pace * dt);
+        d.x += (dx / dist) * step;
+        d.y += (dy / dist) * step;
       }
     }
   });
