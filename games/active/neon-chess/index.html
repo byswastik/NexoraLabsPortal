@@ -249,6 +249,8 @@
   }
   .btn-secondary:hover { background: rgba(255, 240, 220, 0.13); }
   .btn-secondary:active { transform: scale(0.97); }
+  .sheet-row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .sheet-row .btn-secondary { flex: 1 1 auto; width: auto; padding: 0 16px; }
   .settings {
     display: flex; flex-direction: column; gap: 8px; text-align: left;
     padding: 10px 12px; border-radius: 16px; background: rgba(0, 0, 0, 0.22);
@@ -485,7 +487,10 @@
         <button class="toggle on" id="soundBtn">On</button>
       </div>
     </div>
-    <button class="btn-secondary" id="puzzleBtn">Puzzles</button>
+    <div class="sheet-row">
+      <button class="btn-secondary" id="puzzleBtn">Puzzles</button>
+      <button class="btn-secondary" id="mainMenuBtn">Main menu</button>
+    </div>
     <button class="sr-only" id="modeBtn" tabindex="-1" aria-hidden="true">1P vs AI</button>
   </div>
 </div>
@@ -3690,6 +3695,22 @@ on('puzzleBtn', () => {
   hideMenu();
   playChessSound('start');
   resetGame();
+});
+
+// Leave the game for the start screen, where the board plays itself again
+on('mainMenuBtn', () => {
+  puzzleMode = false;
+  vsAI = true;
+  resetGame();
+  gameState = 'TITLE';
+  setClass($('titleScreen'), 'active', true);
+  setClass(document.body, 'on-title', true);
+  updateModeUI();
+  updateTurnHud();
+  startDemo();
+  window.NexoraSDK?.gameplayStop?.();
+  playChessSound('ui');
+  blurActive();
 });
 
 on('playBtn', () => startGame('ai'));

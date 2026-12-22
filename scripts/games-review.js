@@ -225,7 +225,7 @@ async function reviewGame(browser, game) {
   const paused = await m.evaluate(() => {
     const seen = (el) => el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
     const btn = [...document.querySelectorAll('button, [role="button"]')]
-      .find((b) => seen(b) && /^pause$/i.test((b.getAttribute('aria-label') || b.textContent || '').trim()));
+      .find((b) => seen(b) && /^(pause|menu \(esc\))$/i.test((b.getAttribute('aria-label') || b.textContent || '').trim()));
     if (!btn) return 'no pause button';
     btn.click();
     return 'opened';
@@ -396,7 +396,7 @@ async function reviewLanguages(browser, game) {
     }), word).catch(() => false);
     if (still) problems.push(`${lang}: the start button did not start the game`);
     // Pause, the way a player opens it on a phone, for the words of the pause menu
-    await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /pause/i.test(x.id + ' ' + x.className)); if (b) b.click(); }).catch(() => {});
+    await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /pause|^menuBtn icon-btn/i.test(x.id + ' ' + x.className)); if (b) b.click(); }).catch(() => {});
     await p.waitForTimeout(700);
     await shot(p, `${game.id}-${lang}-pause`);
     problems.push(...await cutButtons(p, `${lang} pause`), ...await cutWords(p, `${lang} pause`));
