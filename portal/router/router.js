@@ -273,6 +273,10 @@ export class Router {
     }
     this._activeHistoryKey = historyKey;
 
+    // Someone who follows a link before the first page has finished drawing has still changed page:
+    // the new page gets the focus and is read out, unlike a page that merely loads.
+    if (!replace) this._hasMountedInitialRoute = true;
+
     return this.handleRoute({ isPopState: false });
   }
 
