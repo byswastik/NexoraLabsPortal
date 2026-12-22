@@ -178,7 +178,7 @@
     z-index: 20;
     display: flex;
     justify-content: center;
-    gap: clamp(14px, 6vw, 34px);
+    gap: clamp(8px, 4vw, 34px);
     padding: 0 calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l));
     pointer-events: none;
     transition: opacity 0.35s var(--ease-out), transform 0.45s var(--ease-out);
@@ -618,7 +618,7 @@
     <div class="hud-block hud-score">
       <span class="hud-label">Score</span>
       <span class="hud-num" id="hud-score">0</span>
-      <span class="hud-best">Best <b id="hud-best">0</b></span>
+      <span class="hud-best">Moves <b id="hud-best">0</b></span>
     </div>
     <div class="hud-right">
       <button class="icon-btn" id="btn-pause" aria-label="Pause">
@@ -637,6 +637,10 @@
       <span class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v13a3 3 0 0 0 6 0V3"/><path d="M7.5 3h9"/><path d="M19 9v6M16 12h6"/></svg></span>
       <span class="tool-label">Extra tube</span>
       <span class="tool-badge">1</span>
+    </button>
+    <button class="tool" id="btn-hint" aria-label="Show a hint">
+      <span class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6.5 6.5 0 0 0-4 11.6c.7.6 1 1.3 1 2.1h6c0-.8.3-1.5 1-2.1A6.5 6.5 0 0 0 12 3z"/></svg></span>
+      <span class="tool-label">Hint</span>
     </button>
     <button class="tool" id="btn-reset" aria-label="Restart level">
       <span class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span>
@@ -697,7 +701,10 @@
         <button class="btn-secondary" id="btn-sound">Sound: On</button>
         <button class="btn-secondary" id="btn-symbols">Symbols: On</button>
       </div>
-      <button class="btn-secondary" id="btn-pause-levels">Levels</button>
+      <div class="btn-row">
+        <button class="btn-secondary" id="btn-pause-levels">Levels</button>
+        <button class="btn-secondary" id="btn-pause-title">Main menu</button>
+      </div>
     </div>
   </div>
 
@@ -717,7 +724,7 @@ let isGraphicsLost = false;
 let __nexoraDestroyed = false;
 /**
  * Color Fluid Lab
- * Solvable-by-construction levels (reverse scramble + BFS check), 25 levels,
+ * 120 fixed levels chosen by a solver, with a solver-backed hint,
  * hand-drawn glass tubes with tilting liquid, pour arcs, synthesized glass and
  * liquid sounds, undo, extra tube, pause menu and NexoraSDK integration.
  */
@@ -740,7 +747,19 @@ const store = {
 };
 
 let highScore = Number(store.get('highscore', 0)) || 0;
-let maxUnlockedLevel = Math.max(1, Math.min(25, Number(store.get('max_level', 1)) || 1));
+const LEVEL_COUNT = 120;
+let maxUnlockedLevel = Math.max(1, Math.min(LEVEL_COUNT, Number(store.get('max_level', 1)) || 1));
+// Best result per level. The score is the sum of these, so replaying a level can only raise it.
+function readList(key, max) {
+  const raw = store.get(key, null);
+  const out = [];
+  for (let i = 0; i < LEVEL_COUNT; i++) out.push(Array.isArray(raw) ? Math.max(0, Math.min(max, Math.round(Number(raw[i]) || 0))) : 0);
+  return out;
+}
+let levelPoints = readList('level_points', 5000);
+let levelStars = readList('level_stars', 3);
+let levelMovesBest = readList('level_moves', 9999);
+const totalOf = (list) => list.reduce((a, b) => a + b, 0);
 let userMuted = store.get('sound_off', false) === true;
 let hintDone = store.get('hint_done', false) === true;
 
@@ -990,178 +1009,166 @@ function playSound(type, extra = 0, delay = 0) { if (window.NexoraFeel) NexoraFe
   } catch (_) {}
 }
 
-// ── 4. BFS solver & solvable level generator ───────────────────────────
-/**
- * Fast breadth-first search solver to verify that a tube layout is 100% solvable.
- */
-function solveLevelBFS(tubesState) {
-  const maxStates = 5000;
-  const queue = [tubesState.map(t => [...t])];
-  const visited = new Set();
+// ── 4. Levels and solver ───────────────────────────────────────────────
+// Every level is a fixed deal, the same for everyone, picked ahead of time from many
+// deals by solving them: each entry is [seed, fewest pours needed].
+const LEVEL_TABLE = [
+  [1026, 7], [2022, 9], [3012, 10], [4007, 10], [5012, 13], [6019, 14], [7032, 13], [8037, 12], [9016, 12], [10028, 17],
+  [11018, 17], [12029, 13], [13003, 16], [14021, 17], [15028, 18], [16020, 17], [17029, 16], [18059, 10], [19031, 17], [20017, 20],
+  [21020, 19], [22034, 20], [23028, 19], [24015, 8], [25031, 11], [26001, 19], [27018, 20], [28008, 20], [29024, 21], [30105, 16],
+  [31031, 24], [32028, 23], [33022, 23], [34035, 22], [35030, 15], [36021, 15], [37029, 23], [38003, 23], [39003, 22], [40027, 14],
+  [41039, 23], [42090, 16], [43005, 22], [44013, 24], [45033, 17], [46005, 26], [47028, 27], [48045, 17], [49023, 25], [50035, 20],
+  [51009, 26], [52020, 27], [53026, 25], [54078, 16], [55006, 19], [56037, 27], [57002, 26], [58023, 26], [59033, 27], [60089, 17],
+  [61001, 25], [62025, 26], [63011, 23], [64013, 26], [65007, 21], [66120, 16], [67001, 29], [68019, 29], [69002, 27], [70002, 24],
+  [71011, 28], [72113, 15], [73022, 27], [74002, 32], [75004, 23], [76030, 29], [77004, 29], [78092, 16], [79002, 30], [80037, 24],
+  [81027, 30], [82036, 29], [83011, 28], [84052, 16], [85005, 23], [86013, 31], [87006, 30], [88027, 30], [89027, 29], [90082, 16],
+  [91036, 31], [92030, 34], [93002, 33], [94022, 34], [95032, 26], [96123, 17], [97005, 34], [98040, 32], [99011, 31], [100014, 28],
+  [101011, 33], [102136, 16], [103031, 33], [104030, 35], [105020, 26], [106030, 33], [107001, 33], [108082, 16], [109016, 32], [110019, 29],
+  [111036, 33], [112039, 33], [113015, 32], [114058, 17], [115037, 27], [116020, 32], [117003, 32], [118008, 31], [119004, 35], [120121, 16]
+];
 
-  function serialize(state) {
-    return state.map(t => t.join(',')).sort().join('|');
+/** Colors, empty tubes and hidden layers for a level. */
+function levelShape(lvl) {
+  let colors = lvl <= 1 ? 2 : lvl <= 4 ? 3 : lvl <= 9 ? 4 : lvl <= 18 ? 5 : lvl <= 30 ? 6 : lvl <= 45 ? 7 : lvl <= 65 ? 8 : lvl <= 90 ? 9 : 10;
+  let empty = 2;
+  let hidden = 0;
+  if (lvl > 5 && lvl % 6 === 0) { colors = lvl < 30 ? 4 : 5; empty = 1; }        // tight racks: one spare tube only
+  else if (lvl > 20 && lvl % 5 === 0) colors -= 2;                               // a breather
+  if (lvl >= 8 && lvl % 3 === 2) hidden = lvl >= 40 && lvl % 2 === 0 ? 2 : 1;    // murky layers you uncover as you pour
+  if (lvl >= 50 && lvl % 10 === 0) hidden = 3;
+  return { colors, empty, hidden };
+}
+
+function dealTubes(shape, seed) {
+  let s = seed >>> 0;
+  const rnd = () => {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), s | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const units = [];
+  for (let c = 0; c < shape.colors; c++) for (let k = 0; k < TUBE_CAPACITY; k++) units.push(PALETTE[c]);
+  for (let i = units.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    const t = units[i]; units[i] = units[j]; units[j] = t;
   }
-
-  visited.add(serialize(queue[0]));
-  let head = 0;
-
-  while (head < queue.length && head < maxStates) {
-    const curr = queue[head++];
-
-    // Check if won: every tube is either empty or full of a single color
-    let won = true;
-    for (const t of curr) {
-      if (t.length > 0) {
-        if (t.length !== TUBE_CAPACITY) { won = false; break; }
-        const col = t[0];
-        for (let i = 1; i < t.length; i++) {
-          if (t[i] !== col) { won = false; break; }
-        }
-        if (!won) break;
-      }
-    }
-    if (won) return true;
-
-    // Explore valid next forward moves
-    for (let i = 0; i < curr.length; i++) {
-      if (curr[i].length === 0) continue;
-      const srcCol = curr[i][curr[i].length - 1];
-
-      // If tube is already fully sorted with 4 identical colors, don't move from it
-      if (curr[i].length === TUBE_CAPACITY && curr[i].every(c => c === srcCol)) continue;
-
-      let run = 0;
-      for (let r = curr[i].length - 1; r >= 0; r--) {
-        if (curr[i][r] === srcCol) run++;
-        else break;
-      }
-
-      for (let j = 0; j < curr.length; j++) {
-        if (i === j) continue;
-        if (curr[j].length === TUBE_CAPACITY) continue;
-        if (curr[j].length > 0 && curr[j][curr[j].length - 1] !== srcCol) continue;
-        // Don't pour all items into an empty tube if src is already homogeneous
-        if (curr[j].length === 0 && run === curr[i].length) continue;
-
-        const count = Math.min(run, TUBE_CAPACITY - curr[j].length);
-        const next = curr.map(t => [...t]);
-        for (let k = 0; k < count; k++) {
-          next[j].push(next[i].pop());
-        }
-
-        const key = serialize(next);
-        if (!visited.has(key)) {
-          visited.add(key);
-          queue.push(next);
-        }
-      }
-    }
-  }
-
-  return false;
+  const out = [];
+  for (let i = 0; i < shape.colors; i++) out.push(units.slice(i * TUBE_CAPACITY, (i + 1) * TUBE_CAPACITY));
+  for (let i = 0; i < shape.empty; i++) out.push([]);
+  return out;
 }
 
 /**
- * Generate solvable levels by reverse-scrambling from the solved state, then verifying with BFS.
+ * Best-first search over pours. The estimate counts the color changes still to undo, which
+ * a single pour can lower by at most one. Returns the pours as {src, dst}, [] when already
+ * sorted, or null when there is no way (exhausted) or the search ran out of room.
  */
-function createSolvableLevel(lvl) {
-  let numColors;
-  let numEmpty = 2;
-
-  if (lvl <= 1) {
-    numColors = 3;
-    numEmpty = 2;
-  } else if (lvl <= 2) {
-    numColors = 3;
-    numEmpty = 1;
-  } else if (lvl <= 5) {
-    numColors = 3;
-    numEmpty = lvl === 3 ? 1 : 2;
-  } else if (lvl <= 9) {
-    numColors = 4;
-    numEmpty = lvl % 2 === 0 ? 1 : 2;
-  } else if (lvl <= 14) {
-    numColors = 5;
-    numEmpty = 2;
-  } else if (lvl <= 19) {
-    numColors = 6;
-    numEmpty = 2;
-  } else if (lvl <= 22) {
-    numColors = 7;
-    numEmpty = 2;
-  } else {
-    numColors = 8;
-    numEmpty = 2;
-  }
-
-  const colorsToUse = PALETTE.slice(0, numColors);
-
-  // Attempt reverse-scrambling until verified solvable
-  for (let attempt = 0; attempt < 20; attempt++) {
-    // 1. Start from perfect solved state
-    const candidate = [];
-    for (let i = 0; i < numColors; i++) {
-      candidate.push(new Array(TUBE_CAPACITY).fill(colorsToUse[i]));
-    }
-    for (let i = 0; i < numEmpty; i++) {
-      candidate.push([]);
-    }
-
-    // 2. Perform N random reverse pours
-    const scrambleSteps = Math.min(60, 16 + lvl * 2 + attempt * 2);
-
-    for (let step = 0; step < scrambleSteps; step++) {
-      const nonEmptyIndices = [];
-      for (let i = 0; i < candidate.length; i++) {
-        if (candidate[i].length > 0) nonEmptyIndices.push(i);
-      }
-      if (nonEmptyIndices.length === 0) break;
-
-      const src = nonEmptyIndices[Math.floor(Math.random() * nonEmptyIndices.length)];
-
-      const validDestinations = [];
-      for (let d = 0; d < candidate.length; d++) {
-        if (d !== src && candidate[d].length < TUBE_CAPACITY) {
-          validDestinations.push(d);
+function solveTubes(start, maxNodes = 40000, weight = 1.6) {
+  const ids = new Map();
+  const code = start.map(t => t.map(c => {
+    if (!ids.has(c)) ids.set(c, String.fromCharCode(97 + ids.size));
+    return ids.get(c);
+  }).join(''));
+  const blocksLeft = (st) => {
+    let n = 0;
+    for (const t of st) for (let i = 0; i < t.length; i++) if (i === 0 || t[i] !== t[i - 1]) n++;
+    return n - ids.size;
+  };
+  const keyOf = (st) => st.slice().sort().join('|');
+  const buckets = [];
+  const push = (f, node) => { (buckets[f] || (buckets[f] = [])).push(node); };
+  const h0 = blocksLeft(code);
+  if (h0 === 0) return [];
+  const seen = new Map([[keyOf(code), 0]]);
+  push(Math.round(h0 * weight), { st: code, g: 0, from: null, src: -1, dst: -1 });
+  let nodes = 0;
+  solveTubes.exhausted = false;
+  for (let f = 0; f < buckets.length; f++) {
+    const b = buckets[f];
+    while (b && b.length) {
+      const cur = b.pop();
+      if (++nodes > maxNodes) return null;
+      const st = cur.st;
+      if (seen.get(keyOf(st)) < cur.g) continue;
+      let triedEmpty = false;
+      const firstEmpty = st.indexOf('');
+      for (let i = 0; i < st.length; i++) {
+        const a = st[i];
+        if (!a) continue;
+        const top = a[a.length - 1];
+        let run = 1;
+        while (run < a.length && a[a.length - 1 - run] === top) run++;
+        if (run === TUBE_CAPACITY) continue;
+        for (let j = 0; j < st.length; j++) {
+          if (i === j) continue;
+          const d = st[j];
+          if (d.length >= TUBE_CAPACITY) continue;
+          if (!d) { if (j !== firstEmpty || run === a.length) continue; }
+          else if (d[d.length - 1] !== top) continue;
+          const n = Math.min(run, TUBE_CAPACITY - d.length);
+          const next = st.slice();
+          next[i] = a.slice(0, a.length - n);
+          next[j] = d + top.repeat(n);
+          const g = cur.g + 1;
+          const key = keyOf(next);
+          const old = seen.get(key);
+          if (old !== undefined && old <= g) continue;
+          seen.set(key, g);
+          const node = { st: next, g, from: cur, src: i, dst: j };
+          const h = blocksLeft(next);
+          if (h === 0) {
+            const path = [];
+            for (let p = node; p.from; p = p.from) path.unshift({ src: p.src, dst: p.dst });
+            return path;
+          }
+          push(Math.max(f, Math.round(g + h * weight)), node);
         }
       }
-      if (validDestinations.length === 0) continue;
-
-      const dst = validDestinations[Math.floor(Math.random() * validDestinations.length)];
-      candidate[dst].push(candidate[src].pop());
-    }
-
-    // 3. Ensure candidate is not trivially solved
-    const isAlreadySolved = candidate.every(t =>
-      t.length === 0 || (t.length === TUBE_CAPACITY && t.every(c => c === t[0]))
-    );
-    const transitions = candidate.reduce((sum, t) => {
-      for (let i = 1; i < t.length; i++) if (t[i] !== t[i - 1]) sum++;
-      return sum;
-    }, 0);
-
-    if (isAlreadySolved || (lvl <= 2 && transitions < 6)) continue;
-
-    // 4. Verify with BFS solver
-    if (solveLevelBFS(candidate)) {
-      return candidate;
     }
   }
+  solveTubes.exhausted = true;
+  return null;
+}
 
-  // Guaranteed fallback for any edge case
-  const fallback = [];
-  for (let i = 0; i < numColors; i++) {
-    fallback.push(new Array(TUBE_CAPACITY).fill(colorsToUse[i]));
+/** How many pours a solution takes when only the uncovered layers can be poured. */
+function poursWithHidden(start, depth, path) {
+  const st = start.map(t => t.slice());
+  const hid = st.map(t => Math.min(depth, Math.max(0, t.length - 1)));
+  let pours = 0;
+  for (const { src, dst } of path) {
+    const a = st[src], d = st[dst];
+    const top = a[a.length - 1];
+    while (a.length && a[a.length - 1] === top && d.length < TUBE_CAPACITY) {
+      let n = 0;
+      while (a.length > hid[src] && a[a.length - 1] === top && d.length < TUBE_CAPACITY) { d.push(a.pop()); n++; }
+      if (hid[src] >= a.length) hid[src] = Math.max(0, a.length - 1);
+      if (!n) break;
+      pours++;
+    }
   }
-  for (let i = 0; i < numEmpty; i++) fallback.push([]);
-  fallback[numColors].push(fallback[0].pop());
-  fallback[numColors].push(fallback[1].pop());
-  return fallback;
+  return pours;
+}
+
+function createSolvableLevel(lvl) {
+  const entry = LEVEL_TABLE[Math.max(0, Math.min(LEVEL_TABLE.length, lvl) - 1)];
+  return dealTubes(levelShape(lvl), entry ? entry[0] : lvl);
+}
+
+/** Three stars: the fewest pours possible, plus a little room, plus more where layers are hidden. */
+function parFor(lvl) {
+  const entry = LEVEL_TABLE[lvl - 1];
+  const shape = levelShape(lvl);
+  const least = entry ? entry[1] : shape.colors * 4;
+  return least + 1 + Math.floor(least * (shape.hidden ? 0.16 + shape.hidden * 0.04 : 0.1));
 }
 
 // ── 5. Game state, undo stack & extra tube ─────────────────────────────
 let currentLevel = 1;
+let challengeRun = false;      // a friend's challenge keeps its own score, apart from your levels
+let scoreAtLevelStart = 0;
+let hintsUsed = 0;
+let hintMove = null;           // the pour the hint button is showing
 let tubes = [];
 let initialTubes = [];
 let hiddenMasks = [];
@@ -1180,8 +1187,6 @@ let gameState = 'START'; // 'START' | 'PLAYING' | 'POURING' | 'WIN'
 let isPaused = false;
 let autoPaused = false;
 let pendingTap = -1;
-let bestAtLevelStart = 0;
-let crossedBestShown = false;
 let winRevealTimer = -1;
 let pendingWin = null;
 let hitStopTimer = 0;
@@ -1270,7 +1275,7 @@ function hideToast() {
 // HUD numbers count up and pop
 let displayScore = 0;
 let shownScore = -1;
-let shownBest = -1;
+let shownMoves = '';
 let shownLevel = -1;
 function popEl(el) {
   if (!el || !el.classList) return;
@@ -1289,10 +1294,11 @@ function updateHud() {
     const l = $('hud-level');
     if (l) l.textContent = String(currentLevel);
   }
-  if (shownBest !== highScore) {
-    shownBest = highScore;
+  const movesText = `${levelMoves}/${levelParMoves}`;
+  if (shownMoves !== movesText) {
+    shownMoves = movesText;
     const b = $('hud-best');
-    if (b) b.textContent = fmt(highScore);
+    if (b) b.textContent = movesText;
   }
 
   if (u) {
@@ -1300,7 +1306,7 @@ function updateHud() {
     setClass(u, 'pulse-hint', Boolean(isDeadlocked && moveHistory.length > 0 && gameState === 'PLAYING'));
   }
   if (p) {
-    setClass(p, 'disabled', !(!hasUsedExtraTube && tubes.length < 11 && playing));
+    setClass(p, 'disabled', !(!hasUsedExtraTube && tubes.length < 14 && playing));
     setClass(p, 'pulse-hint', Boolean(isDeadlocked && !hasUsedExtraTube && gameState === 'PLAYING'));
   }
 }
@@ -1368,17 +1374,17 @@ function blurActive() {
 }
 
 function startLevel(lvl) {
-  currentLevel = Math.max(1, Math.min(25, lvl));
+  currentLevel = Math.max(1, Math.min(LEVEL_COUNT, lvl));
+  if (!IS_PREVIEW) { score = totalOf(levelPoints); scoreAtLevelStart = score; }
+  hintsUsed = 0;
+  hintMove = null;
   tubes = createSolvableLevel(currentLevel);
-  hiddenMasks = tubes.map((t) => {
-    if (currentLevel < 5 || t.length <= 1) return new Array(t.length).fill(false);
-    const maskDepth = currentLevel >= 12 ? Math.min(2, t.length - 1) : 1;
-    return t.map((_, idx) => idx < maskDepth);
-  });
+  const maskDepth = levelShape(currentLevel).hidden;
+  hiddenMasks = tubes.map((t) => t.map((_, idx) => idx < Math.min(maskDepth, t.length - 1)));
   initialTubes = tubes.map(t => [...t]);
   initialMasks = hiddenMasks.map(m => [...m]);
   tubeFx = tubes.map((_, i) => newFx(i * 0.045));
-  levelParMoves = Math.max(4, Math.round(tubes.length * 1.9));
+  levelParMoves = parFor(currentLevel);
   selectedTube = -1;
   cursorTube = 0;
   isDeadlocked = false;
@@ -1391,7 +1397,6 @@ function startLevel(lvl) {
   winRevealTimer = -1;
   isPaused = false;
   autoPaused = false;
-  bestAtLevelStart = highScore;
   gameState = 'PLAYING';
 
   hideAllModals();
@@ -1405,8 +1410,67 @@ function startLevel(lvl) {
   }
 }
 
+// A challenge starts both players from level 1 with an empty score
+function startChallenge() {
+  resetChallengeSeedIfPresent();
+  challengeRun = true;
+  levelPoints = levelPoints.map(() => 0);
+  levelStars = levelStars.map(() => 0);
+  levelMovesBest = levelMovesBest.map(() => 0);
+  displayScore = 0;
+  startLevel(1);
+}
+
+function goToTitle() {
+  hideAllModals();
+  hideToast();
+  isPaused = false;
+  autoPaused = false;
+  pendingWin = null;
+  winRevealTimer = -1;
+  countUp = null;
+  popups = [];
+  selectedTube = -1;
+  hintMove = null;
+  gameState = 'START';
+  setupDemo();
+  setClass($('modal-start'), 'active', true);
+  setBodyState(true);
+  updateTitleButton();
+  try { $('btn-start')?.focus?.({ preventScroll: true }); } catch (_) {}
+  window.NexoraSDK?.gameplayStop?.();
+}
+
+function updateTitleButton() {
+  const b = $('btn-start');
+  if (b) b.textContent = maxUnlockedLevel > 1 ? `Play level ${maxUnlockedLevel}` : 'Play';
+}
+
+/** Hint: the next pour of a real solution from where you are now. */
+function showHintMove() {
+  if (gameState !== 'PLAYING' || isPaused || activePour) return;
+  if (hintMove) return;
+  const path = solveTubes(tubes);
+  if (path && path.length) {
+    hintsUsed++;
+    hintMove = path[0];
+    selectedTube = -1;
+    playSound('ui');
+    return;
+  }
+  const u = $('btn-undo');
+  if (solveTubes.exhausted) {
+    showToast(!hasUsedExtraTube && moveHistory.length === 0 ? 'Add the extra tube to get moving again.' : 'This mix can no longer be sorted. Undo a few pours.', 4);
+    if (moveHistory.length) setClass(u, 'pulse-hint', true);
+  } else showToast('No quick answer from here. Try undoing a few pours.', 4);
+  playSound('nope');
+}
+
 function resetCurrentLevel() {
-  if (gameState !== 'PLAYING') return;
+  if (gameState !== 'PLAYING' && gameState !== 'POURING') return;
+  gameState = 'PLAYING';
+  score = scoreAtLevelStart;
+  hintMove = null;
   if (initialTubes.length > 0) {
     tubes = initialTubes.map(t => [...t]);
     hiddenMasks = initialMasks.map(m => [...m]);
@@ -1444,17 +1508,20 @@ function undoLastMove() {
   selectedTube = -1;
   isDeadlocked = !hasAnyValidPour();
   levelMoves = Math.max(0, levelMoves - 1);
+  hintMove = null;
+  updateLiveScore();
   playSound('undo');
   hideToast();
   updateHud();
 }
 
 function addExtraTubePowerup() {
-  if (hasUsedExtraTube || tubes.length >= 11 || gameState !== 'PLAYING') return;
+  if (hasUsedExtraTube || tubes.length >= 14 || gameState !== 'PLAYING') return;
   hasUsedExtraTube = true;
   tubes.push([]);
   hiddenMasks.push([]);
   tubeFx.push(newFx(0.05));
+  hintMove = null;
   selectedTube = -1;
   isDeadlocked = false;
   hideToast();
@@ -1530,8 +1597,8 @@ function handleTubeClick(index) {
 
     let run = 0;
     for (let r = srcTube.length - 1; r >= 0; r--) {
-      if (srcTube[r] === pourColor) run++;
-      else break;
+      if (srcTube[r] === pourColor && !(hiddenMasks[srcIndex] && hiddenMasks[srcIndex][r])) run++;
+      else break; // a covered layer stays put until it is uncovered
     }
     const availableSpace = TUBE_CAPACITY - dstTube.length;
     const pourCount = Math.min(run, availableSpace);
@@ -2442,17 +2509,21 @@ function findHintMove() {
 }
 
 function drawHint(L, g) {
-  if (hintDone || gameState !== 'PLAYING' || currentLevel !== 1 || activePour || isPaused || IS_PREVIEW) return;
-  const mv = findHintMove();
+  if (gameState !== 'PLAYING' || activePour || isPaused || IS_PREVIEW) return;
+  if (!hintMove && (hintDone || currentLevel !== 1)) return;
+  // Picking up another tube puts the hint back to its first step
+  const mv = hintMove || findHintMove();
   if (!mv) return;
-  const target = selectedTube >= 0 ? mv.dst : mv.src;
+  const holding = hintMove ? selectedTube === mv.src : selectedTube >= 0;
+  const target = holding ? mv.dst : mv.src;
   const pos = getRenderMouth(target, L);
   const bob = Math.sin(wavePhase * 5) * 6;
   const kb = inputMode === 'keyboard';
   let text;
-  if (kb) text = selectedTube >= 0 ? 'Space to pour here' : '← → choose, Space to pick up';
-  else if (inputMode === 'touch') text = selectedTube >= 0 ? 'Tap where to pour' : 'Tap a tube to pick it up';
-  else text = selectedTube >= 0 ? 'Click where to pour' : 'Click a tube to pick it up';
+  if (hintMove) text = holding ? 'Pour it here' : 'Pick this one up';
+  else if (kb) text = holding ? 'Space to pour here' : '← → choose, Space to pick up';
+  else if (inputMode === 'touch') text = holding ? 'Tap where to pour' : 'Tap a tube to pick it up';
+  else text = holding ? 'Click where to pour' : 'Click a tube to pick it up';
 
   // pulsing ring on the tube
   const ringT = (wavePhase * 1.4) % 1;
@@ -2598,6 +2669,13 @@ function updatePour(dt) {
   if (p.progress >= 1) finishPour();
 }
 
+// While you play, a sorted tube is worth 50. It counts toward the total only where this
+// attempt beats your earlier result on the level.
+function updateLiveScore() {
+  const live = tubes.filter(isTubeSolved).length * 50;
+  score = Math.max(scoreAtLevelStart, scoreAtLevelStart - levelPoints[currentLevel - 1] + live);
+}
+
 function finishPour() {
   const p = activePour;
   if (!p) return;
@@ -2644,11 +2722,10 @@ function finishPour() {
   gameState = 'PLAYING';
   playSound('land');
 
-  score += 10;
-  addFloatText(dstM.x, dstM.y - L.tubeW * 0.5, '+10', '#6b5846', 18);
+  hintMove = null;
+  updateLiveScore();
 
   if (isComplete) {
-    score += 50;
     hitStopTimer = 0.07;
     triggerTrauma(0.22);
     playSound('tube_complete');
@@ -2662,10 +2739,6 @@ function finishPour() {
     store.set('hint_done', true);
   }
 
-  if (score > highScore) {
-    highScore = score;
-    store.set('highscore', highScore);
-  }
   const won = checkLevelWin();
   isDeadlocked = !won && !hasAnyValidPour();
   updateHud();
@@ -2700,27 +2773,31 @@ function handleWin() {
   hitStopTimer = 0.09;
   triggerTrauma(0.4);
   playSound('win');
-  const stars = levelMoves <= levelParMoves ? 3 : (levelMoves <= Math.ceil(levelParMoves * 1.45) ? 2 : 1);
-  const starBonus = stars * 50;
-  const levelBonus = 100 * currentLevel + starBonus;
-  const scoreBefore = score;
-  score += levelBonus;
-
-  const prevBestMoves = Number(store.get('best_moves_' + currentLevel, 0)) || 0;
+  const helped = hintsUsed > 0 || hasUsedExtraTube;
+  const stars = Math.min(helped ? 2 : 3, levelMoves <= levelParMoves ? 3 : (levelMoves <= Math.ceil(levelParMoves * 1.35) ? 2 : 1));
+  const i0 = currentLevel - 1;
+  const scoreBefore = scoreAtLevelStart;
+  const earned = levelShape(currentLevel).colors * 50 + 100 + Math.min(currentLevel, 100) * 5 + stars * 100 + (helped ? 0 : Math.max(0, levelParMoves - levelMoves) * 20);
+  const oldPoints = levelPoints[i0];
+  const prevBestMoves = levelMovesBest[i0];
   const movesRecord = prevBestMoves > 0 && levelMoves < prevBestMoves;
-  if (!prevBestMoves || levelMoves < prevBestMoves) store.set('best_moves_' + currentLevel, levelMoves);
-  if (stars > (Number(store.get('stars_' + currentLevel, 0)) || 0)) store.set('stars_' + currentLevel, stars);
-  const crossedBest = score > bestAtLevelStart && !crossedBestShown && bestAtLevelStart > 0;
-  if (crossedBest) crossedBestShown = true;
-
-  if (score > highScore) {
-    highScore = score;
-    store.set('highscore', highScore);
-  }
-
-  if (currentLevel >= maxUnlockedLevel && currentLevel < 25) {
-    maxUnlockedLevel = currentLevel + 1;
-    store.set('max_level', maxUnlockedLevel);
+  const newBest = oldPoints > 0 && earned > oldPoints;
+  if (!prevBestMoves || levelMoves < prevBestMoves) levelMovesBest[i0] = levelMoves;
+  levelStars[i0] = Math.max(levelStars[i0], stars);
+  levelPoints[i0] = Math.max(oldPoints, earned);
+  score = totalOf(levelPoints);
+  if (!challengeRun) {
+    store.set('level_points', levelPoints.slice());
+    store.set('level_stars', levelStars.slice());
+    store.set('level_moves', levelMovesBest.slice());
+    if (score > highScore) {
+      highScore = score;
+      store.set('highscore', highScore);
+    }
+    if (currentLevel >= maxUnlockedLevel && currentLevel < LEVEL_COUNT) {
+      maxUnlockedLevel = currentLevel + 1;
+      store.set('max_level', maxUnlockedLevel);
+    }
   }
 
   // celebration: every tube hops in a wave and sparkles
@@ -2736,23 +2813,24 @@ function handleWin() {
 
   pendingWin = {
     stars,
-    levelBonus,
+    earned,
+    helped,
     scoreBefore,
     total: score,
-    newBest: movesRecord || crossedBest,
+    newBest,
     movesRecord,
     bestMoves: movesRecord ? levelMoves : (prevBestMoves || levelMoves)
   };
   winRevealTimer = 0.85;
   updateHud();
 
-  // SDK Call: levelComplete (only fire gameOver when all 25 stages are completed)
+  // SDK Call: levelComplete (only fire gameOver when the last level is done)
   if (window.NexoraSDK) {
     NexoraSDK.gameplayStop?.();
     if (typeof NexoraSDK.levelComplete === 'function') {
       NexoraSDK.levelComplete({ level: currentLevel, score });
     }
-    if (currentLevel >= 25 && typeof NexoraSDK.gameOver === 'function') {
+    if (currentLevel >= LEVEL_COUNT && typeof NexoraSDK.gameOver === 'function') {
       NexoraSDK.gameOver({ score, gameId: 'water-sort' });
     }
   }
@@ -2765,7 +2843,7 @@ function showCompleteSheet() {
   const starEls = document.querySelectorAll ? document.querySelectorAll('#complete-stars .star') : [];
   for (let i = 0; i < starEls.length; i++) setClass(starEls[i], 'on', i < w.stars);
   const title = $('complete-title');
-  if (title) title.textContent = currentLevel >= 25 ? 'All 25 levels done!' : `Level ${currentLevel} complete`;
+  if (title) title.textContent = currentLevel >= LEVEL_COUNT ? `All ${LEVEL_COUNT} levels done!` : `Level ${currentLevel} complete`;
   const desc = $('complete-desc');
   if (desc) desc.textContent = `Solved in ${levelMoves} ${levelMoves === 1 ? 'move' : 'moves'}` + (w.bestMoves && !w.movesRecord && w.bestMoves < levelMoves ? ` · Best ${w.bestMoves}` : '');
   const sc = $('complete-score');
@@ -2778,31 +2856,33 @@ function showCompleteSheet() {
     setClass(nb, 'show', w.newBest);
   }
   const next = $('btn-next');
-  if (next) next.textContent = currentLevel >= 25 ? 'Play again' : 'Next level';
+  if (next) next.textContent = currentLevel >= LEVEL_COUNT ? 'All levels' : 'Next level';
   const shared = window.NexoraScreens;
   setClass($('modal-complete'), 'is-replaced', Boolean(shared));
   setClass($('modal-complete'), 'active', true);
   levelCompleteAt = performance.now();
   countUp = { from: w.scoreBefore, to: w.total, t: 0 };
   if (shared) {
-    const lastLevel = currentLevel >= 25;
-    const bestNote = w.bestMoves && !w.movesRecord && w.bestMoves < levelMoves ? `Your best is ${w.bestMoves}` : (w.movesRecord ? 'Fewest moves yet' : 'Fewer moves earns more stars');
+    const lastLevel = currentLevel >= LEVEL_COUNT;
+    const bestNote = w.stars < 3
+      ? (w.helped ? 'Solve it without a hint or extra tube for three stars' : `Three stars need ${levelParMoves} moves or fewer`)
+      : (w.movesRecord ? 'Your fewest moves yet' : '');
     shared.end({
       outcome: 'win',
-      kicker: lastLevel ? 'Every flask sorted' : `Level ${currentLevel} of 25`,
-      title: lastLevel ? 'All 25 levels done' : 'Level complete',
+      kicker: lastLevel ? 'Every flask sorted' : `Level ${currentLevel} of ${LEVEL_COUNT}`,
+      title: lastLevel ? 'The last level is done' : 'Level complete',
       line: `Solved in ${levelMoves} ${levelMoves === 1 ? 'move' : 'moves'}`,
       stars: w.stars,
-      goal: 'level-' + currentLevel, goalCount: 25,
+      goal: 'level-' + currentLevel, goalCount: LEVEL_COUNT,
       score: w.total,
-      best: highScore,
-      newBest: w.newBest,
-      stats: [['Moves', String(levelMoves)], ['Level', `${currentLevel}/25`]],
+      scoreLabel: challengeRun ? 'Challenge score' : 'Total',
+      stats: [['Moves', String(levelMoves)], ['Three stars at', String(levelParMoves)], ['This level', `+${fmt(w.earned)}`]],
       tip: bestNote,
-      primary: { label: lastLevel ? 'Play again' : 'Next level', run: () => $('btn-next').click() },
+      primary: { label: lastLevel ? 'All levels' : 'Next level', run: () => $('btn-next').click() },
       secondary: [
         { label: 'Replay level', run: () => $('btn-replay').click() },
-        { label: 'All levels', run: () => { setClass($('modal-complete'), 'active', false); openLevelSelect(); } }
+        { label: 'All levels', run: () => { setClass($('modal-complete'), 'active', false); openLevelSelect(); } },
+        { label: 'Main menu', run: () => goToTitle() }
       ]
     });
     if (w.newBest) {
@@ -2858,7 +2938,7 @@ function stepDemo(dt) {
 }
 
 function setupDemo() {
-  tubes = createSolvableLevel(4);
+  tubes = dealTubes({ colors: 4, empty: 2 }, 1 + Math.floor(cosmeticRand() * 1e6));
   hiddenMasks = tubes.map(t => new Array(t.length).fill(false));
   tubeFx = tubes.map((_, i) => newFx(i * 0.06));
   demoTimer = 1.4;
@@ -3020,11 +3100,11 @@ function openLevelSelect() {
   const shared = window.NexoraScreens;
   if (shared && typeof shared.levels === 'function') {
     const stars = [];
-    for (let i = 1; i <= 25; i++) stars.push(Number(store.get('stars_' + i, 0)) || (i < maxUnlockedLevel ? 1 : 0));
+    for (let i = 0; i < LEVEL_COUNT; i++) stars.push(levelStars[i]);
     shared.levels({
       title: 'Pick a level',
-      line: 'Each new lab adds colors and tighter tubes.',
-      count: 25,
+      line: 'Fewer pours earn more stars.',
+      count: LEVEL_COUNT,
       unlocked: maxUnlockedLevel,
       stars,
       current: gameState !== 'START' ? currentLevel : maxUnlockedLevel,
@@ -3039,7 +3119,7 @@ function openLevelSelect() {
   const gridEl = $('level-grid-container');
   if (!gridEl) return;
   gridEl.innerHTML = '';
-  for (let i = 1; i <= 25; i++) {
+  for (let i = 1; i <= LEVEL_COUNT; i++) {
     const btn = document.createElement('button');
     const cls = ['level-node'];
     if (i > maxUnlockedLevel) cls.push('locked');
@@ -3107,6 +3187,9 @@ window.addEventListener('keydown', e => {
   } else if (!e.repeat && key === 'r' && !e.ctrlKey && !e.metaKey) {
     resetCurrentLevel();
     e.preventDefault();
+  } else if (!e.repeat && key === 'h') {
+    showHintMove();
+    e.preventDefault();
   } else if (!e.repeat && key === 's') {
     toggleColorblindSymbols();
     e.preventDefault();
@@ -3149,6 +3232,8 @@ function onTap(id, fn) {
 }
 onTap('btn-symbols', toggleColorblindSymbols);
 onTap('btn-undo', undoLastMove);
+onTap('btn-hint', showHintMove);
+onTap('btn-pause-title', () => { playSound('ui'); goToTitle(); });
 onTap('btn-reset', resetCurrentLevel);
 onTap('btn-add-tube', addExtraTubePowerup);
 onTap('btn-pause', () => openPause(false));
@@ -3168,21 +3253,18 @@ onTap('btn-close-select', () => { playSound('ui'); closeLevelSelect(); });
 onTap('btn-start', () => {
   resetChallengeSeedIfPresent();
   playSound('select');
-  startLevel(hasChallenge() ? 1 : maxUnlockedLevel);
+  if (hasChallenge()) startChallenge(); else startLevel(maxUnlockedLevel);
 });
 
 onTap('btn-next', () => {
   if (performance.now() - levelCompleteAt < 150) return;
   countUp = null;
   playSound('ui');
-  if (currentLevel < 25) {
+  if (currentLevel < LEVEL_COUNT) {
     startLevel(currentLevel + 1);
   } else {
-    // Beaten all 25 levels!
-    score = 0;
-    displayScore = 0;
-    crossedBestShown = false;
-    startLevel(1);
+    setClass($('modal-complete'), 'active', false);
+    openLevelSelect();
   }
 });
 onTap('btn-replay', () => {
@@ -3195,13 +3277,20 @@ onTap('btn-replay', () => {
 function hydrateSaved() {
   const hs = Number(store.get('highscore', 0)) || 0;
   if (hs > highScore) highScore = hs;
-  const ml = Math.max(1, Math.min(25, Number(store.get('max_level', 1)) || 1));
+  if (!challengeRun) {
+    const keep = (mine, saved, better) => mine.map((v, i) => better(v, saved[i]));
+    levelPoints = keep(levelPoints, readList('level_points', 5000), Math.max);
+    levelStars = keep(levelStars, readList('level_stars', 3), Math.max);
+    levelMovesBest = keep(levelMovesBest, readList('level_moves', 9999), (a, b) => (a && b ? Math.min(a, b) : a || b));
+  }
+  const ml = Math.max(1, Math.min(LEVEL_COUNT, Number(store.get('max_level', 1)) || 1));
   if (ml > maxUnlockedLevel) maxUnlockedLevel = ml;
   userMuted = store.get('sound_off', false) === true;
   hintDone = hintDone || store.get('hint_done', false) === true;
   showColorblindSymbols = store.get('symbols', true) !== false;
   updateSymbolButtonUI();
   applyMute();
+  updateTitleButton();
   updateHud();
 }
 if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
@@ -3245,8 +3334,8 @@ if (window.NexoraSDK) {
   NexoraSDK.onMute(m => { setMute(m); });
   NexoraSDK.onPause?.(() => { externalPause(); });
   NexoraSDK.onResume?.(() => { externalResume(); });
-  NexoraSDK.onRestart?.(() => { resetChallengeSeedIfPresent(); score = 0; displayScore = 0; startLevel(1); });
-  NexoraSDK.onChallenge?.(() => { resetChallengeSeedIfPresent(); score = 0; displayScore = 0; startLevel(1); });
+  NexoraSDK.onRestart?.(() => { resetChallengeSeedIfPresent(); if (hasChallenge()) startChallenge(); else startLevel(currentLevel); });
+  NexoraSDK.onChallenge?.(() => { startChallenge(); });
   NexoraSDK.onDestroy(() => { destroyGame(); });
 }
 
@@ -3271,6 +3360,7 @@ if (IS_PREVIEW) {
   startLevel(4);
 } else {
   setupDemo();
+  updateTitleButton();
 }
 rafId = requestAnimationFrame(mainLoop);
 

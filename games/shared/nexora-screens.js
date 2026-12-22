@@ -309,7 +309,12 @@
     });
     trapKeys(focusables, null, o.close ? () => { close(); o.close(); } : null);
     const start = tiles[Math.min(tiles.length - 1, Math.max(0, (o.current || unlocked) - 1))];
-    later(() => { if (start) start.focus({ preventScroll: true }); }, reduceMotion ? 0 : 160);
+    later(() => {
+      if (!start) return;
+      start.focus({ preventScroll: true });
+      // Long level lists scroll inside the card: bring the current level to the middle
+      grid.scrollTop = Math.max(0, start.offsetTop - grid.offsetTop - (grid.clientHeight - start.offsetHeight) / 2);
+    }, reduceMotion ? 0 : 160);
     return root;
   }
 

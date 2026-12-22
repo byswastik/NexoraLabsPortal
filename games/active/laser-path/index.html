@@ -747,26 +747,23 @@ const LEVEL_COUNT = 24;
 let highScore = Number(store.get('laser_path_highscore', 0)) || 0;
 let userMuted = store.get('laser_path_sound_off', false) === true;
 let unlockedLevels = Math.max(1, Math.min(LEVEL_COUNT, Number(store.get('laser_path_unlocked', 1)) || 1));
-let levelStars = (() => {
-  const raw = store.get('laser_path_stars', null);
+function readLevelList(key, max) {
+  const raw = store.get(key, null);
   const out = [];
-  for (let i = 0; i < LEVEL_COUNT; i++) out.push(Array.isArray(raw) ? Math.max(0, Math.min(3, Number(raw[i]) || 0)) : 0);
+  for (let i = 0; i < LEVEL_COUNT; i++) out.push(Array.isArray(raw) ? Math.max(0, Math.min(max, Math.round(Number(raw[i]) || 0))) : 0);
   return out;
-})();
+}
+let levelStars = readLevelList('laser_path_stars', 3);
 // Best points per level: the score is their sum, so replaying a level can only improve it.
-let levelPoints = (() => {
-  const raw = store.get('laser_path_points', null);
-  const out = [];
-  for (let i = 0; i < LEVEL_COUNT; i++) out.push(Array.isArray(raw) ? Math.max(0, Math.min(20000, Math.round(Number(raw[i]) || 0))) : 0);
-  return out;
-})();
+let levelPoints = readLevelList('laser_path_points', 20000);
 function campaignTotal() { return levelPoints.reduce((a, b) => a + b, 0); }
 // Endless keeps its place and its score between visits.
-let endlessSave = (() => {
+function readEndless() {
   const raw = store.get('laser_path_endless', null);
   if (raw && raw.seed > 0 && raw.round >= 1) return { seed: raw.seed >>> 0, round: raw.round | 0, score: Math.max(0, Number(raw.score) || 0) };
   return { seed: 1 + Math.floor(Math.random() * 2147483000), round: 1, score: 0 };
-})();
+}
+let endlessSave = readEndless();
 let hintsDone = store.get('laser_path_hints_done', false) === true;
 
 // ── Small helpers ──────────────────────────────────────────────────────
@@ -1008,6 +1005,12 @@ function resetChallengeSeedIfPresent() {
   } catch (_) {}
 }
 
+function hasChallenge() {
+  try {
+    return Boolean((window.location && /[?&]seed=/.test(window.location.search || '')) || window.NexoraSDK?.challengeData);
+  } catch (_) { return false; }
+}
+
 const IS_PREVIEW = typeof URLSearchParams === 'function' ? new URLSearchParams(window?.location?.search || '').get('preview') === '1' : /(?:^|[?&])preview=1(?:&|$)/.test(window?.location?.search || '');
 let gameReadySent = false;
 function notifyGameReadyOnce() {
@@ -1042,10 +1045,11 @@ if (window.NexoraSDK) {
   NexoraSDK.onPause?.(() => { externalPause(); });
   NexoraSDK.onResume?.(() => { externalResume(); });
   NexoraSDK.onRestart?.(() => {
-    resetChallengeSeedIfPresent();
-    startRun(0, false);
+    if (hasChallenge()) startChallenge();
+    else if (gameState === 'title') startRun(continueIdx(), false);
+    else startRun(isEndlessMode ? endlessSave.round - 1 : currentLevelIdx, isEndlessMode);
   });
-  NexoraSDK.onChallenge?.(() => { resetChallengeSeedIfPresent(); startRun(0, false); });
+  NexoraSDK.onChallenge?.(() => { startChallenge(); });
   NexoraSDK.onDestroy?.(destroyLaserPath);
 }
 window.addEventListener('message', (e) => {
@@ -2584,6 +2588,20 @@ function showToast(text, ms) {
   toastTimer = setTimeout(() => setClass(t, 'show', false), ms || 3200);
 }
 
+// A challenge starts both players from level 1 with an empty score, apart from your own levels
+let challengeRun = false;
+function startChallenge() {
+  resetChallengeSeedIfPresent();
+  challengeRun = true;
+  levelPoints = levelPoints.map(() => 0);
+  levelStars = levelStars.map(() => 0);
+  displayScore = 0;
+  startRun(0, false);
+}
+function playFromTitle() {
+  if (hasChallenge() && !challengeRun) startChallenge(); else startRun(continueIdx(), false);
+}
+
 // The first open level that is still unsolved
 function continueIdx() {
   for (let i = 0; i < unlockedLevels; i++) if (!levelStars[i]) return i;
@@ -2680,10 +2698,10 @@ function checkLevelComplete() {
   } else {
     lastWasNewBest = levelPoints[currentLevelIdx] > 0 && levelLive > levelPoints[currentLevelIdx];
     levelPoints[currentLevelIdx] = Math.max(levelPoints[currentLevelIdx], levelLive);
-    store.set('laser_path_points', levelPoints.slice());
+    if (!challengeRun) store.set('laser_path_points', levelPoints.slice());
     score = campaignTotal();
     levelStars[currentLevelIdx] = Math.max(levelStars[currentLevelIdx] || 0, stars);
-    store.set('laser_path_stars', levelStars.slice());
+    if (!challengeRun) store.set('laser_path_stars', levelStars.slice());
     // Two levels open ahead, so one hard puzzle never blocks the way
     const nextUnlock = Math.min(LEVELS.length, currentLevelIdx + 3);
     if (nextUnlock > unlockedLevels) {
@@ -2696,7 +2714,7 @@ function checkLevelComplete() {
     }
   }
 
-  if (score > highScore) {
+  if (score > highScore && !challengeRun) {
     highScore = score;
     store.set('laser_path_highscore', highScore);
   }
@@ -2804,7 +2822,7 @@ function showLevelResult() {
   focusEl('nextLevelBtn');
 }
 
-onTap('startBtn', () => startRun(continueIdx(), false));
+onTap('startBtn', () => playFromTitle());
 onTap('endlessStartBtn', () => startRun(endlessSave.round - 1, true));
 onTap('nextLevelBtn', () => nextLevel());
 onTap('winReplayBtn', () => replayLevel());
@@ -2991,7 +3009,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (isConfirm && !e.repeat) {
-    if (isModalOpen('startModal') && !onButton) { if (e.preventDefault) e.preventDefault(); startRun(continueIdx(), false); return; }
+    if (isModalOpen('startModal') && !onButton) { if (e.preventDefault) e.preventDefault(); playFromTitle(); return; }
     if (isModalOpen('winModal') && !onButton) { if (e.preventDefault) e.preventDefault(); nextLevel(); return; }
     if (isModalOpen('victoryModal') && !onButton) { if (e.preventDefault) e.preventDefault(); resetChallengeSeedIfPresent(); startRun(0, false); return; }
   }
@@ -4340,6 +4358,24 @@ function setupTitleScene() {
   beamReveal = 0;
   syncLaserToggleUI();
 }
+
+// Progress saved on this account can arrive a moment after the game opens
+function hydrateSaved() {
+  if (!challengeRun) {
+    levelStars = readLevelList('laser_path_stars', 3).map((v, i) => Math.max(v, levelStars[i]));
+    levelPoints = readLevelList('laser_path_points', 20000).map((v, i) => Math.max(v, levelPoints[i]));
+    const saved = readEndless();
+    if (saved.round > endlessSave.round) endlessSave = saved;
+  }
+  highScore = Math.max(highScore, Number(store.get('laser_path_highscore', 0)) || 0);
+  unlockedLevels = Math.max(unlockedLevels, Math.min(LEVEL_COUNT, Number(store.get('laser_path_unlocked', 1)) || 1));
+  hintsDone = hintsDone || store.get('laser_path_hints_done', false) === true;
+  updateTitleButtons();
+}
+if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
+  try { NexoraSDK.storage.onStateLoaded(hydrateSaved); } catch (_) {}
+}
+window.addEventListener('nexora:state_hydrated', hydrateSaved, _lpSigOpts);
 
 // Start loop
 setupTitleScene();
