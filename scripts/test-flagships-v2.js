@@ -284,7 +284,7 @@ try {
     // Click SHARE PUZZLE LINK and verify SmashPuzzleCodec < 1,800 chars + lossless round-trip
     await page.click('#pb-share-btn');
     await page.waitForFunction(
-      () => (document.getElementById('pb-share-status')?.textContent || '').includes('?p='),
+      () => (window.__lastSmashShareUrl || '').includes('?p=') && (document.getElementById('pb-share-status')?.textContent || '').length > 0,
       null,
       { timeout: 5000 }
     );

@@ -1232,6 +1232,24 @@
     animation: home-stage-drift 9s ease-out both;
   }
 
+  /* The film of the real game: it covers the drawn hero and melts into the picture towards the title */
+  .home-stage-film {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 74%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 900ms ease;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 30%);
+    pointer-events: none;
+  }
+
+  .home-stage-film.is-playing {
+    opacity: 1;
+  }
+
   .home-stage-scrim {
     position: absolute;
     inset: 0;

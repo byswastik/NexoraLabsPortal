@@ -238,6 +238,19 @@ async function runVisualAudit() {
     console.log('  ✔ Captured 01-homepage-night.png');
     await printInlinePreview(page, '01-homepage-night');
 
+    // On a computer the banner starts playing a film of the real game, and each pick brings its own
+    for (const [i, id] of ['neon-drift-3d', 'neon-knight', 'glitch-dungeon'].entries()) {
+      if (i) await page.click(`.home-stage-pick[data-index="${{ 'neon-knight': 1, 'glitch-dungeon': 4 }[id]}"]`);
+      await page.waitForSelector(`.home-stage-slide.is-active[href$="${id}"] .home-stage-film.is-playing`, { timeout: 15000 });
+      await page.waitForTimeout(1400);
+      assert.strictEqual(await page.locator('.home-stage-film').count(), 1, 'Only one banner film may exist at a time');
+      await printInlinePreview(page, `01c-banner-film-${id}`);
+    }
+    await page.click('#home-stage-pause');
+    assert.strictEqual(await page.locator('.home-stage-film').evaluate((v) => v.paused), true, 'Pausing the banner must pause its film');
+    await page.click('#home-stage-pause');
+    await page.click('.home-stage-pick[data-index="0"]');
+
     // 2. Scroll down to Bento catalog
     await page.evaluate(() => {
       const scroller = document.querySelector('.main-viewport');

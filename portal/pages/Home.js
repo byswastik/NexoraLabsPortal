@@ -230,6 +230,86 @@ function renderStarRoad() {
     </section>`;
 }
 
+const FILM_DELAY = 1500; // the drawn picture and the title get the first look
+
+function createStageFilm(stage, slides) {
+  const idle = { show() {}, hold() {}, stop() {} };
+  if (typeof window === 'undefined' || !VideoHoverController.isDesktopEligible()) return idle;
+  const line = navigator.connection && navigator.connection.effectiveType;
+  if (line && line !== '4g') return idle;
+  const probe = document.createElement('video');
+  if (typeof probe.canPlayType !== 'function' || !probe.canPlayType('video/webm; codecs="vp9"')) return idle;
+
+  let video = null;
+  let timer = 0;
+  let held = false;
+  let inView = true;
+  let current = 0;
+  const clear = () => {
+    clearTimeout(timer);
+    if (!video) return;
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    video.remove();
+    video = null;
+  };
+  const start = () => {
+    clear();
+    if (held || !inView || document.hidden) return;
+    timer = setTimeout(() => {
+      const slide = slides[current];
+      const img = slide && slide.querySelector('.home-stage-img');
+      const id = slide && (slide.getAttribute('href') || '').split('/').pop();
+      if (!img || !id || !stage.isConnected) return;
+      const v = document.createElement('video');
+      v.className = 'home-stage-film';
+      v.muted = true;
+      v.defaultMuted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.setAttribute('muted', '');
+      v.setAttribute('playsinline', '');
+      v.setAttribute('aria-hidden', 'true');
+      v.addEventListener('playing', () => v.classList.add('is-playing'), { once: true });
+      v.addEventListener('error', () => v.remove(), { once: true });
+      v.src = `/trailers/${encodeURIComponent(id)}.webm`;
+      img.after(v);
+      video = v;
+      v.play()?.catch?.(() => {});
+    }, FILM_DELAY);
+  };
+  // Off screen or in a hidden tab the film stops, so it never costs a frame of the page below
+  const watcher = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting === inView) return;
+      inView = entry.isIntersecting;
+      if (inView) start(); else clear();
+    }, { threshold: 0.25 })
+    : null;
+  const onHidden = () => { if (document.hidden) clear(); else start(); };
+  let begun = false;
+  const begin = () => {
+    begun = true;
+    watcher?.observe(stage);
+    document.addEventListener('visibilitychange', onHidden);
+    start();
+  };
+  if (document.readyState === 'complete') begin();
+  else window.addEventListener('load', begin, { once: true });
+
+  return {
+    show(i) { current = i; if (begun) start(); },
+    hold(on) { held = on; if (on) video?.pause(); else if (video) video.play()?.catch?.(() => {}); else if (begun) start(); },
+    stop() {
+      clear();
+      window.removeEventListener('load', begin);
+      document.removeEventListener('visibilitychange', onHidden);
+      watcher?.disconnect();
+    }
+  };
+}
+
 // Turns the banner: advances when the active progress bar finishes its CSS animation,
 // so hovering, focusing or pausing (which pause the animation) also pause the turn.
 function initStage() {
@@ -265,6 +345,10 @@ function initStage() {
   if (first && !first.complete) first.addEventListener('load', scheduleWarm, { once: true });
   else scheduleWarm();
 
+  // On a computer the banner comes alive: a short silent film of the real game fades in over
+  // the picture. Nothing is fetched on phones, on slow or metered lines, or before the page is done.
+  const film = createStageFilm(stage, slides);
+
   const show = (next) => {
     const n = slides.length;
     index = ((next % n) + n) % n;
@@ -282,6 +366,7 @@ function initStage() {
       if (on) p.setAttribute('aria-current', 'true'); else p.removeAttribute('aria-current');
     });
     glows.forEach((g, i) => g.classList.toggle('is-active', i === index));
+    film.show(index);
   };
 
   const onPick = (e) => {
@@ -306,6 +391,7 @@ function initStage() {
     stage.classList.toggle('is-paused', paused);
     pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
     pauseBtn.setAttribute('aria-label', hp(paused ? 'resume_banner' : 'pause_banner'));
+    film.hold(paused);
   };
 
   // Swipe on touch screens; a swipe must not also open the game underneath.
@@ -329,7 +415,10 @@ function initStage() {
   frame?.addEventListener('touchend', onTouchEnd, { passive: true });
   frame?.addEventListener('click', onClickCapture, true);
 
+  film.show(0);
+
   return () => {
+    film.stop();
     clearTimeout(warmTimer);
     first?.removeEventListener('load', scheduleWarm);
     stage.removeEventListener('click', onPick);
