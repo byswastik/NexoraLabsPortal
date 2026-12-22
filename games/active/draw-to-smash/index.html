@@ -2084,6 +2084,12 @@ const inkBox = (x, y, r) => [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x 
 const inkBall = (x, y, r) => Array.from({ length: 13 }, (_, i) => [x + Math.cos(i / 12 * Math.PI * 2) * r, y + Math.sin(i / 12 * Math.PI * 2) * r]);
 const inkBar = (x0, y0, x1, y1) => [[x0, y0], [x1, y1]];
 
+// Shelf, boulder and slope of the bowling level
+function boulderRun(w, h) {
+  const sc = levelScale(w), shelf = Math.round(110 * sc), left = Math.max(24, w * 0.27 - 160 * sc), br = Math.round(32 * Math.max(0.75, sc));
+  return { left, shelf, br, edge: left + shelf, x: left + shelf * 0.62, y: h * 0.38, a: 0.36, len: Math.round(200 * sc) };
+}
+
 // Slide, dominoes and eggs of the domino level, laid out to fit any width
 function dominoRow(w) {
   const sc = levelScale(w), r = Math.round(25 * Math.max(0.8, sc));
@@ -2139,24 +2145,22 @@ const LEVEL_DEFS = [
   {
     name: "Boulder Bowling",
     tip: "Nudge the boulder from behind and it finds the egg by itself.",
-    how: (w, h) => [inkBall(w * 0.27 - 115 * levelScale(w), h * 0.42 - 150 * sizeOf(w), 26 * sizeOf(w))],
+    how: (w, h) => (() => { const b = boulderRun(w, h); return [inkBox(b.x - b.br * 0.75, Math.max(88 + 24 * sizeOf(w), b.y - b.br * 2 - 95 * sizeOf(w)), 24 * sizeOf(w))]; })(),
     budget: 1000,
-    keepOut: (w, h) => { const x = w * 0.27 + 150 * levelScale(w); return [{ x, y: 0, w: w - x, h: h * 0.74 }]; },
+    keepOut: (w, h) => { const b = boulderRun(w, h), x = b.x + b.br; return [{ x, y: 0, w: w - x, h: h * 0.74 }]; },
     setup: (w, h) => {
-      const sc = levelScale(w), r = Math.round(26 * Math.max(0.8, sc)), br = Math.round(32 * Math.max(0.75, sc));
-      // A boulder waits on the slope behind a small wedge: something has to shove it over
-      const a = 0.32, cx = w * 0.27, cy = h * 0.42, len = Math.round(300 * sc);
-      const on = (d, up) => [cx + Math.cos(a) * d + Math.sin(a) * (12 + up), cy + Math.sin(a) * d - Math.cos(a) * (12 + up)];
-      const ramp = Bodies.rectangle(cx, cy, len, 24, { isStatic: true, angle: a, label: 'stone' });
-      const [px, py] = on(-len * 0.16 + br + 4, br * 0.15 - 7);
-      const peg = Bodies.rectangle(px, py, 10, 14, { isStatic: true, angle: a, label: 'stone' });
+      const sc = levelScale(w), r = Math.round(26 * Math.max(0.8, sc)), b = boulderRun(w, h);
+      // The boulder waits on a level shelf: anything that lands behind it sends it down the slope
+      const shelf = Bodies.rectangle(b.left + b.shelf / 2, b.y + 12, b.shelf, 24, { isStatic: true, label: 'stone' });
+      const ramp = Bodies.rectangle(b.edge + Math.cos(b.a) * b.len / 2 - Math.sin(b.a) * 12, b.y + Math.sin(b.a) * b.len / 2 + Math.cos(b.a) * 12, b.len, 24, { isStatic: true, angle: b.a, label: 'stone' });
       // The egg sits where the boulder comes down: its speed at the end of the slope, times the fall
-      const [endX, endY] = on(len / 2, br), speed = Math.sqrt(2 * PAPER_GRAVITY * Math.sin(a) * len * 0.62 * 0.6667);
-      const eggX = Math.min(w - 60 * sc - r, endX + speed * Math.cos(a) * Math.sqrt(2 * Math.max(40, h * 0.8 - 12 - r - br * 0.6 - endY) / PAPER_GRAVITY));
+      const endX = b.edge + Math.cos(b.a) * b.len + Math.sin(b.a) * b.br, endY = b.y + Math.sin(b.a) * b.len - Math.cos(b.a) * b.br;
+      const speed = Math.sqrt(2 * PAPER_GRAVITY * Math.sin(b.a) * b.len * 0.6667);
+      const eggX = Math.min(w - 60 * sc - r, endX + speed * Math.cos(b.a) * Math.sqrt(2 * Math.max(40, h * 0.8 - 12 - r - b.br * 0.6 - endY) / PAPER_GRAVITY));
       const pitFloor = Bodies.rectangle(eggX, h * 0.8, Math.round(190 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
       const pitWall = Bodies.rectangle(eggX + Math.round(95 * sc), h * 0.72, 24, Math.round(130 * Math.max(0.8, sc)), { isStatic: true, label: 'stone' });
-      staticObstacles.push(ramp, peg, pitFloor, pitWall);
-      spawnBoulder(...on(-len * 0.16, br), br);
+      staticObstacles.push(shelf, ramp, pitFloor, pitWall);
+      spawnBoulder(b.x, b.y - b.br, b.br);
       spawnEgg(eggX, h * 0.8 - 12 - r - 1, { size: r });
     }
   },
@@ -2344,7 +2348,7 @@ const LEVEL_DEFS = [
   {
     name: "Portal Wormhole",
     tip: "What rolls into the blue ring falls out of the orange one.",
-    how: (w, h) => [inkBall(w * 0.72 - 58 * Math.max(0.8, levelScale(w)) - 130 * levelScale(w), Math.max(120, h * 0.4) - 78 * levelScale(w) - 58 * sizeOf(w), 18 * sizeOf(w))],
+    how: (w, h) => [inkBall(w * 0.72 - 58 * Math.max(0.8, levelScale(w)) - 130 * levelScale(w), Math.max(72 + 18 * sizeOf(w), Math.max(120, h * 0.4) - 78 * levelScale(w) - 58 * sizeOf(w)), 18 * sizeOf(w))],
     budget: 1100,
     keepOut: (w, h) => { const half = 95 * levelScale(w); return [{ x: w * 0.72 - half, y: 0, w: w - w * 0.72 + half, h: Math.max(120, h * 0.4) - 40 }]; },
     setup: (w, h) => {
