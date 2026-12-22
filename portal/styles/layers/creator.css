@@ -1042,6 +1042,13 @@
     gap: 12px;
   }
 
+  .creator-filter-lead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
   .creator-seg {
     display: inline-flex;
     padding: 3px;
@@ -1110,7 +1117,7 @@
       gap: 10px;
     }
 
-    .creator-seg {
+    .creator-filter-lead {
       align-self: flex-start;
     }
 

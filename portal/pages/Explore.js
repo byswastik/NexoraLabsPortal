@@ -67,12 +67,14 @@ export class ExploreView {
         </header>
 
         <div class="creator-filter-bar" role="group" aria-label="${escapeAttribute(ct('sort_filter'))}">
-          <div class="creator-seg" role="radiogroup" aria-label="Sort">
-            ${['new', 'popular'].map(s => `
-              <button type="button" class="creator-seg-btn" role="radio" data-sort="${s}" aria-checked="${this.sort === s ? 'true' : 'false'}">${escapeHtml(ct(s === 'new' ? 'sort_new' : 'sort_popular'))}</button>
-            `).join('')}
+          <div class="creator-filter-lead">
+            <div class="creator-seg" role="radiogroup" aria-label="Sort">
+              ${['new', 'popular'].map(s => `
+                <button type="button" class="creator-seg-btn" role="radio" data-sort="${s}" aria-checked="${this.sort === s ? 'true' : 'false'}">${escapeHtml(ct(s === 'new' ? 'sort_new' : 'sort_popular'))}</button>
+              `).join('')}
+            </div>
+            <button type="button" class="creator-filter-chip creator-prompt-filter" id="explore-prompts" aria-pressed="${this.prompts ? 'true' : 'false'}">${escapeHtml(ct('filter_prompts'))}</button>
           </div>
-          <button type="button" class="creator-filter-chip creator-prompt-filter" id="explore-prompts" aria-pressed="${this.prompts ? 'true' : 'false'}">${escapeHtml(ct('filter_prompts'))}</button>
           <div class="creator-tool-filter" role="radiogroup" aria-label="${escapeAttribute(ct('made_with'))}">
             <button type="button" class="creator-filter-chip" role="radio" data-tool="" aria-checked="${this.tool ? 'false' : 'true'}">${escapeHtml(ct('all_tools'))}</button>
             ${GAME_TOOLS.map(t => `
