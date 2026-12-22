@@ -683,7 +683,8 @@ export default {
     "profile_seo_desc": "العب الألعاب التي صنعها {name} بأدوات الذكاء الاصطناعي. مجانًا، في المتصفح.",
     "filter_prompts": "مع الطلب",
     "prompt_shared": "الطلب متاح",
-    "prompts_empty": "لا توجد ألعاب بطلب مشارك هنا بعد."
+    "prompts_empty": "لا توجد ألعاب بطلب مشارك هنا بعد.",
+    "profile_prompts": "الطلبات المشاركة: {n}"
   },
   "cplay": {
     "all_games": "كل الألعاب",

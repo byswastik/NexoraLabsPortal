@@ -685,7 +685,8 @@ export default {
     "profile_seo_desc": "Jouez aux jeux que {name} a créés avec des outils d'IA. Gratuit, dans le navigateur.",
     "filter_prompts": "Avec prompt",
     "prompt_shared": "Prompt partagé",
-    "prompts_empty": "Aucun jeu avec un prompt partagé ici pour l’instant."
+    "prompts_empty": "Aucun jeu avec un prompt partagé ici pour l’instant.",
+    "profile_prompts": "Prompts partagés : {n}"
   },
   "cplay": {
     "all_games": "Tous les jeux",

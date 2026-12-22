@@ -685,7 +685,8 @@ export default {
     "profile_seo_desc": "Spiele, die {name} mit KI-Tools gemacht hat. Kostenlos im Browser.",
     "filter_prompts": "Mit Prompt",
     "prompt_shared": "Prompt geteilt",
-    "prompts_empty": "Hier gibt es noch keine Spiele mit geteiltem Prompt."
+    "prompts_empty": "Hier gibt es noch keine Spiele mit geteiltem Prompt.",
+    "profile_prompts": "Geteilte Prompts: {n}"
   },
   "cplay": {
     "all_games": "Alle Spiele",

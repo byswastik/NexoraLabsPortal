@@ -685,7 +685,8 @@ export default {
     "profile_seo_desc": "Juega a los juegos que {name} hizo con herramientas de IA. Gratis, en el navegador.",
     "filter_prompts": "Con prompt",
     "prompt_shared": "Prompt compartido",
-    "prompts_empty": "Aún no hay juegos con prompt compartido aquí."
+    "prompts_empty": "Aún no hay juegos con prompt compartido aquí.",
+    "profile_prompts": "Prompts compartidos: {n}"
   },
   "cplay": {
     "all_games": "Todos los juegos",

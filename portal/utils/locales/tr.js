@@ -683,7 +683,8 @@ export default {
     "profile_seo_desc": "{name} adlı kişinin yapay zekâ araçlarıyla yaptığı oyunları oyna. Ücretsiz, tarayıcıda.",
     "filter_prompts": "İstemli",
     "prompt_shared": "İstem paylaşıldı",
-    "prompts_empty": "Burada henüz istemi paylaşılan oyun yok."
+    "prompts_empty": "Burada henüz istemi paylaşılan oyun yok.",
+    "profile_prompts": "Paylaşılan istemler: {n}"
   },
   "cplay": {
     "all_games": "Tüm oyunlar",

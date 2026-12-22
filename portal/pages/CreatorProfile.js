@@ -45,11 +45,16 @@ export class CreatorProfileView {
 
     const d = this.data;
     const isMe = getCreatorId() === d.creatorId;
+    const promptCount = d.games.filter(g => g.hasPrompt).length;
     return `
       <div class="page-container creator-page">
         <header class="creator-page-head creator-profile-head">
           <h1>${escapeHtml(d.name)}</h1>
-          <p>${escapeHtml(`${i18n.t('creator.creator_games', { count: d.games.length })} · ${i18n.t('creator.plays', { count: Number(d.totalPlays) || 0, n: formatCount(d.totalPlays) })}`)}</p>
+          <p>${escapeHtml([
+            i18n.t('creator.creator_games', { count: d.games.length }),
+            i18n.t('creator.plays', { count: Number(d.totalPlays) || 0, n: formatCount(d.totalPlays) }),
+            ...(promptCount ? [i18n.t('creator.profile_prompts', { n: promptCount })] : [])
+          ].join(' · '))}</p>
           ${this._themesMarkup(d.games)}
           ${isMe ? `<a class="btn-cyber-outline" href="/me" data-link>${escapeHtml(i18n.t('creator.manage_games'))}</a>` : ''}
         </header>

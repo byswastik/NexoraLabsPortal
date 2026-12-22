@@ -689,7 +689,8 @@ export default {
     "profile_seo_desc": "Play games {name} made with AI tools. Free, in the browser.",
     "filter_prompts": "With prompt",
     "prompt_shared": "Prompt shared",
-    "prompts_empty": "No games with a shared prompt here yet."
+    "prompts_empty": "No games with a shared prompt here yet.",
+    "profile_prompts": "Prompts shared: {n}"
   },
   "cplay": {
     "all_games": "All games",

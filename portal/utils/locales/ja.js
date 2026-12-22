@@ -683,7 +683,8 @@ export default {
     "profile_seo_desc": "{name}がAIツールで作ったゲームを遊ぼう。無料、ブラウザで。",
     "filter_prompts": "プロンプトあり",
     "prompt_shared": "プロンプト公開",
-    "prompts_empty": "プロンプトが公開されたゲームはまだありません。"
+    "prompts_empty": "プロンプトが公開されたゲームはまだありません。",
+    "profile_prompts": "公開したプロンプト: {n}"
   },
   "cplay": {
     "all_games": "すべてのゲーム",

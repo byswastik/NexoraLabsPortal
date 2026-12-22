@@ -420,6 +420,8 @@ async function run() {
       await page.waitForTimeout(1000);
       await shot(page, 'creator-page');
       expect(await page.locator('.creator-profile-themes .player-jam-chip').count() === 1, 'creator page does not show the weekly theme Nova Dash entered');
+      const head = await textOf(page, '.creator-profile-head p');
+      expect(head.includes('Prompts shared: 1'), `creator page does not count shared prompts: ${head}`);
       return href;
     });
 
