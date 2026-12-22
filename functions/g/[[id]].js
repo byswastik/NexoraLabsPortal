@@ -9,6 +9,15 @@
 import { GAME_ID_RE, GAME_META_CACHE_SECONDS, coverUrlFor } from '../../shared/games-core.js';
 import { escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
 
+/** Cuts `text` to at most `max` characters at a word break, with an ellipsis when cut. */
+function clampText(text, max) {
+  const t = String(text).replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, '')}…`;
+}
+
 export const TOOL_NAMES = {
   claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', cursor: 'Cursor',
   antigravity: 'Antigravity', grok: 'Grok', copilot: 'Copilot', other: 'AI'
@@ -30,9 +39,13 @@ export async function onRequestGet(context) {
   const listed = row.visibility === 'listed';
   const tool = TOOL_NAMES[row.tool] || 'AI';
   const title = `${row.title} by ${row.author} | Made with ${tool} | NexoraPlay`;
-  const description = row.description
+  const baseDescription = row.description
     ? row.description
     : `Play "${row.title}", a game ${row.author} made with ${tool}. Free, in your browser, no install.`;
+  // A picked game says why in its link preview: the reason is real and written by a person.
+  const description = row.picked_at && row.pick_note
+    ? clampText(`Picked by Nexora: ${String(row.pick_note).replace(/[.!?]?$/, '.')} ${baseDescription}`, 200)
+    : baseDescription;
   const origin = new URL(context.request.url).origin;
   const pageUrl = `${origin}/g/${id}`;
   const cover = coverUrlFor(row);

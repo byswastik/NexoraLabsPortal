@@ -608,6 +608,8 @@ await check('tool pages, the gallery page and game pages replace the home conten
 
   html = await (await gamePageGet({ ...req(`/g/${a}`), params: { id: a } })).text();
   assert.match(html, /<h1>Comet Hop<\/h1>/);
+  // A picked game's link preview says why it was picked.
+  assert.match(html, /<meta name="description" content="Picked by Nexora: A tidy little hopper\. /);
   assert.doesNotMatch(html, /byog-hero-title/);
 });
 
