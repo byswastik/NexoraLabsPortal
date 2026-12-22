@@ -898,6 +898,46 @@ async function run() {
         await off.close().catch(() => {});
       }
     });
+    // Sizes between a phone and a computer, and a phone held sideways, have their own layouts.
+    await step('Tablet, small phone and sideways phone: pages fit the screen', async () => {
+      const sizes = [
+        ['tablet', { width: 820, height: 1180 }, [['/', 'home'], ['/game/neon-knight', 'game'], ['/explore', 'explore']]],
+        ['small-phone', { width: 360, height: 640 }, [['/', 'home'], ['/game/word-block', 'game']]],
+        ['sideways-phone', { width: 844, height: 390 }, [['/', 'home'], ['/game/cyber-drifter-2099', 'game']]]
+      ];
+      const notes = [];
+      for (const [name, viewport, pages] of sizes) {
+        const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
+        try {
+          const p = await ctx.newPage();
+          for (const [url, label] of pages) {
+            await p.goto(`${ORIGIN}${url}`, { waitUntil: 'networkidle' });
+            await p.waitForTimeout(1500);
+            await shot(p, `${name}-${label}`);
+            const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+            expect(overflow <= 1, `${url} is ${overflow}px wider than a ${name}`);
+            notes.push(`${name} ${url} ok`);
+          }
+        } finally {
+          await ctx.close().catch(() => {});
+        }
+      }
+      return notes.join(', ');
+    });
+    await step('Search: the list under the box and the quick search window', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      const box = page.locator('header input[type="search"], .header-search input, #header-search-input').first();
+      await box.click();
+      await box.pressSequentially('gr', { delay: 60 });
+      await page.waitForTimeout(700);
+      await shot(page, 'search-dropdown');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Control+k');
+      await page.waitForTimeout(600);
+      await shot(page, 'quick-search');
+      await page.keyboard.press('Escape');
+      return 'opened both';
+    });
     // Arabic reads right to left: the pages must flip and still fit a phone.
     await step('Phone: Arabic, right to left (home, gallery, game page)', async () => {
       await m.evaluate(() => localStorage.setItem('nexora_locale', 'ar'));

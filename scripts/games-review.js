@@ -213,6 +213,7 @@ async function reviewGame(browser, game) {
     const r = b.getBoundingClientRect();
     const st = getComputedStyle(b);
     return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && Number(st.opacity) > 0.2
+      && r.right > 0 && r.left < innerWidth // parked helpers sit far outside on purpose
       && (r.right > innerWidth + 2 || r.left < -2);
   }).map((b) => { const r = b.getBoundingClientRect(); return `${b.id || b.className || 'button'} "${(b.textContent || '').trim().slice(0, 20)}" at ${Math.round(r.left)}..${Math.round(r.right)}`; })).catch(() => []);
   if (cut.length) problems.push(`phone: runs off the side of the screen: ${cut.join(', ')}`);

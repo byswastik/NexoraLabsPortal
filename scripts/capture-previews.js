@@ -3,7 +3,7 @@
  *
  * Serves the workspace via a local node:http server on 127.0.0.1:0 and drives
  * each curated game in headless Chromium to record:
- *   - public/previews/<id>.webm   (360x270 active gameplay loop, >4 KB & <450 KB)
+ *   - public/previews/<id>.webm   (360x270 active gameplay loop, >4 KB & raw; trimmed later)
  *   - card-stills/<id>.webp     (400x300 zoomed 78% central focal crop, <40 KB)
  *   - card-stills/<id>-lg.webp  (800x600 zoomed 78% central focal crop, <80 KB)
  */
@@ -496,12 +496,8 @@ async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1
     if (!isValidWebm(webmBuf)) {
       throw new Error(`Invalid WebM header for ${game.id}`);
     }
-    if (webmBuf.length >= 450000 && durationScale > 0.2) {
-      // Busy scenes make heavy clips: record again, shorter by as much as the clip was over
-      const shrink = Math.max(0.3, Math.min(0.8, 420000 / webmBuf.length));
-      return captureGame(browser, helperPage, baseUrl, game, durationScale * shrink);
-    }
-    if (webmBuf.length <= 4096 || webmBuf.length >= 450000) {
+    // Raw recordings may be heavy: scripts/trim-previews.py cuts and compresses them before they ship.
+    if (webmBuf.length <= 4096 || webmBuf.length >= 4000000) {
       throw new Error(`WebM size out of bounds for ${game.id}: ${webmBuf.length} bytes`);
     }
 
@@ -553,7 +549,7 @@ async function verifyOutputs(games) {
       failures.push(`Missing ${webmPath}`);
     } else {
       const buf = fs.readFileSync(webmPath);
-      if (!isValidWebm(buf) || buf.length <= 4096 || buf.length >= 450000) {
+      if (!isValidWebm(buf) || buf.length <= 4096 || buf.length >= 4000000) {
         failures.push(`Invalid WebM ${webmPath} (${buf.length} bytes)`);
       }
     }
