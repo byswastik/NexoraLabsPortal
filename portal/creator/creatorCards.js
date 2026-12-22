@@ -66,13 +66,13 @@ export function renderCreatorGameCard(game, { showState = false, pickNote = fals
           ${game.hasPrompt ? `<span class="ugc-cover-prompt">${escapeHtml(i18n.t('creator.prompt_shared'))}</span>` : ''}
         </div>
         <div class="ugc-card-body">
-          <h3 class="ugc-card-title" dir="auto">${escapeHtml(game.title)}</h3>
+          <h3 class="ugc-card-title"><bdi>${escapeHtml(game.title)}</bdi></h3>
           <div class="ugc-card-meta">
-            <span class="ugc-card-author" dir="auto">${escapeHtml(game.author)}</span>
+            <span class="ugc-card-author"><bdi>${escapeHtml(game.author)}</bdi></span>
             ${statsText ? `<span class="ugc-card-stats">${escapeHtml(statsText)}</span>` : ''}
           </div>
           ${note
-            ? `<p class="ugc-card-pick-note">${PICK_ICON}<bdi dir="auto">${escapeHtml(note)}</bdi></p>`
+            ? `<p class="ugc-card-pick-note" dir="auto">${PICK_ICON}<span>${escapeHtml(note)}</span></p>`
             : (game.pickedAt ? `<span class="ugc-card-pick">${PICK_ICON}${escapeHtml(i18n.t('creator.picked'))}</span>` : '')}
           ${showState && (stateText || jamText) ? `<span class="ugc-card-states">${stateText ? `<span class="ugc-card-state" data-state="${escapeAttribute(game.visibility)}">${escapeHtml(stateText)}</span>` : ''}${jamText ? `<span class="ugc-card-state" data-state="jam">${escapeHtml(jamText)}</span>` : ''}</span>` : ''}
         </div>
