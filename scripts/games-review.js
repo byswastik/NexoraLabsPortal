@@ -171,6 +171,7 @@ async function reviewGame(browser, game) {
   await play(p, game);
   await p.waitForTimeout(600);
   await shot(p, `${game.id}-play`);
+  problems.push(...await stillOnStart(p, 'desktop'));
   result.play_kb = await screenDetail(p);
   result.fps = await measureFps(p);
   // Shared screens: show the game's own level picker and a sample end card, themed by the game.
@@ -209,7 +210,7 @@ async function reviewGame(browser, game) {
   await play(m, game, { touch: true });
   await m.waitForTimeout(500);
   await shot(m, `${game.id}-phone`);
-  problems.push(...await cutButtons(m, 'phone'));
+  problems.push(...await cutButtons(m, 'phone'), ...await stillOnStart(m, 'phone'));
   // The pause menu on a phone, where the Music switch sits beside Sound.
   // A short run can be over by now: pausing means something only while a run is on, so start the next one.
   const restarted = await m.evaluate(() => {
@@ -247,7 +248,9 @@ async function reviewGame(browser, game) {
   // Leaving from the pause menu must land on the start screen, ready to play.
   if (paused === 'opened') {
     const left = await m.evaluate(() => {
-      const b = [...document.querySelectorAll('button')].find((x) => x.getClientRects().length > 0 && /^(main menu|menu|change track|levels)$/i.test((x.textContent || '').trim()));
+      const shown = [...document.querySelectorAll('button')].filter((x) => x.getClientRects().length > 0);
+      const named = (re) => shown.find((x) => re.test((x.textContent || '').trim()));
+      const b = named(/^(main )?menu$/i) || named(/^(change track|levels)$/i);
       if (!b) return 'no way back';
       const label = b.textContent.trim();
       b.click();
@@ -280,7 +283,7 @@ async function reviewGame(browser, game) {
     await play(s, game, { touch: true });
     await s.waitForTimeout(400);
     await shot(s, `${game.id}-${name}`);
-    problems.push(...await cutButtons(s, `${name} play`));
+    problems.push(...await cutButtons(s, `${name} play`), ...await stillOnStart(s, `${name} play`));
     await ctx.close();
   }
 
@@ -288,6 +291,18 @@ async function reviewGame(browser, game) {
   const drew = result.play_kb > 12;
   result.ok = problems.length === 0 && drew;
   return result;
+}
+
+/** After pressing Play, a Play button still in reach means that the press did nothing. */
+async function stillOnStart(page, where) {
+  const stuck = await page.evaluate(() => [...document.querySelectorAll('button')].some((b) => {
+    if (!/^play$/i.test((b.textContent || '').trim())) return false;
+    const r = b.getBoundingClientRect();
+    if (r.width === 0 || getComputedStyle(b).visibility === 'hidden') return false;
+    for (let p = b; p; p = p.parentElement) if (Number(getComputedStyle(p).opacity) <= 0.2) return false;
+    return r.top < innerHeight && r.bottom > 0;
+  })).catch(() => false);
+  return stuck ? [`${where}: the Play button did not start the game`] : [];
 }
 
 /** Buttons that run off the edge of the screen, where a thumb cannot reach them. */
