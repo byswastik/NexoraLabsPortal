@@ -36,6 +36,7 @@
     'grid-overload': { bpm: 140, root: 47, scale: 'minor', prog: [0, 5, 3, 4], drums: 'four', bass: 'pulse', arp: 'updown', lead: 'saw', cutoff: 2800, pump: true },
     'laser-path': { bpm: 84, root: 55, scale: 'major', prog: [0, 5, 3, 4], drums: 'soft', bass: 'sub', arp: 'sparse', lead: 'tri', cutoff: 1600 },
     'neon-chess': { bpm: 72, root: 50, scale: 'major', prog: [0, 3, 5, 4], drums: 'none', bass: 'sub', arp: 'sparse', lead: 'tri', cutoff: 1300 },
+    'neon-drift-3d': { bpm: 150, root: 45, scale: 'minor', prog: [5, 6, 4, 0], drums: 'four', bass: 'octave', arp: 'up', lead: 'saw', cutoff: 3000, pump: true },
     'neon-knight': { bpm: 112, root: 50, scale: 'minor', prog: [0, 5, 6, 4], drums: 'back', bass: 'root8', arp: 'up', lead: 'saw', cutoff: 2400 },
     'pixel-gridiron': { bpm: 126, root: 52, scale: 'mixo', prog: [0, 6, 3, 0], drums: 'back', bass: 'bounce', arp: 'updown', lead: 'square', cutoff: 3000 },
     'quantum-pinball': { bpm: 116, root: 45, scale: 'dorian', prog: [0, 3, 0, 4], drums: 'back', bass: 'walk', arp: 'sparse', lead: 'square', cutoff: 2600 },
@@ -44,7 +45,6 @@
     'synthwave-tennis': { bpm: 108, root: 48, scale: 'major', prog: [0, 5, 3, 4], drums: 'four', bass: 'pulse', arp: 'up', lead: 'saw', cutoff: 2400, pump: true },
     'water-sort': { bpm: 80, root: 53, scale: 'major', prog: [0, 2, 3, 4], drums: 'soft', bass: 'sub', arp: 'sparse', lead: 'tri', cutoff: 1500 },
     'word-block': { bpm: 88, root: 55, scale: 'major', prog: [0, 5, 1, 4], drums: 'soft', bass: 'sub', arp: 'updown', lead: 'tri', cutoff: 1700 }
-    // neon-drift-3d scores its own music, so it gets no song here.
   };
 
   // ---------- per-game events: which moments get an impact layer and a buzz ----------
@@ -87,6 +87,7 @@
     pulse: 'x.x.x.x.x.x.x.x.',
     root8: 'x...x...x...x...',
     bounce: 'x..x..x...x..x..',
+    octave: 'x.x.x.x.x.x.x.x.',
     walk: 'x...x...x...x...',
     sub: 'x.......x.......'
   };
@@ -121,7 +122,11 @@
     duckFilter: null,
     padBus: null,
     delay: null,
-    melody: null
+    melody: null,
+    // The song follows the play: good moments fill the arrangement, a lost run empties it for two bars.
+    heat: 0,
+    hot: false,
+    hush: 0
   };
   const lastCue = Object.create(null);
 
@@ -285,7 +290,8 @@
     const deg = prog[bar % prog.length];
     const tri = chord(deg);
     const cycle = bar % 16;
-    const intro = bar < 2;
+    if (step === 0) readHeat();
+    const intro = bar < 2 || bar <= st.hush;
     const fillBar = cycle === 7 || cycle === 15;
     const drums = DRUMS[song.drums] || DRUMS.none;
     const on = (pat, i) => (pat && pat[i] !== '.' && pat[i] !== undefined) ? (pat[i] === 'x' ? 1 : 0.5) : 0;
@@ -300,6 +306,8 @@
       if (v) hat(t, v);
       v = on(drums.g, step);
       if (v) shaker(t, v);
+      // Hot: a running shaker lifts the beat without making it louder
+      if (st.hot && step % 2 === 1 && song.drums !== 'none') shaker(t, 0.55);
     }
 
     const bp = BASS[song.bass] || BASS.sub;
@@ -307,13 +315,14 @@
       let n = tri[0] - 12;
       if (song.bass === 'walk') n = [tri[0], tri[1], tri[2], tri[1]][step / 4 | 0] - 12;
       if (song.bass === 'bounce' && (step === 3 || step === 13)) n += 12;
+      if (song.bass === 'octave' && step % 4 === 2) n += 12;
       const len = song.bass === 'sub' ? sixteenth * 7 : sixteenth * 1.6;
       bass(t, n, len);
     }
 
     if (step === 0) pad(t, tri, sixteenth * 15.5);
 
-    const arpOn = song.arp !== 'none' && cycle >= 4;
+    const arpOn = song.arp !== 'none' && !intro && (cycle >= 4 || st.hot);
     if (arpOn) {
       const notes = [tri[0] + 12, tri[1] + 12, tri[2] + 12, tri[0] + 24];
       if (song.arp === 'up' && step % 2 === 0) pluck(t, notes[(step / 2) % 4], 1);
@@ -321,7 +330,7 @@
       else if (song.arp === 'sparse' && (step === 0 || step === 6 || step === 10)) pluck(t, notes[[0, 2, 1][[0, 6, 10].indexOf(step)]], 0.9);
     }
 
-    const leadOn = cycle >= 8 && !intro;
+    const leadOn = (cycle >= 8 || st.hot) && !intro;
     if (leadOn && step % 2 === 0 && st.melody) {
       const n = st.melody[bar % 4][step / 2];
       if (n) lead(t, n, sixteenth * 1.8);
@@ -330,6 +339,7 @@
 
   function tick() {
     if (!st.playing || !ctx) return;
+    if (ctx.state === 'closed') { stopMusic(); return; } // the game is gone
     if (ctx.state !== 'running') return;
     const now = ctx.currentTime;
     if (st.nextT < now - 0.08) st.nextT = now + 0.06; // came back from a pause or a hidden tab
@@ -388,6 +398,9 @@
     st.playing = true;
     st.step = 0;
     st.bar = 0;
+    st.heat = 0;
+    st.hot = false;
+    st.hush = 0;
     st.nextT = ctx.currentTime + 0.1;
     const g = st.bus.gain;
     g.cancelScheduledValues(ctx.currentTime);
@@ -417,6 +430,7 @@
   }
 
   // ---------- impact layers ----------
+  const HEAT = { tap: 0, light: 0.07, hit: 0.13, big: 0.13, win: 0.45, lose: 0 };
   const GAP = { tap: 0.03, light: 0.04, hit: 0.05, big: 0.12, win: 0.35, lose: 0.4 };
 
   function layer(kind) {
@@ -487,12 +501,24 @@
     try { nav.vibrate(BUZZ[kind] || 10); } catch (_) { /* blocked */ }
   }
 
+  function warm(kind) {
+    if (!st.playing) return;
+    if (kind === 'lose') { st.heat = 0; st.hot = false; st.hush = st.bar + 2; return; }
+    st.heat = Math.min(1.4, st.heat + (HEAT[kind] || 0));
+  }
+  // Read once a bar, so a change always lands on the beat.
+  function readHeat() {
+    st.hot = st.heat >= (st.hot ? 0.3 : 0.6);
+    st.heat *= 0.72;
+  }
+
   // ---------- public ----------
   function cue(name) {
     const map = CUES[ID];
     const kind = map ? map[name] : null;
     if (!kind) return;
     buzz(kind);
+    warm(kind);
     try { layer(kind); } catch (_) { /* never break the game's own sound */ }
   }
 
@@ -573,6 +599,7 @@
     get hapticsOn() { return hapticsOn; },
     get hasMusic() { return !!SONGS[ID]; },
     get playing() { return st.playing; },
+    get hot() { return st.hot; },
     _song: () => SONGS[ID] || null,
     _cues: () => CUES[ID] || null
   };

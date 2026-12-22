@@ -393,6 +393,9 @@
   /* Pause */
   .pause-card { max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .pause-card .btn-main { width: 100%; max-width: 260px; margin-top: 6px; }
+  /* Sound, with the Music switch the shared player adds beside it */
+  .pause-pair { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; max-width: 260px; }
+  .pause-pair .btn-sub { flex: 1 1 auto; padding: 0 10px; }
   .pause-hint { font-size: 13px; color: var(--cream-dim); margin-top: 2px; }
 
   /* Results */
@@ -703,7 +706,7 @@
     <div class="title-secondary">
       <button type="button" class="btn-sub" id="btn-open-garage">Garage</button>
       <button type="button" class="btn-sub" id="track-builder-btn">Track builder</button>
-      <button type="button" class="btn-sub sound-toggle" id="title-sound">Sound on</button>
+      <button type="button" class="btn-sub sound-toggle" id="title-sound">Sound: On</button>
     </div>
     <div class="title-best" id="title-best"></div>
     <div id="shared-challenge-banner" class="challenge-banner"></div>
@@ -789,8 +792,10 @@
       <h2 class="menu-title" id="pause-title">Paused</h2>
       <button type="button" class="btn-main" id="pause-resume">Resume</button>
       <button type="button" class="btn-sub wide" id="pause-restart">Restart</button>
+      <div class="pause-pair">
+        <button type="button" class="btn-sub sound-toggle" id="pause-sound">Sound: On</button>
+      </div>
       <button type="button" class="btn-sub wide" id="pause-title-btn">Main menu</button>
-      <button type="button" class="btn-sub wide sound-toggle" id="pause-sound">Sound on</button>
       <p class="pause-hint" id="pause-hint">Esc or P to resume</p>
     </div>
   </div>
@@ -910,12 +915,9 @@
     let tireScreechNoise = null;
     let tireScreechFilter = null;
     let _ndNoiseLoopBuf = null;
-    let _ndSnareBuf = null;
-    let bgmInterval = null;
-    let nextBgmTime = 0;
 
     function getNdNoiseBuffers(ctx) {
-      if (!ctx) return { loop: null, snare: null };
+      if (!ctx) return { loop: null };
       if (!_ndNoiseLoopBuf) {
         const len = Math.floor(ctx.sampleRate * 1.0);
         const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -923,14 +925,7 @@
         for (let i = 0; i < len; i++) d[i] = cosmeticRand() * 2 - 1;
         _ndNoiseLoopBuf = buf;
       }
-      if (!_ndSnareBuf) {
-        const len = Math.floor(ctx.sampleRate * 0.14);
-        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-        const d = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) d[i] = (cosmeticRand() * 2 - 1) * Math.exp(-i / (len * 0.32));
-        _ndSnareBuf = buf;
-      }
-      return { loop: _ndNoiseLoopBuf, snare: _ndSnareBuf };
+      return { loop: _ndNoiseLoopBuf };
     }
 
     function initAudio() {
@@ -1026,7 +1021,6 @@
       if (audioCtx && !isMuted && !isGamePaused && audioCtx.state === 'suspended') {
         audioCtx.resume().catch(() => {});
       }
-      if (!isMuted && audioCtx) nextBgmTime = audioCtx.currentTime + 0.05;
       refreshSoundLabels();
     }
 
@@ -1043,8 +1037,9 @@
     }
 
     function refreshSoundLabels() {
-      const label = isMuted ? 'Sound off' : 'Sound on';
-      const btns = document.querySelectorAll ? document.querySelectorAll('.sound-toggle') : [];
+      const label = isMuted ? 'Sound: Off' : 'Sound: On';
+      // By id: the Music switch is a copy of the pause button and keeps its own label
+      const btns = ['title-sound', 'pause-sound'].map((id) => document.getElementById(id)).filter(Boolean);
       for (let i = 0; i < btns.length; i++) {
         btns[i].textContent = label;
         if (btns[i].setAttribute) btns[i].setAttribute('aria-pressed', isMuted ? 'true' : 'false');
@@ -1202,95 +1197,6 @@
       setTimeout(() => playTone(350, 'triangle', 0.18, 0.04), 40);
     }
 
-    function scheduleBGMNote(freq, type, duration, vol, slideTo, time, cutoffStart = 0, cutoffEnd = 0) {
-      if (isMuted || !audioCtx || !masterGain) return;
-      try {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, time);
-        if (slideTo) {
-          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), time + duration);
-        }
-        gain.gain.setValueAtTime(0.0001, time);
-        gain.gain.linearRampToValueAtTime(Math.max(0.0001, vol), time + Math.min(0.004, duration * 0.25));
-        gain.gain.exponentialRampToValueAtTime(0.0001, time + Math.max(0.006, duration - 0.004));
-        gain.gain.linearRampToValueAtTime(0, time + duration);
-        if (cutoffStart > 0) {
-          const flt = audioCtx.createBiquadFilter();
-          flt.type = 'lowpass';
-          flt.frequency.setValueAtTime(cutoffStart, time);
-          if (cutoffEnd > 0) flt.frequency.exponentialRampToValueAtTime(Math.max(80, cutoffEnd), time + duration);
-          flt.Q.setValueAtTime(1.8, time);
-          osc.connect(flt);
-          flt.connect(gain);
-          gain.connect(masterGain);
-          osc.onended = () => { try { osc.disconnect(); flt.disconnect(); gain.disconnect(); } catch (_) {} };
-        } else {
-          osc.connect(gain);
-          gain.connect(masterGain);
-          osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
-        }
-        osc.start(time);
-        osc.stop(time + duration);
-      } catch(e){}
-    }
-
-    function scheduleBGMSnare(time) {
-      if (isMuted || !audioCtx || !masterGain) return;
-      try {
-        const bufs = getNdNoiseBuffers(audioCtx);
-        if (!bufs.snare) return;
-        const src = audioCtx.createBufferSource();
-        src.buffer = bufs.snare;
-        const hp = audioCtx.createBiquadFilter();
-        hp.type = 'highpass';
-        hp.frequency.setValueAtTime(1050, time);
-        const bp = audioCtx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.setValueAtTime(2400, time);
-        bp.Q.setValueAtTime(1.2, time);
-        const gain = audioCtx.createGain();
-        gain.gain.setValueAtTime(0.0001, time);
-        gain.gain.linearRampToValueAtTime(0.045, time + 0.003);
-        gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.12);
-        src.connect(hp); hp.connect(bp); bp.connect(gain); gain.connect(masterGain);
-        src.onended = () => { try { src.disconnect(); hp.disconnect(); bp.disconnect(); gain.disconnect(); } catch (_) {} };
-        src.start(time);
-        src.stop(time + 0.13);
-      } catch(e){}
-    }
-
-    let bgmStep = 0;
-    const SUNSET_BASS = [65.41, 65.41, 130.81, 65.41, 82.41, 82.41, 164.81, 82.41, 87.31, 87.31, 174.61, 87.31, 98.00, 98.00, 196.00, 98.00];
-
-    function scheduleBGM() {
-      if (!audioCtx || audioCtx.state !== 'running' || isGameOver || isMuted || isGamePaused) return;
-      const stepDuration = 0.121;
-      const scheduleAhead = 0.25;
-      while (nextBgmTime < audioCtx.currentTime + scheduleAhead) {
-        const bassFreq = SUNSET_BASS[bgmStep % SUNSET_BASS.length];
-        scheduleBGMNote(bassFreq, 'sawtooth', 0.12, 0.042, bassFreq * 0.96, nextBgmTime, 980, 260);
-        if (bgmStep % 4 === 0) {
-          scheduleBGMNote(55, 'sine', 0.16, 0.075, 28, nextBgmTime);
-        }
-        if (bgmStep % 4 === 2) {
-          scheduleBGMSnare(nextBgmTime);
-        }
-        if (bgmStep % 8 === 0) {
-          scheduleBGMNote(bassFreq * 4, 'square', 0.22, 0.025, bassFreq * 3.85, nextBgmTime, 1650, 540);
-        }
-        nextBgmTime += stepDuration;
-        bgmStep++;
-      }
-    }
-
-    function startBGM() {
-      if (audioCtx) nextBgmTime = audioCtx.currentTime + 0.05;
-      if (bgmInterval) clearInterval(bgmInterval);
-      bgmInterval = setInterval(scheduleBGM, 50);
-    }
-
     // ── Nexora SDK Integration ────────────────────────────────────────
     let isGamePaused = false;
     let lastTime = null;
@@ -1322,11 +1228,10 @@
       isDestroyed = true;
       isGameOver = true;
       if (rafId) cancelAnimationFrame(rafId);
-      if (bgmInterval) clearInterval(bgmInterval);
       if (engineOsc) { try { engineOsc.stop(); } catch(err){} }
       if (tireScreechOsc) { try { tireScreechOsc.stop(); } catch(err){} }
       if (tireScreechNoise) { try { tireScreechNoise.stop(); } catch(err){} }
-      _ndNoiseLoopBuf = null; _ndSnareBuf = null;
+      _ndNoiseLoopBuf = null;
       if (audioCtx && audioCtx.state !== 'closed') { try { const p = audioCtx.close(); if (p && p.catch) p.catch(() => {}); } catch(err){} }
       if (window.__tougeWebGL && typeof window.__tougeWebGL.destroy === 'function') {
         try { window.__tougeWebGL.destroy(); } catch(err){}
@@ -2412,7 +2317,6 @@
       const wasOpen = !!(menu && menu.classList.contains('show'));
       if (menu) menu.classList.remove('show');
       if (audioCtx && audioCtx.state === 'suspended' && !isMuted) audioCtx.resume().catch(() => {});
-      if (audioCtx) nextBgmTime = audioCtx.currentTime + 0.05;
       if (wasOpen) {
         playPauseBlip(false);
         if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
@@ -3213,7 +3117,6 @@
         hudDom.ghostChip.classList.toggle('active', rivalGhostFrames.length >= 2);
       }
 
-      startBGM();
       playStartRev();
     };
 

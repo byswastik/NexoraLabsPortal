@@ -16,7 +16,6 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FEEL_SRC = fs.readFileSync(path.join(ROOT, 'games/shared/nexora-feel.js'), 'utf8');
 const SCREENS_SRC = fs.readFileSync(path.join(ROOT, 'games/shared/nexora-screens.js'), 'utf8');
 const GAMES = fs.readdirSync(path.join(ROOT, 'games/active')).filter((d) => fs.existsSync(path.join(ROOT, 'games/active', d, 'index.html'))).sort();
-const OWN_MUSIC = new Set(['neon-drift-3d']);
 
 let passed = 0;
 function check(name, fn) {
@@ -107,22 +106,42 @@ check('Every mapped cue names a sound the game really plays', () => {
   }
 });
 
-check('Music starts on attach for every game without its own score, and stays off for the two that have one', () => {
+check('Music starts on attach for every game', () => {
   for (const id of GAMES) {
     const { feel, intervals } = loadFeel(id);
     const a = fakeAudio();
     feel.attach(a.ctx, a.master);
-    if (OWN_MUSIC.has(id)) {
-      assert.strictEqual(feel.playing, false, `${id} keeps its own music`);
-      assert.strictEqual(intervals.length, 0, `${id} must not start a second sequencer`);
-      continue;
-    }
     assert.strictEqual(feel.playing, true, `${id} should have music`);
     // play 40 seconds of song time: drums, bass, pad, arp and lead all schedule without throwing
     for (let t = 0; t < 40; t += 0.04) { a.ctx.currentTime = t; intervals[0](); }
     assert(a.stats.started > 150, `${id} music scheduled only ${a.stats.started} voices in 40 s`);
     assert(a.stats.connectedToMaster >= 1, `${id} music must route through the game's master gain`);
   }
+});
+
+check('The music follows the play: good moments fill it in, a lost run empties it, a closed game stops it', () => {
+  const { feel, intervals } = loadFeel('stickman-rope');
+  const a = fakeAudio();
+  feel.attach(a.ctx, a.master);
+  let t = 0;
+  const run = (secs) => { const n = a.stats.started; const end = t + secs; for (; t < end; t += 0.04) { a.ctx.currentTime = t; intervals[0](); } return a.stats.started - n; };
+  run(4.2); // past the two opening bars
+  assert.strictEqual(feel.hot, false, 'a quiet run stays calm');
+  const calm = run(1.9);
+  for (let i = 0; i < 3; i++) { t += 0.5; a.ctx.currentTime = t; feel.cue('milestone'); }
+  run(2);
+  assert.strictEqual(feel.hot, true, 'three milestones heat it up');
+  const hot = run(1.9);
+  assert(hot > calm * 1.2, `hot bars carry more voices (${hot} against ${calm})`);
+  feel.cue('fall');
+  assert.strictEqual(feel.hot, false, 'a fall cools it at once');
+  run(0.3);
+  assert(run(1.9) < calm, 'and the drums drop out');
+  run(30);
+  assert.strictEqual(feel.hot, false);
+  a.ctx.state = 'closed';
+  intervals[0]();
+  assert.strictEqual(feel.playing, false, 'a closed context ends the sequencer');
 });
 
 check('A queued attach made before the file loads still starts the music', () => {
@@ -245,11 +264,11 @@ function fakeDoc(soundId, soundText, inRow) {
   };
 }
 
-check('Every game with its own song gets a Music switch beside its Sound button, and it works', () => {
+check('Every game gets a Music switch beside its Sound button, and it works', () => {
   const ids = (FEEL_SRC.match(/SOUND_BUTTONS = \[([^\]]+)\]/) || [])[1];
   assert(ids, 'the Sound button list is in the feel file');
   const list = ids.split(',').map((x) => x.trim().replace(/'/g, ''));
-  GAMES.filter((g) => !OWN_MUSIC.has(g)).forEach((g) => {
+  GAMES.forEach((g) => {
     const html = fs.readFileSync(path.join(ROOT, 'games/active', g, 'index.html'), 'utf8');
     assert(list.some((id) => html.includes(`id="${id}"`)), `${g} has a Sound button the Music switch can sit beside`);
   });
@@ -265,9 +284,8 @@ check('Every game with its own song gets a Music switch beside its Sound button,
   const row = b.menu.children[1];
   assert(row && row.classList.contains('setting-row') && row.children[0].textContent === 'Music', 'a settings row game gets its own Music row');
   assert(row.children[1].textContent === 'On' && row.children[1].classList.contains('on'), 'the row toggle reads On');
-  const c = fakeDoc('btn-sound', 'Sound: On', false);
-  loadFeel('neon-drift-3d', { doc: c.doc });
-  assert(!c.doc.getElementById('nx-music-btn'), 'games with their own score get no second music switch');
+  const touge = fs.readFileSync(path.join(ROOT, 'games/active/neon-drift-3d/index.html'), 'utf8');
+  assert(!/querySelectorAll\('\.sound-toggle'\)/.test(touge), 'the Music copy keeps its own label when Sound changes');
 });
 
 console.log(`\nDomain 42: ${passed} checks passed.`);
