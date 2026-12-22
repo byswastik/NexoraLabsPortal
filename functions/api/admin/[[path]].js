@@ -119,7 +119,9 @@ export async function onRequest(context) {
     const origin = new URL(req.url).origin;
     const row = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
     const creatorUrl = row?.creator_id ? [`${origin}/api/creators/${encodeURIComponent(row.creator_id)}`] : [];
-    await purgeEdgeCacheUrls(env, [...Object.values(gameCacheUrls(origin, id)), ...galleryCacheUrls(origin), ...creatorUrl]);
+    // The gallery page's crawlable copy leads with Picks, and the game page shows its pick.
+    const pages = [`${origin}/explore`, `${origin}/g/${encodeURIComponent(id)}`];
+    await purgeEdgeCacheUrls(env, [...Object.values(gameCacheUrls(origin, id)), ...galleryCacheUrls(origin), ...creatorUrl, ...pages]);
     return jsonResponse({ ok: Number(res?.meta?.changes || 0) > 0, action, game: publicGame(row) });
   }
 

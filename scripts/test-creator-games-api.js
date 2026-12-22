@@ -593,6 +593,12 @@ await check('tool pages, the gallery page and game pages replace the home conten
   assert.match(html, /Comet Hop/);
   assert.match(html, /Gem Dash/);
   assert.match(html, /href="\/made-with\/gemini"/);
+  // Once a game is picked, the gallery page leads with Picks and the reason.
+  await adminCall('POST', ['games', a], { action: 'pick', note: 'A tidy little hopper.' });
+  html = await (await exploreGet({ ...req('/explore'), params: {} })).text();
+  assert.match(html, /<h1>AI games worth your five minutes<\/h1>/);
+  assert.match(html, new RegExp(`<li><a href="/g/${a}">Comet Hop</a> by Sas: A tidy little hopper\\.</li>`));
+  assert.match(html, /<title>AI games worth your five minutes/);
 
   html = await (await gamePageGet({ ...req(`/g/${a}`), params: { id: a } })).text();
   assert.match(html, /<h1>Comet Hop<\/h1>/);
