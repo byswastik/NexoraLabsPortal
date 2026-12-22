@@ -244,6 +244,8 @@ async function reviewGame(browser, game) {
       return inView && getComputedStyle(b).visibility !== 'hidden' && /^(resume|continue|keep playing|back to (the )?game)/i.test((b.textContent || '').trim());
     })).catch(() => false);
     // A run can also end in the moment before Pause is pressed: then its end card is what shows.
+    // The card waits for the fall to finish, so give it a moment.
+    if (!resumable) await m.waitForTimeout(1600);
     const ended = !resumable && await m.evaluate(() => !!document.querySelector('.nx-screen--end')).catch(() => false);
     if (!resumable && !ended) problems.push('phone: Pause opened no menu with a Resume button');
   }
