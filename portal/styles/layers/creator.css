@@ -1177,8 +1177,9 @@
       gap: 10px;
     }
 
+    /* Stretch so the row wraps inside the screen instead of running off its edge. */
     .creator-filter-lead {
-      align-self: flex-start;
+      align-self: stretch;
     }
 
     .creator-tool-filter {

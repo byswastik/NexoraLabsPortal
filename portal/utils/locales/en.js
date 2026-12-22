@@ -697,7 +697,9 @@ export default {
     "profile_prompts": "Prompts shared: {n}",
     "sort_picks": "Picks",
     "picked": "Picked",
-    "picks_empty": "Nothing picked here yet."
+    "picks_empty": "Nothing picked here yet.",
+    "picks_title": "AI games worth your five minutes",
+    "picks_intro": "Picks are games made with AI that a person played on a phone and chose, each with a line on why. Newest shows every game."
   },
   "cplay": {
     "all_games": "All games",

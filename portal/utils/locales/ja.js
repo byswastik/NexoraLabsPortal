@@ -691,7 +691,9 @@ export default {
     "profile_prompts": "公開したプロンプト: {n}",
     "sort_picks": "おすすめ",
     "picked": "おすすめ",
-    "picks_empty": "ここにはまだおすすめがありません。"
+    "picks_empty": "ここにはまだおすすめがありません。",
+    "picks_title": "5分遊ぶ価値のあるAIゲーム",
+    "picks_intro": "おすすめは、人がスマホで実際に遊んで選んだAI製のゲームです。選んだ理由を一行添えています。新着ではすべてのゲームを表示します。"
   },
   "cplay": {
     "all_games": "すべてのゲーム",

@@ -693,7 +693,9 @@ export default {
     "profile_prompts": "Geteilte Prompts: {n}",
     "sort_picks": "Ausgewählt",
     "picked": "Ausgewählt",
-    "picks_empty": "Hier ist noch nichts ausgewählt."
+    "picks_empty": "Hier ist noch nichts ausgewählt.",
+    "picks_title": "KI-Spiele, die deine fünf Minuten wert sind",
+    "picks_intro": "Ausgewählt sind KI-Spiele, die ein Mensch auf dem Handy gespielt und ausgesucht hat, jeweils mit einem Satz dazu. Neueste zeigt alle Spiele."
   },
   "cplay": {
     "all_games": "Alle Spiele",

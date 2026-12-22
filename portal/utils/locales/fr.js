@@ -693,7 +693,9 @@ export default {
     "profile_prompts": "Prompts partagés : {n}",
     "sort_picks": "Sélection",
     "picked": "Sélectionné",
-    "picks_empty": "Rien n’a encore été sélectionné ici."
+    "picks_empty": "Rien n’a encore été sélectionné ici.",
+    "picks_title": "Des jeux IA qui valent vos cinq minutes",
+    "picks_intro": "La sélection, ce sont des jeux faits avec l’IA qu’une personne a joués sur téléphone et choisis, chacun avec une phrase sur la raison. « Plus récents » montre tous les jeux."
   },
   "cplay": {
     "all_games": "Tous les jeux",

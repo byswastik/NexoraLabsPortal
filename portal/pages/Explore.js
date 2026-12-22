@@ -101,13 +101,20 @@ export class ExploreView {
   }
 
   _heading() {
-    return this.tool ? toolText(this.tool, 'heading') : ct('gallery_title');
+    if (this.tool) return toolText(this.tool, 'heading');
+    return this.sort === 'picks' ? ct('picks_title') : ct('gallery_title');
   }
 
   _intro() {
-    return this.tool
-      ? toolText(this.tool, 'intro')
-      : ct('gallery_intro');
+    if (this.tool) return toolText(this.tool, 'intro');
+    return this.sort === 'picks' ? ct('picks_intro') : ct('gallery_intro');
+  }
+
+  _syncHeading() {
+    const heading = document.getElementById('explore-heading');
+    const intro = document.getElementById('explore-intro');
+    if (heading) heading.textContent = this._heading();
+    if (intro) intro.textContent = this._intro();
   }
 
   _updateSeo() {
@@ -130,6 +137,7 @@ export class ExploreView {
       } else if (sortBtn) {
         this.sort = sortBtn.dataset.sort;
         this.sortChosen = true;
+        this._syncHeading();
         this._syncControls();
         this._reload();
       } else if (toolBtn) {
@@ -178,6 +186,7 @@ export class ExploreView {
       // Nothing picked yet (here, or for this tool): show the newest games rather than an empty page.
       this.sort = 'new';
       this._syncControls();
+      this._syncHeading();
       res = await listGames({ sort: 'new', tool: this.tool, page, prompts: this.prompts });
     }
     if (token !== this._loadToken) return;

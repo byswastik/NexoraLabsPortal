@@ -691,7 +691,9 @@ export default {
     "profile_prompts": "Paylaşılan istemler: {n}",
     "sort_picks": "Seçilenler",
     "picked": "Seçildi",
-    "picks_empty": "Burada henüz seçilen oyun yok."
+    "picks_empty": "Burada henüz seçilen oyun yok.",
+    "picks_title": "Beş dakikana değen yapay zekâ oyunları",
+    "picks_intro": "Seçilenler, bir kişinin telefonda oynayıp seçtiği yapay zekâ oyunlarıdır; her birinin nedenini anlatan bir satırı vardır. En yeni tüm oyunları gösterir."
   },
   "cplay": {
     "all_games": "Tüm oyunlar",

@@ -693,7 +693,9 @@ export default {
     "profile_prompts": "Prompts compartidos: {n}",
     "sort_picks": "Elegidos",
     "picked": "Elegido",
-    "picks_empty": "Aquí todavía no hay juegos elegidos."
+    "picks_empty": "Aquí todavía no hay juegos elegidos.",
+    "picks_title": "Juegos de IA que valen tus cinco minutos",
+    "picks_intro": "Los elegidos son juegos hechos con IA que una persona jugó en el móvil y escogió, cada uno con una línea sobre por qué. «Más nuevos» muestra todos."
   },
   "cplay": {
     "all_games": "Todos los juegos",
