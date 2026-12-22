@@ -22,16 +22,6 @@
     color: #fff;
     touch-action: none;
   }
-  #aegisPixiCanvas {
-    display: block;
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 1;
-    pointer-events: none;
-    touch-action: none;
-  }
   #gameCanvas {
     display: block;
     position: absolute;
@@ -769,9 +759,6 @@ function resize() {
   groundY = controlsTop > 0 ? Math.min(ch - 90, controlsTop / viewScale - 14) : ch - 90;
   groundY = Math.max(ch * 0.5, groundY);
   layersReady = false;
-  if (window.__aegisPixi && window.__aegisPixi.ready && typeof window.__aegisPixi.resize === 'function') {
-    window.__aegisPixi.resize(screenW, screenH, groundY * viewScale);
-  }
 }
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
   NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
@@ -1275,9 +1262,6 @@ function emitGameReadyOnce() {
 
 function teardownGame() {
   __nexoraDestroyed = true;
-  if (window.__aegisPixi && typeof window.__aegisPixi.destroy === 'function') {
-    try { window.__aegisPixi.destroy(); } catch (err) {}
-  }
   gameState = 'DESTROYED';
   if (engine) engine.stop();
   if (reqId) cancelAnimationFrame(reqId);
@@ -2910,16 +2894,6 @@ const INK = '#1b1020';
 const layers = { sky: null, world: null, grade: null, glow: null, pad: 26 };
 let pixScale = 1;
 let animTime = 0;
-let pixiAccum = 1;
-// The WebGL sky is used only while it is cheap. If frames run slow while it is on (software
-// GPUs such as CI runners), it is switched off for good and the baked 2D sky takes over.
-let pixiAllowed = true;
-let pixiBaked = false;
-let pixiProbeT = 0;
-let pixiProbeFrames = 0;
-function wantPixi() {
-  return pixiAllowed && Boolean(window.__aegisPixi && window.__aegisPixi.ready) && screenH >= 560;
-}
 let torchSpots = [];
 let gateArch = { x0: 4, x1: 76, top: 0 };
 let FLASH = false;
@@ -2952,7 +2926,6 @@ function buildLayers() {
   GR = null;
   const dpr = dprUsed;
   pixScale = dpr * viewScale;
-  pixiBaked = wantPixi();
   const pad = layers.pad;
   computeTorchSpots();
 
@@ -2982,13 +2955,13 @@ function buildLayers() {
     gg.setTransform(1, 0, 0, 1, 0, 0);
     gg.clearRect(0, 0, gw, gh);
     const v = gg.createRadialGradient(gw * 0.5, gh * 0.58, Math.min(gw, gh) * 0.3, gw * 0.5, gh * 0.58, Math.max(gw, gh) * 0.78);
-    v.addColorStop(0, 'rgba(24, 8, 26, 0)');
-    v.addColorStop(1, 'rgba(14, 5, 18, 0.58)');
+    v.addColorStop(0, `rgba(${look.edge}, 0)`);
+    v.addColorStop(1, `rgba(${look.edge}, 0.58)`);
     gg.fillStyle = v;
     gg.fillRect(0, 0, gw, gh);
     const top = gg.createLinearGradient(0, 0, 0, gh * 0.28);
-    top.addColorStop(0, 'rgba(10, 4, 16, 0.42)');
-    top.addColorStop(1, 'rgba(10, 4, 16, 0)');
+    top.addColorStop(0, `rgba(${look.edge}, 0.42)`);
+    top.addColorStop(1, `rgba(${look.edge}, 0)`);
     gg.fillStyle = top;
     gg.fillRect(0, 0, gw, gh * 0.28);
   }
@@ -3014,21 +2987,23 @@ function computeTorchSpots() {
 }
 
 function moonPos() {
-  return { x: cw * 0.82, y: Math.min(ch * 0.22, groundY * 0.34), r: 34 / viewScale };
+  const m = look.moon || { x: 0.82, k: 1 };
+  return { x: cw * m.x, y: Math.min(ch * 0.22, groundY * 0.34) + (m.k - 1) * 16 / viewScale, r: 34 * m.k / viewScale };
 }
 
 function paintSky(g) {
   const W = cw, H = ch, G = groundY;
   const grad = g.createLinearGradient(0, 0, 0, G);
-  grad.addColorStop(0, '#12081e');
-  grad.addColorStop(0.38, '#321436');
-  grad.addColorStop(0.74, '#74253b');
-  grad.addColorStop(1, '#c2593f');
+  grad.addColorStop(0, look.sky[0]);
+  grad.addColorStop(0.38, look.sky[1]);
+  grad.addColorStop(0.74, look.sky[2]);
+  grad.addColorStop(1, look.sky[3]);
   g.fillStyle = grad;
   g.fillRect(0, 0, W, H);
+  if (look.hall) return;
   const rnd = seededRng(7);
-  g.fillStyle = '#fdf0d5';
-  for (let i = 0; i < 70; i++) {
+  g.fillStyle = look.shape === 'bell' ? '#dcecff' : '#fdf0d5';
+  for (let i = 0; i < 70 * look.stars; i++) {
     const x = rnd() * W;
     const y = rnd() * G * 0.5;
     const s = (rnd() < 0.15 ? 2 : 1.2) / viewScale;
@@ -3036,25 +3011,149 @@ function paintSky(g) {
     g.fillRect(x, y, s, s);
   }
   g.globalAlpha = 1;
-  const m = moonPos();
-  const halo = g.createRadialGradient(m.x, m.y, m.r * 0.6, m.x, m.y, m.r * 3.1);
-  halo.addColorStop(0, 'rgba(254, 232, 190, 0.38)');
-  halo.addColorStop(1, 'rgba(254, 232, 190, 0)');
-  g.fillStyle = halo;
-  g.beginPath(); g.arc(m.x, m.y, m.r * 3.1, 0, TAU); g.fill();
-  g.fillStyle = '#fbeccd';
-  g.beginPath(); g.arc(m.x, m.y, m.r, 0, TAU); g.fill();
-  g.fillStyle = 'rgba(214, 150, 100, 0.22)';
-  g.beginPath();
-  g.arc(m.x - m.r * 0.3, m.y - m.r * 0.2, m.r * 0.22, 0, TAU);
-  g.arc(m.x + m.r * 0.32, m.y + m.r * 0.26, m.r * 0.15, 0, TAU);
-  g.fill();
-  g.fillStyle = 'rgba(253, 186, 116, 0.10)';
+  if (look.moon) {
+    const m = moonPos(), mc = look.moon;
+    const halo = g.createRadialGradient(m.x, m.y, m.r * 0.6, m.x, m.y, m.r * 3.1);
+    halo.addColorStop(0, `rgba(${mc.halo}, 0.38)`);
+    halo.addColorStop(1, `rgba(${mc.halo}, 0)`);
+    g.fillStyle = halo;
+    g.beginPath(); g.arc(m.x, m.y, m.r * 3.1, 0, TAU); g.fill();
+    g.fillStyle = mc.body;
+    g.beginPath(); g.arc(m.x, m.y, m.r, 0, TAU); g.fill();
+    g.fillStyle = mc.spot;
+    for (const [ox, oy, k] of [[-0.3, -0.2, 0.22], [0.32, 0.26, 0.15], [0.1, -0.52, 0.11]]) {
+      g.beginPath(); g.arc(m.x + m.r * ox, m.y + m.r * oy, m.r * k, 0, TAU); g.fill();
+    }
+  }
+  g.fillStyle = `rgba(${look.streak}, 0.10)`;
   for (let c = 0; c < 4; c++) {
     g.beginPath();
     g.ellipse(W * (0.12 + c * 0.24), G * (0.2 + (c % 3) * 0.1), 90 / viewScale, 7 / viewScale, 0, 0, TAU);
     g.fill();
   }
+}
+
+// ── How each rampart looks ─────────────────────────────────────────
+// The five ramparts share one wall-walk but not one night: a red dusk at the Outer Wall, a cold
+// moon over the Bell Tower, a storm at the Old Bridge, snow at the Keep Gate, and dawn through
+// the windows of the Crown Hall. `stone` recolours all masonry, `shape` picks the building behind.
+const LOOKS = [
+  {
+    shape: 'keep', air: 'embers', bats: true, stone: null,
+    sky: ['#12081e', '#321436', '#74253b', '#c2593f'], stars: 0.8, streak: '253, 186, 116',
+    moon: { x: 0.82, k: 1, body: '#fbeccd', halo: '254, 232, 190', spot: 'rgba(214, 150, 100, 0.22)' },
+    far: ['#7e3f62', '#93485f', '#b45a5a'], farLit: 'rgba(255, 196, 160, 0.13)', farEdge: 'rgba(255, 206, 160, 0.42)', haze: '226, 124, 98',
+    ridge: ['#7b4767', '#45253f'], ridgeEdge: 'rgba(246, 176, 122, 0.5)', pine: '#3a1f36', foot: '190, 100, 110',
+    cloud: ['rgba(70, 30, 62, 0.85)', 'rgba(255, 170, 140, 0.35)'], fog: '236, 196, 210', edge: '14, 5, 18', bg: '#2a1230',
+    boss: { iron: ['#6f6b7c', '#46434f', '#25232c'], trim: '#b07a3a', eye: '255, 122, 48' }
+  },
+  {
+    shape: 'bell', air: 'moths', bats: true, stone: [0.7, 0.98, 1.42],
+    sky: ['#040a1e', '#0b2146', '#1d4a78', '#4d86a6'], stars: 1, streak: '150, 196, 232',
+    moon: { x: 0.8, k: 1.75, body: '#eaf3fb', halo: '170, 212, 246', spot: 'rgba(120, 150, 186, 0.28)' },
+    far: ['#1c3c62', '#25507a', '#3a6d92'], farLit: 'rgba(190, 226, 255, 0.12)', farEdge: 'rgba(190, 226, 255, 0.4)', haze: '92, 150, 184',
+    ridge: ['#1b3557', '#0f2039'], ridgeEdge: 'rgba(160, 208, 240, 0.45)', pine: '#0c1a30', foot: '84, 136, 172',
+    cloud: ['rgba(16, 34, 64, 0.8)', 'rgba(176, 214, 246, 0.32)'], fog: '176, 208, 236', edge: '3, 8, 22', bg: '#0b1a36',
+    boss: { iron: ['#7f93ad', '#4a5b75', '#1f2a3d'], trim: '#c9a24c', eye: '120, 200, 255' }
+  },
+  {
+    shape: 'bridge', air: 'rain', bats: false, stone: [0.82, 1.06, 1.02],
+    sky: ['#0b1416', '#1c2f31', '#375350', '#6d8576'], stars: 0, streak: '160, 190, 176',
+    moon: null,
+    far: ['#2b4546', '#365452', '#4d6d65'], farLit: 'rgba(206, 232, 214, 0.08)', farEdge: 'rgba(206, 232, 214, 0.22)', haze: '112, 142, 126',
+    ridge: ['#2a4343', '#142425'], ridgeEdge: 'rgba(178, 210, 192, 0.25)', pine: '#0f1d1d', foot: '110, 140, 126',
+    cloud: ['rgba(20, 32, 34, 0.95)', 'rgba(150, 178, 166, 0.22)'], fog: '176, 200, 186', edge: '4, 10, 11', bg: '#142325',
+    boss: { iron: ['#7c8474', '#4b5548', '#22291f'], trim: '#8b5a34', eye: '168, 255, 120' }
+  },
+  {
+    shape: 'gate', air: 'snow', bats: false, snow: true, stone: [0.96, 1.08, 1.3],
+    sky: ['#1b2540', '#3d5078', '#8094b4', '#d3c6c4'], stars: 0, streak: '226, 232, 244',
+    moon: null,
+    far: ['#93a6c4', '#a9b9d2', '#c3cbd9'], farLit: 'rgba(255, 255, 255, 0.4)', farEdge: 'rgba(255, 255, 255, 0.7)', haze: '206, 206, 216',
+    ridge: ['#6a7d9f', '#4a5a78'], ridgeEdge: 'rgba(255, 255, 255, 0.75)', pine: '#33445f', foot: '176, 188, 208',
+    cloud: ['rgba(96, 112, 144, 0.75)', 'rgba(232, 238, 250, 0.45)'], fog: '232, 238, 248', edge: '12, 18, 34', bg: '#2b3a58',
+    boss: { iron: ['#c4d4e6', '#7e95b2', '#3c4c66'], trim: '#e6eef8', eye: '150, 226, 255' }
+  },
+  {
+    shape: 'hall', air: 'dust', bats: false, hall: true, stone: [1.34, 1.02, 0.66],
+    sky: ['#1a0f0c', '#2c1a12', '#3d2517', '#4a2e1b'], stars: 0, streak: '255, 220, 160',
+    moon: null,
+    far: ['#4a2e1b', '#4a2e1b', '#4a2e1b'], farLit: 'rgba(0, 0, 0, 0)', farEdge: 'rgba(0, 0, 0, 0)', haze: '255, 206, 130',
+    ridge: ['#3d2517', '#2c1a12'], ridgeEdge: 'rgba(0, 0, 0, 0)', pine: '#2c1a12', foot: '255, 206, 130',
+    cloud: ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'], fog: '255, 226, 176', edge: '16, 7, 3', bg: '#2c1a12',
+    boss: { iron: ['#f0d489', '#b48a3a', '#5a3d12'], trim: '#8f2430', eye: '255, 84, 60' }
+  }
+];
+let look = LOOKS[0];
+let lookFade = 0;        // 1 = scenery fully hidden, eases back to 0 once the new rampart is painted
+let lookNext = null;
+let lookPreview = null;  // scenery only, for the checks; it never changes where a run starts
+// The title shows the rampart you are about to start on; a run shows the one its wave belongs to.
+function wantedLook() {
+  return LOOKS[gameState === 'START' ? (lookPreview ?? rampartPick) : rampartOf(wave)] || LOOKS[0];
+}
+function stepLook(dt) {
+  const want = wantedLook();
+  if (want !== look && lookNext !== want) {
+    lookNext = want;
+    if (!layersReady) lookFade = 1;
+  }
+  if (lookNext) {
+    lookFade = Math.min(1, lookFade + dt * 3.6);
+    if (lookFade >= 1) {
+      look = lookNext;
+      lookNext = null;
+      lightning.wait = 2.5;
+      buildLayers();
+    }
+  } else if (lookFade > 0) lookFade = Math.max(0, lookFade - dt * 2.2);
+}
+// Recolours a base stone colour for the current rampart, keeping how light or dark it is.
+const stoneCache = new Map();
+function K(c) {
+  const m = look.stone;
+  if (!m) return c;
+  const key = look.shape + c;
+  let out = stoneCache.get(key);
+  if (out) return out;
+  let r, g, b, a = null;
+  if (c[0] === '#') {
+    const n = parseInt(c.slice(1), 16);
+    r = n >> 16; g = (n >> 8) & 255; b = n & 255;
+  } else {
+    const p = c.match(/[\d.]+/g).map(Number);
+    r = p[0]; g = p[1]; b = p[2]; a = p[3];
+  }
+  const l = r * 0.35 + g * 0.45 + b * 0.2;
+  const ch = (k) => Math.max(0, Math.min(255, Math.round(l * k)));
+  out = a === null ? `rgb(${ch(m[0])}, ${ch(m[1])}, ${ch(m[2])})` : `rgba(${ch(m[0])}, ${ch(m[1])}, ${ch(m[2])}, ${a})`;
+  stoneCache.set(key, out);
+  return out;
+}
+const KK = (list) => list.map(K);
+
+// A soft, uneven cap of snow along a ledge.
+function paintSnow(g, x0, x1, y, h, seed) {
+  if (x1 - x0 < 3) return;
+  const rnd = seededRng(seed);
+  g.beginPath();
+  g.moveTo(x0 - 1, y + 1.5);
+  g.lineTo(x0 - 1, y - h * 0.4);
+  let x = x0 - 1;
+  while (x < x1) {
+    const w = Math.min(x1 + 1 - x, 9 + rnd() * 14);
+    g.quadraticCurveTo(x + w / 2, y - h * (0.8 + rnd() * 0.6), x + w, y - h * 0.4);
+    x += w;
+    if (w < 1) break;
+  }
+  g.lineTo(x1 + 1, y + 1.5);
+  // the lower lip hangs over the edge in places
+  for (let k = x1; k > x0; k -= 12 + rnd() * 16) g.quadraticCurveTo(k - 4, y + 1.5 + rnd() * h * 0.7, Math.max(x0 - 1, k - 10), y + 1.5);
+  g.closePath();
+  g.fillStyle = '#eef4fb';
+  g.fill();
+  g.fillStyle = 'rgba(120, 146, 186, 0.35)';
+  g.fillRect(x0, y, x1 - x0, 1.6);
 }
 
 // Stone wall courses: blocks of varied tone separated by dark mortar, each with a lit top edge.
@@ -3081,34 +3180,66 @@ function paintStones(g, x0, y0, x1, y1, rowH, tones, mortar, edge, seed) {
   }
 }
 
+// The Crown Hall has a carved balustrade and a red carpet where the other ramparts have merlons.
+function paintBalustrade(g, x0, x1, top, bottom) {
+  g.fillStyle = '#2a190f';
+  g.fillRect(x0, top + 4, x1 - x0, bottom - top - 4);
+  for (let x = x0 + 6; x < x1; x += 15) {
+    g.fillStyle = '#8d6239';
+    g.beginPath(); g.ellipse(x, bottom - 6, 4.6, 6.5, 0, 0, TAU); g.fill();
+    g.fillRect(x - 2, top + 5, 4, bottom - top - 10);
+    g.fillStyle = 'rgba(255, 226, 170, 0.5)';
+    g.fillRect(x + 0.6, top + 6, 1.2, bottom - top - 12);
+  }
+  g.fillStyle = '#a87a4c';
+  g.fillRect(x0, top - 3, x1 - x0, 8);
+  g.fillStyle = '#e2b04a';
+  g.fillRect(x0, top - 3, x1 - x0, 2);
+}
+function paintCarpet(g, x0, x1, G) {
+  g.fillStyle = '#8f2430';
+  g.fillRect(x0, G, x1 - x0, 7);
+  g.fillStyle = '#c4414a';
+  g.fillRect(x0, G, x1 - x0, 1.6);
+  g.fillStyle = '#e2b04a';
+  g.fillRect(x0, G + 5, x1 - x0, 1.4);
+  for (let x = x0; x < x1; x += 22) { g.beginPath(); g.moveTo(x, G + 2); g.lineTo(x + 2.4, G + 3.4); g.lineTo(x, G + 4.8); g.lineTo(x - 2.4, G + 3.4); g.closePath(); g.fill(); }
+}
+
 function paintWorld(g, P) {
   const W = cw, H = ch, G = groundY, s = viewScale;
   const x0 = -P, x1 = W + P, yb = H + P;
-  // With the WebGL sky on, the ridge must hide its spires (they reach 256px above the ground).
-  const cover = pixiBaked ? G - 272 / s : G - Math.min(272 / s, G * 0.42);
+  const cover = coverLine();
   const rnd = seededRng(1337);
 
   // 3. Back parapet of the wall-walk, with merlons and torch light pools
   const pTop = G - 60;
   const mTop = G - 84;
-  const wallTones = ['#5e4456', '#563c4f', '#664b5c', '#4f3749', '#5a4153'];
-  paintStones(g, x0, pTop, x1, G, 15, wallTones, '#2a1a29', 'rgba(150, 112, 128, 0.55)', 11);
-  for (let m = x0 + 8; m < x1; m += 76) {
-    paintStones(g, m, mTop, m + 44, pTop, 12, wallTones, '#2a1a29', 'rgba(150, 112, 128, 0.55)', 19 + (m | 0));
-    g.fillStyle = '#7a5d6c';
+  const wallTones = KK(['#5e4456', '#563c4f', '#664b5c', '#4f3749', '#5a4153']);
+  const mortar = K('#2a1a29'), courseLit = K('rgba(150, 112, 128, 0.55)');
+  paintStones(g, x0, pTop, x1, G, 15, wallTones, mortar, courseLit, 11);
+  if (look.hall) paintBalustrade(g, x0, x1, mTop, pTop);
+  else for (let m = x0 + 8; m < x1; m += 76) {
+    paintStones(g, m, mTop, m + 44, pTop, 12, wallTones, mortar, courseLit, 19 + (m | 0));
+    g.fillStyle = K('#7a5d6c');
     g.fillRect(m - 2, mTop - 4, 48, 5);
     g.fillStyle = INK;
     g.fillRect(m - 2, mTop + 1, 48, 1);
+    if (look.snow) paintSnow(g, m - 2, m + 46, mTop - 4, 8, 700 + (m | 0));
   }
-  g.fillStyle = '#7a5d6c';
+  g.fillStyle = K('#7a5d6c');
   g.fillRect(x0, pTop - 3, x1 - x0, 4);
+  if (look.snow) for (let m = x0 + 54; m < x1; m += 76) paintSnow(g, m, m + 28, pTop - 3, 6, 800 + (m | 0));
   const baseShade = g.createLinearGradient(0, G - 16, 0, G);
   baseShade.addColorStop(0, 'rgba(16, 6, 18, 0)');
   baseShade.addColorStop(1, 'rgba(16, 6, 18, 0.45)');
   g.fillStyle = baseShade;
   g.fillRect(x0, G - 16, x1 - x0, 16);
   // 4. Scaffold platforms (timber), positions match getPlatforms() collision
-  for (const pl of getPlatforms()) paintScaffold(g, pl);
+  for (const pl of getPlatforms()) {
+    paintScaffold(g, pl);
+    if (look.snow) paintSnow(g, pl.x - 4, pl.x + pl.w + 4, pl.y, 6, 900 + pl.x);
+  }
   // 4b. Props on the wall-walk between the torches: barrels, crates and a spear rack
   const posts = [];
   for (const pl of getPlatforms()) posts.push(pl.x + 14, pl.x + pl.w - 14);
@@ -3120,15 +3251,17 @@ function paintWorld(g, P) {
   }
 
   // 5. Walkway: lit top slabs, then the dark outer face of the wall
-  g.fillStyle = '#8a6c72';
+  g.fillStyle = K('#8a6c72');
   g.fillRect(x0, G, x1 - x0, 9);
-  g.fillStyle = '#b8949b';
+  g.fillStyle = K('#b8949b');
   g.fillRect(x0, G, x1 - x0, 1.6);
-  g.fillStyle = '#4a3340';
+  if (look.hall) paintCarpet(g, x0, x1, G);
+  g.fillStyle = look.hall ? 'rgba(0, 0, 0, 0)' : K('#4a3340');
   for (let x = x0 + (rnd() * 30); x < x1; x += 46 + rnd() * 18) g.fillRect(x, G + 1.6, 1.5, 7.4);
-  paintStones(g, x0, G + 9, x1, yb, 22, ['#3f2a3a', '#372433', '#45303f', '#3b2737'], '#1f1320', 'rgba(120, 88, 104, 0.45)', 29);
-  g.fillStyle = '#3d4a30';
-  for (let i = 0; i < 26; i++) {
+  paintStones(g, x0, G + 9, x1, yb, 22, KK(['#3f2a3a', '#372433', '#45303f', '#3b2737']), K('#1f1320'), K('rgba(120, 88, 104, 0.45)'), 29);
+  if (look.snow) paintSnow(g, x0, x1, G + 1.6, 4.5, 77);
+  g.fillStyle = look.shape === 'bridge' ? '#4a6236' : '#3d4a30';
+  for (let i = 0; i < (look.snow || look.hall ? 0 : 26); i++) {
     const mx = x0 + rnd() * (x1 - x0);
     g.beginPath();
     g.ellipse(mx, G + 9, 4 + rnd() * 7, 2 + rnd() * 2, 0, 0, TAU);
@@ -3139,6 +3272,17 @@ function paintWorld(g, P) {
   faceShade.addColorStop(1, 'rgba(12, 5, 14, 0.72)');
   g.fillStyle = faceShade;
   g.fillRect(x0, G + 9, x1 - x0, yb - G - 9);
+
+  if (look.shape === 'bridge') {
+    // puddles catching the grey sky
+    for (let i = 0; i < 9; i++) {
+      const px = x0 + (i + rnd()) * (x1 - x0) / 9, pw = 26 + rnd() * 44;
+      g.fillStyle = 'rgba(166, 196, 186, 0.5)';
+      g.beginPath(); g.ellipse(px, G + 4, pw, 2.6, 0, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(226, 244, 236, 0.5)';
+      g.fillRect(px - pw * 0.5, G + 2.6, pw * 0.7, 1);
+    }
+  }
 
   // 6. Gatehouse on the left: the gate the knight defends
   paintGatehouse(g, x0, cover, G);
@@ -3170,10 +3314,11 @@ function paintWorld(g, P) {
 const PPAD = 64;
 const parallax = { cam: 0 };
 function coverLine() {
-  return pixiBaked ? groundY - 272 / viewScale : groundY - Math.min(272 / viewScale, groundY * 0.42);
+  return groundY - Math.min(272 / viewScale, groundY * 0.42);
 }
 
 function paintFar(g, P) {
+  if (look.hall) { paintHallWall(g, P); return; }
   const W = cw, G = groundY;
   const x0 = -P, x1 = W + P;
   const cover = coverLine();
@@ -3198,13 +3343,13 @@ function paintFar(g, P) {
   g.lineTo(x1 + 60, G);
   g.closePath();
   const mg = g.createLinearGradient(0, cover - 200, 0, G);
-  mg.addColorStop(0, '#7e3f62');
-  mg.addColorStop(0.6, '#93485f');
-  mg.addColorStop(1, '#b45a5a');
+  mg.addColorStop(0, look.far[0]);
+  mg.addColorStop(0.6, look.far[1]);
+  mg.addColorStop(1, look.far[2]);
   g.fillStyle = mg;
   g.fill();
   // moonlit faces: the slope of each peak that falls away to the right
-  g.fillStyle = 'rgba(255, 196, 160, 0.13)';
+  g.fillStyle = look.farLit;
   for (let i = 0; i < pts.length - 2; i += 2) {
     if (pts[i + 3] <= pts[i + 1]) continue;
     g.beginPath();
@@ -3214,7 +3359,7 @@ function paintFar(g, P) {
     g.closePath();
     g.fill();
   }
-  g.strokeStyle = 'rgba(255, 206, 160, 0.42)';
+  g.strokeStyle = look.farEdge;
   g.lineWidth = 1.5;
   g.beginPath();
   for (let i = 0; i < pts.length - 2; i += 2) {
@@ -3225,15 +3370,489 @@ function paintFar(g, P) {
   g.stroke();
   // atmospheric haze toward the horizon
   const hz = g.createLinearGradient(0, cover - 110, 0, G);
-  hz.addColorStop(0, 'rgba(210, 110, 95, 0)');
-  hz.addColorStop(1, 'rgba(226, 124, 98, 0.42)');
+  hz.addColorStop(0, `rgba(${look.haze}, 0)`);
+  hz.addColorStop(1, `rgba(${look.haze}, 0.42)`);
   g.fillStyle = hz;
   g.fillRect(x0 - 60, cover - 110, x1 - x0 + 120, G - cover + 110);
 }
 
 const keepWindows = [];
+// The Bell Tower: a tall belfry against the moon, its bell swinging, with the roofs of the town below it.
+const bell = { x: 0, y: 0, s: 1 };
+function paintBellTown(g, P) {
+  const W = cw, G = groundY, cover = coverLine();
+  const x0 = -P, x1 = W + P;
+  const k = Math.max(0.7, Math.min(1.15, W / 980));
+  const rnd = seededRng(311);
+  // town roofs in two rows, the far row paler
+  for (let row = 0; row < 2; row++) {
+    let x = x0 - 20;
+    while (x < x1) {
+      const w = (46 + rnd() * 44) * k, h = (row ? 40 : 86) + rnd() * 46;
+      const top = G - 84 - h;
+      g.fillStyle = row ? '#0e1d35' : '#17304f';
+      g.fillRect(x, top, w, G - top);
+      g.fillStyle = row ? '#142a49' : '#1f3e62';
+      g.beginPath();
+      g.moveTo(x - 5, top + 1); g.lineTo(x + w * 0.5, top - w * 0.55); g.lineTo(x + w + 5, top + 1);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(176, 216, 246, ' + (row ? 0.4 : 0.28) + ')';
+      g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(x + w * 0.5, top - w * 0.55); g.lineTo(x + w + 5, top + 1); g.stroke();
+      if (rnd() < 0.7) {
+        const wx = x + w * (0.25 + rnd() * 0.4), wy = top + 10 + rnd() * 12;
+        g.fillStyle = '#ffcf7d';
+        g.fillRect(wx, wy, 5, 8);
+        g.fillStyle = 'rgba(14, 29, 53, 0.8)';
+        g.fillRect(wx + 2, wy, 1, 8);
+        keepWindows.push(wx + 2.5, wy + 4);
+      }
+      x += w * (0.86 + rnd() * 0.3);
+    }
+  }
+  // the tower
+  const tw = 92 * k, tx = W * 0.56 - tw / 2;
+  const roofH = 78 * k;
+  const top = Math.max(roofH + 86 / viewScale, cover - 118 * k);
+  const bodyTones = ['#24466c', '#1f3e61', '#284c74', '#1b3757'];
+  paintStones(g, tx, top + 78 * k, tx + tw, G, 13, bodyTones, '#122741', 'rgba(150, 196, 232, 0.28)', 71);
+  // belfry: four posts and an open arch the moon shines through
+  const by = top, bh = 80 * k;
+  g.fillStyle = '#1b3757';
+  g.fillRect(tx - 6, by + bh - 6, tw + 12, 9);
+  g.fillRect(tx - 6, by - 5, tw + 12, 9);
+  g.fillStyle = 'rgba(190, 226, 255, 0.5)';
+  g.fillRect(tx - 6, by - 5, tw + 12, 1.6);
+  g.fillRect(tx - 6, by + bh - 6, tw + 12, 1.6);
+  paintStones(g, tx, by + 4, tx + 14 * k, by + bh - 6, 12, bodyTones, '#122741', 'rgba(150, 196, 232, 0.28)', 73);
+  paintStones(g, tx + tw - 14 * k, by + 4, tx + tw, by + bh - 6, 12, bodyTones, '#122741', 'rgba(150, 196, 232, 0.28)', 74);
+  g.fillStyle = '#1b3757';
+  g.beginPath();
+  g.moveTo(tx, by + 3); g.lineTo(tx + tw, by + 3); g.lineTo(tx + tw, by + 36 * k);
+  g.quadraticCurveTo(tx + tw - 14 * k, by + 12 * k, tx + tw / 2, by + 12 * k);
+  g.quadraticCurveTo(tx + 14 * k, by + 12 * k, tx, by + 36 * k);
+  g.closePath(); g.fill();
+  // roof with a weather vane
+  g.fillStyle = '#122a49';
+  g.beginPath();
+  g.moveTo(tx - 12, by - 4); g.quadraticCurveTo(tx + tw * 0.36, by - roofH * 0.45, tx + tw / 2, by - roofH);
+  g.quadraticCurveTo(tx + tw * 0.64, by - roofH * 0.45, tx + tw + 12, by - 4);
+  g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(190, 226, 255, 0.55)';
+  g.lineWidth = 1.8;
+  g.beginPath(); g.moveTo(tx + tw / 2, by - roofH); g.quadraticCurveTo(tx + tw * 0.64, by - roofH * 0.45, tx + tw + 12, by - 4); g.stroke();
+  g.strokeStyle = '#c9a24c';
+  g.lineWidth = 1.6;
+  g.beginPath(); g.moveTo(tx + tw / 2, by - roofH); g.lineTo(tx + tw / 2, by - roofH - 18); g.moveTo(tx + tw / 2 - 9, by - roofH - 11); g.lineTo(tx + tw / 2 + 9, by - roofH - 11); g.stroke();
+  // clock face under the belfry
+  const cx = tx + tw / 2, cy = by + bh + 34 * k, cr = 21 * k;
+  g.fillStyle = '#0f2138';
+  g.beginPath(); g.arc(cx, cy, cr + 4, 0, TAU); g.fill();
+  g.fillStyle = '#ffe2a6';
+  g.beginPath(); g.arc(cx, cy, cr, 0, TAU); g.fill();
+  g.strokeStyle = '#3a2b1c';
+  g.lineWidth = 2;
+  g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx, cy - cr * 0.72); g.moveTo(cx, cy); g.lineTo(cx + cr * 0.12, cy - cr * 0.5); g.stroke();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU;
+    g.beginPath(); g.moveTo(cx + Math.cos(a) * cr * 0.82, cy + Math.sin(a) * cr * 0.82); g.lineTo(cx + Math.cos(a) * cr * 0.95, cy + Math.sin(a) * cr * 0.95); g.stroke();
+  }
+  keepWindows.push(cx, cy);
+  bell.x = cx; bell.y = by + 15 * k; bell.s = k;
+}
+
+// The Old Bridge: arches striding over a gorge, the middle one fallen in and patched with planks.
+function paintOldBridge(g, P) {
+  const W = cw, G = groundY, cover = coverLine();
+  const x0 = -P, x1 = W + P;
+  const k = Math.max(0.7, Math.min(1.1, W / 1000));
+  const deck = cover + 26, span = 150 * k, pier = 30 * k;
+  // mist and a pale river deep in the gorge
+  const rv = g.createLinearGradient(0, deck, 0, G);
+  rv.addColorStop(0, 'rgba(150, 178, 164, 0)');
+  rv.addColorStop(1, 'rgba(170, 198, 182, 0.55)');
+  g.fillStyle = rv;
+  g.fillRect(x0, deck, x1 - x0, G - deck);
+  const tones = ['#32494a', '#2b4142', '#3a5251', '#253839'];
+  const n = Math.ceil((x1 - x0) / span) + 1;
+  const start = W * 0.57 - span * Math.ceil((W * 0.57 - x0) / span) - span / 2;
+  g.save();
+  for (let i = 0; i < n; i++) {
+    const ax = start + i * span;
+    const broken = Math.abs(ax + span / 2 - W * 0.57) < span * 0.4;
+    // each bay: stones, with the arch cut out of them
+    g.save();
+    g.beginPath();
+    if (!broken) {
+      g.rect(ax, deck, span + 1, G - deck);
+      const r = (span - pier) / 2, cx = ax + span / 2, sy = deck + 22 * k + r;
+      g.moveTo(cx - r, G); g.lineTo(cx - r, sy); g.arc(cx, sy, r, Math.PI, 0); g.lineTo(cx + r, G); g.closePath();
+    } else {
+      // two torn stumps
+      g.moveTo(ax, deck); g.lineTo(ax + 34 * k, deck + 3); g.lineTo(ax + 26 * k, deck + 20 * k); g.lineTo(ax + 18 * k, deck + 30 * k); g.lineTo(ax + pier / 2, deck + 62 * k); g.lineTo(ax + pier / 2, G); g.lineTo(ax, G); g.closePath();
+      const e = ax + span;
+      g.moveTo(e, deck); g.lineTo(e - 26 * k, deck + 2); g.lineTo(e - 30 * k, deck + 14 * k); g.lineTo(e - 17 * k, deck + 34 * k); g.lineTo(e - pier / 2, deck + 70 * k); g.lineTo(e - pier / 2, G); g.lineTo(e, G); g.closePath();
+    }
+    g.clip('evenodd');
+    paintStones(g, ax, deck, ax + span + 1, G, 12, tones, '#172627', 'rgba(170, 200, 184, 0.22)', 101 + i);
+    g.restore();
+    if (!broken) {
+      const r = (span - pier) / 2, cx = ax + span / 2, sy = deck + 22 * k + r;
+      g.strokeStyle = 'rgba(196, 220, 204, 0.32)';
+      g.lineWidth = 2.5;
+      g.beginPath(); g.arc(cx, sy, r, Math.PI, 0); g.stroke();
+      g.strokeStyle = 'rgba(10, 20, 20, 0.5)';
+      g.beginPath(); g.arc(cx, sy, r + 5, Math.PI, 0); g.stroke();
+      // low wall along the deck
+      g.fillStyle = '#2b4142';
+      for (let c = ax + 4; c < ax + span; c += 18 * k) g.fillRect(c, deck - 8, 12 * k, 8);
+      g.fillStyle = 'rgba(206, 232, 214, 0.45)';
+      g.fillRect(ax, deck, span + 1, 1.6);
+    } else {
+      // rope and planks over the gap, sagging
+      const a = ax + 24 * k, b = ax + span - 20 * k, sag = 17 * k;
+      g.strokeStyle = '#6b5a3e';
+      g.lineWidth = 1.5;
+      for (const up of [-15, 0]) { g.beginPath(); g.moveTo(a, deck + 2 + up); g.quadraticCurveTo((a + b) / 2, deck + up + sag * 2, b, deck + 2 + up); g.stroke(); }
+      g.fillStyle = '#5a4630';
+      for (let t = 0.04; t < 0.98; t += 0.09) {
+        if (t > 0.55 && t < 0.62) continue;
+        const px = a + (b - a) * t, py = deck + 2 + sag * 2 * 2 * t * (1 - t) * 0.96;
+        g.fillRect(px - 5 * k, py, 9 * k, 3);
+        g.fillRect(px, py - 14, 1.2, 14);
+      }
+    }
+  }
+  g.restore();
+  // a watch turret on the pier right of the gap, with one lamp lit
+  const tx = start + Math.round((W * 0.57 + span / 2 - start) / span) * span, tw = 48 * k, top = deck - 86 * k;
+  paintStones(g, tx - tw / 2, top, tx + tw / 2, deck + 2, 11, tones, '#172627', 'rgba(170, 200, 184, 0.22)', 160);
+  g.fillStyle = '#182828';
+  g.beginPath(); g.moveTo(tx - tw / 2 - 7, top + 1); g.lineTo(tx - 2, top - 44 * k); g.lineTo(tx + tw / 2 + 7, top + 1); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(196, 220, 204, 0.4)'; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(tx - 2, top - 44 * k); g.lineTo(tx + tw / 2 + 7, top + 1); g.stroke();
+  g.fillStyle = '#ffd08a';
+  g.fillRect(tx - 4, top + 24 * k, 8, 14);
+  keepWindows.push(tx, top + 24 * k + 7);
+}
+
+// The Keep Gate: two drum towers under snow with the great door between them.
+function paintGreatGate(g, P) {
+  const W = cw, G = groundY, cover = coverLine();
+  const x0 = -P, x1 = W + P;
+  const k = Math.max(0.66, Math.min(1.15, W / 980));
+  const tones = ['#566a8c', '#4d6081', '#607596', '#465876'];
+  const mortar = '#34425c', lit = 'rgba(226, 236, 250, 0.35)';
+  const wallTop = cover + 12;
+  paintStones(g, x0, wallTop, x1, G, 13, tones, mortar, lit, 201);
+  for (let c = x0; c < x1; c += 34 * k) {
+    paintStones(g, c, wallTop - 14, c + 20 * k, wallTop, 9, tones, mortar, lit, 202 + (c | 0));
+    paintSnow(g, c, c + 20 * k, wallTop - 14, 6, 300 + (c | 0));
+  }
+  const cx = W * 0.57, half = 74 * k;
+  // the door: a tall arch, oak leaves banded with iron, warm light at the seam
+  const dTop = cover - 6;
+  paintStones(g, cx - half, dTop - 44 * k, cx + half, G, 13, ['#5f7496', '#566a8c', '#6a80a3'], mortar, lit, 230);
+  paintSnow(g, cx - half, cx + half, dTop - 44 * k, 8, 231);
+  const dr = 46 * k, sy = dTop + dr;
+  g.fillStyle = '#1f2a3f';
+  g.beginPath(); g.moveTo(cx - dr - 7, G); g.lineTo(cx - dr - 7, sy); g.arc(cx, sy, dr + 7, Math.PI, 0); g.lineTo(cx + dr + 7, G); g.closePath(); g.fill();
+  g.save();
+  g.beginPath(); g.moveTo(cx - dr, G); g.lineTo(cx - dr, sy); g.arc(cx, sy, dr, Math.PI, 0); g.lineTo(cx + dr, G); g.closePath(); g.clip();
+  g.fillStyle = '#4b3424';
+  g.fillRect(cx - dr, sy - dr, dr * 2, G - sy + dr);
+  g.fillStyle = 'rgba(20, 12, 8, 0.55)';
+  for (let x = cx - dr; x < cx + dr; x += 11 * k) g.fillRect(x, sy - dr, 1.6, G);
+  g.fillStyle = '#28303f';
+  for (let y = sy - dr * 0.3; y < G; y += 34 * k) { g.fillRect(cx - dr, y, dr * 2, 6); }
+  g.fillStyle = '#ffc878';
+  g.fillRect(cx - 1.3, sy - dr, 2.6, G);
+  g.restore();
+  // drum towers, shaded round
+  for (const s of [-1, 1]) {
+    const w = 86 * k, tx = cx + s * (half + w * 0.42) - w / 2, top = cover - 96 * k;
+    paintStones(g, tx, top, tx + w, G, 13, tones, mortar, lit, 240 + s);
+    const rd = g.createLinearGradient(tx, 0, tx + w, 0);
+    rd.addColorStop(0, 'rgba(18, 26, 44, 0.5)'); rd.addColorStop(0.55, 'rgba(255, 255, 255, 0.1)'); rd.addColorStop(1, 'rgba(18, 26, 44, 0.42)');
+    g.fillStyle = rd;
+    g.fillRect(tx, top, w, G - top);
+    paintStones(g, tx - 7, top - 16, tx + w + 7, top + 2, 9, tones, mortar, lit, 250 + s);
+    // snowy cone roof
+    g.fillStyle = '#35445f';
+    g.beginPath(); g.moveTo(tx - 13, top - 14); g.lineTo(tx + w / 2, top - 84 * k); g.lineTo(tx + w + 13, top - 14); g.closePath(); g.fill();
+    g.fillStyle = '#eef4fb';
+    g.beginPath(); g.moveTo(tx + w * 0.02, top - 24); g.lineTo(tx + w / 2, top - 86 * k); g.lineTo(tx + w + 13, top - 14);
+    g.quadraticCurveTo(tx + w * 0.8, top - 26, tx + w * 0.66, top - 18); g.quadraticCurveTo(tx + w * 0.5, top - 34, tx + w * 0.34, top - 20); g.quadraticCurveTo(tx + w * 0.18, top - 32, tx + w * 0.02, top - 24);
+    g.closePath(); g.fill();
+    g.fillStyle = 'rgba(120, 146, 186, 0.35)';
+    g.beginPath(); g.moveTo(tx + w * 0.02, top - 24); g.lineTo(tx + w / 2, top - 86 * k); g.lineTo(tx + w * 0.42, top - 24); g.closePath(); g.fill();
+    // blue banners and arrow slits with light in them
+    g.fillStyle = '#2c4a86';
+    g.beginPath(); g.moveTo(tx + w * 0.34, top + 14); g.lineTo(tx + w * 0.66, top + 14); g.lineTo(tx + w * 0.66, top + 74 * k); g.lineTo(tx + w / 2, top + 62 * k); g.lineTo(tx + w * 0.34, top + 74 * k); g.closePath(); g.fill();
+    g.fillStyle = '#dfe8f5';
+    g.fillRect(tx + w / 2 - 1.6, top + 22, 3.2, 26 * k); g.fillRect(tx + w / 2 - 7, top + 28, 14, 3);
+    g.fillStyle = '#ffca7a';
+    g.fillRect(tx + w / 2 - 2.5, top + 92 * k, 5, 15);
+    keepWindows.push(tx + w / 2, top + 92 * k + 7);
+  }
+  // snow haze low down
+  const kh = g.createLinearGradient(0, cover, 0, G);
+  kh.addColorStop(0, 'rgba(214, 224, 240, 0)');
+  kh.addColorStop(1, 'rgba(214, 224, 240, 0.42)');
+  g.fillStyle = kh;
+  g.fillRect(x0, cover, x1 - x0, G - cover);
+}
+
+// The Crown Hall, far wall: tall windows of coloured glass with the dawn behind them.
+const GLASS = [['#ffd98a', '#e8923f', '#b8323f', '#5a2f7a'], ['#ffe6b0', '#59a7b8', '#2f5f9e', '#3a2a6e'], ['#ffe08a', '#d9803a', '#8f2430', '#40205a']];
+function hallBays(P) {
+  const W = cw;
+  const n = Math.max(2, Math.round(W / 250));
+  const bay = W / n;
+  const list = [];
+  for (let i = -1; i <= n; i++) list.push({ i, x: (i + 0.5) * bay, bay });
+  return list;
+}
+function paintHallWall(g, P) {
+  const W = cw, G = groundY;
+  const x0 = -P, x1 = W + P;
+  const topY = -20;
+  paintStones(g, x0, topY, x1, G, 20, ['#4d3120', '#452b1b', '#553724', '#3f2718'], '#2a190f', 'rgba(255, 210, 150, 0.12)', 401);
+  const dk = g.createLinearGradient(0, 0, 0, G);
+  dk.addColorStop(0, 'rgba(14, 7, 4, 0.75)'); dk.addColorStop(0.35, 'rgba(14, 7, 4, 0.15)'); dk.addColorStop(1, 'rgba(14, 7, 4, 0.25)');
+  g.fillStyle = dk;
+  g.fillRect(x0, topY, x1 - x0, G - topY);
+  for (const b of hallBays(P)) {
+    const w = Math.min(92, b.bay * 0.42), wy = Math.max(74 / viewScale, G * 0.2), wb = G - 100;
+    const pal = GLASS[(b.i + 9) % GLASS.length];
+    const arch = (pad) => {
+      g.beginPath();
+      g.moveTo(b.x - w / 2 - pad, wb + pad); g.lineTo(b.x - w / 2 - pad, wy + w * 0.8);
+      g.quadraticCurveTo(b.x - w / 2 - pad, wy + w * 0.2, b.x, wy - pad * 1.3);
+      g.quadraticCurveTo(b.x + w / 2 + pad, wy + w * 0.2, b.x + w / 2 + pad, wy + w * 0.8);
+      g.lineTo(b.x + w / 2 + pad, wb + pad); g.closePath();
+    };
+    g.fillStyle = '#6e4a2c'; arch(9); g.fill();
+    g.strokeStyle = 'rgba(255, 220, 160, 0.4)'; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = '#1a0f0a'; arch(3); g.fill();
+    g.save(); arch(0); g.clip();
+    const gl = g.createLinearGradient(0, wy, 0, wb);
+    gl.addColorStop(0, pal[3]); gl.addColorStop(0.3, pal[2]); gl.addColorStop(0.62, pal[1]); gl.addColorStop(1, pal[0]);
+    g.fillStyle = gl;
+    g.fillRect(b.x - w, wy - 10, w * 2, wb - wy + 20);
+    // panes: a rose at the top, diamonds below, lead lines between
+    const rnd = seededRng(500 + b.i * 7);
+    for (let y = wy; y < wb; y += w * 0.26) for (let q = -2; q <= 2; q++) {
+      const a = rnd();
+      g.fillStyle = a < 0.45 ? 'rgba(255, 244, 210, ' + (0.1 + a * 0.6) + ')' : 'rgba(30, 10, 20, ' + (a - 0.45) * 0.5 + ')';
+      const px = b.x + q * w * 0.26 + (Math.round((y - wy) / (w * 0.26)) % 2 ? w * 0.13 : 0);
+      g.beginPath(); g.moveTo(px, y); g.lineTo(px + w * 0.13, y + w * 0.26); g.lineTo(px, y + w * 0.52); g.lineTo(px - w * 0.13, y + w * 0.26); g.closePath(); g.fill();
+    }
+    g.strokeStyle = 'rgba(20, 10, 8, 0.75)'; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(b.x, wy); g.lineTo(b.x, wb);
+    for (let y = wy + w * 1.1; y < wb; y += w * 0.7) { g.moveTo(b.x - w / 2, y); g.lineTo(b.x + w / 2, y); }
+    g.stroke();
+    // a crown in the glass, unless a chandelier hangs in front
+    if (b.i % 2 === 0) { g.restore(); continue; }
+    const cy = wy + w * 0.92, cs = w * 0.2;
+    g.fillStyle = '#ffe9a8'; g.strokeStyle = 'rgba(30, 14, 8, 0.8)'; g.lineWidth = 2;
+    g.beginPath(); g.arc(b.x, cy, cs * 1.55, 0, TAU); g.fillStyle = 'rgba(120, 30, 40, 0.85)'; g.fill(); g.stroke();
+    g.fillStyle = '#ffe08a';
+    g.beginPath(); g.moveTo(b.x - cs, cy + cs * 0.6); g.lineTo(b.x - cs * 1.1, cy - cs * 0.5); g.lineTo(b.x - cs * 0.5, cy); g.lineTo(b.x, cy - cs * 0.85); g.lineTo(b.x + cs * 0.5, cy); g.lineTo(b.x + cs * 1.1, cy - cs * 0.5); g.lineTo(b.x + cs, cy + cs * 0.6); g.closePath(); g.fill();
+    g.restore();
+  }
+}
+// ...and in front of it: columns, hanging banners, chandeliers and shafts of light.
+function paintHallColumns(g, P) {
+  const G = groundY, H0 = -20;
+  const topY = 0;
+  g.globalCompositeOperation = 'lighter';
+  for (const b of hallBays(P)) {
+    const w = Math.min(92, b.bay * 0.42), wy = Math.max(74 / viewScale, G * 0.2), wb = G - 100;
+    const sh = g.createLinearGradient(b.x, wy, b.x - 120, G);
+    sh.addColorStop(0, 'rgba(255, 206, 130, 0.2)'); sh.addColorStop(1, 'rgba(255, 170, 90, 0.02)');
+    g.fillStyle = sh;
+    g.beginPath(); g.moveTo(b.x - w / 2, wy + w * 0.6); g.lineTo(b.x + w / 2, wy + w * 0.6); g.lineTo(b.x + w / 2 - 110, G); g.lineTo(b.x - w / 2 - 190, G); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(0, 0, 0, 0)';
+    if (wb < 0) break;
+  }
+  g.globalCompositeOperation = 'source-over';
+  for (const b of hallBays(P)) {
+    const cx = b.x + b.bay / 2, cw2 = 34;
+    const rd = g.createLinearGradient(cx - cw2 / 2, 0, cx + cw2 / 2, 0);
+    rd.addColorStop(0, '#4a2f1d'); rd.addColorStop(0.3, '#a87a4c'); rd.addColorStop(0.55, '#7d5633'); rd.addColorStop(1, '#2d1b10');
+    g.fillStyle = rd;
+    g.fillRect(cx - cw2 / 2, H0, cw2, G - H0);
+    g.fillStyle = 'rgba(30, 16, 8, 0.35)';
+    for (let f = -10; f <= 10; f += 7) g.fillRect(cx + f, H0, 1.4, G - H0);
+    // capital with a gold band
+    const cy = Math.max(58 / viewScale, G * 0.14);
+    g.fillStyle = '#8d6239';
+    g.beginPath(); g.moveTo(cx - 28, cy - 12); g.lineTo(cx + 28, cy - 12); g.lineTo(cx + 19, cy + 6); g.lineTo(cx - 19, cy + 6); g.closePath(); g.fill();
+    g.fillStyle = '#e2b04a';
+    g.fillRect(cx - 28, cy - 14, 56, 3); g.fillRect(cx - 19, cy + 6, 38, 2.5);
+    // banner
+    const bt = cy + 26, bb = Math.min(G - 118, bt + 118);
+    if (bb - bt > 40) {
+      g.fillStyle = 'rgba(16, 7, 4, 0.4)';
+      g.fillRect(cx - 14, bt + 4, 34, bb - bt);
+      g.fillStyle = '#8f2430';
+      g.beginPath(); g.moveTo(cx - 17, bt); g.lineTo(cx + 17, bt); g.lineTo(cx + 17, bb); g.lineTo(cx, bb - 14); g.lineTo(cx - 17, bb); g.closePath(); g.fill();
+      g.strokeStyle = '#e2b04a'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#e2b04a';
+      const ky = bt + 34;
+      g.beginPath(); g.moveTo(cx - 9, ky + 7); g.lineTo(cx - 11, ky - 6); g.lineTo(cx - 5, ky); g.lineTo(cx, ky - 9); g.lineTo(cx + 5, ky); g.lineTo(cx + 11, ky - 6); g.lineTo(cx + 9, ky + 7); g.closePath(); g.fill();
+      g.fillRect(cx - 19, bt - 3, 38, 3.5);
+    }
+  }
+  // chandeliers hang between the columns
+  for (const b of hallBays(P)) {
+    if (b.i % 2) continue;
+    const y = Math.max(108 / viewScale, G * 0.3), r = Math.min(46, b.bay * 0.2);
+    g.strokeStyle = '#1c110a'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(b.x, topY); g.lineTo(b.x, y - 22); g.lineTo(b.x - r, y); g.moveTo(b.x, y - 22); g.lineTo(b.x + r, y); g.stroke();
+    g.strokeStyle = '#8a6430'; g.lineWidth = 5;
+    g.beginPath(); g.ellipse(b.x, y, r, 7, 0, 0, TAU); g.stroke();
+    g.strokeStyle = '#e2b04a'; g.lineWidth = 1.5;
+    g.beginPath(); g.ellipse(b.x, y - 1.5, r, 7, 0, 0, Math.PI); g.stroke();
+    for (let q = -2; q <= 2; q++) {
+      const px = b.x + q * r * 0.46, py = y + 6 * Math.cos(q * 0.8) - 4;
+      g.fillStyle = '#f3e6c8'; g.fillRect(px - 2, py - 11, 4, 9);
+      g.fillStyle = '#ffd98a'; g.beginPath(); g.ellipse(px, py - 15, 2.2, 4.6, 0, 0, TAU); g.fill();
+      keepWindows.push(px, py - 15);
+    }
+  }
+}
+
+// Things behind the wall that move: the bell, and lightning over the bridge.
+const lightning = { wait: 3, life: 0, pts: [] };
+function drawBell(off) {
+  const a = Math.sin(animTime * 1.9) * 0.34, k = bell.s;
+  ctx.save();
+  ctx.translate(bell.x + off, bell.y);
+  ctx.rotate(a);
+  ctx.fillStyle = '#6b4f22';
+  ctx.fillRect(-13 * k, -3 * k, 26 * k, 5 * k);
+  ctx.fillStyle = '#b98a35';
+  ctx.beginPath();
+  ctx.moveTo(-8 * k, 4 * k); ctx.quadraticCurveTo(-11 * k, 24 * k, -19 * k, 38 * k);
+  ctx.lineTo(19 * k, 38 * k); ctx.quadraticCurveTo(11 * k, 24 * k, 8 * k, 4 * k);
+  ctx.quadraticCurveTo(0, -3 * k, -8 * k, 4 * k);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(234, 246, 255, 0.55)';
+  ctx.beginPath(); ctx.moveTo(6 * k, 6 * k); ctx.quadraticCurveTo(9 * k, 24 * k, 15 * k, 36 * k); ctx.lineTo(10 * k, 36 * k); ctx.quadraticCurveTo(5 * k, 24 * k, 3 * k, 6 * k); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#5c4218';
+  ctx.fillRect(-20 * k, 36 * k, 40 * k, 4 * k);
+  ctx.beginPath(); ctx.arc(-Math.sin(a * 1.6) * 16 * k, 43 * k, 4.4 * k, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+function drawLightning(dt) {
+  const L = lightning;
+  if (REDUCE_FX()) { L.life = 0; return; }
+  if (L.life <= 0) {
+    L.wait -= dt;
+    if (L.wait > 0) return;
+    L.wait = 5 + Math.random() * 6;
+    L.life = 0.5;
+    L.pts.length = 0;
+    let x = cw * (0.25 + Math.random() * 0.6), y = 0;
+    const end = coverLine() - 20;
+    while (y < end) { L.pts.push(x, y); x += (Math.random() - 0.5) * 44; y += 14 + Math.random() * 20; }
+    L.pts.push(x, end);
+  }
+  L.life -= dt;
+  const f = Math.max(0, L.life / 0.5);
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.fillStyle = '#9fc0c4';
+  ctx.globalAlpha = f * f * 0.32;
+  ctx.fillRect(-30, -30, cw + 60, groundY + 30);
+  if (L.pts.length > 3) {
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(L.pts[0], L.pts[1]);
+    for (let i = 2; i < L.pts.length; i += 2) ctx.lineTo(L.pts[i], L.pts[i + 1]);
+    const m = (L.pts.length >> 2) * 2;
+    ctx.moveTo(L.pts[m], L.pts[m + 1]); ctx.lineTo(L.pts[m] + 26, L.pts[m + 1] + 24); ctx.lineTo(L.pts[m] + 34, L.pts[m + 1] + 58);
+    ctx.strokeStyle = '#8fd0e0'; ctx.lineWidth = 7; ctx.globalAlpha = f * 0.35; ctx.stroke();
+    ctx.strokeStyle = '#f4ffff'; ctx.lineWidth = 2; ctx.globalAlpha = f; ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+// Weather and drifting things in front of the fighters, one kind per rampart.
+const flakes = Array.from({ length: 84 }, (_, i) => ({ x: (i * 131) % 1400, y: (i * 89) % 800, z: 0.5 + ((i * 37) % 50) / 50, ph: i * 0.9 }));
+function drawAir(dt) {
+  if (look.air === 'embers') { drawMotes(dt); return; }
+  const G = groundY, W = cw + 60;
+  if (look.air === 'rain') {
+    const n = REDUCE_FX() ? 30 : flakes.length;
+    ctx.strokeStyle = 'rgba(214, 236, 232, 0.42)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const p = flakes[i], v = 760 * p.z;
+      p.y += v * dt; p.x -= v * 0.24 * dt;
+      if (p.y > G) { p.y -= G + 40; p.x = Math.random() * (W + 160) - 30; }
+      ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + 5.5 * p.z, p.y - 23 * p.z);
+    }
+    ctx.stroke();
+    // drops bursting on the walkway
+    ctx.fillStyle = 'rgba(214, 238, 232, 0.55)';
+    for (let i = 0; i < 26; i++) {
+      const t = (animTime * 3.1 + i * 0.37) % 1, k = Math.floor(animTime * 3.1 + i * 0.37);
+      const sx = ((i * 97 + k * 53) % 101) / 101 * cw;
+      ctx.globalAlpha = (1 - t) * 0.6;
+      ctx.fillRect(sx - 2 - t * 5, G + 2 - t * 6, 1.6, 1.6); ctx.fillRect(sx + 2 + t * 5, G + 2 - t * 5, 1.6, 1.6);
+    }
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (look.air === 'snow') {
+    const n = REDUCE_FX() ? 36 : flakes.length;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const p = flakes[i];
+      p.y += (34 + 46 * p.z) * dt;
+      p.x += (-26 * p.z + Math.sin(animTime * 1.1 + p.ph) * 18) * dt;
+      if (p.y > G + 6) { p.y = -10; p.x = Math.random() * W; }
+      if (p.x < -20) p.x = W;
+      const r = p.z * 1.7;
+      ctx.moveTo(p.x + r, p.y); ctx.arc(p.x, p.y, r, 0, TAU);
+    }
+    ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1;
+    return;
+  }
+  const glow = layers.glow, dust = look.air === 'dust';
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < (dust ? 46 : 18); i++) {
+    const p = flakes[i];
+    p.x += (dust ? -5 * p.z : Math.sin(animTime * 0.7 + p.ph) * 26) * dt;
+    p.y += (dust ? 6 * p.z : Math.cos(animTime * 0.9 + p.ph * 2) * 20) * dt;
+    if (p.x < -20) p.x = W; else if (p.x > W + 20) p.x = -10;
+    if (p.y > G) p.y = 40;
+    const tw = 0.5 + 0.5 * Math.sin(animTime * (dust ? 1.4 : 2.6) + p.ph * 3);
+    if (dust) {
+      ctx.globalAlpha = 0.15 + tw * 0.5;
+      ctx.fillStyle = '#ffdf9c';
+      ctx.fillRect(p.x, p.y, 1.8 * p.z + 0.5, 1.8 * p.z + 0.5);
+    } else {
+      const y = G - 30 - (p.y % 190);
+      ctx.globalAlpha = tw * 0.5;
+      if (glow && layersReady) ctx.drawImage(glow, p.x - 9, y - 9, 18, 18);
+      ctx.globalAlpha = tw;
+      ctx.fillStyle = '#f2ffc2';
+      ctx.fillRect(p.x - 1, y - 1, 2.2, 2.2);
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
 function paintMid(g, P) {
   keepWindows.length = 0;
+  if (look.hall) { paintHallColumns(g, P); return; }
   const W = cw, G = groundY;
   const x0 = -P, x1 = W + P, yb = G;
   const cover = coverLine();
@@ -3248,20 +3867,20 @@ function paintMid(g, P) {
   g.lineTo(x1 + 40, yb);
   g.closePath();
   const rg = g.createLinearGradient(0, cover - 110, 0, G);
-  rg.addColorStop(0, '#7b4767');
-  rg.addColorStop(1, '#45253f');
+  rg.addColorStop(0, look.ridge[0]);
+  rg.addColorStop(1, look.ridge[1]);
   g.fillStyle = rg;
   g.fill();
   g.beginPath();
   for (let i = 0; i < ridge.length; i += 2) {
     if (i === 0) g.moveTo(ridge[i], ridge[i + 1]); else g.lineTo(ridge[i], ridge[i + 1]);
   }
-  g.strokeStyle = 'rgba(246, 176, 122, 0.5)';
+  g.strokeStyle = look.ridgeEdge;
   g.lineWidth = 2;
   g.stroke();
   // a few dark pines along the ridge line, and haze pooling at its foot
   const prnd = seededRng(523);
-  g.fillStyle = '#3a1f36';
+  g.fillStyle = look.pine;
   for (let i = 0; i < ridge.length - 2; i += 2) {
     if (prnd() < 0.45) continue;
     const tx = ridge[i] + prnd() * 30, ty = ridge[i + 1] + 4 + prnd() * 6;
@@ -3271,10 +3890,14 @@ function paintMid(g, P) {
     g.closePath(); g.fill();
   }
   const footHaze = g.createLinearGradient(0, cover, 0, G);
-  footHaze.addColorStop(0, 'rgba(160, 80, 100, 0)');
-  footHaze.addColorStop(1, 'rgba(190, 100, 110, 0.28)');
+  footHaze.addColorStop(0, `rgba(${look.foot}, 0)`);
+  footHaze.addColorStop(1, `rgba(${look.foot}, 0.28)`);
   g.fillStyle = footHaze;
   g.fillRect(x0, cover, x1 - x0, G - cover);
+
+  if (look.shape === 'bell') { paintBellTown(g, P); return; }
+  if (look.shape === 'bridge') { paintOldBridge(g, P); return; }
+  if (look.shape === 'gate') { paintGreatGate(g, P); return; }
 
   // 2. Distant keep: towers and curtain walls, a few lit windows
   const towers = [
@@ -3335,10 +3958,11 @@ function paintFg(g, P) {
     const y = yb - mh;
     g.fillStyle = '#0c060e';
     g.beginPath(); g.roundRect(m, y, mw, mh + 10, 5); g.fill();
-    g.fillStyle = 'rgba(190, 120, 120, 0.22)';
+    g.fillStyle = `rgba(${look.fog}, 0.18)`;
     g.fillRect(m + 4, y, mw - 8, 2);
-    g.fillStyle = '#16231a';
-    for (let v = 0; v < 5; v++) {
+    if (look.snow) { paintSnow(g, m + 2, m + mw - 2, y, 7, 60 + (m | 0)); continue; }
+    g.fillStyle = look.hall ? '#2a120c' : '#16231a';
+    for (let v = 0; v < (look.hall ? 0 : 5); v++) {
       const vx = m + rnd() * mw;
       g.beginPath();
       g.ellipse(vx, y + 2, 5 + rnd() * 8, 3 + rnd() * 3, 0, 0, TAU);
@@ -3361,8 +3985,8 @@ function makeFogTexture() {
       const cx = bx + ox;
       if (cx + br < 0 || cx - br > 512) continue;
       const rg = g.createRadialGradient(cx, by, 0, cx, by, br);
-      rg.addColorStop(0, 'rgba(236, 196, 210, 0.32)');
-      rg.addColorStop(1, 'rgba(236, 196, 210, 0)');
+      rg.addColorStop(0, `rgba(${look.fog}, 0.32)`);
+      rg.addColorStop(1, `rgba(${look.fog}, 0)`);
       g.fillStyle = rg;
       g.save();
       g.translate(cx, by); g.scale(2.2, 0.6); g.translate(-cx, -by);
@@ -3381,10 +4005,19 @@ function makeCloudTexture() {
   const rnd = seededRng(31);
   const puffs = [];
   for (let i = 0; i < 9; i++) puffs.push([40 + i * 30 + rnd() * 10, 56 - Math.sin((i / 8) * Math.PI) * 18 + rnd() * 8, 20 + Math.sin((i / 8) * Math.PI) * 16]);
-  g.fillStyle = 'rgba(70, 30, 62, 0.85)';
-  for (const p of puffs) { g.beginPath(); g.arc(p[0], p[1], p[2], 0, TAU); g.fill(); }
-  g.fillStyle = 'rgba(255, 170, 140, 0.35)';
-  for (const p of puffs) { g.beginPath(); g.arc(p[0] + 3, p[1] - 4, p[2] * 0.82, Math.PI * 1.1, Math.PI * 1.9); g.fill(); }
+  const blob = (dx, dy, k) => {
+    g.beginPath();
+    for (const p of puffs) { g.moveTo(p[0] + dx + p[2] * k, p[1] + dy); g.arc(p[0] + dx, p[1] + dy, p[2] * k, 0, TAU); }
+    g.fill();
+  };
+  g.fillStyle = look.cloud[1];
+  blob(2, -2.5, 1);
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = '#000';
+  blob(-1.5, 2, 0.99);
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = look.cloud[0];
+  blob(-1.5, 2, 0.99);
   g.globalCompositeOperation = 'destination-out';
   const cut = g.createLinearGradient(0, 60, 0, 96);
   cut.addColorStop(0, 'rgba(0, 0, 0, 0)');
@@ -3616,14 +4249,15 @@ function paintGatehouse(g, x0, cover, G) {
   const top = Math.max(60 / viewScale, cover - 70);
   const arch = gateArch;
   arch.x0 = 4; arch.x1 = 78; arch.top = G - 126;
-  const tones = ['#6a4d5c', '#624656', '#6d505f', '#5c4150'];
-  paintStones(g, x0, top, right, G, 16, tones, '#2c1b2a', 'rgba(176, 136, 150, 0.6)', 41);
-  g.fillStyle = 'rgba(240, 160, 150, 0.35)';
+  const tones = KK(['#6a4d5c', '#624656', '#6d505f', '#5c4150']);
+  paintStones(g, x0, top, right, G, 16, tones, K('#2c1b2a'), K('rgba(176, 136, 150, 0.6)'), 41);
+  g.fillStyle = K('rgba(240, 160, 150, 0.35)');
   g.fillRect(right - 4, top, 4, G - top);
   for (let m = x0 + 2; m < right; m += 30) {
-    paintStones(g, m, top - 20, m + 18, top, 10, tones, '#2c1b2a', 'rgba(176, 136, 150, 0.6)', 7 + (m | 0));
-    g.fillStyle = '#8a6b7a';
+    paintStones(g, m, top - 20, m + 18, top, 10, tones, K('#2c1b2a'), K('rgba(176, 136, 150, 0.6)'), 7 + (m | 0));
+    g.fillStyle = K('#8a6b7a');
     g.fillRect(m - 2, top - 23, 22, 4);
+    if (look.snow) paintSnow(g, m - 2, m + 20, top - 23, 6, 620 + (m | 0));
   }
   g.strokeStyle = INK;
   g.lineWidth = 2;
@@ -3657,7 +4291,7 @@ function paintGatehouse(g, x0, cover, G) {
     const iy = springY + Math.sin(a) * r;
     const ox = cx + Math.cos(a) * (r + 11);
     const oy = springY + Math.sin(a) * (r + 11);
-    g.strokeStyle = i % 2 ? '#8e6f7c' : '#7a5c6a';
+    g.strokeStyle = i % 2 ? K('#8e6f7c') : K('#7a5c6a');
     g.lineWidth = 10;
     g.beginPath(); g.moveTo(ix, iy); g.lineTo(ox, oy); g.stroke();
   }
@@ -4025,7 +4659,7 @@ function grads() {
       ribs: lg(-8, -41, 8, -26, [0, '#fff8ea', 1, '#c7b899']),
       stone: lg(-10, -12, 10, 12, [0, '#a3ac9e', 0.5, '#7d867a', 1, '#4c5449']),
       cloak: lg(0, -40, 0, 0, [0, '#5f7050', 1, '#2e3826']),
-      iron: lg(-30, -120, 30, 0, [0, '#6f6b7c', 0.5, '#46434f', 1, '#25232c']),
+      iron: lg(-30, -120, 30, 0, [0, look.boss.iron[0], 0.5, look.boss.iron[1], 1, look.boss.iron[2]]),
       ironR: lg(-30, -120, 30, 0, [0, '#7a4a50', 0.5, '#4c2f33', 1, '#2a1619']),
       plume: lg(0, -78, -18, -58, [0, '#ff6a5c', 1, '#8e1f24'])
     };
@@ -4481,6 +5115,53 @@ function drawArcher(en, ex, ey) {
   }
 }
 
+// Each rampart sends its own Gatekeeper: a bell ringer, a moss-grown bridge troll of a knight, a
+// frost giant and, last, the crowned one. Same fight, different armour.
+function drawBossBack(en, step) {
+  if (look.shape === 'hall') {
+    const sway = Math.sin(animTime * 2.4) * 5 + step;
+    ctx.fillStyle = col('#8f2430');
+    ctx.beginPath(); ctx.moveTo(-24, -98); ctx.quadraticCurveTo(-52, -60, -50 - sway, -4); ctx.lineTo(-34 - sway * 0.6, -10); ctx.lineTo(-18, -4); ctx.lineTo(10, -90); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = col('#e2b04a'); ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-50 - sway, -6); ctx.lineTo(-34 - sway * 0.6, -12); ctx.lineTo(-18, -6); ctx.stroke();
+  } else if (look.shape === 'bridge') {
+    // broken chains trail behind him
+    ctx.strokeStyle = col('#3a4038'); ctx.lineWidth = 3;
+    for (const [x, y, l] of [[-28, -84, 46], [-24, -60, 40]]) {
+      const a = Math.sin(animTime * 3 + x) * 0.16 + 0.25;
+      for (let i = 0; i < l / 8; i++) { ctx.beginPath(); ctx.ellipse(x - Math.sin(a) * i * 8, y + Math.cos(a) * i * 8, i % 2 ? 2 : 3.6, 4.6, a, 0, TAU); ctx.stroke(); }
+    }
+  }
+}
+function drawBossCrest(en) {
+  ctx.lineWidth = 2; ctx.strokeStyle = INK;
+  if (look.shape === 'hall') {
+    ctx.fillStyle = col('#ffd257');
+    ctx.beginPath(); ctx.moveTo(-12, -117); ctx.lineTo(-15, -136); ctx.lineTo(-6, -126); ctx.lineTo(2, -141); ctx.lineTo(10, -126); ctx.lineTo(19, -136); ctx.lineTo(16, -117); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = col('#c4303c');
+    ctx.beginPath(); ctx.arc(2, -123, 2.8, 0, TAU); ctx.fill();
+  } else if (look.shape === 'gate') {
+    ctx.fillStyle = col('#d6efff');
+    ctx.beginPath();
+    for (const sx of [-26, 24]) for (const [dx, h] of [[-9, 11], [0, 17], [8, 10]]) { ctx.moveTo(sx + dx - 4, -98); ctx.lineTo(sx + dx, -98 - h); ctx.lineTo(sx + dx + 4, -98); }
+    // an icicle beard
+    for (const [bx, h] of [[-4, 10], [1, 16], [6, 13], [11, 8]]) { ctx.moveTo(bx - 3, -94); ctx.lineTo(bx, -94 + h); ctx.lineTo(bx + 3, -94); }
+    ctx.fill(); ctx.stroke();
+  } else if (look.shape === 'bridge') {
+    ctx.fillStyle = col('#5f7d3a');
+    for (const [mx, my, w] of [[-27, -100, 10], [22, -101, 9], [-8, -118, 9], [14, -92, 7], [-20, -44, 8]]) { ctx.beginPath(); ctx.ellipse(mx, my, w, 3.6, 0, 0, TAU); ctx.fill(); }
+    ctx.fillRect(-32, -99, 2.4, 13); ctx.fillRect(-25, -99, 2.4, 9); ctx.fillRect(26, -100, 2.4, 11); ctx.fillRect(-13, -117, 2.2, 9);
+  } else if (look.shape === 'bell') {
+    // small bells on his shoulders ring as he walks
+    for (const sx of [-26, 24]) {
+      const a = Math.sin(animTime * 7 + sx) * 0.3;
+      ctx.save(); ctx.translate(sx, -80); ctx.rotate(a);
+      ctx.fillStyle = col('#e6bf62');
+      ctx.beginPath(); ctx.moveTo(-3, 0); ctx.quadraticCurveTo(-4, 8, -8, 13); ctx.lineTo(8, 13); ctx.quadraticCurveTo(4, 8, 3, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
 function drawGatekeeper(en, ex, ey) {
   const w = en.width, h = en.height;
   const telegraph = en.attackPhase === 'telegraph';
@@ -4505,8 +5186,10 @@ function drawGatekeeper(en, ex, ey) {
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
   const GK = grads();
-  const iron = gf(en.enraged ? GK.ironR : GK.iron), ironDk = col('#2e2c36'), bronze = col('#b07a3a');
+  const iron = gf(en.enraged ? GK.ironR : GK.iron), ironDk = col('#2e2c36'), bronze = col(look.boss.trim), eye = look.boss.eye;
   const step = en.attackPhase === 'walk' ? Math.sin(animTime * 5) * 4 : 0;
+  drawBossBack(en, step);
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
   // legs
   ctx.fillStyle = ironDk;
   ctx.beginPath(); ctx.roundRect(-16 - step, -36, 13, 36, 4); ctx.fill(); ctx.stroke();
@@ -4545,24 +5228,37 @@ function drawGatekeeper(en, ex, ey) {
   ctx.beginPath(); ctx.moveTo(13, -112); ctx.quadraticCurveTo(26, -120, 22, -133); ctx.quadraticCurveTo(19, -121, 10, -116); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillStyle = INK;
   ctx.fillRect(0, -108, 14, 4);
-  ctx.fillStyle = 'rgba(255, 122, 48, 0.45)';
+  ctx.fillStyle = `rgba(${eye}, 0.45)`;
   ctx.fillRect(-1, -109.5, 16, 7);
-  ctx.fillStyle = telegraph || en.enraged ? '#ffe08a' : '#ff7a30';
+  ctx.fillStyle = telegraph || en.enraged ? '#ffe08a' : `rgb(${eye})`;
   ctx.fillRect(2, -107, 10, 2);
   ctx.globalCompositeOperation = 'lighter';
-  ctx.fillStyle = telegraph || en.enraged ? 'rgba(255, 210, 120, 0.5)' : 'rgba(255, 110, 40, 0.38)';
+  ctx.fillStyle = telegraph || en.enraged ? 'rgba(255, 210, 120, 0.5)' : `rgba(${eye}, 0.38)`;
   ctx.beginPath(); ctx.ellipse(7, -106, 12 + Math.sin(animTime * 8) * 1.5, 5, 0, 0, TAU); ctx.fill();
   ctx.globalCompositeOperation = 'source-over';
+  drawBossCrest(en);
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
   // hammer
   ctx.save();
   ctx.translate(20, -70);
   ctx.rotate(en._hamA + tremble);
   ctx.fillStyle = col('#5a3826');
   ctx.beginPath(); ctx.roundRect(-4, -4, 62, 8, 3); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = col('#5a5560');
-  ctx.beginPath(); ctx.roundRect(48, -18, 24, 36, 4); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = bronze;
-  ctx.fillRect(48, -10, 24, 4); ctx.fillRect(48, 6, 24, 4);
+  if (look.shape === 'bell') {
+    // he swings the tower's old bell
+    ctx.fillStyle = bronze;
+    ctx.beginPath(); ctx.moveTo(48, -9); ctx.quadraticCurveTo(62, -12, 78, -22); ctx.lineTo(78, 22); ctx.quadraticCurveTo(62, 12, 48, 9); ctx.quadraticCurveTo(43, 0, 48, -9); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = col('#f3dc9a');
+    ctx.fillRect(70, -17, 3, 34);
+  } else {
+    ctx.fillStyle = look.snow ? col('#bfe2f6') : col('#5a5560');
+    ctx.beginPath(); ctx.roundRect(48, -18, 24, 36, 4); ctx.fill(); ctx.stroke();
+    if (look.snow) {
+      ctx.beginPath(); ctx.moveTo(50, -18); ctx.lineTo(55, -31); ctx.lineTo(60, -18); ctx.moveTo(61, -18); ctx.lineTo(67, -27); ctx.lineTo(71, -18); ctx.moveTo(52, 18); ctx.lineTo(57, 28); ctx.lineTo(62, 18); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = bronze;
+    ctx.fillRect(48, -10, 24, 4); ctx.fillRect(48, 6, 24, 4);
+  }
   if (telegraph) {
     ctx.fillStyle = 'rgba(255, 236, 180, 0.55)';
     ctx.fillRect(70, -16, 3, 32);
@@ -4870,11 +5566,12 @@ function draw(alpha = 1, frameDt = 1/60) {
     // The very first frame paints only a plain dusk backdrop under the title menu, so the game
     // can say it is ready before any layer is baked. The full scene follows on the next frame.
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#2a1230';
+    ctx.fillStyle = look.bg;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     return;
   }
-  if (!layersReady || pixiBaked !== wantPixi()) buildLayers();
+  stepLook(dt);
+  if (!layersReady) buildLayers();
   else if (parallaxDue && readyEmitted) { parallaxDue = false; paintDetailLayers(); }
   player.squash += (1 - player.squash) * Math.min(1, dt * 12);
   if (gameState === 'GAMEOVER') player.deathT += dt; else player.deathT = 0;
@@ -4891,27 +5588,10 @@ function draw(alpha = 1, frameDt = 1/60) {
   }
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (pixiBaked && layersReady) {
-    // The WebGL layer paints the sky (moon, clouds, rising embers). It moves slowly, so it is
-    // redrawn at about 20 fps to keep GPU and compositor cost low on weak or software GPUs.
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    pixiAccum += dt;
-    if (pixiAccum >= 0.05) {
-      window.__aegisPixi.syncState({
-        dt: pixiAccum, cw: screenW, ch: screenH, groundY: groundY * viewScale,
-        shakeX: 0, shakeY: 0, isDailyGauntlet
-      });
-      pixiAccum = 0;
-    }
-    if (pixiProbeT < 2.5) {
-      pixiProbeT += frameDt || 0;
-      pixiProbeFrames++;
-      if (pixiProbeT >= 2.5 && pixiProbeFrames / pixiProbeT < 40) pixiAllowed = false;
-    }
-  } else if (layersReady) {
+  if (layersReady) {
     ctx.drawImage(layers.sky, 0, 0, canvas.width, canvas.height);
   } else {
-    ctx.fillStyle = '#2a1230';
+    ctx.fillStyle = look.bg;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
@@ -4921,7 +5601,8 @@ function draw(alpha = 1, frameDt = 1/60) {
   const pc = REDUCE_FX() ? parallax.cam * 0.4 : parallax.cam;
 
   ctx.setTransform(pixScale, 0, 0, pixScale, 0, 0);
-  if (!pixiBaked) drawClouds(dt);
+  if (!look.hall) drawClouds(dt);
+  if (look.shape === 'bridge') drawLightning(dt);
   if (layersReady) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     blitParallax('far', -pc * 10 + shakeX * 0.3, shakeY * 0.3);
@@ -4929,7 +5610,8 @@ function draw(alpha = 1, frameDt = 1/60) {
   }
   ctx.setTransform(pixScale, 0, 0, pixScale, shakeX * 0.6 * pixScale, shakeY * 0.6 * pixScale);
   drawKeepWindows(-pc * 22);
-  drawBats(dt);
+  if (look.shape === 'bell') drawBell(-pc * 22);
+  if (look.bats) drawBats(dt);
   drawFog(false);
 
   if (layersReady) {
@@ -4938,6 +5620,13 @@ function draw(alpha = 1, frameDt = 1/60) {
   }
   ctx.setTransform(pixScale, 0, 0, pixScale, shakeX * pixScale, shakeY * pixScale);
 
+  if (lookFade > 0) {
+    // the scenery dips to dark between two ramparts; the fighters stay in view
+    ctx.globalAlpha = lookFade;
+    ctx.fillStyle = '#0b0710';
+    ctx.fillRect(-40, -40, cw + 80, ch + 80);
+    ctx.globalAlpha = 1;
+  }
   drawTorches(dt);
   drawGateBanners();
   drawGhostTrails();
@@ -4972,7 +5661,7 @@ function draw(alpha = 1, frameDt = 1/60) {
   drawFx(dt);
   for (let i = 0; i < particlePool.length; i++) particlePool[i].draw(ctx);
   drawFog(true);
-  drawMotes(dt);
+  drawAir(dt);
   if (layersReady) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     blitParallax('fg', -pc * 44 + shakeX * 1.2, layers.fgTop + shakeY);
@@ -5027,12 +5716,14 @@ window.knightGame = {
   retryRun,
   startDailyGauntlet,
   getDailySeed: getDailyGauntletDate,
+  previewRampart: (i) => { lookPreview = LOOKS[i] ? i : null; },
   getState: () => ({
     gameState,
     score,
     wave,
     isDailyGauntlet,
     currentSeed,
+    look: LOOKS.indexOf(look),
     enemies: enemies.map((en) => ({
       type: en.type,
       x: Math.round(en.x),
@@ -5112,24 +5803,10 @@ window.addEventListener('nexora:resume', _rebaseEngineClock);
         }, false);
       }
 
-      // ── PixiJS v8 Hardware WebGL Backdrop & VFX Upgrade (classic-script dynamic import) ──
-      if (typeof WebGLRenderingContext !== 'undefined' && !window.__NEXORA_DISABLE_WEBGL) {
-        import('./aegis-pixi.mjs')
-          .then((mod) => (mod && typeof mod.initAegisPixi === 'function'
-            ? mod.initAegisPixi({ hudCanvas: canvas, width: screenW, height: screenH, groundY: groundY * viewScale })
-            : null))
-          .catch(() => {})
-          .finally(() => {
-            if (!__nexoraDestroyed) {
-              draw(1, 1 / 60);
-              emitGameReadyOnce();
-              if (isPreviewMode && gameState === 'START') {
-                startQuest();
-              }
-            }
-          });
-      } else if (isPreviewMode && !__nexoraDestroyed && gameState === 'START') {
-        startQuest();
+      if (!__nexoraDestroyed) {
+        draw(1, 1 / 60);
+        emitGameReadyOnce();
+        if (isPreviewMode && gameState === 'START') startQuest();
       }
 })();
 </script>

@@ -46,7 +46,6 @@ const PRECACHE_SHARED = [
   '/games/shared/vendor/matter.min.js',
   '/vendor/three.module.min.js',
   '/vendor/GLTFLoader.js',
-  '/vendor/pixi.min.mjs',
   '/vendor/rapier2d-compat.mjs'
 ];
 
@@ -100,7 +99,6 @@ const PRECACHE_GAME_ASSETS = [
   '/games/active/neon-drift-3d/assets/alpine-props.glb',
   '/games/active/neon-drift-3d/assets/gt-proto.glb',
   '/games/active/neon-knight/index.html',
-  '/games/active/neon-knight/aegis-pixi.mjs',
   '/games/active/pixel-gridiron/index.html',
   '/games/active/quantum-pinball/index.html',
   '/games/active/retro-blocks/index.html',
