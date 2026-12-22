@@ -693,7 +693,10 @@ export default {
     "picked": "Seçildi",
     "picks_empty": "Burada henüz seçilen oyun yok.",
     "picks_title": "Beş dakikana değen yapay zekâ oyunları",
-    "picks_intro": "Seçilenler, bir kişinin telefonda oynayıp seçtiği yapay zekâ oyunlarıdır; her birinin nedenini anlatan bir satırı vardır. En yeni tüm oyunları gösterir."
+    "picks_intro": "Seçilenler, bir kişinin telefonda oynayıp seçtiği yapay zekâ oyunlarıdır; her birinin nedenini anlatan bir satırı vardır. En yeni tüm oyunları gösterir.",
+    "picks_week_this": "Bu hafta seçilenler",
+    "picks_week_last": "Geçen hafta seçilenler",
+    "picks_week_of": "{date} haftasında seçilenler"
   },
   "cplay": {
     "all_games": "Tüm oyunlar",

@@ -650,6 +650,10 @@ async function run() {
       const grid = await page.locator('#explore-results').innerText();
       expect(grid.includes('Nova Dash') && !grid.includes('Sky Hopper'), `Picks shows the wrong games: ${grid.slice(0, 160)}`);
       expect(await page.getAttribute('[data-sort="picks"]', 'aria-checked') === 'true', 'gallery did not open on Picks');
+      const week = await textOf(page, '.explore-week-head');
+      expect(/this week/i.test(week), `Picks are not grouped under this week: ${week}`);
+      const note = await textOf(page, '.ugc-card-pick-note');
+      expect(note.includes('every dash is a bet'), `the Picks card does not say why it was picked: ${note}`);
       await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
       const why = await textOf(page, '.creator-panel-pick');
       expect(why.includes('every dash is a bet'), `game page does not say why it was picked: ${why}`);

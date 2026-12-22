@@ -695,7 +695,10 @@ export default {
     "picked": "Elegido",
     "picks_empty": "Aquí todavía no hay juegos elegidos.",
     "picks_title": "Juegos de IA que valen tus cinco minutos",
-    "picks_intro": "Los elegidos son juegos hechos con IA que una persona jugó en el móvil y escogió, cada uno con una línea sobre por qué. «Más nuevos» muestra todos."
+    "picks_intro": "Los elegidos son juegos hechos con IA que una persona jugó en el móvil y escogió, cada uno con una línea sobre por qué. «Más nuevos» muestra todos.",
+    "picks_week_this": "Elegidos esta semana",
+    "picks_week_last": "Elegidos la semana pasada",
+    "picks_week_of": "Elegidos la semana del {date}"
   },
   "cplay": {
     "all_games": "Todos los juegos",

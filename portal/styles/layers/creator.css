@@ -423,6 +423,36 @@
     color: var(--accent-amber);
   }
 
+  .ugc-card-pick-note {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: 2px 0 0;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--text-secondary);
+  }
+
+  .ugc-card-pick-note svg {
+    display: inline-block;
+    vertical-align: -2px;
+    margin-inline-end: 4px;
+    color: var(--accent-amber);
+  }
+
+  .explore-week + .explore-week {
+    margin-top: 28px;
+  }
+
+  .explore-week-head {
+    margin: 0 0 12px;
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: var(--text-high);
+  }
+
   .creator-panel-pick {
     margin: 0 0 10px;
     padding: 10px 12px;

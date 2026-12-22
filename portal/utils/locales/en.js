@@ -699,7 +699,10 @@ export default {
     "picked": "Picked",
     "picks_empty": "Nothing picked here yet.",
     "picks_title": "AI games worth your five minutes",
-    "picks_intro": "Picks are games made with AI that a person played on a phone and chose, each with a line on why. Newest shows every game."
+    "picks_intro": "Picks are games made with AI that a person played on a phone and chose, each with a line on why. Newest shows every game.",
+    "picks_week_this": "Picked this week",
+    "picks_week_last": "Picked last week",
+    "picks_week_of": "Picked the week of {date}"
   },
   "cplay": {
     "all_games": "All games",

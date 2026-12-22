@@ -33,7 +33,7 @@ function countLabel(n, key) {
 
 const PICK_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
 
-export function renderCreatorGameCard(game, { showState = false } = {}) {
+export function renderCreatorGameCard(game, { showState = false, pickNote = false } = {}) {
   const { hue, pattern } = coverSeed(game.id);
   const coverUrl = safeCoverUrl(game.cover);
   const stateLabel = {
@@ -51,9 +51,12 @@ export function renderCreatorGameCard(game, { showState = false } = {}) {
     Number(game.plays) > 0 ? countLabel(game.plays, 'plays') : '',
     Number(game.likes) > 0 ? countLabel(game.likes, 'likes') : ''
   ].filter(Boolean).join(' · ');
+  // In the Picks view the card carries the line on why it was picked, not just the chip.
+  const note = pickNote && game.pickedAt && game.pickNote ? String(game.pickNote) : '';
+  const pickAria = game.pickedAt ? `. ${i18n.t('creator.picked')}${note ? `: ${note}` : ''}` : '';
   return `
     <article class="ugc-card" data-game-id="${escapeAttribute(game.id)}">
-      <a class="ugc-card-link" href="/g/${encodeURIComponent(game.id)}" data-link aria-label="${escapeAttribute(i18n.t('creator.card_aria', { title: game.title, author: game.author, tool: toolLabel(game.tool) }) + (game.pickedAt ? `. ${i18n.t('creator.picked')}` : '') + (game.hasPrompt ? `. ${i18n.t('creator.prompt_shared')}` : ''))}">
+      <a class="ugc-card-link" href="/g/${encodeURIComponent(game.id)}" data-link aria-label="${escapeAttribute(i18n.t('creator.card_aria', { title: game.title, author: game.author, tool: toolLabel(game.tool) }) + pickAria + (game.hasPrompt ? `. ${i18n.t('creator.prompt_shared')}` : ''))}">
         <div class="ugc-cover${coverUrl ? ' ugc-cover--picture' : ''}" data-hue="${hue}" data-pattern="${pattern}" aria-hidden="true">
           ${coverUrl
             ? `<img class="ugc-cover-img" src="${escapeAttribute(coverUrl)}" alt="" loading="lazy" decoding="async" width="480" height="300">`
@@ -68,7 +71,9 @@ export function renderCreatorGameCard(game, { showState = false } = {}) {
             <span class="ugc-card-author">${escapeHtml(game.author)}</span>
             ${statsText ? `<span class="ugc-card-stats">${escapeHtml(statsText)}</span>` : ''}
           </div>
-          ${game.pickedAt ? `<span class="ugc-card-pick">${PICK_ICON}${escapeHtml(i18n.t('creator.picked'))}</span>` : ''}
+          ${note
+            ? `<p class="ugc-card-pick-note">${PICK_ICON}<span>${escapeHtml(note)}</span></p>`
+            : (game.pickedAt ? `<span class="ugc-card-pick">${PICK_ICON}${escapeHtml(i18n.t('creator.picked'))}</span>` : '')}
           ${showState && (stateText || jamText) ? `<span class="ugc-card-states">${stateText ? `<span class="ugc-card-state" data-state="${escapeAttribute(game.visibility)}">${escapeHtml(stateText)}</span>` : ''}${jamText ? `<span class="ugc-card-state" data-state="jam">${escapeHtml(jamText)}</span>` : ''}</span>` : ''}
         </div>
       </a>

@@ -695,7 +695,10 @@ export default {
     "picked": "Ausgewählt",
     "picks_empty": "Hier ist noch nichts ausgewählt.",
     "picks_title": "KI-Spiele, die deine fünf Minuten wert sind",
-    "picks_intro": "Ausgewählt sind KI-Spiele, die ein Mensch auf dem Handy gespielt und ausgesucht hat, jeweils mit einem Satz dazu. Neueste zeigt alle Spiele."
+    "picks_intro": "Ausgewählt sind KI-Spiele, die ein Mensch auf dem Handy gespielt und ausgesucht hat, jeweils mit einem Satz dazu. Neueste zeigt alle Spiele.",
+    "picks_week_this": "Diese Woche ausgewählt",
+    "picks_week_last": "Letzte Woche ausgewählt",
+    "picks_week_of": "Ausgewählt in der Woche vom {date}"
   },
   "cplay": {
     "all_games": "Alle Spiele",

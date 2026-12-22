@@ -31,6 +31,26 @@ import { jt, themeTitle } from '../creator/jamText.js';
 const ct = (key, params) => i18n.t(`creator.${key}`, params);
 
 const SPONSOR_TILE_AFTER = 6;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Local midnight on the Monday of the week that holds `ms`. */
+function weekStart(ms) {
+  const d = new Date(ms);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d.getTime();
+}
+
+/** "Picked this week", "Picked last week" or "Picked the week of Dec 8". */
+function weekLabel(start, now = Date.now()) {
+  const weeksAgo = Math.round((weekStart(now) - start) / WEEK_MS);
+  if (weeksAgo <= 0) return ct('picks_week_this');
+  if (weeksAgo === 1) return ct('picks_week_last');
+  const d = new Date(start);
+  const opts = { month: 'short', day: 'numeric' };
+  if (d.getFullYear() !== new Date(now).getFullYear()) opts.year = 'numeric';
+  return ct('picks_week_of', { date: new Intl.DateTimeFormat(i18n.getLocale() || 'en', opts).format(d) });
+}
 
 export class ExploreView {
   constructor(params, router) {
@@ -214,18 +234,33 @@ export class ExploreView {
           <a href="/" data-link class="btn-cyber">${escapeHtml(ct('add_your_game'))}</a>
         </div>`;
     } else {
-      const cards = this.games.map(g => renderCreatorGameCard(g));
+      const picks = this.sort === 'picks';
       // One labelled sponsor tile after the sixth game, only once the gallery has enough games
       // that it never crowds them out.
-      if (cards.length > SPONSOR_TILE_AFTER) {
+      let tile = '';
+      if (this.games.length > SPONSOR_TILE_AFTER) {
         if (this._sponsor === undefined) this._sponsor = pickCampaign('gallery-tile');
         // The house "advertise here" tile stays off the gallery: only a booked sponsor shows.
-        const tile = this._sponsor && this._sponsor.kind !== 'house'
-          ? renderSponsorMarkup(this._sponsor, 'gallery-tile', { variant: 'tile' })
+        tile = this._sponsor && this._sponsor.kind !== 'house'
+          ? `<div class="ugc-card sponsor-tile-wrap">${renderSponsorMarkup(this._sponsor, 'gallery-tile', { variant: 'tile' })}</div>`
           : '';
-        if (tile) cards.splice(SPONSOR_TILE_AFTER, 0, `<div class="ugc-card sponsor-tile-wrap">${tile}</div>`);
       }
-      target.innerHTML = `<div class="ugc-grid">${cards.join('')}</div>`;
+      // Picks come in weeks, newest first, each card with the line on why it was picked.
+      const groups = [];
+      this.games.forEach((g, i) => {
+        const key = picks ? weekStart(Number(g.pickedAt) || 0) : 0;
+        if (!groups.length || groups[groups.length - 1].key !== key) groups.push({ key, cards: [] });
+        const cards = groups[groups.length - 1].cards;
+        cards.push(renderCreatorGameCard(g, { pickNote: picks }));
+        if (tile && i + 1 === SPONSOR_TILE_AFTER) cards.push(tile);
+      });
+      target.innerHTML = picks
+        ? groups.map(gr => `
+          <section class="explore-week">
+            <h2 class="explore-week-head">${escapeHtml(weekLabel(gr.key))}</h2>
+            <div class="ugc-grid">${gr.cards.join('')}</div>
+          </section>`).join('')
+        : `<div class="ugc-grid">${groups[0].cards.join('')}</div>`;
       trackSponsorElement(target.querySelector('[data-sponsor-id]'));
     }
     document.getElementById('explore-more-wrap')?.classList.toggle('hidden', !this.hasMore);
