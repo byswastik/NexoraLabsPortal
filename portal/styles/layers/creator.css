@@ -43,7 +43,6 @@
   .byog-hero-title {
     margin: 0;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: clamp(1.35rem, 1.05rem + 1vw, 1.85rem);
     line-height: 1.15;
     font-weight: 800;
@@ -117,7 +116,6 @@
 
   .byog-hero-drop-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-weight: 800;
     font-size: 0.98rem;
     color: var(--text-high);
@@ -348,7 +346,6 @@
     max-width: 86%;
     text-align: center;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: clamp(1.25rem, 2.2vw, 1.7rem);
     font-weight: 800;
     line-height: 1.12;
@@ -394,7 +391,6 @@
   .ugc-card-title {
     margin: 0;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.98rem;
     font-weight: 800;
     line-height: 1.35;
@@ -602,7 +598,6 @@
   .creator-sheet-head h2 {
     margin: 0;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.3rem;
     font-weight: 800;
     letter-spacing: -0.02em;
@@ -989,7 +984,6 @@
   .creator-board-title {
     margin: 0;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.05rem;
     font-weight: 800;
     color: var(--text-high);
@@ -1118,7 +1112,6 @@
   .creator-profile-head h1 {
     margin: 0;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem);
     font-weight: 800;
     letter-spacing: -0.03em;
@@ -1525,7 +1518,6 @@
 
   .sponsor-tile-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-weight: 700;
     font-size: 1.02rem;
     line-height: 1.3;
@@ -1592,7 +1584,6 @@
 
   .advertise-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: clamp(1.8rem, 4vw, 2.6rem);
     line-height: 1.15;
     margin: 0 0 14px;
@@ -1624,7 +1615,6 @@
 
   .advertise-section-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.15rem;
     margin: 0 0 10px;
   }

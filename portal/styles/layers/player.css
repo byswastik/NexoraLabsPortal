@@ -87,7 +87,6 @@
 
   .challenge-banner-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.94rem;
     font-weight: 800;
     color: var(--accent-primary);
@@ -227,7 +226,6 @@
 
   .player-loading-label {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.96rem;
     font-weight: 600;
   }
@@ -344,7 +342,6 @@
 
   .player-game-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.12rem;
     font-weight: 800;
     letter-spacing: -0.02em;
@@ -500,7 +497,6 @@
     align-items: center;
     gap: 8px;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.92rem;
     font-weight: 800;
     color: var(--text-high);
@@ -554,7 +550,6 @@
 
   .quick-play-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.84rem;
     font-weight: 700;
     color: var(--text-high);
@@ -710,7 +705,6 @@
     align-items: center;
     gap: 8px;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.05rem;
     font-weight: 800;
     letter-spacing: -0.015em;
@@ -720,7 +714,6 @@
 
   .player-section-subhead {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.94rem;
     font-weight: 700;
     color: var(--text-high);
@@ -914,7 +907,6 @@
 
   .faq-item h3 {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.94rem;
     font-weight: 700;
     color: var(--text-high);
@@ -1262,7 +1254,6 @@
 
   .nexora-slot-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-weight: 700;
     font-size: 0.88rem;
     color: var(--text-primary);
@@ -1326,7 +1317,6 @@
 
   .player-not-found-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     color: var(--accent-primary);
     margin-bottom: 12px;
   }
@@ -1501,7 +1491,6 @@
 
   .player-timeout-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     color: var(--text-high);
     margin-bottom: 8px;
   }
@@ -1636,7 +1625,6 @@
 
   .next-drawer-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.98rem;
     font-weight: 800;
     color: var(--text-high);

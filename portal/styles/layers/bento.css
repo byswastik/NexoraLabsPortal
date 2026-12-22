@@ -180,7 +180,6 @@
     padding: 3px 9px;
     border-radius: var(--radius-pill);
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.66rem;
     font-weight: 800;
     letter-spacing: 0.03em;
@@ -214,7 +213,6 @@
     background: rgba(255, 255, 255, 0.92);
     color: #0f172a;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.7rem;
     font-weight: 800;
     opacity: 0;
@@ -243,7 +241,6 @@
 
   .card-info-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.94rem;
     font-weight: 700;
     letter-spacing: -0.015em;
@@ -378,7 +375,6 @@
 
   .mobile-card-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-weight: 700;
     font-size: 0.92rem;
     color: var(--text-high);
@@ -409,7 +405,6 @@
     justify-content: space-between;
     gap: 12px;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.15rem;
     font-weight: 800;
     letter-spacing: -0.02em;
@@ -479,7 +474,6 @@
     align-items: center;
     gap: 8px;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.05rem;
     font-weight: 800;
     letter-spacing: -0.02em;
@@ -636,7 +630,6 @@
 
   .playlist-card h4 {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1rem;
     font-weight: 700;
     color: var(--text-high);
@@ -660,7 +653,6 @@
     background: var(--accent-primary);
     color: #ffffff;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.86rem;
     font-weight: 700;
     text-decoration: none;
@@ -699,7 +691,6 @@
 
   .category-hero-card h1 {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: clamp(1.35rem, 2.5vw, 1.85rem);
     font-weight: 800;
     letter-spacing: -0.025em;
@@ -726,7 +717,6 @@
 
   .category-head h1 {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: clamp(1.6rem, 3vw, 2.3rem);
     font-weight: 800;
     letter-spacing: -0.025em;
@@ -1011,7 +1001,6 @@
 
   .byog-home-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.08rem;
     font-weight: 800;
     color: var(--text-high);
@@ -1145,7 +1134,6 @@
 
   .home-intro-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: clamp(1.35rem, 1rem + 1.2vw, 1.9rem);
     font-weight: 800;
     letter-spacing: -0.03em;
@@ -1293,7 +1281,6 @@
 
   .home-stage-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: clamp(2.4rem, 1.4rem + 3.4vw, 4.6rem);
     font-weight: 800;
     letter-spacing: -0.04em;
@@ -1318,7 +1305,6 @@
     background: var(--accent-play);
     color: var(--on-play);
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.02rem;
     font-weight: 800;
     box-shadow: 0 12px 34px rgba(255, 180, 40, 0.38);
@@ -1434,7 +1420,6 @@
 
   .home-stage-pick-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.95rem;
     font-weight: 800;
     line-height: 1.2;
@@ -1673,7 +1658,6 @@
   .home-kinds-title {
     margin-bottom: 14px;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     /* Same size as the other home section headings (.section-title h2). */
     font-size: 1.6rem;
     line-height: 1.15;
@@ -1811,7 +1795,6 @@
 
   .home-kind-label {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.35rem;
     font-weight: 800;
     letter-spacing: -0.02em;

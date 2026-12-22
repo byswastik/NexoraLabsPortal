@@ -276,7 +276,6 @@
   .share-header h2,
   .profile-modal-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.18rem;
     font-weight: 800;
     color: var(--text-high);
@@ -307,7 +306,6 @@
 
   .quest-info h4 {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.94rem;
     font-weight: 700;
     color: var(--text-high);
@@ -376,7 +374,6 @@
 
   .streak-panel-head h3 {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.94rem;
     font-weight: 700;
   }
@@ -564,7 +561,6 @@
 
   .consent-banner-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-weight: 700;
     font-size: 0.94rem;
     color: var(--text-high);
@@ -868,7 +864,6 @@
     background: var(--bg-surface-alt);
     color: var(--text-high);
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.86rem;
     font-weight: 700;
     text-decoration: none;
@@ -1047,7 +1042,6 @@
 
   .consent-modal-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.25rem;
     font-weight: 800;
     color: var(--text-high);
@@ -1220,7 +1214,6 @@
   .pwa-prompt-title,
   .pwa-ios-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.35rem;
     font-weight: 800;
     margin-bottom: 8px;
@@ -1550,7 +1543,6 @@
 
   .legal-page-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: clamp(1.7rem, 3.2vw, 2.2rem);
     font-weight: 800;
     color: var(--text-high);
@@ -1607,7 +1599,6 @@
 
   .legal-content-card h2 {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     color: var(--text-high);
     font-size: 1.35rem;
     font-weight: 700;
@@ -1745,7 +1736,6 @@
 
   .byog-header-title-group h2 {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.24rem;
     font-weight: 800;
     color: var(--text-high);
@@ -1832,7 +1822,6 @@
 
   .byog-dropzone-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.98rem;
     font-weight: 700;
   }
@@ -1866,7 +1855,6 @@
 
   .byog-section-head h3 {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.94rem;
     font-weight: 800;
     color: var(--text-high);
@@ -1943,7 +1931,6 @@
     background: var(--accent-primary-soft);
     color: var(--accent-primary);
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-weight: 800;
     font-size: 0.85rem;
     display: inline-flex;
@@ -1958,7 +1945,6 @@
 
   .byog-vault-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.9rem;
     font-weight: 700;
     color: var(--text-high);
@@ -2076,7 +2062,6 @@
 
   .byog-toolkit-name {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.84rem;
     font-weight: 800;
     color: var(--text-high);
