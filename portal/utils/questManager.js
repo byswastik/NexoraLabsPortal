@@ -7,6 +7,7 @@
 import { addXP } from './xpManager.js';
 import { showToast } from '../components/Toast.js';
 import { i18n } from './i18n.js';
+import { MEDAL_TARGETS } from './medalTargets.js';
 
 /** A quest's title or description in the player's language; falls back to the stored English text. */
 export function questText(q, field = 'title') {
@@ -20,25 +21,6 @@ const STORAGE_KEY = 'nexora_daily_quests';
 function getUtcDateString() {
   return new Date().toISOString().split('T')[0];
 }
-
-const GAME_MIN_SCORE_MAP = {
-  'neon-chess': 1,
-  'glitch-dungeon': 1,
-  'water-sort': 1,
-  'laser-path': 1,
-  'draw-to-smash': 1,
-  'stickman-rope': 1,
-  'synthwave-tennis': 3,
-  'cyber-rogue': 3,
-  'pixel-gridiron': 7,
-  'word-block': 10,
-  'neon-knight': 15,
-  'grid-overload': 15,
-  'retro-blocks': 20,
-  'cyber-drifter-2099': 25,
-  'neon-drift-3d': 50,
-  'quantum-pinball': 50
-};
 
 const QUEST_POOL = [
   { id: 'play_3_games',    title: 'Catalog Explorer',       desc: 'Actively play 3 distinct titles for 15s+ today',         type: 'play_games',      target: 3, reward: 150, pinned: true },
@@ -198,10 +180,10 @@ export class QuestManager {
 
     quests.forEach(q => {
       if (q.type === 'score_points' && !q.claimed) {
-        const perGameMin = gameId && Object.prototype.hasOwnProperty.call(GAME_MIN_SCORE_MAP, gameId)
-          ? GAME_MIN_SCORE_MAP[gameId]
-          : null;
-        const threshold = perGameMin !== null ? perGameMin : (q.minScore || 25);
+        // Built-in games: a bronze medal score. Community games have no medals, so a small fixed score.
+        const threshold = gameId && Object.prototype.hasOwnProperty.call(MEDAL_TARGETS, gameId)
+          ? MEDAL_TARGETS[gameId][0]
+          : (q.minScore || 25);
         if (val >= threshold && q.progress < q.target) {
           q.progress = 1;
           changed = true;

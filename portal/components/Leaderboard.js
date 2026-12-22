@@ -1,29 +1,10 @@
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { i18n } from '../utils/i18n.js';
-
-const PAR_THRESHOLDS = {
-  'neon-chess': [1, 3, 10],
-  'glitch-dungeon': [5, 15, 40],
-  'water-sort': [3, 10, 25],
-  'laser-path': [3, 10, 25],
-  'draw-to-smash': [3, 10, 25],
-  'stickman-rope': [5, 15, 35],
-  'synthwave-tennis': [5, 15, 30],
-  'cyber-rogue': [10, 35, 80],
-  'pixel-gridiron': [14, 28, 49],
-  'word-block': [50, 150, 400],
-  'neon-knight': [50, 150, 400],
-  'grid-overload': [50, 150, 350],
-  'retro-blocks': [100, 500, 1500],
-  'cyber-drifter-2099': [100, 350, 900],
-  'neon-drift-3d': [250, 800, 2000],
-  'quantum-pinball': [500, 2000, 6000]
-};
+import { medalTargets } from '../utils/medalTargets.js';
 
 export function getParTargetsForGame(gameId) {
-  const [bronze, silver, gold] = PAR_THRESHOLDS[gameId] || [25, 100, 300];
-  return { bronze, silver, gold };
+  return medalTargets(gameId);
 }
 
 /** A tab's label in the player's language, with the English label kept for when a word is missing. */

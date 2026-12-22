@@ -16,19 +16,19 @@
   "games": {
     "neon-drift-3d": { "maxScore": 500000, "maxPps": 200 },
     "neon-knight": { "maxScore": 500000, "maxPps": 800 },
-    "draw-to-smash": { "maxScore": 250000, "maxPps": 1200 },
+    "draw-to-smash": { "maxScore": 100000, "maxPps": 20000 },
     "pixel-gridiron": { "maxScore": 200000, "maxPps": 600 },
     "neon-chess": { "maxScore": 50000, "maxPps": 500 },
     "retro-blocks": { "maxScore": 1000000, "maxPps": 1500 },
-    "laser-path": { "maxScore": 250000, "maxPps": 1200 },
+    "laser-path": { "maxScore": 1000000, "maxPps": 20000 },
     "cyber-rogue": { "maxScore": 500000, "maxPps": 800 },
-    "glitch-dungeon": { "maxScore": 250000, "maxPps": 800 },
+    "glitch-dungeon": { "maxScore": 25000, "maxPps": 5000 },
     "grid-overload": { "maxScore": 1000000, "maxPps": 1500 },
     "synthwave-tennis": { "maxScore": 50000, "maxPps": 300 },
     "cyber-drifter-2099": { "maxScore": 500000, "maxPps": 600 },
     "quantum-pinball": { "maxScore": 1000000, "maxPps": 2500 },
     "stickman-rope": { "maxScore": 500000, "maxPps": 800 },
-    "water-sort": { "maxScore": 250000, "maxPps": 1000 },
+    "water-sort": { "maxScore": 200000, "maxPps": 20000 },
     "word-block": { "maxScore": 250000, "maxPps": 1000 }
   }
 }
