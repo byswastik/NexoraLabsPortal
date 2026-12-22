@@ -4369,7 +4369,7 @@ function paintBarrel(g, sz) {
   g.lineWidth = 1;
   g.strokeRect(-hw * 1.2, -sz * 0.17, hw * 2.4, sz * 0.34);
   g.fillStyle = '#1e293b';
-  g.font = `900 ${Math.round(sz * 0.3)}px system-ui, sans-serif`;
+  g.font = `900 ${Math.round(sz * 0.3)}px 'Plus Jakarta Sans', system-ui, sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText('TNT', 0, sz * 0.01);
@@ -4657,7 +4657,7 @@ framePacer = new NexoraEngine({
       ctx.bezierCurveTo(badgeX - 30, badgeY, badgeX - 28, badgeY - 3, badgeX - 24, badgeY - 9);
       ctx.fill();
       ctx.fillStyle = inkCol;
-      ctx.font = '800 12px system-ui, sans-serif';
+      ctx.font = "800 12px 'Plus Jakarta Sans', system-ui, sans-serif";
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(`${inkLeftPct}%`, badgeX - 12, badgeY - 2);
@@ -5867,7 +5867,7 @@ function renderPuzzleBuilderCanvas() {
       pbCtx.strokeRect(-bw / 2, -bh / 2, bw, bh);
       if (it.type === 'hazard') {
         pbCtx.fillStyle = '#fef08a';
-        pbCtx.font = 'bold 9px sans-serif';
+        pbCtx.font = "800 9px 'Plus Jakarta Sans', system-ui, sans-serif";
         pbCtx.textAlign = 'center';
         pbCtx.textBaseline = 'middle';
         pbCtx.fillText('TNT', 0, 0);

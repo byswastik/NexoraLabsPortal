@@ -2655,7 +2655,7 @@ function drawStands(surf) {
     if (h > 14) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = `900 ${Math.max(7, Math.round(h * 0.46))}px system-ui, sans-serif`;
+      ctx.font = `900 ${Math.max(7, Math.round(h * 0.46))}px 'Plus Jakarta Sans', system-ui, sans-serif`;
       if (gameState === 'START') {
         ctx.fillStyle = '#d9f93b';
         ctx.fillText('GRAND SLAM', sTL.x + w / 2, sBR.y + h * 0.52);
@@ -3264,7 +3264,7 @@ function drawKeycap(x, y, label, alpha, size) {
 }
 
 function drawHintPill(x, y, text, alpha) {
-  ctx.font = '800 15px system-ui, sans-serif';
+  ctx.font = `800 15px 'Plus Jakarta Sans', system-ui, sans-serif`;
   const w = ctx.measureText(text).width + 26;
   ctx.fillStyle = `rgba(10, 16, 48, ${0.85 * alpha})`;
   ctx.beginPath();
@@ -3303,19 +3303,19 @@ function drawMoveHint(pl, alpha, keysLabel, isFar) {
     return;
   }
   const y = g.y - 150 * u - 26 + bob;
-  ctx.font = '900 16px system-ui, sans-serif';
+  ctx.font = `900 16px 'Plus Jakarta Sans', system-ui, sans-serif`;
   const k1 = keysLabel[0], k2 = keysLabel[1];
   const gap = 8;
   const w1 = Math.max(34, ctx.measureText(k1).width + 16), w2 = Math.max(34, ctx.measureText(k2).width + 16);
-  ctx.font = '800 15px system-ui, sans-serif';
+  ctx.font = `800 15px 'Plus Jakarta Sans', system-ui, sans-serif`;
   const label = 'Move';
   const lw = ctx.measureText(label).width;
   const total = w1 + w2 + lw + gap * 2 + 4;
   let x = g.x - total / 2;
-  ctx.font = '900 16px system-ui, sans-serif';
+  ctx.font = `900 16px 'Plus Jakarta Sans', system-ui, sans-serif`;
   drawKeycap(x + w1 / 2, y, k1, alpha, 34); x += w1 + 4;
   drawKeycap(x + w2 / 2, y, k2, alpha, 34); x += w2 + gap;
-  ctx.font = '800 15px system-ui, sans-serif';
+  ctx.font = `800 15px 'Plus Jakarta Sans', system-ui, sans-serif`;
   ctx.textAlign = 'left';
   ctx.fillStyle = `rgba(10, 16, 48, ${0.6 * alpha})`;
   ctx.fillText(label, x + 1, y + 2);
@@ -3331,15 +3331,15 @@ function drawShotHint(alpha) {
   const y = g.y - 150 * u - 70;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '800 15px system-ui, sans-serif';
+  ctx.font = `800 15px 'Plus Jakarta Sans', system-ui, sans-serif`;
   const parts = [['W', 'Topspin'], ['S', 'Slice'], ['Q', 'Lob']];
   const widths = parts.map(p => 34 + 6 + ctx.measureText(p[1]).width);
   const total = widths.reduce((a, b) => a + b, 0) + 14 * (parts.length - 1);
   let x = Math.max(8, Math.min(width - total - 8, g.x - total / 2));
   for (let i = 0; i < parts.length; i++) {
-    ctx.font = '900 16px system-ui, sans-serif';
+    ctx.font = `900 16px 'Plus Jakarta Sans', system-ui, sans-serif`;
     drawKeycap(x + 17, y, parts[i][0], alpha, 34);
-    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.font = `800 15px 'Plus Jakarta Sans', system-ui, sans-serif`;
     ctx.textAlign = 'left';
     ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
     ctx.fillText(parts[i][1], x + 40, y + 1);
@@ -3366,7 +3366,7 @@ function drawBanner() {
   ctx.globalAlpha = Math.max(0, alpha);
   ctx.translate(width / 2 + slide * width * 0.9, y);
   ctx.transform(1, 0, -0.18, 1, 0, 0);
-  ctx.font = `900 italic ${titleSize}px system-ui, sans-serif`;
+  ctx.font = `900 italic ${titleSize}px 'Plus Jakarta Sans', system-ui, sans-serif`;
   const tw = ctx.measureText(banner.title).width;
   const bw = Math.min(width - 24, tw + 80);
   ctx.fillStyle = 'rgba(10, 16, 48, 0.92)';
@@ -3382,13 +3382,13 @@ function drawBanner() {
   ctx.translate(width / 2 + slide * width * 0.9, y);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `900 italic ${titleSize}px system-ui, sans-serif`;
+  ctx.font = `900 italic ${titleSize}px 'Plus Jakarta Sans', system-ui, sans-serif`;
   ctx.fillStyle = '#0a1030';
   ctx.fillText(banner.title, 2, bh / 2 + 2);
   ctx.fillStyle = '#ffffff';
   ctx.fillText(banner.title, 0, bh / 2);
   if (banner.sub) {
-    ctx.font = `800 ${small ? 15 : 16}px system-ui, sans-serif`;
+    ctx.font = `800 ${small ? 15 : 16}px 'Plus Jakarta Sans', system-ui, sans-serif`;
     const sw = ctx.measureText(banner.sub).width + 24;
     ctx.fillStyle = 'rgba(10, 16, 48, 0.92)';
     ctx.fillRect(-sw / 2, bh + 10, sw, 28);
@@ -3482,7 +3482,7 @@ function render() {
   for (const pop of popups) {
     const grow = 1 + 0.5 * (1 - easeOutBack(Math.min(1, pop.t / 0.22)));
     ctx.globalAlpha = Math.max(0, Math.min(1, pop.life));
-    ctx.font = `900 italic ${Math.round(pop.size * grow)}px system-ui, sans-serif`;
+    ctx.font = `900 italic ${Math.round(pop.size * grow)}px 'Plus Jakarta Sans', system-ui, sans-serif`;
     ctx.strokeStyle = '#0a1030';
     ctx.lineWidth = 5;
     ctx.strokeText(pop.text, pop.x, pop.y);

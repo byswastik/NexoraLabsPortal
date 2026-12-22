@@ -2939,7 +2939,7 @@
           ctx.stroke();
 
           ctx.fillStyle = '#ffffff';
-          ctx.font = `bold ${Math.round(b.radius * 0.6)}px sans-serif`;
+          ctx.font = `bold ${Math.round(b.radius * 0.6)}px 'Plus Jakarta Sans', system-ui, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(b.label, b.x, b.y);

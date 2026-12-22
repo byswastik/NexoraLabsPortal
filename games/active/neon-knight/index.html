@@ -1504,8 +1504,16 @@ class FloatNotice {
     c.lineWidth = 4;
     c.strokeStyle = '#1b1020';
     // Scaled by 1/viewScale so the text keeps the same on-screen size on phones.
-    const x = this.x, y = this.y;
+    let x = this.x;
+    const y = this.y;
     const k = pop / (viewScale || 1);
+    // Words that start at the gate or the wall's edge move in until all of them shows
+    const m = c.getTransform ? c.getTransform() : null;
+    if (m && m.a > 0) {
+      const half = (c.measureText(this.text).width / 2 + 8) * k;
+      const left = -m.e / m.a + half, right = (c.canvas.width - m.e) / m.a - half;
+      if (left < right) x = Math.max(left, Math.min(right, x));
+    }
     c.translate(x, y); c.scale(k, k);
     c.strokeText(this.text, 0, 0);
     c.fillStyle = this.color;

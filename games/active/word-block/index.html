@@ -1249,7 +1249,7 @@ function drawLooseTile(o, x, y, s, ch, pts, rot) {
   o.textBaseline = 'middle';
   o.font = '800 ' + Math.round(s * 0.56) + 'px Alegreya, Georgia, "Times New Roman", serif';
   o.fillText(ch, -s * 0.03, -s * 0.02);
-  o.font = '700 ' + Math.round(s * 0.2) + 'px system-ui, sans-serif';
+  o.font = '700 ' + Math.round(s * 0.2) + "px 'Plus Jakarta Sans', system-ui, sans-serif";
   o.fillText(String(pts), s * 0.3, s * 0.3);
   // dim so it reads as set dressing, not as a tile in play
   o.fillStyle = 'rgba(60, 20, 6, 0.28)';
