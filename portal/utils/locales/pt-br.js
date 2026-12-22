@@ -265,7 +265,8 @@ export default {
     "open_quests": "Abrir Missões",
     "offline_vault": "Funciona offline",
     "offline_empty_title": "Ainda não há jogos salvos para jogar offline",
-    "offline_empty_body": "Abra um jogo uma vez online e ele também vai rodar offline aqui."
+    "offline_empty_body": "Abra um jogo uma vez online e ele também vai rodar offline aqui.",
+    "tile_best": "Recorde {score}"
   },
   "player": {
     "quick_play": "JOGO RÁPIDO",

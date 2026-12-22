@@ -7,6 +7,7 @@
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards, thumbnailDecoder, VideoHoverController } from '../components/GameCard.js';
+import { renderResumeTile } from '../components/ResumeTile.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { Prefetcher } from '../utils/prefetcher.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
@@ -378,11 +379,11 @@ export class HomeView {
     const hasFavs = favoriteGames.length > 0;
 
     const recentMarkup = hasRecents
-      ? recentGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('')
+      ? recentGames.map(g => renderResumeTile(g)).join('')
       : '';
 
     const favoritesMarkup = hasFavs
-      ? favoriteGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('')
+      ? favoriteGames.map(g => renderResumeTile(g)).join('')
       : '';
 
     const categories = ['racing', 'action', 'puzzle', 'arcade', '2-player'];
@@ -427,7 +428,7 @@ export class HomeView {
               <span id="shelf-recent-title">${escapeHtml(i18n.t('home.jump_back_in'))}</span>
               <span class="shelf-pill-badge" id="shelf-recent-badge">${recentGames.length}</span>
             </div>
-            ${recentGames.length > 4 ? `
+            ${recentGames.length > 5 ? `
             <div class="shelf-actions">
               <button type="button" class="shelf-nav-btn shelf-prev" data-target="shelf-recent-track" aria-label="${escapeAttribute(i18n.t('common.previous'))}">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
@@ -450,7 +451,7 @@ export class HomeView {
               <span>${escapeHtml(i18n.t('home.favorites'))}</span>
               <span class="shelf-pill-badge" id="shelf-favorites-badge">${favoriteGames.length}</span>
             </div>
-            ${favoriteGames.length > 4 ? `
+            ${favoriteGames.length > 5 ? `
             <div class="shelf-actions">
               <button type="button" class="shelf-nav-btn shelf-prev" data-target="shelf-fav-track" aria-label="${escapeAttribute(i18n.t('common.previous'))}">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
@@ -484,7 +485,7 @@ export class HomeView {
             <h2 class="section-title-group" id="home-played-title">${escapeHtml(hp('played_title'))}</h2>
             <button type="button" class="player-tag" id="home-played-clear">${escapeHtml(hp('played_clear'))}</button>
           </div>
-          <div class="ugc-row" id="home-played-track"></div>
+          <div class="shelf-track" id="home-played-track"></div>
         </section>
 
         <div class="section-title home-starter-title">
@@ -541,12 +542,6 @@ export class HomeView {
       const pct = Math.max(0, Math.min(100, Number(roadFill.dataset.pct) || 0));
       roadFill.style.setProperty('--road-fill', String(pct / 100));
     }
-
-    const recentTrack = document.getElementById('shelf-recent-track');
-    if (recentTrack) initGameCards(recentTrack);
-
-    const favTrack = document.getElementById('shelf-fav-track');
-    if (favTrack) initGameCards(favTrack);
 
     this._shelfNavHandler = (e) => {
       const btn = e.target.closest('.shelf-nav-btn');
@@ -779,8 +774,7 @@ export class HomeView {
       track.innerHTML = '';
     } else {
       if (shelf) shelf.classList.remove('hidden');
-      track.innerHTML = favGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('');
-      initGameCards(track);
+      track.innerHTML = favGames.map(g => renderResumeTile(g)).join('');
     }
   }
 
@@ -802,8 +796,7 @@ export class HomeView {
       if (shelf) shelf.classList.remove('hidden');
       if (badge) badge.textContent = recentGames.length;
       if (titleEl) titleEl.textContent = i18n.t('home.jump_back_in');
-      track.innerHTML = recentGames.map((g, i) => renderGameCard(g, { staggerIndex: i, cardSize: '1x1' })).join('');
-      initGameCards(track);
+      track.innerHTML = recentGames.map(g => renderResumeTile(g)).join('');
     }
   }
 

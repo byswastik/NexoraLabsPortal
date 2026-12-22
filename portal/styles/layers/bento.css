@@ -516,12 +516,91 @@
   .shelf-track {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(175px, 195px);
-    grid-template-rows: 175px;
-    gap: 14px;
+    grid-auto-columns: 232px;
+    justify-content: start;
+    gap: 12px;
     overflow-x: auto;
-    padding-bottom: 6px;
-    scrollbar-width: thin;
+    padding: 2px 2px 6px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .shelf-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* A game the player already knows: small, so the whole grid stays near the top */
+  .resume-tile {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding-block: 6px;
+    padding-inline: 6px 12px;
+    border-radius: var(--radius-md);
+    border: var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-high);
+    text-decoration: none;
+    scroll-snap-align: start;
+    transition: background-color 160ms ease, transform 220ms var(--ease-out-expo);
+  }
+
+  .resume-tile:hover {
+    background: var(--bg-surface-alt);
+    transform: translateY(-2px);
+  }
+
+  .resume-tile-img {
+    display: block;
+    width: 76px;
+    height: 57px;
+    aspect-ratio: auto;
+    object-fit: cover;
+    overflow: hidden;
+    border-radius: calc(var(--radius-md) - 4px);
+  }
+
+  .resume-tile-copy {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .resume-tile-title {
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .resume-tile-meta {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-medium);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .resume-tile-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .resume-tile-stars svg {
+    color: var(--accent-play);
+  }
+
+  @media (max-width: 640px) {
+    .shelf-track {
+      grid-auto-columns: 206px;
+    }
   }
 
   .glass-panel {

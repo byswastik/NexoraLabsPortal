@@ -265,7 +265,8 @@ export default {
     "open_quests": "Ouvrir les Quêtes",
     "offline_vault": "Hors ligne",
     "offline_empty_title": "Aucun jeu enregistré hors ligne pour l'instant",
-    "offline_empty_body": "Ouvrez un jeu une fois en ligne et il marchera aussi hors ligne ici."
+    "offline_empty_body": "Ouvrez un jeu une fois en ligne et il marchera aussi hors ligne ici.",
+    "tile_best": "Record {score}"
   },
   "player": {
     "quick_play": "JEU RAPIDE",

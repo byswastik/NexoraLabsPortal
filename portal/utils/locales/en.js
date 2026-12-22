@@ -268,7 +268,8 @@ export default {
     "open_quests": "See quests",
     "offline_vault": "Plays offline",
     "offline_empty_title": "No games saved for offline yet",
-    "offline_empty_body": "Open a game once while you're online and it will play offline here too."
+    "offline_empty_body": "Open a game once while you're online and it will play offline here too.",
+    "tile_best": "Best {score}"
   },
   "player": {
     "quick_play": "More games",

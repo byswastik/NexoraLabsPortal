@@ -265,7 +265,8 @@ export default {
     "open_quests": "Görevleri Aç",
     "offline_vault": "Çevrimdışı oynanır",
     "offline_empty_title": "Henüz çevrimdışı kayıtlı oyun yok",
-    "offline_empty_body": "Bir oyunu çevrimiçiyken bir kez aç, burada çevrimdışı da oynanır."
+    "offline_empty_body": "Bir oyunu çevrimiçiyken bir kez aç, burada çevrimdışı da oynanır.",
+    "tile_best": "En iyi {score}"
   },
   "player": {
     "quick_play": "HIZLI OYNA",

@@ -265,7 +265,8 @@ export default {
     "open_quests": "Quests öffnen",
     "offline_vault": "Offline spielbar",
     "offline_empty_title": "Noch keine Spiele offline gespeichert",
-    "offline_empty_body": "Öffne ein Spiel einmal online, dann läuft es hier auch offline."
+    "offline_empty_body": "Öffne ein Spiel einmal online, dann läuft es hier auch offline.",
+    "tile_best": "Bestwert {score}"
   },
   "player": {
     "quick_play": "SCHNELLSTART",

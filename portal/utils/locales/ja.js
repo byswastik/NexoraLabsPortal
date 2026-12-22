@@ -265,7 +265,8 @@ export default {
     "open_quests": "クエストを開く",
     "offline_vault": "オフラインで遊べる",
     "offline_empty_title": "オフライン用のゲームはまだありません",
-    "offline_empty_body": "オンラインで一度開いたゲームは、ここでオフラインでも遊べます。"
+    "offline_empty_body": "オンラインで一度開いたゲームは、ここでオフラインでも遊べます。",
+    "tile_best": "ベスト {score}"
   },
   "player": {
     "quick_play": "クイックプレイ",

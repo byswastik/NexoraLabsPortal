@@ -265,7 +265,8 @@ export default {
     "open_quests": "Abrir Misiones",
     "offline_vault": "Sin conexión",
     "offline_empty_title": "Aún no hay juegos guardados sin conexión",
-    "offline_empty_body": "Abre un juego una vez con conexión y también funcionará aquí sin conexión."
+    "offline_empty_body": "Abre un juego una vez con conexión y también funcionará aquí sin conexión.",
+    "tile_best": "Récord {score}"
   },
   "player": {
     "quick_play": "JUEGO RÁPIDO",

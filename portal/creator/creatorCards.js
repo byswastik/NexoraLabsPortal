@@ -21,7 +21,7 @@ export function coverSeed(id) {
   return { hue: h % 12, pattern: (h >>> 8) % 4 };
 }
 
-function safeCoverUrl(cover) {
+export function safeCoverUrl(cover) {
   const url = String(cover || '');
   return /^\/api\/games\/[A-Za-z0-9_-]+\/cover\?v=\d+$/.test(url) ? url : '';
 }

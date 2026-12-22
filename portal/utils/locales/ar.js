@@ -265,7 +265,8 @@ export default {
     "open_quests": "فتح المهمات",
     "offline_vault": "ألعاب بدون إنترنت",
     "offline_empty_title": "لا توجد ألعاب محفوظة للعب دون اتصال بعد",
-    "offline_empty_body": "افتح لعبة مرة واحدة وأنت متصل وستعمل هنا دون اتصال أيضًا."
+    "offline_empty_body": "افتح لعبة مرة واحدة وأنت متصل وستعمل هنا دون اتصال أيضًا.",
+    "tile_best": "أفضل نتيجة {score}"
   },
   "player": {
     "quick_play": "لعب سريع",
