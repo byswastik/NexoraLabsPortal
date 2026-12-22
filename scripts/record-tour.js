@@ -71,6 +71,8 @@ page.on('pageerror', (e) => console.log('page error', String(e.message || e).sli
 await page.goto(`${ORIGIN}/games/active/neon-drift-3d/index.html?preview=1`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__tougeWebGL && window.__tougeWebGL.ready, null, { timeout: 120000 });
 await page.waitForTimeout(1500);
+// The gallery preview always shows the first stage; the film wants each stage in its own light
+await page.evaluate(() => window.__at('{ const own = updateLook; updateLook = () => own(false); }'));
 await page.evaluate(() => window.__hold());
 await page.waitForTimeout(1500); // the last real frame hands its callback over
 

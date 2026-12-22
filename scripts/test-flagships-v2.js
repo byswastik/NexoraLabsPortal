@@ -114,7 +114,7 @@ try {
     const looks = [];
     for (let i = 0; i < 5; i++) {
       await page.evaluate((k) => window.knightGame.previewRampart(k), i);
-      await page.waitForFunction((k) => window.knightGame.getState().look === k, i, { timeout: 8000 });
+      await page.waitForFunction((k) => { const s = window.knightGame.getState(); return s.look === k && s.lookSettled; }, i, { timeout: 15000 });
       looks.push(await page.evaluate(() => {
         const c = document.getElementById('gameCanvas');
         const t = document.createElement('canvas');

@@ -5724,6 +5724,7 @@ window.knightGame = {
     isDailyGauntlet,
     currentSeed,
     look: LOOKS.indexOf(look),
+    lookSettled: !lookNext && lookFade === 0,
     enemies: enemies.map((en) => ({
       type: en.type,
       x: Math.round(en.x),
