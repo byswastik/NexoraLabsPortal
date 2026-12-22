@@ -1290,6 +1290,8 @@ export default {
     "badge_alt": "Juega {title} en NexoraPlay",
     "badge_copied": "Código de la insignia copiado. Pégalo en tu web o README.",
     "published_entered": "Publicado y presentado al tema de esta semana: {theme}.",
-    "published_entered_copied": "Publicado y presentado al tema de esta semana: {theme}. Enlace copiado."
+    "published_entered_copied": "Publicado y presentado al tema de esta semana: {theme}. Enlace copiado.",
+    "prompt_btn": "Copiar un prompt para este tema",
+    "prompt_copied": "Copiado. Añade tu idea al final y pégalo en cualquier IA."
   }
 };

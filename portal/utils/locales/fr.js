@@ -1290,6 +1290,8 @@ export default {
     "badge_alt": "Jouez à {title} sur NexoraPlay",
     "badge_copied": "Code du badge copié. Collez-le sur votre site ou dans votre README.",
     "published_entered": "Publié et inscrit au thème de la semaine : {theme}.",
-    "published_entered_copied": "Publié et inscrit au thème de la semaine : {theme}. Lien copié."
+    "published_entered_copied": "Publié et inscrit au thème de la semaine : {theme}. Lien copié.",
+    "prompt_btn": "Copier un prompt pour ce thème",
+    "prompt_copied": "Copié. Ajoutez votre idée à la fin et collez-le dans n’importe quelle IA."
   }
 };

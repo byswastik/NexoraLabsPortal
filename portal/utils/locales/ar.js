@@ -1288,6 +1288,8 @@ export default {
     "badge_alt": "العب {title} على NexoraPlay",
     "badge_copied": "تم نسخ رمز الشارة. الصقه في موقعك أو ملف README.",
     "published_entered": "تم النشر والمشاركة في موضوع هذا الأسبوع: {theme}.",
-    "published_entered_copied": "تم النشر والمشاركة في موضوع هذا الأسبوع: {theme}. تم نسخ الرابط."
+    "published_entered_copied": "تم النشر والمشاركة في موضوع هذا الأسبوع: {theme}. تم نسخ الرابط.",
+    "prompt_btn": "انسخ طلبًا لهذا الموضوع",
+    "prompt_copied": "تم النسخ. أضف فكرتك في النهاية والصقه في أي أداة ذكاء اصطناعي."
   }
 };

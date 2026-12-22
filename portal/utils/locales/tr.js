@@ -1288,6 +1288,8 @@ export default {
     "badge_alt": "{title} oyununu NexoraPlay'de oyna",
     "badge_copied": "Rozet kodu kopyalandı. Sitene veya README dosyana yapıştır.",
     "published_entered": "Yayınlandı ve bu haftanın temasına katıldı: {theme}.",
-    "published_entered_copied": "Yayınlandı ve bu haftanın temasına katıldı: {theme}. Bağlantı kopyalandı."
+    "published_entered_copied": "Yayınlandı ve bu haftanın temasına katıldı: {theme}. Bağlantı kopyalandı.",
+    "prompt_btn": "Bu tema için istem kopyala",
+    "prompt_copied": "Kopyalandı. Sonuna fikrini ekle ve bir yapay zekâ aracına yapıştır."
   }
 };

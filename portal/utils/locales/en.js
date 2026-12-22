@@ -1294,6 +1294,8 @@ export default {
     "badge_alt": "Play {title} on NexoraPlay",
     "badge_copied": "Badge code copied. Paste it on your site or README.",
     "published_entered": "Published and entered in this week's theme, {theme}.",
-    "published_entered_copied": "Published and entered in this week's theme, {theme}. Link copied."
+    "published_entered_copied": "Published and entered in this week's theme, {theme}. Link copied.",
+    "prompt_btn": "Copy a prompt for this theme",
+    "prompt_copied": "Copied. Add your idea at the end and paste it into any AI tool."
   }
 };

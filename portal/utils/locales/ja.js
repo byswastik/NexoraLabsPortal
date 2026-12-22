@@ -1288,6 +1288,8 @@ export default {
     "badge_alt": "NexoraPlay で {title} を遊ぶ",
     "badge_copied": "バッジのコードをコピーしました。サイトや README に貼り付けてください。",
     "published_entered": "公開して今週のテーマ「{theme}」に参加しました。",
-    "published_entered_copied": "公開して今週のテーマ「{theme}」に参加しました。リンクをコピーしました。"
+    "published_entered_copied": "公開して今週のテーマ「{theme}」に参加しました。リンクをコピーしました。",
+    "prompt_btn": "このテーマのプロンプトをコピー",
+    "prompt_copied": "コピーしました。最後にアイデアを書き足してAIツールに貼り付けてください。"
   }
 };

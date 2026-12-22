@@ -9,13 +9,23 @@
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
-import { currentJam, jamById, pastJams } from '../../shared/jams.js';
+import { currentJam, jamById, pastJams, JAM_THEME_WORDS_EN } from '../../shared/jams.js';
+import { STARTER_PROMPT } from '../creator/starterPrompt.js';
+import { copyText } from '../utils/clipboard.js';
+import { showToast } from '../components/Toast.js';
 import { listJamEntries } from '../creator/gamesApi.js';
 import { renderCreatorGameCard } from '../creator/creatorCards.js';
 import { jt, themeTitle, themeBrief, weekDates } from '../creator/jamText.js';
 import { renderMoreToPlay, initMoreToPlay } from '../components/MoreToPlay.js';
 import { renderSponsorMarkup, trackSponsorElement } from '../components/SponsorSlot.js';
 import { pickCampaign } from '../../shared/sponsor-campaigns.js';
+
+/** The starter prompt (English, like the rules it carries) with this week's theme as the brief. */
+export function themePrompt(themeId) {
+  const words = JAM_THEME_WORDS_EN[themeId];
+  if (!words) return STARTER_PROMPT;
+  return `${STARTER_PROMPT}a game for NexoraPlay's weekly theme "${words.title}": ${words.brief} My idea: `;
+}
 
 export class JamView {
   constructor(params, router) {
@@ -53,6 +63,7 @@ export class JamView {
             <div class="jam-actions">
               <a class="btn-cyber" href="/create" data-link>${escapeHtml(jt('enter_cta', undefined, 'Make a game for it'))}</a>
               <a class="btn-cyber-outline" href="/me" data-link>${escapeHtml(jt('enter_existing', undefined, 'Enter a game you made'))}</a>
+              <button type="button" class="btn-cyber-outline" id="jam-prompt-btn">${escapeHtml(jt('prompt_btn', undefined, 'Copy a prompt for this theme'))}</button>
             </div>
             <p class="creator-sheet-fineprint">${escapeHtml(jt('how_to_enter', undefined, "Publish to the gallery and tick Enter this week's theme. Entries are listed by likes from players."))}</p>
           ` : `
@@ -108,6 +119,12 @@ export class JamView {
       `${themeBrief(this.jam.theme)} ${jt('seo_desc', undefined, 'Games people made with AI for this week\u2019s theme, free to play in your browser.')}`
     );
     trackSponsorElement(document.querySelector('#jam-sponsor [data-sponsor-id]'));
+    document.getElementById('jam-prompt-btn')?.addEventListener('click', async () => {
+      const ok = await copyText(themePrompt(this.jam.theme));
+      showToast(ok
+        ? jt('prompt_copied', undefined, 'Copied. Add your idea at the end and paste it into any AI tool.')
+        : i18n.t('cpub.prompt_copy_failed'));
+    });
     const token = (this._token = (this._token || 0) + 1);
     const res = await listJamEntries(this.jam.id);
     if (token !== this._token) return;

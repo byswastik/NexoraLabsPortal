@@ -21,6 +21,7 @@ import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from '../components/Toast.js';
 import { i18n } from '../utils/i18n.js';
 import { STARTER_PROMPT } from '../creator/starterPrompt.js';
+import { copyText } from '../utils/clipboard.js';
 import {
   compileSandboxedCartridge,
   resolveBlobImportMapHtml,
@@ -70,27 +71,6 @@ const FLAGSHIP_TRENDING_IDS = [
   'grid-overload'
 ];
 
-async function copyText(text) {
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch (_) {}
-  try {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.className = 'share-clipboard-ta';
-    document.body.appendChild(ta);
-    ta.focus();
-    ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    return Boolean(ok);
-  } catch (_) {
-    return false;
-  }
-}
 
 const ICON = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICONS = {
