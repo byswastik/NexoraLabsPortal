@@ -350,7 +350,8 @@
   }
 
   .ugc-cover-tool,
-  .ugc-cover-board {
+  .ugc-cover-board,
+  .ugc-cover-prompt {
     position: absolute;
     top: 8px;
     padding: 3px 8px;
@@ -367,6 +368,12 @@
 
   .ugc-cover-board {
     right: 8px;
+  }
+
+  .ugc-cover-prompt {
+    top: auto;
+    bottom: 8px;
+    left: 8px;
   }
 
   .ugc-card-body {
