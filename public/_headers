@@ -17,10 +17,12 @@
 
 # One ad-network banner per frame (portal/components/NetworkBanner.js embeds it sandboxed, with no
 # same-origin rights). Its own wide policy is for the network's scripts and stays inside that frame.
+# The sandbox directive gives the page an opaque origin even when opened on its own, so a crafted
+# link to it can never run a script with NexoraPlay's origin (storage, creator keys).
 /ad/*
   X-Robots-Tag: noindex, nofollow
   Cache-Control: public, max-age=3600
-  Content-Security-Policy: default-src 'none'; script-src 'self' https: 'unsafe-inline'; style-src 'self' https: 'unsafe-inline'; img-src https: data:; media-src https: data:; frame-src https:; connect-src https:; font-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'none'; script-src 'self' https: 'unsafe-inline'; style-src 'self' https: 'unsafe-inline'; img-src https: data:; media-src https: data:; frame-src https:; connect-src https:; font-src https: data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox
 
 # Dedicated Sandboxed CSP Matrix & Runtime Headers for Active Game Runtimes
 /games/*

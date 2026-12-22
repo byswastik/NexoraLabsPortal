@@ -7,6 +7,9 @@
  * The address carries the unit after #: k (key), w, h and s (the network's script address).
  */
 (function () {
+  // Run only inside a sandbox with no origin of its own (the page's policy sets one too), and
+  // only inside a frame. Opened any other way, the page does nothing.
+  if (self.origin !== 'null' || window.top === window) return;
   var p = {};
   try {
     location.hash.slice(1).split('&').forEach(function (part) {

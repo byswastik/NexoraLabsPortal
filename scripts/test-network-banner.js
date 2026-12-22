@@ -55,8 +55,11 @@ await check('the frame page loads only its own files and has its own policy', ()
   assert.match(block, /Content-Security-Policy: default-src 'none'/);
   assert.match(block, /frame-ancestors 'self'/);
   assert.match(block, /X-Robots-Tag: noindex/);
+  assert.match(block, /; sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox/, 'the page is sandboxed even when opened on its own');
+  assert.doesNotMatch(block, /sandbox[^\n]*allow-same-origin/);
   const js = fs.readFileSync('public/ad/frame/frame.js', 'utf8');
   assert.match(js, /protocol !== 'https:'/);
+  assert.match(js, /self\.origin !== 'null' \|\| window\.top === window\) return;/, 'the frame script refuses to run outside a sandboxed frame');
 });
 
 console.log(`SUMMARY: ${passed} network banner checks passed.`);
