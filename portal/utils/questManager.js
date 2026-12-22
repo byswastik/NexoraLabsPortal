@@ -57,7 +57,8 @@ export class QuestManager {
    */
   static getQuests() {
     const today = getUtcDateString();
-    const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    let stored = null;
+    try { stored = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null; } catch (e) { stored = null; }
 
     if (stored) {
       try {

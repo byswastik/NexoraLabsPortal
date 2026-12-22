@@ -20,7 +20,9 @@ export class Reviews {
     }
 
     loadReviews() {
-        const stored = localStorage.getItem('nexora_reviews_' + this.gameId);
+        // Storage can throw when a browser blocks it (cookies off, some private modes).
+        let stored = null;
+        try { stored = localStorage.getItem('nexora_reviews_' + this.gameId); } catch (e) { stored = null; }
         if (stored) {
             try {
                 this.reviews = JSON.parse(stored);

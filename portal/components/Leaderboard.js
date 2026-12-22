@@ -74,8 +74,10 @@ export class Leaderboard {
     }
 
     getMyScore() {
-        const stored = localStorage.getItem('nexora_highscore_' + this.gameId);
-        return stored ? parseInt(stored, 10) : 0;
+        // Storage can throw when a browser blocks it (cookies off, some private modes).
+        let stored = null;
+        try { stored = localStorage.getItem('nexora_highscore_' + this.gameId); } catch (e) { stored = null; }
+        return (stored && parseInt(stored, 10)) || 0;
     }
 
     /**
@@ -157,7 +159,7 @@ export class Leaderboard {
         const numScore = parseInt(newScore, 10) || 0;
         const currentBest = this.getMyScore();
         if (numScore > currentBest) {
-            localStorage.setItem('nexora_highscore_' + this.gameId, numScore.toString());
+            try { localStorage.setItem('nexora_highscore_' + this.gameId, numScore.toString()); } catch (e) { /* storage blocked: the score still goes to the board */ }
             this._submitScoreToEdge(numScore, opts);
             window.dispatchEvent(new CustomEvent('nexora_highscore_updated', {
                 detail: { gameId: this.gameId, score: numScore }
