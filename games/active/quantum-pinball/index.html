@@ -908,21 +908,26 @@ function playSound(type) { if (window.NexoraFeel) NexoraFeel.cue(type);
 }
 
 // --- Game Setup ---
-let lastPopupAt = 0;
-let popupLane = 0;
+const livePopups = [];
 function spawnPinballPopup(sx, sy, txt, col) {
     if (attractMode || IS_PREVIEW || !window.NexoraSDK || !NexoraSDK.juice) return;
-    const now = performance.now();
-    if (now - lastPopupAt < 700) popupLane = (popupLane + 1) % 3;
-    else popupLane = 0;
-    lastPopupAt = now;
     const minX = Math.min(width * 0.5, 108);
     const maxX = Math.max(width * 0.5, width - 108);
-    const clampedX = Math.max(minX, Math.min(maxX, sx));
-    // Messages that come together stack in lanes. They float up, so a new one goes under the last.
-    const baseY = Math.max(66, Math.min(height - 70, sy));
-    const safeY = Math.min(height - 40, baseY + popupLane * 32);
-    NexoraSDK.juice.spawnScore(clampedX, safeY, txt, col);
+    const x = Math.max(minX, Math.min(maxX, sx));
+    const fromY = Math.max(66, Math.min(height - 70, sy));
+    for (let i = livePopups.length - 1; i >= 0; i--) if (!livePopups[i].active) livePopups.splice(i, 1);
+    // Take the free row nearest the spot, below first: messages float up, so a new one goes under the last
+    const half = (t) => String(t).length * 6 + 10;
+    const free = (y) => y >= 60 && y <= height - 40 && !livePopups.some((p) =>
+        Math.abs(p.y - y) < 32 && Math.abs(p.x - x) < half(p.text) + half(txt));
+    let y = fromY;
+    for (let i = 0; i < 14; i++) {
+        const step = (i + 1) >> 1;
+        const tryY = fromY + (i & 1 ? 1 : -1) * step * 34;
+        if (free(tryY)) { y = tryY; break; }
+    }
+    const item = NexoraSDK.juice.spawnScore(x, y, txt, col);
+    if (item && !livePopups.includes(item)) livePopups.push(item);
 }
 
 const canvas = document.getElementById('gameCanvas');

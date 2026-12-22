@@ -1610,7 +1610,7 @@
     }
 
     // Place Lava Fissures (Environmental Hazards)
-    const lavaCount = 3 + Math.min(6, level);
+    const lavaCount = 3 + Math.min(6, Math.floor(level * 0.7));
     for (let i = 0; i < lavaCount; i++) {
       const lc = 2 + Math.floor(Math.random() * (COLS - 3));
       const lr = Math.floor(Math.random() * ROWS);
@@ -1650,7 +1650,7 @@
     // Spawn Enemies based on Floor
     enemies = [];
     telegraphs = [];
-    const enemyCount = 3 + Math.min(6, Math.floor((level - 1) * 0.75));
+    const enemyCount = 2 + Math.min(7, Math.floor(level * 0.6));
 
     for (let i = 0; i < enemyCount; i++) {
       let ec, er;
@@ -1662,9 +1662,10 @@
       // Choose enemy archetype
       let type = 'footman';
       const roll = Math.random();
+      // One new kind at a time, two floors apart, so each can be learned before the next
       if (level >= 2 && roll < 0.35) type = 'archer';
-      else if (level >= 3 && roll < 0.65) type = 'mage';
-      else if (level >= 4 && roll < 0.85) type = 'brute';
+      else if (level >= 4 && roll < 0.6) type = 'mage';
+      else if (level >= 6 && roll < 0.8) type = 'brute';
 
       enemies.push(createEnemy(type, ec, er, level));
     }

@@ -1226,13 +1226,14 @@
     object-fit: cover;
     transform: scale(1.03);
     transform-origin: 62% 50%;
+    transition: opacity 900ms ease;
   }
 
   .home-stage-slide.is-active .home-stage-img {
     animation: home-stage-drift 9s ease-out both;
   }
 
-  /* The film of the real game: it covers the drawn hero and melts into the picture towards the title */
+  /* The film of the real game: it takes the drawn hero's place and melts into the dark towards the title */
   .home-stage-film {
     position: absolute;
     top: 0;
@@ -1250,6 +1251,11 @@
 
   .home-stage-film.is-playing {
     opacity: 1;
+  }
+
+  /* The drawn hero steps back while the film runs, so no car shows through another */
+  .home-stage-slide:has(.home-stage-film.is-playing) .home-stage-img {
+    opacity: 0;
   }
 
   .home-stage-scrim {

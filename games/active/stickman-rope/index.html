@@ -1478,8 +1478,8 @@ function streamWorldAhead(targetX) {
       });
     }
 
-    // Spinning saws (stage 4+)
-    if (here >= 4 && Math.random() < 0.16 + ramp * 0.22) {
+    // Spinning saws (stage 4+), few at first
+    if (here >= 4 && Math.random() < Math.min(0.38, 0.09 + (here - 4) * 0.05)) {
       saws.push({
         x: streamExtX + 90,
         y: ny + 125,
@@ -2228,8 +2228,13 @@ function updateGame(dt) {
       const ty = nx;
       const keep = Math.pow(0.998, dt * 60);
       const vTangent = player.vx * tx + player.vy * ty;
-      player.vx = tx * vTangent * keep;
-      player.vy = ty * vTangent * keep;
+      // Held too long, a swing used to die under its ring with no way on. Now he kicks his legs
+      // and works it back up, slowly, to a height he can let go from.
+      const drop = rope.length * (1 - Math.max(-1, Math.min(1, ny)));
+      const tired = attachTime > 0.6 && vTangent * vTangent / 2 + gravity * drop < 78000;
+      const kick = tired ? (vTangent < 0 ? -1 : 1) * 300 * dt : 0;
+      player.vx = tx * (vTangent * keep + kick);
+      player.vy = ty * (vTangent * keep + kick);
     }
 
     rope.length = Math.max(90, rope.length - dt * 32);
