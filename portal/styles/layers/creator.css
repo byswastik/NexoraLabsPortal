@@ -1219,11 +1219,19 @@
       gap: 10px;
     }
 
-    /* Stretch so the row wraps inside the screen instead of running off its edge. */
-    .creator-filter-lead {
-      align-self: stretch;
+    /* Both rows stay on one line and slide sideways when a language needs more room. */
+    .creator-filter-lead .creator-seg {
+      flex: 0 0 auto;
     }
 
+    .creator-filter-lead .creator-seg-btn,
+    .creator-filter-lead .creator-filter-chip {
+      padding-inline: 11px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .creator-filter-lead,
     .creator-tool-filter {
       flex-wrap: nowrap;
       overflow-x: auto;
@@ -1236,6 +1244,7 @@
       scrollbar-width: none;
     }
 
+    .creator-filter-lead::-webkit-scrollbar,
     .creator-tool-filter::-webkit-scrollbar {
       display: none;
     }

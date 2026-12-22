@@ -33,7 +33,7 @@ function getCardHonestMeta(game, cardSize = '1x1') {
           const valid = list.filter(r => Number.isFinite(Number(r?.rating)) && Number(r.rating) >= 1 && Number(r.rating) <= 5);
           if (valid.length > 0) {
             const avg = (valid.reduce((acc, r) => acc + Number(r.rating), 0) / valid.length).toFixed(1);
-            return { isRating: true, text: avg, aria: `, Rated ${avg} stars`, title: 'Player Rating' };
+            return { isRating: true, text: avg, aria: `, ${i18n.t('common.card_rated', { rating: avg })}`, title: i18n.t('common.card_rated', { rating: avg }) };
           }
         }
       }
@@ -99,16 +99,17 @@ export function renderGameCard(game, options = {}) {
   const safeIdAttr = escapeAttribute(game.id);
   const safeTitleAttr = escapeAttribute(game.title);
   const safeCatAttr = escapeAttribute(game.category);
+  const genreName = i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category;
   const favAriaLabel = isFav
-    ? `Remove ${safeTitleAttr} from Favorites`
-    : `Add ${safeTitleAttr} to Favorites`;
+    ? escapeAttribute(i18n.t('common.card_unsave', { title: game.title }))
+    : escapeAttribute(i18n.t('common.card_save', { title: game.title }));
 
   return `
     <div class="game-card ${sizeClass} card-stagger-enter"
          style="--stagger-delay: ${delay}ms;"
          data-stagger-delay="${delay}" data-game-id="${safeIdAttr}" data-card-size="${cardSize}" data-category="${safeCatAttr}">
       <a href="/game/${safeIdAttr}" class="game-card-link" data-link
-         aria-label="${safeTitleAttr}, ${safeCatAttr} game${escapeAttribute(honestMeta.aria)}${starsAria}">
+         aria-label="${safeTitleAttr}, ${escapeAttribute(genreName)}${escapeAttribute(honestMeta.aria)}${starsAria}">
         <div class="card-thumbnail-wrapper">
           <div class="thumbnail-skeleton"></div>
           ${badgeHtml}
@@ -145,7 +146,7 @@ export function renderGameCard(game, options = {}) {
       <button type="button" class="quick-action-fav ${isFav ? 'active' : ''}"
               data-fav-id="${safeIdAttr}"
               data-game-title="${safeTitleAttr}"
-              title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}"
+              title="${favAriaLabel}"
               aria-pressed="${isFav ? 'true' : 'false'}"
               aria-label="${favAriaLabel}">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
@@ -163,7 +164,7 @@ export function renderGameCardMobile(game) {
   const honestMeta = getCardHonestMeta(game, '1x1');
   return `
     <a href="/game/${escapeAttribute(game.id)}" class="game-card-mobile" data-link
-       aria-label="${escapeAttribute(game.title)}, ${escapeAttribute(game.category)} game${escapeAttribute(honestMeta.aria)}">
+       aria-label="${escapeAttribute(game.title)}, ${escapeAttribute(i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category)}${escapeAttribute(honestMeta.aria)}">
       <img class="mobile-card-thumb" src="${escapeHtml(game.thumbnail)}" alt="${escapeAttribute(game.title)}" width="400" height="300" loading="lazy" decoding="async">
       <div class="mobile-card-info">
         <div class="mobile-card-title">${escapeHtml(game.title)}</div>
@@ -552,13 +553,14 @@ export function initGameCards(containerEl) {
         // Storage full or blocked (private mode): keep the toggle for this page view.
       }
       btn.classList.toggle('active', isNowFav);
-      btn.title = isNowFav ? 'Remove from Favorites' : 'Add to Favorites';
       btn.setAttribute('aria-pressed', isNowFav ? 'true' : 'false');
       const cardTitle = btn.dataset.gameTitle ||
         btn.closest('.game-card')?.querySelector('.card-info-title')?.textContent?.trim() ||
         'Game';
-      btn.setAttribute('aria-label', isNowFav ? `Remove ${cardTitle} from Favorites` : `Add ${cardTitle} to Favorites`);
-      announcer.announce(`${cardTitle} ${isNowFav ? 'added to' : 'removed from'} favorites.`, 'polite');
+      const label = i18n.t(isNowFav ? 'common.card_unsave' : 'common.card_save', { title: cardTitle });
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      announcer.announce(i18n.t(isNowFav ? 'common.card_saved' : 'common.card_unsaved', { title: cardTitle }), 'polite');
 
       try {
         const rect = btn.getBoundingClientRect();

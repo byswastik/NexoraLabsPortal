@@ -199,7 +199,12 @@ export default {
     },
     "close_menu": "Fermer le menu",
     "main_nav": "Menu principal",
-    "close": "Fermer"
+    "close": "Fermer",
+    "card_save": "Enregistrer {title}",
+    "card_unsave": "Retirer {title} des jeux enregistrés",
+    "card_saved": "{title} enregistré.",
+    "card_unsaved": "{title} retiré des jeux enregistrés.",
+    "card_rated": "noté {rating} sur 5"
   },
   "sidebar": {
     "categories_label": "Catégories de Jeux",

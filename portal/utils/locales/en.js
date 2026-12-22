@@ -202,7 +202,12 @@ export default {
     },
     "close_menu": "Close menu",
     "main_nav": "Main menu",
-    "close": "Close"
+    "close": "Close",
+    "card_save": "Save {title}",
+    "card_unsave": "Remove {title} from saved games",
+    "card_saved": "{title} saved.",
+    "card_unsaved": "{title} removed from saved games.",
+    "card_rated": "rated {rating} out of 5"
   },
   "sidebar": {
     "categories_label": "Categories",

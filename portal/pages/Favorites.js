@@ -91,13 +91,14 @@ export class FavoritesView {
           </section>
         ` : ''}
 
-        ${nothingSaved ? renderMoreToPlay() : ''}
 
         ${showLoadMore ? `
           <div class="load-more-wrapper">
             <button type="button" id="load-more-btn" class="btn-cyber-3d">${escapeHtml(i18n.t('home.load_more'))}</button>
           </div>
         ` : ''}
+
+        ${filteredGames.length + savedUgc.length < 6 ? renderMoreToPlay({ exclude: favIds }) : ''}
       </div>
     `;
   }
@@ -137,6 +138,15 @@ export class FavoritesView {
           : rawId.replace(/[^a-zA-Z0-9_-]/g, '');
         const card = grid.querySelector(`[data-game-id="${escapedId}"]`);
         if (card) card.remove();
+      } else if (e.detail && e.detail.isFavorite) {
+        // Saved from the row of suggestions below: it joins the list right away.
+        const game = favGames.find(g => g.id === String(e.detail.gameId || ''));
+        const listed = [...grid.querySelectorAll('[data-game-id]')].some(c => c.dataset.gameId === game?.id);
+        if (game && !listed) {
+          grid.querySelector('.empty-state-panel')?.remove();
+          grid.insertAdjacentHTML('beforeend', renderGameCard(game, { staggerIndex: 0 }));
+          initGameCards(grid);
+        }
       }
     };
     window.addEventListener('nexora_favorites_updated', this._onFavUpdated);

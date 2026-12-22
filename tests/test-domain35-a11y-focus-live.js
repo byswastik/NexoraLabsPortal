@@ -215,7 +215,7 @@ try {
     await page.fill('#global-search-input', 'drift');
     await page.waitForTimeout(450);
     const headerFeed = await page.evaluate(() => window.__a11yFeed.splice(0));
-    assert(headerFeed.some(t => /suggestion/i.test(t)), `Header search must announce suggestion count (got ${JSON.stringify(headerFeed)})`);
+    assert(headerFeed.some(t => /\d+ (games? found|suggestions?)/i.test(t)), `Header search must announce how many games it found (got ${JSON.stringify(headerFeed)})`);
 
     // B) CommandPalette category tab switch with empty query announces category count
     await page.keyboard.press('Escape');

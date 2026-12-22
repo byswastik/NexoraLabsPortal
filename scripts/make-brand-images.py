@@ -28,7 +28,7 @@ def icon(size, full_bleed=False):
     with open(os.path.join(ROOT, 'public', 'favicon.svg'), encoding='utf-8') as f:
         art = f.read()
     if full_bleed:
-        art = art.replace('rx="22"', 'rx="0"').replace('translate(3, 3) scale(0.94)', 'translate(11, 11) scale(0.78)')
+        art = art.replace('rx="24"', 'rx="0"').replace('translate(0, 0) scale(1)', 'translate(11, 11) scale(0.78)')
     return covers.render(art, size, size, 'RGB' if full_bleed else 'RGBA')
 
 
@@ -36,6 +36,9 @@ def make_icons():
     for name, size, full in (('icon-192', 192, False), ('icon-512', 512, False), ('icon-maskable-192', 192, True),
                              ('icon-maskable-512', 512, True), ('apple-touch-icon', 180, True)):
         icon(size, full).save(os.path.join(LOGOS, f'{name}.png'), optimize=True)
+    # The header, footer and menu use the same mark
+    icon(128).save(os.path.join(ROOT, 'public', 'assets', 'logo-sm.webp'), quality=92, method=6)
+    icon(64).save(os.path.join(ROOT, 'public', 'assets', 'logo.png'), optimize=True)
 
 
 def font(size, weight):

@@ -1102,6 +1102,16 @@
     }
   }
 
+  /* Tablets: nine games make three full rows; a tenth would stand alone. */
+  @media (min-width: 700px) and (max-width: 1120px) {
+    .player-side-rail-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .player-side-rail-grid > :nth-child(n + 10) {
+      display: none;
+    }
+  }
+
   @media (max-width: 768px) {
     .player-meta-grid {
       grid-template-columns: 1fr;
@@ -1829,19 +1839,18 @@
       position: relative;
     }
 
-    /* Sideways there is no height to spare: the buttons float over a corner of the game. */
+    /* Sideways there is no height to spare, but width is: the buttons stand in a column
+       beside the game, so they never cover its title or its score. */
     body.on-game-page .pocket-console-hud {
       position: absolute;
-      top: 8px;
-      inset-inline-start: 8px;
+      top: 4px;
+      inset-inline-start: 0;
       z-index: 30;
-      display: inline-flex;
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 2px;
-      padding: 2px;
-      border-radius: var(--radius-pill);
-      background: rgba(11, 13, 18, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      gap: 6px;
+      width: 44px;
     }
 
     body.on-game-page .pocket-hud-title {
@@ -1849,13 +1858,13 @@
     }
 
     body.on-game-page .pocket-hud-btn {
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       flex: none;
       border-radius: 50%;
       border: none;
       background: transparent;
-      color: #f8fafc;
+      color: var(--text-high);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1864,7 +1873,18 @@
     }
 
     body.on-game-page .pocket-hud-btn:hover {
-      background: rgba(255, 255, 255, 0.16);
+      background: rgba(139, 123, 255, 0.2);
+    }
+  }
+
+  @media (max-height: 460px) and (orientation: landscape) {
+    body.on-game-page .page-container.player-wrapper {
+      padding-inline: calc(4px + env(safe-area-inset-left, 0px)) calc(4px + env(safe-area-inset-right, 0px));
+    }
+
+    body.on-game-page .iframe-container:not(:fullscreen) {
+      width: calc(100% - 48px);
+      margin-inline: 48px 0;
     }
   }
 
@@ -1872,12 +1892,11 @@
   @media (max-width: 767px) and (orientation: portrait) {
     body.on-game-page .pocket-console-hud {
       position: static;
-      display: flex;
+      flex-direction: row;
+      gap: 2px;
+      width: auto;
       height: 48px;
       padding: 0 4px;
-      border: none;
-      border-radius: 0;
-      background: transparent;
     }
 
     body.on-game-page .pocket-hud-title {
@@ -1896,7 +1915,6 @@
     body.on-game-page .pocket-hud-btn {
       width: 44px;
       height: 44px;
-      color: var(--text-high);
     }
   }
 }

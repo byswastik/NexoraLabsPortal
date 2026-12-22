@@ -199,7 +199,12 @@ export default {
     },
     "close_menu": "Fechar menu",
     "main_nav": "Menu principal",
-    "close": "Fechar"
+    "close": "Fechar",
+    "card_save": "Salvar {title}",
+    "card_unsave": "Tirar {title} dos jogos salvos",
+    "card_saved": "{title} salvo.",
+    "card_unsaved": "{title} saiu dos jogos salvos.",
+    "card_rated": "nota {rating} de 5"
   },
   "sidebar": {
     "categories_label": "Categorias de Jogos",

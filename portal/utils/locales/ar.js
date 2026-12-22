@@ -199,7 +199,12 @@ export default {
     },
     "close_menu": "إغلاق القائمة",
     "main_nav": "القائمة الرئيسية",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "card_save": "حفظ {title}",
+    "card_unsave": "إزالة {title} من الألعاب المحفوظة",
+    "card_saved": "تم حفظ {title}.",
+    "card_unsaved": "تمت إزالة {title} من الألعاب المحفوظة.",
+    "card_rated": "التقييم {rating} من 5"
   },
   "sidebar": {
     "categories_label": "تصنيفات الألعاب",

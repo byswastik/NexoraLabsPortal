@@ -199,7 +199,12 @@ export default {
     },
     "close_menu": "メニューを閉じる",
     "main_nav": "メインメニュー",
-    "close": "閉じる"
+    "close": "閉じる",
+    "card_save": "{title}を保存",
+    "card_unsave": "{title}を保存したゲームから外す",
+    "card_saved": "{title}を保存しました。",
+    "card_unsaved": "{title}を保存したゲームから外しました。",
+    "card_rated": "5点中{rating}点"
   },
   "sidebar": {
     "categories_label": "ゲームカテゴリー",

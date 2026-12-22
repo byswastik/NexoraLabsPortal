@@ -976,9 +976,8 @@
     bottom: 0;
     inset-inline: 0;
     z-index: 45;
-    background: var(--bg-surface-glass);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    /* Nearly solid: card titles sliding under it must not mix with the labels */
+    background: color-mix(in srgb, var(--bg-surface) 97%, transparent);
     border-top: var(--border-subtle);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }

@@ -209,18 +209,7 @@ async function reviewGame(browser, game) {
   await play(m, game, { touch: true });
   await m.waitForTimeout(500);
   await shot(m, `${game.id}-phone`);
-  const cut = await m.evaluate(() => {
-    // A button inside a list that scrolls may rest below the edge; one that cannot be reached may not.
-    const scrolls = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 2) return true; } return false; };
-    return [...document.querySelectorAll('button')].filter((b) => {
-    const r = b.getBoundingClientRect();
-    const st = getComputedStyle(b);
-    return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && Number(st.opacity) > 0.2
-      && r.right > 0 && r.left < innerWidth // parked helpers sit far outside on purpose
-      && (r.right > innerWidth + 2 || r.left < -2 || (r.bottom > innerHeight + 2 && r.top < innerHeight && !scrolls(b)));
-  }).map((b) => { const r = b.getBoundingClientRect(); return `${b.id || b.className || 'button'} "${(b.textContent || '').trim().slice(0, 20)}" at ${Math.round(r.left)}..${Math.round(r.right)}, bottom ${Math.round(r.bottom)}`; });
-  }).catch(() => []);
-  if (cut.length) problems.push(`phone: runs off the screen: ${cut.join(', ')}`);
+  problems.push(...await cutButtons(m, 'phone'));
   // The pause menu on a phone, where the Music switch sits beside Sound.
   // A short run can be over by now: pausing means something only while a run is on, so start the next one.
   const restarted = await m.evaluate(() => {
@@ -257,10 +246,57 @@ async function reviewGame(browser, game) {
   await shot(m, `${game.id}-pause`);
   await phone.close();
 
+  // The same start screen and play on a phone held sideways and on a small old phone,
+  // at the size the portal's game frame has there.
+  for (const [name, width, height] of [['side', 788, 382], ['small', 360, 590]]) {
+    const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
+    const s = await ctx.newPage();
+    watch(s, name);
+    await s.goto(`${ORIGIN}${game.src}`, { waitUntil: 'load' });
+    await s.waitForTimeout(1200);
+    problems.push(...await cutButtons(s, `${name} start`));
+    await shot(s, `${game.id}-${name}-start`);
+    await play(s, game, { touch: true });
+    await s.waitForTimeout(400);
+    problems.push(...await cutButtons(s, `${name} play`));
+    await shot(s, `${game.id}-${name}`);
+    await ctx.close();
+  }
+
   result.problems = problems;
   const drew = result.play_kb > 12;
   result.ok = problems.length === 0 && drew;
   return result;
+}
+
+/** Buttons that run off the edge of the screen, where a thumb cannot reach them. */
+async function cutButtons(page, where) {
+  const found = await page.evaluate(() => {
+    // A button inside a list that scrolls may rest below the edge; one that cannot be reached may not.
+    const scrolls = (el) => {
+      for (let p = el; p; p = p.parentElement) {
+        if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 2) return true;
+      }
+      return false;
+    };
+    const say = (b) => `${b.id || b.className || 'button'} "${(b.textContent || '').trim().slice(0, 20)}"`;
+    const shown = [...document.querySelectorAll('button')].filter((b) => {
+      const r = b.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0 || r.right <= 0 || r.left >= innerWidth || r.top >= innerHeight || r.bottom <= 0) return false; // parked helpers sit far outside on purpose
+      if (getComputedStyle(b).visibility === 'hidden') return false;
+      for (let p = b; p; p = p.parentElement) if (Number(getComputedStyle(p).opacity) <= 0.2) return false;
+      return true;
+    });
+    const out = [];
+    for (const b of shown) {
+      const r = b.getBoundingClientRect();
+      if (r.right > innerWidth + 2 || r.left < -2 || ((r.bottom > innerHeight + 2 || r.top < -2) && !scrolls(b.parentElement))) {
+        out.push(`${say(b)} runs off the screen (${Math.round(r.left)}..${Math.round(r.right)}, ${Math.round(r.top)}..${Math.round(r.bottom)})`);
+      }
+    }
+    return out;
+  }).catch(() => []);
+  return found.map((f) => `${where}: ${f}`);
 }
 
 async function main() {

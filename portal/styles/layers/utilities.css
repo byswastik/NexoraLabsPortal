@@ -40,6 +40,15 @@
     outline-offset: 2px;
   }
 
+  /* The quick search box always holds the caret, so its whole row shows the focus instead of a box in a box */
+  .cp-header input:focus-visible {
+    outline: none;
+  }
+
+  .cp-header:has(input:focus-visible) {
+    box-shadow: inset 0 -2px 0 var(--accent-primary);
+  }
+
   /* Native View Transitions API Shared-Element Stage Morphing */
   ::view-transition-old(active-game-stage),
   ::view-transition-new(active-game-stage) {

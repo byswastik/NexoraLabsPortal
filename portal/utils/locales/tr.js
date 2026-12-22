@@ -199,7 +199,12 @@ export default {
     },
     "close_menu": "Menüyü kapat",
     "main_nav": "Ana menü",
-    "close": "Kapat"
+    "close": "Kapat",
+    "card_save": "{title} oyununu kaydet",
+    "card_unsave": "{title} oyununu kaydedilenlerden çıkar",
+    "card_saved": "{title} kaydedildi.",
+    "card_unsaved": "{title} kaydedilenlerden çıkarıldı.",
+    "card_rated": "5 üzerinden {rating}"
   },
   "sidebar": {
     "categories_label": "Oyun Kategorileri",

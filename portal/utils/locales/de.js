@@ -199,7 +199,12 @@ export default {
     },
     "close_menu": "Menü schließen",
     "main_nav": "Hauptmenü",
-    "close": "Schließen"
+    "close": "Schließen",
+    "card_save": "{title} speichern",
+    "card_unsave": "{title} aus den gespeicherten Spielen entfernen",
+    "card_saved": "{title} gespeichert.",
+    "card_unsaved": "{title} aus den gespeicherten Spielen entfernt.",
+    "card_rated": "mit {rating} von 5 bewertet"
   },
   "sidebar": {
     "categories_label": "Spielkategorien",

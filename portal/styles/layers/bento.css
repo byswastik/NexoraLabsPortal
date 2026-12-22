@@ -284,6 +284,11 @@
     min-height: calc(1.5em + 4px);
   }
 
+  /* A list where no card has anything to say under its name gives the picture that room back */
+  .game-grid:not(:has(.card-genre-pill, .card-stars-chip, .card-rating-chip)) .card-info-meta {
+    display: none;
+  }
+
   .card-genre-pill {
     display: inline-block;
     padding: 2px 7px;
@@ -1038,6 +1043,13 @@
       font-size: 0.8rem;
     }
 
+    .home-cmd-trigger {
+      display: none;
+    }
+  }
+
+  /* The keyboard shortcut is for a desk; on a tablet it only wraps onto a line of its own. */
+  @media (max-width: 1080px) {
     .home-cmd-trigger {
       display: none;
     }
@@ -1942,7 +1954,7 @@
 
   /* Phones: the picks strip shrinks to five thin segments (the active one fills as the banner turns),
      so the games below reach the first screen. The strip must stay rendered: its fill drives the turn. */
-  @media (max-width: 480px) {
+  @media (max-width: 480px), (max-height: 500px) and (orientation: landscape) {
     .home-stage-rail {
       grid-auto-flow: row;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -2022,6 +2034,10 @@
     .home-page .game-grid .game-card--2x2 {
       grid-column: span 1;
     }
+
+    .home-page .game-grid .game-card--2x2 .card-info-title {
+      font-size: 0.94rem;
+    }
   }
 
   /* Phones: a short banner so the game grid under it reaches the first screen. */
@@ -2063,6 +2079,39 @@
 
     .home-page > .home-stage {
       margin-bottom: 12px;
+    }
+  }
+
+  /* A phone held sideways: the whole banner, Play button included, fits under the header. */
+  @media (max-height: 500px) and (orientation: landscape) {
+    /* Still read out as the page's heading, only not drawn */
+    .home-intro {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .home-stage-frame {
+      height: calc(100svh - 104px);
+      min-height: 220px;
+    }
+
+    .home-stage-title {
+      font-size: 2rem;
+    }
+
+    .home-stage-copy {
+      padding: 16px 24px;
+      gap: 8px;
+    }
+  }
+
+  /* Six suggestions fill two even rows of three until all six fit on one line. */
+  @media (min-width: 641px) and (max-width: 1239px) {
+    .more-to-play .more-to-play-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
