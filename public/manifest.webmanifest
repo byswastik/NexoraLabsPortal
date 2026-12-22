@@ -59,11 +59,18 @@
       "label": "Free games on NexoraPlay"
     },
     {
-      "src": "/assets/screenshots/mobile-catalog-narrow.png",
-      "sizes": "750x1334",
-      "type": "image/png",
+      "src": "/assets/screenshots/phone-home.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "The games on a phone"
+    },
+    {
+      "src": "/assets/screenshots/phone-game.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "A game ready to play"
     }
   ],
   "shortcuts": [

@@ -716,7 +716,7 @@ try {
     });
     assert.strictEqual(bentoHeroAudit.exists, true, 'Bento Flagship .game-card--2x2 renders an accessible game link');
     assert.ok(bentoHeroAudit.href.startsWith('/game/'), `Flagship link targets a valid game route (got: "${bentoHeroAudit.href}")`);
-    assert.ok(bentoHeroAudit.ariaLabel.length > 5 && /\bgame\b/i.test(bentoHeroAudit.ariaLabel), `Flagship link exposes rich accessible label (got: "${bentoHeroAudit.ariaLabel}")`);
+    assert.ok(/^.{3,}, (racing|action|puzzle|arcade)\b/i.test(bentoHeroAudit.ariaLabel), `Flagship link exposes rich accessible label (got: "${bentoHeroAudit.ariaLabel}")`);
     await page.focus('#home-game-grid .game-card--2x2 a.game-card-link');
     const flagshipFocused = await page.evaluate(() =>
       Boolean(document.activeElement?.closest('.game-card--2x2'))
