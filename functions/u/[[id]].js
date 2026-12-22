@@ -3,7 +3,7 @@
  */
 
 import { CREATOR_ID_RE, GALLERY_CACHE_SECONDS } from '../../shared/games-core.js';
-import { escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
+import { countOf, escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
 
 export async function onRequestGet(context) {
   const raw = context?.params?.id;
@@ -36,7 +36,7 @@ export async function onRequestGet(context) {
     <article class="prerender-page">
       <h1>${e(row.author)}'s games</h1>
       <p>Games ${e(row.author)} made with AI tools. Play any of them free in your browser.</p>
-      ${games.length ? `<ul>${games.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> · made with <a href="/made-with/${e(g.tool)}">${e(g.tool)}</a> · ${Number(g.plays) || 0} plays</li>`).join('')}</ul>` : ''}
+      ${games.length ? `<ul>${games.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> · made with <a href="/made-with/${e(g.tool)}">${e(g.tool)}</a> · ${countOf(g.plays, 'play')}</li>`).join('')}</ul>` : ''}
       <p><a href="/explore">Browse every AI game</a></p>
     </article>`;
   return serveShell(context, {

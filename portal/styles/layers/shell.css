@@ -1149,6 +1149,8 @@
 
   .prerender-page h1,
   .prerender-page h2 {
+    line-height: 1.2;
+    text-wrap: balance;
     font-family: var(--font-display);
     color: var(--text-high);
     letter-spacing: -0.02em;

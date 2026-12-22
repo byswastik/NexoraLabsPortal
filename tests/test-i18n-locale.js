@@ -155,6 +155,8 @@ if (fs.existsSync(distDir)) {
     assert(fs.existsSync(locHome), `Localized home route must exist on disk: dist/${loc}/index.html`);
     const locGame = path.join(distDir, loc, 'game', 'cyber-drifter-2099', 'index.html');
     assert(fs.existsSync(locGame), `Localized game route must exist on disk: dist/${loc}/game/cyber-drifter-2099/index.html`);
+    // Without these, Pages redirects /es and /es/game/x to the address with a slash first
+    assert(fs.existsSync(`${path.dirname(locHome)}.html`) && fs.existsSync(`${path.dirname(locGame)}.html`), `/${loc} and its game pages must be served without a redirect`);
   });
   console.log('✓ Physical existence of localized pre-rendered HTML routes validated (no phantom 404s).');
 }

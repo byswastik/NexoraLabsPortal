@@ -868,7 +868,7 @@ async function run() {
       const bad = [];
       const paths = ['/explore', '/jam', '/advertise', '/made-with/claude', '/me', '/create', '/search', '/favorites', '/privacy', '/game/neon-chess', '/category/puzzle', `/g/${games.nova}`];
       for (const lang of ['de', 'pt-br', 'ar']) {
-        const answers = await Promise.all(paths.map(async path => [path, await fetch(`${ORIGIN}/${lang}${path}`)]));
+        const answers = await Promise.all(paths.map(async path => [path, await fetch(`${ORIGIN}/${lang}${path}`, { redirect: 'manual' })]));
         for (const [path, res] of answers) {
           const html = await res.text();
           if (res.status !== 200) bad.push(`/${lang}${path} answered ${res.status}`);

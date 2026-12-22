@@ -588,6 +588,14 @@ function getLocalizedSchema(schema, loc, canonical, localizedGame = null) {
   return cloned;
 }
 
+// Cloudflare Pages answers /game/x with a redirect to /game/x/ when only x/index.html exists: one more
+// round trip for every visitor, and not the address the page itself names as its own. With x.html
+// beside it, /game/x is served at once. The folder stays for links that end in a slash.
+function writePage(dir, html) {
+  fs.writeFileSync(path.join(dir, 'index.html'), html, 'utf8');
+  if (path.resolve(dir) !== path.join(rootDir, 'dist')) fs.writeFileSync(`${dir}.html`, html, 'utf8');
+}
+
 async function generatePreRenderedRoutes() {
   console.log('Generating pre-rendered SEO static routes...');
   const distDir = path.join(rootDir, 'dist');
@@ -665,7 +673,7 @@ async function generatePreRenderedRoutes() {
 
       const pageDir = isEn ? path.join(distDir, p.slug) : path.join(distDir, loc, p.slug);
       if (!fs.existsSync(pageDir)) fs.mkdirSync(pageDir, { recursive: true });
-      fs.writeFileSync(path.join(pageDir, 'index.html'), html, 'utf8');
+      writePage(pageDir, html);
     });
   });
 
@@ -766,7 +774,7 @@ async function generatePreRenderedRoutes() {
 
       const catDir = isEn ? path.join(distDir, 'category', cat) : path.join(distDir, loc, 'category', cat);
       if (!fs.existsSync(catDir)) fs.mkdirSync(catDir, { recursive: true });
-      fs.writeFileSync(path.join(catDir, 'index.html'), html, 'utf8');
+      writePage(catDir, html);
     });
   });
 
@@ -864,7 +872,7 @@ async function generatePreRenderedRoutes() {
 
       const tagDir = isEn ? path.join(distDir, 'tag', tag) : path.join(distDir, loc, 'tag', tag);
       if (!fs.existsSync(tagDir)) fs.mkdirSync(tagDir, { recursive: true });
-      fs.writeFileSync(path.join(tagDir, 'index.html'), html, 'utf8');
+      writePage(tagDir, html);
     });
   });
 
@@ -1032,7 +1040,7 @@ async function generatePreRenderedRoutes() {
 
       const gameDir = isEn ? path.join(distDir, 'game', game.id) : path.join(distDir, loc, 'game', game.id);
       if (!fs.existsSync(gameDir)) fs.mkdirSync(gameDir, { recursive: true });
-      fs.writeFileSync(path.join(gameDir, 'index.html'), html, 'utf8');
+      writePage(gameDir, html);
     });
   });
   
@@ -1050,7 +1058,7 @@ async function generatePreRenderedRoutes() {
       robots: 'noindex, follow'
     }, loc);
     if (!fs.existsSync(searchDir)) fs.mkdirSync(searchDir, { recursive: true });
-    fs.writeFileSync(path.join(searchDir, 'index.html'), searchHtml, 'utf8');
+    writePage(searchDir, searchHtml);
 
     const favCanonical = isEn ? `${domain}/favorites` : `${domain}/${loc}/favorites`;
     const favDir = isEn ? path.join(distDir, 'favorites') : path.join(distDir, loc, 'favorites');
@@ -1062,7 +1070,7 @@ async function generatePreRenderedRoutes() {
       robots: 'noindex, nofollow'
     }, loc);
     if (!fs.existsSync(favDir)) fs.mkdirSync(favDir, { recursive: true });
-    fs.writeFileSync(path.join(favDir, 'index.html'), favHtml, 'utf8');
+    writePage(favDir, favHtml);
   });
 
   // 5. Pre-render Root Homepage Shell across all 8 locales (DEF-BOOT-03, DEF-01-01, DEF-01-02, DEF-26-01)
@@ -1086,7 +1094,7 @@ async function generatePreRenderedRoutes() {
 
     const homeDir = isEn ? distDir : path.join(distDir, loc);
     if (!fs.existsSync(homeDir)) fs.mkdirSync(homeDir, { recursive: true });
-    fs.writeFileSync(path.join(homeDir, 'index.html'), rootHtml, 'utf8');
+    writePage(homeDir, rootHtml);
 
     // Addresses with no page of their own (/me, /cartridge/...) are answered with this plain frame
     // (public/_redirects). They used to get the home page, which showed for a moment first.

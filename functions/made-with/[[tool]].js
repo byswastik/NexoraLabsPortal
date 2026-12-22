@@ -7,7 +7,7 @@
  */
 
 import { GALLERY_CACHE_SECONDS, coverUrlFor } from '../../shared/games-core.js';
-import { escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
+import { countOf, escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
 import { TOOL_PAGES, toolPage, toolPageHeading, toolPageTitle } from '../../shared/tool-pages.js';
 
 const LIST_SIZE = 30;
@@ -101,7 +101,7 @@ export async function serveGalleryPage(context, id) {
         <h2>Most played games made with AI</h2>` : ''}
       <p>${e(page.intro)}</p>
       ${games.length
-        ? `<ol>${games.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> by ${e(g.author)} · ${Number(g.plays) || 0} plays</li>`).join('')}</ol>`
+        ? `<ol>${games.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> by ${e(g.author)} · ${countOf(g.plays, 'play')}</li>`).join('')}</ol>`
         : `<p>No games ${id ? `from ${e(page.name)} ` : ''}in the gallery yet. <a href="/">Add yours</a>.</p>`}
       <h2>${e(othersHeading)}</h2>
       <ul>${others.map(t => `<li><a href="/made-with/${e(t)}">${e(toolPageHeading(t))}</a></li>`).join('')}</ul>

@@ -40,6 +40,12 @@ export function escapeHtmlAttr(str) {
     .replace(/>/g, '&gt;');
 }
 
+/** "1 play", "12 plays". */
+export function countOf(n, word) {
+  const count = Number(n) || 0;
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
 function headersFor(cacheControl, robots) {
   return {
     'Content-Type': 'text/html; charset=utf-8',
@@ -154,7 +160,8 @@ export function applyMeta(html, { title, description, url, robots, image, jsonLd
       : out.replace(/<body/i, () => '<body class="on-game-page"');
   }
   // The home page's nav marks Home as the current page; on any other page it is not.
-  out = out.replace(/(class="header-nav-pill active") aria-current="page"/, () => 'class="header-nav-pill"');
+  out = out.replace(/(class="header-nav-pill active") aria-current="page"/, () => 'class="header-nav-pill"')
+    .replace(/(class="mobile-nav-item) active("[^>]*?) aria-current="page"/, (_, a, b) => a + b);
   if (/<meta\s+name="robots"\s+content="[^"]*"/i.test(out)) {
     out = out.replace(/<meta\s+name="robots"\s+content="[^"]*"/i, () => `<meta name="robots" content="${r}"`);
   } else {

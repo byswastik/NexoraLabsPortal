@@ -7,7 +7,7 @@
  */
 
 import { GAME_ID_RE, GAME_META_CACHE_SECONDS, coverUrlFor } from '../../shared/games-core.js';
-import { escapeHtmlAttr, gameStageMarkup, notFoundShell, serveShell, splitLanguage } from '../../shared/page-shell.js';
+import { countOf, escapeHtmlAttr, gameStageMarkup, notFoundShell, serveShell, splitLanguage } from '../../shared/page-shell.js';
 
 /** Cuts `text` to at most `max` characters at a word break, with an ellipsis when cut. */
 function clampText(text, max) {
@@ -97,7 +97,7 @@ export async function onRequestGet(context) {
       ${row.picked_at && row.pick_note ? `<p><strong>Picked by Nexora:</strong> ${e(row.pick_note)}</p>` : ''}
       ${row.description ? `<p>${e(row.description)}</p>` : ''}
       ${row.prompt ? `<h2>How it was made</h2><p>The prompt ${e(row.author)} gave ${e(tool)}:</p><pre>${e(row.prompt)}</pre>` : ''}
-      <p><a href="/g/${e(id)}">Play ${e(row.title)}</a> · ${Number(row.plays) || 0} plays · ${Number(row.likes) || 0} likes</p>
+      <p><a href="/g/${e(id)}">Play ${e(row.title)}</a> · ${countOf(row.plays, 'play')} · ${countOf(row.likes, 'like')}</p>
       ${more.length ? `<h2>More games made with ${e(tool)}</h2><ul>${more.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> by ${e(g.author)}</li>`).join('')}</ul>` : ''}
       <p><a href="/made-with/${e(row.tool)}">All games made with ${e(tool)}</a> · <a href="/explore">Browse every AI game</a></p>
     </article>`;

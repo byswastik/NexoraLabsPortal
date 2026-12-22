@@ -6,7 +6,7 @@
  */
 
 import { GALLERY_CACHE_SECONDS, coverUrlFor } from '../../shared/games-core.js';
-import { escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
+import { countOf, escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
 import { JAM_THEME_WORDS_EN, currentJam, jamById, pastJams } from '../../shared/jams.js';
 
 const LIST_SIZE = 30;
@@ -69,7 +69,7 @@ export async function onRequestGet(context) {
       <h1>${e(heading)}</h1>
       <p>${e(intro)}</p>
       ${games.length
-        ? `<ol>${games.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> by ${e(g.author)} · ${Number(g.likes) || 0} likes</li>`).join('')}</ol>`
+        ? `<ol>${games.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> by ${e(g.author)} · ${countOf(g.likes, 'like')}</li>`).join('')}</ol>`
         : `<p>${isCurrent ? 'No entries yet. <a href="/">Add yours</a>.' : 'Nobody entered a game that week.'}</p>`}
       ${past.length ? `<h2>Earlier themes</h2><ul>${past.map(p => `<li><a href="/jam/${e(p.id)}">${e(JAM_THEME_WORDS_EN[p.theme]?.title || p.theme)}</a></li>`).join('')}</ul>` : ''}
       <p><a href="/explore">Browse every AI game</a></p>
