@@ -47,7 +47,7 @@ function createStorageMock() {
  * Evaluates a Service Worker file in an isolated mock ServiceWorkerGlobalScope
  * with Map-backed CacheStorage, cloneable Response, QuotaExceededError injection, and fast timers.
  */
-function createServiceWorkerHarness(swPath) {
+function createServiceWorkerHarness(swPath, { connection } = {}) {
   const swSource = fs.readFileSync(swPath, 'utf8');
   const cacheMap = new Map();
   const listeners = new Map();
@@ -191,6 +191,7 @@ function createServiceWorkerHarness(swPath) {
       listeners.get(type).push(fn);
     }
   };
+  if (connection) swScope.navigator = { connection };
   swScope.self = swScope;
 
   const ctx = vm.createContext(swScope);
@@ -241,6 +242,23 @@ function createServiceWorkerHarness(swPath) {
     MockResponse
   };
 }
+
+// 0. Data saver or a 2G link: install caches the shell only; games are cached as they are played.
+for (const connection of [{ saveData: true, effectiveType: '4g' }, { saveData: false, effectiveType: 'slow-2g' }, { saveData: false, effectiveType: '2g' }]) {
+  const lite = createServiceWorkerHarness('sw.js', { connection });
+  await lite.dispatchLifecycle('install');
+  assert.ok(lite.cacheMap.get('nexora-shell-v2.3.0'), `light install still caches the shell (${JSON.stringify(connection)})`);
+  for (const name of ['nexora-shared-v2', 'nexora-games-v1']) {
+    const bucket = lite.cacheMap.get(name);
+    const keys = bucket ? await bucket.keys() : [];
+    assert.strictEqual(keys.length, 0, `light install must not precache ${name} (${JSON.stringify(connection)})`);
+  }
+  assert.strictEqual(lite.getFlags().skipWaitingCalled, true, 'light install still activates');
+}
+const full = createServiceWorkerHarness('sw.js', { connection: { saveData: false, effectiveType: '4g' } });
+await full.dispatchLifecycle('install');
+assert.ok((await full.cacheMap.get('nexora-games-v1').keys()).length > 0, 'a 4G phone without data saver precaches the games');
+console.log('✔ Data saver and 2G installs cache only the shell; 4G precaches the games');
 
 // 1. Live ServiceWorkerGlobalScope execution for single sw.js (public/sw.js removed)
 assert.strictEqual(fs.existsSync('public/sw.js'), false, 'Duplicate public/sw.js must be deleted');

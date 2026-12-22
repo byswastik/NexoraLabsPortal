@@ -110,13 +110,27 @@ const PRECACHE_GAME_ASSETS = [
 ];
 
 // ── 1. Install Lifecycle ────────────────────────────────────────────────
+// A phone with data saver on, or on a 2G link, gets only the site's shell up front (about half a
+// megabyte). Games, engines and covers are then cached as they are played, not all at once.
+function wantsLightInstall() {
+  try {
+    const c = self.navigator && self.navigator.connection;
+    return Boolean(c && (c.saveData || /(^|-)2g$/.test(String(c.effectiveType || ''))));
+  } catch (_) {
+    return false;
+  }
+}
+
 self.addEventListener('install', (event) => {
+  const light = wantsLightInstall();
   event.waitUntil(
     Promise.all([
       caches.open(SHELL_CACHE).then((cache) => cache.addAll(PRECACHE_SHELL)),
-      caches.open(SHARED_CACHE).then((cache) => cache.addAll(PRECACHE_SHARED)),
-      caches.open(GAMES_CACHE).then((cache) => cache.addAll(PRECACHE_GAME_ASSETS)),
-      caches.open(THUMBS_CACHE).then((cache) => cache.addAll(PRECACHE_THUMBS))
+      ...(light ? [] : [
+        caches.open(SHARED_CACHE).then((cache) => cache.addAll(PRECACHE_SHARED)),
+        caches.open(GAMES_CACHE).then((cache) => cache.addAll(PRECACHE_GAME_ASSETS)),
+        caches.open(THUMBS_CACHE).then((cache) => cache.addAll(PRECACHE_THUMBS))
+      ])
     ]).then(() => self.skipWaiting())
   );
 });
