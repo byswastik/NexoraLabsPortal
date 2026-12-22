@@ -668,6 +668,8 @@ async function run() {
       await shot(m, 'phone-game-full', { fullPage: true });
       await m.click('#cartridge-keep-btn');
       expect(await m.getAttribute('#cartridge-keep-btn', 'aria-pressed') === 'true', 'save star did not turn on');
+      const rows = await m.evaluate(() => ['#cartridge-like-btn', '#cartridge-fullscreen-btn'].map(sel => Math.round(document.querySelector(sel)?.getBoundingClientRect().top || -1)));
+      expect(rows[0] === rows[1], `game buttons wrap to a second row on phones: ${rows.join(' vs ')}`);
     });
     await step('Phone: home offers the AI game this player just played', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });

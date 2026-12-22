@@ -1629,9 +1629,19 @@
       display: none;
     }
 
+    /* Like, the save star and six icons fit one 390px row at 36px each with 4px gaps. */
+    .cartridge-control-bar .control-group {
+      gap: 4px;
+    }
+
+    .cartridge-control-bar .control-btn--icon {
+      width: 36px;
+      height: 36px;
+    }
+
     .cartridge-control-bar #cartridge-share-btn {
-      width: 38px;
-      height: 38px;
+      width: 36px;
+      height: 36px;
       padding: 0;
       justify-content: center;
     }
