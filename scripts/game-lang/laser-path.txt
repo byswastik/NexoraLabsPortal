@@ -111,3 +111,8 @@ Click Fire laser | Haz clic en Disparar láser | Clique em Disparar laser | Klic
 Turn with | Gira con | Gire com | Dreh mit | Tourne avec | Çevir: | أدر بـ | 回す：
 until the beam reaches the crystal | hasta que el rayo llegue al cristal | até o raio chegar ao cristal | bis der Strahl den Kristall trifft | jusqu'à ce que le rayon atteigne le cristal | ışın kristale ulaşana dek | حتى يصل الشعاع إلى البلورة | 光が結晶に届くまで
 Turn the mirror until the beam reaches the crystal | Gira el espejo hasta que el rayo llegue al cristal | Gire o espelho até o raio chegar ao cristal | Dreh den Spiegel, bis der Strahl den Kristall trifft | Tourne le miroir jusqu'à ce que le rayon atteigne le cristal | Işın kristale ulaşana dek aynayı çevir | أدر المرآة حتى يصل الشعاع إلى البلورة | 光が結晶に届くまで鏡を回そう
+Put the piece back | Devolver la pieza | Devolver a peça | Teil zurücklegen | Reposer la pièce | Parçayı geri koy | أعد القطعة | ピースを戻す
+Put back | Devolver | Devolver | Zurücklegen | Reposer | Geri koy | أعدها | 戻す
+Red filter | Filtro rojo | Filtro vermelho | Rotfilter | Filtre rouge | Kırmızı filtre | مرشح أحمر | 赤フィルター
+Green filter | Filtro verde | Filtro verde | Grünfilter | Filtre vert | Yeşil filtre | مرشح أخضر | 緑フィルター
+Blue filter | Filtro azul | Filtro azul | Blaufilter | Filtre bleu | Mavi filtre | مرشح أزرق | 青フィルター

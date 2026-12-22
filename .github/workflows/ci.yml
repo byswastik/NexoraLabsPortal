@@ -110,6 +110,11 @@ jobs:
           node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
             || npx playwright install --with-deps chromium
 
+      - name: Letters for the Japanese pictures
+        continue-on-error: true
+        timeout-minutes: 3
+        run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+
       - name: Play the site
         env:
           NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}

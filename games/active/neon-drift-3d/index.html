@@ -231,7 +231,7 @@
   }
   .touch-btn.tb-drift { width: 78px; height: 78px; font-size: 16px; border-color: rgba(251, 113, 133, 0.85); }
   .touch-btn.tb-nitro { border-color: rgba(255, 181, 71, 0.9); }
-  .touch-btn.tb-brake { width: 58px; height: 58px; border-color: rgba(255, 243, 220, 0.45); }
+  .touch-btn.tb-brake { border-color: rgba(255, 243, 220, 0.45); }
   .touch-btn.held { transform: scale(0.9); background: rgba(255, 122, 61, 0.45); }
   .touch-btn.tb-drift.held { background: rgba(251, 113, 133, 0.45); }
 
@@ -510,7 +510,8 @@
     padding: 7px 14px; border-radius: 8px; background: rgba(21, 12, 32, 0.78);
     font-size: 17px; font-weight: 800; color: var(--cream); white-space: nowrap;
   }
-  .hint.at-stick { left: 25%; top: auto; bottom: 30%; }
+  .hint.at-stick { left: calc(8px + var(--safe-l, 0px)); width: calc(50% - 16px); min-width: max-content; top: auto; bottom: 30%; transform: translate(0, 8px); }
+  .hint.at-stick.show { transform: none; }
   .hint.at-button { left: auto; right: calc(112px + var(--safe-r)); top: auto; transform: translate(0, 8px); align-items: flex-end; }
   .hint.at-button.show { transform: none; }
   .hint.at-drift { bottom: calc(26px + var(--safe-b)); }

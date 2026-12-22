@@ -95,20 +95,21 @@
   };
 
   // ---- The game's own page -------------------------------------------------
+  const NAME = '[translate="no"], .logo, .game-title'; // a game's name is a name in every language
   const SKIP = /^(?:SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/;
   const ATTRS = ['aria-label', 'title', 'placeholder', 'data-hint', 'alt', 'aria-valuetext'];
 
   function textNode(n) {
     const v = n.nodeValue;
     const host = n.parentElement;
-    if (!v || outputs.has(v) || !host || SKIP.test(host.tagName) || host.closest('[translate="no"]')) return;
+    if (!v || outputs.has(v) || !host || SKIP.test(host.tagName) || host.closest(NAME)) return;
     const out = api.t(v);
     if (out !== v) n.nodeValue = out;
   }
   function attrs(el) {
     for (let i = 0; i < ATTRS.length; i++) {
       const v = el.getAttribute(ATTRS[i]);
-      if (!v || outputs.has(v)) continue;
+      if (!v || outputs.has(v) || (el.matches && el.matches(NAME))) continue;
       const out = api.t(v);
       if (out !== v) el.setAttribute(ATTRS[i], out);
     }
@@ -157,9 +158,17 @@
 
   patchCanvas(global.CanvasRenderingContext2D);
   patchCanvas(global.OffscreenCanvasRenderingContext2D);
-  if (RTL) {
+  // Joined writing takes no letter spacing, and a line that starts in Arabic reads from
+  // the right even with a rival's name in it. Japanese breaks between phrases, not inside a word.
+  const CSS = {
+    ar: ':lang(ar), :lang(ar) *:not(.logo):not(.logo *):not(.game-title):not(.game-title *) { letter-spacing: 0 !important; }'
+      + ':lang(ar) :is(p, h2, h3, li, button, div) { unicode-bidi: plaintext; }',
+    ja: ':lang(ja) { word-break: auto-phrase; }'
+      + ':lang(ja) :is(button, label, h1, h2, h3, li, [class*="label"], [class*="hud"], [class*="chip"]) { word-break: keep-all; overflow-wrap: anywhere; }'
+  }[api.lang];
+  if (CSS) {
     const st = doc.createElement('style');
-    st.textContent = ':lang(ar), :lang(ar) * { letter-spacing: 0 !important; }';
+    st.textContent = CSS;
     (doc.head || doc.documentElement).appendChild(st);
   }
   // The list has to be there before the game draws its first words, so it loads in line.

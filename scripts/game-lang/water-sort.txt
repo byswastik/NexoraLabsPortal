@@ -30,3 +30,4 @@ The last level is done | Último nivel completado | A última fase foi concluíd
 Challenge score | Puntos del reto | Pontos do desafio | Challenge-Punkte | Score du défi | Meydan okuma skoru | نقاط التحدي | チャレンジスコア
 Three stars at | Tres estrellas con | Três estrelas com | Drei Sterne bei | Trois étoiles à | Üç yıldız: | ثلاث نجوم عند | 星3つの手数
 Fewer pours earn more stars. | Menos pasos, más estrellas. | Menos jogadas, mais estrelas. | Weniger Züge bringen mehr Sterne. | Moins de coups, plus d'étoiles. | Az döküş, çok yıldız. | سكبات أقل تعني نجومًا أكثر. | 手数が少ないほど星が増える。
+Add an extra tube | Añadir un tubo | Adicionar um tubo | Eine Röhre dazu | Ajouter un tube | Fazladan tüp ekle | أضف أنبوبًا | 試験管を追加

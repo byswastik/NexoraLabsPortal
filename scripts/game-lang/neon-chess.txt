@@ -77,3 +77,6 @@ Back to a full game | Volver a la partida | Voltar à partida | Zurück zur Part
 Restart puzzles | Reiniciar puzzles | Recomeçar puzzles | Rätsel neu starten | Recommencer les problèmes | Bulmacaları baştan başlat | إعادة الألغاز | パズルを最初から
 Back to the board | Volver al tablero | Voltar ao tabuleiro | Zurück zum Brett | Retour à l'échiquier | Tahtaya dön | العودة إلى اللوح | 盤に戻る
 Draw | Tablas | Empate | Remis | Nulle | Berabere | تعادل | 引き分け
+Undo move (U) | Deshacer jugada (U) | Desfazer lance (U) | Zug zurücknehmen (U) | Annuler le coup (U) | Hamleyi geri al (U) | تراجع عن النقلة (U) | 一手戻す（U）
+Computer level | Nivel de la máquina | Nível do computador | Computerstufe | Niveau de l'ordinateur | Bilgisayar seviyesi | مستوى الحاسوب | コンピューターの強さ
+1P vs AI | 1 jugador | 1 jogador | 1 Spieler | 1 joueur | 1 oyuncu | لاعب واحد | 1人用

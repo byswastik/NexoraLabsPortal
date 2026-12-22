@@ -76,3 +76,4 @@ Dive again | Otra inmersión | Mergulhar de novo | Noch ein Tauchgang | Replonge
 Same dive | Misma inmersión | Mesmo mergulho | Gleicher Tauchgang | Même plongée | Aynı dalış | الغوصة نفسها | 同じ深さ
 {0}: last # to open the {1} | {0}: aguanta # para abrir {1} | {0}: aguente # para abrir {1} | {0}: halte # durch, dann öffnet {1} | {0} : tiens # pour ouvrir {1} | {0}: {1} için # dayan | {0}: اصمد # لفتح {1} | {0}：#生き残ると{1}が開く
 {0}: last # | {0}: aguanta # | {0}: aguente # | {0}: halte # durch | {0} : tiens # | {0}: # dayan | {0}: اصمد # | {0}：#生き残ろう
+Dive depth | Profundidad | Profundidade | Tauchtiefe | Profondeur | Dalış derinliği | عمق الغوص | 潜る深さ

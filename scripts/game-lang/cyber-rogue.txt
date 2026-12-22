@@ -78,3 +78,7 @@ Move into a monster to strike it | Muévete hacia un monstruo para golpearlo | M
 Press #, # or # to use a skill | Pulsa #, # o # para usar una habilidad | Aperte #, # ou # para usar uma habilidade | Drücke #, # oder # für eine Fähigkeit | Appuie sur #, # ou # pour une compétence | Yetenek için #, # veya #'e bas | اضغط # أو # أو # لاستخدام مهارة | #・#・#でスキルを使う
 Try Bash, Leap or Throw below | Prueba Golpe, Salto o Lanzar abajo | Experimente Golpe, Salto ou Lançar abaixo | Probier unten Schlag, Sprung oder Wurf | Essaie Choc, Bond ou Lancer en bas | Aşağıdan Darbe, Sıçra veya Fırlat'ı dene | جرّب الضربة أو القفزة أو الرمي بالأسفل | 下のスキルを使ってみよう
 Red tiles get hit next turn | Las casillas rojas reciben el golpe el próximo turno | Casas vermelhas serão atingidas no próximo turno | Rote Felder werden nächste Runde getroffen | Les cases rouges seront frappées au prochain tour | Kırmızı kareler sonraki tur vurulur | المربعات الحمراء ستُضرب في الدور القادم | 赤いマスは次のターンに攻撃される
+Hex Phalanx game board | Tablero de Hex Phalanx | Tabuleiro de Hex Phalanx | Spielfeld von Hex Phalanx | Plateau de Hex Phalanx | Hex Phalanx oyun alanı | لوحة Hex Phalanx | Hex Phalanxの盤面
+Shield bash | Golpe de escudo | Golpe de escudo | Schildschlag | Coup de bouclier | Kalkan darbesi | ضربة الدرع | 盾でバッシュ
+Throw spear | Lanzar la lanza | Arremessar a lança | Speer werfen | Lancer la lance | Mızrak fırlat | ارمِ الرمح | 槍を投げる
+Wait a turn | Esperar un turno | Esperar um turno | Eine Runde warten | Attendre un tour | Bir tur bekle | انتظر دورًا | 1ターン待つ

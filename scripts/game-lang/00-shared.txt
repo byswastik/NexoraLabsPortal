@@ -75,3 +75,21 @@ Easy | Fácil | Fácil | Leicht | Facile | Kolay | سهل | かんたん
 Hard | Difícil | Difícil | Schwer | Difficile | Zor | صعب | むずかしい
 Music: On | Música: sí | Música: ligada | Musik: an | Musique : oui | Müzik: açık | الموسيقى: تعمل | 音楽：オン
 Music: Off | Música: no | Música: desligada | Musik: aus | Musique : non | Müzik: kapalı | الموسيقى: متوقفة | 音楽：オフ
+Move left | Mover a la izquierda | Mover para a esquerda | Nach links | Aller à gauche | Sola git | تحرك يسارًا | 左へ
+Move right | Mover a la derecha | Mover para a direita | Nach rechts | Aller à droite | Sağa git | تحرك يمينًا | 右へ
+Move up | Mover arriba | Mover para cima | Nach oben | Aller en haut | Yukarı git | تحرك لأعلى | 上へ
+Move down | Mover abajo | Mover para baixo | Nach unten | Aller en bas | Aşağı git | تحرك لأسفل | 下へ
+Steer left | Girar a la izquierda | Virar à esquerda | Nach links lenken | Tourner à gauche | Sola kır | انعطف يسارًا | 左にハンドル
+Steer right | Girar a la derecha | Virar à direita | Nach rechts lenken | Tourner à droite | Sağa kır | انعطف يمينًا | 右にハンドル
+Turn left | Girar a la izquierda | Girar para a esquerda | Nach links drehen | Pivoter à gauche | Sola döndür | أدر يسارًا | 左に回す
+Turn right | Girar a la derecha | Girar para a direita | Nach rechts drehen | Pivoter à droite | Sağa döndür | أدر يمينًا | 右に回す
+Rotate left | Girar a la izquierda | Girar para a esquerda | Links drehen | Pivoter à gauche | Sola döndür | أدر يسارًا | 左回転
+Rotate right | Girar a la derecha | Girar para a direita | Rechts drehen | Pivoter à droite | Sağa döndür | أدر يمينًا | 右回転
+Restart level | Reiniciar nivel | Recomeçar fase | Level neu starten | Recommencer le niveau | Seviyeyi yeniden başlat | أعد المستوى | レベルをやり直す
+Sound on or off | Sonido sí o no | Som ligado ou desligado | Ton an oder aus | Son activé ou coupé | Sesi aç veya kapat | تشغيل الصوت أو إيقافه | サウンドのオン・オフ
+Choose a level | Elige un nivel | Escolha uma fase | Level wählen | Choisir un niveau | Seviye seç | اختر مستوى | レベルを選ぶ
+Show a hint | Ver una pista | Mostrar uma dica | Tipp zeigen | Voir un indice | İpucu göster | أظهر تلميحًا | ヒントを見る
+Stars earned | Estrellas ganadas | Estrelas ganhas | Verdiente Sterne | Étoiles gagnées | Kazanılan yıldızlar | النجوم المكتسبة | 獲得した星
+Mode | Modo | Modo | Modus | Mode | Mod | الوضع | モード
+Switch game mode | Cambiar de modo | Trocar de modo | Spielmodus wechseln | Changer de mode | Oyun modunu değiştir | غيّر وضع اللعب | モードを切り替える
+Menu (Esc) | Menú (Esc) | Menu (Esc) | Menü (Esc) | Menu (Échap) | Menü (Esc) | القائمة (Esc) | メニュー（Esc）

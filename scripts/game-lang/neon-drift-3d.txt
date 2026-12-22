@@ -1,7 +1,7 @@
 Stage # / # | Etapa # / # | Etapa # / # | Etappe # / # | Étape # / # | Etap # / # | المرحلة # / # | ステージ # / #
 Stage #/# | Etapa #/# | Etapa #/# | Etappe #/# | Étape #/# | Etap #/# | المرحلة #/# | ステージ #/#
 Rival | Rival | Rival | Rivale | Rival | Rakip | المنافس | ライバル
-Credits | Créditos | Créditos | Credits | Crédits | Kredi | الرصيد | クレジット
+Credits | Créditos | Créditos | Credits | Crédits | Kredi | الرصيد | 賞金
 km/h | km/h | km/h | km/h | km/h | km/s | كم/س | km/h
 Brake | Freno | Freio | Bremse | Frein | Fren | فرامل | ブレーキ
 Drift down the mountain pass and dodge the traffic. | Baja el puerto derrapando y esquiva el tráfico. | Desça a serra no drift e desvie do trânsito. | Drifte den Bergpass hinab und weiche dem Verkehr aus. | Descends le col en dérapant et évite le trafic. | Dağ geçidinden kayarak in, trafikten kaç. | انزلق نزولًا في الممر الجبلي وتفادَ السيارات. | 峠をドリフトで下り、車をよけよう。
@@ -17,7 +17,7 @@ Race it | Correr | Correr | Losfahren | Rouler | Yarış | انطلق | 走る
 Copy share link | Copiar enlace | Copiar link | Link kopieren | Copier le lien | Bağlantıyı kopyala | نسخ الرابط | 共有リンクをコピー
 Crashed | Choque | Bateu | Unfall | Accident | Kaza | تصادم | クラッシュ
 You hit another car. | Chocaste con otro coche. | Você bateu em outro carro. | Du bist in ein anderes Auto gefahren. | Tu as percuté une autre voiture. | Başka bir arabaya çarptın. | اصطدمت بسيارة أخرى. | ほかの車にぶつかった。
-Credits earned | Créditos ganados | Créditos ganhos | Credits verdient | Crédits gagnés | Kazanılan kredi | الرصيد المكتسب | 獲得クレジット
+Credits earned | Créditos ganados | Créditos ganhos | Credits verdient | Crédits gagnés | Kazanılan kredi | الرصيد المكتسب | 獲得賞金
 Share your run | Comparte tu carrera | Compartilhe sua corrida | Lauf teilen | Partager ta course | Yarışını paylaş | شارك سباقك | 走りを共有
 Light 80s coupe. Easy to slide and easy to catch. | Cupé ligero de los 80. Fácil de derrapar y de controlar. | Cupê leve dos anos 80. Fácil de derrapar e de controlar. | Leichtes 80er-Coupé. Rutscht leicht und fängt sich leicht. | Coupé léger des années 80. Glisse et se rattrape sans effort. | Hafif bir 80'ler kupesi. Kaydırması da toparlaması da kolay. | كوبيه خفيفة من الثمانينيات. سهلة الانزلاق والسيطرة. | 80年代の軽いクーペ。滑らせやすく戻しやすい。
 Low wedge with a big turbo. Quick off the line. | Cuña baja con gran turbo. Sale muy rápido. | Baixo, com um turbo grande. Arranca rápido. | Flacher Keil mit großem Turbo. Schnell am Start. | Coin bas et gros turbo. Démarre très vite. | Büyük turbolu alçak kama. Kalkışı hızlı. | منخفضة بشاحن توربيني كبير. انطلاقتها سريعة. | 低い車体に大型ターボ。発進が速い。

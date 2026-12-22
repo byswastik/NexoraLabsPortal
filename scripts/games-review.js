@@ -101,7 +101,7 @@ async function pressStart(page, { touch = false, words = START_WORDS.source } = 
       const r = el.getBoundingClientRect();
       const style = getComputedStyle(el);
       return r.width > 20 && r.height > 14 && style.visibility !== 'hidden' && style.display !== 'none'
-        && Number(style.opacity) > 0.2 && re.test((el.textContent || '').trim());
+        && Number(style.opacity) > 0.2 && re.test((el.textContent || '').replace(/\u200f/g, '').trim());
     }) || null;
   }, words).catch(() => null);
   const el = handle && handle.asElement();
@@ -341,13 +341,28 @@ async function cutButtons(page, where) {
 
 /** Words that do not fit the button or label they stand in. */
 async function cutWords(page, where) {
-  const found = await page.evaluate(() => [...document.querySelectorAll('button, [class*="chip"], [class*="tagline"], h1, h2, h3, label, dt, dd')].filter((el) => {
+  const found = await page.evaluate(() => [...document.querySelectorAll('button, [class*="chip"], [class*="hint"], [class*="tagline"], h1, h2, h3, label, dt, dd')].filter((el) => {
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0 || r.left >= innerWidth || r.top >= innerHeight || r.right <= 0 || r.bottom <= 0) return false;
     if (!(el.textContent || '').trim() || getComputedStyle(el).visibility === 'hidden') return false;
     for (let p = el; p; p = p.parentElement) if (Number(getComputedStyle(p).opacity) <= 0.2) return false;
-    return el.scrollWidth > el.clientWidth + 3 && getComputedStyle(el).display !== 'inline';
-  }).map((el) => `${el.id || el.className || el.tagName} "${(el.textContent || '').trim().slice(0, 40)}" needs ${el.scrollWidth}px and has ${el.clientWidth}px`)).catch(() => []);
+    return getComputedStyle(el).display !== 'inline';
+  }).map((el) => {
+    // The words themselves, not a shine or shadow that is wider than its button on purpose
+    const r = el.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    let over = 0;
+    const it = document.createTreeWalker(el, 4);
+    for (let n = it.nextNode(); n; n = it.nextNode()) {
+      if (!n.nodeValue.trim()) continue;
+      range.selectNodeContents(n);
+      for (const w of range.getClientRects()) {
+        over = Math.max(over, w.right - r.right, r.left - w.left, w.right - innerWidth, -w.left);
+      }
+    }
+    return over > 3 ? `${el.id || el.className || el.tagName} "${(el.textContent || '').trim().slice(0, 40)}" runs ${Math.round(over)}px past its edge` : '';
+  }).filter(Boolean)).catch(() => []);
   return found.map((f) => `${where}: ${f}`);
 }
 

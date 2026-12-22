@@ -257,6 +257,7 @@
   #world-hint::after {
     content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -8px;
     border: 8px solid transparent; border-bottom: 0; border-top-color: rgba(247, 238, 221, 0.95);
+    transform: translateX(var(--nub, 0px));
   }
   #world-hint.show { opacity: 1; animation: hintBob 1.6s ease-in-out infinite; }
   #world-hint kbd {
@@ -464,6 +465,8 @@
     .tool-icon { width: 26px; height: 26px; }
     .action-btn { width: 56px; height: 56px; }
     .sheet { padding: 22px 18px 18px; }
+    #pauseModal .btn-row { flex-wrap: wrap; }
+    #pauseModal .btn-row > * { flex: 1 1 40%; padding: 0 10px; }
     .sheet-title { font-size: 28px; }
     .btn-play { width: min(280px, 80vw); }
     .tagline { font-size: 16px; }
@@ -3078,6 +3081,8 @@ function hintText(step) {
   return '';
 }
 
+let hintHalf = 0; // half the width of the line now shown, measured once
+let hintFor = 0;
 function hintAnchor(step) {
   if (step === 'place') return { x: 300, y: 300 - 44 };
   if (step === 'turn') { const c = selectedComponent || components[0]; return c ? { x: c.x, y: c.y - 70 } : null; }
@@ -3098,6 +3103,7 @@ function updateWorldHint() {
   if (key !== hintKey) {
     worldHintEl.innerHTML = hintText(step);
     hintKey = key;
+    hintHalf = 0;
     hintShownAt = performance.now();
     setClass(worldHintEl, 'show', true);
   }
@@ -3106,7 +3112,13 @@ function updateWorldHint() {
   let p = toScreen(a.x, a.y);
   if (getStageViewport().rot) p = { x: p.x, y: p.y - 34 * getStageViewport().scale };
   const W = cw || window.innerWidth || 800;
-  worldHintEl.style.left = `${Math.max(150, Math.min(W - 150, p.x))}px`;
+  // Keep the whole line on screen in every language, with its pointer still on the spot
+  if (!hintHalf || W !== hintFor) { hintHalf = worldHintEl.offsetWidth / 2; hintFor = W; }
+  const edge = Math.min(W / 2, hintHalf + 8);
+  const left = Math.max(edge, Math.min(W - edge, p.x));
+  const nub = Math.max(0, hintHalf - 22);
+  worldHintEl.style.left = `${left}px`;
+  worldHintEl.style.setProperty('--nub', `${Math.max(-nub, Math.min(nub, p.x - left))}px`);
   worldHintEl.style.top = `${Math.max(layoutPad.top, p.y)}px`;
 }
 

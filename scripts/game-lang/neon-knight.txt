@@ -59,3 +59,7 @@ Tap the dash button | Toca el botón de esquivar | Toque no botão de esquiva | 
 Beat the Gatekeeper on wave # to open the Bell Tower | Vence al Guardián en la oleada # para abrir el Campanario | Vença o Guardião na onda # para abrir a Torre do sino | Besiege den Torwächter in Welle #, um den Glockenturm zu öffnen | Bats le Gardien à la vague # pour ouvrir le Clocher | Çan Kulesi için #. dalgada Bekçi'yi yen | اهزم الحارس في الموجة # لفتح برج الجرس | ウェーブ#の門番を倒すと鐘楼が開く
 Start at the {0}, wave # | Empezar en {0}, oleada # | Começar em {0}, onda # | Start: {0}, Welle # | Commencer : {0}, vague # | Başlangıç: {0}, #. dalga | البدء من {0}، الموجة # | {0}、ウェーブ#から始める
 You held the wall until wave | Aguantaste la muralla hasta la oleada | Você segurou a muralha até a onda | Du hast den Wall gehalten bis Welle | Tu as tenu le mur jusqu'à la vague | Suru tuttuğun dalga: | صمدت على السور حتى الموجة | 城壁を守ったウェーブ：
+Block | Bloquear | Bloquear | Blocken | Parer | Blokla | صد | 防御
+Dash | Esquivar | Arrancada | Ausweichen | Esquiver | Atıl | اندفاع | ダッシュ
+Attack | Atacar | Atacar | Angreifen | Attaquer | Saldır | هجوم | 攻撃
+Start at rampart | Empezar en la muralla | Começar na muralha | Start an Mauer | Commencer au rempart | Başlangıç suru | ابدأ من السور | 開始する城壁

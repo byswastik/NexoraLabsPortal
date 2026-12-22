@@ -56,3 +56,4 @@ T-spin {0} | T-spin {0} | T-spin {0} | T-Spin {0} | T-spin {0} | T-spin {0} | T-
 single | simple | simples | einfach | simple | tekli | مفرد | シングル
 double | doble | duplo | doppelt | double | ikili | مزدوج | ダブル
 triple | triple | triplo | dreifach | triple | üçlü | ثلاثي | トリプル
+Hold piece | Guardar pieza | Guardar peça | Stein halten | Garder la pièce | Parçayı tut | احتفظ بالقطعة | ピースをホールド

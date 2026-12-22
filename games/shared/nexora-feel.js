@@ -598,7 +598,9 @@
     btn.id = 'nx-music-btn';
     btn.removeAttribute('aria-label');
     const isToggle = !!row; // a labelled row: the button only says On or Off
-    const tpl = isToggle ? 'On' : ((sound.textContent || 'Sound: On').trim() || 'Sound: On');
+    // In another language the label may already be translated: start from the English one
+    const label = (sound.textContent || '').trim();
+    const tpl = isToggle ? 'On' : (/sound/i.test(label) ? label : 'Sound: On');
     const paint = () => {
       btn.textContent = isToggle ? (st.musicOn ? 'On' : 'Off') : musicLabel(tpl, st.musicOn);
       btn.setAttribute('aria-pressed', st.musicOn ? 'true' : 'false');

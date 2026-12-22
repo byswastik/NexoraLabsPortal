@@ -50,3 +50,4 @@ Not a single trap caught you. | Ninguna trampa te atrapó. | Nenhuma armadilha p
 # falls on the way out. | # caídas por el camino. | # quedas pelo caminho. | # Stürze auf dem Weg nach draußen. | # chutes en chemin. | Yolda # düşüş. | # سقطات في الطريق. | 脱出までにミス#回。
 Escape with # deaths or fewer for three stars | Escapa con # muertes o menos para tres estrellas | Escape com até # mortes para três estrelas | Entkomme mit höchstens # Toden für drei Sterne | Échappe-toi avec # morts au plus pour trois étoiles | Üç yıldız için en çok # ölümle kaç | اهرب بـ # وفيات أو أقل لثلاث نجوم | ミス#回以内で星3つ
 Continue room # | Seguir en la sala # | Continuar na sala # | Weiter in Raum # | Reprendre salle # | #. odadan devam | تابع الغرفة # | 部屋#から続ける
+Tap to jump | Toca para saltar | Toque para pular | Tippen zum Springen | Touche pour sauter | Zıplamak için dokun | المس للقفز | タップでジャンプ

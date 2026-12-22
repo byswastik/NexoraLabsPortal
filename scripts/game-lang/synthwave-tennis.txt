@@ -62,3 +62,9 @@ Lob | Globo | Lob | Lob | Lob | Aşırtma | لوب | ロブ
 You beat | Ganaste a | Você venceu | Besiegt: | Tu as battu | Yendiğin rakip: | هزمت | 勝った相手：
 Titles won: | Títulos: | Títulos: | Titel: | Titres : | Kupa: | الألقاب: | 優勝回数：
 Win this match to reach the | Gana este partido para llegar a: | Vença esta partida para chegar a: | Gewinne dieses Match für: | Gagne ce match pour atteindre : | Bu maçı kazan, sıradaki: | افز بهذه المباراة لتبلغ: | この試合に勝つと進める：
+First round: {0} | Primera ronda: {0} | Primeira rodada: {0} | Erste Runde: {0} | Premier tour : {0} | Birinci tur: {0} | الجولة الأولى: {0} | 1回戦：{0}
+Second round: {0} | Segunda ronda: {0} | Segunda rodada: {0} | Zweite Runde: {0} | Deuxième tour : {0} | İkinci tur: {0} | الجولة الثانية: {0} | 2回戦：{0}
+Round of #: {0} | Ronda de #: {0} | Rodada de #: {0} | Runde der letzten #: {0} | Tour des # : {0} | Son #: {0} | دور الـ#: {0} | ベスト#：{0}
+Quarterfinal: {0} | Cuartos de final: {0} | Quartas de final: {0} | Viertelfinale: {0} | Quart de finale : {0} | Çeyrek final: {0} | ربع النهائي: {0} | 準々決勝：{0}
+Semifinal: {0} | Semifinal: {0} | Semifinal: {0} | Halbfinale: {0} | Demi-finale : {0} | Yarı final: {0} | نصف النهائي: {0} | 準決勝：{0}
+Final: {0} | Final: {0} | Final: {0} | Finale: {0} | Finale : {0} | Final: {0} | النهائي: {0} | 決勝：{0}

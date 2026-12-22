@@ -190,7 +190,7 @@
     gap: 14px;
   }
   .hud-score-block { display: flex; flex-direction: column; align-items: flex-end; line-height: 1; gap: 2px; }
-  .hud-small { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .hud-small { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; }
   .hud-score-num {
     display: inline-block;
     font-size: 27px;
@@ -253,7 +253,7 @@
     gap: 10px;
     pointer-events: none;
   }
-  .tool-btn { min-width: 66px; background: rgba(251, 246, 234, 0.86); }
+  .tool-btn { min-width: 66px; white-space: nowrap; background: rgba(251, 246, 234, 0.86); }
   .tool-btn.nudge { animation: toolNudge 0.9s ease-in-out infinite alternate; }
   @keyframes toolNudge { from { transform: translateY(0); } to { transform: translateY(-4px); background: #fff3c4; } }
 
@@ -282,6 +282,7 @@
       transform: translateX(-50%);
       flex-direction: row;
       gap: 14px;
+      width: max-content;
     }
     .tool-btn { flex-direction: row; gap: 8px; padding: 0 20px; font-size: 16px; }
   }

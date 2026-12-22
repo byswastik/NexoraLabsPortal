@@ -70,3 +70,6 @@ Hold the arrows to steer | Mantén las flechas para girar | Segure as setas para
 # & # | # y # | # e # | # und # | # et # | # ve # | # و# | # & #
 Own | Propio | Próprio | Eigene | Son | Kendi | ملعبك | 自陣
 Opp | Rival | Rival | Gegner | Adv. | Rakip | الخصم | 敵陣
+Gridiron Blitz - Arcade Football | Gridiron Blitz: fútbol americano arcade | Gridiron Blitz: futebol americano arcade | Gridiron Blitz: Arcade-Football | Gridiron Blitz : football américain arcade | Gridiron Blitz: arcade Amerikan futbolu | Gridiron Blitz: كرة قدم أمريكية | Gridiron Blitz：アーケードアメフト
+beat # points in four drives | supera # puntos en cuatro ataques | passe de # pontos em quatro ataques | schlage # Punkte in vier Drives | fais mieux que # points en quatre séries | dört hücumda # puanı geç | تجاوز # نقاط في أربع هجمات | 4ドライブで#点を超えよう
+beat # points in four drives · Titles # | supera # puntos en cuatro ataques · Títulos # | passe de # pontos em quatro ataques · Títulos # | schlage # Punkte in vier Drives · Titel # | fais mieux que # points en quatre séries · Titres # | dört hücumda # puanı geç · Şampiyonluk # | تجاوز # نقاط في أربع هجمات · ألقاب # | 4ドライブで#点を超えよう・優勝#回

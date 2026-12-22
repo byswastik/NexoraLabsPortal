@@ -61,3 +61,5 @@ Race again | Correr otra vez | Correr de novo | Noch ein Rennen | Refaire la cou
 New best time and score! | ¡Nuevo récord de tiempo y puntos! | Novo recorde de tempo e pontos! | Neue Bestzeit und Bestwert! | Record de temps et de score ! | Yeni en iyi süre ve skor! | أفضل وقت ونتيجة جديدان! | タイムもスコアも更新！
 New track open: | Nueva pista: | Nova pista: | Neue Strecke: | Nouvelle piste : | Yeni pist: | حلبة جديدة: | 新コース：
 Finish top 3 to open | Queda entre los 3 primeros para abrir | Fique entre os 3 primeiros para abrir | Werde Top 3 für | Termine dans le top 3 pour ouvrir | İlk 3'e girerek aç: | أنهِ ضمن الثلاثة الأوائل لفتح | 3位以内で開く：
+Finish top 3 on {0} to open {1} | Queda entre los 3 primeros en {0} para abrir {1} | Fique entre os 3 primeiros em {0} para abrir {1} | Werde Top 3 auf {0}, um {1} zu öffnen | Termine dans le top 3 sur {0} pour ouvrir {1} | {1} için {0} pistinde ilk 3'e gir | أنهِ ضمن الثلاثة الأوائل في {0} لفتح {1} | {0}で3位以内に入ると{1}が開く
+{0} · lap # of # | {0} · vuelta # de # | {0} · volta # de # | {0} · Runde # von # | {0} · tour # sur # | {0} · tur #/# | {0} · اللفة # من # | {0}・ラップ#/#
