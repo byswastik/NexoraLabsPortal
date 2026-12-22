@@ -370,6 +370,22 @@
     return value >= three ? 3 : value >= two ? 2 : 1;
   }
 
+  /**
+   * Back to the game's own start screen, from a pause menu or an end screen. The game loads again,
+   * so every mode, outfit and week can be chosen from a clean start. Saves are untouched.
+   */
+  let leaving = false;
+  function toTitle() {
+    if (leaving) return;
+    leaving = true;
+    try { global.NexoraSDK?.gameplayStop?.(); } catch (_) { /* no SDK outside the portal */ }
+    const veil = document.createElement('div');
+    veil.className = 'nx-veil';
+    document.body.appendChild(veil);
+    requestAnimationFrame(() => veil.classList.add('is-on'));
+    setTimeout(() => global.location.reload(), reduceMotion ? 0 : 170);
+  }
+
   // Phones: a long press on the play field (a held control) never opens the
   // browser's context menu. Only canvases: menus, links and inputs keep theirs.
   if (global.document && global.document.addEventListener) {
@@ -379,7 +395,7 @@
   }
 
   global.NexoraScreens = Object.freeze({
-    end, levels, start, close, starsFor,
+    end, levels, start, close, starsFor, toTitle,
     isOpen: () => !!root
   });
 })(typeof window !== 'undefined' ? window : globalThis);

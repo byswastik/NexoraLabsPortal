@@ -244,6 +244,27 @@ async function reviewGame(browser, game) {
   }
   result.pause = paused;
   await shot(m, `${game.id}-pause`);
+  // Leaving from the pause menu must land on the start screen, ready to play.
+  if (paused === 'opened') {
+    const left = await m.evaluate(() => {
+      const b = [...document.querySelectorAll('button')].find((x) => x.getClientRects().length > 0 && /^(main menu|menu|change track|levels)$/i.test((x.textContent || '').trim()));
+      if (!b) return 'no way back';
+      const label = b.textContent.trim();
+      b.click();
+      return label;
+    }).catch((e) => String(e.message || e));
+    result.menu = left;
+    if (left === 'no way back') problems.push('phone: the pause menu has no way back to the start screen');
+    else {
+      await m.waitForTimeout(1800);
+      const ready = await m.evaluate(() => [...document.querySelectorAll('button')].some((b) => {
+        const r = b.getBoundingClientRect();
+        return r.width > 0 && r.top < innerHeight && r.bottom > 0 && getComputedStyle(b).visibility !== 'hidden' && !b.disabled;
+      })).catch(() => false);
+      if (!ready) problems.push(`phone: "${left}" in the pause menu left no button on screen`);
+      await shot(m, `${game.id}-menu`);
+    }
+  }
   await phone.close();
 
   // The same start screen and play on a phone held sideways and on a small old phone,

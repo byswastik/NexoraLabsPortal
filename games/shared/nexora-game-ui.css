@@ -385,3 +385,14 @@ button {
 .nx-replaced.nx-replaced.nx-replaced {
   display: none;
 }
+
+/* The short dark fade while a game goes back to its start screen */
+.nx-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #0b0a12;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+.nx-veil.is-on { opacity: 1; }

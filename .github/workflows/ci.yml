@@ -42,7 +42,12 @@ jobs:
         run: npm run build
 
       - name: Install Playwright Browsers
-        run: npx playwright install --with-deps chromium
+        # The runner image already has Chrome's system libraries, and fetching them again took up to
+        # 14 minutes. Only fetch them if the browser will not start without them.
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
+            || npx playwright install --with-deps chromium
 
       - name: Run Product Test Suite (everything except GPU frame-rate gates)
         run: npm run test:product
@@ -98,7 +103,12 @@ jobs:
         run: npm run build
 
       - name: Install Playwright Browsers
-        run: npx playwright install --with-deps chromium
+        # The runner image already has Chrome's system libraries, and fetching them again took up to
+        # 14 minutes. Only fetch them if the browser will not start without them.
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
+            || npx playwright install --with-deps chromium
 
       - name: Play the site
         env:
@@ -137,7 +147,12 @@ jobs:
         run: npm run build
 
       - name: Install Playwright Browsers
-        run: npx playwright install --with-deps chromium
+        # The runner image already has Chrome's system libraries, and fetching them again took up to
+        # 14 minutes. Only fetch them if the browser will not start without them.
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
+            || npx playwright install --with-deps chromium
 
       - name: Play every built-in game
         env:
@@ -218,7 +233,12 @@ jobs:
         run: npm run build
 
       - name: Install Playwright Browsers
-        run: npx playwright install --with-deps chromium
+        # The runner image already has Chrome's system libraries, and fetching them again took up to
+        # 14 minutes. Only fetch them if the browser will not start without them.
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
+            || npx playwright install --with-deps chromium
 
       - name: Record clips with sound
         env:

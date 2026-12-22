@@ -422,6 +422,7 @@
   .card .btn-play { width: 100%; min-width: 0; }
   .pause-card .card-title { margin-bottom: 18px; }
   .card-row { display: flex; gap: 10px; margin-top: 14px; }
+  .btn-title.btn-title { flex: none; width: 100%; margin-top: 10px; }
   .btn-card {
     flex: 1;
     min-height: 50px;
@@ -533,6 +534,7 @@
         <button id="pauseRestartBtn" class="btn-card">Restart</button>
         <button id="pauseSoundBtn" class="btn-card">Sound: On</button>
       </div>
+      <button id="pauseTitleBtn" class="btn-card btn-title">Main menu</button>
     </div>
   </div>
   <div id="gameOverScreen" class="screen card-screen">
@@ -1419,6 +1421,7 @@ function closePause() {
     if (isGameRunning) window.NexoraSDK?.gameplayStart?.();
 }
 wireButton(resumeBtn, () => closePause());
+wireButton(document.getElementById('pauseTitleBtn'), () => window.NexoraScreens?.toTitle());
 wireButton(document.getElementById('pauseRestartBtn'), () => { hidePauseMenu(); isPaused = false; startGame(); });
 wireButton(document.getElementById('pauseSoundBtn'), () => toggleUserMute());
 
@@ -1708,7 +1711,8 @@ function showEndScreen() {
             tip: endMissions > 0
                 ? `Missions done this game: ${endMissions}. Next: ${MISSIONS[missionIdx].text}.`
                 : `Lit mission: ${MISSIONS[missionIdx].text}.`,
-            primary: { label: 'Play again', run: () => restartBtn && restartBtn.click() }
+            primary: { label: 'Play again', run: () => restartBtn && restartBtn.click() },
+            secondary: [{ label: 'Main menu', run: () => window.NexoraScreens.toTitle() }]
         });
         return;
     }

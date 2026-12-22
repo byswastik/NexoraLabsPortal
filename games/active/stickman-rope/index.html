@@ -661,6 +661,7 @@
       <button type="button" class="menu-btn primary" id="pause-resume">Resume</button>
       <button type="button" class="menu-btn" id="pause-restart">Restart</button>
       <button type="button" class="menu-btn" id="pause-sound">Sound: On</button>
+      <button type="button" class="menu-btn" id="pause-title">Main menu</button>
     </div>
   </div>
 
@@ -1958,6 +1959,7 @@ onClick('btn-wardrobe-over', () => window.openWardrobe());
 onClick('btn-wardrobe-done', () => window.closeWardrobe());
 onClick('pause-btn', () => pauseGame('user'));
 onClick('pause-resume', () => resumeGame());
+onClick('pause-title', () => window.NexoraScreens?.toTitle());
 onClick('pause-restart', () => { isPaused = false; pausedBy = null; startRunFromPause(); });
 onClick('pause-sound', () => toggleMute());
 onClick('sound-btn', () => toggleMute());
@@ -2590,7 +2592,8 @@ function showGameOver() {
       score, scoreLabel: 'Distance (m)', best: prevBest, newBest: isNewBest,
       stats: [['Flips', String(totalFlips)], ['Rings', String(ringsHit)], ['Stage', String(stage)]],
       tip: unlockNote,
-      primary: { label: 'Play again', run: () => btnRestart && btnRestart.click() }
+      primary: { label: 'Play again', run: () => btnRestart && btnRestart.click() },
+      secondary: [{ label: 'Main menu', run: () => window.NexoraScreens.toTitle() }]
     });
   } else focusEl(btnRestart);
 

@@ -334,6 +334,7 @@
   .btn-main:active { transform: translateY(4px); box-shadow: 0 1px 0 #4a1c0a, 0 4px 8px rgba(60, 25, 8, 0.3); }
   .btn-main:focus-visible { outline: 3px solid #e7a640; outline-offset: 3px; }
   .btn-row { display: flex; gap: 10px; margin-top: 10px; }
+  .btn-title.btn-title { flex: none; width: 100%; margin-top: 10px; }
   .btn-alt {
     flex: 1; min-height: 50px; border-radius: 10px; cursor: pointer;
     background: rgba(90, 55, 20, 0.12); border: 1px solid rgba(120, 80, 36, 0.5);
@@ -522,6 +523,7 @@
         <button class="btn-alt" id="btn-pause-restart" type="button">Restart</button>
         <button class="btn-alt" id="btn-pause-sound" type="button">Sound: On</button>
       </div>
+      <button class="btn-alt btn-title" id="btn-pause-title" type="button">Main menu</button>
       <div class="key-tip">Esc or P to resume</div>
     </div>
   </div>
@@ -2343,7 +2345,8 @@
           score, best: runStartBest, newBest: isNewBest,
           stats: [['Floor', String(floorNumber)]],
           tip: floorNumber < 8 ? 'Reach floor 8 for three stars' : '',
-          primary: { label: 'New run', run: () => document.getElementById('btn-restart').click() }
+          primary: { label: 'New run', run: () => document.getElementById('btn-restart').click() },
+          secondary: [{ label: 'Main menu', run: () => window.NexoraScreens.toTitle() }]
         });
       } else focusEl('btn-restart');
       endReadyAt = performance.now() + 250;
@@ -2861,6 +2864,7 @@
   onTap('btn-title-sound', () => toggleUserMute());
   onTap('btn-pause', (ev) => { if (gameState === 'PLAY') openPause(false); releaseFocus(ev); });
   onTap('btn-resume', () => closePause());
+  onTap('btn-pause-title', () => window.NexoraScreens?.toTitle());
   onTap('btn-pause-restart', () => { if (gameState === 'PAUSED') startGame(); });
   onTap('btn-pause-sound', () => toggleUserMute());
   onTap('btn-restart', () => { if (gameState === 'GAMEOVER') startGame(); });

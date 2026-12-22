@@ -1157,6 +1157,7 @@
       <button type="button" class="menu-btn primary" id="pause-resume">Resume</button>
       <button type="button" class="menu-btn" id="pause-restart">Restart</button>
       <button type="button" class="menu-btn" id="pause-sound">Sound: On</button>
+      <button type="button" class="menu-btn" id="pause-title">Main menu</button>
     </div>
   </div>
 
@@ -2515,7 +2516,8 @@ function endGame() {
         : won ? `Next: ${next.week === 'Final' ? 'the final' : next.week} against the ${next.name}. Beat ${next.target}.`
           : tied ? `A tie does not move you on. One more score beats the ${played.short}.`
             : `Score more than ${played.target} to beat the ${played.short}.`,
-      primary: { label: champion ? 'New season' : won ? 'Next game' : 'Try again', run: () => goAgainBtn.click() }
+      primary: { label: champion ? 'New season' : won ? 'Next game' : 'Try again', run: () => goAgainBtn.click() },
+      secondary: [{ label: 'Main menu', run: shared.toTitle }]
     });
   } else {
     try { goAgainBtn.focus({ preventScroll: true }); } catch (_) {}
@@ -2805,6 +2807,7 @@ if (titlePlayBtn) titlePlayBtn.addEventListener('click', () => startGame(), evOp
 if (titleSoundBtn) titleSoundBtn.addEventListener('click', () => toggleMute(), evOpts);
 if (pauseBtn) pauseBtn.addEventListener('click', () => { initAudio(); pauseGame('user'); }, evOpts);
 if (pauseResumeBtn) pauseResumeBtn.addEventListener('click', () => resumeGame(), evOpts);
+document.getElementById('pause-title')?.addEventListener('click', () => window.NexoraScreens?.toTitle(), evOpts);
 if (pauseRestartBtn) pauseRestartBtn.addEventListener('click', () => { initAudio(); playSound('whistle'); restartGame(); }, evOpts);
 if (pauseSoundBtn) pauseSoundBtn.addEventListener('click', () => toggleMute(), evOpts);
 if (goAgainBtn) goAgainBtn.addEventListener('click', () => {

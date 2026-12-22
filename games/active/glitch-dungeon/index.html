@@ -554,6 +554,7 @@
         <button type="button" id="btnResume" class="btn-play">Resume</button>
         <button type="button" id="btnRestart" class="btn-ghost">Restart</button>
         <button type="button" id="btnPauseSound" class="btn-ghost">Sound: On</button>
+        <button type="button" id="btnPauseTitle" class="btn-ghost">Main menu</button>
       </div>
       <p class="pause-note" id="pauseNote">Press R in a room to try it again.</p>
     </div>
@@ -4394,7 +4395,8 @@ function showEndScreen() {
       score: endScore, best: endInfo.prevBest, newBest: endNewBest,
       stats: [['Time', endInfo.time], ['Deaths', String(endInfo.deaths)], ['Rank', endInfo.rank]],
       tip: endInfo.deaths > 4 ? 'Escape with 4 deaths or fewer for three stars' : '',
-      primary: { label: 'Play again', run: () => $('btnAgain').click() }
+      primary: { label: 'Play again', run: () => $('btnAgain').click() },
+      secondary: [{ label: 'Main menu', run: () => window.NexoraScreens.toTitle() }]
     });
     return;
   }
@@ -4517,6 +4519,7 @@ onTap('btnNewRun', () => { if (state === 'title') startGame(); });
 onTap('btnAgain', () => { if (state === 'gameover') startGame(); });
 onTap('btnPause', () => { if (isPaused) closePause(); else openPause(false); });
 onTap('btnResume', () => closePause());
+onTap('btnPauseTitle', () => window.NexoraScreens?.toTitle());
 onTap('btnRestart', () => { sfxUi(); startGame(); });
 onTap('btnPauseSound', () => toggleUserMute());
 onTap('btnTitleSound', () => toggleUserMute());
