@@ -1309,6 +1309,7 @@ export default {
     "published_entered": "Veröffentlicht und beim Thema dieser Woche eingereicht: {theme}.",
     "published_entered_copied": "Veröffentlicht und beim Thema dieser Woche eingereicht: {theme}. Link kopiert.",
     "prompt_btn": "Prompt für dieses Thema kopieren",
-    "prompt_copied": "Kopiert. Hänge deine Idee an und füge alles in ein KI-Tool ein."
+    "prompt_copied": "Kopiert. Hänge deine Idee an und füge alles in ein KI-Tool ein.",
+    "picks_feed_link": "Feed mit ausgewählten Spielen"
   }
 };

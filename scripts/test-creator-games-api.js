@@ -16,6 +16,7 @@ import { onRequestGet as jamPageGet } from '../functions/jam/[[week]].js';
 import { onRequestGet as exploreGet } from '../functions/explore/index.js';
 import { onRequestGet as sitemapGet } from '../functions/sitemap-games.xml.js';
 import { onRequestGet as feedGet } from '../functions/feed.xml.js';
+import { onRequestGet as picksFeedGet } from '../functions/picks.xml.js';
 import { bytesToBase64Url } from '../shared/edge-security.js';
 import { deriveCreatorIdentity, MAX_GAME_HTML_BYTES, EXACT_PLAY_COUNT_LIMIT, signRunTicket } from '../shared/games-core.js';
 import { createEdgeCache, createSqliteD1 } from './lib/edge-test-harness.js';
@@ -675,6 +676,27 @@ await check('the Atom feed lists approved games only, newest first, with maker a
   // The prompt is escaped twice: once as text inside the HTML, once as that HTML inside the XML.
   assert.match(xml, /&lt;pre&gt;Make a &amp;lt;b&amp;gt;bold&amp;lt;\/b&amp;gt; runner\.&lt;\/pre&gt;/);
   assert.doesNotMatch(xml.split('<summary>')[1].split('</summary>')[0], /runner/, 'the summary leaves the prompt out');
+});
+
+await check('the Picks feed lists picked games only, newest pick first, with the reason', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const a = (await publish({ title: 'First Pick', requestListing: true })).json.game.id;
+  const b = (await publish({ title: 'Second Pick', requestListing: true })).json.game.id;
+  const plain = (await publish({ title: 'Not Picked', requestListing: true })).json.game.id;
+  const now = Date.now();
+  db.sqlite.prepare('UPDATE games SET picked_at = ?, pick_note = ? WHERE id = ?').run(now - 60000, 'Tight & fair jumps.', a);
+  db.sqlite.prepare('UPDATE games SET picked_at = ?, pick_note = ? WHERE id = ?').run(now, 'One thumb, real tension.', b);
+  const res = await picksFeedGet({ request: new Request(`${ORIGIN}/picks.xml`), env, params: {}, waitUntil() {} });
+  const xml = await res.text();
+  assert.match(res.headers.get('Content-Type'), /application\/atom\+xml/);
+  assert.match(xml, /<title>NexoraPlay Picks/);
+  assert.match(xml, /\/picks\.xml"\/>/);
+  assert.ok(xml.indexOf(`/g/${b}`) < xml.indexOf(`/g/${a}`), 'newest pick first');
+  assert.match(xml, /Picked by Nexora: Tight &amp;amp; fair jumps\./);
+  assert.doesNotMatch(xml, new RegExp(plain), 'games nobody picked stay out');
+  const all = await (await feedGet({ request: new Request(`${ORIGIN}/feed.xml`), env, params: {}, waitUntil() {} })).text();
+  assert.match(all, new RegExp(plain), 'the main feed still lists every game');
+  assert.doesNotMatch(all, /Picked by Nexora/, 'the main feed leaves pick reasons out');
 });
 
 await check('shared prompts: cleaned, shown on the game only, editable and capped', async () => {

@@ -1307,6 +1307,7 @@ export default {
     "published_entered": "公開して今週のテーマ「{theme}」に参加しました。",
     "published_entered_copied": "公開して今週のテーマ「{theme}」に参加しました。リンクをコピーしました。",
     "prompt_btn": "このテーマのプロンプトをコピー",
-    "prompt_copied": "コピーしました。最後にアイデアを書き足してAIツールに貼り付けてください。"
+    "prompt_copied": "コピーしました。最後にアイデアを書き足してAIツールに貼り付けてください。",
+    "picks_feed_link": "おすすめのフィード"
   }
 };

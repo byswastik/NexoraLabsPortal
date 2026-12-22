@@ -1313,6 +1313,7 @@ export default {
     "published_entered": "Published and entered in this week's theme, {theme}.",
     "published_entered_copied": "Published and entered in this week's theme, {theme}. Link copied.",
     "prompt_btn": "Copy a prompt for this theme",
-    "prompt_copied": "Copied. Add your idea at the end and paste it into any AI tool."
+    "prompt_copied": "Copied. Add your idea at the end and paste it into any AI tool.",
+    "picks_feed_link": "Picks feed"
   }
 };

@@ -1309,6 +1309,7 @@ export default {
     "published_entered": "Publicado e inscrito no tema desta semana: {theme}.",
     "published_entered_copied": "Publicado e inscrito no tema desta semana: {theme}. Link copiado.",
     "prompt_btn": "Copiar um prompt para este tema",
-    "prompt_copied": "Copiado. Adicione sua ideia no final e cole em qualquer IA."
+    "prompt_copied": "Copiado. Adicione sua ideia no final e cole em qualquer IA.",
+    "picks_feed_link": "Feed de jogos escolhidos"
   }
 };

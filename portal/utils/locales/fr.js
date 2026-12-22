@@ -1309,6 +1309,7 @@ export default {
     "published_entered": "Publié et inscrit au thème de la semaine : {theme}.",
     "published_entered_copied": "Publié et inscrit au thème de la semaine : {theme}. Lien copié.",
     "prompt_btn": "Copier un prompt pour ce thème",
-    "prompt_copied": "Copié. Ajoutez votre idée à la fin et collez-le dans n’importe quelle IA."
+    "prompt_copied": "Copié. Ajoutez votre idée à la fin et collez-le dans n’importe quelle IA.",
+    "picks_feed_link": "Flux de la sélection"
   }
 };

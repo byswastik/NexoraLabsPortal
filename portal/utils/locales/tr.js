@@ -1307,6 +1307,7 @@ export default {
     "published_entered": "Yayınlandı ve bu haftanın temasına katıldı: {theme}.",
     "published_entered_copied": "Yayınlandı ve bu haftanın temasına katıldı: {theme}. Bağlantı kopyalandı.",
     "prompt_btn": "Bu tema için istem kopyala",
-    "prompt_copied": "Kopyalandı. Sonuna fikrini ekle ve bir yapay zekâ aracına yapıştır."
+    "prompt_copied": "Kopyalandı. Sonuna fikrini ekle ve bir yapay zekâ aracına yapıştır.",
+    "picks_feed_link": "Seçilenler akışı"
   }
 };
