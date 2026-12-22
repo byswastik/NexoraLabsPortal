@@ -8,6 +8,7 @@
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderSponsorMarkup, trackSponsorElement } from '../components/SponsorSlot.js';
 import { pickCampaign } from '../../shared/sponsor-campaigns.js';
+import { liveNetworkUnit, renderNetworkBanner } from '../components/NetworkBanner.js';
 
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { GAME_TOOLS, listGames } from '../creator/gamesApi.js';
@@ -241,9 +242,13 @@ export class ExploreView {
       if (this.games.length > SPONSOR_TILE_AFTER) {
         if (this._sponsor === undefined) this._sponsor = pickCampaign('gallery-tile');
         // The house "advertise here" tile stays off the gallery: only a booked sponsor shows.
-        tile = this._sponsor && this._sponsor.kind !== 'house'
-          ? `<div class="ugc-card sponsor-tile-wrap">${renderSponsorMarkup(this._sponsor, 'gallery-tile', { variant: 'tile' })}</div>`
-          : '';
+        if (this._sponsor && this._sponsor.kind !== 'house') {
+          tile = `<div class="ugc-card sponsor-tile-wrap">${renderSponsorMarkup(this._sponsor, 'gallery-tile', { variant: 'tile' })}</div>`;
+        } else {
+          // No booked sponsor: the ad network's square banner, once the player allows advertising.
+          const unit = liveNetworkUnit('rectangle');
+          tile = unit ? `<div class="ugc-card network-tile-wrap">${renderNetworkBanner(unit)}</div>` : '';
+        }
       }
       // Picks come in weeks, newest first, each card with the line on why it was picked.
       const groups = [];

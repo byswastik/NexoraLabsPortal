@@ -317,7 +317,8 @@ export default {
     "missing_back": "Zurück zu den Spielen",
     "controls_in_game": "Das Spiel zeigt die Steuerung beim Start.",
     "page_shortcuts": "Tastenkürzel der Seite:",
-    "made_by_nexora": "Von Nexora mit KI gemacht"
+    "made_by_nexora": "Von Nexora mit KI gemacht",
+    "ad_label": "Anzeige"
   },
   "consent": {
     "banner_aria": "Cookie- und Datenschutzeinwilligung",

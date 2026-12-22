@@ -320,7 +320,8 @@ export default {
     "missing_back": "Back to games",
     "controls_in_game": "The game shows its controls when it starts.",
     "page_shortcuts": "Page shortcuts:",
-    "made_by_nexora": "Made by Nexora with AI"
+    "made_by_nexora": "Made by Nexora with AI",
+    "ad_label": "Ad"
   },
   "consent": {
     "banner_aria": "Cookies and privacy",

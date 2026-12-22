@@ -317,7 +317,8 @@ export default {
     "missing_back": "ゲーム一覧へ",
     "controls_in_game": "操作方法はゲーム開始時に表示されます。",
     "page_shortcuts": "ページのショートカット:",
-    "made_by_nexora": "Nexora が AI で制作"
+    "made_by_nexora": "Nexora が AI で制作",
+    "ad_label": "広告"
   },
   "consent": {
     "banner_aria": "Cookieとプライバシー設定",

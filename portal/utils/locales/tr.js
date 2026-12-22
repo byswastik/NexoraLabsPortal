@@ -317,7 +317,8 @@ export default {
     "missing_back": "Oyunlara dön",
     "controls_in_game": "Oyun açılınca kontrollerini gösterir.",
     "page_shortcuts": "Sayfa kısayolları:",
-    "made_by_nexora": "Nexora yapay zekâ ile yaptı"
+    "made_by_nexora": "Nexora yapay zekâ ile yaptı",
+    "ad_label": "Reklam"
   },
   "consent": {
     "banner_aria": "Çerez ve Gizlilik Onayı",

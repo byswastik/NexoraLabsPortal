@@ -317,7 +317,8 @@ export default {
     "missing_back": "العودة إلى الألعاب",
     "controls_in_game": "تعرض اللعبة أزرار التحكم عند بدئها.",
     "page_shortcuts": "اختصارات الصفحة:",
-    "made_by_nexora": "صنعتها Nexora بالذكاء الاصطناعي"
+    "made_by_nexora": "صنعتها Nexora بالذكاء الاصطناعي",
+    "ad_label": "إعلان"
   },
   "consent": {
     "banner_aria": "تفضيلات الخصوصية وملفات الارتباط",

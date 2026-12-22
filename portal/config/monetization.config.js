@@ -67,6 +67,18 @@ export const MONETIZATION_CONFIG = {
       href: 'https://cursor.com/'
     }
   ],
+  // Banner-only ad network (Adsterra or similar). Empty means no network banner anywhere.
+  // Paste each unit's key and the script address from the network's banner code. Network
+  // banners load only in a sandboxed frame (public/ad-frame.html) and only after the player
+  // allows advertising in the consent prompt. A booked sponsor always comes first.
+  bannerNetwork: {
+    name: '',
+    units: {
+      leaderboard: { width: 728, height: 90, key: '', src: '' },
+      rectangle: { width: 300, height: 250, key: '', src: '' },
+      mobile: { width: 320, height: 50, key: '', src: '' }
+    }
+  },
   intermission: {
     minCooldownSeconds: 120
   },

@@ -317,7 +317,8 @@ export default {
     "missing_back": "Volver a los juegos",
     "controls_in_game": "El juego muestra sus controles al empezar.",
     "page_shortcuts": "Atajos de la página:",
-    "made_by_nexora": "Hecho por Nexora con IA"
+    "made_by_nexora": "Hecho por Nexora con IA",
+    "ad_label": "Anuncio"
   },
   "consent": {
     "banner_aria": "Consentimiento de Cookies y Privacidad",

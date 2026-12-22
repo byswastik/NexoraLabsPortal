@@ -317,7 +317,8 @@ export default {
     "missing_back": "Retour aux jeux",
     "controls_in_game": "Le jeu affiche ses commandes au démarrage.",
     "page_shortcuts": "Raccourcis de la page :",
-    "made_by_nexora": "Fait par Nexora avec l’IA"
+    "made_by_nexora": "Fait par Nexora avec l’IA",
+    "ad_label": "Publicité"
   },
   "consent": {
     "banner_aria": "Consentement aux Cookies",

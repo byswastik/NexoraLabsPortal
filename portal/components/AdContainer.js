@@ -12,6 +12,7 @@ import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from './Toast.js';
 import { i18n } from '../utils/i18n.js';
 import { mountSponsorSlot, hasLiveBanner } from './SponsorSlot.js';
+import { liveNetworkUnit, renderNetworkBanner } from './NetworkBanner.js';
 
 export { MONETIZATION_CONFIG };
 
@@ -235,7 +236,16 @@ export function bindSupporterEvents(container) {
 export function hasBannerToShow() {
   const slot = MONETIZATION_CONFIG.partnerSlot || {};
   if (MONETIZATION_CONFIG.enabled && slot.enabled && /^https:\/\//i.test(String(slot.url || '').trim())) return true;
-  return hasLiveBanner('game-below');
+  return hasLiveBanner('game-below') || Boolean(networkUnitFor(isMobileWidth()));
+}
+
+function isMobileWidth() {
+  return typeof window !== 'undefined' ? window.innerWidth < 768 : false;
+}
+
+/** The ad network's banner for the slot under a game: the phone size on narrow screens. */
+function networkUnitFor(isMobile) {
+  return liveNetworkUnit(isMobile ? 'mobile' : 'leaderboard');
 }
 
 /**
@@ -259,8 +269,14 @@ export async function mountBannerAd(target, options = {}) {
     return container;
   }
 
-  // No direct partner configured: show the sponsor banner (a paid sponsor, an affiliate, or the
-  // house banner that sells the slot), never a third-party ad script.
+  // A booked sponsor or affiliate comes first. Then the ad network's banner, in its sandboxed
+  // frame, once the player has allowed advertising. Otherwise the sponsor slot (the house banner
+  // that sells the slot), never a third-party script outside that frame.
+  const unit = hasLiveBanner('game-below') ? null : networkUnitFor(isMobile);
+  if (unit) {
+    container.innerHTML = renderNetworkBanner(unit);
+    return container;
+  }
   mountSponsorSlot(container, 'game-below', { isMobile });
   return container;
 }

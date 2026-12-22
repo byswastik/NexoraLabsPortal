@@ -9,6 +9,7 @@ import { i18n } from '../utils/i18n.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { analytics } from '../utils/analytics.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
+import { hasBannerNetwork } from './NetworkBanner.js';
 
 const STORAGE_KEY = 'nexora_consent_v1';
 
@@ -102,7 +103,8 @@ export class ConsentManager {
     const hasNonEssentialTelemetry = Boolean(analytics && typeof analytics.getTelemetryEndpoint === 'function' && analytics.getTelemetryEndpoint());
     const hasAdPartners = Boolean(
       MONETIZATION_CONFIG?.partnerSlot?.enabled ||
-      MONETIZATION_CONFIG?.sponsoredTile?.enabled
+      MONETIZATION_CONFIG?.sponsoredTile?.enabled ||
+      hasBannerNetwork()
     );
     if (!this.consent && (hasNonEssentialTelemetry || hasAdPartners)) {
       this.showBanner();
