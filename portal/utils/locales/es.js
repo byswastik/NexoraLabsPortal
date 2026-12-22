@@ -316,7 +316,8 @@ export default {
     "missing_desc": "No encontramos ese juego. Los demás están a un clic.",
     "missing_back": "Volver a los juegos",
     "controls_in_game": "El juego muestra sus controles al empezar.",
-    "page_shortcuts": "Atajos de la página:"
+    "page_shortcuts": "Atajos de la página:",
+    "made_by_nexora": "Hecho por Nexora con IA"
   },
   "consent": {
     "banner_aria": "Consentimiento de Cookies y Privacidad",

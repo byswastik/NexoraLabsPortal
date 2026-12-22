@@ -316,7 +316,8 @@ export default {
     "missing_desc": "لم نعثر على هذه اللعبة. كل الألعاب الأخرى على بُعد نقرة.",
     "missing_back": "العودة إلى الألعاب",
     "controls_in_game": "تعرض اللعبة أزرار التحكم عند بدئها.",
-    "page_shortcuts": "اختصارات الصفحة:"
+    "page_shortcuts": "اختصارات الصفحة:",
+    "made_by_nexora": "صنعتها Nexora بالذكاء الاصطناعي"
   },
   "consent": {
     "banner_aria": "تفضيلات الخصوصية وملفات الارتباط",

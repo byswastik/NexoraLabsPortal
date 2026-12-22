@@ -726,6 +726,7 @@ export class GamePlayerView {
                   <span class="player-category-chip">
                     ${escapeHtml(this.game.category)}
                   </span>
+                  <span class="player-category-chip player-tool-chip">${escapeHtml(i18n.t('player.made_by_nexora'))}</span>
                   ${this._starsChipMarkup()}
                 </div>
 

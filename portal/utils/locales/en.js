@@ -319,7 +319,8 @@ export default {
     "missing_desc": "We couldn't find that game. Every other game is one click away.",
     "missing_back": "Back to games",
     "controls_in_game": "The game shows its controls when it starts.",
-    "page_shortcuts": "Page shortcuts:"
+    "page_shortcuts": "Page shortcuts:",
+    "made_by_nexora": "Made by Nexora with AI"
   },
   "consent": {
     "banner_aria": "Cookies and privacy",

@@ -891,6 +891,8 @@ async function generatePreRenderedRoutes() {
                 <span class="prerender-kid-badge">${escapeHtml(i18n.t('seo.kid_safe_badge'))}</span>
                 <span>${escapeHtml(i18n.t('seo.by_creator', { creator: game.creator || SITE_CONFIG.author }))}</span>
                 <span>•</span>
+                <span>${escapeHtml(i18n.t('player.made_by_nexora'))}</span>
+                <span>•</span>
                 <span>${escapeHtml(i18n.t('seo.category_label'))} <a href="${catLinkPrefix}/${game.category}">${escapeHtml(catName)}</a></span>
                 <span>•</span>
                 <span>${escapeHtml(i18n.t('seo.updated_label'))} ${escapeHtml(game.updatedAt || '2026')}</span>

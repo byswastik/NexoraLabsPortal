@@ -316,7 +316,8 @@ export default {
     "missing_desc": "Ce jeu est introuvable. Tous les autres sont à un clic.",
     "missing_back": "Retour aux jeux",
     "controls_in_game": "Le jeu affiche ses commandes au démarrage.",
-    "page_shortcuts": "Raccourcis de la page :"
+    "page_shortcuts": "Raccourcis de la page :",
+    "made_by_nexora": "Fait par Nexora avec l’IA"
   },
   "consent": {
     "banner_aria": "Consentement aux Cookies",
