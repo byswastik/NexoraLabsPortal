@@ -44,7 +44,13 @@ export const SCENES = {
     ...range([1, 2, 3, 4], (k) => [`rampart-${k + 1}`, `rampartPick = ${k}; startQuest();`, 2600, ['ArrowRight']]),
     ...range([0, 2, 4], (k) => [`boss-${k + 1}`, `rampartPick = ${k}; startQuest(); wave = ${k * 5 + 5}; enemies = []; spawnWaveEnemies();`, 3600])
   ],
-  'draw-to-smash': range([4, 7, 10, 12, 14], (i) => [`level-${i + 1}`, `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(${i});`, 1400]),
+  'draw-to-smash': [
+    ...range([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], (i) => [`level-${i + 1}`, `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(${i});`, 1400]),
+    ['hint', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(3); hint.misses = 2; showHint();`, 2600],
+    ['hint-button', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(6); countMiss(); countMiss();`, 1400],
+    // the built-in solution of the blast level, drawn for real: both eggs should be gone
+    ['solved', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(8); ${wait(700)} for (const s of LEVEL_DEFS[8].how(W, H)) { currentPath = s.map(([x, y]) => ({ x, y })); currentStrokeLen = 160; finalizeStroke(); }`, 3200]
+  ],
   'pixel-gridiron': range([1, 3, 5], (w) => [`week-${w + 1}`, `startGame(); seasonWeek = ${w}; restartGame(); ballYardline = 62;`, 1600, ['Space']]),
   'neon-chess': [
     ['puzzle', `startGame('puzzle'); ${wait(300)} loadChessPuzzle(4);`, 1200],

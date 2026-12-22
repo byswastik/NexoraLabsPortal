@@ -1,5 +1,6 @@
 const RAPIER_URL = '/vendor/rapier2d-compat.mjs';
 
+const PX_PER_METRE = 55;
 const MATERIAL_PROPS = {
   egg: { density: 1.1, friction: 0.72, restitution: 0.22, destructible: true, breakSpeed: 120 },
   boulder: { density: 4.8, friction: 0.45, restitution: 0.25, destructible: false, breakSpeed: Infinity },
@@ -38,6 +39,9 @@ export async function initSmashRapier2D() {
   }
 
   let world = new RAPIER.World({ x: 0, y: 9.81 * 55 });
+  // The sheet is measured in pixels, 55 to the engine's metre. Without this nothing could fall
+  // faster than 400 px a second, and small overlaps were taken for big ones.
+  world.lengthUnit = PX_PER_METRE;
   let eventQueue = new RAPIER.EventQueue(true);
 
   const bodiesById = new Map();       // id -> { rb, colliders, material, isStatic, destructible, hp, maxHp }
@@ -83,6 +87,19 @@ export async function initSmashRapier2D() {
     return entry;
   }
 
+  // Speed of one body against the other where they meet, spin included, so the far end of a
+  // tipping plank counts for as much as it should. The egg's place stands in for the contact.
+  function meetingSpeed(a, b) {
+    const pa = a.pre || a.rb.translation(), pb = b.pre || b.rb.translation();
+    const at = a.material === 'egg' ? pa : (b.material === 'egg' ? pb : { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 });
+    const vel = (e, p) => {
+      if (!e.pre) return { x: 0, y: 0 };
+      return { x: e.pre.vx - e.pre.w * (at.y - p.y), y: e.pre.vy + e.pre.w * (at.x - p.x) };
+    };
+    const va = vel(a, pa), vb = vel(b, pb);
+    return Math.hypot(va.x - vb.x, va.y - vb.y);
+  }
+
   const api = {
     ready: true,
     worldActive: true,
@@ -92,6 +109,7 @@ export async function initSmashRapier2D() {
       if (destroyed) return;
       freeCurrentWorld();
       world = new RAPIER.World({ x: 0, y: 9.81 * 55 });
+      world.lengthUnit = PX_PER_METRE;
       eventQueue = new RAPIER.EventQueue(true);
       api.worldActive = true;
 
@@ -355,6 +373,14 @@ export async function initSmashRapier2D() {
       if (destroyed || !world || !eventQueue) return { collisions: [], transforms: {} };
       const stepDt = Math.min(1 / 30, Math.max(1 / 240, dt || 1 / 60));
       world.timestep = stepDt;
+      // How hard two bodies meet has to be read before the step: afterwards the engine has
+      // already stopped them against each other, and a full drop looked like a gentle touch.
+      for (const entry of bodiesById.values()) {
+        if (entry.isStatic) continue;
+        const v = entry.rb.linvel(), t = entry.rb.translation();
+        const pre = entry.pre || (entry.pre = { vx: 0, vy: 0, w: 0, x: 0, y: 0 });
+        pre.vx = v.x; pre.vy = v.y; pre.w = entry.rb.angvel(); pre.x = t.x; pre.y = t.y;
+      }
       world.step(eventQueue);
 
       const collisions = [];
@@ -367,9 +393,7 @@ export async function initSmashRapier2D() {
         const eB = bodiesById.get(idB);
         if (!eA || !eB) return;
 
-        const vA = eA.rb.linvel();
-        const vB = eB.rb.linvel();
-        const impactSpeed = Math.hypot(vA.x - vB.x, vA.y - vB.y);
+        const impactSpeed = meetingSpeed(eA, eB);
         collisions.push({
           idA,
           idB,
