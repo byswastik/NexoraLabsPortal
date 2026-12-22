@@ -575,6 +575,9 @@ async function handleUpdate(context, id) {
     jamId = null;
   }
 
+  // A game that leaves the gallery loses its pick, as when a moderator unlists it, so a game
+  // listed again later does not come back as an old pick nobody looked at again.
+  const keepPick = visibility === 'listed' ? 1 : 0;
   const hasNewFile = (typeof parsed.payload === 'string' && parsed.payload) || typeof parsed.html === 'string';
   try {
     if (hasNewFile) {
@@ -586,16 +589,19 @@ async function handleUpdate(context, id) {
           'payload = ?, byte_size = ?, stored_bytes = ?, build_hash = ?, ' +
           'version = CASE WHEN build_hash = ? THEN version ELSE version + 1 END, ' +
           // A pick was for the game a moderator played: a new file needs a new look.
-          'picked_at = CASE WHEN build_hash = ? THEN picked_at ELSE NULL END, ' +
-          'pick_note = CASE WHEN build_hash = ? THEN pick_note ELSE NULL END, updated_at = ? WHERE id = ?'
+          'picked_at = CASE WHEN build_hash = ? AND ? = 1 THEN picked_at ELSE NULL END, ' +
+          'pick_note = CASE WHEN build_hash = ? AND ? = 1 THEN pick_note ELSE NULL END, updated_at = ? WHERE id = ?'
         )
         .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, meta.prompt || null,
-          file.stored, file.byteSize, file.stored.byteLength, file.buildHash, file.buildHash, file.buildHash, file.buildHash, now, id)
+          file.stored, file.byteSize, file.stored.byteLength, file.buildHash, file.buildHash, file.buildHash, keepPick, file.buildHash, keepPick, now, id)
         .run();
     } else {
       await db
-        .prepare('UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, updated_at = ? WHERE id = ?')
-        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, meta.prompt || null, now, id)
+        .prepare(
+          'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, ' +
+          'picked_at = CASE WHEN ? = 1 THEN picked_at ELSE NULL END, pick_note = CASE WHEN ? = 1 THEN pick_note ELSE NULL END, updated_at = ? WHERE id = ?'
+        )
+        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, meta.prompt || null, keepPick, keepPick, now, id)
         .run();
     }
   } catch (_) {

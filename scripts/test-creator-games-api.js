@@ -784,6 +784,15 @@ await check('picks: a moderator picks listed games with a reason; a new file or 
   assert.equal(picks.json.games.length, 0);
   const one = await call('GET', [a]);
   assert.equal(one.json.game.pickedAt, null);
+  // A maker who takes a picked game out of the gallery loses the pick too, so listing it
+  // again later does not bring back an old pick.
+  const c = (await publish({ title: 'Third', requestListing: true })).json.game.id;
+  await adminCall('POST', ['games', c], { action: 'pick', note: 'Neat.' });
+  await call('PUT', [c], { creatorKey: KEY_A, requestListing: false }, { ip: nextIp() });
+  await call('PUT', [c], { creatorKey: KEY_A, requestListing: true }, { ip: nextIp() });
+  const back = await call('GET', [c]);
+  assert.equal(back.json.game.visibility, 'listed');
+  assert.equal(back.json.game.pickedAt, null);
 });
 
 await check('weekly themes: the schedule is pure date math and never shows a future week', async () => {
