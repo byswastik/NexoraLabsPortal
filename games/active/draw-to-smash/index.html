@@ -294,6 +294,8 @@
       width: max-content;
     }
     .tool-btn { flex-direction: row; gap: 8px; padding: 0 20px; font-size: 16px; }
+    /* three buttons in one row: the two everyone knows keep only their icon */
+    .hud-tools:has(.hint-btn:not([hidden])) .tool-btn:not(.hint-btn) .btn-label { display: none; }
   }
   @media (max-width: 520px) {
     .hud-header { gap: 10px; }
