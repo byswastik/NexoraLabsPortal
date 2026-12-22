@@ -342,7 +342,6 @@ export default {
     "by_creator": "Von {creator}",
     "category_label": "Kategorie:",
     "updated_label": "Aktualisiert:",
-    "play_game_now": "{title} jetzt spielen",
     "about_game": "Über {title}",
     "how_to_play": "So wird gespielt",
     "controls_keybindings": "Steuerung",

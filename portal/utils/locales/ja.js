@@ -342,7 +342,6 @@ export default {
     "by_creator": "制作: {creator}",
     "category_label": "カテゴリー:",
     "updated_label": "更新日:",
-    "play_game_now": "{title}を今すぐプレイ",
     "about_game": "{title} について",
     "how_to_play": "遊び方",
     "controls_keybindings": "操作方法",

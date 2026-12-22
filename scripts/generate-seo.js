@@ -913,8 +913,38 @@ async function generatePreRenderedRoutes() {
         q1, a1, q2, a2, q3, a3
       });
 
+      // Same shape as the player's frame (portal/pages/GamePlayer.js), so nothing moves when it takes over.
+      const stageShape = String(game.aspectRatio || (game.orientation === 'portrait' ? '9 / 16' : '16 / 9')).replace(/\s*[:/]\s*/, ' / ');
+      const [stageW, stageH] = stageShape.split(' / ').map(Number);
+      const stageIsTall = game.orientation === 'portrait' || stageW < stageH;
+
       const gameContent = `
-        <main class="prerendered-game-layout prerender-shell prerender-shell--game">
+        <main class="page-container player-wrapper prerendered-game-layout">
+          <div class="player-ambient" aria-hidden="true"><img class="player-ambient-img" src="/glow/${game.id}.webp" alt="" width="96" height="54"></div>
+          <div class="back-btn-container">
+            <a href="${homeLink}" class="control-btn player-back-btn">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+              <span>${escapeHtml(i18n.t('hud.back_to_dashboard'))}</span>
+            </a>
+          </div>
+          <!-- The stage as the player draws it, with the cover on it until the game is there. -->
+          <div class="player-stage-grid">
+            <div class="player-stage-main">
+              <div class="pocket-console-hud">
+                <a href="${homeLink}" class="pocket-hud-btn" aria-label="${escapeHtml(i18n.t('pocket_hud.back'))}">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                </a>
+                <span class="pocket-hud-title">${escapeHtml(game.title)}</span>
+              </div>
+              <div class="iframe-container${stageIsTall ? ' portrait-mode' : ''} shell-stage" style="--game-aspect: ${stageShape}">
+                <img class="shell-stage-back" src="/glow/${game.id}.webp" alt="" width="96" height="54">
+                <img class="shell-stage-cover shell-stage-cover--art" src="${game.thumbnail.replace(/\.webp$/, '-lg.webp')}" alt="${escapeHtml(game.title)}" width="800" height="600" fetchpriority="high">
+                <p class="shell-stage-name">${escapeHtml(game.title)}</p>
+                <span class="shell-stage-bar" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
+          <div class="prerender-shell prerender-shell--game">
           <nav aria-label="Breadcrumb" class="prerender-breadcrumb">
             <a href="${homeLink}">${escapeHtml(homeLabel)}</a> &gt; 
             <a href="${catLinkPrefix}/${game.category}">${escapeHtml(catName)}</a> &gt; 
@@ -935,16 +965,7 @@ async function generatePreRenderedRoutes() {
                 <span>${escapeHtml(i18n.t('seo.updated_label'))} ${escapeHtml(game.updatedAt || '2026')}</span>
               </div>
             </div>
-            <div>
-              <a href="${gameLinkPrefix}/${game.id}" class="prerender-play-cta">
-                ${escapeHtml(i18n.t('seo.play_game_now', { title: game.title }))}
-              </a>
-            </div>
           </header>
-
-          <div class="prerender-hero-media">
-            <img src="${game.thumbnail}" alt="${escapeHtml(game.title)} cover art" width="400" height="300" class="prerender-hero-img" />
-          </div>
 
           <article class="prerender-surface prerender-article">
             <h2>${escapeHtml(i18n.t('seo.about_game', { title: game.title }))}</h2>
@@ -992,6 +1013,7 @@ async function generatePreRenderedRoutes() {
               `).join('')}
             </div>
           </section>
+          </div>
         </main>
       `;
 

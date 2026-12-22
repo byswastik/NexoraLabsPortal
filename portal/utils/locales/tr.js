@@ -342,7 +342,6 @@ export default {
     "by_creator": "Geliştirici: {creator}",
     "category_label": "Kategori:",
     "updated_label": "Güncellendi:",
-    "play_game_now": "{title} oyna",
     "about_game": "{title} hakkında",
     "how_to_play": "Nasıl oynanır",
     "controls_keybindings": "Kontroller",

@@ -345,7 +345,6 @@ export default {
     "by_creator": "By {creator}",
     "category_label": "Category:",
     "updated_label": "Updated:",
-    "play_game_now": "Play {title} now",
     "about_game": "About {title}",
     "how_to_play": "How to play",
     "controls_keybindings": "Controls",

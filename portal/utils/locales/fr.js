@@ -342,7 +342,6 @@ export default {
     "by_creator": "Par {creator}",
     "category_label": "Catégorie :",
     "updated_label": "Mis à jour :",
-    "play_game_now": "Jouer à {title}",
     "about_game": "À propos de {title}",
     "how_to_play": "Comment jouer",
     "controls_keybindings": "Commandes",

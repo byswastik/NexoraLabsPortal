@@ -838,7 +838,8 @@ async function run() {
       const p = await still.newPage();
       const notes = [];
       try {
-        for (const [url, name] of [[`/g/${games.nova}`, 'first-paint-game'], ['/me', 'first-paint-mygames'], ['/explore', 'first-paint-gallery'], [`/ja/g/${games.nova}`, 'first-paint-game-ja']]) {
+        for (const [url, name] of [[`/g/${games.nova}`, 'first-paint-game'], ['/me', 'first-paint-mygames'], ['/explore', 'first-paint-gallery'], [`/ja/g/${games.nova}`, 'first-paint-game-ja'],
+          ['/game/neon-drift-3d', 'first-paint-touge'], ['/de/game/retro-blocks', 'first-paint-blocks']]) {
           const res = await p.goto(`${ORIGIN}${url}`, { waitUntil: 'load' });
           expect(res.status() === 200, `${url} answered ${res.status()}`);
           expect(new URL(p.url()).pathname === url, `${url} was sent on to ${p.url()}`);
@@ -846,6 +847,7 @@ async function run() {
           expect(await p.locator('#home-stage').count() === 0, `${url} shows the home page first`);
           const hints = await p.locator('link[rel="modulepreload"]').evaluateAll(els => els.map(e => e.getAttribute('href').split('/').pop().split('.')[0]));
           expect(!hints.includes('view-home'), `${url} asks for the home page's code: ${hints.join(', ')}`);
+          if (url.includes('/game/')) expect(hints.includes('view-player'), `${url} does not ask early for the player: ${hints.join(', ')}`);
           if (url.includes('/g/')) {
             expect(hints.includes('CartridgePlay'), `${url} does not ask early for its own code: ${hints.join(', ')}`);
             expect(await p.locator('.shell-stage-name').innerText() !== '', 'the stage has no name on it');

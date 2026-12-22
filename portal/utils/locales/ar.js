@@ -342,7 +342,6 @@ export default {
     "by_creator": "بواسطة {creator}",
     "category_label": "التصنيف:",
     "updated_label": "آخر تحديث:",
-    "play_game_now": "العب {title} الآن",
     "about_game": "حول {title}",
     "how_to_play": "طريقة اللعب",
     "controls_keybindings": "التحكم",
