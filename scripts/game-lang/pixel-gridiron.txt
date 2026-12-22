@@ -63,6 +63,7 @@ Gain of # | Ganas # | Ganho de # | # gewonnen | Gain de # | # yarda kazanç | م
 Intercepted! | ¡Interceptado! | Interceptado! | Abgefangen! | Intercepté ! | Araya girildi! | قُطعت الكرة! | インターセプト！
 Caught! | ¡Atrapada! | Pegou! | Gefangen! | Attrapé ! | Yakalandı! | التُقطت! | キャッチ！
 Incomplete | Incompleto | Incompleto | Unvollständig | Incomplet | Tutulamadı | غير مكتملة | パス失敗
+Knocked away | Pase desviado | Passe desviado | Pass abgewehrt | Passe repoussée | Pas engellendi | صُدّت التمريرة | パスをはじかれた
 Broken tackle! | ¡Placaje roto! | Escapou do bloqueio! | Tackle durchbrochen! | Plaquage cassé ! | Müdahaleden kurtuldun! | أفلتّ من الإيقاف! | タックルを突破！
 Drag, then let go to throw | Arrastra y suelta para lanzar | Arraste e solte para lançar | Ziehen und loslassen zum Werfen | Glisse puis relâche pour lancer | Atmak için sürükle ve bırak | اسحب ثم أفلت للرمي | ドラッグして離すと投げる
 Click a receiver or press # / # | Haz clic en un receptor o pulsa # / # | Clique num recebedor ou aperte # / # | Klicke auf einen Fänger oder drücke # / # | Clique sur un receveur ou appuie sur # / # | Bir alıcıya tıkla ya da # / # bas | انقر على مستلم أو اضغط # / # | レシーバーをクリックか#／#キー

@@ -1915,6 +1915,7 @@ let spinCool = 0;
 let fgZone = 0.28;    // half width of the green part of the kick meter
 const MAX_DRIVES = 4;
 const RUN_SPEED = 145;   // the carrier's pace upfield, in pixels a second on a 760 pixel field
+const KNOCK_BASE = 4, KNOCK_WEEK = 1; // how close a cover man must be to slap a pass down
 const PURSUIT = 1.18;    // defenders run harder once the ball is caught
 // Speeds follow the size of the field, so a phone and a big monitor play the same game
 function fieldPace() { return FB.fieldLen / 760; }
@@ -1969,7 +1970,8 @@ let football = {
   vx: 0, vy: 0, vz: 0,
   targetX: 0, targetY: 0,
   hangTime: 0, elapsed: 0,
-  isTouchPass: false
+  isTouchPass: false,
+  aimedAt: 0
 };
 const looseBall = { active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, rot: 0, t: 0 };
 const TRAIL_N = 10;
@@ -2319,6 +2321,7 @@ function throwPass(targetX, targetY, isLob = false) {
   const dy = targetY - qb.y;
   const dist = Math.hypot(dx, dy);
   const flightDuration = flightTime(dist, isLob);
+  const leads = [0, 1].map(i => { const p = leadPoint(i, isLob); return Math.hypot(p.x - targetX, p.y - targetY); });
 
   football = {
     active: true,
@@ -2332,7 +2335,8 @@ function throwPass(targetX, targetY, isLob = false) {
     targetY,
     hangTime: flightDuration,
     elapsed: 0,
-    isTouchPass: isLob
+    isTouchPass: isLob,
+    aimedAt: leads[0] <= leads[1] ? 0 : 1
   };
   trailCount = 0;
 
@@ -2923,7 +2927,7 @@ function update(dt) {
 
       // Check if caught by any receiver
       let caughtReceiver = null;
-      let catchDist = 34 * FB.ps;
+      let catchDist = (46 - 2 * toughness()) * FB.ps; // hands get a little less sticky every week
       for (const r of receivers) {
         const dist = Math.hypot(r.x - football.x, r.y - football.y);
         if (dist < catchDist) {
@@ -2938,11 +2942,15 @@ function update(dt) {
         const dist = Math.hypot(d.x - football.x, d.y - football.y);
         // A defender picks it off when they are on the ball and clearly closer than the receiver;
         // a lob drops in over the top, so it takes much tighter coverage
-        if (dist < (football.isTouchPass ? 15 : 26) * FB.ps && (!caughtReceiver || dist < catchDist - 6)) {
+        if (dist < (football.isTouchPass ? 11 : 15 + 2 * toughness()) * FB.ps && (!caughtReceiver || dist < catchDist - 6)) {
           interceptingDefender = d;
           break;
         }
       }
+
+      // Arm in the way: the receiver is there, but so is the cover man
+      const knockedAway = caughtReceiver && !interceptingDefender && !football.isTouchPass
+        && defenders.some(d => Math.hypot(d.x - football.x, d.y - football.y) < (KNOCK_BASE + KNOCK_WEEK * toughness()) * FB.ps);
 
       if (interceptingDefender) {
         playSound('intercept');
@@ -2960,7 +2968,7 @@ function update(dt) {
         yardsToGo = 10;
         ballYardline = 20;
         scheduleTimeout(advanceDrive, 1600);
-      } else if (caughtReceiver) {
+      } else if (caughtReceiver && !knockedAway) {
         caughtReceiver.hasBall = true;
         ballCarrier = caughtReceiver;
         playState = 'running';
@@ -2983,7 +2991,7 @@ function update(dt) {
         looseBall.x = football.x; looseBall.y = football.y; looseBall.z = 4;
         looseBall.vx = football.vx * 0.25; looseBall.vy = football.vy * 0.25; looseBall.vz = 160;
         looseBall.rot = 0; looseBall.t = 0;
-        showNotice('Incomplete', 'plain', '');
+        showNotice(knockedAway ? 'Knocked away' : 'Incomplete', 'plain', '');
         handlePlayEnded(false, 0);
       }
     }
@@ -3136,6 +3144,10 @@ function stepRoute(r, idx, speedScale, dt) {
     r.x = Math.max(rBounds.sideMargin + 16, Math.min(W - rBounds.sideMargin - 16, r.x));
 }
 
+// How long a cover man needs to see a throw: week 1 hardly sees it, the last weeks jump on it
+function toughness() { return Math.min(7, seasonWeek + 0.5 * Math.min(4, seasonTitles)); }
+function breakDelay() { return Math.max(0.1, 0.62 - 0.05 * toughness()); }
+
 function moveDefenders(dt, speedScale) {
   const pace = speedScale * fieldPace();
   // Cover men see a cut a moment late, less so with every week of the season
@@ -3145,6 +3157,17 @@ function moveDefenders(dt, speedScale) {
       const target = receivers[d.targetWR];
       if (target) {
         if (d.seenX === undefined) { d.seenX = target.x; d.seenY = target.y; }
+        // With the ball in the air a cover man who has read the throw runs for the spot it will come down
+        if (football.active && d.targetWR === football.aimedAt && football.elapsed > breakDelay()) {
+          const bx = football.targetX - d.x, by = football.targetY - d.y;
+          const bd = Math.hypot(bx, by);
+          if (bd > 3) {
+            const step = Math.min(bd, d.speed * 1.06 * pace * dt);
+            d.x += (bx / bd) * step;
+            d.y += (by / bd) * step;
+          }
+          return;
+        }
         const see = 1 - Math.exp(-dt / lag);
         d.seenX += (target.x - d.seenX) * see;
         d.seenY += (target.y - d.seenY) * see;
