@@ -3742,6 +3742,12 @@
     const cx = player.x, cy = player.y + 74;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    // A dark plate, so coral and jellyfish drifting past never tangle with the words
+    const plate = (tw, y, h) => {
+      ctx.fillStyle = 'rgba(4, 19, 28, 0.74)';
+      rrect(cx - tw / 2 - 14, y - h / 2, tw + 28, h, 13);
+      ctx.fill();
+    };
     if (hint.stage === 0 && inputMode === 'keys') {
       const k = 30, gap = 5;
       const cap = (x, y, label, lit) => {
@@ -3760,9 +3766,9 @@
       cap(cx, cy + k / 2 + gap / 2, 'S', pulse === 2 || keys['KeyS'] || keys['ArrowDown']);
       cap(cx + k + gap, cy + k / 2 + gap / 2, 'D', pulse === 3 || keys['KeyD'] || keys['ArrowRight']);
       ctx.font = fontFor(16);
-      ctx.lineWidth = 4; ctx.strokeStyle = '#04131c'; ctx.fillStyle = '#fff4dc';
-      ctx.strokeText('Move with WASD or arrow keys', cx, cy + k + 30);
-      ctx.fillText('Move with WASD or arrow keys', cx, cy + k + 30);
+      plate(ctx.measureText('Move with WASD or arrow keys').width, cy + k + 32, 30);
+      ctx.fillStyle = '#fff4dc';
+      ctx.fillText('Move with WASD or arrow keys', cx, cy + k + 32);
     } else if (hint.stage === 0) {
       // Pulsing finger that drags out a little arc
       const phase = (t % 1.6) / 1.6;
@@ -3780,17 +3786,16 @@
       ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(fx, fy, 13, 0, TAU); ctx.fill(); ctx.stroke();
       ctx.font = fontFor(17);
-      ctx.lineWidth = 4; ctx.strokeStyle = '#04131c'; ctx.fillStyle = '#fff4dc';
-      ctx.strokeText('Drag anywhere to move', cx, cy + 52);
+      plate(ctx.measureText('Drag anywhere to move').width, cy + 52, 30);
+      ctx.fillStyle = '#fff4dc';
       ctx.fillText('Drag anywhere to move', cx, cy + 52);
     } else {
       ctx.font = fontFor(17);
-      ctx.lineWidth = 4; ctx.strokeStyle = '#04131c'; ctx.fillStyle = '#fff4dc';
-      ctx.strokeText('Your weapons fire on their own', cx, cy + 20);
-      ctx.fillText('Your weapons fire on their own', cx, cy + 20);
+      plate(ctx.measureText('Your weapons fire on their own').width, cy + 32, 56);
+      ctx.fillStyle = '#fff4dc';
+      ctx.fillText('Your weapons fire on their own', cx, cy + 21);
       ctx.font = fontFor(15);
       ctx.fillStyle = '#ffd24a';
-      ctx.strokeText('Grab pearls to level up', cx, cy + 44);
       ctx.fillText('Grab pearls to level up', cx, cy + 44);
     }
     ctx.globalAlpha = 1;

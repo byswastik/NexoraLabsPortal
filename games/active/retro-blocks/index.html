@@ -3038,8 +3038,19 @@ function drawHint() {
       cy = sideTop + Math.min(sideBot - sideTop, h * 3) / 2 + bob;
     }
   }
+  // Still over the well and wider than it: two lines, so the side panels stay readable.
+  let lines = null;
+  if (cx === BOARD_X + BOARD_W / 2 && cy < BOARD_Y + BOARD_H && w > BOARD_W - 12 && text.indexOf('  ') < 0) {
+    const words = (window.NexoraLang ? window.NexoraLang.t(text) : text).split(' ');
+    for (let i = 1; i < words.length; i++) {
+      const pair = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+      const pw = Math.max(ctx.measureText(pair[0]).width, ctx.measureText(pair[1]).width);
+      if (!lines || pw < tw) { lines = pair; tw = pw; }
+    }
+    if (lines) { w = tw + padX * 2; h = fs * 3.5; }
+  }
   ctx.globalAlpha = easeOutCubic(hintFade) * 0.96;
-  pathRound(ctx, cx - w / 2, cy - h / 2, w, h, h / 2);
+  pathRound(ctx, cx - w / 2, cy - h / 2, w, h, Math.min(h / 2, fs * 1.1));
   ctx.fillStyle = 'rgba(22, 13, 7, 0.86)';
   ctx.fill();
   ctx.strokeStyle = 'rgba(255, 214, 140, 0.7)';
@@ -3050,7 +3061,10 @@ function drawHint() {
   ctx.fillStyle = '#fff3dc';
   // Key part in brass, words in cream ("Space  drop")
   const split = text.indexOf('  ');
-  if (split > 0) {
+  if (lines) {
+    ctx.fillText(lines[0], cx, cy - fs * 0.62 + 1);
+    ctx.fillText(lines[1], cx, cy + fs * 0.62 + 1);
+  } else if (split > 0) {
     const keyPart = text.slice(0, split);
     const rest = text.slice(split);
     const kw = ctx.measureText(keyPart).width;

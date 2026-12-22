@@ -118,6 +118,10 @@
     color: #efe3c8;
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
   }
+  /* On a phone the table's top rail runs right behind this line, so it gets its own plate. */
+  @media (max-aspect-ratio: 1/1) {
+    .tagline { margin-top: 14px; padding: 5px 14px 6px; max-width: calc(100vw - 32px); border-radius: 12px; background: rgba(9, 10, 30, 0.86); text-wrap: balance; }
+  }
   .title-bottom { display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .title-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
   .best-chip {
