@@ -398,7 +398,7 @@
       <span class="turn-dot" id="turnIndicator"></span>
       <span class="hud-chip-text">
         <span id="turnLabel">Your move</span>
-        <span class="hud-sub" id="statusSub">vs Computer · Hard</span>
+        <span class="hud-sub" id="statusSub">vs Computer · Medium</span>
       </span>
     </div>
     <div class="hud-right">
@@ -437,7 +437,7 @@
     <div class="title-secondary">
       <button class="btn-ghost" id="titleTwoBtn">Two players</button>
       <button class="btn-ghost" id="titlePuzzleBtn">Puzzles</button>
-      <button class="btn-ghost" id="titleLevelBtn" aria-label="Computer level">Level: Hard</button>
+      <button class="btn-ghost" id="titleLevelBtn" aria-label="Computer level">Level: Medium</button>
     </div>
   </div>
   <div class="title-corner">
@@ -466,8 +466,8 @@
         <span>Level</span>
         <div class="seg" role="group" aria-label="Computer level">
           <button data-level="Novice">Easy</button>
-          <button data-level="Intermediate">Medium</button>
-          <button data-level="Master" class="on">Hard</button>
+          <button data-level="Intermediate" class="on">Medium</button>
+          <button data-level="Master">Hard</button>
         </div>
       </div>
       <div class="setting-row" id="flipRow" hidden>
@@ -922,7 +922,7 @@ let moveHistory = [];
 let capturedByWhite = [];
 let capturedByBlack = [];
 let vsAI = true;
-let aiDifficulty = 'Master'; // Novice, Intermediate, Master
+let aiDifficulty = 'Intermediate'; // Novice, Intermediate, Master
 let flipBoard = false;
 let puzzleMode = false;
 let puzzleIndex = 0;
@@ -944,28 +944,28 @@ const CHESS_PUZZLES = [
   { name: 'Corner Sweep', pieces: [[_sq('g1'), WHITE|KING], [_sq('a5'), WHITE|QUEEN], [_sq('g2'), WHITE|PAWN], [_sq('h8'), BLACK|KING], [_sq('g7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN]], from: _sq('a5'), to: _sq('a8') },
   { name: 'Twin Rook Ladder', pieces: [[_sq('g1'), WHITE|KING], [_sq('f6'), WHITE|ROOK], [_sq('e7'), WHITE|ROOK], [_sq('h8'), BLACK|KING]], from: _sq('f6'), to: _sq('f8') },
   { name: 'Arabian Mate', pieces: [[_sq('a1'), WHITE|KING], [_sq('c7'), WHITE|ROOK], [_sq('f6'), WHITE|KNIGHT], [_sq('h8'), BLACK|KING]], from: _sq('c7'), to: _sq('h7') },
-  { name: 'Epaulette Finish', pieces: [[_sq('e1'), WHITE|KING], [_sq('e4'), WHITE|QUEEN], [_sq('e8'), BLACK|KING], [_sq('d8'), BLACK|ROOK], [_sq('f8'), BLACK|ROOK]], from: _sq('e4'), to: _sq('e6') },
-  { name: "Anastasia's Grip", pieces: [[_sq('a1'), WHITE|KING], [_sq('e7'), WHITE|KNIGHT], [_sq('h4'), WHITE|ROOK], [_sq('h7'), BLACK|KING], [_sq('g7'), BLACK|PAWN]], from: _sq('h4'), to: _sq('h5') },
+  { name: 'Epaulette Finish', pieces: [[_sq('g1'), WHITE|KING], [_sq('a6'), WHITE|QUEEN], [_sq('f2'), WHITE|PAWN], [_sq('g2'), WHITE|PAWN], [_sq('h2'), WHITE|PAWN], [_sq('e8'), BLACK|KING], [_sq('d8'), BLACK|ROOK], [_sq('f8'), BLACK|ROOK], [_sq('a7'), BLACK|PAWN], [_sq('g7'), BLACK|PAWN]], from: _sq('a6'), to: _sq('e6') },
+  { name: "Anastasia's Grip", pieces: [[_sq('g1'), WHITE|KING], [_sq('e7'), WHITE|KNIGHT], [_sq('d3'), WHITE|ROOK], [_sq('g2'), WHITE|PAWN], [_sq('f2'), WHITE|PAWN], [_sq('h7'), BLACK|KING], [_sq('g7'), BLACK|PAWN], [_sq('f8'), BLACK|ROOK], [_sq('a7'), BLACK|PAWN], [_sq('b7'), BLACK|PAWN]], from: _sq('d3'), to: _sq('h3') },
   { name: 'Opera Corner', pieces: [[_sq('c1'), WHITE|KING], [_sq('d1'), WHITE|ROOK], [_sq('g5'), WHITE|BISHOP], [_sq('c6'), WHITE|PAWN], [_sq('e8'), BLACK|KING], [_sq('f8'), BLACK|BISHOP], [_sq('f7'), BLACK|PAWN]], from: _sq('d1'), to: _sq('d8') },
   { name: "Lolli's Wedge", pieces: [[_sq('g1'), WHITE|KING], [_sq('h6'), WHITE|QUEEN], [_sq('f6'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('h7'), BLACK|PAWN]], from: _sq('h6'), to: _sq('g7') },
   { name: "Damiano's Line", pieces: [[_sq('g1'), WHITE|KING], [_sq('h6'), WHITE|QUEEN], [_sq('g6'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('f7'), BLACK|PAWN]], from: _sq('h6'), to: _sq('h7') },
   { name: "Boden's Crossfire", pieces: [[_sq('g1'), WHITE|KING], [_sq('f1'), WHITE|BISHOP], [_sq('f4'), WHITE|BISHOP], [_sq('c8'), BLACK|KING], [_sq('d8'), BLACK|ROOK], [_sq('d7'), BLACK|PAWN]], from: _sq('f1'), to: _sq('a6') },
-  { name: 'Swallowtail Mate', pieces: [[_sq('e1'), WHITE|KING], [_sq('e4'), WHITE|QUEEN], [_sq('h4'), WHITE|BISHOP], [_sq('e8'), BLACK|KING], [_sq('d8'), BLACK|ROOK], [_sq('f8'), BLACK|ROOK]], from: _sq('e4'), to: _sq('e7') },
+  { name: 'Swallowtail Mate', pieces: [[_sq('g1'), WHITE|KING], [_sq('b3'), WHITE|QUEEN], [_sq('f5'), WHITE|PAWN], [_sq('g2'), WHITE|PAWN], [_sq('e7'), BLACK|KING], [_sq('d8'), BLACK|ROOK], [_sq('f8'), BLACK|ROOK], [_sq('a7'), BLACK|PAWN], [_sq('g7'), BLACK|PAWN]], from: _sq('b3'), to: _sq('e6') },
   { name: 'Blind Swine Finish', pieces: [[_sq('g1'), WHITE|KING], [_sq('b7'), WHITE|ROOK], [_sq('c7'), WHITE|ROOK], [_sq('h8'), BLACK|KING], [_sq('g7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN]], from: _sq('b7'), to: _sq('b8') },
   { name: 'Dovetail Squeeze', pieces: [[_sq('g1'), WHITE|KING], [_sq('d3'), WHITE|QUEEN], [_sq('h5'), WHITE|PAWN], [_sq('e5'), WHITE|PAWN], [_sq('g7'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('h8'), BLACK|ROOK], [_sq('f7'), BLACK|KNIGHT], [_sq('h7'), BLACK|KNIGHT], [_sq('h6'), BLACK|KNIGHT]], from: _sq('d3'), to: _sq('g6') },
-  { name: 'Hook Mate', pieces: [[_sq('a1'), WHITE|KING], [_sq('e7'), WHITE|ROOK], [_sq('f5'), WHITE|KNIGHT], [_sq('g4'), WHITE|PAWN], [_sq('g7'), BLACK|KING], [_sq('g8'), BLACK|ROOK], [_sq('h7'), BLACK|PAWN]], from: _sq('e7'), to: _sq('g7') },
-  { name: 'Bishop & Knight Corner', pieces: [[_sq('c2'), WHITE|KING], [_sq('d5'), WHITE|BISHOP], [_sq('b6'), WHITE|KNIGHT], [_sq('a8'), BLACK|KING], [_sq('a7'), BLACK|PAWN], [_sq('b8'), BLACK|ROOK]], from: _sq('d5'), to: _sq('e4') },
+  { name: 'Knight and King Net', pieces: [[_sq('e6'), WHITE|KING], [_sq('c6'), WHITE|KNIGHT], [_sq('a7'), WHITE|ROOK], [_sq('e8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('g6'), BLACK|PAWN]], from: _sq('a7'), to: _sq('e7') },
+  { name: 'Bishop & Knight Corner', pieces: [[_sq('b6'), WHITE|KING], [_sq('d7'), WHITE|KNIGHT], [_sq('h7'), WHITE|BISHOP], [_sq('a8'), BLACK|KING], [_sq('h6'), BLACK|PAWN]], from: _sq('h7'), to: _sq('e4') },
   { name: 'Greco Corner Check', pieces: [[_sq('h1'), WHITE|KING], [_sq('e4'), WHITE|QUEEN], [_sq('d3'), WHITE|BISHOP], [_sq('h8'), BLACK|KING], [_sq('g8'), BLACK|ROOK], [_sq('f7'), BLACK|PAWN], [_sq('h6'), WHITE|PAWN]], from: _sq('e4'), to: _sq('h7') },
   { name: 'King-Edge File Mate', pieces: [[_sq('f7'), WHITE|KING], [_sq('a1'), WHITE|ROOK], [_sq('h8'), BLACK|KING]], from: _sq('a1'), to: _sq('h1') },
   { name: 'Rook Corridor', pieces: [[_sq('a1'), WHITE|KING], [_sq('c4'), WHITE|ROOK], [_sq('f5'), WHITE|BISHOP], [_sq('a8'), BLACK|KING], [_sq('b7'), BLACK|PAWN], [_sq('a7'), BLACK|PAWN]], from: _sq('c4'), to: _sq('c8') },
   { name: 'Pawn Promotion Mate', pieces: [[_sq('g1'), WHITE|KING], [_sq('b7'), WHITE|PAWN], [_sq('a2'), WHITE|ROOK], [_sq('d8'), BLACK|KING], [_sq('d7'), BLACK|PAWN], [_sq('e7'), BLACK|PAWN]], from: _sq('b7'), to: _sq('b8') },
   { name: 'Knight Smother Box', pieces: [[_sq('e1'), WHITE|KING], [_sq('d5'), WHITE|KNIGHT], [_sq('a8'), BLACK|KING], [_sq('b8'), BLACK|ROOK], [_sq('a7'), BLACK|PAWN], [_sq('b7'), BLACK|PAWN]], from: _sq('d5'), to: _sq('c7') },
-  { name: 'Battery g7 Finish', pieces: [[_sq('g1'), WHITE|KING], [_sq('d4'), WHITE|QUEEN], [_sq('f5'), WHITE|KNIGHT], [_sq('h8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('h7'), BLACK|PAWN]], from: _sq('d4'), to: _sq('g7') },
-  { name: 'Diagonal Pin Mate', pieces: [[_sq('g1'), WHITE|KING], [_sq('c4'), WHITE|QUEEN], [_sq('f6'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('h7'), BLACK|PAWN]], from: _sq('c4'), to: _sq('g8') },
+  { name: 'Queen Meets Knight', pieces: [[_sq('g1'), WHITE|KING], [_sq('g4'), WHITE|QUEEN], [_sq('h5'), WHITE|KNIGHT], [_sq('g2'), WHITE|PAWN], [_sq('f2'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('f7'), BLACK|PAWN], [_sq('g7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN], [_sq('e6'), BLACK|BISHOP]], from: _sq('g4'), to: _sq('g7') },
+  { name: 'Crossed Bishops', pieces: [[_sq('g1'), WHITE|KING], [_sq('e2'), WHITE|BISHOP], [_sq('f4'), WHITE|BISHOP], [_sq('g2'), WHITE|PAWN], [_sq('f2'), WHITE|PAWN], [_sq('c8'), BLACK|KING], [_sq('d8'), BLACK|ROOK], [_sq('d7'), BLACK|PAWN], [_sq('c6'), BLACK|PAWN], [_sq('f7'), BLACK|PAWN], [_sq('h8'), BLACK|ROOK]], from: _sq('e2'), to: _sq('a6') },
   { name: 'Two-Bishop Squeeze', pieces: [[_sq('g6'), WHITE|KING], [_sq('e6'), WHITE|BISHOP], [_sq('d2'), WHITE|BISHOP], [_sq('h8'), BLACK|KING]], from: _sq('d2'), to: _sq('c3') },
   { name: 'Knight & Rook Net', pieces: [[_sq('g1'), WHITE|KING], [_sq('f6'), WHITE|KNIGHT], [_sq('g3'), WHITE|ROOK], [_sq('h8'), BLACK|KING], [_sq('h7'), BLACK|PAWN]], from: _sq('g3'), to: _sq('g8') },
   { name: 'Central Queenside Mate', pieces: [[_sq('e1'), WHITE|KING], [_sq('d5'), WHITE|QUEEN], [_sq('b6'), WHITE|PAWN], [_sq('c8'), BLACK|KING], [_sq('b8'), BLACK|ROOK], [_sq('d8'), BLACK|ROOK]], from: _sq('d5'), to: _sq('c6') },
-  { name: 'Royal Diagonal', pieces: [[_sq('f1'), WHITE|KING], [_sq('d4'), WHITE|QUEEN], [_sq('b2'), WHITE|BISHOP], [_sq('h8'), BLACK|KING], [_sq('f8'), BLACK|KNIGHT], [_sq('h7'), BLACK|PAWN]], from: _sq('d4'), to: _sq('g7') }
+  { name: 'Long Diagonal', pieces: [[_sq('g1'), WHITE|KING], [_sq('d3'), WHITE|QUEEN], [_sq('b2'), WHITE|BISHOP], [_sq('g2'), WHITE|PAWN], [_sq('f2'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('f7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN], [_sq('a7'), BLACK|PAWN], [_sq('b6'), BLACK|KNIGHT]], from: _sq('d3'), to: _sq('g3') }
 ];
 
 let halfMoveClock = 0;
@@ -1120,7 +1120,7 @@ function isKingInCheck(b, color) {
   return isSquareAttacked(b, kSq, opp);
 }
 
-function getLegalMovesForPosition(b, color, cRights, epSq) {
+function getLegalMovesForPosition(b, color, cRights, epSq, capturesOnly) {
   const opp = color === WHITE ? BLACK : WHITE;
   const dir = color === WHITE ? -1 : 1;
   const startPawnRank = color === WHITE ? 6 : 1;
@@ -1217,14 +1217,25 @@ function getLegalMovesForPosition(b, color, cRights, epSq) {
   // Filter legal moves
   const legal = [];
   for (const m of pseudoMoves) {
-    const nextB = executeMove(b, m);
-    if (!isKingInCheck(nextB, color)) legal.push(m);
+    if (capturesOnly && b[m.to] === 0 && !m.promo) continue;
+    if (m.isCastle || m.isEnPassant) {
+      if (!isKingInCheck(executeMove(b, m), color)) legal.push(m);
+      continue;
+    }
+    // Try the move on the same board and take it back: much faster than copying it
+    const taken = b[m.to];
+    const mover = b[m.from];
+    b[m.to] = mover;
+    b[m.from] = 0;
+    if (!isKingInCheck(b, color)) legal.push(m);
+    b[m.from] = mover;
+    b[m.to] = taken;
   }
   return legal;
 }
 
 function executeMove(b, m) {
-  const nb = [...b];
+  const nb = b.slice();
   const piece = nb[m.from];
   nb[m.to] = piece;
   nb[m.from] = 0;
@@ -1292,9 +1303,7 @@ function quiescenceChess(b, alpha, beta, color, cRights, epSq, qDepth) {
   if (standPat > alpha) alpha = standPat;
 
   const opp = color === WHITE ? BLACK : WHITE;
-  const moves = getLegalMovesForPosition(b, color, cRights, epSq).filter(m => b[m.to] !== 0 || m.promo);
-  moves.sort((a, bM) => ((b[bM.to] & 7) - (b[a.to] & 7)));
-  for (const m of moves) {
+  for (const m of orderMoves(b, getLegalMovesForPosition(b, color, cRights, epSq, true), null)) {
     const p = b[m.from];
     const nextB = executeMove(b, m);
     const nextS = updateState(cRights, m, p);
@@ -1305,10 +1314,34 @@ function quiescenceChess(b, alpha, beta, color, cRights, epSq, qDepth) {
   return alpha;
 }
 
+// Search clock: a level that thinks "until time is up" stops cleanly between nodes
+let searchDeadline = 0;
+let searchNodes = 0;
+let searchStop = false;
+const orderMoves = (b, moves, first) => {
+  // The best move of the last pass first, then big captures by small pieces, then quiet moves
+  const rank = m => (first && m.from === first.from && m.to === first.to && m.promo === first.promo) ? 1e6
+    : (b[m.to] !== 0 ? 1000 + (b[m.to] & 7) * 10 - (b[m.from] & 7) : 0) + (m.promo ? 900 + m.promo : 0);
+  return moves.map(m => [rank(m), m]).sort((x, y) => y[0] - x[0]).map(x => x[1]);
+};
+
 function negamaxChess(b, depth, alpha, beta, color, cRights, epSq) {
-  const ttKey = getPositionKey(b, color, cRights, epSq) + ':' + depth;
-  const ttEntry = TT_MAP.get(ttKey);
-  if (ttEntry && ttEntry.flag === 0) return ttEntry.val;
+  if ((++searchNodes & 255) === 0 && searchDeadline && Date.now() > searchDeadline) searchStop = true;
+  if (searchStop) return 0;
+  if (depth === 0) {
+    // Quiet at the end of the line, unless the king is in check: then look one move further
+    if (!isKingInCheck(b, color)) return quiescenceChess(b, alpha, beta, color, cRights, epSq, 4);
+    depth = 1;
+  }
+  const alpha0 = alpha;
+  const ttKey = getPositionKey(b, color, cRights, epSq);
+  const tt = TT_MAP.get(ttKey);
+  // flag 0 exact, 1 at least val, -1 at most val: a bound may only end the search it really bounds
+  if (tt && tt.depth === depth) {
+    if (tt.flag === 0) return tt.val;
+    if (tt.flag === 1 && tt.val >= beta) return tt.val;
+    if (tt.flag === -1 && tt.val <= alpha) return tt.val;
+  }
 
   const opp = color === WHITE ? BLACK : WHITE;
   const moves = getLegalMovesForPosition(b, color, cRights, epSq);
@@ -1316,43 +1349,68 @@ function negamaxChess(b, depth, alpha, beta, color, cRights, epSq) {
     if (isKingInCheck(b, color)) return -100000 - depth;
     return 0; // Stalemate
   }
-  if (depth === 0) {
-    return quiescenceChess(b, alpha, beta, color, cRights, epSq, 3);
-  }
-
-  moves.sort((a, bM) => (b[bM.to] !== 0 ? (b[bM.to] & 7) * 10 : 0) - (b[a.to] !== 0 ? (b[a.to] & 7) * 10 : 0));
-
-  for (const m of moves) {
+  let best = -Infinity;
+  let bestMove = null;
+  for (const m of orderMoves(b, moves, tt && tt.move)) {
     const p = b[m.from];
     const nextB = executeMove(b, m);
     const nextS = updateState(cRights, m, p);
     const sc = -negamaxChess(nextB, depth - 1, -beta, -alpha, opp, nextS.castling, nextS.enPassant);
-    if (sc >= beta) return beta;
+    if (searchStop) return 0;
+    if (sc > best) { best = sc; bestMove = m; }
     if (sc > alpha) alpha = sc;
+    if (alpha >= beta) break;
   }
-  if (TT_MAP.size > 12000) TT_MAP.clear();
-  TT_MAP.set(ttKey, { val: alpha, flag: 0 });
-  return alpha;
+  if (TT_MAP.size > 60000) TT_MAP.clear();
+  TT_MAP.set(ttKey, { val: best, depth, move: bestMove, flag: best >= beta ? 1 : (best <= alpha0 ? -1 : 0) });
+  return best;
 }
 
-function chooseAIMoveSync(b, cRights, epSq, difficulty) {
-  const moves = getLegalMovesForPosition(b, BLACK, cRights, epSq);
-  if (moves.length === 0) return null;
+/**
+ * Easy plays a loose one-move look-ahead, Medium looks two moves deep, and Hard keeps
+ * looking deeper until its thinking time is up. `seen` counts earlier positions, so the
+ * computer does not shuffle a won game into a draw by repetition.
+ */
+function chooseAIMoveSync(b, cRights, epSq, difficulty, thinkMs, seen) {
+  const legal = getLegalMovesForPosition(b, BLACK, cRights, epSq);
+  if (legal.length === 0) return null;
   if (difficulty === 'Novice' && Math.random() < 0.4) {
-    return moves[Math.floor(Math.random() * moves.length)];
+    return legal[Math.floor(Math.random() * legal.length)];
   }
-  const depth = difficulty === 'Novice' ? 1 : (difficulty === 'Intermediate' ? 2 : 3);
-  let bestScore = -Infinity;
-  let bestMoves = [];
-  for (const m of moves) {
-    const p = b[m.from];
-    const nextB = executeMove(b, m);
-    const nextS = updateState(cRights, m, p);
-    const sc = -negamaxChess(nextB, depth - 1, -Infinity, Infinity, WHITE, nextS.castling, nextS.enPassant);
-    if (sc > bestScore) { bestScore = sc; bestMoves = [m]; }
-    else if (sc === bestScore) bestMoves.push(m);
+  const hard = difficulty !== 'Novice' && difficulty !== 'Intermediate';
+  const maxDepth = difficulty === 'Novice' ? 1 : (difficulty === 'Intermediate' ? 2 : 8);
+  const men = b.reduce((n, p) => n + (p ? 1 : 0), 0);
+  const slack = men > 28 ? 12 : 0; // a little variety in the opening
+  searchStop = false;
+  searchNodes = 0;
+  searchDeadline = 0;
+  const stopAt = Date.now() + (thinkMs || 350);
+  let moves = orderMoves(b, legal, null);
+  let picked = moves[0];
+  for (let depth = 1; depth <= maxDepth; depth++) {
+    // Two moves deep always finishes; the clock only cuts off deeper looks
+    searchDeadline = hard && depth > 2 ? stopAt : 0;
+    let alpha = -Infinity;
+    const scored = [];
+    for (const m of moves) {
+      const nextB = executeMove(b, m);
+      const nextS = updateState(cRights, m, b[m.from]);
+      const again = seen ? (seen[getPositionKey(nextB, WHITE, nextS.castling, nextS.enPassant)] || 0) : 0;
+      const sc = again >= 2 ? 0 : -negamaxChess(nextB, depth - 1, -Infinity, -(alpha - slack - 1), WHITE, nextS.castling, nextS.enPassant);
+      if (searchStop) break;
+      scored.push([sc, m]);
+      if (sc > alpha) alpha = sc;
+    }
+    if (searchStop) break;
+    scored.sort((x, y) => y[0] - x[0]);
+    moves = scored.map(x => x[1]);
+    const close = scored.filter(x => x[0] >= scored[0][0] - slack);
+    picked = close[Math.floor(Math.random() * close.length)][1];
+    if (scored[0][0] > 90000 || moves.length === 1 || (hard && Date.now() > stopAt)) break;
   }
-  return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+  searchDeadline = 0;
+  searchStop = false;
+  return picked;
 }
 
 function getOrCreateAIWorker() {
@@ -1365,7 +1423,8 @@ function getOrCreateAIWorker() {
       `const PIECE_VALS=${JSON.stringify(PIECE_VALS)};`,
       `const PST=${JSON.stringify(PST)};`,
       `const KNIGHT_JUMPS=${JSON.stringify(KNIGHT_JUMPS)},KING_STEPS=${JSON.stringify(KING_STEPS)},ORTHO_DIRS=${JSON.stringify(ORTHO_DIRS)},DIAG_DIRS=${JSON.stringify(DIAG_DIRS)};`,
-      `const TT_MAP=new Map();`,
+      `const TT_MAP=new Map();let searchDeadline=0,searchNodes=0,searchStop=false;`,
+      `const orderMoves=${orderMoves.toString()};`,
       getPositionKey.toString(),
       isSquareAttacked.toString(),
       findKingSquare.toString(),
@@ -1377,7 +1436,7 @@ function getOrCreateAIWorker() {
       quiescenceChess.toString(),
       negamaxChess.toString(),
       chooseAIMoveSync.toString(),
-      `self.onmessage=function(e){const d=e.data||{};const mv=chooseAIMoveSync(d.board,d.cRights,d.epSq,d.difficulty);self.postMessage({epoch:d.epoch,move:mv});};`
+      `self.onmessage=function(e){const d=e.data||{};const mv=chooseAIMoveSync(d.board,d.cRights,d.epSq,d.difficulty,d.thinkMs,d.seen);self.postMessage({epoch:d.epoch,move:mv});};`
     ].join('\n');
     const blob = new Blob([workerSrc], { type: 'application/javascript' });
     aiWorkerUrl = URL.createObjectURL(blob);
@@ -1390,16 +1449,12 @@ function getOrCreateAIWorker() {
     aiWorker.onerror = () => {
       if (aiWorker) { try { aiWorker.terminate(); } catch (_) {} aiWorker = null; }
       if (__nexoraDestroyed || gameState !== 'PLAYING' || !vsAI || currentTurn !== BLACK) return;
-      applyAIMoveResult(chooseAIMoveSync(board, castlingRights, enPassantSquare, aiDifficulty));
+      applyAIMoveResult(chooseAIMoveSync(board, castlingRights, enPassantSquare, aiDifficulty, 300, positionCounts));
     };
     return aiWorker;
   } catch (_) {
     return null;
   }
-}
-
-function chooseAIMove() {
-  return chooseAIMoveSync(board, castlingRights, enPassantSquare, aiDifficulty);
 }
 
 // Convert board index to algebraic notation (e.g. 52 -> e2)
@@ -2980,6 +3035,10 @@ function applyMove(m) {
   recordCurrentPosition();
 
   const givesCheck = isKingInCheck(board, currentTurn);
+  if (givesCheck) {
+    const mated = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare).length === 0;
+    moveHistory[moveHistory.length - 1] += mated ? '#' : '+';
+  }
   const sound = m.promo ? 'promote' : (capType ? 'capture' : (m.isCastle ? 'castle' : 'move'));
   const anim = triggerMoveAnim(p, m.from, m.to, { sound, capture: capType, check: givesCheck });
   if (pts > 0 && (vsAI || puzzleMode)) { anim.label = `+${fmt(pts)}`; anim.labelColor = '#f3d38c'; }
@@ -3059,12 +3118,14 @@ function triggerAIMove() {
         board: [...board],
         cRights: { white: { ...castlingRights.white }, black: { ...castlingRights.black } },
         epSq: enPassantSquare,
-        difficulty: aiDifficulty
+        difficulty: aiDifficulty,
+        thinkMs: 1100,
+        seen: { ...positionCounts }
       });
       return;
     } catch (_) {}
   }
-  applyAIMoveResult(chooseAIMoveSync(board, castlingRights, enPassantSquare, aiDifficulty));
+  applyAIMoveResult(chooseAIMoveSync(board, castlingRights, enPassantSquare, aiDifficulty, 300, positionCounts));
 }
 
 // Called when the menu closes: finish a computer turn that waited for it
@@ -3091,7 +3152,7 @@ function applyAIMoveResult(aiMove) {
   const legal = getLegalMovesForPosition(board, BLACK, castlingRights, enPassantSquare);
   if (!legal.length) { checkGameEndState(); updateTurnHud(); return; }
   let mv = aiMove ? legal.find(x => x.from === aiMove.from && x.to === aiMove.to && (x.promo || 0) === (aiMove.promo || 0)) : null;
-  if (!mv) mv = chooseAIMoveSync(board, castlingRights, enPassantSquare, aiDifficulty) || legal[0];
+  if (!mv) mv = chooseAIMoveSync(board, castlingRights, enPassantSquare, aiDifficulty, 300, positionCounts) || legal[0];
   applyMove(mv);
   checkGameEndState();
   updateTurnHud();
@@ -3141,7 +3202,8 @@ function endGame(result) {
   hasDeferredAIMove = false; deferredAIMove = null; deferredAI = false;
 
   const isWhiteWin = result.kind === 'mate' && result.loser === BLACK;
-  if (isWhiteWin && !puzzleMode) score += 1000;
+  // Beating a stronger computer is worth more, so the easy level cannot top the board
+  if (isWhiteWin && vsAI && !puzzleMode) score += { Novice: 500, Intermediate: 1500, Master: 3000 }[aiDifficulty] || 500;
   resultIsNewBest = (vsAI || puzzleMode) && score > 0 && score > highScore;
   if (resultIsNewBest) { highScore = score; saveBest(); }
   updateScoreHud();
@@ -3160,11 +3222,12 @@ function endGame(result) {
   const GAME_ID = 'neon-chess';
   if (window.NexoraSDK) {
     NexoraSDK.gameplayStop?.();
-    if (isWhiteWin && !puzzleMode && typeof NexoraSDK.levelComplete === 'function') {
-      const diffLvl = !vsAI ? 1 : (aiDifficulty === 'Novice' ? 1 : (aiDifficulty === 'Intermediate' ? 2 : 3));
+    if (isWhiteWin && vsAI && !puzzleMode && typeof NexoraSDK.levelComplete === 'function') {
+      const diffLvl = (aiDifficulty === 'Novice' ? 1 : (aiDifficulty === 'Intermediate' ? 2 : 3));
       NexoraSDK.levelComplete({ level: diffLvl, score });
     }
-    NexoraSDK.gameOver?.({ score, gameId: GAME_ID });
+    // Two people on one screen is not a leaderboard run
+    NexoraSDK.gameOver?.({ score: vsAI || puzzleMode ? score : 0, gameId: GAME_ID });
   }
   updateTurnHud();
 }

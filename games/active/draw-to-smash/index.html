@@ -180,8 +180,8 @@
   }
   .ink-bar-fill.low { background: repeating-linear-gradient(-45deg, #d6402a 0 6px, #b5321e 6px 12px); }
   .ink-tick { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(47, 48, 56, 0.5); }
-  .ink-tick.t2 { left: 30%; }
-  .ink-tick.t3 { left: 65%; }
+  .ink-tick.t2 { left: 50%; }
+  .ink-tick.t3 { left: 80%; }
   .hud-right {
     flex: 1 1 0;
     display: flex;
@@ -1920,20 +1920,19 @@ let unlockedLevels = 1;
 let displayScore = 0;
 let levelRunScore = 0;
 
+// The total is the best score of every level added up, so replaying an easy level cannot pump it.
+function syncTotalScore() {
+  totalScore = levelBest.reduce((a, b) => a + b, 0);
+}
+
 // Load persisted progression
 function _hydrateProgression() {
   try {
-    const savedScore = parseInt(store.get('dts_total_score', '0'), 10);
-    if (!isNaN(savedScore) && savedScore > totalScore) {
-      totalScore = savedScore;
-      displayScore = totalScore;
-      const sEl = document.getElementById('scoreUI');
-      if (sEl) sEl.textContent = String(totalScore);
-    }
     for (let i = 0; i < 15; i++) {
       const b = parseInt(store.get(`dts_lvl_best_${i}`, '0'), 10);
       if (!isNaN(b) && b > levelBest[i]) levelBest[i] = b;
     }
+    syncTotalScore();
     userMuted = flagOn(store.get('dts_sound_off', userMuted ? '1' : '0'));
     hintDone = hintDone || flagOn(store.get('dts_hint_done', '0'));
     if (typeof applyUserMute === 'function') applyUserMute();
@@ -1944,6 +1943,7 @@ function _hydrateProgression() {
       if (!isNaN(s) && s > levelStars[i]) levelStars[i] = s;
     }
     if (typeof updateStarTotalBadge === 'function') updateStarTotalBadge();
+    updatePlayLabel();
   } catch(e){}
 }
 _hydrateProgression();
@@ -1965,6 +1965,7 @@ let rapierBodyMap = new Map(); // rapierId -> Matter body
 let rapierIdSeq = 0;
 let maxInkBudget = 1000;
 let inkRemaining = 1000;
+const STAR_INK = [0.5, 0.8]; // share of ink left for two and three stars (the ticks on the meter)
 
 function assignRapierId(body, prefix = 'b') {
   if (!body.__rapierId) {
@@ -2537,9 +2538,13 @@ function resetLevelFx() {
   for (let i = 0; i < MAX_PARTICLES; i++) particlePool[i].active = false;
   hitStop = 0;
   levelRunScore = 0;
+  displayScore = 0;
+  const scoreEl = document.getElementById('scoreUI');
+  if (scoreEl) scoreEl.textContent = '0';
   comboStreak = 0;
   kbCursor.drawing = false;
   laughTimer = 0;
+  worldLive = false;
   if (isPaused) {
     isPaused = false;
     autoPaused = false;
@@ -2553,6 +2558,10 @@ function setHudLevel(num, name, showWord) {
   if (numEl) numEl.textContent = num;
   if (nameEl) nameEl.textContent = name;
   if (word) word.textContent = showWord ? 'Level' : '';
+}
+/** Ink may go down while earlier shapes are still tumbling, as long as some is left. */
+function canDraw() {
+  return !isPaused && (gameState === 'PLAYING' || gameState === 'SIMULATING');
 }
 function levelLabel() {
   if (activeCustomPuzzle) return 'Custom level';
@@ -2654,7 +2663,7 @@ function updateInkMeter() {
   const fill = document.getElementById('hud-ink-fill');
   const txt = document.getElementById('hud-ink-pct');
   const par = document.getElementById('hud-ink-par');
-  const tier = ratio >= 0.65 ? 3 : (ratio >= 0.30 ? 2 : 1);
+  const tier = ratio >= STAR_INK[1] ? 3 : (ratio >= STAR_INK[0] ? 2 : 1);
   if (fill) {
     fill.style.width = `${pct}%`;
     if (fill.classList) fill.classList.toggle('low', tier === 1);
@@ -2819,7 +2828,6 @@ function shatterEgg(egg) {
   eggShatterFx(egg.position.x, egg.position.y, r);
 
   const scoreGain = egg.isKing ? 500 : 250;
-  totalScore += scoreGain;
   levelRunScore += scoreGain;
   bumpScore();
   addFloatText(`+${scoreGain}`, '#1c2a6e', egg.position.x, egg.position.y - r * 0.6);
@@ -2855,10 +2863,10 @@ function popEl(el) {
 function bumpScore() {
   popEl(document.getElementById('scoreUI'));
 }
-// Count the HUD score up toward the real total instead of snapping
+// Count the HUD score up toward this try's score instead of snapping
 function tickScoreDisplay(dt) {
-  if (displayScore === totalScore) return;
-  const diff = totalScore - displayScore;
+  if (displayScore === levelRunScore) return;
+  const diff = levelRunScore - displayScore;
   const step = Math.max(1, Math.ceil(Math.abs(diff) * Math.min(1, dt * 9)));
   displayScore += Math.sign(diff) * Math.min(Math.abs(diff), step);
   const el = document.getElementById('scoreUI');
@@ -2936,6 +2944,7 @@ function handleRapierCollisions(collisions) {
 }
 
 // --- 7. Interactive Drawing System ---
+const MIN_STROKE_INK = 40; // less than this cannot make a shape heavy enough to matter
 let currentPath = [];
 let currentStrokeLen = 0;
 let isPointerDown = false;
@@ -2949,7 +2958,7 @@ function ensureKbCursorInit() {
 }
 
 function stampInkShape(kind) {
-  if (gameState !== 'PLAYING' || inkRemaining < 40) return;
+  if (!canDraw() || inkRemaining < MIN_STROKE_INK) return;
   ensureKbCursorInit();
   const cx = Math.max(48, Math.min(W - 48, kbCursor.x));
   const cy = Math.max(92, Math.min(H - 64, kbCursor.y));
@@ -3002,10 +3011,10 @@ window.addEventListener('pointerdown', (e) => {
   unlockAudio();
   setInputMode(e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'mouse');
   trackPointer(e);
-  if (gameState !== 'PLAYING' || isPaused) return;
+  if (!canDraw()) return;
   const tgt = e.target;
   if (tgt && typeof tgt.closest === 'function' && (tgt.closest('#ui-container') || tgt.closest('.modal-overlay'))) return;
-  if (inkRemaining <= 10) {
+  if (inkRemaining < MIN_STROKE_INK) {
     const undo = document.getElementById('btn-undo');
     if (undo && undo.classList && drawnBodies.length > 0) undo.classList.add('nudge');
     addFloatText('Out of ink', '#d6402a', pointerPos.x, pointerPos.y - 20);
@@ -3023,7 +3032,7 @@ window.addEventListener('pointerdown', (e) => {
 window.addEventListener('pointermove', (e) => {
   trackPointer(e);
   if (e.pointerType === 'mouse' && inputMode === 'keyboard') setInputMode('mouse');
-  if (!isPointerDown || gameState !== 'PLAYING' || isPaused) return;
+  if (!isPointerDown || !canDraw()) return;
   const pt = getStagePoint(e.clientX, e.clientY);
   const last = currentPath[currentPath.length - 1];
   const dist = Math.hypot(pt.x - last.x, pt.y - last.y);
@@ -3119,6 +3128,7 @@ function finalizeStroke() {
     // Body-local copy of the stroke so the ink can be redrawn exactly as it was sketched
     compound.__localPts = simplified.map((p) => ({ x: p.x - compound.position.x, y: p.y - compound.position.y }));
     compound.__seed = cosmeticRand() * 1000;
+    compound.__inkCost = currentStrokeLen;
     drawnBodies.push(compound);
     Composite.add(engine.world, compound);
 
@@ -3129,6 +3139,8 @@ function finalizeStroke() {
     }
 
     gameState = 'SIMULATING';
+    worldLive = true;
+    simulationTimer = 0;
     syncUndoState();
     playSound('drop');
     if (!hintDone) {
@@ -3140,9 +3152,9 @@ function finalizeStroke() {
   currentStrokeLen = 0;
 }
 
-// Undo Button (disabled during active simulation so drops stay deterministic)
-document.getElementById('btn-undo').addEventListener('click', () => {
-  if (gameState !== 'PLAYING' || drawnBodies.length === 0) return;
+// Undo takes the last shape off the sheet once things have settled, and gives back half its ink.
+function undoLastStroke() {
+  if (isPaused || gameState !== 'PLAYING' || drawnBodies.length === 0) return;
   const last = drawnBodies.pop();
   Composite.remove(engine.world, last);
   const rapier = getActiveRapier();
@@ -3150,14 +3162,15 @@ document.getElementById('btn-undo').addEventListener('click', () => {
     rapier.removeBody(last.__rapierId);
     rapierBodyMap.delete(last.__rapierId);
   }
-  inkRemaining = Math.min(maxInkBudget, inkRemaining + maxInkBudget * 0.35);
+  inkRemaining = Math.min(maxInkBudget, inkRemaining + (last.__inkCost || 0) * 0.5);
   updateInkMeter();
   syncUndoState();
   playSound('undo');
   spawnParticles(last.position.x, last.position.y, 10, { color: '#e9e1cf', shape: 'smoke', size: 6, grow: 18, gravity: -30, speedScale: 0.4, drag: 0.9 });
   const undoBtn = document.getElementById('btn-undo');
   if (undoBtn && undoBtn.classList) undoBtn.classList.remove('nudge');
-});
+}
+document.getElementById('btn-undo').addEventListener('click', undoLastStroke);
 
 function restartLevel() {
   hideAllEndScreens();
@@ -3172,8 +3185,9 @@ document.getElementById('btn-retry').addEventListener('click', () => {
 
 // --- 8. Simulation Pacing & Completion Checks ---
 let simulationTimer = 0;
+let worldLive = false; // hazards stay frozen until the first shape of the attempt drops
 function checkSimulationState(dt) {
-  if (gameState !== 'SIMULATING') return;
+  if (gameState !== 'SIMULATING' && gameState !== 'PLAYING') return;
   simulationTimer += dt;
 
   // Portal Transportation check
@@ -3200,6 +3214,8 @@ function checkSimulationState(dt) {
     return;
   }
 
+  if (gameState !== 'SIMULATING') return;
+
   // Simulation timeout or settling (include rolling boulders, pendulums, dominos, eggs!)
   let allSleepingOrSlow = true;
   const bodiesToMonitor = [drawnBodies, dynamicProps.filter(p => !p.shattered && !p.detonated), eggs.filter(e => !e.shattered)];
@@ -3212,8 +3228,14 @@ function checkSimulationState(dt) {
   }
 
   if (simulationTimer > 7.5 || (simulationTimer > 2.2 && allSleepingOrSlow)) {
-    // Eggs survived!
-    handleFailure();
+    if (inkRemaining >= MIN_STROKE_INK) {
+      // Ink left: the same attempt goes on, so one bad drop is not the end of it
+      gameState = 'PLAYING';
+      syncUndoState();
+      if (!isPointerDown && !kbCursor.drawing) addFloatText('Draw another', '#1c2a6e', W * 0.5, H * 0.3);
+    } else if (!isPointerDown && !kbCursor.drawing) {
+      handleFailure();
+    }
   }
 }
 
@@ -3228,14 +3250,12 @@ function handleVictory() {
   // Star rating from ink left
   const inkRatio = inkRemaining / maxInkBudget;
   let stars = 1;
-  if (inkRatio >= 0.65) stars = 3;
-  else if (inkRatio >= 0.30) stars = 2;
+  if (inkRatio >= STAR_INK[1]) stars = 3;
+  else if (inkRatio >= STAR_INK[0]) stars = 2;
 
   const bonus = stars * 200 + Math.round(inkRatio * 300);
-  totalScore += bonus;
   levelRunScore += bonus;
   bumpScore();
-  store.set('dts_total_score', totalScore);
 
   let prevBest = 0;
   let isNewBest = false;
@@ -3247,6 +3267,7 @@ function handleVictory() {
       isNewBest = prevBest > 0;
       levelBest[currentLevelIdx] = levelRunScore;
       store.set(`dts_lvl_best_${currentLevelIdx}`, levelRunScore);
+      syncTotalScore();
     }
 
     if (currentLevelIdx + 1 >= unlockedLevels && unlockedLevels < 15) {
@@ -4508,7 +4529,8 @@ framePacer = new NexoraEngine({
     // Hit-stop: hold the world still for a few frames on big impacts
     if (hitStop > 0) { hitStop = Math.max(0, hitStop - fixedDt); return; }
     // Freeze dynamic props (boulders, pendulums, cages) cleanly until first ink stroke drops
-    if (gameState === 'SIMULATING') {
+    if (isPaused) return;
+    if (worldLive && (gameState === 'SIMULATING' || gameState === 'PLAYING')) {
       const rapier = getActiveRapier();
       if (rapier) {
         const res = rapier.step(fixedDt);
@@ -4646,7 +4668,7 @@ framePacer = new NexoraEngine({
     }
 
     // Accessible Keyboard Drafting Reticle (arrows + Space/1/2/3)
-    if (kbCursor.active && gameState === 'PLAYING') {
+    if (kbCursor.active && canDraw()) {
       ctx.save();
       ctx.translate(kbCursor.x, kbCursor.y);
       ctx.strokeStyle = kbCursor.drawing ? '#1d4ed8' : '#b45309';
@@ -5414,13 +5436,70 @@ function drawPencilCursor(c) {
 }
 
 // --- 10. UI & Modal Event Bindings ---
+/** Play picks up at the first level without stars, or level 1 once they all have some. */
+function continueLevelIdx() {
+  for (let i = 0; i < unlockedLevels; i++) if (!levelStars[i]) return i;
+  return unlockedLevels < LEVEL_DEFS.length ? unlockedLevels - 1 : 0;
+}
+function updatePlayLabel() {
+  const b = document.getElementById('btn-play-game');
+  if (!b) return;
+  const i = continueLevelIdx();
+  b.textContent = !activeCustomPuzzle && i > 0 ? `Play level ${i + 1}` : 'Play';
+}
+updatePlayLabel();
+
+// --- Pause ---
+function openPause(auto) {
+  if (isPaused || isPreviewMode || !canDraw()) return;
+  isPaused = true;
+  autoPaused = !!auto;
+  if (isPointerDown || kbCursor.drawing) {
+    // A half-drawn line is dropped and its ink returned
+    inkRemaining = Math.min(maxInkBudget, inkRemaining + currentStrokeLen);
+    updateInkMeter();
+    isPointerDown = false;
+    kbCursor.drawing = false;
+    currentPath = [];
+    currentStrokeLen = 0;
+  }
+  const sub = document.getElementById('pause-sub');
+  if (sub) sub.textContent = levelLabel();
+  updateSoundUI();
+  showOverlay('modal-pause');
+  window.NexoraSDK?.gameplayStop?.();
+  if (!auto) focusButton('btn-resume');
+}
+function closePause() {
+  if (!isPaused) return;
+  isPaused = false;
+  autoPaused = false;
+  hideOverlay('modal-pause');
+  blurActive();
+  _rebaseEngineClock();
+  getAudioCtx();
+  if (canDraw()) window.NexoraSDK?.gameplayStart?.();
+}
+function externalPause() {
+  if (canDraw()) openPause(true);
+  else window.NexoraSDK?.gameplayStop?.();
+}
+function externalResume() {
+  if (isPaused && autoPaused) closePause();
+}
+document.getElementById('btn-pause').addEventListener('click', () => { playSound('ui'); openPause(false); });
+document.getElementById('btn-resume').addEventListener('click', () => { closePause(); playSound('ui'); });
+document.getElementById('btn-pause-restart').addEventListener('click', () => { closePause(); playSound('ui'); restartLevel(); });
+document.getElementById('btn-sound').addEventListener('click', toggleUserMute);
+document.getElementById('btn-mute').addEventListener('click', toggleUserMute);
+updateSoundUI();
 document.getElementById('btn-play-game').addEventListener('click', () => {
   document.getElementById('modal-start').classList.add('hidden');
   getAudioCtx();
   if (activeCustomPuzzle) {
     loadCustomPuzzle(activeCustomPuzzle);
   } else {
-    createLevel(0);
+    createLevel(continueLevelIdx());
   }
 });
 
@@ -5476,7 +5555,7 @@ function openLevelSelect() {
       stars: LEVEL_DEFS.map((_, i) => levelStars[i] || 0),
       current: currentLevelIdx + 1,
       pick: (n) => {
-        ['modal-levels', 'modal-start', 'modal-fail', 'modal-victory'].forEach((id) => document.getElementById(id).classList.add('hidden'));
+        ['modal-levels', 'modal-start', 'modal-fail', 'modal-victory', 'modal-pause'].forEach((id) => document.getElementById(id).classList.add('hidden'));
         getAudioCtx();
         createLevel(n - 1);
       },
@@ -5798,14 +5877,16 @@ function renderPuzzleBuilderCanvas() {
 
   if (pbToolStatus) {
     const def = PB_TOOL_DEFAULTS[pbSelectedTool] || PB_TOOL_DEFAULTS.egg;
-    pbToolStatus.textContent = `Tool: ${def.label} (${pbAngleDeg}°)`;
+    pbToolStatus.textContent = `${def.label}, ${pbAngleDeg}°`;
   }
   if (pbCountStatus) {
-    pbCountStatus.textContent = `Items: ${pbItems.length} / 40`;
+    pbCountStatus.textContent = `Pieces: ${pbItems.length} / 40`;
   }
 }
 
+let stateBeforeBuilder = 'START';
 function openPuzzleBuilder() {
+  if (gameState !== 'BUILDER') stateBeforeBuilder = gameState;
   gameState = 'BUILDER';
   if (pbShareStatus) pbShareStatus.textContent = '';
   if (pbModal) pbModal.classList.remove('hidden');
@@ -5815,7 +5896,7 @@ function openPuzzleBuilder() {
 function closePuzzleBuilder() {
   if (pbModal) pbModal.classList.add('hidden');
   if (gameState === 'BUILDER') {
-    gameState = document.getElementById('modal-start').classList.contains('hidden') ? 'PLAYING' : 'START';
+    gameState = stateBeforeBuilder;
   }
 }
 
@@ -5883,7 +5964,7 @@ if (pbCanvas) {
 
 function buildCustomPuzzleObject() {
   return {
-    name: 'Custom Blueprint',
+    name: 'Your own puzzle',
     budget: 1300,
     items: pbItems.map((it) => ({ ...it }))
   };
@@ -5895,6 +5976,7 @@ document.getElementById('pb-test-btn')?.addEventListener('click', () => {
   document.getElementById('modal-start').classList.add('hidden');
   document.getElementById('modal-victory').classList.add('hidden');
   document.getElementById('modal-fail').classList.add('hidden');
+  hideOverlay('modal-pause');
   getAudioCtx();
   loadCustomPuzzle(puzzle, false);
 });
@@ -5908,7 +5990,7 @@ document.getElementById('pb-share-btn')?.addEventListener('click', async () => {
     const shareRes = await window.NexoraSDK.shareGameUrl(query);
     window.__lastSmashShareUrl = shareRes.url;
     if (pbShareStatus) {
-      pbShareStatus.textContent = `Share link copied (${query.length} chars): ${shareRes.url}`;
+      pbShareStatus.textContent = shareRes && shareRes.url ? 'Link copied. Send it to a friend.' : 'The link could not be copied.';
     }
     return;
   }
@@ -5919,14 +6001,16 @@ document.getElementById('pb-share-btn')?.addEventListener('click', async () => {
       window.history.replaceState(null, '', query);
     }
   } catch (_) {}
+  let copied = false;
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       await navigator.clipboard.writeText(fullUrl);
+      copied = true;
     }
   } catch (_) {}
   window.__lastSmashShareUrl = fullUrl;
   if (pbShareStatus) {
-    pbShareStatus.textContent = `Share link ready (${query.length} chars): ${query}`;
+    pbShareStatus.textContent = copied ? 'Link copied. Send it to a friend.' : 'The link is in the address bar, ready to copy.';
   }
 });
 
@@ -5960,7 +6044,7 @@ framePacer.start();
         loadCustomPuzzle(decoded, true);
         const banner = document.getElementById('shared-puzzle-banner');
         if (banner) {
-          banner.textContent = `SHARED PUZZLE LOADED (${decoded.items.length} PIECES)`;
+          banner.textContent = `A friend's puzzle: ${decoded.items.length} pieces`;
           banner.classList.add('show');
         }
       }
@@ -5970,7 +6054,19 @@ framePacer.start();
 
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
-  if (gameState === 'PLAYING') {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if ((k === 'escape' || k === 'p') && !e.repeat) {
+    if (isOverlayOpen('puzzle-builder-modal')) closePuzzleBuilder();
+    else if (isPaused) closePause();
+    else openPause(false);
+    e.preventDefault();
+    return;
+  }
+  if (isPaused) return;
+  if (k === 'm' && !e.repeat) { toggleUserMute(); return; }
+  if (canDraw()) {
+    if (k === 'r' && !e.repeat) { e.preventDefault(); restartLevel(); return; }
+    if ((k === 'u' || k === 'z') && !e.repeat) { e.preventDefault(); undoLastStroke(); return; }
     if (k === '1' && !e.repeat) { e.preventDefault(); stampInkShape('bar'); return; }
     if (k === '2' && !e.repeat) { e.preventDefault(); stampInkShape('block'); return; }
     if (k === '3' && !e.repeat) { e.preventDefault(); stampInkShape('wedge'); return; }
@@ -6004,7 +6100,7 @@ window.addEventListener('keydown', (e) => {
       ensureKbCursorInit();
       kbCursor.active = true;
       if (!kbCursor.drawing) {
-        if (inkRemaining > 10) {
+        if (inkRemaining >= MIN_STROKE_INK) {
           kbCursor.drawing = true;
           currentPath = [{ x: kbCursor.x, y: kbCursor.y }];
           currentStrokeLen = 0;
@@ -6020,9 +6116,7 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (gameState === 'FAILED' && (k === ' ' || k === 'enter' || k === 'r') && (performance.now() - failAt) >= 150) {
     e.preventDefault();
-    document.getElementById('modal-fail')?.classList.add('hidden');
-    if (activeCustomPuzzle) loadCustomPuzzle(activeCustomPuzzle);
-    else createLevel(currentLevelIdx);
+    restartLevel();
   }
 }, { signal: gameEventsAc.signal });
 
@@ -6058,7 +6152,8 @@ function _rebaseEngineClock() {
   }
 }
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) _rebaseEngineClock();
+  if (document.hidden) externalPause();
+  else _rebaseEngineClock();
 }, { signal: gameEventsAc.signal });
 window.addEventListener('nexora:resume', _rebaseEngineClock, { signal: gameEventsAc.signal });
 

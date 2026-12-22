@@ -209,6 +209,13 @@ async function reviewGame(browser, game) {
   await play(m, game, { touch: true });
   await m.waitForTimeout(500);
   await shot(m, `${game.id}-phone`);
+  const cut = await m.evaluate(() => [...document.querySelectorAll('button')].filter((b) => {
+    const r = b.getBoundingClientRect();
+    const st = getComputedStyle(b);
+    return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && Number(st.opacity) > 0.2
+      && (r.right > innerWidth + 2 || r.left < -2);
+  }).map((b) => b.id || (b.textContent || '').trim().slice(0, 20))).catch(() => []);
+  if (cut.length) problems.push(`phone: runs off the side of the screen: ${cut.join(', ')}`);
   // The pause menu on a phone, where the Music switch sits beside Sound.
   const paused = await m.evaluate(() => {
     const seen = (el) => el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -224,6 +231,15 @@ async function reviewGame(browser, game) {
     if (!b) return 'none';
     return b.getClientRects().length ? `shown "${b.textContent.trim()}"` : 'hidden';
   }).catch(() => 'unknown');
+  // A pause button that opens nothing is a dead button: a Resume control must be on screen.
+  if (paused === 'opened') {
+    const resumable = await m.evaluate(() => [...document.querySelectorAll('button, [role="button"]')].some((b) => {
+      const r = b.getBoundingClientRect();
+      const inView = r.width > 0 && r.right <= innerWidth + 1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.top >= -1;
+      return inView && getComputedStyle(b).visibility !== 'hidden' && /^(resume|continue|keep playing|back to (the )?game)/i.test((b.textContent || '').trim());
+    })).catch(() => false);
+    if (!resumable) problems.push('phone: Pause opened no menu with a Resume button');
+  }
   result.pause = paused;
   await shot(m, `${game.id}-pause`);
   await phone.close();

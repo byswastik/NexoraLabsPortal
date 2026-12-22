@@ -1626,7 +1626,9 @@ function measureZones() {
     } else {
       const a = $('hud')?.getBoundingClientRect?.();
       const b = $('toolbar')?.getBoundingClientRect?.();
-      if (a && b) { top = a.bottom + 10; bottom = b.top - 10; }
+      // the first-level hint floats above the tubes, so it gets its own strip under the HUD
+      const hintRoom = !hintDone && currentLevel === 1 && !IS_PREVIEW ? 56 : 0;
+      if (a && b) { top = a.bottom + 10 + hintRoom; bottom = b.top - 10; }
     }
   } catch (_) {}
   if (!(bottom - top > 140) || bottom > height || top < 0) {

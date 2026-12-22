@@ -30,6 +30,7 @@
   let keyHandler = null;
   let timers = [];
   let onCloseCb = null;
+  let openedAt = 0;
 
   function el(tag, cls, text) {
     const n = doc.createElement(tag);
@@ -88,6 +89,7 @@
   function mount(kind, label) {
     close(true);
     lastFocus = doc.activeElement;
+    openedAt = performance.now();
     root = el('div', 'nx-screen nx-screen--' + kind);
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
@@ -107,13 +109,18 @@
     if (f && typeof f.tap === 'function') { try { f.tap(); } catch (_) { /* optional */ } }
   }
 
+  /** A finger that was tapping the game when the card arrived is not a press. */
+  function tooSoon(e) {
+    return !!(e && e.isTrusted && performance.now() - openedAt < 300);
+  }
+
   function buttons(card, primary, secondary) {
     const row = el('div', 'nx-actions');
     const all = [];
     if (primary && primary.label) {
       const b = el('button', 'nx-btn nx-btn--primary', primary.label);
       b.type = 'button';
-      b.addEventListener('click', () => { pressFeel(); close(); primary.run && primary.run(); });
+      b.addEventListener('click', (e) => { if (tooSoon(e)) return; pressFeel(); close(); primary.run && primary.run(); });
       row.appendChild(b);
       all.push(b);
     }
@@ -122,7 +129,7 @@
       const b = el('button', 'nx-btn', s.label);
       b.type = 'button';
       if (s.key) b.setAttribute('aria-keyshortcuts', s.key);
-      b.addEventListener('click', () => { pressFeel(); close(); s.run && s.run(); });
+      b.addEventListener('click', (e) => { if (tooSoon(e)) return; pressFeel(); close(); s.run && s.run(); });
       row.appendChild(b);
       all.push(b);
     });
@@ -133,7 +140,12 @@
   function trapKeys(focusables, onEnter, onEsc) {
     keyHandler = (e) => {
       if (!root) return;
-      if (e.key === 'Tab' && focusables.length) {
+      // A key still held (or hammered) from the game must not press a button the
+      // player has not seen yet.
+      const press = e.key === 'Enter' || e.key === ' ';
+      if (press && (e.repeat || (e.isTrusted && performance.now() - openedAt < 450))) {
+        e.preventDefault();
+      } else if (e.key === 'Tab' && focusables.length) {
         const i = focusables.indexOf(doc.activeElement);
         const next = e.shiftKey ? (i <= 0 ? focusables.length - 1 : i - 1) : (i + 1) % focusables.length;
         focusables[next].focus();
