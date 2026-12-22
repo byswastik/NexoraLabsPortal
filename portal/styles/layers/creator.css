@@ -1171,8 +1171,11 @@
       line-height: 1.45;
     }
 
+    /* Single line: in a wrapping column the line is as wide as its widest item, so the
+       rows below would size to their content and run off the screen instead of wrapping. */
     .creator-filter-bar {
       flex-direction: column;
+      flex-wrap: nowrap;
       align-items: stretch;
       gap: 10px;
     }

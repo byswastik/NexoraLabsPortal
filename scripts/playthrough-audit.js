@@ -727,6 +727,11 @@ async function run() {
       await m.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
       await m.waitForTimeout(1000);
       await shot(m, 'phone-explore');
+      const overflowRight = await m.evaluate(() => {
+        const r = document.getElementById('explore-prompts')?.getBoundingClientRect();
+        return r ? Math.round(r.right - window.innerWidth) : 0;
+      });
+      expect(overflowRight <= 0, `the With prompt button runs ${overflowRight}px off the phone screen`);
     });
     await step('Phone: category page', async () => {
       await m.goto(`${ORIGIN}/category/puzzle`, { waitUntil: 'networkidle' });
