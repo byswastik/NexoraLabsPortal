@@ -778,6 +778,37 @@ async function run() {
       await shot(m, 'phone-menu');
       if (!open) throw new Error('the menu drawer did not open');
     });
+    // Picks are chosen on a phone, so the moderator's page has to work at phone size.
+    await step('Phone: admin page and the To pick list fit the screen', async () => {
+      await m.goto(`${ORIGIN}/admin`, { waitUntil: 'networkidle' });
+      await m.waitForTimeout(600);
+      const input = m.locator('input[type="password"], input[name*="token" i]').first();
+      if (await input.count()) {
+        await input.fill(ADMIN_TOKEN);
+        await m.keyboard.press('Enter');
+        await m.waitForTimeout(1200);
+      }
+      await m.locator('[data-queue="listed"]').click();
+      await m.waitForSelector('.admin-pick-form, .admin-pick', { timeout: 8000 });
+      await m.waitForTimeout(400);
+      await shot(m, 'phone-admin-picks', { fullPage: true });
+      const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow <= 1, `admin page is ${overflow}px wider than the phone`);
+      const form = await m.evaluate(() => {
+        const f = document.querySelector('.admin-pick-form');
+        if (!f) return null;
+        const input = f.querySelector('input[name="note"]');
+        const btn = f.querySelector('button');
+        const r = input.getBoundingClientRect();
+        return { inputWidth: Math.round(r.width), btnHeight: Math.round(btn.getBoundingClientRect().height) };
+      });
+      if (form) {
+        expect(form.inputWidth >= 180, `the pick reason box is too narrow on a phone: ${form.inputWidth}px`);
+        expect(form.btnHeight >= 36, `the Pick button is too small to tap: ${form.btnHeight}px`);
+      }
+      return form ? `reason box ${form.inputWidth}px, Pick button ${form.btnHeight}px tall` : 'every listed game is picked';
+    });
+
     // The footer says NexoraPlay works offline: a phone that loses its connection still opens
     // home and a built-in game it played before. Its own context, so the offline requests do not
     // count as errors of the other steps.
