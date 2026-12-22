@@ -228,19 +228,31 @@ export function initPlayedStrip() {
   return () => btn.removeEventListener('click', onClear);
 }
 
-/** Fills "Fresh from creators" with the newest gallery games; stays hidden when there are none. */
+/**
+ * Fills the home row of games people made with AI: Picks first (with the line on why), then
+ * the newest gallery games, eight at most. Stays hidden when the gallery is empty.
+ */
 export async function loadFreshStrip() {
   if (typeof document === 'undefined') return;
-  let res;
+  let picks;
+  let fresh;
   try {
-    res = await listGames({ sort: 'new' });
+    [picks, fresh] = await Promise.all([
+      listGames({ sort: 'new', picked: true }).catch(() => null),
+      listGames({ sort: 'new' }).catch(() => null)
+    ]);
   } catch (_) {
     return;
   }
   if (typeof document === 'undefined') return;
   const strip = document.getElementById('home-fresh-strip');
   const track = document.getElementById('home-fresh-track');
-  if (!strip || !track || !res.ok || !Array.isArray(res.games) || res.games.length === 0) return;
-  track.innerHTML = res.games.slice(0, 8).map(g => renderCreatorGameCard(g)).join('');
+  if (!strip || !track) return;
+  const picked = picks && picks.ok && Array.isArray(picks.games) ? picks.games : [];
+  const newest = fresh && fresh.ok && Array.isArray(fresh.games) ? fresh.games : [];
+  const seen = new Set(picked.map(g => g.id));
+  const games = [...picked, ...newest.filter(g => !seen.has(g.id))].slice(0, 8);
+  if (!games.length) return;
+  track.innerHTML = games.map(g => renderCreatorGameCard(g, { pickNote: true })).join('');
   strip.classList.remove('hidden');
 }

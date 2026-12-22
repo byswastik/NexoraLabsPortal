@@ -657,6 +657,10 @@ async function run() {
       await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
       const why = await textOf(page, '.creator-panel-pick');
       expect(why.includes('every dash is a bet'), `game page does not say why it was picked: ${why}`);
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('#home-fresh-strip:not(.hidden) .ugc-card', { timeout: 8000 });
+      const firstCard = await page.locator('#home-fresh-track .ugc-card').first().innerText();
+      expect(firstCard.includes('Nova Dash') && firstCard.includes('every dash is a bet'), `home row does not lead with the pick and its reason: ${firstCard.slice(0, 160)}`);
       await page.goto(`${ORIGIN}/admin`, { waitUntil: 'networkidle' });
       await page.waitForSelector('[data-queue="makers"]', { timeout: 8000 });
       return 'picked, Picks view, reason on the game page';
