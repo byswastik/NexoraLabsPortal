@@ -512,7 +512,7 @@ export default {
     "touch_controls": "Touch controls"
   },
   "share": {
-    "score_zero_cta": "Challenge a friend",
+    "score_zero_cta": "Come and play",
     "theme_label": "Card style",
     "theme_unlocked": "Unlocked at level {lvl}",
     "theme_locked": "Unlocks at level {lvl}",

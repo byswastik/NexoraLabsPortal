@@ -507,7 +507,7 @@ export default {
     "touch_controls": "Dokunmatik kontroller"
   },
   "share": {
-    "score_zero_cta": "Arkadaşına meydan oku",
+    "score_zero_cta": "Gel, sen de oyna",
     "theme_label": "Kart stili",
     "theme_unlocked": "{lvl}. seviyede açıldı",
     "theme_locked": "{lvl}. seviyede açılır",

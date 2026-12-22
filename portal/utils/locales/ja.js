@@ -507,7 +507,7 @@ export default {
     "touch_controls": "タッチ操作"
   },
   "share": {
-    "score_zero_cta": "友達に挑戦",
+    "score_zero_cta": "いっしょに遊ぼう",
     "theme_label": "カードのデザイン",
     "theme_unlocked": "レベル{lvl}で解放済み",
     "theme_locked": "レベル{lvl}で解放",

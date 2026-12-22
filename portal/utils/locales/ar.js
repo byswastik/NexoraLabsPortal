@@ -507,7 +507,7 @@ export default {
     "touch_controls": "التحكم باللمس"
   },
   "share": {
-    "score_zero_cta": "تحدَّ صديقك",
+    "score_zero_cta": "تعال والعب",
     "theme_label": "شكل البطاقة",
     "theme_unlocked": "فُتح عند المستوى {lvl}",
     "theme_locked": "يُفتح عند المستوى {lvl}",

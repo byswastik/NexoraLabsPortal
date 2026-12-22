@@ -509,7 +509,7 @@ export default {
     "touch_controls": "Touch-Steuerung"
   },
   "share": {
-    "score_zero_cta": "Freunde herausfordern",
+    "score_zero_cta": "Komm und spiel mit",
     "theme_label": "Kartenstil",
     "theme_unlocked": "Freigeschaltet auf Level {lvl}",
     "theme_locked": "Wird auf Level {lvl} freigeschaltet",

@@ -509,7 +509,7 @@ export default {
     "touch_controls": "Controles de toque"
   },
   "share": {
-    "score_zero_cta": "Desafiar um amigo",
+    "score_zero_cta": "Vem jogar",
     "theme_label": "Estilo do cartão",
     "theme_unlocked": "Liberado no nível {lvl}",
     "theme_locked": "Libera no nível {lvl}",

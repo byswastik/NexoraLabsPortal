@@ -15,7 +15,7 @@ import { i18n } from '../utils/i18n.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { XPManager } from '../utils/xpManager.js';
 import { rankLabel } from '../utils/rankLabel.js';
-import { SHARE_CARD_THEMES, getUnlockedShareThemes } from '../utils/xpRules.js';
+import { SHARE_CARD_THEMES, getRankForLevel, getUnlockedShareThemes } from '../utils/xpRules.js';
 import {
   GAME_ID_LOOKUP,
   computeAttestationSeal,
@@ -265,7 +265,7 @@ export class ShareCardModal {
         this.activeThemeId = nextId;
         try { localStorage.setItem('nexora_share_theme', nextId); } catch (_) {}
         this._renderThemeBar();
-        this.drawCanvas(this.gameInfo, this.score, this.rankBadge);
+        this.drawCanvas(this.gameInfo, this.score);
       }
     });
 
@@ -444,7 +444,7 @@ export class ShareCardModal {
       activeDrawer.classList.add('hidden');
     }
 
-    this.drawCanvas(this.gameInfo, this.score, this.rankBadge);
+    this.drawCanvas(this.gameInfo, this.score);
 
     // Announce share modal open to screen readers
     announcer.announce(`${i18n.t('share.opened')} ${i18n.t('share.card_aria', { game: stripDangerousControlChars(gameInfo?.title || 'NexoraPlay'), score: this.score })}`, 'polite');
@@ -472,7 +472,7 @@ export class ShareCardModal {
     if (!dataUrl) return;
     this.screenshotUrl = dataUrl;
     if (this.gameInfo) {
-      this.drawCanvas(this.gameInfo, this.score, this.rankBadge);
+      this.drawCanvas(this.gameInfo, this.score);
     }
   }
 
@@ -491,7 +491,7 @@ export class ShareCardModal {
    * The picture players send: the game's drawn cover, their score, and a dare.
    * 1200x630, the size chat apps and social sites show whole.
    */
-  async drawCanvas(gameInfo, score, rankBadge) {
+  async drawCanvas(gameInfo, score) {
     const canvas = this.element.querySelector('#share-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -512,9 +512,10 @@ export class ShareCardModal {
       userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}') || {};
     } catch (_) {}
     const player = sanitizeNickname(userProfile.username, 24, '');
-    const rank = rankLabel(sanitizeNickname(rankBadge, 24, ''));
+    // The rank they earned on the site, the same words their profile shows
+    const rank = rankLabel(getRankForLevel(XPManager.getLevel()).title);
     const byline = [player, rank].filter(Boolean).join('  ·  ');
-    const dare = i18n.t('share.card_dare');
+    const dare = i18n.t(numericScore > 0 ? 'share.card_dare' : 'common.play_now');
 
     // The fonts have to be there before a canvas can write with them
     if (typeof document !== 'undefined' && document.fonts) {

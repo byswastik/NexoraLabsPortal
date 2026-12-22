@@ -2100,6 +2100,18 @@
   }
 
   /* ── Share Card Rank-Tier Theme Bar ──────────────────────────────────── */
+  .share-theme-section {
+    margin-top: 14px;
+  }
+
+  .share-theme-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
   .share-theme-bar {
     display: flex;
     flex-wrap: wrap;
