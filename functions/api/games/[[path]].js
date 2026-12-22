@@ -284,10 +284,11 @@ async function handleGallery(context) {
     .trim()
     .slice(0, 48);
   const withPrompt = url.searchParams.get('prompts') === '1';
+  const picked = url.searchParams.get('picked') === '1';
   const jamRaw = url.searchParams.get('jam');
   const jam = jamRaw ? jamById(jamRaw) : null;
   if (jamRaw && !jam) return jsonResponse({ error: 'No such weekly theme.' }, 404);
-  const cacheKey = `${url.origin}/api/games?sort=${sort}${tool ? `&tool=${tool}` : ''}${page ? `&page=${page}` : ''}`;
+  const cacheKey = `${url.origin}/api/games?sort=${picked ? 'new' : sort}${tool ? `&tool=${tool}` : ''}${picked ? '&picked=1' : ''}${page ? `&page=${page}` : ''}`;
 
   // Searches, theme pages and the shared-prompt filter are not edge cached: entries change while a week runs and the
   // purge list would grow every week. They are cheap indexed reads capped at one page.
@@ -297,7 +298,9 @@ async function handleGallery(context) {
     return forBrowser(cached, { 'X-Cache': 'HIT' });
   }
 
-  const baseOrder = jam
+  const baseOrder = picked
+    ? 'picked_at DESC'
+    : jam
     ? 'likes DESC, plays DESC, listed_at ASC'
     : (sort === 'popular' ? 'plays DESC, likes DESC, listed_at DESC' : 'listed_at DESC');
   // A search also reads how-to-play text and shared prompts, but name matches come first.
@@ -314,6 +317,7 @@ async function handleGallery(context) {
     filterBinds.push(jam.id);
   }
   if (withPrompt) clauses.push("COALESCE(prompt, '') <> ''");
+  if (picked) clauses.push('picked_at IS NOT NULL');
   if (q) {
     clauses.push('(title LIKE ? OR author LIKE ? OR description LIKE ? OR prompt LIKE ?)');
     filterBinds.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
@@ -338,6 +342,7 @@ async function handleGallery(context) {
     q: q || null,
     jam: jam ? jam.id : null,
     prompts: withPrompt,
+    picked,
     page,
     hasMore: rows.length > PAGE_SIZE,
     games: rows.slice(0, PAGE_SIZE).map(publicGame)
@@ -579,10 +584,13 @@ async function handleUpdate(context, id) {
         .prepare(
           'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, ' +
           'payload = ?, byte_size = ?, stored_bytes = ?, build_hash = ?, ' +
-          'version = CASE WHEN build_hash = ? THEN version ELSE version + 1 END, updated_at = ? WHERE id = ?'
+          'version = CASE WHEN build_hash = ? THEN version ELSE version + 1 END, ' +
+          // A pick was for the game a moderator played: a new file needs a new look.
+          'picked_at = CASE WHEN build_hash = ? THEN picked_at ELSE NULL END, ' +
+          'pick_note = CASE WHEN build_hash = ? THEN pick_note ELSE NULL END, updated_at = ? WHERE id = ?'
         )
         .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, meta.prompt || null,
-          file.stored, file.byteSize, file.stored.byteLength, file.buildHash, file.buildHash, now, id)
+          file.stored, file.byteSize, file.stored.byteLength, file.buildHash, file.buildHash, file.buildHash, file.buildHash, now, id)
         .run();
     } else {
       await db

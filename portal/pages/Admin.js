@@ -26,7 +26,8 @@ function setToken(t) {
 
 const ACTIONS = {
   pending: [['approve', 'Approve'], ['reject', 'Reject'], ['remove', 'Remove']],
-  reported: [['restore', 'Clear reports'], ['unlist', 'Unlist'], ['remove', 'Remove']]
+  reported: [['restore', 'Clear reports'], ['unlist', 'Unlist'], ['remove', 'Remove']],
+  listed: []
 };
 
 export class AdminView {
@@ -53,6 +54,7 @@ export class AdminView {
         <div class="creator-seg" role="radiogroup" aria-label="Queue">
           <button type="button" class="creator-seg-btn" role="radio" data-queue="pending" aria-checked="true">Gallery requests</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="reported" aria-checked="false">Reported</button>
+          <button type="button" class="creator-seg-btn" role="radio" data-queue="listed" aria-checked="false">To pick</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="makers" aria-checked="false">Do makers come back?</button>
         </div>
         <div id="admin-results" aria-live="polite"></div>
@@ -67,6 +69,27 @@ export class AdminView {
       e.preventDefault();
       const token = String(new FormData(e.target).get('token') || '').trim();
       setToken(token);
+      this._load();
+    });
+    // Picks: play the game on a phone first, then say in one line why it is worth five minutes.
+    root?.addEventListener('submit', async (e) => {
+      const form = e.target.closest('.admin-pick-form');
+      if (!form) return;
+      e.preventDefault();
+      const note = String(new FormData(form).get('note') || '').trim();
+      if (!note) {
+        showToast('Say in one line why it is worth playing.');
+        return;
+      }
+      const btn = form.querySelector('button');
+      if (btn) btn.disabled = true;
+      const res = await adminAction(getToken(), form.dataset.id, 'pick', note);
+      if (btn) btn.disabled = false;
+      if (!res.ok) {
+        showToast(res.error || 'That did not work.');
+        return;
+      }
+      showToast('Picked.');
       this._load();
     });
     root?.addEventListener('click', async (e) => {
@@ -87,7 +110,8 @@ export class AdminView {
           return;
         }
         showToast(`Done: ${act.textContent.trim()}`);
-        act.closest('.admin-row')?.remove();
+        if (this.state === 'listed') this._load();
+        else act.closest('.admin-row')?.remove();
       }
     });
     if (getToken()) this._load();
@@ -114,7 +138,7 @@ export class AdminView {
     }
     const games = res.games || [];
     if (games.length === 0) {
-      target.innerHTML = `<p class="player-sheet-body">${this.state === 'pending' ? 'No gallery requests waiting.' : 'No reported games.'}</p>`;
+      target.innerHTML = `<p class="player-sheet-body">${{ pending: 'No gallery requests waiting.', reported: 'No reported games.', listed: 'No games in the gallery yet.' }[this.state]}</p>`;
       return;
     }
     target.innerHTML = `<ul class="admin-list">${games.map(g => `
@@ -126,12 +150,31 @@ export class AdminView {
           ${g.prompt ? `<details class="admin-row-prompt"><summary>Shared prompt (public on the game page)</summary><pre>${escapeHtml(g.prompt)}</pre></details>` : ''}
           ${Array.isArray(g.reasons) && g.reasons.length ? `<ul class="admin-reasons">${g.reasons.map(r => `<li>${escapeHtml(r || 'No reason given')}</li>`).join('')}</ul>` : ''}
         </div>
+        ${this.state === 'listed' ? this._pickMarkup(g) : ''}
         <div class="admin-row-actions">
           ${ACTIONS[this.state].map(([a, label]) => `
             <button type="button" class="${a === 'remove' ? 'creator-danger-btn' : 'btn-cyber-outline'}" data-admin-action="${a}" data-id="${escapeAttribute(g.id)}">${escapeHtml(label)}</button>
           `).join('')}
         </div>
       </li>`).join('')}</ul>`;
+  }
+
+  _pickMarkup(g) {
+    if (g.pickedAt) {
+      return `
+        <div class="admin-pick">
+          <p class="admin-pick-note"><strong>Picked:</strong> ${escapeHtml(g.pickNote)}</p>
+          <button type="button" class="btn-cyber-outline" data-admin-action="unpick" data-id="${escapeAttribute(g.id)}">Unpick</button>
+        </div>`;
+    }
+    return `
+      <form class="admin-pick-form" data-id="${escapeAttribute(g.id)}">
+        <label class="creator-field">
+          <span class="creator-field-label">Why it is worth five minutes (after playing it on a phone)</span>
+          <input type="text" name="note" maxlength="140" autocomplete="off">
+        </label>
+        <button type="submit" class="btn-cyber">Pick</button>
+      </form>`;
   }
 
   /** The numbers that say whether Nexora is working: makers who come back, not visits. */

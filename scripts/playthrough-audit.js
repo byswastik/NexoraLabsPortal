@@ -635,6 +635,29 @@ async function run() {
       await shot(page, 'admin');
     });
 
+    await step('Admin: pick a game after playing it; the gallery opens on Picks', async () => {
+      await page.locator('[data-queue="listed"]').click();
+      await page.waitForSelector('.admin-pick-form, .admin-pick', { timeout: 8000 });
+      const row = page.locator('.admin-row', { hasText: 'Nova Dash' }).first();
+      await row.locator('input[name="note"]').fill('One thumb, real tension: every dash is a bet you can feel.');
+      await shot(page, 'admin-pick');
+      await row.locator('.admin-pick-form button').click();
+      await page.waitForSelector('.admin-pick-note', { timeout: 8000 });
+      await page.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('#explore-results .ugc-card', { timeout: 8000 });
+      await page.waitForTimeout(500);
+      await shot(page, 'explore-picks');
+      const grid = await page.locator('#explore-results').innerText();
+      expect(grid.includes('Nova Dash') && !grid.includes('Sky Hopper'), `Picks shows the wrong games: ${grid.slice(0, 160)}`);
+      expect(await page.getAttribute('[data-sort="picks"]', 'aria-checked') === 'true', 'gallery did not open on Picks');
+      await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
+      const why = await textOf(page, '.creator-panel-pick');
+      expect(why.includes('every dash is a bet'), `game page does not say why it was picked: ${why}`);
+      await page.goto(`${ORIGIN}/admin`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('[data-queue="makers"]', { timeout: 8000 });
+      return 'picked, Picks view, reason on the game page';
+    });
+
     await step('Admin: the maker return numbers load', async () => {
       await page.locator('[data-queue="makers"]').click();
       await page.waitForSelector('.admin-stats', { timeout: 8000 });

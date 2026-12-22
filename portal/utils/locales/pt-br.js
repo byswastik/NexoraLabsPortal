@@ -689,7 +689,10 @@ export default {
     "filter_prompts": "Com prompt",
     "prompt_shared": "Prompt compartilhado",
     "prompts_empty": "Ainda não há jogos com prompt compartilhado aqui.",
-    "profile_prompts": "Prompts compartilhados: {n}"
+    "profile_prompts": "Prompts compartilhados: {n}",
+    "sort_picks": "Escolhidos",
+    "picked": "Escolhido",
+    "picks_empty": "Ainda não há jogos escolhidos aqui."
   },
   "cplay": {
     "all_games": "Todos os jogos",
@@ -851,7 +854,8 @@ export default {
     "prompt_remix_note": "Remixar copia o prompt com as regras de jogo do NexoraPlay na frente, pronto para colar em qualquer IA.",
     "prompt_remixed": "Copiado com as regras do NexoraPlay. Mude o que quiser e cole na sua IA.",
     "mg_prompt_note": "{count} dos seus jogos não mostra como foi feito. Abra, toque em Editar e cole o prompt que usou, se quiser compartilhar.",
-    "mg_prompt_note_plural": "{count} dos seus jogos não mostram como foram feitos. Abra um, toque em Editar e cole o prompt que usou, se quiser compartilhar."
+    "mg_prompt_note_plural": "{count} dos seus jogos não mostram como foram feitos. Abra um, toque em Editar e cole o prompt que usou, se quiser compartilhar.",
+    "picked_by": "Escolhido pela Nexora:"
   },
   "studio": {
     "eyebrow": "Jogue um jogo de qualquer ferramenta de IA",

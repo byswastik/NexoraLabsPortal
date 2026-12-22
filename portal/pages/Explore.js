@@ -37,7 +37,11 @@ export class ExploreView {
     this.params = params;
     this.router = router;
     const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
-    this.sort = q.get('sort') === 'popular' ? 'popular' : 'new';
+    // The gallery opens on Picks (games a person played and chose). With no picks yet, or when
+    // the visitor asked for another order, it shows that order instead.
+    const sort = q.get('sort');
+    this.sortChosen = ['picks', 'new', 'popular'].includes(sort);
+    this.sort = this.sortChosen ? sort : 'picks';
     const tool = String(params?.tool || q.get('tool') || '').toLowerCase();
     this.tool = GAME_TOOLS.some(t => t.id === tool) ? tool : '';
     this.prompts = q.get('prompts') === '1';
@@ -69,8 +73,8 @@ export class ExploreView {
         <div class="creator-filter-bar" role="group" aria-label="${escapeAttribute(ct('sort_filter'))}">
           <div class="creator-filter-lead">
             <div class="creator-seg" role="radiogroup" aria-label="Sort">
-              ${['new', 'popular'].map(s => `
-                <button type="button" class="creator-seg-btn" role="radio" data-sort="${s}" aria-checked="${this.sort === s ? 'true' : 'false'}">${escapeHtml(ct(s === 'new' ? 'sort_new' : 'sort_popular'))}</button>
+              ${['picks', 'new', 'popular'].map(s => `
+                <button type="button" class="creator-seg-btn" role="radio" data-sort="${s}" aria-checked="${this.sort === s ? 'true' : 'false'}">${escapeHtml(ct({ picks: 'sort_picks', new: 'sort_new', popular: 'sort_popular' }[s]))}</button>
               `).join('')}
             </div>
             <button type="button" class="creator-filter-chip creator-prompt-filter" id="explore-prompts" aria-pressed="${this.prompts ? 'true' : 'false'}">${escapeHtml(ct('filter_prompts'))}</button>
@@ -125,6 +129,7 @@ export class ExploreView {
         this._reload();
       } else if (sortBtn) {
         this.sort = sortBtn.dataset.sort;
+        this.sortChosen = true;
         this._syncControls();
         this._reload();
       } else if (toolBtn) {
@@ -149,7 +154,7 @@ export class ExploreView {
     document.querySelectorAll('.creator-filter-chip[data-tool]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.tool === this.tool)));
     document.getElementById('explore-prompts')?.setAttribute('aria-pressed', String(this.prompts));
     const q = new URLSearchParams();
-    if (this.sort !== 'new') q.set('sort', this.sort);
+    if (this.sort !== 'picks') q.set('sort', this.sort);
     if (this.prompts) q.set('prompts', '1');
     const qs = q.toString();
     const path = this.tool ? `/made-with/${this.tool}` : '/explore';
@@ -167,7 +172,14 @@ export class ExploreView {
     const token = (this._loadToken = (this._loadToken || 0) + 1);
     const btn = document.getElementById('explore-more-btn');
     if (btn) btn.disabled = true;
-    const res = await listGames({ sort: this.sort, tool: this.tool, page, prompts: this.prompts });
+    let res = await listGames({ sort: this.sort === 'picks' ? 'new' : this.sort, tool: this.tool, page, prompts: this.prompts, picked: this.sort === 'picks' });
+    if (token !== this._loadToken) return;
+    if (this.sort === 'picks' && !this.sortChosen && page === 1 && res.ok && !(res.games || []).length) {
+      // Nothing picked yet (here, or for this tool): show the newest games rather than an empty page.
+      this.sort = 'new';
+      this._syncControls();
+      res = await listGames({ sort: 'new', tool: this.tool, page, prompts: this.prompts });
+    }
     if (token !== this._loadToken) return;
     if (btn) btn.disabled = false;
     const target = document.getElementById('explore-results');
@@ -188,7 +200,7 @@ export class ExploreView {
     if (this.games.length === 0) {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel">
-          <h2 class="player-section-subhead">${escapeHtml(ct(this.prompts ? 'prompts_empty' : (this.tool ? 'tool_empty' : 'gallery_empty')))}</h2>
+          <h2 class="player-section-subhead">${escapeHtml(ct(this.sort === 'picks' ? 'picks_empty' : (this.prompts ? 'prompts_empty' : (this.tool ? 'tool_empty' : 'gallery_empty'))))}</h2>
           <p class="player-sheet-body">${escapeHtml(ct('gallery_empty_desc'))}</p>
           <a href="/" data-link class="btn-cyber">${escapeHtml(ct('add_your_game'))}</a>
         </div>`;

@@ -121,6 +121,9 @@ export function cleanText(raw, maxLen, fallback = '') {
 
 export const PROMPT_MAX = 4000;
 
+/** Why a moderator picked a game: one plain line. */
+export const PICK_NOTE_MAX = 140;
+
 /**
  * The prompt a maker shares: multi-line plain text. Control characters go, line breaks stay,
  * and it is cut at PROMPT_MAX. Markup is kept as text (prompts often say "use a <canvas>") and is
@@ -314,12 +317,14 @@ export function publicGame(row) {
     // Only the single-game reads select the prompt; lists leave it out to stay small.
     ...(row.prompt !== undefined ? { prompt: row.prompt || '' } : {}),
     hasPrompt: row.has_prompt !== undefined ? Number(row.has_prompt) === 1 : Boolean(row.prompt),
+    pickedAt: row.picked_at ? Number(row.picked_at) : null,
+    pickNote: row.picked_at ? (row.pick_note || '') : '',
     url: `/g/${row.id}`
   };
 }
 
 export const PUBLIC_GAME_COLUMNS =
-  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version, jam, '
+  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version, jam, picked_at, pick_note, '
   + "(COALESCE(prompt, '') <> '') AS has_prompt";
 
 /** Columns for reading one game: the public ones plus the maker's shared prompt. */
@@ -339,6 +344,9 @@ export function galleryCacheUrls(origin) {
     for (const tool of ['', ...GAME_TOOLS]) {
       urls.push(`${origin}/api/games?sort=${sort}${tool ? `&tool=${tool}` : ''}`);
     }
+  }
+  for (const tool of ['', ...GAME_TOOLS]) {
+    urls.push(`${origin}/api/games?sort=new${tool ? `&tool=${tool}` : ''}&picked=1`);
   }
   return urls;
 }

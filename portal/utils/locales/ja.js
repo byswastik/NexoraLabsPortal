@@ -687,7 +687,10 @@ export default {
     "filter_prompts": "プロンプトあり",
     "prompt_shared": "プロンプト公開",
     "prompts_empty": "プロンプトが公開されたゲームはまだありません。",
-    "profile_prompts": "公開したプロンプト: {n}"
+    "profile_prompts": "公開したプロンプト: {n}",
+    "sort_picks": "おすすめ",
+    "picked": "おすすめ",
+    "picks_empty": "ここにはまだおすすめがありません。"
   },
   "cplay": {
     "all_games": "すべてのゲーム",
@@ -849,7 +852,8 @@ export default {
     "prompt_remix_note": "NexoraPlay のゲームルールを先頭に付けてコピーします。どのAIツールにも貼り付けられます。",
     "prompt_remixed": "NexoraPlay のルール付きでコピーしました。好きに変えてAIツールに貼り付けてください。",
     "mg_prompt_note": "作り方を公開していないゲームが {count} 本あります。共有したい場合は、ゲームを開いて「編集」から使ったプロンプトを貼り付けてください。",
-    "mg_prompt_note_plural": "作り方を公開していないゲームが {count} 本あります。共有したい場合は、ゲームを開いて「編集」から使ったプロンプトを貼り付けてください。"
+    "mg_prompt_note_plural": "作り方を公開していないゲームが {count} 本あります。共有したい場合は、ゲームを開いて「編集」から使ったプロンプトを貼り付けてください。",
+    "picked_by": "Nexora のおすすめ:"
   },
   "studio": {
     "eyebrow": "どのAIツールで作ったゲームでも遊べます",

@@ -687,7 +687,10 @@ export default {
     "filter_prompts": "İstemli",
     "prompt_shared": "İstem paylaşıldı",
     "prompts_empty": "Burada henüz istemi paylaşılan oyun yok.",
-    "profile_prompts": "Paylaşılan istemler: {n}"
+    "profile_prompts": "Paylaşılan istemler: {n}",
+    "sort_picks": "Seçilenler",
+    "picked": "Seçildi",
+    "picks_empty": "Burada henüz seçilen oyun yok."
   },
   "cplay": {
     "all_games": "Tüm oyunlar",
@@ -849,7 +852,8 @@ export default {
     "prompt_remix_note": "Bu düğme istemi NexoraPlay oyun kurallarıyla birlikte kopyalar; her yapay zekâ aracına yapıştırabilirsin.",
     "prompt_remixed": "NexoraPlay kurallarıyla kopyalandı. İstediğini değiştir ve yapay zekâ aracına yapıştır.",
     "mg_prompt_note": "{count} oyunun nasıl yapıldığını göstermiyor. Açıp Düzenle’ye dokun ve paylaşmak istersen kullandığın istemi yapıştır.",
-    "mg_prompt_note_plural": "{count} oyunun nasıl yapıldığını göstermiyor. Birini açıp Düzenle’ye dokun ve paylaşmak istersen kullandığın istemi yapıştır."
+    "mg_prompt_note_plural": "{count} oyunun nasıl yapıldığını göstermiyor. Birini açıp Düzenle’ye dokun ve paylaşmak istersen kullandığın istemi yapıştır.",
+    "picked_by": "Nexora seçti:"
   },
   "studio": {
     "eyebrow": "Herhangi bir yapay zekâ aracından bir oyun oyna",

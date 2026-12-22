@@ -689,7 +689,10 @@ export default {
     "filter_prompts": "Mit Prompt",
     "prompt_shared": "Prompt geteilt",
     "prompts_empty": "Hier gibt es noch keine Spiele mit geteiltem Prompt.",
-    "profile_prompts": "Geteilte Prompts: {n}"
+    "profile_prompts": "Geteilte Prompts: {n}",
+    "sort_picks": "Ausgewählt",
+    "picked": "Ausgewählt",
+    "picks_empty": "Hier ist noch nichts ausgewählt."
   },
   "cplay": {
     "all_games": "Alle Spiele",
@@ -851,7 +854,8 @@ export default {
     "prompt_remix_note": "Remixen kopiert den Prompt mit den Spielregeln von NexoraPlay davor, bereit für jedes KI-Tool.",
     "prompt_remixed": "Mit den Regeln von NexoraPlay kopiert. Ändere, was du willst, und füge es in dein KI-Tool ein.",
     "mg_prompt_note": "{count} deiner Spiele zeigt nicht, wie es gemacht wurde. Öffne es, tippe auf Bearbeiten und füge deinen Prompt ein, wenn du ihn teilen möchtest.",
-    "mg_prompt_note_plural": "{count} deiner Spiele zeigen nicht, wie sie gemacht wurden. Öffne eins, tippe auf Bearbeiten und füge deinen Prompt ein, wenn du ihn teilen möchtest."
+    "mg_prompt_note_plural": "{count} deiner Spiele zeigen nicht, wie sie gemacht wurden. Öffne eins, tippe auf Bearbeiten und füge deinen Prompt ein, wenn du ihn teilen möchtest.",
+    "picked_by": "Von Nexora ausgewählt:"
   },
   "studio": {
     "eyebrow": "Spiel ein Spiel aus jedem KI-Tool",

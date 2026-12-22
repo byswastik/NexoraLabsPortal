@@ -22,7 +22,7 @@ export async function onRequestGet(context) {
   if (!db) return notFoundShell(context, 'Games are not available on this server yet.');
 
   const row = await db
-    .prepare('SELECT id, title, author, tool, description, prompt, creator_id, visibility, status, plays, likes, created_at, updated_at, cover_version FROM games WHERE id = ?')
+    .prepare('SELECT id, title, author, tool, description, prompt, picked_at, pick_note, creator_id, visibility, status, plays, likes, created_at, updated_at, cover_version FROM games WHERE id = ?')
     .bind(id)
     .first();
   if (!row || row.status !== 'active') return notFoundShell(context, 'This game was deleted or never existed.');
@@ -80,6 +80,7 @@ export async function onRequestGet(context) {
     <article class="prerender-page">
       <h1>${e(row.title)}</h1>
       <p>A free browser game by <a href="/u/${e(row.creator_id)}">${e(row.author)}</a>, made with ${e(tool)}.</p>
+      ${row.picked_at && row.pick_note ? `<p><strong>Picked by Nexora:</strong> ${e(row.pick_note)}</p>` : ''}
       ${row.description ? `<p>${e(row.description)}</p>` : ''}
       ${row.prompt ? `<h2>How it was made</h2><p>The prompt ${e(row.author)} gave ${e(tool)}:</p><pre>${e(row.prompt)}</pre>` : ''}
       <p><a href="/g/${e(id)}">Play ${e(row.title)}</a> · ${Number(row.plays) || 0} plays · ${Number(row.likes) || 0} likes</p>

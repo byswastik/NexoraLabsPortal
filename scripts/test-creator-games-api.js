@@ -718,6 +718,46 @@ await check('shared prompts: cleaned, shown on the game only, editable and cappe
   assert.deepEqual(byHowTo.json.games.map(g => g.title), ['Quiet One']);
 });
 
+await check('picks: a moderator picks listed games with a reason; a new file or unlisting drops the pick', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const a = (await publish({ title: 'Good One', requestListing: true })).json.game.id;
+  const b = (await publish({ title: 'Also Good', requestListing: true })).json.game.id;
+  const quiet = (await publish({ title: 'Link Only' })).json.game.id;
+  // The moderator's list of games to play: listed games only.
+  const listed = await adminCall('GET', ['games'], undefined, { query: '?state=listed' });
+  assert.deepEqual(listed.json.games.map(g => g.title).sort(), ['Also Good', 'Good One']);
+  // A pick needs a reason, and only a listed game can be picked.
+  assert.equal((await adminCall('POST', ['games', a], { action: 'pick' })).res.status, 400);
+  const noList = await adminCall('POST', ['games', quiet], { action: 'pick', note: 'Fun' });
+  assert.equal(noList.json.ok, false);
+  let r = await adminCall('POST', ['games', a], { action: 'pick', note: '  Tight one-thumb dodger <b>with</b> a great   ramp. ' });
+  assert.equal(r.json.ok, true);
+  assert.equal(r.json.game.pickNote, 'Tight one-thumb dodger with a great ramp.');
+  assert.ok(r.json.game.pickedAt > 0);
+  await new Promise(res => setTimeout(res, 5));
+  await adminCall('POST', ['games', b], { action: 'pick', note: 'Short and sharp.' });
+  let picks = await call('GET', [], undefined, { query: '?sort=new&picked=1' });
+  assert.deepEqual(picks.json.games.map(g => g.title), ['Also Good', 'Good One'], 'newest pick first');
+  assert.equal(picks.json.picked, true);
+  // The listed queue puts games nobody has picked yet first.
+  await publish({ title: 'Fresh', requestListing: true });
+  const queue = await adminCall('GET', ['games'], undefined, { query: '?state=listed' });
+  assert.equal(queue.json.games[0].title, 'Fresh');
+  // A new file means the pick was for a different game.
+  await call('PUT', [b], { creatorKey: KEY_A, html: GAME_HTML.replace('s++', 's+=3') }, { ip: nextIp() });
+  picks = await call('GET', [], undefined, { query: '?sort=new&picked=1' });
+  assert.deepEqual(picks.json.games.map(g => g.title), ['Good One']);
+  // Editing only the details keeps the pick; unlisting drops it.
+  await call('PUT', [a], { creatorKey: KEY_A, title: 'Good One 2' }, { ip: nextIp() });
+  picks = await call('GET', [], undefined, { query: '?sort=new&picked=1' });
+  assert.deepEqual(picks.json.games.map(g => g.title), ['Good One 2']);
+  await adminCall('POST', ['games', a], { action: 'unlist' });
+  picks = await call('GET', [], undefined, { query: '?sort=new&picked=1' });
+  assert.equal(picks.json.games.length, 0);
+  const one = await call('GET', [a]);
+  assert.equal(one.json.game.pickedAt, null);
+});
+
 await check('weekly themes: the schedule is pure date math and never shows a future week', async () => {
   assert.equal(currentJam(JAM_EPOCH - 1), null, 'nothing before the first week');
   const first = currentJam(JAM_EPOCH + 1000);

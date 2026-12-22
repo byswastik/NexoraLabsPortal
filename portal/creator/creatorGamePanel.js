@@ -65,6 +65,9 @@ export function renderCreatorPanel(game, { challenge = null } = {}) {
             ${dateText ? `<span class="creator-panel-date">${escapeHtml(pt('published_on', { date: dateText }))}</span>` : ''}
             ${Number(game.plays) > 0 ? `<span class="creator-panel-plays">${escapeHtml(pt('plays', { count: Number(game.plays), n: formatCount(game.plays) }))}</span>` : ''}
           </div>
+          ${game.pickedAt && game.pickNote ? `
+            <p class="creator-panel-pick"><strong>${escapeHtml(pt('picked_by'))}</strong> ${escapeHtml(game.pickNote)}</p>
+          ` : ''}
           ${game.description ? `<p class="creator-panel-desc">${escapeHtml(game.description)}</p>` : ''}
           ${game.prompt ? renderPromptBlock(game) : ''}
           ${game.visibility !== 'listed' ? `

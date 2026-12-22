@@ -4,7 +4,7 @@
  * Protected by the `ADMIN_TOKEN` secret (set with `wrangler pages secret put ADMIN_TOKEN`).
  * With no token configured every request is refused.
  *
- *  GET  /api/admin/games?state=pending|reported   review queue
+ *  GET  /api/admin/games?state=pending|reported|listed   review queue (listed: games to pick from)
  *  GET  /api/admin/makers                          do makers come back? (see makerReturn)
  *  POST /api/admin/games/:id  { action }          approve | reject | unlist | remove | restore
  */
@@ -18,7 +18,9 @@ import {
   galleryCacheUrls,
   gameCacheUrls,
   publicGame,
-  safeEqual
+  safeEqual,
+  cleanText,
+  PICK_NOTE_MAX
 } from '../../../shared/games-core.js';
 
 function authorized(req, env) {
@@ -60,10 +62,14 @@ export async function onRequest(context) {
   }
 
   if (p.length === 1 && p[0] === 'games' && method === 'GET') {
-    const state = new URL(req.url).searchParams.get('state') === 'reported' ? 'reported' : 'pending';
-    const sql = state === 'reported'
-      ? `SELECT ${SINGLE_GAME_COLUMNS}, report_count FROM games WHERE status = 'active' AND report_count > 0 ORDER BY report_count DESC, updated_at DESC LIMIT 100`
-      : `SELECT ${SINGLE_GAME_COLUMNS}, report_count FROM games WHERE status = 'active' AND visibility = 'pending' ORDER BY updated_at ASC LIMIT 100`;
+    const wanted = new URL(req.url).searchParams.get('state');
+    const state = ['reported', 'listed'].includes(wanted) ? wanted : 'pending';
+    const sql = {
+      reported: `SELECT ${SINGLE_GAME_COLUMNS}, report_count FROM games WHERE status = 'active' AND report_count > 0 ORDER BY report_count DESC, updated_at DESC LIMIT 100`,
+      pending: `SELECT ${SINGLE_GAME_COLUMNS}, report_count FROM games WHERE status = 'active' AND visibility = 'pending' ORDER BY updated_at ASC LIMIT 100`,
+      // Not yet picked first, newest first: the games waiting for someone to play them.
+      listed: `SELECT ${SINGLE_GAME_COLUMNS}, report_count FROM games WHERE status = 'active' AND visibility = 'listed' ORDER BY (picked_at IS NOT NULL), listed_at DESC LIMIT 100`
+    }[state];
     const res = await db.prepare(sql).all();
     const games = (res?.results || []).map(r => ({ ...publicGame(r), reports: Number(r.report_count) || 0 }));
     let reasons = {};
@@ -86,14 +92,23 @@ export async function onRequest(context) {
     const body = await readBodyWithLimit(req, 2048);
     if (!body.ok) return jsonResponse({ error: body.error }, body.status);
     let action = '';
-    try { action = String(JSON.parse(body.text)?.action || ''); } catch (_) {}
+    let note = '';
+    try {
+      const parsed = JSON.parse(body.text);
+      action = String(parsed?.action || '');
+      note = cleanText(parsed?.note, PICK_NOTE_MAX);
+    } catch (_) {}
+    if (action === 'pick' && !note) return jsonResponse({ error: 'Say in one line why this game is worth playing.' }, 400);
     const now = Date.now();
     const statements = {
       approve: ["UPDATE games SET visibility = 'listed', listed_at = COALESCE(listed_at, ?), report_count = 0 WHERE id = ? AND status = 'active'", [now, id]],
-      reject: ["UPDATE games SET visibility = 'rejected' WHERE id = ? AND status = 'active'", [id]],
-      unlist: ["UPDATE games SET visibility = 'unlisted' WHERE id = ? AND status = 'active'", [id]],
-      remove: ["UPDATE games SET status = 'removed', visibility = 'rejected', payload = x'' WHERE id = ?", [id]],
-      restore: ["UPDATE games SET report_count = 0 WHERE id = ? AND status = 'active'", [id]]
+      reject: ["UPDATE games SET visibility = 'rejected', picked_at = NULL, pick_note = NULL WHERE id = ? AND status = 'active'", [id]],
+      unlist: ["UPDATE games SET visibility = 'unlisted', picked_at = NULL, pick_note = NULL WHERE id = ? AND status = 'active'", [id]],
+      remove: ["UPDATE games SET status = 'removed', visibility = 'rejected', payload = x'', picked_at = NULL, pick_note = NULL WHERE id = ?", [id]],
+      restore: ["UPDATE games SET report_count = 0 WHERE id = ? AND status = 'active'", [id]],
+      // Only a listed game can be picked; unlisting or removing a game drops its pick.
+      pick: ["UPDATE games SET picked_at = COALESCE(picked_at, ?), pick_note = ? WHERE id = ? AND status = 'active' AND visibility = 'listed'", [now, note, id]],
+      unpick: ["UPDATE games SET picked_at = NULL, pick_note = NULL WHERE id = ?", [id]]
     };
     const stmt = statements[action];
     if (!stmt) return jsonResponse({ error: 'Unknown action.' }, 400);

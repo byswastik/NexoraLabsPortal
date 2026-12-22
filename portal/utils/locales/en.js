@@ -693,7 +693,10 @@ export default {
     "filter_prompts": "With prompt",
     "prompt_shared": "Prompt shared",
     "prompts_empty": "No games with a shared prompt here yet.",
-    "profile_prompts": "Prompts shared: {n}"
+    "profile_prompts": "Prompts shared: {n}",
+    "sort_picks": "Picks",
+    "picked": "Picked",
+    "picks_empty": "Nothing picked here yet."
   },
   "cplay": {
     "all_games": "All games",
@@ -855,7 +858,8 @@ export default {
     "prompt_remix_note": "Remix copies the prompt with NexoraPlay’s game rules in front, ready to paste into any AI tool.",
     "prompt_remixed": "Copied with NexoraPlay’s rules. Change what you like and paste it into your AI tool.",
     "mg_prompt_note": "{count} of your games doesn’t show how it was made. Open it, press Edit and paste the prompt you used, if you’d like to share it.",
-    "mg_prompt_note_plural": "{count} of your games don’t show how they were made. Open one, press Edit and paste the prompt you used, if you’d like to share it."
+    "mg_prompt_note_plural": "{count} of your games don’t show how they were made. Open one, press Edit and paste the prompt you used, if you’d like to share it.",
+    "picked_by": "Picked by Nexora:"
   },
   "studio": {
     "eyebrow": "Play a game from any AI tool",
