@@ -703,7 +703,8 @@ export default {
     "picks_intro": "Picks are games made with AI that a person played on a phone and chose, each with a line on why. Newest shows every game.",
     "picks_week_this": "Picked this week",
     "picks_week_last": "Picked last week",
-    "picks_week_of": "Picked the week of {date}"
+    "picks_week_of": "Picked the week of {date}",
+    "profile_picks": "Picked by Nexora: {n}"
   },
   "cplay": {
     "all_games": "All games",

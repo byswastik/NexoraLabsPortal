@@ -697,7 +697,8 @@ export default {
     "picks_intro": "おすすめは、人がスマホで実際に遊んで選んだAI製のゲームです。選んだ理由を一行添えています。新着ではすべてのゲームを表示します。",
     "picks_week_this": "今週のおすすめ",
     "picks_week_last": "先週のおすすめ",
-    "picks_week_of": "{date}の週のおすすめ"
+    "picks_week_of": "{date}の週のおすすめ",
+    "profile_picks": "Nexoraのおすすめ: {n}"
   },
   "cplay": {
     "all_games": "すべてのゲーム",

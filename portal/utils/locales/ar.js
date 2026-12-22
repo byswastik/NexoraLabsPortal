@@ -697,7 +697,8 @@ export default {
     "picks_intro": "المختارة ألعاب صُنعت بالذكاء الاصطناعي لعبها شخص على الهاتف واختارها، مع سطر يشرح السبب. الأحدث يعرض كل الألعاب.",
     "picks_week_this": "مختارات هذا الأسبوع",
     "picks_week_last": "مختارات الأسبوع الماضي",
-    "picks_week_of": "مختارات أسبوع {date}"
+    "picks_week_of": "مختارات أسبوع {date}",
+    "profile_picks": "اختارتها Nexora: {n}"
   },
   "cplay": {
     "all_games": "كل الألعاب",

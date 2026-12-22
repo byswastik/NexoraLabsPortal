@@ -699,7 +699,8 @@ export default {
     "picks_intro": "La sélection, ce sont des jeux faits avec l’IA qu’une personne a joués sur téléphone et choisis, chacun avec une phrase sur la raison. « Plus récents » montre tous les jeux.",
     "picks_week_this": "Sélection de cette semaine",
     "picks_week_last": "Sélection de la semaine dernière",
-    "picks_week_of": "Sélection de la semaine du {date}"
+    "picks_week_of": "Sélection de la semaine du {date}",
+    "profile_picks": "Sélectionnés par Nexora : {n}"
   },
   "cplay": {
     "all_games": "Tous les jeux",

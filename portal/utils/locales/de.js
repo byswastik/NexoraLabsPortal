@@ -699,7 +699,8 @@ export default {
     "picks_intro": "Ausgewählt sind KI-Spiele, die ein Mensch auf dem Handy gespielt und ausgesucht hat, jeweils mit einem Satz dazu. Neueste zeigt alle Spiele.",
     "picks_week_this": "Diese Woche ausgewählt",
     "picks_week_last": "Letzte Woche ausgewählt",
-    "picks_week_of": "Ausgewählt in der Woche vom {date}"
+    "picks_week_of": "Ausgewählt in der Woche vom {date}",
+    "profile_picks": "Von Nexora ausgewählt: {n}"
   },
   "cplay": {
     "all_games": "Alle Spiele",

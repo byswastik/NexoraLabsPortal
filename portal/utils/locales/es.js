@@ -699,7 +699,8 @@ export default {
     "picks_intro": "Los elegidos son juegos hechos con IA que una persona jugó en el móvil y escogió, cada uno con una línea sobre por qué. «Más nuevos» muestra todos.",
     "picks_week_this": "Elegidos esta semana",
     "picks_week_last": "Elegidos la semana pasada",
-    "picks_week_of": "Elegidos la semana del {date}"
+    "picks_week_of": "Elegidos la semana del {date}",
+    "profile_picks": "Elegidos por Nexora: {n}"
   },
   "cplay": {
     "all_games": "Todos los juegos",

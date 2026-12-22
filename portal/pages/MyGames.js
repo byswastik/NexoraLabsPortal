@@ -115,7 +115,7 @@ export class MyGamesView {
     const withoutPrompt = games.filter(g => !g.hasPrompt).length;
     target.innerHTML = `
       ${withoutPrompt ? `<p class="creator-sheet-fineprint mygames-prompt-note">${escapeHtml(pt('mg_prompt_note', { count: withoutPrompt }))}</p>` : ''}
-      <div class="ugc-grid">${games.map(g => renderCreatorGameCard(g, { showState: true })).join('')}</div>
+      <div class="ugc-grid">${games.map(g => renderCreatorGameCard(g, { showState: true, pickNote: true })).join('')}</div>
     `;
   }
 }
