@@ -88,7 +88,7 @@ export function renderSidebar(activePath = '/') {
 
     scoresListMarkup = sortedScores.map(([gameId, score]) => {
       const gameMeta = GAMES_DATABASE.find(g => g.id === gameId);
-      const cleanTitle = gameMeta ? gameMeta.title.toUpperCase() : gameId.replace(/-/g, ' ').toUpperCase();
+      const cleanTitle = gameMeta ? gameMeta.title : gameId.replace(/-/g, ' ');
       return `
         <div class="scoreboard-item">
           <span class="scoreboard-item-name">${escapeHtml(cleanTitle)}</span>
@@ -221,13 +221,6 @@ export function renderSidebar(activePath = '/') {
             ${escapeHtml(i18n.t('sidebar.reset_data'))}
           </button>
         </div>
-      </div>
-
-      <div class="scoreboard-container hidden" id="recent-records-section">
-        <div class="scoreboard-section-title">
-          <span>${escapeHtml(i18n.t('sidebar.recent_records'))}</span>
-        </div>
-        <div class="social-feed-list" id="social-feed-list"></div>
       </div>
 
       <button type="button" id="sidebar-install-btn" class="header-action-btn pwa-install-pill hidden" title="${escapeAttribute(i18n.t('sidebar.install_app'))}" aria-label="${escapeAttribute(i18n.t('sidebar.install_app'))}">
@@ -429,7 +422,7 @@ export function initSidebar() {
         } catch (_) {}
         closeModal({ restoreFocus: false });
         import('./Toast.js').then(module => {
-          module.showToast('🔄 Game data reset successfully. Reloading...');
+          module.showToast(i18n.t('notices.reset'));
           setTimeout(() => {
             window.location.reload();
           }, 700);
@@ -438,14 +431,12 @@ export function initSidebar() {
     });
   }
 
-  // Avatar switcher: Click to switch between unlocked avatar tiers (P1-10)
+  // Tapping the avatar moves to the next one; the profile window shows them all.
   const avatarWrapper = document.querySelector('.profile-avatar-wrapper');
   if (avatarWrapper) {
     avatarWrapper.title = i18n.t('sidebar.switch_avatar_aria');
     avatarWrapper.addEventListener('click', (e) => {
       e.stopPropagation();
-      const currentRank = XPManager.getCurrentRank();
-      const maxUnlocked = currentRank.level >= 20 ? 3 : (currentRank.level >= 10 ? 2 : (currentRank.level >= 5 ? 1 : 0));
       let profile = {};
       try {
         profile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
@@ -453,15 +444,14 @@ export function initSidebar() {
       } catch (_) {
         profile = {};
       }
-      let nextIdx = ((profile.avatarIdx || 0) + 1) % (maxUnlocked + 1);
+      let nextIdx = ((profile.avatarIdx || 0) + 1) % AVATAR_SVGS.length;
       profile.avatarIdx = nextIdx;
       try {
         localStorage.setItem('nexora_user_profile', JSON.stringify(profile));
       } catch (_) {}
       avatarWrapper.innerHTML = AVATAR_SVGS[nextIdx] || AVATAR_SVGS[0];
-      const avatarNames = ['Retro Pixel', 'Grid Runner', 'Arcade Knight', 'Score Master'];
       import('./Toast.js').then(module => {
-        module.showToast(i18n.t('sidebar.avatar_updated', { name: avatarNames[nextIdx] || 'Arcade Hero' }));
+        module.showToast(i18n.t('sidebar.avatar_updated'));
       });
     });
   }
@@ -483,72 +473,6 @@ export function initSidebar() {
         window.openProfileModal();
       }
     });
-  }
-
-  // Populate Real Personal Bests & Streak Feed (only visible when player records exist)
-  const feedSection = document.getElementById('recent-records-section');
-  const feedList = document.getElementById('social-feed-list');
-  if (feedList) {
-    const records = [];
-    const profile = getUserProfile();
-
-    // Check user high scores
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('nexora_highscore_')) {
-          const gameId = key.replace('nexora_highscore_', '');
-          const score = parseInt(localStorage.getItem(key) || '0', 10);
-          if (score > 0) {
-            const gameMeta = GAMES_DATABASE.find(g => g.id === gameId);
-            const name = gameMeta ? gameMeta.title.toUpperCase() : gameId.replace(/-/g, ' ').toUpperCase();
-            records.push({
-              type: 'score',
-              title: name,
-              detail: `${score.toLocaleString()} PTS`
-            });
-          }
-        }
-      }
-    } catch (_) {}
-
-    // Check badges / achievements
-    if (profile && Array.isArray(profile.badges) && profile.badges.length > 0) {
-      profile.badges.slice(-3).forEach(b => {
-        records.push({
-          type: 'badge',
-          title: (typeof b === 'object' ? (b.title || b.name) : b) || 'Achievement',
-          detail: 'Badge'
-        });
-      });
-    }
-
-    // Check daily streak
-    if (profile && profile.streak > 0) {
-      records.unshift({
-        type: 'streak',
-        title: `${profile.streak} Day Streak`,
-        detail: `+${25 * Math.min(profile.streak, 7)} Daily XP`
-      });
-    }
-
-    if (records.length === 0) {
-      if (feedSection) feedSection.classList.add('hidden');
-      feedList.innerHTML = '';
-    } else {
-      if (feedSection) feedSection.classList.remove('hidden');
-      feedList.innerHTML = '';
-      records.slice(0, 5).forEach(rec => {
-        const item = document.createElement('div');
-        item.className = 'scoreboard-item';
-        const icon = rec.type === 'streak' ? '🔥' : rec.type === 'badge' ? '🏆' : '⭐';
-        item.innerHTML = `
-          <span>${icon} <strong>${escapeHtml(rec.title)}</strong></span>
-          <span class="telemetry-value">${escapeHtml(rec.detail)}</span>
-        `;
-        feedList.appendChild(item);
-      });
-    }
   }
 
   // Listen for real-time XP updates (leak-safe handler cleanup)

@@ -783,6 +783,36 @@ async function run() {
       await shot(m, 'phone-menu');
       if (!open) throw new Error('the menu drawer did not open');
     });
+    await step('Phone: profile, badges and a new rank', async () => {
+      await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await m.evaluate(() => window.openProfileModal());
+      await m.waitForTimeout(500);
+      await shot(m, 'phone-profile');
+      const badges = await m.locator('#profile-modal .badge-card').count();
+      expect(badges >= 10, `the profile lists ${badges} badges`);
+      const wide = await m.evaluate(() => document.querySelector('.profile-modal-box').scrollWidth - document.querySelector('.profile-modal-box').clientWidth);
+      expect(wide <= 1, `the profile window is ${wide}px too narrow for what it holds`);
+      await m.keyboard.press('Escape');
+      await m.waitForTimeout(400);
+      // A player whose saved progress sits just under level 5, then one normal reward.
+      await m.evaluate(() => {
+        Object.keys(localStorage).filter(k => k.startsWith('nexora_progression_ledger')).forEach(k => localStorage.removeItem(k));
+        localStorage.setItem('nexora_player_xp', '2360');
+      });
+      await m.reload({ waitUntil: 'networkidle' });
+      await m.evaluate(() => window.addPlayerXp(50));
+      const shown = await m.locator('#nexora-level-up-overlay').count();
+      await m.waitForTimeout(900);
+      await shot(m, 'phone-new-rank');
+      expect(shown === 1, 'reaching level 5 did not show the new rank window');
+      {
+        const box = await m.locator('.level-up-card').boundingBox();
+        const view = m.viewportSize();
+        expect(box && box.x >= 0 && box.x + box.width <= view.width + 1 && box.y >= 0 && box.y + box.height <= view.height + 1, `the new rank window is off screen: ${JSON.stringify(box)}`);
+        await m.click('#level-up-claim-btn');
+      }
+      return `badges=${badges} new rank shown=${shown}`;
+    });
     // The rest of the pages a phone reaches: none may be wider than the screen.
     await step('Phone: my games, maker page, search, advertise and 404 fit the screen', async () => {
       await m.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });

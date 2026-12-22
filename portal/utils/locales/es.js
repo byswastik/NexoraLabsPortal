@@ -222,7 +222,7 @@ export default {
     "dmca": "DMCA",
     "lvl_prefix": "NVL",
     "avatar_updated": "Avatar actualizado.",
-    "profile_card_title": "Haz clic para ver Perfil y Logros",
+    "profile_card_title": "Abrir tu perfil e insignias",
     "switch_avatar_aria": "Cambiar avatar desbloqueado",
     "username_aria": "Nombre de usuario",
     "reset_title": "Restablecer estadísticas y récords",
@@ -318,7 +318,9 @@ export default {
     "controls_in_game": "El juego muestra sus controles al empezar.",
     "page_shortcuts": "Atajos de la página:",
     "made_by_nexora": "Hecho por Nexora con IA",
-    "ad_label": "Anuncio"
+    "ad_label": "Anuncio",
+    "run_timer": "Cronómetro",
+    "skip_game": "Saltar el juego"
   },
   "consent": {
     "banner_aria": "Consentimiento de Cookies y Privacidad",
@@ -539,7 +541,9 @@ export default {
     "score_zero_cta": "RETAR A UN AMIGO",
     "theme_label": "Tema de Tarjeta",
     "theme_unlocked": "Desbloqueado en Nvl.{lvl}",
-    "theme_locked": "Desbloquear en Nvl.{lvl}"
+    "theme_locked": "Desbloquear en Nvl.{lvl}",
+    "beat_title": "Supera mi puntuación en {game}",
+    "beat_text": "Hice {score} puntos en {game}. ¿Puedes superarme?"
   },
   "home_page": {
     "intro_title": "Juegos gratis, directo en tu navegador",
@@ -1041,9 +1045,11 @@ export default {
     "tag": "Subes de nivel",
     "desc": "Has llegado al nivel {level}.",
     "perk_title": "Tu rango, {rank}, aparece junto a tus puntuaciones",
-    "perk_streak": "Bonus de racha: +25 XP al día, hasta 7 días",
     "continue": "Seguir jugando",
-    "announce": "Subes de nivel. Has llegado al nivel {level}, {rank}."
+    "announce": "Subes de nivel. Has llegado al nivel {level}, {rank}.",
+    "perk_unlock": "Nueva tarjeta para compartir: {name}",
+    "next_rank": "Próximo rango: {rank}, en el nivel {level}",
+    "perk_badge": "Nueva insignia: {name}"
   },
   "game_controls": {
     "neon-drift-3d": {
@@ -1316,5 +1322,37 @@ export default {
     "prompt_btn": "Copiar un prompt para este tema",
     "prompt_copied": "Copiado. Añade tu idea al final y pégalo en cualquier IA.",
     "picks_feed_link": "Feed de juegos elegidos"
+  },
+  "profile": {
+    "title": "Perfil de jugador",
+    "close": "Cerrar el perfil",
+    "opened": "Perfil de jugador abierto.",
+    "pick_avatar": "Elige tu avatar",
+    "avatar_n": "Avatar {n}",
+    "badges": "Insignias",
+    "badges_count": "{done} de {total}",
+    "unlocked": "Conseguida",
+    "locked": "Aún no",
+    "reach_level": "Llega al nivel {level}",
+    "streak_title": "{count} días seguidos",
+    "streak_desc": "Juega {count} días seguidos",
+    "first_title": "Primera partida",
+    "first_desc": "Abre cualquier juego",
+    "warm_title": "En calor",
+    "roll_title": "En racha",
+    "lucky_title": "Al azar",
+    "lucky_desc": "Deja que el azar elija un juego",
+    "board_title": "En el marcador",
+    "board_desc": "Consigue una puntuación en cualquier juego",
+    "movie_title": "Noche de cine",
+    "movie_desc": "Usa el modo teatro o baja las luces"
+  },
+  "notices": {
+    "badge": "Nueva insignia: {name}",
+    "streak": "Día {days} seguido: +{xp} XP",
+    "shield_earned": "{days} días seguidos. Ganaste un escudo de racha.",
+    "shield_used": "Tu escudo salvó tu racha de {days} días.",
+    "level": "Nivel {level}: {rank}",
+    "reset": "Progreso borrado. Recargando…"
   }
 };

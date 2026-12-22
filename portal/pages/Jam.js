@@ -15,6 +15,7 @@ import { copyText } from '../utils/clipboard.js';
 import { showToast } from '../components/Toast.js';
 import { listJamEntries } from '../creator/gamesApi.js';
 import { renderCreatorGameCard } from '../creator/creatorCards.js';
+import { jamArt } from '../creator/jamArt.js';
 import { jt, themeTitle, themeBrief, weekDates } from '../creator/jamText.js';
 import { renderMoreToPlay, initMoreToPlay } from '../components/MoreToPlay.js';
 import { renderSponsorMarkup, trackSponsorElement } from '../components/SponsorSlot.js';
@@ -55,6 +56,7 @@ export class JamView {
     return `
       <div class="page-container creator-page jam-page">
         <header class="creator-page-head jam-head">
+          ${jamArt(jam.theme, 'jam-head-art')}
           <span class="profile-eyebrow">${escapeHtml(this.isCurrent ? jt('eyebrow_now', undefined, "This week's theme") : jt('eyebrow_past', undefined, 'Past theme'))}</span>
           <h1>${escapeHtml(title)}</h1>
           <p>${escapeHtml(themeBrief(jam.theme))}</p>
@@ -91,6 +93,7 @@ export class JamView {
             <ul class="jam-archive-list">
               ${past.map(p => `
                 <li><a class="jam-archive-item${p.id === jam.id ? ' is-current' : ''}" href="/jam/${escapeAttribute(p.id)}" data-link${p.id === jam.id ? ' aria-current="page"' : ''}>
+                  ${jamArt(p.theme, 'jam-archive-art')}
                   <span class="jam-archive-name">${escapeHtml(themeTitle(p.theme))}</span>
                   <span class="jam-archive-dates">${escapeHtml(weekDates(p))}</span>
                 </a></li>

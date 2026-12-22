@@ -1640,6 +1640,34 @@
     border: var(--border-subtle);
     border-radius: var(--radius-lg);
   }
+  .jam-head {
+    position: relative;
+  }
+  .jam-head-art {
+    width: 170px;
+    margin-bottom: 8px;
+  }
+  @media (min-width: 900px) {
+    .jam-head {
+      padding-inline-end: 380px;
+    }
+    .jam-head-art {
+      position: absolute;
+      inset-inline-end: 32px;
+      top: 50%;
+      width: 320px;
+      margin: 0;
+      transform: translateY(-50%);
+    }
+  }
+  .jam-archive-art {
+    width: 96px;
+    margin-bottom: 6px;
+  }
+  [dir="rtl"] .go-arrow {
+    display: inline-block;
+    transform: scaleX(-1);
+  }
   /* The page already spaces its blocks; section headings add no extra top margin. */
   .jam-page .section-title {
     margin-top: 0;
@@ -1749,8 +1777,10 @@
   }
   .home-jam-card {
     display: grid;
-    gap: 6px;
-    padding: 20px 24px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+    padding: 20px 28px;
     border-radius: var(--radius-lg);
     color: var(--text-high);
     text-decoration: none;
@@ -1763,6 +1793,22 @@
   .home-jam-card:hover,
   .home-jam-card:focus-visible {
     border-color: var(--accent-primary);
+  }
+  .home-jam-copy {
+    display: grid;
+    gap: 6px;
+  }
+  .jam-art {
+    display: block;
+    height: auto;
+    flex: none;
+  }
+  .home-jam-art {
+    width: clamp(110px, 24vw, 260px);
+    transition: transform 320ms var(--spring-snappy);
+  }
+  .home-jam-card:hover .home-jam-art {
+    transform: scale(1.05) rotate(-1.5deg);
   }
   .home-jam-title {
     margin: 0;
@@ -1785,6 +1831,7 @@
     }
     .home-jam-card {
       padding: 16px 18px;
+      gap: 10px;
     }
   }
 }

@@ -222,7 +222,7 @@ export default {
     "dmca": "حقوق النشر",
     "lvl_prefix": "مستوى",
     "avatar_updated": "تم تحديث الصورة الرمزية.",
-    "profile_card_title": "انقر لعرض الملف الشخصي والإنجازات",
+    "profile_card_title": "افتح ملفك وشاراتك",
     "switch_avatar_aria": "تبديل الصورة الرمزية",
     "username_aria": "اسم اللاعب",
     "reset_title": "إعادة ضبط الإحصائيات وأعلى النقاط",
@@ -318,7 +318,9 @@ export default {
     "controls_in_game": "تعرض اللعبة أزرار التحكم عند بدئها.",
     "page_shortcuts": "اختصارات الصفحة:",
     "made_by_nexora": "صنعتها Nexora بالذكاء الاصطناعي",
-    "ad_label": "إعلان"
+    "ad_label": "إعلان",
+    "run_timer": "مؤقّت الجولة",
+    "skip_game": "تخطَّ اللعبة"
   },
   "consent": {
     "banner_aria": "تفضيلات الخصوصية وملفات الارتباط",
@@ -537,7 +539,9 @@ export default {
     "score_zero_cta": "تحدَّ صديقاً",
     "theme_label": "تصميم البطاقة",
     "theme_unlocked": "مفتوح عند Lv.{lvl}",
-    "theme_locked": "يفتح عند Lv.{lvl}"
+    "theme_locked": "يفتح عند Lv.{lvl}",
+    "beat_title": "تغلّب على نتيجتي في {game}",
+    "beat_text": "سجّلت {score} في {game}. هل يمكنك التغلب عليها؟"
   },
   "home_page": {
     "intro_title": "ألعاب مجانية مباشرة في متصفحك",
@@ -1039,9 +1043,11 @@ export default {
     "tag": "ارتقيت مستوى",
     "desc": "وصلت إلى المستوى {level}.",
     "perk_title": "يظهر رتبتك {rank} بجانب نتائجك",
-    "perk_streak": "مكافأة السلسلة: +25 XP يوميًا لمدة تصل إلى 7 أيام",
     "continue": "واصل اللعب",
-    "announce": "ارتقيت مستوى. وصلت إلى المستوى {level}، {rank}."
+    "announce": "ارتقيت مستوى. وصلت إلى المستوى {level}، {rank}.",
+    "perk_unlock": "بطاقة مشاركة جديدة: {name}",
+    "next_rank": "الرتبة التالية: {rank}، عند المستوى {level}",
+    "perk_badge": "شارة جديدة: {name}"
   },
   "game_controls": {
     "neon-drift-3d": {
@@ -1314,5 +1320,45 @@ export default {
     "prompt_btn": "انسخ طلبًا لهذا الموضوع",
     "prompt_copied": "تم النسخ. أضف فكرتك في النهاية والصقه في أي أداة ذكاء اصطناعي.",
     "picks_feed_link": "موجز المختارات"
+  },
+  "profile": {
+    "title": "ملف اللاعب",
+    "close": "إغلاق ملف اللاعب",
+    "opened": "تم فتح ملف اللاعب.",
+    "pick_avatar": "اختر صورتك الرمزية",
+    "avatar_n": "الصورة الرمزية {n}",
+    "badges": "الشارات",
+    "badges_count": "{done} من {total}",
+    "unlocked": "تم الحصول عليها",
+    "locked": "ليس بعد",
+    "reach_level": "اوصل إلى المستوى {level}",
+    "streak_title": {
+      "few": "{count} أيام متتالية",
+      "many": "{count} يومًا متتاليًا",
+      "other": "{count} يوم متتالٍ"
+    },
+    "streak_desc": {
+      "few": "العب {count} أيام متتالية",
+      "many": "العب {count} يومًا متتاليًا",
+      "other": "العب {count} يوم متتالٍ"
+    },
+    "first_title": "أول لعبة",
+    "first_desc": "افتح أي لعبة",
+    "warm_title": "بعد الإحماء",
+    "roll_title": "في أوج الحماس",
+    "lucky_title": "اختيار الحظ",
+    "lucky_desc": "دع الحظ يختار لك لعبة",
+    "board_title": "على اللوحة",
+    "board_desc": "سجّل نتيجة في أي لعبة",
+    "movie_title": "ليلة سينما",
+    "movie_desc": "استخدم وضع المسرح أو خفّف الإضاءة"
+  },
+  "notices": {
+    "badge": "شارة جديدة: {name}",
+    "streak": "اليوم {days} على التوالي: ‎+{xp} XP",
+    "shield_earned": "سلسلة من {days} يومًا. حصلت على درع السلسلة.",
+    "shield_used": "درعك حافظ على سلسلتك ({days}).",
+    "level": "المستوى {level}: {rank}",
+    "reset": "تم مسح التقدم. جارٍ إعادة التحميل…"
   }
 };

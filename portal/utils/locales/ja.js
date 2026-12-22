@@ -222,7 +222,7 @@ export default {
     "dmca": "DMCA",
     "lvl_prefix": "LVL",
     "avatar_updated": "アバターを変更しました。",
-    "profile_card_title": "クリックしてプロフィールと実績を表示",
+    "profile_card_title": "プロフィールとバッジを開く",
     "switch_avatar_aria": "アバターを切り替え",
     "username_aria": "プレイヤー名",
     "reset_title": "統計とハイスコアをリセット",
@@ -318,7 +318,9 @@ export default {
     "controls_in_game": "操作方法はゲーム開始時に表示されます。",
     "page_shortcuts": "ページのショートカット:",
     "made_by_nexora": "Nexora が AI で制作",
-    "ad_label": "広告"
+    "ad_label": "広告",
+    "run_timer": "タイム",
+    "skip_game": "ゲームをスキップ"
   },
   "consent": {
     "banner_aria": "Cookieとプライバシー設定",
@@ -537,7 +539,9 @@ export default {
     "score_zero_cta": "友達に挑戦する",
     "theme_label": "カードテーマ",
     "theme_unlocked": "Lv.{lvl}で解放",
-    "theme_locked": "Lv.{lvl}で解放"
+    "theme_locked": "Lv.{lvl}で解放",
+    "beat_title": "{game}のスコアを超えてみて",
+    "beat_text": "{game}で{score}点を取ったよ。超えられる？"
   },
   "home_page": {
     "intro_title": "無料ゲームをブラウザですぐに",
@@ -1039,9 +1043,11 @@ export default {
     "tag": "レベルアップ",
     "desc": "レベル{level}になりました。",
     "perk_title": "ランク「{rank}」がスコアの横に表示されます",
-    "perk_streak": "連続ボーナス: 1日+25 XP、最大7日",
     "continue": "遊び続ける",
-    "announce": "レベルアップ。レベル{level}、{rank}になりました。"
+    "announce": "レベルアップ。レベル{level}、{rank}になりました。",
+    "perk_unlock": "新しいシェアカード：{name}",
+    "next_rank": "次のランク：{rank}（レベル{level}）",
+    "perk_badge": "新しいバッジ：{name}"
   },
   "game_controls": {
     "neon-drift-3d": {
@@ -1314,5 +1320,37 @@ export default {
     "prompt_btn": "このテーマのプロンプトをコピー",
     "prompt_copied": "コピーしました。最後にアイデアを書き足してAIツールに貼り付けてください。",
     "picks_feed_link": "おすすめのフィード"
+  },
+  "profile": {
+    "title": "プレイヤープロフィール",
+    "close": "プロフィールを閉じる",
+    "opened": "プレイヤープロフィールを開きました。",
+    "pick_avatar": "アバターを選ぶ",
+    "avatar_n": "アバター{n}",
+    "badges": "バッジ",
+    "badges_count": "{done} / {total}",
+    "unlocked": "獲得済み",
+    "locked": "未獲得",
+    "reach_level": "レベル{level}に到達",
+    "streak_title": "{count}日連続",
+    "streak_desc": "{count}日連続で遊ぶ",
+    "first_title": "はじめてのゲーム",
+    "first_desc": "ゲームをひとつ開く",
+    "warm_title": "ウォームアップ完了",
+    "roll_title": "絶好調",
+    "lucky_title": "運まかせ",
+    "lucky_desc": "シャッフルでゲームを選ぶ",
+    "board_title": "スコア獲得",
+    "board_desc": "どれかのゲームでスコアを出す",
+    "movie_title": "シアター気分",
+    "movie_desc": "シアターモードか減光を使う"
+  },
+  "notices": {
+    "badge": "新しいバッジ：{name}",
+    "streak": "{days}日連続：+{xp} XP",
+    "shield_earned": "{days}日連続。連続記録シールドを獲得しました。",
+    "shield_used": "シールドが{days}日連続の記録を守りました。",
+    "level": "レベル{level}：{rank}",
+    "reset": "進行状況を消去しました。再読み込みします…"
   }
 };

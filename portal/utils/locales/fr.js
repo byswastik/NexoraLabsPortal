@@ -222,7 +222,7 @@ export default {
     "dmca": "DMCA",
     "lvl_prefix": "NIV",
     "avatar_updated": "Avatar mis à jour.",
-    "profile_card_title": "Cliquer pour voir Profil et Succès",
+    "profile_card_title": "Ouvrir ton profil et tes badges",
     "switch_avatar_aria": "Changer d'avatar débloqué",
     "username_aria": "Nom du joueur",
     "reset_title": "Réinitialiser les statistiques et scores",
@@ -318,7 +318,9 @@ export default {
     "controls_in_game": "Le jeu affiche ses commandes au démarrage.",
     "page_shortcuts": "Raccourcis de la page :",
     "made_by_nexora": "Fait par Nexora avec l’IA",
-    "ad_label": "Publicité"
+    "ad_label": "Publicité",
+    "run_timer": "Chrono",
+    "skip_game": "Passer le jeu"
   },
   "consent": {
     "banner_aria": "Consentement aux Cookies",
@@ -539,7 +541,9 @@ export default {
     "score_zero_cta": "DÉFIER UN AMI",
     "theme_label": "Thème de Carte",
     "theme_unlocked": "Débloqué au Nv.{lvl}",
-    "theme_locked": "Débloquer au Nv.{lvl}"
+    "theme_locked": "Débloquer au Nv.{lvl}",
+    "beat_title": "Bats mon score sur {game}",
+    "beat_text": "J’ai fait {score} points sur {game}. Tu peux faire mieux ?"
   },
   "home_page": {
     "intro_title": "Des jeux gratuits, directement dans ton navigateur",
@@ -1041,9 +1045,11 @@ export default {
     "tag": "Niveau supérieur",
     "desc": "Vous avez atteint le niveau {level}.",
     "perk_title": "Votre rang, {rank}, s'affiche à côté de vos scores",
-    "perk_streak": "Bonus de série : +25 XP par jour, jusqu'à 7 jours",
     "continue": "Continuer à jouer",
-    "announce": "Niveau supérieur. Vous avez atteint le niveau {level}, {rank}."
+    "announce": "Niveau supérieur. Vous avez atteint le niveau {level}, {rank}.",
+    "perk_unlock": "Nouvelle carte à partager : {name}",
+    "next_rank": "Prochain rang : {rank}, au niveau {level}",
+    "perk_badge": "Nouveau badge : {name}"
   },
   "game_controls": {
     "neon-drift-3d": {
@@ -1316,5 +1322,37 @@ export default {
     "prompt_btn": "Copier un prompt pour ce thème",
     "prompt_copied": "Copié. Ajoutez votre idée à la fin et collez-le dans n’importe quelle IA.",
     "picks_feed_link": "Flux de la sélection"
+  },
+  "profile": {
+    "title": "Profil du joueur",
+    "close": "Fermer le profil",
+    "opened": "Profil du joueur ouvert.",
+    "pick_avatar": "Choisis ton avatar",
+    "avatar_n": "Avatar {n}",
+    "badges": "Badges",
+    "badges_count": "{done} sur {total}",
+    "unlocked": "Obtenu",
+    "locked": "Pas encore",
+    "reach_level": "Atteins le niveau {level}",
+    "streak_title": "{count} jours de suite",
+    "streak_desc": "Joue {count} jours de suite",
+    "first_title": "Première partie",
+    "first_desc": "Ouvre un jeu",
+    "warm_title": "Échauffé",
+    "roll_title": "Bien lancé",
+    "lucky_title": "Coup de chance",
+    "lucky_desc": "Laisse le hasard choisir un jeu",
+    "board_title": "Au tableau",
+    "board_desc": "Marque un score dans un jeu",
+    "movie_title": "Soirée ciné",
+    "movie_desc": "Utilise le mode théâtre ou baisse la lumière"
+  },
+  "notices": {
+    "badge": "Nouveau badge : {name}",
+    "streak": "Jour {days} de suite : +{xp} XP",
+    "shield_earned": "{days} jours de suite. Tu gagnes un bouclier de série.",
+    "shield_used": "Ton bouclier a sauvé ta série de {days} jours.",
+    "level": "Niveau {level} : {rank}",
+    "reset": "Progression effacée. Rechargement…"
   }
 };

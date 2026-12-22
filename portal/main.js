@@ -306,33 +306,31 @@ window.openProfileModal = function(options = {}) {
     return;
   }
 
-  // Compile Avatars grid markup
   const activeAvatarIdx = profile.avatarIdx || 0;
   const avatarGridMarkup = AVATAR_SVGS.map((svg, index) => `
     <button type="button"
             class="avatar-card ${index === activeAvatarIdx ? 'active' : ''}"
             data-avatar-idx="${index}"
             aria-pressed="${index === activeAvatarIdx ? 'true' : 'false'}"
-            aria-label="Select Avatar ${index + 1}">
+            aria-label="${escapeHtml(i18n.t('profile.avatar_n', { n: index + 1 }))}">
       ${svg}
     </button>
   `).join('');
 
-  // Render achievements dynamically from unified registry (P1-05)
+  // Earned badges first, then the ones still to earn, each with how to earn it.
   const badgesList = AchievementsManager.getAchievementsList();
-  const badgesGridMarkup = badgesList.map(badge => `
-    <div class="badge-card ${badge.unlocked ? 'unlocked' : ''}" title="${badge.unlocked ? 'Achievement unlocked!' : 'Achievement locked'}">
+  const earned = badgesList.filter(b => b.unlocked).length;
+  const badgesGridMarkup = [...badgesList].sort((a, b) => Number(b.unlocked) - Number(a.unlocked)).map(badge => `
+    <li class="badge-card ${badge.unlocked ? 'unlocked' : ''}">
       <div class="badge-icon-wrapper" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-          <path d="${badge.icon}"/>
-        </svg>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="${badge.icon}"/></svg>
       </div>
       <div class="badge-title">${escapeHtml(badge.title)}</div>
       <div class="badge-desc">${escapeHtml(badge.desc)}</div>
-    </div>
+      <span class="sr-only">${escapeHtml(i18n.t(badge.unlocked ? 'profile.unlocked' : 'profile.locked'))}</span>
+    </li>
   `).join('');
 
-  // Build full Overlay modal HTML
   const modal = document.createElement('div');
   modal.id = 'profile-modal';
   modal.className = 'profile-modal-overlay';
@@ -341,29 +339,25 @@ window.openProfileModal = function(options = {}) {
   modal.setAttribute('aria-labelledby', 'profile-modal-title');
   modal.innerHTML = `
     <div class="profile-modal-box">
-      <button type="button" class="profile-modal-close" id="profile-modal-close" aria-label="Close Player Profile" title="Close Player Profile">
+      <button type="button" class="profile-modal-close" id="profile-modal-close" aria-label="${escapeHtml(i18n.t('profile.close'))}" title="${escapeHtml(i18n.t('profile.close'))}">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
       </button>
 
-      <span class="profile-eyebrow">Player Profile</span>
-      <h2 id="profile-modal-title" class="profile-modal-title">
-        ${escapeHtml(profile.username || 'Player')}
-      </h2>
+      <span class="profile-eyebrow">${escapeHtml(i18n.t('profile.title'))}</span>
+      <h2 id="profile-modal-title" class="profile-modal-title">${escapeHtml(profile.username || i18n.t('common.share.player'))}</h2>
 
-      <!-- Avatar Selection Grid -->
       <div>
-        <div class="avatar-selection-title">Select Player Avatar</div>
-        <div class="avatar-grid" role="group" aria-label="Player Avatars">
+        <h3 class="avatar-selection-title" id="profile-avatars-heading">${escapeHtml(i18n.t('profile.pick_avatar'))}</h3>
+        <div class="avatar-grid" role="group" aria-labelledby="profile-avatars-heading">
           ${avatarGridMarkup}
         </div>
       </div>
 
-      <!-- Badges selection matrix -->
       <div>
-        <div class="avatar-selection-title">Player Achievements &amp; Badges</div>
-        <div class="achievements-grid">
+        <h3 class="avatar-selection-title">${escapeHtml(i18n.t('profile.badges'))} <span class="profile-badge-count">${escapeHtml(i18n.t('profile.badges_count', { done: earned, total: badgesList.length }))}</span></h3>
+        <ul class="achievements-grid">
           ${badgesGridMarkup}
-        </div>
+        </ul>
       </div>
     </div>
   `;
@@ -402,7 +396,7 @@ window.openProfileModal = function(options = {}) {
     onEscape: () => window.closeProfileModal({ restoreFocus: true })
   });
   window._profileModalTrap.activate();
-  announcer.announce('Player profile dialog opened', 'polite');
+  announcer.announce(i18n.t('profile.opened'), 'polite');
 };
 
 /**

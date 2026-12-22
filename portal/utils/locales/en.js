@@ -225,7 +225,7 @@ export default {
     "dmca": "DMCA",
     "lvl_prefix": "LVL",
     "avatar_updated": "Avatar updated.",
-    "profile_card_title": "Click to view Player Profile & Achievements",
+    "profile_card_title": "Open your profile and badges",
     "switch_avatar_aria": "Change avatar",
     "username_aria": "Player name",
     "reset_title": "Reset player stats and high scores",
@@ -321,7 +321,9 @@ export default {
     "controls_in_game": "The game shows its controls when it starts.",
     "page_shortcuts": "Page shortcuts:",
     "made_by_nexora": "Made by Nexora with AI",
-    "ad_label": "Ad"
+    "ad_label": "Ad",
+    "run_timer": "Run timer",
+    "skip_game": "Skip past the game"
   },
   "consent": {
     "banner_aria": "Cookies and privacy",
@@ -542,7 +544,9 @@ export default {
     "score_zero_cta": "Challenge a friend",
     "theme_label": "Card style",
     "theme_unlocked": "Unlocked at level {lvl}",
-    "theme_locked": "Unlocks at level {lvl}"
+    "theme_locked": "Unlocks at level {lvl}",
+    "beat_title": "Beat my score in {game}",
+    "beat_text": "I scored {score} in {game}. Can you beat it?"
   },
   "home_page": {
     "intro_title": "Free games, right in your browser",
@@ -1045,9 +1049,11 @@ export default {
     "tag": "Level up",
     "desc": "You reached level {level}.",
     "perk_title": "Your rank, {rank}, shows next to your scores",
-    "perk_streak": "Daily streak bonus: +25 XP a day, for up to 7 days",
     "continue": "Keep playing",
-    "announce": "Level up. You reached level {level}, {rank}."
+    "announce": "Level up. You reached level {level}, {rank}.",
+    "perk_unlock": "New share card: {name}",
+    "next_rank": "Next rank: {rank}, at level {level}",
+    "perk_badge": "New badge: {name}"
   },
   "game_controls": {
     "neon-drift-3d": {
@@ -1320,5 +1326,37 @@ export default {
     "prompt_btn": "Copy a prompt for this theme",
     "prompt_copied": "Copied. Add your idea at the end and paste it into any AI tool.",
     "picks_feed_link": "Picks feed"
+  },
+  "profile": {
+    "title": "Player profile",
+    "close": "Close player profile",
+    "opened": "Player profile opened.",
+    "pick_avatar": "Pick your avatar",
+    "avatar_n": "Avatar {n}",
+    "badges": "Badges",
+    "badges_count": "{done} of {total}",
+    "unlocked": "Earned",
+    "locked": "Not yet",
+    "reach_level": "Reach level {level}",
+    "streak_title": "{count} days in a row",
+    "streak_desc": "Play {count} days in a row",
+    "first_title": "First game",
+    "first_desc": "Open any game",
+    "warm_title": "Warmed up",
+    "roll_title": "On a roll",
+    "lucky_title": "Lucky pick",
+    "lucky_desc": "Let Shuffle pick a game",
+    "board_title": "On the board",
+    "board_desc": "Set a score in any game",
+    "movie_title": "Movie night",
+    "movie_desc": "Use theater mode or dim the lights"
+  },
+  "notices": {
+    "badge": "New badge: {name}",
+    "streak": "Day {days} in a row: +{xp} XP",
+    "shield_earned": "{days} days in a row. You earned a streak shield.",
+    "shield_used": "Your shield kept your {days}-day streak.",
+    "level": "Level {level}: {rank}",
+    "reset": "Progress cleared. Reloading…"
   }
 };

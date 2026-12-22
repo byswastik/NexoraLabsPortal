@@ -41,6 +41,7 @@ import { analytics } from '../utils/analytics.js';
 import { GAME_TO_PORTAL, PORTAL_TO_GAME } from '../../games/shared/protocol.js';
 import { announcer, isModalOpen } from '../utils/a11y.js';
 import { StorageVault } from '../utils/storageEngine.js';
+import { icon } from '../utils/icons.js';
 import { StarRoad } from '../utils/starRoad.js';
 
 function computeDailySeed4(gameId = 'nx') {
@@ -493,6 +494,7 @@ export class GamePlayerView {
     // Single recommendation pass: top 6 for Related carousel, distinct next 4 for Quick Play side-rail (DEF-39-07, DEF-40-04)
     const allRecommendations = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, 10);
     const relatedGames = allRecommendations.slice(0, 6);
+    const bestScore = Math.max(0, parseInt(this._safeStorageGet(`nexora_highscore_${this.game.id}`, '0') || '0', 10) || 0);
     const relatedMarkup = relatedGames.map((rg, i) => renderGameCard(rg, { staggerIndex: i })).join('');
 
     // Instant Side-Rail Discovery (Desktop >= 1280px) (Up Next 10-tile rail)
@@ -623,7 +625,7 @@ export class GamePlayerView {
         ${this.challenge ? `
         <div id="challenge-mode-banner" class="glass-panel challenge-mode-banner">
           <div class="challenge-banner-info">
-            <span class="challenge-banner-icon">🎯</span>
+            <span class="challenge-banner-icon">${icon('target', 26)}</span>
             <div>
               <div id="challenge-banner-title" class="challenge-banner-title">
                 ${escapeHtml(i18n.t('player.challenge_title', { name: sanitizeNickname(this.challenge.challenger, 24, i18n.t('player.rival')) }))}
@@ -654,23 +656,24 @@ export class GamePlayerView {
           return `
         <div class="player-stage-grid">
           <div class="player-stage-main">
+            <!-- Phone bar: above the game when upright, over a corner of it when sideways -->
+            <div class="pocket-console-hud" id="pocket-console-hud" role="toolbar" aria-label="${escapeAttribute(i18n.t('common.back_to_home'))}">
+              <a href="/" data-link class="pocket-hud-btn" id="pocket-back-btn" aria-label="${escapeAttribute(i18n.t('pocket_hud.back'))}" title="${escapeAttribute(i18n.t('pocket_hud.back'))}">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+              </a>
+              <span class="pocket-hud-title">${escapeHtml(this.game.title)}</span>
+              <button type="button" class="pocket-hud-btn" id="pocket-mute-btn" aria-label="${escapeAttribute(pocketMuteLabel)}" aria-pressed="${isMutedNow ? 'true' : 'false'}" title="${escapeAttribute(pocketMuteLabel)}">
+                <svg viewBox="0 0 24 24" id="pocket-volume-icon" width="20" height="20" fill="currentColor" aria-hidden="true">${pocketMuteIcon}</svg>
+              </button>
+              <button type="button" class="pocket-hud-btn" id="pocket-fs-btn" aria-label="${escapeAttribute(i18n.t('pocket_hud.fullscreen'))}" title="${escapeAttribute(i18n.t('pocket_hud.fullscreen'))}">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+              </button>
+            </div>
             <!-- Dynamic Game Player Iframe Container -->
             <div class="iframe-container ${isPortraitViewport ? 'portrait-mode' : ''}" id="player-viewport-frame" style="--game-aspect: ${escapeAttribute(rawAspect)}; --game-thumb: ${safeThumbCss};">
-              <!-- Compact Pocket Console HUD (Mobile Portrait / Low-Height Landscape) -->
-              <div class="pocket-console-hud" id="pocket-console-hud" role="toolbar" aria-label="${escapeAttribute(i18n.t('common.back_to_home'))}">
-                <a href="/" data-link class="pocket-hud-btn" id="pocket-back-btn" aria-label="${escapeAttribute(i18n.t('pocket_hud.back'))}" title="${escapeAttribute(i18n.t('pocket_hud.back'))}">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-                </a>
-                <button type="button" class="pocket-hud-btn" id="pocket-mute-btn" aria-label="${escapeAttribute(pocketMuteLabel)}" aria-pressed="${isMutedNow ? 'true' : 'false'}" title="${escapeAttribute(pocketMuteLabel)}">
-                  <svg viewBox="0 0 24 24" id="pocket-volume-icon" width="16" height="16" fill="currentColor" aria-hidden="true">${pocketMuteIcon}</svg>
-                </button>
-                <button type="button" class="pocket-hud-btn" id="pocket-fs-btn" aria-label="${escapeAttribute(i18n.t('pocket_hud.fullscreen'))}" title="${escapeAttribute(i18n.t('pocket_hud.fullscreen'))}">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
-                </button>
-              </div>
               <!-- Built-In Speedrun Split Timer HUD -->
               <div id="speedrun-hud-overlay" class="speedrun-hud-overlay hidden">
-                <div class="speedrun-hud-label">SPEEDRUN TIMER</div>
+                <div class="speedrun-hud-label">${escapeHtml(i18n.t('player.run_timer'))}</div>
                 <div id="speedrun-time-val" class="speedrun-time-val">00:00.000</div>
               </div>
 
@@ -687,13 +690,13 @@ export class GamePlayerView {
               <!-- In-Viewport Floating Pseudo-Fullscreen Exit Button -->
               <button type="button" class="pseudo-fs-exit-btn hidden" id="pseudo-fs-exit-btn" aria-label="Exit Fullscreen">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-14v3h3v2h-5V5h2z"/></svg>
-                <span>EXIT FULLSCREEN</span>
+                <span>${escapeHtml(i18n.t('player.exit_fullscreen'))}</span>
               </button>
 
               <!-- Accessible Keyboard Skip Bar (WCAG 2.1.2 No Keyboard Trap) -->
               <div class="canvas-a11y-bar">
-                <button type="button" class="skip-canvas-btn" id="skip-canvas-btn" aria-label="Skip game canvas and jump to controls">
-                  Skip Game Canvas to Controls (Tab to Mute &amp; Controls)
+                <button type="button" class="skip-canvas-btn" id="skip-canvas-btn" >
+                  ${escapeHtml(i18n.t('player.skip_game'))}
                 </button>
                 <span class="sr-only" id="canvas-keyboard-help">
                   In-game canvas active. Press Control+Alt+E or Escape at any time to return focus to portal controls.
@@ -806,6 +809,19 @@ export class GamePlayerView {
         <!-- Graphical Controls Diagram -->
         ${controlsMarkup}
 
+        <!-- Related Systems Carousel (Up Next) -->
+        ${relatedGames.length > 0 ? `
+        <div class="glass-panel related-section-card">
+          <h2 class="player-section-heading">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>
+            ${escapeHtml(i18n.t('common.player_controls.more_games_like_this'))}
+          </h2>
+          <div class="related-scroller">
+            ${relatedMarkup}
+          </div>
+        </div>
+        ` : ''}
+
         <!-- Under Player Metadata Description Sheet -->
         <div class="player-meta-grid">
           <div class="glass-panel player-sheet-card player-meta-col player-meta-col--about">
@@ -823,10 +839,10 @@ export class GamePlayerView {
             </div>
             
             <!-- High Score Personal Record Box -->
-            <div class="player-highscore-box">
+            <div class="player-highscore-box" ${bestScore > 0 ? '' : 'hidden'}>
               <span class="player-record-label">${escapeHtml(i18n.t('common.player_controls.personal_record'))}</span>
               <span class="player-record-val" id="player-record-val">
-                ${escapeHtml(String(Math.max(0, parseInt((() => { try { return localStorage.getItem(`nexora_highscore_${this.game.id}`); } catch (_) { return '0'; } })() || '0', 10) || 0)))}
+                ${bestScore.toLocaleString(i18n.currentLocale || undefined)}
               </span>
             </div>
           </div>
@@ -848,6 +864,10 @@ export class GamePlayerView {
           </div>
         </div>
 
+        <!-- Leaderboard & Reviews -->
+        <div id="player-leaderboard-mount" class="player-widget-mount"></div>
+        <div id="player-reviews-mount" class="player-widget-mount"></div>
+
         <!-- Visible FAQ Section Matching Schema.org FAQPage (DEF-12-02) -->
         <section class="glass-panel game-faq-section" aria-label="${escapeAttribute(i18n.t('seo.faq_heading'))}">
           <h2 class="player-section-heading">${escapeHtml(i18n.t('seo.faq_heading'))}</h2>
@@ -867,22 +887,6 @@ export class GamePlayerView {
           </div>
         </section>
 
-        <!-- Leaderboard & Reviews -->
-        <div id="player-leaderboard-mount" class="player-widget-mount"></div>
-        <div id="player-reviews-mount" class="player-widget-mount"></div>
-
-        <!-- Related Systems Carousel (Up Next) -->
-        ${relatedGames.length > 0 ? `
-        <div class="glass-panel related-section-card">
-          <h2 class="player-section-heading">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>
-            ${escapeHtml(i18n.t('common.player_controls.more_games_like_this'))}
-          </h2>
-          <div class="related-scroller">
-            ${relatedMarkup}
-          </div>
-        </div>
-        ` : ''}
       </div>
     `;
   }
@@ -2976,7 +2980,6 @@ export class GamePlayerView {
 
           // Record category play once >=15s active play elapsed (never auto-redirect or force NextGameDrawer/PAUSE_GAME on death)
           this._recordSessionPlay(playDuration);
-          XPManager.flushPendingLevelUp();
         }
         break;
       case 'NEXORA_SUBMIT_SCORE':
@@ -3537,7 +3540,8 @@ export class GamePlayerView {
       // 3. Update active DOM labels & re-render Leaderboard component
       const recordValNode = document.getElementById('player-record-val');
       if (recordValNode) {
-        recordValNode.textContent = String(scoreVal);
+        recordValNode.textContent = Number(scoreVal).toLocaleString(i18n.currentLocale || undefined);
+        recordValNode.closest('.player-highscore-box')?.removeAttribute('hidden');
       }
       if (this.leaderboard && typeof this.leaderboard.render === 'function') {
         try { this.leaderboard.render(); } catch (e) {}

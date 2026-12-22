@@ -222,7 +222,7 @@ export default {
     "dmca": "DMCA",
     "lvl_prefix": "LVL",
     "avatar_updated": "Avatar geändert.",
-    "profile_card_title": "Klicken für Profil & Erfolge",
+    "profile_card_title": "Dein Profil und deine Abzeichen öffnen",
     "switch_avatar_aria": "Freigeschalteten Avatar wechseln",
     "username_aria": "Spielername",
     "reset_title": "Statistiken und Highscores zurücksetzen",
@@ -318,7 +318,9 @@ export default {
     "controls_in_game": "Das Spiel zeigt die Steuerung beim Start.",
     "page_shortcuts": "Tastenkürzel der Seite:",
     "made_by_nexora": "Von Nexora mit KI gemacht",
-    "ad_label": "Anzeige"
+    "ad_label": "Anzeige",
+    "run_timer": "Laufzeit",
+    "skip_game": "Spiel überspringen"
   },
   "consent": {
     "banner_aria": "Cookie- und Datenschutzeinwilligung",
@@ -539,7 +541,9 @@ export default {
     "score_zero_cta": "FREUND HERAUSFORDERN",
     "theme_label": "Karten-Design",
     "theme_unlocked": "Freigeschaltet ab Lv.{lvl}",
-    "theme_locked": "Freischaltbar ab Lv.{lvl}"
+    "theme_locked": "Freischaltbar ab Lv.{lvl}",
+    "beat_title": "Schlag meinen Score in {game}",
+    "beat_text": "Ich habe {score} Punkte in {game}. Schaffst du mehr?"
   },
   "home_page": {
     "intro_title": "Kostenlose Spiele, direkt im Browser",
@@ -1041,9 +1045,11 @@ export default {
     "tag": "Level-up",
     "desc": "Du hast Level {level} erreicht.",
     "perk_title": "Dein Rang, {rank}, steht neben deinen Punkten",
-    "perk_streak": "Serienbonus: +25 XP pro Tag, bis zu 7 Tage",
     "continue": "Weiterspielen",
-    "announce": "Level-up. Du hast Level {level} erreicht, {rank}."
+    "announce": "Level-up. Du hast Level {level} erreicht, {rank}.",
+    "perk_unlock": "Neue Karte zum Teilen: {name}",
+    "next_rank": "Nächster Rang: {rank}, ab Level {level}",
+    "perk_badge": "Neues Abzeichen: {name}"
   },
   "game_controls": {
     "neon-drift-3d": {
@@ -1316,5 +1322,37 @@ export default {
     "prompt_btn": "Prompt für dieses Thema kopieren",
     "prompt_copied": "Kopiert. Hänge deine Idee an und füge alles in ein KI-Tool ein.",
     "picks_feed_link": "Feed mit ausgewählten Spielen"
+  },
+  "profile": {
+    "title": "Spielerprofil",
+    "close": "Profil schließen",
+    "opened": "Spielerprofil geöffnet.",
+    "pick_avatar": "Wähle deinen Avatar",
+    "avatar_n": "Avatar {n}",
+    "badges": "Abzeichen",
+    "badges_count": "{done} von {total}",
+    "unlocked": "Erhalten",
+    "locked": "Noch nicht",
+    "reach_level": "Erreiche Level {level}",
+    "streak_title": "{count} Tage in Folge",
+    "streak_desc": "Spiele {count} Tage in Folge",
+    "first_title": "Erstes Spiel",
+    "first_desc": "Öffne ein beliebiges Spiel",
+    "warm_title": "Warmgespielt",
+    "roll_title": "In Fahrt",
+    "lucky_title": "Glücksgriff",
+    "lucky_desc": "Lass den Zufall ein Spiel wählen",
+    "board_title": "Auf der Tafel",
+    "board_desc": "Hole Punkte in einem beliebigen Spiel",
+    "movie_title": "Filmabend",
+    "movie_desc": "Nutze den Theatermodus oder dimme das Licht"
+  },
+  "notices": {
+    "badge": "Neues Abzeichen: {name}",
+    "streak": "Tag {days} in Folge: +{xp} XP",
+    "shield_earned": "{days} Tage in Folge. Du hast einen Serienschutz verdient.",
+    "shield_used": "Dein Schutz hat deine {days}-Tage-Serie gerettet.",
+    "level": "Level {level}: {rank}",
+    "reset": "Fortschritt gelöscht. Lädt neu…"
   }
 };

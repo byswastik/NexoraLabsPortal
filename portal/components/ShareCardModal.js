@@ -283,15 +283,15 @@ export class ShareCardModal {
     this.element.querySelector('#btn-copy-link').addEventListener('click', async () => {
       const url = this.cachedShareUrl || this.getSyncChallengeFallbackUrl();
       const linkPayload = {
-        title: `Challenge: Beat my score in ${this.gameInfo?.title || 'NexoraPlay'}!`,
-        text: `⚔️ I scored ${(this.score || 0).toLocaleString()} in ${this.gameInfo?.title || 'game'}! Beat my seeded run:`,
+        title: i18n.t('share.beat_title', { game: this.gameInfo?.title || 'NexoraPlay' }),
+        text: i18n.t('share.beat_text', { score: (this.score || 0).toLocaleString(), game: this.gameInfo?.title || 'NexoraPlay' }),
         url
       };
       if (typeof navigator !== 'undefined' && navigator.share &&
           (typeof navigator.canShare !== 'function' || navigator.canShare(linkPayload))) {
         try {
           await navigator.share(linkPayload);
-          showToast('🎯 Challenge Sent!');
+          showToast(i18n.t('common.share.link_shared'));
           return;
         } catch (err) {
           if (err && err.name === 'AbortError') return;
@@ -306,11 +306,11 @@ export class ShareCardModal {
    * Leverages pre-rendered File and pre-calculated challenge URL for tick-0 execution.
    */
   async handleWebShare() {
-    const gameTitle = this.gameInfo?.title || 'Nexora Game';
+    const gameTitle = this.gameInfo?.title || 'NexoraPlay';
     const scoreVal = (this.score || 0).toLocaleString();
     const shareUrl = this.cachedShareUrl || this.getSyncChallengeFallbackUrl();
-    const shareTitle = `${gameTitle} - High Score: ${scoreVal}`;
-    const shareText = `🏆 I scored ${scoreVal} in ${gameTitle} on NexoraPlay! Click my Challenge Link to beat my record:`;
+    const shareTitle = i18n.t('share.beat_title', { game: gameTitle });
+    const shareText = i18n.t('share.beat_text', { score: scoreVal, game: gameTitle });
 
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
@@ -357,7 +357,7 @@ export class ShareCardModal {
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(url).then(() => {
         const hasChallengeToken = url.includes('?challenge=') || url.includes('?c=');
-        showToast(hasChallengeToken ? '🎯 Challenge Link Copied! Send it to a friend to beat your score!' : '🔗 Game Link Copied!');
+        showToast(i18n.t(hasChallengeToken ? 'player.challenge_copied' : 'common.share.link_copied'));
       }).catch(() => {
         this.fallbackCopyText(url);
       });
@@ -550,7 +550,7 @@ export class ShareCardModal {
       // Game Title
       ctx.fillStyle = '#f8fafc';
       ctx.font = FONT_TITLE;
-      const title = stripDangerousControlChars(gameInfo.title || 'Nexora Game').toUpperCase();
+      const title = stripDangerousControlChars(gameInfo.title || 'NexoraPlay').toUpperCase();
       renderText(title, 32, 78);
 
       // Category Badge

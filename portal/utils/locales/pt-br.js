@@ -222,7 +222,7 @@ export default {
     "dmca": "DMCA",
     "lvl_prefix": "NVL",
     "avatar_updated": "Avatar atualizado.",
-    "profile_card_title": "Clique para ver Perfil e Conquistas",
+    "profile_card_title": "Abrir seu perfil e emblemas",
     "switch_avatar_aria": "Trocar avatar desbloqueado",
     "username_aria": "Nome do jogador",
     "reset_title": "Redefinir estatísticas e recordes",
@@ -318,7 +318,9 @@ export default {
     "controls_in_game": "O jogo mostra os controles ao começar.",
     "page_shortcuts": "Atalhos da página:",
     "made_by_nexora": "Feito pela Nexora com IA",
-    "ad_label": "Anúncio"
+    "ad_label": "Anúncio",
+    "run_timer": "Cronômetro",
+    "skip_game": "Pular o jogo"
   },
   "consent": {
     "banner_aria": "Preferências de Cookies e Privacidade",
@@ -539,7 +541,9 @@ export default {
     "score_zero_cta": "DESAFIAR UM AMIGO",
     "theme_label": "Tema do Cartão",
     "theme_unlocked": "Liberado no Nv.{lvl}",
-    "theme_locked": "Libera no Nv.{lvl}"
+    "theme_locked": "Libera no Nv.{lvl}",
+    "beat_title": "Supere minha pontuação em {game}",
+    "beat_text": "Fiz {score} pontos em {game}. Consegue superar?"
   },
   "home_page": {
     "intro_title": "Jogos grátis, direto no seu navegador",
@@ -1041,9 +1045,11 @@ export default {
     "tag": "Subiu de nível",
     "desc": "Você chegou ao nível {level}.",
     "perk_title": "Seu rank, {rank}, aparece ao lado das suas pontuações",
-    "perk_streak": "Bônus de sequência: +25 XP por dia, por até 7 dias",
     "continue": "Continuar jogando",
-    "announce": "Subiu de nível. Você chegou ao nível {level}, {rank}."
+    "announce": "Subiu de nível. Você chegou ao nível {level}, {rank}.",
+    "perk_unlock": "Novo cartão para compartilhar: {name}",
+    "next_rank": "Próxima patente: {rank}, no nível {level}",
+    "perk_badge": "Novo emblema: {name}"
   },
   "game_controls": {
     "neon-drift-3d": {
@@ -1316,5 +1322,37 @@ export default {
     "prompt_btn": "Copiar um prompt para este tema",
     "prompt_copied": "Copiado. Adicione sua ideia no final e cole em qualquer IA.",
     "picks_feed_link": "Feed de jogos escolhidos"
+  },
+  "profile": {
+    "title": "Perfil do jogador",
+    "close": "Fechar o perfil",
+    "opened": "Perfil do jogador aberto.",
+    "pick_avatar": "Escolha seu avatar",
+    "avatar_n": "Avatar {n}",
+    "badges": "Emblemas",
+    "badges_count": "{done} de {total}",
+    "unlocked": "Conquistado",
+    "locked": "Ainda não",
+    "reach_level": "Chegue ao nível {level}",
+    "streak_title": "{count} dias seguidos",
+    "streak_desc": "Jogue {count} dias seguidos",
+    "first_title": "Primeiro jogo",
+    "first_desc": "Abra qualquer jogo",
+    "warm_title": "Aquecido",
+    "roll_title": "Embalado",
+    "lucky_title": "Sorte grande",
+    "lucky_desc": "Deixe a sorte escolher um jogo",
+    "board_title": "No placar",
+    "board_desc": "Marque pontos em qualquer jogo",
+    "movie_title": "Noite de cinema",
+    "movie_desc": "Use o modo teatro ou apague as luzes"
+  },
+  "notices": {
+    "badge": "Novo emblema: {name}",
+    "streak": "Dia {days} seguido: +{xp} XP",
+    "shield_earned": "{days} dias seguidos. Você ganhou um escudo de sequência.",
+    "shield_used": "Seu escudo manteve sua sequência de {days} dias.",
+    "level": "Nível {level}: {rank}",
+    "reset": "Progresso apagado. Recarregando…"
   }
 };

@@ -6,7 +6,9 @@
 
 import { XPManager } from './xpManager.js';
 import { getRankForLevel } from './xpRules.js';
+import { badgeText } from './badgeText.js';
 import { showToast } from '../components/Toast.js';
+import { i18n } from './i18n.js';
 
 export const ACHIEVEMENTS_REGISTRY = [
   {
@@ -123,7 +125,7 @@ export class AchievementsManager {
 
       const badgeDef = ACHIEVEMENTS_REGISTRY.find(b => b.id === badgeId);
       const title = badgeName || (badgeDef ? badgeDef.title : badgeId);
-      showToast(`🏆 BADGE UNLOCKED: ${title}!`);
+      showToast(i18n.t('notices.badge', { name: badgeText(badgeId, title).title }), { icon: 'medal' });
 
       window.dispatchEvent(new CustomEvent('nexora_badge_unlocked', {
         detail: { badgeId, badgeName: title }
@@ -199,6 +201,7 @@ export class AchievementsManager {
     ACHIEVEMENTS_REGISTRY.forEach(badge => {
       registryMap.set(badge.id, {
         ...badge,
+        ...badgeText(badge.id, badge.title),
         unlocked: unlocked.has(badge.id)
       });
     });
@@ -211,8 +214,7 @@ export class AchievementsManager {
           const rankInfo = getRankForLevel(lvl);
           registryMap.set(id, {
             id,
-            title: `${rankInfo.title} (Level ${lvl})`,
-            desc: `Attained Player Rank Level ${lvl}`,
+            ...badgeText(id, rankInfo.title),
             icon: 'M12 2L2 22h20L12 2zm0 3.99L19.53 19H4.47L12 5.99z',
             unlocked: true
           });

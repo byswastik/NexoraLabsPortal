@@ -80,7 +80,9 @@
   }
 
   .challenge-banner-icon {
-    font-size: 1.25rem;
+    display: inline-flex;
+    flex: none;
+    color: var(--accent-primary);
   }
 
   .challenge-banner-title {
@@ -787,14 +789,11 @@
   }
 
   .touch-control-badge {
-    display: inline-block;
-    padding: 5px 12px;
-    border-radius: var(--radius-pill);
-    background: var(--accent-primary-soft);
-    color: var(--accent-primary);
-    font-size: 0.82rem;
-    font-weight: 700;
-    margin-bottom: 8px;
+    color: var(--text-high);
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 6px;
   }
 
   .controls-hotkeys-bar {
@@ -828,6 +827,10 @@
     color: var(--text-medium);
     font-size: 0.92rem;
     line-height: 1.6;
+  }
+
+  .player-highscore-box[hidden] {
+    display: none;
   }
 
   .player-highscore-box {
@@ -1113,7 +1116,9 @@
      Play button. Give wide games a taller window there; the games scale to fit it. */
   @media (max-width: 640px) and (orientation: portrait) {
     .iframe-container:not(.portrait-mode):not(.cartridge-iframe-container) {
-      aspect-ratio: 4 / 5;
+      aspect-ratio: auto;
+      height: min(74svh, 660px);
+      max-height: none;
       /* Edge to edge, so the game gets the phone's full width, as when it runs on its own. */
       width: 100vw;
       margin-inline: calc(50% - 50vw);
@@ -1820,26 +1825,33 @@
       border-radius: var(--radius-md);
     }
 
+    body.on-game-page .player-stage-main {
+      position: relative;
+    }
+
+    /* Sideways there is no height to spare: the buttons float over a corner of the game. */
     body.on-game-page .pocket-console-hud {
       position: absolute;
       top: 8px;
       inset-inline-start: 8px;
       z-index: 30;
-      height: 38px;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 3px 6px;
+      gap: 2px;
+      padding: 2px;
       border-radius: var(--radius-pill);
       background: rgba(11, 13, 18, 0.72);
       border: 1px solid rgba(255, 255, 255, 0.18);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+    }
+
+    body.on-game-page .pocket-hud-title {
+      display: none;
     }
 
     body.on-game-page .pocket-hud-btn {
-      width: 32px;
-      height: 32px;
+      width: 40px;
+      height: 40px;
+      flex: none;
       border-radius: 50%;
       border: none;
       background: transparent;
@@ -1847,14 +1859,44 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.92rem;
-      font-weight: 700;
       text-decoration: none;
       cursor: pointer;
     }
 
     body.on-game-page .pocket-hud-btn:hover {
       background: rgba(255, 255, 255, 0.16);
+    }
+  }
+
+  /* Upright, the same buttons sit in a bar above the game, so they never cover its title. */
+  @media (max-width: 767px) and (orientation: portrait) {
+    body.on-game-page .pocket-console-hud {
+      position: static;
+      display: flex;
+      height: 48px;
+      padding: 0 4px;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    body.on-game-page .pocket-hud-title {
+      display: block;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text-high);
+    }
+
+    body.on-game-page .pocket-hud-btn {
+      width: 44px;
+      height: 44px;
+      color: var(--text-high);
     }
   }
 }

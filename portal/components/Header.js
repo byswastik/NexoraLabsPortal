@@ -6,6 +6,7 @@ import { QuestManager } from '../utils/questManager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n, SUPPORTED_LOCALES } from '../utils/i18n.js';
 import { announcer } from '../utils/a11y.js';
+import { icon } from '../utils/icons.js';
 
 export function normalizeThemeName(rawTheme) {
   // Night Arcade (oled) is the default look; Sunlit is the light option a player can pick.
@@ -126,11 +127,11 @@ export function renderHeader(searchValue = '', activePath = '/') {
               <div class="prefs-section-label">${escapeHtml(themeAria)}</div>
               <div class="theme-switcher-grid" id="header-theme-grid" role="radiogroup" aria-label="${escapeAttribute(themeAria)}">
                 <button type="button" class="theme-dot ${savedTheme === 'sunlit' ? 'active' : ''}" data-theme="sunlit" title="${escapeAttribute(sunlitText)}" role="radio" aria-checked="${savedTheme === 'sunlit' ? 'true' : 'false'}" tabindex="${savedTheme === 'sunlit' ? '0' : '-1'}" aria-label="${escapeAttribute(sunlitText)}">
-                  <span aria-hidden="true">☀️</span>
+                  ${icon('sun', 15)}
                   <span class="theme-label-text" data-theme-label="sunlit">${escapeHtml(sunlitText)}</span>
                 </button>
                 <button type="button" class="theme-dot ${savedTheme === 'oled' ? 'active' : ''}" data-theme="oled" title="${escapeAttribute(oledText)}" role="radio" aria-checked="${savedTheme === 'oled' ? 'true' : 'false'}" tabindex="${savedTheme === 'oled' ? '0' : '-1'}" aria-label="${escapeAttribute(oledText)}">
-                  <span aria-hidden="true">🌙</span>
+                  ${icon('moon', 15)}
                   <span class="theme-label-text" data-theme-label="oled">${escapeHtml(oledText)}</span>
                 </button>
               </div>

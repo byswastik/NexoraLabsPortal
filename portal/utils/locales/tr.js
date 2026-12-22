@@ -222,7 +222,7 @@ export default {
     "dmca": "DMCA",
     "lvl_prefix": "SVY",
     "avatar_updated": "Avatar güncellendi.",
-    "profile_card_title": "Profil ve Başarılar için tıklayın",
+    "profile_card_title": "Profilini ve rozetlerini aç",
     "switch_avatar_aria": "Açılan avatarı değiştir",
     "username_aria": "Oyuncu Kullanıcı Adı",
     "reset_title": "Oyuncu istatistiklerini ve rekorları sıfırla",
@@ -318,7 +318,9 @@ export default {
     "controls_in_game": "Oyun açılınca kontrollerini gösterir.",
     "page_shortcuts": "Sayfa kısayolları:",
     "made_by_nexora": "Nexora yapay zekâ ile yaptı",
-    "ad_label": "Reklam"
+    "ad_label": "Reklam",
+    "run_timer": "Süre",
+    "skip_game": "Oyunu atla"
   },
   "consent": {
     "banner_aria": "Çerez ve Gizlilik Onayı",
@@ -537,7 +539,9 @@ export default {
     "score_zero_cta": "BİR ARKADAŞA MEYDAN OKU",
     "theme_label": "Kart Teması",
     "theme_unlocked": "Sv.{lvl}'de Açıldı",
-    "theme_locked": "Sv.{lvl}'de Açılır"
+    "theme_locked": "Sv.{lvl}'de Açılır",
+    "beat_title": "{game} skorumu geç",
+    "beat_text": "{game} oyununda {score} puan yaptım. Geçebilir misin?"
   },
   "home_page": {
     "intro_title": "Ücretsiz oyunlar, doğrudan tarayıcında",
@@ -1039,9 +1043,11 @@ export default {
     "tag": "Seviye atladın",
     "desc": "{level}. seviyeye ulaştın.",
     "perk_title": "Rütben {rank}, skorlarının yanında görünür",
-    "perk_streak": "Seri bonusu: 7 güne kadar günde +25 XP",
     "continue": "Oynamaya devam et",
-    "announce": "Seviye atladın. {level}. seviye, {rank}."
+    "announce": "Seviye atladın. {level}. seviye, {rank}.",
+    "perk_unlock": "Yeni paylaşım kartı: {name}",
+    "next_rank": "Sıradaki rütbe: {rank}, {level}. seviyede",
+    "perk_badge": "Yeni rozet: {name}"
   },
   "game_controls": {
     "neon-drift-3d": {
@@ -1314,5 +1320,37 @@ export default {
     "prompt_btn": "Bu tema için istem kopyala",
     "prompt_copied": "Kopyalandı. Sonuna fikrini ekle ve bir yapay zekâ aracına yapıştır.",
     "picks_feed_link": "Seçilenler akışı"
+  },
+  "profile": {
+    "title": "Oyuncu profili",
+    "close": "Profili kapat",
+    "opened": "Oyuncu profili açıldı.",
+    "pick_avatar": "Avatarını seç",
+    "avatar_n": "Avatar {n}",
+    "badges": "Rozetler",
+    "badges_count": "{done} / {total}",
+    "unlocked": "Kazanıldı",
+    "locked": "Henüz değil",
+    "reach_level": "{level}. seviyeye ulaş",
+    "streak_title": "Üst üste {count} gün",
+    "streak_desc": "Üst üste {count} gün oyna",
+    "first_title": "İlk oyun",
+    "first_desc": "Herhangi bir oyunu aç",
+    "warm_title": "Isındın",
+    "roll_title": "Hız kazandın",
+    "lucky_title": "Şanslı seçim",
+    "lucky_desc": "Oyunu şansa bırak",
+    "board_title": "Tabloda",
+    "board_desc": "Herhangi bir oyunda skor yap",
+    "movie_title": "Film gecesi",
+    "movie_desc": "Tiyatro modunu kullan veya ışıkları kıs"
+  },
+  "notices": {
+    "badge": "Yeni rozet: {name}",
+    "streak": "Üst üste {days}. gün: +{xp} XP",
+    "shield_earned": "Üst üste {days} gün. Bir seri kalkanı kazandın.",
+    "shield_used": "Kalkanın {days} günlük serini korudu.",
+    "level": "Seviye {level}: {rank}",
+    "reset": "İlerleme silindi. Yeniden yükleniyor…"
   }
 };

@@ -211,8 +211,8 @@
   .tool-label {
     font-size: 13px;
     font-weight: 800;
-    color: var(--ink);
-    text-shadow: 0 1px 0 rgba(255, 250, 240, 0.8);
+    color: #fff6e6;
+    text-shadow: 0 1px 2px rgba(50, 28, 10, 0.75), 0 0 8px rgba(50, 28, 10, 0.45);
     white-space: nowrap;
   }
   .tool-accent .tool-icon {
@@ -2263,7 +2263,7 @@ function buildBackground(L) {
     const gy = tableTop + 8 + ((k * 37) % 100) / 100 * (height - tableTop - 8);
     c.beginPath();
     c.moveTo(0, gy);
-    for (let x = 0; x <= width; x += 40) {
+    for (let x = 0; x < width + 40; x += 40) {
       c.lineTo(x, gy + Math.sin(x * 0.012 + k * 1.7) * 3 + Math.sin(x * 0.041 + k) * 1.2);
     }
     c.stroke();

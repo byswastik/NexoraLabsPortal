@@ -1,6 +1,7 @@
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { i18n } from '../utils/i18n.js';
+import { icon } from '../utils/icons.js';
 import { medalTargets } from '../utils/medalTargets.js';
 
 export function getParTargetsForGame(gameId) {
@@ -288,9 +289,9 @@ export class Leaderboard {
         const parStrip = `
             <div class="lb-par-targets" aria-label="${escapeHtml(i18n.t('leaderboard.par_targets'))}">
                 <span class="lb-par-label">${escapeHtml(i18n.t('leaderboard.par_targets'))}:</span>
-                <span class="lb-par-chip lb-par-bronze ${myScore >= pars.bronze ? 'achieved' : ''}">🥉 ${escapeHtml(i18n.t('leaderboard.bronze'))} ${pars.bronze.toLocaleString()}</span>
-                <span class="lb-par-chip lb-par-silver ${myScore >= pars.silver ? 'achieved' : ''}">🥈 ${escapeHtml(i18n.t('leaderboard.silver'))} ${pars.silver.toLocaleString()}</span>
-                <span class="lb-par-chip lb-par-gold ${myScore >= pars.gold ? 'achieved' : ''}">🥇 ${escapeHtml(i18n.t('leaderboard.gold'))} ${pars.gold.toLocaleString()}</span>
+                <span class="lb-par-chip lb-par-bronze ${myScore >= pars.bronze ? 'achieved' : ''}">${icon('medal', 13)}${escapeHtml(i18n.t('leaderboard.bronze'))} ${pars.bronze.toLocaleString()}</span>
+                <span class="lb-par-chip lb-par-silver ${myScore >= pars.silver ? 'achieved' : ''}">${icon('medal', 13)}${escapeHtml(i18n.t('leaderboard.silver'))} ${pars.silver.toLocaleString()}</span>
+                <span class="lb-par-chip lb-par-gold ${myScore >= pars.gold ? 'achieved' : ''}">${icon('medal', 13)}${escapeHtml(i18n.t('leaderboard.gold'))} ${pars.gold.toLocaleString()}</span>
             </div>
         `;
         const submitNotice = this.submitError ? `
@@ -332,7 +333,7 @@ export class Leaderboard {
         return `
             ${submitNotice}
             <div class="lb-empty-state">
-                <div class="lb-empty-icon" aria-hidden="true">🏆</div>
+                <div class="lb-empty-icon" aria-hidden="true">${icon('trophy', 26)}</div>
                 <div class="lb-empty-title">${escapeHtml(i18n.t('leaderboard.empty_title'))}</div>
                 <div>${escapeHtml(i18n.t('leaderboard.empty_desc'))}</div>
             </div>
@@ -375,7 +376,7 @@ export class Leaderboard {
             return `
                 ${scopeBar}
                 <div class="lb-empty-state">
-                    <div class="lb-empty-icon" aria-hidden="true">🏆</div>
+                    <div class="lb-empty-icon" aria-hidden="true">${icon('trophy', 26)}</div>
                     <div class="lb-empty-title">${escapeHtml(i18n.t('leaderboard.empty_title'))}</div>
                     <div class="lb-fallback-note">${escapeHtml(i18n.t('leaderboard.empty_desc'))}</div>
                 </div>

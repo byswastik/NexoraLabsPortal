@@ -16,8 +16,9 @@ import { FocusTrap, announcer } from '../utils/a11y.js';
 import { getPortalHostAudioContext, isUiSoundActive } from '../utils/audioSynth.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
+import { icon } from '../utils/icons.js';
 import { rankLabel } from '../utils/rankLabel.js';
-import { SHARE_CARD_THEMES } from '../utils/xpRules.js';
+import { SHARE_CARD_THEMES, RANK_TIERS } from '../utils/xpRules.js';
 
 export class LevelUpModal {
   /**
@@ -108,43 +109,31 @@ export class LevelUpModal {
     const matchedTheme = SHARE_CARD_THEMES.find(t => t.id === this.rank.shareThemeId);
     const rankName = rankLabel(this.rank.title || 'Grid Runner');
     const rankTitleSafe = escapeHtml(rankName);
-    const perkTitleSafe = escapeHtml(this.rank.perkTitle || (matchedTheme ? matchedTheme.name : 'Cobalt Studio Share Frame'));
-    const perkIconSafe = escapeHtml(this.rank.perkIcon || '🎨');
     const safeLevel = Math.max(1, Math.floor(Number(this.rank.level) || 1));
 
-    this.element.innerHTML = `
-      <div class="level-up-backdrop" aria-hidden="true"></div>
-      <div class="level-up-card" role="document">
-        <div class="level-up-glow-ring" aria-hidden="true"></div>
-        <div class="level-up-header-tag" aria-hidden="true">${escapeHtml(i18n.t('levelup.tag'))}</div>
-        
-        <div class="level-up-badge-container" aria-hidden="true">
-          <div class="level-up-badge-glow"></div>
-          <div class="level-up-badge-hex">
-            <span class="level-up-level-num">${safeLevel}</span>
-          </div>
-        </div>
+    // Only what this level really brings: the new card or badge comes with a new rank, not every level.
+    const isNewRank = RANK_TIERS.some(t => t.minLevel === safeLevel);
+    const nextTier = RANK_TIERS.find(t => t.minLevel > safeLevel);
+    const perkName = this.rank.perkTitle || (matchedTheme ? matchedTheme.name : '');
+    const rows = [];
+    if (isNewRank && perkName) {
+      rows.push([safeLevel >= 50 ? 'crest' : 'frame', i18n.t(safeLevel >= 50 ? 'levelup.perk_badge' : 'levelup.perk_unlock', { name: perkName })]);
+    }
+    if (isNewRank) rows.push(['medal', i18n.t('levelup.perk_title', { rank: rankName })]);
+    if (nextTier) rows.push(['target', i18n.t('levelup.next_rank', { rank: rankLabel(nextTier.title), level: nextTier.minLevel })]);
 
-        <h2 class="level-up-heading" id="level-up-heading-id">${escapeHtml(i18n.t('levelup.heading', { level: safeLevel }))}</h2>
+    this.element.innerHTML = `
+      <div class="level-up-card" role="document">
+        <div class="level-up-tag" id="level-up-heading-id" role="heading" aria-level="2">${escapeHtml(i18n.t('levelup.tag'))}</div>
+        <div class="level-up-badge" aria-hidden="true"><span class="level-up-level-num">${safeLevel}</span></div>
         <h3 class="level-up-title">${rankTitleSafe}</h3>
         <p class="level-up-subtitle" id="level-up-desc-id">${escapeHtml(i18n.t('levelup.desc', { level: safeLevel }))}</p>
 
-        <div class="level-up-perks-grid">
-          <div class="level-up-perk-item">
-            <span class="perk-icon" aria-hidden="true">${perkIconSafe}</span>
-            <span class="perk-text">${perkTitleSafe}</span>
-          </div>
-          <div class="level-up-perk-item">
-            <span class="perk-icon" aria-hidden="true">🎖️</span>
-            <span class="perk-text">${escapeHtml(i18n.t('levelup.perk_title', { rank: rankName }))}</span>
-          </div>
-          <div class="level-up-perk-item">
-            <span class="perk-icon" aria-hidden="true">🔥</span>
-            <span class="perk-text">${escapeHtml(i18n.t('levelup.perk_streak'))}</span>
-          </div>
-        </div>
+        <ul class="level-up-perks">
+          ${rows.map(([ic, text]) => `<li class="level-up-perk">${icon(ic, 20)}<span>${escapeHtml(text)}</span></li>`).join('')}
+        </ul>
 
-        <button type="button" class="btn-cyber-3d level-up-claim-btn" id="level-up-claim-btn">${escapeHtml(i18n.t('levelup.continue'))}</button>
+        <button type="button" class="btn-cyber level-up-claim-btn" id="level-up-claim-btn">${escapeHtml(i18n.t('levelup.continue'))}</button>
       </div>
     `;
 
@@ -174,7 +163,7 @@ export class LevelUpModal {
         triggerConfetti({
           count: 120,
           origin: { x: 0.5, y: 0.4 },
-          colors: ['#2563eb', '#f43f5e', '#f59e0b', '#10b981', '#8b5cf6']
+          colors: ['#8b7bff', '#ffc53d', '#ff6b5e', '#34cfa3', '#f7f5ff']
         });
       } catch (e) {
         console.warn('Confetti trigger failed:', e);
@@ -190,7 +179,7 @@ export class LevelUpModal {
       claimBtn.addEventListener('click', () => this.dismiss());
     }
     this.element.addEventListener('click', (e) => {
-      if (e.target === this.element || e.target.classList.contains('level-up-backdrop')) {
+      if (e.target === this.element) {
         this.dismiss();
       }
     });

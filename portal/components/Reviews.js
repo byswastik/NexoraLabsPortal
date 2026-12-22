@@ -1,6 +1,7 @@
 import { showToast } from './Toast.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
+import { icon } from '../utils/icons.js';
 
 export class Reviews {
     constructor(gameId) {
@@ -93,8 +94,8 @@ export class Reviews {
                             <span class="rev-count">(${escapeHtml(i18n.t('reviews.verified_count', { count: this.reviews.length }))})</span>
                         ` : `
                             <div class="rev-quick-reaction" role="group" aria-label="${escapeHtml(i18n.t('reviews.quick_prompt'))}">
-                                <button type="button" class="rev-thumb-chip ${localReaction === 'like' ? 'active' : ''}" data-reaction="like" aria-pressed="${localReaction === 'like' ? 'true' : 'false'}">👍 ${escapeHtml(i18n.t('reviews.thumbs_up'))}</button>
-                                <button type="button" class="rev-thumb-chip ${localReaction === 'dislike' ? 'active' : ''}" data-reaction="dislike" aria-pressed="${localReaction === 'dislike' ? 'true' : 'false'}">👎 ${escapeHtml(i18n.t('reviews.thumbs_down'))}</button>
+                                <button type="button" class="rev-thumb-chip ${localReaction === 'like' ? 'active' : ''}" data-reaction="like" aria-pressed="${localReaction === 'like' ? 'true' : 'false'}">${icon('up', 15)}<span>${escapeHtml(i18n.t('reviews.thumbs_up'))}</span></button>
+                                <button type="button" class="rev-thumb-chip ${localReaction === 'dislike' ? 'active' : ''}" data-reaction="dislike" aria-pressed="${localReaction === 'dislike' ? 'true' : 'false'}">${icon('down', 15)}<span>${escapeHtml(i18n.t('reviews.thumbs_down'))}</span></button>
                                 <button type="button" id="btn-toggle-review-form" class="rev-write-toggle" aria-expanded="${showForm ? 'true' : 'false'}">${escapeHtml(i18n.t('reviews.write_btn'))}</button>
                             </div>
                         `}

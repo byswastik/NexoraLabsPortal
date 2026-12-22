@@ -217,6 +217,14 @@ async function reviewGame(browser, game) {
   }).map((b) => { const r = b.getBoundingClientRect(); return `${b.id || b.className || 'button'} "${(b.textContent || '').trim().slice(0, 20)}" at ${Math.round(r.left)}..${Math.round(r.right)}`; })).catch(() => []);
   if (cut.length) problems.push(`phone: runs off the side of the screen: ${cut.join(', ')}`);
   // The pause menu on a phone, where the Music switch sits beside Sound.
+  // A short run can be over by now: pausing means something only while a run is on, so start the next one.
+  const restarted = await m.evaluate(() => {
+    const again = [...document.querySelectorAll('button')].find((b) => b.getClientRects().length > 0
+      && getComputedStyle(b).visibility !== 'hidden' && /^(play again|try again|retry)$/i.test((b.textContent || '').trim()));
+    if (again) again.click();
+    return Boolean(again);
+  }).catch(() => false);
+  if (restarted) await m.waitForTimeout(1200);
   const paused = await m.evaluate(() => {
     const seen = (el) => el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
     const btn = [...document.querySelectorAll('button, [role="button"]')]
