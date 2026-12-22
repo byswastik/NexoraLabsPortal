@@ -596,6 +596,31 @@ function writePage(dir, html) {
   if (path.resolve(dir) !== path.join(rootDir, 'dist')) fs.writeFileSync(`${dir}.html`, html, 'utf8');
 }
 
+/** public/404.html in another language: the same page, its few words from the locale file. */
+function writeNotFoundPage(dir, loc) {
+  const words = {
+    'Page not found | ': `${i18n.t('pages.not_found_title')} | `,
+    "We couldn't find that page": i18n.t('pages.not_found_title'),
+    'The link may be old or mistyped. Every game is still one click away.': i18n.t('pages.not_found_desc'),
+    'Back to the games': i18n.t('common.all_games'),
+    '>Racing<': `>${i18n.t('common.categories.racing')}<`,
+    '>Action<': `>${i18n.t('common.categories.action')}<`,
+    '>Puzzle<': `>${i18n.t('common.categories.puzzle')}<`,
+    '>Arcade<': `>${i18n.t('common.categories.arcade')}<`,
+    '>Made with AI<': `>${i18n.t('navigation.made_with_ai')}<`
+  };
+  let html = fs.readFileSync(path.join(rootDir, 'public', '404.html'), 'utf8');
+  for (const [en, own] of Object.entries(words)) {
+    if (!html.includes(en)) throw new Error(`public/404.html no longer has the words "${en}"`);
+    html = html.replace(en, () => own);
+  }
+  html = html
+    .replace('<html lang="en"', `<html lang="${loc}"${loc === 'ar' ? ' dir="rtl"' : ''}`)
+    .replace(/href="\/(game|category|explore)/g, `href="/${loc}/$1`)
+    .replace(/href="\/" target/g, `href="/${loc}" target`);
+  fs.writeFileSync(path.join(dir, '404.html'), html, 'utf8');
+}
+
 async function generatePreRenderedRoutes() {
   console.log('Generating pre-rendered SEO static routes...');
   const distDir = path.join(rootDir, 'dist');
@@ -1106,6 +1131,9 @@ async function generatePreRenderedRoutes() {
     }, loc);
     frameHtml = replaceAppMount(frameHtml, wrapInPortalShell(
       '<div class="page-container shell-frame"><div class="skeleton-bento"></div></div>', isEn ? '/app-shell' : `/${loc}/app-shell`, loc));
+    // Pages answers a wrong address with the nearest 404.html above it, so each language has its own.
+    if (!isEn) writeNotFoundPage(homeDir, loc);
+
     const frameDir = path.join(homeDir, 'app-shell');
     if (!fs.existsSync(frameDir)) fs.mkdirSync(frameDir, { recursive: true });
     fs.writeFileSync(path.join(frameDir, 'index.html'), frameHtml, 'utf8');

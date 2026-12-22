@@ -875,8 +875,18 @@ async function run() {
           else if (!html.includes(`<html lang="${lang}"`)) bad.push(`/${lang}${path} is not in its language`);
         }
       }
+      // A wrong address says so in the same language, on static and on database-backed pages.
+      for (const url of ['/de/no-such-page', '/ar/game/no-such-game', '/ja/g/nosuchgame']) {
+        const res = await fetch(`${ORIGIN}${url}`);
+        const html = await res.text();
+        const lang = url.split('/')[1];
+        if (res.status !== 404) bad.push(`${url} answered ${res.status}`);
+        else if (!html.includes(`<html lang="${lang}"`)) bad.push(`${url} is not in its language`);
+      }
+      await m.goto(`${ORIGIN}/ar/no-such-page`, { waitUntil: 'networkidle' });
+      await shot(m, 'phone-404-ar');
       expect(!bad.length, bad.join('; '));
-      return `${paths.length} pages in 3 languages`;
+      return `${paths.length} pages and the not-found page in 3 languages`;
     });
 
     // Picks are chosen on a phone, so the moderator's page has to work at phone size.

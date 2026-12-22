@@ -59,11 +59,12 @@ function headersFor(cacheControl, robots) {
 }
 
 export async function notFoundShell(context, message = 'This page could not be found.') {
-  const origin = new URL(context.request.url).origin;
+  const { origin, pathname } = new URL(context.request.url);
+  const { lang } = splitLanguage(pathname);
   const assets = context?.env?.ASSETS;
   if (assets && typeof assets.fetch === 'function') {
     try {
-      const res = await assets.fetch(new Request(`${origin}/404`, { method: 'GET' }));
+      const res = await assets.fetch(new Request(`${origin}${lang ? `/${lang}` : ''}/404`, { method: 'GET' }));
       if (res && res.ok) {
         return new Response(await res.text(), { status: 404, headers: headersFor('no-store', 'noindex, nofollow') });
       }

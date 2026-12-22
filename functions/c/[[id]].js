@@ -41,11 +41,12 @@ function buildSecurityHeaders(cacheControl) {
 }
 
 async function renderErrorShell(context, reqUrl, status, heading, message) {
+  const { lang } = splitLanguage(reqUrl.pathname);
   if (status === 404 && context?.env?.ASSETS && typeof context.env.ASSETS.fetch === 'function') {
     try {
       const notFoundAsset = await context.env.ASSETS.fetch(
         // Pages serves /404.html as a redirect to /404, so ask for the pretty URL directly.
-        new Request(new URL('/404', reqUrl.origin).toString(), { method: 'GET' })
+        new Request(new URL(`${lang ? `/${lang}` : ''}/404`, reqUrl.origin).toString(), { method: 'GET' })
       );
       if (notFoundAsset && notFoundAsset.ok) {
         const html = await notFoundAsset.text();

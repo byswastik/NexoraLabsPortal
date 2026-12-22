@@ -607,7 +607,7 @@
     _visibleSpan(ctx) {
       if (typeof ctx.getTransform !== 'function' || !ctx.canvas || !ctx.canvas.width) return false;
       const m = ctx.getTransform();
-      if (!m || !(m.a > 0) || m.b || m.c) return false;
+      if (!m || !(m.a > 0) || Math.abs(m.b) > 0.1 || Math.abs(m.c) > 0.1) return false; // a camera shake tilts a little
       return { left: -m.e / m.a, right: (ctx.canvas.width - m.e) / m.a };
     }
 
