@@ -838,7 +838,10 @@ export default {
     "prompt_given": "Der Prompt, den {tool} bekommen hat",
     "prompt_copy": "Prompt kopieren",
     "prompt_copied": "Prompt kopiert.",
-    "prompt_copy_failed": "Kopieren fehlgeschlagen. Markiere den Text."
+    "prompt_copy_failed": "Kopieren fehlgeschlagen. Markiere den Text.",
+    "prompt_remix": "Prompt remixen",
+    "prompt_remix_note": "Remixen kopiert den Prompt mit den Spielregeln von NexoraPlay davor, bereit für jedes KI-Tool.",
+    "prompt_remixed": "Mit den Regeln von NexoraPlay kopiert. Ändere, was du willst, und füge es in dein KI-Tool ein."
   },
   "studio": {
     "eyebrow": "Spiel ein Spiel aus jedem KI-Tool",

@@ -836,7 +836,10 @@ export default {
     "prompt_given": "{tool} に渡したプロンプト",
     "prompt_copy": "プロンプトをコピー",
     "prompt_copied": "プロンプトをコピーしました。",
-    "prompt_copy_failed": "コピーできませんでした。テキストを選択してください。"
+    "prompt_copy_failed": "コピーできませんでした。テキストを選択してください。",
+    "prompt_remix": "このプロンプトでリミックス",
+    "prompt_remix_note": "NexoraPlay のゲームルールを先頭に付けてコピーします。どのAIツールにも貼り付けられます。",
+    "prompt_remixed": "NexoraPlay のルール付きでコピーしました。好きに変えてAIツールに貼り付けてください。"
   },
   "studio": {
     "eyebrow": "どのAIツールで作ったゲームでも遊べます",

@@ -20,6 +20,7 @@ import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from '../components/Toast.js';
 import { i18n } from '../utils/i18n.js';
+import { STARTER_PROMPT } from '../creator/starterPrompt.js';
 import {
   compileSandboxedCartridge,
   resolveBlobImportMapHtml,
@@ -842,6 +843,14 @@ export class CartridgePlayView {
       promptCopy.addEventListener('click', async () => {
         const ok = await copyText(game.prompt);
         showToast(ok ? i18n.t('cpub.prompt_copied') : i18n.t('cpub.prompt_copy_failed'));
+      });
+    }
+    const promptRemix = document.getElementById('creator-prompt-remix');
+    if (promptRemix && game.prompt) {
+      promptRemix.addEventListener('click', async () => {
+        // NexoraPlay's rules first (one file, no network, reportScore), then this game's idea.
+        const ok = await copyText(`${STARTER_PROMPT}${game.prompt}`);
+        showToast(ok ? i18n.t('cpub.prompt_remixed') : i18n.t('cpub.prompt_copy_failed'));
       });
     }
     const likeBtn = document.getElementById('cartridge-like-btn');

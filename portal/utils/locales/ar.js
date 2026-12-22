@@ -836,7 +836,10 @@ export default {
     "prompt_given": "الطلب الذي أُعطي لـ {tool}",
     "prompt_copy": "نسخ الطلب",
     "prompt_copied": "تم نسخ الطلب.",
-    "prompt_copy_failed": "تعذر النسخ. حدد النص."
+    "prompt_copy_failed": "تعذر النسخ. حدد النص.",
+    "prompt_remix": "أعد استخدام هذا الطلب",
+    "prompt_remix_note": "ينسخ الطلب مع قواعد ألعاب NexoraPlay في أوله، جاهزًا للصق في أي أداة ذكاء اصطناعي.",
+    "prompt_remixed": "تم النسخ مع قواعد NexoraPlay. غيّر ما تريد والصقه في أداة الذكاء الاصطناعي."
   },
   "studio": {
     "eyebrow": "العب لعبة من أي أداة ذكاء اصطناعي",

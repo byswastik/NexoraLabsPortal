@@ -364,9 +364,13 @@ async function run() {
       await page.waitForTimeout(300);
       const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
       expect(clip === NOVA_PROMPT, 'copied prompt differs from what was shared');
+      await page.click('#creator-prompt-remix');
+      await page.waitForTimeout(300);
+      const remix = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+      expect(remix.startsWith('Make me a browser game') && remix.endsWith(NOVA_PROMPT), `remix text is wrong: ${remix.slice(0, 80)}`);
       const list = await page.request.get(`${ORIGIN}/api/games?sort=new`);
       expect(!JSON.stringify(await list.json()).includes('Chaining kills'), 'gallery list sends the prompt');
-      return 'prompt shown and copied';
+      return 'prompt shown, copied and remixed';
     });
 
     await step('The new games feed lists the public games and not the unlisted one', async () => {

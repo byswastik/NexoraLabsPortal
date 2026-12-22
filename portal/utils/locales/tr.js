@@ -836,7 +836,10 @@ export default {
     "prompt_given": "{tool} aracına verilen istem",
     "prompt_copy": "İstemi kopyala",
     "prompt_copied": "İstem kopyalandı.",
-    "prompt_copy_failed": "Kopyalanamadı. Metni seç."
+    "prompt_copy_failed": "Kopyalanamadı. Metni seç.",
+    "prompt_remix": "Bu istemi yeniden kullan",
+    "prompt_remix_note": "Bu düğme istemi NexoraPlay oyun kurallarıyla birlikte kopyalar; her yapay zekâ aracına yapıştırabilirsin.",
+    "prompt_remixed": "NexoraPlay kurallarıyla kopyalandı. İstediğini değiştir ve yapay zekâ aracına yapıştır."
   },
   "studio": {
     "eyebrow": "Herhangi bir yapay zekâ aracından bir oyun oyna",

@@ -107,7 +107,11 @@ export function renderPromptBlock(game) {
         <span class="creator-prompt-sub">${escapeHtml(pt('prompt_given', { tool: toolLabel(game.tool) }))}</span>
       </summary>
       <pre class="creator-prompt-text" id="creator-prompt-text">${escapeHtml(game.prompt)}</pre>
-      <button type="button" class="btn-cyber-outline creator-prompt-copy" id="creator-prompt-copy">${escapeHtml(pt('prompt_copy'))}</button>
+      <div class="creator-prompt-actions">
+        <button type="button" class="btn-cyber-outline" id="creator-prompt-copy">${escapeHtml(pt('prompt_copy'))}</button>
+        <button type="button" class="btn-cyber-outline" id="creator-prompt-remix">${escapeHtml(pt('prompt_remix'))}</button>
+      </div>
+      <p class="creator-prompt-note">${escapeHtml(pt('prompt_remix_note'))}</p>
     </details>
   `;
 }

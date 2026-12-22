@@ -845,8 +845,18 @@
     overflow-wrap: anywhere;
   }
 
-  .creator-prompt-copy {
-    margin: 10px 14px 14px;
+  .creator-prompt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 14px 0;
+  }
+
+  .creator-prompt-note {
+    margin: 8px 14px 14px;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--text-secondary);
   }
 
   @media (prefers-reduced-motion: reduce) {

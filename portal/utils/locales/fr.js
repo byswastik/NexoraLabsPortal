@@ -838,7 +838,10 @@ export default {
     "prompt_given": "Le prompt donné à {tool}",
     "prompt_copy": "Copier le prompt",
     "prompt_copied": "Prompt copié.",
-    "prompt_copy_failed": "Copie impossible. Sélectionnez le texte."
+    "prompt_copy_failed": "Copie impossible. Sélectionnez le texte.",
+    "prompt_remix": "Remixer ce prompt",
+    "prompt_remix_note": "Remixer copie le prompt précédé des règles de jeu de NexoraPlay, prêt à coller dans n’importe quelle IA.",
+    "prompt_remixed": "Copié avec les règles de NexoraPlay. Modifiez ce que vous voulez et collez-le dans votre IA."
   },
   "studio": {
     "eyebrow": "Joue à un jeu fait avec n'importe quelle IA",
