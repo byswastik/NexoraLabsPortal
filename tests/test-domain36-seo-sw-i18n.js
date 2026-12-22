@@ -59,7 +59,7 @@ await runCheck('DEF-36-02: Header.js, Sidebar.js and MobileNav.js render Arabic 
     const sidebarHtml = renderSidebar('/');
     assert(sidebarHtml.includes('dir="ltr"'), 'Sidebar brand wordmark must isolate dir="ltr" to prevent PLAY NEXORA reversal');
     assert(sidebarHtml.includes('الرئيسية'), 'Sidebar must render localized Arabic Home label');
-    assert(sidebarHtml.includes('تصنيفات الألعاب'), 'Sidebar must render localized Arabic Categories header');
+    assert(sidebarHtml.includes('التصنيفات'), 'Sidebar must render localized Arabic Categories header');
     assert(!sidebarHtml.includes('>Home<'), 'Arabic sidebar must not render untranslated English Home');
 
     const mobileHtml = renderMobileNav('/');

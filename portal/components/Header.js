@@ -260,13 +260,13 @@ export function initHeader(routerInstance) {
           synthBtn.classList.add('active');
           synthBtn.setAttribute('aria-pressed', 'true');
           synthText.textContent = i18n.t('header.on') || 'ON';
-          showToast(i18n.t('header.synth_on_toast') || 'Ambient synth activated');
+          showToast(i18n.t('header.synth_on_toast') || 'Music on');
         } else {
           window.synthDrone.stop();
           synthBtn.classList.remove('active');
           synthBtn.setAttribute('aria-pressed', 'false');
           synthText.textContent = i18n.t('header.off') || 'OFF';
-          showToast(i18n.t('header.synth_off_toast') || 'Ambient synth silenced');
+          showToast(i18n.t('header.synth_off_toast') || 'Music off');
         }
       }
     });
