@@ -69,3 +69,4 @@ Quarterfinal: {0} | Cuartos de final: {0} | Quartas de final: {0} | Viertelfinal
 Semifinal: {0} | Semifinal: {0} | Semifinal: {0} | Halbfinale: {0} | Demi-finale : {0} | Yarı final: {0} | نصف النهائي: {0} | 準決勝：{0}
 Final: {0} | Final: {0} | Final: {0} | Finale: {0} | Finale : {0} | Final: {0} | النهائي: {0} | 決勝：{0}
 {0}'s point | Punto de {0} | Ponto de {0} | Punkt für {0} | Point pour {0} | Sayı: {0} | نقطة لـ{0} | {0}のポイント
+Pro | Pro | Pro | Profi | Pro | Pro | محترف | プロ

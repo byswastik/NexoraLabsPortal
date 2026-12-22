@@ -1187,4 +1187,4 @@ window.NexoraLang && window.NexoraLang.add({"Play":"Jugar",
 "Longest:":"Más larga:",
 "Shuffle the letters":"Mezclar las letras",
 "Play the word":"Jugar la palabra",
-"to spell a word":"para formar una palabra"}, {"neon-chess":{"Draw":"Tablas"},"retro-blocks":{"Next":"Próxima"},"synthwave-tennis":{"Smash!":"¡Remate!"}});
+"to spell a word":"para formar una palabra"}, {"neon-chess":{"Draw":"Tablas"},"retro-blocks":{"Next":"Próxima"},"synthwave-tennis":{"Smash!":"¡Remate!","Pro":"Pro"}});

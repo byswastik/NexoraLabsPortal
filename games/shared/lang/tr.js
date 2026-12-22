@@ -1187,4 +1187,4 @@ window.NexoraLang && window.NexoraLang.add({"Play":"Oyna",
 "Longest:":"En uzun:",
 "Shuffle the letters":"Harfleri karıştır",
 "Play the word":"Kelimeyi oyna",
-"to spell a word":"bir kelime oluşturmak için"}, {"neon-chess":{"Draw":"Berabere"},"retro-blocks":{"Next":"Sıradaki"},"synthwave-tennis":{"Smash!":"Smaç!"}});
+"to spell a word":"bir kelime oluşturmak için"}, {"neon-chess":{"Draw":"Berabere"},"retro-blocks":{"Next":"Sıradaki"},"synthwave-tennis":{"Smash!":"Smaç!","Pro":"Pro"}});

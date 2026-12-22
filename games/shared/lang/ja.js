@@ -1187,4 +1187,4 @@ window.NexoraLang && window.NexoraLang.add({"Play":"プレイ",
 "Longest:":"最長：",
 "Shuffle the letters":"文字を混ぜる",
 "Play the word":"単語を決定",
-"to spell a word":"単語を作ろう"}, {"neon-chess":{"Draw":"引き分け"},"retro-blocks":{"Next":"次"},"synthwave-tennis":{"Smash!":"スマッシュ！"}});
+"to spell a word":"単語を作ろう"}, {"neon-chess":{"Draw":"引き分け"},"retro-blocks":{"Next":"次"},"synthwave-tennis":{"Smash!":"スマッシュ！","Pro":"プロ"}});

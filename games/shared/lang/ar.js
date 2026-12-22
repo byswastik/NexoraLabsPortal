@@ -1187,4 +1187,4 @@ window.NexoraLang && window.NexoraLang.add({"Play":"العب",
 "Longest:":"الأطول:",
 "Shuffle the letters":"اخلط الحروف",
 "Play the word":"العب الكلمة",
-"to spell a word":"لتكوين كلمة"}, {"neon-chess":{"Draw":"تعادل"},"retro-blocks":{"Next":"التالي"},"synthwave-tennis":{"Smash!":"ضربة ساحقة!"}});
+"to spell a word":"لتكوين كلمة"}, {"neon-chess":{"Draw":"تعادل"},"retro-blocks":{"Next":"التالي"},"synthwave-tennis":{"Smash!":"ضربة ساحقة!","Pro":"محترف"}});

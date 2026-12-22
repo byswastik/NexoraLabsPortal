@@ -132,6 +132,8 @@
   }
   function watch() {
     doc.documentElement.lang = api.lang === 'pt-br' ? 'pt-BR' : api.lang;
+    // Capitals follow the language: Turkish would turn "Pinball" into "PİNBALL". A name stays English.
+    if (doc.querySelectorAll) doc.querySelectorAll(NAME).forEach((el) => { el.lang = 'en'; });
     walk(doc.documentElement);
     new MutationObserver((list) => {
       for (let i = 0; i < list.length; i++) {
