@@ -657,6 +657,7 @@ async function run() {
       await page.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
       const why = await textOf(page, '.creator-panel-pick');
       expect(why.includes('every dash is a bet'), `game page does not say why it was picked: ${why}`);
+      expect(await page.locator('.player-pick-chip').count() === 1, 'the game title row does not show the Picked chip');
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await page.waitForSelector('#home-fresh-strip:not(.hidden) .ugc-card', { timeout: 8000 });
       const firstCard = await page.locator('#home-fresh-track .ugc-card').first().innerText();
