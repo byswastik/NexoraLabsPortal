@@ -1634,6 +1634,10 @@
       gap: 4px;
     }
 
+    .cartridge-control-bar .control-btn {
+      min-height: 36px;
+    }
+
     .cartridge-control-bar .control-btn--icon {
       width: 36px;
       height: 36px;
