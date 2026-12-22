@@ -3465,6 +3465,7 @@
     updateTitleBest();
 
     // ── 3D Projection Engine with FoV Velocity Dilation ───────────────
+    const NEAR_ROAD_Z = 24;
     function projectPointInto(out, worldX, worldY, worldZ, cameraX, cameraY, cameraZ, dynamicDepth) {
       const relZ = Math.max(1, worldZ - cameraZ);
       const scale = dynamicDepth / relZ;
@@ -4612,9 +4613,9 @@
       for (let n = 0; n < DRAW_DISTANCE; n++) {
         const segIdx = (baseSegIdx + n) % NUM_SEGMENTS;
         const seg = segments[segIdx];
-        const segRelZ = (n * SEGMENT_LENGTH) - (modPosition % SEGMENT_LENGTH);
-
-        if (segRelZ <= 0) continue;
+        const trueRelZ = (n * SEGMENT_LENGTH) - (modPosition % SEGMENT_LENGTH);
+        // The stretch under the camera starts just ahead of it, so the road reaches the bottom edge
+        const segRelZ = Math.max(NEAR_ROAD_Z, trueRelZ);
 
         const entry = segPool[segCount++];
         entry.seg = seg;
@@ -4624,7 +4625,7 @@
         entry.clipY = maxY;
 
         projectPointInto(entry.p1, curX, seg.p1.world.y, segRelZ, cameraX, cameraY, 0, dynamicDepth);
-        projectPointInto(entry.p2, curX + dx, seg.p2.world.y, segRelZ + SEGMENT_LENGTH, cameraX, cameraY, 0, dynamicDepth);
+        projectPointInto(entry.p2, curX + dx, seg.p2.world.y, Math.max(NEAR_ROAD_Z * 2, trueRelZ + SEGMENT_LENGTH), cameraX, cameraY, 0, dynamicDepth);
 
         if (entry.p2.y > 0 && entry.p2.y < maxY && entry.p1.y > entry.p2.y) {
           maxY = entry.p2.y;
@@ -4645,7 +4646,7 @@
         const p1 = entry.p1;
         const p2 = entry.p2;
         if (p1.y <= 0 || p2.y <= 0 || p1.y <= p2.y || p2.y >= entry.clipY) {
-          if (entry.n <= 2) {
+          if (entry.n > 0 && entry.n <= 2) {
             let aiCar = segTrafficHeads.get(entry.segIdx);
             while (aiCar) {
               if (Math.abs(playerX - aiCar.offset) < 0.34) {
@@ -4672,17 +4673,20 @@
           ctx.fillRect(0, p2.y, W, y1 - p2.y + 1);
         }
 
+        // Each strip runs a pixel under the nearer one, so no thin lines show between them
+        const yb = y1 + 1;
+
         // Curbs
         renderPolygon(
-          x1 - w1 * 1.15, y1,
-          x1 - w1, y1,
+          x1 - w1 * 1.15, yb,
+          x1 - w1, yb,
           p2.x - p2.w, p2.y,
           p2.x - p2.w * 1.15, p2.y,
           seg.color.curb
         );
         renderPolygon(
-          x1 + w1, y1,
-          x1 + w1 * 1.15, y1,
+          x1 + w1, yb,
+          x1 + w1 * 1.15, yb,
           p2.x + p2.w * 1.15, p2.y,
           p2.x + p2.w, p2.y,
           seg.color.curb
@@ -4690,8 +4694,8 @@
 
         // Road Surface
         renderPolygon(
-          x1 - w1, y1,
-          x1 + w1, y1,
+          x1 - w1, yb,
+          x1 + w1, yb,
           p2.x + p2.w, p2.y,
           p2.x - p2.w, p2.y,
           seg.color.road
@@ -4700,8 +4704,8 @@
         // Center Stripe
         if (seg.color.strip !== 'transparent') {
           renderPolygon(
-            x1 - w1 * 0.02, y1,
-            x1 + w1 * 0.02, y1,
+            x1 - w1 * 0.02, yb,
+            x1 + w1 * 0.02, yb,
             p2.x + p2.w * 0.02, p2.y,
             p2.x - p2.w * 0.02, p2.y,
             seg.color.strip
@@ -4710,19 +4714,27 @@
 
         // White edge lines just inside the curbs
         renderPolygon(
-          x1 - w1 * 0.93, y1,
-          x1 - w1 * 0.9, y1,
+          x1 - w1 * 0.93, yb,
+          x1 - w1 * 0.9, yb,
           p2.x - p2.w * 0.9, p2.y,
           p2.x - p2.w * 0.93, p2.y,
           '#d9dbe0'
         );
         renderPolygon(
-          x1 + w1 * 0.9, y1,
-          x1 + w1 * 0.93, y1,
+          x1 + w1 * 0.9, yb,
+          x1 + w1 * 0.93, yb,
           p2.x + p2.w * 0.93, p2.y,
           p2.x + p2.w * 0.9, p2.y,
           '#d9dbe0'
         );
+
+        if (entry.n === 0) {
+          if (seg.rail) {
+            renderRailSegment(x1, y1, w1, p2.x, p2.y, p2.w, -1, false);
+            renderRailSegment(x1, y1, w1, p2.x, p2.y, p2.w, 1, false);
+          }
+          continue;
+        }
 
         // Trees and rocks beyond the verge (the crash barriers are drawn in front of them below)
         if (seg.scenery) {
