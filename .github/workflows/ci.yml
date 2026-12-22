@@ -111,9 +111,10 @@ jobs:
             || npx playwright install --with-deps chromium
 
       - name: Letters for the Japanese pictures
+        # A small font: the big one took over three minutes from a slow mirror
         continue-on-error: true
         timeout-minutes: 3
-        run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+        run: sudo apt-get install -y --no-install-recommends fonts-ipafont-gothic
 
       - name: Play the site
         env:
