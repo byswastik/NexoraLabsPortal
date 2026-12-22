@@ -4050,6 +4050,21 @@
       return _horizonGradCache;
     }
 
+    // The light renderer cannot draw the road without driving on, so a run that ends keeps its last picture
+    let lastFrame = null;
+    let drewRoad = false;
+    function keepLastFrame() {
+      if (lastFrame || !drewRoad || !canvas.width || !canvas.height) return lastFrame;
+      const shot = document.createElement('canvas');
+      shot.width = canvas.width;
+      shot.height = canvas.height;
+      const c = shot.getContext && shot.getContext('2d');
+      if (!c) return null;
+      c.drawImage(canvas, 0, 0);
+      lastFrame = shot;
+      return lastFrame;
+    }
+
     function renderHorizon(now) {
       const hGrads = ensureHorizonGradients();
       ctx.fillStyle = hGrads.sky;
@@ -4196,6 +4211,8 @@
         }
       }
 
+      if (!isGameOver || attract) lastFrame = null;
+
       if (hitStopTimer > 0) {
         hitStopTimer -= rawDt;
       }
@@ -4221,9 +4238,10 @@
       }
 
       // ── 1. Horizon / Transparent WebGL HUD Layer ─────────────────────
+      const overShot = !webglActive && isGameOver && !attract ? keepLastFrame() : null;
       if (webglActive) {
         ctx.clearRect(0, 0, W, H);
-      } else {
+      } else if (!overShot) {
         renderHorizon(now);
       }
 
@@ -4247,6 +4265,10 @@
             trafficCars,
             ghostState: null
           });
+        } else if (overShot) {
+          // The road stays where the run ended, under the sparks and the result card
+          const k = Math.max(W / overShot.width, H / overShot.height);
+          ctx.drawImage(overShot, (W - overShot.width * k) / 2, (H - overShot.height * k) / 2, overShot.width * k, overShot.height * k);
         } else {
           // Fill lower terrain backdrop cleanly on idle/gameover frames
           const groundY = Math.floor(H * 0.54);
@@ -4613,6 +4635,7 @@
         });
       } else {
       // ── Fixed 3D Road Rendering (Pooled + Hill Occlusion + Base Grass) ──
+      drewRoad = true;
       const basePercent = (modPosition % SEGMENT_LENGTH) / SEGMENT_LENGTH;
       const baseSegment = segments[baseSegIdx];
 
@@ -4980,6 +5003,7 @@
       }
 
       // ── Overlay: speed lines, smoke, particles, popups, flash ───────
+      if (!webglActive && isGameOver && !attract) keepLastFrame(); // before the sparks and the flash
       if (webglActive) { carScreen.x = W * 0.5; carScreen.y = H * 0.84; }
       renderSmoke(rawDt);
       renderSpeedLines(rawDt, !isGameOver || attract);

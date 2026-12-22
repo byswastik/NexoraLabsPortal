@@ -1312,7 +1312,7 @@ function getBackdrop() {
 
   // Oversized type-specimen letters, pressed faintly into the wall
   const rand = seeded(1729);
-  const glyphs = ['A', '&', 'Q', 'g', 'R', '?', 'e', 'K'];
+  const glyphs = ['A', 'S', 'Q', 'g', 'R', '?', 'e', 'K'];
   const big = Math.min(w, h);
   o.textAlign = 'center';
   o.textBaseline = 'middle';
@@ -1323,7 +1323,7 @@ function getBackdrop() {
     o.translate(gx, gy);
     o.rotate((rand() - 0.5) * 0.5);
     o.font = '900 ' + Math.round(size) + 'px Alegreya, Georgia, "Times New Roman", serif';
-    o.fillStyle = i % 3 === 0 ? 'rgba(255, 214, 170, 0.06)' : 'rgba(60, 12, 2, 0.16)';
+    o.fillStyle = i % 3 === 0 ? 'rgba(255, 214, 170, 0.05)' : 'rgba(60, 12, 2, 0.1)';
     o.fillText(glyphs[i % glyphs.length], 0, 0);
     o.restore();
   }

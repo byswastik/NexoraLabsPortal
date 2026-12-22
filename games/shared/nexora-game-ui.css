@@ -4,6 +4,9 @@
  * and zero global margin/padding resets.
  */
 
+/* Short lines break into even halves, so no last word stands alone */
+:where(p, h1, h2, h3) { text-wrap: balance; }
+
 @font-face {
   font-family: 'Plus Jakarta Sans';
   src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');

@@ -334,7 +334,12 @@
     background: linear-gradient(90deg, rgba(236, 198, 121, 0), rgba(236, 198, 121, 0.85));
   }
   .logo-sub::after { background: linear-gradient(90deg, rgba(236, 198, 121, 0.85), rgba(236, 198, 121, 0)); }
-  .tagline { margin-top: 16px; padding: 5px 14px; border-radius: 12px; font-size: 17px; color: var(--ink); background: rgba(24, 15, 8, 0.72); }
+  .title-top { position: relative; }
+  .title-top::before {
+    content: ''; position: absolute; z-index: -1; left: 50%; top: -12%; width: min(620px, 130%); height: 124%; transform: translateX(-50%);
+    background: radial-gradient(closest-side, rgba(13, 8, 5, 0.9) 35%, rgba(13, 8, 5, 0));
+  }
+  .tagline { width: fit-content; max-width: 100%; margin-inline: auto; margin-top: 16px; padding: 5px 14px; border-radius: 12px; font-size: 17px; color: var(--ink); background: rgba(24, 15, 8, 0.72); }
   .title-actions { width: min(380px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
   .btn-play {
     min-height: 66px; border-radius: 20px; font-family: var(--serif); font-size: 26px; font-weight: 700;

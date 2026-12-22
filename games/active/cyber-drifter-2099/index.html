@@ -235,6 +235,8 @@
     50% { box-shadow: 0 6px 0 #b4452a, 0 18px 40px rgba(255, 138, 61, 0.55); }
   }
   .title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 22px; pointer-events: auto; }
+  /* Six tracks as two even rows, not five and a leftover */
+  @media (min-width: 600px) and (min-height: 501px) { #circuitPicker { max-width: 400px; } }
   .track-label { font-size: 14px; font-weight: 800; color: rgba(255, 244, 224, 0.7); margin-right: 2px; }
   .circuit-btn, .chip-btn {
     min-height: 44px; padding: 0 16px; border-radius: 999px; cursor: pointer; touch-action: manipulation;
@@ -1755,7 +1757,7 @@ function refreshBestLabels() {
   hud.best = el ? el.textContent : '';
   const tb = document.getElementById('titleBest');
   const name = (CIRCUITS[selectedCircuitId] || CIRCUITS.canyon).name;
-  if (tb) tb.textContent = bestLapTime > 0 ? name + ' · best lap ' + bestLapTime.toFixed(2) + 's' : name;
+  if (tb) { tb.textContent = bestLapTime > 0 ? name + ' · best lap ' + bestLapTime.toFixed(2) + 's' : ''; tb.hidden = !(bestLapTime > 0); }
 }
 function placeKey(id) { return 'cyber_drifter_place_' + id; }
 function bestPlace(id) { const v = parseInt(store.get(placeKey(id), 0), 10); return v >= 1 && v <= 4 ? v : 0; }
