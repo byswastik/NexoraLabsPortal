@@ -199,7 +199,9 @@ export default defineConfig({
             id.includes('/portal/config/') ||
             id.includes('/games/shared/protocol') ||
             id.includes('/components/Toast') ||
-            id.includes('/components/GameCard')
+            id.includes('/components/GameCard') ||
+            // Tiny, and read by the consent prompt on every page: keep it out of the player chunk.
+            id.includes('/components/NetworkBanner')
           ) return 'shared-core';
           if (id.includes('/pages/GamePlayer')) return 'view-player';
           if (id.includes('/pages/Home')) return 'view-home';
