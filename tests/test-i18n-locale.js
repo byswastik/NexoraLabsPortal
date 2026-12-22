@@ -223,9 +223,14 @@ const gameInLanguage = (loc, game = 'neon-chess') => {
 };
 const german = gameInLanguage('de');
 assert.strictEqual(german('Paused'), 'Pause');
-assert.strictEqual(german('Best 12,480'), 'Rekord 12,480', 'numbers must survive the translation');
+assert.strictEqual(german('Best 12,480'), 'Rekord 12.480', 'numbers are written the way German writes them');
 assert.strictEqual(german('Level 3: Under the Roof'), 'Level 3: Unter dem Dach', 'words inside a line are translated too');
-assert.strictEqual(german('12,480'), '12,480');
+assert.strictEqual(german('12,480'), '12.480');
+assert.strictEqual(german('+1,234,567'), '+1.234.567');
+assert.strictEqual(german('3, 4 or 12,34 and 1.61'), '3, 4 or 12,34 and 1.61', 'only thousands change');
+assert.strictEqual(gameInLanguage('fr')('Best 12,480'), 'Record 12\u00a0480');
+assert.strictEqual(gameInLanguage('ja')('12,480'), '12,480');
+assert.strictEqual(gameInLanguage('en')('12,480'), '12,480');
 assert.strictEqual(german('Anything new'), 'Anything new', 'a line without a translation stays as it is');
 assert.strictEqual(german('Draw'), 'Remis', 'a game may give a word its own meaning');
 assert.strictEqual(gameInLanguage('de', 'draw-to-smash')('Draw'), 'Zeichnen');

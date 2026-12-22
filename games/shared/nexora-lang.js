@@ -70,6 +70,12 @@
     return undefined;
   }
 
+  // The games write 8,450. In half of these languages that reads as eight and a bit.
+  const THOUSANDS = { es: '.', 'pt-br': '.', de: '.', tr: '.', fr: '\u00a0' }[api.lang];
+  const GROUPED = /(^|[^\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,]|\.\d)/g;
+  const localNumbers = (s) => (THOUSANDS && s.indexOf(',') > 0
+    ? s.replace(GROUPED, (all, before, figure) => before + figure.replace(/,/g, THOUSANDS)) : s);
+
   /** The player's words for an English line, or the line itself. */
   api.t = function (text) {
     if (typeof text !== 'string' || text.length < 2 || text.length > 400) return text;
@@ -84,6 +90,7 @@
         out = lead + (RTL ? RLM + hit + RLM : hit) + tail;
       }
     }
+    out = localNumbers(out);
     if (missed && out === text && /[a-z]{2}/.test(text) && missed.size < 400) missed.add(text.trim());
     if (seen.size > 1500) seen.clear();
     seen.set(text, out);
