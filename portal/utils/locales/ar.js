@@ -680,7 +680,10 @@ export default {
     "manage_games": "إدارة ألعابي",
     "more_to_play": "ألعاب أخرى للعب",
     "profile_seo_title": "ألعاب {name} | NexoraPlay",
-    "profile_seo_desc": "العب الألعاب التي صنعها {name} بأدوات الذكاء الاصطناعي. مجانًا، في المتصفح."
+    "profile_seo_desc": "العب الألعاب التي صنعها {name} بأدوات الذكاء الاصطناعي. مجانًا، في المتصفح.",
+    "filter_prompts": "مع الطلب",
+    "prompt_shared": "الطلب متاح",
+    "prompts_empty": "لا توجد ألعاب بطلب مشارك هنا بعد."
   },
   "cplay": {
     "all_games": "كل الألعاب",

@@ -680,7 +680,10 @@ export default {
     "manage_games": "マイゲームを管理",
     "more_to_play": "ほかのゲームも遊ぼう",
     "profile_seo_title": "{name}のゲーム | NexoraPlay",
-    "profile_seo_desc": "{name}がAIツールで作ったゲームを遊ぼう。無料、ブラウザで。"
+    "profile_seo_desc": "{name}がAIツールで作ったゲームを遊ぼう。無料、ブラウザで。",
+    "filter_prompts": "プロンプトあり",
+    "prompt_shared": "プロンプト公開",
+    "prompts_empty": "プロンプトが公開されたゲームはまだありません。"
   },
   "cplay": {
     "all_games": "すべてのゲーム",

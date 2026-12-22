@@ -682,7 +682,10 @@ export default {
     "manage_games": "Gestionar mis juegos",
     "more_to_play": "Más juegos para jugar",
     "profile_seo_title": "Juegos de {name} | NexoraPlay",
-    "profile_seo_desc": "Juega a los juegos que {name} hizo con herramientas de IA. Gratis, en el navegador."
+    "profile_seo_desc": "Juega a los juegos que {name} hizo con herramientas de IA. Gratis, en el navegador.",
+    "filter_prompts": "Con prompt",
+    "prompt_shared": "Prompt compartido",
+    "prompts_empty": "Aún no hay juegos con prompt compartido aquí."
   },
   "cplay": {
     "all_games": "Todos los juegos",

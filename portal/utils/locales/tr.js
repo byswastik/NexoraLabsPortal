@@ -680,7 +680,10 @@ export default {
     "manage_games": "Oyunlarımı yönet",
     "more_to_play": "Oynanacak daha fazla oyun",
     "profile_seo_title": "{name} oyunları | NexoraPlay",
-    "profile_seo_desc": "{name} adlı kişinin yapay zekâ araçlarıyla yaptığı oyunları oyna. Ücretsiz, tarayıcıda."
+    "profile_seo_desc": "{name} adlı kişinin yapay zekâ araçlarıyla yaptığı oyunları oyna. Ücretsiz, tarayıcıda.",
+    "filter_prompts": "İstemli",
+    "prompt_shared": "İstem paylaşıldı",
+    "prompts_empty": "Burada henüz istemi paylaşılan oyun yok."
   },
   "cplay": {
     "all_games": "Tüm oyunlar",

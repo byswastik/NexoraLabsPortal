@@ -682,7 +682,10 @@ export default {
     "manage_games": "Meine Spiele verwalten",
     "more_to_play": "Weitere Spiele",
     "profile_seo_title": "Spiele von {name} | NexoraPlay",
-    "profile_seo_desc": "Spiele, die {name} mit KI-Tools gemacht hat. Kostenlos im Browser."
+    "profile_seo_desc": "Spiele, die {name} mit KI-Tools gemacht hat. Kostenlos im Browser.",
+    "filter_prompts": "Mit Prompt",
+    "prompt_shared": "Prompt geteilt",
+    "prompts_empty": "Hier gibt es noch keine Spiele mit geteiltem Prompt."
   },
   "cplay": {
     "all_games": "Alle Spiele",

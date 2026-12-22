@@ -1080,7 +1080,8 @@
     background: var(--bg-surface);
   }
 
-  .creator-filter-chip[aria-checked="true"] {
+  .creator-filter-chip[aria-checked="true"],
+  .creator-prompt-filter[aria-pressed="true"] {
     color: var(--bg-surface);
     background: var(--text-high);
   }

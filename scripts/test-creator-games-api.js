@@ -682,6 +682,7 @@ await check('shared prompts: cleaned, shown on the game only, editable and cappe
   const list = await call('GET', [], undefined, { query: '?sort=new' });
   assert.equal(list.json.games.length, 1);
   assert.equal('prompt' in list.json.games[0], false);
+  assert.equal(list.json.games[0].hasPrompt, true);
   let r = await call('PUT', [id], { creatorKey: KEY_A, prompt: 'Second try.' }, { ip: nextIp() });
   assert.equal(r.res.status, 200);
   assert.equal(r.json.game.prompt, 'Second try.');
@@ -691,9 +692,16 @@ await check('shared prompts: cleaned, shown on the game only, editable and cappe
   assert.equal(r.json.game.prompt, '');
   r = await call('PUT', [id], { creatorKey: KEY_A, prompt: 'x'.repeat(9000) }, { ip: nextIp() });
   assert.equal(r.json.game.prompt.length, 4000);
-  const plain = await publish({ title: 'No prompt' });
+  const plain = await publish({ title: 'No prompt', requestListing: true });
   one = await call('GET', [plain.json.game.id]);
   assert.equal(one.json.game.prompt, '');
+  assert.equal(one.json.game.hasPrompt, false);
+  const all = await call('GET', [], undefined, { query: '?sort=new' });
+  assert.deepEqual(all.json.games.map(g => [g.title, g.hasPrompt]), [['No prompt', false], ['Prompted 2', true]]);
+  const withPrompt = await call('GET', [], undefined, { query: '?sort=new&prompts=1' });
+  assert.deepEqual(withPrompt.json.games.map(g => g.title), ['Prompted 2']);
+  assert.equal(withPrompt.json.prompts, true);
+  assert.equal(withPrompt.res.headers.get('X-Cache'), null);
 });
 
 await check('weekly themes: the schedule is pure date math and never shows a future week', async () => {

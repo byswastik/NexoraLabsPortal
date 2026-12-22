@@ -313,12 +313,14 @@ export function publicGame(row) {
     jam: row.jam || null,
     // Only the single-game reads select the prompt; lists leave it out to stay small.
     ...(row.prompt !== undefined ? { prompt: row.prompt || '' } : {}),
+    hasPrompt: row.has_prompt !== undefined ? Number(row.has_prompt) === 1 : Boolean(row.prompt),
     url: `/g/${row.id}`
   };
 }
 
 export const PUBLIC_GAME_COLUMNS =
-  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version, jam';
+  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version, jam, '
+  + "(COALESCE(prompt, '') <> '') AS has_prompt";
 
 /** Columns for reading one game: the public ones plus the maker's shared prompt. */
 export const SINGLE_GAME_COLUMNS = `${PUBLIC_GAME_COLUMNS}, prompt`;

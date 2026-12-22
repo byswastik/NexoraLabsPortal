@@ -318,7 +318,15 @@ async function run() {
       const body = await page.locator('main, #app, body').first().innerText();
       expect(body.includes('Sky Hopper') && body.includes('Nova Dash'), 'gallery is missing a public game');
       expect(!body.includes('Star Catcher'), 'unlisted game shows in gallery');
-      return 'both listed, unlisted hidden';
+      await page.click('#explore-prompts');
+      await page.waitForFunction(() => !document.querySelector('#explore-results')?.innerText.includes('Sky Hopper'), null, { timeout: 6000 }).catch(() => {});
+      await page.waitForTimeout(400);
+      await shot(page, 'explore-prompts');
+      const filtered = await page.locator('#explore-results').innerText();
+      expect(filtered.includes('Nova Dash') && !filtered.includes('Sky Hopper'), `prompt filter shows the wrong games: ${filtered.slice(0, 160)}`);
+      expect(filtered.includes('Prompt shared'), 'card does not say the prompt is shared');
+      expect(page.url().includes('prompts=1'), 'prompt filter is not in the address');
+      return 'both listed, unlisted hidden, prompt filter works';
     });
 
     await step("This week's theme page lists the entered game", async () => {

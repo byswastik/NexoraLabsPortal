@@ -40,6 +40,7 @@ export class ExploreView {
     this.sort = q.get('sort') === 'popular' ? 'popular' : 'new';
     const tool = String(params?.tool || q.get('tool') || '').toLowerCase();
     this.tool = GAME_TOOLS.some(t => t.id === tool) ? tool : '';
+    this.prompts = q.get('prompts') === '1';
     this.page = 1;
     this.games = [];
     this.hasMore = false;
@@ -71,6 +72,7 @@ export class ExploreView {
               <button type="button" class="creator-seg-btn" role="radio" data-sort="${s}" aria-checked="${this.sort === s ? 'true' : 'false'}">${escapeHtml(ct(s === 'new' ? 'sort_new' : 'sort_popular'))}</button>
             `).join('')}
           </div>
+          <button type="button" class="creator-filter-chip creator-prompt-filter" id="explore-prompts" aria-pressed="${this.prompts ? 'true' : 'false'}">${escapeHtml(ct('filter_prompts'))}</button>
           <div class="creator-tool-filter" role="radiogroup" aria-label="${escapeAttribute(ct('made_with'))}">
             <button type="button" class="creator-filter-chip" role="radio" data-tool="" aria-checked="${this.tool ? 'false' : 'true'}">${escapeHtml(ct('all_tools'))}</button>
             ${GAME_TOOLS.map(t => `
@@ -115,7 +117,11 @@ export class ExploreView {
     this._onClick = (e) => {
       const sortBtn = e.target.closest('[data-sort]');
       const toolBtn = e.target.closest('.creator-filter-chip[data-tool]');
-      if (sortBtn) {
+      if (e.target.closest('#explore-prompts')) {
+        this.prompts = !this.prompts;
+        this._syncControls();
+        this._reload();
+      } else if (sortBtn) {
         this.sort = sortBtn.dataset.sort;
         this._syncControls();
         this._reload();
@@ -139,8 +145,10 @@ export class ExploreView {
   _syncControls() {
     document.querySelectorAll('[data-sort]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.sort === this.sort)));
     document.querySelectorAll('.creator-filter-chip[data-tool]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.tool === this.tool)));
+    document.getElementById('explore-prompts')?.setAttribute('aria-pressed', String(this.prompts));
     const q = new URLSearchParams();
     if (this.sort !== 'new') q.set('sort', this.sort);
+    if (this.prompts) q.set('prompts', '1');
     const qs = q.toString();
     const path = this.tool ? `/made-with/${this.tool}` : '/explore';
     try {
@@ -157,7 +165,7 @@ export class ExploreView {
     const token = (this._loadToken = (this._loadToken || 0) + 1);
     const btn = document.getElementById('explore-more-btn');
     if (btn) btn.disabled = true;
-    const res = await listGames({ sort: this.sort, tool: this.tool, page });
+    const res = await listGames({ sort: this.sort, tool: this.tool, page, prompts: this.prompts });
     if (token !== this._loadToken) return;
     if (btn) btn.disabled = false;
     const target = document.getElementById('explore-results');
@@ -178,7 +186,7 @@ export class ExploreView {
     if (this.games.length === 0) {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel">
-          <h2 class="player-section-subhead">${escapeHtml(ct(this.tool ? 'tool_empty' : 'gallery_empty'))}</h2>
+          <h2 class="player-section-subhead">${escapeHtml(ct(this.prompts ? 'prompts_empty' : (this.tool ? 'tool_empty' : 'gallery_empty')))}</h2>
           <p class="player-sheet-body">${escapeHtml(ct('gallery_empty_desc'))}</p>
           <a href="/" data-link class="btn-cyber">${escapeHtml(ct('add_your_game'))}</a>
         </div>`;

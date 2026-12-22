@@ -47,7 +47,8 @@ export function renderCreatorGameCard(game, { showState = false } = {}) {
   // A brand-new game shows no "0 plays · 0 likes": only counts that have started.
   const statsText = [
     Number(game.plays) > 0 ? countLabel(game.plays, 'plays') : '',
-    Number(game.likes) > 0 ? countLabel(game.likes, 'likes') : ''
+    Number(game.likes) > 0 ? countLabel(game.likes, 'likes') : '',
+    game.hasPrompt ? i18n.t('creator.prompt_shared') : ''
   ].filter(Boolean).join(' · ');
   return `
     <article class="ugc-card" data-game-id="${escapeAttribute(game.id)}">

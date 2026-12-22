@@ -283,14 +283,15 @@ async function handleGallery(context) {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 48);
+  const withPrompt = url.searchParams.get('prompts') === '1';
   const jamRaw = url.searchParams.get('jam');
   const jam = jamRaw ? jamById(jamRaw) : null;
   if (jamRaw && !jam) return jsonResponse({ error: 'No such weekly theme.' }, 404);
   const cacheKey = `${url.origin}/api/games?sort=${sort}${tool ? `&tool=${tool}` : ''}${page ? `&page=${page}` : ''}`;
 
-  // Searches and theme pages are not edge cached: entries change while a week runs and the
+  // Searches, theme pages and the shared-prompt filter are not edge cached: entries change while a week runs and the
   // purge list would grow every week. They are cheap indexed reads capped at one page.
-  const uncached = Boolean(q || jam);
+  const uncached = Boolean(q || jam || withPrompt);
   const cached = uncached ? null : await matchEdgeCache(env, cacheKey);
   if (cached) {
     return forBrowser(cached, { 'X-Cache': 'HIT' });
@@ -309,6 +310,7 @@ async function handleGallery(context) {
     clauses.push('jam = ?');
     filterBinds.push(jam.id);
   }
+  if (withPrompt) clauses.push("COALESCE(prompt, '') <> ''");
   if (q) {
     clauses.push('(title LIKE ? OR author LIKE ?)');
     filterBinds.push(`%${q}%`, `%${q}%`);
@@ -332,6 +334,7 @@ async function handleGallery(context) {
     tool: tool || null,
     q: q || null,
     jam: jam ? jam.id : null,
+    prompts: withPrompt,
     page,
     hasMore: rows.length > PAGE_SIZE,
     games: rows.slice(0, PAGE_SIZE).map(publicGame)

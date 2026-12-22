@@ -117,11 +117,12 @@ const enc = encodeURIComponent;
 
 /* ---------------------------------------------------------------- reading */
 
-export function listGames({ sort = 'new', tool = '', page = 1, q: search = '' } = {}) {
+export function listGames({ sort = 'new', tool = '', page = 1, q: search = '', prompts = false } = {}) {
   const q = new URLSearchParams();
   q.set('sort', sort === 'popular' ? 'popular' : 'new');
   if (tool) q.set('tool', tool);
   if (search) q.set('q', String(search).slice(0, 48));
+  if (prompts) q.set('prompts', '1');
   if (page > 1) q.set('page', String(page));
   return request(`/api/games?${q.toString()}`);
 }
