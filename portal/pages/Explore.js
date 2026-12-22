@@ -261,8 +261,8 @@ export class ExploreView {
       });
       target.innerHTML = picks
         ? groups.map(gr => `
-          <section class="explore-week">
-            <h2 class="explore-week-head">${escapeHtml(weekLabel(gr.key))}</h2>
+          <section class="explore-week" aria-labelledby="explore-week-${gr.key}">
+            <h2 class="explore-week-head" id="explore-week-${gr.key}">${escapeHtml(weekLabel(gr.key))}</h2>
             <div class="ugc-grid">${gr.cards.join('')}</div>
           </section>`).join('')
         : `<div class="ugc-grid">${groups[0].cards.join('')}</div>`;
