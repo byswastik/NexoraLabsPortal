@@ -11,7 +11,7 @@ import { fileURLToPath } from 'url';
 import { minifyGamesUnlessReadable } from './minify-games.js';
 import { GAMES_DATABASE, TAGS_METADATA, getTagDetails } from '../portal/metadata/games-db.js';
 import { SITE_CONFIG } from '../site.config.js';
-import { generateGameSchema, normalizeCanonical } from '../portal/metadata/seo-manager.js';
+import { generateGameSchema, linkPicture, normalizeCanonical } from '../portal/metadata/seo-manager.js';
 import { HomeView } from '../portal/pages/Home.js';
 import { LegalView } from '../portal/pages/Legal.js';
 import { renderSidebar } from '../portal/components/Sidebar.js';
@@ -132,7 +132,7 @@ ${buildHreflangLinks(`/tag/${tag}`)}  </url>\n`;
   // Render dynamic HTML5 canvas game links with Google Image sitemaps and reciprocal hreflang
   GAMES_DATABASE.forEach(game => {
     const lastModDate = game.updatedAt || game.releaseDate || '2025-02-15';
-    const thumbUrl = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${game.thumbnail}`;
+    const thumbUrl = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${linkPicture(game)}`;
     xml += `  <url>
     <loc>${domain}/game/${game.id}</loc>
     <lastmod>${lastModDate}</lastmod>
@@ -868,7 +868,7 @@ async function generatePreRenderedRoutes() {
       const title = i18n.t('seo.game_title', { title: game.title, site: SITE_CONFIG.name });
       const gameLine = localLineOf(game);
       const desc = i18n.t('seo.game_desc', { title: game.title, site: SITE_CONFIG.name, desc: gameLine });
-      const image = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${game.thumbnail}`;
+      const image = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${linkPicture(game)}`;
 
       const q1 = i18n.t('seo.faq_q1', { title: game.title });
       const a1 = i18n.t('seo.faq_a1', { title: game.title, cat: catName, controls: localControlsText.replace(/[.。]+$/, '') });

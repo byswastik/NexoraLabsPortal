@@ -221,6 +221,9 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
   Cloudflare-CDN-Cache-Control: max-age=3600, stale-while-revalidate=86400
 
+/og/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
 /previews/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
   Cloudflare-CDN-Cache-Control: max-age=3600, stale-while-revalidate=86400

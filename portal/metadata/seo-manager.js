@@ -23,28 +23,9 @@ export function normalizeCanonical(pathname = (typeof window !== 'undefined' ? w
   return `${origin}${cleanPath}`;
 }
 
-/**
- * Verified user reviews rating calculation for catalog games
- * Strictly adheres to Google Structured Data Guidelines & GEMINI.md Rule 4 (Zero Deceptive UI Theatre)
- * Only emits rating data when verified user reviews exist in local storage.
- * @param {string} gameId
- * @returns {{ rating: string, count: number } | null}
- */
-export function getGameRatingData(gameId) {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const stored = localStorage.getItem('nexora_reviews_' + gameId);
-      if (stored) {
-        const reviews = JSON.parse(stored);
-        if (Array.isArray(reviews) && reviews.length > 0) {
-          const sum = reviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0);
-          const rating = (sum / reviews.length).toFixed(1);
-          return { rating, count: reviews.length };
-        }
-      }
-    }
-  } catch (_) {}
-  return null;
+/** The picture a link to this game shows: made by scripts/make-brand-images.py for every built-in game. */
+export function linkPicture(game) {
+  return /^\/thumbs\//.test(game?.thumbnail || '') ? `/og/${game.id}.jpg` : game?.thumbnail;
 }
 
 /**
@@ -141,14 +122,14 @@ export function updatePageSEO(title, description, image = null, schemaData = nul
 }
 
 /**
- * Generates structured JSON-LD VideoGame/SoftwareApplication schema for active game pages
- * Includes aggregateRating to unlock Google SERP golden review star snippets
+ * Generates structured JSON-LD VideoGame/SoftwareApplication schema for active game pages.
+ * No aggregateRating: there is no shared rating to report, and a made-up one is against the rules.
  */
 export function generateGameSchema(game) {
   if (!game) return null;
   const descriptionText = `Play ${game.title} for free instantly on NexoraPlay. ${game.description || 'A high-performance HTML5 browser game with instant play and no downloads.'}`;
   const imageUrl = game.thumbnail.startsWith('http') ? game.thumbnail : `${SITE_CONFIG.url}${game.thumbnail}`;
-  const ratingData = getGameRatingData(game.id);
+  const pictureUrl = `${SITE_CONFIG.url}${linkPicture(game)}`;
   const isMultiplayer = Array.isArray(game.tags) && game.tags.some(t => t.toLowerCase() === '2-player');
 
   const controlsText = (game.controls && (game.controls.summary || game.controls.touch)) || (typeof game.controls === 'string' ? game.controls : 'Touchscreen taps or keyboard arrows/WASD');
@@ -167,8 +148,7 @@ export function generateGameSchema(game) {
     ...(game.releaseDate ? { "datePublished": game.releaseDate } : {}),
     ...(game.updatedAt ? { "dateModified": game.updatedAt } : {}),
     "url": `${SITE_CONFIG.url}/game/${game.id}`,
-    "image": imageUrl,
-    "screenshot": imageUrl,
+    "image": game.thumbnail.startsWith('http') ? imageUrl : [pictureUrl, imageUrl],
     "offers": {
       "@type": "Offer",
       "price": "0.00",
@@ -196,16 +176,6 @@ export function generateGameSchema(game) {
       "name": game.creator || SITE_CONFIG.author
     }
   };
-
-  if (ratingData) {
-    gameNode.aggregateRating = {
-      "@type": "AggregateRating",
-      "ratingValue": ratingData.rating,
-      "bestRating": "5",
-      "worstRating": "1",
-      "ratingCount": String(ratingData.count)
-    };
-  }
 
   const faqNode = {
     "@type": "FAQPage",

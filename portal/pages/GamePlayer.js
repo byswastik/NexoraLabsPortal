@@ -5,7 +5,7 @@
  */
 
 import { GAMES_DATABASE } from '../metadata/games-db.js';
-import { updatePageSEO, generateGameSchema } from '../metadata/seo-manager.js';
+import { updatePageSEO, generateGameSchema, linkPicture } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { Leaderboard } from '../components/Leaderboard.js';
@@ -1017,7 +1017,7 @@ export class GamePlayerView {
     updatePageSEO(
       i18n.t('seo.game_title', { title: this.game.title, site: 'NexoraPlay' }),
       i18n.t('seo.game_desc', { title: this.game.title, site: 'NexoraPlay', desc: this._gameLine() }),
-      this.game.thumbnail,
+      linkPicture(this.game),
       generateGameSchema(this.game)
     );
 

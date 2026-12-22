@@ -80,3 +80,6 @@ feel-clips/
 
 # stills recorded for review, never shipped
 card-stills/
+
+# python cache
+__pycache__/

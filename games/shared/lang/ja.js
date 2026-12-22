@@ -1105,6 +1105,7 @@ window.NexoraLang && window.NexoraLang.add({"Play":"プレイ",
 "Quarterfinal: {0}":"準々決勝：{0}",
 "Semifinal: {0}":"準決勝：{0}",
 "Final: {0}":"決勝：{0}",
+"{0}'s point":"{0}のポイント",
 "Extra tube":"追加の試験管",
 "Pour until every tube holds one color.":"試験管ごとに1色になるまで注ごう。",
 "Level complete":"レベルクリア",
@@ -1186,4 +1187,4 @@ window.NexoraLang && window.NexoraLang.add({"Play":"プレイ",
 "Longest:":"最長：",
 "Shuffle the letters":"文字を混ぜる",
 "Play the word":"単語を決定",
-"to spell a word":"単語を作ろう"}, {"neon-chess":{"Draw":"引き分け"},"synthwave-tennis":{"Smash!":"スマッシュ！"}});
+"to spell a word":"単語を作ろう"}, {"neon-chess":{"Draw":"引き分け"},"retro-blocks":{"Next":"次"},"synthwave-tennis":{"Smash!":"スマッシュ！"}});

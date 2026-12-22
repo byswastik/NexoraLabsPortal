@@ -1105,6 +1105,7 @@ window.NexoraLang && window.NexoraLang.add({"Play":"العب",
 "Quarterfinal: {0}":"ربع النهائي: {0}",
 "Semifinal: {0}":"نصف النهائي: {0}",
 "Final: {0}":"النهائي: {0}",
+"{0}'s point":"نقطة لـ{0}",
 "Extra tube":"أنبوب إضافي",
 "Pour until every tube holds one color.":"اسكب حتى يحوي كل أنبوب لونًا واحدًا.",
 "Level complete":"اكتمل المستوى",
@@ -1186,4 +1187,4 @@ window.NexoraLang && window.NexoraLang.add({"Play":"العب",
 "Longest:":"الأطول:",
 "Shuffle the letters":"اخلط الحروف",
 "Play the word":"العب الكلمة",
-"to spell a word":"لتكوين كلمة"}, {"neon-chess":{"Draw":"تعادل"},"synthwave-tennis":{"Smash!":"ضربة ساحقة!"}});
+"to spell a word":"لتكوين كلمة"}, {"neon-chess":{"Draw":"تعادل"},"retro-blocks":{"Next":"التالي"},"synthwave-tennis":{"Smash!":"ضربة ساحقة!"}});

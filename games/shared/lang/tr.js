@@ -1105,6 +1105,7 @@ window.NexoraLang && window.NexoraLang.add({"Play":"Oyna",
 "Quarterfinal: {0}":"Çeyrek final: {0}",
 "Semifinal: {0}":"Yarı final: {0}",
 "Final: {0}":"Final: {0}",
+"{0}'s point":"Sayı: {0}",
 "Extra tube":"Ek tüp",
 "Pour until every tube holds one color.":"Her tüpte tek renk kalana dek dök.",
 "Level complete":"Seviye tamam",
@@ -1186,4 +1187,4 @@ window.NexoraLang && window.NexoraLang.add({"Play":"Oyna",
 "Longest:":"En uzun:",
 "Shuffle the letters":"Harfleri karıştır",
 "Play the word":"Kelimeyi oyna",
-"to spell a word":"bir kelime oluşturmak için"}, {"neon-chess":{"Draw":"Berabere"},"synthwave-tennis":{"Smash!":"Smaç!"}});
+"to spell a word":"bir kelime oluşturmak için"}, {"neon-chess":{"Draw":"Berabere"},"retro-blocks":{"Next":"Sıradaki"},"synthwave-tennis":{"Smash!":"Smaç!"}});

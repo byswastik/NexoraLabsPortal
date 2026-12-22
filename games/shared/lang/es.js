@@ -1105,6 +1105,7 @@ window.NexoraLang && window.NexoraLang.add({"Play":"Jugar",
 "Quarterfinal: {0}":"Cuartos de final: {0}",
 "Semifinal: {0}":"Semifinal: {0}",
 "Final: {0}":"Final: {0}",
+"{0}'s point":"Punto de {0}",
 "Extra tube":"Tubo extra",
 "Pour until every tube holds one color.":"Vierte hasta que cada tubo tenga un solo color.",
 "Level complete":"Nivel completado",
@@ -1186,4 +1187,4 @@ window.NexoraLang && window.NexoraLang.add({"Play":"Jugar",
 "Longest:":"Más larga:",
 "Shuffle the letters":"Mezclar las letras",
 "Play the word":"Jugar la palabra",
-"to spell a word":"para formar una palabra"}, {"neon-chess":{"Draw":"Tablas"},"synthwave-tennis":{"Smash!":"¡Remate!"}});
+"to spell a word":"para formar una palabra"}, {"neon-chess":{"Draw":"Tablas"},"retro-blocks":{"Next":"Próxima"},"synthwave-tennis":{"Smash!":"¡Remate!"}});

@@ -68,3 +68,4 @@ Round of #: {0} | Ronda de #: {0} | Rodada de #: {0} | Runde der letzten #: {0} 
 Quarterfinal: {0} | Cuartos de final: {0} | Quartas de final: {0} | Viertelfinale: {0} | Quart de finale : {0} | Çeyrek final: {0} | ربع النهائي: {0} | 準々決勝：{0}
 Semifinal: {0} | Semifinal: {0} | Semifinal: {0} | Halbfinale: {0} | Demi-finale : {0} | Yarı final: {0} | نصف النهائي: {0} | 準決勝：{0}
 Final: {0} | Final: {0} | Final: {0} | Finale: {0} | Finale : {0} | Final: {0} | النهائي: {0} | 決勝：{0}
+{0}'s point | Punto de {0} | Ponto de {0} | Punkt für {0} | Point pour {0} | Sayı: {0} | نقطة لـ{0} | {0}のポイント
