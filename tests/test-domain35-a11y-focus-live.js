@@ -77,7 +77,7 @@ try {
       liveText: document.getElementById('nexora-live-polite')?.textContent || ''
     }));
     assert.strictEqual(afterSave.isBody, false, `Saving ConsentModal must not drop focus to BODY (got ${afterSave.tag})`);
-    assert.ok(afterSave.liveText.includes('Privacy preferences saved'), `Expected live announcement on save (got "${afterSave.liveText}")`);
+    assert.ok(afterSave.liveText.includes('Privacy choices saved'), `Expected live announcement on save (got "${afterSave.liveText}")`);
     await ctx.close();
   });
 

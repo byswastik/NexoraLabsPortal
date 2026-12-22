@@ -243,7 +243,9 @@ async function reviewGame(browser, game) {
       const inView = r.width > 0 && r.right <= innerWidth + 1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.top >= -1;
       return inView && getComputedStyle(b).visibility !== 'hidden' && /^(resume|continue|keep playing|back to (the )?game)/i.test((b.textContent || '').trim());
     })).catch(() => false);
-    if (!resumable) problems.push('phone: Pause opened no menu with a Resume button');
+    // A run can also end in the moment before Pause is pressed: then its end card is what shows.
+    const ended = !resumable && await m.evaluate(() => !!document.querySelector('.nx-screen--end')).catch(() => false);
+    if (!resumable && !ended) problems.push('phone: Pause opened no menu with a Resume button');
   }
   result.pause = paused;
   await shot(m, `${game.id}-pause`);

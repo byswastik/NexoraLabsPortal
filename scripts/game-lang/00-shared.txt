@@ -73,3 +73,5 @@ Hold to move | Mantén para moverte | Segure para mover | Halten zum Laufen | Ma
 Medium | Medio | Médio | Mittel | Moyen | Orta | متوسط | ふつう
 Easy | Fácil | Fácil | Leicht | Facile | Kolay | سهل | かんたん
 Hard | Difícil | Difícil | Schwer | Difficile | Zor | صعب | むずかしい
+Music: On | Música: sí | Música: ligada | Musik: an | Musique : oui | Müzik: açık | الموسيقى: تعمل | 音楽：オン
+Music: Off | Música: no | Música: desligada | Musik: aus | Musique : non | Müzik: kapalı | الموسيقى: متوقفة | 音楽：オフ
