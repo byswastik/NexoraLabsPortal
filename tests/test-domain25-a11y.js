@@ -577,7 +577,7 @@ try {
     assert.ok(cardAudit.cardCount > 0, 'Home grid renders game cards');
     assert.strictEqual(cardAudit.hasLink && cardAudit.hasFavBtn, true, 'GameCard renders sibling a.game-card-link and button.quick-action-fav');
     assert.strictEqual(cardAudit.genericFavLabels, 0, 'Zero ambiguous "Toggle Favorite" rotor labels remain');
-    assert.ok(cardAudit.favLabel && cardAudit.favLabel.includes('Favorites'), `Favorite button has contextual game title label (got: "${cardAudit.favLabel}")`);
+    assert.ok(cardAudit.favLabel && /^Save \S+/.test(cardAudit.favLabel), `Favorite button has contextual game title label (got: "${cardAudit.favLabel}")`);
 
     // Activate favorite button with keyboard Space -> toggles aria-pressed WITHOUT navigating to /game/:id!
     await page.focus('#home-game-grid .game-card:first-child button.quick-action-fav');
