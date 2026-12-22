@@ -778,6 +778,23 @@ async function run() {
       await shot(m, 'phone-menu');
       if (!open) throw new Error('the menu drawer did not open');
     });
+    // The rest of the pages a phone reaches: none may be wider than the screen.
+    await step('Phone: my games, maker page, search, advertise and 404 fit the screen', async () => {
+      await m.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
+      const maker = await m.locator('a[href^="/u/"]').first().getAttribute('href').catch(() => null);
+      const pages = [['/me', 'phone-mygames'], [maker || '/explore', 'phone-maker'], ['/search?q=dash', 'phone-search'], ['/advertise', 'phone-advertise'], ['/no-such-page', 'phone-404']];
+      const notes = [];
+      for (const [url, name] of pages) {
+        await m.goto(`${ORIGIN}${url}`, { waitUntil: 'networkidle' });
+        await m.waitForTimeout(700);
+        await shot(m, name, { fullPage: true });
+        const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow <= 1, `${url} is ${overflow}px wider than the phone`);
+        notes.push(url);
+      }
+      return notes.join(', ');
+    });
+
     // Picks are chosen on a phone, so the moderator's page has to work at phone size.
     await step('Phone: admin page and the To pick list fit the screen', async () => {
       await m.goto(`${ORIGIN}/admin`, { waitUntil: 'networkidle' });
