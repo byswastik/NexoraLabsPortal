@@ -178,7 +178,7 @@ if (fs.existsSync(gameHtmlPath)) {
   assert(gameHtml.includes('How do you play'), 'Pre-rendered HTML must contain visible Question 1 text matching FAQPage schema');
   assert(gameHtml.includes('free to play without download?'), 'Pre-rendered HTML must contain visible Question 2 text matching FAQPage schema');
   assert(gameHtml.includes('offline or on my phone?'), 'Pre-rendered HTML must contain visible Question 3 text matching FAQPage schema');
-  assert(gameHtml.includes('width="400" height="300"'), 'Pre-rendered thumbnail must specify natural 400x300 dimensions (DEF-SEO-09)');
+  assert(/src="\/thumbs\/neon-drift-3d-lg\.webp"[^>]*width="800" height="600"/.test(gameHtml), 'The cover on the pre-rendered stage must name its natural 800x600 size (DEF-SEO-09)');
   console.log('✓ Visible FAQ text alignment with FAQPage structured data schema verified.');
 }
 
