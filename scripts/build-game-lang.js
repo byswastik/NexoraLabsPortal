@@ -24,6 +24,9 @@ export function readTables() {
       const cells = line.split(' | ').map((c) => c.trim());
       if (cells.length !== GAME_LANGS.length + 1) { problems.push(`${at} has ${cells.length} columns`); return; }
       const [en, ...out] = cells;
+      // French puts a space before : ! ? and ;. It must not break there, or the mark starts a line.
+      const fr = GAME_LANGS.indexOf('fr');
+      out[fr] = out[fr].replace(/ ([:!?;»%])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
       out.forEach((t, n) => {
         if (!t) problems.push(`${at} ${GAME_LANGS[n]} is empty`);
         const slots = (s) => (s.match(/\{\d\}/g) || []).sort().join();
