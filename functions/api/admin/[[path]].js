@@ -120,6 +120,8 @@ const DAY_MS = 86400000;
  *    days after their first one ("does anyone come back with a second piece of work?");
  *  - old_game_likes_30d: likes given in the last 30 days to games made more than 30 days before
  *    the like (do players still pick up older games?);
+ *  - shared_prompts / makers_sharing_prompts: games that show their prompt, and their makers
+ *    (do makers give something back to the community, beyond the game?);
  *  - themes: entries and distinct makers for the last 8 weekly themes.
  * Visits and plays are left out on purpose: they are easy to inflate and say little.
  */
@@ -136,6 +138,9 @@ export async function makerReturn(db, now) {
     `SELECT COUNT(*) AS n FROM game_likes gl JOIN games g ON g.id = gl.game_id
       WHERE gl.created_at >= ? AND gl.created_at - g.created_at >= ?`
   ).bind(now - 30 * DAY_MS, 30 * DAY_MS).first();
+  const p = await db.prepare(
+    "SELECT COUNT(*) AS games, COUNT(DISTINCT creator_id) AS makers FROM games WHERE status = 'active' AND COALESCE(prompt, '') <> ''"
+  ).first();
   const weeks = [currentJam(now), ...pastJams(now, 7)].filter(Boolean);
   const themes = [];
   for (const w of weeks) {
@@ -150,6 +155,8 @@ export async function makerReturn(db, now) {
     back_after_7_days: Number(m?.back7) || 0,
     back_after_30_days: Number(m?.back30) || 0,
     old_game_likes_30d: Number(l?.n) || 0,
+    shared_prompts: Number(p?.games) || 0,
+    makers_sharing_prompts: Number(p?.makers) || 0,
     themes
   };
 }

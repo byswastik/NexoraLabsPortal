@@ -628,6 +628,7 @@ async function run() {
       await shot(page, 'admin-makers');
       const text = await page.locator('#admin-results').innerText();
       expect(/Makers who published a game\s*\d+/.test(text), `maker numbers missing: ${text.slice(0, 160)}`);
+      expect(/Makers who shared a prompt\s*1\b/.test(text), `shared prompt count missing: ${text.slice(0, 240)}`);
       return text.split('\n').slice(0, 4).join(' | ');
     });
 

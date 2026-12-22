@@ -266,8 +266,8 @@ await check('AUTO_APPROVE_LISTINGS=true lists games straight away', async () => 
 await check('admin makers report counts makers who came back, from stored rows only', async () => {
   freshEnv();
   const DAY = 86400000;
-  const a1 = (await publish({ title: 'First' })).json.game.id;
-  await publish({ title: 'Second' });
+  const a1 = (await publish({ title: 'First', prompt: 'Make a tiny platformer.' })).json.game.id;
+  await publish({ title: 'Second', prompt: 'Make a tiny racer.' });
   await call('POST', [], { creatorKey: KEY_B, title: 'Only one', author: 'B', tool: 'gemini', html: GAME_HTML }, { ip: nextIp() });
   // Pretend maker A's first game is 40 days old and got a like today.
   db.sqlite.prepare('UPDATE games SET created_at = created_at - ? WHERE id = ?').run(40 * DAY, a1);
@@ -279,6 +279,8 @@ await check('admin makers report counts makers who came back, from stored rows o
   assert.equal(r.json.back_after_7_days, 1);
   assert.equal(r.json.back_after_30_days, 1);
   assert.equal(r.json.old_game_likes_30d, 1);
+  assert.equal(r.json.shared_prompts, 2);
+  assert.equal(r.json.makers_sharing_prompts, 1);
   assert.ok(Array.isArray(r.json.themes) && r.json.themes.length >= 1);
   assert.equal((await adminCall('GET', ['makers'], undefined, { token: '' })).res.status, 401);
 });

@@ -150,6 +150,8 @@ export class AdminView {
         ${stat('Published again 7+ days later', res.back_after_7_days)}
         ${stat('Published again 30+ days later', res.back_after_30_days)}
         ${stat('Likes in the last 30 days on games 30+ days old', res.old_game_likes_30d)}
+        ${stat('Games that share their prompt', res.shared_prompts ?? 0)}
+        ${stat('Makers who shared a prompt', res.makers_sharing_prompts ?? 0)}
       </dl>
       ${themes.length ? `
         <h2 class="section-title"><span>Weekly themes</span></h2>
