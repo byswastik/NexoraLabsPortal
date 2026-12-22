@@ -595,7 +595,9 @@ export default {
     "all_games": "すべてのゲーム",
     "all_games_meta": "{count}本、すべて無料",
     "fresh_title": "プレイヤーがAIで作ったゲーム",
-    "see_all": "すべて見る"
+    "see_all": "すべて見る",
+    "played_title": "最近遊んだAIゲーム",
+    "played_clear": "消去"
   },
   "star_road": {
     "name": "スターロード",

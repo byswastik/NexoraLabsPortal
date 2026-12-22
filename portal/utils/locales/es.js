@@ -597,7 +597,9 @@ export default {
     "all_games": "Todos los juegos",
     "all_games_meta": "{count} juegos, gratis",
     "fresh_title": "Hechos con IA por jugadores",
-    "see_all": "Ver todos"
+    "see_all": "Ver todos",
+    "played_title": "Juegos de IA que jugaste hace poco",
+    "played_clear": "Borrar"
   },
   "star_road": {
     "name": "Camino de Estrellas",

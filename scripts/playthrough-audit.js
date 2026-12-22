@@ -667,6 +667,21 @@ async function run() {
       await shot(m, 'phone-game');
       await shot(m, 'phone-game-full', { fullPage: true });
     });
+    await step('Phone: home offers the AI game this player just played', async () => {
+      await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await m.waitForSelector('#home-played-strip:not(.hidden)', { timeout: 6000 });
+      await m.locator('#home-played-strip').scrollIntoViewIfNeeded();
+      await m.waitForTimeout(400);
+      await shot(m, 'phone-home-played');
+      const row = await m.locator('#home-played-track').innerText();
+      expect(row.includes('Nova Dash'), `played row is missing the game: ${row.slice(0, 120)}`);
+      await m.click('#home-played-clear');
+      await m.waitForTimeout(200);
+      expect(await m.locator('#home-played-strip.hidden').count() === 1, 'Clear did not hide the played row');
+      const stored = await m.evaluate(() => localStorage.getItem('nexora_played_ugc'));
+      expect(stored === null, 'Clear left the list in storage');
+      return 'shown, then cleared';
+    });
     await step('Phone: built-in game page, whole page', async () => {
       await m.goto(`${ORIGIN}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
       await m.waitForTimeout(2000);

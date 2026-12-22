@@ -600,7 +600,9 @@ export default {
     "all_games": "All games",
     "all_games_meta": "{count} games, free to play",
     "fresh_title": "Made with AI by players",
-    "see_all": "See all"
+    "see_all": "See all",
+    "played_title": "AI games you played lately",
+    "played_clear": "Clear"
   },
   "star_road": {
     "name": "Star Road",

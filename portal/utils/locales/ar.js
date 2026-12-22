@@ -595,7 +595,9 @@ export default {
     "all_games": "كل الألعاب",
     "all_games_meta": "{count} ألعاب مجانية",
     "fresh_title": "صنعها لاعبون بالذكاء الاصطناعي",
-    "see_all": "عرض الكل"
+    "see_all": "عرض الكل",
+    "played_title": "ألعاب ذكاء اصطناعي لعبتها مؤخرًا",
+    "played_clear": "مسح"
   },
   "star_road": {
     "name": "طريق النجوم",

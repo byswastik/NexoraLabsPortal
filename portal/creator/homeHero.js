@@ -15,6 +15,7 @@ import { validateCartridgeHtml } from '../cartridge/cartridgeValidator.js';
 import { saveCartridge } from '../cartridge/cartridgeVault.js';
 import { STARTER_PROMPT } from './starterPrompt.js';
 import { GAME_TOOLS, listGames } from './gamesApi.js';
+import { readPlayedGames, clearPlayedGames } from './playedGames.js';
 import { renderCreatorGameCard } from './creatorCards.js';
 import { i18n } from '../utils/i18n.js';
 
@@ -202,6 +203,29 @@ export function initHomeHero(router) {
     hero.removeEventListener('dragleave', onDragLeave);
     hero.removeEventListener('drop', onDrop);
   };
+}
+
+/** Fills "Played lately" from this browser's list; stays hidden when it is empty. */
+export function fillPlayedStrip() {
+  if (typeof document === 'undefined') return;
+  const strip = document.getElementById('home-played-strip');
+  const track = document.getElementById('home-played-track');
+  if (!strip || !track) return;
+  const games = readPlayedGames();
+  track.innerHTML = games.slice(0, 8).map(g => renderCreatorGameCard(g)).join('');
+  strip.classList.toggle('hidden', games.length === 0);
+}
+
+export function initPlayedStrip() {
+  fillPlayedStrip();
+  const btn = document.getElementById('home-played-clear');
+  if (!btn) return () => {};
+  const onClear = () => {
+    clearPlayedGames();
+    fillPlayedStrip();
+  };
+  btn.addEventListener('click', onClear);
+  return () => btn.removeEventListener('click', onClear);
 }
 
 /** Fills "Fresh from creators" with the newest gallery games; stays hidden when there are none. */

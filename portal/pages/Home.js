@@ -13,7 +13,7 @@ import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 import { StarRoad } from '../utils/starRoad.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
-import { renderHomeHero, initHomeHero, loadFreshStrip } from '../creator/homeHero.js';
+import { renderHomeHero, initHomeHero, loadFreshStrip, initPlayedStrip } from '../creator/homeHero.js';
 import { renderJamStrip } from '../creator/jamStrip.js';
 
 const FLAGSHIP_HERO_IDS = new Set([
@@ -505,6 +505,14 @@ export class HomeView {
 
         ${renderJamStrip()}
 
+        <section class="home-fresh-strip hidden" id="home-played-strip" aria-labelledby="home-played-title">
+          <div class="section-title">
+            <h2 class="section-title-group" id="home-played-title">${escapeHtml(hp('played_title'))}</h2>
+            <button type="button" class="player-tag" id="home-played-clear">${escapeHtml(hp('played_clear'))}</button>
+          </div>
+          <div class="ugc-row" id="home-played-track"></div>
+        </section>
+
         <section class="home-fresh-strip hidden" id="home-fresh-strip" aria-labelledby="home-fresh-title">
           <div class="section-title">
             <h2 class="section-title-group" id="home-fresh-title">${escapeHtml(hp('fresh_title'))}</h2>
@@ -562,6 +570,7 @@ export class HomeView {
 
     this._stageCleanup = initStage();
     this._heroCleanup = initHomeHero(this.router);
+    this._playedCleanup = initPlayedStrip();
     loadFreshStrip();
 
     updatePageSEO(
@@ -830,6 +839,10 @@ export class HomeView {
     if (typeof this._heroCleanup === 'function') {
       this._heroCleanup();
       this._heroCleanup = null;
+    }
+    if (typeof this._playedCleanup === 'function') {
+      this._playedCleanup();
+      this._playedCleanup = null;
     }
     VideoHoverController.detach();
     if (this._shelfNavHandler) {

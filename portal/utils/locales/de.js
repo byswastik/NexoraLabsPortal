@@ -597,7 +597,9 @@ export default {
     "all_games": "Alle Spiele",
     "all_games_meta": "{count} Spiele, kostenlos",
     "fresh_title": "Von Spielern mit KI gemacht",
-    "see_all": "Alle ansehen"
+    "see_all": "Alle ansehen",
+    "played_title": "KI-Spiele, die du zuletzt gespielt hast",
+    "played_clear": "Leeren"
   },
   "star_road": {
     "name": "Sternenstraße",

@@ -597,7 +597,9 @@ export default {
     "all_games": "Todos os jogos",
     "all_games_meta": "{count} jogos, grátis",
     "fresh_title": "Feitos com IA por jogadores",
-    "see_all": "Ver todos"
+    "see_all": "Ver todos",
+    "played_title": "Jogos de IA que você jogou há pouco",
+    "played_clear": "Limpar"
   },
   "star_road": {
     "name": "Estrada das Estrelas",

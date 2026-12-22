@@ -22,6 +22,7 @@ import { showToast } from '../components/Toast.js';
 import { i18n } from '../utils/i18n.js';
 import { STARTER_PROMPT } from '../creator/starterPrompt.js';
 import { copyText } from '../utils/clipboard.js';
+import { rememberPlayedGame, forgetPlayedGame } from '../creator/playedGames.js';
 import {
   compileSandboxedCartridge,
   resolveBlobImportMapHtml,
@@ -111,6 +112,7 @@ export class CartridgePlayView {
   async _resolveCreatorGame(gameId) {
     const meta = await getGame(gameId);
     if (!meta.ok || !meta.game) {
+      if (meta.status === 404) forgetPlayedGame(gameId);
       return { error: meta.status === 404 ? cp('removed') : meta.error };
     }
     const file = await getGameHtml(gameId, meta.game.build);
@@ -816,6 +818,8 @@ export class CartridgePlayView {
   }
 
   _initCreatorGame(game) {
+    // Remember other makers' games for "Played lately" on the home page; your own are in My games.
+    if (!(getCreatorId() && getCreatorId() === game.creatorId)) rememberPlayedGame(game);
     mountSponsorSlot(document.getElementById('cartridge-sponsor-slot'), 'game-below');
     this._loadMoreFromTool(game);
     const promptCopy = document.getElementById('creator-prompt-copy');

@@ -476,6 +476,17 @@
     margin: 0 0 8px;
   }
 
+  .home-fresh-strip button.player-tag {
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .home-fresh-strip button.player-tag:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
   /* ── Publish / edit sheet ────────────────────────────────────────────── */
   .creator-sheet-cover {
     display: flex;

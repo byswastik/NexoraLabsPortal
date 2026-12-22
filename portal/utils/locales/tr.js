@@ -595,7 +595,9 @@ export default {
     "all_games": "Tüm oyunlar",
     "all_games_meta": "{count} oyun, ücretsiz",
     "fresh_title": "Oyuncuların yapay zekâyla yaptıkları",
-    "see_all": "Tümünü gör"
+    "see_all": "Tümünü gör",
+    "played_title": "Son oynadığın yapay zekâ oyunları",
+    "played_clear": "Temizle"
   },
   "star_road": {
     "name": "Yıldız Yolu",
