@@ -5049,7 +5049,7 @@
 
         // Forward Portal-level Ctrl/Cmd+K, Shift+[F/T/C/M/S], Escape, and Ctrl+Alt+E shortcuts to parent GamePlayer (DEF-35-05)
         const isCommandPalette = (e.ctrlKey || e.metaKey) && !e.altKey && e.key && e.key.toLowerCase() === 'k';
-        const isFocusEscape = (e.ctrlKey && e.altKey && e.key && e.key.toLowerCase() === 'e') || e.key === 'Escape';
+        const isFocusEscape = (e.ctrlKey && e.altKey && e.key && e.key.toLowerCase() === 'e') || (e.key === 'Escape' && e.isTrusted !== false); // a controller's Start is the game's alone
         if (isCommandPalette && typeof e.preventDefault === 'function') {
           e.preventDefault();
         }
@@ -5546,7 +5546,15 @@
       pad.mark = el || null;
       if (!el) return;
       el.classList.add('nx-pad-on');
-      try { el.focus(); } catch (_) {}
+      try { el.focus({ preventScroll: true }); } catch (_) {}
+      // A long list scrolls inside its card; the page around the game stays where it is
+      for (let box = el.parentElement; box && box !== document.body; box = box.parentElement) {
+        if (box.scrollHeight <= box.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(box).overflowY)) continue;
+        const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+        if (r.top < b.top + 8) box.scrollTop -= b.top + 8 - r.top;
+        else if (r.bottom > b.bottom - 8) box.scrollTop += r.bottom - b.bottom + 8;
+        break;
+      }
     }
 
     _padWalk(menu, dir) {

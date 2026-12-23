@@ -234,6 +234,11 @@ export class GamePlayerView {
   }
 
   /** Keys and touch in one line, for the "how do you play" answer. */
+  /** Games where Shift is a move (dash, drift, nitro) or letters are typed: Shift+S there is play, not Share. */
+  _playsWithShift() {
+    return (this.game?.controls?.keybindings || []).some((b) => (b.keys || []).some((k) => /^(Shift|A-Z)$/.test(k)));
+  }
+
   /** Questions and answers under the game; the page's search data says exactly the same. */
   _faq() {
     const words = { title: this.game.title, cat: i18n.t(`common.categories.${String(this.game.category || '').toLowerCase()}`), controls: this._faqControls() };
@@ -2714,6 +2719,7 @@ export class GamePlayerView {
             this._readyFailsafeTimer = null;
           }
           this.isGameRunning = true;
+          this._roundOpen = false;
           this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
           this.isGamePaused = this._isAnyPaused();
           const overlay = document.getElementById('player-loading-overlay');
@@ -2832,14 +2838,16 @@ export class GamePlayerView {
               document.exitFullscreen().catch(() => {});
               handledOverlay = true;
             }
-            if (!handledOverlay) {
+            // In a round Escape is the game's own pause key, and pressed again it goes on: the keyboard
+            // stays with the game. Before and after a round it leads out to the page's buttons.
+            if (!handledOverlay && !this._roundOpen) {
               const muteBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
               if (muteBtn && typeof muteBtn.focus === 'function') {
                 muteBtn.focus();
                 showToast(i18n.t('player.focus_released'));
               }
             }
-          } else if (shiftKey && !ctrlKey && !metaKey && !altKey && typeof key === 'string') {
+          } else if (shiftKey && !ctrlKey && !metaKey && !altKey && typeof key === 'string' && !(this.isGameRunning && this._roundOpen && this._playsWithShift())) {
             const k = key.toLowerCase();
             if (k === 'f') this.toggleFullscreen();
             if (k === 't') this.toggleTheaterMode();
@@ -2853,6 +2861,7 @@ export class GamePlayerView {
       case GAME_TO_PORTAL.GAMEPLAY_START:
         {
           this.isGameRunning = true;
+          this._roundOpen = true;
           this._hasGameplayStarted = true;
           this._lastInteractionTs = Date.now();
           this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
@@ -3024,6 +3033,7 @@ export class GamePlayerView {
       case 'NEXORA_GAME_OVER':
       case GAME_TO_PORTAL.GAME_OVER:
         {
+          this._roundOpen = false;
           const now = Date.now();
           // Debounce rapid multi-hit game over postMessages (minimum 1.5s separation)
           if (now - this._lastGameOverTime < 1500) break;

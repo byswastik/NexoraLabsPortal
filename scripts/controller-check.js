@@ -118,9 +118,27 @@ async function play(browser, id) {
     if (!on) throw new Error('the stick marks no button in the menu');
     await shot(page, id);
 
+    if (await page.evaluate(() => (document.querySelector('.main-viewport')?.scrollTop || 0) + window.scrollY) > 4) throw new Error('walking the menu scrolled the page');
+    if (await page.evaluate(() => /Keys now move/.test(document.querySelector('.toast-container')?.innerText || ''))) throw new Error('Start handed the keyboard to the page');
+
     step = 'B goes back to the game';
     await tap('B', 700);
     if ((await menu()).length) throw new Error('the menu is still open');
+
+    step = 'the keyboard: Esc pauses, Esc goes on, Esc and Enter go on';
+    const esc = async (key) => { await page.keyboard.press(key); await page.waitForTimeout(600); return (await menu()).length > 0; };
+    await page.evaluate(() => document.getElementById('nexora-game-frame').focus());
+    if (!(await esc('Escape')) && !(await esc('Escape'))) throw new Error('Esc opens no menu'); // the first may drop a picked tube
+    if (await esc('Escape')) throw new Error('Esc again does not go on');
+    if (!(await esc('Escape'))) throw new Error('Esc opens no menu the second time');
+    if (await esc('Enter')) throw new Error('Enter on Resume does not go on');
+    if (await page.getAttribute('#ctrl-mute-btn', 'aria-pressed') === 'true') throw new Error('Enter muted the page');
+    if (/^(neon-drift-3d|neon-knight|pixel-gridiron|retro-blocks|cyber-drifter-2099|quantum-pinball)$/.test(id)) {
+      step = 'Shift with S stays in the game';
+      await page.keyboard.press('Shift+S');
+      await page.waitForTimeout(400);
+      if (await page.evaluate(() => { const m = document.getElementById('share-card-modal'); return Boolean(m && !m.classList.contains('hidden') && m.getBoundingClientRect().height > 0); })) throw new Error('the share window opened during play');
+    }
     lines.push(`OK    ${id}  A x${presses}, ${probe} ${was} to ${now}, menu: ${items.join(' / ')}, marked "${on}"`);
     await context.close();
     return true;
