@@ -342,7 +342,8 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
         if (!nav) return null;
         const offset = f.contentWindow.performance.timeOrigin - performance.timeOrigin;
         const at = (v) => (v ? Math.round(offset + v - t0) : null);
-        return { frameStart: at(1), htmlEnd: at(nav.responseEnd), domInteractive: at(nav.domInteractive), domContentLoaded: at(nav.domContentLoadedEventEnd), ready: Math.round(window.__cwvTest.readyAt - t0) };
+        return { frameStart: at(1), htmlEnd: at(nav.responseEnd), domInteractive: at(nav.domInteractive), domContentLoaded: at(nav.domContentLoadedEventEnd), ready: Math.round(window.__cwvTest.readyAt - t0),
+          files: f.contentWindow.performance.getEntriesByType('resource').slice(0, 12).map((r) => `${r.name.split('/').pop()} ${at(r.startTime)}-${at(r.responseEnd)}`) };
       }, t0).catch(() => null);
       if (split) console.log(`  Aegis Rampart boot split (ms after click): ${JSON.stringify(split)}`);
       assert.ok(bootMs <= 150, `SPA game boot time (${bootMs.toFixed(1)} ms) must be <= 150 ms (GEMINI.md Rule 11)`);
