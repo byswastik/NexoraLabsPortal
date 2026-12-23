@@ -431,9 +431,6 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     var WrappedAudioContext = function () {
       var ctx = new (Function.prototype.bind.apply(NativeAudioCtx, [null].concat(Array.prototype.slice.call(arguments))))();
       trackedAudioContexts.push(ctx);
-      if (isMuted && typeof ctx.suspend === 'function') {
-        try { ctx.suspend().catch(function () {}); } catch (_) {}
-      }
       return ctx;
     };
     WrappedAudioContext.prototype = NativeAudioCtx.prototype;
@@ -443,23 +440,103 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     } catch (_) {}
   }
 
+  // Everything a game sends to the speakers goes through one volume of ours. Stopping its sound clock
+  // instead did not last: most games start it again with the next press.
+  var outs = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function outOf(ctx) {
+    var out = outs.get(ctx);
+    if (!out) {
+      out = ctx.createGain();
+      out.gain.value = isMuted ? 0 : 1;
+      outs.set(ctx, out);
+      realConnect.call(out, ctx.destination);
+    }
+    return out;
+  }
+  var nodes = window.AudioNode && window.AudioNode.prototype;
+  var realConnect = nodes && nodes.connect;
+  if (outs && realConnect && window.AudioDestinationNode && typeof NativeAudioCtx === 'function') {
+    var toSpeakers = function (node) { return node instanceof window.AudioDestinationNode && node.context instanceof NativeAudioCtx; };
+    var realDisconnect = nodes.disconnect;
+    nodes.connect = function (to) {
+      if (!toSpeakers(to)) return realConnect.apply(this, arguments);
+      var args = Array.prototype.slice.call(arguments, 1, 2);
+      realConnect.apply(this, [outOf(to.context)].concat(args));
+      return to;
+    };
+    nodes.disconnect = function (from) {
+      if (!toSpeakers(from)) return realDisconnect.apply(this, arguments);
+      return realDisconnect.apply(this, [outOf(from.context)].concat(Array.prototype.slice.call(arguments, 1, 2)));
+    };
+  } else outs = null;
+
+  // Sounds played as files: remembered when they first play, silenced and given back as they were
+  var sounds = [];
+  function hush(el) {
+    if (el.__nexoraWas === undefined) el.__nexoraWas = el.muted;
+    el.muted = true;
+  }
+  var media = window.HTMLMediaElement && window.HTMLMediaElement.prototype;
+  var realPlay = media && media.play;
+  if (realPlay) media.play = function () {
+    if (sounds.indexOf(this) < 0) {
+      if (sounds.length > 80) sounds = sounds.filter(function (el) { return !el.paused || el.isConnected; });
+      sounds.push(this);
+    }
+    if (isMuted) hush(this);
+    return realPlay.apply(this, arguments);
+  };
+  function allSounds() {
+    Array.prototype.forEach.call(document.querySelectorAll('audio,video'), function (el) { if (sounds.indexOf(el) < 0) sounds.push(el); });
+    return sounds;
+  }
+
   function applyMuteState(muted) {
     isMuted = Boolean(muted);
-    for (var i = 0; i < trackedAudioContexts.length; i++) {
-      var ctx = trackedAudioContexts[i];
-      if (!ctx) continue;
+    trackedAudioContexts.forEach(function (ctx) {
       try {
-        if (isMuted && ctx.state === 'running' && typeof ctx.suspend === 'function') {
-          ctx.suspend().catch(function () {});
-        } else if (!isMuted && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
-          ctx.resume().catch(function () {});
-        }
+        if (outs) outOf(ctx).gain.value = isMuted ? 0 : 1;
+        else if (isMuted) ctx.suspend().catch(function () {});
+        else ctx.resume().catch(function () {});
       } catch (_) {}
-    }
+    });
+    allSounds().forEach(function (el) {
+      if (isMuted) hush(el);
+      else if (el.__nexoraWas !== undefined) { el.muted = el.__nexoraWas; el.__nexoraWas = undefined; }
+    });
+    try { if (isMuted && window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
     for (var j = 0; j < muteListeners.length; j++) {
       try { muteListeners[j](isMuted); } catch (_) {}
     }
   }
+
+  // In a tab nobody looks at the picture stands still, so the music does too. What the game itself
+  // stops in that moment stays stopped when the player is back.
+  var waiting = [];
+  function stayStopped(it) { waiting = waiting.filter(function (w) { return w.it !== it; }); }
+  var realPause = media && media.pause;
+  if (realPause) media.pause = function () { stayStopped(this); return realPause.apply(this, arguments); };
+  var clocks = typeof NativeAudioCtx === 'function' && NativeAudioCtx.prototype;
+  var realSuspend = clocks && clocks.suspend;
+  if (realSuspend) clocks.suspend = function () { stayStopped(this); return realSuspend.apply(this, arguments); };
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) {
+      var back = waiting;
+      waiting = [];
+      back.forEach(function (w) { try { w.goOn().catch(function () {}); } catch (_) {} });
+      return;
+    }
+    trackedAudioContexts.forEach(function (ctx) {
+      if (ctx.state !== 'running') return;
+      realSuspend.call(ctx).catch(function () {});
+      waiting.push({ it: ctx, goOn: function () { return ctx.resume(); } });
+    });
+    allSounds().forEach(function (el) {
+      if (el.paused || el.ended) return;
+      realPause.call(el);
+      waiting.push({ it: el, goOn: function () { return realPlay.call(el); } });
+    });
+  });
 
   // The numbers older code and libraries such as p5.js and Phaser read
   var KEY_NUMBERS = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Space: 32, Enter: 13, ShiftLeft: 16, ControlLeft: 17, Escape: 27 };

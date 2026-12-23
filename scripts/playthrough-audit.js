@@ -1552,6 +1552,41 @@ draw();
       return JSON.stringify(board.scores[0]);
     });
 
+    await step('Mute silences a made game however it makes its sound, and nothing plays in a hidden tab', async () => {
+      await pasteGame(page, `<!DOCTYPE html><html><head><title>Loud One</title></head><body><button id="go">Start</button><p id="say"></p><script>
+let ctx, outs = []; const make = BaseAudioContext.prototype.createGain;
+BaseAudioContext.prototype.createGain = function () { const g = make.call(this); outs.push(g); return g; };
+const wav = () => { const n = 8000 * 20, b = new Uint8Array(44 + n), v = new DataView(b.buffer), put = (at, t) => [...t].forEach((c, i) => { b[at + i] = c.charCodeAt(0); });
+  put(0, 'RIFF'); v.setUint32(4, 36 + n, true); put(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); put(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };
+const song = new Audio(wav());
+document.getElementById('go').onclick = () => {
+  if (!ctx) { ctx = new AudioContext(); const o = ctx.createOscillator(); o.connect(ctx.destination); o.start(); song.play(); }
+  ctx.resume();
+};
+setInterval(() => { document.getElementById('say').textContent = ctx ? ctx.state + ' ' + outs.map((g) => g.gain.value).join() + ' ' + (song.muted ? 'muted' : 'heard') + ' ' + (song.paused ? 'stopped' : 'playing') : 'quiet'; }, 100);
+</script></body></html>`);
+      const game = page.frameLocator('#nexora-cartridge-frame');
+      const says = async (want, when) => {
+        await page.waitForTimeout(600);
+        const text = await game.locator('#say').innerText();
+        expect(text === want, `${when}: the game says "${text}", not "${want}"`);
+      };
+      await game.locator('#go').click();
+      await says('running 1 heard playing', 'started');
+      await page.click('#cartridge-mute-btn');
+      await game.locator('#go').click();
+      await says('running 0 muted playing', 'muted, and pressed again');
+      await page.click('#cartridge-mute-btn');
+      await says('running 1 heard playing', 'sound back on');
+      const frame = await (await page.$('#nexora-cartridge-frame')).contentFrame();
+      const hide = (yes) => frame.evaluate((h) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }, yes);
+      await hide(true);
+      await says('suspended 1 heard stopped', 'tab hidden');
+      await hide(false);
+      await says('running 1 heard playing', 'tab back');
+      return 'sound made and sound played as a file';
+    });
+
     await step('A made game can fill the screen, and its keys never move the page', async () => {
       await pasteGame(page, `<!DOCTYPE html><html><head><title>Wide Awake</title></head><body style="margin:0;background:#1d3557;color:#fff;font:20px sans-serif">
 <canvas id="c" width="700" height="360" style="background:#457b9d"></canvas><br><button id="big">Fullscreen</button> <b id="say"></b><script>
