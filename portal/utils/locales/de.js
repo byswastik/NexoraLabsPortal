@@ -741,6 +741,7 @@ export default {
     "kind_run": "Laufen und springen",
     "kind_ball": "Ball und Schläger",
     "kind_cards": "Memo-Karten",
+    "kind_link": "Zu zweit per Link",
     "own_btn": "Mit KI ändern",
     "own_title": "{title} ändern",
     "own_lede": "Was zurückkommt, wird ein eigener Entwurf. Dieser bleibt, wie er ist.",

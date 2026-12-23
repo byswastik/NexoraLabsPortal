@@ -741,6 +741,7 @@ export default {
     "kind_run": "Correr e pular",
     "kind_ball": "Bola e raquete",
     "kind_cards": "Jogo da memória",
+    "kind_link": "Dois jogadores por link",
     "own_btn": "Mudar com IA",
     "own_title": "Mudar {title}",
     "own_lede": "O que voltar vira um rascunho à parte. Este fica como está.",

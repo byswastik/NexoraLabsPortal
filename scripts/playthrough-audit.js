@@ -1629,9 +1629,9 @@ async function run() {
       await p2.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await p2.locator('.starters').scrollIntoViewIfNeeded();
       await p2.waitForTimeout(700);
-      expect((await p2.locator('.starter-card').count()) === 4, 'the home page does not show four starters');
+      expect((await p2.locator('.starter-card').count()) === 5, 'the home page does not show five starters');
       await shot(p2, 'starters');
-      for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['cave-bat', 1]]) {
+      for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['four-in-line', 0], ['cave-bat', 1]]) {
         await p2.goto(`${ORIGIN}/cartridge/starter-${id}`, { waitUntil: 'domcontentloaded' });
         await p2.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
         await p2.waitForTimeout(1500);
@@ -1962,6 +1962,25 @@ document.getElementById('share').onclick = () => navigator.share({ title: 'Guess
       return heard;
     });
 
+    await step('Four in Line: a starter that two people play by link', async () => {
+      await page.goto(`${ORIGIN}/cartridge/starter-four-in-line`, { waitUntil: 'load' });
+      const game = page.frameLocator('#nexora-cartridge-frame');
+      await game.getByText('Play a friend by link').click({ timeout: 15000 });
+      await game.locator('.column').nth(3).click();
+      await page.evaluate(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: async (what) => { window.__what = what; } }); });
+      await game.getByText('Send my move').click();
+      await page.waitForFunction(() => window.__what, null, { timeout: 8000 });
+      const { url } = await page.evaluate(() => window.__what);
+      expect(url === `${ORIGIN}/cartridge/starter-four-in-line?match=3`, `the page hands over ${url}`);
+      await p2.goto(url, { waitUntil: 'load' });
+      const theirs = p2.frameLocator('#nexora-cartridge-frame');
+      await theirs.locator('#say', { hasText: 'You are Red' }).waitFor({ timeout: 15000 });
+      await theirs.locator('.column').nth(3).click();
+      await p2.waitForTimeout(1200);
+      await shot(p2, 'four-in-line-by-link');
+      return url;
+    });
+
     await step('A made game played by link: the match in its own address reaches the other player', async () => {
       await pasteGame(page, `<!DOCTYPE html><html><head><title>Three Row</title><style>body{margin:0;display:grid;place-items:center;height:100vh;background:#1d2440;color:#fff;font:600 22px sans-serif}#b{display:grid;grid-template-columns:repeat(3,96px);gap:8px}#b button{height:96px;font-size:44px;border:0;border-radius:14px;background:#33407a;color:#fff}#send{margin-top:14px;padding:12px 22px;font:inherit;border:0;border-radius:12px}</style></head><body><main><div id="b"></div><p id="say"></p><button id="send">Send my move</button></main><script>
 const cells = (new URLSearchParams(location.search).get('match') || '.........').split('');
@@ -2287,7 +2306,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       await m.locator('.starters').scrollIntoViewIfNeeded();
       await m.waitForTimeout(700);
       await shot(m, 'phone-starters');
-      await m.locator('.starter-card').last().tap();
+      await m.locator('.starter-card').nth(3).tap();
       await m.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
       await m.waitForTimeout(1800);
       await shot(m, 'phone-starter-pairs');
