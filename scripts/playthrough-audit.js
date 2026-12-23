@@ -469,6 +469,31 @@ async function run() {
       return `${first[0]}, still there after a reload; ${said.join(' ')}`;
     });
 
+    await step('A project with a server half plays without it, and Python code is told what to ask', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      const dir = path.join(fixtures, 'server-half');
+      const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(dir, f)).isFile());
+      await page.setInputFiles('#byog-hero-file', { name: 'OrbitDash.zip', mimeType: 'application/zip', buffer: zipped(files.map((f) => [`OrbitDash/${f}`, fs.readFileSync(path.join(dir, f), 'utf8')])) });
+      await page.waitForURL(/\/cartridge\//, { timeout: 20000 });
+      const said = (await page.locator('.toast').allInnerTexts()).join(' ');
+      const inGame = inFrame();
+      for (let i = 0; i < 3; i += 1) await inGame.locator('button', { hasText: 'Push' }).click({ timeout: 15000 });
+      await inGame.locator('#laps', { hasText: 'Level 2, 3 quarter turns' }).waitFor({ timeout: 5000 });
+      await inGame.locator('#board', { hasText: 'Top list is offline' }).waitFor({ timeout: 8000 });
+      await page.waitForTimeout(700);
+      await shot(page, 'made-server-half');
+      await inGame.locator('a', { hasText: 'How to play' }).click();
+      await inGame.locator('#help', { hasText: 'Page 3' }).waitFor({ timeout: 5000 });
+      expect(/own server/.test(said), `said on arrival: ${said}`);
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.setInputFiles('#byog-hero-file', { name: 'snake.py', mimeType: 'text/x-python', buffer: Buffer.from('import pygame\nimport random\n\npygame.init()\n') });
+      const status = page.locator('#byog-hero-status[data-kind="error"]');
+      await status.waitFor({ timeout: 12000 });
+      const words = await status.innerText();
+      expect(/Python/.test(words) && /one HTML file/.test(words), words);
+      return words;
+    });
+
     await step('A whole 3D project from an app builder plays: React Three Fiber, router, store, toasts', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       const dir = path.join(fixtures, 'app-builder');
