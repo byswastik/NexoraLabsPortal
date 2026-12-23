@@ -781,7 +781,7 @@ function boot() {
       if (!prefetchedGameAssets.has(url)) {
         prefetchedGameAssets.add(url);
         if (typeof fetch === 'function') {
-          fetch(url, { credentials: 'same-origin' }).catch(() => {});
+          fetch(url, { credentials: 'same-origin' }).then((res) => res?.arrayBuffer?.()).catch(() => {});
         }
       }
       if (!document.querySelector(`link[rel="prefetch"][href="${url}"]`)) {
@@ -872,7 +872,7 @@ function boot() {
         // The language of this visit was loaded before the worker listened: pass it by once more (from
         // the browser's own store), so the site also speaks it without internet.
         for (const { name } of performance.getEntriesByType?.('resource') || []) {
-          if (/\/assets\/locale-[^/]+\.js$/.test(name)) fetch(name).catch(() => {});
+          if (/\/assets\/locale-[^/]+\.js$/.test(name)) fetch(name).then((res) => res.text()).catch(() => {});
         }
       };
       if ('requestIdleCallback' in window) window.requestIdleCallback(later, { timeout: 8000 });

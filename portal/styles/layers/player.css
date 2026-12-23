@@ -1589,12 +1589,16 @@
   }
 
   /* A game made for a window of one size is drawn at that size and then made smaller (--game-fit);
-     --pad-room is what the buttons under it take. */
+     --pad-room is what the buttons under it take, --game-share how much of the width the game uses. */
+  .cartridge-iframe-container {
+    background: var(--game-back, #0b0f19);
+  }
+
   .cartridge-iframe-container > .game-iframe {
     position: absolute;
     top: 0;
-    left: 0;
-    width: calc(100% / var(--game-fit, 1));
+    left: calc((100% - 100% * var(--game-share, 1)) / 2);
+    width: calc(100% * var(--game-share, 1) / var(--game-fit, 1));
     height: calc((100% - var(--pad-room, 0px)) / var(--game-fit, 1));
     max-width: none;
     transform: scale(var(--game-fit, 1));
@@ -1756,6 +1760,51 @@
   .pad-key.is-down {
     color: #11131a;
     background: #ffd166;
+  }
+
+  /* A note over the buttons would be in the way of the thumbs */
+  @media (max-width: 640px) and (orientation: portrait) {
+    body:has(.has-pad) .toast-container {
+      top: calc(6px + env(safe-area-inset-top, 0px));
+      bottom: auto;
+    }
+  }
+
+  /* Sideways every line of height goes to the game: what stood above it comes after it, and the keys
+     that start a game go into the corner with the others instead of standing in the picture. */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .cartridge-player-wrapper {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cartridge-player-wrapper > * {
+      min-width: 0;
+    }
+
+    .cartridge-player-wrapper > .cartridge-stage-shell {
+      order: -2;
+    }
+
+    .cartridge-player-wrapper > .cartridge-top-bar {
+      order: -1;
+      margin-block: 10px;
+    }
+
+    .cartridge-touch-overlay {
+      align-items: flex-end;
+    }
+
+    .pad-aside {
+      position: absolute;
+      right: 14px;
+      bottom: 118px;
+      flex-direction: row;
+    }
+
+    .cartridge-touch-overlay:has([data-count="3"], [data-count="4"]) .pad-aside {
+      bottom: 162px;
+    }
   }
 
   /* Upright there is room below the game, so the buttons cover nothing of it. */

@@ -1542,6 +1542,8 @@ draw();
       const id = await publish(page, { title: 'Tap Ten', author: 'Playthrough', tool: 'chatgpt', description: 'Tap five times.', listed: false });
       await page.waitForTimeout(2500);
       const box = await page.locator('#nexora-cartridge-frame').boundingBox();
+      const stage = await page.locator('#cartridge-viewport-frame').boundingBox();
+      expect(Math.abs((box.x + box.width / 2) - (stage.x + stage.width / 2)) < 4 && box.width < stage.width * 0.9, `the board stands in the corner: ${JSON.stringify([box, stage])}`);
       for (let i = 0; i < 5; i += 1) { await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(150); }
       await page.waitForTimeout(6500); // it is sent once it has stopped rising
       const board = await (await fetch(`${ORIGIN}/api/games/${id}/board`)).json();

@@ -199,3 +199,13 @@ export function growFor({ innerWide, innerHigh, boardWide, boardHigh }) {
   const room = Math.min(innerWide / boardWide, innerHigh / boardHigh) * 0.98;
   return room >= 1.2 ? Math.min(3, room) : 1;
 }
+
+/**
+ * A board of a fixed size that stands at the left edge of a wide window, with nothing beside it: how
+ * much of the width the game really uses, so that its frame can stand in the middle. 1 for all others.
+ */
+export function shareOf({ innerWide, boardWide, boardLeft, reach }) {
+  if (!(boardWide >= 160) || !(reach >= boardWide) || boardLeft > 12) return 1;
+  const share = (reach + Math.max(0, boardLeft)) / innerWide;
+  return share < 0.88 ? share : 1;
+}

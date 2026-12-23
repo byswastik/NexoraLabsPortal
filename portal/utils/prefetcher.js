@@ -86,7 +86,9 @@ export class Prefetcher {
       const url = this.queue.shift();
       this.activeFetches = (this.activeFetches || 0) + 1;
       
+      // Read to the end: a browser may stop a download nobody reads, and keep its line busy
       fetch(url, { priority: 'low' })
+        .then((res) => res?.arrayBuffer?.())
         .catch(() => {})
         .finally(() => {
           this.activeFetches = Math.max(0, (this.activeFetches || 1) - 1);

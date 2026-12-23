@@ -185,6 +185,24 @@ export const STAND_INS_SCRIPT = `<script>
       if (!/hidden|clip|auto|scroll/.test(look.overflowX + look.overflowY)) spread(c, box);
     }
   }
+  // How far to the right anything can be seen: pictures and boxes by their edge, words by their last letter
+  function reach() {
+    var far = 0, range = document.createRange(), seen = 0, t;
+    if (!range.getBoundingClientRect) return innerWidth;
+    var words = document.createTreeWalker(document.body, 4);
+    while ((t = words.nextNode()) && (seen += 1) < 400) {
+      if (!t.data.trim() || /^(script|style|template)$/i.test(t.parentNode.nodeName) || t.parentNode.id === 'nexora-note') continue;
+      range.selectNodeContents(t);
+      far = Math.max(far, range.getBoundingClientRect().right);
+    }
+    Array.prototype.slice.call(document.body.querySelectorAll('*'), 0, 400).forEach(function (el) {
+      if (el.id === 'nexora-note') return;
+      if (/^(canvas|svg|img|video|button|input|select|textarea)$/i.test(el.nodeName) || getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)') {
+        far = Math.max(far, el.getBoundingClientRect().right);
+      }
+    });
+    return far;
+  }
   function measure() {
     sizeTimer = 0;
     var d = document.documentElement, b = document.body;
@@ -206,7 +224,8 @@ export const STAND_INS_SCRIPT = `<script>
       if (r.width * r.height > board.width * board.height) board = r;
     });
     if (stuck || (high && all < innerHeight * 1.7)) high = Math.max(high, all);
-    var size = { wide: Math.ceil(wide), high: Math.ceil(high), innerWide: innerWidth, innerHigh: innerHeight, boardWide: Math.round(board.width), boardHigh: Math.round(board.height) };
+    var size = { wide: Math.ceil(wide), high: Math.ceil(high), innerWide: innerWidth, innerHigh: innerHeight, boardWide: Math.round(board.width), boardHigh: Math.round(board.height), boardLeft: Math.round(board.left || 0), reach: board.width ? Math.ceil(reach()) : 0 };
+    size.back = getComputedStyle(b).backgroundColor;
     var text = JSON.stringify(size);
     if (text !== lastSize) { lastSize = text; tell('NEXORA_CARTRIDGE_SIZE', size); }
   }

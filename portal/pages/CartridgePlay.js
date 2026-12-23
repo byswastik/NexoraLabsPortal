@@ -42,7 +42,7 @@ import {
   DEMO_CARTRIDGE_ID,
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
-import { fingerFor, fitFor, growFor, isTouchScreen, keyFor, keysInGame, labelFor, PLAIN_KEYS, readsTouch } from '../cartridge/gameControls.js';
+import { fingerFor, fitFor, growFor, isTouchScreen, keyFor, keysInGame, labelFor, PLAIN_KEYS, readsTouch, shareOf } from '../cartridge/gameControls.js';
 import { mountTouchPad } from '../cartridge/touchPad.js';
 import { brokenLine, withSavedState, tidySave, saveSlotFor } from '../cartridge/browserStandIns.js';
 import { StorageVault } from '../utils/storageEngine.js';
@@ -906,19 +906,27 @@ export class CartridgePlayView {
    * size gets larger the same way, which full screen is for.
    */
   _fitGame(stage, size) {
-    const need = Object.fromEntries(['wide', 'high', 'innerWide', 'innerHigh', 'boardWide', 'boardHigh'].map((k) => [k, Number(size?.[k]) || 0]));
+    const need = Object.fromEntries(['wide', 'high', 'innerWide', 'innerHigh', 'boardWide', 'boardHigh', 'boardLeft', 'reach'].map((k) => [k, Number(size?.[k]) || 0]));
     if (!stage || !(need.innerWide > 0) || !(need.innerHigh > 0)) return;
-    const fit = this._fit || (this._fit = { scale: 1, tries: 0, was: 1, room: 0, grown: 0, done: false });
+    const fit = this._fit || (this._fit = { scale: 1, share: 1, middle: 0, tries: 0, was: 1, room: 0, grown: 0, done: false });
     const apply = (scale) => {
       fit.scale = scale;
       if (scale === 1) stage.style.removeProperty('--game-fit');
       else stage.style.setProperty('--game-fit', scale.toFixed(4));
     };
+    const stand = (share) => {
+      fit.share = share;
+      if (share === 1) ['--game-share', '--game-back'].forEach((name) => stage.style.removeProperty(name));
+      else {
+        stage.style.setProperty('--game-share', share.toFixed(4));
+        if (/^rgba?\([\d., /]+\)$/.test(size.back) && size.back !== 'rgba(0, 0, 0, 0)') stage.style.setProperty('--game-back', size.back);
+      }
+    };
     // The window itself changed (turned, full screen, buttons shown): measure again from the start
-    const room = Math.round(need.innerWide * fit.scale) + Math.round(need.innerHigh * fit.scale);
+    const room = Math.round(need.innerWide * fit.scale / fit.share) + Math.round(need.innerHigh * fit.scale);
     if (Math.abs(room - fit.room) > 6) {
-      Object.assign(fit, { room, tries: 0, was: 1, grown: 0, done: false });
-      if (fit.scale !== 1) { apply(1); return; }
+      Object.assign(fit, { room, middle: 0, tries: 0, was: 1, grown: 0, done: false });
+      if (fit.scale !== 1 || fit.share !== 1) { apply(1); stand(1); return; }
     }
     if (fit.done) return;
     // A board that shrank with its smaller window is one that sizes itself: hands off
@@ -928,16 +936,25 @@ export class CartridgePlayView {
       return;
     }
     const ratio = fitFor(need);
+    // The narrower frame has to leave the game as it was, or it goes back to the full width
+    if (fit.middle && (Math.abs(need.boardWide - fit.middle) > 3 || ratio < 0.985)) {
+      fit.done = true;
+      stand(1);
+      return;
+    }
     if (ratio > 0.985) {
       // A wide game in an upright phone is whole but small: say once that turning the phone helps
       if (!this._turnTold && fit.scale < 0.62 && need.boardWide > need.boardHigh * 1.25 && window.innerHeight > window.innerWidth && isTouchScreen()) {
         this._turnTold = true;
         showToast(cp('turn_phone'));
       }
-      const grow = fit.tries || fit.grown ? 1 : growFor(need);
+      const grow = fit.tries || fit.grown || fit.middle ? 1 : growFor(need);
       if (grow > 1) {
         fit.grown = need.boardWide;
         apply(grow);
+      } else if (!fit.middle && shareOf(need) < 1) {
+        fit.middle = need.boardWide;
+        stand(shareOf(need));
       }
       return;
     }
