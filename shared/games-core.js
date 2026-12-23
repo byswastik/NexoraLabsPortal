@@ -50,6 +50,9 @@ export const MAX_REPORTS_PER_HOUR = 15;
 export const MAX_LIKES_PER_HOUR = 60;
 export const REPORT_DELIST_THRESHOLD = 3;
 export const MAX_GAMES_TOTAL = 40000;
+/** The free plan's database ends at 500 MB. New games stop before that, so scores and likes keep working. */
+export const DATABASE_LIMIT_BYTES = 500 * 1024 * 1024;
+export const DATABASE_KEEP_FREE_BYTES = 50 * 1024 * 1024;
 export const MAX_GAMES_PER_CREATOR = 200;
 export const MAX_GAME_SCORE = 1_000_000_000;
 

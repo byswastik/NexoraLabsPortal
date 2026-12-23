@@ -315,6 +315,28 @@ await check('a blocked maker publishes nothing more, and a file taken down does 
   assert.equal((await other()).res.status, 201);
 });
 
+await check('a database that fills up takes no more games, long before scores and likes would fail', async () => {
+  freshEnv();
+  const prepare = db.prepare;
+  let size = 449 * 1048576;
+  db.prepare = function (sql) {
+    const st = prepare.call(this, sql);
+    const all = st.all;
+    st.all = async function () { const r = await all.apply(this, arguments); return { ...r, meta: { ...r.meta, size_after: size } }; };
+    const bind = st.bind;
+    if (bind) st.bind = function () { const b = bind.apply(this, arguments); if (b !== st) { const a = b.all; b.all = async function () { const r = await a.apply(this, arguments); return { ...r, meta: { ...r.meta, size_after: size } }; }; } return b; };
+    return st;
+  };
+  try {
+    assert.equal((await publish({ title: 'Fits' })).res.status, 201);
+    assert.equal((await adminCall('GET', ['makers'])).json.storage.used, size);
+    size = 451 * 1048576;
+    const full = await publish({ title: 'Too much', html: GAME_HTML.replace('Comet', 'Late') });
+    assert.equal(full.res.status, 507);
+    assert.match(full.json.error, /server is full/);
+  } finally { db.prepare = prepare; }
+});
+
 await check('the queue tells how many games wait', async () => {
   freshEnv();
   await publish({ title: 'Wants In', requestListing: true });

@@ -128,7 +128,27 @@ export async function readSurely(path, { headers, silentMs = SILENT_MS } = {}) {
   }
 }
 
+/**
+ * Lists the gallery gave a moment ago. Going from the home page into a game and back asks for the same
+ * ones again, and the free plan counts every question. Whatever this player changes clears them.
+ */
+const lists = new Map();
+const LIST_FRESH_MS = 90_000;
+
+function askForList(path) {
+  const had = lists.get(path);
+  if (had && Date.now() - had.at < LIST_FRESH_MS) return had.answer;
+  const answer = request(path).then((res) => {
+    if (!res.ok) lists.delete(path);
+    return res;
+  });
+  if (lists.size > 40) lists.clear();
+  lists.set(path, { at: Date.now(), answer });
+  return answer;
+}
+
 async function request(path, { method = 'GET', body, keepalive = false, headers = {} } = {}) {
+  if (method !== 'GET' && !path.endsWith('/play')) lists.clear();
   try {
     const read = method === 'GET' ? await readSurely(path, { headers }) : null;
     const res = read?.res || await fetch(path, {
@@ -172,12 +192,12 @@ export function listGames({ sort = 'new', tool = '', page = 1, q: search = '', p
   if (remixable) q.set('remix', '1');
   // The server counts pages from 0
   if (page > 1) q.set('page', String(page - 1));
-  return request(`/api/games?${q.toString()}`);
+  return askForList(`/api/games?${q.toString()}`);
 }
 
 /** The AI tools, most played first, each with its counts and its most played game. */
 export function listTools() {
-  return request('/api/games/tools');
+  return askForList('/api/games/tools');
 }
 
 /** Gallery games entered into one weekly theme, most liked first. */

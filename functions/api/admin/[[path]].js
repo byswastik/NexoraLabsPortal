@@ -29,6 +29,7 @@ import {
   cleanText,
   PICK_NOTE_MAX,
   utcDay,
+  DATABASE_LIMIT_BYTES,
   blockedMakerKey,
   goneFileKey
 } from '../../../shared/games-core.js';
@@ -68,7 +69,8 @@ export async function onRequest(context) {
   }
 
   if (p.length === 1 && p[0] === 'makers' && method === 'GET') {
-    return jsonResponse({ ok: true, ...(await makerReturn(db, Date.now())) });
+    const size = (await db.prepare('SELECT 1').all())?.meta?.size_after;
+    return jsonResponse({ ok: true, storage: { used: Number(size) || 0, limit: DATABASE_LIMIT_BYTES }, ...(await makerReturn(db, Date.now())) });
   }
 
   if (p.length === 1 && p[0] === 'games' && method === 'GET') {

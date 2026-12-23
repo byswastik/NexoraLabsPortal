@@ -41,6 +41,8 @@ import {
 import { BUILTIN_GAME_IDS } from '../../../shared/builtin-games.js';
 import { validateEdgeCartridgeHtml } from '../cart/[[id]].js';
 import {
+  DATABASE_KEEP_FREE_BYTES,
+  DATABASE_LIMIT_BYTES,
   blockedMakerKey,
   goneFileKey,
   BOARD_CACHE_SECONDS,
@@ -449,8 +451,11 @@ async function handlePublish(context) {
     if (Number(total?.val || 0) >= MAX_GAMES_TOTAL) {
       return jsonResponse({ error: 'This server is full right now. Please try again later.' }, 507);
     }
-    const mine = await db.prepare('SELECT COUNT(*) AS n FROM games WHERE creator_key_hash = ?').bind(identity.keyHash).first();
-    if (Number(mine?.n || 0) >= MAX_GAMES_PER_CREATOR) {
+    const mine = await db.prepare('SELECT COUNT(*) AS n FROM games WHERE creator_key_hash = ?').bind(identity.keyHash).all();
+    if (Number(mine?.meta?.size_after || 0) > DATABASE_LIMIT_BYTES - DATABASE_KEEP_FREE_BYTES) {
+      return jsonResponse({ error: 'This server is full right now. Please try again later.' }, 507);
+    }
+    if (Number(mine?.results?.[0]?.n || 0) >= MAX_GAMES_PER_CREATOR) {
       return jsonResponse({ error: `You can keep up to ${MAX_GAMES_PER_CREATOR} games. Delete one to add another.` }, 409);
     }
   } catch (_) {

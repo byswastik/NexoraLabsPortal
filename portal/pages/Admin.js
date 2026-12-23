@@ -13,6 +13,8 @@ import { JAM_THEME_WORDS_EN } from '../../shared/jams.js';
 
 const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
 
+const mb = (bytes) => (bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0);
+
 const TOKEN_KEY = 'nexora_admin_token';
 
 function getToken() {
@@ -360,6 +362,9 @@ export class AdminView {
         ${stat('Games that share their prompt', res.shared_prompts ?? 0)}
         ${stat('Makers who shared a prompt', res.makers_sharing_prompts ?? 0)}
       </dl>
+      ${res.storage?.used ? `
+        <h2 class="section-title"><span>Room for games</span></h2>
+        <dl class="admin-stats">${stat('Used of the free plan’s 500 MB', `${mb(res.storage.used)} MB`)}</dl>` : ''}
       ${themes.length ? `
         <h2 class="section-title"><span>Weekly themes</span></h2>
         <ul class="admin-list">${themes.map(t => `
