@@ -636,7 +636,7 @@ export default {
     "foreign_media": "Este juego carga imágenes o sonidos de {site}, y aquí los otros sitios están bloqueados. Suelta esos archivos junto con el juego, o pide a tu IA: “Dibújalo todo con código”.",
     "ai_service": "Este juego consulta un servicio de IA mientras funciona. Esa parte no funciona aquí.",
     "own_device": "Lo que este juego guarda en línea se queda aquí en el dispositivo de cada jugador.",
-    "own_server": "Este juego necesita su propio servidor para jugar en línea con otros. Esa parte no funciona aquí.",
+    "own_server": "Este juego depende de su propio servidor, para las puntuaciones o para jugar con otros. Esa parte no funciona aquí.",
     "key_removed": "Había una clave secreta en el código. La hemos quitado: cualquiera que jugara podría haberla copiado.",
     "try_again": "No se cargó una parte necesaria para montar este juego. Revisa tu conexión e inténtalo de nuevo.",
     "checking": "Revisando tu juego…",

@@ -636,7 +636,7 @@ export default {
     "foreign_media": "Ce jeu charge des images ou des sons depuis {site}, et les autres sites sont bloqués ici. Dépose ces fichiers avec le jeu, ou demande à ton IA : « Dessine tout avec du code. »",
     "ai_service": "Ce jeu interroge un service d'IA pendant la partie. Cette partie ne marche pas ici.",
     "own_device": "Ce que ce jeu enregistre en ligne reste ici sur l'appareil de chaque joueur.",
-    "own_server": "Ce jeu a besoin de son propre serveur pour jouer en ligne à plusieurs. Cette partie ne marche pas ici.",
+    "own_server": "Ce jeu a besoin de son propre serveur, pour les scores ou pour jouer à plusieurs. Cette partie ne marche pas ici.",
     "key_removed": "Il y avait une clé secrète dans le code. Elle a été retirée : n'importe quel joueur aurait pu la copier.",
     "try_again": "Un élément nécessaire pour assembler ce jeu ne s'est pas chargé. Vérifie ta connexion et réessaie.",
     "checking": "Vérification de ton jeu…",
