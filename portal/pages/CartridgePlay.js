@@ -627,7 +627,7 @@ export class CartridgePlayView {
     if (game) this._initCreatorGame(game);
     this._initPublishButtons();
     document.getElementById('cartridge-problem-btn')?.addEventListener('click', async () => {
-      const copied = await copyText(cp(this._outside ? 'outside_prompt' : 'problem_prompt', { error: this._problem || '' }));
+      const copied = await copyText(cp(`${this._outside || 'problem'}_prompt`, { error: this._problem || '' }));
       showToast(copied ? cp('problem_copied') : i18n.t('cpub.prompt_copy_failed'));
     });
 
@@ -1319,16 +1319,21 @@ export class CartridgePlayView {
     }, 900);
   }
 
-  /** Files the game wanted from other sites: said before any error, which often only follows from them. */
+  /** Files the game asks for and cannot have: said before any error, which often only follows from them. */
   _showOutside(urls) {
     const panel = document.getElementById('cartridge-problem');
     const list = (Array.isArray(urls) ? urls : []).filter((u) => typeof u === 'string' && /^https?:\/\//.test(u)).map((u) => u.slice(0, 200)).slice(0, 8);
     if (!panel || !list.length) return;
-    this._outside = true;
-    this._problem = list.join('\n');
-    const host = list[0].split('/')[2].replace(/^www\./, '');
-    panel.querySelector('h2').textContent = cp('outside_title');
-    document.getElementById('cartridge-problem-text').textContent = cp('outside_body', { host });
+    // Addresses on our own site are files of the game that did not come along with its page
+    const here = `${window.location.origin}/`;
+    const own = list.filter((u) => u.startsWith(here)).map((u) => u.slice(here.length).replace(/^games\/shared\//, '').replace(/[?#].*$/, ''));
+    const far = list.filter((u) => !u.startsWith(here));
+    this._outside = far.length ? 'outside' : 'lacking';
+    this._problem = (far.length ? far : own).join('\n');
+    panel.querySelector('h2').textContent = cp(`${this._outside}_title`);
+    document.getElementById('cartridge-problem-text').textContent = far.length
+      ? cp('outside_body', { host: far[0].split('/')[2].replace(/^www\./, '') })
+      : cp('lacking_body', { file: own.slice(0, 2).join(', ') + (own.length > 2 ? '…' : '') });
     panel.classList.remove('hidden');
   }
 

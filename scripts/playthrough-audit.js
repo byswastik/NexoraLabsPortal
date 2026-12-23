@@ -1602,7 +1602,11 @@ fetch('https://labs.example.com/assets/level1.json').then((r) => r.json()).then(
       await page.waitForTimeout(400);
       const asked = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
       expect(asked.includes('https://labs.example.com/assets/sky.png') && asked.includes('level1.json'), `copied: ${asked.slice(0, 200)}`);
-      return 'both files named';
+      await pasteGame(page, `<!DOCTYPE html><html><head><title>Half Here</title></head><body><img src="art/hero.png" alt=""><p>Go!</p></body></html>`);
+      await page.waitForSelector('#cartridge-problem:not(.hidden)', { timeout: 12000 });
+      const lacking = await page.locator('#cartridge-problem').innerText();
+      expect(lacking.includes('missing files') && lacking.includes('art/hero.png'), `the page says: ${lacking}`);
+      return 'files from another site and files left at home';
     });
 
     await step('A made game can fill the screen, and its keys never move the page', async () => {
