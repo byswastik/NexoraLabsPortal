@@ -2051,6 +2051,8 @@ document.addEventListener('fullscreenchange', tell); tell();
         expect(text === want, `the game says "${text}", not "${want}"`);
       };
       // Its keys work without a click first, and after a press on a button of the page
+      await game.locator('#say').waitFor();
+      await page.waitForTimeout(900);
       await page.keyboard.press('Space');
       await heard('jumps 1, full false');
       await page.click('#cartridge-mute-btn');
@@ -3158,36 +3160,42 @@ document.addEventListener('fullscreenchange', tell); tell();
       ];
       const ids = [];
       const cut = [];
-      for (const [n, [title, author]] of names.entries()) {
-        const res = await fetch(`${ORIGIN}/api/games`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: ORIGIN }, body: JSON.stringify({
-          creatorKey: `nxk_awkward${n}`.padEnd(47, 'y'), title, author, tool: 'claude', requestListing: true, description: title,
-          html: `<!DOCTYPE html><html><head><title>Awkward ${n}</title></head><body><canvas id="c"></canvas><script>let awkward${n} = 0; setInterval(() => { awkward${n}++; }, 50);</script></body></html>` }) });
+      const key = (n) => `nxk_awkward${n}`.padEnd(47, 'y');
+      const send = async (n, title, author) => {
+        const res = await fetch(`${ORIGIN}/api/games${ids[n] ? `/${ids[n].id}` : ''}`, { method: ids[n] ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json', Origin: ORIGIN }, body: JSON.stringify({
+          creatorKey: key(n), title, author, tool: 'claude', requestListing: true, description: title,
+          ...(ids[n] ? {} : { html: `<!DOCTYPE html><html><head><title>Awkward ${n}</title></head><body><canvas id="c"></canvas><script>let awkward${n} = 0; setInterval(() => { awkward${n}++; }, 50);</script></body></html>` }) }) });
         const out = await res.json();
-        expect(out.game?.id, `game ${n} was not published: ${JSON.stringify(out).slice(0, 200)}`);
-        if (n === 2) expect(out.game.author === 'Anonymous', `a maker with only unseen letters is called "${out.game.author}"`);
-        ids.push(out.game);
-      }
+        expect(out.game?.id, `"${title.slice(0, 20)}" was not taken: ${JSON.stringify(out).slice(0, 200)}`);
+        ids[n] = out.game;
+      };
       const views = [
         ['phone', { viewport: { width: 360, height: 780 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }, ''],
         ['computer', { viewport: { width: 1280, height: 860 } }, ''],
         ['phone-ar', { viewport: { width: 360, height: 780 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }, '/ar']
       ];
-      for (const [view, options, lang] of views) {
-        const ctx = await browser.newContext({ ...options, reducedMotion: 'reduce' });
-        try {
-          const p = await ctx.newPage();
-          const places = [['home', `${lang}/`], ['gallery', `${lang}/explore`], ...ids.map((g, n) => [`game-${n}`, `${lang}/g/${g.id}`]), ['maker', `${lang}/u/${ids[0].creatorId}`], ['ranking', `${lang}/best-ai-for-games`]];
-          for (const [name, url] of places) {
-            await p.goto(`${ORIGIN}${url}`, { waitUntil: 'networkidle' });
-            await p.waitForTimeout(500);
-            await shot(p, `awkward-${view}-${name}`, { fullPage: name === 'gallery' || name.startsWith('game') });
-            for (const line of await p.evaluate(cutWords)) cut.push(`${view} ${name}: ${line}`);
-          }
-        } finally { await ctx.close().catch(() => {}); }
+      // An hour has room for two more games from this address: the other two names go onto the same two
+      for (const round of [0, 1]) {
+        for (const n of [0, 1]) await send(n, ...names[round * 2 + n]);
+        if (round) expect(ids[0].author === 'Anonymous', `a maker with only unseen letters is called "${ids[0].author}"`);
+        for (const [view, options, lang] of views) {
+          const ctx = await browser.newContext({ ...options, reducedMotion: 'reduce' });
+          try {
+            const p = await ctx.newPage();
+            const places = [['home', `${lang}/`], ['gallery', `${lang}/explore`], ...ids.map((g, n) => [`game-${round * 2 + n}`, `${lang}/g/${g.id}`]), ['maker', `${lang}/u/${ids[0].creatorId}`], ['ranking', `${lang}/best-ai-for-games`]];
+            for (const [name, url] of places) {
+              if (round && /home|ranking/.test(name)) continue;
+              await p.goto(`${ORIGIN}${url}`, { waitUntil: 'networkidle' });
+              await p.waitForTimeout(500);
+              if (view !== 'phone-ar' || name.startsWith('game')) await shot(p, `awkward-${round}-${view}-${name}`, { fullPage: name === 'gallery' || name.startsWith('game') });
+              for (const line of await p.evaluate(cutWords)) cut.push(`${view} ${name}: ${line}`);
+            }
+          } finally { await ctx.close().catch(() => {}); }
+        }
       }
       cut.forEach((l) => log(`  awkward: ${l}`));
       expect(cut.length === 0, `${cut.length} things to fix (listed above): ${cut.slice(0, 3).join(' | ')}`);
-      return `${ids.length} games on ${views.length} screens`;
+      return `${names.length} names on ${views.length} screens`;
     });
 
     await step('Every game: title, end card and buttons can be read and pressed', async () => {

@@ -78,7 +78,8 @@ export function lookAtPage({ touch, game }) {
   // 2. Controls: a name, and room for a thumb
   for (const el of document.querySelectorAll('a[href], button, input:not([type="hidden"]), select, textarea, [role="button"], [role="tab"]')) {
     const r = shown(el);
-    if (!r || el.closest('[aria-hidden="true"]')) continue;
+    // Behind an open window the page is inert: nobody can reach it, and Safari then reads no words from it
+    if (!r || el.closest('[aria-hidden="true"], [inert]')) continue;
     const label = el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('placeholder') || el.innerText || el.value
       || (el.getAttribute('aria-labelledby') || '').split(/\s+/).map((id) => document.getElementById(id)?.textContent || '').join('')
       || [...el.querySelectorAll('img[alt]')].map((i) => i.alt).join('') || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent) || el.closest('label')?.textContent || '';
