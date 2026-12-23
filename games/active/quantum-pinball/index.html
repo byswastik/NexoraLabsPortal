@@ -678,7 +678,7 @@ function getAudioContext() {
                 const comp = audioCtx.createDynamicsCompressor();
                 if (comp.threshold) comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
                 if (comp.ratio) comp.ratio.setValueAtTime(4, audioCtx.currentTime);
-                comp.connect(window.NexoraSDK?.speakers?.(audioCtx, 8) || audioCtx.destination);
+                comp.connect(window.NexoraSDK?.speakers?.(audioCtx, 5.5) || audioCtx.destination);
                 _pinballAudioBus = comp;
             } else {
                 _pinballAudioBus = audioCtx.destination;

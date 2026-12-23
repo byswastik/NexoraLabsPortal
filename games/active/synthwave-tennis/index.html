@@ -960,7 +960,7 @@ function initAudio() {
           comp.threshold.setValueAtTime(-12, audioCtx.currentTime);
           comp.ratio.setValueAtTime(4, audioCtx.currentTime);
           masterGain.connect(comp);
-          comp.connect(window.NexoraSDK?.speakers?.(audioCtx, 8) || audioCtx.destination);
+          comp.connect(window.NexoraSDK?.speakers?.(audioCtx, 10) || audioCtx.destination);
         } else {
           masterGain.connect(audioCtx.destination);
         }

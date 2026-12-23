@@ -5739,7 +5739,7 @@
         try {
           const level = ctx.createGain();
           const limit = ctx.createDynamicsCompressor();
-          level.gain.value = Math.pow(10, louder / 20);
+          level.gain.value = Math.pow(10, (louder - 3.2) / 20); // the limiter below adds 3.2 by itself
           limit.threshold.value = -6;
           limit.knee.value = 3;
           limit.ratio.value = 20;
