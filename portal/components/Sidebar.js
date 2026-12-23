@@ -15,6 +15,8 @@ import { i18n } from '../utils/i18n.js';
 import { rankLabel } from '../utils/rankLabel.js';
 import { StarRoad } from '../utils/starRoad.js';
 import { clearProgress } from '../utils/progress.js';
+import { medalTargets } from '../utils/medalTargets.js';
+import { icon } from '../utils/icons.js';
 
 export const AVATAR_SVGS = [
   // Gamepad, star, lightning bolt and a little ghost: plain shapes that read at 20px.
@@ -34,13 +36,41 @@ function starRoadLine() {
   return current ? `${line} · ${i18n.t(`star_road.titles.${current.id}`)}` : line;
 }
 
+/** The player's best scores, the best medals first, each a way back into its game. */
+function scoresMarkup() {
+  const best = (id) => {
+    try { return parseInt(localStorage.getItem(`nexora_highscore_${id}`) || '0', 10) || 0; } catch (_) { return 0; }
+  };
+  const rows = GAMES_DATABASE
+    .map((game) => ({ game, score: best(game.id) }))
+    .filter(({ score }) => score > 0)
+    .map((row) => {
+      const goals = medalTargets(row.game.id);
+      const medal = ['gold', 'silver', 'bronze'].find((m) => row.score >= goals[m]) || '';
+      return { ...row, medal, worth: row.score / goals.gold };
+    })
+    .sort((a, b) => b.worth - a.worth);
+  if (!rows.length) {
+    return { count: 0, html: `<div class="scoreboard-item"><span>${escapeHtml(i18n.t('common.no_games_played'))}</span></div>` };
+  }
+  return {
+    count: rows.length,
+    html: rows.map(({ game, score, medal }) => `
+      <a class="scoreboard-item" href="/game/${encodeURIComponent(game.id)}" data-link>
+        <span class="scoreboard-item-name">${escapeHtml(game.title)}</span>
+        <span class="telemetry-value">${medal ? `<span class="medal-mark medal-mark--${medal}" title="${escapeAttribute(i18n.t(`leaderboard.${medal}`))}">${icon('medal', 14)}<span class="sr-only">${escapeHtml(i18n.t(`leaderboard.${medal}`))}</span></span>` : ''}${i18n.formatNumber(score)}</span>
+      </a>
+    `).join('')
+  };
+}
+
+function questsDoneLine() {
+  let quests = [];
+  try { quests = QuestManager.getQuests() || []; } catch (_) { quests = []; }
+  return `${quests.filter(q => q.claimed || q.progress >= q.target).length}/${quests.length || 4}`;
+}
+
 export function renderSidebar(activePath = '/') {
-  let savedPlaytime = '0';
-  try {
-    if (typeof localStorage !== 'undefined') {
-      savedPlaytime = localStorage.getItem('nexora_total_playtime') || '0';
-    }
-  } catch (_) {}
   const categories = [
     { id: 'arcade', name: i18n.t('navigation.arcade'), icon: 'M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z' },
     { id: 'action', name: i18n.t('navigation.action'), icon: 'M13 2L3 14h9l-1 8 10-12h-9l1-8z' },
@@ -68,42 +98,7 @@ export function renderSidebar(activePath = '/') {
   const avatarIdx = profile.avatarIdx || 0;
   const avatarSvg = AVATAR_SVGS[avatarIdx] || AVATAR_SVGS[0];
 
-  // 2. Compile active high scores list & live quest counts
-  const highScores = profile.highScores || {};
-  const scoreEntries = Object.entries(highScores);
-  let questsTotal = 4;
-  let questsDone = 0;
-  try {
-    const activeQuests = QuestManager.getQuests();
-    if (Array.isArray(activeQuests) && activeQuests.length > 0) {
-      questsTotal = activeQuests.length;
-      questsDone = activeQuests.filter(q => q.claimed || q.progress >= q.target).length;
-    }
-  } catch (_) {}
-  let scoresListMarkup = '';
-
-  if (scoreEntries.length > 0) {
-    const sortedScores = scoreEntries
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 4);
-
-    scoresListMarkup = sortedScores.map(([gameId, score]) => {
-      const gameMeta = GAMES_DATABASE.find(g => g.id === gameId);
-      const cleanTitle = gameMeta ? gameMeta.title : gameId.replace(/-/g, ' ');
-      return `
-        <div class="scoreboard-item">
-          <span class="scoreboard-item-name">${escapeHtml(cleanTitle)}</span>
-          <span class="telemetry-value">${i18n.formatNumber(Number(score))}</span>
-        </div>
-      `;
-    }).join('');
-  } else {
-    scoresListMarkup = `
-      <div class="scoreboard-item">
-        <span>${escapeHtml(i18n.t('common.no_games_played'))}</span>
-      </div>
-    `;
-  }
+  const scores = scoresMarkup();
 
   return `
     <aside class="sidebar" id="sidebar-node" aria-label="${escapeAttribute(i18n.t('sidebar.menu_aria'))}">
@@ -182,7 +177,7 @@ export function renderSidebar(activePath = '/') {
                 <span class="profile-rank-label">${escapeHtml(rankLabel(profile.title))}</span>
                 <button type="button" id="profile-open-modal-btn" class="profile-level-badge" aria-label="${escapeAttribute(i18n.t('sidebar.profile_card_title'))} (${escapeAttribute(i18n.t('sidebar.lvl_prefix'))} ${profile.level})" aria-haspopup="dialog" title="${escapeAttribute(i18n.t('sidebar.profile_card_title'))}">${escapeHtml(i18n.t('sidebar.lvl_prefix'))} ${profile.level}</button>
               </div>
-              <span class="profile-xp-text">${profile.xp} / ${profile.nextLevelXp} XP</span>
+              <span class="profile-xp-text">${i18n.formatNumber(profile.xp)} / ${i18n.formatNumber(profile.nextLevelXp)} XP</span>
             </div>
           </div>
         </div>
@@ -196,19 +191,19 @@ export function renderSidebar(activePath = '/') {
 
         <div class="scoreboard-container">
           <button type="button" class="scoreboard-section-title" id="scoreboard-toggle" aria-expanded="false" aria-controls="scoreboard-scores-list">
-            <span>${escapeHtml(i18n.t('sidebar.high_scores'))} <span class="sidebar-count-pill">(${scoreEntries.length})</span></span>
+            <span>${escapeHtml(i18n.t('sidebar.high_scores'))} <span class="sidebar-count-pill" id="scoreboard-count">(${scores.count})</span></span>
             <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" id="scoreboard-chevron">
               <path d="M7 10l5 5 5-5H7z"/>
             </svg>
           </button>
           <div class="scoreboard-list hidden" id="scoreboard-scores-list">
-            ${scoresListMarkup}
+            ${scores.html}
           </div>
         </div>
 
         <div class="scoreboard-container">
           <button type="button" class="scoreboard-section-title" id="quests-toggle" aria-expanded="false" aria-controls="quests-list">
-            <span>${escapeHtml(i18n.t('sidebar.daily_quests'))} <span class="sidebar-count-pill">(${questsDone}/${questsTotal})</span></span>
+            <span>${escapeHtml(i18n.t('sidebar.daily_quests'))} <span class="sidebar-count-pill" id="quests-count">(${questsDoneLine()})</span></span>
             <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" id="quests-chevron">
               <path d="M7 10l5 5 5-5H7z"/>
             </svg>
@@ -463,7 +458,8 @@ export function initSidebar() {
   }
   if (profileCard) {
     profileCard.addEventListener('click', (e) => {
-      if (e.target.tagName.toLowerCase() === 'input' || e.target.closest('button') || e.target.closest('#scoreboard-toggle') || e.target.closest('#quests-toggle')) return;
+      // The card opens the profile, except where it holds something with a job of its own
+      if (e.target.closest('input, button, a, .scoreboard-list')) return;
       if (typeof window.openProfileModal === 'function') {
         window.openProfileModal();
       }
@@ -482,7 +478,7 @@ export function initSidebar() {
     const xpBar = document.querySelector('.profile-xp-bar-fill');
 
     if (rankEl) rankEl.textContent = rankLabel(profile.title);
-    if (xpText) xpText.textContent = `${profile.xp} / ${profile.nextLevelXp} XP`;
+    if (xpText) xpText.textContent = `${i18n.formatNumber(profile.xp)} / ${i18n.formatNumber(profile.nextLevelXp)} XP`;
     if (xpBadge) xpBadge.textContent = `${i18n.t('sidebar.lvl_prefix')} ${profile.level}`;
     if (xpBar) xpBar.style.setProperty('--xp-pct', `${profile.xpPercentage}%`);
   };
@@ -492,12 +488,25 @@ export function initSidebar() {
     window.removeEventListener('nexora_quests_updated', window._nexoraQuestsUpdatedHandler);
   }
   window._nexoraQuestsUpdatedHandler = () => {
+    const count = document.getElementById('quests-count');
+    if (count) count.textContent = `(${questsDoneLine()})`;
     const qList = document.getElementById('quests-list');
     if (qList && !qList.classList.contains('hidden')) {
       renderQuests(qList);
     }
   };
   window.addEventListener('nexora_quests_updated', window._nexoraQuestsUpdatedHandler);
+
+  // The menu is drawn once per visit, so a new best has to reach it by itself
+  if (window._nexoraSidebarScoresHandler) window.removeEventListener('nexora_highscore_updated', window._nexoraSidebarScoresHandler);
+  window._nexoraSidebarScoresHandler = () => {
+    const scores = scoresMarkup();
+    const list = document.getElementById('scoreboard-scores-list');
+    const count = document.getElementById('scoreboard-count');
+    if (list) list.innerHTML = scores.html;
+    if (count) count.textContent = `(${scores.count})`;
+  };
+  window.addEventListener('nexora_highscore_updated', window._nexoraSidebarScoresHandler);
 
   // Persistent Drawer PWA Install Pill Synchronization
   const sidebarInstallBtn = document.getElementById('sidebar-install-btn');
@@ -539,8 +548,7 @@ function getUserProfile() {
       username: generateName(),
       xp: 0,
       level: 1,
-      avatarIdx: 0,
-      highScores: {}
+      avatarIdx: 0
     };
     if (typeof localStorage !== 'undefined') {
       try { localStorage.setItem('nexora_user_profile', JSON.stringify(defaultProfile)); } catch (_) {}
@@ -560,8 +568,7 @@ function getUserProfile() {
         username: generateName(),
         xp: 0,
         level: 1,
-        avatarIdx: 0,
-        highScores: {}
+        avatarIdx: 0
       };
     }
   }

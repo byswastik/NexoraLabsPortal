@@ -853,6 +853,18 @@ async function run() {
       await p.locator('.achievements-grid').evaluate((g) => g.scrollIntoView({ block: 'start', behavior: 'instant' }));
       await p.waitForTimeout(400);
       await shot(p, 'badges-phone');
+      // The menu knows the score made a moment ago, with its medal, as a way back into the game
+      await p.keyboard.press('Escape');
+      await p.evaluate(() => document.querySelector('.brand-logo-link').click()); // no reload: the menu must have heard of it
+      await p.waitForURL(`${ORIGIN}/`, { timeout: 8000 });
+      await p.waitForTimeout(800);
+      await p.locator('#header-vault-btn').click();
+      await p.locator('#scoreboard-toggle').click();
+      await p.locator('#scoreboard-scores-list').scrollIntoViewIfNeeded();
+      await p.waitForTimeout(400);
+      await shot(p, 'menu-scores-phone');
+      const menu = await p.locator('#scoreboard-scores-list').innerText();
+      expect(/Aegis Rampart/.test(menu) && /26,000/.test(menu) && await p.locator('#scoreboard-scores-list a[href="/game/neon-knight"] .medal-mark--gold').count() === 1, `the menu lists: ${menu}`);
       // The installed app's shortcut
       await p.goto(`${ORIGIN}/?action=shuffle`, { waitUntil: 'networkidle' });
       const landed = await p.waitForFunction(() => /^\/game\//.test(location.pathname), null, { timeout: 6000 }).then(() => true, () => false);

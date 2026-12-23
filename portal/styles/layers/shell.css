@@ -751,12 +751,51 @@
   .scoreboard-item {
     display: flex;
     justify-content: space-between;
-    font-size: 0.74rem;
+    gap: 10px;
+    font-size: 0.76rem;
     color: var(--text-medium);
+    text-decoration: none;
+  }
+
+  a.scoreboard-item {
+    padding: 4px 0;
+  }
+
+  a.scoreboard-item:hover {
+    color: var(--text-high);
+  }
+
+  .scoreboard-item-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .scoreboard-item .telemetry-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .medal-mark {
+    display: inline-flex;
+  }
+
+  .medal-mark--bronze {
+    color: #c9783a;
+  }
+
+  .medal-mark--silver {
+    color: #9aa6b8;
+  }
+
+  .medal-mark--gold {
+    color: #e0a21b;
   }
 
   .telemetry-value {
-    font-variant-numeric: tabular-nums;
     font-variant-numeric: tabular-nums;
     font-weight: 700;
     color: var(--accent-primary);

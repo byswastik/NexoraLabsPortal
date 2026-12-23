@@ -338,7 +338,8 @@ window.openProfileModal = function(options = {}) {
   // Earned badges first, then the ones still to earn, the nearest one first.
   const badgesList = AchievementsManager.getAchievementsList();
   const earned = badgesList.filter(b => b.unlocked).length;
-  const badgesGridMarkup = [...badgesList].sort((a, b) => Number(b.unlocked) - Number(a.unlocked) || (a.unlocked ? 0 : b.have / b.need - a.have / a.need)).map(badge => `
+  const near = (b) => (b.need === 1 ? 0.4 : b.have / b.need); // one go is all these take
+  const badgesGridMarkup = [...badgesList].sort((a, b) => Number(b.unlocked) - Number(a.unlocked) || (a.unlocked ? 0 : near(b) - near(a))).map(badge => `
     <li class="badge-card ${badge.unlocked ? 'unlocked' : ''}">
       <div class="badge-icon-wrapper" aria-hidden="true">
         ${icon(badge.icon, 20)}

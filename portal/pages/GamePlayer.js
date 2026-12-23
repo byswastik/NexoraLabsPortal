@@ -3492,25 +3492,6 @@ export class GamePlayerView {
         detail: { gameId, score: scoreVal }
       }));
 
-      // 2. Commit to Profile scoreboards (safely initialize if profile doesn't exist yet)
-      let profileObj = { username: 'Player', highScores: {} };
-      try {
-        const rawProfile = this._safeStorageGet('nexora_user_profile', null);
-        if (rawProfile) {
-          const parsedProfile = this._safeJsonParse(rawProfile, null);
-          if (parsedProfile && typeof parsedProfile === 'object' && !Array.isArray(parsedProfile)) {
-            profileObj = parsedProfile;
-          }
-          if (!profileObj.highScores || typeof profileObj.highScores !== 'object') {
-            profileObj.highScores = {};
-          }
-        }
-        profileObj.highScores[gameId] = scoreVal;
-        this._safeStorageSet('nexora_user_profile', JSON.stringify(profileObj));
-      } catch (e) {
-        console.error('Scoreboard synchronization failed:', e);
-      }
-
       // 3. Update active DOM labels & re-render Leaderboard component
       if (this.leaderboard && typeof this.leaderboard.render === 'function') {
         try { this.leaderboard.render(); } catch (e) {}
