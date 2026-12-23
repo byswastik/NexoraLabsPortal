@@ -1,6 +1,6 @@
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { fuzzySearch } from '../utils/fuzzySearch.js';
-import { currentAvatar, PERSON_ICON } from '../utils/avatars.js';
+import { currentAvatar, PERSON_ICON } from '../utils/playerProfile.js';
 import { showToast } from './Toast.js';
 import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';

@@ -1,5 +1,5 @@
 /**
- * The faces a player can wear: four plain ones from the start, and the hero of every game,
+ * The player's name and face. Faces: four plain ones from the start, and the hero of every game,
  * which a bronze medal in that game unlocks. The choice lives in the player's profile as
  * `avatar` (a game id) or `avatarIdx` (a plain one).
  */
@@ -57,6 +57,18 @@ export function wearAvatar({ hero = null, plain = 0 }) {
     profile.avatarIdx = plain;
   }
   try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch { /* full: it lasts for this visit only */ }
+}
+
+/** Keeps letters, digits, spaces, _ and - (15 at most) and returns the name now in use: the old one when nothing is left. */
+export function renamePlayer(raw) {
+  const profile = read(PROFILE_KEY, {}) || {};
+  const name = String(raw || '').normalize('NFC')
+    .replace(/[^\p{L}\p{M}\p{N}_\-\s]/gu, '')
+    .replace(/\s+/g, ' ').trim().slice(0, 15).trim();
+  if (!name) return profile.username || 'Player';
+  profile.username = name;
+  try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch { /* full: it lasts for this visit only */ }
+  return name;
 }
 
 /** Heroes earned since this was last asked, so each one is announced once. */

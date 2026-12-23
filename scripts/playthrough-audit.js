@@ -1286,6 +1286,12 @@ async function run() {
       await m.keyboard.press('Escape');
       // A bronze medal hands over that game's hero, and wearing it shows in the top bar.
       const before = await m.evaluate(() => localStorage.getItem('nexora_highscore_neon-chess'));
+      await m.evaluate(() => window.openProfileModal());
+      await m.fill('#profile-modal-name', '  Zoë <b>Müller</b>  ');
+      await m.press('#profile-modal-name', 'Enter');
+      const called = await m.evaluate(() => JSON.parse(localStorage.getItem('nexora_user_profile')).username);
+      expect(called === 'Zoë bMüllerb', `the new name was saved as "${called}"`);
+      await m.keyboard.press('Escape');
       await m.evaluate(() => { localStorage.setItem('nexora_highscore_neon-chess', '900'); window.openProfileModal(); });
       await m.click('.avatar-card[data-locked="water-sort"]');
       expect(/1,500/.test(await m.locator('#avatar-note').innerText()), `a locked hero says "${await m.locator('#avatar-note').innerText()}"`);

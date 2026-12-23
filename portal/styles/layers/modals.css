@@ -444,6 +444,35 @@
     height: 28px;
   }
 
+  .profile-name-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+    color: var(--text-dim);
+    cursor: text;
+  }
+
+  .profile-name-edit input {
+    width: 100%;
+    min-width: 0;
+    padding: 2px 0;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--text-high);
+    font: 800 1.18rem/1.3 var(--font-display);
+  }
+
+  .profile-name-edit input:hover {
+    border-bottom-color: var(--text-dim);
+  }
+
+  .profile-name-edit input:focus {
+    outline: none;
+    border-bottom-color: var(--accent-primary);
+  }
+
   .avatar-hero {
     display: block;
     width: 100%;

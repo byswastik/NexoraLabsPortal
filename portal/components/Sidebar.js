@@ -16,7 +16,7 @@ import { StarRoad } from '../utils/starRoad.js';
 import { clearProgress } from '../utils/progress.js';
 import { medalTargets } from '../utils/medalTargets.js';
 import { icon } from '../utils/icons.js';
-import { currentAvatar } from '../utils/avatars.js';
+import { currentAvatar, renamePlayer } from '../utils/playerProfile.js';
 
 /** One line for the menu: how many stars are on the player's Star Road and its milestone. */
 function starRoadLine() {
@@ -272,28 +272,9 @@ export function initSidebar() {
 
   if (nameInput) {
     nameInput.addEventListener('change', () => {
-      // Enforce Unicode NFC normalization, control character stripping, and international letter/digit rules (max 15 chars)
-      const cleaned = nameInput.value.normalize('NFC').trim()
-        .replace(/[\u200B-\u200D\uFEFF\u202A-\u202E\x00-\x1F\x7F-\x9F]/g, '')
-        .replace(/[^\p{L}\p{N}_\-\s]/gu, '')
-        .slice(0, 15);
-      const newName = cleaned || 'ArcadeHero';
-      nameInput.value = newName;
-      
-      let profile = {};
-      try {
-        profile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
-        if (!profile || typeof profile !== 'object') profile = {};
-      } catch (_) {
-        profile = {};
-      }
-      profile.username = newName;
-      try {
-        localStorage.setItem('nexora_user_profile', JSON.stringify(profile));
-      } catch (_) {}
-
+      nameInput.value = renamePlayer(nameInput.value);
       import('./Toast.js').then(module => {
-        module.showToast(i18n.t('sidebar.name_updated', { name: newName }));
+        module.showToast(i18n.t('sidebar.name_updated', { name: nameInput.value }));
       });
     });
 

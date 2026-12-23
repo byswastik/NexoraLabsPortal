@@ -22,7 +22,7 @@ import { analytics } from './utils/analytics.js';
 import { FocusTrap, announcer } from './utils/a11y.js';
 import { icon } from './utils/icons.js';
 import { StarRoad } from './utils/starRoad.js';
-import { PLAIN_AVATARS, PERSON_ICON, heroes, heroPicture, currentAvatar, wearAvatar, newHeroes } from './utils/avatars.js';
+import { PLAIN_AVATARS, PERSON_ICON, heroes, heroPicture, currentAvatar, wearAvatar, renamePlayer, newHeroes } from './utils/playerProfile.js';
 import { buildProgressBackup, readProgressBackup, restoreProgress } from './utils/progress.js';
 import { downloadText } from './utils/download.js';
 import { showToast } from './components/Toast.js';
@@ -376,8 +376,12 @@ window.openProfileModal = function(options = {}) {
       <div class="profile-head">
         <span class="profile-face" id="profile-face" aria-hidden="true">${wearing.markup}</span>
         <div>
-          <span class="profile-eyebrow">${escapeHtml(i18n.t('profile.title'))}</span>
-          <h2 id="profile-modal-title" class="profile-modal-title">${escapeHtml(profile.username || i18n.t('common.share.player'))}</h2>
+          <h2 id="profile-modal-title" class="profile-eyebrow">${escapeHtml(i18n.t('profile.title'))}</h2>
+          <label class="profile-name-edit">
+            <input type="text" id="profile-modal-name" maxlength="15" size="15" autocomplete="nickname" spellcheck="false"
+                   value="${escapeHtml(profile.username || '')}" aria-label="${escapeHtml(i18n.t('sidebar.username_aria'))}">
+            ${icon('pencil', 16)}
+          </label>
         </div>
       </div>
 
@@ -429,6 +433,15 @@ window.openProfileModal = function(options = {}) {
     }
     chooseAvatar(card);
   });
+
+  const nameBox = modal.querySelector('#profile-modal-name');
+  nameBox.addEventListener('change', () => {
+    nameBox.value = renamePlayer(nameBox.value);
+    const inMenu = document.getElementById('profile-name-input');
+    if (inMenu) inMenu.value = nameBox.value;
+    showToast(i18n.t('sidebar.name_updated', { name: nameBox.value }));
+  });
+  nameBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') nameBox.blur(); });
 
   modal.querySelector('#profile-backup-save').addEventListener('click', async () => {
     downloadText(`nexoraplay-progress-${new Date().toISOString().slice(0, 10)}.json`, await buildProgressBackup());
