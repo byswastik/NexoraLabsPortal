@@ -1,0 +1,261 @@
+/**
+ * What an AI tool hands over becomes a game: chat answers, React components, projects, archives.
+ * Also the stand-ins for the parts of the browser a game's frame does not have.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+import { prepareGame, readFiles } from '../portal/creator/prepareGame.js';
+import { loadBabel, loadIcons } from '../portal/creator/buildGame.js';
+import { loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
+import { nameFromFile } from '../portal/creator/takeGame.js';
+import { STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
+import { compileSandboxedCartridge } from '../portal/cartridge/cartridgeValidator.js';
+import { inlineModules } from '../portal/cartridge/libraryLoader.js';
+import { GAME_MODULES } from '../shared/game-modules.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const maker = path.join(root, 'public/vendor/maker');
+const text = (p) => fs.readFileSync(path.join(maker, p), 'utf8');
+
+const box = vm.createContext({ console });
+Object.assign(box, { globalThis: box, window: box, self: box });
+vm.runInContext(text('babel.min.js'), box);
+loadBabel(box.Babel);
+loadIcons(JSON.parse(text('lucide-icons.json')));
+const { compile } = await import(path.join(maker, 'tailwind/lib.mjs'));
+loadTailwind({ compile, theme: text('tailwind/theme.css'), preflight: text('tailwind/preflight.css') });
+
+let passed = 0;
+async function check(name, fn) {
+  try {
+    await fn();
+  } catch (err) {
+    console.error(`  ✘ ${name}`);
+    throw err;
+  }
+  passed += 1;
+  console.log(`  ✔ ${name}`);
+}
+const fails = async (input) => prepareGame(input).then(() => assert.fail('should be refused'), (e) => e);
+const PAGE = '<!DOCTYPE html>\n<html><head><title>Orbit</title></head><body><canvas></canvas><script>let a = 1;</script></body></html>';
+
+console.log('What an AI tool hands over');
+
+await check('a plain page is left exactly as it is', async () => {
+  assert.equal((await prepareGame({ text: PAGE })).html, PAGE);
+});
+
+await check('a whole chat answer: the page is taken out of it', async () => {
+  const { html } = await prepareGame({ text: `Sure! Here is the game:\n\n\`\`\`html\n${PAGE}\n\`\`\`\n\nWant me to add sound?\n\n\`\`\`bash\nnpx serve\n\`\`\`` });
+  assert.equal(html, PAGE);
+  assert.equal((await prepareGame({ text: `Here you go:\n${PAGE}\nHave fun!` })).html, PAGE, 'also when the fences got lost');
+  assert.equal((await prepareGame({ text: `${PAGE}\n\`\`\`\nHow to play: arrows` })).html, PAGE);
+});
+
+await check('an answer with three files becomes one page', async () => {
+  const { html } = await prepareGame({ text: '**index.html**\n```html\n<!DOCTYPE html><html><head><link rel="stylesheet" href="style.css"></head><body><script src="script.js"></script></body></html>\n```\n**style.css**\n```css\nbody { color: tomato; }\n```\n**script.js**\n```javascript\nconst end = "</script>";\n```' });
+  assert.match(html, /<style>\s*body \{ color: tomato; \}\s*<\/style>/);
+  assert.match(html, /const end = "<\\\/script>";/);
+  assert.ok(!/href="style\.css"|src="script\.js"/.test(html));
+});
+
+await check('a React component plays: compiled, mounted, styled, with its icons', async () => {
+  const { html, title } = await prepareGame({ text: `"use client"
+import React, { useState } from 'react';
+import { Play, Github as Mark } from 'lucide-react';
+import { Card } from '@/components/ui/card';
+interface P { x: number }
+export default function SnakeRush() {
+  const [p] = useState<P>({ x: 1 });
+  return <div className="min-h-screen bg-slate-900 p-4 hover:bg-black"><h1>Snake Rush</h1><Card>{p.x}</Card><Play size={20}/><Mark/></div>;
+}` });
+  assert.equal(title, 'Snake Rush');
+  assert.match(html, /\.p-4 \{/);
+  assert.match(html, /import \* as \w+ from "react"/);
+  assert.match(html, /"Play":\[\[/);
+  assert.match(html, /"Github":\[\[/, 'an icon that no longer exists gets a drawing too');
+  assert.ok(!/interface P|useState<P>/.test(html), 'types are gone');
+  const script = /<script type="module">([\s\S]*?)<\/script>/.exec(html)[1];
+  new vm.Script(script.replace(/^import .*$/gm, '')); // it can be read
+});
+
+await check('a component without its import lines or its export', async () => {
+  const { html } = await prepareGame({ text: 'const Tile = ({ n }) => <b>{n}</b>;\nconst MemoryGame = () => {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}><Tile n={n} /></button>;\n};' });
+  assert.match(html, /exports\.default = /);
+  assert.match(html, /require\("react"\)/);
+});
+
+await check('a page with Babel, Tailwind and Lucide from a CDN', async () => {
+  const { html } = await prepareGame({ text: `<!DOCTYPE html><html><head><script src="https://cdn.tailwindcss.com"></script><script>tailwind.config = { theme: { extend: { colors: { neon: { 500: '#0ff' } }, keyframes: { pop: { '0%': { opacity: 0 } } }, animation: { pop: 'pop 1s infinite' } } } }</script><script src="https://unpkg.com/lucide@latest"></script></head>
+<body class="bg-black/50 animate-pop"><i data-lucide="rotate-ccw"></i><div id="root"></div><script src="https://unpkg.com/react@18/umd/react.production.min.js"></script><script src="https://unpkg.com/@babel/standalone/babel.min.js"></script><script type="text/babel">const App = () => <p className="text-neon-500">hi</p>;
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);</script><script>lucide.createIcons();</script></body></html>` });
+  assert.ok(!/tailwindcss\.com"|babel\.min|text\/babel|tailwind\.config/.test(html));
+  assert.match(html, /React\.createElement\("p"/);
+  assert.match(html, /--color-neon-500: #0ff/);
+  assert.match(html, /@keyframes pop/);
+  assert.match(html, /"rotate-ccw":\[\[/);
+});
+
+await check('a game\'s own "* { padding: 0 }" does not win over its Tailwind classes', async () => {
+  const { html } = await prepareGame({ text: '<!DOCTYPE html><html><head><script src="https://cdn.tailwindcss.com"></script><style>* { padding: 0; }</style></head><body class="p-4"></body></html>' });
+  assert.ok(!/@layer (?:base|utilities)/.test(html), 'version 3 pages get styles without layers');
+});
+
+await check('old opacity classes are translated', () => {
+  assert.equal(modernOpacity('class="bg-black bg-opacity-50 p-2"').replace(/\s+/g, ' '), 'class="bg-black/50 p-2"');
+  assert.equal(modernOpacity("'bg-red-500 hover:bg-opacity-75'"), "'bg-red-500 hover:bg-red-500/75'");
+  assert.match(themeFrom({ theme: { extend: { fontFamily: { game: ['Press Start 2P', 'monospace'] }, colors: { ink: { DEFAULT: '#111' } } } } }), /--font-game: "Press Start 2P", monospace;[\s\S]*|--color-ink: #111/);
+});
+
+await check('a whole project: folders, TypeScript, styles, pictures', async () => {
+  const { html } = await prepareGame({ files: [
+    { name: 'index.html', text: '<!DOCTYPE html><html><head></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>' },
+    { name: 'src/main.tsx', text: "import { createRoot } from 'react-dom/client';\nimport App from './App';\nimport './index.css';\ncreateRoot(document.getElementById('root')!).render(<App />);" },
+    { name: 'src/App.tsx', text: "import hero from './assets/hero.png';\nimport { speed } from '@/lib/speed';\nexport default function App() { return <img className='p-8' alt={String(speed)} src={hero} />; }" },
+    { name: 'src/lib/speed.ts', text: 'export const speed: number = 7;' },
+    { name: 'src/index.css', text: '@tailwind base;\n@tailwind utilities;\nbody { margin: 3px; }' },
+    { name: 'src/assets/hero.png', dataUrl: 'data:image/png;base64,AAAA' }
+  ] });
+  for (const piece of ['data:image/png;base64,AAAA', 'speed = 7', 'margin: 3px', '.p-8 {']) assert.ok(html.includes(piece), piece);
+  assert.ok(!html.includes('src="/src/main.tsx"'));
+});
+
+await check('a script without a page gets one, with its canvas and its library', async () => {
+  const one = (await prepareGame({ text: "const canvas = document.getElementById('gameCanvas');\nconst ctx = canvas.getContext('2d');" })).html;
+  assert.match(one, /<canvas id="gameCanvas"/);
+  const two = (await prepareGame({ text: 'function setup() { createCanvas(400, 400); }\nfunction draw() { background(0); }' })).html;
+  assert.match(two, /src="\/vendor\/classic\/p5\.min\.js"/);
+});
+
+await check('what cannot work is said, with the name of the thing', async () => {
+  assert.deepEqual({ ...await fails({ text: "import { LineChart } from 'recharts';\nexport default () => <LineChart />;" }) }, { code: 'needs_library', params: { name: 'recharts' } });
+  assert.deepEqual({ ...await fails({ text: '<!DOCTYPE html><html><body><script src="game.js"></script></body></html>' }) }, { code: 'needs_file', params: { name: 'game.js' } });
+  const cut = await fails({ text: "import React from 'react';\nexport default function A() {\n  return <div>\n    <b>" });
+  assert.equal(cut.code, 'code_broken');
+  assert.equal(cut.params.line, 4);
+  assert.equal((await fails({ text: 'Can you make me a game about cats?' })).code, 'not_playable');
+  const texts = {};
+  for (const lang of ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja']) texts[lang] = (await import(`../portal/utils/locales/${lang}.js`)).default;
+  for (const [lang, t] of Object.entries(texts)) for (const key of ['needs_library', 'needs_file', 'code_broken', 'bad_zip', 'too_big', 'try_again', 'not_playable']) assert.ok(t.creator[key], `${lang} ${key}`);
+});
+
+/** A small archive writer, so that the reader is tested against real bytes. */
+function zip(files) {
+  const parts = [];
+  const list = [];
+  let at = 0;
+  for (const [name, body, stored] of files) {
+    const raw = Buffer.from(body);
+    const data = stored ? raw : zlib.deflateRawSync(raw);
+    const n = Buffer.from(name);
+    const head = Buffer.alloc(30);
+    head.writeUInt32LE(0x04034b50, 0); head.writeUInt16LE(stored ? 0 : 8, 8); head.writeUInt32LE(data.length, 18); head.writeUInt32LE(raw.length, 22); head.writeUInt16LE(n.length, 26);
+    const dir = Buffer.alloc(46);
+    dir.writeUInt32LE(0x02014b50, 0); dir.writeUInt16LE(stored ? 0 : 8, 10); dir.writeUInt32LE(data.length, 20); dir.writeUInt32LE(raw.length, 24); dir.writeUInt16LE(n.length, 28); dir.writeUInt32LE(at, 42);
+    parts.push(head, n, data);
+    list.push(dir, n);
+    at += 30 + n.length + data.length;
+  }
+  const end = Buffer.alloc(22);
+  const size = list.reduce((s, b) => s + b.length, 0);
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(size, 12); end.writeUInt32LE(at, 16);
+  return new File([Buffer.concat([...parts, ...list, end])], 'space-dodger (2).zip', { type: 'application/zip' });
+}
+
+await check('a .zip is opened, its outer folder and its clutter left out', async () => {
+  const files = await readFiles([zip([['dodger/index.html', PAGE], ['dodger/js/a.js', 'let b = 2;', true], ['dodger/node_modules/x/i.js', 'no'], ['dodger/package.json', '{}'], ['dodger/pic.png', 'abc']])]);
+  assert.deepEqual(files.map((f) => f.name), ['index.html', 'js/a.js', 'pic.png']);
+  assert.equal(files[0].text, PAGE);
+  assert.equal(files[2].dataUrl, 'data:image/png;base64,YWJj');
+  assert.equal((await readFiles([new File(['nonsense'], 'a.zip')]).catch((e) => e)).code, 'bad_zip');
+});
+
+await check('files name the game only when their name says something', () => {
+  assert.equal(nameFromFile('space-dodger (2).zip'), 'space dodger');
+  for (const dull of ['index.html', 'App.tsx', 'download (3).html', 'game.js']) assert.equal(nameFromFile(dull), '', dull);
+});
+
+await check('modules come with everything they import, and nothing else', async () => {
+  const real = globalThis.fetch;
+  const read = [];
+  globalThis.fetch = async (url) => {
+    const file = path.join(root, 'public', new URL(url).pathname);
+    read.push(new URL(url).pathname);
+    return { ok: fs.existsSync(file), text: async () => fs.readFileSync(file, 'utf8') };
+  };
+  try {
+    const html = await inlineModules('<script type="importmap">{"imports":{"phaser":"x"}}</script><script type="module">import {EffectComposer} from "three/addons/postprocessing/EffectComposer.js"; const s = "tone";</script>', 'https://x.example');
+    assert.ok(read.includes('/vendor/three.module.min.js') && read.includes('/vendor/three-addons/shaders/CopyShader.js'));
+    assert.ok(!read.some((r) => /phaser|tone/.test(r)));
+    assert.match(html, /from \\"three\/addons\/shaders\/CopyShader\.js\\"/);
+    read.length = 0;
+    await inlineModules('<script type="importmap">{}</script><script type="module">import {createRoot} from "react-dom/client";</script>', 'https://x.example');
+    assert.deepEqual([...read].sort(), ['/vendor/classic/react-dom.min.js', '/vendor/classic/react.min.js']);
+  } finally {
+    globalThis.fetch = real;
+  }
+  for (const [name, m] of Object.entries(GAME_MODULES)) if (!m.same) assert.ok(fs.existsSync(path.join(root, 'public', m.esm || m.umd)), name);
+});
+
+console.log('The frame a made game runs in');
+
+/** The stand-ins in a make-believe frame whose own storage throws, as in the real one. */
+function frame(save, note) {
+  const sent = [];
+  const win = {
+    parent: { postMessage: (m) => sent.push(JSON.parse(JSON.stringify(m))) },
+    addEventListener() {},
+    document: { addEventListener() {}, body: null },
+    DOMException, Date, setTimeout, clearTimeout, Object, String, Proxy, Error
+  };
+  Object.defineProperty(win, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+  win.window = win;
+  const script = withSavedState(STAND_INS_SCRIPT, save, note).replace(/^<script>|<\/script>$/g, '');
+  vm.runInContext(script, vm.createContext(win));
+  return { win, sent, run: (code) => vm.runInContext(code, win) };
+}
+
+await check('localStorage works, starts with what was saved, and tells the page about changes', async () => {
+  const f = frame({ best: '42' });
+  assert.equal(f.run('localStorage.getItem("best")'), '42');
+  assert.equal(f.run('localStorage.best'), '42');
+  assert.equal(f.run('localStorage.getItem("none")'), null);
+  f.run('localStorage.setItem("best", 50); localStorage.level = 3');
+  assert.deepEqual(f.sent[0], { type: 'NEXORA_CARTRIDGE_SAVE', payload: { data: { best: '50' } } }, 'the first change goes out at once');
+  assert.deepEqual(f.run('Object.keys(localStorage).join()'), 'best,level');
+  assert.equal(f.run('localStorage.length'), 2);
+  await new Promise((r) => setTimeout(r, 450));
+  assert.deepEqual(f.sent.at(-1).payload.data, { best: '50', level: '3' });
+  assert.throws(() => f.run('localStorage.setItem("x", "y".repeat(300000))'), { name: 'QuotaExceededError' });
+  f.run('delete localStorage.level; localStorage.clear()');
+  assert.equal(f.run('localStorage.length'), 0);
+});
+
+await check('Claude\'s own storage, cookies and dialogs', async () => {
+  const f = frame({ hi: '9' });
+  assert.equal((await f.run('storage.get("hi")')).value, '9');
+  await assert.rejects(f.run('storage.get("nope")'));
+  assert.equal(f.run('document.cookie = "a=1; path=/"; document.cookie = "b=2"; document.cookie'), 'a=1; b=2');
+  assert.equal(f.run('confirm("Play again?")'), true);
+  assert.equal(f.run('prompt("Your name?", "Ada")'), 'Ada');
+  f.run('alert("Game over")');
+  assert.deepEqual(f.sent.at(-1), { type: 'NEXORA_CARTRIDGE_NOTE', payload: { text: 'Game over' } });
+  assert.throws(() => f.run('new Worker("x")'), /not available/);
+});
+
+await check('a save cannot break out of the page, and rubbish becomes an empty save', () => {
+  const html = compileSandboxedCartridge(PAGE, { portalOrigin: 'https://x.example' }).compiledHtml;
+  const out = withSavedState(html, { a: '</script><b>', b: "$&$'" }, '</script>');
+  assert.equal(out.match(/<\/script>/g).length, html.match(/<\/script>/g).length);
+  assert.ok(out.includes("$&$'"));
+  assert.deepEqual(tidySave([1]), {});
+  assert.deepEqual(tidySave({ a: 1, b: 'x' }), { b: 'x' });
+  assert.deepEqual(tidySave({ a: 'x'.repeat(300000) }), {});
+  assert.match(saveSlotFor('Cart_Ab-1'), /^[a-z0-9-]{1,64}$/);
+});
+
+console.log(`\n${passed} made-game checks passed.`);

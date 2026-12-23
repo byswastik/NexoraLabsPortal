@@ -295,13 +295,98 @@ async function run() {
     });
 
     await step('A three.js game with modules from a CDN plays', async () => {
+      const from = problems.length;
       await uploadGame(page, 'three-cube.html');
       await page.waitForTimeout(3500);
       const frames = await page.frameLocator('#nexora-cartridge-frame').locator('body').evaluate(() => Number(document.body.dataset.frames || 0), null, { timeout: 8000 });
       await shot(page, 'private-play-three');
-      expect(frames > 2, `the scene drew ${frames} times`);
+      if (frames <= 2) {
+        // An empty frame says nothing: ask it what it can do.
+        const why = await page.frameLocator('#nexora-cartridge-frame').locator('body').evaluate(async () => ({
+          webgl: Boolean(document.createElement('canvas').getContext('webgl2')),
+          maps: document.querySelectorAll('script[type="importmap"]').length,
+          three: await import('three').then((m) => Object.keys(m).length, (e) => String(e).slice(0, 200))
+        })).catch((e) => String(e).slice(0, 200));
+        throw new Error(`the scene drew ${frames} times; ${JSON.stringify(why)}; ${problems.slice(from).join(' | ').slice(0, 600)}`);
+      }
       await page.goto(`${ORIGIN}/cartridge/${games.phaserLocal}`, { waitUntil: 'networkidle' });
       return `${frames} pictures drawn`;
+    });
+
+    /** What the browser said since `from`, for a step that has to explain an empty frame. */
+    const said = (from) => problems.slice(from).join(' | ').slice(0, 700) || 'no message';
+    const inFrame = () => page.frameLocator('#nexora-cartridge-frame');
+
+    await step('A React component from an AI tool plays, looks right and remembers its best', async () => {
+      const from = problems.length;
+      await uploadGame(page, 'lights-react.tsx');
+      const lamps = inFrame().locator('button[aria-label^="Lamp"]');
+      await lamps.first().waitFor({ timeout: 12000 }).catch(() => { throw new Error(`nothing drawn: ${said(from)}`); });
+      const look = await lamps.first().evaluate((b) => ({ w: b.offsetWidth, radius: getComputedStyle(b).borderRadius, bg: getComputedStyle(document.querySelector('#root > div')).backgroundImage.slice(0, 15), icons: document.querySelectorAll('svg').length }));
+      expect(look.w === 56 && look.radius === '12px' && look.bg.startsWith('linear-gradient') && look.icons === 2, JSON.stringify(look));
+      expect((await page.title()).includes('Lights Out Tower'), `title ${await page.title()}`);
+      for (const n of [3, 8, 12, 19, 23]) await inFrame().locator(`button[aria-label="Lamp ${n}"]`).click();
+      await shot(page, 'private-play-react');
+      const best = await inFrame().locator('#best').innerText();
+      expect(best.trim() === '5', `best after winning: ${best}`);
+      await page.waitForTimeout(700);
+      await page.reload({ waitUntil: 'networkidle' });
+      await inFrame().locator('#best').waitFor({ timeout: 12000 });
+      const kept = (await inFrame().locator('#best').innerText()).trim();
+      expect(kept === '5', `best after a reload of the page: ${kept}`);
+      return `styles and icons in place, best score ${kept} kept`;
+    });
+
+    await step('An older three.js game that saves, says "Game over" and reloads itself', async () => {
+      const from = problems.length;
+      await uploadGame(page, 'classic-three.html');
+      const frames = () => inFrame().locator('body').evaluate(() => Number(document.body.dataset.frames || 0));
+      await page.waitForTimeout(2500);
+      expect(await frames() > 2, `nothing drawn: ${said(from)}`);
+      await shot(page, 'private-play-three-classic');
+      await inFrame().locator('body').evaluate(() => { for (let i = 0; i < 3; i += 1) document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true })); });
+      await inFrame().locator('#nexora-note').waitFor({ timeout: 8000 }).catch(() => {});
+      await shot(page, 'private-play-three-over');
+      await page.waitForTimeout(1500);
+      const now = await inFrame().locator('body').evaluate(() => ({ best: document.getElementById('best')?.textContent, score: document.getElementById('score')?.textContent, frames: Number(document.body.dataset.frames || 0) }));
+      expect(now.best === '3' && now.score === '0' && now.frames > 2, `after its own reload: ${JSON.stringify(now)}; ${said(from)}`);
+      return 'started over by itself with its best score';
+    });
+
+    await step('A whole chat answer with a page, Tailwind and p5.js in it plays', async () => {
+      const from = problems.length;
+      const answer = fs.readFileSync(path.join(fixtures, 'chat-answer.txt'), 'utf8');
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.click('#byog-hero-paste-toggle');
+      await page.fill('#byog-hero-paste-text', answer);
+      await page.click('#byog-hero-paste button[type="submit"]');
+      await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
+      await inFrame().locator('canvas').first().waitFor({ timeout: 12000 }).catch(() => { throw new Error(`no canvas: ${said(from)}`); });
+      const look = await inFrame().locator('#score').evaluate((e) => ({ pos: getComputedStyle(e).position, size: getComputedStyle(e).fontSize, body: getComputedStyle(document.body).backgroundColor }));
+      await shot(page, 'private-play-chat');
+      expect(look.pos === 'fixed' && look.size === '24px' && look.body === 'rgb(6, 40, 61)', JSON.stringify(look));
+      return JSON.stringify(look);
+    });
+
+    await step('A folder of files becomes one game, and a missing library is named', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      const dir = path.join(fixtures, 'folder-game');
+      await page.setInputFiles('#byog-hero-file', ['index.html', 'style.css', 'coin.svg', 'js/main.js', 'js/rules.js'].map((f) => path.join(dir, f)));
+      await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
+      await inFrame().locator('body[data-ready="yes"]').waitFor({ timeout: 12000 });
+      await inFrame().locator('#coin').click();
+      const got = await inFrame().locator('body').evaluate(() => ({ coins: document.getElementById('coins').textContent, drawn: document.getElementById('coin').naturalWidth > 0 }));
+      await shot(page, 'private-play-folder');
+      expect(got.coins === '5' && got.drawn, JSON.stringify(got));
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.setInputFiles('#byog-hero-file', { name: 'chart.jsx', mimeType: 'text/jsx', buffer: Buffer.from("import { LineChart } from 'recharts';\nexport default function Game() { return <LineChart />; }") });
+      const status = page.locator('#byog-hero-status[data-kind="error"]');
+      await status.waitFor({ timeout: 12000 });
+      const words = await status.innerText();
+      await shot(page, 'made-needs-library');
+      expect(words.includes('recharts'), words);
+      await page.goto(`${ORIGIN}/cartridge/${games.phaserLocal}`, { waitUntil: 'networkidle' });
+      return words;
     });
 
     await step('Publish the Phaser game unlisted', async () => {

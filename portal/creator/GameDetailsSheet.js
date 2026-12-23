@@ -15,7 +15,7 @@ import { FocusTrap, announcer } from '../utils/a11y.js';
 import { GAME_TOOLS, publishGame, updateGame, deleteGame, MAX_GAME_HTML_BYTES, canCompress } from './gamesApi.js';
 import { getCreatorName, setCreatorName, buildKeyBackup } from './creatorIdentity.js';
 import { downloadText } from '../utils/download.js';
-import { validateCartridgeHtml } from '../cartridge/cartridgeValidator.js';
+import { GAME_FILE_TYPES } from './fileTypes.js';
 import { i18n } from '../utils/i18n.js';
 import { currentJam, jamById } from '../../shared/jams.js';
 import { jt, themeTitle, themeBrief } from './jamText.js';
@@ -164,7 +164,7 @@ export class GameDetailsSheet {
           <div class="creator-sheet-row">
             <button type="button" class="btn-cyber-outline" data-sheet-replace>${escapeHtml(pt('replace_file'))}</button>
             <span class="creator-replace-name" id="creator-replace-name" aria-live="polite"></span>
-            <input type="file" class="sr-only" id="creator-replace-input" accept=".html,.htm,text/html">
+            <input type="file" class="sr-only" id="creator-replace-input" accept="${GAME_FILE_TYPES}" multiple>
           </div>
         ` : ''}
 
@@ -236,19 +236,19 @@ export class GameDetailsSheet {
     });
 
     el.querySelector('#creator-replace-input')?.addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      const text = await file.text().catch(() => '');
-      const check = validateCartridgeHtml(text, { fallbackTitle: this.game?.title || pt('my_game') });
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      const { takeGame } = await import('./takeGame.js');
+      const made = await takeGame({ files }, this.game?.title || pt('my_game'));
       const nameEl = el.querySelector('#creator-replace-name');
-      if (!check.valid) {
+      if (!made.ok) {
         this.replacementHtml = null;
         if (nameEl) nameEl.textContent = '';
-        this._status(check.error ? friendlyError(check.error) : pt('not_html'), 'error');
+        this._status(made.message, 'error');
         return;
       }
-      this.replacementHtml = check.sanitizedHtml;
-      if (nameEl) nameEl.textContent = pt('will_replace', { name: file.name });
+      this.replacementHtml = made.html;
+      if (nameEl) nameEl.textContent = pt('will_replace', { name: files[0].name });
       this._status('');
     });
 

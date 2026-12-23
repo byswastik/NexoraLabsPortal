@@ -10,11 +10,13 @@ export const STARTER_PROMPT = `Make me a browser game as ONE self-contained inde
 Rules so it runs on NexoraPlay:
 - Everything in one file: HTML, CSS and JavaScript inline. Keep it under 500 KB.
 - No network: no fetch, no external images, fonts or sounds. Draw with canvas or SVG and make sound with the Web Audio API after the first tap or key press.
+- You can keep the best score and progress with localStorage.
 - If you need a library, use one of these and nothing else:
-  - three.js as an ES module: import * as THREE from 'three'; (OrbitControls: 'three/addons/controls/OrbitControls.js', GLTFLoader: 'three/addons/loaders/GLTFLoader.js')
+  - three.js as an ES module: import * as THREE from 'three'; (add-ons like OrbitControls and GLTFLoader: 'three/addons/controls/OrbitControls.js', 'three/addons/loaders/GLTFLoader.js')
   - PixiJS: import * as PIXI from 'pixi.js';
   - Rapier physics: import RAPIER from '@dimforge/rapier3d-compat'; (or '@dimforge/rapier2d-compat')
-  - Phaser 3, p5.js, Matter.js or Howler.js from cdn.jsdelivr.net (NexoraPlay swaps these for local copies)
+  - Phaser 3, p5.js, Matter.js, Howler.js, Tone.js or KAPLAY from cdn.jsdelivr.net (NexoraPlay swaps these for local copies)
+- A React component in one .jsx or .tsx file, with Tailwind classes and lucide-react icons, is fine too.
 - Fill the whole window and handle resizing. Support keyboard (arrows or WASD, space) and touch.
 - Put the game's name in <title>.
 - Show a clear start screen, a score, and a quick restart.

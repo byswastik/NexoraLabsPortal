@@ -14,10 +14,8 @@ import { FocusTrap, announcer } from '../utils/a11y.js';
 import { showToast } from './Toast.js';
 import { i18n } from '../utils/i18n.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
-import {
-  buildCartridgeShareLink,
-  validateCartridgeHtml
-} from '../cartridge/cartridgeValidator.js';
+import { buildCartridgeShareLink } from '../cartridge/cartridgeValidator.js';
+import { GAME_FILE_TYPES, droppedFiles } from '../creator/fileTypes.js';
 import {
   listCartridges,
   saveCartridge,
@@ -28,6 +26,8 @@ import {
   exportVaultBackup,
   restoreVaultBackup
 } from '../cartridge/cartridgeVault.js';
+import { saveSlotFor } from '../cartridge/browserStandIns.js';
+import { StorageVault } from '../utils/storageEngine.js';
 import {
   ANTIGRAVITY_STARTER_PROMPT,
   DEMO_CARTRIDGE_ID,
@@ -222,7 +222,7 @@ export class CartridgeStudioModal {
           </div>
           <div class="byog-dropzone-title">${escapeHtml(st('drop_title'))}</div>
           <div class="byog-dropzone-sub">${escapeHtml(st('drop_sub'))}</div>
-          <input type="file" id="byog-file-input" class="sr-only" accept=".html,.htm,.nxcart,.nxvault,text/html,application/json">
+          <input type="file" id="byog-file-input" class="sr-only" accept="${GAME_FILE_TYPES},.nxcart,.nxvault,application/json" multiple>
         </div>
 
         <div class="byog-quick-actions">
@@ -312,19 +312,21 @@ export class CartridgeStudioModal {
     announcer.announce(message, 'polite');
   }
 
-  async _handleIncomingFile(file) {
+  /** One backup file, or everything that belongs to one game. */
+  async _handleIncomingFiles(files, { backup = false } = {}) {
+    const file = files?.[0];
     if (!file) return;
     const name = String(file.name || '').toLowerCase();
     let text = '';
     try {
-      text = await file.text();
+      if (backup || /\.nx(?:vault|cart)$/.test(name)) text = await file.text();
     } catch (_) {
       this._setStatus(st('read_failed'), 'error');
       return;
     }
 
     try {
-      if (name.endsWith('.nxvault')) {
+      if (backup || name.endsWith('.nxvault')) {
         const res = await restoreVaultBackup(text);
         await this.refreshData();
         const restoredMsg = st('restored', { count: res.restoredCount });
@@ -346,17 +348,16 @@ export class CartridgeStudioModal {
         return;
       }
 
-      // Standard single-file HTML cartridge
-      const fallbackTitle = file.name.replace(/\.(html?|txt)$/i, '').replace(/[-_]+/g, ' ').trim() || st('default_title');
-      const check = validateCartridgeHtml(text, { fallbackTitle });
-      if (!check.valid) {
-        this._setStatus(check.error ? friendlyError(check.error) : st('not_html'), 'error');
+      const { takeGame } = await import('../creator/takeGame.js');
+      const game = await takeGame({ files }, st('default_title'));
+      if (!game.ok) {
+        this._setStatus(game.message, 'error');
         return;
       }
       const saved = await saveCartridge({
-        title: check.title,
+        title: game.title,
         author: 'Local Creator',
-        html: check.sanitizedHtml,
+        html: game.html,
         source: 'html-drop'
       });
       await this.refreshData();
@@ -464,6 +465,7 @@ export class CartridgeStudioModal {
           this._launchCartridge(id);
         } else if (action === 'delete') {
           await deleteCartridge(id);
+          StorageVault.delete('game_saves', saveSlotFor(id)).catch(() => {});
           await this.refreshData();
           this._setStatus(st('removed', { title: cart.title }), 'info');
         } else if (action === 'export') {
@@ -500,10 +502,10 @@ export class CartridgeStudioModal {
     this.element.addEventListener('change', (e) => {
       const target = e.target;
       if (target && target.id === 'byog-file-input' && target.files && target.files[0]) {
-        this._handleIncomingFile(target.files[0]);
+        this._handleIncomingFiles(Array.from(target.files));
         target.value = '';
       } else if (target && target.id === 'byog-vault-file-input' && target.files && target.files[0]) {
-        this._handleIncomingFile(target.files[0]);
+        this._handleIncomingFiles([target.files[0]], { backup: true });
         target.value = '';
       }
     });
@@ -526,8 +528,8 @@ export class CartridgeStudioModal {
       if (!zone) return;
       e.preventDefault();
       zone.classList.remove('is-dragover');
-      const file = e.dataTransfer?.files?.[0];
-      if (file) this._handleIncomingFile(file);
+      if (!e.dataTransfer?.files?.length) return;
+      droppedFiles(e.dataTransfer).then((files) => this._handleIncomingFiles(files)).catch(() => this._setStatus(st('read_failed'), 'error'));
     });
   }
 

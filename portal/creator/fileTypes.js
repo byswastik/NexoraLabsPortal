@@ -1,0 +1,28 @@
+/** What a file box or a drop may hand over. Small on purpose: the home page loads this file. */
+
+export const GAME_FILE_TYPES = '.html,.htm,.jsx,.tsx,.js,.mjs,.ts,.css,.json,.txt,.md,.zip,.svg,.png,.jpg,.jpeg,.gif,.webp,.mp3,.ogg,.wav,text/html';
+
+/** Parts of a project folder that are never the game. */
+export const IGNORED = /(?:^|\/)(?:node_modules|\.git|__MACOSX|dist|build|\.next)\/|(?:^|\/)\.[^/]*$|(?:package-lock|tsconfig[^/]*|package|components)\.json$|(?:^|\/)(?:README|LICENSE)[^/]*$|(?:vite|eslint|postcss|next)\.config\.\w+$|\.d\.ts$/i;
+
+/** Files of a drop, looking into dropped folders where the browser lets us. */
+export async function droppedFiles(dataTransfer) {
+  const entries = Array.from(dataTransfer?.items || []).map((i) => i.webkitGetAsEntry?.()).filter(Boolean);
+  if (!entries.some((e) => e.isDirectory)) return Array.from(dataTransfer?.files || []);
+  const out = [];
+  const walk = async (entry, path) => {
+    if (out.length > 400 || IGNORED.test(`${path}${entry.name}${entry.isDirectory ? '/' : ''}`)) return;
+    if (entry.isFile) {
+      const file = await new Promise((ok, no) => entry.file(ok, no));
+      Object.defineProperty(file, 'path', { value: `${path}${entry.name}`, configurable: true });
+      out.push(file);
+      return;
+    }
+    const reader = entry.createReader();
+    for (let batch = await new Promise((ok, no) => reader.readEntries(ok, no)); batch.length; batch = await new Promise((ok, no) => reader.readEntries(ok, no))) {
+      for (const child of batch) await walk(child, `${path}${entry.name}/`);
+    }
+  };
+  for (const entry of entries) await walk(entry, '');
+  return out;
+}

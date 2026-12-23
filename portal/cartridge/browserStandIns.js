@@ -1,0 +1,157 @@
+/**
+ * Parts of the browser that a frame without an origin does not have. Reading `localStorage` there
+ * throws, so a game that only wanted its best score stopped at that line; `alert` and `confirm` do
+ * nothing, so "Play again?" was always answered with no. The frame gets stand-ins before the game
+ * runs: storage that the page around it keeps per game, and small messages in place of the dialogs.
+ *
+ * SAVE_SLOT and NOTE_SLOT are filled in by withSavedState() each time the game starts.
+ */
+export const MAX_SAVE_CHARS = 200_000;
+const SAVE_SLOT = '/*nexora-save*/{}';
+const NOTE_SLOT = '/*nexora-note*/""';
+
+export const STAND_INS_SCRIPT = `<script>
+(function () {
+  'use strict';
+  var LIMIT = ${MAX_SAVE_CHARS};
+  function tell(type, payload) {
+    try { window.parent.postMessage({ type: type, payload: payload }, '*'); } catch (_) {}
+  }
+
+  function makeStorage(start, onChange) {
+    var data = Object.create(null);
+    Object.keys(start).forEach(function (k) { data[k] = String(start[k]); });
+    function size() {
+      var n = 0;
+      for (var k in data) n += k.length + data[k].length;
+      return n;
+    }
+    var api = {
+      getItem: function (k) { k = String(k); return k in data ? data[k] : null; },
+      setItem: function (k, v) {
+        k = String(k); v = String(v);
+        if (size() - (k in data ? k.length + data[k].length : 0) + k.length + v.length > LIMIT) {
+          throw new DOMException('The game wants to save more than fits.', 'QuotaExceededError');
+        }
+        if (data[k] === v) return;
+        data[k] = v;
+        onChange(data);
+      },
+      removeItem: function (k) { k = String(k); if (k in data) { delete data[k]; onChange(data); } },
+      clear: function () { data = Object.create(null); onChange(data); },
+      key: function (i) { var ks = Object.keys(data); return i in ks ? ks[i] : null; }
+    };
+    return new Proxy(api, {
+      get: function (_t, k) {
+        if (k === 'length') return Object.keys(data).length;
+        if (typeof k === 'symbol') return undefined;
+        return k in api ? api[k] : data[k];
+      },
+      set: function (_t, k, v) { api.setItem(k, v); return true; },
+      has: function (_t, k) { return k in api || k in data; },
+      deleteProperty: function (_t, k) { api.removeItem(k); return true; },
+      ownKeys: function () { return Object.keys(data); },
+      getOwnPropertyDescriptor: function (_t, k) {
+        return k in data ? { value: data[k], writable: true, enumerable: true, configurable: true } : undefined;
+      }
+    });
+  }
+
+  var last = 0, timer = 0, latest = null;
+  function send() { timer = 0; last = Date.now(); tell('NEXORA_CARTRIDGE_SAVE', { data: Object.assign({}, latest) }); }
+  function keep(data) {
+    latest = data;
+    if (timer) return;
+    // The first change goes out at once, so a score saved right before a reload is not lost.
+    var wait = 400 - (Date.now() - last);
+    if (wait <= 0) send(); else timer = setTimeout(send, wait);
+  }
+  window.addEventListener('pagehide', function () { if (timer) { clearTimeout(timer); send(); } });
+
+  function put(target, name, value) {
+    try { Object.defineProperty(target, name, { value: value, configurable: true, writable: true }); } catch (_) {}
+  }
+  var local = makeStorage(${SAVE_SLOT}, keep);
+  put(window, 'localStorage', local);
+  put(window, 'sessionStorage', makeStorage({}, function () {}));
+  var jar = {};
+  try {
+    Object.defineProperty(document, 'cookie', {
+      configurable: true,
+      get: function () { return Object.keys(jar).map(function (k) { return k + '=' + jar[k]; }).join('; '); },
+      set: function (line) {
+        var m = /^\\s*([^=;]+)=([^;]*)/.exec(String(line));
+        if (m) jar[m[1].trim()] = m[2];
+      }
+    });
+  } catch (_) {}
+
+  // The storage that games made in a Claude artifact use: the same store, answered with promises.
+  put(window, 'storage', {
+    get: async function (k) {
+      var v = local.getItem(k);
+      if (v === null) throw new Error('Key not found: ' + k);
+      return { key: String(k), value: v, shared: false };
+    },
+    set: async function (k, v) { local.setItem(k, v); return { key: String(k), value: String(v), shared: false }; },
+    delete: async function (k) { local.removeItem(k); return { key: String(k), deleted: true, shared: false }; },
+    list: async function (prefix) {
+      return { keys: Object.keys(local).filter(function (k) { return k.indexOf(prefix || '') === 0; }), prefix: prefix, shared: false };
+    }
+  });
+
+  // Code in its own thread is not available in this frame. Saying so at once lets libraries such as
+  // Tone.js go on without it; a thread that silently never answers would leave the music waiting.
+  put(window, 'Worker', function Worker() { throw new Error('Worker is not available here'); });
+  put(window, 'SharedWorker', undefined);
+
+  var noteTimer = 0;
+  function showNote(text) {
+    text = String(text === undefined ? '' : text).trim().slice(0, 240);
+    if (!text) return;
+    var draw = function () {
+      var el = document.getElementById('nexora-note') || document.createElement('div');
+      el.id = 'nexora-note';
+      el.setAttribute('role', 'status');
+      el.textContent = text;
+      el.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);max-width:min(440px,86vw);z-index:2147483647;padding:12px 18px;border-radius:12px;background:#11131a;color:#fff;font:600 16px/1.4 system-ui,sans-serif;text-align:center;white-space:pre-line;box-shadow:0 8px 30px rgba(0,0,0,.45);pointer-events:none';
+      document.body.appendChild(el);
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(function () { el.remove(); }, 3500);
+    };
+    if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw, { once: true });
+  }
+  put(window, 'alert', function (text) {
+    showNote(text);
+    // Kept by the page too: many games say "Game over" and reload in the same breath.
+    tell('NEXORA_CARTRIDGE_NOTE', { text: String(text === undefined ? '' : text).slice(0, 240) });
+  });
+  put(window, 'confirm', function () { return true; });
+  put(window, 'prompt', function (_text, preset) { return preset === undefined || preset === null || preset === '' ? 'Player' : String(preset); });
+  showNote(${NOTE_SLOT});
+})();
+</script>`;
+
+/** Where a made game's save is kept: with the saves of the built-in games, so backup and reset know it. */
+export const saveSlotFor = (id) => `made-${String(id).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`.slice(0, 64);
+
+const literal = (value) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+
+/** What a game saved, as plain text values, or an empty object when it is not that. */
+export function tidySave(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+  const out = {};
+  let size = 0;
+  for (const [key, value] of Object.entries(data)) {
+    if (typeof value !== 'string') continue;
+    size += key.length + value.length;
+    if (size > MAX_SAVE_CHARS) return {};
+    out[key] = value;
+  }
+  return out;
+}
+
+/** The compiled document with the player's save, and a message that outlived a reload, written in. */
+export function withSavedState(html, save, note = '') {
+  return html.replace(SAVE_SLOT, () => literal(tidySave(save))).replace(NOTE_SLOT, () => literal(String(note)));
+}

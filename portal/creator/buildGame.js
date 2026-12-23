@@ -1,0 +1,434 @@
+/**
+ * Builds one HTML file out of what an AI tool handed over: a React component, a small project, a
+ * page with Babel, Tailwind or Lucide from a CDN. It runs in the maker's browser and stores the
+ * finished code, so players download neither a compiler nor a style generator.
+ * Loaded only when a game needs it, see prepareGame.js.
+ */
+import { GameProblem, localLinks } from './prepareGame.js';
+import { GAME_MODULES, moduleForUrl, tidySpecifier } from '../../shared/game-modules.js';
+import { buildTailwind, modernOpacity, usesTailwindSource } from './buildStyles.js';
+import { SHIMS } from './buildShims.js';
+
+const TOOLS = '/vendor/maker/';
+
+let babelReady = null;
+/** Babel, once per visit. Exported so that a test can hand in its own. */
+export function loadBabel(given) {
+  if (given) babelReady = Promise.resolve(given);
+  babelReady ||= new Promise((resolve, reject) => {
+    const tag = document.createElement('script');
+    tag.src = `${TOOLS}babel.min.js`;
+    tag.onload = () => (globalThis.Babel ? resolve(globalThis.Babel) : reject(new GameProblem('try_again')));
+    tag.onerror = () => { babelReady = null; tag.remove(); reject(new GameProblem('try_again')); };
+    document.head.append(tag);
+  });
+  return babelReady;
+}
+
+let iconsReady = null;
+export function loadIcons(given) {
+  if (given) iconsReady = Promise.resolve(given);
+  iconsReady ||= fetch(`${TOOLS}lucide-icons.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error('icons')))).catch(() => {
+    iconsReady = null;
+    throw new GameProblem('try_again');
+  });
+  return iconsReady;
+}
+
+const CODE = /\.(?:jsx?|mjs|tsx?)$/i;
+const escapeText = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+const inScript = (s) => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+const words = (name) => name.replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/[-_]+/g, ' ').trim();
+
+function join(dir, rel) {
+  const parts = rel.startsWith('/') ? [] : dir.split('/').filter(Boolean);
+  for (const step of rel.split('/')) {
+    if (step === '..') parts.pop();
+    else if (step && step !== '.') parts.push(step);
+  }
+  return parts.join('/');
+}
+const dirOf = (name) => name.split('/').slice(0, -1).join('/');
+
+class Project {
+  constructor(files) {
+    this.files = new Map(files.map((f) => [f.name, f]));
+    this.styles = [];
+    this.sources = [];
+    this.config = '';
+  }
+
+  find(ref, dir = '') {
+    let name = ref.replace(/[?#].*$/, '');
+    try { name = decodeURIComponent(name); } catch (_) { /* a plain % in a name */ }
+    const tries = /^[@~]\//.test(name) ? [`src/${name.slice(2)}`, name.slice(2)] : [join(dir, name), join('', name), join('public', name), join('src', name)];
+    for (const base of tries) {
+      for (const end of ['', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.json', '/index.tsx', '/index.ts', '/index.jsx', '/index.js']) {
+        if (this.files.has(base + end)) return this.files.get(base + end);
+      }
+      // TypeScript projects write `./x.js` for the file x.ts
+      const swapped = base.replace(/\.js(x?)$/, '.ts$1');
+      if (swapped !== base && this.files.has(swapped)) return this.files.get(swapped);
+    }
+    return null;
+  }
+
+  /** The same file by its last name, wherever it lies: answers often leave the folder out. */
+  findLoose(ref, dir) {
+    const exact = this.find(ref, dir);
+    if (exact) return exact;
+    const last = ref.replace(/[?#].*$/, '').split('/').pop();
+    const same = [...this.files.values()].filter((f) => f.name.split('/').pop() === last);
+    return same.length === 1 ? same[0] : null;
+  }
+
+  /** Pictures and sounds named in code or styles become part of it. */
+  withAssets(code, dir) {
+    if (![...this.files.values()].some((f) => f.dataUrl)) return code;
+    const known = /(["'`(])([^"'`()\s<>]+\.(?:svg|png|jpe?g|gif|webp|mp3|ogg|wav|m4a|woff2?|ttf))(?=["'`)])/gi;
+    return code.replace(known, (all, open, ref, at) => {
+      // `import hero from './hero.png'` is a file of its own, see bundle()
+      if (/^(?:data:|https?:|\/\/)/i.test(ref) || /\b(?:from|import)\s*\(?\s*$/.test(code.slice(Math.max(0, at - 12), at))) return all;
+      const file = this.findLoose(ref, dir);
+      return file?.dataUrl ? open + file.dataUrl : all;
+    });
+  }
+}
+
+/** Where the mistake is, for the maker: the first line of code the compiler could not read. */
+function brokenCode(err) {
+  return new GameProblem(err?.loc?.line ? 'code_broken' : 'not_playable', { line: err?.loc?.line || 0 });
+}
+
+function compile(Babel, code, name, options) {
+  const run = (file, presets) => Babel.transform(code, { filename: file, compact: false, comments: false, presets, ...options }).code;
+  const react = ['react', { runtime: options.sourceType === 'script' ? 'classic' : 'automatic' }];
+  const stem = name.replace(CODE, '');
+  try {
+    return run(`${stem}.tsx`, [react, 'typescript']);
+  } catch (first) {
+    // A comparison can read like a type to TypeScript, and an old cast like a tag to JSX.
+    try { return run(`${stem}.jsx`, [react]); } catch (_) { /* the first message is the better one */ }
+    try { return run(`${stem}.ts`, ['typescript']); } catch (_) { /* same */ }
+    throw brokenCode(first);
+  }
+}
+
+const HOOKS = ['useState', 'useEffect', 'useRef', 'useCallback', 'useMemo', 'useReducer', 'useLayoutEffect', 'useContext', 'createContext', 'memo', 'forwardRef', 'Fragment'];
+
+/** Components are often shown without their first lines, or without the last. */
+function completeComponent(code, single) {
+  let out = code.replace(/^\s*(['"])use (?:client|strict)\1;?/, '');
+  if (!/from\s*['"]react['"]|require\(\s*['"]react['"]/.test(out)) {
+    const free = HOOKS.filter((h) => new RegExp(`(?<![.\\w])${h}\\b`).test(out) && !new RegExp(`(?:const|let|var)\\s*\\{[^}]*\\b${h}\\b[^}]*\\}\\s*=\\s*React|function\\s+${h}\\b`).test(out));
+    if (free.length || /\bReact\b/.test(out)) out = `import React${free.length ? `, { ${free.join(', ')} }` : ''} from 'react';${out}`;
+  }
+  if (single && !/\bexport\s+default\b|\bas\s+default\b|module\.exports/.test(out) && !mountsItself(out)) {
+    const names = [...out.matchAll(/^(?:export\s+)?(?:async\s+)?(?:function|class|const|let|var)\s+([A-Z]\w*)/gm)].map((m) => m[1]);
+    const main = names.reverse().find((n) => /^(?:App|Game|Main)$|Game$|App$/.test(n)) || names.find((n) => new RegExp(`function\\s+${n}|${n}\\s*(?::[^=]+)?=\\s*(?:\\(|\\w+\\s*=>|React\\.|memo|function)|class\\s+${n}`).test(out));
+    if (main) out += `\nexport default ${main};`;
+  }
+  return out;
+}
+
+const mountsItself = (code) => /\b(?:createRoot|hydrateRoot)\s*\(|ReactDOM\.render\s*\(/.test(code);
+
+/** The name of a library an import asks for, without a version: `lucide-react@0.263` or a CDN address. */
+function library(ref) {
+  if (/^(?:https?:)?\/\//.test(ref)) {
+    const ours = moduleForUrl(ref);
+    if (ours) return ours;
+    const pkg = /(?:npm\/|esm\.sh\/(?:v\d+\/|stable\/)?|unpkg\.com\/|skypack\.dev\/|npm:)((?:@[\w.-]+\/)?[\w.-]+)(?:@[^/?]+)?(\/[^?]*)?/.exec(ref);
+    return pkg ? pkg[1] : ref;
+  }
+  const plain = ref.replace(/^npm:/, '').replace(/^((?:@[\w.-]+\/)?[\w.-]+)@[^/]+/, '$1');
+  if (plain === 'motion/react' || plain === 'motion') return 'framer-motion';
+  if (plain === 'cannon') return 'cannon-es';
+  return tidySpecifier(plain);
+}
+
+/** Bundles the module `entry` and all it imports into the text of one module script. */
+async function bundle(project, entry, { mount = false } = {}) {
+  const Babel = await loadBabel();
+  const done = new Map();
+  const outside = new Map();
+  let icons = null;
+
+  const need = async (ref, from) => {
+    const dir = dirOf(from);
+    const local = /^(?:\.|\/|[@~]\/|src\/)/.test(ref) ? project.find(ref, dir) : null;
+    if (local) {
+      if (/\.css$/i.test(local.name)) {
+        if (!project.styles.some((s) => s.name === local.name)) project.styles.push({ name: local.name, text: project.withAssets(local.text, dirOf(local.name)) });
+        return '';
+      }
+      await add(local);
+      return local.name;
+    }
+    if (/\.(?:css|scss|less)$/i.test(ref)) return '';
+    const shadcn = /^(?:[@~]|\.{1,2}(?:\/\.\.)*)\/(?:src\/)?components\/ui\/([\w-]+)$/.exec(ref);
+    if (shadcn && SHIMS['nexora/ui']) {
+      if (!SHIMS['nexora/ui'].parts.includes(shadcn[1])) throw new GameProblem('needs_library', { name: `shadcn/ui ${shadcn[1]}` });
+      return shim('nexora/ui');
+    }
+    if (/^[@~]\/(?:src\/)?lib\/utils$/.test(ref)) return shim('clsx');
+    if (/^(?:\.|\/|[@~]\/)/.test(ref)) throw new GameProblem('needs_file', { name: ref.replace(/^[@~.]*\/(?:\.\.\/)*/, '') });
+    const name = library(ref);
+    if (name === 'lucide-react') return shim('lucide-react');
+    if (SHIMS[name]) return shim(name);
+    if (!GAME_MODULES[name]) throw new GameProblem('needs_library', { name: name.replace(/^https?:\/\//, '').slice(0, 60) });
+    if (!outside.has(name)) outside.set(name, `lib${outside.size}`);
+    return name;
+  };
+
+  const shim = async (name) => {
+    if (!done.has(name)) await add({ name, text: SHIMS[name].code, ready: true });
+    return name;
+  };
+
+  const add = async (file) => {
+    if (done.has(file.name)) return;
+    if (file.dataUrl) { done.set(file.name, `module.exports=${JSON.stringify(file.dataUrl)};`); return; }
+    if (/\.json$/i.test(file.name)) {
+      let data;
+      try { data = JSON.parse(file.text); } catch (_) { throw new GameProblem('needs_file', { name: file.name }); }
+      done.set(file.name, `module.exports=${JSON.stringify(data)};`);
+      return;
+    }
+    if (!CODE.test(file.name) && !file.ready) { done.set(file.name, `module.exports=${JSON.stringify(file.text)};`); return; }
+    done.set(file.name, '');
+    let code = file.text;
+    if (!file.ready) {
+      const plain = file.text.replace(/\bimport\.meta\.env\b/g, '({MODE:"production",BASE_URL:"/",PROD:true,DEV:false})').replace(/\bprocess\.env\.NODE_ENV\b/g, '"production"');
+      const source = project.withAssets(completeComponent(plain, file === entry && mount), dirOf(file.name));
+      project.sources.push(source);
+      const wanted = [...source.matchAll(/import\s*(?:\w+\s*,\s*)?\{([^}]*)\}\s*from\s*['"]lucide-react(?:@[^'"]*)?['"]/g)].flatMap((m) => m[1].split(',')).map((n) => n.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]).filter(Boolean);
+      const whole = /import\s*\*\s*as\s+(\w+)\s+from\s*['"]lucide-react/.exec(source)?.[1];
+      if (whole) wanted.push(...[...source.matchAll(new RegExp(`\\b${whole}\\.([A-Z]\\w*)`, 'g'))].map((m) => m[1]));
+      if (wanted.length) icons = new Set([...(icons || []), ...wanted]);
+      code = compile(Babel, source, file.name, { sourceType: 'module', plugins: ['transform-modules-commonjs'] });
+    }
+    const refs = [...new Set([...code.matchAll(/\brequire\(\s*(["'])([^"'\n]+)\1\s*\)/g)].map((m) => m[2]))];
+    const names = new Map();
+    for (const ref of refs) names.set(ref, await need(ref, file.name));
+    done.set(file.name, code.replace(/\brequire\(\s*(["'])([^"'\n]+)\1\s*\)/g, (all, q, ref) => (names.has(ref) ? `require(${JSON.stringify(names.get(ref))})` : all)));
+  };
+
+  await add(entry);
+  if (mount) for (const name of ['react/jsx-runtime', 'react-dom/client']) if (!outside.has(name)) outside.set(name, `lib${outside.size}`);
+  if (icons) {
+    const all = await loadIcons();
+    const used = {};
+    for (const n of icons) {
+      const plain = n.replace(/^Lucide(?=[A-Z])/, '').replace(/Icon$/, '');
+      const drawing = all[n] || all[plain];
+      // A drawing Lucide has dropped (brand marks mostly) becomes a ring: without any, React stops.
+      used[n] = drawing || [['circle', { cx: '12', cy: '12', r: '9' }]];
+    }
+    done.set('lucide-react', done.get('lucide-react').replace('__ICONS__', () => JSON.stringify(used)));
+  }
+
+  return [
+    ...[...outside].map(([name, id]) => `import * as ${id} from ${JSON.stringify(name)};`),
+    `const libs={${[...outside].map(([name, id]) => `${JSON.stringify(name)}:${id}`).join(',')}},made={},parts={`,
+    ...[...done].map(([name, code]) => `${JSON.stringify(name)}(module,exports,require){${code}\n},`),
+    '};',
+    'function require(name){',
+    '  if(!name)return {};',
+    '  if(made[name])return made[name].exports;',
+    '  const module=made[name]={exports:{}};',
+    '  if(libs[name]){const lib=libs[name];module.exports=Object.assign({},lib);if(!("default" in lib))module.exports.default=lib;Object.defineProperty(module.exports,"__esModule",{value:true});}',
+    '  else parts[name](module,module.exports,require);',
+    '  return module.exports;',
+    '}',
+    mount
+      ? `const game=require(${JSON.stringify(entry.name)});const{jsx}=require("react/jsx-runtime");require("react-dom/client").createRoot(document.getElementById("root")).render(jsx(game.default||game,{}));`
+      : `require(${JSON.stringify(entry.name)});`
+  ].join('\n');
+}
+
+const CLASSIC_GLOBALS = [
+  [/\bPhaser\./, 'phaser.min.js'], [/\bTHREE\./, 'three-r159.min.js'], [/\bPIXI\./, 'pixi8.min.js'], [/\bMatter\./, 'matter.min.js'],
+  [/\bnew Howl\b/, 'howler.min.js'], [/\bTone\./, 'tone.min.js'], [/\bcreateCanvas\s*\(/, 'p5.min.js'], [/\bkaplay\s*\(/, 'kaplay.min.js'], [/\bkaboom\s*\(/, 'kaboom.min.js']
+];
+
+const page = ({ title, head = '', body }) => `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+${title ? `<title>${escapeText(title)}</title>\n` : ''}${head}</head>
+<body>
+${body}
+</body>
+</html>
+`;
+
+/** A name from the code: its heading, or the component's own name when it says more than "App". */
+function titleOf(code) {
+  const heading = /<h1\b[^>]*>\s*([^<>{}\n]{3,48}?)\s*<\/h1>/.exec(code)?.[1];
+  if (heading && /[\p{L}\d]/u.test(heading)) return heading.replace(/&\w+;/g, ' ').replace(/^[^\p{L}\d]+|\s+$/gu, '').trim();
+  const name = /export\s+default\s+(?:async\s+)?(?:function\s+|class\s+)?([A-Z]\w+)/.exec(code)?.[1] || '';
+  return /^(?:App|Game|Main|Index|Page|Home|Component)$/.test(name) ? '' : words(name);
+}
+
+function pickEntry(project) {
+  const names = [...project.files.keys()].filter((n) => CODE.test(n) && !/\.config\.\w+$|(?:^|\/)components\/ui\//i.test(n));
+  const best = ['src/main', 'main', 'src/index', 'index', 'src/App', 'App', 'app/page', 'src/app/page', 'game', 'Game', 'script'];
+  for (const stem of best) {
+    const hit = names.find((n) => n.replace(CODE, '') === stem);
+    if (hit) return project.files.get(hit);
+  }
+  if (!names.length) throw new GameProblem('not_playable');
+  return project.files.get(names.sort((a, b) => project.files.get(b).text.length - project.files.get(a).text.length)[0]);
+}
+
+/** A script file without a page around it. */
+async function fromScript(project) {
+  let entry = pickEntry(project);
+  const code = entry.text;
+  const all = [...project.files.values()].filter((f) => CODE.test(f.name)).map((f) => f.text).join('\n');
+  const react = /from\s*['"]react(?:\/|['"])|<\/[A-Za-z][\w.]*>|\/>|\buseState\s*\(/.test(code);
+  const modules = react || /^\s*(?:import\b|export\b)/m.test(code);
+  if (modules) {
+    const mount = react && !mountsItself(code);
+    const body = await bundle(project, entry, { mount });
+    if (react) {
+      return { react, title: titleOf(all), body: `<div id="root"></div>\n<script type="module">\n${inScript(body)}\n</script>` };
+    }
+    return { title: '', body: `${missingElements(all)}<script type="module">\n${inScript(body)}\n</script>` };
+  }
+  const extras = CLASSIC_GLOBALS.filter(([re]) => re.test(code)).slice(0, 2).map(([, file]) => `<script src="/vendor/classic/${file}"></script>\n`).join('');
+  let plain = code;
+  if (/\.tsx?$/i.test(entry.name)) plain = compile(await loadBabel(), code, entry.name, { sourceType: 'script' });
+  for (const f of project.files.values()) if (/\.css$/i.test(f.name)) project.styles.push(f);
+  return { title: '', body: `${missingElements(code)}${extras}<script>\n${inScript(project.withAssets(plain, ''))}\n</script>` };
+}
+
+/** A script alone still expects its canvas and its score line to be on the page. */
+function missingElements(code) {
+  const ids = [...new Set([...code.matchAll(/getElementById\(\s*['"]([\w-]+)['"]\s*\)|querySelector\(\s*['"]#([\w-]+)['"]\s*\)/g)].map((m) => m[1] || m[2]))];
+  const tags = ids.filter((id) => !new RegExp(`\\.id\\s*=\\s*['"]${id}['"]`).test(code)).map((id) => (/canvas|^game$|^c$|board|stage/i.test(id) && /getContext/.test(code) ? `<canvas id="${id}" width="800" height="600"></canvas>\n` : `<div id="${id}"></div>\n`));
+  if (!ids.length && /querySelector\(\s*['"]canvas['"]\s*\)/.test(code)) tags.push('<canvas width="800" height="600"></canvas>\n');
+  return tags.join('');
+}
+
+const TAG = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+const attr = (attrs, name) => new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, 'i').exec(attrs)?.[1] ?? null;
+
+/** A page that needs building: other files, Babel, Tailwind or Lucide. */
+async function fromPage(project, file) {
+  let html = file.text;
+  const dir = dirOf(file.name);
+  for (const link of localLinks(html)) {
+    if (/\.(?:m?js|jsx|tsx?|css)$/i.test(link) && !project.findLoose(link, dir)) throw new GameProblem('needs_file', { name: link });
+  }
+
+  const late = [];
+  const pieces = [];
+  let hasTailwind = /cdn\.tailwindcss\.com|@tailwindcss\/browser/i.test(html);
+  const v4 = /@tailwindcss\/browser/i.test(html);
+  let lucide = false;
+  // Tags are replaced one after another because most of the work waits for something.
+  let at = 0;
+  for (const m of html.matchAll(TAG)) {
+    const [whole, attrs, inner] = m;
+    const src = attr(attrs, 'src');
+    const type = (attr(attrs, 'type') || '').toLowerCase();
+    let out = null;
+    if (src && /cdn\.tailwindcss\.com|@tailwindcss\/browser/i.test(src)) out = '';
+    else if (src && /@babel\/standalone|babel-standalone|babel\.min\.js/i.test(src)) out = '';
+    else if (src && /\/lucide(?:@[^/]*)?(?:\/|$)/i.test(src)) { lucide = true; out = '<!--nexora-icons-->'; }
+    else if (!src && /\btailwind\.config\s*=/.test(inner)) { project.config += `${inner}\n`; out = ''; }
+    else {
+      const local = src && project.findLoose(src, dir);
+      const code = local ? local.text : src ? null : inner;
+      const name = local ? local.name : `${dir ? `${dir}/` : ''}page-${m.index}.jsx`;
+      if (code !== null && (local || type.startsWith('text/babel') || type === 'text/jsx' || type === 'text/typescript' || type === 'module')) {
+        const babel = type.startsWith('text/') || /\.(?:jsx|tsx|ts)$/i.test(name) && Boolean(local);
+        const linked = /^\s*(?:import\b(?!\s*\()|export\b)/m.test(code);
+        const near = /(?:from|import)\s*\(?\s*['"][./@~]/.test(code);
+        project.sources.push(code);
+        if ((babel && linked) || (local && type === 'module') || (type === 'module' && near)) {
+          out = `<script type="module">\n${inScript(await bundle(project, { name, text: code }))}\n</script>`;
+        } else if (babel) {
+          // Babel ran these after the page was read, one by one, all in the page's own scope.
+          late.push(`<script>\n${inScript(compile(await loadBabel(), project.withAssets(code, dirOf(name)), name, { sourceType: 'script' }))}\n</script>`);
+          out = '';
+        } else if (local) {
+          const rest = attrs.replace(/\b(?:src|integrity|crossorigin|async|defer)(?:\s*=\s*(?:"[^"]*"|'[^']*'))?/gi, '').replace(/\s+/g, ' ').trimEnd();
+          const tag = `<script${rest}>\n${inScript(project.withAssets(code, dirOf(name)))}\n</script>`;
+          if (/\bdefer\b/i.test(attrs)) { late.push(tag); out = ''; } else out = tag;
+        }
+      }
+    }
+    if (out === null) out = src ? whole : whole.replace(inner, () => project.withAssets(inner, dir));
+    pieces.push(html.slice(at, m.index), out);
+    at = m.index + whole.length;
+  }
+  html = pieces.join('') + html.slice(at);
+
+  html = html.replace(/<link\b[^>]*>/gi, (tag) => {
+    const href = attr(tag, 'href');
+    if (!href || !/stylesheet/i.test(tag) || /^(?:[a-z]+:|\/\/)/i.test(href)) return tag;
+    const css = project.findLoose(href, dir);
+    if (!css?.text) return tag;
+    if (usesTailwindSource(css.text)) { hasTailwind = true; project.styles.push(css); return ''; }
+    return `<style>\n${project.withAssets(css.text, dirOf(css.name))}\n</style>`;
+  });
+  html = html.replace(/<style\b([^>]*)>([\s\S]*?)<\/style\s*>/gi, (all, attrs, css) => {
+    if (!/text\/tailwindcss/i.test(attrs)) return all;
+    hasTailwind = true;
+    project.styles.push({ name: `page-${project.styles.length}.css`, text: css });
+    return '';
+  });
+  // Everything that is left with a file name in it: <img src>, style attributes, sounds
+  html = html.replace(/<(?!script|\/)[a-z][^>]*>/gi, (tag) => project.withAssets(tag, dir));
+
+  const head = [];
+  const styles = await finishStyles(project, `${html}\n${late.join('\n')}\n${project.sources.join('\n')}`, { hasTailwind, v4 });
+  if (styles) head.push(styles);
+  if (late.length) html = /<\/body\s*>/i.test(html) ? html.replace(/<\/body\s*>/i, (end) => `${late.join('\n')}\n${end}`) : `${html}\n${late.join('\n')}`;
+  if (lucide) {
+    const icons = await loadIcons();
+    const used = {};
+    const byName = new Map(Object.keys(icons).map((n) => [n.toLowerCase(), n]));
+    for (const m of html.matchAll(/["'`]([a-z][a-z0-9-]{1,40})["'`]/g)) {
+      const hit = byName.get(m[1].replace(/-/g, ''));
+      if (hit) used[m[1]] = icons[hit];
+    }
+    html = html.replace('<!--nexora-icons-->', () => `<script>\n${inScript(SHIMS['lucide-page'].code.replace('__ICONS__', () => JSON.stringify(used)))}\n</script>`).replace(/<!--nexora-icons-->/g, '');
+  }
+  if (head.length) {
+    const added = head.join('\n');
+    if (/<\/head\s*>/i.test(html)) html = html.replace(/<\/head\s*>/i, (end) => `${added}\n${end}`);
+    else if (/<html\b[^>]*>/i.test(html)) html = html.replace(/<html\b[^>]*>/i, (start) => `${start}\n${added}`);
+    else html = `${added}\n${html}`;
+  }
+  return { html, title: '' };
+}
+
+async function finishStyles(project, code, { hasTailwind, v4 = false }) {
+  const tailwind = hasTailwind || project.styles.some((s) => usesTailwindSource(s.text));
+  const own = project.styles.map((s) => s.text).join('\n');
+  if (!tailwind) return own.trim() ? `<style>\n${own.replace(/<\/style/gi, '<\\/style')}\n</style>` : '';
+  let config = project.config;
+  for (const f of project.files.values()) if (/(?:^|\/)tailwind\.config\.\w+$/i.test(f.name)) config += `\n${f.text}`;
+  const css = await buildTailwind({ code, styles: own, config, v4: v4 || /@import\s+["']tailwindcss/.test(own), loadBabel });
+  return `<style>\n${css.replace(/<\/style/gi, '<\\/style')}\n</style>`;
+}
+
+/** See prepareGame(): several files, or one that is not a plain page. */
+export async function buildGame(files) {
+  const older = !files.some((f) => /@tailwindcss\/browser|@import\s+["']tailwindcss/.test(f.text || ''));
+  const project = new Project(older ? files.map((f) => (f.text && /-opacity-\d/.test(f.text) ? { ...f, text: modernOpacity(f.text) } : f)) : files);
+  const pages = files.filter((f) => /\.html?$/i.test(f.name)).sort((a, b) => a.name.split('/').length - b.name.split('/').length || (/(^|\/)index\.html?$/i.test(b.name) ? 1 : 0) - (/(^|\/)index\.html?$/i.test(a.name) ? 1 : 0));
+  if (pages.length) return fromPage(project, pages[0]);
+  const made = await fromScript(project);
+  const code = [...project.files.values()].filter((f) => CODE.test(f.name)).map((f) => f.text).join('\n');
+  // Class names in a component mean Tailwind nearly always; its own style sheet says otherwise.
+  const hasTailwind = Boolean(made.react) && /className=/.test(code) && !project.styles.some((s) => s.text.trim() && !usesTailwindSource(s.text));
+  const styles = await finishStyles(project, code, { hasTailwind });
+  const base = made.react ? '<style>html,body{height:100%;margin:0}#root{min-height:100%}</style>\n' : '<style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#101218;color:#f2f3f7;font-family:system-ui,sans-serif}canvas{max-width:100vw;max-height:100vh}</style>\n';
+  return { title: made.title, html: page({ title: made.title, head: `${base}${styles ? `${styles}\n` : ''}`, body: made.body }) };
+}

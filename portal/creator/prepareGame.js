@@ -1,0 +1,204 @@
+/**
+ * Turns whatever an AI tool hands out into the one HTML file a game is here: a whole chat answer
+ * with code blocks in it, a React component, a plain script, a folder of files or a .zip.
+ * Most games are one HTML file already and leave this file untouched; everything that has to be
+ * built is done by buildGame.js, in the maker's own browser, and only then is it loaded.
+ */
+
+import { IGNORED } from './fileTypes.js';
+
+/** Something the maker can act on. `code` names a sentence in the `creator` texts. */
+export class GameProblem extends Error {
+  constructor(code, params = {}) {
+    super(code);
+    this.code = code;
+    this.params = params;
+  }
+}
+
+const CODE_FILE = /\.(?:html?|jsx?|mjs|tsx?|css|json|txt|md|glsl|vert|frag)$/i;
+const ASSET_TYPES = {
+  svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
+  mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf'
+};
+const MAX_TOTAL = 12 * 1024 * 1024;
+
+const extension = (name) => (/\.([a-z0-9]+)$/i.exec(name)?.[1] || '').toLowerCase();
+
+export const looksLikeHtml = (code) => /^\s*(?:<\?xml[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*<(?:!doctype\b|[a-z][a-z0-9-]*[\s/>])/i.test(code);
+
+/** The code blocks of a chat answer, each with its language and, when the answer gives one, a file name. */
+function codeBlocks(text) {
+  const out = [];
+  const fence = /(?:^|\n)([^\n]*)\n?[ \t]*(`{3,}|~{3,})[ \t]*([\w+#-]*)([^\n]*)\n([\s\S]*?)(?:\n[ \t]*\2(?=\s|$)|$)/g;
+  for (let m = fence.exec(text); m; m = fence.exec(text)) {
+    const [, before, , lang, rest, code] = m;
+    const named = /([\w./@-]+\.(?:html?|jsx?|mjs|tsx?|css|json))\b/i;
+    const first = /^\s*(?:\/\/|\/\*|<!--|#)\s*([\w./@-]+\.(?:html?|jsx?|mjs|tsx?|css|json))\b/i.exec(code);
+    const name = named.exec(rest)?.[1] || first?.[1] || (before.length < 90 ? named.exec(before)?.[1] : '') || '';
+    out.push({ lang: lang.toLowerCase(), name: name.replace(/^\.?\//, ''), code });
+    fence.lastIndex -= 1; // the closing line may be the line before the next block
+  }
+  return out;
+}
+
+const LANG_EXT = { html: 'html', htm: 'html', xml: 'html', jsx: 'jsx', tsx: 'tsx', javascript: 'js', js: 'js', typescript: 'ts', ts: 'ts', css: 'css', react: 'jsx' };
+
+const kindOf = (block) => {
+  if (looksLikeHtml(block.code)) return 'html';
+  return LANG_EXT[block.lang] || extension(block.name) || (/^\s*(?:import|export|const|let|var|function|class|\/\/|\/\*|['"]use)/.test(block.code) ? 'js' : '');
+};
+
+/** Files out of a pasted text: usually one, several when the answer spells out several. */
+function filesFromText(text) {
+  const clean = text.replace(/^\uFEFF/, '').trim();
+  if (looksLikeHtml(clean)) return [{ name: 'index.html', text: clean.replace(/(<\/html>)\s*(?:`{3}[\s\S]*)?$/i, '$1') }];
+  const blocks = /(?:`{3}|~{3})/.test(clean) ? codeBlocks(clean).map((b) => ({ ...b, ext: kindOf(b) })).filter((b) => b.ext) : [];
+  if (blocks.length) {
+    const pages = blocks.filter((b) => b.ext === 'html');
+    const longest = (list) => list.reduce((a, b) => (b.code.length > a.code.length ? b : a));
+    // A whole page wins; the other blocks matter only when the page asks for them by name.
+    const names = new Set();
+    const files = [];
+    const main = pages.length ? longest(pages) : null;
+    for (const b of blocks) {
+      if (b.ext === 'html' && b !== main) continue;
+      let name = b === main ? 'index.html' : b.name || { css: 'style.css', js: 'script.js' }[b.ext] || `game.${b.ext}`;
+      const twice = files.find((f) => f.name === name);
+      if (twice) {
+        // The same file given again is a corrected one; without a name keep the longer.
+        if (b.name || b.code.length > twice.text.length) twice.text = b.code;
+        continue;
+      }
+      if (names.has(name)) name = `${names.size}-${name}`;
+      names.add(name);
+      files.push({ name, text: b.code });
+    }
+    return files;
+  }
+  // Some chat tools copy an answer without the fences: the page then starts somewhere in the text.
+  const at = clean.search(/<!doctype html|<html[\s>]/i);
+  if (at > 0) {
+    const end = clean.toLowerCase().lastIndexOf('</html>');
+    return [{ name: 'index.html', text: end > at ? clean.slice(at, end + 7) : clean.slice(at) }];
+  }
+  const jsx = /<[A-Za-z][\w.]*(?:\s[^<>]*)?\/?>/.test(clean) && /\b(?:return|=>|from\s+['"]react)/.test(clean);
+  const typed = /\binterface\s+\w+\s*\{|\btype\s+\w+\s*=|:\s*(?:string|number|boolean|void)\b|\buseState<|\bas const\b/.test(clean);
+  const script = jsx || /^\s*(?:['"]use |import\b|export\b|const\b|let\b|var\b|function\b|class\b|\/\/|\/\*|\(|window\.|document\.|new\b|async\b|kaboom|kaplay)/.test(clean);
+  if (!script || !/[;{}()]/.test(clean)) throw new GameProblem('not_playable');
+  return [{ name: `game.${typed ? 'tsx' : jsx ? 'jsx' : 'js'}`, text: clean }];
+}
+
+async function unzip(buffer) {
+  const view = new DataView(buffer);
+  const bytes = new Uint8Array(buffer);
+  let end = buffer.byteLength - 22;
+  while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end -= 1;
+  if (end < 0) throw new GameProblem('bad_zip');
+  const count = view.getUint16(end + 10, true);
+  let at = view.getUint32(end + 16, true);
+  const out = [];
+  let total = 0;
+  for (let i = 0; i < count && at + 46 <= buffer.byteLength && view.getUint32(at, true) === 0x02014b50; i += 1) {
+    const method = view.getUint16(at + 10, true);
+    const packed = view.getUint32(at + 20, true);
+    const size = view.getUint32(at + 24, true);
+    const nameLength = view.getUint16(at + 28, true);
+    const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
+    const local = view.getUint32(at + 42, true);
+    at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+    if (name.endsWith('/') || IGNORED.test(name) || !wanted(name)) continue;
+    total += size;
+    if (total > MAX_TOTAL) throw new GameProblem('too_big');
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    let data = bytes.subarray(start, start + packed);
+    if (method === 8) data = await inflate(data, size);
+    else if (method !== 0) throw new GameProblem('bad_zip');
+    out.push({ name, blob: new Blob([data]) });
+  }
+  return out;
+}
+
+/** Unpacks one entry, and stops when it turns out larger than the archive said. */
+async function inflate(data, size) {
+  const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const parts = [];
+  let length = 0;
+  for (let r = await reader.read(); !r.done; r = await reader.read()) {
+    length += r.value.length;
+    if (length > size) throw new GameProblem('bad_zip');
+    parts.push(r.value);
+  }
+  return new Uint8Array(await new Blob(parts).arrayBuffer());
+}
+
+const wanted = (name) => CODE_FILE.test(name) || extension(name) in ASSET_TYPES;
+
+async function toDataUrl(blob, type) {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:${type};base64,${btoa(bin)}`;
+}
+
+/** Everything a drop or a file box holds, folders and archives opened. */
+export async function readFiles(list) {
+  let raw = [];
+  let total = 0;
+  for (const file of list) {
+    const name = String(file.path || file.webkitRelativePath || file.name || '').replace(/^\/+/, '');
+    total += file.size || 0;
+    if (total > MAX_TOTAL) throw new GameProblem('too_big');
+    if (/\.zip$/i.test(name) || /zip/.test(file.type || '')) {
+      let inside;
+      try {
+        inside = await unzip(await file.arrayBuffer());
+      } catch (err) {
+        throw err instanceof GameProblem ? err : new GameProblem('bad_zip');
+      }
+      raw.push(...inside);
+    } else if (list.length === 1 || (!IGNORED.test(name) && wanted(name))) {
+      raw.push({ name, blob: file });
+    }
+  }
+  if (!raw.length) throw new GameProblem('not_playable');
+  // A zipped or dropped folder puts its own name in front of every file.
+  const root = /^[^/]+\//.exec(raw[0].name)?.[0];
+  if (root && raw.every((f) => f.name.startsWith(root))) raw = raw.map((f) => ({ ...f, name: f.name.slice(root.length) }));
+  return Promise.all(raw.map(async ({ name, blob }) => {
+    const type = ASSET_TYPES[extension(name)];
+    return type ? { name, dataUrl: await toDataUrl(blob, type) } : { name, text: await blob.text() };
+  }));
+}
+
+const NEEDS_BUILD = /type\s*=\s*["']?text\/(?:babel|jsx|typescript|tailwindcss)|cdn\.tailwindcss\.com|@tailwindcss\/browser|\/lucide(?:@[^"'/]*)?(?:\/|["'])/i;
+
+/** Files of the same folder a page points at: they have to come along, a game is one file here. */
+export function localLinks(html) {
+  const links = new Set();
+  for (const m of html.matchAll(/<(?:script|link|img|audio|video|source)\b[^>]*?\s(?:src|href)\s*=\s*["']([^"'#?]+)(?:[?#][^"']*)?["']/gi)) {
+    const url = m[1].trim();
+    if (!/^(?:[a-z][\w+.-]*:|\/\/|\/vendor\/|\/games\/shared\/|$)/i.test(url)) links.add(url);
+  }
+  return [...links];
+}
+
+/**
+ * @param {{ text?: string, files?: Array<{name: string, text?: string, dataUrl?: string}> }} input
+ * @returns {Promise<{ html: string, title: string }>} the game as one HTML file, and a name for it
+ *   when the code itself gives one. Throws GameProblem with a sentence for the maker.
+ */
+export async function prepareGame({ text, files }) {
+  let all = files;
+  if (all && all.length === 1 && typeof all[0].text === 'string' && !/\.(?:jsx|tsx|ts|mjs)$/i.test(all[0].name)) {
+    text = all[0].text;
+    all = null;
+  }
+  if (!all) all = filesFromText(String(text ?? ''));
+  const page = all.length === 1 && /\.html?$/i.test(all[0].name) ? all[0].text : null;
+  if (page !== null && !NEEDS_BUILD.test(page) && !localLinks(page).some((l) => /\.(?:m?js|jsx|tsx?|css)$/i.test(l))) {
+    return { html: page, title: '' };
+  }
+  const { buildGame } = await import('./buildGame.js');
+  return buildGame(all);
+}

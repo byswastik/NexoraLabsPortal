@@ -42,6 +42,8 @@ import {
   DEMO_CARTRIDGE_ID,
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
+import { withSavedState, tidySave, saveSlotFor } from '../cartridge/browserStandIns.js';
+import { StorageVault } from '../utils/storageEngine.js';
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
 import { getGame, getGameHtml, getCreator, countPlay, likeGame, listGames, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
 import { renderCreatorGrid } from '../creator/creatorCards.js';
@@ -469,7 +471,12 @@ export class CartridgePlayView {
     // document inherits this page's CSP (script-src 'self'), which blocks the cartridge's inline
     // scripts in production. The host page gets the /games/* policy, stays in the same opaque-origin
     // sandbox, and asks for the document once it has loaded (NEXORA_CARTRIDGE_HOST_READY below).
+    // Many games start over by reloading their page, which brings the host page back: it then gets the
+    // document again, with what the game had saved by then.
     this._pendingCartridgeHtml = null;
+    this._reloads = [];
+    this._save = undefined;
+    const saveKey = (game || this.isSavedLocally) && this.cartridge?.id ? saveSlotFor(this.cartridge.id) : '';
     this._hostLoadCount = (this._hostLoadCount || 0);
     const loadIntoFrame = async () => {
       if (!iframe) return;
@@ -482,8 +489,13 @@ export class CartridgePlayView {
       } catch (_) {
         html = this.compiled.compiledHtml;
       }
+      if (this._save === undefined) {
+        const kept = saveKey ? await StorageVault.get('game_saves', saveKey).catch(() => null) : null;
+        this._save = tidySave(kept?.data);
+      }
       if (!iframe.isConnected) return;
       this._pendingCartridgeHtml = html;
+      this._note = null;
       // A new query each time makes Restart load a fresh host document.
       this._hostLoadCount += 1;
       iframe.src = `${CARTRIDGE_HOST_URL}?run=${this._hostLoadCount}`;
@@ -505,10 +517,24 @@ export class CartridgePlayView {
       if (!data || typeof data !== 'object') return;
       if (data.type === 'NEXORA_CARTRIDGE_HOST_READY') {
         if (typeof this._pendingCartridgeHtml === 'string') {
-          const html = this._pendingCartridgeHtml;
-          this._pendingCartridgeHtml = null;
-          postToCartridge({ type: 'NEXORA_CARTRIDGE_HOST_LOAD', html });
+          // A game that does nothing but reload itself is left alone after a few turns.
+          const now = Date.now();
+          this._reloads = this._reloads.filter((t) => now - t < 4000);
+          if (this._reloads.length >= 8) return;
+          this._reloads.push(now);
+          const note = this._note && now - this._note.at < 3000 ? this._note.text : '';
+          this._note = null;
+          postToCartridge({ type: 'NEXORA_CARTRIDGE_HOST_LOAD', html: withSavedState(this._pendingCartridgeHtml, this._save, note) });
         }
+        return;
+      }
+      if (data.type === 'NEXORA_CARTRIDGE_SAVE') {
+        this._save = tidySave(data.payload?.data);
+        if (saveKey) StorageVault.set('game_saves', saveKey, { data: this._save }).catch(() => {});
+        return;
+      }
+      if (data.type === 'NEXORA_CARTRIDGE_NOTE') {
+        this._note = { text: String(data.payload?.text || '').slice(0, 240), at: Date.now() };
         return;
       }
       if (data.type === 'NEXORA_CARTRIDGE_SCORE') {

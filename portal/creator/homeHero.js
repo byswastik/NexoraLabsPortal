@@ -2,17 +2,16 @@
  * The home page's "Made a game with AI?" band, below the games.
  *
  * Three ways in, all ending on the game's private play page (`/cartridge/:id`), where the
- * Publish button lives: drop or choose a file, paste the code, or copy a starter prompt to take
- * to any AI tool. The game is checked by the same validator as the Cartridge Studio and saved
+ * Publish button lives: drop or choose files, paste the code, or copy a starter prompt to take
+ * to any AI tool. takeGame.js turns what comes in into one HTML file, the same way everywhere, and it is saved
  * only in this browser until the person publishes it.
  */
 
-import { friendlyError } from '../utils/friendlyErrors.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { showToast } from '../components/Toast.js';
 import { announcer } from '../utils/a11y.js';
-import { validateCartridgeHtml } from '../cartridge/cartridgeValidator.js';
 import { saveCartridge } from '../cartridge/cartridgeVault.js';
+import { GAME_FILE_TYPES } from './fileTypes.js';
 import { STARTER_PROMPT } from './starterPrompt.js';
 import { GAME_TOOLS, listGames } from './gamesApi.js';
 import { readPlayedGames, clearPlayedGames } from './playedGames.js';
@@ -35,7 +34,7 @@ export function renderHomeHero() {
           <button type="button" class="btn-cyber-outline" id="byog-hero-paste-toggle" aria-expanded="false" aria-controls="byog-hero-paste">${escapeHtml(ct('paste_code'))}</button>
           <button type="button" class="btn-cyber-outline" id="byog-hero-prompt">${escapeHtml(ct('copy_prompt'))}</button>
         </div>
-        <input type="file" id="byog-hero-file" class="sr-only" accept=".html,.htm,text/html" tabindex="-1" aria-hidden="true">
+        <input type="file" id="byog-hero-file" class="sr-only" accept="${GAME_FILE_TYPES}" multiple tabindex="-1" aria-hidden="true">
       </div>
 
       <div class="byog-hero-drop" id="byog-hero-drop" tabindex="0" role="button" aria-describedby="byog-hero-drop-sub">
@@ -66,18 +65,20 @@ async function copyToClipboard(text) {
   }
 }
 
-/** Validates, saves to this browser and opens the private play page. */
-async function ingest(html, fallbackTitle, router, setStatus) {
-  const check = validateCartridgeHtml(html, { fallbackTitle: fallbackTitle || ct('my_game') });
-  if (!check.valid) {
-    setStatus(check.error ? friendlyError(check.error) : ct('not_playable'), 'error');
+/** Builds and checks the game, saves to this browser and opens the private play page. */
+async function ingest(input, router, setStatus) {
+  setStatus(ct('checking'));
+  const { takeGame } = await import('./takeGame.js');
+  const game = await takeGame(input, ct('my_game'));
+  if (!game.ok) {
+    setStatus(game.message, 'error');
     return false;
   }
   try {
     const saved = await saveCartridge({
-      title: check.title,
+      title: game.title,
       author: 'Me',
-      html: check.sanitizedHtml,
+      html: game.html,
       source: 'home-drop'
     });
     const path = `/cartridge/${encodeURIComponent(saved.id)}`;
@@ -105,16 +106,8 @@ export function initHomeHero(router) {
   const pasteForm = hero.querySelector('#byog-hero-paste');
   const pasteToggle = hero.querySelector('#byog-hero-paste-toggle');
 
-  const handleFile = async (file) => {
-    if (!file) return;
-    if (!/\.(html?|txt)$/i.test(file.name || '') && file.type && file.type !== 'text/html') {
-      setStatus(ct('need_html'), 'error');
-      return;
-    }
-    const text = await file.text().catch(() => '');
-    const title = String(file.name || '').replace(/\.(html?|txt)$/i, '').replace(/[-_]+/g, ' ').trim();
-    setStatus(ct('checking'));
-    await ingest(text, title, router, setStatus);
+  const handleFiles = async (files) => {
+    if (files?.length) await ingest({ files }, router, setStatus);
   };
 
   const onClick = async (e) => {
@@ -149,7 +142,12 @@ export function initHomeHero(router) {
       fileInput?.click();
     }
   };
-  const onChange = () => handleFile(fileInput.files && fileInput.files[0]);
+  const onChange = async () => {
+    const files = Array.from(fileInput.files || []);
+    // Emptied so that the same file, mended, can be chosen again.
+    fileInput.value = '';
+    await handleFiles(files);
+  };
   const onSubmit = async (e) => {
     e.preventDefault();
     const text = pasteForm.querySelector('textarea')?.value || '';
@@ -157,7 +155,7 @@ export function initHomeHero(router) {
       setStatus(ct('paste_first'), 'error');
       return;
     }
-    await ingest(text, ct('my_game'), router, setStatus);
+    await ingest({ text }, router, setStatus);
   };
 
   // Accept drops anywhere on the hero, not just the box: people aim loosely.
@@ -177,12 +175,14 @@ export function initHomeHero(router) {
     dragDepth = Math.max(0, dragDepth - 1);
     if (dragDepth === 0) hero.classList.remove('is-dragging');
   };
-  const onDrop = (e) => {
+  const onDrop = async (e) => {
     if (!e.dataTransfer?.files?.length) return;
     e.preventDefault();
     dragDepth = 0;
     hero.classList.remove('is-dragging');
-    handleFile(e.dataTransfer.files[0]);
+    // Read before anything is awaited: the browser empties a drop as soon as this event is over.
+    const dropped = droppedFiles(e.dataTransfer);
+    await handleFiles(await dropped);
   };
 
   hero.addEventListener('click', onClick);

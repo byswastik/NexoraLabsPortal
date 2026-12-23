@@ -14,6 +14,7 @@
  */
 
 import { normalizeCdnLibraries } from '../../shared/cdn-libraries.js';
+import { STAND_INS_SCRIPT } from './browserStandIns.js';
 import { inlineClassicLibraries, inlineModules, moduleAddresses } from './libraryLoader.js';
 
 export const MAX_CARTRIDGE_BYTES = 512 * 1024;
@@ -613,6 +614,7 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
     `<meta http-equiv="Content-Security-Policy" content="${cspContent}">`,
     `<meta name="referrer" content="no-referrer">`,
     `<script type="importmap">\n${importMapJson}\n</script>`,
+    STAND_INS_SCRIPT,
     buildPostMessageBridgeScript(safeTitleJson)
   ].join('\n');
 
