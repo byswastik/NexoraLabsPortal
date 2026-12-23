@@ -342,6 +342,15 @@ export function gameCacheUrls(origin, id) {
   };
 }
 
+/** The game file and picture the edge keeps for a day: they must go when a game is taken away. */
+export function gameFileCacheUrls(origin, row) {
+  const e = encodeURIComponent(row.id);
+  return [
+    `${origin}/api/games/${e}/payload?b=${encodeURIComponent(row.build_hash)}`,
+    `${origin}/api/games/${e}/cover?v=${encodeURIComponent(row.cover_version)}`
+  ];
+}
+
 export function galleryCacheUrls(origin) {
   const urls = [];
   for (const sort of ['new', 'popular']) {

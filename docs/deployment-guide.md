@@ -79,7 +79,8 @@ Open https://nexoraplay.pages.dev and:
 3. Open that link in a private window: the game page loads, plays, and shows a daily board.
 4. Open `/explore`: your game is in the gallery.
 5. Open `/admin`, paste the password from `.secrets/nexora-admin-token.txt`, and you can see,
-   hide or remove games.
+   hide or remove games. **New and changed** lists every gallery game you have not looked at as it is
+   now, and **Score boards** takes a made-up score or a rude name off a board.
 
 If a step fails, the API answers "503": a secret is missing. Run `npm run setup:cloudflare` again
 and retry the deployment.

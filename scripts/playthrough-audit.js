@@ -1459,6 +1459,26 @@ async function run() {
       return text.split('\n').slice(0, 4).join(' | ');
     });
 
+    await step('Admin: a game nobody looked at waits, and a score comes off its board', async () => {
+      await page.locator('[data-queue="changed"]').click();
+      const waiting = page.locator('.admin-row', { hasText: 'Sky Hopper' });
+      await waiting.waitFor({ timeout: 8000 });
+      await shot(page, 'admin-changed');
+      await waiting.locator('[data-admin-action="seen"]').click();
+      await waiting.waitFor({ state: 'detached', timeout: 8000 });
+      await page.locator('[data-queue="scores"]').click();
+      await page.locator('.admin-board-form select[name="game"]').selectOption('quantum-pinball');
+      await page.locator('.admin-board-form button').click();
+      await page.waitForSelector('[data-remove-score]', { timeout: 8000 });
+      await shot(page, 'admin-scores');
+      const before = await page.locator('[data-remove-score]').count();
+      await page.locator('[data-remove-score]').first().click();
+      await page.waitForFunction((n) => document.querySelectorAll('[data-remove-score]').length === n - 1, before, { timeout: 8000 });
+      const left = await (await fetch(`${ORIGIN}/api/leaderboard?gameId=quantum-pinball&scope=all&limit=10`)).json();
+      expect(left.entries.length === before - 1, `the public board still shows ${left.entries.length} of ${before}`);
+      return `${before} scores, one taken off`;
+    });
+
     // ---------- Phone ----------
     const phone = await browser.newContext({
       viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,

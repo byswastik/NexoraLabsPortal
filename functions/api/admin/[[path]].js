@@ -4,12 +4,16 @@
  * Protected by the `ADMIN_TOKEN` secret (set with `wrangler pages secret put ADMIN_TOKEN`).
  * With no token configured every request is refused.
  *
- *  GET  /api/admin/games?state=pending|reported|listed   review queue (listed: games to pick from)
+ *  GET  /api/admin/games?state=pending|changed|reported|listed   review queue (changed: gallery games
+ *                                                  no moderator has seen as they are now; listed: games to pick from)
  *  GET  /api/admin/makers                          do makers come back? (see makerReturn)
- *  POST /api/admin/games/:id  { action }          approve | reject | unlist | remove | restore
+ *  POST /api/admin/games/:id  { action }          approve | seen | reject | unlist | remove | restore
+ *  GET  /api/admin/scores?game=&scope=all|daily    the top 25 of a board, to take a row out
+ *  POST /api/admin/scores { game, device }         takes that player's scores off that game's boards
  */
 
-import { isAllowedOrigin, jsonResponse, purgeEdgeCacheUrls, readBodyWithLimit } from '../../../shared/edge-security.js';
+import { isAllowedOrigin, jsonResponse, purgeEdgeCacheUrls, purgeLeaderboardCaches, readBodyWithLimit } from '../../../shared/edge-security.js';
+import { BUILTIN_GAME_IDS } from '../../../shared/builtin-games.js';
 import { currentJam, pastJams } from '../../../shared/jams.js';
 import {
   GAME_ID_RE,
@@ -17,10 +21,12 @@ import {
   SINGLE_GAME_COLUMNS,
   galleryCacheUrls,
   gameCacheUrls,
+  gameFileCacheUrls,
   publicGame,
   safeEqual,
   cleanText,
-  PICK_NOTE_MAX
+  PICK_NOTE_MAX,
+  utcDay
 } from '../../../shared/games-core.js';
 
 function authorized(req, env) {
@@ -63,10 +69,11 @@ export async function onRequest(context) {
 
   if (p.length === 1 && p[0] === 'games' && method === 'GET') {
     const wanted = new URL(req.url).searchParams.get('state');
-    const state = ['reported', 'listed'].includes(wanted) ? wanted : 'pending';
+    const state = ['reported', 'changed', 'listed'].includes(wanted) ? wanted : 'pending';
     const sql = {
       reported: `SELECT ${SINGLE_GAME_COLUMNS}, report_count FROM games WHERE status = 'active' AND report_count > 0 ORDER BY report_count DESC, updated_at DESC LIMIT 100`,
       pending: `SELECT ${SINGLE_GAME_COLUMNS}, report_count FROM games WHERE status = 'active' AND visibility = 'pending' ORDER BY updated_at ASC LIMIT 100`,
+      changed: `SELECT ${SINGLE_GAME_COLUMNS}, report_count FROM games WHERE status = 'active' AND visibility = 'listed' AND COALESCE(changed_at, listed_at, 0) > COALESCE(looked_at, 0) ORDER BY COALESCE(changed_at, listed_at, 0) ASC LIMIT 100`,
       // Not yet picked first, newest first: the games waiting for someone to play them.
       listed: `SELECT ${SINGLE_GAME_COLUMNS}, report_count FROM games WHERE status = 'active' AND visibility = 'listed' ORDER BY (picked_at IS NOT NULL), listed_at DESC LIMIT 100`
     }[state];
@@ -101,18 +108,27 @@ export async function onRequest(context) {
     if (action === 'pick' && !note) return jsonResponse({ error: 'Say in one line why this game is worth playing.' }, 400);
     const now = Date.now();
     const statements = {
-      approve: ["UPDATE games SET visibility = 'listed', listed_at = COALESCE(listed_at, ?), report_count = 0 WHERE id = ? AND status = 'active'", [now, id]],
+      approve: ["UPDATE games SET visibility = 'listed', listed_at = COALESCE(listed_at, ?), looked_at = ?, report_count = 0 WHERE id = ? AND status = 'active'", [now, now, id]],
+      seen: ["UPDATE games SET looked_at = ? WHERE id = ? AND status = 'active'", [now, id]],
       reject: ["UPDATE games SET visibility = 'rejected', picked_at = NULL, pick_note = NULL WHERE id = ? AND status = 'active'", [id]],
       unlist: ["UPDATE games SET visibility = 'unlisted', picked_at = NULL, pick_note = NULL WHERE id = ? AND status = 'active'", [id]],
       remove: ["UPDATE games SET status = 'removed', visibility = 'rejected', payload = x'', picked_at = NULL, pick_note = NULL WHERE id = ?", [id]],
       restore: ["UPDATE games SET report_count = 0 WHERE id = ? AND status = 'active'", [id]],
       // Only a listed game can be picked; unlisting or removing a game drops its pick.
-      pick: ["UPDATE games SET picked_at = COALESCE(picked_at, ?), pick_note = ? WHERE id = ? AND status = 'active' AND visibility = 'listed'", [now, note, id]],
+      pick: ["UPDATE games SET picked_at = COALESCE(picked_at, ?), pick_note = ?, looked_at = ? WHERE id = ? AND status = 'active' AND visibility = 'listed'", [now, note, now, id]],
       unpick: ["UPDATE games SET picked_at = NULL, pick_note = NULL WHERE id = ?", [id]]
     };
     const stmt = statements[action];
     if (!stmt) return jsonResponse({ error: 'Unknown action.' }, 400);
+    const before = await db.prepare('SELECT id, build_hash, cover_version FROM games WHERE id = ?').bind(id).first();
     const res = await db.prepare(stmt[0]).bind(...stmt[1]).run();
+    // What was taken away is gone for good: the file above, and its picture and scores here
+    if (action === 'remove') {
+      await db.batch([
+        db.prepare('DELETE FROM game_covers WHERE game_id = ?').bind(id),
+        db.prepare('DELETE FROM best_daily_scores WHERE game_id = ?').bind(`u:${id}`)
+      ]);
+    }
     if (action === 'approve' || action === 'restore') {
       await db.prepare('DELETE FROM game_reports WHERE game_id = ?').bind(id).run();
     }
@@ -121,11 +137,56 @@ export async function onRequest(context) {
     const creatorUrl = row?.creator_id ? [`${origin}/api/creators/${encodeURIComponent(row.creator_id)}`] : [];
     // The gallery page's crawlable copy leads with Picks, and the game page shows its pick.
     const pages = [`${origin}/explore`, `${origin}/g/${encodeURIComponent(id)}`];
-    await purgeEdgeCacheUrls(env, [...Object.values(gameCacheUrls(origin, id)), ...galleryCacheUrls(origin), ...creatorUrl, ...pages]);
+    const files = action === 'remove' && before ? gameFileCacheUrls(origin, before) : [];
+    await purgeEdgeCacheUrls(env, [...files, ...Object.values(gameCacheUrls(origin, id)), ...galleryCacheUrls(origin), ...creatorUrl, ...pages]);
     return jsonResponse({ ok: Number(res?.meta?.changes || 0) > 0, action, game: publicGame(row) });
   }
 
+  if (p.length === 1 && p[0] === 'scores') return scoreBoards(context, db, method);
+
   return jsonResponse({ error: 'Not found.' }, 404);
+}
+
+/** A board of a built-in game by its slug, or today's board of a maker's game by its id. */
+async function scoreBoards(context, db, method) {
+  const { request: req, env } = context;
+  const url = new URL(req.url);
+  const known = (game) => (BUILTIN_GAME_IDS.has(game) ? game : GAME_ID_RE.test(game) ? `u:${game}` : '');
+
+  if (method === 'GET') {
+    const board = known(url.searchParams.get('game') || '');
+    if (!board) return jsonResponse({ error: 'Unknown game.' }, 400);
+    const daily = board.startsWith('u:') || url.searchParams.get('scope') === 'daily';
+    const res = daily
+      ? await db.prepare('SELECT device_id, player_name, score, achieved_at FROM best_daily_scores WHERE game_id = ? AND seed = ? ORDER BY score DESC, achieved_at ASC LIMIT 25').bind(board, utcDay()).all()
+      : await db.prepare('SELECT device_id, player_name, score, achieved_at FROM best_scores WHERE game_id = ? ORDER BY score DESC, achieved_at ASC LIMIT 25').bind(board).all();
+    return jsonResponse({
+      ok: true,
+      scope: daily ? 'daily' : 'all',
+      rows: (res?.results || []).map((r, i) => ({ rank: i + 1, device: r.device_id, name: r.player_name, score: Number(r.score) || 0, at: Number(r.achieved_at) || 0 }))
+    });
+  }
+
+  if (method === 'POST') {
+    if (!isAllowedOrigin(req, env)) return jsonResponse({ error: 'Cross-origin requests are not permitted.' }, 403);
+    const body = await readBodyWithLimit(req, 1024);
+    if (!body.ok) return jsonResponse({ error: body.error }, body.status);
+    let parsed = null;
+    try { parsed = JSON.parse(body.text); } catch (_) {}
+    const board = known(String(parsed?.game || ''));
+    const device = String(parsed?.device || '');
+    if (!board || !/^[\w-]{8,64}$/.test(device)) return jsonResponse({ error: 'Unknown score.' }, 400);
+    const gone = await db.batch(['scores', 'best_scores', 'best_daily_scores'].map((table) =>
+      db.prepare(`DELETE FROM ${table} WHERE game_id = ? AND device_id = ?`).bind(board, device)));
+    if (board.startsWith('u:')) {
+      await purgeEdgeCacheUrls(env, [`${gameCacheUrls(url.origin, board.slice(2)).board}?day=${utcDay()}`]);
+    } else {
+      await purgeLeaderboardCaches(env, url.origin, board, { dailySeed: utcDay() });
+    }
+    return jsonResponse({ ok: true, removed: gone.reduce((n, r) => n + Number(r?.meta?.changes || 0), 0) });
+  }
+
+  return jsonResponse({ error: 'Method not allowed.' }, 405);
 }
 
 const DAY_MS = 86400000;

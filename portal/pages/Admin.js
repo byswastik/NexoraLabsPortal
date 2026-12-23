@@ -7,7 +7,8 @@
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from '../components/Toast.js';
-import { adminList, adminAction, adminMakers, toolLabel } from '../creator/gamesApi.js';
+import { adminList, adminAction, adminMakers, adminRemoveScore, adminScores, toolLabel } from '../creator/gamesApi.js';
+import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { JAM_THEME_WORDS_EN } from '../../shared/jams.js';
 
 const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
@@ -26,6 +27,7 @@ function setToken(t) {
 
 const ACTIONS = {
   pending: [['approve', 'Approve'], ['reject', 'Reject'], ['remove', 'Remove']],
+  changed: [['seen', 'Looks fine'], ['unlist', 'Unlist'], ['remove', 'Remove']],
   reported: [['restore', 'Clear reports'], ['unlist', 'Unlist'], ['remove', 'Remove']],
   listed: []
 };
@@ -35,6 +37,7 @@ export class AdminView {
     this.params = params;
     this.router = router;
     this.state = 'pending';
+    this.board = { game: GAMES_DATABASE[0].id, scope: 'all' };
   }
 
   async render() {
@@ -53,8 +56,10 @@ export class AdminView {
         </form>
         <div class="creator-seg" role="radiogroup" aria-label="Queue">
           <button type="button" class="creator-seg-btn" role="radio" data-queue="pending" aria-checked="true">Gallery requests</button>
+          <button type="button" class="creator-seg-btn" role="radio" data-queue="changed" aria-checked="false">New and changed</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="reported" aria-checked="false">Reported</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="listed" aria-checked="false">To pick</button>
+          <button type="button" class="creator-seg-btn" role="radio" data-queue="scores" aria-checked="false">Score boards</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="makers" aria-checked="false">Do makers come back?</button>
         </div>
         <div id="admin-results" aria-live="polite"></div>
@@ -92,7 +97,26 @@ export class AdminView {
       showToast('Picked.');
       this._load();
     });
+    root?.addEventListener('submit', (e) => {
+      const form = e.target.closest('.admin-board-form');
+      if (!form) return;
+      e.preventDefault();
+      const data = new FormData(form);
+      // A maker's game is named by its link: /g/abc123 or only the last part
+      const typed = String(data.get('link') || '').trim().replace(/[?#].*$/, '').split('/').filter(Boolean).pop() || '';
+      this.board = { game: typed || String(data.get('game')), link: typed, scope: String(data.get('scope')) };
+      this._load();
+    });
     root?.addEventListener('click', async (e) => {
+      const score = e.target.closest('[data-remove-score]');
+      if (score) {
+        score.disabled = true;
+        const res = await adminRemoveScore(getToken(), this.board.game, score.dataset.removeScore);
+        showToast(res.ok ? 'Score removed.' : res.error || 'That did not work.');
+        if (res.ok) this._load();
+        else score.disabled = false;
+        return;
+      }
       const q = e.target.closest('[data-queue]');
       if (q) {
         this.state = q.dataset.queue;
@@ -130,6 +154,10 @@ export class AdminView {
       this._renderMakers(target, await adminMakers(token));
       return;
     }
+    if (this.state === 'scores') {
+      this._renderBoard(target, await adminScores(token, this.board.game, this.board.scope));
+      return;
+    }
     const res = await adminList(token, this.state);
     if (!res.ok) {
       if (res.status === 401) setToken('');
@@ -138,7 +166,7 @@ export class AdminView {
     }
     const games = res.games || [];
     if (games.length === 0) {
-      target.innerHTML = `<p class="player-sheet-body">${{ pending: 'No gallery requests waiting.', reported: 'No reported games.', listed: 'No games in the gallery yet.' }[this.state]}</p>`;
+      target.innerHTML = `<p class="player-sheet-body">${{ pending: 'No gallery requests waiting.', changed: 'You have seen every game in the gallery as it is now.', reported: 'No reported games.', listed: 'No games in the gallery yet.' }[this.state]}</p>`;
       return;
     }
     target.innerHTML = `<ul class="admin-list">${games.map(g => `
@@ -175,6 +203,45 @@ export class AdminView {
         </label>
         <button type="submit" class="btn-cyber">Pick</button>
       </form>`;
+  }
+
+  /** A made-up score or a rude name: one press takes that player off the game's boards. */
+  _renderBoard(target, res) {
+    if (res.status === 401) {
+      setToken('');
+      target.innerHTML = '<p class="player-sheet-body">That token is not right.</p>';
+      return;
+    }
+    const { game, link = '', scope } = this.board;
+    const option = (value, label, on) => `<option value="${escapeAttribute(value)}"${on ? ' selected' : ''}>${escapeHtml(label)}</option>`;
+    const rows = res.rows || [];
+    target.innerHTML = `
+      <form class="glass-panel admin-row admin-board-form">
+        <label class="creator-field">
+          <span class="creator-field-label">Game</span>
+          <select name="game">${GAMES_DATABASE.map(g => option(g.id, g.title, g.id === game)).join('')}</select>
+        </label>
+        <label class="creator-field">
+          <span class="creator-field-label">Board</span>
+          <select name="scope">${option('all', 'Best ever', scope === 'all')}${option('daily', 'Today', scope === 'daily')}</select>
+        </label>
+        <label class="creator-field">
+          <span class="creator-field-label">Or the link of a game people made</span>
+          <input type="text" name="link" autocomplete="off" placeholder="/g/…" value="${escapeAttribute(link)}">
+        </label>
+        <button type="submit" class="btn-cyber">Show</button>
+      </form>
+      ${!res.ok ? `<p class="player-sheet-body">${escapeHtml(res.error)}</p>` : rows.length === 0 ? '<p class="player-sheet-body">No scores on this board.</p>' : `
+      <ul class="admin-list">${rows.map(r => `
+        <li class="glass-panel admin-row">
+          <div class="admin-row-main">
+            <span class="admin-row-title">${r.rank}. ${escapeHtml(r.name)}</span>
+            <span class="admin-row-meta">${escapeHtml(`${r.score.toLocaleString('en')} · ${new Date(r.at).toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' })}`)}</span>
+          </div>
+          <div class="admin-row-actions">
+            <button type="button" class="creator-danger-btn" data-remove-score="${escapeAttribute(r.device)}" aria-label="${escapeAttribute(`Remove ${r.name}`)}">Remove</button>
+          </div>
+        </li>`).join('')}</ul>`}`;
   }
 
   /** The numbers that say whether Nexora is working: makers who come back, not visits. */

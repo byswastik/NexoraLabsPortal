@@ -81,6 +81,7 @@ import {
   deriveCreatorIdentity,
   galleryCacheUrls,
   gameCacheUrls,
+  gameFileCacheUrls,
   inflateLimited,
   publicGame,
   randomId,
@@ -610,10 +611,13 @@ async function handleUpdate(context, id) {
   } catch (_) {
     return jsonResponse({ error: 'Unable to save the game.' }, 503);
   }
-  await saveCoverIfValid(db, id, parsed.cover, now);
+  const newCover = await saveCoverIfValid(db, id, parsed.cover, now);
 
   await purgeGame(env, new URL(req.url).origin, id, { gallery: true, creatorId: owned.identity.creatorId });
   const fresh = await db.prepare(`SELECT ${SINGLE_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
+  if (newCover || ['title', 'author', 'description', 'prompt', 'build_hash'].some((k) => (fresh?.[k] || '') !== (row[k] || ''))) {
+    await db.prepare('UPDATE games SET changed_at = ? WHERE id = ?').bind(now, id).run();
+  }
   return jsonResponse({ ok: true, game: publicGame(fresh) });
 }
 
@@ -637,7 +641,9 @@ async function handleDelete(context, id) {
   } catch (_) {
     return jsonResponse({ error: 'Unable to delete the game.' }, 503);
   }
-  await purgeGame(env, new URL(req.url).origin, id, { gallery: true, creatorId: owned.identity.creatorId });
+  const { origin } = new URL(req.url);
+  await purgeGame(env, origin, id, { gallery: true, creatorId: owned.identity.creatorId });
+  await purgeEdgeCacheUrls(env, gameFileCacheUrls(origin, owned.row));
   return jsonResponse({ ok: true, deleted: id });
 }
 
@@ -705,7 +711,10 @@ async function handleLike(context, id) {
   return jsonResponse({ ok: true, liked: true, added, likes: Number(row?.likes) || 0 });
 }
 
-/** Games that ship with the site have no row of their own, so their likes are the votes themselves, counted. */
+/**
+ * Games that ship with the site have no row of their own, so their likes are the votes themselves.
+ * They are counted when somebody votes; the many who only look read that one number.
+ */
 async function handleBuiltinLike(context, slug) {
   const { request: req, env } = context;
   const post = req.method.toUpperCase() === 'POST';
@@ -729,9 +738,16 @@ async function handleBuiltinLike(context, slug) {
       ? db.prepare('DELETE FROM game_likes WHERE game_id = ? AND voter_hash = ?').bind(id, voterHash)
       : db.prepare('INSERT OR IGNORE INTO game_likes (game_id, voter_hash, created_at) VALUES (?, ?, ?)').bind(id, voterHash, Date.now())
     ).run();
+    await db
+      .prepare(
+        'INSERT INTO meta_counters (key, val) SELECT ?, COUNT(*) FROM game_likes WHERE game_id = ? ' +
+        'ON CONFLICT(key) DO UPDATE SET val = excluded.val'
+      )
+      .bind(`likes:${id}`, id)
+      .run();
   }
-  const row = await db.prepare('SELECT COUNT(*) AS n FROM game_likes WHERE game_id = ?').bind(id).first();
-  return jsonResponse({ ok: true, likes: Number(row?.n) || 0 });
+  const row = await db.prepare('SELECT val FROM meta_counters WHERE key = ?').bind(`likes:${id}`).first();
+  return jsonResponse({ ok: true, likes: Number(row?.val) || 0 });
 }
 
 async function handleReport(context, id) {

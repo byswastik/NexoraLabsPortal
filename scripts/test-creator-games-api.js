@@ -256,6 +256,56 @@ await check('gallery shows only approved games; approval by a moderator lists it
   assert.equal(byTool.json.games.length, 0);
 });
 
+await check('a gallery game nobody has seen as it is now waits for a look, whoever let it in', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const { id } = (await publish({ title: 'Straight in', requestListing: true })).json.game;
+  await publish({ title: 'Private' });
+  const waiting = async () => (await adminCall('GET', ['games'], undefined, { query: '?state=changed' })).json.games.map((g) => g.title);
+  assert.deepEqual(await waiting(), ['Straight in']);
+  const later = async (fn) => { const now = Date.now; Date.now = () => now() + 5000; try { return await fn(); } finally { Date.now = now; } };
+  await later(() => adminCall('POST', ['games', id], { action: 'seen' }));
+  assert.deepEqual(await waiting(), []);
+  const wait = Date.now; Date.now = () => wait() + 60000;
+  try {
+    await call('PUT', [id], { creatorKey: KEY_A, hasScores: true }, { ip: nextIp() });
+    assert.deepEqual(await waiting(), [], 'a setting visitors do not see needs no second look');
+    await call('PUT', [id], { creatorKey: KEY_A, html: GAME_HTML.replace('Comet', 'Other') }, { ip: nextIp() });
+    assert.deepEqual(await waiting(), ['Straight in']);
+    assert.equal((await call('GET', [id])).json.game.visibility, 'listed', 'it stays in the gallery meanwhile');
+  } finally { Date.now = wait; }
+});
+
+await check('a removed game leaves no file, picture or scores behind', async () => {
+  freshEnv();
+  const { id } = (await publish()).json.game;
+  db.sqlite.prepare("INSERT INTO game_covers (game_id, mime, bytes, updated_at) VALUES (?, 'image/webp', x'00', 1)").run(id);
+  db.sqlite.prepare("INSERT INTO best_daily_scores (game_id, seed, device_id, player_name, score, achieved_at) VALUES (?, '2026-01-01', 'device-one', 'A', 5, 1)").run(`u:${id}`);
+  const first = await call('GET', [id, 'payload'], undefined, { query: `?b=${(await call('GET', [id])).json.game.build}` });
+  assert.equal(first.res.status, 200);
+  const build = first.res.headers.get('X-Game-Build');
+  await adminCall('POST', ['games', id], { action: 'remove' });
+  assert.equal((await call('GET', [id, 'payload'], undefined, { query: `?b=${build}` })).res.status, 404, 'not from the edge either');
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM game_covers').get().n, 0);
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM best_daily_scores').get().n, 0);
+});
+
+await check('a moderator can take one player off a board, and only that one', async () => {
+  freshEnv();
+  const add = db.sqlite.prepare('INSERT INTO best_scores (game_id, device_id, player_name, score, seed, achieved_at) VALUES (?, ?, ?, ?, ?, 1)');
+  add.run('water-sort', 'cheater-1', 'Cheat', 999999, '');
+  add.run('water-sort', 'honest-01', 'Honest', 1200, '');
+  add.run('word-block', 'cheater-1', 'Cheat', 50, '');
+  const board = async (game) => (await adminCall('GET', ['scores'], undefined, { query: `?game=${game}&scope=all` })).json.rows?.map((r) => r.name);
+  assert.deepEqual(await board('water-sort'), ['Cheat', 'Honest']);
+  const r = await adminCall('POST', ['scores'], { game: 'water-sort', device: 'cheater-1' });
+  assert.equal(r.json.removed, 1);
+  assert.deepEqual(await board('water-sort'), ['Honest']);
+  assert.deepEqual(await board('word-block'), ['Cheat']);
+  assert.equal((await adminCall('GET', ['scores'], undefined, { query: '?game=nope' })).res.status, 400);
+  assert.equal((await adminCall('POST', ['scores'], { game: 'water-sort', device: 'x' })).res.status, 400);
+  assert.equal((await adminCall('GET', ['scores'], undefined, { query: '?game=water-sort', token: '' })).res.status, 401);
+});
+
 await check('AUTO_APPROVE_LISTINGS=true lists games straight away', async () => {
   freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
   const r = await publish({ requestListing: true });

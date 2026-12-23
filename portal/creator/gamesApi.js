@@ -248,6 +248,14 @@ export function adminMakers(token) {
   return request('/api/admin/makers', { headers: { Authorization: `Bearer ${token}` } });
 }
 
+export function adminScores(token, game, scope) {
+  return request(`/api/admin/scores?game=${enc(game)}&scope=${enc(scope)}`, { headers: { Authorization: `Bearer ${token}` } });
+}
+
+export function adminRemoveScore(token, game, device) {
+  return request('/api/admin/scores', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: { game, device } });
+}
+
 export function adminAction(token, id, action, note) {
   return request(`/api/admin/games/${enc(id)}`, {
     method: 'POST',
