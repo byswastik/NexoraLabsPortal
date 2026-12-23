@@ -929,13 +929,16 @@ export class CartridgePlayView {
           const pads = navigator.getGamepads();
           const pad = pads && Array.from(pads).find(p => p && p.connected);
           if (pad) {
-            const left = (pad.axes[0] || 0) < -0.45 || Boolean(pad.buttons[14]?.pressed);
-            const right = (pad.axes[0] || 0) > 0.45 || Boolean(pad.buttons[15]?.pressed);
-            const up = (pad.axes[1] || 0) < -0.45 || Boolean(pad.buttons[12]?.pressed);
-            const below = (pad.axes[1] || 0) > 0.45 || Boolean(pad.buttons[13]?.pressed);
+            // While the player walks the page's own buttons the game hears nothing, see GamepadNavigation
+            const ours = document.getElementById('nexora-cartridge-frame')?.dataset.pad !== 'page';
+            const down = (n) => ours && Boolean(pad.buttons[n]?.pressed);
+            const stick = (n) => (ours ? pad.axes[n] || 0 : 0);
+            const left = stick(0) < -0.45 || down(14);
+            const right = stick(0) > 0.45 || down(15);
+            const up = stick(1) < -0.45 || down(12);
+            const below = stick(1) > 0.45 || down(13);
 
             // The keys this game reads, on the buttons where a hand expects them
-            const down = (n) => Boolean(pad.buttons[n]?.pressed);
             const [a, b, x, y] = padKeys.act;
             const map = [
               [padKeys.move.left, left], [padKeys.move.right, right], [padKeys.move.up, up], [padKeys.move.down, below],

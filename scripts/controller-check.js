@@ -89,7 +89,7 @@ async function withPad(browser) {
 
 /** From the home page to a game and back, search and windows included, without mouse or keyboard. */
 async function site(browser) {
-  const { context, page, tap, plugIn } = await withPad(browser);
+  const { context, page, press, tap, plugIn } = await withPad(browser);
   let step = 'a controller that is only plugged in changes nothing';
   const marker = () => page.evaluate(() => {
     const el = document.querySelector('.gamepad-focused');
@@ -148,6 +148,29 @@ async function site(browser) {
     step = 'B goes home';
     await tap('B', 1000);
     if (new URL(page.url()).pathname !== '/') throw new Error(page.url());
+    step = 'a made game keeps the controller until both shoulder buttons are pressed';
+    await page.goto(`${ORIGIN}/cartridge/starter-cave-bat`, { waitUntil: 'networkidle' });
+    await plugIn();
+    await page.waitForTimeout(1200);
+    const playing = page.url();
+    for (const key of ['A', 'down', 'A', 'B']) await tap(key, 300);
+    if (page.url() !== playing || await marker()) throw new Error(`the page took the buttons: ${page.url()} ${JSON.stringify(await marker())}`);
+    const both = async () => { await press(['LB', 'RB'], 150); await press([], 500); };
+    await both();
+    const bar = await marker();
+    if (!bar?.ring || !bar.inView) throw new Error(`nothing marked: ${JSON.stringify(bar)}`);
+    await shot(page, 'site-made-game');
+    await tap('left', 400);
+    const beside = await marker();
+    if (!beside || beside.what === bar.what) throw new Error(`the marker stays on ${bar.what}`);
+    step = 'B hands it back to the game';
+    await tap('B', 500);
+    if (await marker() || !(await page.evaluate(() => document.activeElement?.id === 'nexora-cartridge-frame'))) throw new Error('the game does not have it');
+    step = 'the way out of a made game';
+    await both();
+    for (let i = 0; i < 12 && !/All games/.test((await marker())?.what || ''); i += 1) await tap('up', 300);
+    await tap('A', 1200);
+    if (page.url() === playing) throw new Error(`still there, on ${JSON.stringify(await marker())}`);
     step = 'the mouse takes over';
     await page.mouse.move(300, 300);
     await page.mouse.move(340, 320);

@@ -247,6 +247,7 @@ export default {
     "pad_ready": "Manette prête. Le stick et A marchent dans tous les menus, Start met en pause.",
     "pad_menu": "Menu manette : croix pour choisir, A pour valider, B pour revenir au jeu.",
     "pad_site": "Manette : A ouvre, B revient, les gâchettes hautes changent de genre, Start lance la recherche.",
+    "pad_game": "Manette : les deux gâchettes hautes ensemble mènent aux boutons de la page.",
     "saved": "Ajouté à tes jeux.",
     "exit_fullscreen": "Quitter le plein écran",
     "expanded": "Le jeu remplit l'écran. Appuie sur Échap pour revenir.",

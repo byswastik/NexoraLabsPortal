@@ -76,6 +76,7 @@ export class GamepadNavigation {
     if (!this.shown || e.isTrusted === false) return;
     this.shown = false;
     if (this.isActive) document.body?.classList.remove('gamepad-mode-active');
+    delete document.getElementById?.('nexora-cartridge-frame')?.dataset.pad;
   }
 
   /** True when the marker was already on the page; a first press only brings it, so nothing opens by surprise. */
@@ -180,8 +181,7 @@ export class GamepadNavigation {
       return;
     }
 
-    // A published game that is being played reads the controller itself; the page leaves it alone
-    if (document.activeElement?.tagName !== 'IFRAME') {
+    if (this._pageHolds(gp)) {
       this._processGamepad(gp);
       // A new page or a window that opened or closed: the marker goes there without a press
       const now = performance.now();
@@ -194,6 +194,49 @@ export class GamepadNavigation {
     if (this.isActive) {
       this.rafId = requestAnimationFrame(this._tick);
     }
+  }
+
+  /**
+   * On the page of a made game the controller is the game's. Both shoulder buttons (or Select and Start)
+   * together hand it to the page, for its buttons and the way out; the same or B hands it back.
+   */
+  _pageHolds(gp) {
+    const frame = document.getElementById?.('nexora-cartridge-frame');
+    if (!frame) return true;
+    const down = (n) => Boolean(gp.buttons?.[n]?.pressed);
+    const both = down(16) || (down(4) && down(5)) || (down(8) && down(9));
+    const pressed = both && !this._both;
+    this._both = both;
+    if (pressed) {
+      if (frame.dataset.pad === 'page') {
+        this._giveBack(frame);
+      } else {
+        frame.dataset.pad = 'page';
+        this.shown = true;
+        document.body.classList.add('gamepad-mode-active');
+        this.setFocus(document.getElementById('cartridge-fullscreen-btn') || this.getFocusableElements()[0]);
+        showToast(i18n.t('player.pad_menu'));
+      }
+    } else if (frame.dataset.pad === 'page' && document.activeElement === frame) {
+      this._giveBack(frame); // the player went back into it with the mouse
+    } else if (!this._toldGame && frame.dataset.pad !== 'page' && gp.buttons?.some((b) => b?.pressed)) {
+      this._toldGame = true;
+      showToast(i18n.t('player.pad_game'));
+    }
+    if (both || frame.dataset.pad !== 'page') {
+      // What is held now is no fresh press for the page later
+      ['btnA', 'btnB', 'btnLB', 'btnRB', 'btnStart'].forEach((name) => { this.lastButtonState[name] = true; });
+      return false;
+    }
+    return true;
+  }
+
+  _giveBack(frame) {
+    delete frame.dataset.pad;
+    this.clearVisualFocus();
+    this.shown = false;
+    document.body.classList.remove('gamepad-mode-active');
+    frame.focus({ preventScroll: true });
   }
 
   _processGamepad(gp) {
@@ -471,7 +514,11 @@ export class GamepadNavigation {
   activateCurrent() {
     this.ensureFocus();
     if (!this.currentFocusedElement) return;
-    this.currentFocusedElement.click();
+    const pressed = this.currentFocusedElement;
+    pressed.click();
+    // Full screen and Restart are about the game: it gets the controller back
+    const frame = document.getElementById?.('nexora-cartridge-frame');
+    if (frame && /^cartridge-(?:fullscreen|restart)-btn$/.test(pressed.id)) this._giveBack(frame);
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       try { navigator.vibrate(12); } catch (_) {}
     }
@@ -497,6 +544,12 @@ export class GamepadNavigation {
     // 2. Close focused search or input
     if (typeof document !== 'undefined' && document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) {
       document.activeElement.blur();
+      return;
+    }
+
+    const frame = document.getElementById?.('nexora-cartridge-frame');
+    if (frame?.dataset.pad === 'page') {
+      this._giveBack(frame);
       return;
     }
 

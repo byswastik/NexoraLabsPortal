@@ -247,6 +247,7 @@ export default {
     "pad_ready": "Oyun kolu hazır. Çubuk ve A her menüde çalışır, Start duraklatır.",
     "pad_menu": "Kumanda menüsü: seçmek için yön tuşu, basmak için A, oyuna dönmek için B.",
     "pad_site": "Oyun kolu: A açar, B geri döner, omuz tuşları oyun türünü değiştirir, Start aramayı açar.",
+    "pad_game": "Oyun kolu: iki omuz tuşuna birlikte basınca sayfanın düğmelerine geçersin.",
     "saved": "Oyunlarına kaydedildi.",
     "exit_fullscreen": "Tam ekrandan çık",
     "expanded": "Oyun ekranı kaplıyor. Geri dönmek için Esc'ye bas.",

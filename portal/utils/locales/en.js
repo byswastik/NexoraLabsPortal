@@ -250,6 +250,7 @@ export default {
     "pad_ready": "Controller ready. Stick and A work every menu, Start pauses.",
     "pad_menu": "Controller menu: D-pad to choose, A to press, B to go back to the game.",
     "pad_site": "Controller: A opens, B goes back, the shoulder buttons change the kind of game, Start searches.",
+    "pad_game": "Controller: both shoulder buttons together reach the page's own buttons.",
     "saved": "Saved to your games.",
     "exit_fullscreen": "Exit fullscreen",
     "expanded": "The game fills the screen. Press Esc to go back.",
