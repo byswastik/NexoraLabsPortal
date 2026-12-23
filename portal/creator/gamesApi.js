@@ -90,9 +90,48 @@ export async function decompressPayload(buffer, maxBytes = MAX_GAME_HTML_BYTES) 
   return new TextDecoder('utf-8').decode(all);
 }
 
+/** Phones drop a request without a word when they change networks: silent this long, it is asked anew. */
+const SILENT_MS = 10_000;
+
+/**
+ * Reads something from the server. An answer that never begins, or stops halfway, is given up and asked
+ * for once more; a slow one that keeps coming may take as long as it needs.
+ * @returns {Promise<{ res: Response, bytes: Uint8Array }>}
+ */
+export async function readSurely(path, { headers, silentMs = SILENT_MS } = {}) {
+  for (let again = false; ; again = true) {
+    const stop = new AbortController();
+    let timer;
+    const heard = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => stop.abort(), silentMs);
+    };
+    try {
+      heard();
+      const res = await fetch(path, { headers, signal: stop.signal });
+      heard();
+      const chunks = [];
+      const reader = res.body?.getReader?.();
+      if (!reader) return { res, bytes: new Uint8Array(await res.arrayBuffer()) };
+      for (let step = await reader.read(); !step.done; step = await reader.read()) {
+        chunks.push(step.value);
+        heard();
+      }
+      const bytes = new Uint8Array(chunks.reduce((n, c) => n + c.byteLength, 0));
+      chunks.reduce((at, c) => (bytes.set(c, at), at + c.byteLength), 0);
+      return { res, bytes };
+    } catch (err) {
+      if (again || !stop.signal.aborted) throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
 async function request(path, { method = 'GET', body, keepalive = false, headers = {} } = {}) {
   try {
-    const res = await fetch(path, {
+    const read = method === 'GET' ? await readSurely(path, { headers }) : null;
+    const res = read?.res || await fetch(path, {
       method,
       keepalive,
       headers: body !== undefined ? { 'Content-Type': 'application/json', ...headers } : headers,
@@ -101,7 +140,7 @@ async function request(path, { method = 'GET', body, keepalive = false, headers 
     let data = null;
     const ct = res.headers.get('content-type') || '';
     if (ct.includes('application/json')) {
-      data = await res.json().catch(() => null);
+      data = await (read ? new Response(read.bytes) : res).json().catch(() => null);
     }
     if (!res.ok) {
       return {
@@ -145,9 +184,9 @@ export function getGame(id) {
 /** Downloads and unpacks the game file. Resolves to { ok, html } or { ok:false, error }. */
 export async function getGameHtml(id, build) {
   try {
-    const res = await fetch(`/api/games/${enc(id)}/payload${build ? `?b=${enc(build)}` : ''}`);
+    const { res, bytes } = await readSurely(`/api/games/${enc(id)}/payload${build ? `?b=${enc(build)}` : ''}`);
     if (!res.ok) return { ok: false, status: res.status, error: friendlyStatusError(res.status) };
-    const html = await decompressPayload(await res.arrayBuffer());
+    const html = await decompressPayload(bytes);
     return { ok: true, html };
   } catch (err) {
     return { ok: false, status: 0, error: err?.message ? friendlyError(err.message) : friendlyError('', 'load_failed') };

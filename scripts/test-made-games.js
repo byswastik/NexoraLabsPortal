@@ -23,6 +23,7 @@ import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
 import { STARTERS, starterFor } from '../portal/creator/starters.js';
 import { remixRequest } from '../portal/creator/RemixSheet.js';
+import { readSurely } from '../portal/creator/gamesApi.js';
 import { qrMatrix } from '../portal/utils/qr.js';
 import { GAME_MODULES, moduleForUrl } from '../shared/game-modules.js';
 
@@ -723,6 +724,33 @@ await check('the four starters are whole games that fit into a chat and pass the
 await check('a change to my own draft keeps its name and names nobody', () => {
   const mine = remixRequest({ title: 'My Game', author: 'Local Creator', wish: 'Faster', html: '<p>', own: true });
   assert.ok(!mine.includes('Local Creator') && !mine.includes('new name') && mine.includes('"My Game"'));
+});
+
+await check('a request the network swallowed is asked again, and a slow one is left alone', async () => {
+  const http = await import('node:http');
+  const asked = { lost: 0, half: 0, slow: 0, dead: 0 };
+  const server = http.createServer((req, res) => {
+    const what = req.url.slice(1);
+    asked[what] += 1;
+    if (what === 'dead' || (what === 'lost' && asked.lost === 1)) return;
+    if (what === 'half' && asked.half === 1) { res.write('abc'); return; }
+    if (what === 'slow') {
+      for (let i = 0; i < 6; i += 1) setTimeout(() => (i < 5 ? res.write(`${i}`) : res.end('5')), i * 60);
+      return;
+    }
+    res.end('whole');
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  const at = (what) => readSurely(`http://127.0.0.1:${server.address().port}/${what}`, { silentMs: 150 })
+    .then(({ bytes }) => new TextDecoder().decode(bytes));
+  try {
+    assert.deepEqual(await Promise.all([at('lost'), at('half'), at('slow')]), ['whole', 'whole', '012345']);
+    await assert.rejects(at('dead'));
+    assert.deepEqual(asked, { lost: 2, half: 2, slow: 1, dead: 2 });
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
 });
 
 await check('the code for the phone is still the one a reader read right', () => {
