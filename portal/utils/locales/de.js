@@ -573,6 +573,20 @@ export default {
         "blurb": "Gegen einen Freund am selben Bildschirm"
       }
     },
+    "build": {
+      "title": "Bau deins",
+      "sub": "In zwei unserer Spiele baust du selbst. Bau es, schaff es und schick einem Freund den Link.",
+      "neon-drift-3d": {
+        "title": "Leg deine eigene Straße",
+        "text": "Reih Kurven, Tunnel und steile Abfahrten aneinander und fahr los. Dein Geisterauto reist im Link mit.",
+        "open": "Streckenbau öffnen"
+      },
+      "draw-to-smash": {
+        "title": "Stell deine eigene Falle",
+        "text": "Stapel Stein, Glas und TNT um die Eier und fordere einen Freund heraus, sie zu knacken.",
+        "open": "Level-Baukasten öffnen"
+      }
+    },
     "games_count": "{count} Spiel",
     "games_count_plural": "{count} Spiele",
     "all_games": "Alle Spiele",

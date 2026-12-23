@@ -571,6 +571,20 @@ export default {
         "blurb": "Aynı ekranda bir arkadaşınla oyna"
       }
     },
+    "build": {
+      "title": "Kendin yap",
+      "sub": "İki oyunumuzda kurucu sensin. Kur, geç, sonra bağlantıyı bir arkadaşına gönder.",
+      "neon-drift-3d": {
+        "title": "Kendi yolunu döşe",
+        "text": "Virajları, tünelleri ve dik inişleri sırala, sonra yarış. Hayalet araban bağlantıyla birlikte gider.",
+        "open": "Pist yapıcıyı aç"
+      },
+      "draw-to-smash": {
+        "title": "Kendi tuzağını kur",
+        "text": "Yumurtaların etrafına taş, cam ve TNT diz, sonra arkadaşına kırması için meydan oku.",
+        "open": "Seviye yapıcıyı aç"
+      }
+    },
     "games_count": "{count} oyun",
     "games_count_plural": "{count} oyun",
     "all_games": "Tüm oyunlar",

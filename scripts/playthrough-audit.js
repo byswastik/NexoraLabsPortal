@@ -487,6 +487,54 @@ async function run() {
       return `toast="${toast.join(' | ').slice(0, 80)}" page chip="${chipText}" total=${total} chips=${chip}`;
     });
 
+    const gameFrame = async (id) => {
+      for (let i = 0; i < 40; i++) {
+        const frame = page.frames().find((f) => f.url().includes(`/games/active/${id}/`));
+        if (frame && await frame.evaluate(() => document.readyState === 'complete' && !!window.NexoraSDK).catch(() => false)) return frame;
+        await page.waitForTimeout(200);
+      }
+      throw new Error(`no ${id} frame on the page`);
+    };
+
+    await step('Home opens a builder, and the link to your own level works', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      const card = page.locator('.home-build-card[data-game="draw-to-smash"]');
+      await card.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(700);
+      await shot(page, 'home-build');
+      await card.click();
+      let frame = await gameFrame('draw-to-smash');
+      await frame.waitForSelector('#puzzle-builder-modal:not(.hidden)', { timeout: 8000 });
+      await page.waitForTimeout(800);
+      await shot(page, 'level-builder');
+      await frame.click('#pb-preset-btn');
+      await frame.click('#pb-share-btn');
+      await frame.waitForFunction(() => (document.getElementById('pb-share-status').textContent || '').length > 3, null, { timeout: 5000 });
+      const said = await frame.evaluate(() => document.getElementById('pb-share-status').textContent);
+      const link = page.url();
+      expect(/[?&]p=[zu]\.[\w-]+/.test(link), `the address did not take the level: ${link.slice(0, 120)}`);
+      await page.goto(link, { waitUntil: 'networkidle' });
+      frame = await gameFrame('draw-to-smash');
+      await frame.waitForSelector('#shared-puzzle-banner.show', { timeout: 8000 });
+      await shot(page, 'friends-level');
+      return `"${said}", link of ${link.length} characters opens the friend's level`;
+    });
+
+    await step('A car you buy is still yours after a reload', async () => {
+      await page.goto(`${ORIGIN}/game/neon-drift-3d?build=1`, { waitUntil: 'networkidle' });
+      let frame = await gameFrame('neon-drift-3d');
+      await frame.waitForSelector('#track-builder-modal.show', { timeout: 8000 });
+      await page.waitForTimeout(600);
+      await shot(page, 'track-builder');
+      await frame.evaluate(() => { window.closeTrackBuilder(); driftCredits = 1000; window.openShop(); selectCar('wedge'); });
+      await page.waitForTimeout(1500);
+      await page.goto(`${ORIGIN}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
+      frame = await gameFrame('neon-drift-3d');
+      const garage = await frame.evaluate(() => ({ cars: unlockedCars.slice(), car: selectedCarId, credits: driftCredits }));
+      expect(garage.cars.includes('wedge') && garage.car === 'wedge' && garage.credits === 650, `after a reload the garage holds ${JSON.stringify(garage)}`);
+      return JSON.stringify(garage);
+    });
+
     await step('Score board panel on a built-in game page', async () => {
       await page.goto(`${ORIGIN}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1500);

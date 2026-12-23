@@ -576,6 +576,20 @@ export default {
         "blurb": "Play a friend on one screen"
       }
     },
+    "build": {
+      "title": "Build your own",
+      "sub": "Two of our games let you be the maker. Build it, beat it, then send a friend the link.",
+      "neon-drift-3d": {
+        "title": "Lay your own road",
+        "text": "Line up bends, tunnels and steep drops, then race it. Your ghost car goes along with the link.",
+        "open": "Open the track builder"
+      },
+      "draw-to-smash": {
+        "title": "Set your own trap",
+        "text": "Stack stone, glass and TNT around the eggs, then dare a friend to crack them.",
+        "open": "Open the level builder"
+      }
+    },
     "games_count": "{count} game",
     "games_count_plural": "{count} games",
     "all_games": "All games",

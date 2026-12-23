@@ -392,6 +392,7 @@ export class GamePlayerView {
             forwardedShareParams += `&${key}=${encodeURIComponent(val)}`;
           }
         }
+        if (sp.get('build') === '1') forwardedShareParams += '&build=1';   // straight to the game's builder
       } catch (_) {}
     }
 

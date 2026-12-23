@@ -573,6 +573,20 @@ export default {
         "blurb": "Desafie um amigo na mesma tela"
       }
     },
+    "build": {
+      "title": "Crie o seu",
+      "sub": "Em dois dos nossos jogos, quem constrói é você. Crie, vença e mande o link para um amigo.",
+      "neon-drift-3d": {
+        "title": "Trace sua estrada",
+        "text": "Junte curvas, túneis e descidas e corra nela. Seu carro fantasma vai junto com o link.",
+        "open": "Abrir o editor de pistas"
+      },
+      "draw-to-smash": {
+        "title": "Monte sua armadilha",
+        "text": "Empilhe pedra, vidro e TNT em volta dos ovos e desafie um amigo a quebrar todos.",
+        "open": "Abrir o editor de fases"
+      }
+    },
     "games_count": "{count} jogo",
     "games_count_plural": "{count} jogos",
     "all_games": "Todos os jogos",

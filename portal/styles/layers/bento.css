@@ -1679,6 +1679,173 @@
     }
   }
 
+  /* ── "Build your own": the two games with a builder ───────────────────── */
+  .home-build {
+    margin: 40px 0 0;
+  }
+
+  .home-build .home-kinds-title {
+    margin-bottom: 4px;
+  }
+
+  .home-build-sub {
+    margin-bottom: 14px;
+    font-size: 0.95rem;
+    color: var(--text-medium);
+  }
+
+  .home-build-row {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .home-build-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 250px;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    text-decoration: none;
+    isolation: isolate;
+    color: #ffffff;
+    background: #3b1c4e;
+    box-shadow: var(--shadow-card);
+    transition: transform 220ms var(--ease-out-expo), box-shadow 220ms ease;
+  }
+
+  .home-build-card[data-game="draw-to-smash"] {
+    color: #2b241c;
+    background: #f7ecd2;
+  }
+
+  .home-build-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .home-build-card:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  .home-build-art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: right center;
+  }
+
+  [dir="rtl"] .home-build-art {
+    transform: scaleX(-1);
+  }
+
+  .home-build-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 8px;
+    width: 52%;
+    height: 100%;
+    padding: 20px 34px 20px 24px;
+    background: linear-gradient(90deg, rgba(45, 20, 60, 0.9) 0%, rgba(45, 20, 60, 0.72) 60%, transparent 100%);
+  }
+
+  .home-build-card[data-game="draw-to-smash"] .home-build-copy {
+    background: linear-gradient(90deg, rgba(255, 249, 234, 0.96) 0%, rgba(255, 249, 234, 0.82) 62%, transparent 100%);
+  }
+
+  [dir="rtl"] .home-build-copy {
+    padding: 20px 24px 20px 34px;
+    background: linear-gradient(270deg, rgba(45, 20, 60, 0.9) 0%, rgba(45, 20, 60, 0.72) 60%, transparent 100%);
+  }
+
+  [dir="rtl"] .home-build-card[data-game="draw-to-smash"] .home-build-copy {
+    background: linear-gradient(270deg, rgba(255, 249, 234, 0.96) 0%, rgba(255, 249, 234, 0.82) 62%, transparent 100%);
+  }
+
+  .home-build-name {
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    line-height: 1.12;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .home-build-text {
+    font-size: 0.92rem;
+    line-height: 1.4;
+  }
+
+  .home-build-open {
+    margin-top: 6px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: #3b1c4e;
+    background: #ffd27a;
+  }
+
+  .home-build-card[data-game="draw-to-smash"] .home-build-open {
+    color: #ffffff;
+    background: #2746b8;
+  }
+
+  @media (max-width: 1000px) {
+    .home-build-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .home-build {
+      margin-top: 26px;
+    }
+
+    .home-build-card {
+      flex-direction: column;
+      align-items: stretch;
+      height: auto;
+    }
+
+    .home-build-art {
+      position: static;
+      height: auto;
+      aspect-ratio: 2 / 1;
+    }
+
+    .home-build-copy,
+    [dir="rtl"] .home-build-copy {
+      width: auto;
+      height: auto;
+      gap: 6px;
+      padding: 14px 16px 16px;
+      background: none;
+    }
+
+    .home-build-card[data-game="draw-to-smash"] .home-build-copy,
+    [dir="rtl"] .home-build-card[data-game="draw-to-smash"] .home-build-copy {
+      background: none;
+    }
+
+    .home-build-name {
+      font-size: 1.25rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home-build-card {
+      transition: none;
+    }
+  }
+
   /* ── "Find your kind of game" tiles ──────────────────────────────────── */
   .home-kinds {
     margin: 6px 0 34px;

@@ -573,6 +573,20 @@ export default {
         "blurb": "Affronte un ami sur le même écran"
       }
     },
+    "build": {
+      "title": "Crée le tien",
+      "sub": "Dans deux de nos jeux, c'est toi qui construis. Crée, réussis, puis envoie le lien à un ami.",
+      "neon-drift-3d": {
+        "title": "Trace ta route",
+        "text": "Enchaîne virages, tunnels et descentes, puis lance la course. Ta voiture fantôme part avec le lien.",
+        "open": "Ouvrir l'éditeur de piste"
+      },
+      "draw-to-smash": {
+        "title": "Monte ton piège",
+        "text": "Empile pierre, verre et TNT autour des œufs, puis défie un ami de les casser.",
+        "open": "Ouvrir l'éditeur de niveaux"
+      }
+    },
     "games_count": "{count} jeu",
     "games_count_plural": "{count} jeux",
     "all_games": "Tous les jeux",

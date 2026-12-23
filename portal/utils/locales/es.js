@@ -573,6 +573,20 @@ export default {
         "blurb": "Reta a un amigo en la misma pantalla"
       }
     },
+    "build": {
+      "title": "Crea el tuyo",
+      "sub": "En dos de nuestros juegos construyes tú. Créalo, supéralo y mándale el enlace a un amigo.",
+      "neon-drift-3d": {
+        "title": "Traza tu carretera",
+        "text": "Combina curvas, túneles y bajadas, y corre en ella. Tu coche fantasma viaja con el enlace.",
+        "open": "Abrir el editor de pistas"
+      },
+      "draw-to-smash": {
+        "title": "Monta tu trampa",
+        "text": "Apila piedra, vidrio y TNT alrededor de los huevos y reta a un amigo a romperlos.",
+        "open": "Abrir el editor de niveles"
+      }
+    },
     "games_count": "{count} juego",
     "games_count_plural": "{count} juegos",
     "all_games": "Todos los juegos",

@@ -6799,6 +6799,7 @@ framePacer.start();
 (async () => {
   try {
     const params = new URLSearchParams(window.location.search || '');
+    if (params.get('build') === '1' && !params.get('p')) openPuzzleBuilder();
     const pToken = params.get('p');
     if (pToken) {
       const decoded = await SmashPuzzleCodec.decode(pToken);

@@ -139,6 +139,34 @@ function renderStage() {
   `;
 }
 
+/** Two games come with a builder: these cards open it directly, ready to lay the first piece. */
+const BUILDERS = [
+  { id: 'neon-drift-3d', art: '/build-art/neon-drift-3d.svg', w: 880, h: 440 },
+  { id: 'draw-to-smash', art: '/build-art/draw-to-smash.webp', w: 960, h: 450 }
+];
+
+function renderBuilders() {
+  const cards = BUILDERS.filter(b => GAMES_DATABASE.some(g => g.id === b.id));
+  if (!cards.length) return '';
+  return `
+    <section class="home-build" aria-labelledby="home-build-title">
+      <h2 class="home-kinds-title" id="home-build-title">${escapeHtml(hp('build.title'))}</h2>
+      <p class="home-build-sub">${escapeHtml(hp('build.sub'))}</p>
+      <ul class="home-build-row">
+        ${cards.map(b => `
+          <li>
+            <a class="home-build-card" data-game="${escapeAttribute(b.id)}" href="/game/${escapeAttribute(b.id)}?build=1" data-link>
+              <img class="home-build-art" src="${escapeAttribute(b.art)}" alt="" width="${b.w}" height="${b.h}" loading="lazy" decoding="async">
+              <span class="home-build-copy">
+                <span class="home-build-name">${escapeHtml(hp(`build.${b.id}.title`))}</span>
+                <span class="home-build-text">${escapeHtml(hp(`build.${b.id}.text`))}</span>
+                <span class="home-build-open">${escapeHtml(hp(`build.${b.id}.open`))}</span>
+              </span>
+            </a>
+          </li>`).join('')}
+      </ul>
+    </section>`;
+}
 function renderKinds() {
   const tiles = KINDS.map(k => {
     const games = GAMES_DATABASE.filter(g => k.id === '2-player' ? isTwoPlayer(g) : String(g.category || '').toLowerCase() === k.id);
@@ -596,6 +624,8 @@ export class HomeView {
             </button>
           </div>
         ` : ''}
+
+        ${renderBuilders()}
 
         ${renderKinds()}
 

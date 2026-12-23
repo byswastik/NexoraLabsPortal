@@ -3060,6 +3060,7 @@
         const searchStr = (typeof window.location !== 'undefined')
           ? (window.location.search || window.location.hash || '')
           : '';
+        if (/[?&]build=1(&|$)/.test(searchStr) && !/[?&][tg]=/.test(searchStr)) { window.openTrackBuilder(); return; }
         if (!searchStr || (!searchStr.includes('t=') && !searchStr.includes('g='))) return;
         const decoded = await TougeGhostCodec.decodeShareParams(searchStr);
         let bannerParts = [];
