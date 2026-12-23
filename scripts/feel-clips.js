@@ -5,6 +5,8 @@
  *   npm run build && node scripts/feel-clips.js                (clips in feel-clips/)
  *   NEXORA_AUDIT_INLINE=1 node scripts/feel-clips.js           (also prints them into the log for CI)
  *   GAMES=stickman-rope,grid-overload node scripts/feel-clips.js
+ *   SOUND_ONLY=1 node scripts/feel-clips.js                    (every game, sound without the picture:
+ *                                                               to compare how loud they are)
  *
  * The browser records the picture. The sound is taken from the game's own audio graph: every node
  * the game connects to its speakers is also connected to a recorder inside the page. ffmpeg then
@@ -25,6 +27,7 @@ const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 const outDir = path.join(rootDir, 'feel-clips');
 const INLINE = process.env.NEXORA_AUDIT_INLINE === '1';
+const SOUND_ONLY = process.env.SOUND_ONLY === '1';
 const DEFAULT_GAMES = ['stickman-rope', 'grid-overload', 'cyber-drifter-2099', 'quantum-pinball', 'glitch-dungeon', 'water-sort'];
 const ONLY = (process.env.GAMES || '').split(',').map(s => s.trim()).filter(Boolean);
 const PORT = Number(process.env.FEEL_CLIPS_PORT || 8812);
@@ -203,6 +206,16 @@ const PLANS = {
   default: async (page, until) => {
     let i = 0;
     while (Date.now() < until) {
+      if (SOUND_ONLY) {
+        // A bit of everything the games listen to: a drag, the arrows and the action keys.
+        const x = SIZE.width * (0.3 + 0.08 * (i % 5));
+        await page.mouse.move(x, SIZE.height * 0.4);
+        await page.mouse.down();
+        await page.mouse.move(SIZE.width - x, SIZE.height * 0.62, { steps: 4 });
+        await page.mouse.up();
+        await hold(page, i % 2 ? 'ArrowLeft' : 'ArrowRight', 260);
+        await hold(page, ['Space', 'ArrowUp', 'KeyJ', 'ArrowDown'][i % 4], 180);
+      }
       await page.mouse.click(SIZE.width * (0.2 + 0.12 * (i % 6)), SIZE.height * (0.45 + 0.1 * (i % 3))).catch(() => {});
       await page.waitForTimeout(420);
       i += 1;
@@ -221,7 +234,7 @@ function describeLoudness(file) {
 async function recordGame(browser, game) {
   const dir = path.join(outDir, game.id);
   fs.mkdirSync(dir, { recursive: true });
-  const ctx = await browser.newContext({ viewport: SIZE, recordVideo: { dir, size: SIZE } });
+  const ctx = await browser.newContext({ viewport: SIZE, ...(SOUND_ONLY ? {} : { recordVideo: { dir, size: SIZE } }) });
   await ctx.addInitScript(tapAudio);
   const videoStart = Date.now();
   const page = await ctx.newPage();
@@ -320,7 +333,7 @@ async function main() {
   fs.mkdirSync(outDir, { recursive: true });
   const server = await startServer();
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-  const ids = ONLY.length ? ONLY : DEFAULT_GAMES;
+  const ids = ONLY.length ? ONLY : SOUND_ONLY ? GAMES_DATABASE.map(g => g.id) : DEFAULT_GAMES;
   for (const id of ids) {
     const game = GAMES_DATABASE.find(g => g.id === id);
     if (!game) { log(`skip ${id}: not in the catalog`); continue; }
