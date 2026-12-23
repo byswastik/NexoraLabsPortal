@@ -82,7 +82,8 @@ export const VENDORED_CLASSIC_LIBRARIES = [
   plain('Babylon.js GUI', 'classic/babylon-gui.min.js', 'babylonjs-gui', { extra: ['(?:cdn|preview)\\.babylonjs\\.com\\/(?:v?[0-9.]+\\/)?gui\\/babylon\\.gui(?:\\.min)?\\.js'] }),
   plain('particles.js', 'classic/particles.min.js', 'particles\\.js', { dir: 'particles\\.js' }),
   // Online services a game cannot reach: NexoraPlay's own files with the same calls, see public/vendor/own/
-  plain('Socket.IO', 'own/online-play.js', 'socket\\.io-client|peerjs', { dir: 'socket\\.io|peerjs', extra: ['cdn\\.socket\\.io\\/[\\w./-]*socket\\.io[\\w.-]*\\.js', '\\/?socket\\.io\\/socket\\.io\\.js'] }),
+  plain('Socket.IO', 'own/online-play.js', 'socket\\.io-client|peerjs', { dir: 'socket\\.io|peerjs', extra: ['cdn\\.socket\\.io\\/[\\w./-]*socket\\.io[\\w.-]*\\.js'] }),
+  { name: 'Socket.IO', file: '/vendor/own/online-play.js', patterns: [/\/socket\.io\/socket\.io(?:\.min)?\.js/gi] },
   plain('Supabase', 'own/supabase.js', '@supabase\\/supabase-js', { major: '[12]' }),
   { name: 'Firebase', file: '/vendor/own/firebase-compat.js', patterns: [/(?:https?:)?\/\/www\.gstatic\.com\/firebasejs\/(?:[0-9.]+\/firebase-app-compat|[0-8][0-9.]*\/firebase(?:-app)?)\.js/gi] },
   {
@@ -336,27 +337,43 @@ export const PORTAL_SDK_SHIMS = [
   }
 ];
 
+const ADDRESS = /(?:https?:)?\/\/[^"'`\s<>)\\]{6,}|\/socket\.io\/socket\.io(?:\.min)?\.js/g;
+const LIBRARY_HOSTS = /jsdelivr|unpkg|cdnjs|gstatic|esm\.sh|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|sfxr\.me|github\.io/i;
+
+/** Our own address for a library's, given with the letter that follows it in the page; null when we have none. */
+function ourCopy(text) {
+  for (const lib of [...VENDORED_CLASSIC_LIBRARIES, ...PORTAL_SDK_SHIMS]) {
+    for (const re of lib.patterns) {
+      re.lastIndex = 0;
+      const m = re.exec(text);
+      if (m && m.index === 0) return { name: lib.name, url: lib.file.replace('$1', m[1] || '') + text.slice(m[0].length, /["'`\s<>)\\]$/.test(text) ? -1 : undefined) };
+    }
+  }
+  return null;
+}
+
 /**
  * Returns `{ html, swapped }`: the game with known library links pointed at NexoraPlay's copies,
  * and the names of the libraries that were swapped (empty when nothing changed).
  */
 export function normalizeCdnLibraries(html, { drop = false } = {}) {
-  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
+  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|sfxr\.me|github\.io|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
     return { html, swapped: [] };
   }
   const links = localizeLinks(html, { drop });
   const modules = normalizeModules(links.html);
-  let out = modules.html;
   const swapped = [...links.swapped, ...modules.swapped];
-  for (const lib of [...VENDORED_CLASSIC_LIBRARIES, ...PORTAL_SDK_SHIMS]) {
-    for (const re of lib.patterns) {
-      re.lastIndex = 0;
-      if (re.test(out)) {
-        re.lastIndex = 0;
-        out = out.replace(re, lib.file);
-        if (!swapped.includes(lib.name)) swapped.push(lib.name);
-      }
-    }
-  }
+  const known = new Map();
+  // Address by address, not pattern by pattern over the whole game: that is a tenth of the work, and
+  // the server has only a few milliseconds for each game it is given.
+  const out = modules.html.replace(ADDRESS, (url, at, whole) => {
+    if (!LIBRARY_HOSTS.test(url)) return url;
+    const text = url + (whole[at + url.length] || '');
+    if (!known.has(text)) known.set(text, ourCopy(text));
+    const ours = known.get(text);
+    if (!ours) return url;
+    if (!swapped.includes(ours.name)) swapped.push(ours.name);
+    return ours.url;
+  });
   return { html: out, swapped };
 }
