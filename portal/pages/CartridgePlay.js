@@ -103,6 +103,7 @@ export class CartridgePlayView {
     this.isMuted = false;
     this.touchPadVisible = false;
     this._messageHandler = null;
+    this._problem = '';
     this._gamepadRaf = null;
     this._onGamepadConnected = null;
     this._onGamepadDisconnected = null;
@@ -392,6 +393,15 @@ export class CartridgePlayView {
         </div>
 
         ${game ? renderCreatorPanel(game, { challenge: this.challenge }) : ''}
+        ${!game || isOwner ? `
+          <section class="glass-panel creator-publish-nudge creator-game-problem hidden" id="cartridge-problem" role="status">
+            <div>
+              <h2 class="player-section-subhead">${escapeHtml(cp('problem_title'))}</h2>
+              <p class="player-sheet-body" dir="auto" id="cartridge-problem-text"></p>
+            </div>
+            <button type="button" class="btn-cyber" id="cartridge-problem-btn">${escapeHtml(cp('problem_copy'))}</button>
+          </section>
+        ` : ''}
         ${game && hasLiveBanner('game-below') ? `
         <div class="player-ad-wrap">
           <div id="cartridge-sponsor-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" role="region" aria-label="${escapeAttribute(cp('sponsor'))}"></div>
@@ -529,7 +539,8 @@ export class CartridgePlayView {
           this._reloads.push(now);
           const note = this._note && now - this._note.at < 3000 ? this._note.text : '';
           this._note = null;
-          postToCartridge({ type: 'NEXORA_CARTRIDGE_HOST_LOAD', html: withSavedState(this._pendingCartridgeHtml, this._save, note) });
+          this._sentHtml = withSavedState(this._pendingCartridgeHtml, this._save, note);
+          postToCartridge({ type: 'NEXORA_CARTRIDGE_HOST_LOAD', html: this._sentHtml });
         }
         return;
       }
@@ -538,7 +549,12 @@ export class CartridgePlayView {
         if (saveKey && !this._saveUnread) StorageVault.set('game_saves', saveKey, { data: this._save }).catch(() => {});
         return;
       }
+      if (data.type === 'NEXORA_CARTRIDGE_PROBLEM') {
+        this._showProblem(data.payload);
+        return;
+      }
       if (data.type === 'NEXORA_CARTRIDGE_NO_3D') {
+        this._no3d = true;
         showToast(cp('no_3d'));
         return;
       }
@@ -582,6 +598,10 @@ export class CartridgePlayView {
 
     if (game) this._initCreatorGame(game);
     this._initPublishButtons();
+    document.getElementById('cartridge-problem-btn')?.addEventListener('click', async () => {
+      const copied = await copyText(cp('problem_prompt', { error: this._problem || '' }));
+      showToast(copied ? cp('problem_copied') : i18n.t('cpub.prompt_copy_failed'));
+    });
 
     // Save to local IndexedDB Vault
     const saveBtn = document.getElementById('cartridge-save-btn');
@@ -1129,6 +1149,23 @@ export class CartridgePlayView {
         iframe.src = 'about:blank';
       } catch (_) {}
     }
+  }
+
+  /** An error in a game goes to the person who made it, in words their AI tool can work with. */
+  _showProblem({ message, line } = {}) {
+    const panel = document.getElementById('cartridge-problem');
+    if (!panel || this._problem || typeof message !== 'string') return;
+    // The line as the game has it, when it is one of its own and short enough to help
+    const code = line > 0 ? (this._sentHtml || '').split('\n')[line - 1]?.trim() || '' : '';
+    const known = code && code.length <= 300 && String(this.cartridge?.html || '').includes(code);
+    const text = message.slice(0, 300) + (known ? `\n${code}` : '');
+    // A browser without 3D graphics makes the same noise, and there the game is not to blame
+    setTimeout(() => {
+      if (this._no3d || !panel.isConnected) return;
+      this._problem = text;
+      document.getElementById('cartridge-problem-text').textContent = message.slice(0, 300);
+      panel.classList.remove('hidden');
+    }, 900);
   }
 
   destroy() {

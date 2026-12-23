@@ -687,6 +687,10 @@ export default {
     "sort_aria": "Ordenar"
   },
   "cplay": {
+    "problem_title": "O jogo dá um erro",
+    "problem_copy": "Copiar para a sua IA",
+    "problem_copied": "Copiado. Cole no chat em que sua IA fez o jogo.",
+    "problem_prompt": "Meu jogo para com este erro:\n\n{error}\n\nEncontre a causa, corrija e me dê o arquivo completo corrigido.",
     "no_3d": "Este jogo precisa de gráficos 3D, e este navegador está com eles desligados. Tente outro navegador.",
     "all_games": "Todos os jogos",
     "load_title": "Não foi possível carregar este jogo",

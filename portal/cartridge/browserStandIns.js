@@ -119,6 +119,22 @@ export const STAND_INS_SCRIPT = `<script>
     return ctx;
   };
 
+  // What goes wrong in the game, for the person who made it. Three are enough to know.
+  var problems = 0;
+  function problem(message, line) {
+    message = String(message || '').slice(0, 300);
+    if (!message || problems >= 3 || /ResizeObserver loop|^Script error/.test(message)) return;
+    problems += 1;
+    tell('NEXORA_CARTRIDGE_PROBLEM', { message: message, line: Number(line) || 0 });
+  }
+  window.addEventListener('error', function (e) { if (e.message) problem(e.message, e.lineno); });
+  window.addEventListener('unhandledrejection', function (e) {
+    var why = e.reason;
+    // Sound that waits for the first press is not a mistake of the game
+    if (why && /NotAllowedError|AbortError/.test(why.name)) return;
+    problem(why && why.message ? why.name + ': ' + why.message : why, 0);
+  });
+
   var noteTimer = 0;
   function showNote(text) {
     text = String(text === undefined ? '' : text).trim().slice(0, 240);

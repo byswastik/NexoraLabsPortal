@@ -409,6 +409,24 @@ async function run() {
       return words;
     });
 
+    await step('A game that breaks tells its maker what to ask the AI', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      const code = "const board = document.getElementById('gameBoard').getContext('2d');";
+      await page.setInputFiles('#byog-hero-file', { name: 'broken.html', mimeType: 'text/html', buffer: Buffer.from(`<!DOCTYPE html>\n<html>\n<head><title>Broken Board</title></head>\n<body>\n<canvas id="board"></canvas>\n<script>\n${code}\n</script>\n</body>\n</html>`) });
+      await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
+      await page.waitForSelector('#cartridge-problem:not(.hidden)', { timeout: 12000 });
+      await page.locator('#cartridge-problem').scrollIntoViewIfNeeded();
+      await shot(page, 'made-problem');
+      await page.click('#cartridge-problem-btn');
+      await page.locator('.toast-message').filter({ hasText: 'Paste it into the chat' }).first().waitFor({ timeout: 5000 });
+      if (ENGINE === 'chromium') {
+        const copied = await page.evaluate(() => navigator.clipboard.readText());
+        expect(copied.includes('null') && copied.includes(code), `the copied words: ${copied}`);
+      }
+      await page.goto(`${ORIGIN}/cartridge/${games.phaserLocal}`, { waitUntil: 'networkidle' });
+      return await page.title();
+    });
+
     await step('Publish the Phaser game unlisted', async () => {
       games.phaser = await publish(page, {
         title: 'Star Catcher', author: 'Playthrough', tool: 'chatgpt',

@@ -687,6 +687,10 @@ export default {
     "sort_aria": "Trier"
   },
   "cplay": {
+    "problem_title": "Le jeu signale une erreur",
+    "problem_copy": "La copier pour ton IA",
+    "problem_copied": "Copié. Colle-le dans la discussion où ton IA a fait le jeu.",
+    "problem_prompt": "Mon jeu s'arrête avec cette erreur :\n\n{error}\n\nTrouve la cause, corrige-la et donne-moi le fichier complet corrigé.",
     "no_3d": "Ce jeu a besoin de la 3D, et elle est désactivée dans ce navigateur. Essaie avec un autre navigateur.",
     "all_games": "Tous les jeux",
     "load_title": "Ce jeu n'a pas pu se charger",

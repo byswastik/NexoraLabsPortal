@@ -687,6 +687,10 @@ export default {
     "sort_aria": "Sortieren"
   },
   "cplay": {
+    "problem_title": "Das Spiel meldet einen Fehler",
+    "problem_copy": "Für deine KI kopieren",
+    "problem_copied": "Kopiert. Füge es in den Chat ein, in dem deine KI das Spiel gemacht hat.",
+    "problem_prompt": "Mein Spiel bleibt mit diesem Fehler stehen:\n\n{error}\n\nFinde die Ursache, behebe sie und gib mir die vollständige korrigierte Datei.",
     "no_3d": "Dieses Spiel braucht 3D-Grafik, und die ist in diesem Browser ausgeschaltet. Versuch es in einem anderen Browser.",
     "all_games": "Alle Spiele",
     "load_title": "Dieses Spiel konnte nicht geladen werden",

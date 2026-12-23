@@ -685,6 +685,10 @@ export default {
     "sort_aria": "Sırala"
   },
   "cplay": {
+    "problem_title": "Oyun bir hata veriyor",
+    "problem_copy": "Yapay zekân için kopyala",
+    "problem_copied": "Kopyalandı. Yapay zekânın oyunu yaptığı sohbete yapıştır.",
+    "problem_prompt": "Oyunum şu hatayla duruyor:\n\n{error}\n\nNedenini bul, düzelt ve bana düzeltilmiş dosyanın tamamını ver.",
     "no_3d": "Bu oyun 3D grafik istiyor, ama bu tarayıcıda kapalı. Başka bir tarayıcı dene.",
     "all_games": "Tüm oyunlar",
     "load_title": "Bu oyun yüklenemedi",

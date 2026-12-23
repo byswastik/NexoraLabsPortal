@@ -239,11 +239,11 @@ await check('fonts, icons and counters from other sites: ours, or gone', async (
 console.log('The frame a made game runs in');
 
 /** The stand-ins in a make-believe frame whose own storage throws, as in the real one. */
-function frame(save, note) {
+function frame(save, note, heard = {}) {
   const sent = [];
   const win = {
     parent: { postMessage: (m) => sent.push(JSON.parse(JSON.stringify(m))) },
-    addEventListener() {},
+    addEventListener(type, fn) { heard[type] = fn; },
     document: { addEventListener() {}, body: null },
     DOMException, Date, setTimeout, clearTimeout, Object, String, Proxy, Error
   };
@@ -268,6 +268,16 @@ await check('localStorage works, starts with what was saved, and tells the page 
   assert.throws(() => f.run('localStorage.setItem("x", "y".repeat(300000))'), { name: 'QuotaExceededError' });
   f.run('delete localStorage.level; localStorage.clear()');
   assert.equal(f.run('localStorage.length'), 0);
+});
+
+await check('an error in the game is passed on, noise is not', () => {
+  const heard = {};
+  const f = frame({}, '', heard);
+  heard.error({ message: 'ResizeObserver loop completed with undelivered notifications.' });
+  heard.error({ message: 'Uncaught TypeError: x is null', lineno: 12 });
+  heard.unhandledrejection({ reason: Object.assign(new Error('play() failed'), { name: 'NotAllowedError' }) });
+  heard.unhandledrejection({ reason: new Error('no level 3') });
+  assert.deepEqual(f.sent.map((m) => m.payload), [{ message: 'Uncaught TypeError: x is null', line: 12 }, { message: 'Error: no level 3', line: 0 }]);
 });
 
 await check('Claude\'s own storage, cookies and dialogs', async () => {

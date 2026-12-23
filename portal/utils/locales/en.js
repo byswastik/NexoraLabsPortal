@@ -691,6 +691,10 @@ export default {
     "sort_aria": "Sort"
   },
   "cplay": {
+    "problem_title": "The game reports an error",
+    "problem_copy": "Copy it for your AI tool",
+    "problem_copied": "Copied. Paste it into the chat where your AI made the game.",
+    "problem_prompt": "My game stops with this error:\n\n{error}\n\nPlease find the cause, fix it and give me the complete corrected file.",
     "no_3d": "This game needs 3D graphics, and this browser has them switched off. Try another browser.",
     "all_games": "All games",
     "load_title": "This game could not load",
