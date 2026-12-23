@@ -341,7 +341,11 @@ async function run() {
     await step('Upload Nova Dash (real AI game, uses the Poki SDK) and see it render', async () => {
       await uploadGame(page, 'nova-dash.html');
       await page.waitForTimeout(3000);
-      const info = await frameCanvasInfo(page);
+      let info = await frameCanvasInfo(page);
+      for (let i = 0; i < 12 && !info.canvases?.length; i += 1) { // the test machine's Safari can be slow to open it
+        await page.waitForTimeout(1000);
+        info = await frameCanvasInfo(page);
+      }
       await shot(page, 'private-play-nova-dash');
       await page.locator('#nexora-cartridge-frame').click({ position: { x: 300, y: 300 } }).catch(() => {});
       await page.waitForTimeout(1500);
