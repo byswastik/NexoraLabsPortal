@@ -70,6 +70,9 @@ export async function loadTodayBoard() {
   } catch (_) { /* no connection: the game is still there to play */ }
 }
 
+/** Who won the crew's last week. */
+export const lastWeekLine = (last) => i18n.t(last.you ? 'crew.last_you' : 'crew.last', { name: `\u2068${last.name}\u2069`, points: last.points });
+
 /** The line under the card for somebody with a crew: today's leader among friends, and how the week stands. */
 async function loadCrewLine() {
   const line = document.querySelector('#home-today .today-crew');
@@ -82,7 +85,7 @@ async function loadCrewLine() {
   const at = res.week.places.findIndex((p) => p.you);
   const isolate = (name) => `\u2068${name}\u2069`;
   line.innerHTML = [
-    lead ? i18n.t(lead.you ? 'crew.lead_you' : 'crew.lead', { name: isolate(lead.name), score: i18n.formatNumber(lead.score) }) : i18n.t('crew.nobody'),
+    lead ? i18n.t(lead.you ? 'crew.lead_you' : 'crew.lead', { name: isolate(lead.name), score: i18n.formatNumber(lead.score) }) : res.week.last ? lastWeekLine(res.week.last) : i18n.t('crew.nobody'),
     at >= 0 ? i18n.t('crew.standing', { place: at + 1, size: res.crew.size, points: res.week.places[at].points }) : ''
   ].filter(Boolean).map((t) => `<span>${escapeHtml(t)}</span>`).join('');
 }

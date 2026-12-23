@@ -467,6 +467,8 @@ export default {
     "gone": "Bu ekip artık yok.",
     "standing": "Bu hafta: {size} kişi arasında {place}. sıra, puan: {points}",
     "lead": "Bugün ekibinde önde olan: {name}, {score}",
+    "last": "Geçen haftanın birincisi: {name}, puan: {points}",
+    "last_you": "Geçen haftayı sen kazandın. Puan: {points}",
     "lead_you": "Bugün ekibinde öndesin: {score}"
   },
   "today": {

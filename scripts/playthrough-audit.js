@@ -3222,6 +3222,14 @@ document.addEventListener('fullscreenchange', tell); tell();
         await ana.p.locator('.today-crew').click();
         await ana.p.waitForSelector('.crew-row.is-you', { timeout: 8000 });
         await shot(ana.p, 'crew-table');
+        // Today's game opens on the friends' table, and a new best moves it
+        const today = await ana.p.evaluate(() => document.getElementById('home-today').dataset.game);
+        await ana.p.goto(`${ORIGIN}/game/${today}`, { waitUntil: 'domcontentloaded' });
+        await ana.p.waitForFunction(() => /Ben/.test(document.querySelector('.lb-list')?.textContent || ''), null, { timeout: 15000 });
+        expect(await ana.p.locator('.lb-scope-btn.active').getAttribute('data-scope') === 'crew', 'the board does not open on the crew');
+        expect(/Ana/.test(await ana.p.locator('.lb-row--me').innerText()), 'her own row is not marked');
+        await ana.p.locator('.leaderboard-card').scrollIntoViewIfNeeded();
+        await shot(ana.p, 'crew-on-game-page');
         await ben.p.click('[data-crew-leave]');
         await ben.p.waitForFunction(() => !localStorage.getItem('nexora_crew_v1'), null, { timeout: 8000 });
         return line.replace(/\s+/g, ' ');

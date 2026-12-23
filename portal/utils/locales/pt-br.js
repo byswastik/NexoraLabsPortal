@@ -469,6 +469,8 @@ export default {
     "gone": "Este grupo não existe mais.",
     "standing": "Esta semana: lugar {place} de {size}, pontos: {points}",
     "lead": "{name} lidera seu grupo hoje com {score}",
+    "last": "Venceu a semana passada: {name}, pontos: {points}",
+    "last_you": "Você venceu a semana passada. Pontos: {points}",
     "lead_you": "Você lidera seu grupo hoje com {score}"
   },
   "today": {

@@ -204,7 +204,7 @@ export default defineConfig({
           // The banner strip, read by the player and by three other pages
           if (id.includes('/components/SponsorSlot') || id.includes('/shared/sponsor-campaigns')) return 'comp-strip';
           // What the home page, the gallery and a made game's page have in common: cards, makers, the games API.
-          if (/\/(?:portal\/creator\/(?:creatorCards|creatorGamePanel|creatorIdentity|gamesApi|following|makerNews|jamText|playedGames|localCards|toolLinks|starters|starterPrompt|fileTypes|jamArt)|shared\/(?:plain-line|jams))\.js$/.test(id)) return 'creator-core';
+          if (/\/(?:portal\/creator\/(?:creatorCards|creatorGamePanel|creatorIdentity|gamesApi|following|makerNews|jamText|playedGames|localCards|toolLinks|starters|starterPrompt|fileTypes|jamArt|crew)|shared\/(?:plain-line|jams))\.js$/.test(id)) return 'creator-core';
           if (id.includes('/pages/GamePlayer')) return 'view-player';
           if (id.includes('/pages/Home')) return 'view-home';
           if (id.includes('/pages/Legal')) return 'view-legal';

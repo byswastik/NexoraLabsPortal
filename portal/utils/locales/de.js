@@ -469,6 +469,8 @@ export default {
     "gone": "Diese Crew gibt es nicht mehr.",
     "standing": "Diese Woche: Platz {place} von {size}, Punkte: {points}",
     "lead": "{name} führt heute in deiner Crew mit {score}",
+    "last": "Letzte Woche gewann {name}, Punkte: {points}",
+    "last_you": "Letzte Woche hast du gewonnen. Punkte: {points}",
     "lead_you": "Du führst heute in deiner Crew mit {score}"
   },
   "today": {

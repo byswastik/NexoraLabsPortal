@@ -469,6 +469,8 @@ export default {
     "gone": "Cette équipe n'existe plus.",
     "standing": "Cette semaine : place {place} sur {size}, points : {points}",
     "lead": "{name} mène ton équipe aujourd'hui avec {score}",
+    "last": "La semaine dernière, victoire de {name}, points : {points}",
+    "last_you": "Tu as gagné la semaine dernière. Points : {points}",
     "lead_you": "Tu mènes ton équipe aujourd'hui avec {score}"
   },
   "today": {

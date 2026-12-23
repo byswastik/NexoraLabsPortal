@@ -19,12 +19,23 @@ function tabLabel(key, english) {
 /** A number with the thousands mark of the player's language. */
 const num = (n) => i18n.formatNumber(n);
 
+/** The crew this browser is in (portal/creator/crew.js keeps it): only its members fetch the crew's code. */
+function ownCrew() {
+    try {
+        const crew = JSON.parse(localStorage.getItem('nexora_crew_v1') || 'null');
+        return crew && typeof crew.code === 'string' ? crew : null;
+    } catch (_) { return null; }
+}
+
 export class Leaderboard {
     constructor(gameId) {
         this.gameId = gameId;
         this.activeTab = 'record';
         // Today's game is a race for today: its board opens there.
-        this.globalScope = todaysGame().id === gameId ? 'daily' : 'all';
+        const isToday = todaysGame().id === gameId;
+        this.crew = isToday ? ownCrew() : null;
+        this.globalScope = this.crew ? 'crew' : isToday ? 'daily' : 'all';
+        if (this.crew) this.activeTab = 'global'; // friends first
         this.globalState = {
             status: 'idle',
             mode: 'd1',
@@ -173,6 +184,11 @@ export class Leaderboard {
             this.render();
         }
 
+        if (this.globalScope === 'crew') {
+            this._fetchCrew(this._fetchController);
+            return;
+        }
+
         const query = `/api/leaderboard?gameId=${encodeURIComponent(this.gameId)}&scope=${encodeURIComponent(this.globalScope)}&limit=10`;
         try {
             fetch(query, {
@@ -218,6 +234,38 @@ export class Leaderboard {
         }
     }
 
+    /** Today's places among friends, and how the player's week stands. */
+    async _fetchCrew(mine) {
+        const res = await import('../creator/crew.js').then((m) => m.readCrew({ fresh: true })).catch(() => ({ ok: false }));
+        if (this._isDestroyed || this._fetchController !== mine) return;
+        if (!res) { // the crew is gone
+            this.crew = null;
+            this.globalScope = 'daily';
+            this.fetchGlobalLeaderboard(true);
+            return;
+        }
+        const at = res.ok ? res.week.places.findIndex((p) => p.you) : -1;
+        this.globalState = {
+            status: res.ok ? 'loaded' : 'error',
+            mode: res.ok ? 'd1' : 'error',
+            httpStatus: res.ok ? 200 : 503,
+            entries: res.ok ? res.today.places.map((p) => ({ playerName: p.name, score: p.score, me: p.you === true })) : [],
+            waiting: res.ok ? res.today.waiting.filter((p) => !p.you).map((p) => p.name) : [],
+            standing: at >= 0 ? { place: at + 1, size: res.crew.size, points: res.week.places[at].points } : null
+        };
+        if (this.activeTab === 'global') this.render();
+    }
+
+    /** Under the crew's places: who has yet to play, and the week. */
+    _crewNotes() {
+        if (this.globalScope !== 'crew') return '';
+        const { waiting = [], standing } = this.globalState;
+        return [
+            waiting.length ? i18n.t('crew.waiting', { names: waiting.map((n) => `\u2068${n}\u2069`).join(', ') }) : '',
+            standing ? i18n.t('crew.standing', standing) : ''
+        ].filter(Boolean).map((line) => `<p class="lb-gap">${escapeHtml(line)}</p>`).join('');
+    }
+
     _setActiveTab(tab) {
         if (tab !== 'record' && tab !== 'global') return;
         if (this.activeTab === tab) return;
@@ -236,7 +284,8 @@ export class Leaderboard {
         }
         const scopeBtn = e.target.closest('.lb-scope-btn[data-scope]');
         if (scopeBtn && this.element.contains(scopeBtn)) {
-            const nextScope = scopeBtn.getAttribute('data-scope') === 'daily' ? 'daily' : 'all';
+            const asked = scopeBtn.getAttribute('data-scope');
+            const nextScope = asked === 'daily' || (asked === 'crew' && this.crew) ? asked : 'all';
             if (this.globalScope !== nextScope) {
                 this.globalScope = nextScope;
                 this.fetchGlobalLeaderboard(true);
@@ -328,12 +377,15 @@ export class Leaderboard {
 
     _renderGlobalPanel(myName) {
         const { status, entries } = this.globalState;
-        const isAll = this.globalScope !== 'daily';
+        const isAll = this.globalScope === 'all';
+        const isCrew = this.globalScope === 'crew';
+        const isDay = !isAll && !isCrew;
         const scopeBar = `
             <div class="lb-scope-bar">
                 <div class="lb-scope-group" role="group" aria-label="${escapeHtml(i18n.t('leaderboard.scope_aria'))}">
+                    ${this.crew ? `<button type="button" class="lb-scope-btn ${isCrew ? 'active' : ''}" data-scope="crew" aria-pressed="${isCrew ? 'true' : 'false'}">${escapeHtml(i18n.t('crew.of', { name: `\u2068${this.crew.name}\u2069` }))}</button>` : ''}
                     <button type="button" class="lb-scope-btn ${isAll ? 'active' : ''}" data-scope="all" aria-pressed="${isAll ? 'true' : 'false'}">${escapeHtml(i18n.t('leaderboard.all_time_tab'))}</button>
-                    <button type="button" class="lb-scope-btn ${!isAll ? 'active' : ''}" data-scope="daily" aria-pressed="${!isAll ? 'true' : 'false'}">${escapeHtml(i18n.t('leaderboard.daily_tab'))}</button>
+                    <button type="button" class="lb-scope-btn ${isDay ? 'active' : ''}" data-scope="daily" aria-pressed="${isDay ? 'true' : 'false'}">${escapeHtml(i18n.t('leaderboard.daily_tab'))}</button>
                 </div>
             </div>
         `;
@@ -365,17 +417,18 @@ export class Leaderboard {
                     <div class="lb-empty-title">${escapeHtml(i18n.t('leaderboard.empty_title'))}</div>
                     <div class="lb-fallback-note">${escapeHtml(i18n.t('leaderboard.empty_desc'))}</div>
                 </div>
+                ${this._crewNotes()}
             `;
         }
 
         return `
             ${scopeBar}
-            <ol class="lb-list" aria-label="${escapeHtml(tabLabel('tab_top', 'Top 10'))}">
-                ${entries.slice(0, 10).map((entry, idx) => {
+            <ol class="lb-list${entries.length > 10 ? ' lb-list--long' : ''}" aria-label="${escapeHtml(tabLabel('tab_top', 'Top 10'))}">
+                ${entries.slice(0, isCrew ? 30 : 10).map((entry, idx) => {
                     const rankNum = Number(entry.rank) || (idx + 1);
                     const name = String(entry.playerName || 'Player');
                     const score = Number(entry.score) || 0;
-                    const isMe = name.toLowerCase() === myName.toLowerCase();
+                    const isMe = isCrew ? entry.me : name.toLowerCase() === myName.toLowerCase();
                     return `
                         <li class="lb-row ${isMe ? 'lb-row--me' : ''}">
                             <span class="lb-rank ${rankNum <= 3 ? `lb-rank--${rankNum}` : ''}">${rankNum}</span>
@@ -385,7 +438,7 @@ export class Leaderboard {
                     `;
                 }).join('')}
             </ol>
-            ${this._gapToTop(entries, isAll)}
+            ${this._gapToTop(entries, isAll)}${this._crewNotes()}
         `;
     }
 

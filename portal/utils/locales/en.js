@@ -472,6 +472,8 @@ export default {
     "gone": "This crew is gone.",
     "standing": "This week: place {place} of {size}, points: {points}",
     "lead": "{name} leads your crew today with {score}",
+    "last": "Last week's winner: {name}, points: {points}",
+    "last_you": "You won last week. Points: {points}",
     "lead_you": "You lead your crew today with {score}"
   },
   "today": {

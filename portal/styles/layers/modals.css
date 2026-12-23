@@ -1578,6 +1578,7 @@
   /* Top 10: two columns of five where there is room, so a name and its score stay close */
   .lb-scope-group {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 16px;
     margin-bottom: 12px;
@@ -1608,7 +1609,7 @@
   }
 
   @media (min-width: 900px) {
-    .lb-list {
+    .lb-list:not(.lb-list--long) {
       grid-template-columns: 1fr 1fr;
       grid-template-rows: repeat(5, auto);
       grid-auto-flow: column;

@@ -21,7 +21,7 @@ import {
   readBodyWithLimit
 } from '../../shared/edge-security.js';
 import { randomId } from '../../shared/games-core.js';
-import { weekSoFar } from '../../shared/today-order.js';
+import { lastWeek, weekSoFar } from '../../shared/today-order.js';
 import { weekTable } from '../../shared/crew-table.js';
 import { sanitizePlayerName } from './scores.js';
 
@@ -105,14 +105,18 @@ export async function onRequestPost(context) {
 /** Today's places and the week's, without naming any device: only the asker's own row is marked. */
 async function tables(db, code, crewName, device) {
   const days = weekSoFar();
-  const [who, ...played] = await db.batch([
+  const before = lastWeek();
+  const [who, ...scores] = await db.batch([
     db.prepare('SELECT device_id AS id, player_name AS name FROM crew_members WHERE crew = ? ORDER BY joined_at LIMIT ?').bind(code, MAX_CREW),
     // CROSS JOIN keeps this order: the crew's few devices first, then each one's score. The other way round reads everybody's day.
-    ...days.map((d) => db.prepare(
+    ...[...before, ...days].map((d) => db.prepare(
       'SELECT b.device_id AS id, b.score AS score, b.achieved_at AS at FROM crew_members m CROSS JOIN best_daily_scores b WHERE m.crew = ? AND b.game_id = ? AND b.seed = ? AND b.device_id = m.device_id'
     ).bind(code, d.gameId, d.key))
   ]);
   const members = who.results || [];
+  const plain = (list) => list.map((r) => (r.results || []).map((s) => ({ id: s.id, score: Number(s.score) || 0 })));
+  const played = scores.slice(before.length);
+  const past = weekTable(members, plain(scores.slice(0, before.length)));
   const names = new Map(members.map((m) => [m.id, m.name]));
   const today = (played[played.length - 1].results || []).slice().sort((a, b) => b.score - a.score || a.at - b.at);
   const seen = new Set(today.map((s) => s.id));
@@ -128,8 +132,10 @@ async function tables(db, code, crewName, device) {
     },
     week: {
       from: days[0].key,
-      places: weekTable(members, played.map((r) => (r.results || []).map((s) => ({ id: s.id, score: Number(s.score) || 0 }))))
-        .map(({ id, name, points, days: count, won }) => ({ name, points, days: count, won, ...mark(id) }))
+      places: weekTable(members, plain(played))
+        .map(({ id, name, points, days: count, won }) => ({ name, points, days: count, won, ...mark(id) })),
+      // Somebody has won a week once at least two played in it
+      last: past[1]?.points ? { name: past[0].name, points: past[0].points, ...mark(past[0].id) } : null
     }
   };
 }

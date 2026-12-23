@@ -467,6 +467,8 @@ export default {
     "gone": "このチームはもうありません。",
     "standing": "今週: {size}人中{place}位、{points}点",
     "lead": "今日のチーム首位は{name}、{score}点",
+    "last": "先週の優勝: {name}、{points}点",
+    "last_you": "先週はあなたが優勝しました。{points}点",
     "lead_you": "今日のチーム首位はあなた、{score}点"
   },
   "today": {

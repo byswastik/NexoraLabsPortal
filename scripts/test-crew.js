@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { onRequestPost, MAX_CREW } from '../functions/api/crew.js';
 import { weekTable } from '../shared/crew-table.js';
-import { weekSoFar, todaysGameId, DAY } from '../shared/today-order.js';
+import { lastWeek, weekSoFar, todaysGameId, DAY } from '../shared/today-order.js';
 
 const ORIGIN = 'https://nexoraplay.pages.dev';
 const sqlite = new DatabaseSync(':memory:');
@@ -34,6 +34,7 @@ assert.deepEqual(weekSoFar(thursday).map((d) => d.key), ['2026-12-21', '2026-12-
 assert.equal(weekSoFar(Date.UTC(2026, 11, 21)).length, 1);
 assert.equal(weekSoFar(Date.UTC(2026, 11, 27, 23)).length, 7);
 assert.equal(weekSoFar(thursday).at(-1).gameId, todaysGameId(thursday));
+assert.deepEqual([lastWeek(thursday)[0].key, lastWeek(thursday)[6].key, lastWeek(thursday).length], ['2026-12-14', '2026-12-20', 7]);
 assert.equal(todaysGameId(thursday + 11 * DAY), todaysGameId(thursday));
 
 // One point for playing, one for everyone beaten, nothing for a tie or for playing alone
@@ -60,6 +61,12 @@ const seen = await ask({ do: 'see', crew: code, deviceId: ANA, playerName: 'Ana 
 assert.deepEqual(seen.today.places, [{ name: 'Ben', score: 300 }, { name: 'Ana B', score: 120, you: true }]);
 assert.deepEqual([seen.today.gameId, seen.today.waiting, seen.crew.size], [today.gameId, [], 2]);
 assert.deepEqual(seen.week.places.at(-1).you, true);
+assert.equal(seen.week.last, null, 'nobody played last week');
+score(BEN, lastWeek()[2], 40);
+assert.equal((await ask({ do: 'see', crew: code, deviceId: ANA })).week.last, null, 'playing alone wins no week');
+score(ANA, lastWeek()[4], 10);
+score(ANA, lastWeek()[5], 10);
+assert.deepEqual((await ask({ do: 'see', crew: code, deviceId: ANA })).week.last, { name: 'Ana B', points: 2, you: true });
 assert(!JSON.stringify(seen).includes(BEN), 'no device is named');
 
 assert.equal((await ask({ do: 'see', crew: 'nosuchcode', deviceId: ANA })).status, 404);

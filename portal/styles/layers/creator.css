@@ -822,6 +822,12 @@
     overflow-wrap: anywhere;
   }
 
+  .crew-last {
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
   .crew-wait {
     min-height: 180px;
   }

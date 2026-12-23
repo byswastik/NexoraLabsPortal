@@ -3,6 +3,7 @@
  */
 
 import { crewLink, joinCrew, leaveCrew, lookAtCrew, makeCrew, myCrew, readCrew } from '../creator/crew.js';
+import { lastWeekLine } from './TodayGame.js';
 import { getPlayerName, setPlayerName } from '../creator/creatorIdentity.js';
 import { todaysGame } from '../utils/todayGame.js';
 import { copyText } from '../utils/clipboard.js';
@@ -139,6 +140,7 @@ export class CrewSheet {
       </section>
       <section class="crew-table" aria-labelledby="crew-week">
         <h3 id="crew-week">${escapeHtml(wt('week'))}</h3>
+        ${res.week.last ? `<p class="crew-last">${escapeHtml(lastWeekLine(res.week.last))}</p>` : ''}
         <ol>${res.week.places.map((p, i) => row(p, i, p.points)).join('')}</ol>
         <p class="crew-waiting">${escapeHtml(wt('rule'))}</p>
       </section>
