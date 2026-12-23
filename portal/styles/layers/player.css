@@ -1684,7 +1684,7 @@
     grid-template-columns: auto auto;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
   }
 
@@ -1696,14 +1696,18 @@
 
   .pad-between .pad-key--act,
   .pad-between .pad-acts[data-count="1"] .pad-key--act {
-    width: 52px;
-    height: 52px;
-    font-size: 0.78rem;
+    width: clamp(40px, 11.5vw, 52px);
+    height: clamp(40px, 11.5vw, 52px);
+    font-size: 0.72rem;
+  }
+
+  .pad-duel {
+    gap: 6px;
   }
 
   .pad-duel:has(.pad-key--act) .pad-cross {
-    width: 116px;
-    height: 116px;
+    width: clamp(84px, 28vw, 116px);
+    height: clamp(84px, 28vw, 116px);
   }
 
   .pad-duel:has(.pad-key--act) .pad-cross--flat {
