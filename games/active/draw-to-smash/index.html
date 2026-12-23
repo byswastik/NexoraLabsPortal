@@ -744,8 +744,12 @@
   }
   #pb-canvas {
     display: block;
-    width: 100%;
-    height: clamp(145px, 28vh, 185px);
+    /* the canvas has the shape of your sheet: it fills the card, or the height that is left */
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: max(190px, calc(100vh - 372px));
+    margin: 0 auto;
     cursor: crosshair;
     touch-action: none;
   }
@@ -774,7 +778,8 @@
     cursor: pointer;
     transition: transform 0.1s ease, box-shadow 0.1s ease;
   }
-  .pb-util-btn:active { transform: translateY(2px); box-shadow: 0 0 0 var(--graphite); }
+  .pb-util-btn:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+  .pb-util-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 0 0 var(--graphite); }
   .pb-action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; }
   .pb-action-row .btn-primary, .pb-action-row .btn-secondary { margin: 0; min-height: 52px; font-size: 17px; }
   .pb-share-status {
@@ -787,9 +792,36 @@
   }
   .pb-close { margin-top: 6px; }
   @media (max-width: 560px) {
-    .pb-palette { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .pb-action-row { grid-template-columns: 1fr; }
-    #pb-canvas { height: 200px; }
+    .pb-card { padding: 12px 12px 10px; }
+    .pb-tool-btn { font-size: 12px; padding: 5px 2px; }
+    .pb-toolbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pb-util-btn { min-height: 40px; padding: 4px 6px; }
+    #pb-canvas { max-height: max(190px, calc(100vh - 398px)); }
+  }
+  /* Phones held sideways: the sheet on one side, everything to press on the other */
+  @media (max-height: 520px) and (min-width: 600px) {
+    .pb-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 262px;
+      grid-template-rows: auto auto auto auto auto 1fr;
+      column-gap: 12px;
+      width: min(900px, 100%);
+      padding: 10px 14px;
+    }
+    .pb-card > * { grid-column: 2; }
+    .pb-card .modal-title { grid-column: 1; grid-row: 1; font-size: 20px; }
+    .pb-card .modal-subtitle { grid-column: 1; grid-row: 2; font-size: 12px; margin-bottom: 4px; }
+    .pb-card .pb-canvas-wrap { grid-column: 1; grid-row: 3 / 8; align-self: start; margin: 0; }
+    #pb-canvas { max-height: calc(100vh - 96px); }
+    .pb-card .pb-palette { grid-row: 1 / 3; margin-bottom: 4px; }
+    .pb-card .pb-tool-btn { min-height: 44px; font-size: 11px; padding: 3px 1px; }
+    .pb-card .pb-meta-bar { grid-row: 3; margin-bottom: 4px; font-size: 12px; }
+    .pb-card .pb-toolbar { grid-row: 4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 6px; }
+    .pb-card .pb-util-btn { min-height: 38px; padding: 2px 4px; font-size: 13px; }
+    .pb-card .pb-action-row { grid-row: 5; gap: 6px; margin-bottom: 4px; }
+    .pb-card .pb-action-row .btn-primary, .pb-card .pb-action-row .btn-secondary { min-height: 44px; font-size: 15px; }
+    .pb-card .pb-share-status { grid-row: 6; min-height: 0; margin: 0; font-size: 12px; }
+    .pb-card .pb-close { grid-row: 7; min-height: 38px; margin: 0; }
   }
   @media (max-height: 520px) {
     .modal-card { padding: 18px 20px 16px; }
@@ -978,7 +1010,7 @@
 <div id="puzzle-builder-modal" class="modal-overlay hidden">
   <div class="modal-card pb-card">
     <h1 class="modal-title">Level builder</h1>
-    <p class="modal-subtitle">Pick a piece, then tap the sheet to place it.</p>
+    <p class="modal-subtitle">Tap the sheet to add a piece. Drag a piece to move it.</p>
     <div class="pb-palette" id="pb-palette">
       <button class="pb-tool-btn active" data-tool="egg"><span class="pb-swatch sw-egg"></span><span>Egg</span></button>
       <button class="pb-tool-btn" data-tool="wood"><span class="pb-swatch sw-wood"></span><span>Wood</span></button>
@@ -987,7 +1019,7 @@
       <button class="pb-tool-btn" data-tool="hazard"><span class="pb-swatch sw-hazard"></span><span>TNT</span></button>
     </div>
     <div class="pb-meta-bar">
-      <span id="pb-tool-status">Egg, 0°</span>
+      <span id="pb-tool-status">Egg</span>
       <span id="pb-count-status">Pieces: 0 / 40</span>
     </div>
     <div class="pb-canvas-wrap">
@@ -995,6 +1027,8 @@
     </div>
     <div class="pb-toolbar">
       <button class="pb-util-btn" id="pb-rotate-btn">Rotate</button>
+      <button class="pb-util-btn" id="pb-size-btn">Size</button>
+      <button class="pb-util-btn" id="pb-delete-btn">Delete</button>
       <button class="pb-util-btn" id="pb-undo-btn">Undo</button>
       <button class="pb-util-btn" id="pb-preset-btn">Sample</button>
       <button class="pb-util-btn" id="pb-clear-btn">Clear</button>
@@ -2825,6 +2859,29 @@ function onLevelStarted() {
   if (undo && undo.classList) undo.classList.remove('nudge');
 }
 
+// Where the pieces of a player's own level go: the builder and the level read the same numbers
+const CUSTOM_EGG = 24, CUSTOM_BARREL = 28;
+function customArea() {
+  return { x: W * 0.1, y: H * 0.16, w: W * 0.8, h: H * 0.7, shelf: H * 0.88 - 11 };
+}
+function spawnCustomShelf() {
+  const shelf = Bodies.rectangle(W * 0.5, H * 0.88, W * 0.86, 22, { isStatic: true, label: 'stone', friction: 0.88 });
+  shelf.__boxW = W * 0.86;
+  shelf.__boxH = 22;
+  staticObstacles.push(shelf);
+  Composite.add(engine.world, shelf);
+  return shelf;
+}
+function spawnCustomItem(it) {
+  const a = customArea();
+  const px = a.x + Math.max(0.03, Math.min(0.97, it.nx)) * a.w;
+  const py = a.y + Math.max(0.05, Math.min(1, it.ny)) * a.h;
+  if (it.type === 'egg') return spawnEgg(px, py, { size: CUSTOM_EGG });
+  if (it.type === 'hazard') return spawnBarrel(px, py, CUSTOM_BARREL);
+  const material = it.type === 'wood' || it.type === 'glass' ? it.type : 'stone';
+  return spawnBeam(px, py, Math.max(18, (it.nw || 0.12) * a.w), Math.max(16, (it.nh || 0.04) * a.h), material, Number(it.angle) || 0, false);
+}
+
 function loadCustomPuzzle(puzzleObj, keepStartState = false) {
   if (!puzzleObj || !Array.isArray(puzzleObj.items)) return;
   activeCustomPuzzle = puzzleObj;
@@ -2854,43 +2911,10 @@ function loadCustomPuzzle(puzzleObj, keepStartState = false) {
   const wallR = Bodies.rectangle(W + wallThick/2 - 10, H/2, wallThick, H * 2, { isStatic: true, label: 'boundary' });
   Composite.add(engine.world, [ground, wallL, wallR]);
 
-  // Ground drafting shelf so custom puzzle structures sit cleanly inside viewport
-  const shelf = Bodies.rectangle(W * 0.5, H * 0.88, W * 0.86, 22, { isStatic: true, label: 'stone', friction: 0.88 });
-  shelf.__boxW = W * 0.86;
-  shelf.__boxH = 22;
-  staticObstacles.push(shelf);
-  Composite.add(engine.world, shelf);
+  spawnCustomShelf();
+  puzzleObj.items.forEach(spawnCustomItem);
 
-  const playX0 = W * 0.1;
-  const playW = W * 0.8;
-  const playY0 = H * 0.16;
-  const playH = H * 0.7;
-
-  let eggCount = 0;
-  for (const it of puzzleObj.items) {
-    const px = playX0 + Math.max(0.03, Math.min(0.97, it.nx)) * playW;
-    const py = playY0 + Math.max(0.05, Math.min(0.95, it.ny)) * playH;
-    const bw = Math.max(18, (it.nw || 0.12) * playW);
-    const bh = Math.max(16, (it.nh || 0.04) * playH);
-    const ang = Number(it.angle) || 0;
-
-    if (it.type === 'egg') {
-      spawnEgg(px, py, { size: 24 });
-      eggCount++;
-    } else if (it.type === 'wood') {
-      spawnBeam(px, py, bw, bh, 'wood', ang, false);
-    } else if (it.type === 'glass') {
-      spawnBeam(px, py, bw, bh, 'glass', ang, false);
-    } else if (it.type === 'stone') {
-      spawnBeam(px, py, bw, bh, 'stone', ang, false);
-    } else if (it.type === 'hazard') {
-      spawnBarrel(px, py, 28);
-    }
-  }
-
-  if (eggCount === 0) {
-    spawnEgg(W * 0.5, H * 0.88 - 36, { size: 25 });
-  }
+  if (eggs.length === 0) spawnEgg(W * 0.5, customArea().shelf - 25, { size: 25 });
 
   maxInkBudget = Math.max(600, Math.min(2400, Number(puzzleObj.budget) || 1200));
   inkRemaining = maxInkBudget;
@@ -3621,7 +3645,7 @@ function handleVictory() {
         stats: [['Ink saved', `${Math.round(inkRatio * 100)}%`], ['Total score', String(totalScore)]],
         tip: stars < 3 ? 'Use less ink for three stars' : '',
         primary: { label: activeCustomPuzzle ? 'Main levels' : (isLast ? 'All levels' : 'Next level'), run: () => document.getElementById('btn-next-level').click() },
-        secondary: [{ label: stars < 3 ? 'Try for 3 stars' : 'Replay level', run: () => document.getElementById('btn-replay-level').click() }]
+        secondary: [{ label: stars < 3 ? 'Try for 3 stars' : 'Replay level', run: () => document.getElementById('btn-replay-level').click() }, ...(activeCustomPuzzle ? [{ label: 'Edit level', run: editCustomPuzzle }] : [])]
       });
       return;
     }
@@ -3688,7 +3712,7 @@ function handleFailure() {
         line: reason ? reason.textContent : 'Drop something heavier, or from higher up.',
         tip: def ? def.tip : 'Heavy blocks dropped from higher up crack eggs best',
         primary: { label: 'Try again', run: () => document.getElementById('btn-fail-retry').click() },
-        secondary: [...(hintReady() ? [{ label: 'Show me', run: showHint }] : []), { label: 'Levels', run: () => document.getElementById('btn-fail-levels').click() }]
+        secondary: activeCustomPuzzle ? [{ label: 'Edit level', run: editCustomPuzzle }] : [...(hintReady() ? [{ label: 'Show me', run: showHint }] : []), { label: 'Levels', run: () => document.getElementById('btn-fail-levels').click() }]
       });
       return;
     }
@@ -5197,6 +5221,7 @@ framePacer = new NexoraEngine({
       ctx.restore();
       screenFlash = Math.max(0, screenFlash - dt * 3.5);
     }
+    if (gameState === 'BUILDER') renderPuzzleBuilderCanvas();
     emitGameReadyOnce();
   }
 });
@@ -6039,7 +6064,7 @@ document.getElementById('btn-next-level').addEventListener('click', () => {
   document.getElementById('modal-victory').classList.add('hidden');
   if (activeCustomPuzzle) {
     activeCustomPuzzle = null;
-    createLevel(0);
+    createLevel(continueLevelIdx());
   } else if (currentLevelIdx + 1 < LEVEL_DEFS.length) {
     createLevel(currentLevelIdx + 1);
   } else {
@@ -6324,6 +6349,8 @@ const SmashPuzzleCodec = (() => {
     MAX_SHARE_LEN,
     encode,
     decode,
+    pack: normalizePuzzle,
+    unpack: hydratePuzzle,
     encodeUrl,
     decodeUrl: decode
   };
@@ -6338,98 +6365,215 @@ const pbToolStatus = document.getElementById('pb-tool-status');
 const pbCountStatus = document.getElementById('pb-count-status');
 const pbShareStatus = document.getElementById('pb-share-status');
 
-const PB_TOOL_DEFAULTS = {
-  egg:    { label: 'Egg',          nw: 0.055, nh: 0.09,  fill: '#fef3c7', stroke: '#78583a' },
-  wood:   { label: 'Wood Plank',   nw: 0.18,  nh: 0.04,  fill: '#b4783c', stroke: '#5c3b1a' },
-  glass:  { label: 'Glass Block',  nw: 0.12,  nh: 0.055, fill: 'rgba(125,211,252,0.72)', stroke: '#0284c7' },
-  stone:  { label: 'Stone Pillar', nw: 0.055, nh: 0.22,  fill: '#8b8170', stroke: '#4a4337' },
-  hazard: { label: 'Hazard TNT',   nw: 0.06,  nh: 0.1,   fill: '#dc2626', stroke: '#7f1d1d' }
+const PB_TOOLS = {
+  egg:    { label: 'Egg',          nw: 0.055, nh: 0.09 },
+  wood:   { label: 'Wood Plank',   nw: 0.18,  nh: 0.04, long: 'nw' },
+  glass:  { label: 'Glass Block',  nw: 0.12,  nh: 0.055, long: 'nw' },
+  stone:  { label: 'Stone Pillar', nw: 0.055, nh: 0.22, long: 'nh' },
+  hazard: { label: 'Hazard TNT',   nw: 0.06,  nh: 0.1 }
 };
-
-let pbSelectedTool = 'egg';
-let pbAngleDeg = 0;
-let pbItems = [
-  { type: 'stone', nx: 0.38, ny: 0.78, nw: 0.055, nh: 0.22, angle: 0 },
-  { type: 'stone', nx: 0.62, ny: 0.78, nw: 0.055, nh: 0.22, angle: 0 },
-  { type: 'wood',  nx: 0.50, ny: 0.64, nw: 0.28,  nh: 0.042, angle: 0 },
-  { type: 'glass', nx: 0.50, ny: 0.55, nw: 0.14,  nh: 0.055, angle: 0 },
-  { type: 'egg',   nx: 0.50, ny: 0.83, nw: 0.055, nh: 0.09,  angle: 0 }
+const PB_SIZES = [1, 1.6, 0.6];     // as given, long, short
+const PB_FIRST = [
+  { type: 'stone', nx: 0.38, ny: 0.895, nw: 0.055, nh: 0.22, angle: 0 },
+  { type: 'stone', nx: 0.62, ny: 0.895, nw: 0.055, nh: 0.22, angle: 0 },
+  { type: 'wood',  nx: 0.50, ny: 0.763, nw: 0.30,  nh: 0.042, angle: 0 },
+  { type: 'glass', nx: 0.50, ny: 0.714, nw: 0.12,  nh: 0.055, angle: 0 },
+  { type: 'egg',   nx: 0.50, ny: 0.957, nw: 0.055, nh: 0.09,  angle: 0 }
+];
+const PB_SAMPLE = [
+  { type: 'stone', nx: 0.34, ny: 0.895, nw: 0.055, nh: 0.22, angle: 0 },
+  { type: 'stone', nx: 0.66, ny: 0.895, nw: 0.055, nh: 0.22, angle: 0 },
+  { type: 'wood',  nx: 0.50, ny: 0.763, nw: 0.38,  nh: 0.042, angle: 0 },
+  { type: 'glass', nx: 0.40, ny: 0.714, nw: 0.12,  nh: 0.055, angle: 0 },
+  { type: 'glass', nx: 0.60, ny: 0.714, nw: 0.12,  nh: 0.055, angle: 0 },
+  { type: 'hazard', nx: 0.50, ny: 0.707, nw: 0.06, nh: 0.10,  angle: 0 },
+  { type: 'egg',   nx: 0.44, ny: 0.957, nw: 0.055, nh: 0.09,  angle: 0 },
+  { type: 'egg',   nx: 0.56, ny: 0.957, nw: 0.055, nh: 0.09,  angle: 0 }
 ];
 
-function renderPuzzleBuilderCanvas() {
-  if (!pbCtx || !pbCanvas) return;
-  const w = pbCanvas.width;
-  const h = pbCanvas.height;
-  pbCtx.clearRect(0, 0, w, h);
+let pbSelectedTool = 'egg';
+let pbItems = PB_FIRST.map((it) => ({ ...it }));
+let pbPicked = -1;                  // the piece under your finger, or the last one you placed
+let pbDrag = null;
+let pbPast = [];
+let pbScene = null;                 // the same bodies the level will use, built only to be drawn
+let pbBodies = new Map();
 
-  // Blueprint vellum background + grid
-  pbCtx.fillStyle = '#fcf8ed';
-  pbCtx.fillRect(0, 0, w, h);
-  pbCtx.strokeStyle = 'rgba(37, 99, 235, 0.12)';
-  pbCtx.lineWidth = 1;
-  pbCtx.beginPath();
-  for (let x = 24; x < w; x += 24) { pbCtx.moveTo(x, 0); pbCtx.lineTo(x, h); }
-  for (let y = 24; y < h; y += 24) { pbCtx.moveTo(0, y); pbCtx.lineTo(w, y); }
-  pbCtx.stroke();
+// What you build stays with you between visits
+const pbSaved = (() => {
+  try { return SmashPuzzleCodec.unpack(JSON.parse(store.get('dts_own_level') || 'null')); } catch (_) { return null; }
+})();
+if (pbSaved && pbSaved.items.length) pbItems = pbSaved.items;
 
-  // Floor shelf line
-  pbCtx.fillStyle = '#8b8170';
-  pbCtx.fillRect(w * 0.06, h * 0.90, w * 0.88, 12);
+function pbChanged() {
+  pbScene = null;
+  if (pbShareStatus) pbShareStatus.textContent = '';
+  store.set('dts_own_level', JSON.stringify(SmashPuzzleCodec.pack({ items: pbItems, budget: 1300 })));
+  renderPuzzleBuilderCanvas();
+}
+function pbRemember(items = pbItems) {
+  pbPast.push(items.map((it) => ({ ...it })));
+  if (pbPast.length > 60) pbPast.shift();
+}
 
-  for (const it of pbItems) {
-    const def = PB_TOOL_DEFAULTS[it.type] || PB_TOOL_DEFAULTS.stone;
-    const cx = it.nx * w;
-    const cy = it.ny * h;
-    const bw = Math.max(14, it.nw * w);
-    const bh = Math.max(12, it.nh * h);
-    pbCtx.save();
-    pbCtx.translate(cx, cy);
-    pbCtx.rotate(it.angle || 0);
-    pbCtx.fillStyle = def.fill;
-    pbCtx.strokeStyle = def.stroke;
-    pbCtx.lineWidth = 2;
-    if (it.type === 'egg') {
-      pbCtx.beginPath();
-      pbCtx.ellipse(0, 0, 12, 15, 0, 0, Math.PI * 2);
-      pbCtx.fill();
-      pbCtx.stroke();
-    } else {
-      pbCtx.fillRect(-bw / 2, -bh / 2, bw, bh);
-      pbCtx.strokeRect(-bw / 2, -bh / 2, bw, bh);
-      if (it.type === 'hazard') {
-        pbCtx.fillStyle = '#fef08a';
-        pbCtx.font = "800 9px 'Plus Jakarta Sans', system-ui, sans-serif";
-        pbCtx.textAlign = 'center';
-        pbCtx.textBaseline = 'middle';
-        pbCtx.fillText('TNT', 0, 0);
-      }
+// The part of the sheet a level is built on, in the sheet's own units
+function pbView() {
+  const a = customArea();
+  return { x: a.x - W * 0.045, y: a.y, w: a.w + W * 0.09, h: a.shelf + 26 - a.y };
+}
+function pbBuildScene() {
+  const keep = [eggs, dynamicProps, staticObstacles];
+  eggs = []; dynamicProps = []; staticObstacles = [];
+  const a = customArea();
+  const shelf = spawnCustomShelf();
+  Composite.remove(engine.world, shelf);
+  const next = new Map();
+  const shown = { eggs: [], props: [] };
+  pbItems.forEach((it, i) => {
+    const key = [i, it.type, it.nw, it.nh, W, H].join();
+    let body = pbBodies.get(key);
+    if (!body) {
+      body = spawnCustomItem(it);
+      Composite.remove(engine.world, body);
+      body.__popT = 1;
     }
-    pbCtx.restore();
+    Body.setPosition(body, { x: a.x + it.nx * a.w, y: a.y + it.ny * a.h });
+    if (body.label !== 'egg' && body.label !== 'tnt_barrel') Body.setAngle(body, it.angle);
+    next.set(key, body);
+    (body.label === 'egg' ? shown.eggs : shown.props).push(body);
+  });
+  pbBodies = next;
+  pbScene = { w: W, h: H, eggs: shown.eggs, props: shown.props, shelf };
+  [eggs, dynamicProps, staticObstacles] = keep;
+}
+// Half the room a piece takes up, turned or not
+function pbHalf(it) {
+  const a = customArea();
+  if (it.type === 'egg') return { x: CUSTOM_EGG, y: CUSTOM_EGG };
+  if (it.type === 'hazard') return { x: CUSTOM_BARREL / 2, y: CUSTOM_BARREL * 0.625 };
+  const w = Math.max(18, it.nw * a.w) / 2, h = Math.max(16, it.nh * a.h) / 2;
+  const c = Math.abs(Math.cos(it.angle)), s = Math.abs(Math.sin(it.angle));
+  return { x: w * c + h * s, y: w * s + h * c };
+}
+// While you drag, a piece sits down on whatever is close under it. Let go and it falls to
+// what is below, as it would when the level starts; a slanted piece in between leaves it be.
+function pbSettle(it, others, fall = false) {
+  const a = customArea();
+  const half = pbHalf(it);
+  const x = a.x + it.nx * a.w;
+  let y = Math.min(a.y + it.ny * a.h, a.shelf - half.y);
+  let best = 16, free = true;
+  const tops = [a.shelf];
+  for (const o of others) {
+    const oh = pbHalf(o);
+    const level = o.type === 'hazard' || (o.type !== 'egg' && Math.abs(Math.sin(2 * o.angle)) < 0.01);
+    const apart = Math.abs(x - (a.x + o.nx * a.w)) - oh.x;
+    if (!level && o.type !== 'egg' && apart < half.x) free = false;
+    if (level && apart < half.x * (fall ? 0.9 : 0.5)) tops.push(a.y + o.ny * a.h - oh.y);
   }
+  let to = y;
+  for (const top of tops) {
+    const gap = Math.abs(y + half.y - top);
+    if (gap < best) { best = gap; to = top - half.y; }
+  }
+  if (fall && free && best >= 16) to = Math.min(...tops.filter((top) => top > y + half.y)) - half.y;
+  y = to;
+  it.nx = Math.max(0.03, Math.min(0.97, it.nx));
+  it.ny = Math.max(0.05, Math.min(1, (y - a.y) / a.h));
+}
+function pbPieceAt(x, y, pad) {
+  const a = customArea();
+  for (let i = pbItems.length - 1; i >= 0; i--) {
+    const it = pbItems[i];
+    const dx = x - (a.x + it.nx * a.w), dy = y - (a.y + it.ny * a.h);
+    if (it.type === 'egg') { if (Math.hypot(dx, dy) < CUSTOM_EGG + pad) return i; continue; }
+    const turned = it.type === 'hazard' ? 0 : it.angle;
+    const flat = pbHalf({ ...it, angle: 0 });
+    const lx = dx * Math.cos(turned) + dy * Math.sin(turned), ly = dy * Math.cos(turned) - dx * Math.sin(turned);
+    if (Math.abs(lx) < flat.x + pad && Math.abs(ly) < flat.y + pad) return i;
+  }
+  return -1;
+}
 
+function renderPuzzleBuilderCanvas() {
+  if (!pbCtx || !pbCanvas || W <= 0 || H <= 0) return;
+  const v = pbView();
+  const k = Math.min(2, 1200 / v.w);
+  const cw = Math.round(v.w * k), ch = Math.round(v.h * k);
+  if (pbCanvas.width !== cw || pbCanvas.height !== ch) { pbCanvas.width = cw; pbCanvas.height = ch; }
+  if (!pbScene || pbScene.w !== W || pbScene.h !== H) pbBuildScene();
+
+  const c = pbCtx;
+  c.save();
+  c.setTransform(k, 0, 0, k, -v.x * k, -v.y * k);
+  drawBlueprintBackground(c, W, H);
+  paintBodyShadow(c, bodyLocal(pbScene.shelf), pbScene.shelf.position.x, pbScene.shelf.position.y, 0);
+  paintStaticObstacle(c, pbScene.shelf);
+  const keep = [eggs, dynamicProps];
+  eggs = pbScene.eggs; dynamicProps = pbScene.props;
+  try { drawDynamicProps(c, 1); drawBadEggs(c, performance.now(), 1, artDt); }
+  finally { [eggs, dynamicProps] = keep; }
+  const it = pbItems[pbPicked];
+  if (it) {
+    const a = customArea(), flat = pbHalf({ ...it, angle: 0 });
+    c.translate(a.x + it.nx * a.w, a.y + it.ny * a.h);
+    if (it.type !== 'egg' && it.type !== 'hazard') c.rotate(it.angle);
+    c.setLineDash([7, 5]);
+    c.lineWidth = 2.5;
+    c.strokeStyle = '#2f49d1';
+    c.strokeRect(-flat.x - 6, -flat.y - 6, flat.x * 2 + 12, flat.y * 2 + 12);
+  }
+  c.restore();
+}
+
+function syncPuzzleBuilder() {
+  const it = pbItems[pbPicked];
+  const def = PB_TOOLS[it ? it.type : pbSelectedTool] || PB_TOOLS.egg;
   if (pbToolStatus) {
-    const def = PB_TOOL_DEFAULTS[pbSelectedTool] || PB_TOOL_DEFAULTS.egg;
-    pbToolStatus.textContent = `${def.label}, ${pbAngleDeg}°`;
+    const deg = it && def.long ? Math.round((it.angle * 180) / Math.PI) : 0;
+    pbToolStatus.textContent = deg ? `${def.label}, ${deg}°` : def.label;
   }
-  if (pbCountStatus) {
-    pbCountStatus.textContent = `Pieces: ${pbItems.length} / 40`;
-  }
+  if (pbCountStatus) pbCountStatus.textContent = `Pieces: ${pbItems.length} / 40`;
+  const set = (id, off) => { const b = document.getElementById(id); if (b) b.disabled = off; };
+  set('pb-rotate-btn', !it || !def.long);
+  set('pb-size-btn', !it || !def.long);
+  set('pb-delete-btn', !it);
+  set('pb-undo-btn', !pbPast.length);
+  set('pb-clear-btn', !pbItems.length);
 }
 
 let stateBeforeBuilder = 'START';
 function openPuzzleBuilder() {
   if (gameState !== 'BUILDER') stateBeforeBuilder = gameState;
   gameState = 'BUILDER';
+  pbPicked = -1;
+  pbDrag = null;
   if (pbShareStatus) pbShareStatus.textContent = '';
   if (pbModal) pbModal.classList.remove('hidden');
   renderPuzzleBuilderCanvas();
+  syncPuzzleBuilder();
 }
 
 function closePuzzleBuilder() {
   if (pbModal) pbModal.classList.add('hidden');
   if (gameState === 'BUILDER') {
     gameState = stateBeforeBuilder;
+    // Opened from a level of your own: it goes on with the pieces as they stand now
+    if (gameState === 'PLAYING' && activeCustomPuzzle) loadCustomPuzzle(buildCustomPuzzleObject());
   }
+}
+
+// From the end card: change the level you just played, a friend's one too
+function editCustomPuzzle() {
+  const played = activeCustomPuzzle;
+  if (played && JSON.stringify(SmashPuzzleCodec.pack(played).o) !== JSON.stringify(SmashPuzzleCodec.pack({ items: pbItems }).o)) {
+    pbRemember();
+    pbItems = played.items.map((it) => ({ ...it }));
+    pbChanged();
+  }
+  for (const id of ['modal-victory', 'modal-fail']) document.getElementById(id).classList.add('hidden');
+  gameState = 'PLAYING';
+  openPuzzleBuilder();
 }
 
 document.getElementById('puzzle-builder-btn')?.addEventListener('click', openPuzzleBuilder);
@@ -6439,59 +6583,146 @@ document.getElementById('pb-close-btn')?.addEventListener('click', closePuzzleBu
 document.querySelectorAll('#pb-palette .pb-tool-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     pbSelectedTool = btn.getAttribute('data-tool') || 'egg';
+    pbPicked = -1;
     document.querySelectorAll('#pb-palette .pb-tool-btn').forEach((b) => b.classList.toggle('active', b === btn));
     renderPuzzleBuilderCanvas();
+    syncPuzzleBuilder();
   });
 });
 
-document.getElementById('pb-rotate-btn')?.addEventListener('click', () => {
-  pbAngleDeg = (pbAngleDeg + 45) % 180;
-  renderPuzzleBuilderCanvas();
-});
-
-document.getElementById('pb-undo-btn')?.addEventListener('click', () => {
-  if (pbItems.length > 0) pbItems.pop();
-  renderPuzzleBuilderCanvas();
-});
-
-document.getElementById('pb-clear-btn')?.addEventListener('click', () => {
-  pbItems = [];
-  if (pbShareStatus) pbShareStatus.textContent = '';
-  renderPuzzleBuilderCanvas();
-});
-
-document.getElementById('pb-preset-btn')?.addEventListener('click', () => {
-  pbItems = [
-    { type: 'stone', nx: 0.36, ny: 0.78, nw: 0.055, nh: 0.22, angle: 0 },
-    { type: 'stone', nx: 0.64, ny: 0.78, nw: 0.055, nh: 0.22, angle: 0 },
-    { type: 'wood',  nx: 0.50, ny: 0.64, nw: 0.30,  nh: 0.042, angle: 0 },
-    { type: 'glass', nx: 0.42, ny: 0.54, nw: 0.12,  nh: 0.055, angle: 0 },
-    { type: 'glass', nx: 0.58, ny: 0.54, nw: 0.12,  nh: 0.055, angle: 0 },
-    { type: 'hazard', nx: 0.50, ny: 0.52, nw: 0.06, nh: 0.10,  angle: 0 },
-    { type: 'egg',   nx: 0.46, ny: 0.83, nw: 0.055, nh: 0.09,  angle: 0 },
-    { type: 'egg',   nx: 0.55, ny: 0.83, nw: 0.055, nh: 0.09,  angle: 0 }
-  ];
-  renderPuzzleBuilderCanvas();
-});
+function pbEdit(change) {
+  const it = pbItems[pbPicked];
+  if (!it) return;
+  pbRemember();
+  change(it);
+  pbChanged();
+  syncPuzzleBuilder();
+}
+function pbRotate() {
+  pbEdit((it) => {
+    const foot = it.ny * customArea().h + pbHalf(it).y;
+    it.angle = (Math.round((it.angle * 4) / Math.PI + 1) % 4) * (Math.PI / 4);
+    it.ny = (foot - pbHalf(it).y) / customArea().h;       // it turns on the spot it stands on
+    pbSettle(it, pbItems.filter((o) => o !== it));
+  });
+}
+function pbResize() {
+  pbEdit((it) => {
+    const def = PB_TOOLS[it.type];
+    if (!def.long) return;
+    const now = it[def.long] / def[def.long];
+    let at = 0;
+    PB_SIZES.forEach((s, i) => { if (Math.abs(s - now) < Math.abs(PB_SIZES[at] - now)) at = i; });
+    const foot = it.ny * customArea().h + pbHalf(it).y;
+    it[def.long] = def[def.long] * PB_SIZES[(at + 1) % PB_SIZES.length];
+    it.ny = (foot - pbHalf(it).y) / customArea().h;       // it grows from where it stands
+    pbSettle(it, pbItems.filter((o) => o !== it));
+  });
+}
+function pbDelete() {
+  pbEdit(() => { pbItems.splice(pbPicked, 1); pbPicked = -1; });
+}
+function pbUndo() {
+  if (!pbPast.length) return;
+  pbItems = pbPast.pop();
+  pbPicked = -1;
+  pbChanged();
+  syncPuzzleBuilder();
+}
+function pbReplace(items) {
+  pbRemember();
+  pbItems = items.map((it) => ({ ...it }));
+  pbPicked = -1;
+  pbChanged();
+  syncPuzzleBuilder();
+}
+document.getElementById('pb-rotate-btn')?.addEventListener('click', pbRotate);
+document.getElementById('pb-size-btn')?.addEventListener('click', pbResize);
+document.getElementById('pb-delete-btn')?.addEventListener('click', pbDelete);
+document.getElementById('pb-undo-btn')?.addEventListener('click', pbUndo);
+document.getElementById('pb-clear-btn')?.addEventListener('click', () => pbReplace([]));
+document.getElementById('pb-preset-btn')?.addEventListener('click', () => pbReplace(PB_SAMPLE));
 
 if (pbCanvas) {
+  const spot = (e) => {
+    const rect = pbCanvas.getBoundingClientRect();
+    const v = pbView();
+    return {
+      x: v.x + ((e.clientX - rect.left) / Math.max(1, rect.width)) * v.w,
+      y: v.y + ((e.clientY - rect.top) / Math.max(1, rect.height)) * v.h
+    };
+  };
   pbCanvas.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
-    if (pbItems.length >= 40) return;
-    const rect = pbCanvas.getBoundingClientRect();
-    const nx = Math.max(0.05, Math.min(0.95, (e.clientX - rect.left) / Math.max(1, rect.width)));
-    const ny = Math.max(0.08, Math.min(0.86, (e.clientY - rect.top) / Math.max(1, rect.height)));
-    const def = PB_TOOL_DEFAULTS[pbSelectedTool] || PB_TOOL_DEFAULTS.egg;
-    pbItems.push({
-      type: pbSelectedTool,
-      nx,
-      ny,
-      nw: def.nw,
-      nh: def.nh,
-      angle: (pbAngleDeg * Math.PI) / 180
-    });
+    const p = spot(e);
+    const a = customArea();
+    let i = pbPieceAt(p.x, p.y, e.pointerType === 'touch' ? 8 : 3);
+    const before = pbItems.map((it) => ({ ...it }));
+    let fresh = false;
+    if (i < 0) {
+      if (pbItems.length >= 40) return;
+      const def = PB_TOOLS[pbSelectedTool] || PB_TOOLS.egg;
+      const it = { type: pbSelectedTool, nx: (p.x - a.x) / a.w, ny: (p.y - a.y) / a.h, nw: def.nw, nh: def.nh, angle: 0 };
+      pbSettle(it, pbItems, true);
+      pbItems.push(it);
+      i = pbItems.length - 1;
+      fresh = true;
+      pbRemember(before);
+      pbChanged();
+    }
+    pbPicked = i;
+    const it = pbItems[i];
+    pbDrag = { id: e.pointerId, dx: a.x + it.nx * a.w - p.x, dy: a.y + it.ny * a.h - p.y, x: p.x, y: p.y, before, fresh, moved: false };
+    try { pbCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+    renderPuzzleBuilderCanvas();
+    syncPuzzleBuilder();
+  });
+  pbCanvas.addEventListener('pointermove', (e) => {
+    const p = spot(e);
+    if (!pbDrag || pbDrag.id !== e.pointerId) {
+      if (pbCanvas.style) pbCanvas.style.cursor = pbPieceAt(p.x, p.y, 3) >= 0 ? 'grab' : '';
+      return;
+    }
+    const it = pbItems[pbPicked];
+    if (!it || (!pbDrag.moved && Math.hypot(p.x - pbDrag.x, p.y - pbDrag.y) < 5)) return;
+    if (!pbDrag.moved && !pbDrag.fresh) pbRemember(pbDrag.before);
+    pbDrag.moved = true;
+    const a = customArea();
+    it.nx = (p.x + pbDrag.dx - a.x) / a.w;
+    it.ny = (p.y + pbDrag.dy - a.y) / a.h;
+    pbSettle(it, pbItems.filter((o) => o !== it));
+    pbScene = null;
     renderPuzzleBuilderCanvas();
   });
+  const drop = (e) => {
+    if (!pbDrag || pbDrag.id !== e.pointerId) return;
+    const moved = pbDrag.moved, it = pbItems[pbPicked];
+    pbDrag = null;
+    if (moved && it) { pbSettle(it, pbItems.filter((o) => o !== it), true); pbChanged(); }
+    syncPuzzleBuilder();
+  };
+  pbCanvas.addEventListener('pointerup', drop);
+  pbCanvas.addEventListener('pointercancel', drop);
+}
+
+// Keys while the builder is open: arrows move the picked piece, R turns it, Delete removes it
+function builderKey(e) {
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { pbUndo(); return true; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return false;
+  if (k === 'escape') { closePuzzleBuilder(); return true; }
+  if (k === 'r') { if (PB_TOOLS[pbItems[pbPicked]?.type]?.long) pbRotate(); return true; }
+  if (k === 'delete' || k === 'backspace') { pbDelete(); return true; }
+  const dir = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+  if (dir && pbItems[pbPicked]) {
+    pbEdit((it) => {
+      const a = customArea(), step = e.shiftKey ? 4 : 20;
+      it.nx = Math.max(0.03, Math.min(0.97, it.nx + (dir[0] * step) / a.w));
+      it.ny = Math.max(0.05, Math.min((a.shelf - pbHalf(it).y - a.y) / a.h, it.ny + (dir[1] * step) / a.h));
+    });
+    return true;
+  }
+  return false;
 }
 
 function buildCustomPuzzleObject() {
@@ -6522,7 +6753,7 @@ document.getElementById('pb-share-btn')?.addEventListener('click', async () => {
     const shareRes = await window.NexoraSDK.shareGameUrl(query);
     window.__lastSmashShareUrl = shareRes.url;
     if (pbShareStatus) {
-      pbShareStatus.textContent = shareRes && shareRes.url ? 'Link copied. Send it to a friend.' : 'The link could not be copied.';
+      pbShareStatus.textContent = shareRes && shareRes.ok ? 'Link copied. Send it to a friend.' : 'The link is in the address bar, ready to copy.';
     }
     return;
   }
@@ -6572,7 +6803,6 @@ framePacer.start();
     if (pToken) {
       const decoded = await SmashPuzzleCodec.decode(pToken);
       if (decoded && Array.isArray(decoded.items) && decoded.items.length > 0) {
-        pbItems = decoded.items.map((it) => ({ ...it }));
         loadCustomPuzzle(decoded, true);
         const banner = document.getElementById('shared-puzzle-banner');
         if (banner) {
@@ -6586,10 +6816,13 @@ framePacer.start();
 
 window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
+  if (isOverlayOpen('puzzle-builder-modal')) {
+    if (builderKey(e)) e.preventDefault();
+    return;
+  }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if ((k === 'escape' || k === 'p') && !e.repeat) {
-    if (isOverlayOpen('puzzle-builder-modal')) closePuzzleBuilder();
-    else if (isPaused) closePause();
+    if (isPaused) closePause();
     else openPause(false);
     e.preventDefault();
     return;

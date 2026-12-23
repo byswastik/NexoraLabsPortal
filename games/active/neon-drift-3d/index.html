@@ -2060,7 +2060,11 @@
     })();
     window.TougeGhostCodec = TougeGhostCodec;
 
-    let builderPieces = DEFAULT_BUILDER_PIECES.slice();
+    // The track you built last is still on the table when you come back
+    const savedTrack = readSaved('nexora_touge_custom_track');
+    let builderPieces = Array.isArray(savedTrack) && savedTrack.length >= 4 && savedTrack.every((id) => TRACK_PIECES[id])
+      ? savedTrack.slice(0, 16)
+      : DEFAULT_BUILDER_PIECES.slice();
     let activeTrackPieces = null;
     let recordedGhostFrames = [];
     let bestGhostFrames = [];
@@ -2979,7 +2983,9 @@
         : recordedGhostFrames.length >= 2
           ? recordedGhostFrames
           : (bestGhostFrames.length >= 2 ? bestGhostFrames : rivalGhostFrames);
-      const doneText = (g) => pieces.length
+      const doneText = (g, copied = true) => !copied
+        ? 'The link is in the address bar, ready to copy.'
+        : pieces.length
         ? `Link copied: ${pieces.length}-piece track${g ? ' with your ghost car' : ''}.`
         : 'Link copied: a race against your ghost car.';
       try {
@@ -2990,7 +2996,7 @@
           const res = await window.NexoraSDK.shareGameUrl(encoded.query);
           window.__lastTougeShareUrl = res.url || `/game/neon-drift-3d${encoded.query}`;
           if (status) {
-            status.innerText = doneText(encoded.g);
+            status.innerText = doneText(encoded.g, Boolean(res.ok));
           }
           return encoded;
         }
@@ -2999,12 +3005,12 @@
           ? (window.location.origin + window.location.pathname)
           : '';
         const shareUrl = baseHref + encoded.query;
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-          navigator.clipboard.writeText(shareUrl).catch(() => {});
-        }
+        let copied = false;
+        try { await navigator.clipboard.writeText(shareUrl); copied = true; } catch (_) {}
+        if (!copied) { try { window.history.replaceState(null, '', encoded.query); } catch (_) {} }
         window.__lastTougeShareUrl = shareUrl;
         if (status) {
-          status.innerText = doneText(encoded.g);
+          status.innerText = doneText(encoded.g, copied);
         }
         return encoded;
       } catch (_) {

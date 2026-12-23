@@ -50,6 +50,9 @@ export const SCENES = {
   'draw-to-smash': [
     ...range([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], (i) => [`level-${i + 1}`, `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(${i});`, 1400]),
     ['hint', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(3); hint.misses = 2; showHint();`, 2600],
+    // the level builder with its sample on the table and a slanted plank picked, then that level being played
+    ['builder', `document.getElementById('btn-open-builder').click(); pbReplace(PB_SAMPLE); pbPicked = 2; pbRotate();`, 900],
+    ['own-level', `document.getElementById('btn-open-builder').click(); pbReplace(PB_SAMPLE); document.getElementById('pb-test-btn').click();`, 1500],
     ['hint-button', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(6); countMiss(); countMiss();`, 1400],
     // the built-in solution of the blast level, drawn for real: both eggs should be gone
     ['solved', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(8); ${wait(700)} for (const s of LEVEL_DEFS[8].how(W, H)) { currentPath = s.map(([x, y]) => ({ x, y })); currentStrokeLen = 160; finalizeStroke(); }`, 3200]

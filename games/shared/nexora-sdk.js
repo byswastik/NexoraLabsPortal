@@ -6214,7 +6214,7 @@
           if (settled) return;
           settled = true;
           cleanup();
-          resolve({ ok: true, url: fallbackUrl, query: normQuery });
+          resolve({ ok: false, url: fallbackUrl, query: normQuery });   // no word from the page: nothing was copied
         }, timeoutMs);
         this.activeTimeouts.add(timer);
         this._postToParent('NEXORA_SHARE_GAME_URL', { query: normQuery, seed: this.seed, dailySeed: this.dailySeed });

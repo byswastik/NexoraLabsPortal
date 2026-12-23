@@ -33,12 +33,11 @@ Drop something heavier, or from higher up. | Suelta algo más pesado o desde má
 # eggs are still in one piece. Drop something heavier, or from higher up. | Quedan # huevos enteros. Suelta algo más pesado o desde más alto. | Ainda há # ovos inteiros. Solte algo mais pesado ou de mais alto. | # Eier sind noch ganz. Lass etwas Schwereres fallen oder aus größerer Höhe. | # œufs sont encore entiers. Lâche quelque chose de plus lourd, ou de plus haut. | # yumurta hâlâ sağlam. Daha ağır bir şey ya da daha yüksekten bırak. | بقيت # بيضات سليمة. أسقط شيئًا أثقل أو من مكان أعلى. | まだ#個残っている。もっと重い物を、もっと高い所から。
 One egg is still in one piece. Drop something heavier, or from higher up. | Queda un huevo entero. Suelta algo más pesado o desde más alto. | Ainda há um ovo inteiro. Solte algo mais pesado ou de mais alto. | Ein Ei ist noch ganz. Lass etwas Schwereres fallen oder aus größerer Höhe. | Un œuf est encore entier. Lâche quelque chose de plus lourd, ou de plus haut. | Bir yumurta hâlâ sağlam. Daha ağır bir şey ya da daha yüksekten bırak. | بقيت بيضة واحدة سليمة. أسقط شيئًا أثقل أو من مكان أعلى. | あと1個残っている。もっと重い物を、もっと高い所から。
 Spend less ink to earn more stars. | Gasta menos tinta para ganar más estrellas. | Gaste menos tinta para ganhar mais estrelas. | Weniger Tinte bringt mehr Sterne. | Moins d'encre donne plus d'étoiles. | Daha az mürekkep, daha çok yıldız. | حبر أقل يعني نجومًا أكثر. | インクが少ないほど星が増える。
-Pick a piece, then tap the sheet to place it. | Elige una pieza y toca la hoja para colocarla. | Escolha uma peça e toque na folha para colocar. | Wähle ein Teil und tippe auf das Blatt. | Choisis une pièce, puis touche la feuille. | Bir parça seç, sonra kâğıda dokun. | اختر قطعة ثم اضغط على الورقة لوضعها. | 部品を選び、紙をタップして置こう。
+Tap the sheet to add a piece. Drag a piece to move it. | Toca la hoja para añadir una pieza. Arrástrala para moverla. | Toque na folha para adicionar uma peça. Arraste para mover. | Tippe aufs Blatt, um ein Teil zu setzen. Zieh es, um es zu bewegen. | Touche la feuille pour poser une pièce. Fais-la glisser pour la déplacer. | Parça eklemek için kâğıda dokun. Taşımak için sürükle. | المس الورقة لإضافة قطعة. اسحبها لتحريكها. | 紙をタップして部品を置こう。ドラッグで動かせるよ。
 Egg | Huevo | Ovo | Ei | Œuf | Yumurta | بيضة | タマゴ
 Wood | Madera | Madeira | Holz | Bois | Tahta | خشب | 木
 Glass | Vidrio | Vidro | Glas | Verre | Cam | زجاج | ガラス
 Stone | Piedra | Pedra | Stein | Pierre | Taş | حجر | 石
-Egg, #° | Huevo, #° | Ovo, #° | Ei, #° | Œuf, #° | Yumurta, #° | بيضة، #° | タマゴ、#°
 Wood Plank | Tabla de madera | Tábua | Holzbrett | Planche | Tahta | لوح خشبي | 木の板
 Glass Block | Bloque de vidrio | Bloco de vidro | Glasblock | Bloc de verre | Cam blok | مكعب زجاجي | ガラスブロック
 Stone Pillar | Pilar de piedra | Pilar de pedra | Steinsäule | Pilier de pierre | Taş sütun | عمود حجري | 石の柱
@@ -46,6 +45,9 @@ Hazard TNT | TNT | TNT | TNT | TNT | TNT | متفجرات | TNT
 {0}, #° | {0}, #° | {0}, #° | {0}, #° | {0}, #° | {0}, #° | {0}، #° | {0}、#°
 Pieces: # / # | Piezas: # / # | Peças: # / # | Teile: # / # | Pièces : # / # | Parça: # / # | القطع: # / # | 部品：# / #
 Rotate | Girar | Girar | Drehen | Tourner | Döndür | تدوير | 回転
+Size | Tamaño | Tamanho | Größe | Taille | Boyut | الحجم | 大きさ
+Delete | Eliminar | Excluir | Löschen | Supprimer | Sil | حذف | 削除
+Edit level | Editar nivel | Editar fase | Level bearbeiten | Modifier le niveau | Seviyeyi düzenle | تعديل المستوى | レベルを編集
 Sample | Ejemplo | Exemplo | Beispiel | Exemple | Örnek | مثال | 見本
 Clear | Borrar | Limpar | Leeren | Effacer | Temizle | مسح | 消す
 Play it | Jugarlo | Jogar | Spielen | Y jouer | Oyna | العبه | 遊ぶ
@@ -71,7 +73,6 @@ Use less ink for three stars | Usa menos tinta para tres estrellas | Use menos t
 The eggs win this round | Los huevos ganan esta ronda | Os ovos venceram esta rodada | Diese Runde geht an die Eier | Les œufs gagnent cette manche | Bu turu yumurtalar kazandı | فاز البيض بهذه الجولة | この勝負はタマゴの勝ち
 Heavy blocks dropped from higher up crack eggs best | Los bloques pesados desde lo alto rompen mejor los huevos | Blocos pesados soltos do alto quebram melhor | Schwere Blöcke aus großer Höhe knacken Eier am besten | Les blocs lourds lâchés de haut cassent mieux les œufs | Yüksekten bırakılan ağır bloklar en iyisidir | الكتل الثقيلة من الأعلى تكسر البيض أفضل | 重い物を高くから落とすのがコツ
 Link copied. Send it to a friend. | Enlace copiado. Envíaselo a un amigo. | Link copiado. Mande para um amigo. | Link kopiert. Schick ihn einem Freund. | Lien copié. Envoie-le à un ami. | Bağlantı kopyalandı. Bir arkadaşına gönder. | تم نسخ الرابط. أرسله إلى صديق. | リンクをコピーしました。友だちに送ろう。
-The link could not be copied. | No se pudo copiar el enlace. | Não foi possível copiar o link. | Der Link ließ sich nicht kopieren. | Le lien n'a pas pu être copié. | Bağlantı kopyalanamadı. | تعذر نسخ الرابط. | リンクをコピーできませんでした。
 The link is in the address bar, ready to copy. | El enlace está en la barra de direcciones. | O link está na barra de endereço. | Der Link steht in der Adressleiste. | Le lien est dans la barre d'adresse. | Bağlantı adres çubuğunda. | الرابط في شريط العنوان. | リンクはアドレスバーにあります。
 A friend's puzzle: # pieces | El puzzle de un amigo: # piezas | O puzzle de um amigo: # peças | Rätsel von einem Freund: # Teile | Le puzzle d'un ami : # pièces | Bir arkadaşının bulmacası: # parça | لغز من صديق: # قطعة | 友だちのパズル：部品#個
 Undo last line | Deshacer la última línea | Desfazer a última linha | Letzte Linie zurücknehmen | Annuler le dernier trait | Son çizgiyi geri al | تراجع عن آخر خط | 最後の線を取り消す
