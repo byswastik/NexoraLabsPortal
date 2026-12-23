@@ -45,9 +45,38 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(SHELL_CACHE)
       .then((cache) => cache.addAll(PRECACHE_SHELL))
+      .then(renewSavedGames)
       .then(() => self.skipWaiting())
   );
 });
+
+// A new release: every saved game file is checked again before the new worker takes over, so a game
+// never meets shared files of another release. Unchanged files cost a header each. When one cannot
+// be fetched, everything stays as it was, which is also one release.
+async function renewSavedGames() {
+  const found = [];
+  for (const name of [SHARED_CACHE, GAMES_CACHE]) {
+    const cache = await caches.open(name);
+    for (const key of await cache.keys()) found.push({ cache, url: typeof key === 'string' ? key : key.url });
+  }
+  try {
+    const queue = [...found];
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      for (let one = queue.shift(); one; one = queue.shift()) {
+        const res = await fetch(one.url, { cache: 'no-cache', credentials: 'same-origin' });
+        if (res.status !== 200 && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+        one.fresh = res.status === 200 ? await stripRedirect(res) : null;
+      }
+    }));
+  } catch (err) {
+    console.warn('[SW] Saved games stay on the last release:', err);
+    return;
+  }
+  for (const { cache, url, fresh } of found) {
+    if (fresh) await cache.put(url, fresh).catch(() => {});
+    else await cache.delete(url);
+  }
+}
 
 // ── 2. Activate Lifecycle: Preserve N-1 Shell Cache While Live Tabs Open & Enable Nav Preload ──
 self.addEventListener('activate', (event) => {

@@ -854,29 +854,27 @@ function boot() {
   if (!isViteDev && 'serviceWorker' in navigator) {
     const initServiceWorker = () => {
       navigator.serviceWorker.register('/sw.js')
-        .then((reg) => {
-          reg.addEventListener('updatefound', () => {
-            const newWorker = reg.installing;
-            if (newWorker) {
-              newWorker.addEventListener('statechange', () => {
-                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                  console.log('[SW] New version available');
-                }
-              });
-            }
-          });
-        })
         .catch((err) => {
           console.warn('[SW] Registration failed:', err);
         });
 
-      // Handle controller change cleanly (DEF-P2-10)
+      // A new release took over while this page was open: the next link loads the new pages.
+      // The very first worker is no news, the page it finds is as new as itself.
+      let hadWorker = Boolean(navigator.serviceWorker.controller);
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        console.log('[SW] Controller changed to new version');
+        if (hadWorker) router.newRelease = true;
+        hadWorker = true;
       });
 
       // Once the page has settled: the other games for people who come back, see offlineGames.js
-      const later = () => { import('./utils/offlineGames.js').then(m => m.saveAllQuietly()).catch(() => {}); };
+      const later = () => {
+        import('./utils/offlineGames.js').then(m => m.saveAllQuietly()).catch(() => {});
+        // The language of this visit was loaded before the worker listened: pass it by once more (from
+        // the browser's own store), so the site also speaks it without internet.
+        for (const { name } of performance.getEntriesByType?.('resource') || []) {
+          if (/\/assets\/locale-[^/]+\.js$/.test(name)) fetch(name).catch(() => {});
+        }
+      };
       if ('requestIdleCallback' in window) window.requestIdleCallback(later, { timeout: 8000 });
       else setTimeout(later, 5000);
     };

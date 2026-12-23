@@ -256,6 +256,28 @@ for (const connection of [{ saveData: true, effectiveType: '4g' }, { saveData: f
 }
 console.log('✔ A first visit caches only the shell');
 
+// 0b. A new release renews every saved game before it takes over, all of them or none.
+{
+  const next = createServiceWorkerHarness('sw.js');
+  const saved = { 'nexora-shared-v2': '/games/shared/nexora-sdk.js', 'nexora-games-v1': '/games/active/neon-chess/index.html' };
+  const fill = async () => {
+    for (const [name, url] of Object.entries(saved)) await (await next.ctx.caches.open(name)).put(url, new next.MockResponse('old', { status: 200 }));
+  };
+  const read = async () => Promise.all(Object.entries(saved).map(async ([name, url]) => (await (await next.ctx.caches.open(name)).match(url)).text()));
+  await fill();
+  next.setFetchResponder(async (req) => {
+    if (String(req.url || req).includes('neon-chess')) throw new Error('line lost');
+    return new next.MockResponse('new', { status: 200 });
+  });
+  await next.dispatchLifecycle('install');
+  assert.deepStrictEqual(await read(), ['old', 'old'], 'one file missing: both stay on the old release');
+  assert.strictEqual(next.getFlags().skipWaitingCalled, true, 'and the new site still takes over');
+  next.setFetchResponder(async () => new next.MockResponse('new', { status: 200 }));
+  await next.dispatchLifecycle('install');
+  assert.deepStrictEqual(await read(), ['new', 'new'], 'a saved game and the files it shares belong to one release');
+  console.log('✔ A release never mixes old and new game files');
+}
+
 // 1. Live ServiceWorkerGlobalScope execution for single sw.js (public/sw.js removed)
 assert.strictEqual(fs.existsSync('public/sw.js'), false, 'Duplicate public/sw.js must be deleted');
 for (const swPath of ['sw.js']) {

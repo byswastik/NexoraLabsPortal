@@ -1441,6 +1441,26 @@ async function run() {
       return form ? `reason box ${form.inputWidth}px, Pick button ${form.btnHeight}px tall` : 'every listed game is picked';
     });
 
+    // A new release removes the code files of the old one. Whoever still has the old page open must
+    // not end on an error card.
+    await step('A tab left open over a release: the page whose code is gone opens anyway', async () => {
+      const old = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+      try {
+        const p = await old.newPage();
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        let gone = 0;
+        await p.route('**/assets/Explore*.js', (r) => { gone += 1; return gone === 1 ? r.fulfill({ status: 404, body: 'not found' }) : r.continue(); });
+        await p.locator('header a[href="/explore"]').first().click();
+        await p.waitForSelector('#nexora-ugc-grid, .ugc-grid, h1', { timeout: 10000 });
+        await p.waitForTimeout(1500);
+        const now = await p.evaluate(() => ({ path: window.location.pathname, title: document.querySelector('main h1, #app-viewport-mount h1')?.innerText || '', error: document.body.innerText.includes('Something went wrong') }));
+        expect(gone >= 2 && now.path === '/explore' && now.title && !now.error, `asked ${gone} times, then: ${JSON.stringify(now)}`);
+        return `the code was missing once, then "${now.title}" opened`;
+      } finally {
+        await old.close().catch(() => {});
+      }
+    });
+
     // The footer says NexoraPlay works offline: a phone that loses its connection still opens
     // home and a built-in game it played before. Its own context, so the offline requests do not
     // count as errors of the other steps.

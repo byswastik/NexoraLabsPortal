@@ -42,7 +42,7 @@ function copyStaticGamesAndSwPlugin() {
           const assetNames = fs.readdirSync(assetsDir)
             .filter(file => (file.endsWith('.js') || file.endsWith('.css')) && !file.includes('.map'))
             .sort();
-          const coreAssetFiles = assetNames.map(file => `  '/assets/${file}',`);
+          const coreAssetFiles = assetNames.filter(file => !/^(locale-|Admin\.)/.test(file)).map(file => `  '/assets/${file}',`);
           // Strip unbundled dev paths from production sw.js
           swContent = swContent.replace(/\s*'\/(?:portal\/[^\r\n']+|styles\/[^\r\n']+)',?/g, '');
           if (coreAssetFiles.length > 0) {

@@ -243,6 +243,19 @@ function syncGamesDirectory() {
   }
 }
 
+function gameFilesHash() {
+  const hash = crypto.createHash('sha256');
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else hash.update(entry.name).update(fs.readFileSync(full));
+    }
+  };
+  for (const dir of ['games/active', 'games/shared', 'public/vendor']) if (fs.existsSync(path.join(rootDir, dir))) walk(path.join(rootDir, dir));
+  return hash.digest('hex');
+}
+
 function syncServiceWorker() {
   const swSrc = path.join(rootDir, 'sw.js');
   const swDest = path.join(rootDir, 'dist', 'sw.js');
@@ -256,7 +269,8 @@ function syncServiceWorker() {
         const assetFiles = fs.readdirSync(distAssetsDir)
           .filter(f => /\.(js|css)$/.test(f) && !f.includes('.map'))
           .sort();
-        const extraAssets = assetFiles.map(f => `  '/assets/${f}'`);
+        // One visitor reads one language: main.js stores that one, the other six stay on the server.
+        const extraAssets = assetFiles.filter(f => !/^(locale-|Admin\.)/.test(f)).map(f => `  '/assets/${f}'`);
         // Strip unbundled dev paths from production sw.js
         swContent = swContent.replace(/\s*'\/(?:portal\/[^\r\n']+|styles\/[^\r\n']+)',?/g, '');
         if (extraAssets.length > 0 && swContent.includes('const PRECACHE_SHELL = [')) {
@@ -270,6 +284,8 @@ function syncServiceWorker() {
           .update(assetFiles.join('|') + '|' + swContent)
           // The offline page has no hash in its name, so a change to it must renew the shell cache itself.
           .update(['offline.html', 'offline.js'].map(f => fs.readFileSync(path.join(rootDir, 'public', f), 'utf8')).join('|'))
+          // Games have no hash in their names either: a release that changes one renews the saved copies.
+          .update(gameFilesHash())
           .digest('hex')
           .slice(0, 8);
         swContent = swContent.replace(

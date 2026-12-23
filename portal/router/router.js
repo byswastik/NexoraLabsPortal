@@ -186,7 +186,9 @@ export class Router {
         finalPath = `/${activeLocale}${cleanPath === '/' ? '' : cleanPath}`;
       }
 
-      this.navigateTo(finalPath + targetUrl.search + targetUrl.hash);
+      const target = finalPath + targetUrl.search + targetUrl.hash;
+      if (this.newRelease) window.location.assign(target); // set in main.js: this page belongs to the release before
+      else this.navigateTo(target);
     } catch (_) {}
   }
 
@@ -459,6 +461,8 @@ export class Router {
       // Aborted or superseded render
       if (abortController.signal.aborted || currentNavId !== this._navId) return;
 
+      if (this._reloadForMissingCode(err)) return;
+
       console.error('[Router] Route rendering failed:', err);
       analytics.trackCrash('portal-router', err, {
         path,
@@ -726,6 +730,24 @@ export class Router {
     }
 
     announceRouteChange(routeTitle);
+  }
+
+  /**
+   * A tab left open over a release asks for code that is no longer there, and a shaky line can lose
+   * a piece of code too. Loading the page once from the start mends both. Once, not for ever.
+   */
+  _reloadForMissingCode(err) {
+    if (!/dynamically imported module|importing a module script|module script failed|unable to preload/i.test(String(err?.message || err))) return false;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+    try {
+      const last = Number(sessionStorage.getItem('nexora_code_reload')) || 0;
+      if (Date.now() - last < 60000) return false;
+      sessionStorage.setItem('nexora_code_reload', String(Date.now()));
+    } catch (_) {
+      return false; // nowhere to note it: better an error card than a loop
+    }
+    window.location.reload();
+    return true;
   }
 
   /**

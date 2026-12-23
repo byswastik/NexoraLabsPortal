@@ -376,4 +376,26 @@ global.CustomEvent = class CustomEvent {
   router.destroy();
 }
 
+// 12. A tab left open over a release: the code of a page is gone. Load the page again, once.
+{
+  const kept = new Map();
+  const before = globalThis.sessionStorage;
+  globalThis.sessionStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+  let reloads = 0;
+  const locationBefore = window.location.reload;
+  window.location.reload = () => { reloads += 1; };
+  const mountNode = { innerHTML: '' };
+  const router = new Router([{ path: '/gone', loader: () => Promise.reject(new TypeError('Failed to fetch dynamically imported module: /assets/view-gone.js')) }], mountNode);
+  await router.navigateTo('/gone');
+  assert.strictEqual(reloads, 1, 'missing code loads the page again');
+  assert.strictEqual(mountNode.innerHTML, '', 'without an error card in between');
+  await router.navigateTo('/gone', { replace: true });
+  assert.strictEqual(reloads, 1, 'but only once');
+  assert.ok(mountNode.innerHTML.includes('btn-cyber'), 'after that the error card shows');
+  window.location.reload = locationBefore;
+  globalThis.sessionStorage = before;
+  router.destroy();
+  console.log('✔ [PASS] A page whose code is gone after a release loads itself again, once');
+}
+
 console.log('\n--- ALL DOMAIN 2 VERIFICATION CHECKS PASSED CLEANLY ---');
