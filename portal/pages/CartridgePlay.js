@@ -92,6 +92,7 @@ const ICONS = {
   flag: ICON('M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z'),
   plus: ICON('M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'),
   star: ICON('M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'),
+  close: ICON('M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'),
   fullscreen: ICON('M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z')
 };
 
@@ -295,11 +296,14 @@ export class CartridgePlayView {
               id="nexora-cartridge-frame"
               class="game-iframe"
               sandbox="allow-scripts allow-pointer-lock"
-              allow="autoplay *"
+              allow="autoplay *; gamepad *"
               referrerpolicy="no-referrer"
               title="${escapeAttribute(cp('frame_title', { title: this.cartridge.title }))}"
             ></iframe>
 
+            <button type="button" class="pseudo-fs-exit-btn hidden" id="cartridge-fs-exit" aria-label="${escapeAttribute(i18n.t('player.exit_fullscreen'))}">
+              ${ICONS.close}<span>${escapeHtml(i18n.t('player.exit_fullscreen'))}</span>
+            </button>
             <div class="cartridge-touch-overlay hidden" id="cartridge-touch-overlay" aria-label="${escapeAttribute(cp('touch_controls'))}"></div>
           </div>
 
@@ -562,6 +566,12 @@ export class CartridgePlayView {
         this._fitGame(stageContainer, data.payload);
         return;
       }
+      if (data.type === 'NEXORA_CARTRIDGE_FULLSCREEN') {
+        // Only right after a press of the player: no game takes the whole screen by itself
+        const on = data.payload?.on === true;
+        if (!on || navigator.userActivation?.isActive !== false) this._fillScreen(stageContainer, on);
+        return;
+      }
       if (data.type === 'NEXORA_CARTRIDGE_NO_3D') {
         this._no3d = true;
         showToast(cp('no_3d'));
@@ -723,17 +733,12 @@ export class CartridgePlayView {
     // Fullscreen toggle
     const fsBtn = document.getElementById('cartridge-fullscreen-btn');
     if (fsBtn && stageContainer) {
-      fsBtn.addEventListener('click', () => {
-        if (document.fullscreenElement) {
-          document.exitFullscreen?.().catch(() => {});
-        } else if (stageContainer.requestFullscreen) {
-          stageContainer.requestFullscreen().catch(() => {
-            stageContainer.classList.toggle('is-pseudo-fullscreen');
-          });
-        } else {
-          stageContainer.classList.toggle('is-pseudo-fullscreen');
-        }
-      });
+      fsBtn.addEventListener('click', () => this._fillScreen(stageContainer, !this._fillsScreen(stageContainer)));
+      this._onFullscreenChange = () => {
+        postToCartridge({ type: 'NEXORA_CARTRIDGE_FULLSCREEN_STATE', payload: { on: this._fillsScreen(stageContainer) } });
+      };
+      document.addEventListener('fullscreenchange', this._onFullscreenChange);
+      document.getElementById('cartridge-fs-exit')?.addEventListener('click', () => this._fillScreen(stageContainer, false));
     }
 
     // Report Abuse -> POST /api/cart/report
@@ -796,7 +801,8 @@ export class CartridgePlayView {
     this._initTouchPad(postToCartridge, stageContainer);
 
     // Standard Gamepad relay -> PostMessage bridge (zero idle CPU burn when disconnected)
-    if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
+    // A game that reads the controller itself gets it untouched, not every press twice
+    if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function' && !/getGamepads\s*\(/.test(this.cartridge?.html || '')) {
       const hasConnectedPad = () => {
         try {
           const pads = navigator.getGamepads();
@@ -1125,6 +1131,28 @@ export class CartridgePlayView {
     }, 5000);
   }
 
+  _fillsScreen(stage) {
+    return Boolean(document.fullscreenElement) || stage.classList.contains('is-pseudo-fullscreen');
+  }
+
+  /** Shows the game on the whole screen or back in its page; an iPhone only has the second-best way. */
+  _fillScreen(stage, on) {
+    const instead = (yes) => {
+      stage.classList.toggle('is-pseudo-fullscreen', yes);
+      document.body.classList.toggle('has-pseudo-fullscreen', yes);
+      document.getElementById('cartridge-fs-exit')?.classList.toggle('hidden', !yes);
+      this._onFullscreenChange?.();
+    };
+    if (!on) {
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+      if (stage.classList.contains('is-pseudo-fullscreen')) instead(false);
+    } else if (!this._fillsScreen(stage)) {
+      if (stage.requestFullscreen) stage.requestFullscreen().catch(() => instead(true));
+      else instead(true);
+    }
+    document.getElementById('nexora-cartridge-frame')?.focus({ preventScroll: true });
+  }
+
   /** The sentence that goes with a shared game link. A maker sharing an entry names the theme. */
   _shareText(game) {
     const mine = Boolean(getCreatorId() && getCreatorId() === game.creatorId);
@@ -1200,6 +1228,11 @@ export class CartridgePlayView {
     clearInterval(this._questClock);
     (this._thumbTimers || []).forEach(clearTimeout);
     this._thumbTimers = [];
+    if (this._onFullscreenChange) {
+      document.removeEventListener('fullscreenchange', this._onFullscreenChange);
+      this._onFullscreenChange = null;
+      document.body.classList.remove('has-pseudo-fullscreen');
+    }
     if (this._onGamepadConnected) {
       window.removeEventListener('gamepadconnected', this._onGamepadConnected);
       this._onGamepadConnected = null;

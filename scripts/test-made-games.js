@@ -288,9 +288,10 @@ function frame(save, note, heard = {}) {
   const sent = [];
   const win = {
     parent: { postMessage: (m) => sent.push(JSON.parse(JSON.stringify(m))) },
-    addEventListener(type, fn) { heard[type] = fn; },
-    document: { addEventListener() {}, body: null },
-    DOMException, Date, setTimeout, clearTimeout, Object, String, Proxy, Error
+    addEventListener(type, fn) { heard[type] = fn; (heard.all ||= []).push([type, fn]); },
+    document: { addEventListener() {}, body: null, dispatchEvent(e) { sent.push({ heard: e.type }); } },
+    history: { pushState() { throw new Error('SecurityError'); }, back() { throw new Error('left the page'); } },
+    Event, Promise, DOMException, Date, setTimeout, clearTimeout, Object, String, Proxy, Error
   };
   Object.defineProperty(win, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
   win.window = win;
@@ -350,6 +351,22 @@ await check('Claude\'s own storage, cookies and dialogs', async () => {
   f.run('alert("Game over")');
   assert.deepEqual(f.sent.at(-1), { type: 'NEXORA_CARTRIDGE_NOTE', payload: { text: 'Game over' } });
   assert.throws(() => f.run('new Worker("x")'), /not available/);
+});
+
+await check('a game that asks for the whole screen or for new addresses gets an answer', async () => {
+  const heard = {};
+  const f = frame({}, '', heard);
+  const say = (on) => heard.all.filter(([type]) => type === 'message').forEach(([, fn]) => fn({ source: f.win.parent, data: { type: 'NEXORA_CARTRIDGE_FULLSCREEN_STATE', payload: { on } } }));
+  await f.run('document.exitFullscreen()');
+  assert.deepEqual(f.sent.at(-1), { type: 'NEXORA_CARTRIDGE_FULLSCREEN', payload: { on: false } });
+  assert.equal(f.run('document.fullscreenEnabled'), true);
+  assert.equal(f.run('document.fullscreenElement'), null);
+  f.win.document.documentElement = 'the page';
+  say(true);
+  say(true);
+  assert.equal(f.run('document.fullscreenElement'), 'the page');
+  assert.equal(f.sent.filter((m) => m.heard === 'fullscreenchange').length, 1);
+  f.run('history.pushState({}, "", "/level/2"); history.back()');
 });
 
 await check('a save cannot break out of the page, and rubbish becomes an empty save', () => {

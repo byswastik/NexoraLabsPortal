@@ -219,16 +219,64 @@ export const STAND_INS_SCRIPT = `<script>
   // The board often comes only after the press on Start
   window.addEventListener('click', function () { setTimeout(measure, 300); setTimeout(measure, 1200); }, true);
 
+  function scrolls() {
+    var d = document.documentElement;
+    return d.scrollHeight > innerHeight + 4 && !/hidden|clip/.test(getComputedStyle(document.body).overflowY + getComputedStyle(d).overflowY);
+  }
+  // Arrows and Space that the game does not use up would move the page around it in the middle of a jump
+  window.addEventListener('keydown', function (e) {
+    if (!/^(Arrow(Up|Down|Left|Right)|Space|PageUp|PageDown)$/.test(e.code) || !document.body) return;
+    var t = e.target;
+    if (t && t.closest && t.closest(e.code === 'Space' ? 'input,select,textarea,button,a,summary,audio,video,[role=button],[contenteditable]' : 'input,select,textarea,audio,video,[contenteditable]')) return;
+    if (!scrolls()) e.preventDefault();
+  });
+
+  // Filling the screen is up to the page around the frame. The game asks, and hears how it went.
+  var full = false;
+  function askFull(on) { tell('NEXORA_CARTRIDGE_FULLSCREEN', { on: on }); return Promise.resolve(); }
+  [window.Element && window.Element.prototype, document].forEach(function (on) {
+    if (!on) return;
+    ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen', 'mozRequestFullScreen'].forEach(function (name) {
+      if (on !== document) put(on, name, function () { return askFull(true); });
+    });
+    ['exitFullscreen', 'webkitExitFullscreen', 'mozCancelFullScreen'].forEach(function (name) {
+      if (on === document) put(on, name, function () { return askFull(false); });
+    });
+  });
+  function answer(target, name, get) {
+    try { Object.defineProperty(target, name, { configurable: true, get: get }); } catch (_) {}
+  }
+  ['fullscreenEnabled', 'webkitFullscreenEnabled'].forEach(function (name) { answer(document, name, function () { return true; }); });
+  ['fullscreenElement', 'webkitFullscreenElement'].forEach(function (name) {
+    answer(document, name, function () { return full ? document.documentElement : null; });
+  });
+  window.addEventListener('message', function (e) {
+    if (e.source !== window.parent || !e.data || e.data.type !== 'NEXORA_CARTRIDGE_FULLSCREEN_STATE') return;
+    if (full === Boolean(e.data.payload && e.data.payload.on)) return;
+    full = !full;
+    document.dispatchEvent(new Event('fullscreenchange', { bubbles: true }));
+    document.dispatchEvent(new Event('webkitfullscreenchange', { bubbles: true }));
+  });
+
+  // More that a frame without an address answers with an error: turning the screen, an app of one's
+  // own that works offline, and new addresses for every screen of the game.
+  if (window.screen && screen.orientation) put(screen.orientation, 'lock', function () { return Promise.resolve(); });
+  try { if (window.Navigator) delete Navigator.prototype.serviceWorker; } catch (_) {}
+  if (window.history) {
+    ['pushState', 'replaceState'].forEach(function (name) {
+      var real = history[name];
+      put(history, name, function () { try { return real.apply(history, arguments); } catch (_) {} });
+    });
+    // Back and forward would leave the page the game stands on
+    ['back', 'forward', 'go'].forEach(function (name) { put(history, name, function () {}); });
+  }
+
   // A finger as a mouse, for games that know nothing else: down, move, up and click at the same places
   // a mouse would give them, a look around in games that catch the mouse, and things dragged and dropped.
   var finger = ${FINGER_SLOT};
   if (finger) (function () {
     var id = null, on = null, x = 0, y = 0, x0 = 0, y0 = 0, since = 0;
     var LEAVE = 'a,button,input,select,textarea,label,summary,audio,video,[role=button],[contenteditable]';
-    function scrolls() {
-      var d = document.documentElement;
-      return d.scrollHeight > innerHeight + 4 && !/hidden|clip/.test(getComputedStyle(document.body).overflowY + getComputedStyle(d).overflowY);
-    }
     function mouse(type, t, target, down, speed) {
       var by = speed || 1;
       var e = new MouseEvent(type, {

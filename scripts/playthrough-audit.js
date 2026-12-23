@@ -1550,6 +1550,47 @@ draw();
       return JSON.stringify(board.scores[0]);
     });
 
+    await step('A made game can fill the screen, and its keys never move the page', async () => {
+      await pasteGame(page, `<!DOCTYPE html><html><head><title>Wide Awake</title></head><body style="margin:0;background:#1d3557;color:#fff;font:20px sans-serif">
+<canvas id="c" width="700" height="360" style="background:#457b9d"></canvas><br><button id="big">Fullscreen</button> <b id="say"></b><script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+history.pushState({ level: 1 }, '', '/level/1');
+let jumps = 0; const say = document.getElementById('say');
+const tell = () => { say.textContent = 'jumps ' + jumps + ', full ' + Boolean(document.fullscreenElement); };
+addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'ArrowDown') { jumps += 1; tell(); } });
+document.getElementById('big').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); };
+document.addEventListener('fullscreenchange', tell); tell();
+</script></body></html>`);
+      const game = page.frameLocator('#nexora-cartridge-frame');
+      const heard = async (want) => {
+        await page.waitForTimeout(700);
+        const text = await game.locator('#say').innerText();
+        expect(text === want, `the game says "${text}", not "${want}"`);
+      };
+      await game.locator('#c').click();
+      const before = await page.evaluate(() => scrollY);
+      for (const key of ['Space', 'ArrowDown', 'Space', 'ArrowDown']) await page.keyboard.press(key);
+      await heard('jumps 4, full false');
+      expect(await page.evaluate(() => scrollY) === before, 'the page moved under the game');
+      await game.locator('#big').click();
+      await heard('jumps 4, full true');
+      await shot(page, 'made-game-full');
+      await game.locator('#big').click();
+      await heard('jumps 4, full false');
+      // An iPhone has no whole screen for a part of a page: the game covers the page and gets a way back
+      await page.evaluate(() => { Element.prototype.requestFullscreen = undefined; });
+      await game.locator('#big').click();
+      await heard('jumps 4, full true');
+      const box = await page.locator('#cartridge-viewport-frame').boundingBox();
+      const view = page.viewportSize();
+      expect(box.width >= view.width - 20 && box.height >= view.height - 2, `covers ${JSON.stringify(box)}`);
+      await shot(page, 'made-game-full-iphone-way');
+      await page.click('#cartridge-fs-exit');
+      await heard('jumps 4, full false');
+      expect(await page.locator('#cartridge-problem:not(.hidden)').count() === 0, 'the page reports an error of the game');
+      return 'whole screen both ways, page stands still';
+    });
+
     // ---------- Phone ----------
     const phone = await browser.newContext({
       viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
