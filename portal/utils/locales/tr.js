@@ -257,7 +257,6 @@ export default {
     "challenge_in_bar": "Meydan okuma bağlantısı adres çubuğunda.",
     "challenge_title": "Meydan okuma: {name} skorunu geç",
     "challenge_target": "Geçilecek skor",
-    "challenge_seed": "Seviye kodu",
     "points": "{score} puan",
     "badge_done": "Zaten oynandı",
     "badge_signed": "Skor doğrulandı",

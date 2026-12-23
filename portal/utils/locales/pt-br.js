@@ -257,7 +257,6 @@ export default {
     "challenge_in_bar": "O link do desafio está na barra de endereço.",
     "challenge_title": "Desafio: supere a pontuação de {name}",
     "challenge_target": "Pontuação a superar",
-    "challenge_seed": "Código da fase",
     "points": "{score} pontos",
     "badge_done": "Já jogado",
     "badge_signed": "Pontuação conferida",

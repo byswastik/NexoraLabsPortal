@@ -257,7 +257,6 @@ export default {
     "challenge_in_bar": "Le lien du défi est dans la barre d'adresse.",
     "challenge_title": "Défi : bats le score de {name}",
     "challenge_target": "Score à battre",
-    "challenge_seed": "Code du niveau",
     "points": "{score} points",
     "badge_done": "Déjà joué",
     "badge_signed": "Score vérifié",

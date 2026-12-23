@@ -257,7 +257,6 @@ export default {
     "challenge_in_bar": "チャレンジのリンクはアドレスバーにあります。",
     "challenge_title": "チャレンジ:{name}のスコアを超えよう",
     "challenge_target": "目標スコア",
-    "challenge_seed": "レベルコード",
     "points": "{score}点",
     "badge_done": "プレイ済み",
     "badge_signed": "確認済みスコア",

@@ -3702,7 +3702,7 @@ function handleVictory() {
         goal: activeCustomPuzzle ? undefined : 'level-' + (currentLevelIdx + 1), goalCount: LEVEL_DEFS.length,
         best: activeCustomPuzzle ? undefined : levelBest[currentLevelIdx],
         newBest: isNewBest,
-        stats: [['Ink saved', `${Math.round(inkRatio * 100)}%`], ['Total score', String(totalScore)]],
+        stats: [['Ink saved', `${Math.round(inkRatio * 100)}%`], ...(activeCustomPuzzle ? [] : [['Total score', String(totalScore)]])],
         tip: stars < 3 ? 'Use less ink for three stars' : '',
         primary: { label: activeCustomPuzzle ? 'Main levels' : (isLast ? 'All levels' : 'Next level'), run: () => document.getElementById('btn-next-level').click() },
         secondary: [{ label: stars < 3 ? 'Try for 3 stars' : 'Replay level', run: () => document.getElementById('btn-replay-level').click() }, ...(activeCustomPuzzle ? [{ label: 'Copy share link', stay: true, run: () => copyPuzzleLink(activeCustomPuzzle) }, { label: 'Edit level', run: editCustomPuzzle }] : [])]

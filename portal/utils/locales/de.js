@@ -257,7 +257,6 @@ export default {
     "challenge_in_bar": "Der Challenge-Link steht in der Adressleiste.",
     "challenge_title": "Challenge: Schlag die Punktzahl von {name}",
     "challenge_target": "Zu schlagende Punktzahl",
-    "challenge_seed": "Levelcode",
     "points": "{score} Punkte",
     "badge_done": "Schon gespielt",
     "badge_signed": "Punktzahl geprüft",

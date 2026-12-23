@@ -655,7 +655,7 @@ export class GamePlayerView {
                 ${escapeHtml(i18n.t('player.challenge_title', { name: sanitizeNickname(this.challenge.challenger, 24, i18n.t('player.rival')) }))}
               </div>
               <div class="challenge-banner-sub">
-                ${escapeHtml(i18n.t('player.challenge_target'))}: <strong class="challenge-target-val">${escapeHtml(i18n.t('player.points', { score: i18n.formatNumber(this.challenge.targetScore) }))}</strong> • ${escapeHtml(i18n.t('player.challenge_seed'))}: <code>${escapeHtml(sanitizeSeed(this.challenge.seed, 64, 'daily') || 'daily')}</code>
+                ${escapeHtml(i18n.t('player.challenge_target'))}: <strong class="challenge-target-val">${escapeHtml(i18n.t('player.points', { score: i18n.formatNumber(this.challenge.targetScore) }))}</strong>
               </div>
             </div>
           </div>

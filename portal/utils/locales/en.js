@@ -260,7 +260,6 @@ export default {
     "challenge_in_bar": "The challenge link is in the address bar.",
     "challenge_title": "Challenge: beat {name}'s score",
     "challenge_target": "Score to beat",
-    "challenge_seed": "Level code",
     "points": "{score} points",
     "badge_done": "Already played",
     "badge_signed": "Checked score",

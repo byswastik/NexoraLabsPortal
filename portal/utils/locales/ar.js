@@ -257,7 +257,6 @@ export default {
     "challenge_in_bar": "رابط التحدي موجود في شريط العنوان.",
     "challenge_title": "التحدي: تجاوز نتيجة {name}",
     "challenge_target": "النتيجة المطلوب تجاوزها",
-    "challenge_seed": "رمز المستوى",
     "points": "{score} نقطة",
     "badge_done": "لُعب من قبل",
     "badge_signed": "نتيجة متحقَّق منها",

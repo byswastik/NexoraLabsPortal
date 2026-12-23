@@ -257,7 +257,6 @@ export default {
     "challenge_in_bar": "El enlace del reto está en la barra de direcciones.",
     "challenge_title": "Reto: supera la puntuación de {name}",
     "challenge_target": "Puntuación a superar",
-    "challenge_seed": "Código de nivel",
     "points": "{score} puntos",
     "badge_done": "Ya jugado",
     "badge_signed": "Puntuación comprobada",
