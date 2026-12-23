@@ -42,8 +42,8 @@
   function later(fn, ms) { const id = setTimeout(fn, ms); timers.push(id); return id; }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
   function fmt(n) {
-    const v = Math.round(Number(n) || 0);
-    try { return v.toLocaleString(); } catch (_) { return String(v); }
+    // Always 1,450: the word list then writes it the player's way (1.450, 1 450)
+    return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
   function feel() {
     return global.NexoraFeel || null;

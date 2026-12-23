@@ -520,8 +520,11 @@ function unpackWords(packed) {
   }
   return out;
 }
-const COMMON_WORDS = unpackWords(COMMON_PACKED);
-const DICTIONARY = unpackWords(FULL_PACKED);
+// Unpacked when first asked for, or a moment after the menu shows, never while the game opens
+let commonSet = null, fullSet = null;
+const commonWords = () => commonSet || (commonSet = unpackWords(COMMON_PACKED));
+const dictionary = () => fullSet || (fullSet = unpackWords(FULL_PACKED));
+setTimeout(dictionary, 900);
 
 // Scrabble point values
 const LETTER_POINTS = {
@@ -940,7 +943,7 @@ let PREFIXES = null;
 function getPrefixes() {
   if (PREFIXES) return PREFIXES;
   PREFIXES = new Set();
-  for (const w of COMMON_WORDS) {
+  for (const w of commonWords()) {
     for (let i = 1; i < w.length; i++) PREFIXES.add(w.slice(0, i));
   }
   return PREFIXES;
@@ -964,7 +967,7 @@ function findWordPath(minLen = 3, maxLen = 6, rand = cosmeticRand) {
     const t = grid[r]?.[c];
     if (!t || t.currentY !== t.targetY && Math.abs(t.currentY - t.targetY) > 0.05) return;
     const s = str + t.char;
-    const isWord = s.length >= minLen && COMMON_WORDS.has(s);
+    const isWord = s.length >= minLen && commonWords().has(s);
     if (!isWord && !pre.has(s)) return;
     visited[r * COLS + c] = 1;
     path.push({ r, c });
@@ -2349,8 +2352,7 @@ function calculateWordScore(path) {
 }
 
 function fmt(n) {
-  const v = Math.round(Number(n) || 0);
-  try { return v.toLocaleString('en-US'); } catch (_) { return String(v); }
+  return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); // by hand: the browser's own way costs 12 ms the first time
 }
 
 function placeholderText() {
@@ -2382,7 +2384,7 @@ function updatePreviewWord() {
     if (previewBar) previewBar.classList.remove('can-submit');
     return;
   }
-  const isValid = info.word.length >= 3 && DICTIONARY.has(info.word);
+  const isValid = info.word.length >= 3 && dictionary().has(info.word);
   previewEl.textContent = info.word;
   previewEl.className = 'spelled-word-text ' + (isValid ? 'is-valid' : 'is-draft');
   if (previewBar) previewBar.classList.toggle('can-submit', isValid);
@@ -2422,7 +2424,7 @@ function submitSelectedWord() {
   const info = calculateWordScore(selectedPath);
   const { cellSize, offsetX, offsetY } = boardM;
   const tSize = cellSize * 0.9;
-  if (DICTIONARY.has(info.word)) {
+  if (dictionary().has(info.word)) {
     // Valid word
     comboStreak++;
     wordsFoundCount++;

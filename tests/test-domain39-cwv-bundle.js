@@ -381,9 +381,10 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
       if (split) console.log(`  Aegis Rampart boot split (ms after click): ${JSON.stringify(split)}`);
       assert.ok(bootMs <= 150, `SPA game boot time (${bootMs.toFixed(1)} ms) must be <= 150 ms (GEMINI.md Rule 11)`);
 
-      // The other fifteen, for the record: click to ready, in ms
+      // The other fifteen, for the record: click to ready, in ms (the first one again at the end, warm)
       const times = [];
-      for (const id of fs.readdirSync('games/active').filter((d) => d !== 'neon-knight')) {
+      const others = fs.readdirSync('games/active').filter((d) => d !== 'neon-knight');
+      for (const id of [...others, others[0]]) {
         await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
         const ms = await page.evaluate(async (game) => {
           const card = document.querySelector(`a[href="/game/${game}"]`);
