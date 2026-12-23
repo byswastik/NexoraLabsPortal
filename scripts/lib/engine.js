@@ -43,6 +43,17 @@ export async function launchBrowser() {
         };
       });
     }
+    // Now and then Playwright's WebKit drops a navigation without a reason when the page it leaves was
+    // still loading something. A person would press again, and so does this; any named error still counts.
+    if (ENGINE === 'webkit') {
+      context.on('page', (page) => {
+        const open = page.goto.bind(page);
+        page.goto = (url, options) => open(url, options).catch((err) => {
+          if (!/^page\.goto:\s*(?:\n|$)/.test(String(err?.message))) throw err;
+          return open(url, options);
+        });
+      });
+    }
     return context;
   };
   return browser;
