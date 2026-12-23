@@ -20,6 +20,7 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { ENGINE, launchBrowser } from './lib/engine.js';
+import { zipped } from './lib/zip.js';
 import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -433,6 +434,33 @@ async function run() {
       expect(words.includes('recharts'), words);
       await page.goto(`${ORIGIN}/cartridge/${games.phaserLocal}`, { waitUntil: 'networkidle' });
       return words;
+    });
+
+    await step('A whole 3D project from an app builder plays: React Three Fiber, router, store, toasts', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      const dir = path.join(fixtures, 'app-builder');
+      const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(dir, f)).isFile());
+      await page.setInputFiles('#byog-hero-file', { name: 'orb-garden-main.zip', mimeType: 'application/zip', buffer: zipped(files.map((f) => [`orb-garden-main/${f}`, fs.readFileSync(path.join(dir, f), 'utf8')])) });
+      await page.waitForURL(/\/cartridge\//, { timeout: 30000 });
+      const inGame = inFrame();
+      if (ENGINE === 'firefox') { await page.waitForTimeout(4000); return 'this test browser has no 3D graphics'; }
+      await inGame.locator('#score').waitFor({ timeout: 20000 });
+      expect(await inGame.locator('#board').innerText({ timeout: 5000 }) === 'Top list is offline', 'the maker\'s own database does not say it is away');
+      await page.waitForTimeout(1500);
+      await shot(page, 'made-app-builder');
+      await inGame.locator('button', { hasText: 'Start picking' }).click();
+      await page.waitForTimeout(1200);
+      const canvas = await inGame.locator('canvas').boundingBox();
+      // Five orbs in a row across the middle; they bob, so each spot is pressed until its orb is gone
+      for (let round = 0; round < 6; round += 1) {
+        for (let i = 0; i < 9; i += 1) await page.mouse.click(canvas.x + canvas.width * (0.26 + i * 0.06), canvas.y + canvas.height * (0.44 + (round % 3) * 0.03));
+        if (/^Best [1-5]/.test(await inGame.locator('#best').innerText())) break;
+      }
+      await shot(page, 'made-app-builder-played');
+      const score = await inGame.locator('#score').innerText();
+      expect(/Orbs [1-5]/.test(score), `no orb was picked: ${score}`);
+      expect(await page.locator('#cartridge-problem').evaluate((p) => p.classList.contains('hidden')), `the game reports: ${await page.locator('#cartridge-problem').innerText()}`);
+      return `${score}, ${await inGame.locator('#best').innerText()}`;
     });
 
     await step('A game that breaks tells its maker what to ask the AI', async () => {
@@ -939,7 +967,8 @@ async function run() {
       await page.evaluate(() => document.getElementById('nexora-game-frame').scrollIntoView({ block: 'center', behavior: 'instant' }));
       await page.waitForTimeout(700);
       await frame.evaluate(() => window.NexoraSDK.gameplayStart());
-      await page.waitForTimeout(2200);
+      // The server counts a run from when it answered its start, and wants a second and a half of it
+      await page.waitForTimeout(4000);
       await frame.evaluate(() => window.NexoraSDK.levelComplete({ level: 3, score: 7100 }));
       await page.waitForTimeout(300);
       await page.click('.top-header .brand-logo-link');

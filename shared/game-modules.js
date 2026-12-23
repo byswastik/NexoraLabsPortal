@@ -30,6 +30,26 @@ export const GAME_MODULES = {
   'react-dom': { name: 'React', umd: '/vendor/classic/react-dom.min.js', needs: ['react'] },
   'react-dom/client': { name: 'React', same: 'react-dom', needs: ['react-dom'] },
   'framer-motion': { name: 'Motion', umd: '/vendor/classic/framer-motion.min.js', needs: ['react'] },
+  // What app builders put around a React game, packed by scripts/vendor-bundles.js
+  zustand: { name: 'Zustand', esm: '/vendor/esm/zustand.mjs' },
+  'zustand/middleware': { name: 'Zustand', same: 'zustand', needs: ['zustand'] },
+  '@react-three/fiber': { name: 'React Three Fiber', esm: '/vendor/esm/react-three-fiber.mjs' },
+  '@react-three/drei': { name: 'Drei', esm: '/vendor/esm/react-three-drei.mjs' },
+  '@react-three/rapier': { name: 'React Three Rapier', esm: '/vendor/esm/react-three-rapier.mjs' },
+  postprocessing: { name: 'Postprocessing', esm: '/vendor/esm/postprocessing.mjs' },
+  '@react-three/postprocessing': { name: 'React Three Postprocessing', esm: '/vendor/esm/react-three-postprocessing.mjs' },
+  'react-router-dom': { name: 'React Router', esm: '/vendor/esm/react-router-dom.mjs' },
+  '@tanstack/react-query': { name: 'TanStack Query', esm: '/vendor/esm/react-query.mjs' },
+  'radix-ui': { name: 'Radix', esm: '/vendor/esm/radix-ui.mjs' },
+  sonner: { name: 'Sonner', esm: '/vendor/esm/sonner.mjs' },
+  'next-themes': { name: 'next-themes', esm: '/vendor/esm/next-themes.mjs' },
+  'react-router': { name: 'React Router', same: 'react-router-dom', needs: ['react-router-dom'] },
+  vue: { name: 'Vue', umd: '/vendor/classic/vue.min.js', gives: 'Vue' },
+  lodash: { name: 'Lodash', umd: '/vendor/classic/lodash.min.js' },
+  'lodash-es': { name: 'Lodash', same: 'lodash', needs: ['lodash'] },
+  gsap: { name: 'GSAP', umd: '/vendor/classic/gsap.min.js' },
+  animejs: { name: 'anime.js', umd: '/vendor/classic/anime.min.js' },
+  seedrandom: { name: 'seedrandom', umd: '/vendor/classic/seedrandom.min.js' },
   tone: { name: 'Tone.js', umd: '/vendor/classic/tone.min.js' },
   phaser: { name: 'Phaser 3', umd: '/vendor/classic/phaser.min.js' },
   p5: { name: 'p5.js', umd: '/vendor/classic/p5.min.js' },
@@ -38,7 +58,7 @@ export const GAME_MODULES = {
 };
 
 // Majors we do not have: a game written for them would break in ways nobody can see from outside.
-const OTHER_MAJORS = { 'pixi.js': /^[1-7](\.|$)/, phaser: /^[24](\.|$)/, p5: /^2(\.|$)/ };
+const OTHER_MAJORS = { 'pixi.js': /^[1-7](\.|$)/, phaser: /^[24](\.|$)/, p5: /^2(\.|$)/, vue: /^2(\.|$)/, animejs: /^4(\.|$)/ };
 
 const CDN = /^(?:https?:)?\/\/(?:(?:cdn|fastly)\.jsdelivr\.net\/npm\/|unpkg\.com\/|esm\.sh\/(?:v\d+\/|stable\/)?|esm\.run\/|cdn\.skypack\.dev\/|ga\.jspm\.io\/npm:)(@[\w.-]+\/[\w.-]+|[\w.-]+)(?:@([^/?]+))?(\/[^?]*)?(?:\?.*)?$/i;
 const CDNJS_THREE = /^(?:https?:)?\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/[^/]+\/three\.module(?:\.min)?\.js$/i;

@@ -33,6 +33,18 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | maker/babel.min.js | Babel (standalone) | 8.1.9 | MIT, Copyright Sebastian McKenzie and contributors |
 | maker/tailwind/… | Tailwind CSS | 4.3.5 | MIT, Copyright Tailwind Labs, Inc. |
 | maker/lucide-icons.json | Lucide icons (drawings only) | 1.96.0 | ISC, Copyright Lucide Contributors; some from Feather, MIT, Copyright Cole Bemis |
+| esm/react-three-fiber.mjs, esm/react-three-drei.mjs, esm/react-three-rapier.mjs, esm/react-three-postprocessing.mjs | React Three Fiber, parts of Drei (packed by scripts/vendor-bundles.js; its text, skies and clouds are NexoraPlay's own), React Three Rapier, React Three Postprocessing | 8.18.0, 9.122.0, 1.5.0, 2.19.1 | MIT, Copyright Poimandres and contributors |
+| esm/postprocessing.mjs | Postprocessing | 6.39.6 | Zlib, Copyright 2015 Raoul van Rüschen |
+| esm/zustand.mjs | Zustand | 5.1.1 | MIT, Copyright Paul Henschel |
+| esm/react-router-dom.mjs | React Router | 6.30.6 | MIT, Copyright React Training LLC and Remix Software Inc. |
+| esm/react-query.mjs | TanStack Query | 5.108.9 | MIT, Copyright Tanner Linsley |
+| esm/radix-ui.mjs | Radix Primitives | 1.9.1 | MIT, Copyright WorkOS |
+| esm/sonner.mjs, esm/next-themes.mjs | Sonner, next-themes | 2.0.8, 0.4.6 | MIT, Copyright Emil Kowalski; Copyright Paco Coursey |
+| classic/vue.min.js | Vue | 3.5.48 | MIT, Copyright Yuxi (Evan) You and Vue contributors |
+| classic/lodash.min.js | Lodash | 4.18.1 | MIT, Copyright OpenJS Foundation and contributors |
+| classic/gsap.min.js | GSAP | 3.15.1 | GreenSock standard license (gsap.com/standard-license): free for use on any website; its notice stays in the file |
+| classic/anime.min.js | anime.js | 3.2.2 | MIT, Copyright Julian Garnier |
+| classic/seedrandom.min.js | seedrandom | 3.0.5 | MIT, Copyright David Bau |
 | classic/phaser.min.js | Phaser | 3.90.0 | MIT, Copyright Phaser Studio Inc. |
 | classic/p5.min.js | p5.js | 1.11.13 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
 | classic/matter.min.js | Matter.js | 0.20.0 | MIT, Copyright Liam Brummitt and contributors |

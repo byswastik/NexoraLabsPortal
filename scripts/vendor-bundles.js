@@ -1,0 +1,172 @@
+/**
+ * Packs the libraries that only come in many small pieces into one module each (public/vendor/esm/),
+ * for the React games that app builders hand out. Run by hand when a version changes:
+ *
+ *   npm install --ignore-scripts esbuild react@18 three@0.187 @react-three/fiber@8 …   (in <dir>)
+ *   node scripts/vendor-bundles.js <dir>
+ *
+ * React, three.js and Rapier stay outside: a game must have only one of each, see shared/game-modules.js.
+ */
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const from = path.resolve(process.argv[2] || '.');
+const esbuild = createRequire(path.join(from, 'package.json'))('esbuild');
+
+const OUTSIDE = ['react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
+
+// Drei fetches skies, clouds and fonts from other sites, which a game here may not. These do without:
+// the sky of an Environment is painted, and Text is drawn on a small canvas.
+const DREI = `
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, Children, isValidElement } from 'react';
+import { useThree, useFrame, useLoader } from '@react-three/fiber';
+import { Center, ContactShadows } from '@react-three/drei';
+export { OrbitControls, MapControls, PointerLockControls, FirstPersonControls, KeyboardControls, useKeyboardControls, PerspectiveCamera,
+  OrthographicCamera, CameraShake, Sky, Stars, Sparkles, Html, Float, Billboard, RoundedBox, Line, QuadraticBezierLine, CubicBezierLine,
+  CatmullRomLine, Trail, useTrail, ContactShadows, AccumulativeShadows, RandomizedLight, Shadow, SoftShadows, Grid, Center, Edges, Outlines,
+  Instances, Instance, Merged, Points, Point, Segments, Segment, shaderMaterial, GradientTexture, Preload, AdaptiveDpr, AdaptiveEvents,
+  PerformanceMonitor, Detailed, Box, Circle, Cone, Cylinder, Sphere, Plane, Tube, Torus, TorusKnot, Tetrahedron, Ring, Polyhedron,
+  Icosahedron, Octahedron, Dodecahedron, Extrude, Lathe, Capsule, Shape, MeshDistortMaterial, MeshWobbleMaterial, MeshReflectorMaterial,
+  MeshTransmissionMaterial, Backdrop, Loader, useProgress, useCursor, Reflector, useTexture, useAnimations, Clone, SpotLight, Hud, View, Stats,
+  BakeShadows, ScrollControls, useScroll, Scroll, PresentationControls, Bounds, useBounds, Resize } from '@react-three/drei';
+
+const SKIES = { sunset: ['#2b2d5b', '#f08a5d', '#3a2a3a'], dawn: ['#7a9cc6', '#f6c9b0', '#6b5a5e'], night: ['#05070f', '#1b2440', '#06070c'],
+  city: ['#7fa3c7', '#dfe6ee', '#5a5f66'], park: ['#6db3f2', '#e4f1fb', '#4f7a3a'], forest: ['#5f8f7a', '#cfe0c8', '#2f4a2a'],
+  studio: ['#ffffff', '#c9ccd3', '#5c5f66'], lobby: ['#d9c7ad', '#f3e7d3', '#5b4c3c'], apartment: ['#e9dfd0', '#f6efe4', '#6a5c4c'],
+  warehouse: ['#a3a7ad', '#d7dade', '#4b4e53'] };
+const paint = (preset) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 128;
+  const c = canvas.getContext('2d');
+  const sky = c.createLinearGradient(0, 0, 0, 128);
+  const [up, rim, down] = SKIES[preset] || SKIES.city;
+  sky.addColorStop(0, up); sky.addColorStop(0.49, rim); sky.addColorStop(0.52, down); sky.addColorStop(1, down);
+  c.fillStyle = sky; c.fillRect(0, 0, 256, 128);
+  if (preset !== 'night') { const sun = c.createRadialGradient(180, 40, 1, 180, 40, 26); sun.addColorStop(0, '#fff'); sun.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sun; c.fillRect(0, 0, 256, 128); }
+  const map = new THREE.CanvasTexture(canvas);
+  map.mapping = THREE.EquirectangularReflectionMapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  return map;
+};
+export function Environment({ preset = 'city', background = false, environmentIntensity = 1, backgroundIntensity = 1, children }) {
+  const { gl, scene } = useThree();
+  useLayoutEffect(() => {
+    const map = paint(preset);
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const lit = pmrem.fromEquirectangular(map);
+    const before = [scene.environment, scene.background];
+    if (background !== 'only') { scene.environment = lit.texture; scene.environmentIntensity = environmentIntensity; }
+    if (background) { scene.background = map; scene.backgroundIntensity = backgroundIntensity; }
+    return () => { [scene.environment, scene.background] = before; lit.dispose(); pmrem.dispose(); map.dispose(); };
+  }, [gl, scene, preset, background, environmentIntensity, backgroundIntensity]);
+  return children || null;
+}
+export const Lightformer = () => null;
+export const useEnvironment = ({ preset } = {}) => useMemo(() => paint(preset), [preset]);
+
+export const Stage = ({ children, environment = 'city', intensity = 0.5, shadows = 'contact' }) => <>
+  <ambientLight intensity={intensity} /><directionalLight position={[4, 8, 5]} intensity={intensity * 3} castShadow={Boolean(shadows)} />
+  <Center>{children}</Center>{shadows ? <ContactShadows position={[0, -1.2, 0]} blur={2} opacity={0.5} /> : null}
+  {environment ? <Environment preset={typeof environment === 'string' ? environment : environment.preset} /> : null}</>;
+
+// Puffs instead of the picture Drei loads
+export const Clouds = ({ children, limit, range, material, texture, ...props }) => <group {...props}>{children}</group>;
+export const Cloud = forwardRef(({ segments = 20, bounds = [5, 1, 1], volume = 6, speed = 0, opacity = 1, color = '#ffffff', seed = 1, fade, growth, smallestVolume, concentrate, texture, material, limit, range, children, ...props }, ref) => {
+  const puffs = useMemo(() => { let n = seed * 9301 + 7; const r = () => { n = (n * 9301 + 49297) % 233280; return n / 233280; };
+    return Array.from({ length: Math.min(segments, 24) }, () => { const x = r() * 2 - 1; return [[x * bounds[0], (r() * 2 - 1) * bounds[1], (r() * 2 - 1) * bounds[2]], (1.15 - Math.abs(x)) * volume * 0.16 * (0.6 + r() * 0.6)]; }); }, [segments, volume, seed, bounds.join()]);
+  return <group ref={ref} {...props}>{puffs.map(([at, size], i) => <mesh key={i} position={at} scale={size}><icosahedronGeometry args={[1, 2]} /><meshLambertMaterial color={color} transparent opacity={opacity * 0.55} depthWrite={false} /></mesh>)}{children}</group>;
+});
+
+const words = (children) => Children.toArray(children).filter((c) => typeof c === 'string' || typeof c === 'number').join('');
+/** Words in the scene. The size follows troika's: fontSize is the height of a line in the scene's units. */
+export const Text = forwardRef(({ children, text, fontSize = 1, color, anchorX = 'center', anchorY = 'middle', maxWidth, textAlign = 'left', lineHeight = 1.2, letterSpacing, font, fontWeight = 600, outlineWidth = 0,
+  outlineColor = '#000', outlineOpacity, outlineBlur, strokeWidth, strokeColor, fillOpacity = 1, characters, sdfGlyphSize, onSync, depthOffset, curveRadius, overflowWrap, whiteSpace, direction, ...props }, ref) => {
+  const label = String(text ?? words(children));
+  const own = Children.toArray(children).find((c) => isValidElement(c));
+  const ink = color ?? own?.props?.color ?? '#ffffff';
+  const map = useMemo(() => new THREE.CanvasTexture(document.createElement('canvas')), []);
+  const size = useMemo(() => {
+    const px = 96, canvas = map.image, c = canvas.getContext('2d');
+    const look = (fontWeight === 'normal' ? 400 : fontWeight) + ' ' + px + 'px system-ui, sans-serif';
+    c.font = look;
+    const wide = maxWidth ? (maxWidth / fontSize) * px : Infinity;
+    const lines = label.split('\\n').flatMap((row) => { const out = []; let line = ''; for (const word of row.split(' ')) { const next = line ? line + ' ' + word : word; if (line && c.measureText(next).width > wide) { out.push(line); line = word; } else line = next; } return [...out, line]; });
+    const edge = Math.max(4, (typeof outlineWidth === 'number' ? outlineWidth / fontSize : parseFloat(outlineWidth) / 100 || 0) * px);
+    const step = px * (typeof lineHeight === 'number' ? lineHeight : 1.2);
+    canvas.width = Math.max(1, Math.ceil(Math.max(...lines.map((l) => c.measureText(l).width)) + edge * 2));
+    canvas.height = Math.ceil(lines.length * step + edge * 2);
+    c.font = look; c.textBaseline = 'middle'; c.textAlign = textAlign === 'justify' ? 'left' : textAlign; c.lineJoin = 'round';
+    const x = textAlign === 'center' ? canvas.width / 2 : textAlign === 'right' ? canvas.width - edge : edge;
+    lines.forEach((l, i) => { const y = edge + step * (i + 0.5); if (outlineWidth) { c.lineWidth = edge * 2; c.strokeStyle = new THREE.Color(outlineColor).getStyle(); c.strokeText(l, x, y); } c.fillStyle = new THREE.Color(ink).getStyle(); c.fillText(l, x, y); });
+    map.dispose(); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.needsUpdate = true;
+    return [(canvas.width / px) * fontSize, (canvas.height / px) * fontSize];
+  }, [label, fontSize, ink, maxWidth, textAlign, lineHeight, fontWeight, outlineWidth, outlineColor]);
+  useEffect(() => () => map.dispose(), [map]);
+  const x = anchorX === 'left' ? size[0] / 2 : anchorX === 'right' ? -size[0] / 2 : typeof anchorX === 'number' ? size[0] / 2 - anchorX : 0;
+  const y = /^top/.test(anchorY) ? -size[1] / 2 : /^bottom/.test(anchorY) ? size[1] / 2 : typeof anchorY === 'number' ? -size[1] / 2 + anchorY : 0;
+  return <group ref={ref} {...props}><mesh position={[x, y, 0]} scale={[size[0], size[1], 1]}><planeGeometry /><meshBasicMaterial map={map} transparent opacity={fillOpacity} side={THREE.DoubleSide} toneMapped={false} depthWrite={false} /></mesh></group>;
+});
+export const Text3D = forwardRef(({ size = 1, height, curveSegments, bevelEnabled, bevelSize, bevelThickness, bevelSegments, bevelOffset, letterSpacing, lineHeight, smooth, font, ...props }, ref) => <Text ref={ref} fontSize={size * 1.3} anchorX="left" anchorY="bottom" fontWeight={800} {...props} />);
+
+export const useGLTF = (path) => {
+  const gltf = useLoader(GLTFLoader, path);
+  return useMemo(() => { const one = (g) => { const nodes = {}, materials = {}; g.scene.traverse((o) => { if (o.name) nodes[o.name] = o; if (o.material?.name) materials[o.material.name] = o.material; }); return Object.assign(g, { nodes, materials }); }; return Array.isArray(gltf) ? gltf.map(one) : one(gltf); }, [gltf]);
+};
+useGLTF.preload = (path) => useLoader.preload(GLTFLoader, path);
+useGLTF.clear = (path) => useLoader.clear(GLTFLoader, path);
+useGLTF.setDecoderPath = () => {};
+export const Gltf = forwardRef(({ src, ...props }, ref) => <primitive ref={ref} object={useGLTF(src).scene.clone()} {...props} />);
+export const useHelper = () => ({ current: null });
+export const GizmoHelper = () => null;
+export const GizmoViewport = () => null;
+export const TransformControls = ({ children }) => children || null;
+export const useFBO = (width, height, settings) => { const size = useThree((s) => s.size); const fbo = useMemo(() => new THREE.WebGLRenderTarget(typeof width === 'number' ? width : size.width, typeof height === 'number' ? height : size.height, typeof width === 'object' ? width : settings), []); useEffect(() => () => fbo.dispose(), []); return fbo; };
+export const useMask = () => ({});
+export const Wireframe = () => null;
+`;
+
+const BUNDLES = {
+  'react-three-fiber': `export * from '@react-three/fiber';`,
+  'react-three-drei': DREI,
+  'react-three-rapier': `export * from '@react-three/rapier';`,
+  postprocessing: `export * from 'postprocessing';`,
+  'react-three-postprocessing': `export * from '@react-three/postprocessing';`,
+  zustand: `export * from 'zustand'; export * from 'zustand/middleware'; export { useShallow } from 'zustand/react/shallow'; export { shallow } from 'zustand/shallow'; export { create as default } from 'zustand';`,
+  // A made game has no address of its own, so its pages are kept in memory
+  'react-router-dom': `import { MemoryRouter, createMemoryRouter } from 'react-router-dom'; export * from 'react-router-dom'; export { MemoryRouter as BrowserRouter, MemoryRouter as HashRouter };
+    export const createBrowserRouter = (routes) => createMemoryRouter(routes); export const createHashRouter = createBrowserRouter; export default {};`,
+  'react-query': `export * from '@tanstack/react-query';`,
+  'radix-ui': `export * from 'radix-ui';`,
+  sonner: `export * from 'sonner';`,
+  'next-themes': `export * from 'next-themes';`
+};
+const JOBS = { postprocessing: ['postprocessing'], 'react-three-fiber': ['@react-three/fiber'] };
+
+const outside = (own) => ({
+  name: 'outside',
+  setup(build) {
+    const all = OUTSIDE.filter((n) => !own.includes(n));
+    build.onResolve({ filter: /.*/ }, (a) => {
+      if (a.pluginData === 'real') return { path: a.path, external: true };
+      const name = a.path === 'react-dom/client' ? 'react-dom' : a.path;
+      if (!all.includes(name)) return undefined;
+      return a.kind === 'require-call' ? { path: name, namespace: 'required' } : { path: name, external: true };
+    });
+    // Older packages say require('react'), which a module cannot
+    build.onLoad({ filter: /.*/, namespace: 'required' }, (a) => ({ contents: `export * from ${JSON.stringify(a.path)};`, resolveDir: from, pluginData: 'real' }));
+  }
+});
+
+await Promise.all(Object.entries(BUNDLES).map(async ([name, contents]) => {
+  const built = await esbuild.build({
+    stdin: { contents, resolveDir: from, loader: 'jsx' }, bundle: true, format: 'esm', minify: true, target: 'es2020', jsx: 'automatic', legalComments: 'none',
+    define: { 'process.env.NODE_ENV': '"production"' }, plugins: [outside(JOBS[name] || [])], logLevel: 'warning', metafile: true,
+    outfile: path.join(root, 'public/vendor/esm', `${name}.mjs`)
+  });
+  const out = Object.values(built.metafile.outputs)[0];
+  console.log(name, Math.round(out.bytes / 1024), 'KB, needs', [...new Set(out.imports.map((i) => i.path))].join(' ') || 'nothing');
+}));

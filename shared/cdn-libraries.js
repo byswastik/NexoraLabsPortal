@@ -179,6 +179,46 @@ export const VENDORED_CLASSIC_LIBRARIES = [
       new RegExp(String.raw`${CDN_HOSTS}simplex-noise@[23][0-9.]*\/(?:dist\/)?simplex-noise(?:\.min)?\.js`, 'gi'),
       new RegExp(String.raw`${CDNJS}simplex-noise\/[23](?:\.[0-9]+){1,2}\/simplex-noise(?:\.min)?\.js`, 'gi')
     ]
+  },
+  {
+    name: 'Vue',
+    file: '/vendor/classic/vue.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}vue(?:@(?:latest|next|3(?:\.[0-9]+){0,2}))?(?:\/dist\/vue\.global(?:\.prod|\.min)?\.js)?(?=["\'])`, 'gi'),
+      new RegExp(String.raw`${CDNJS}vue\/3(?:\.[0-9]+){1,2}\/vue\.global(?:\.prod|\.min)?(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'Lodash',
+    file: '/vendor/classic/lodash.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}lodash(?:@[34][0-9.]*|@latest)?(?:\/lodash(?:\.core)?(?:\.min)?\.js)?(?=["\'])`, 'gi'),
+      new RegExp(String.raw`${CDNJS}lodash\.js\/[34](?:\.[0-9]+){1,2}\/lodash(?:\.core)?(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'GSAP',
+    file: '/vendor/classic/gsap.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}gsap(?:@3[0-9.]*|@latest)?(?:\/dist\/gsap(?:\.min)?\.js)?(?=["\'])`, 'gi'),
+      new RegExp(String.raw`${CDNJS}gsap\/3(?:\.[0-9]+){1,2}\/gsap(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'anime.js',
+    file: '/vendor/classic/anime.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}animejs@[23][0-9.]*\/(?:lib\/)?anime(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}animejs\/[23](?:\.[0-9]+){1,2}\/anime(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'seedrandom',
+    file: '/vendor/classic/seedrandom.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}seedrandom(?:@[0-9.]+)?\/seedrandom(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}seedrandom\/[23](?:\.[0-9]+){1,2}\/seedrandom(?:\.min)?\.js`, 'gi')
+    ]
   }
 ];
 

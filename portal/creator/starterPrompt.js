@@ -16,7 +16,7 @@ Rules so it runs on NexoraPlay:
   - PixiJS: import * as PIXI from 'pixi.js';
   - Rapier physics: import RAPIER from '@dimforge/rapier3d-compat'; (or '@dimforge/rapier2d-compat')
   - Phaser 3, p5.js, Matter.js, Howler.js, Tone.js or KAPLAY from cdn.jsdelivr.net (NexoraPlay swaps these for local copies)
-- A React component in one .jsx or .tsx file, with Tailwind classes and lucide-react icons, is fine too.
+- A React component in one .jsx or .tsx file, with Tailwind classes, lucide-react icons, and @react-three/fiber with @react-three/drei for 3D, is fine too.
 - Fill the whole window and handle resizing. Support keyboard (arrows or WASD, space) and touch.
 - Put the game's name in <title>.
 - Show a clear start screen, a score, and a quick restart.

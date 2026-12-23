@@ -43,6 +43,11 @@ const FILES = {
   'classic/jquery.min.js': pkg('jquery-3.7.1', 'dist/jquery.min.js'),
   'classic/simplex-noise.js': pkg('simplex-noise-2.4.0', 'simplex-noise.js'),
   'classic/framer-motion.min.js': pkg('framer-motion-11.18.2', 'dist/framer-motion.js'),
+  'classic/vue.min.js': pkg('vue', 'dist/vue.global.prod.js'),
+  'classic/lodash.min.js': pkg('lodash', 'lodash.min.js'),
+  'classic/gsap.min.js': pkg('gsap-3.15.1', 'dist/gsap.min.js'),
+  'classic/anime.min.js': pkg('animejs-3.2.2', 'lib/anime.min.js'),
+  'classic/seedrandom.min.js': pkg('seedrandom', 'seedrandom.min.js'),
   'esm/cannon-es.mjs': pkg('cannon-es-0.20.0', 'dist/cannon-es.js'),
   'esm/canvas-confetti.mjs': pkg('canvas-confetti-1.9.4', 'dist/confetti.module.mjs'),
   'esm/kaplay.mjs': pkg('kaplay-3001.0.19', 'dist/kaplay.mjs'),
@@ -129,7 +134,10 @@ const out = {
   howler: names(load('classic/howler.min.js')),
   // Phaser needs a whole page to start, so its main names stand here
   phaser: 'AUTO Actions Animations BlendModes CANVAS Cache Cameras Class Core Create Curves DOM Data Display Events FX Game GameObjects Geom HEADLESS Input Loader Math Physics Plugins Renderer Scale ScaleModes Scene Scenes Sound Structs Textures Tilemaps Time Tweens Types Utils VERSION WEBGL'.split(' '),
-  'framer-motion': names(load('classic/framer-motion.min.js', { react }, false))
+  'framer-motion': names(load('classic/framer-motion.min.js', { react }, false)),
+  vue: names(vm.runInNewContext(`${fs.readFileSync(path.join(vendor, 'classic/vue.min.js'), 'utf8')};Vue`, { document: { createElement: () => ({}) }, window: {}, navigator: {}, console })),
+  lodash: names(load('classic/lodash.min.js', {}, false)).filter((n) => n !== '_'),
+  gsap: names(load('classic/gsap.min.js'))
 };
 fs.writeFileSync(path.join(root, 'shared/umd-exports.js'), `/** Written by scripts/vendor-libraries.js: what each older-style library offers by name. */\nexport const UMD_EXPORTS = ${JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.join(' ')])), null, 2)};\n`);
 console.log(Object.entries(out).map(([k, v]) => `${k}: ${v.length}`).join(', '), `| ${Object.keys(icons).length} icons, ${Object.keys(FILES).length} files, add-ons: ${[...addons].join(' ')}`);

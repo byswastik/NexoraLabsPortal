@@ -176,6 +176,12 @@ async function bundle(project, entry, { mount = false } = {}) {
     const name = library(ref);
     if (name === 'lucide-react') return shim('lucide-react');
     if (SHIMS[name]) return shim(name);
+    const radix = /^@radix-ui\/react-([a-z-]+)$/.exec(name)?.[1];
+    if (radix && radix !== 'icons') {
+      if (!outside.has('radix-ui')) outside.set('radix-ui', `lib${outside.size}`);
+      done.set(name, `module.exports=require("radix-ui").${radix.replace(/(?:^|-)([a-z])/g, (all, c) => c.toUpperCase())}||{};`);
+      return name;
+    }
     if (!GAME_MODULES[name]) throw new GameProblem('needs_library', { name: name.replace(/^https?:\/\//, '').slice(0, 60) });
     if (!outside.has(name)) outside.set(name, `lib${outside.size}`);
     return name;
@@ -184,7 +190,7 @@ async function bundle(project, entry, { mount = false } = {}) {
   const shim = async (name) => {
     if (!done.has(name)) {
       project.sources.push(SHIMS[name].code); // its class names need styles too
-      await add({ name, text: SHIMS[name].code, ready: true });
+      await add({ name, text: `${SHIMS[name].code}\nif("default" in module.exports)Object.defineProperty(module.exports,"__esModule",{value:true});`, ready: true });
     }
     return name;
   };
@@ -210,6 +216,8 @@ async function bundle(project, entry, { mount = false } = {}) {
       if (whole) wanted.push(...[...source.matchAll(new RegExp(`\\b${whole}\\.([A-Z]\\w*)`, 'g'))].map((m) => m[1]));
       if (wanted.length) icons = new Set([...(icons || []), ...wanted]);
       code = compile(Babel, source, file.name, { sourceType: 'module', plugins: ['transform-modules-commonjs'] });
+      // Everything is in this one file: a part that was to be fetched later is simply there
+      code = code.replace(/\bimport\(\s*(["'`])([^"'`\n$]+)\1\s*\)/g, (all, q, ref) => `Promise.resolve().then(()=>require(${JSON.stringify(ref)}))`);
     }
     const refs = [...new Set([...code.matchAll(/\brequire\(\s*(["'])([^"'\n]+)\1\s*\)/g)].map((m) => m[2]))];
     const names = new Map();
@@ -289,6 +297,8 @@ function pickEntry(project) {
 /** A script file without a page around it. */
 async function fromScript(project) {
   let entry = pickEntry(project);
+  // Next.js brings its styles in through the frame around the page, which a game does without
+  if (/^(?:src\/)?app\/page\./.test(entry.name)) for (const f of project.files.values()) if (/(?:^|\/)globals\.css$/i.test(f.name) && !project.styles.length) project.styles.push({ name: f.name, text: project.withAssets(f.text, dirOf(f.name)) });
   const code = entry.text;
   const all = [...project.files.values()].filter((f) => CODE.test(f.name)).map((f) => f.text).join('\n');
   const react = /from\s*['"]react(?:\/|['"])|<\/[A-Za-z][\w.]*>|\/>|\buseState\s*\(/.test(code);

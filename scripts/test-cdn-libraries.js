@@ -85,7 +85,7 @@ check('other majors and unknown files are left alone', () => {
     'https://cdn.jsdelivr.net/npm/p5@2.0.0/lib/p5.min.js',
     'https://cdn.jsdelivr.net/npm/p5@1.9.0/lib/addons/p5.sound.min.js',
     'https://example.com/phaser.min.js',
-    'https://cdn.jsdelivr.net/npm/lodash@4/lodash.min.js'
+    'https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js'
   ];
   for (const url of untouched) {
     const input = page(`<script src="${url}"></script>`);
@@ -154,7 +154,7 @@ check('every swapped file exists and carries a license notice', () => {
   for (const lib of VENDORED_CLASSIC_LIBRARIES) {
     const file = path.join(rootDir, 'public', lib.file);
     if (lib.file.includes('$1')) continue;
-    assert.ok(fs.statSync(file).size > 10_000, `${lib.file} present`);
+    assert.ok(fs.statSync(file).size > (/seedrandom/.test(file) ? 1_500 : 10_000), `${lib.file} present`);
     assert.ok(licenses.includes(path.basename(lib.file)), `${lib.file} listed in LICENSES.md`);
   }
   const orbit = fs.readFileSync(path.join(rootDir, 'public/vendor/OrbitControls.js'), 'utf8');

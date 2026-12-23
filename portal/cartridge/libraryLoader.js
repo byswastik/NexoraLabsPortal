@@ -110,8 +110,8 @@ function wrapUmd(name, code) {
   const names = (UMD_EXPORTS[name] || '').split(' ').filter(Boolean);
   // Motion looks for a global React besides the one it is handed
   const globals = needs.includes('react') ? 'if(!globalThis.React)globalThis.React=__need0;' : '';
-  return `${heads}${globals}const __box={exports:{}};(function(module,exports,require,define){${code}\n}).call(globalThis,__box,__box.exports,(n)=>({${table}})[n],undefined);`
-    + `const __lib=__box.exports;export default __lib;${names.length ? `const{${names.map((n) => `${n}:__${n}`).join(',')}}=__lib;export{${names.map((n) => `__${n} as ${n}`).join(',')}};` : ''}`;
+  return `${heads}${globals}const __box={exports:{}};(function(module,exports,require,define){${code}\n${GAME_MODULES[name].gives ? `;globalThis.${GAME_MODULES[name].gives}=module.exports=${GAME_MODULES[name].gives};` : ''}}).call(globalThis,__box,__box.exports,(n)=>({${table}})[n],undefined);`
+    + `const __lib=__box.exports;export default __lib&&__lib.default||__lib;${names.length ? `const{${names.map((n) => `${n}:__${n}`).join(',')}}=__lib;export{${names.map((n) => `__${n} as ${n}`).join(',')}};` : ''}`;
 }
 
 /** Imports between the add-ons are written as paths; the frame knows them by name only. */

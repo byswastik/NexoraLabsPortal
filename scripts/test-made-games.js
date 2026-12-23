@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import { zipped } from './lib/zip.js';
 import { prepareGame, readFiles } from '../portal/creator/prepareGame.js';
 import { loadBabel, loadIcons } from '../portal/creator/buildGame.js';
 import { SHIMS } from '../portal/creator/buildShims.js';
@@ -43,6 +43,8 @@ async function check(name, fn) {
   console.log(`  ✔ ${name}`);
 }
 const fails = async (input) => prepareGame(input).then(() => assert.fail('should be refused'), (e) => e);
+/** Real bytes, so that the reader is tested too. */
+const zip = (files) => new File([zipped(files)], 'space-dodger (2).zip', { type: 'application/zip' });
 const PAGE = '<!DOCTYPE html>\n<html><head><title>Orbit</title></head><body><canvas></canvas><script>let a = 1;</script></body></html>';
 
 console.log('What an AI tool hands over');
@@ -136,6 +138,28 @@ await check('a whole project: folders, TypeScript, styles, pictures', async () =
   assert.ok(!html.includes('src="/src/main.tsx"'));
 });
 
+await check('what an app builder hands out: router, store, 3D parts, its own buttons', async () => {
+  const dir = path.join(root, 'tests/fixtures/games/app-builder');
+  const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(dir, f)).isFile());
+  const { html } = await prepareGame({ files: await readFiles([zip(files.map((f) => [`orb-garden-main/${f.replace(/\\/g, '/')}`, fs.readFileSync(path.join(dir, f), 'utf8')]))]) });
+  const imports = [...html.matchAll(/^import \* as \w+ from "([^"]+)";$/gm)].map((m) => m[1]);
+  for (const name of ['@react-three/fiber', '@react-three/drei', 'react-router-dom', 'radix-ui', 'zustand', 'sonner']) assert.ok(imports.includes(name), name);
+  for (const name of imports) assert.ok(GAME_MODULES[name], `${name} is a library we keep`);
+  assert.match(html, /\.animate-rise \{/, 'the project\'s own animation');
+  assert.match(html, /\.bg-primary \{/);
+});
+
+await check('a Next.js page: parts fetched later, its picture, font and link', async () => {
+  const { html } = await prepareGame({ files: [
+    { name: 'app/page.tsx', text: '"use client"\nimport dynamic from "next/dynamic"\nimport Image from "next/image"\nimport { Inter } from "next/font/google"\nimport { useGLTF } from "@react-three/drei"\nconst inter = Inter({ subsets: ["latin"] })\nconst Scene = dynamic(() => import("@/components/scene"), { ssr: false })\nexport default function Page() { return <main className={`p-6 ${inter.className}`}><Scene/><Image src="/a.png" alt=""/></main> }' },
+    { name: 'app/layout.tsx', text: 'import "./globals.css"\nexport default function Layout({ children }) { return <html><body>{children}</body></html> }' },
+    { name: 'app/globals.css', text: '@import "tailwindcss";\nmain { color: tomato; }' },
+    { name: 'components/scene.tsx', text: 'export default function Scene() { return <canvas id="maze"/> }' }
+  ] });
+  assert.match(html, /Promise\.resolve\(\)\.then\(\(\)=>require\("components\/scene\.tsx"\)\)/);
+  for (const piece of ['color: tomato', '.p-6 {', '"next/dynamic"(module', 'id: "maze"']) assert.ok(html.includes(piece), piece);
+});
+
 await check('a script without a page gets one, with its canvas and its library', async () => {
   const one = (await prepareGame({ text: "const canvas = document.getElementById('gameCanvas');\nconst ctx = canvas.getContext('2d');" })).html;
   assert.match(one, /<canvas id="gameCanvas"/);
@@ -155,28 +179,6 @@ await check('what cannot work is said, with the name of the thing', async () => 
   for (const [lang, t] of Object.entries(texts)) for (const key of ['needs_library', 'needs_file', 'code_broken', 'bad_zip', 'too_big', 'try_again', 'not_playable']) assert.ok(t.creator[key], `${lang} ${key}`);
 });
 
-/** A small archive writer, so that the reader is tested against real bytes. */
-function zip(files) {
-  const parts = [];
-  const list = [];
-  let at = 0;
-  for (const [name, body, stored] of files) {
-    const raw = Buffer.from(body);
-    const data = stored ? raw : zlib.deflateRawSync(raw);
-    const n = Buffer.from(name);
-    const head = Buffer.alloc(30);
-    head.writeUInt32LE(0x04034b50, 0); head.writeUInt16LE(stored ? 0 : 8, 8); head.writeUInt32LE(data.length, 18); head.writeUInt32LE(raw.length, 22); head.writeUInt16LE(n.length, 26);
-    const dir = Buffer.alloc(46);
-    dir.writeUInt32LE(0x02014b50, 0); dir.writeUInt16LE(stored ? 0 : 8, 10); dir.writeUInt32LE(data.length, 20); dir.writeUInt32LE(raw.length, 24); dir.writeUInt16LE(n.length, 28); dir.writeUInt32LE(at, 42);
-    parts.push(head, n, data);
-    list.push(dir, n);
-    at += 30 + n.length + data.length;
-  }
-  const end = Buffer.alloc(22);
-  const size = list.reduce((s, b) => s + b.length, 0);
-  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(size, 12); end.writeUInt32LE(at, 16);
-  return new File([Buffer.concat([...parts, ...list, end])], 'space-dodger (2).zip', { type: 'application/zip' });
-}
 
 await check('a .zip is opened, its outer folder and its clutter left out', async () => {
   const files = await readFiles([zip([['dodger/index.html', PAGE], ['dodger/js/a.js', 'let b = 2;', true], ['dodger/node_modules/x/i.js', 'no'], ['dodger/package.json', '{}'], ['dodger/pic.png', 'abc']])]);
