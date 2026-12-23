@@ -987,6 +987,71 @@ async function run() {
       return `"${said}", link of ${link.length} characters opens the friend's level`;
     });
 
+    await step('Chess by link: a move goes to a friend and one comes back', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      try {
+        const friend = await ctx.newPage();
+        const open = async (p, url) => {
+          await p.goto(url, { waitUntil: 'load' });
+          for (let i = 0; i < 100; i++) {
+            const f = p.frames().find((x) => x.url().includes('/games/active/neon-chess/'));
+            const clear = await p.evaluate(() => { const o = document.getElementById('player-loading-overlay'); return !o || o.classList.contains('hidden'); }).catch(() => false);
+            if (f && clear && await f.evaluate(() => document.readyState === 'complete').catch(() => false)) { await p.waitForTimeout(600); return f; }
+            await p.waitForTimeout(200);
+          }
+          throw new Error(`no chess board at ${url}`);
+        };
+        const move = async (f, from, to) => {
+          for (const name of [from, to]) {
+            await f.waitForFunction(() => moveAnims.length === 0);
+            const at = await f.evaluate((n) => squareCenter((8 - Number(n[1])) * 8 + n.charCodeAt(0) - 97), name);
+            await f.locator('#chessCanvas').click({ position: at });
+          }
+        };
+        const words = (f) => f.locator('#linkModal.active .sheet').innerText({ timeout: 8000 });
+
+        const mine = await open(page, `${ORIGIN}/game/neon-chess`);
+        await mine.click('#titleLinkBtn');
+        await page.waitForTimeout(700);
+        await move(mine, 'e2', 'e4');
+        await mine.waitForSelector('#linkModal.active', { timeout: 8000 });
+        await page.waitForTimeout(500);
+        await shot(page, 'chess-link-send');
+        await mine.click('#linkGoBtn');
+        await page.waitForFunction(() => /[?&]p=0k/.test(location.search), null, { timeout: 8000 });
+        await page.waitForTimeout(700);
+        const sent = await words(mine);
+        await shot(page, 'chess-link-sent');
+        expect(/Waiting for your friend/.test(sent), `after sending the game says: ${sent}`);
+
+        let theirs = await open(friend, page.url());
+        const asked = await words(theirs);
+        expect(/black pieces/.test(asked), `the friend reads: ${asked}`);
+        await shot(friend, 'chess-link-friend');
+        await theirs.click('#linkGoBtn');
+        await friend.waitForTimeout(1500);
+        expect(await theirs.evaluate(() => viewFlip && board[36] === (WHITE | PAWN)), 'the friend does not see the pawn on e4 from the black side');
+        await move(theirs, 'e7', 'e5');
+        await theirs.waitForSelector('#linkModal.active', { timeout: 8000 });
+        await theirs.click('#linkGoBtn');
+        await friend.waitForFunction(() => /[?&]p=0kMc/.test(location.search), null, { timeout: 8000 });
+        await friend.waitForTimeout(500);
+        await shot(friend, 'chess-link-friend-sent');
+        await theirs.click('#linkBoardBtn');
+        await friend.waitForTimeout(500);
+        await shot(friend, 'chess-link-friend-board');
+
+        const back = await open(page, friend.url());
+        expect(/Your friend has moved/.test(await words(back)), 'the answer does not greet the first player');
+        await back.click('#linkGoBtn');
+        await page.waitForTimeout(1200);
+        const state = await back.evaluate(() => ({ men: board[28] === (BLACK | PAWN) && board[36] === (WHITE | PAWN), turn: currentTurn === mySide && mySide === WHITE }));
+        expect(state.men && state.turn, `the board after one round: ${JSON.stringify(state)}`);
+        await shot(page, 'chess-link-back');
+        return 'e4 went out, e5 came back';
+      } finally { await ctx.close(); }
+    });
+
     await step("Solving a friend's level says who saved more ink", async () => {
       await page.goto(`${ORIGIN}/game/draw-to-smash`, { waitUntil: 'networkidle' });
       let frame = await gameFrame('draw-to-smash');

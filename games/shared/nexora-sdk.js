@@ -6488,7 +6488,7 @@
       return this;
     }
 
-    shareGameUrl(queryOrParams, timeoutMs = 350) {
+    shareGameUrl(queryOrParams, timeoutMs = 350, text = '') {
       const normQuery = normalizeShareQuery(queryOrParams);
       const fallbackUrl = `/game/${encodeURIComponent(this.gameId)}${normQuery}`;
       const inPortalIframe = typeof window !== 'undefined' && window.parent && window.parent !== window;
@@ -6529,7 +6529,7 @@
           resolve({ ok: false, url: fallbackUrl, query: normQuery });   // no word from the page: nothing was copied
         }, timeoutMs);
         this.activeTimeouts.add(timer);
-        this._postToParent('NEXORA_SHARE_GAME_URL', { query: normQuery, seed: this.seed, dailySeed: this.dailySeed });
+        this._postToParent('NEXORA_SHARE_GAME_URL', { query: normQuery, text: String(text || '').slice(0, 160), seed: this.seed, dailySeed: this.dailySeed });
       });
     }
 

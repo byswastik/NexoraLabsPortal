@@ -91,6 +91,57 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log(`✔ [PASS] Chess: ${out.counts.length} positions counted to the move, ${out.puzzles.length} puzzles all end in mate`);
 }
 
+// 1b. Chess by link: the address alone brings back the whole game, and nothing else gets in
+{
+  const run = boot('neon-chess');
+  const out = ask(run, `
+    const same = [], kinds = { promo: 0, castle: 0, passant: 0 };
+    let longest = 0, dice = 7;
+    const roll = (n) => (dice = (dice * 48271) % 2147483647) % n;
+    const now = () => JSON.stringify([board, currentTurn, castlingRights, enPassantSquare, halfMoveClock, moveHistory]);
+    for (let g = 0; g < 12; g++) {
+      startGame('link');
+      let link = '';
+      for (let i = 0; i < 260; i++) {
+        const all = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare);
+        if (!all.length) break;
+        const rare = all.filter((m) => m.promo || m.isCastle || m.isEnPassant);
+        const m = rare.length && roll(2) ? rare[roll(rare.length)] : all[roll(all.length)];
+        kinds.promo += m.promo ? 1 : 0; kinds.castle += m.isCastle ? 1 : 0; kinds.passant += m.isEnPassant ? 1 : 0;
+        link += linkCode(m); applyMove(m, true);
+      }
+      const before = now();
+      longest = Math.max(longest, link.length);
+      startGame('link');
+      same.push(loadLink(link, 0) && now() === before && linkMoves === link && currentTurn === mySide);
+    }
+    const LINKS = { knight: '_t', wrong: 'AA', half: '0', junk: '..', far: '0k0k' };
+    const refused = Object.values(LINKS).map((l) => { startGame('link'); return loadLink(l, 0); });
+    // The shortest mate there is, played by two people who only pass links
+    const at = (s) => (8 - +s[1]) * 8 + s.charCodeAt(0) - 97;
+    let link = '';
+    const seats = [];
+    for (const [from, to] of [['f2', 'f3'], ['e7', 'e5'], ['g2', 'g4'], ['d8', 'h4']]) {
+      startGame('link');
+      if (link) { loadLink(link, 0, true); openLinkSheet('arrived'); $('linkGoBtn').click(); }
+      seats.push([mySide === WHITE ? 'white' : 'black', linkSheet]);
+      onSquareInteracted(at(from)); onSquareInteracted(at(to));
+      onSquareInteracted(at('a2')); // the friend's turn: nothing more moves here
+      link = linkMoves;
+    }
+    const mated = [gameState, gameResult.kind, gameResult.loser === WHITE, moveHistory.join(' ')];
+    startGame('link'); loadLink(link, 0, true); openLinkSheet('arrived'); $('linkGoBtn').click();
+    return { same, kinds, longest, refused, seats, mated, seen: [gameState, gameResult.loser === mySide], points: score };`);
+  assert.ok(out.same.every(Boolean), `a chess link does not bring the game back: ${out.same}`);
+  assert.ok(out.kinds.promo && out.kinds.castle && out.kinds.passant, `no special moves in the test games: ${JSON.stringify(out.kinds)}`);
+  assert.ok(out.longest < 1700, `a long chess game does not fit into its link: ${out.longest}`);
+  assert.deepStrictEqual(out.refused, [false, false, false, false, false], 'a made-up chess link was taken');
+  assert.deepStrictEqual(out.seats, [['white', ''], ['black', ''], ['white', ''], ['black', '']]);
+  assert.deepStrictEqual(out.mated, ['GAMEOVER', 'mate', true, 'f3 e5 g4 Qh4#']);
+  assert.deepStrictEqual([out.seen, out.points], [['GAMEOVER', true], 0]);
+  console.log(`✔ [PASS] Chess by link: ${out.same.length} games came back move for move, with ${out.kinds.promo} promotions, ${out.kinds.castle} castlings and ${out.kinds.passant} en passant`);
+}
+
 // 2. Prism Logic: each puzzle's own answer lights every crystal, and an empty bench never does
 {
   const run = boot('laser-path');

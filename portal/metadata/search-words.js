@@ -27,7 +27,7 @@ export const SEARCH_WORDS = {
     futbol americano, mariscal, deporte, deportes, futebol americano, esporte, esportes,
     american football, sportspiel, football americain, amerikan futbolu, spor,
     كرة قدم امريكية, رياضة, アメフト, アメリカンフットボール, スポーツ`,
-  'neon-chess': `chess, checkmate, mate in one, board, board game, king, queen, pawn, strategy, thinking, computer, two players, 2 player, friend, friends, versus, 1v1,
+  'neon-chess': `chess, checkmate, mate in one, board, board game, king, queen, pawn, strategy, thinking, computer, two players, 2 player, friend, friends, versus, 1v1, online, multiplayer, correspondence,
     ajedrez, jaque mate, tablero, juego de mesa, estrategia, amigo, amigos, dos jugadores, xadrez, xeque mate, tabuleiro, estrategia, dois jogadores,
     schach, schachmatt, brettspiel, strategie, zu zweit, freunde, echecs, echec et mat, jeu de societe, plateau, a deux, amis, satranc, sah mat, tahta, strateji, iki kisilik, arkadas,
     شطرنج, كش ملك, لوحة, استراتيجية, لاعبين, اصدقاء, チェス, チェックメイト, ボードゲーム, 戦略, 二人, 友達`,

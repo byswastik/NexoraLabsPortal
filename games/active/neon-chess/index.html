@@ -260,6 +260,7 @@
   .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
   .setting-row > span { font-size: 15px; font-weight: 600; color: var(--ink-2); }
   .setting-row[hidden] { display: none; }
+  .sheet-row[hidden] { display: none; }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: 13px; background: rgba(0, 0, 0, 0.28); }
   .seg button {
     min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent;
@@ -355,7 +356,7 @@
     transform: skewX(-20deg); animation: playShine 4.2s ease-in-out 1.4s infinite;
   }
   @keyframes playShine { 0% { left: -40%; } 28%, 100% { left: 130%; } }
-  .title-secondary { display: flex; gap: 8px; }
+  .title-secondary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .btn-ghost {
     flex: 1; min-height: 50px; border-radius: 14px; cursor: pointer; padding: 0 6px;
     background: rgba(20, 13, 9, 0.55); border: 1px solid rgba(255, 228, 190, 0.2);
@@ -371,6 +372,8 @@
     .logo-knight { display: none; }
     .tagline { margin-top: 8px; font-size: 15px; }
     .btn-play { min-height: 56px; font-size: 22px; }
+    .title-actions { width: min(560px, 100%); }
+    .title-secondary { grid-template-columns: repeat(4, 1fr); }
     .sheet { padding: 18px 18px 16px; gap: 9px; }
     .sheet-title { font-size: 26px; }
     .result-crest { display: none; }
@@ -445,6 +448,7 @@
   <div class="title-actions">
     <button class="btn-play" id="playBtn">Play</button>
     <div class="title-secondary">
+      <button class="btn-ghost" id="titleLinkBtn">Play a friend</button>
       <button class="btn-ghost" id="titleTwoBtn">Two players</button>
       <button class="btn-ghost" id="titlePuzzleBtn">Puzzles</button>
       <button class="btn-ghost" id="titleLevelBtn" aria-label="Computer level">Level: Medium</button>
@@ -510,6 +514,20 @@
     <div class="newbest" id="goNewBest">New best!</div>
     <button class="btn-primary" id="goPlayAgainBtn">Play again</button>
     <button class="btn-secondary" id="goViewBtn">See the board</button>
+  </div>
+</div>
+
+<!-- Chess by link: the whole game travels in the address, one move at a time -->
+<div class="modal-overlay" id="linkModal" role="dialog" aria-modal="true" aria-labelledby="linkTitle">
+  <div class="sheet">
+    <canvas class="result-crest" id="linkCrest" aria-hidden="true"></canvas>
+    <h2 class="sheet-title" id="linkTitle">Send your move</h2>
+    <p class="sheet-sub" id="linkSub" aria-live="polite"></p>
+    <button class="btn-primary" id="linkGoBtn">Send the link</button>
+    <div class="sheet-row" id="linkRow">
+      <button class="btn-secondary" id="linkAltBtn">Take it back</button>
+      <button class="btn-secondary" id="linkBoardBtn">See the board</button>
+    </div>
   </div>
 </div>
 
@@ -938,6 +956,11 @@ let vsAI = true;
 let aiDifficulty = 'Intermediate'; // Novice, Intermediate, Master
 let flipBoard = false;
 let puzzleMode = false;
+let linkMode = false;      // a friend elsewhere: every move goes to them as a link
+let mySide = WHITE;
+let linkMoves = '';        // the moves so far, as they stand in the link
+let linkSent = false;      // the last move has been handed over
+let linkSheet = '';        // '' | arrived | send | sent
 let puzzleIndex = 0;
 let puzzleTimer = 120;
 let puzzlesSolved = 0;
@@ -2192,7 +2215,7 @@ function updateWorld(dt, now) {
   if (boardFadeT < 1) boardFadeT = Math.min(1, boardFadeT + dt / 0.75);
   if (flipFade > 0) flipFade = Math.max(0, flipFade - dt / 0.35);
 
-  const wantFlip = gameState !== 'TITLE' && !vsAI && flipBoard && currentTurn === BLACK;
+  const wantFlip = gameState !== 'TITLE' && (linkMode ? mySide === BLACK : !vsAI && flipBoard && currentTurn === BLACK);
   if (moveAnims.length === 0 && viewFlip !== wantFlip) { viewFlip = wantFlip; flipFade = 1; hoverSq = -1; }
 
   if (mateFx) {
@@ -2261,17 +2284,17 @@ function updateWorld(dt, now) {
     cardGlow[col] += (target - cardGlow[col]) * Math.min(1, dt * 7);
   }
 
-  const humanTurn = gameState === 'PLAYING' && !isPaused && !pendingPromoMove && !(vsAI && currentTurn === BLACK);
+  const humanTurn = gameState === 'PLAYING' && !isPaused && !pendingPromoMove && !otherToMove() && !linkSheet;
   const wantHint = humanTurn && hintStage < 2 && boardFadeT >= 1 && moveAnims.length === 0 && !IS_PREVIEW;
   if (wantHint) hintText = currentHintText();
   hintAlpha += ((wantHint ? 1 : 0) - hintAlpha) * Math.min(1, dt * 6);
 }
 
 function currentHintText() {
-  const p2 = !vsAI && currentTurn === BLACK;
+  const p2 = !vsAI && !linkMode && currentTurn === BLACK;
   if (hintStage === 0) {
     if (inputMode === 'keyboard') {
-      if (vsAI) return 'Arrow keys to aim, Space to pick up';
+      if (vsAI || linkMode) return 'Arrow keys to aim, Space to pick up';
       return p2 ? 'Arrow keys to aim, Enter to pick up' : 'W A S D to aim, Space to pick up';
     }
     return inputMode === 'touch' ? 'Tap a piece to pick it up' : 'Click a piece to pick it up';
@@ -2329,8 +2352,8 @@ function drawScene(now) {
   for (let i = 0; i < moveAnims.length; i++) _hiddenMark[moveAnims[i].toSq] = 1;
   if (mateFx) _hiddenMark[mateFx.kingSq] = 2;
 
-  const activeCursorSq = (!vsAI && currentTurn === BLACK) ? p2CursorSquare : cursorSquare;
-  const ownTurn = gameState === 'PLAYING' && !(vsAI && currentTurn === BLACK);
+  const activeCursorSq = (!vsAI && !linkMode && currentTurn === BLACK) ? p2CursorSquare : cursorSquare;
+  const ownTurn = gameState === 'PLAYING' && !otherToMove();
 
   // 1. Square tints: last move, selection, hover, check glow
   for (let r = 0; r < 8; r++) {
@@ -2465,7 +2488,7 @@ function drawScene(now) {
     const cp = squareCenter(activeCursorSq);
     const x = cp.x - cs / 2, y = cp.y - cs / 2;
     const s = cs * 0.24, inset = 3;
-    c.strokeStyle = currentTurn === BLACK && !vsAI ? '#f0a07e' : '#f3d38c';
+    c.strokeStyle = currentTurn === BLACK && !vsAI && !linkMode ? '#f0a07e' : '#f3d38c';
     c.lineWidth = 3;
     c.lineCap = 'round';
     c.beginPath();
@@ -2550,12 +2573,18 @@ const LEVEL_NAMES = { Novice: 'Easy', Intermediate: 'Medium', Master: 'Hard' };
 const CAPTURE_ORDER = [PAWN, KNIGHT, BISHOP, ROOK, QUEEN];
 const _capCounts = [0, 0, 0, 0, 0, 0, 0];
 
+// The computer or a friend elsewhere is to move, so the pieces on this side stay put
+function otherToMove() {
+  return linkMode ? currentTurn !== mySide : (vsAI && currentTurn === BLACK);
+}
 function playerName(color) {
+  if (linkMode) return color === mySide ? 'You' : 'Friend';
   if (puzzleMode) return color === WHITE ? 'You' : 'Puzzle';
   if (vsAI) return color === WHITE ? 'You' : 'Computer';
   return color === WHITE ? 'White' : 'Black';
 }
 function playerDetail(color) {
+  if (linkMode) return color === WHITE ? 'White' : 'Black';
   if (puzzleMode) return color === BLACK ? `${puzzleIndex + 1} of ${CHESS_PUZZLES.length}` : 'Mate in one';
   if (vsAI && color === BLACK) return LEVEL_NAMES[aiDifficulty] || '';
   return '';
@@ -2570,7 +2599,7 @@ function playerStatus(color) {
   if (currentTurn !== color || gameState !== 'PLAYING') return '';
   if (checkNow) return 'Check!';
   if (vsAI && color === BLACK) return 'Thinking';
-  return vsAI || puzzleMode ? 'Your move' : 'To move';
+  return vsAI || puzzleMode || (linkMode && color === mySide) ? 'Your move' : 'To move';
 }
 
 function drawPlayerCards(now) {
@@ -2827,10 +2856,15 @@ window.addEventListener('keydown', (e) => {
     pd();
     if (pendingPromoMove) { cancelPromotion(); return; }
     if (isPaused) { closeMenu(); return; }
+    if (linkSheet) { $(linkSheet === 'arrived' ? 'linkGoBtn' : 'linkBoardBtn')?.click(); return; }
     if (gameState === 'PLAYING' || (gameState === 'GAMEOVER' && !isResultOpen())) openMenu(false);
     return;
   }
   if (isPaused || pendingPromoMove) return;
+  if (linkSheet) {
+    if (isConfirm && !e.repeat && !isTyping(e)) { pd(); $('linkGoBtn')?.click(); }
+    return;
+  }
 
   if (k === 'm' || e.code === 'KeyM') {
     if (!e.repeat) {
@@ -2873,10 +2907,11 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
-  if (vsAI && currentTurn === BLACK) return;
   if (isConfirm && isTyping(e)) return; // let a focused button handle its own key
+  if (otherToMove()) { if (linkMode && isConfirm && !e.repeat) { pd(); openLinkSheet(linkSent ? 'sent' : 'send'); } return; }
 
-  const isP2Turn = (!vsAI && currentTurn === BLACK);
+  const solo = vsAI || linkMode;   // one person at this keyboard
+  const isP2Turn = (!solo && currentTurn === BLACK);
   const stepDir = viewFlip ? -1 : 1;
   const navKeys = ['w', 'a', 's', 'd', 'i', 'j', 'k', 'l', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'enter'];
   if (navKeys.indexOf(k) !== -1 || isConfirm) inputMode = 'keyboard';
@@ -2884,11 +2919,11 @@ window.addEventListener('keydown', (e) => {
   if (!isP2Turn) {
     let r = Math.floor(cursorSquare / 8);
     let c = cursorSquare % 8;
-    if (k === 'w' || (vsAI && k === 'arrowup')) { r = (r - 1 + 8) % 8; cursorSquare = r * 8 + c; showCursor = true; pd(); }
-    else if (k === 's' || (vsAI && k === 'arrowdown')) { r = (r + 1) % 8; cursorSquare = r * 8 + c; showCursor = true; pd(); }
-    else if (k === 'a' || (vsAI && k === 'arrowleft')) { c = (c - 1 + 8) % 8; cursorSquare = r * 8 + c; showCursor = true; pd(); }
-    else if (k === 'd' || (vsAI && k === 'arrowright')) { c = (c + 1) % 8; cursorSquare = r * 8 + c; showCursor = true; pd(); }
-    else if (e.code === 'Space' || k === ' ' || (vsAI && (e.code === 'Enter' || k === 'enter'))) {
+    if (k === 'w' || (solo && k === 'arrowup')) { r = (r - stepDir + 8) % 8; cursorSquare = r * 8 + c; showCursor = true; pd(); }
+    else if (k === 's' || (solo && k === 'arrowdown')) { r = (r + stepDir + 8) % 8; cursorSquare = r * 8 + c; showCursor = true; pd(); }
+    else if (k === 'a' || (solo && k === 'arrowleft')) { c = (c - stepDir + 8) % 8; cursorSquare = r * 8 + c; showCursor = true; pd(); }
+    else if (k === 'd' || (solo && k === 'arrowright')) { c = (c + stepDir + 8) % 8; cursorSquare = r * 8 + c; showCursor = true; pd(); }
+    else if (e.code === 'Space' || k === ' ' || (solo && (e.code === 'Enter' || k === 'enter'))) {
       showCursor = true;
       onSquareInteracted(cursorSquare);
       pd();
@@ -2937,7 +2972,7 @@ function handleBoardPointerDown(e) {
   inputMode = pt === 'mouse' ? 'mouse' : ((pt === 'touch' || pt === 'pen' || _mq('(pointer: coarse)')) ? 'touch' : 'mouse');
   if (gameState === 'GAMEOVER' && !isPaused && !isResultOpen() && performance.now() - gameOverAt > 400) { showResult(); return; }
   if (gameState !== 'PLAYING' || isPaused || pendingPromoMove) return;
-  if (vsAI && currentTurn === BLACK) return; // the computer is thinking
+  if (otherToMove()) { if (linkMode) openLinkSheet(linkSent ? 'sent' : 'send'); return; }
   const sq = pointToSquare(e);
   if (sq === -1) {
     if (selectedSquare !== -1) { selectedSquare = -1; legalMoves = []; }
@@ -2959,7 +2994,7 @@ function selectSquare(sq) {
 function onSquareInteracted(sq) {
   getAudioContext();
   if (gameState !== 'PLAYING' || isPaused || pendingPromoMove || sq < 0 || sq > 63) return;
-  if ((vsAI || puzzleMode) && currentTurn === BLACK) return;
+  if (otherToMove() || (puzzleMode && currentTurn === BLACK)) return;
 
   if (selectedSquare === -1) {
     const p = board[sq];
@@ -3018,10 +3053,10 @@ function snapshotState(m) {
   };
 }
 
-function applyMove(m) {
+function applyMove(m, quiet) {   // quiet: a move from long ago, only the position counts
   const p = board[m.from];
   const mover = currentTurn;
-  if (!puzzleMode) {
+  if (!puzzleMode && !quiet) {
     undoStack.push(snapshotState(m));
     if (undoStack.length > 400) undoStack.shift();
   }
@@ -3057,6 +3092,7 @@ function applyMove(m) {
     const mated = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare).length === 0;
     moveHistory[moveHistory.length - 1] += mated ? '#' : '+';
   }
+  if (quiet) return null;
   const sound = m.promo ? 'promote' : (capType ? 'capture' : (m.isCastle ? 'castle' : 'move'));
   const anim = triggerMoveAnim(p, m.from, m.to, { sound, capture: capType, check: givesCheck });
   if (pts > 0 && (vsAI || puzzleMode)) { anim.label = `+${fmt(pts)}`; anim.labelColor = '#f3d38c'; }
@@ -3077,8 +3113,10 @@ function executePlayerMove(m) {
   }
   const anim = applyMove(m);
   if (puzzleMode) { handlePuzzleAfterMove(anim); return; }
+  if (linkMode) linkMoves += linkCode(m);
   checkGameEndState();
   updateTurnHud();
+  if (linkMode && gameState === 'PLAYING') openLinkSheetIn(Math.round((anim.delay + anim.dur) * 1000) + 500, 'send');
   if (gameState === 'PLAYING' && vsAI && currentTurn === BLACK) {
     scheduleAI(Math.round((anim.delay + anim.dur) * 1000) + 260);
   }
@@ -3230,7 +3268,7 @@ function endGame(result) {
   const left = animTimeLeft();
   if (result.kind === 'mate') {
     const kSq = findKingSquare(board, result.loser);
-    if (kSq !== -1) mateFx = { kingSq: kSq, kingColor: result.loser, winner: vsAI ? isWhiteWin : true, t: -left, fell: false };
+    if (kSq !== -1) mateFx = { kingSq: kSq, kingColor: result.loser, winner: linkMode ? result.loser !== mySide : vsAI ? isWhiteWin : true, t: -left, fell: false };
   }
   if (resultTimer) clearTimeout(resultTimer);
   const revealMs = Math.round(left * 1000) + (result.kind === 'mate' ? 1500 : 650);
@@ -3267,7 +3305,10 @@ function revealResult() {
     const winner = r.loser === WHITE ? BLACK : WHITE;
     title = 'Checkmate';
     crest = { type: KING, color: winner };
-    if (vsAI) {
+    if (linkMode) {
+      sub = winner === mySide ? 'You win' : 'Your friend wins this one.';
+      snd = winner === mySide ? 'win' : 'lose';
+    } else if (vsAI) {
       sub = winner === WHITE ? `You beat the computer on ${LEVEL_NAMES[aiDifficulty] || 'Hard'}.` : 'The computer wins this one.';
       snd = winner === WHITE ? 'win' : 'lose';
     } else {
@@ -3291,7 +3332,7 @@ function revealResult() {
     resultView = {
       title, sub,
       outcome: snd === 'win' ? 'win' : snd === 'lose' ? 'lose' : 'over',
-      kicker: r.kind === 'time' ? 'Puzzle rush' : vsAI ? `Against the computer, ${LEVEL_NAMES[aiDifficulty] || 'Hard'}` : 'Two players',
+      kicker: r.kind === 'time' ? 'Puzzle rush' : vsAI ? `Against the computer, ${LEVEL_NAMES[aiDifficulty] || 'Hard'}` : linkMode ? 'Chess by link' : 'Two players',
       stars: r.kind === 'time' ? (puzzlesSolved > 0 ? (puzzlesSolved >= 6 ? 3 : puzzlesSolved >= 3 ? 2 : 1) : 0) : youWon ? diffStars : null,
       goal: r.kind === 'time' ? 'puzzle-rush' : youWon ? 'computer' : undefined,
       tip: youWon && diffStars < 3 ? 'Beat the Hard computer for three stars' : r.kind === 'time' && puzzlesSolved < 6 ? 'Solve 6 puzzles for three stars' : ''
@@ -3331,7 +3372,10 @@ function openResultModal() {
       // Two people on one board: the win is the result, there are no points to show
       score: vsAI || puzzleMode ? score : undefined, scoreLabel: 'Points', best: highScore, newBest: resultIsNewBest,
       tip: resultView.tip,
-      primary: { label: 'Play again', run: () => $('goPlayAgainBtn')?.click() },
+      // The last move was made here: the friend has not seen how it ended
+      primary: linkMode && otherToMove() && !linkSent
+        ? { label: 'Send the link', run: () => { hideResult(); sendLink(); } }
+        : { label: 'Play again', run: () => $('goPlayAgainBtn')?.click() },
       secondary: [{ label: 'See the board', key: 'Escape', run: () => $('goViewBtn')?.click() }],
       escape: () => $('goViewBtn')?.click()
     });
@@ -3360,6 +3404,7 @@ function updateUndoBtn() {
 
 function undoMove() {
   if (gameState !== 'PLAYING' || puzzleMode || isPaused || pendingPromoMove || undoStack.length === 0) return;
+  if (linkMode) { closeLinkSheet(); linkMoves = linkMoves.slice(0, -linkCode(undoStack[undoStack.length - 1].move).length); }
   const undone = [];
   let snap = undoStack.pop();
   undone.push(snap.move);
@@ -3423,7 +3468,7 @@ function updateTurnHud() {
   } else if (gameState === 'GAMEOVER' && gameResult) {
     if (gameResult.kind === 'mate') {
       const winner = gameResult.loser === WHITE ? BLACK : WHITE;
-      label = vsAI ? (winner === WHITE ? 'Checkmate. You win' : 'Checkmate. Computer wins') : `Checkmate. ${winner === WHITE ? 'White' : 'Black'} wins`;
+      label = linkMode ? (winner === mySide ? 'Checkmate. You win' : 'Checkmate. Your friend wins') : vsAI ? (winner === WHITE ? 'Checkmate. You win' : 'Checkmate. Computer wins') : `Checkmate. ${winner === WHITE ? 'White' : 'Black'} wins`;
     } else {
       label = gameResult.reason === 'stalemate' ? 'Stalemate' : 'Draw';
     }
@@ -3433,6 +3478,10 @@ function updateTurnHud() {
     if (currentTurn === WHITE) label = inCheck ? 'Check! Your move' : 'Your move';
     else { label = 'Computer is thinking'; thinking = true; }
     subText = 'vs Computer';
+  } else if (linkMode) {
+    if (currentTurn === mySide) label = inCheck ? 'Check! Your move' : 'Your move';
+    else label = linkSent ? 'Waiting for your friend' : 'Send your move';
+    subText = 'Chess by link';
   } else {
     label = `${currentTurn === WHITE ? 'White' : 'Black'} to move${inCheck ? ' · Check!' : ''}`;
     subText = 'Two players';
@@ -3515,6 +3564,138 @@ function updateHistoryHud() {
   }
 }
 
+// --- Chess by link ---
+// Each move is two letters of the address: the square it leaves and the one it goes to. A pawn that
+// becomes a piece adds a dot and the piece. No server keeps anything: whoever holds the link holds the game.
+const LINK_ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const linkCode = (m) => LINK_ABC[m.from] + LINK_ABC[m.to] + (m.promo ? '.' + m.promo : '');
+let linkTimer = null;
+let linkLastMove = null;   // the friend's move, shown once the player has the board in view
+
+function keptLink() {
+  const k = store.get('neon_chess_link', null);
+  return k && typeof k.moves === 'string' && k.moves && (k.side === WHITE || k.side === BLACK) ? k : null;
+}
+
+/** Sets up the game a link holds. False if a move in it is not one the rules allow. */
+function loadLink(moves, side, holdLast) {
+  const steps = /^(?:[\w-]{2}(?:\.[2-5])?)+$/.test(moves) ? moves.match(/[\w-]{2}(?:\.[2-5])?/g) : null;
+  if (!steps) return false;
+  const nextStep = (i) => getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare)
+    .find((m) => linkCode(m) === steps[i]);
+  linkLastMove = null;
+  for (let i = 0; i < steps.length; i++) {
+    const m = nextStep(i);
+    if (!m) return false;
+    if (holdLast && i === steps.length - 1) linkLastMove = m;
+    else applyMove(m, true);
+  }
+  moveAnims.length = 0;
+  captureFx.length = 0;
+  undoStack = [];
+  score = 0;
+  linkMoves = moves;
+  mySide = side || (steps.length % 2 ? BLACK : WHITE);
+  cursorSquare = mySide === WHITE ? 52 : 12;
+  updateHistoryHud();
+  updateUndoBtn();
+  updateTurnHud();
+  return true;
+}
+
+function openLinkSheetIn(ms, kind) {
+  if (linkTimer) clearTimeout(linkTimer);
+  linkTimer = setTimeout(() => {
+    linkTimer = null;
+    if (__nexoraDestroyed || !linkMode || gameState !== 'PLAYING' || !otherToMove() || isPaused) return;
+    openLinkSheet(kind);
+  }, ms);
+}
+function openLinkSheet(kind, line) {
+  if (linkTimer) { clearTimeout(linkTimer); linkTimer = null; }
+  linkSheet = kind;
+  const words = {
+    arrived: ['Your move', linkMoves.length <= 2 ? 'A friend wants to play chess with you. You have the black pieces.' : 'Your friend has moved.', 'See the move', ''],
+    send: ['Send your move', 'Your friend opens the link, moves and sends one back. It takes as long as you both like.', 'Send the link', 'Take it back'],
+    sent: ['Waiting for your friend', 'When their link comes, open it and play on.', 'Send it again', 'New game']
+  }[kind];
+  $('linkTitle').textContent = words[0];
+  $('linkSub').textContent = line || words[1];
+  $('linkGoBtn').textContent = words[2];
+  $('linkAltBtn').textContent = words[3] || 'Take it back';
+  $('linkRow').hidden = kind === 'arrived';
+  _paintUiCanvas($('linkCrest'), 88, (c, s) => _paintPieceArt(c, s, KNIGHT, mySide));
+  setClass($('linkModal'), 'active', true);
+  try { $('linkGoBtn')?.focus?.({ preventScroll: true }); } catch (_) {}
+}
+function closeLinkSheet() {
+  if (linkTimer) { clearTimeout(linkTimer); linkTimer = null; }
+  if (!linkSheet) return;
+  linkSheet = '';
+  setClass($('linkModal'), 'active', false);
+  blurActive();
+}
+
+async function sendLink() {
+  const moves = linkMoves;
+  store.set('neon_chess_link', { moves, side: mySide });
+  const query = `?p=${moves}`;
+  let copied = false;
+  if (window.parent && window.parent !== window && typeof window.NexoraSDK?.shareGameUrl === 'function') {
+    const res = await window.NexoraSDK.shareGameUrl(query, 1500, (window.NexoraLang?.t || String)('Your move! Open the link to play on.'));
+    copied = Boolean(res && res.ok);
+  } else {
+    try { await navigator.clipboard.writeText(`${location.origin}${location.pathname}${query}`); copied = true; } catch (_) {}
+  }
+  if (__nexoraDestroyed || !linkMode || linkMoves !== moves) return;
+  linkSent = true;
+  undoStack = [];
+  updateUndoBtn();
+  updateTurnHud();
+  if (gameState === 'GAMEOVER') store.set('neon_chess_link', null); // nothing to wait for
+  openLinkSheet('sent', copied
+    ? (gameState === 'GAMEOVER' ? 'Link copied. Send it to a friend.' : 'Link copied. Paste it into your chat. When their link comes, open it and play on.')
+    : 'The link is in the address bar, ready to copy.');
+}
+
+on('linkGoBtn', () => {
+  getAudioContext();
+  if (linkSheet !== 'arrived') { playChessSound('ui'); sendLink(); return; }
+  closeLinkSheet();
+  if (!linkLastMove) return;
+  applyMove(linkLastMove);
+  linkLastMove = null;
+  undoStack = [];
+  score = 0;
+  updateUndoBtn();
+  checkGameEndState();
+  updateTurnHud();
+});
+on('linkAltBtn', () => {
+  if (linkSheet === 'send') { undoMove(); return; }
+  store.set('neon_chess_link', null);
+  playChessSound('start');
+  resetGame();
+});
+on('linkBoardBtn', () => { playChessSound('ui'); closeLinkSheet(); });
+
+/** A page opened through a friend's link starts at their move; one's own link again waits for them. */
+function openLinkFromAddress() {
+  const moves = new URLSearchParams(window.location.search || '').get('p');
+  if (!moves) return;
+  startGame('link');
+  const kept = keptLink();
+  const own = kept && kept.moves === moves;
+  if (!loadLink(moves, own ? kept.side : 0, !own)) {
+    document.getElementById('mainMenuBtn').click();
+    return;
+  }
+  linkSent = Boolean(own);
+  if (own) checkGameEndState();
+  if (gameState === 'PLAYING') openLinkSheet(own ? 'sent' : 'arrived');
+  updateTurnHud();
+}
+
 // --- Promotion ---
 function openPromoModal() {
   const color = currentTurn;
@@ -3560,8 +3741,9 @@ function syncMenu() {
   document.querySelectorAll('[data-level]').forEach((b) => {
     setClass(b, 'on', b.getAttribute('data-level') === aiDifficulty);
   });
+  const oppRow = $('oppRow'); if (oppRow) oppRow.hidden = linkMode;
   const levelRow = $('levelRow'); if (levelRow) levelRow.hidden = !vsAI || puzzleMode;
-  const flipRow = $('flipRow'); if (flipRow) flipRow.hidden = vsAI || puzzleMode;
+  const flipRow = $('flipRow'); if (flipRow) flipRow.hidden = vsAI || puzzleMode || linkMode;
   const fb = $('flipBtn'); if (fb) { fb.textContent = flipBoard ? 'On' : 'Off'; setClass(fb, 'on', flipBoard); }
   const pb = $('puzzleBtn'); if (pb) pb.textContent = puzzleMode ? 'Back to a full game' : 'Puzzles';
   const rb = $('restartBtn'); if (rb) rb.textContent = puzzleMode ? 'Restart puzzles' : 'New game';
@@ -3604,11 +3786,12 @@ function closeMenu() {
   if (gameState === 'PLAYING') {
     window.NexoraSDK?.gameplayStart?.();
     resumeAI();
+    if (linkMode && otherToMove() && !linkSheet) openLinkSheetIn(250, linkSent ? 'sent' : 'send');
   }
 }
 
 function externalPause() {
-  if (gameState === 'PLAYING') openMenu(true);
+  if (gameState === 'PLAYING' && !linkSheet) openMenu(true); // a sheet up is a pause already, and the player is off to a chat
   window.NexoraSDK?.gameplayStop?.();
   if (audioCtx && audioCtx.state === 'running') { try { safePromise(audioCtx.suspend()); } catch (_) {} }
 }
@@ -3654,6 +3837,7 @@ on('flipBtn', toggleFlip);
 document.querySelectorAll('[data-opp]').forEach((b) => {
   bindClick(b, () => {
     const wantAI = b.getAttribute('data-opp') === 'ai';
+    linkMode = false;
     if (wantAI === vsAI && !puzzleMode) { playChessSound('ui'); return; }
     vsAI = wantAI;
     puzzleMode = false;
@@ -3685,6 +3869,7 @@ on('goViewBtn', () => { playChessSound('ui'); hideResult(); });
 // Keyboard M and the gamepad Y button switch between the computer and two players
 on('modeBtn', () => {
   puzzleMode = false;
+  linkMode = false;
   vsAI = !vsAI;
   updateModeUI();
   if (gameState === 'TITLE') { startGame(null); return; }
@@ -3694,6 +3879,7 @@ on('modeBtn', () => {
 
 on('puzzleBtn', () => {
   puzzleMode = !puzzleMode;
+  linkMode = false;
   updateModeUI();
   hideMenu();
   playChessSound('start');
@@ -3703,6 +3889,7 @@ on('puzzleBtn', () => {
 // Leave the game for the start screen, where the board plays itself again
 on('mainMenuBtn', () => {
   puzzleMode = false;
+  linkMode = false;
   vsAI = true;
   resetGame();
   gameState = 'TITLE';
@@ -3718,6 +3905,11 @@ on('mainMenuBtn', () => {
 
 on('playBtn', () => startGame('ai'));
 on('titleTwoBtn', () => startGame('2p'));
+on('titleLinkBtn', () => {
+  startGame('link');
+  const kept = keptLink();
+  if (kept && loadLink(kept.moves, kept.side)) { linkSent = true; openLinkSheet('sent'); updateTurnHud(); }
+});
 on('titlePuzzleBtn', () => startGame('puzzle'));
 on('titleLevelBtn', () => {
   aiDifficulty = aiDifficulty === 'Novice' ? 'Intermediate' : (aiDifficulty === 'Intermediate' ? 'Master' : 'Novice');
@@ -3790,7 +3982,9 @@ function stopDemo() {
 
 function startGame(mode) {
   if (__nexoraDestroyed) return;
+  if (mode) linkMode = mode === 'link';
   if (mode === 'ai') { vsAI = true; puzzleMode = false; }
+  else if (mode === 'link') { vsAI = false; puzzleMode = false; }
   else if (mode === '2p') { vsAI = false; puzzleMode = false; }
   else if (mode === 'puzzle') { puzzleMode = true; }
   stopDemo();
@@ -3811,6 +4005,10 @@ function resetGame() {
   if (aiTimeoutId) { clearTimeout(aiTimeoutId); aiTimeoutId = null; }
   if (resultTimer) { clearTimeout(resultTimer); resultTimer = null; }
   if (puzzleNextTimer) { clearTimeout(puzzleNextTimer); puzzleNextTimer = null; }
+  closeLinkSheet();
+  linkMoves = '';
+  linkSent = false;
+  mySide = WHITE;
   hasDeferredAIMove = false; deferredAIMove = null; deferredAI = false;
   pendingPromoMove = null;
   setClass($('promoModal'), 'active', false);
@@ -3907,6 +4105,7 @@ if (IS_PREVIEW) {
 } else {
   gameState = 'TITLE';
   startDemo();
+  openLinkFromAddress();
 }
 updateTurnHud();
 updateScoreHud();

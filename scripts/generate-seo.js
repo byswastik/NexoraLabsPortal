@@ -784,6 +784,7 @@ async function generatePreRenderedRoutes() {
         i18n.t(`seo.faq_q${n}`, { title: game.title }),
         i18n.t(`seo.faq_a${n}`, { title: game.title, cat: catName, controls: localControlsText.replace(/[.。]+$/, '') })
       ]);
+      if (game.id === 'neon-chess') faq.unshift([i18n.t('seo.faq_friend_q'), i18n.t('seo.faq_friend_a')]);
 
       const schema = getLocalizedSchema(generateGameSchema(game, faq), loc, canonical, {
         desc,

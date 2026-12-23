@@ -236,7 +236,9 @@ export class GamePlayerView {
   /** Questions and answers under the game; the page's search data says exactly the same. */
   _faq() {
     const words = { title: this.game.title, cat: i18n.t(`common.categories.${String(this.game.category || '').toLowerCase()}`), controls: this._faqControls() };
-    return [1, 2, 3, 4].map((n) => [i18n.t(`seo.faq_q${n}`, words), String(i18n.t(`seo.faq_a${n}`, words)).replace(/\.{2,}/g, '.')]);
+    const list = [1, 2, 3, 4].map((n) => [i18n.t(`seo.faq_q${n}`, words), String(i18n.t(`seo.faq_a${n}`, words)).replace(/\.{2,}/g, '.')]);
+    if (this.game.id === 'neon-chess') list.unshift([i18n.t('seo.faq_friend_q'), i18n.t('seo.faq_friend_a')]);
+    return list;
   }
 
   _faqControls() {
@@ -3319,6 +3321,11 @@ export class GamePlayerView {
             const ok = fallbackTextareaCopy(portalShareUrl);
             showToast(i18n.t(ok ? 'player.challenge_copied_short' : 'player.challenge_in_bar'));
             replyToFrame(ok);
+          }
+          // On a phone the chats are one press away
+          if (navigator.share && window.matchMedia?.('(pointer: coarse)').matches) {
+            const text = String(data.payload?.text || '').slice(0, 160);
+            navigator.share({ title: this.game.title, ...(text && { text }), url: portalShareUrl }).catch(() => {});
           }
         }
         break;
