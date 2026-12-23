@@ -304,6 +304,20 @@ export const STAND_INS_SCRIPT = `<script>
     tell('NEXORA_CARTRIDGE_SHARE', { title: String(what.title || '').slice(0, 120), text: withLink([what.text, what.url && what.url !== location.href ? what.url : ''].filter(Boolean).join(' ')).slice(0, 1000) });
     return Promise.resolve();
   });
+  // "Tweet my score": no window opens from a game's frame, so the words go the same way as Share
+  function intent(u) {
+    if (!/^(?:https?:)?\\/\\/(?:www\\.|api\\.|web\\.|mobile\\.)?(?:twitter|x|facebook|whatsapp|t|wa|telegram|reddit|threads|bsky|linkedin)\\.(?:com|me|net|app)\\/|^whatsapp:/i.test(u)) return false;
+    var text = '';
+    try { text = new URL(u, 'https://x.com').searchParams; text = text.get('text') || text.get('quote') || text.get('title') || ''; } catch (_) { return false; }
+    if (text) navigator.share({ text: text });
+    return Boolean(text);
+  }
+  var popup = window.open;
+  put(window, 'open', function (u) { return intent(String(u || '')) || !popup ? null : popup.apply(window, arguments); });
+  window.addEventListener('click', function (e) {
+    var link = e.target && e.target.closest && e.target.closest('a[href]');
+    if (link && !e.defaultPrevented && intent(link.href)) e.preventDefault();
+  });
 
   // A browser can have its 3D graphics switched off. The game then stays empty without a word, so the
   // page around it says why.

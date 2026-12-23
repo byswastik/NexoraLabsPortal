@@ -673,6 +673,15 @@ await check('a thread of its own (a chess computer) runs beside the game, and qu
   assert.deepEqual([g.run('prompt("How many players (2 to 4)?")'), g.run('prompt("Your name?")')], ['2', 'Player']);
 });
 
+await check('a button that would tweet a score shares it instead', () => {
+  const f = frame({}, '', {}, { more: { URL, navigator: {} } });
+  f.sent.length = 0;
+  assert.equal(f.run("window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent('I got 120 in Cave Run!') + '&url=' + encodeURIComponent('https://a.example'), '_blank')"), null);
+  f.run("window.open('https://example.com/shop?text=buy')");
+  const shared = f.sent.filter((m) => m.type === 'NEXORA_CARTRIDGE_SHARE');
+  assert.deepEqual(shared.map((m) => m.payload.text), ['I got 120 in Cave Run!']);
+});
+
 await check('a file started as a thread comes along inside the game', async () => {
   const page = await buildGame([
     { name: 'index.html', text: '<html><head><title>Chess</title></head><body><script src="game.js"></script></body></html>' },
