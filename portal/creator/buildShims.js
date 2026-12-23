@@ -3,6 +3,40 @@
  * name helpers, and the plain parts of shadcn/ui. Written into the game only when it asks for them.
  */
 
+/**
+ * The files of a game, for code that asks for them while it runs: `'cards/' + i + '.png'`, Phaser's
+ * loader, a model with its parts. A game's frame can fetch nothing, so every such question is answered
+ * from the list in the page.
+ */
+export const FILES_SCRIPT = `(function(){
+var files=__FILES__,names=Object.keys(files);
+function find(u){
+  u=String(u);if(/^(?:data|blob):/i.test(u))return u;
+  var p=u.replace(/[?#].*$/,"");try{p=decodeURIComponent(p);}catch(e){}
+  p=p.replace(/^[a-z]+:\\/\\/[^\\/]*\\//i,"").replace(/^(?:\\.{0,2}\\/)+/,"");
+  if(!p)return u;
+  if(files[p])return files[p];
+  var near=names.filter(function(n){return n.slice(-p.length-1)==="/"+p||p.slice(-n.length-1)==="/"+n;}).sort(function(a,b){return b.length-a.length;});
+  if(near.length)return files[near[0]];
+  var last=p.split("/").pop(),same=names.filter(function(n){return n.split("/").pop()===last;});
+  return same.length===1?files[same[0]]:u;
+}
+[[window.HTMLImageElement,"src"],[window.HTMLMediaElement,"src"],[window.HTMLSourceElement,"src"],[window.HTMLLinkElement,"href"]].forEach(function(one){
+  var d=one[0]&&Object.getOwnPropertyDescriptor(one[0].prototype,one[1]);
+  if(d&&d.set)Object.defineProperty(one[0].prototype,one[1],{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){d.set.call(this,find(v));}});
+});
+var put=Element.prototype.setAttribute;
+Element.prototype.setAttribute=function(k,v){return put.call(this,k,/^(?:src|href)$/i.test(k)&&/^(?:img|image|audio|video|source|link)$/i.test(this.localName)?find(v):v);};
+var Sound=window.Audio;
+if(Sound){window.Audio=function Audio(u){var a=new Sound();if(u!==undefined){a.preload="auto";a.src=u;}return a;};window.Audio.prototype=Sound.prototype;}
+var get=window.fetch;
+window.fetch=function(what,how){var u=typeof what==="string"||what instanceof URL?String(what):what&&what.url||"",f=find(u);return f===u?get.call(window,what,how):get.call(window,f);};
+var open=XMLHttpRequest.prototype.open;
+XMLHttpRequest.prototype.open=function(){var a=[].slice.call(arguments);a[1]=find(a[1]);return open.apply(this,a);};
+var Face=window.FontFace;
+if(Face){window.FontFace=function FontFace(n,s,d){return new Face(n,typeof s==="string"?s.replace(/url\\(\\s*(["']?)([^"')]+)\\1\\s*\\)/g,function(a,q,u){return "url("+find(u)+")";}):s,d);};window.FontFace.prototype=Face.prototype;}
+})();`;
+
 const ICON = `
 const ICONS=__ICONS__;
 `;

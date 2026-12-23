@@ -5,7 +5,7 @@
  * built is done by buildGame.js, in the maker's own browser, and only then is it loaded.
  */
 
-import { IGNORED } from './fileTypes.js';
+import { BUILT, IGNORED } from './fileTypes.js';
 
 /** Something the maker can act on. `code` names a sentence in the `creator` texts. */
 export class GameProblem extends Error {
@@ -16,10 +16,11 @@ export class GameProblem extends Error {
   }
 }
 
-const CODE_FILE = /\.(?:html?|jsx?|mjs|tsx?|css|json|txt|md|glsl|vert|frag)$/i;
+const CODE_FILE = /\.(?:html?|jsx?|mjs|tsx?|css|json|txt|md|glsl|vert|frag|fnt|xml|csv|tmx|tmj|tsj|atlas|obj|mtl)$/i;
 const ASSET_TYPES = {
   svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
-  mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf'
+  mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf',
+  glb: 'model/gltf-binary', gltf: 'model/gltf+json', bin: 'application/octet-stream'
 };
 const MAX_TOTAL = 12 * 1024 * 1024;
 
@@ -182,6 +183,8 @@ export async function readFiles(list) {
     }
   }
   if (!raw.length) throw new GameProblem('not_playable');
+  const source = raw.filter((f) => !BUILT.test(f.name));
+  if (source.some((f) => CODE_FILE.test(f.name))) raw = source;
   // A zipped or dropped folder puts its own name in front of every file.
   const root = /^[^/]+\//.exec(raw[0].name)?.[0];
   if (root && raw.every((f) => f.name.startsWith(root))) raw = raw.map((f) => ({ ...f, name: f.name.slice(root.length) }));

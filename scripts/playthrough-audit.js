@@ -421,13 +421,15 @@ async function run() {
     await step('A folder of files becomes one game, and a missing library is named', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       const dir = path.join(fixtures, 'folder-game');
-      await page.setInputFiles('#byog-hero-file', ['index.html', 'style.css', 'coin.svg', 'js/main.js', 'js/rules.js'].map((f) => path.join(dir, f)));
+      await page.setInputFiles('#byog-hero-file', ['index.html', 'style.css', 'coin.svg', 'gem-1.svg', 'levels.json', 'js/main.js', 'js/rules.js'].map((f) => path.join(dir, f)));
       await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
       await inFrame().locator('body[data-ready="yes"]').waitFor({ timeout: 12000 });
       await inFrame().locator('#coin').click();
       const got = await inFrame().locator('body').evaluate(() => ({ coins: document.getElementById('coins').textContent, drawn: document.getElementById('coin').naturalWidth > 0 }));
       await shot(page, 'private-play-folder');
       expect(got.coins === '5' && got.drawn, JSON.stringify(got));
+      const loaded = await inFrame().locator('body').evaluate(async () => { for (let i = 0; i < 40 && !/"gem":48,"levels":2,"bytes":[1-9]/.test(document.body.dataset.found || ''); i += 1) await new Promise((r) => { setTimeout(r, 100); }); return document.body.dataset.found; });
+      expect(/"gem":48,"levels":2,"bytes":[1-9]/.test(loaded || ''), `files asked for while the game runs: ${loaded}`);
       // PixiJS and many small engines write code at run time; the frame has no origin, so it may
       const host = (await (await page.request.get(`${ORIGIN}/games/shared/cartridge-host`)).headersArray()).filter((h) => h.name.toLowerCase() === 'content-security-policy').map((h) => h.value);
       expect(host.length === 1 && !host[0].includes(', default-src') && /'unsafe-eval'/.test(host[0]) && /sandbox allow-scripts allow-pointer-lock$/.test(host[0]), `the frame's policy: ${host.join(' || ')}`);

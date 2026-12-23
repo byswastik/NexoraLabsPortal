@@ -138,6 +138,24 @@ await check('a whole project: folders, TypeScript, styles, pictures', async () =
   assert.ok(!html.includes('src="/src/main.tsx"'));
 });
 
+await check('files a game asks for while it runs, and a finished build', async () => {
+  const file = (name, body) => ({ name, ...(typeof body === 'string' ? { text: body } : body) });
+  const png = (x) => ({ dataUrl: `data:image/png;base64,${x}` });
+  const { html } = await prepareGame({ files: [
+    file('index.html', '<!DOCTYPE html><html><head></head><body><img src="logo.png"><script src="game.js"></script></body></html>'),
+    file('game.js', "for (let i = 1; i < 3; i++) load.image('c' + i, `cards/${i}.png`); load.json('l', 'levels.json');"),
+    file('logo.png', png('LOGO')), file('cards/1.png', png('ONE1')), file('cards/2.png', png('TWO2')), file('levels.json', '["\u00fc"]'), file('notes.txt', 'never asked for')
+  ] });
+  const list = JSON.parse(/var files=(\{.*?\}),names/.exec(html)[1]);
+  assert.deepEqual(Object.keys(list), ['cards/1.png', 'cards/2.png', 'levels.json']);
+  assert.equal(Buffer.from(list['levels.json'].split(',')[1], 'base64').toString('utf8'), '["\u00fc"]');
+  assert.ok(html.indexOf('var files=') < html.indexOf('load.image'), 'the list comes before the game');
+  assert.match(html, /<img src="data:image\/png;base64,LOGO">/);
+  const built = await readFiles([zip([['dist/index.html', '<!doctype html><html><head><script type="module" crossorigin src="/assets/index-a1.js"></script></head><body></body></html>'], ['dist/assets/index-a1.js', 'document.title = "x";']])]);
+  assert.match((await prepareGame({ files: built })).html, /<script type="module">\s*document\.title = "x";/);
+  assert.deepEqual((await readFiles([zip([['g/index.html', PAGE], ['g/dist/index.html', PAGE]])])).map((f) => f.name), ['index.html']);
+});
+
 await check('what an app builder hands out: router, store, 3D parts, its own buttons', async () => {
   const dir = path.join(root, 'tests/fixtures/games/app-builder');
   const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(dir, f)).isFile());

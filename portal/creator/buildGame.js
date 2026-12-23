@@ -7,7 +7,7 @@
 import { GameProblem, localLinks } from './prepareGame.js';
 import { GAME_MODULES, moduleForUrl, tidySpecifier } from '../../shared/game-modules.js';
 import { buildTailwind, modernOpacity, usesTailwindSource } from './buildStyles.js';
-import { SHIMS } from './buildShims.js';
+import { FILES_SCRIPT, SHIMS } from './buildShims.js';
 
 const TOOLS = '/vendor/maker/';
 
@@ -38,6 +38,11 @@ export function loadIcons(given) {
 const CODE = /\.(?:jsx?|mjs|tsx?)$/i;
 const escapeText = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 const inScript = (s) => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+const toBase64 = (text) => {
+  let bin = '';
+  for (const b of new TextEncoder().encode(text)) bin += String.fromCharCode(b);
+  return btoa(bin);
+};
 const words = (name) => name.replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/[-_]+/g, ' ').trim();
 
 function join(dir, rel) {
@@ -56,6 +61,8 @@ class Project {
     this.styles = [];
     this.sources = [];
     this.config = '';
+    this.placed = new Set();
+    this.imported = new Set();
   }
 
   find(ref, dir = '') {
@@ -82,16 +89,36 @@ class Project {
     return same.length === 1 ? same[0] : null;
   }
 
-  /** Pictures and sounds named in code or styles become part of it. */
-  withAssets(code, dir) {
+  /**
+   * Pictures and sounds named in the page or its styles become part of it. Code finds its files while
+   * it runs, see files(): only `url(…)` is filled in there.
+   */
+  withAssets(code, dir, script = false) {
     if (![...this.files.values()].some((f) => f.dataUrl)) return code;
     const known = /(["'`(])([^"'`()\s<>]+\.(?:svg|png|jpe?g|gif|webp|mp3|ogg|wav|m4a|woff2?|ttf))(?=["'`)])/gi;
     return code.replace(known, (all, open, ref, at) => {
       // `import hero from './hero.png'` is a file of its own, see bundle()
-      if (/^(?:data:|https?:|\/\/)/i.test(ref) || /\b(?:from|import)\s*\(?\s*$/.test(code.slice(Math.max(0, at - 12), at))) return all;
+      if ((script && open !== '(' && !/url\(\s*$/.test(code.slice(Math.max(0, at - 6), at))) || /^(?:data:|https?:|\/\/)/i.test(ref) || /\b(?:from|import)\s*\(?\s*$/.test(code.slice(Math.max(0, at - 12), at))) return all;
       const file = this.findLoose(ref, dir);
+      if (file?.dataUrl) this.placed.add(file.name);
       return file?.dataUrl ? open + file.dataUrl : all;
     });
+  }
+
+  /** The files code may ask for, as a script for the top of the page, or ''. */
+  filesScript() {
+    const code = [...this.files.values()].map((f) => (CODE.test(f.name) ? f.text : /\.html?$/i.test(f.name) ? [...f.text.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script/gi)].map((m) => m[1]).join('\n') : ''))
+      .join('\n').replace(/\b(?:from|import)\s*(["'])[^"'\n]*\1/g, '');
+    const list = {};
+    for (const f of this.files.values()) {
+      const [, last, end] = /([^/]*?\.(\w+))$/.exec(f.name) || [];
+      const asked = last && code.includes(last);
+      const text = !f.dataUrl && f.text && /^(?:json|txt|glsl|vert|frag|fnt|xml|csv|tmx|tmj|tsj|atlas|obj|mtl)$/i.test(end || '');
+      if (f.dataUrl ? (this.placed.has(f.name) || this.imported.has(f.name)) && !asked : !text || (!asked && (this.imported.has(f.name) || !new RegExp(`\\.${end}["'\`]`).test(code)))) continue;
+      const type = /^(?:json|tmj|tsj)$/i.test(end) ? 'application/json' : /^(?:xml|tmx)$/i.test(end) ? 'text/xml' : 'text/plain';
+      list[f.name.replace(/^public\//, '')] = f.dataUrl || `data:${type};base64,${toBase64(f.text)}`;
+    }
+    return Object.keys(list).length ? `<script>\n${inScript(FILES_SCRIPT.replace('__FILES__', () => JSON.stringify(list)))}\n</script>` : '';
   }
 }
 
@@ -227,8 +254,9 @@ async function bundle(project, entry, { mount = false } = {}) {
 
   const add = async (file) => {
     if (done.has(file.name)) return;
-    if (file.dataUrl) { done.set(file.name, `module.exports=${JSON.stringify(file.dataUrl)};`); return; }
+    if (file.dataUrl) { project.imported.add(file.name); done.set(file.name, `module.exports=${JSON.stringify(file.dataUrl)};`); return; }
     if (/\.json$/i.test(file.name)) {
+      project.imported.add(file.name);
       let data;
       try { data = JSON.parse(file.text); } catch (_) { throw new GameProblem('needs_file', { name: file.name }); }
       done.set(file.name, `module.exports=${JSON.stringify(data)};`);
@@ -239,7 +267,7 @@ async function bundle(project, entry, { mount = false } = {}) {
     let code = file.text;
     if (!file.ready) {
       const plain = file.text.replace(/\bimport\.meta\.env\b/g, '({MODE:"production",BASE_URL:"/",PROD:true,DEV:false})').replace(/\bprocess\.env\.NODE_ENV\b/g, '"production"');
-      const source = project.withAssets(completeComponent(plain, file === entry && mount), dirOf(file.name));
+      const source = project.withAssets(completeComponent(plain, file === entry && mount), dirOf(file.name), true);
       project.sources.push(source);
       const wanted = [...source.matchAll(/import\s*(?:\w+\s*,\s*)?\{([^}]*)\}\s*from\s*['"]lucide-react(?:@[^'"]*)?['"]/g)].flatMap((m) => m[1].split(',')).map((n) => n.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]).filter(Boolean);
       const whole = /import\s*\*\s*as\s+(\w+)\s+from\s*['"]lucide-react/.exec(source)?.[1];
@@ -352,7 +380,7 @@ async function fromScript(project) {
   let plain = code;
   if (/\.tsx?$/i.test(entry.name)) plain = compile(await loadBabel(), code, entry.name, { sourceType: 'script' });
   for (const f of project.files.values()) if (/\.css$/i.test(f.name)) project.styles.push(f);
-  return { title: '', body: `${missingElements(code)}${extras}<script>\n${inScript(project.withAssets(plain, ''))}\n</script>` };
+  return { title: '', body: `${missingElements(code)}${extras}<script>\n${inScript(project.withAssets(plain, '', true))}\n</script>` };
 }
 
 /** A script alone still expects its canvas and its score line to be on the page. */
@@ -399,20 +427,23 @@ async function fromPage(project, file) {
         const linked = /^\s*(?:import\b(?!\s*\()|export\b)/m.test(code);
         const near = /(?:from|import)\s*\(?\s*['"][./@~]/.test(code);
         project.sources.push(code);
-        if ((babel && linked) || (local && type === 'module') || (type === 'module' && near)) {
+        if (local && type === 'module' && !babel && !linked && !/\bimport\s*\(/.test(code)) {
+          // One finished file, as a project's own build step makes it: no need to take it apart
+          out = `<script type="module">\n${inScript(project.withAssets(code, dirOf(name), true).replace(/\bimport\.meta\.url\b/g, 'document.baseURI'))}\n</script>`;
+        } else if ((babel && linked) || (local && type === 'module') || (type === 'module' && near)) {
           out = `<script type="module">\n${inScript(await bundle(project, { name, text: code }))}\n</script>`;
         } else if (babel) {
           // Babel ran these after the page was read, one by one, all in the page's own scope.
-          late.push(`<script>\n${inScript(compile(await loadBabel(), project.withAssets(code, dirOf(name)), name, { sourceType: 'script' }))}\n</script>`);
+          late.push(`<script>\n${inScript(compile(await loadBabel(), project.withAssets(code, dirOf(name), true), name, { sourceType: 'script' }))}\n</script>`);
           out = '';
         } else if (local) {
           const rest = attrs.replace(/\b(?:src|integrity|crossorigin|async|defer)(?:\s*=\s*(?:"[^"]*"|'[^']*'))?/gi, '').replace(/\s+/g, ' ').trimEnd();
-          const tag = `<script${rest}>\n${inScript(project.withAssets(code, dirOf(name)))}\n</script>`;
+          const tag = `<script${rest}>\n${inScript(project.withAssets(code, dirOf(name), true))}\n</script>`;
           if (/\bdefer\b/i.test(attrs)) { late.push(tag); out = ''; } else out = tag;
         }
       }
     }
-    if (out === null) out = src ? whole : whole.replace(inner, () => project.withAssets(inner, dir));
+    if (out === null) out = src ? whole : whole.replace(inner, () => project.withAssets(inner, dir, true));
     pieces.push(html.slice(at, m.index), out);
     at = m.index + whole.length;
   }
@@ -473,12 +504,18 @@ export async function buildGame(files) {
   const older = !files.some((f) => /@tailwindcss\/browser|@import\s+["']tailwindcss/.test(f.text || ''));
   const project = new Project(older ? files.map((f) => (f.text && /-opacity-\d/.test(f.text) ? { ...f, text: modernOpacity(f.text) } : f)) : files);
   const pages = files.filter((f) => /\.html?$/i.test(f.name)).sort((a, b) => a.name.split('/').length - b.name.split('/').length || (/(^|\/)index\.html?$/i.test(b.name) ? 1 : 0) - (/(^|\/)index\.html?$/i.test(a.name) ? 1 : 0));
-  if (pages.length) return fromPage(project, pages[0]);
+  if (pages.length) {
+    const made = await fromPage(project, pages[0]);
+    const list = project.filesScript();
+    if (list) made.html = /<head\b[^>]*>/i.test(made.html) ? made.html.replace(/<head\b[^>]*>/i, (all) => `${all}\n${list}`) : made.html.replace(/^(\s*(?:<!doctype[^>]*>)?\s*(?:<html\b[^>]*>)?)/i, (all) => `${all}\n${list}\n`);
+    return made;
+  }
   const made = await fromScript(project);
   const code = [...project.files.values()].filter((f) => CODE.test(f.name)).map((f) => f.text).join('\n');
   // Class names in a component mean Tailwind nearly always; its own style sheet says otherwise.
   const hasTailwind = Boolean(made.react) && /className=/.test(code) && !project.styles.some((s) => s.text.trim() && !usesTailwindSource(s.text));
   const styles = await finishStyles(project, code, { hasTailwind });
+  const list = project.filesScript();
   const base = made.react ? '<style>html,body{height:100%;margin:0}#root{min-height:100%}</style>\n' : '<style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#101218;color:#f2f3f7;font-family:system-ui,sans-serif}canvas{max-width:100vw;max-height:100vh}</style>\n';
-  return { title: made.title, html: page({ title: made.title, head: `${base}${styles ? `${styles}\n` : ''}`, body: made.body }) };
+  return { title: made.title, html: page({ title: made.title, head: `${list ? `${list}\n` : ''}${base}${styles ? `${styles}\n` : ''}`, body: made.body }) };
 }
