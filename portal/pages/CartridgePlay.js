@@ -294,6 +294,7 @@ export class CartridgePlayView {
               id="nexora-cartridge-frame"
               class="game-iframe"
               sandbox="allow-scripts allow-pointer-lock"
+              allow="autoplay *"
               referrerpolicy="no-referrer"
               title="${escapeAttribute(cp('frame_title', { title: this.cartridge.title }))}"
             ></iframe>
