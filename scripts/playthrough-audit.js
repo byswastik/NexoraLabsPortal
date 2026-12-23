@@ -1606,10 +1606,10 @@ setInterval(() => { document.getElementById('say').textContent = ctx ? ctx.state
     });
 
     await step('A word game hears Enter in its form, and its Copy and Share buttons work', async () => {
-      await pasteGame(page, `<!DOCTYPE html><html><head><title>Guess It</title></head><body>
-<form id="guess"><input id="word" required placeholder="Your guess"></form>
-<form id="name"><input id="who"><button>OK</button></form>
-<button id="copy">Copy result</button> <button id="share">Share</button><p id="say"></p><script>
+      await pasteGame(page, `<!DOCTYPE html><html><head><title>Guess It</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"></head><body class="container py-4">
+<form id="guess"><input id="word" class="form-control mb-3" required placeholder="Your guess"></form>
+<form id="name" class="input-group mb-3"><input id="who" class="form-control"><button class="btn btn-primary">OK</button></form>
+<button id="copy" class="btn btn-success">Copy result</button> <button id="share" class="btn btn-outline-secondary">Share</button><p id="say"></p><script>
 const said = []; const say = (t) => { said.push(t); document.getElementById('say').textContent = said.join('|'); };
 document.getElementById('guess').addEventListener('submit', (e) => { e.preventDefault(); say('guess ' + document.getElementById('word').value); });
 document.getElementById('name').addEventListener('submit', (e) => { e.preventDefault(); say('name ' + document.getElementById('who').value); });
@@ -1630,6 +1630,9 @@ document.getElementById('share').onclick = () => navigator.share({ title: 'Guess
       await page.waitForTimeout(400);
       const heard = await game.locator('#say').innerText();
       expect(heard === 'guess crane|name Ada|name Ada', `the game heard "${heard}"`);
+      const look = await game.locator('#copy').evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(look === 'rgb(25, 135, 84)', `the Bootstrap button is ${look}`);
+      await shot(page, 'word-game');
       await game.locator('#copy').click();
       await page.waitForTimeout(400);
       expect((await game.locator('#say').innerText()).endsWith('|copied'), `copying: ${await game.locator('#say').innerText()}`);

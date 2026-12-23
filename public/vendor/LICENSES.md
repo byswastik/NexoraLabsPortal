@@ -106,6 +106,19 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | classic/box2d.min.js | Box2DWeb | 2.1.0-b | Zlib, Copyright Erin Catto and Uli Hecht |
 | classic/chess.min.js, esm/chess.mjs | chess.js | 0.10.3, 1.4.0 | BSD-2-Clause, Copyright Jeff Hlywa |
 | classic/sweetalert2.min.js | SweetAlert2 | 11.22.0 | MIT, Copyright Tristan Edwards and Limon Monte |
+| classic/sortable.min.js | SortableJS | 1.15.7 | MIT, Copyright All contributors to Sortable |
+| classic/interact.min.js | interact.js | 1.10.29 | MIT, Copyright Taye Adeyemi |
+| classic/lz-string.min.js | lz-string | 1.5.0 | MIT, Copyright pieroxy |
+| classic/dayjs.min.js | Day.js | 1.11.23 | MIT, Copyright iamkun |
+| classic/moment.min.js | Moment.js | 2.31.0 | MIT, Copyright JS Foundation and other contributors |
+| classic/two.min.js, esm/two.mjs | Two.js | 0.8.26 | MIT, Copyright Jono Brandel |
+| classic/zdog.min.js | Zdog | 1.1.3 | MIT, Copyright Metafizzy |
+| classic/kontra.min.js, esm/kontra.mjs | Kontra | 10.0.2 | MIT, Copyright Steven Lambert |
+| classic/bootstrap.min.js, sheets/bootstrap.css | Bootstrap | 5.3.9 | MIT, Copyright The Bootstrap Authors |
+| sheets/animate.css | Animate.css | 4.1.1 | MIT, Copyright Animate.css |
+| sheets/nes.css | NES.css | 2.3.0 | MIT, Copyright B.C.Rikko |
+| esm/yuka.mjs | Yuka | 0.7.8 | MIT, Copyright Yuka authors |
+| esm/three-mesh-bvh.mjs | three-mesh-bvh | 0.10.1 | MIT, Copyright Garrett Johnson |
 | classic/aframe.min.js | A-Frame | 1.7.1 | MIT, Copyright A-Frame authors |
 | classic/createjs.min.js | CreateJS | 1.0.0 | MIT, Copyright gskinner.com, inc. |
 | classic/konva.min.js | Konva | 9.3.22 | MIT, Copyright Anton Lavrenov and Eric Rowell |

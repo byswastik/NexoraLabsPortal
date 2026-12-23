@@ -42,7 +42,7 @@ const plain = (name, file, on, { dir = '', major = '[0-9]+', only = '[^"\'\\s?]*
   file: `/vendor/${file}`,
   patterns: [
     new RegExp(String.raw`${CDN_HOSTS}(?:${on})(?:@(?:${major})(?:\.[0-9x]+){0,2}(?:-[0-9A-Za-z.]+)?|@latest)?(?:\/${only}\.m?js|\/?)(?=["'])`, 'gi'),
-    ...(dir ? [new RegExp(String.raw`${CDNJS}(?:${dir})\/(?:r|v)?(?:${major})(?:\.[0-9]+){0,2}(?:-[0-9A-Za-z.]+)?\/${only}\.js`, 'gi')] : []),
+    ...(dir ? [new RegExp(String.raw`${CDNJS}(?:${dir})\/(?:r|v)?(?:${major})(?:\.[0-9]+){0,2}(?:[-.][0-9A-Za-z.]+)?\/${only}\.js`, 'gi')] : []),
     ...extra.map((e) => new RegExp(String.raw`(?:https?:)?\/\/${e}(?=["'])`, 'gi'))
   ]
 });
@@ -91,6 +91,15 @@ export const VENDORED_CLASSIC_LIBRARIES = [
   plain('Babylon.js loaders', 'classic/babylon-loaders.min.js', 'babylonjs-loaders', { extra: ['(?:cdn|preview)\\.babylonjs\\.com\\/(?:v?[0-9.]+\\/)?loaders\\/babylonjs?\\.[\\w.]*\\.js'] }),
   plain('Babylon.js GUI', 'classic/babylon-gui.min.js', 'babylonjs-gui', { extra: ['(?:cdn|preview)\\.babylonjs\\.com\\/(?:v?[0-9.]+\\/)?gui\\/babylon\\.gui(?:\\.min)?\\.js'] }),
   plain('particles.js', 'classic/particles.min.js', 'particles\\.js', { dir: 'particles\\.js' }),
+  plain('SortableJS', 'classic/sortable.min.js', 'sortablejs', { dir: 'Sortable' }),
+  plain('interact.js', 'classic/interact.min.js', 'interactjs', { dir: 'interact\\.js' }),
+  plain('lz-string', 'classic/lz-string.min.js', 'lz-string', { dir: 'lz-string' }),
+  plain('Day.js', 'classic/dayjs.min.js', 'dayjs', { dir: 'dayjs', only: '(?:dayjs(?:\\.min)?)' }),
+  plain('Moment.js', 'classic/moment.min.js', 'moment', { dir: 'moment\\.js' }),
+  plain('Two.js', 'classic/two.min.js', 'two\\.js', { dir: 'two\\.js' }),
+  plain('Zdog', 'classic/zdog.min.js', 'zdog', { dir: 'zdog' }),
+  plain('Kontra', 'classic/kontra.min.js', 'kontra', { dir: 'kontra' }),
+  plain('Bootstrap', 'classic/bootstrap.min.js', 'bootstrap', { dir: 'bootstrap|twitter-bootstrap', major: '5' }),
   // Online services a game cannot reach: NexoraPlay's own files with the same calls, see public/vendor/own/
   plain('Socket.IO', 'own/online-play.js', 'socket\\.io-client|peerjs', { dir: 'socket\\.io|peerjs', extra: ['cdn\\.socket\\.io\\/[\\w./-]*socket\\.io[\\w.-]*\\.js'] }),
   { name: 'Socket.IO', file: '/vendor/own/online-play.js', patterns: [/\/socket\.io\/socket\.io(?:\.min)?\.js/gi] },

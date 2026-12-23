@@ -75,6 +75,17 @@ const classicCases = [
   ['https://threejs.org/examples/fonts/helvetiker_bold.typeface.json', '/vendor/three-fonts/helvetiker_bold.typeface.json'],
   ['https://cdn.jsdelivr.net/npm/three@0.133.0/examples/js/loaders/FontLoader.js', '/vendor/own/nothing.js'],
   ['https://cdn.jsdelivr.net/npm/sweetalert2@11', '/vendor/classic/sweetalert2.min.js'],
+  ['https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js', '/vendor/classic/sortable.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js', '/vendor/classic/sortable.min.js'],
+  ['https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js', '/vendor/classic/interact.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/interact.js/1.10.11/interact.min.js', '/vendor/classic/interact.min.js'],
+  ['https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js', '/vendor/classic/lz-string.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js', '/vendor/classic/moment.min.js'],
+  ['https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js', '/vendor/classic/dayjs.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/two.js/0.8.10/two.min.js', '/vendor/classic/two.min.js'],
+  ['https://unpkg.com/zdog@1/dist/zdog.dist.min.js', '/vendor/classic/zdog.min.js'],
+  ['https://unpkg.com/kontra@9.0.0/kontra.min.js', '/vendor/classic/kontra.min.js'],
+  ['https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js', '/vendor/classic/bootstrap.min.js'],
   ['https://unpkg.com/preact@10/hooks/dist/hooks.umd.js', '/vendor/classic/preact-hooks.min.js'],
   ['https://unpkg.com/preact@10/dist/preact.umd.js', '/vendor/classic/preact.min.js'],
   ['https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js', '/vendor/classic/gsap/ScrollTrigger.min.js'],
@@ -169,7 +180,7 @@ check('every swapped file exists and carries a license notice', () => {
   for (const lib of VENDORED_CLASSIC_LIBRARIES) {
     const file = path.join(rootDir, 'public', lib.file);
     if (lib.file.includes('$1')) continue;
-    assert.ok(fs.statSync(file).size > (/seedrandom|stats|zzfx|htm|hooks|own\//.test(file) ? 40 : 9_000), `${lib.file} present`);
+    assert.ok(fs.statSync(file).size > (/seedrandom|stats|zzfx|htm|hooks|lz-string|dayjs|own\//.test(file) ? 40 : 9_000), `${lib.file} present`);
     assert.ok(licenses.includes(path.basename(lib.file)), `${lib.file} listed in LICENSES.md`);
   }
   const orbit = fs.readFileSync(path.join(rootDir, 'public/vendor/OrbitControls.js'), 'utf8');
@@ -201,6 +212,14 @@ check('starter prompt only promises libraries the sandbox serves', () => {
     const own = await inlineClassicLibraries('<script src="/games/shared/nexora-sdk.js"></script><script src="/games/other.js"></script>', origin);
     check('our own shared scripts too, and nothing else', () => {
       assert.equal(own, '<script>let shared;</script><script src="/games/other.js"></script>');
+    });
+    globalThis.fetch = async (url) => ({ ok: true, text: async () => fs.readFileSync(path.join(rootDir, 'public', new URL(url).pathname), 'utf8') });
+    const styled = validateCartridgeHtml(page(`<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"><link rel="stylesheet" href="https://unpkg.com/nes.css@2.3.0/css/nes.min.css"><style>@import url('https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css');</style>`));
+    const look = await resolveCartridgeLibraries(compileSandboxedCartridge(styled.sanitizedHtml, { portalOrigin: origin }).compiledHtml, origin);
+    check('whole looks for a page (Bootstrap, NES.css, Animate.css) come along', () => {
+      assert.ok(styled.valid && look.includes('--bs-body-color') && look.includes('.nes-btn') && look.includes('animate__bounce'));
+      assert.ok(!/<link[^>]*sheets|@import/.test(look));
+      assert.ok(validateEdgeCartridgeHtml(styled.sanitizedHtml).valid !== false);
     });
     const host = fs.readFileSync(path.join(rootDir, 'games/shared/cartridge-host.html'), 'utf8');
     check('the host page needs no second file', () => assert.ok(!/<script[^>]+src=/.test(host) && host.includes('NEXORA_CARTRIDGE_HOST_READY')));

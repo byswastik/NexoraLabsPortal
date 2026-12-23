@@ -98,9 +98,20 @@ async function inlineLetters(html, origin) {
   return html.replace(/(?:https?:\/\/[\w.:-]+)?\/vendor\/three-fonts\/(\w+\.typeface\.json)/g, (all, f) => data.get(f) || all);
 }
 
+/** Whole looks a page is built on, like Bootstrap's: written in where the page asked for them. */
+async function inlineSheets(html, origin) {
+  const at = `(?:${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})?/vendor/sheets/(\\w+)\\.css`;
+  const tags = new RegExp(`<link\\b[^>]*href="${at}"[^>]*>`, 'g');
+  const imports = new RegExp(`@import url\\("${at}"\\);`, 'g');
+  const names = new Set([tags, imports].flatMap((re) => [...html.matchAll(re)].map((m) => m[1])));
+  if (!names.size) return html;
+  const text = new Map(await Promise.all([...names].map(async (n) => [n, await read(`${origin}/vendor/sheets/${n}.css`) || ''])));
+  return html.replace(tags, (all, n) => `<style>${text.get(n)}</style>`).replace(imports, (all, n) => text.get(n));
+}
+
 /** Puts the fonts and icons a page asked for into it, see shared/page-links.js for how it asks. */
 export async function inlineFonts(html, origin) {
-  html = await inlineLetters(html, origin);
+  html = await inlineSheets(await inlineLetters(html, origin), origin);
   const sheet = `(?:${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})?(${FONT_SHEET.replace('.', '\\.')}\\?family=([^"')\\s>]*)|${ICON_SHEET.replace('.', '\\.')})`;
   const tags = new RegExp(`<link\\b[^>]*href="${sheet}"[^>]*>`, 'g');
   const imports = new RegExp(`@import url\\("${sheet}"\\);`, 'g');

@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -82,6 +83,23 @@ const FILES = {
   'classic/babylon-loaders.min.js': pkg('babylonjs-loaders', 'babylonjs.loaders.min.js'),
   'classic/babylon-gui.min.js': pkg('babylonjs-gui', 'babylon.gui.min.js'),
   'classic/particles.min.js': pkg('particles.js', 'particles.js'),
+  'classic/sortable.min.js': pkg('sortablejs', 'Sortable.min.js'),
+  'classic/interact.min.js': pkg('interactjs', 'dist/interact.min.js'),
+  'classic/lz-string.min.js': pkg('lz-string', 'libs/lz-string.min.js'),
+  'classic/dayjs.min.js': pkg('dayjs', 'dayjs.min.js'),
+  'classic/moment.min.js': pkg('moment', 'min/moment.min.js'),
+  'classic/two.min.js': pkg('two.js', 'build/two.min.js'),
+  'classic/zdog.min.js': pkg('zdog', 'dist/zdog.dist.min.js'),
+  'classic/kontra.min.js': pkg('kontra', 'kontra.min.js'),
+  'classic/bootstrap.min.js': pkg('bootstrap', 'dist/js/bootstrap.bundle.min.js'),
+  'esm/two.mjs': pkg('two.js', 'build/two.module.js'),
+  'esm/kontra.mjs': pkg('kontra', 'kontra.min.mjs'),
+  'esm/yuka.mjs': pkg('yuka', 'build/yuka.module.js'),
+  'esm/three-mesh-bvh.mjs': pkg('three-mesh-bvh', 'build/index.module.js'),
+  // Whole looks for a page, see KEPT_SHEETS in shared/page-links.js
+  'sheets/bootstrap.css': pkg('bootstrap', 'dist/css/bootstrap.min.css'),
+  'sheets/animate.css': pkg('animate.css', 'animate.min.css'),
+  'sheets/nes.css': pkg('nes.css', 'css/nes.min.css'),
   'esm/cannon-es.mjs': pkg('cannon-es-0.20.0', 'dist/cannon-es.js'),
   'esm/canvas-confetti.mjs': pkg('canvas-confetti-1.9.4', 'dist/confetti.module.mjs'),
   'esm/kaplay.mjs': pkg('kaplay-3001.0.19', 'dist/kaplay.mjs'),
@@ -139,7 +157,7 @@ fs.writeFileSync(path.join(root, 'shared/three-addons.js'), `/** Written by scri
 for (const [to, source] of Object.entries(FILES)) {
   const target = path.join(vendor, to);
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, [source].flat().map((f) => fs.readFileSync(f, 'utf8').replace(/\n?\/\/# sourceMappingURL=.*\s*$/, '\n').replace(/\nmodule\.exports = Box2D\s*$/, "\nif (typeof module === 'object') module.exports = Box2D;\n")).join('\n'));
+  fs.writeFileSync(target, [source].flat().map((f) => fs.readFileSync(f, 'utf8').replace(/\n?\/\/# sourceMappingURL=.*\s*$/, '\n').replace(/\n?\/\*# sourceMappingURL=[^*]*\*\/\s*$/, '\n').replace(/\nmodule\.exports = Box2D\s*$/, "\nif (typeof module === 'object') module.exports = Box2D;\n")).join('\n'));
 }
 
 // The jsx-runtime ships as CommonJS only; it is small enough to stand here as a wrapper around it
@@ -204,6 +222,8 @@ const out = {
   pathfinding: names(load('classic/pathfinding.min.js')),
   easystarjs: names(load('classic/easystar.min.js')),
   'rot-js': names(load('classic/rot.min.js')),
+  'lz-string': names(createRequire(import.meta.url)(pkg('lz-string', 'libs/lz-string.min.js'))),
+  sortablejs: names(load('classic/sortable.min.js')),
   preact: names(load('classic/preact.min.js')),
   'preact/hooks': names(load('classic/preact-hooks.min.js', { preact: load('classic/preact.min.js') })),
   'socket.io-client': 'io Socket Manager'.split(' '),

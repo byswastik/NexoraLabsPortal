@@ -22,6 +22,8 @@ export const UMD_EXPORTS = {
   "pathfinding": "AStarFinder BestFirstFinder BiAStarFinder BiBestFirstFinder BiBreadthFirstFinder BiDijkstraFinder BreadthFirstFinder DijkstraFinder Grid Heap Heuristic IDAStarFinder JumpPointFinder Node OrthogonalJumpPointFinder Util",
   "easystarjs": "",
   "rot-js": "Color DEFAULT_HEIGHT DEFAULT_WIDTH DIRS Display Engine EventQueue FOV KEYS Lighting Map Noise Path RNG Scheduler StringGenerator Text Util",
+  "lz-string": "_compress _decompress compress compressToBase64 compressToEncodedURIComponent compressToUTF16 compressToUint8Array decompress decompressFromBase64 decompressFromEncodedURIComponent decompressFromUTF16 decompressFromUint8Array",
+  "sortablejs": "create get mount utils version",
   "preact": "Component Fragment cloneElement createContext createElement createRef h hydrate isValidElement options render toChildArray",
   "preact/hooks": "useCallback useContext useDebugValue useEffect useErrorBoundary useId useImperativeHandle useLayoutEffect useMemo useReducer useRef useState",
   "socket.io-client": "io Socket Manager",

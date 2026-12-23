@@ -7,6 +7,15 @@
 export const FONT_SHEET = '/vendor/fonts/fonts.css';
 export const ICON_SHEET = '/vendor/fonts/icons.css';
 
+/** Looks for a whole page that games are built on, kept in public/vendor/sheets/. */
+const KEPT_SHEETS = [
+  ['Bootstrap', 'bootstrap', /\/bootstrap(?:@[^/]+)?\/(?:[\w.-]+\/)*bootstrap(?:\.rtl)?(?:\.min)?\.css|bootswatch/i],
+  ['Animate.css', 'animate', /\/animate(?:\.css)?(?:@[^/]+)?\/(?:[\w.-]+\/)*animate(?:\.compat)?(?:\.min)?\.css|\/animate\.css(?:@[^/]+)?$/i],
+  ['NES.css', 'nes', /\/nes\.css(?:@[^/]+)?(?:\/|$)|\/nes(?:\.min)?\.css/i]
+];
+export const KEPT_SHEET = /\/vendor\/sheets\/(\w+)\.css/;
+const keptSheet = (href) => KEPT_SHEETS.find(([, , re]) => re.test(href.replace(/[?#].*$/, '')));
+
 const GOOGLE_FONTS = /^(?:https?:)?\/\/fonts\.(?:googleapis|bunny)\.(?:com|net)\/css2?\?([^"'\s)]+)/i;
 const AWESOME = /font-?awesome|\/all(?:\.min)?\.css/i;
 /** Visitor counters and ad scripts: a game loses nothing without them. */
@@ -48,11 +57,18 @@ export function localizeLinks(html, { drop = false } = {}) {
       icons = true;
       return `<link rel="stylesheet" href="${ICON_SHEET}">`;
     }
+    const kept = keptSheet(href);
+    if (kept && /stylesheet/i.test(attr(tag, 'rel') || 'stylesheet')) {
+      swapped.add(kept[0]);
+      return `<link rel="stylesheet" href="/vendor/sheets/${kept[1]}.css">`;
+    }
     return drop ? '' : tag;
   });
   out = out.replace(/@import\s+(?:url\(\s*)?["']?((?:https?:)?\/\/[^"'\s;)]+(?:;[\d.;]+)*[^"'\s;)]*)["']?\s*\)?[^;<]*;?/gi, (all, url) => {
     const google = GOOGLE_FONTS.exec(url);
-    if (!google) return AWESOME.test(url) ? `@import url("${ICON_SHEET}");` : drop ? '' : all;
+    const kept = !google && !AWESOME.test(url) && keptSheet(url);
+    if (kept) swapped.add(kept[0]);
+    if (!google) return kept ? `@import url("/vendor/sheets/${kept[1]}.css");` : AWESOME.test(url) ? `@import url("${ICON_SHEET}");` : drop ? '' : all;
     const names = families(google[1]);
     swapped.add('Google Fonts');
     return names.length ? `@import url("${fontSheet(names)}");` : '';
