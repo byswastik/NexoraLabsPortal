@@ -732,7 +732,13 @@ try {
     db.sqlite.prepare('INSERT INTO run_tokens (jti, game_id, device_id, started_at, used_at) VALUES (?, ?, ?, ?, ?)')
       .run('jti_expired_prune_001', 'neon-drift-3d', 'dev_old_player', now - 2 * 86400000, now - 2 * 86400000);
 
-    const pruned = await pruneExpiredScoreData(db, now);
+    const day = (back) => new Date(now - back * 86400000).toISOString().slice(0, 10);
+    const daily = db.sqlite.prepare('INSERT INTO best_daily_scores (game_id, seed, device_id, player_name, score, achieved_at) VALUES (?, ?, ?, ?, ?, ?)');
+    daily.run('neon-drift-3d', day(31), 'dev_old_player', 'OldPlayer', 1200, now);
+    daily.run('neon-drift-3d', day(3), 'dev_old_player', 'OldPlayer', 1200, now);
+    const pruned = await pruneExpiredScoreData(db, now, 'neon-drift-3d');
+    const days = db.sqlite.prepare("SELECT seed FROM best_daily_scores WHERE device_id = 'dev_old_player'").all().map((r) => r.seed);
+    assert.deepStrictEqual(days, [day(3)], 'Daily boards go after 30 days, not before');
     assert.strictEqual(pruned.prunedScores, 1, '31-day-old scores row must be pruned');
     assert.strictEqual(pruned.prunedTokens, 1, 'Expired run_tokens row must be pruned');
     const remainingScores = db.sqlite.prepare('SELECT COUNT(*) AS cnt FROM scores').get().cnt;

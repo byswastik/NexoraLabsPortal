@@ -163,10 +163,11 @@ async function verifyRunTokenEnvelope(rawToken, secret, expectedGameId, explicit
 }
 
 /**
- * Periodically prunes raw `scores` rows older than 30 days and expired `run_tokens`
- * while preserving materialized `best_scores` and `best_daily_scores`.
+ * Periodically prunes raw `scores` rows older than 30 days, expired `run_tokens`, and this game's
+ * daily boards older than 30 days (one game at a time, so the index does the work and a busy day
+ * does not read the whole table). All-time bests stay.
  */
-export async function pruneExpiredScoreData(db, nowMs = Date.now()) {
+export async function pruneExpiredScoreData(db, nowMs = Date.now(), gameId = '') {
   if (!db) return { prunedScores: 0, prunedTokens: 0 };
   const scoreCutoff = nowMs - SCORE_RETENTION_MS;
   const tokenCutoff = nowMs - MAX_DURATION_MS_FOR_SCORE - 60000;
@@ -182,6 +183,11 @@ export async function pruneExpiredScoreData(db, nowMs = Date.now()) {
     const tokRes = await db.prepare('DELETE FROM run_tokens WHERE started_at < ?').bind(tokenCutoff).run();
     prunedTokens = Number(tokRes?.meta?.changes || 0);
   } catch (_) {}
+
+  if (gameId) {
+    const oldest = new Date(scoreCutoff).toISOString().slice(0, 10);
+    await db.prepare('DELETE FROM best_daily_scores WHERE game_id = ? AND seed < ?').bind(gameId, oldest).run().catch(() => {});
+  }
 
   return { prunedScores, prunedTokens };
 }
@@ -533,7 +539,7 @@ export async function onRequestPost(context) {
 
       if (Math.random() < 0.05) {
         // Keep the isolate alive until the prune finishes instead of letting it be cut off after the response.
-        const prune = pruneExpiredScoreData(db, createdAt).catch(() => {});
+        const prune = pruneExpiredScoreData(db, createdAt, gameId).catch(() => {});
         if (typeof context?.waitUntil === 'function') context.waitUntil(prune);
       }
 

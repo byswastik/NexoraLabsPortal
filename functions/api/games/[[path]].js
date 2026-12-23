@@ -857,7 +857,7 @@ async function handleScore(context, id) {
   }
   if (Math.random() < 0.02) {
     const cutoff = utcDay(now - 7 * 86400000);
-    db.prepare("DELETE FROM best_daily_scores WHERE game_id LIKE 'u:%' AND seed < ?").bind(cutoff).run().catch(() => {});
+    db.prepare('DELETE FROM best_daily_scores WHERE game_id = ? AND seed < ?').bind(`u:${id}`, cutoff).run().catch(() => {});
   }
   return jsonResponse({ ok: true, improved, day });
 }
