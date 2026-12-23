@@ -3370,7 +3370,8 @@ document.addEventListener('fullscreenchange', tell); tell();
           Object.defineProperty(window, 'indexedDB', { configurable: true, get() { throw new DOMException('Access is denied for this document.', 'SecurityError'); } });
         });
         const p = await ctx.newPage();
-        p.on('pageerror', (e) => errors.push(`${new URL(p.url()).pathname}: ${String(e.message).slice(0, 140)}`));
+        // The test browser itself asks every frame for its service worker, and a sandboxed one says no
+        p.on('pageerror', (e) => { if (!/Service worker is disabled because the context is sandboxed/.test(e.message)) errors.push(`${new URL(p.url()).pathname}: ${String(e.message).slice(0, 140)}`); });
         for (const where of ['/', '/explore', '/me', '/favorites', '/jam', '/category/puzzle', '/search?q=touge', '/privacy', `/g/${games.nova}`]) {
           await p.goto(`${ORIGIN}${where}`, { waitUntil: 'networkidle' });
           const words = (await textOf(p, '#app-viewport-mount')).length;
@@ -3515,6 +3516,40 @@ document.addEventListener('fullscreenchange', tell); tell();
       } finally {
         await ctx.close().catch(() => {});
       }
+    });
+
+    await step('A French and a Russian keyboard steer the games, and the caps on the page match', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, serviceWorkers: 'block', locale: 'fr-FR' });
+      try {
+        // Nothing is known of the keyboard at first, so the language of the browser decides
+        await ctx.addInitScript(() => { try { Object.defineProperty(navigator, 'keyboard', { configurable: true, value: undefined }); } catch (_) {} });
+        const p = await ctx.newPage();
+        watchPage(p, 'layout', []);
+        await uploadGame(p, 'paddle-duel.html');
+        await p.waitForTimeout(800);
+        const made = await (await p.$('#nexora-cartridge-frame')).contentFrame();
+        const heard = (code, key) => made.evaluate(([c, k]) => {
+          document.body.dispatchEvent(new KeyboardEvent('keydown', { code: c, key: k, bubbles: true, cancelable: true }));
+          // eslint-disable-next-line no-eval
+          return (0, eval)('Object.keys(keys).filter((x) => keys[x]).join(" ")');
+        }, [code, key]);
+        const up = await heard('KeyW', 'z');
+        const down = await heard('KeyS', 'ы');
+        expect(/\bw\b/.test(up) && !/z/.test(up) && /\bs\b/.test(down), `the game heard "${up}", then "${down}"`);
+        const madeCaps = await p.locator('.cartridge-keys').innerText();
+        expect(/Z/.test(madeCaps) && !/W/.test(madeCaps), `the made game's page says ${madeCaps}`);
+        await p.goto(`${ORIGIN}/fr/game/neon-knight`, { waitUntil: 'networkidle' });
+        const caps = await p.locator('.controls-diagram-card .cyber-keycap:not([data-pad-key])').allInnerTexts();
+        const src = await p.evaluate(() => document.getElementById('nexora-game-frame').src);
+        expect(caps.includes('Q') && !caps.includes('A') && /[?&]kb=azerty/.test(src), `caps ${caps.join(' ')}, game opened with ${src.split('?')[1]}`);
+        // A key that tells: this one is American after all
+        await p.locator('h1').first().click();
+        await p.keyboard.press('KeyW');
+        await p.reload({ waitUntil: 'networkidle' });
+        const after = await p.locator('.controls-diagram-card .cyber-keycap:not([data-pad-key])').allInnerTexts();
+        expect(after.includes('A') && !after.includes('Q'), `after a W the caps still say ${after.join(' ')}`);
+        return `heard ${down}; caps ${caps.slice(0, 6).join(' ')}, later ${after.slice(0, 6).join(' ')}`;
+      } finally { await ctx.close(); }
     });
 
     await step('A game page by keyboard: full screen, Shift keys, Tab past the game, the share card and the board', async () => {

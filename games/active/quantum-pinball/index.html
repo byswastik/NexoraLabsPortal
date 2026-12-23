@@ -3186,7 +3186,7 @@ function drawHints(dt) {
             if (!hintLeftDone) {
                 if (padKey('LB')) drawKeycap(lp.x, lp.y + bob, padKey('LB'), a);
                 else {
-                    drawKeycap(lp.x - 19, lp.y + bob, 'A', a);
+                    drawKeycap(lp.x - 19, lp.y + bob, window.NexoraSDK?.keyLabel?.('A') || 'A', a);
                     drawKeycap(lp.x + 19, lp.y + bob, '←', a);
                 }
                 drawHintLabel(lp.x, lp.y - 30 + bob, 'Left flipper', a);

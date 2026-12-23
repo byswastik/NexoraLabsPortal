@@ -3135,7 +3135,7 @@ function currentHint() {
 }
 
 function hintText(step) {
-  const btn = (b, key) => `<kbd>${window.NexoraSDK?.padLabel?.(b) || key}</kbd>`;
+  const btn = (b, key) => `<kbd>${window.NexoraSDK?.padLabel?.(b) || window.NexoraSDK?.keyLabel?.(key) || key}</kbd>`;
   const kb = inputMode === 'keyboard' || !!window.NexoraSDK?.padLabel?.('A');
   const touch = inputMode === 'touch';
   if (step === 'place') return kb ? `Press ${btn('A', 'Enter')} to place a mirror` : 'Drag a mirror onto the glowing ring';

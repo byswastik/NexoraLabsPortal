@@ -5519,7 +5519,7 @@ function drawHints(dt) {
   } else {
     ctx.font = '700 15px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
     let total = 0;
-    const caps = onPad ? [onPad] : cur.caps;
+    const caps = onPad ? [onPad] : cur.caps.map((c) => window.NexoraSDK?.keyLabel?.(c) || c);
     const widths = caps.map((c) => Math.max(30, ctx.measureText(c).width + 16));
     widths.forEach((w) => { total += w + 6; });
     ctx.font = '700 16px Alegreya, Georgia, "Palatino Linotype", serif';

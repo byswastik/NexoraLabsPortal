@@ -698,6 +698,7 @@ export function initHeader(routerInstance) {
       item.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           e.preventDefault();
+          e.stopPropagation(); // one Escape closes one thing: the list, not the panel it sits in
           setLangMenuOpen(false, false);
           langBtn.focus();
         } else if (e.key === 'Tab') {

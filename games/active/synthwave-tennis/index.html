@@ -3351,7 +3351,8 @@ function drawMoveHint(pl, alpha, keysLabel, isFar) {
   }
   const y = g.y - 150 * u - 26 + bob;
   ctx.font = `900 16px 'Plus Jakarta Sans', system-ui, sans-serif`;
-  const k1 = stick || keysLabel[0], k2 = stick ? '' : keysLabel[1];
+  const cap = (k) => window.NexoraSDK?.keyLabel?.(k) || k;
+  const k1 = stick || cap(keysLabel[0]), k2 = stick ? '' : cap(keysLabel[1]);
   const gap = 8;
   const w1 = Math.max(34, ctx.measureText(k1).width + 16), w2 = stick ? -4 : Math.max(34, ctx.measureText(k2).width + 16);
   ctx.font = `800 15px 'Plus Jakarta Sans', system-ui, sans-serif`;
@@ -3381,7 +3382,8 @@ function drawShotHint(alpha) {
   ctx.textBaseline = 'middle';
   ctx.font = `800 15px 'Plus Jakarta Sans', system-ui, sans-serif`;
   const pad = (b) => window.NexoraSDK?.padLabel?.(b);
-  const parts = [[pad('A') || 'W', 'Topspin'], [pad('B') || 'S', 'Slice'], [pad('X') || 'Q', 'Lob']];
+  const cap = (k) => window.NexoraSDK?.keyLabel?.(k) || k;
+  const parts = [[pad('A') || cap('W'), 'Topspin'], [pad('B') || 'S', 'Slice'], [pad('X') || cap('Q'), 'Lob']];
   const widths = parts.map(p => 34 + 6 + ctx.measureText(p[1]).width);
   const total = widths.reduce((a, b) => a + b, 0) + 14 * (parts.length - 1);
   let x = Math.max(8, Math.min(width - total - 8, g.x - total / 2));

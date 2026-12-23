@@ -5532,6 +5532,12 @@
       return (PAD_LABELS[this._padMake || ''] || {})[button] || button;
     }
 
+    /** The cap a letter key carries on this keyboard: on a French one, W is Z and A is Q. */
+    keyLabel(letter) {
+      if (this._french === undefined) this._french = /[?&]kb=azerty(?:&|$)/.test(window.location.search || '');
+      return (this._french && { W: 'Z', Z: 'W', A: 'Q', Q: 'A' }[letter]) || letter;
+    }
+
     /** Presses, repeats and lets go of keys, as a keyboard does. */
     _padKeys(want) {
       const held = this._pad.held;

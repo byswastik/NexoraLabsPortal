@@ -47,6 +47,7 @@ import {
   DEMO_CARTRIDGE_ID,
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
+import { capFor, takesTyping } from '../utils/keyLayout.js';
 import { fingerFor, fitFor, growFor, isTouchScreen, keyFor, keysInGame, labelFor, paceFor, PLAIN_KEYS, readsTouch, shareOf } from '../cartridge/gameControls.js';
 import { mountTouchPad } from '../cartridge/touchPad.js';
 import { brokenLine, withSavedState, tidySave, saveSlotFor } from '../cartridge/browserStandIns.js';
@@ -644,7 +645,7 @@ export class CartridgePlayView {
           this._reloads.push(now);
           const note = this._note && now - this._note.at < 3000 ? this._note.text : '';
           this._note = null;
-          this._sentHtml = withSavedState(this._pendingCartridgeHtml, this._save, note, isTouchScreen() ? fingerFor(this.cartridge?.html) : null, paceFor(this.cartridge?.html), this._gameLink());
+          this._sentHtml = withSavedState(this._pendingCartridgeHtml, this._save, note, isTouchScreen() ? fingerFor(this.cartridge?.html) : null, paceFor(this.cartridge?.html), this._gameLink(), takesTyping(this.cartridge?.html));
           postToCartridge({ type: 'NEXORA_CARTRIDGE_HOST_LOAD', html: this._sentHtml });
         }
         return;
@@ -1018,7 +1019,7 @@ export class CartridgePlayView {
     if (!keys) return '';
     const hand = ({ move, act }) => [[move.left, move.up, move.down, move.right].filter(Boolean), ...act.map((c) => [c])];
     const groups = [...hand(keys), ...(keys.second ? hand(keys.second) : []), ...keys.aside.map((c) => [c])].filter((g) => g.length);
-    const caps = (g) => `<span class="controls-keycap-cluster">${g.map((c) => `<kbd class="cyber-keycap cyber-keycap--sm">${escapeHtml(labelFor(c))}</kbd>`).join('')}</span>`;
+    const caps = (g) => `<span class="controls-keycap-cluster">${g.map((c) => `<kbd class="cyber-keycap cyber-keycap--sm">${escapeHtml(capFor(labelFor(c)))}</kbd>`).join('')}</span>`;
     return `<p class="cartridge-keys">${escapeHtml(cp('keys'))} <bdi dir="ltr">${groups.map(caps).join('')}</bdi></p>`;
   }
 

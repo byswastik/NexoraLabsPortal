@@ -32,6 +32,34 @@
     };
   });
 
+  // Keys on keyboards that are not laid out like an American one. The same words as in
+  // portal/utils/keyLayout.js, which explains them; tests/test-key-layout.js compares the two.
+  function steadyKeys(win, typed) {
+    var PLACE = { KeyW: 'z', KeyZ: 'w', KeyQ: 'a', KeyA: 'q' };              // French: what the place gives
+    var PRINT = { 'Semicolon,m': 'M', 'KeyY,z': 'Z', 'KeyZ,y': 'Y' };        // French M, German Z and Y
+    function hear(e) {
+      var code = e.code, key = e.key, t = e.target;
+      if (!code || !key || key === 'Dead' || key === 'Unidentified' || key === 'Process') return;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''))) return;
+      var command = e.ctrlKey || e.metaKey || e.altKey;
+      var at = /^Key([A-Z])$/.exec(code), number = /^Digit(\d)$/.exec(code), print = PRINT[code + ',' + key.toLowerCase()];
+      var now = '', then = code;
+      if (at && /[^ -\u024f]/.test(key)) now = at[1];                   // another script: the Latin letter of that key
+      else if (at && !typed && !command && PLACE[code] === key.toLowerCase()) now = at[1];
+      else if (print) { now = print; then = 'Key' + print; }
+      else if (number && !e.shiftKey && !command && !/^\d$/.test(key)) now = number[1];
+      if (!now) return;
+      var big = e.shiftKey !== Boolean(e.getModifierState && e.getModifierState('CapsLock'));
+      var said = number ? now : big ? now : now.toLowerCase();
+      var n = e.type === 'keypress' ? said.charCodeAt(0) : now.charCodeAt(0);
+      var tell = function (name, value) { try { Object.defineProperty(e, name, { configurable: true, value: value }); } catch (_) {} };
+      tell('key', said); tell('code', then); tell('keyCode', n); tell('which', n);
+      if (e.type === 'keypress') tell('charCode', n);
+    }
+    ['keydown', 'keypress', 'keyup'].forEach(function (type) { win.addEventListener(type, hear, true); });
+  }
+  if (global.addEventListener) steadyKeys(global, Boolean(doc.documentElement && doc.documentElement.hasAttribute && doc.documentElement.hasAttribute('data-typed')));
+
   const LANGS = ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
   const query = (global.location && global.location.search) || '';
   const m = /[?&]lang=([a-z-]{2,5})(?:&|$)/i.exec(query);
@@ -39,6 +67,7 @@
   const api = global.NexoraLang = { lang: LANGS.includes(lang) ? lang : 'en', t: (s) => s, add() {} };
   if (api.lang === 'en' || /[?&]preview=1(?:&|$)/.test(query)) { api.lang = 'en'; return; }
 
+  const FRENCH_KEYS = api.lang === 'fr' && /[?&]kb=azerty(?:&|$)/.test(query);
   const RTL = api.lang === 'ar';
   const RLM = '\u200f';
   const NUM = /\d+(?:[.,:]\d+)*/g;
@@ -97,6 +126,9 @@
   const localNumbers = (s) => (THOUSANDS && s.indexOf(',') > 0
     ? s.replace(GROUPED, (all, before, figure) => before + figure.replace(/,/g, THOUSANDS)) : s);
 
+  const SWAPPED = { W: 'Z', A: 'Q', Z: 'W' };
+  const frenchKeys = (s) => s.replace(/\bWASD\b/g, 'ZQSD').replace(/(^|[^A-Za-z\u00c0-\u017f])([WAZ])(?![A-Za-z\u00c0-\u017f])/g, (all, before, k) => before + SWAPPED[k]);
+
   /** The player's words for an English line, or the line itself. */
   api.t = function (text) {
     if (typeof text !== 'string' || text.length < 2 || text.length > 400) return text;
@@ -111,6 +143,7 @@
         out = lead + (RTL ? RLM + hit + RLM : hit) + tail;
       }
     }
+    if (FRENCH_KEYS && /\bW A S D\b|\bWASD\b|\bA and D\b|\bShift or Z\b/.test(text)) out = frenchKeys(out);
     out = localNumbers(out);
     if (missed && out === text && /[a-z]{2}/.test(text) && missed.size < 400) missed.add(text.trim());
     if (seen.size > 1500) seen.clear();

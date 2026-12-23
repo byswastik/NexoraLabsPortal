@@ -42,12 +42,13 @@ import { isModalOpen } from '../utils/a11y.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { icon } from '../utils/icons.js';
 import { padMake, padName, padWords, currentPadMake } from '../utils/padNames.js';
+import { capFor, keyLayout, withCaps } from '../utils/keyLayout.js';
 import { StarRoad } from '../utils/starRoad.js';
 
-/** The game opens in the player's language (games/shared/nexora-lang.js); English needs no word list. */
+/** The game opens in the player's language and names the keys on their keyboard (games/shared/nexora-lang.js). */
 const gameLangParam = () => {
   const locale = i18n.getLocale();
-  return locale && locale !== 'en' ? `&lang=${encodeURIComponent(locale)}` : '';
+  return (locale && locale !== 'en' ? `&lang=${encodeURIComponent(locale)}` : '') + (keyLayout() ? `&kb=${keyLayout()}` : '');
 };
 
 function computeDailySeed4(gameId = 'nx') {
@@ -244,7 +245,7 @@ export class GamePlayerView {
     const local = this._localControls();
     const own = this.game.controls || {};
     const tidy = (t) => String(t || '').trim().replace(/[.。]+$/, '');
-    const keys = tidy(local.summary || own.summary);
+    const keys = withCaps(tidy(local.summary || own.summary));
     const touch = tidy(local.touch || own.touch);
     if (keys && touch && keys !== touch) return `${keys}. ${i18n.t('common.player_controls.touchscreen_mobile')}: ${touch}`;
     return keys || touch || tidy(i18n.t('player.tap_drag'));
@@ -565,7 +566,7 @@ export class GamePlayerView {
             <div class="controls-binding-list">
               ${kb.map((b, i) => `
                 <div class="controls-binding-row">
-                  <div class="controls-keycap-cluster">${b.keys.map(k => `<kbd class="cyber-keycap">${escapeHtml(k)}</kbd>`).join('')}</div>
+                  <div class="controls-keycap-cluster">${b.keys.map(k => `<kbd class="cyber-keycap">${escapeHtml(capFor(k))}</kbd>`).join('')}</div>
                   <span class="controls-binding-label">${escapeHtml(localControls.bindings[i] || b.label)}</span>
                 </div>
               `).join('')}
@@ -1201,6 +1202,7 @@ export class GamePlayerView {
     if (skipCanvasBtn) {
       skipCanvasBtn.addEventListener('click', (e) => {
         e.preventDefault();
+        e.stopPropagation(); // a click on the stage around it hands the keys to the game
         const targetBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
         if (targetBtn && typeof targetBtn.focus === 'function') {
           targetBtn.focus();

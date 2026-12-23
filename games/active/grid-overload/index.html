@@ -3949,7 +3949,8 @@
       ctx.fillText('Move with the stick', cx, cy);
     } else if (hint.stage === 0 && inputMode === 'keys') {
       const k = 30, gap = 5;
-      const cap = (x, y, label, lit) => {
+      const cap = (x, y, key, lit) => {
+        const label = window.NexoraSDK?.keyLabel?.(key) || key;
         ctx.fillStyle = lit ? '#ffc83d' : 'rgba(4, 19, 28, 0.85)';
         ctx.strokeStyle = '#fff4dc';
         ctx.lineWidth = 2;

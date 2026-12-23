@@ -7,9 +7,10 @@
  * A finger also gets to be a mouse for games that know nothing else, and the page around the frame
  * hears how much room the game takes, so it can show it whole.
  *
- * SAVE_SLOT, NOTE_SLOT, FINGER_SLOT, PACE_SLOT and LINK_SLOT are filled in by withSavedState() each time the game starts.
+ * SAVE_SLOT, NOTE_SLOT, FINGER_SLOT, PACE_SLOT, LINK_SLOT and TYPED_SLOT are filled in by withSavedState() each time the game starts.
  */
 import { GAME_DATABASE_SCRIPT } from './gameDatabase.js';
+import { steadyKeys } from '../utils/keyLayout.js';
 
 export const MAX_SAVE_CHARS = 200_000;
 const SAVE_SLOT = '/*nexora-save*/{}';
@@ -17,11 +18,14 @@ const NOTE_SLOT = '/*nexora-note*/""';
 const FINGER_SLOT = '/*nexora-finger*/null';
 const PACE_SLOT = '/*nexora-pace*/0';
 const LINK_SLOT = '/*nexora-link*/""';
+const TYPED_SLOT = '/*nexora-typed*/false';
 
 export const STAND_INS_SCRIPT = `<script>
 (function () {
   'use strict';
   var LIMIT = ${MAX_SAVE_CHARS};
+  // First in line for every key, so the game hears the one it asked for on any keyboard
+  (${steadyKeys.toString()})(window, ${TYPED_SLOT});
   function tell(type, payload) {
     try { window.parent.postMessage({ type: type, payload: payload }, '*'); } catch (_) {}
   }
@@ -848,8 +852,8 @@ export function tidySave(data) {
 
 /**
  * The compiled document with the player's save and a message that outlived a reload written in, and
- * what a finger has to stand in for (fingerFor() in gameControls.js).
+ * what a finger has to stand in for (fingerFor() in gameControls.js). `typed`: the game takes words (takesTyping()).
  */
-export function withSavedState(html, save, note = '', finger = null, pace = 0, link = '') {
-  return html.replace(SAVE_SLOT, () => literal(tidySave(save))).replace(NOTE_SLOT, () => literal(String(note))).replace(FINGER_SLOT, () => literal(finger)).replace(PACE_SLOT, () => literal(Number(pace) || 0)).replace(LINK_SLOT, () => literal(String(link)));
+export function withSavedState(html, save, note = '', finger = null, pace = 0, link = '', typed = false) {
+  return html.replace(SAVE_SLOT, () => literal(tidySave(save))).replace(NOTE_SLOT, () => literal(String(note))).replace(FINGER_SLOT, () => literal(finger)).replace(PACE_SLOT, () => literal(Number(pace) || 0)).replace(LINK_SLOT, () => literal(String(link))).replace(TYPED_SLOT, () => literal(Boolean(typed)));
 }
