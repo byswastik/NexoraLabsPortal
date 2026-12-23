@@ -19,6 +19,7 @@ import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from '../components/Toast.js';
+import { offerTools } from '../creator/toolLinks.js';
 import { i18n } from '../utils/i18n.js';
 import { STARTER_PROMPT } from '../creator/starterPrompt.js';
 import { copyText } from '../utils/clipboard.js';
@@ -416,7 +417,9 @@ export class CartridgePlayView {
               <h2 class="player-section-subhead">${escapeHtml(cp('problem_title'))}</h2>
               <p class="player-sheet-body" dir="auto" id="cartridge-problem-text"></p>
             </div>
-            <button type="button" class="btn-cyber" id="cartridge-problem-btn">${escapeHtml(cp('problem_copy'))}</button>
+            <div class="creator-nudge-actions">
+              <button type="button" class="btn-cyber" id="cartridge-problem-btn">${escapeHtml(cp('problem_copy'))}</button>
+            </div>
           </section>
         ` : ''}
         ${game && hasLiveBanner('game-below') ? `
@@ -669,7 +672,7 @@ export class CartridgePlayView {
     window.addEventListener('message', this._messageHandler);
 
     if (game) this._initCreatorGame(game);
-    document.querySelectorAll('[data-remix]').forEach((btn) => btn.addEventListener('click', async () => {
+    const remix = async (wish = '') => {
       const { RemixSheet } = await import('../creator/RemixSheet.js');
       new RemixSheet().open({
         game: game || {
@@ -680,17 +683,25 @@ export class CartridgePlayView {
           remixOf: this.cartridge.remixOf || null
         },
         html: this.cartridge.html,
+        wish,
         onReady: (id) => {
           const to = `/cartridge/${encodeURIComponent(id)}`;
           if (this.router?.navigateTo) this.router.navigateTo(to);
           else window.location.href = to;
         }
       });
-    }));
+    };
+    document.querySelectorAll('[data-remix]').forEach((btn) => btn.addEventListener('click', () => remix()));
     this._initPublishButtons();
-    document.getElementById('cartridge-problem-btn')?.addEventListener('click', async () => {
-      const copied = await copyText(cp(`${this._outside || 'problem'}_prompt`, { error: this._problem || '' }));
+    const problemBtn = document.getElementById('cartridge-problem-btn');
+    problemBtn?.addEventListener('click', async () => {
+      const words = cp(`${this._outside || 'problem'}_prompt`, { error: this._problem || '' });
+      const copied = await copyText(words);
       showToast(copied ? cp('problem_copied') : i18n.t('cpub.prompt_copy_failed'));
+      // The repaired file comes back the way a change does
+      if (game || document.getElementById('cartridge-fixed-btn')) return;
+      problemBtn.insertAdjacentHTML('afterend', `<button type="button" class="btn-cyber-outline" id="cartridge-fixed-btn">${escapeHtml(i18n.t('remix.back'))}</button>`);
+      document.getElementById('cartridge-fixed-btn').addEventListener('click', () => remix(words.slice(0, 2000)));
     });
 
     // Save to local IndexedDB Vault
@@ -1087,6 +1098,7 @@ export class CartridgePlayView {
       promptCopy.addEventListener('click', async () => {
         const ok = await copyText(game.prompt);
         showToast(ok ? i18n.t('cpub.prompt_copied') : i18n.t('cpub.prompt_copy_failed'));
+        if (ok) offerTools(promptCopy.parentElement);
       });
     }
     const promptRemix = document.getElementById('creator-prompt-remix');
@@ -1095,6 +1107,7 @@ export class CartridgePlayView {
         // NexoraPlay's rules first (one file, no network, reportScore), then this game's idea.
         const ok = await copyText(`${STARTER_PROMPT}${game.prompt}`);
         showToast(ok ? i18n.t('cpub.prompt_remixed') : i18n.t('cpub.prompt_copy_failed'));
+        if (ok) offerTools(promptRemix.parentElement);
       });
     }
     const keepBtn = document.getElementById('cartridge-keep-btn');

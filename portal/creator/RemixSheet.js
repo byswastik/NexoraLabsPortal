@@ -10,6 +10,7 @@ import { copyText } from '../utils/clipboard.js';
 import { downloadText } from '../utils/download.js';
 import { saveCartridge } from '../cartridge/cartridgeVault.js';
 import { GAME_FILE_TYPES } from './fileTypes.js';
+import { offerTools } from './toolLinks.js';
 import { i18n } from '../utils/i18n.js';
 
 const rt = (key, params) => i18n.t(`remix.${key}`, params);
@@ -32,8 +33,11 @@ ${file ? `The game is in the file I attached: ${file}` : `The game:\n\n\`\`\`htm
 const slug = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'game';
 
 export class RemixSheet {
-  /** @param {{ game: object, html: string, onReady: (id: string) => void }} what */
-  open({ game, html, onReady }) {
+  /**
+   * @param {{ game: object, html: string, wish?: string, onReady: (id: string) => void }} what
+   * `wish` is what the player has just copied for the tool: the sheet then waits for the answer.
+   */
+  open({ game, html, wish = '', onReady }) {
     this.game = game;
     this.html = html;
     this.onReady = onReady;
@@ -54,7 +58,7 @@ export class RemixSheet {
         <section class="remix-step">
           <label class="creator-field">
             <span class="creator-field-label"><span class="remix-number" aria-hidden="true">1</span>${escapeHtml(rt('wish'))}</span>
-            <textarea id="remix-wish" rows="3" maxlength="1000" dir="auto" placeholder="${escapeAttribute(rt('wish_ph'))}"></textarea>
+            <textarea id="remix-wish" rows="3" maxlength="2000" dir="auto" placeholder="${escapeAttribute(rt('wish_ph'))}">${escapeHtml(wish)}</textarea>
           </label>
           <div class="creator-tool-chips remix-ideas" role="group" aria-label="${escapeAttribute(rt('ideas'))}">
             ${['idea_space', 'idea_hard', 'idea_boss', 'idea_two'].map((k) => `<button type="button" class="creator-filter-chip" data-idea="${escapeAttribute(rt(k))}">${escapeHtml(rt(k))}</button>`).join('')}
@@ -79,7 +83,7 @@ export class RemixSheet {
     document.body.appendChild(el);
     this.element = el;
     this._bind();
-    this._trap = new FocusTrap(el, { initialFocus: () => el.querySelector('#remix-wish'), onEscape: () => this.close(), returnFocus: true });
+    this._trap = new FocusTrap(el, { initialFocus: () => el.querySelector(wish ? '#remix-code' : '#remix-wish'), onEscape: () => this.close(), returnFocus: true });
     this._trap.activate();
     this._leave = () => this.close();
     window.addEventListener('popstate', this._leave);
@@ -116,6 +120,7 @@ export class RemixSheet {
       const copied = await copyText(remixRequest({ title: this.game.title, author: this.game.author, wish: wish.value.trim(), html: this.html, file, own: this.game.own }));
       if (long) downloadText(file, this.html, 'text/html');
       this._status(copied ? rt(long ? 'copied_file' : 'copied') : i18n.t('cpub.prompt_copy_failed'), copied ? 'info' : 'error', '#remix-copied');
+      if (copied) offerTools(el.querySelector('#remix-copied'));
     });
     el.querySelector('#remix-file-btn').addEventListener('click', () => el.querySelector('#remix-file').click());
     el.querySelector('#remix-file').addEventListener('change', (e) => {

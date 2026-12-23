@@ -18,6 +18,7 @@ import { readPlayedGames, clearPlayedGames } from './playedGames.js';
 import { renderCreatorGameCard } from './creatorCards.js';
 import { renderCreatorResumeTile } from '../components/ResumeTile.js';
 import { renderStarters } from './starters.js';
+import { offerTools } from './toolLinks.js';
 import { i18n } from '../utils/i18n.js';
 
 const TOOL_NAMES = GAME_TOOLS.filter(t => t.id !== 'other').map(t => t.label);
@@ -130,6 +131,7 @@ export function initHomeHero(router) {
       const ok = await copyToClipboard(STARTER_PROMPT);
       if (ok) {
         showToast(ct('prompt_copied'));
+        offerTools(e.target.closest('.byog-hero-actions'));
       } else {
         pasteForm.classList.remove('hidden');
         const ta = pasteForm.querySelector('textarea');

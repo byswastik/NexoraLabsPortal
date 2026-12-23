@@ -293,6 +293,8 @@ async function run() {
       await page.waitForTimeout(400);
       const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
       expect(clip.length > 200, `clipboard has ${clip.length} chars`);
+      await page.locator('.byog-hero .tool-links').scrollIntoViewIfNeeded();
+      await shot(page, 'home-prompt-copied');
       return `${clip.length} chars`;
     });
 
@@ -628,6 +630,18 @@ async function run() {
         const copied = await page.evaluate(() => navigator.clipboard.readText());
         expect(copied.includes('null') && copied.includes(code), `the copied words: ${JSON.stringify(copied)}`);
       }
+      // The AI's answer goes in right there, and the repaired game plays
+      await page.click('#cartridge-fixed-btn');
+      await page.waitForSelector('#remix-sheet #remix-code', { timeout: 8000 });
+      expect((await page.inputValue('#remix-wish')).includes('error'), 'the sheet does not know what was wrong');
+      await shot(page, 'made-problem-back');
+      await page.fill('#remix-code', `Fixed!\n\`\`\`html\n<!DOCTYPE html>\n<html>\n<head><title>Broken Board</title></head>\n<body>\n<canvas id="board"></canvas>\n<script>\n${code.replace('gameBoard', 'board')}\nboard.fillRect(0, 0, 50, 50);\n</script>\n</body>\n</html>\n\`\`\``);
+      const broken = page.url();
+      await page.click('#remix-back button[type="submit"]');
+      await page.waitForURL((url) => String(url) !== broken, { timeout: 15000 });
+      await page.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
+      await page.waitForTimeout(2500);
+      expect(!(await page.locator('#cartridge-problem').isVisible()), 'the repaired game still reports an error');
       await page.goto(`${ORIGIN}/cartridge/${games.phaserLocal}`, { waitUntil: 'networkidle' });
       return await page.title();
     });
@@ -1443,6 +1457,7 @@ async function run() {
       await p2.click('#remix-copy');
       await p2.waitForTimeout(400);
       expect((await textOf(p2, '#remix-copied')).startsWith('Copied'), `after copying: ${await textOf(p2, '#remix-copied')}`);
+      expect((await p2.locator('#remix-sheet .tool-link').count()) === 3, 'no links to the AI tools after copying');
       await shot(p2, 'remix-sheet');
       const before = fs.readFileSync(path.join(fixtures, 'sky-hopper.html'), 'utf8');
       const after = `Sure! Here is the changed game:\n\n\`\`\`html\n${before.replace(/<title>[^<]*<\/title>/, '<title>Star Hopper</title>').replace(/#[0-9a-f]{6}/i, '#1b0b3a')}\n\`\`\`\n`;

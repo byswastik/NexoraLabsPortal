@@ -613,6 +613,7 @@ export default {
     }
   },
   "creator": {
+    "open_tool": "Pégalo en",
     "hero_eyebrow": "Para juegos hechos con {tools} y otras herramientas de IA",
     "hero_title": "¿Hiciste un juego con IA? Dale un hogar.",
     "hero_sub": "Suelta lo que te dio tu IA y juégalo en un espacio protegido; luego publícalo y tendrás un enlace con partidas, me gusta y una tabla diaria. En el móvil, los juegos de teclado reciben botones. Gratis y sin cuenta.",

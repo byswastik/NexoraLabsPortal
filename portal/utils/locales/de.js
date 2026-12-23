@@ -613,6 +613,7 @@ export default {
     }
   },
   "creator": {
+    "open_tool": "Einfügen in",
     "hero_eyebrow": "Für Spiele, die mit {tools} und anderen KI-Tools gemacht wurden",
     "hero_title": "Ein Spiel mit KI gemacht? Gib ihm ein Zuhause.",
     "hero_sub": "Zieh herein, was deine KI dir gegeben hat, und spiel es in einem abgeschotteten Bereich. Danach veröffentlichst du es und bekommst einen Link mit Spielzahlen, Likes und Tagesrangliste. Auf dem Handy bekommen Tastaturspiele eigene Knöpfe. Kostenlos, ohne Konto.",

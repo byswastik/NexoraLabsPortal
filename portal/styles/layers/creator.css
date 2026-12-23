@@ -1241,6 +1241,48 @@
     padding: 18px 22px;
   }
 
+  /* Copied: where to paste it */
+  .tool-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 0;
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+  }
+
+  .remix-step .tool-links {
+    margin-top: 0;
+  }
+
+  .search-empty .tool-links {
+    justify-content: center;
+  }
+
+  .tool-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 4px 12px;
+    font-weight: 700;
+    color: var(--text-high);
+    text-decoration: none;
+    border: var(--border-subtle);
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface);
+  }
+
+  .tool-link:hover {
+    border-color: var(--accent-primary);
+  }
+
+  .tool-link:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
   .creator-nudge-actions {
     display: flex;
     flex-wrap: wrap;

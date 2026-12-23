@@ -9,6 +9,7 @@
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { renderStarters } from '../creator/starters.js';
+import { offerTools } from '../creator/toolLinks.js';
 import { i18n } from '../utils/i18n.js';
 import { currentJam, jamById, pastJams, JAM_THEME_WORDS_EN } from '../../shared/jams.js';
 import { STARTER_PROMPT } from '../creator/starterPrompt.js';
@@ -128,6 +129,7 @@ export class JamView {
       showToast(ok
         ? jt('prompt_copied', undefined, 'Copied. Add your idea at the end and paste it into any AI tool.')
         : i18n.t('cpub.prompt_copy_failed'));
+      if (ok) offerTools(document.querySelector('.jam-actions'));
     });
     const token = (this._token = (this._token || 0) + 1);
     const res = await listJamEntries(this.jam.id);

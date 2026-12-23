@@ -613,6 +613,7 @@ export default {
     }
   },
   "creator": {
+    "open_tool": "Colle-le dans",
     "hero_eyebrow": "Pour les jeux faits avec {tools} et d'autres outils d'IA",
     "hero_title": "Tu as fait un jeu avec l'IA ? Donne-lui un foyer.",
     "hero_sub": "Dépose ce que ton IA t'a donné et joue dans un espace protégé, puis publie-le : tu auras un lien avec parties, j'aime et classement du jour. Sur téléphone, les jeux au clavier reçoivent des boutons. Gratuit, sans compte.",

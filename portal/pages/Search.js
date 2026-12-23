@@ -12,6 +12,7 @@ import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { SITE_CONFIG } from '../../site.config.js';
 import { announcer } from '../utils/a11y.js';
+import { offerTools } from '../creator/toolLinks.js';
 import { i18n } from '../utils/i18n.js';
 import { listGames } from '../creator/gamesApi.js';
 import { renderCreatorGrid } from '../creator/creatorCards.js';
@@ -114,6 +115,7 @@ export class SearchView {
         const prompt = `${STARTER_PROMPT}${this.query}`;
         if (await copyText(prompt)) {
           showToast(i18n.t('pages.search_make_copied'));
+          offerTools(empty.querySelector('.search-empty-actions'));
           return;
         }
         const box = empty.querySelector('#search-make-text');

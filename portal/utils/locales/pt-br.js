@@ -613,6 +613,7 @@ export default {
     }
   },
   "creator": {
+    "open_tool": "Cole em",
     "hero_eyebrow": "Para jogos feitos com {tools} e outras ferramentas de IA",
     "hero_title": "Fez um jogo com IA? Dê uma casa a ele.",
     "hero_sub": "Solte o que sua IA entregou e jogue em um espaço protegido; depois publique e ganhe um link com partidas, curtidas e um placar diário. No celular, jogos de teclado ganham botões. Grátis e sem conta.",

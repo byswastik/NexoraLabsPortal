@@ -617,6 +617,7 @@ export default {
     "more_for_plural": "{count} more stars to reach {title}."
   },
   "creator": {
+    "open_tool": "Paste it into",
     "hero_eyebrow": "For games made with {tools} and other AI tools",
     "hero_title": "Made a game with AI? Give it a home.",
     "hero_sub": "Drop what your AI gave you and play it in a locked-down sandbox, then publish it for a link with plays, likes and a daily score board. On a phone, keyboard games get buttons. Free, no account.",
