@@ -30,6 +30,7 @@ export function tidySavedState(storage) {
   for (const key of OBJECTS) {
     check(key, (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : undefined));
   }
+  check('nexora_daily_quests', (v) => (v && Array.isArray(v.quests) && v.quests.every((q) => q && q.id) ? v : undefined));
   return dropped;
 }
 

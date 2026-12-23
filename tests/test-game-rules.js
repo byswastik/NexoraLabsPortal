@@ -149,11 +149,11 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   const { tidySavedState } = await import('../portal/utils/savedState.js');
   const kept = new Map([
     ['nexora_favorites', '["neon-chess",null,4]'], ['nexora_recent_games', '{"a":1}'], ['nexora_badges', '["first"]'],
-    ['nexora_user_profile', '{"username":"Sam"'], ['nexora_category_affinity', '[]'], ['nexora_other', 'left alone']
+    ['nexora_user_profile', '{"username":"Sam"'], ['nexora_category_affinity', '[]'], ['nexora_daily_quests', '{"date":"2999-01-01"}'], ['nexora_other', 'left alone']
   ]);
   const dropped = tidySavedState({ getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) });
   assert.deepStrictEqual([...kept], [['nexora_favorites', '["neon-chess"]'], ['nexora_badges', '["first"]'], ['nexora_other', 'left alone']]);
-  assert.strictEqual(dropped.length, 4);
+  assert.strictEqual(dropped.length, 5);
   console.log('✔ [PASS] The portal drops a damaged list or profile and keeps the rest');
 }
 console.log('\n--- GAME RULES CHECKS PASSED ---');
