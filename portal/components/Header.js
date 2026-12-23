@@ -6,7 +6,7 @@ import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n, SUPPORTED_LOCALES } from '../utils/i18n.js';
-import { announcer } from '../utils/a11y.js';
+import { announcer, onBack } from '../utils/a11y.js';
 import { icon } from '../utils/icons.js';
 
 function categoryName(category) {
@@ -562,8 +562,11 @@ export function initHeader(routerInstance) {
     const drawerCloseBtn = document.getElementById('sidebar-drawer-close');
     let lastDrawerOpener = null;
 
+    let letGoOfBack = null;
     const closeDrawer = (restoreFocus = false) => {
       if (!sidebar.classList.contains('open')) return;
+      letGoOfBack?.();
+      letGoOfBack = null;
       sidebar.classList.remove('open');
       if (backdrop) backdrop.classList.remove('open');
       if (vaultBtn) vaultBtn.setAttribute('aria-expanded', 'false');
@@ -575,6 +578,8 @@ export function initHeader(routerInstance) {
 
     const toggleDrawer = (triggerBtn) => {
       lastDrawerOpener = triggerBtn;
+      if (sidebar.classList.contains('open')) return closeDrawer(true);
+      letGoOfBack = onBack(() => closeDrawer(true));
       const isOpen = sidebar.classList.toggle('open');
       if (backdrop) backdrop.classList.toggle('open', isOpen);
       if (vaultBtn) vaultBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');

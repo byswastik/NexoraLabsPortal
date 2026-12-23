@@ -173,10 +173,33 @@ function updateGlobalInertState() {
 }
 
 /**
+ * Something that opened over the page closes with the Back button of an Android phone, before the page does.
+ * Where a browser cannot tell (an iPhone's swipe back), it closes as the page changes, so nothing stays open
+ * over the page that comes. Returns what to call once it is closed.
+ */
+export function onBack(close) {
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return () => {};
+  let watcher = null;
+  try {
+    if (window.CloseWatcher) {
+      watcher = new window.CloseWatcher();
+      watcher.onclose = () => close();
+    }
+  } catch (_) { watcher = null; }
+  const moved = () => close();
+  window.addEventListener('popstate', moved);
+  return () => {
+    watcher?.destroy();
+    window.removeEventListener('popstate', moved);
+  };
+}
+
+/**
  * Universal Modal Focus Trap Primitive
  * Uses clean container-edge Tab wrapping without focus-stealing sentinel bounce loops.
  */
 export class FocusTrap {
+
   constructor(element, options = {}) {
     this.element = element;
     this.options = {
@@ -228,6 +251,8 @@ export class FocusTrap {
       document.addEventListener('keydown', this.keydownHandler, true);
       document.addEventListener('focusin', this.focusinHandler, true);
     }
+
+    if (typeof this.options.onEscape === 'function') this._letGoOfBack = onBack(() => { if (this.isActive) this.options.onEscape(); });
 
     // 3. Set initial focus synchronously (with post-frame check for animated mounts)
     this.focusInitial();
@@ -360,6 +385,8 @@ export class FocusTrap {
   deactivate({ restoreFocus = true } = {}) {
     if (!this.isActive) return;
     this.isActive = false;
+    this._letGoOfBack?.();
+    this._letGoOfBack = null;
 
     if (this._initialFocusRaf !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(this._initialFocusRaf);

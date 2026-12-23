@@ -2345,6 +2345,42 @@ document.addEventListener('fullscreenchange', tell); tell();
       await m.keyboard.press('Escape');
       await m.waitForTimeout(300);
     });
+    await step('Phone: the Back button closes a window, and none stays over the page before', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: ENGINE !== 'firefox', hasTouch: true });
+      try {
+        await ctx.addInitScript(() => {
+          window.__backs = [];
+          window.CloseWatcher = class { constructor() { window.__backs.push(this); } destroy() { window.__backs = window.__backs.filter((w) => w !== this); } };
+        });
+        const p = await ctx.newPage();
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await p.locator('a[href="/explore"][data-link]:visible').first().click();
+        await p.waitForURL(/\/explore/, { timeout: 8000 });
+        const done = [];
+        for (const [name, open, box] of [
+          ['quests', () => window.openDailyQuests(), '#daily-quests-modal'],
+          ['profile', () => window.openProfileModal(), '#profile-modal'],
+          ['studio', () => window.openCartridgeStudio(), '#cartridge-studio-modal'],
+          ['menu', () => document.getElementById('header-vault-btn').click(), '#sidebar-node']]) {
+          const isOpen = () => p.evaluate((sel) => { const el = document.querySelector(sel); return Boolean(el) && (sel === '#sidebar-node' ? el.classList.contains('open') : sel === '#daily-quests-modal' ? window.dailyQuestsModal.isOpen() : !el.classList.contains('hidden')); }, box);
+          await p.evaluate(open);
+          await p.waitForTimeout(700);
+          expect(await isOpen(), `${name} did not open`);
+          const heard = await p.evaluate(() => { const w = window.__backs.at(-1); if (!w) return false; w.onclose?.(); return true; });
+          await p.waitForTimeout(400);
+          expect(heard && !(await isOpen()), `Back does not close ${name}`);
+          done.push(name);
+        }
+        await p.evaluate(() => window.openDailyQuests());
+        await p.waitForTimeout(600);
+        await p.goBack();
+        await p.waitForTimeout(900);
+        expect(await p.evaluate(() => !window.dailyQuestsModal.isOpen()), 'the quests stayed open over the page before');
+        return done.join(', ');
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
     await step('Phone: menu', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await m.locator('#header-vault-btn').click();
