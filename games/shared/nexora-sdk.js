@@ -5033,14 +5033,32 @@
         'PageUp', 'PageDown', 'Home', 'End'
       ]);
 
+      let tabAt = -1e4;
+      const onFocusIn = (e) => { this._focused = { el: e.target, at: performance.now(), byTab: performance.now() - tabAt < 120 }; };
+      const onPoint = (e) => { this._pointed = e.target && e.target.closest ? e.target.closest('button') : null; };
+      window.addEventListener('focusin', onFocusIn, true);
+      window.addEventListener('pointerdown', onPoint, { capture: true, passive: true });
+      this.eventListeners.push({ target: window, type: 'focusin', fn: onFocusIn, options: { capture: true } });
+      this.eventListeners.push({ target: window, type: 'pointerdown', fn: onPoint, options: { capture: true } });
+
       const onKeyDown = (e) => {
+        if (e.key === 'Tab') tabAt = performance.now();
         const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) {
           return;
         }
 
-        // Prevent focused <button> inside hidden/active game overlays from being re-clicked by Space/Enter
+        // Enter and Space press the button a menu put the player on, or one they reached with Tab.
+        // Any other focused button (the Play just clicked, one on a hidden card) keeps no keys to itself.
         if ((e.key === ' ' || e.key === 'Enter') && tag === 'BUTTON') {
+          const f = this._focused && this._focused.el === e.target ? this._focused : null;
+          const reached = Boolean(f && f.byTab);
+          if (e.isTrusted && this._padSeen(e.target) && (reached || (e.target !== this._pointed && this._padMenuOpen()))) {
+            e.stopImmediatePropagation(); // the browser presses it; the game must not act on the key as well
+            // A key still held or hammered from the game is no answer to a card that has only just opened
+            if (e.repeat || (!reached && f && performance.now() - f.at < 400)) e.preventDefault();
+            return;
+          }
           try { e.target.blur(); } catch (_) {}
         }
 

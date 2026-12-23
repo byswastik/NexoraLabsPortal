@@ -132,6 +132,18 @@ async function play(browser, id) {
     if (await esc('Escape')) throw new Error('Esc again does not go on');
     if (!(await esc('Escape'))) throw new Error('Esc opens no menu the second time');
     if (await esc('Enter')) throw new Error('Enter on Resume does not go on');
+    step = 'Tab and Enter work a button in the menu';
+    if (!(await esc('Escape'))) throw new Error('Esc opens no menu the third time');
+    const at = () => frame.evaluate(() => { const b = document.activeElement; return `${b?.id || ''} ${(b?.innerText || b?.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ')}`; });
+    let sound = '';
+    for (let i = 0; i < 9 && !/sound/i.test(sound); i++) { await page.keyboard.press('Tab'); await page.waitForTimeout(60); sound = await at(); }
+    if (!/sound/i.test(sound)) throw new Error(`Tab does not reach Sound, it stands on "${sound}"`);
+    if (!(await esc('Enter'))) throw new Error('Enter on Sound closed the menu');
+    const flipped = await at();
+    if (flipped === sound || !/sound/i.test(flipped)) throw new Error(`Enter on "${sound}" left "${flipped}"`);
+    await esc('Space');
+    if (await at() !== sound) throw new Error(`Space did not turn it back: "${await at()}"`);
+    if (await esc('Escape')) throw new Error('Esc does not close the menu after Tab');
     if (await page.getAttribute('#ctrl-mute-btn', 'aria-pressed') === 'true') throw new Error('Enter muted the page');
     if (/^(neon-drift-3d|neon-knight|pixel-gridiron|retro-blocks|cyber-drifter-2099|quantum-pinball)$/.test(id)) {
       step = 'Shift with S stays in the game';
