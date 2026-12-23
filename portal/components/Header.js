@@ -6,7 +6,7 @@ import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n, SUPPORTED_LOCALES } from '../utils/i18n.js';
-import { announcer, onBack } from '../utils/a11y.js';
+import { announcer, isModalOpen, onBack } from '../utils/a11y.js';
 import { icon } from '../utils/icons.js';
 
 function categoryName(category) {
@@ -485,7 +485,9 @@ export function initHeader(routerInstance) {
       window.removeEventListener('keydown', window._nexoraHeaderKeyHandler);
     }
     window._nexoraHeaderKeyHandler = (e) => {
-      if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+      // Not under an open window, and not Ctrl+/ or Alt+/, which are the browser's.
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.defaultPrevented && !isModalOpen()
+        && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
         e.preventDefault();
         searchInput.focus();
         searchInput.select();
@@ -686,7 +688,10 @@ export function initHeader(routerInstance) {
           }
         }
         setLangMenuOpen(false, false);
-        langBtn.focus();
+        // A new language draws the header anew, with this list's panel closed: the button that opens
+        // the panel takes the focus then.
+        if (langBtn.isConnected) langBtn.focus();
+        else document.getElementById('header-prefs-btn')?.focus();
       });
 
       item.addEventListener('keydown', (e) => {
@@ -721,53 +726,4 @@ export function initHeader(routerInstance) {
     };
     document.addEventListener('click', window._nexoraLangDropdownClickHandler);
   }
-
-  // Reactive Locale UI Updates
-  const handleLocaleChange = (e) => {
-    const detail = e.detail || {};
-    const loc = SUPPORTED_LOCALES[detail.locale] || SUPPORTED_LOCALES.en;
-    if (langBtn) {
-      const codeSpan = langBtn.querySelector('.lang-code-text');
-      if (codeSpan) codeSpan.textContent = `${loc.flag} ${loc.name}`;
-    }
-    const prefsCode = document.querySelector('.prefs-code-label');
-    if (prefsCode) prefsCode.textContent = loc.label || loc.code.toUpperCase();
-    if (langDropdown) {
-      langDropdown.querySelectorAll('.lang-dropdown-item').forEach(it => {
-        const isCurrent = it.getAttribute('data-locale') === detail.locale;
-        it.classList.toggle('active', isCurrent);
-        it.setAttribute('aria-checked', isCurrent ? 'true' : 'false');
-      });
-    }
-    if (searchInput) searchInput.placeholder = i18n.t('header.search_placeholder') ;
-    document.querySelectorAll('.header-nav-pill[data-nav-i18n]').forEach(pill => {
-      const key = pill.getAttribute('data-nav-i18n');
-      if (key) pill.textContent = i18n.t(key) || pill.textContent;
-    });
-    const byogLabel = document.querySelector('.byog-label');
-    if (byogLabel) byogLabel.textContent = i18n.t('navigation.ai_lab') || 'AI Lab';
-    const questsLabel = document.querySelector('.quests-label');
-    if (questsLabel) questsLabel.textContent = i18n.t('header.daily') || 'Daily';
-    const installLabel = document.querySelector('.install-label');
-    if (installLabel) installLabel.textContent = i18n.t('header.install') || 'Install';
-    const sunlitLabel = document.querySelector('[data-theme-label="sunlit"]');
-    if (sunlitLabel) sunlitLabel.textContent = i18n.t('header.theme_sunlit') || 'Sunlit';
-    const oledLabel = document.querySelector('[data-theme-label="oled"]');
-    if (oledLabel) oledLabel.textContent = i18n.t('header.theme_oled') || 'OLED';
-    const synthLabel = document.querySelector('.synth-label');
-    if (synthLabel) synthLabel.textContent = i18n.t('header.audio') || 'Audio';
-    if (synthText) {
-      const synthActive = Boolean(typeof window !== 'undefined' && window.synthDrone && window.synthDrone.isPlaying);
-      synthText.textContent = synthActive ? (i18n.t('header.on') || 'ON') : (i18n.t('header.off') || 'OFF');
-    }
-    const vaultLvlLabel = document.querySelector('.vault-lvl-label');
-    if (vaultLvlLabel && typeof XPManager !== 'undefined') {
-      const currentRank = XPManager.getCurrentRank();
-      vaultLvlLabel.textContent = `${i18n.t('header.lvl') || 'LVL'} ${currentRank.level}`;
-    }
-  };
-
-  if (window._nexoraLocaleChangeHandler) window.removeEventListener('nexora:locale_change', window._nexoraLocaleChangeHandler);
-  window._nexoraLocaleChangeHandler = handleLocaleChange;
-  window.addEventListener('nexora:locale_change', window._nexoraLocaleChangeHandler);
 }

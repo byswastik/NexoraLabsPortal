@@ -3383,6 +3383,149 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
     });
 
+    await step('The search box, the language list and the tag pages by keyboard', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, serviceWorkers: 'block' });
+      try {
+        const p = await ctx.newPage();
+        watchPage(p, 'keys', []);
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        const at = () => p.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
+        const list = '#header-search-dropdown:not(.hidden)';
+        await p.keyboard.press('/');
+        expect(await at() === 'global-search-input', `the slash key leads to ${await at()}`);
+        await p.keyboard.type('zzqqxx');
+        await p.waitForSelector(`${list} .search-look-ai`, { timeout: 5000 });
+        await shot(p, 'search-nothing');
+        await p.fill('#global-search-input', 'o');
+        await p.waitForSelector(`${list} .search-dropdown-item`, { timeout: 5000 });
+        await p.keyboard.press('ArrowDown');
+        await p.keyboard.press('ArrowDown');
+        await p.keyboard.press('ArrowUp');
+        const marked = await p.locator(`${list} .search-dropdown-item.selected`).evaluateAll((els) => els.map((e) => e.dataset.gameId));
+        expect(marked.length === 1, `${marked.length} games are marked`);
+        await shot(p, 'search-list');
+        await p.keyboard.press('Escape');
+        expect(await p.locator(list).count() === 0, 'Escape leaves the list open');
+        await p.fill('#global-search-input', 'or');
+        await p.waitForSelector(`${list} .search-dropdown-item`, { timeout: 5000 });
+        await p.keyboard.press('ArrowDown');
+        const first = await p.locator(`${list} .search-dropdown-item.selected`).getAttribute('data-game-id');
+        await p.keyboard.press('Enter');
+        await p.waitForFunction((id) => location.pathname === `/game/${id}`, first, { timeout: 8000 });
+
+        // A tag is a page of its own, and one with no games says so
+        await p.locator('a.player-tag').first().click({ timeout: 8000 });
+        await p.waitForSelector('.filter-pills .btn-filter.active', { timeout: 8000 });
+        const tag = await p.evaluate(() => `${location.pathname} ${document.querySelectorAll('.game-grid .game-card').length}`);
+        expect(!/ 0$/.test(tag), `a tag page without games: ${tag}`);
+        await shot(p, 'tag');
+        await p.goto(`${ORIGIN}/tag/no-such-tag`, { waitUntil: 'networkidle' });
+        await p.waitForSelector('.empty-state-panel, .not-found, h1', { timeout: 8000 });
+        await shot(p, 'tag-none');
+
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await p.click('#header-prefs-btn');
+        const lang = p.locator('#header-lang-btn');
+        await lang.focus();
+        await p.keyboard.press('ArrowDown');
+        await p.waitForSelector('#header-lang-dropdown:not(.hidden)', { timeout: 4000 });
+        await p.keyboard.press('ArrowUp');
+        await p.keyboard.press('Escape');
+        expect(await at() === 'header-lang-btn', `Escape in the language list leads to ${await at()}`);
+        await p.keyboard.press('Enter');
+        const german = p.locator('#header-lang-dropdown .lang-dropdown-item[data-locale="de"]');
+        for (let i = 0; i < 9 && !(await german.evaluate((e) => e === document.activeElement)); i++) await p.keyboard.press('ArrowDown');
+        await p.keyboard.press('Enter');
+        await p.waitForFunction(() => document.documentElement.lang === 'de' && location.pathname.startsWith('/de'), null, { timeout: 8000 });
+        await p.waitForTimeout(600);
+        const after = await at();
+        expect(after !== 'BODY', 'choosing a language leaves the keyboard nowhere');
+        return `${first}, ${tag.trim()}, then ${after}`;
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
+    await step('A game page by keyboard: full screen, Shift keys, Tab past the game, the share card and the board', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, serviceWorkers: 'block', acceptDownloads: true });
+      try {
+        const p = await ctx.newPage();
+        watchPage(p, 'keys', []);
+        await p.addInitScript(() => {
+          navigator.canShare = () => true;
+          navigator.share = async (what) => { window.__shared = { url: what.url || '', text: what.text || '', files: (what.files || []).map((f) => `${f.type} ${f.size}`) }; };
+        });
+        await p.goto(`${ORIGIN}/game/word-block`, { waitUntil: 'networkidle' });
+        const at = () => p.evaluate(() => document.activeElement?.id || document.activeElement?.tagName);
+        // Tab goes into the game and out of it again, both ways
+        await p.locator('#skip-canvas-btn').focus();
+        await p.keyboard.press('Tab');
+        expect(await at() === 'nexora-game-frame', `Tab from the skip button stands on ${await at()}`);
+        await p.locator('#ctrl-mute-btn').focus();
+        await p.keyboard.press('Shift+Tab');
+        const back = await at();
+        expect(/nexora-game-frame|ctrl-|skip-canvas/.test(back), `Shift+Tab from the bar stands on ${back}`);
+        await p.locator('#skip-canvas-btn').focus();
+        await p.keyboard.press('Enter');
+        expect(await at() === 'ctrl-mute-btn', `the skip button leads to ${await at()}`);
+
+        // The page's own keys, as "How to play" lists them
+        await p.evaluate(() => document.activeElement.blur());
+        for (const [key, id] of [['Shift+T', 'ctrl-theater-btn'], ['Shift+C', 'ctrl-cinema-btn'], ['Shift+M', 'ctrl-mute-btn']]) {
+          for (const want of ['true', 'false']) {
+            await p.evaluate(() => document.activeElement?.blur());
+            await p.keyboard.press(key);
+            await p.waitForFunction(([i, w]) => document.getElementById(i).getAttribute('aria-pressed') === w, [id, want], { timeout: 4000 }).catch(() => { throw new Error(`${key} does nothing the ${want === 'true' ? 'first' : 'second'} time`); });
+          }
+        }
+        if (ENGINE === 'chromium') {
+          await p.click('#ctrl-fs-btn');
+          await p.waitForFunction(() => document.fullscreenElement?.id === 'player-viewport-frame' && document.getElementById('ctrl-fs-btn').getAttribute('aria-pressed') === 'true', null, { timeout: 5000 });
+          await shot(p, 'full-screen');
+          await p.evaluate(() => document.exitFullscreen());
+          await p.waitForFunction(() => document.getElementById('ctrl-fs-btn').getAttribute('aria-pressed') === 'false', null, { timeout: 5000 });
+        }
+
+        await p.evaluate(() => document.activeElement?.blur());
+        await p.keyboard.press('Shift+S');
+        await p.waitForSelector('#btn-web-share', { state: 'visible', timeout: 6000 });
+        await p.waitForTimeout(800);
+        await p.click('#btn-web-share');
+        await p.waitForFunction(() => window.__shared, null, { timeout: 6000 });
+        const shared = await p.evaluate(() => window.__shared);
+        expect(/\/game\/word-block/.test(shared.url + shared.text), `the shared link: ${JSON.stringify(shared)}`);
+        if (!(await p.locator('#btn-download-png').isVisible())) { await p.evaluate(() => document.activeElement?.blur()); await p.keyboard.press('Shift+S'); await p.waitForTimeout(800); }
+        const [png] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }), p.click('#btn-download-png')]);
+        expect(/\.png$/.test(png.suggestedFilename()), `the picture is called ${png.suggestedFilename()}`);
+        await p.keyboard.press('Escape');
+
+        // The board: arrow keys between its two sides, and a server that does not answer at first
+        await p.route('**/api/leaderboard?*', (r) => r.fulfill({ status: 503, body: '{}' }));
+        await p.locator('.lb-tab[data-tab="global"]').scrollIntoViewIfNeeded();
+        await p.locator('.lb-tab[aria-selected="true"]').focus();
+        await p.keyboard.press('ArrowRight');
+        await p.waitForTimeout(400);
+        if (await p.locator('.lb-tab[data-tab="global"]').getAttribute('aria-selected') !== 'true') await p.keyboard.press('ArrowRight');
+        await p.waitForSelector('.lb-error-state [data-action="retry-lb"]', { timeout: 8000 });
+        await shot(p, 'board-down');
+        await p.unroute('**/api/leaderboard?*');
+        await p.click('[data-action="retry-lb"]');
+        await p.waitForFunction(() => !document.querySelector('.lb-error-state') && document.querySelector('.leaderboard-container .lb-score, .lb-empty-title'), null, { timeout: 8000 });
+        await p.click('.lb-scope-btn[data-scope="daily"]');
+        await p.waitForFunction(() => document.querySelector('.lb-scope-btn[data-scope="daily"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 5000 });
+
+        await p.click('#ctrl-favorite-btn');
+        await p.goto(`${ORIGIN}/favorites`, { waitUntil: 'networkidle' });
+        await p.waitForSelector('.game-card', { timeout: 6000 });
+        await p.locator('.quick-action-fav').first().click();
+        await p.waitForFunction(() => !document.querySelector('.game-card.is-saved, .quick-action-fav.active'), null, { timeout: 5000 });
+        await shot(p, 'saved-emptied');
+        return `${png.suggestedFilename()}, shared ${shared.files.join(', ') || 'a link'}`;
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
     await step('The header menu by hand and by keyboard: theme, music, language', async () => {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
       try {
