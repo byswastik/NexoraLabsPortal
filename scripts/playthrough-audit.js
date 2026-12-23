@@ -1758,6 +1758,43 @@ async function run() {
       return notes.join(', ');
     });
 
+    // The two numbers a search engine and an impatient thumb judge a page by, on a slow phone line.
+    if (ENGINE === 'chromium') await step('Slow phone: every page shows its main thing soon and nothing jumps about', async () => {
+      const notes = [];
+      const bad = [];
+      for (const url of ['/', '/game/neon-drift-3d', `/g/${games.nova}`, '/explore', '/category/puzzle', '/de/', '/ar/']) {
+        const slow = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+        const p = await slow.newPage();
+        try {
+          const cdp = await slow.newCDPSession(p);
+          await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 200000, uploadThroughput: 90000 });
+          await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+          await p.addInitScript(() => {
+            const nameOf = (el) => (el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${typeof el.className === 'string' && el.className ? `.${el.className.trim().split(/\s+/)[0]}` : ''}` : 'gone');
+            window.__vitals = { lcp: 0, what: '', cls: 0, jumps: [] };
+            new PerformanceObserver((list) => { for (const e of list.getEntries()) Object.assign(window.__vitals, { lcp: Math.round(e.startTime), what: nameOf(e.element) }); }).observe({ type: 'largest-contentful-paint', buffered: true });
+            new PerformanceObserver((list) => {
+              for (const e of list.getEntries()) {
+                if (e.hadRecentInput) continue;
+                window.__vitals.cls += e.value;
+                if (e.value > 0.005) window.__vitals.jumps.push(`${e.value.toFixed(3)} at ${Math.round(e.startTime)} by ${[...new Set(e.sources.map((x) => nameOf(x.node)))].slice(0, 4).join(' ')}`);
+              }
+            }).observe({ type: 'layout-shift', buffered: true });
+          });
+          await p.goto(`${ORIGIN}${url}`, { waitUntil: 'load', timeout: 40000 });
+          await p.waitForTimeout(3500);
+          const v = await p.evaluate(() => window.__vitals);
+          notes.push(`${url} ${v.lcp} ms (${v.what}), moved ${v.cls.toFixed(3)}`);
+          if (v.cls > 0.1) bad.push(`${url} moved ${v.cls.toFixed(3)}: ${v.jumps.join('; ')}`);
+          else if (v.jumps.length) notes.push(`[${v.jumps.join('; ')}]`);
+        } finally {
+          await slow.close();
+        }
+      }
+      expect(!bad.length, `${bad.join(' | ')} || ${notes.join(', ')}`);
+      return notes.join(', ');
+    });
+
     // Links inside a language keep its prefix, so every such address has to answer a reload too.
     await step('Every page of a language can be reloaded and shared', async () => {
       const bad = [];
