@@ -3,6 +3,7 @@
  * No accounts: the creator key in localStorage is what proves ownership.
  */
 
+import { failedPanel } from '../components/FailedPanel.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { showToast } from '../components/Toast.js';
@@ -136,11 +137,7 @@ export class MyGamesView {
     const target = document.getElementById('mygames-results');
     if (!target) return;
     if (!res.ok) {
-      target.innerHTML = `
-        <div class="glass-panel empty-state-panel">
-          <h2 class="player-section-subhead">${escapeHtml(pt('mg_failed'))}</h2>
-          <p class="player-sheet-body">${escapeHtml(res.error)}</p>
-        </div>`;
+      target.innerHTML = failedPanel(pt('mg_failed'), res.error);
       return;
     }
     const games = Array.isArray(res.games) ? res.games : [];

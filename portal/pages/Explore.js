@@ -5,6 +5,7 @@
  * (shared with the edge Function that prerenders the page for search engines).
  */
 
+import { failedPanel } from '../components/FailedPanel.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderSponsorMarkup, trackSponsorElement } from '../components/SponsorSlot.js';
 import { pickCampaign } from '../../shared/sponsor-campaigns.js';
@@ -246,11 +247,7 @@ export class ExploreView {
     if (!target) return;
 
     if (!res.ok) {
-      target.innerHTML = `
-        <div class="glass-panel empty-state-panel">
-          <h2 class="player-section-subhead">${escapeHtml(ct('gallery_failed'))}</h2>
-          <p class="player-sheet-body">${escapeHtml(res.error)}</p>
-        </div>`;
+      target.innerHTML = failedPanel(ct('gallery_failed'), res.error);
       document.getElementById('explore-more-wrap')?.classList.add('hidden');
       return;
     }

@@ -13,6 +13,7 @@
  *    enough, otherwise the starter games.
  */
 
+import { retryButton } from '../components/FailedPanel.js';
 import { friendlyError } from '../utils/friendlyErrors.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
@@ -140,10 +141,10 @@ export class CartridgePlayView {
     const meta = await getGame(gameId);
     if (!meta.ok || !meta.game) {
       if (meta.status === 404) forgetPlayedGame(gameId);
-      return { error: meta.status === 404 ? cp('removed') : meta.error };
+      return { error: meta.status === 404 ? cp('removed') : meta.error, again: meta.status !== 404 };
     }
     const file = await getGameHtml(gameId, meta.game.build);
-    if (!file.ok) return { error: file.error || cp('load_body') };
+    if (!file.ok) return { error: file.error || cp('load_body'), again: true };
     this.creatorGame = meta.game;
     return {
       cartridge: {
@@ -196,7 +197,7 @@ export class CartridgePlayView {
     if (starter) {
       this.starter = starter;
       const cartridge = await loadStarter(starter).catch(() => null);
-      return cartridge ? { cartridge, savedLocally: false } : { error: cp('load_body') };
+      return cartridge ? { cartridge, savedLocally: false } : { error: cp('load_body'), again: true };
     }
 
     // 2. Local IndexedDB vault lookup
@@ -277,7 +278,8 @@ export class CartridgePlayView {
             <h1>${escapeHtml(cp('load_title'))}</h1>
             <p class="player-sheet-body">${escapeHtml(this.loadError || cp('load_body'))}</p>
             <div class="cartridge-error-actions">
-              <button type="button" id="cartridge-open-studio-btn" class="btn-cyber">${escapeHtml(cp('open_studio'))}</button>
+              ${resolved.again ? retryButton() : ''}
+              <button type="button" id="cartridge-open-studio-btn" class="${resolved.again ? 'btn-cyber-outline' : 'btn-cyber'}">${escapeHtml(cp('open_studio'))}</button>
               <a href="/cartridge/${escapeAttribute(DEMO_CARTRIDGE_ID)}" data-link class="btn-cyber-outline">${escapeHtml(cp('play_demo'))}</a>
             </div>
           </section>

@@ -2892,6 +2892,12 @@ document.addEventListener('fullscreenchange', tell); tell();
         await p.waitForSelector('#home-game-grid a', { timeout: 8000 });
         await p.goto(`${ORIGIN}/game/word-block`, { waitUntil: 'domcontentloaded' });
         await p.waitForFunction(() => document.getElementById('player-loading-overlay')?.classList.contains('hidden'), null, { timeout: 15000 });
+        // Midnight: the server is back, and one press on the page is enough
+        await p.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'domcontentloaded' });
+        await p.waitForSelector('[data-try-again]', { timeout: 10000 });
+        await p.unrouteAll?.({ behavior: 'ignoreErrors' });
+        await p.click('[data-try-again]');
+        await p.waitForSelector('#nexora-cartridge-frame', { timeout: 20000 });
       } finally {
         await ctx.close().catch(() => {});
       }

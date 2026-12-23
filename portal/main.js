@@ -757,6 +757,11 @@ function boot() {
     }
   });
 
+  // "Try again" where something did not load (portal/components/FailedPanel.js)
+  document.addEventListener('click', (e) => {
+    if (e.target.closest?.('[data-try-again]')) window.location.reload();
+  });
+
   // Performance Prefetching: Pre-warm GamePlayer view & shared engine assets on card hover (120ms) or pointerdown (DEF-BOOT-09, DEF-39-07)
   let prefetchTimer = null;
   const warmGameAssets = (card) => {

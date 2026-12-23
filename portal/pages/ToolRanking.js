@@ -1,6 +1,7 @@
 /**
  * `/best-ai-for-games`: which AI tool makes the games people play, from the gallery's real counts.
  */
+import { failedPanel } from '../components/FailedPanel.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { copyText } from '../utils/clipboard.js';
@@ -71,13 +72,17 @@ export class ToolRankingView {
     const res = await listTools();
     const target = document.getElementById('ranking-list');
     if (!target) return;
-    if (!res.ok || !res.tools.length) {
+    if (!res.ok) {
+      target.innerHTML = failedPanel(i18n.t('creator.gallery_failed'), res.error);
+      return;
+    }
+    if (!res.tools.length) {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel">
-          <h2 class="player-section-subhead">${escapeHtml(res.ok ? kt('empty') : i18n.t('creator.gallery_failed'))}</h2>
-          <p class="player-sheet-body">${escapeHtml(res.ok ? kt('empty_body') : res.error)}</p>
+          <h2 class="player-section-subhead">${escapeHtml(kt('empty'))}</h2>
+          <p class="player-sheet-body">${escapeHtml(kt('empty_body'))}</p>
         </div>
-        ${res.ok ? renderStarters({ panel: true }) : ''}`;
+        ${renderStarters({ panel: true })}`;
       return;
     }
     const most = res.tools[0].plays;
