@@ -729,8 +729,18 @@ async function run() {
       await p2.locator('.leaderboard-container').first().scrollIntoViewIfNeeded().catch(() => {});
       await p2.waitForTimeout(500);
       await shot(p2, 'world-board');
+      // A full board above a small score says how far the top 10 is
+      await p2.evaluate(() => localStorage.setItem('nexora_highscore_quantum-pinball', '900'));
+      await p2.route('**/api/leaderboard?*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, entries: Array.from({ length: 10 }, (_, i) => ({ rank: i + 1, playerName: `Player${i + 1}`, score: 12000 - i * 1000 })) }) }));
+      await p2.reload({ waitUntil: 'networkidle' });
+      await board(p2);
+      const gap = await p2.locator('.lb-gap').innerText({ timeout: 4000 }).catch(() => 'nothing');
+      await p2.locator('.leaderboard-container').first().scrollIntoViewIfNeeded().catch(() => {});
+      await p2.waitForTimeout(400);
+      await shot(p2, 'world-board-gap');
       await other.close();
       expect(theirs.some((t) => /7,?100/.test(t)), `the other player's board: ${theirs.join(' | ')}`);
+      expect(/2,?101/.test(gap), `the way to the top 10: ${gap}`);
       return `sent ${posts.join(', ')}; another player reads ${theirs[0]}`;
     });
 

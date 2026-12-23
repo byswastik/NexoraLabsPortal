@@ -92,7 +92,7 @@ export function renderSidebar(activePath = '/') {
       return `
         <div class="scoreboard-item">
           <span class="scoreboard-item-name">${escapeHtml(cleanTitle)}</span>
-          <span class="telemetry-value">${Number(score).toLocaleString()}</span>
+          <span class="telemetry-value">${i18n.formatNumber(Number(score))}</span>
         </div>
       `;
     }).join('');

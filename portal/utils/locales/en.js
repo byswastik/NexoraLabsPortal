@@ -462,6 +462,7 @@ export default {
     "tabs_aria": "Score board views",
     "scope_aria": "Time range",
     "loading": "Loading scores…",
+    "to_top": "Your best is {best}. {gap} more points put you in the top 10.",
     "col_rank": "Rank",
     "col_player": "Player",
     "col_score": "Score",

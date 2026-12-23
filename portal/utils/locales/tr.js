@@ -457,6 +457,7 @@ export default {
     "tabs_aria": "Skor tablosu görünümleri",
     "scope_aria": "Zaman aralığı",
     "loading": "Skorlar yükleniyor…",
+    "to_top": "En iyi skorun {best}. İlk 10'a girmek için {gap} puan daha gerekiyor.",
     "col_rank": "Sıra",
     "col_player": "Oyuncu",
     "col_score": "Skor",

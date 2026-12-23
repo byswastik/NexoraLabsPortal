@@ -459,6 +459,7 @@ export default {
     "tabs_aria": "Vues du classement",
     "scope_aria": "Période",
     "loading": "Chargement des scores…",
+    "to_top": "Ton record est de {best}. Encore {gap} points et tu entres dans le top 10.",
     "col_rank": "Rang",
     "col_player": "Joueur",
     "col_score": "Score",

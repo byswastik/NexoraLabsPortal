@@ -337,7 +337,7 @@ export class NexoraI18n {
 
   formatNumber(value, options = {}) {
     try {
-      return new Intl.NumberFormat(this.currentLocale, options).format(value);
+      return new Intl.NumberFormat(this.currentLocale, { numberingSystem: 'latn', ...options }).format(value); // one set of digits on every page and in every game
     } catch (_) {
       return Number(value).toLocaleString();
     }

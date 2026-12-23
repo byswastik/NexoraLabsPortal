@@ -457,6 +457,7 @@ export default {
     "tabs_aria": "スコア表の表示",
     "scope_aria": "期間",
     "loading": "スコアを読み込み中…",
+    "to_top": "自己ベストは{best}。あと{gap}点でトップ10入り。",
     "col_rank": "順位",
     "col_player": "プレイヤー",
     "col_score": "スコア",

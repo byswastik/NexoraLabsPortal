@@ -1283,6 +1283,13 @@
     line-height: 1.45;
   }
 
+  .lb-gap {
+    margin: 12px 0 0;
+    text-align: center;
+    font-size: 0.86rem;
+    color: var(--text-dim);
+  }
+
   .lb-me-name {
     font-weight: 800;
     color: var(--accent-primary);

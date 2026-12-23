@@ -459,6 +459,7 @@ export default {
     "tabs_aria": "Vistas de puntuaciones",
     "scope_aria": "Periodo",
     "loading": "Cargando puntuaciones…",
+    "to_top": "Tu mejor marca es {best}. Te faltan {gap} puntos para entrar en el top 10.",
     "col_rank": "Puesto",
     "col_player": "Jugador",
     "col_score": "Puntos",

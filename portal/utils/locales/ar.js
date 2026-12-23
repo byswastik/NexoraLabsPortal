@@ -457,6 +457,7 @@ export default {
     "tabs_aria": "عروض لوحة النتائج",
     "scope_aria": "الفترة",
     "loading": "جارٍ تحميل النتائج…",
+    "to_top": "أفضل نتيجة لك {best}. ينقصك {gap} نقطة لدخول قائمة أفضل 10.",
     "col_rank": "المركز",
     "col_player": "اللاعب",
     "col_score": "النتيجة",

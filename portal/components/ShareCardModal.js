@@ -143,7 +143,7 @@ export class ShareCardModal {
           <button type="button" class="close-btn" aria-label="${escapeAttribute(i18n.t('common.close'))}">&times;</button>
         </div>
         <div class="share-canvas-container">
-          <canvas id="share-canvas" class="share-canvas" width="1200" height="630" role="img" aria-label="${escapeAttribute(i18n.t('share.card_aria', { game: this.gameInfo?.title || 'NexoraPlay', score: (this.score || 0).toLocaleString() }))}"></canvas>
+          <canvas id="share-canvas" class="share-canvas" width="1200" height="630" role="img" aria-label="${escapeAttribute(i18n.t('share.card_aria', { game: this.gameInfo?.title || 'NexoraPlay', score: i18n.formatNumber(this.score || 0) }))}"></canvas>
         </div>
         <div class="share-theme-section">
           <span class="share-theme-label">${themeLabel}:</span>
@@ -285,7 +285,7 @@ export class ShareCardModal {
       const url = this.cachedShareUrl || this.getSyncChallengeFallbackUrl();
       const linkPayload = {
         title: i18n.t('share.beat_title', { game: this.gameInfo?.title || 'NexoraPlay' }),
-        text: i18n.t('share.beat_text', { score: (this.score || 0).toLocaleString(), game: this.gameInfo?.title || 'NexoraPlay' }),
+        text: i18n.t('share.beat_text', { score: i18n.formatNumber(this.score || 0), game: this.gameInfo?.title || 'NexoraPlay' }),
         url
       };
       if (typeof navigator !== 'undefined' && navigator.share &&
@@ -308,7 +308,7 @@ export class ShareCardModal {
    */
   async handleWebShare() {
     const gameTitle = this.gameInfo?.title || 'NexoraPlay';
-    const scoreVal = (this.score || 0).toLocaleString();
+    const scoreVal = i18n.formatNumber(this.score || 0);
     const shareUrl = this.cachedShareUrl || this.getSyncChallengeFallbackUrl();
     const shareTitle = i18n.t('share.beat_title', { game: gameTitle });
     const shareText = i18n.t('share.beat_text', { score: scoreVal, game: gameTitle });

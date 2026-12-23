@@ -640,7 +640,7 @@ export class GamePlayerView {
                 ${escapeHtml(i18n.t('player.challenge_title', { name: sanitizeNickname(this.challenge.challenger, 24, i18n.t('player.rival')) }))}
               </div>
               <div class="challenge-banner-sub">
-                ${escapeHtml(i18n.t('player.challenge_target'))}: <strong class="challenge-target-val">${escapeHtml(i18n.t('player.points', { score: this.challenge.targetScore.toLocaleString(i18n.currentLocale || undefined) }))}</strong> • ${escapeHtml(i18n.t('player.challenge_seed'))}: <code>${escapeHtml(sanitizeSeed(this.challenge.seed, 64, 'daily') || 'daily')}</code>
+                ${escapeHtml(i18n.t('player.challenge_target'))}: <strong class="challenge-target-val">${escapeHtml(i18n.t('player.points', { score: i18n.formatNumber(this.challenge.targetScore) }))}</strong> • ${escapeHtml(i18n.t('player.challenge_seed'))}: <code>${escapeHtml(sanitizeSeed(this.challenge.seed, 64, 'daily') || 'daily')}</code>
               </div>
             </div>
           </div>
@@ -842,7 +842,7 @@ export class GamePlayerView {
             <div class="player-highscore-box" ${bestScore > 0 ? '' : 'hidden'}>
               <span class="player-record-label">${escapeHtml(i18n.t('common.player_controls.personal_record'))}</span>
               <span class="player-record-val" id="player-record-val">
-                ${bestScore.toLocaleString(i18n.currentLocale || undefined)}
+                ${i18n.formatNumber(bestScore)}
               </span>
             </div>
           </div>
@@ -2034,7 +2034,7 @@ export class GamePlayerView {
     const countEl = document.getElementById('ctrl-like-count');
     const showCount = (n) => {
       if (!countEl) return;
-      countEl.textContent = n > 0 ? Number(n).toLocaleString(i18n.currentLocale || undefined) : '';
+      countEl.textContent = n > 0 ? i18n.formatNumber(n) : '';
       likeBtn.classList.toggle('has-count', n > 0);
     };
     const url = `/api/games/${encodeURIComponent(this.game.id)}/like`;
@@ -3403,10 +3403,10 @@ export class GamePlayerView {
         badge.classList.add('status-crushed');
       }
       if (title) {
-        title.textContent = i18n.t('player.victory_title', { name: safeChallenger, score: this.challenge.targetScore.toLocaleString(i18n.currentLocale || undefined) });
+        title.textContent = i18n.t('player.victory_title', { name: safeChallenger, score: i18n.formatNumber(this.challenge.targetScore) });
         title.classList.add('is-victory');
       }
-      if (!this._endCardTells()) showToast(i18n.t('player.victory_toast', { name: safeChallenger, score: Number(scoreVal).toLocaleString(i18n.currentLocale || undefined) }));
+      if (!this._endCardTells()) showToast(i18n.t('player.victory_toast', { name: safeChallenger, score: i18n.formatNumber(scoreVal) }));
     }
 
     const gameId = this.game.id;
@@ -3522,7 +3522,7 @@ export class GamePlayerView {
       // 3. Update active DOM labels & re-render Leaderboard component
       const recordValNode = document.getElementById('player-record-val');
       if (recordValNode) {
-        recordValNode.textContent = Number(scoreVal).toLocaleString(i18n.currentLocale || undefined);
+        recordValNode.textContent = i18n.formatNumber(scoreVal);
         recordValNode.closest?.('.player-highscore-box')?.removeAttribute('hidden');
       }
       if (this.leaderboard && typeof this.leaderboard.render === 'function') {
@@ -3545,7 +3545,7 @@ export class GamePlayerView {
       this.highScoreToastTimeout = setTimeout(() => {
         this.highScoreToastTimeout = null;
         if (this._isDisposed) return;
-        if (!this._endCardTells()) showToast(i18n.t('player.new_best', { score: Number(scoreVal).toLocaleString(i18n.currentLocale || undefined) }));
+        if (!this._endCardTells()) showToast(i18n.t('player.new_best', { score: i18n.formatNumber(scoreVal) }));
       }, 500);
     }
 

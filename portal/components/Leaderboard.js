@@ -15,6 +15,9 @@ function tabLabel(key, english) {
     return typeof val === 'string' && val !== full ? val : english;
 }
 
+/** A number with the thousands mark of the player's language. */
+const num = (n) => i18n.formatNumber(n);
+
 export class Leaderboard {
     constructor(gameId) {
         this.gameId = gameId;
@@ -291,9 +294,9 @@ export class Leaderboard {
         const parStrip = `
             <div class="lb-par-targets" aria-label="${escapeHtml(i18n.t('leaderboard.par_targets'))}">
                 <span class="lb-par-label">${escapeHtml(i18n.t('leaderboard.par_targets'))}:</span>
-                <span class="lb-par-chip lb-par-bronze ${myScore >= pars.bronze ? 'achieved' : ''}">${icon('medal', 13)}${escapeHtml(i18n.t('leaderboard.bronze'))} ${pars.bronze.toLocaleString()}</span>
-                <span class="lb-par-chip lb-par-silver ${myScore >= pars.silver ? 'achieved' : ''}">${icon('medal', 13)}${escapeHtml(i18n.t('leaderboard.silver'))} ${pars.silver.toLocaleString()}</span>
-                <span class="lb-par-chip lb-par-gold ${myScore >= pars.gold ? 'achieved' : ''}">${icon('medal', 13)}${escapeHtml(i18n.t('leaderboard.gold'))} ${pars.gold.toLocaleString()}</span>
+                <span class="lb-par-chip lb-par-bronze ${myScore >= pars.bronze ? 'achieved' : ''}">${icon('medal', 13)}${escapeHtml(i18n.t('leaderboard.bronze'))} ${num(pars.bronze)}</span>
+                <span class="lb-par-chip lb-par-silver ${myScore >= pars.silver ? 'achieved' : ''}">${icon('medal', 13)}${escapeHtml(i18n.t('leaderboard.silver'))} ${num(pars.silver)}</span>
+                <span class="lb-par-chip lb-par-gold ${myScore >= pars.gold ? 'achieved' : ''}">${icon('medal', 13)}${escapeHtml(i18n.t('leaderboard.gold'))} ${num(pars.gold)}</span>
             </div>
         `;
         const submitNotice = this.submitError ? `
@@ -322,7 +325,7 @@ export class Leaderboard {
                                     <span class="lb-me-name">${escapeHtml(myName)}</span>
                                 </div>
                             </td>
-                            <td class="lb-score">${myScore.toLocaleString()}</td>
+                            <td class="lb-score">${num(myScore)}</td>
                             <td>${rankBadge
                                 ? `<span class="lb-badge ${rankBadge}">${escapeHtml(i18n.t(`leaderboard.${rankBadge}`))}</span>`
                                 : `<span class="lb-badge lb-badge--none">${escapeHtml(i18n.t('leaderboard.no_medal'))}</span>`}</td>
@@ -410,13 +413,23 @@ export class Leaderboard {
                                         <span class="${isMe ? 'lb-me-name' : 'lb-player-name'}">${escapeHtml(name)}</span>
                                     </div>
                                 </td>
-                                <td class="lb-score">${score.toLocaleString()}</td>
+                                <td class="lb-score">${num(score)}</td>
                             </tr>
                         `;
                     }).join('')}
                 </tbody>
             </table>
+            ${this._gapToTop(entries, isAll)}
         `;
+    }
+
+    /** Not in the top 10 yet: how many points are missing. */
+    _gapToTop(entries, isAll) {
+        const best = this.getMyScore();
+        const last = Number(entries[9]?.score) || 0;
+        if (!isAll || best <= 0 || !last || best > last) return '';
+        const gap = last - best + 1;
+        return `<p class="lb-gap">${escapeHtml(i18n.t('leaderboard.to_top', { best: num(best), gap: num(gap) }))}</p>`;
     }
 
     render() {

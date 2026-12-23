@@ -459,6 +459,7 @@ export default {
     "tabs_aria": "Visões do placar",
     "scope_aria": "Período",
     "loading": "Carregando pontuações…",
+    "to_top": "Seu recorde é {best}. Faltam {gap} pontos para entrar no top 10.",
     "col_rank": "Posição",
     "col_player": "Jogador",
     "col_score": "Pontos",

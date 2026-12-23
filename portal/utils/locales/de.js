@@ -459,6 +459,7 @@ export default {
     "tabs_aria": "Ansichten der Bestenliste",
     "scope_aria": "Zeitraum",
     "loading": "Punkte werden geladen…",
+    "to_top": "Dein Bestwert ist {best}. Noch {gap} Punkte bis in die Top 10.",
     "col_rank": "Platz",
     "col_player": "Spieler",
     "col_score": "Punkte",
