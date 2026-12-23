@@ -520,6 +520,32 @@ async function run() {
       return `"${said}", link of ${link.length} characters opens the friend's level`;
     });
 
+    await step("Solving a friend's level says who saved more ink", async () => {
+      await page.goto(`${ORIGIN}/game/draw-to-smash`, { waitUntil: 'networkidle' });
+      let frame = await gameFrame('draw-to-smash');
+      await frame.waitForFunction(() => Boolean(window.drawSmashGame));
+      await frame.evaluate(() => {
+        const level = { name: 'Your own puzzle', budget: 1300, items: [{ type: 'egg', nx: 0.4, ny: 1 }, { type: 'wood', nx: 0.4, ny: 0.5, nw: 0.2, nh: 0.04, angle: 0 }] };
+        customInk.set(customKey(level), 72);
+        return copyPuzzleLink(level);
+      });
+      await page.goto(page.url(), { waitUntil: 'networkidle' });
+      frame = await gameFrame('draw-to-smash');
+      await frame.waitForSelector('#shared-puzzle-banner.show', { timeout: 8000 });
+      const asked = await frame.evaluate(() => document.getElementById('shared-puzzle-banner').textContent);
+      expect(/72%/.test(asked), `the start screen does not name the result to beat: ${asked}`);
+      await shot(page, 'friends-level-dare');
+      await frame.click('#btn-play-game');
+      await page.waitForTimeout(600);
+      await frame.evaluate(() => { inkRemaining = maxInkBudget * 0.8; handleVictory(); });
+      await frame.waitForSelector('.nx-card .nx-btn', { timeout: 8000 });
+      await page.waitForTimeout(1200);
+      const card = await frame.evaluate(() => document.querySelector('.nx-card').innerText);
+      expect(/You saved 80% of the ink\. Your friend saved 72%\./.test(card), `the end card does not say who won: ${card.slice(0, 200)}`);
+      await shot(page, 'friends-level-won');
+      return asked;
+    });
+
     await step('A car you buy is still yours after a reload', async () => {
       await page.goto(`${ORIGIN}/game/neon-drift-3d?build=1`, { waitUntil: 'networkidle' });
       let frame = await gameFrame('neon-drift-3d');
@@ -533,6 +559,38 @@ async function run() {
       const garage = await frame.evaluate(() => ({ cars: unlockedCars.slice(), car: selectedCarId, credits: driftCredits }));
       expect(garage.cars.includes('wedge') && garage.car === 'wedge' && garage.credits === 650, `after a reload the garage holds ${JSON.stringify(garage)}`);
       return JSON.stringify(garage);
+    });
+
+    await step("A friend's link brings their ghost car, and the end card says who won", async () => {
+      await page.goto(`${ORIGIN}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
+      let frame = await gameFrame('neon-drift-3d');
+      await frame.waitForFunction(() => typeof window.shareTrackAndGhost === 'function');
+      // The friend: thirty seconds on a road of their own
+      await frame.evaluate(() => {
+        activeTrackPieces = [1, 4, 7, 5, 8, 3, 0, 2, 9];
+        sharedTrackLoaded = true;
+        ghostTrackKey = trackKey();
+        bestGhostFrames = Array.from({ length: 301 }, (_, i) => ({ t: i / 10, zProgress: i * 1700, xOffset: Math.sin(i / 9) * 0.5, yawAngle: 0, driftFlag: false, end: i === 300 }));
+        return window.shareTrackAndGhost('gameover-share-status');
+      });
+      const link = page.url();
+      expect(/[?&]t=/.test(link) && /[?&]g=[dr]\./.test(link), `the address did not take the race: ${link.slice(0, 120)}`);
+      await page.goto(link, { waitUntil: 'networkidle' });
+      frame = await gameFrame('neon-drift-3d');
+      await frame.waitForSelector('#shared-challenge-banner.show', { timeout: 8000 });
+      await shot(page, 'friends-race');
+      await frame.click('#btn-start');
+      await page.waitForTimeout(1500);
+      await frame.evaluate(() => { raceElapsedSec = 28; triggerFinishLap(); });
+      await frame.waitForSelector('.nx-card .nx-btn', { timeout: 8000 });
+      await page.waitForTimeout(1200);
+      const card = await frame.evaluate(() => document.querySelector('.nx-card').innerText);
+      expect(/You beat your friend by 2\.\d s/.test(card), `the end card does not say who won: ${card.slice(0, 200)}`);
+      await frame.click('.nx-card .nx-btn:has-text("Copy share link")');
+      await frame.waitForSelector('.nx-card .nx-btn:has-text("link")', { timeout: 5000 });
+      await page.waitForTimeout(500);
+      await shot(page, 'friends-race-won');
+      return 'two seconds quicker than the ghost, and the card stays open while the link is copied';
     });
 
     await step('Score board panel on a built-in game page', async () => {

@@ -10,6 +10,7 @@
  *   NexoraScreens.end({ outcome: 'win', title: 'Level 4 cleared', score: 1820, best: 2400,
  *                       stars: 2, goal: 'level-4', stats: [['Moves', 14]], primary: { label: 'Next level', run },
  *                       secondary: [{ label: 'Replay', run }, { label: 'Levels', run }] });
+ *                       (stay: true keeps the card open; what run() returns is written on the button)
  *   NexoraScreens.levels({ title: 'Pick a level', count: 15, unlocked: 6, stars: [3,2,3,1],
  *                          current: 5, pick: (n) => {...}, close: () => {...} });
  *   NexoraScreens.start({ title, line, keys: [['Arrows', 'Move']], play: {label, run}, more: [...] });
@@ -129,7 +130,13 @@
       const b = el('button', 'nx-btn', s.label);
       b.type = 'button';
       if (s.key) b.setAttribute('aria-keyshortcuts', s.key);
-      b.addEventListener('click', (e) => { if (tooSoon(e)) return; pressFeel(); close(); s.run && s.run(); });
+      b.addEventListener('click', (e) => {
+        if (tooSoon(e)) return;
+        pressFeel();
+        if (!s.stay) { close(); s.run && s.run(); return; }
+        // Copying a link leaves the card open: the button says how it went
+        Promise.resolve(s.run && s.run()).then((said) => { if (said) { b.textContent = said; b.classList.add('nx-btn--said'); } }).catch(() => {});
+      });
       row.appendChild(b);
       all.push(b);
     });

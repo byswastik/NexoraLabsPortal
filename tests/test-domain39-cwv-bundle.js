@@ -335,14 +335,22 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
       console.log(`  SPA route iframe mount ${mountMs.toFixed(1)} ms; Aegis Rampart boot ${bootMs.toFixed(1)} ms (limit 150)`);
       // Where the boot time goes, measured on the parent's clock: when the frame started
       // loading, when its HTML arrived, when its scripts finished, and when it said ready.
-      const split = await page.evaluate((t0) => {
+      const split = await page.evaluate(async (t0) => {
         const f = document.getElementById('nexora-game-frame');
         let nav = null;
         try { nav = f && f.contentWindow.performance.getEntriesByType('navigation')[0]; } catch (_) {}
         if (!nav) return null;
         const offset = f.contentWindow.performance.timeOrigin - performance.timeOrigin;
         const at = (v) => (v ? Math.round(offset + v - t0) : null);
-        return { frameStart: at(1), htmlEnd: at(nav.responseEnd), domInteractive: at(nav.domInteractive), domContentLoaded: at(nav.domContentLoadedEventEnd), ready: Math.round(window.__cwvTest.readyAt - t0),
+        // Long frames say which script ran, for how long, and how much of it was layout it forced
+        const long = await new Promise((done) => {
+          try {
+            const seen = [];
+            new f.contentWindow.PerformanceObserver((list) => seen.push(...list.getEntries())).observe({ type: 'long-animation-frame', buffered: true });
+            setTimeout(() => done(seen.slice(0, 4).map((e) => `${at(e.startTime)}+${Math.round(e.duration)} render ${at(e.renderStart)} layout ${at(e.styleAndLayoutStart)}: ${e.scripts.map((x) => `${(x.sourceURL || x.invoker || '').split('/').pop()}#${x.sourceFunctionName || x.sourceCharPosition} ${at(x.executionStart)}+${Math.round(x.duration)} (forced ${Math.round(x.forcedStyleAndLayoutDuration)})`).join(', ')}`)), 120);
+          } catch (_) { done([]); }
+        });
+        return { long, frameStart: at(1), htmlEnd: at(nav.responseEnd), domInteractive: at(nav.domInteractive), domContentLoaded: at(nav.domContentLoadedEventEnd), ready: Math.round(window.__cwvTest.readyAt - t0),
           files: f.contentWindow.performance.getEntriesByType('resource').slice(0, 12).map((r) => `${r.name.split('/').pop()} ${at(r.startTime)}-${at(r.responseEnd)}`) };
       }, t0).catch(() => null);
       if (split) console.log(`  Aegis Rampart boot split (ms after click): ${JSON.stringify(split)}`);

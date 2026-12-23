@@ -40,6 +40,8 @@ export const SCENES = {
     ...range([1, 2, 3, 4], (s) => [`stage-${s + 1}`, `window.startGame(); ${wait(500)} stagesCleared = ${s}; position = (${s} * STAGE_SEGMENTS + 260) * SEGMENT_LENGTH; speed = 280;`, 1400]),
     ['finish', `window.startGame(); ${wait(500)} stagesCleared = STAGES - 1; distanceTraveled = 48200; position = (NUM_SEGMENTS - 90) * SEGMENT_LENGTH; speed = 340;`, 6500],
     ['garage', `driftCredits = 640; window.openShop();`, 900],
+    // A race against a friend's ghost, won by two seconds
+    ['duel', `rivalGhostFrames = Array.from({ length: 301 }, (_, i) => ({ t: i / 10, zProgress: i * 1700, xOffset: 0, yawAngle: 0, driftFlag: false, end: i === 300 })); rivalIsFriend = true; ghostTrackKey = trackKey(); document.getElementById('btn-start').click(); setTimeout(() => { rivalIsFriend = true; raceElapsedSec = 28; position = 510000; triggerFinishLap(); }, 700);`, 2600],
     ['builder', `document.getElementById('track-builder-btn').click(); ${wait(500)} document.querySelectorAll('.tb-seq-pill')[3]?.click();`, 900],
     // a track from the builder with a steep drop and no finish piece: it still needs a gate and a road beyond it
     ['own-track', `builderPieces = [1, 4, 7, 5, 8, 3]; window.raceCustomTrack(); ${wait(500)} position = 660 * SEGMENT_LENGTH; speed = 240;`, 1400],
@@ -52,6 +54,8 @@ export const SCENES = {
   'draw-to-smash': [
     ...range([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], (i) => [`level-${i + 1}`, `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(${i});`, 1400]),
     ['levels', `unlockedLevels = 9; openLevelSelect();`, 900],
+    // A friend's level solved with less ink than they used
+    ['duel', `document.querySelector('.btn-play').click(); ${wait(600)} loadCustomPuzzle({ name: "A friend's puzzle", budget: 1300, toBeat: 72, items: [{ type: 'egg', nx: 0.4, ny: 1 }, { type: 'wood', nx: 0.4, ny: 0.5, nw: 0.2, nh: 0.04, angle: 0 }] }, false); setTimeout(() => { inkRemaining = maxInkBudget * 0.8; handleVictory(); }, 500);`, 3200],
     ['hint', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(3); hint.misses = 2; showHint();`, 2600],
     // the level builder with its sample on the table and a slanted plank picked, then that level being played
     ['builder', `document.getElementById('btn-open-builder').click(); pbReplace(PB_SAMPLE); pbPicked = 2; pbRotate();`, 900],
@@ -136,7 +140,7 @@ const VIEWS = [
 ];
 // Busy screens are also seen on a phone held sideways, where height is scarce
 const VIEW_SIDE = ['side', { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }];
-const SIDEWAYS = new Set(['builder', 'garage', 'outfits', 'levels', 'promotion']);
+const SIDEWAYS = new Set(['builder', 'garage', 'duel', 'outfits', 'levels', 'promotion']);
 // Touge has a second, 3D renderer that machines without a graphics card skip: film it once per stage, small
 const VIEW_3D = ['desk-3d', { viewport: { width: 640, height: 360 } }];
 

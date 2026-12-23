@@ -2014,6 +2014,17 @@ let drawnBodies = [];
 let drawnSegments = [];
 let levelJoints = []; // { type: 'pin'|'rope', anchorX, anchorY, body, maxLen }
 let activeCustomPuzzle = null;
+// Most ink saved on levels people built, by level, so a link can carry a result to beat
+const customInk = new Map();
+const customKey = (puzzle) => JSON.stringify(SmashPuzzleCodec.pack(puzzle).o);
+function inkDuelLine(mine) {
+  const theirs = activeCustomPuzzle && activeCustomPuzzle.toBeat;
+  if (!theirs) return null;
+  if (mine === theirs) return { won: false, text: `You and your friend both saved ${mine}% of the ink.` };
+  return mine > theirs
+    ? { won: true, text: `You saved ${mine}% of the ink. Your friend saved ${theirs}%.` }
+    : { won: false, text: `Your friend saved ${theirs}% of the ink. You saved ${mine}%.` };
+}
 let rapierBodyMap = new Map(); // rapierId -> Matter body
 let rapierIdSeq = 0;
 let maxInkBudget = 1000;
@@ -3563,6 +3574,9 @@ function handleVictory() {
   if (inkRatio >= STAR_INK[1]) stars = 3;
   else if (inkRatio >= STAR_INK[0]) stars = 2;
 
+  const inkSaved = Math.round(inkRatio * 100);
+  const duel = inkDuelLine(inkSaved);
+  if (activeCustomPuzzle) customInk.set(customKey(activeCustomPuzzle), Math.max(inkSaved, customInk.get(customKey(activeCustomPuzzle)) || 0));
   const bonus = stars * 200 + Math.round(inkRatio * 300);
   levelRunScore += bonus;
   bumpScore();
@@ -3634,8 +3648,8 @@ function handleVictory() {
       shared.end({
         outcome: 'win',
         kicker: activeCustomPuzzle ? 'Custom level' : `Level ${currentLevelIdx + 1} of ${LEVEL_DEFS.length}`,
-        title: isLast ? 'Every egg cracked' : 'All eggs cracked',
-        line: activeCustomPuzzle ? (activeCustomPuzzle.name || 'Your own puzzle') : LEVEL_DEFS[currentLevelIdx].name,
+        title: duel && duel.won ? 'You win' : isLast ? 'Every egg cracked' : 'All eggs cracked',
+        line: duel ? duel.text : activeCustomPuzzle ? (activeCustomPuzzle.name || 'Your own puzzle') : LEVEL_DEFS[currentLevelIdx].name,
         stars,
         score: levelRunScore,
         goal: activeCustomPuzzle ? undefined : 'level-' + (currentLevelIdx + 1), goalCount: LEVEL_DEFS.length,
@@ -3644,7 +3658,7 @@ function handleVictory() {
         stats: [['Ink saved', `${Math.round(inkRatio * 100)}%`], ['Total score', String(totalScore)]],
         tip: stars < 3 ? 'Use less ink for three stars' : '',
         primary: { label: activeCustomPuzzle ? 'Main levels' : (isLast ? 'All levels' : 'Next level'), run: () => document.getElementById('btn-next-level').click() },
-        secondary: [{ label: stars < 3 ? 'Try for 3 stars' : 'Replay level', run: () => document.getElementById('btn-replay-level').click() }, ...(activeCustomPuzzle ? [{ label: 'Edit level', run: editCustomPuzzle }] : [])]
+        secondary: [{ label: stars < 3 ? 'Try for 3 stars' : 'Replay level', run: () => document.getElementById('btn-replay-level').click() }, ...(activeCustomPuzzle ? [{ label: 'Copy share link', stay: true, run: () => copyPuzzleLink(activeCustomPuzzle) }, { label: 'Edit level', run: editCustomPuzzle }] : [])]
       });
       return;
     }
@@ -6280,7 +6294,8 @@ const SmashPuzzleCodec = (() => {
       v: 1,
       n: String(puzzle?.name || 'Custom Blueprint').slice(0, 24),
       b: Math.max(600, Math.min(2400, Math.round(Number(puzzle?.budget) || 1200))),
-      o: compactItems
+      o: compactItems,
+      ...(puzzle?.toBeat > 0 ? { k: Math.min(99, Math.round(puzzle.toBeat)) } : {}) // the sender's own result: ink saved, in percent
     };
   }
 
@@ -6289,6 +6304,7 @@ const SmashPuzzleCodec = (() => {
     return {
       name: String(payload.n || 'Custom Blueprint').slice(0, 24),
       budget: Math.max(600, Math.min(2400, Number(payload.b) || 1200)),
+      toBeat: Math.max(0, Math.min(99, Math.round(Number(payload.k)) || 0)),
       items: payload.o.slice(0, 40).map((row) => ({
         type: TOOL_TYPES[row[0]] || 'stone',
         nx: (Number(row[1]) || 500) / 1000,
@@ -6743,37 +6759,25 @@ document.getElementById('pb-test-btn')?.addEventListener('click', () => {
   loadCustomPuzzle(puzzle, false);
 });
 
-document.getElementById('pb-share-btn')?.addEventListener('click', async () => {
-  const puzzle = buildCustomPuzzleObject();
-  const query = await SmashPuzzleCodec.encodeUrl(puzzle);
-  const inPortalIframe = typeof window.parent !== 'undefined' && window.parent && window.parent !== window;
-
-  if (inPortalIframe && window.NexoraSDK && typeof window.NexoraSDK.shareGameUrl === 'function') {
-    const shareRes = await window.NexoraSDK.shareGameUrl(query);
-    window.__lastSmashShareUrl = shareRes.url;
-    if (pbShareStatus) {
-      pbShareStatus.textContent = shareRes && shareRes.ok ? 'Link copied. Send it to a friend.' : 'The link is in the address bar, ready to copy.';
-    }
-    return;
-  }
-
-  const fullUrl = `${window.location.origin}${window.location.pathname}${query}`;
-  try {
-    if (window.history && typeof window.history.replaceState === 'function') {
-      window.history.replaceState(null, '', query);
-    }
-  } catch (_) {}
+// Puts the level's link on the clipboard, with the best result on it if there is one, and says how that went
+async function copyPuzzleLink(puzzle) {
+  const query = await SmashPuzzleCodec.encodeUrl({ ...puzzle, toBeat: customInk.get(customKey(puzzle)) || 0 });
   let copied = false;
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(fullUrl);
-      copied = true;
-    }
-  } catch (_) {}
-  window.__lastSmashShareUrl = fullUrl;
-  if (pbShareStatus) {
-    pbShareStatus.textContent = copied ? 'Link copied. Send it to a friend.' : 'The link is in the address bar, ready to copy.';
+  if (window.parent && window.parent !== window && window.NexoraSDK && typeof window.NexoraSDK.shareGameUrl === 'function') {
+    const res = await window.NexoraSDK.shareGameUrl(query);
+    window.__lastSmashShareUrl = res.url;
+    copied = Boolean(res.ok);
+  } else {
+    window.__lastSmashShareUrl = `${window.location.origin}${window.location.pathname}${query}`;
+    try { window.history.replaceState(null, '', query); } catch (_) {}
+    try { await navigator.clipboard.writeText(window.__lastSmashShareUrl); copied = true; } catch (_) {}
   }
+  return copied ? 'Link copied. Send it to a friend.' : 'The link is in the address bar, ready to copy.';
+}
+
+document.getElementById('pb-share-btn')?.addEventListener('click', async () => {
+  const said = await copyPuzzleLink(buildCustomPuzzleObject());
+  if (pbShareStatus) pbShareStatus.textContent = said;
 });
 
 window.drawSmashGame = {
@@ -6803,10 +6807,13 @@ framePacer.start();
     if (pToken) {
       const decoded = await SmashPuzzleCodec.decode(pToken);
       if (decoded && Array.isArray(decoded.items) && decoded.items.length > 0) {
+        decoded.name = "A friend's puzzle";
         loadCustomPuzzle(decoded, true);
         const banner = document.getElementById('shared-puzzle-banner');
         if (banner) {
-          banner.textContent = `A friend's puzzle: ${decoded.items.length} pieces`;
+          banner.textContent = decoded.toBeat
+            ? `Your friend saved ${decoded.toBeat}% of the ink. Can you save more?`
+            : `A friend's puzzle: ${decoded.items.length} pieces`;
           banner.classList.add('show');
         }
       }

@@ -322,6 +322,9 @@ button {
 }
 .nx-btn--primary:hover { background: var(--nx-accent); filter: brightness(1.08); }
 
+/* A button that stayed open to say how it went ("Link copied...") */
+.nx-btn--said { max-width: 100%; padding: 8px 18px; font-size: 14px; line-height: 1.3; color: var(--nx-accent); text-wrap: balance; }
+
 /* Level picker */
 .nx-level-grid {
   list-style: none;

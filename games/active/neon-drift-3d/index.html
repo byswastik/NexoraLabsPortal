@@ -1947,22 +1947,26 @@
         }
       }
 
-      function packGhostPlanar(frames, stepHz = SAMPLE_HZ) {
-        const n = Math.min(frames.length, 600);
-        const buf = new Uint8Array(4 + n * 3);
-        buf[0] = 1; // codec v1
-        buf[1] = stepHz & 0xff;
-        buf[2] = (n >> 8) & 0xff;
-        buf[3] = n & 0xff;
+      // A ghost travels as three lists (metres gained, place across the road, angle), packed small.
+      // Header: 2, samples a second, count, the exact time in hundredths, 1 when it reached the finish.
+      const HEADER = 9;
+      const zStepAt = (hz) => Z_STEP * Math.ceil(SAMPLE_HZ / hz);
 
+      function packGhostPlanar(frames, stepHz) {
+        const n = Math.min(65535, frames.length);
+        const last = frames[n - 1] || {};
+        const total = Math.max(0, Math.min(0xffffff, Math.round((Number(last.t) || (n - 1) / stepHz) * 100)));
+        const buf = new Uint8Array(HEADER + n * 3);
+        buf.set([2, stepHz, (n >> 8) & 0xff, n & 0xff, (total >> 16) & 0xff, (total >> 8) & 0xff, total & 0xff, last.end ? 1 : 0, 0]);
+        const zStep = zStepAt(stepHz);
         let accumZ = 0;
         let prevXq = 128;
         let prevYawQ = 64;
         for (let i = 0; i < n; i++) {
           const f = frames[i] || {};
           const zVal = Math.max(0, Number(f.zProgress) || 0);
-          const dz = Math.max(0, Math.min(255, Math.round((zVal - accumZ) / Z_STEP)));
-          accumZ += dz * Z_STEP;
+          const dz = Math.max(0, Math.min(255, Math.round((zVal - accumZ) / zStep)));
+          accumZ += dz * zStep;
 
           const xNorm = Math.max(-1.6, Math.min(1.6, Number(f.xOffset) || 0));
           const xq = Math.max(0, Math.min(255, Math.round(((xNorm + 1.6) / 3.2) * 255)));
@@ -1974,67 +1978,66 @@
           const dyawQ = (yawQ - prevYawQ) & 0x7f;
           prevYawQ = yawQ;
 
-          buf[4 + i] = dz;
-          buf[4 + n + i] = dxq;
-          buf[4 + n * 2 + i] = ((dyawQ & 0x7f) << 1) | (f.driftFlag ? 1 : 0);
+          buf[HEADER + i] = dz;
+          buf[HEADER + n + i] = dxq;
+          buf[HEADER + n * 2 + i] = ((dyawQ & 0x7f) << 1) | (f.driftFlag ? 1 : 0);
         }
         return buf;
       }
 
       function unpackGhostPlanar(buf) {
-        if (!buf || buf.length < 4 || buf[0] !== 1) return [];
+        if (!buf || buf.length < HEADER || buf[0] !== 2) return [];
         const stepHz = Math.max(1, buf[1] || SAMPLE_HZ);
         const n = (buf[2] << 8) | buf[3];
-        if (n === 0 || buf.length < 4 + n * 3) return [];
+        if (n === 0 || buf.length < HEADER + n * 3) return [];
+        const total = ((buf[4] << 16) | (buf[5] << 8) | buf[6]) / 100;
+        const zStep = zStepAt(stepHz);
         const frames = new Array(n);
         let accumZ = 0;
         let prevXq = 128;
         let prevYawQ = 64;
         for (let i = 0; i < n; i++) {
-          const dz = buf[4 + i];
-          const dxq = buf[4 + n + i];
-          const packed = buf[4 + n * 2 + i];
-          const dyawQ = (packed >> 1) & 0x7f;
-          const driftFlag = (packed & 1) === 1;
-
-          accumZ += dz * Z_STEP;
-          prevXq = (prevXq + dxq) & 0xff;
-          prevYawQ = (prevYawQ + dyawQ) & 0x7f;
-
+          const packed = buf[HEADER + n * 2 + i];
+          accumZ += buf[HEADER + i] * zStep;
+          prevXq = (prevXq + buf[HEADER + n + i]) & 0xff;
+          prevYawQ = (prevYawQ + ((packed >> 1) & 0x7f)) & 0x7f;
           frames[i] = {
             t: i / stepHz,
             zProgress: accumZ,
             xOffset: ((prevXq / 255) * 3.2) - 1.6,
             yawAngle: ((prevYawQ / 127) * 1.2) - 0.6,
-            driftFlag
+            driftFlag: (packed & 1) === 1
           };
         }
+        if (n > 1 && total >= frames[n - 2].t) frames[n - 1].t = total;
+        if (buf[7]) frames[n - 1].end = true;
         return frames;
+      }
+
+      // Fewer samples a second for a long run, always with its last moment
+      function thinOut(frames, hz) {
+        if (hz >= SAMPLE_HZ) return frames;
+        const out = [];
+        for (let i = 0; ; i++) {
+          const at = (i * SAMPLE_HZ) / hz, k = Math.floor(at), u = at - k;
+          if (at >= frames.length - 1) break;
+          const p = frames[k], q = frames[k + 1];
+          const mid = (key) => p[key] + (q[key] - p[key]) * u;
+          out.push({ zProgress: mid('zProgress'), xOffset: mid('xOffset'), yawAngle: mid('yawAngle'), driftFlag: p.driftFlag });
+        }
+        out.push(frames[frames.length - 1]);
+        return out;
       }
 
       async function encodeGhost(frames, maxChars = 1700) {
         if (!Array.isArray(frames) || frames.length < 2) return '';
-        let stepHz = SAMPLE_HZ;
-        let working = frames;
-
-        for (let attempt = 0; attempt < 3; attempt++) {
-          const raw = packGhostPlanar(working, stepHz);
+        for (const hz of [10, 7, 5, 4, 3, 2, 1]) {
+          const raw = packGhostPlanar(thinOut(frames, hz), hz);
           const deflated = await deflateRaw(raw);
-          if (deflated) {
-            const candidate = 'd.' + toBase64Url(deflated);
-            if (candidate.length <= maxChars) return candidate;
-          }
-          const rle = rleCompress(raw);
-          const fallback = 'r.' + toBase64Url(rle);
-          if (fallback.length <= maxChars) return fallback;
-
-          // Gracefully halve sample rate only if strictly needed to stay < 1,800 chars
-          stepHz = Math.max(2, Math.floor(stepHz / 2));
-          working = working.filter((_, idx) => idx % 2 === 0);
+          const small = deflated ? 'd.' + toBase64Url(deflated) : 'r.' + toBase64Url(rleCompress(raw));
+          if (small.length <= maxChars) return small;
         }
-        const finalRaw = packGhostPlanar(working.slice(0, 200), stepHz);
-        const deflated = await deflateRaw(finalRaw);
-        return deflated ? ('d.' + toBase64Url(deflated)) : ('r.' + toBase64Url(rleCompress(finalRaw)));
+        return '';
       }
 
       async function decodeGhost(str) {
@@ -2137,6 +2140,39 @@
     let recordedGhostFrames = [];
     let bestGhostFrames = [];
     let rivalGhostFrames = [];
+    let rivalIsFriend = false;      // the ghost came with a link: the end card says who won
+    // Of two runs on the same road: one that finished beats one that did not, then the quicker, then the longer
+    function betterGhost(a, b) {
+      if (b.length < 2) return a.length >= 2;
+      if (a.length < 2) return false;
+      const x = a[a.length - 1], y = b[b.length - 1];
+      if (!!x.end !== !!y.end) return !!x.end;
+      return x.end ? x.t < y.t : x.zProgress > y.zProgress;
+    }
+    function keepGhost(finished) {
+      const last = recordedGhostFrames[recordedGhostFrames.length - 1];
+      if (!last || raceElapsedSec <= last.t) { if (last && finished) last.end = true; }
+      else recordedGhostFrames.push({ ...last, t: Number(raceElapsedSec.toFixed(2)), zProgress: position, xOffset: playerX, end: finished });
+      if (betterGhost(recordedGhostFrames, bestGhostFrames)) bestGhostFrames = recordedGhostFrames.slice();
+      if (!rivalIsFriend) rivalGhostFrames = bestGhostFrames.slice();
+    }
+    // How a race against a friend's ghost ended, in one sentence
+    function duelLine(finished) {
+      if (!rivalIsFriend || rivalGhostFrames.length < 2) return null;
+      const them = rivalGhostFrames[rivalGhostFrames.length - 1];
+      if (finished && them.end) {
+        const gap = them.t - raceElapsedSec;
+        if (Math.abs(gap) < 0.05) return { won: false, text: 'A dead heat with your friend.' };
+        return gap > 0
+          ? { won: true, text: `You beat your friend by ${gap.toFixed(1)} s.` }
+          : { won: false, text: `Your friend was ${(-gap).toFixed(1)} s faster.` };
+      }
+      if (finished) return { won: true, text: 'You finished, and your friend did not.' };
+      if (them.end) return { won: false, text: 'Your friend made it to the finish.' };
+      return position > them.zProgress
+        ? { won: true, text: 'You got further than your friend.' }
+        : { won: false, text: 'Your friend got further.' };
+    }
     let ghostSampleAccum = 0;
     const isCustomTrack = () => Array.isArray(activeTrackPieces) && activeTrackPieces.length >= 4;
     // A ghost only makes sense on the track it was driven on
@@ -3073,9 +3109,8 @@
         : (isCustomTrack() ? activeTrackPieces : [])).slice(0, 16);
       const sameTrack = !fromBuilder || pieces.join('-') === trackKey();
       const ghostToShare = !sameTrack ? []
-        : recordedGhostFrames.length >= 2
-          ? recordedGhostFrames
-          : (bestGhostFrames.length >= 2 ? bestGhostFrames : rivalGhostFrames);
+        : bestGhostFrames.length >= 2 ? bestGhostFrames
+          : recordedGhostFrames.length >= 2 ? recordedGhostFrames : rivalGhostFrames;
       const doneText = (g, copied = true) => !copied
         ? 'The link is in the address bar, ready to copy.'
         : pieces.length
@@ -3131,8 +3166,9 @@
         }
         if (decoded.frames && decoded.frames.length >= 2) {
           rivalGhostFrames = decoded.frames;
+          rivalIsFriend = true;
           ghostTrackKey = trackKey();
-          bannerParts.push(`Rival ghost car ready (${(decoded.frames.length / TougeGhostCodec.SAMPLE_HZ).toFixed(1)} s)`);
+          bannerParts.push(`Rival ghost car ready (${decoded.frames[decoded.frames.length - 1].t.toFixed(1)} s)`);
         }
         const banner = document.getElementById('shared-challenge-banner');
         if (banner && bannerParts.length) {
@@ -3226,6 +3262,7 @@
       buildTrack();
       if (ghostTrackKey !== trackKey()) {
         ghostTrackKey = trackKey();
+        rivalIsFriend = false;
         rivalGhostFrames = [];
         bestGhostFrames = [];
       }
@@ -3277,6 +3314,8 @@
           ? `You reached the ${custom ? 'finish' : 'bottom'} in ${raceElapsedSec.toFixed(1)} s.`
           : (finalDist < 1200 ? 'Early crash. Weave between the lanes and drift through the corners.' : 'You hit another car.');
       }
+      const duel = duelLine(kind === 'finish');
+      if (duel && sub) sub.innerText = duel.text;
       const scoreEl = document.getElementById('final-score');
       if (scoreEl) scoreEl.innerText = '0';
       const bestEl = document.getElementById('go-best');
@@ -3298,17 +3337,21 @@
           shared.end({
             outcome: kind === 'finish' ? 'win' : 'lose',
             kicker: custom ? 'Your track' : kind === 'finish' ? 'All five stages' : `Stage ${stagesCleared + 1} of ${STAGES}`,
-            title: kind === 'finish' ? 'Finish' : 'Crashed',
+            title: duel && duel.won ? 'You win' : kind === 'finish' ? 'Finish' : 'Crashed',
             line: sub ? sub.innerText : '',
             stars: kind === 'finish' ? 3 : custom ? 1 : stagesCleared >= 3 ? 2 : stagesCleared >= 1 ? 1 : 0,
             goal: custom ? undefined : 'descent', goalCount: 1,
             score: finalDist, best: custom ? undefined : prevBest, newBest: isNewBest,
-            stats: [['Credits', '+' + earned]],
+            stats: custom || duel ? [['Your time', raceElapsedSec.toFixed(1) + ' s'], ['Credits', '+' + earned]] : [['Credits', '+' + earned]],
             tip: kind === 'finish' || custom ? '' : 'Clear all five stages for three stars',
             primary: { label: 'Race again', run: () => document.getElementById('btn-play-again')?.click() },
-            secondary: custom
-              ? [{ label: 'Edit track', run: () => { goToTitle(); window.openTrackBuilder(); } }, { label: 'Main menu', run: () => goToTitle() }]
-              : [{ label: 'Garage', run: () => { goToTitle(); window.openShop(); } }, { label: 'Main menu', run: () => goToTitle() }]
+            secondary: [
+              custom ? { label: 'Edit track', run: () => { goToTitle(); window.openTrackBuilder(); } }
+                : { label: 'Garage', run: () => { goToTitle(); window.openShop(); } },
+              // The link carries this road and the ghost of the best run on it
+              { label: 'Copy share link', stay: true, run: async () => { await window.shareTrackAndGhost('gameover-share-status'); return document.getElementById('gameover-share-status').innerText; } },
+              { label: 'Main menu', run: () => goToTitle() }
+            ]
           });
           if (isNewBest) { addParticles(W * 0.5, H * 0.3, '#ffb547', 36, 260); idleBackdropDirty = true; }
           return;
@@ -3371,12 +3414,7 @@
       idleBackdropDirty = true;
       speed = 0;
       activeNitroTier = 0;
-      if (recordedGhostFrames.length >= 2 && recordedGhostFrames.length >= bestGhostFrames.length) {
-        bestGhostFrames = recordedGhostFrames.slice();
-        if (rivalGhostFrames.length < 2) {
-          rivalGhostFrames = bestGhostFrames.slice();
-        }
-      }
+      keepGhost(false);
       if (engineGain && audioCtx) {
         engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
       }
@@ -3432,10 +3470,7 @@
       speed = 0;
       activeNitroTier = 0;
       if (!isCustomTrack()) { distanceTraveled += 1000 * STAGES; runCredits += 300; } else runCredits += 40;
-      if (recordedGhostFrames.length >= 2 && recordedGhostFrames.length >= bestGhostFrames.length) {
-        bestGhostFrames = recordedGhostFrames.slice();
-        if (rivalGhostFrames.length < 2) rivalGhostFrames = bestGhostFrames.slice();
-      }
+      keepGhost(true);
       if (engineGain && audioCtx) engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
       if (tireScreechGain && audioCtx) tireScreechGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
       playFinishFanfare();
@@ -4719,7 +4754,7 @@
       // Record 10Hz Ghost Car Replay Frames (zProgress, xOffset, yawAngle, driftFlag)
       ghostSampleAccum += dt;
       const samplePeriod = 1 / TougeGhostCodec.SAMPLE_HZ;
-      while (ghostSampleAccum >= samplePeriod && recordedGhostFrames.length < 600) {
+      while (ghostSampleAccum >= samplePeriod && recordedGhostFrames.length < 2400) {
         ghostSampleAccum -= samplePeriod;
         const yawSample = steer * 0.14 * activeCar.steerBonus + (isPowerDrifting ? steer * 0.16 : 0);
         recordedGhostFrames.push({

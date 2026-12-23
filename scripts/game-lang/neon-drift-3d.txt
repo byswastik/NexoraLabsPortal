@@ -76,3 +76,11 @@ Moonlit Cedars | Cedros a la luz de la luna | Cedros ao luar | Zedern im Mondlic
 Midnight Snow | Nieve de medianoche | Neve da meia-noite | Mitternachtsschnee | Neige de minuit | Gece yarısı karı | ثلج منتصف الليل | 真夜中の雪
 Cherry Dawn | Amanecer entre cerezos | Amanhecer nas cerejeiras | Kirschblüten am Morgen | Aube des cerisiers | Kirazlarda şafak | فجر أزهار الكرز | 桜の夜明け
 Morning Valley | Valle matinal | Vale da manhã | Tal am Morgen | Vallée du matin | Sabah vadisi | وادي الصباح | 朝の谷
+Your time | Tu tiempo | Seu tempo | Deine Zeit | Ton temps | Süren | وقتك | きみのタイム
+You beat your friend by # s. | Le ganaste a tu amigo por # s. | Você venceu seu amigo por # s. | Du warst # s schneller als dein Freund. | Tu bats ton ami de # s. | Arkadaşını # s farkla geçtin. | تغلبت على صديقك بفارق # ث. | 友だちに#秒差で勝ったよ。
+Your friend was # s faster. | Tu amigo fue # s más rápido. | Seu amigo foi # s mais rápido. | Dein Freund war # s schneller. | Ton ami a été plus rapide de # s. | Arkadaşın # s daha hızlıydı. | كان صديقك أسرع بفارق # ث. | 友だちのほうが#秒速かった。
+A dead heat with your friend. | Empate exacto con tu amigo. | Empate com seu amigo. | Gleichstand mit deinem Freund. | Égalité parfaite avec ton ami. | Arkadaşınla başa baş bitirdin. | تعادل تام مع صديقك. | 友だちと同着！
+You finished, and your friend did not. | Tú llegaste a la meta y tu amigo no. | Você chegou ao fim, e seu amigo não. | Du bist im Ziel, dein Freund nicht. | Tu as fini, pas ton ami. | Sen bitirdin, arkadaşın bitiremedi. | وصلت إلى النهاية، أما صديقك فلا. | きみは完走、友だちは完走できず。
+Your friend made it to the finish. | Tu amigo sí llegó a la meta. | Seu amigo chegou ao fim. | Dein Freund hat es ins Ziel geschafft. | Ton ami, lui, est arrivé au bout. | Arkadaşın bitişe ulaşmıştı. | صديقك وصل إلى النهاية. | 友だちは完走したよ。
+You got further than your friend. | Llegaste más lejos que tu amigo. | Você foi mais longe que seu amigo. | Du bist weiter gekommen als dein Freund. | Tu es allé plus loin que ton ami. | Arkadaşından daha ileri gittin. | وصلت أبعد من صديقك. | 友だちより遠くまで行けたよ。
+Your friend got further. | Tu amigo llegó más lejos. | Seu amigo foi mais longe. | Dein Freund ist weiter gekommen. | Ton ami est allé plus loin. | Arkadaşın daha ileri gitti. | صديقك وصل أبعد. | 友だちのほうが遠くまで行った。
