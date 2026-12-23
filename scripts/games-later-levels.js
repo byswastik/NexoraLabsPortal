@@ -23,7 +23,7 @@ const outDir = path.join(rootDir, 'later-levels-results');
 const INLINE = process.env.NEXORA_AUDIT_INLINE === '1';
 const ONLY = (process.env.GAMES || '').split(',').map((s) => s.trim()).filter(Boolean);
 const PORT = Number(process.env.LATER_LEVELS_PORT || 8813);
-const ORIGIN = `http://127.0.0.1:${PORT}`;
+export const ORIGIN = `http://127.0.0.1:${PORT}`;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.glb': 'model/gltf-binary', '.css': 'text/css', '.json': 'application/json',
   '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2'
@@ -101,7 +101,7 @@ export const SCENES = {
   ]
 };
 
-function startServer() {
+export function startServer() {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, ORIGIN);
     const name = decodeURIComponent(url.pathname);

@@ -381,6 +381,11 @@ jobs:
       - name: Touge Legends 3D frame-rate gate
         run: node scripts/test-touge-v2.js
 
+      # How much work every game does per frame on a slow phone: a table to read, not a gate
+      - name: Weak phone table
+        if: always()
+        run: node scripts/games-weak-phone.js
+
       # Its own step, so it still runs when the 3D gate above finds no graphics card
       - name: Aegis Rampart and Draw & Smash checks
         if: always()
