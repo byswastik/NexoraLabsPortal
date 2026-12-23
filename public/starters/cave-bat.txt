@@ -122,7 +122,9 @@ const BAT_X = 170;
 function update(dt) {
   time += dt;
   way += (SETTINGS.startSpeed + time * SETTINGS.speedUp) * dt;
-  bat.speed += (held ? -SETTINGS.lift : SETTINGS.gravity) * dt;
+  // In the first moment the bat glides, so nobody drops before they have found the button
+  const pull = SETTINGS.gravity * Math.max(0, Math.min(1, time - 0.6));
+  bat.speed += (held ? -SETTINGS.lift : pull) * dt;
   bat.speed = Math.max(-460, Math.min(520, bat.speed));
   bat.y += bat.speed * dt;
   bat.flap += dt * (held ? 26 : 9);

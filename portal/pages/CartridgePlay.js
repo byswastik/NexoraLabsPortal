@@ -329,7 +329,7 @@ export class CartridgePlayView {
             <div class="control-bar-header">
               <div class="player-title-row">
                 <h1 class="player-game-title"><bdi>${safeTitle}</bdi></h1>
-                <span class="player-category-chip player-tool-chip">${escapeHtml(game ? cp('made_with', { tool: toolLabel(game.tool) }) : cp('private_chip'))}</span>
+                <span class="player-category-chip player-tool-chip">${escapeHtml(this.starter ? i18n.t(`remix.${this.starter.kind}`) : game ? cp('made_with', { tool: toolLabel(game.tool) }) : cp('private_chip'))}</span>
                 ${game && game.pickedAt ? `<span class="player-category-chip player-stars-chip player-pick-chip">★ ${escapeHtml(i18n.t('creator.picked'))}</span>` : ''}
                 ${this._jamChip(game)}
                 ${!game || isOwner ? `<span class="player-category-chip">${kb} KB</span>` : ''}
