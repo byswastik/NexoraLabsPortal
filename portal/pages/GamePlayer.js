@@ -997,8 +997,10 @@ export class GamePlayerView {
     // Best-effort signed run-token request for online leaderboard submissions
     this._requestRunToken();
 
-    // Mark as locally cached for offline mode filtering
-    this._safeStorageSet(`nexora_cached_${this.game.id}`, 'true');
+    // A game someone plays is kept on the device, so it opens without internet from then on
+    this._keepTimer = setTimeout(() => {
+      import('../utils/offlineGames.js').then((m) => m.saveGames([this.game.id])).catch(() => {});
+    }, 6000);
 
     // Retrieve Global Volume mute settings from localStorage
     this.isMuted = this._safeStorageGet('nexora_game_muted') === 'true';
@@ -2085,6 +2087,7 @@ export class GamePlayerView {
       clearTimeout(this.breakTimeout);
       this.breakTimeout = null;
     }
+    clearTimeout(this._keepTimer);
     if (this._readyFailsafeTimer) {
       clearTimeout(this._readyFailsafeTimer);
       this._readyFailsafeTimer = null;

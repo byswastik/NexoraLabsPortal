@@ -228,6 +228,11 @@ export default {
     "all_games": "Tüm oyunlar",
     "load_more": "Daha fazla oyun göster",
     "offline_vault": "Çevrimdışı oynanır",
+    "offline_count": "{total} oyundan {have} tanesi bu cihazda kayıtlı ve internetsiz oynanıyor.",
+    "offline_save": "Hepsini kaydet, yaklaşık {mb} MB",
+    "offline_saving": "Oyunlar kaydediliyor: %{percent}",
+    "offline_all": "{total} oyunun hepsi bu cihazda kayıtlı. İnternetsiz oynanırlar.",
+    "offline_failed": "Bazı oyunlar kaydedilemedi. Bağlantını kontrol edip yeniden dene.",
     "offline_empty_title": "Henüz çevrimdışı kayıtlı oyun yok",
     "offline_empty_body": "Bir oyunu çevrimiçiyken bir kez aç, burada çevrimdışı da oynanır.",
     "tile_best": "En iyi {score}"

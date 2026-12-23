@@ -228,6 +228,11 @@ export default {
     "all_games": "すべてのゲーム",
     "load_more": "もっと見る",
     "offline_vault": "オフラインで遊べる",
+    "offline_count": "{total} 本中 {have} 本がこの端末に保存済みで、オフラインで遊べます。",
+    "offline_save": "全部保存する（約 {mb} MB）",
+    "offline_saving": "ゲームを保存中：{percent}%",
+    "offline_all": "{total} 本すべてがこの端末に保存済みです。オフラインで遊べます。",
+    "offline_failed": "保存できなかったゲームがあります。接続を確認して、もう一度お試しください。",
     "offline_empty_title": "オフライン用のゲームはまだありません",
     "offline_empty_body": "オンラインで一度開いたゲームは、ここでオフラインでも遊べます。",
     "tile_best": "ベスト {score}"

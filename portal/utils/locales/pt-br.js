@@ -228,6 +228,11 @@ export default {
     "all_games": "Todos os jogos",
     "load_more": "Mostrar mais jogos",
     "offline_vault": "Funciona offline",
+    "offline_count": "{have} de {total} jogos estão salvos neste aparelho e funcionam sem internet.",
+    "offline_save": "Salvar todos, cerca de {mb} MB",
+    "offline_saving": "Salvando os jogos: {percent}%",
+    "offline_all": "Os {total} jogos estão salvos neste aparelho. Eles funcionam sem internet.",
+    "offline_failed": "Alguns jogos não puderam ser salvos. Confira a conexão e tente de novo.",
     "offline_empty_title": "Ainda não há jogos salvos para jogar offline",
     "offline_empty_body": "Abra um jogo uma vez online e ele também vai rodar offline aqui.",
     "tile_best": "Recorde {score}"

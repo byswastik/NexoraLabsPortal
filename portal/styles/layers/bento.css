@@ -771,6 +771,33 @@
   }
 
   /* ── Search: a short "nothing matched" note, then games to try ──────── */
+  .home-offline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-bottom: 14px;
+    padding: 12px 14px 12px 18px;
+    border: var(--border-subtle);
+    border-radius: var(--radius-lg, 18px);
+    background: var(--bg-surface);
+  }
+
+  .home-offline-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    font-weight: 600;
+    color: var(--text-high);
+  }
+
+  .home-offline-line svg {
+    flex: none;
+    color: var(--good-ink);
+  }
+
   .search-empty-wrap {
     display: flex;
     flex-direction: column;

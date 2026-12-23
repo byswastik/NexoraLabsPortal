@@ -228,6 +228,11 @@ export default {
     "all_games": "Tous les jeux",
     "load_more": "Afficher plus de jeux",
     "offline_vault": "Hors ligne",
+    "offline_count": "{have} jeux sur {total} sont enregistrés sur cet appareil et marchent sans internet.",
+    "offline_save": "Tout enregistrer, environ {mb} Mo",
+    "offline_saving": "Enregistrement des jeux : {percent} %",
+    "offline_all": "Les {total} jeux sont enregistrés sur cet appareil. Ils marchent sans internet.",
+    "offline_failed": "Certains jeux n’ont pas pu être enregistrés. Vérifie ta connexion et réessaie.",
     "offline_empty_title": "Aucun jeu enregistré hors ligne pour l'instant",
     "offline_empty_body": "Ouvre un jeu une fois en ligne et il marchera aussi hors ligne ici.",
     "tile_best": "Record {score}"

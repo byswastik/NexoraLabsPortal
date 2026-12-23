@@ -37,100 +37,15 @@ const PRECACHE_SHELL = [
   '/portal/styles/main.css'
 ];
 
-const PRECACHE_SHARED = [
-  '/games/shared/nexora-sdk.js',
-  '/games/shared/nexora-lang.js',
-  '/games/shared/protocol.js',
-  '/games/shared/nexora-engine.js',
-  '/games/shared/nexora-game-ui.css',
-  '/games/shared/vendor/matter.min.js',
-  '/vendor/three.module.min.js',
-  '/vendor/GLTFLoader.js',
-  '/vendor/rapier2d-compat.mjs'
-];
-
-const PRECACHE_THUMBS = [
-  '/thumbs/cyber-drifter-2099.webp',
-  '/thumbs/cyber-drifter-2099-lg.webp',
-  '/thumbs/cyber-rogue.webp',
-  '/thumbs/cyber-rogue-lg.webp',
-  '/thumbs/draw-to-smash.webp',
-  '/thumbs/draw-to-smash-lg.webp',
-  '/thumbs/glitch-dungeon.webp',
-  '/thumbs/glitch-dungeon-lg.webp',
-  '/thumbs/grid-overload.webp',
-  '/thumbs/grid-overload-lg.webp',
-  '/thumbs/laser-path.webp',
-  '/thumbs/laser-path-lg.webp',
-  '/thumbs/neon-chess.webp',
-  '/thumbs/neon-chess-lg.webp',
-  '/thumbs/neon-drift-3d.webp',
-  '/thumbs/neon-drift-3d-lg.webp',
-  '/thumbs/neon-knight.webp',
-  '/thumbs/neon-knight-lg.webp',
-  '/thumbs/pixel-gridiron.webp',
-  '/thumbs/pixel-gridiron-lg.webp',
-  '/thumbs/quantum-pinball.webp',
-  '/thumbs/quantum-pinball-lg.webp',
-  '/thumbs/retro-blocks.webp',
-  '/thumbs/retro-blocks-lg.webp',
-  '/thumbs/stickman-rope.webp',
-  '/thumbs/stickman-rope-lg.webp',
-  '/thumbs/synthwave-tennis.webp',
-  '/thumbs/synthwave-tennis-lg.webp',
-  '/thumbs/water-sort.webp',
-  '/thumbs/water-sort-lg.webp',
-  '/thumbs/word-block.webp',
-  '/thumbs/word-block-lg.webp'
-];
-
-const PRECACHE_GAME_ASSETS = [
-  '/games/active/cyber-drifter-2099/index.html',
-  '/games/active/cyber-rogue/index.html',
-  '/games/active/draw-to-smash/index.html',
-  '/games/active/draw-to-smash/smash-rapier2d.mjs',
-  '/games/active/glitch-dungeon/index.html',
-  '/games/active/grid-overload/index.html',
-  '/games/active/laser-path/index.html',
-  '/games/active/neon-chess/index.html',
-  '/games/active/neon-drift-3d/index.html',
-  '/games/active/neon-drift-3d/touge-webgl.mjs',
-  '/games/active/neon-drift-3d/assets/ae86-coupe.glb',
-  '/games/active/neon-drift-3d/assets/alpine-props.glb',
-  '/games/active/neon-drift-3d/assets/gt-proto.glb',
-  '/games/active/neon-knight/index.html',
-  '/games/active/pixel-gridiron/index.html',
-  '/games/active/quantum-pinball/index.html',
-  '/games/active/retro-blocks/index.html',
-  '/games/active/stickman-rope/index.html',
-  '/games/active/synthwave-tennis/index.html',
-  '/games/active/water-sort/index.html',
-  '/games/active/word-block/index.html'
-];
 
 // ── 1. Install Lifecycle ────────────────────────────────────────────────
-// A phone with data saver on, or on a 2G link, gets only the site's shell up front (about half a
-// megabyte). Games, engines and covers are then cached as they are played, not all at once.
-function wantsLightInstall() {
-  try {
-    const c = self.navigator && self.navigator.connection;
-    return Boolean(c && (c.saveData || /(^|-)2g$/.test(String(c.effectiveType || ''))));
-  } catch (_) {
-    return false;
-  }
-}
-
+// Only the site itself, about half a megabyte. Games are stored as they are played, or when
+// portal/utils/offlineGames.js asks for them.
 self.addEventListener('install', (event) => {
-  const light = wantsLightInstall();
   event.waitUntil(
-    Promise.all([
-      caches.open(SHELL_CACHE).then((cache) => cache.addAll(PRECACHE_SHELL)),
-      ...(light ? [] : [
-        caches.open(SHARED_CACHE).then((cache) => cache.addAll(PRECACHE_SHARED)),
-        caches.open(GAMES_CACHE).then((cache) => cache.addAll(PRECACHE_GAME_ASSETS)),
-        caches.open(THUMBS_CACHE).then((cache) => cache.addAll(PRECACHE_THUMBS))
-      ])
-    ]).then(() => self.skipWaiting())
+    caches.open(SHELL_CACHE)
+      .then((cache) => cache.addAll(PRECACHE_SHELL))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -220,6 +135,8 @@ self.addEventListener('message', (event) => {
     event.waitUntil(
       (async () => {
         const urls = data.urls;
+        const job = data.job;
+        const failedUrls = [];
         const total = urls.length;
         let completed = 0;
         let succeededCount = 0;
@@ -230,7 +147,7 @@ self.addEventListener('message', (event) => {
         const reportProgress = (slug, success = true) => {
           completed++;
           if (success) succeededCount++; else failedCount++;
-          const payload = { completed, total, currentSlug: slug, success, succeededCount, failedCount };
+          const payload = { job, completed, total, currentSlug: slug, success, succeededCount, failedCount };
           if (event.source && typeof event.source.postMessage === 'function') {
             try {
               event.source.postMessage({
@@ -260,7 +177,8 @@ self.addEventListener('message', (event) => {
             try {
               const res = await fetch(url, { credentials: 'same-origin' });
               if (res && res.status === 200) {
-                const targetCache = (url.includes('/games/shared/') || url.includes('/vendor/')) ? SHARED_CACHE : GAMES_CACHE;
+                const targetCache = (url.includes('/games/shared/') || url.includes('/vendor/')) ? SHARED_CACHE
+                  : (url.includes('/thumbs/') || url.includes('/avatars/')) ? THUMBS_CACHE : GAMES_CACHE;
                 await safeCachePut(targetCache, url, res.clone());
                 success = true;
               } else {
@@ -269,6 +187,7 @@ self.addEventListener('message', (event) => {
             } catch (fetchErr) {
               console.warn(`[SW] Failed to fetch vault url: ${url}`, fetchErr);
             }
+            if (!success) failedUrls.push(url);
             const isShared = url.includes('/games/shared/') || url.includes('/vendor/');
             // The game slug is the folder under /games/active/, also for nested files such as assets/*.glb.
             const slugMatch = String(url).match(/\/games\/active\/([^/?#]+)\//);
@@ -288,7 +207,7 @@ self.addEventListener('message', (event) => {
 
         const completeMsg = {
           type: 'VAULT_SYNC_COMPLETE',
-          payload: { total, completed, succeededCount, failedCount }
+          payload: { job, total, completed, succeededCount, failedCount, failedUrls }
         };
         const readyMsg = {
           type: 'NEXORA_OFFLINE_VAULT_READY',
@@ -449,7 +368,7 @@ self.addEventListener('fetch', (event) => {
 
         // Offline SPA Route Fallback: /category/*, /tag/*, /favorites, /search, /create, /privacy, /terms, /about, /contact, /dmca (localized or unprefixed)
         if (!cachedShell) {
-          const spaRouteMatch = url.pathname.match(/^\/(?:([a-z]{2}(?:-[a-z]{2})?)\/)?(category\/[^/]+|tag\/[^/]+|favorites|search|create|privacy|terms|about|contact|dmca|)\/?$/i);
+          const spaRouteMatch = url.pathname.match(/^\/(?:([a-z]{2}(?:-[a-z]{2})?)\/)?(category\/[^/]+|tag\/[^/]+|favorites|me|search|create|privacy|terms|about|contact|dmca|)\/?$/i);
           if (spaRouteMatch) {
             const localePrefix = spaRouteMatch[1] ? spaRouteMatch[1].toLowerCase() : null;
             if (localePrefix) {

@@ -10,7 +10,8 @@ import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards, thumbnailDecoder, VideoHoverController } from '../components/GameCard.js';
 import { renderResumeTile } from '../components/ResumeTile.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
-import { Prefetcher } from '../utils/prefetcher.js';
+import { isSaved } from '../utils/offlineGames.js';
+import { showOfflineShelf } from '../components/OfflineShelf.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 import { StarRoad } from '../utils/starRoad.js';
@@ -616,6 +617,7 @@ export class HomeView {
 
         ${filterPillsMarkup}
 
+        <div class="home-offline hidden" id="home-offline" role="status"></div>
         <div class="game-grid" id="home-game-grid">
           ${gameCardsMarkup}
         </div>
@@ -755,13 +757,17 @@ export class HomeView {
           Number(g.players) >= 2
         );
       } else if (resolvedCat === 'offline') {
-        // Games the service worker has stored for offline play (set by the prefetcher and the player).
-        filtered = sortedCatalog.filter(g => {
-          try { return localStorage.getItem(`nexora_cached_${g.id}`) === 'true'; } catch (_) { return false; }
-        });
+        filtered = sortedCatalog.filter(g => isSaved(g.id));
       } else {
         filtered = sortedCatalog.filter(g => g.category.toLowerCase() === resolvedCat.toLowerCase());
       }
+
+      const shelf = document.getElementById('home-offline');
+      if (shelf) {
+        if (resolvedCat === 'offline') showOfflineShelf(shelf, () => { if (this._shownCat === 'offline') applyCategoryFilter('offline', { persist: false }); });
+        else shelf.classList.add('hidden');
+      }
+      this._shownCat = resolvedCat;
 
       const homeGrid = document.getElementById('home-game-grid');
       if (homeGrid) {

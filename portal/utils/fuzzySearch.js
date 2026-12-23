@@ -343,9 +343,9 @@ export function fuzzyScore(query, text) {
   };
 }
 
-const popularity = (game) => (game.rating || 0) * 10 + (game.featured ? 2 : 0) + (Number(game.players) >= 2 ? 1 : 0);
+const popularity = (game) => (game.rating || 0) * 10 + (game.featured ? 2 : 0);
 
-/** The whole list, best known first: for an empty search and for one that only says "games". */
+/** The whole list in the home page's order: for an empty search and for one that only says "games". */
 function everyGame(gamesList) {
   return gamesList
     .map(game => ({ game, score: popularity(game), matches: [], highlightedTitle: escapeHtml(game.title) }))

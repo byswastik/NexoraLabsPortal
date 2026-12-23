@@ -231,6 +231,11 @@ export default {
     "all_games": "All games",
     "load_more": "Show more games",
     "offline_vault": "Plays offline",
+    "offline_count": "{have} of {total} games are saved on this device and play without internet.",
+    "offline_save": "Save them all, about {mb} MB",
+    "offline_saving": "Saving the games: {percent}%",
+    "offline_all": "All {total} games are saved on this device. They play without internet.",
+    "offline_failed": "Some games could not be saved. Check your connection and try again.",
     "offline_empty_title": "No games saved for offline yet",
     "offline_empty_body": "Open a game once while you're online and it will play offline here too.",
     "tile_best": "Best {score}"

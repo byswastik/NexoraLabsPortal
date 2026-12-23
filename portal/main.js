@@ -875,18 +875,10 @@ function boot() {
         console.log('[SW] Controller changed to new version');
       });
 
-      // Synchronize offline vault in background after idle
-      const scheduleVaultSync = () => {
-        import('./utils/prefetcher.js').then(({ Prefetcher }) => {
-          Prefetcher.syncAllGames();
-        }).catch(() => {});
-      };
-
-      if ('requestIdleCallback' in window) {
-        window.requestIdleCallback(scheduleVaultSync, { timeout: 8000 });
-      } else {
-        setTimeout(scheduleVaultSync, 5000);
-      }
+      // Once the page has settled: the other games for people who come back, see offlineGames.js
+      const later = () => { import('./utils/offlineGames.js').then(m => m.saveAllQuietly()).catch(() => {}); };
+      if ('requestIdleCallback' in window) window.requestIdleCallback(later, { timeout: 8000 });
+      else setTimeout(later, 5000);
     };
 
     if (document.readyState === 'complete') {
@@ -894,33 +886,6 @@ function boot() {
     } else {
       window.addEventListener('load', initServiceWorker, { once: true });
     }
-
-    // Expose manual vault sync helper for UI triggers and testing
-    window.nexoraVaultSync = () => {
-      import('./utils/prefetcher.js').then(({ Prefetcher }) => {
-        Prefetcher.syncAllGames(undefined, { force: true });
-      }).catch(() => {});
-    };
-
-    // Listen for progress/readiness messages from SW (DEF-06-02)
-    navigator.serviceWorker.addEventListener('message', (event) => {
-      const data = event.data || {};
-      if (data.type === 'VAULT_SYNC_PROGRESS' && data.payload?.currentSlug) {
-        try {
-          if (data.payload.success) {
-            localStorage.setItem(`nexora_cached_${data.payload.currentSlug}`, 'true');
-          } else {
-            localStorage.removeItem(`nexora_cached_${data.payload.currentSlug}`);
-          }
-        } catch (_) {}
-      } else if (data.type === 'NEXORA_OFFLINE_VAULT_READY' || data.type === 'VAULT_SYNC_COMPLETE') {
-        try {
-          if (data.payload?.cachedCount > 0 || data.type === 'VAULT_SYNC_COMPLETE') {
-            localStorage.setItem('nexora_vault_synced_at', String(Date.now()));
-          }
-        } catch (_) {}
-      }
-    });
   }
 }
 

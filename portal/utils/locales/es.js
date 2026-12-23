@@ -228,6 +228,11 @@ export default {
     "all_games": "Todos los juegos",
     "load_more": "Mostrar más juegos",
     "offline_vault": "Sin conexión",
+    "offline_count": "{have} de {total} juegos están guardados en este dispositivo y funcionan sin internet.",
+    "offline_save": "Guardar todos, unos {mb} MB",
+    "offline_saving": "Guardando los juegos: {percent} %",
+    "offline_all": "Los {total} juegos están guardados en este dispositivo. Funcionan sin internet.",
+    "offline_failed": "Algunos juegos no se pudieron guardar. Revisa la conexión e inténtalo de nuevo.",
     "offline_empty_title": "Aún no hay juegos guardados sin conexión",
     "offline_empty_body": "Abre un juego una vez con conexión y también funcionará aquí sin conexión.",
     "tile_best": "Récord {score}"

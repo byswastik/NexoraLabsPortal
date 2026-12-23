@@ -243,29 +243,25 @@ function createServiceWorkerHarness(swPath, { connection } = {}) {
   };
 }
 
-// 0. Data saver or a 2G link: install caches the shell only; games are cached as they are played.
-for (const connection of [{ saveData: true, effectiveType: '4g' }, { saveData: false, effectiveType: 'slow-2g' }, { saveData: false, effectiveType: '2g' }]) {
-  const lite = createServiceWorkerHarness('sw.js', { connection });
-  await lite.dispatchLifecycle('install');
-  assert.ok(lite.cacheMap.get('nexora-shell-v2.3.0'), `light install still caches the shell (${JSON.stringify(connection)})`);
-  for (const name of ['nexora-shared-v2', 'nexora-games-v1']) {
-    const bucket = lite.cacheMap.get(name);
-    const keys = bucket ? await bucket.keys() : [];
-    assert.strictEqual(keys.length, 0, `light install must not precache ${name} (${JSON.stringify(connection)})`);
+// 0. A first visit stores the site and nothing else: games come when they are played or asked for.
+for (const connection of [{ saveData: true, effectiveType: '4g' }, { saveData: false, effectiveType: '2g' }, { saveData: false, effectiveType: '4g' }]) {
+  const first = createServiceWorkerHarness('sw.js', { connection });
+  await first.dispatchLifecycle('install');
+  assert.ok(first.cacheMap.get('nexora-shell-v2.3.0'), `install caches the shell (${JSON.stringify(connection)})`);
+  for (const name of ['nexora-shared-v2', 'nexora-games-v1', 'nexora-thumbs-v1']) {
+    const bucket = first.cacheMap.get(name);
+    assert.strictEqual(bucket ? (await bucket.keys()).length : 0, 0, `install must not download ${name} (${JSON.stringify(connection)})`);
   }
-  assert.strictEqual(lite.getFlags().skipWaitingCalled, true, 'light install still activates');
+  assert.strictEqual(first.getFlags().skipWaitingCalled, true, 'install activates at once');
 }
-const full = createServiceWorkerHarness('sw.js', { connection: { saveData: false, effectiveType: '4g' } });
-await full.dispatchLifecycle('install');
-assert.ok((await full.cacheMap.get('nexora-games-v1').keys()).length > 0, 'a 4G phone without data saver precaches the games');
-console.log('✔ Data saver and 2G installs cache only the shell; 4G precaches the games');
+console.log('✔ A first visit caches only the shell');
 
 // 1. Live ServiceWorkerGlobalScope execution for single sw.js (public/sw.js removed)
 assert.strictEqual(fs.existsSync('public/sw.js'), false, 'Duplicate public/sw.js must be deleted');
 for (const swPath of ['sw.js']) {
   const sw = createServiceWorkerHarness(swPath);
 
-  // 1a. Install caches lean shell & active shared engines (no og-image, 512px icons, manifest.json, rapier3d, or dead shared modules)
+  // 1a. Install caches a lean shell (no og-image, 512px icons or manifest.json)
   await sw.dispatchLifecycle('install');
   assert.strictEqual(sw.getFlags().skipWaitingCalled, true, `${swPath}: install must call self.skipWaiting()`);
   const shellInstallBucket = sw.cacheMap.get('nexora-shell-v2.3.0');
@@ -274,20 +270,12 @@ for (const swPath of ['sw.js']) {
   for (const excludedShell of ['og-image.jpg', 'icon-512.png', 'icon-maskable-512.png', 'manifest.json']) {
     assert(!shellInstallKeys.some(k => k.includes(excludedShell)), `${swPath}: install must NOT precache ${excludedShell}`);
   }
-  const sharedBucket = sw.cacheMap.get('nexora-shared-v2');
-  assert(sharedBucket, `${swPath}: must populate SHARED_CACHE (nexora-shared-v2)`);
-  const sharedKeys = await sharedBucket.keys();
-  for (const required of ['matter.min.js', 'nexora-sdk.js', 'nexora-engine.js', 'protocol.js', 'nexora-game-ui.css']) {
-    assert(sharedKeys.some(k => k.includes(required)), `${swPath}: install must precache ${required}`);
-  }
-  for (const excludedShared of ['nexora-audio.js', 'nexora-juice.js', 'nexora-touch.js', 'rapier3d-compat.mjs']) {
-    assert(!sharedKeys.some(k => k.includes(excludedShared)), `${swPath}: install must NOT precache dead/unused ${excludedShared}`);
-  }
 
   // 1b. Activate preserves N-1 shell cache while live tabs are open, then prunes all old shells once tabs close
   await sw.ctx.caches.open('nexora-shell-v1.0.0');
   await sw.ctx.caches.open('nexora-shell-v2.2.0');
   await sw.ctx.caches.open('nexora-games-v1');
+  await sw.ctx.caches.open('nexora-shared-v2');
   await sw.ctx.caches.open('nexora-thumbs-v1');
   sw.activeClients.push({ id: 'live-tab-1' });
   await sw.dispatchLifecycle('activate');
@@ -641,50 +629,7 @@ console.log('✔ public/offline.html DOM & script verification passed');
 }
 console.log('✔ portal/components/PwaPrompt.js runtime behavior verified');
 
-// 4. Runtime execution of portal/utils/prefetcher.js
-{
-  const postedSwMsgs = [];
-  const swController = { postMessage: (msg) => postedSwMsgs.push(msg) };
-  let saveDataFlag = false;
-  const mockNav = {
-    serviceWorker: {
-      controller: swController,
-      ready: Promise.resolve({ active: swController })
-    },
-    connection: { get saveData() { return saveDataFlag; }, effectiveType: '4g' }
-  };
-
-  const restore = saveAndInstallGlobals({
-    window: globalThis,
-    navigator: mockNav
-  });
-
-  try {
-    const { Prefetcher } = await import(`../portal/utils/prefetcher.js?t=${Date.now()}`);
-    const { GAMES_DATABASE } = await import('../portal/metadata/games-db.js');
-
-    Prefetcher._vaultSyncStarted = false;
-    saveDataFlag = true;
-    Prefetcher.syncAllGames(GAMES_DATABASE, { force: true });
-    assert.strictEqual(postedSwMsgs.length, 0, 'Prefetcher.syncAllGames must respect navigator.connection.saveData');
-
-    saveDataFlag = false;
-    Prefetcher._vaultSyncStarted = false;
-    Prefetcher.syncAllGames(GAMES_DATABASE, { force: true });
-    assert.strictEqual(postedSwMsgs.length, 1, 'Prefetcher.syncAllGames must post PRECACHE_ALL_GAMES once');
-    const msg = postedSwMsgs[0];
-    assert.strictEqual(msg.type, 'PRECACHE_ALL_GAMES');
-    assert(Array.isArray(msg.urls) && msg.urls.length >= GAMES_DATABASE.length + 7);
-    assert.strictEqual(new Set(msg.urls).size, msg.urls.length, 'syncAllGames payload URLs must be deduplicated');
-    assert(msg.urls.includes('/games/shared/vendor/matter.min.js'), 'syncAllGames must include matter.min.js');
-    assert(msg.urls.includes('/games/shared/nexora-sdk.js'), 'syncAllGames must include nexora-sdk.js');
-    assert(!msg.urls.some(u => /rapier3d-compat\.mjs|nexora-(?:audio|juice|touch)\.js/.test(u)),
-      'syncAllGames must NOT download unused rapier3d-compat.mjs or deprecated shared audio/juice/touch modules');
-  } finally {
-    restore();
-  }
-}
-console.log('✔ portal/utils/prefetcher.js runtime syncAllGames verified');
+// 4. Which files make a game whole, and when they are fetched: tests/test-offline-games.js
 
 // 5. Verify single manifest.webmanifest (public/manifest.json deleted)
 assert.strictEqual(fs.existsSync('public/manifest.json'), false, 'Duplicate public/manifest.json must be deleted');

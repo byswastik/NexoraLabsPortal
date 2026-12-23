@@ -1442,8 +1442,22 @@ async function run() {
         await p.goto(`${ORIGIN}/game/neon-knight`, { waitUntil: 'networkidle' });
         await p.waitForTimeout(3000);
         await p.reload({ waitUntil: 'networkidle' });
-        await p.waitForTimeout(2000);
+        await p.waitForTimeout(8000);
+        // Save the rest by hand, then open one that was never played with the line cut.
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await p.click('#pill-filter-offline');
+        await p.waitForTimeout(400);
+        await shot(p, 'phone-offline-shelf');
+        const before = await p.locator('#home-offline-text').innerText();
+        expect(/^1 of 16/.test(before), `after one game played the shelf says "${before}"`);
+        await p.click('#home-offline-save');
+        await p.waitForFunction(() => /^All 16/.test(document.getElementById('home-offline-text')?.textContent || ''), null, { timeout: 60000 });
         await off.setOffline(true);
+        await p.goto(`${ORIGIN}/game/water-sort`, { waitUntil: 'domcontentloaded' });
+        await p.waitForTimeout(3500);
+        const unplayed = p.frames().find(f => f.url().includes('/games/active/water-sort'));
+        const whole = unplayed ? await unplayed.evaluate(() => Boolean(window.NexoraScreens && window.NexoraSDK)).catch(() => false) : false;
+        expect(whole, 'a saved game that was never opened is not whole offline');
         await p.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' });
         await p.waitForTimeout(1500);
         await shot(p, 'phone-offline-home');
@@ -1453,7 +1467,7 @@ async function run() {
         await p.waitForTimeout(3500);
         await shot(p, 'phone-offline-game');
         const inGame = p.url();
-        await p.goto(`${ORIGIN}/ar/category/racing`, { waitUntil: 'domcontentloaded' });
+        await p.goto(`${ORIGIN}/ar/explore`, { waitUntil: 'domcontentloaded' });
         await p.waitForTimeout(700);
         await shot(p, 'phone-offline-ar');
         expect(await p.locator('html[lang="ar"] #offline-game').count() === 1, `a page never visited does not open the Arabic offline page: ${(await p.locator('body').innerText()).slice(0, 80)}`);
