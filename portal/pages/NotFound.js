@@ -46,7 +46,7 @@ export class NotFoundView {
     return `
       <div class="page-container notfound-page">
         <div class="search-empty notfound-head">
-          <p class="notfound-num" aria-hidden="true">4<span class="notfound-stick"></span>4</p>
+          <p class="notfound-num" dir="ltr" aria-hidden="true">4<span class="notfound-stick"></span>4</p>
           <h1 class="search-empty-title"><span class="sr-only">404: </span>${escapeHtml(i18n.t('pages.not_found_title'))}</h1>
           <p class="search-empty-desc">${escapeHtml(i18n.t('pages.not_found_desc'))}</p>
           <div class="search-empty-actions">
