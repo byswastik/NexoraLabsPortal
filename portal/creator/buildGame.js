@@ -8,6 +8,7 @@ import { GameProblem, localLinks } from './prepareGame.js';
 import { GAME_MODULES, moduleForUrl, tidySpecifier } from '../../shared/game-modules.js';
 import { buildTailwind, modernOpacity, usesTailwindSource } from './buildStyles.js';
 import { FILES_SCRIPT, SHIMS } from './buildShims.js';
+import { svelteComponent, vueComponent } from './buildComponents.js';
 
 const TOOLS = '/vendor/maker/';
 
@@ -36,6 +37,7 @@ export function loadIcons(given) {
 }
 
 const CODE = /\.(?:jsx?|mjs|tsx?)$/i;
+const COMPONENT = /\.(?:vue|svelte|svelte\.[jt]s)$/i;
 const escapeText = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 const inScript = (s) => s.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
 const toBase64 = (text) => {
@@ -70,12 +72,13 @@ class Project {
     let name = ref.replace(/[?#].*$/, '');
     try { name = decodeURIComponent(name); } catch (_) { /* a plain % in a name */ }
     const tops = this.home ? [this.home, ''] : [''];
+    name = name.replace(/^\$lib(?=\/|$)/, 'src/lib'); // SvelteKit's own word for it
     const own = /^@(\w+)\/(.+)$/.exec(name); // @shared/schema, @components/Tile, @assets/hero.png
     const tries = /^[@~]\//.test(name) ? tops.flatMap((t) => [join(t, `src/${name.slice(2)}`), join(t, name.slice(2))])
       : own ? [...tops.flatMap((t) => [join(t, `${own[1]}/${own[2]}`), join(t, `src/${own[1]}/${own[2]}`)]), `attached_${own[1]}/${own[2]}`]
         : [join(dir, name), ...tops.flatMap((t) => [join(t, `./${name}`), join(t, `public/${name}`), join(t, `src/${name}`)])];
     for (const base of tries) {
-      for (const end of ['', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.json', '/index.tsx', '/index.ts', '/index.jsx', '/index.js']) {
+      for (const end of ['', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.json', '.vue', '.svelte', '.svelte.ts', '.svelte.js', '/index.tsx', '/index.ts', '/index.jsx', '/index.js']) {
         if (this.files.has(base + end)) return this.files.get(base + end);
       }
       // TypeScript projects write `./x.js` for the file x.ts
@@ -219,7 +222,7 @@ async function bundle(project, entry, { mount = false } = {}) {
 
   const need = async (ref, from) => {
     const dir = dirOf(from);
-    const local = /^(?:\.|\/|[@~]\/|src\/|@\w+\/)/.test(ref) ? project.find(ref, dir) : null;
+    const local = /^(?:\.|\/|[@~]\/|src\/|@\w+\/|\$lib\b)/.test(ref) ? project.find(ref, dir) : null;
     if (local) {
       if (/\.css$/i.test(local.name)) {
         if (!project.styles.some((s) => s.name === local.name)) project.styles.push({ name: local.name, text: project.withAssets(local.text, dirOf(local.name)) });
@@ -244,6 +247,12 @@ async function bundle(project, entry, { mount = false } = {}) {
     if (AI_KITS.test(name)) return shim('nexora/ai');
     if (SERVER_KITS.test(name)) return shim('nexora/server');
     if (name === 'classnames') return shim('clsx');
+    if (/^svelte(?:\/|$)/.test(name)) {
+      if (/internal\/(?!client)/.test(name)) return ''; // set-up the packed runtime has done already
+      if (!outside.has('svelte/all')) outside.set('svelte/all', `lib${outside.size}`);
+      done.set(name, `module.exports=require("svelte/all").${name.slice(7).replace(/\//g, '_') || 'main'};`);
+      return name;
+    }
     // One function out of a larger library, by its own address: lodash/debounce, date-fns/format, d3-scale
     const [, whole, part] = /^(lodash|lodash-es|date-fns|react-use|gsap)[/.](?:lib\/|dist\/|esm\/)?([A-Za-z]\w*)(?:\.js)?$/.exec(name) || [];
     if (whole && !GAME_MODULES[name]) {
@@ -282,12 +291,18 @@ async function bundle(project, entry, { mount = false } = {}) {
       done.set(file.name, `module.exports=${JSON.stringify(data)};`);
       return;
     }
-    if (!CODE.test(file.name) && !file.ready) { done.set(file.name, `module.exports=${JSON.stringify(file.text)};`); return; }
+    if (!CODE.test(file.name) && !COMPONENT.test(file.name) && !file.ready) { done.set(file.name, `module.exports=${JSON.stringify(file.text)};`); return; }
     done.set(file.name, '');
     let code = file.text;
+    if (COMPONENT.test(file.name)) {
+      const made = await (/\.vue$/i.test(file.name) ? vueComponent : svelteComponent)(file.name, code);
+      made.styles.forEach((css, i) => project.styles.push({ name: `${file.name}#${i}`, text: project.withAssets(css, dirOf(file.name)) }));
+      project.sources.push(code); // its class names
+      file = { ...file, name: file.name, text: made.code, whole: true };
+    }
     if (!file.ready) {
       const plain = file.text.replace(/\bimport\.meta\.env\b/g, '({MODE:"production",BASE_URL:"/",PROD:true,DEV:false})').replace(/\bprocess\.env\b(?!\s*=)/g, '({NODE_ENV:"production"})');
-      const source = project.withAssets(completeComponent(plain, file === entry && mount), dirOf(file.name), true);
+      const source = project.withAssets(file.whole ? plain : completeComponent(plain, file === entry && mount), dirOf(file.name), true);
       project.sources.push(source);
       const wanted = [...source.matchAll(/import\s*(?:\w+\s*,\s*)?\{([^}]*)\}\s*from\s*['"]lucide-react(?:@[^'"]*)?['"]/g)].flatMap((m) => m[1].split(',')).map((n) => n.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]).filter(Boolean);
       const whole = /import\s*\*\s*as\s+(\w+)\s+from\s*['"]lucide-react/.exec(source)?.[1];
@@ -406,6 +421,7 @@ async function fromScript(project) {
 /** A script alone still expects its canvas and its score line to be on the page. */
 function missingElements(code) {
   const ids = [...new Set([...code.matchAll(/getElementById\(\s*['"]([\w-]+)['"]\s*\)|querySelector\(\s*['"]#([\w-]+)['"]\s*\)/g)].map((m) => m[1] || m[2]))];
+  for (const m of code.matchAll(/\bmount\(\s*['"]#([\w-]+)/g)) if (!ids.includes(m[1])) ids.push(m[1]);
   const tags = ids.filter((id) => !new RegExp(`\\.id\\s*=\\s*['"]${id}['"]`).test(code)).map((id) => (/canvas|^game$|^c$|board|stage/i.test(id) && /getContext/.test(code) ? `<canvas id="${id}" width="800" height="600"></canvas>\n` : `<div id="${id}"></div>\n`));
   if (!ids.length && /querySelector\(\s*['"]canvas['"]\s*\)/.test(code)) tags.push('<canvas width="800" height="600"></canvas>\n');
   return tags.join('');
@@ -527,13 +543,21 @@ async function finishStyles(project, code, { hasTailwind, v4 = false }) {
 export async function buildGame(files) {
   const older = !files.some((f) => /@tailwindcss\/browser|@import\s+["']tailwindcss/.test(f.text || ''));
   const project = new Project(older ? files.map((f) => (f.text && /-opacity-\d/.test(f.text) ? { ...f, text: modernOpacity(f.text) } : f)) : files);
-  const pages = files.filter((f) => /\.html?$/i.test(f.name)).sort((a, b) => a.name.split('/').length - b.name.split('/').length || (/(^|\/)index\.html?$/i.test(b.name) ? 1 : 0) - (/(^|\/)index\.html?$/i.test(a.name) ? 1 : 0));
+  const parts = files.filter((f) => /\.(?:vue|svelte)$/i.test(f.name));
+  const pages = files.filter((f) => /\.html?$/i.test(f.name) && !/%sveltekit\./.test(f.text || '')).sort((a, b) => a.name.split('/').length - b.name.split('/').length || (/(^|\/)index\.html?$/i.test(b.name) ? 1 : 0) - (/(^|\/)index\.html?$/i.test(a.name) ? 1 : 0));
   if (pages.length) {
     project.home = dirOf(pages[0].name);
     const made = await fromPage(project, pages[0]);
     const list = project.filesScript();
     if (list) made.html = /<head\b[^>]*>/i.test(made.html) ? made.html.replace(/<head\b[^>]*>/i, (all) => `${all}\n${list}`) : made.html.replace(/^(\s*(?:<!doctype[^>]*>)?\s*(?:<html\b[^>]*>)?)/i, (all) => `${all}\n${list}\n`);
     return made;
+  }
+  // Components without the few lines that put them on a page
+  if (parts.length && !files.some((f) => /(?:^|\/)(?:main|index)\.[jt]s$/i.test(f.name))) {
+    const top = parts.find((f) => /(?:^|\/)(?:App\.\w+|routes\/\+page\.svelte)$/i.test(f.name)) || parts.reduce((a, b) => (b.text.length > a.text.length ? b : a));
+    const styles = files.filter((f) => /\.css$/i.test(f.name)).map((f) => `import './${f.name}';\n`).join('');
+    const from = JSON.stringify(`./${top.name}`);
+    project.files.set('main.js', { name: 'main.js', text: `${styles}${/\.vue$/i.test(top.name) ? `import { createApp } from 'vue';\nimport App from ${from};\ncreateApp(App).mount('#app');` : `import { mount } from 'svelte';\nimport App from ${from};\nmount(App, { target: document.getElementById('app') });`}` });
   }
   const made = await fromScript(project);
   const code = [...project.files.values()].filter((f) => CODE.test(f.name)).map((f) => f.text).join('\n');

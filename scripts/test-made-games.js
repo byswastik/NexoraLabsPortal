@@ -9,6 +9,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { zipped } from './lib/zip.js';
 import { prepareGame, readFiles } from '../portal/creator/prepareGame.js';
+import { loadCompiler } from '../portal/creator/buildComponents.js';
 import { iconFor, loadBabel, loadIcons } from '../portal/creator/buildGame.js';
 import { SHIMS } from '../portal/creator/buildShims.js';
 import { loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
@@ -27,6 +28,7 @@ const box = vm.createContext({ console });
 Object.assign(box, { globalThis: box, window: box, self: box });
 vm.runInContext(text('babel.min.js'), box);
 loadBabel(box.Babel);
+for (const kind of ['vue', 'svelte']) loadCompiler(kind, await import(path.join(maker, `${kind}-compiler.mjs`)));
 loadIcons(JSON.parse(text('lucide-icons.json')));
 const { compile } = await import(path.join(maker, 'tailwind/lib.mjs'));
 loadTailwind({ compile, theme: text('tailwind/theme.css'), preflight: text('tailwind/preflight.css') });
@@ -430,9 +432,7 @@ await check('a game for something else than a browser is named, and the maker to
     'C#': 'using UnityEngine;\npublic class Player : MonoBehaviour {\n  void Update() { }\n}',
     Godot: 'extends CharacterBody2D\nfunc _physics_process(delta):\n\tmove_and_slide()',
     Lua: 'local x = 1\nfunction love.update(dt)\n  x = x + dt\nend',
-    'C++': '#include <SFML/Graphics.hpp>\nint main() { return 0; }',
-    Vue: "<template><b>{{ n }}</b></template>\n<script setup>\nimport { ref } from 'vue'\nconst n = ref(0)\n</script>",
-    Svelte: '<script>\n  let n = 0;\n</script>\n<button on:click={() => n++}>{n}</button>'
+    'C++': '#include <SFML/Graphics.hpp>\nint main() { return 0; }'
   };
   for (const [name, text] of Object.entries(cases)) assert.equal(await says({ text }), `other_language ${name}`);
   assert.equal(await says({ text: `Here it is:\n\n\`\`\`python\n${cases.Python}\`\`\`\nRun it.` }), 'other_language Python');
@@ -473,6 +473,21 @@ await check('the letters of a three.js sign are written into the game', async ()
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+await check('Vue and Svelte files become plain modules', async () => {
+  const vue = (await prepareGame({ text: "Here you go:\n\`\`\`vue\n<template><b class=\"p-4\" @click=\"n++\">{{ n }}</b></template>\n<script setup lang=\"ts\">\nimport { ref } from 'vue'\nconst n = ref<number>(0)\n</script>\n<style scoped>b { color: tomato; }</style>\n\`\`\`" })).html;
+  for (const piece of ['<div id="app"></div>', 'createApp', 'from "vue"', 'b[data-v-']) assert.ok(vue.includes(piece), piece);
+  assert.ok(!vue.includes('ref<number>'), 'types are gone');
+  const svelte = (await prepareGame({ text: fs.readFileSync(path.join(root, 'tests/fixtures/games/lamps.svelte'), 'utf8') })).html;
+  for (const piece of ['<div id="app"></div>', 'from "svelte/all"', '.lit.svelte-']) assert.ok(svelte.includes(piece), piece);
+  const at = 'tests/fixtures/games/vue-dash';
+  const files = fs.readdirSync(at, { recursive: true }).map(String).filter((f) => fs.statSync(`${at}/${f}`).isFile()).map((name) => ({ name, text: fs.readFileSync(`${at}/${name}`, 'utf8') }));
+  const { html } = await prepareGame({ files });
+  for (const piece of ['from "pinia"', 'from "vue-router"', 'Vue Dash', 'color: gold']) assert.ok(html.includes(piece), piece);
+  await assert.rejects(prepareGame({ text: '<template><b></template>\n<script setup>\nconst n = 1\n</script>' }), (err) => err.code === 'code_broken');
+  // Ordinary pages stay pages
+  assert.equal((await prepareGame({ text: PAGE })).html, PAGE);
 });
 
 console.log(`\n${passed} made-game checks passed.`);

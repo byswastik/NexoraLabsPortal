@@ -18,7 +18,7 @@ const from = path.resolve(process.argv[2] || '.');
 const esbuild = createRequire(path.join(from, 'package.json'))('esbuild');
 
 const fileFor = (name) => name.replace(/^@/, '').replace(/\//g, '-');
-const OUTSIDE = ['@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
+const OUTSIDE = ['vue', '@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
 
 // Drei fetches skies, clouds and fonts from other sites, which a game here may not. These do without:
 // the sky of an Environment is painted, and Text is drawn on a small canvas.
@@ -162,6 +162,11 @@ Object.assign(BUNDLES, {
   jotai: `export * from 'jotai'; export * from 'jotai/utils'; export default {};`,
   valtio: `export * from 'valtio'; export * from 'valtio/utils'; export default {};`,
   'react-toastify': `export * from 'react-toastify'; import css from 'react-toastify/dist/ReactToastify.css'; const s = document.createElement('style'); s.textContent = css; document.head.append(s);`,
+  // Vue's shop of parts, and Svelte with all its rooms in one file, because they share one memory
+  pinia: `export * from 'pinia';`,
+  'vue-router': `import { createMemoryHistory } from 'vue-router'; export * from 'vue-router'; export const createWebHistory = () => createMemoryHistory(); export const createWebHashHistory = createWebHistory;`,
+  'vueuse-core': `export * from '@vueuse/core';`,
+  svelte: ['', 'store', 'transition', 'animate', 'easing', 'motion', 'legacy', 'reactivity', 'reactivity/window', 'events', 'internal/client', 'attachments'].map((p) => `export * as ${p.replace(/\//g, '_') || 'main'} from 'svelte${p && '/'}${p}';`).join(' ') + " import 'svelte/internal/init-operations'; import 'svelte/internal/flags/legacy';",
   // As with React Router: a made game has no address of its own
   wouter: `export * from 'wouter';`
 });
@@ -187,12 +192,18 @@ const outside = (own) => ({
 await Promise.all(Object.entries(BUNDLES).map(async ([name, contents]) => {
   const built = await esbuild.build({
     stdin: { contents, resolveDir: from, loader: 'jsx' }, bundle: true, format: 'esm', minify: true, target: 'es2020', jsx: 'automatic', legalComments: 'none', loader: { '.css': 'text' },
-    define: { 'process.env.NODE_ENV': '"production"' }, plugins: [outside(JOBS[name] || [])], logLevel: 'warning', metafile: true,
+    define: { 'process.env.NODE_ENV': '"production"', __VUE_PROD_DEVTOOLS__: 'false' }, conditions: ['browser', 'production', 'module', 'import'], plugins: [outside(JOBS[name] || [])], logLevel: 'warning', metafile: true,
     outfile: path.join(root, 'public/vendor/esm', `${name}.mjs`)
   });
   const out = Object.values(built.metafile.outputs)[0];
   console.log(name, Math.round(out.bytes / 1024), 'KB, needs', [...new Set(out.imports.map((i) => i.path))].join(' ') || 'nothing');
 }));
+
+// The compilers for .vue and .svelte files, for makers only, see portal/creator/buildComponents.js
+await Promise.all([['vue', `export { parse, compileScript, compileTemplate, compileStyle } from '@vue/compiler-sfc/dist/compiler-sfc.esm-browser.js';`], ['svelte', `export { compile, compileModule } from 'svelte/compiler';`]].map(([kind, contents]) => esbuild.build({
+  stdin: { contents, resolveDir: from }, bundle: true, format: 'esm', minify: true, target: 'es2020', legalComments: 'none', logLevel: 'warning', define: { 'process.env.NODE_ENV': '"production"' },
+  outfile: path.join(root, 'public/vendor/maker', `${kind}-compiler.mjs`)
+})));
 
 // The same words for Supabase as a plain script gets them, and as a built project does
 fs.writeFileSync(path.join(root, 'public/vendor/own/supabase.js'), `/** Written by scripts/vendor-bundles.js: NexoraPlay's own stand-in for Supabase, see portal/creator/buildShims.js. */\nglobalThis.supabase = (function () { var exports = {};${SHIMS['@supabase/supabase-js'].code}return exports; })();\n`);

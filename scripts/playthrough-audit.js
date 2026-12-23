@@ -555,6 +555,24 @@ async function run() {
       return words;
     });
 
+    await step('A Vue project and a pasted Svelte component play', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      const dir = path.join(fixtures, 'vue-dash');
+      const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(dir, f)).isFile());
+      await page.setInputFiles('#byog-hero-file', { name: 'vue-dash.zip', mimeType: 'application/zip', buffer: zipped(files.map((f) => [`vue-dash/${f}`, fs.readFileSync(path.join(dir, f), 'utf8')])) });
+      await page.waitForURL(/\/cartridge\//, { timeout: 20000 });
+      await inFrame().locator('button.on').click({ timeout: 15000 });
+      await inFrame().locator('#s', { hasText: '5 10 ticks' }).waitFor({ timeout: 6000 });
+      await inFrame().locator('a', { hasText: 'About' }).click();
+      await inFrame().locator('p', { hasText: 'About' }).waitFor({ timeout: 5000 });
+      await pasteGame(page, fs.readFileSync(path.join(fixtures, 'lamps.svelte'), 'utf8'));
+      await inFrame().locator('button[aria-label="Lamp 5"]').click({ timeout: 15000 });
+      await inFrame().locator('#won', { hasText: 'Dark in 1' }).waitFor({ timeout: 5000 });
+      await page.waitForTimeout(500);
+      await shot(page, 'made-svelte');
+      return 'store, router and scoped styles in Vue; runes and a transition in Svelte';
+    });
+
     await step('A whole 3D project from an app builder plays: React Three Fiber, router, store, toasts', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       const dir = path.join(fixtures, 'app-builder');

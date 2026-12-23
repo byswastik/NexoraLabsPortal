@@ -16,7 +16,7 @@ export class GameProblem extends Error {
   }
 }
 
-const CODE_FILE = /\.(?:html?|jsx?|mjs|tsx?|css|json|txt|md|glsl|vert|frag|fnt|xml|csv|tmx|tmj|tsj|atlas|obj|mtl)$/i;
+const CODE_FILE = /\.(?:html?|jsx?|mjs|tsx?|css|json|txt|md|glsl|vert|frag|fnt|xml|csv|tmx|tmj|tsj|atlas|obj|mtl|vue|svelte)$/i;
 const ASSET_TYPES = {
   svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
   mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf',
@@ -30,7 +30,7 @@ export const looksLikeHtml = (code) => /^\s*(?:<\?xml[^>]*>\s*)?(?:<!--[\s\S]*?-
 
 /** Games for something other than a browser: the maker hears which, and what to ask for instead. */
 const OTHER_FILES = [[/\.(?:py|pyw|ipynb)$/i, 'Python'], [/\.(?:cs|unity|unitypackage)$/i, 'Unity'], [/\.(?:gd|tscn|godot)$/i, 'Godot'], [/\.(?:java|kt|jar)$/i, 'Java'], [/\.(?:lua|love)$/i, 'Lua'],
-  [/\.(?:cpp|cc|c|hpp)$/i, 'C++'], [/\.swift$/i, 'Swift'], [/\.rs$/i, 'Rust'], [/\.sb[23]?$/i, 'Scratch'], [/\.vue$/i, 'Vue'], [/\.svelte$/i, 'Svelte']];
+  [/\.(?:cpp|cc|c|hpp)$/i, 'C++'], [/\.swift$/i, 'Swift'], [/\.rs$/i, 'Rust'], [/\.sb[23]?$/i, 'Scratch']];
 const OTHER_CODE = [
   [/^(?:from [\w.]+ import [\w*(]|import \w+(?:, ?\w+)*[ \t]*(?:#.*)?$|def \w+\([^)]*\)[^{}\n]*:[ \t]*$)/m, 'Python'],
   [/^\s*using (?:UnityEngine|System|Godot|Microsoft)\b[\w.]*;/m, 'C#'],
@@ -39,10 +39,12 @@ const OTHER_CODE = [
   [/^\s*(?:local )?function [\w.:]+\([^)]*\)[ \t]*$[\s\S]*^\s*end[ \t]*$/m, 'Lua'],
   [/^\s*#include\s*[<"]/m, 'C++'],
   [/^import (?:SwiftUI|SpriteKit|UIKit|Foundation)\b/m, 'Swift'],
-  [/^\s*(?:pub )?fn \w+\([^)]*\)[^;\n]*\{[\s\S]*\blet mut\b/m, 'Rust'],
-  [/^\s*<(?:template|script setup)[\s>][\s\S]*<\/template>/, 'Vue'],
-  [/\son:\w+(?:\|\w+)*=\{|\{#(?:if|each|await)\s|=\s*\$state\(/, 'Svelte']
+  [/^\s*(?:pub )?fn \w+\([^)]*\)[^;\n]*\{[\s\S]*\blet mut\b/m, 'Rust']
 ];
+/** `vue` or `svelte` for a component in a file of its own kind, which looks like a page at first. */
+const componentKind = (code) => (/<!doctype|<html[\s>]/i.test(code) ? ''
+  : /^\s*<(?:template|script setup|script lang="ts" setup|script setup lang="ts")[\s>][\s\S]*<\/(?:template|script)>/.test(code) || (/<\/template>\s*(?:<style[\s\S]*)?$/.test(code) && /^\s*<script/.test(code)) ? 'vue'
+    : /\son:\w+(?:\|\w+)*=\{|\{#(?:if|each|await)\s|=\s*\$state\(|\son\w+=\{[^}]*\}[^>]*>/.test(code) && /^\s*(?:<script|<svelte:|<[a-z])/.test(code) && !/\bexport default\b/.test(code) ? 'svelte' : '');
 const otherCode = (code) => (/<!doctype|<html[\s>]/i.test(code) ? '' : OTHER_CODE.find(([re]) => re.test(code))?.[1] || '');
 const otherFile = (names) => OTHER_FILES.find(([re]) => names.some((n) => re.test(n)))?.[1] || '';
 
@@ -52,7 +54,7 @@ function codeBlocks(text) {
   const fence = /(?:^|\n)([^\n]*)\n?[ \t]*(`{3,}|~{3,})[ \t]*([\w+#-]*)([^\n]*)\n([\s\S]*?)(?:\n[ \t]*\2(?=\s|$)|$)/g;
   for (let m = fence.exec(text); m; m = fence.exec(text)) {
     const [, before, , lang, rest, code] = m;
-    const named = /([\w./@-]+\.(?:html?|jsx?|mjs|tsx?|css|json))\b/i;
+    const named = /([\w./@-]+\.(?:html?|jsx?|mjs|tsx?|css|json|vue|svelte))\b/i;
     const first = /^\s*(?:\/\/|\/\*|<!--|#)\s*([\w./@-]+\.(?:html?|jsx?|mjs|tsx?|css|json))\b/i.exec(code);
     const name = named.exec(rest)?.[1] || first?.[1] || (before.length < 90 ? named.exec(before)?.[1] : '') || '';
     out.push({ lang: lang.toLowerCase(), name: name.replace(/^\.?\//, ''), code });
@@ -61,10 +63,11 @@ function codeBlocks(text) {
   return out;
 }
 
-const LANG_EXT = { html: 'html', htm: 'html', xml: 'html', jsx: 'jsx', tsx: 'tsx', javascript: 'js', js: 'js', typescript: 'ts', ts: 'ts', css: 'css', react: 'jsx' };
+const LANG_EXT = { html: 'html', htm: 'html', xml: 'html', jsx: 'jsx', tsx: 'tsx', javascript: 'js', js: 'js', typescript: 'ts', ts: 'ts', css: 'css', react: 'jsx', vue: 'vue', svelte: 'svelte' };
 
 const kindOf = (block) => {
   if (otherCode(block.code)) return '';
+  if (componentKind(block.code)) return componentKind(block.code);
   if (looksLikeHtml(block.code)) return 'html';
   return LANG_EXT[block.lang] || extension(block.name) || (/^\s*(?:import|export|const|let|var|function|class|\/\/|\/\*|['"]use)/.test(block.code) ? 'js' : '');
 };
@@ -73,6 +76,8 @@ const kindOf = (block) => {
 function filesFromText(text) {
   const clean = text.replace(/^\uFEFF/, '').trim();
   const notFor = otherCode(clean);
+  const component = /(?:`{3}|~{3})/.test(clean) ? '' : componentKind(clean);
+  if (component) return [{ name: `App.${component}`, text: clean }];
   if (looksLikeHtml(clean) && !notFor) return [{ name: 'index.html', text: clean.replace(/(<\/html>)\s*(?:`{3}[\s\S]*)?$/i, '$1') }];
   if (notFor && !/(?:`{3}|~{3})/.test(clean)) throw new GameProblem('other_language', { name: notFor });
   const blocks = /(?:`{3}|~{3})/.test(clean) ? codeBlocks(clean).map((b) => ({ ...b, ext: kindOf(b) })).filter((b) => b.ext) : [];
@@ -85,7 +90,7 @@ function filesFromText(text) {
     const main = pages.length ? longest(pages) : null;
     for (const b of blocks) {
       if (b.ext === 'html' && b !== main) continue;
-      let name = b === main ? 'index.html' : b.name || { css: 'style.css', js: 'script.js' }[b.ext] || `game.${b.ext}`;
+      let name = b === main ? 'index.html' : b.name || { css: 'style.css', js: 'script.js', vue: 'App.vue', svelte: 'App.svelte' }[b.ext] || `game.${b.ext}`;
       const twice = files.find((f) => f.name === name);
       if (twice) {
         // The same file given again is a corrected one; without a name keep the longer.
@@ -218,7 +223,7 @@ export async function readFiles(list) {
     }
   }
   const notFor = otherFile(seen);
-  if (notFor && !raw.some((f) => /\.(?:html?|jsx?|mjs|tsx?)$/i.test(f.name))) throw new GameProblem('other_language', { name: notFor });
+  if (notFor && !raw.some((f) => /\.(?:html?|jsx?|mjs|tsx?|vue|svelte)$/i.test(f.name))) throw new GameProblem('other_language', { name: notFor });
   if (!raw.length) throw new GameProblem('not_playable');
   const source = raw.filter((f) => !BUILT.test(f.name));
   if (source.some((f) => CODE_FILE.test(f.name))) raw = source;

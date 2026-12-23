@@ -82,6 +82,9 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | esm/hookform-resolvers-zod.mjs | @hookform/resolvers | 3.10.0 | MIT, Copyright bluebill1049 |
 | esm/wouter.mjs | wouter | 3.13.0 | Unlicense, Copyright Alexey Taktarov |
 | three-fonts/*.typeface.json | Helvetiker, Optimer and Gentilis from the three.js examples (made from the MgOpen fonts) | r128 | MgOpen license (free to use, change and pass on), Copyright Magenta Ltd. |
+| esm/pinia.mjs, esm/vue-router.mjs, esm/vueuse-core.mjs | Pinia, Vue Router, VueUse | 3, 4, 13 | MIT, Copyright Eduardo San Martin Morote; Copyright Anthony Fu |
+| esm/svelte.mjs, maker/svelte-compiler.mjs | Svelte | 5.63.0 | MIT, Copyright Svelte contributors |
+| maker/vue-compiler.mjs | Vue's compiler for single files | 3.5.48 | MIT, Copyright Yuxi (Evan) You |
 | esm/recharts.mjs | Recharts | 2.15.4 | MIT, Copyright Recharts Group |
 | esm/sonner.mjs, esm/next-themes.mjs | Sonner, next-themes | 2.0.8, 0.4.6 | MIT, Copyright Emil Kowalski; Copyright Paco Coursey |
 | classic/babylon.min.js | Babylon.js | 6.49.0 | Apache-2.0, Copyright Babylon.js contributors |
