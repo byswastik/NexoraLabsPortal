@@ -55,7 +55,8 @@ import { starterFor, loadStarter } from '../creator/starters.js';
 import { jamById } from '../../shared/jams.js';
 import { jt, themeTitle } from '../creator/jamText.js';
 import { ownPlay } from '../creator/makerNews.js';
-import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported } from '../creator/creatorIdentity.js';
+import { askReport } from '../components/AskSheet.js';
+import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported, keyIsKept, markKeyKept } from '../creator/creatorIdentity.js';
 import { followButton } from '../creator/following.js';
 import { bestIn } from '../creator/savedBest.js';
 import { ScoreTracker } from '../creator/scoreTracker.js';
@@ -441,6 +442,18 @@ export class CartridgePlayView {
             </div>
             <div class="creator-nudge-actions">
               <button type="button" class="btn-cyber" id="cartridge-problem-btn">${escapeHtml(cp('problem_copy'))}</button>
+            </div>
+          </section>
+        ` : ''}
+        ${game && isOwner && !keyIsKept() ? `
+          <section class="glass-panel creator-publish-nudge" id="cartridge-key">
+            <div>
+              <h2 class="player-section-subhead">${escapeHtml(i18n.t('cpub.key_title'))}</h2>
+              <p class="player-sheet-body">${escapeHtml(i18n.t('ask.key_body'))}</p>
+            </div>
+            <div class="creator-nudge-actions">
+              <button type="button" class="btn-cyber-outline" id="cartridge-key-later">${escapeHtml(i18n.t('ask.got_it'))}</button>
+              <button type="button" class="btn-cyber" id="cartridge-key-save">${escapeHtml(i18n.t('cpub.key_backup'))}</button>
             </div>
           </section>
         ` : ''}
@@ -869,12 +882,10 @@ export class CartridgePlayView {
           showToast(cp('already_reported'));
           return;
         }
-        const reasonInput = typeof window.prompt === 'function'
-          ? window.prompt(cp('report_prompt'), '')
-          : '';
-        if (reasonInput === null) return;
+        const reason = await askReport();
+        if (reason === null) return;
         reportBtn.disabled = true;
-        const res = await reportGame(game.id, String(reasonInput || cp('no_reason')).trim() || cp('no_reason'));
+        const res = await reportGame(game.id, reason);
         reportBtn.disabled = false;
         if (res.ok) {
           markReported(game.id);
@@ -885,12 +896,8 @@ export class CartridgePlayView {
       });
     } else if (reportBtn && this.cartridgeId) {
       reportBtn.addEventListener('click', async () => {
-        const promptText = i18n.t('pocket_hud.report_prompt');
-        const reasonInput = (typeof window !== 'undefined' && typeof window.prompt === 'function')
-          ? window.prompt(promptText, cp('report_default'))
-          : 'User policy report';
-        if (reasonInput === null) return;
-        const reason = String(reasonInput || 'Policy report').trim().slice(0, 200) || 'Policy report';
+        const reason = await askReport();
+        if (reason === null) return;
         reportBtn.disabled = true;
         try {
           const res = await fetch('/api/cart/report', {
@@ -1147,6 +1154,16 @@ export class CartridgePlayView {
         showToast(cp(kept ? 'kept_removed' : 'kept_added'));
       });
     }
+    document.getElementById('cartridge-key')?.addEventListener('click', async (e) => {
+      const save = e.target.closest('#cartridge-key-save');
+      if (!save && !e.target.closest('#cartridge-key-later')) return;
+      if (save) {
+        const { saveKeyBackupFile } = await import('../creator/GameDetailsSheet.js');
+        if (!saveKeyBackupFile()) return;
+        showToast(i18n.t('cpub.key_downloaded'));
+      } else markKeyKept();
+      document.getElementById('cartridge-key').remove();
+    });
     const likeBtn = document.getElementById('cartridge-like-btn');
     if (likeBtn) {
       likeBtn.addEventListener('click', async () => {
@@ -1238,12 +1255,12 @@ export class CartridgePlayView {
         const score = this.scoreTracker?.runBest || 0;
         if (!score) return;
         const url = buildChallengeUrl(window.location.origin, game.id, score, getPlayerName());
-        const text = cp('challenge_text', { score: formatScore(score), title: game.title, url });
+        const say = (link) => cp('challenge_text', { score: formatScore(score), title: game.title, url: link }).trim();
         if (navigator.share && window.matchMedia?.('(pointer: coarse)').matches) {
-          navigator.share({ title: game.title, text, url }).catch(() => {});
+          navigator.share({ title: game.title, text: say('').replace(/\s*[:：]$/, '.'), url }).catch(() => {}); // the share window adds the link
           return;
         }
-        const copied = await copyText(text);
+        const copied = await copyText(say(url));
         showToast(copied ? cp('challenge_copied') : url);
       });
     }
@@ -1351,9 +1368,7 @@ export class CartridgePlayView {
 
   _initPublishButtons() {
     const open = async () => {
-      const { GameDetailsSheet, saveKeyBackupFile } = await import('../creator/GameDetailsSheet.js');
-      const { peekCreatorKey } = await import('../creator/creatorIdentity.js');
-      const firstTime = !peekCreatorKey();
+      const { GameDetailsSheet } = await import('../creator/GameDetailsSheet.js');
       const result = await new GameDetailsSheet().open({
         mode: 'publish',
         html: this.cartridge.html,
@@ -1375,14 +1390,6 @@ export class CartridgePlayView {
       showToast(enteredJam
         ? jt(copied ? 'published_entered_copied' : 'published_entered', { theme: themeTitle(enteredJam.theme) }, `Published and entered in this week's theme, ${themeTitle(enteredJam.theme)}.`)
         : cp(copied ? 'published_copied' : 'published'));
-      if (firstTime) {
-        setTimeout(() => {
-          const keep = typeof window.confirm === 'function' && window.confirm(
-            cp('backup_key')
-          );
-          if (keep) saveKeyBackupFile();
-        }, 400);
-      }
       if (this.router?.navigateTo) this.router.navigateTo(`/g/${encodeURIComponent(result.game.id)}`);
       else window.location.href = `/g/${encodeURIComponent(result.game.id)}`;
     };

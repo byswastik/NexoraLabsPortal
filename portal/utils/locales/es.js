@@ -444,6 +444,27 @@ export default {
     "erase_done": "Todas las puntuaciones vinculadas a este dispositivo fueron eliminadas.",
     "erase_fail": "La clasificación no responde ahora mismo. Inténtalo más tarde."
   },
+  "ask": {
+    "replace": "Reemplazar",
+    "delete_title": "¿Eliminar este juego?",
+    "delete": "Eliminar",
+    "got_it": "Entendido",
+    "key_body": "Este navegador guarda la única clave para cambiar o eliminar tus juegos. Guarda una copia para otro dispositivo o por si se borran los datos de este navegador."
+  },
+  "report": {
+    "title": "Denunciar este juego",
+    "why": "¿Qué tiene de malo?",
+    "broken": "No funciona",
+    "adult": "Contenido sexual",
+    "violent": "Cruel o aterrador",
+    "hate": "Odio o acoso",
+    "copied": "Copiado de otra persona",
+    "tricks": "Pide contraseñas o dinero",
+    "other": "Otra cosa",
+    "more": "Cuéntanos más (si quieres)",
+    "send": "Enviar denuncia",
+    "fine": "Una persona lee cada denuncia. El creador no ve quién la envió."
+  },
   "crew": {
     "open": "Jugar con amigos",
     "of": "El grupo de {name}",
@@ -516,7 +537,6 @@ export default {
     "unmute": "Activar sonido",
     "fullscreen": "Pantalla completa",
     "report_btn": "Reportar",
-    "report_prompt": "¿Por qué denuncias este juego? Por ejemplo: spam, dañino o inadecuado.",
     "report_sent": "Gracias. Revisaremos este juego.",
     "report_failed": "No se pudo enviar la denuncia. Inténtalo de nuevo."
   },
@@ -872,9 +892,6 @@ export default {
     "file_downloaded": "Copia descargada",
     "restarted": "Juego reiniciado",
     "already_reported": "Ya reportaste este juego. Gracias.",
-    "report_prompt": "¿Qué le pasa a este juego? Una persona lo revisará.",
-    "no_reason": "Sin motivo",
-    "report_default": "Problema de normas o seguridad",
     "report_thanks": "Gracias. Una persona lo revisará.",
     "deleted": "Juego eliminado",
     "changes_saved": "Cambios guardados",
@@ -882,7 +899,6 @@ export default {
     "challenge_copied": "Reto copiado. Pégaselo a un amigo.",
     "published_copied": "Publicado. Enlace copiado.",
     "published": "Publicado.",
-    "backup_key": "¿Guardar una copia de tu clave de creador? La necesitas para editar o borrar tus juegos desde otro navegador o si se borran los datos de este.",
     "challenge_text": "Hice {score} en {title}. Supéralo: {url}",
     "keep": "Guardar en favoritos",
     "kept_added": "Guardado en Juegos Favoritos.",

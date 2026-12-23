@@ -444,6 +444,27 @@ export default {
     "erase_done": "Alle mit diesem Gerät verknüpften Bestenlisteneinträge wurden gelöscht.",
     "erase_fail": "Die Bestenliste antwortet gerade nicht. Bitte versuch es später noch einmal."
   },
+  "ask": {
+    "replace": "Ersetzen",
+    "delete_title": "Dieses Spiel löschen?",
+    "delete": "Löschen",
+    "got_it": "Verstanden",
+    "key_body": "Nur dieser Browser hat den Schlüssel, mit dem du deine Spiele änderst oder löschst. Bewahre eine Kopie auf, für ein anderes Gerät oder falls die Daten dieses Browsers gelöscht werden."
+  },
+  "report": {
+    "title": "Dieses Spiel melden",
+    "why": "Was stimmt damit nicht?",
+    "broken": "Es funktioniert nicht",
+    "adult": "Sexuelle Inhalte",
+    "violent": "Grausam oder beängstigend",
+    "hate": "Hass oder Mobbing",
+    "copied": "Von jemandem kopiert",
+    "tricks": "Fragt nach Passwörtern oder Geld",
+    "other": "Etwas anderes",
+    "more": "Erzähl uns mehr (wenn du magst)",
+    "send": "Meldung senden",
+    "fine": "Jede Meldung liest ein Mensch. Wer sie geschickt hat, erfährt der Ersteller nicht."
+  },
   "crew": {
     "open": "Mit Freunden spielen",
     "of": "Crew von {name}",
@@ -516,7 +537,6 @@ export default {
     "unmute": "Ton an",
     "fullscreen": "Vollbild",
     "report_btn": "Melden",
-    "report_prompt": "Warum meldest du dieses Spiel? Zum Beispiel Spam, schädlich oder unpassend.",
     "report_sent": "Danke. Wir sehen uns dieses Spiel an.",
     "report_failed": "Die Meldung ging nicht durch. Bitte versuch es noch einmal."
   },
@@ -872,9 +892,6 @@ export default {
     "file_downloaded": "Kopie heruntergeladen",
     "restarted": "Spiel neu gestartet",
     "already_reported": "Du hast dieses Spiel schon gemeldet. Danke.",
-    "report_prompt": "Was stimmt mit diesem Spiel nicht? Ein Mensch prüft es.",
-    "no_reason": "Kein Grund",
-    "report_default": "Problem mit Regeln oder Sicherheit",
     "report_thanks": "Danke. Ein Mensch sieht es sich an.",
     "deleted": "Spiel gelöscht",
     "changes_saved": "Änderungen gespeichert",
@@ -882,7 +899,6 @@ export default {
     "challenge_copied": "Herausforderung kopiert. Schick sie einem Freund.",
     "published_copied": "Veröffentlicht. Link kopiert.",
     "published": "Veröffentlicht.",
-    "backup_key": "Eine Kopie deines Ersteller-Schlüssels speichern? Du brauchst ihn, um deine Spiele in einem anderen Browser zu bearbeiten oder zu löschen, oder wenn die Daten dieses Browsers gelöscht werden.",
     "challenge_text": "Ich habe {score} in {title} geschafft. Schlag das: {url}",
     "keep": "Zu Lieblingsspielen",
     "kept_added": "Zu den Lieblingsspielen hinzugefügt.",

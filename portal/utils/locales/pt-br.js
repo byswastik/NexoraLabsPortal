@@ -444,6 +444,27 @@ export default {
     "erase_done": "Todos os recordes vinculados a este dispositivo foram removidos.",
     "erase_fail": "O ranking não está respondendo agora. Tente de novo mais tarde."
   },
+  "ask": {
+    "replace": "Substituir",
+    "delete_title": "Excluir este jogo?",
+    "delete": "Excluir",
+    "got_it": "Entendi",
+    "key_body": "Este navegador guarda a única chave para mudar ou excluir seus jogos. Guarde uma cópia para outro aparelho ou para o caso de os dados deste navegador serem apagados."
+  },
+  "report": {
+    "title": "Denunciar este jogo",
+    "why": "O que há de errado?",
+    "broken": "Não funciona",
+    "adult": "Conteúdo sexual",
+    "violent": "Cruel ou assustador",
+    "hate": "Ódio ou bullying",
+    "copied": "Copiado de alguém",
+    "tricks": "Pede senhas ou dinheiro",
+    "other": "Outra coisa",
+    "more": "Conte mais (se quiser)",
+    "send": "Enviar denúncia",
+    "fine": "Uma pessoa lê cada denúncia. O criador não vê quem enviou."
+  },
   "crew": {
     "open": "Jogar com amigos",
     "of": "Grupo de {name}",
@@ -516,7 +537,6 @@ export default {
     "unmute": "Ativar som",
     "fullscreen": "Tela cheia",
     "report_btn": "Denunciar",
-    "report_prompt": "Por que você está denunciando este jogo? Por exemplo: spam, nocivo ou impróprio.",
     "report_sent": "Obrigado. Vamos analisar este jogo.",
     "report_failed": "A denúncia não foi enviada. Tente de novo."
   },
@@ -872,9 +892,6 @@ export default {
     "file_downloaded": "Cópia baixada",
     "restarted": "Jogo reiniciado",
     "already_reported": "Você já denunciou este jogo. Obrigado.",
-    "report_prompt": "O que há de errado com este jogo? Uma pessoa vai revisar.",
-    "no_reason": "Sem motivo",
-    "report_default": "Problema de regras ou segurança",
     "report_thanks": "Obrigado. Uma pessoa vai verificar.",
     "deleted": "Jogo excluído",
     "changes_saved": "Alterações salvas",
@@ -882,7 +899,6 @@ export default {
     "challenge_copied": "Desafio copiado. Cole para um amigo.",
     "published_copied": "Publicado. Link copiado.",
     "published": "Publicado.",
-    "backup_key": "Salvar uma cópia da sua chave de criador? Você precisa dela para editar ou excluir seus jogos em outro navegador, ou se os dados deste navegador forem apagados.",
     "challenge_text": "Fiz {score} em {title}. Supere isso: {url}",
     "keep": "Salvar nos favoritos",
     "kept_added": "Salvo em Jogos Favoritos.",

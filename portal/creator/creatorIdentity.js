@@ -146,6 +146,7 @@ export function restoreKeyBackup(text) {
   writeLocal(CREATOR_ID_STORAGE, null);
   if (typeof data.name === 'string' && data.name.trim()) setCreatorName(data.name);
   if (typeof data.creatorId === 'string') rememberCreatorId(data.creatorId);
+  markKeyKept(); // the copy is in their hands
   return { ok: true, key: data.key };
 }
 
@@ -172,3 +173,14 @@ export const hasLiked = (id) => readIdSet(LIKED_STORAGE).has(id);
 export const markLiked = (id) => addToIdSet(LIKED_STORAGE, id);
 export const hasReported = (id) => readIdSet(REPORTED_STORAGE).has(id);
 export const markReported = (id) => addToIdSet(REPORTED_STORAGE, id);
+
+const KEPT = 'nexora_creator_key_kept';
+
+/** Has this maker saved a copy of the key, or said that they know about it? */
+export function keyIsKept() {
+  try { return localStorage.getItem(KEPT) === '1'; } catch (_) { return true; }
+}
+
+export function markKeyKept() {
+  try { localStorage.setItem(KEPT, '1'); } catch (_) { /* asked again next time */ }
+}

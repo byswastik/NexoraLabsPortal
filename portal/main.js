@@ -461,7 +461,8 @@ window.openProfileModal = function(options = {}) {
       return;
     }
     const when = backup.savedAt ? backup.savedAt.toLocaleDateString(document.documentElement.lang || undefined, { dateStyle: 'medium' }) : '';
-    if (!window.confirm(i18n.t('profile.backup_confirm', { date: when }))) return;
+    const { askFirst } = await import('./components/AskSheet.js');
+    if (!await askFirst({ title: i18n.t('profile.backup_open'), text: i18n.t('profile.backup_confirm', { date: when }), button: i18n.t('ask.replace') })) return;
     await restoreProgress(backup);
     showToast(i18n.t('profile.backup_done'));
     setTimeout(() => window.location.reload(), 700);

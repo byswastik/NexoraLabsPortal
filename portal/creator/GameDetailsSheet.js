@@ -16,7 +16,7 @@ import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { GAME_TOOLS, publishGame, updateGame, deleteGame, MAX_GAME_HTML_BYTES } from './gamesApi.js';
 import { keepsBest } from './savedBest.js';
-import { getCreatorName, setCreatorName, buildKeyBackup } from './creatorIdentity.js';
+import { getCreatorName, setCreatorName, buildKeyBackup, markKeyKept } from './creatorIdentity.js';
 import { downloadText } from '../utils/download.js';
 import { GAME_FILE_TYPES } from './fileTypes.js';
 import { i18n } from '../utils/i18n.js';
@@ -376,10 +376,8 @@ export class GameDetailsSheet {
 
   async _onDelete() {
     if (this._busy || !this.game) return;
-    const ok = typeof window.confirm === 'function'
-      ? window.confirm(pt('delete_confirm', { title: this.game.title }))
-      : false;
-    if (!ok) return;
+    const { askFirst } = await import('../components/AskSheet.js');
+    if (!await askFirst({ title: i18n.t('ask.delete_title'), text: pt('delete_confirm', { title: this.game.title }), button: i18n.t('ask.delete'), danger: true })) return;
     this._setBusy(true);
     const res = await deleteGame(this.game.id);
     this._setBusy(false);
@@ -412,5 +410,6 @@ export function saveKeyBackupFile() {
   const text = buildKeyBackup();
   if (!text) return false;
   downloadText('nexoraplay-creator-key.json', text);
+  markKeyKept();
   return true;
 }

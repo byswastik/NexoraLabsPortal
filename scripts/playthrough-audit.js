@@ -1582,11 +1582,12 @@ async function run() {
     await step('Another player reports a game', async () => {
       await p2.goto(`${ORIGIN}/g/${games.hopper}`, { waitUntil: 'networkidle' });
       await p2.click('#cartridge-report-btn');
-      await p2.waitForTimeout(800);
+      await p2.waitForSelector('#ask-sheet input[name="why"]', { timeout: 8000 });
+      await p2.locator('#ask-sheet .creator-tool-chip').nth(4).click();
+      await p2.fill('#ask-sheet textarea', 'Playthrough check');
       await shot(p2, 'report-dialog');
-      const submit = p2.locator('button').filter({ hasText: /report|send|submit/i }).last();
-      await submit.click().catch(() => {});
-      await p2.waitForTimeout(1000);
+      await p2.click('#ask-sheet button[type="submit"]');
+      await p2.waitForFunction(() => /A person will look/.test(document.body.innerText), null, { timeout: 8000 });
       await shot(p2, 'after-report');
     });
 
@@ -1709,6 +1710,9 @@ async function run() {
       await page.click('#cartridge-edit-btn');
       await page.waitForSelector('[data-sheet-delete]', { timeout: 6000 });
       await page.click('[data-sheet-delete]');
+      await page.waitForSelector('#ask-sheet', { timeout: 6000 });
+      await shot(page, 'delete-question');
+      await page.click('#ask-sheet .creator-danger-btn');
       await page.waitForTimeout(1500);
       await shot(page, 'after-delete');
       const res = await fetch(`${ORIGIN}/api/games/${games.phaser}`);
@@ -2437,7 +2441,9 @@ document.addEventListener('fullscreenchange', tell); tell();
       await q.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await q.waitForFunction(() => typeof window.openProfileModal === 'function');
       await q.evaluate(() => window.openProfileModal());
-      await Promise.all([q.waitForEvent('load', { timeout: 30000 }), q.setInputFiles('#profile-backup-file', { name: 'progress.json', mimeType: 'application/json', buffer: Buffer.from(text) })]);
+      await q.setInputFiles('#profile-backup-file', { name: 'progress.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+      await q.waitForSelector('#ask-sheet button[type="submit"]', { timeout: 8000 });
+      await Promise.all([q.waitForEvent('load', { timeout: 30000 }), q.click('#ask-sheet button[type="submit"]')]);
       await q.waitForTimeout(800);
       const there = await held(q);
       const level = await q.locator('.vault-lvl-label').first().innerText();
@@ -2871,6 +2877,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         ['/'], ['/explore'], ['/category/puzzle'], ['/jam'], ['/me'], ['/favorites'], ['/search?q=dash'], ['/game/neon-knight'], [`/g/${games.nova}`],
         ...(maker ? [[`/u/${maker}`]] : []), ['/advertise'], ['/about'], ['/privacy'], ['/made-with/claude'], ['/best-ai-for-games'], ['/no-such-page'],
         ['/cartridge/starter-pairs'],
+        [`/g/${games.nova}`, () => document.getElementById('cartridge-report-btn')?.click()],
         ['/cartridge/starter-pairs', () => document.getElementById('cartridge-remix-btn')?.click()],
         ['/', () => window.openProfileModal()],
         ['/', () => (window.dailyQuestsModal ? window.dailyQuestsModal.open() : window.openDailyQuests?.())],
@@ -3188,6 +3195,161 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
     });
 
+    await step('Saved games: keep a copy, share, remove, bring back', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', acceptDownloads: true });
+      try {
+        const p = await ctx.newPage();
+        watchPage(p, 'vault', problems);
+        await p.addInitScript(() => { try { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { sessionStorage.setItem('copied', t); } } }); } catch (_) { /* a frame without storage */ } });
+        const copied = () => p.evaluate(() => sessionStorage.getItem('copied') || '');
+        const game = (name) => `<!DOCTYPE html><html><head><title>${name}</title></head><body><canvas id="c" width="300" height="200"></canvas><script>let x=0;setInterval(()=>{x=(x+3)%300;const g=document.getElementById('c').getContext('2d');g.fillStyle='#124';g.fillRect(0,0,300,200);g.fillStyle='#fd4';g.fillRect(x,90,20,20)},30)<\/script></body></html>`;
+        await pasteGame(p, game('Vault One'));
+        const manage = async () => {
+          await p.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });
+          await p.click('#mygames-saved-manage');
+          await p.waitForSelector('#byog-vault-list', { timeout: 8000 });
+        };
+        const kept = () => p.locator('#byog-vault-list [data-action="delete"]').count();
+        const down = async (press) => { const [file] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }), p.click(press)]); const at = path.join(outDir, `kept-${file.suggestedFilename()}`); await file.saveAs(at); return at; };
+        await manage();
+        expect(await kept() === 1, `${await kept()} saved games in the list`);
+        await shot(p, 'saved-games-window');
+        const one = await down('#byog-vault-list [data-action="export"]');
+        const all = await down('#byog-export-vault-btn');
+        await p.click('#byog-vault-list [data-action="share"]');
+        await p.waitForFunction(() => /cart/.test(sessionStorage.getItem('copied') || '') || /\/c\//.test(sessionStorage.getItem('copied') || ''), null, { timeout: 10000 });
+        const link = await copied();
+        await p.click('#byog-copy-prompt-btn');
+        await p.waitForFunction(() => (sessionStorage.getItem('copied') || '').length > 300, null, { timeout: 5000 });
+        await p.click('#byog-vault-list [data-action="delete"]');
+        await p.waitForFunction(() => !document.querySelector('#byog-vault-list [data-action="delete"]'), null, { timeout: 5000 });
+        await p.setInputFiles('#byog-vault-file-input', all);
+        await p.waitForFunction(() => document.querySelector('#byog-vault-list [data-action="delete"]'), null, { timeout: 8000 });
+        await p.click('#byog-vault-list [data-action="delete"]');
+        await p.waitForFunction(() => !document.querySelector('#byog-vault-list [data-action="delete"]'), null, { timeout: 5000 });
+        await p.setInputFiles('#byog-file-input', one);
+        await p.waitForURL(/\/cartridge\//, { timeout: 10000 });
+        await p.waitForSelector('#nexora-cartridge-frame', { timeout: 10000 });
+        await manage();
+        await p.click('#byog-vault-list [data-action="play"]');
+        await p.waitForURL(/\/cartridge\//, { timeout: 10000 });
+        // The link opens the game for somebody who does not have it, who can keep it, save the file or report it
+        const guest = await ctx.browser().newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', acceptDownloads: true });
+        try {
+          const q = await guest.newPage();
+          await q.goto(link, { waitUntil: 'networkidle' });
+          await q.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
+          await shot(q, 'shared-draft');
+          const [file] = await Promise.all([q.waitForEvent('download', { timeout: 10000 }), q.click('#cartridge-export-btn')]);
+          expect(/\.html$/.test(file.suggestedFilename()), `the file is called ${file.suggestedFilename()}`);
+          await q.click('#cartridge-save-btn');
+          await q.waitForTimeout(1200);
+          await q.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });
+          await q.waitForSelector('#mygames-saved:not(.hidden) .ugc-card', { timeout: 8000 });
+        } finally {
+          await guest.close().catch(() => {});
+        }
+        return link.replace(ORIGIN, '').slice(0, 24);
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
+    await step('The creator key moves to another browser, and a dare on a made game is told', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+      try {
+        await page.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });
+        const [file] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), page.click('#mygames-backup-btn')]);
+        const at = path.join(outDir, 'creator-key.json');
+        await file.saveAs(at);
+        const p = await ctx.newPage();
+        watchPage(p, 'key', problems);
+        await p.addInitScript(() => { try { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { sessionStorage.setItem('copied', t); } } }); } catch (_) { /* a frame without storage */ } });
+        // First as a visitor who was dared
+        await p.goto(`${ORIGIN}/g/${games.nova}?beat=3&by=Sam`, { waitUntil: 'networkidle' });
+        expect(/Sam/.test(await textOf(p, '.creator-challenge-banner')), 'the dare does not say who sent it');
+        await p.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
+        const frame = p.frames().find((f) => f !== p.mainFrame() && f.parentFrame() === p.mainFrame());
+        await frame.evaluate(() => window.NexoraCartridge.reportScore(40));
+        await p.waitForFunction(() => !document.getElementById('creator-challenge-btn')?.disabled, null, { timeout: 8000 });
+        await shot(p, 'dare-on-made-game');
+        await p.click('#creator-challenge-btn');
+        await p.waitForFunction(() => /beat=40/.test(sessionStorage.getItem('copied') || ''), null, { timeout: 5000 });
+        // Then as the maker, on a browser that has never seen the games
+        await p.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });
+        await p.setInputFiles('#mygames-restore-input', at);
+        await p.waitForFunction(() => /Nova Dash/.test(document.querySelector('#mygames-results')?.innerText || ''), null, { timeout: 12000 });
+        await shot(p, 'key-restored');
+        return 'the games are there';
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
+    await step('Home banner, gallery chips, command window and share buttons by hand', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+      try {
+        const p = await ctx.newPage();
+        watchPage(p, 'hands', problems);
+        await p.addInitScript(() => { try { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { sessionStorage.setItem('copied', t); } } }); } catch (_) { /* a frame without storage */ } });
+        const active = () => p.locator('.home-stage-slide.is-active').getAttribute('data-index');
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await p.click('#home-stage-pause');
+        expect(await p.locator('#home-stage-pause').getAttribute('aria-pressed') === 'true', 'the banner does not pause');
+        const before = await active();
+        await p.locator('.home-stage-pick').first().focus();
+        await p.keyboard.press('ArrowRight');
+        await p.waitForTimeout(400);
+        expect(await active() !== before, 'the arrow keys do not move the banner');
+        await p.evaluate(() => {
+          const slide = document.querySelector('.home-stage-frame');
+          if (typeof TouchEvent !== 'function') return;
+          const at = (x) => { try { return new Touch({ identifier: 1, target: slide, clientX: x, clientY: 200 }); } catch (_) { return null; } };
+          const [from, to] = [at(600), at(300)];
+          if (!from) return;
+          slide.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [from], changedTouches: [from] }));
+          slide.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [to] }));
+        });
+        await p.waitForTimeout(400);
+        // A star on a card brings the shelf of saved games
+        await p.locator('#home-game-grid [data-fav-id]').first().click();
+        await p.waitForSelector('#shelf-favorites:not(.hidden)', { timeout: 5000 });
+
+        await p.evaluate(() => window.openCommandPalette());
+        await p.waitForSelector('#cp-search', { timeout: 5000 });
+        await p.click('.cp-cat-btn[data-cat="racing"]');
+        await p.waitForTimeout(300);
+        await p.focus('.cp-cat-btn[data-cat="racing"]');
+        await p.keyboard.press('ArrowRight');
+        await p.waitForTimeout(300);
+        expect(await p.locator('.cp-cat-btn[data-cat="puzzle"]').getAttribute('aria-selected') === 'true', 'the arrow keys do not move between kinds');
+        await shot(p, 'command-window');
+        await p.focus('#cp-search');
+        await p.keyboard.press('ArrowDown');
+        await p.keyboard.press('Enter');
+        await p.waitForURL(/\/game\//, { timeout: 8000 });
+
+        await p.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
+        await p.click('[data-sort="new"]');
+        await p.waitForFunction(() => document.querySelectorAll('#explore-results .ugc-card:not(.ugc-card--skeleton)').length > 1, null, { timeout: 8000 });
+        await p.click('.creator-filter-chip[data-tool="gemini"]');
+        await p.waitForFunction(() => /Gemini/.test(document.getElementById('explore-heading').textContent), null, { timeout: 8000 });
+
+        await p.goto(`${ORIGIN}/best-ai-for-games`, { waitUntil: 'networkidle' });
+        await p.click('#ranking-share');
+        await p.waitForFunction(() => /best-ai-for-games/.test(sessionStorage.getItem('copied') || ''), null, { timeout: 5000 });
+        await p.goto(`${ORIGIN}/game/word-block`, { waitUntil: 'domcontentloaded' });
+        await p.goto(`${ORIGIN}/contact`, { waitUntil: 'networkidle' });
+        expect(/Write to us/.test(await textOf(p, 'main, #app')), 'the contact page is empty');
+        await p.goto(`${ORIGIN}/privacy`, { waitUntil: 'networkidle' });
+        await p.click('#legal-gdpr-delete-btn');
+        await p.waitForFunction(() => document.getElementById('legal-gdpr-status')?.textContent.trim(), null, { timeout: 8000 });
+        return (await textOf(p, '#legal-gdpr-status')).slice(0, 80);
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
     await step('Crews: one friend starts one, another joins by its link, and both see how the day stands', async () => {
       const open = async (phone) => {
         const ctx = await browser.newContext(phone
@@ -3258,6 +3420,9 @@ document.addEventListener('fullscreenchange', tell); tell();
         await ana.p.locator('.today-crew').click();
         await ana.p.waitForSelector('.crew-row.is-you', { timeout: 8000 });
         await shot(ana.p, 'crew-table');
+        await ana.p.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied = t; } } }); });
+        await ana.p.click('[data-crew-invite]');
+        await ana.p.waitForFunction((c) => (window.__copied || '').includes(`/crew/${c}`), code, { timeout: 5000 });
         // Today's game opens on the friends' table, and a new best moves it
         const today = await ana.p.evaluate(() => document.getElementById('home-today').dataset.game);
         await ana.p.goto(`${ORIGIN}/game/${today}`, { waitUntil: 'domcontentloaded' });

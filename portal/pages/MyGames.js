@@ -84,13 +84,12 @@ export class MyGamesView {
       const file = input.files && input.files[0];
       if (!file) return;
       const text = await file.text().catch(() => '');
-      if (peekCreatorKey() && typeof window.confirm === 'function' &&
-          !window.confirm(pt('key_replace_confirm'))) {
-        input.value = '';
-        return;
+      input.value = '';
+      if (peekCreatorKey()) {
+        const { askFirst } = await import('../components/AskSheet.js');
+        if (!await askFirst({ title: pt('key_restore'), text: pt('key_replace_confirm'), button: i18n.t('ask.replace') })) return;
       }
       const res = restoreKeyBackup(text);
-      input.value = '';
       if (!res.ok) {
         showToast(res.error);
         return;

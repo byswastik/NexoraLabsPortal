@@ -444,6 +444,27 @@ export default {
     "erase_done": "Tous les scores associés à cet appareil ont été supprimés.",
     "erase_fail": "Le classement ne répond pas pour le moment. Réessaie plus tard."
   },
+  "ask": {
+    "replace": "Remplacer",
+    "delete_title": "Supprimer ce jeu ?",
+    "delete": "Supprimer",
+    "got_it": "Compris",
+    "key_body": "Seul ce navigateur a la clé pour modifier ou supprimer tes jeux. Gardes-en une copie pour un autre appareil, ou au cas où les données de ce navigateur seraient effacées."
+  },
+  "report": {
+    "title": "Signaler ce jeu",
+    "why": "Quel est le problème ?",
+    "broken": "Il ne marche pas",
+    "adult": "Contenu sexuel",
+    "violent": "Cruel ou effrayant",
+    "hate": "Haine ou harcèlement",
+    "copied": "Copié sur quelqu'un",
+    "tricks": "Demande des mots de passe ou de l'argent",
+    "other": "Autre chose",
+    "more": "Dis-nous en plus (si tu veux)",
+    "send": "Envoyer",
+    "fine": "Une personne lit chaque signalement. L'auteur du jeu ne voit pas qui l'a envoyé."
+  },
   "crew": {
     "open": "Jouer entre amis",
     "of": "L'équipe de {name}",
@@ -516,7 +537,6 @@ export default {
     "unmute": "Son activé",
     "fullscreen": "Plein écran",
     "report_btn": "Signaler",
-    "report_prompt": "Pourquoi signales-tu ce jeu ? Par exemple : spam, dangereux ou inapproprié.",
     "report_sent": "Merci. Nous allons vérifier ce jeu.",
     "report_failed": "Le signalement n'est pas parti. Réessaie."
   },
@@ -872,9 +892,6 @@ export default {
     "file_downloaded": "Copie téléchargée",
     "restarted": "Jeu relancé",
     "already_reported": "Tu as déjà signalé ce jeu. Merci.",
-    "report_prompt": "Quel est le problème avec ce jeu ? Une personne va le vérifier.",
-    "no_reason": "Sans motif",
-    "report_default": "Problème de règles ou de sécurité",
     "report_thanks": "Merci. Une personne va regarder.",
     "deleted": "Jeu supprimé",
     "changes_saved": "Modifications enregistrées",
@@ -882,7 +899,6 @@ export default {
     "challenge_copied": "Défi copié. Colle-le à un ami.",
     "published_copied": "Publié. Lien copié.",
     "published": "Publié.",
-    "backup_key": "Enregistrer une copie de ta clé de créateur ? Elle te sert à modifier ou supprimer tes jeux depuis un autre navigateur, ou si les données de celui-ci sont effacées.",
     "challenge_text": "J'ai fait {score} à {title}. Bats ça : {url}",
     "keep": "Ajouter aux favoris",
     "kept_added": "Ajouté aux Jeux Favoris.",

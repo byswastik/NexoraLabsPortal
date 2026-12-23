@@ -442,6 +442,27 @@ export default {
     "erase_done": "Bu cihaza bağlı tüm liderlik skorları silindi.",
     "erase_fail": "Skor tablosu şu anda yanıt vermiyor. Lütfen daha sonra tekrar dene."
   },
+  "ask": {
+    "replace": "Değiştir",
+    "delete_title": "Bu oyun silinsin mi?",
+    "delete": "Sil",
+    "got_it": "Anladım",
+    "key_body": "Oyunlarını değiştirmek veya silmek için gereken tek anahtar bu tarayıcıda. Başka bir cihaz için ya da bu tarayıcının verileri silinirse diye bir kopyasını sakla."
+  },
+  "report": {
+    "title": "Bu oyunu bildir",
+    "why": "Sorun ne?",
+    "broken": "Çalışmıyor",
+    "adult": "Cinsel içerik",
+    "violent": "Acımasız veya korkutucu",
+    "hate": "Nefret veya zorbalık",
+    "copied": "Başkasından kopyalanmış",
+    "tricks": "Şifre veya para istiyor",
+    "other": "Başka bir şey",
+    "more": "Biraz daha anlat (istersen)",
+    "send": "Bildirimi gönder",
+    "fine": "Her bildirimi bir insan okur. Oyunu yapan kişi kimin gönderdiğini görmez."
+  },
   "crew": {
     "open": "Arkadaşlarla oyna",
     "of": "Ekip: {name}",
@@ -514,7 +535,6 @@ export default {
     "unmute": "Sesi Aç",
     "fullscreen": "Tam ekran",
     "report_btn": "Bildir",
-    "report_prompt": "Bu oyunu neden bildiriyorsun? Örneğin spam, zararlı veya uygunsuz.",
     "report_sent": "Teşekkürler. Bu oyuna bakacağız.",
     "report_failed": "Bildirim gönderilemedi. Lütfen tekrar dene."
   },
@@ -870,9 +890,6 @@ export default {
     "file_downloaded": "Yedek dosya indirildi",
     "restarted": "Oyun yeniden başladı",
     "already_reported": "Bu oyunu zaten bildirdin. Teşekkürler.",
-    "report_prompt": "Bu oyunda sorun ne? Bir kişi inceleyecek.",
-    "no_reason": "Neden belirtilmedi",
-    "report_default": "Kural ya da güvenlik sorunu",
     "report_thanks": "Teşekkürler. Bir kişi bakacak.",
     "deleted": "Oyun silindi",
     "changes_saved": "Değişiklikler kaydedildi",
@@ -880,7 +897,6 @@ export default {
     "challenge_copied": "Meydan okuma kopyalandı. Bir arkadaşına yapıştır.",
     "published_copied": "Yayınlandı. Bağlantı kopyalandı.",
     "published": "Yayınlandı.",
-    "backup_key": "Yapımcı anahtarının bir yedeği kaydedilsin mi? Oyunlarını başka bir tarayıcıdan düzenlemek ya da silmek için, ya da bu tarayıcının verileri silinirse buna ihtiyacın olacak.",
     "challenge_text": "{title} oyununda {score} yaptım. Geç bakalım: {url}",
     "keep": "Favorilere ekle",
     "kept_added": "Favori Oyunlara eklendi.",

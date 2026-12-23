@@ -447,6 +447,27 @@ export default {
     "erase_done": "All leaderboard entries linked to this device have been erased.",
     "erase_fail": "The score board is not answering right now. Please try again later."
   },
+  "ask": {
+    "replace": "Replace",
+    "delete_title": "Delete this game?",
+    "delete": "Delete",
+    "got_it": "Got it",
+    "key_body": "This browser holds the only key to change or delete your games. Keep a copy of it for another device, or for when this browser's data is cleared."
+  },
+  "report": {
+    "title": "Report this game",
+    "why": "What is wrong with it?",
+    "broken": "It does not work",
+    "adult": "Sexual content",
+    "violent": "Cruel or frightening",
+    "hate": "Hateful or bullying",
+    "copied": "Copied from somebody",
+    "tricks": "Asks for passwords or money",
+    "other": "Something else",
+    "more": "Tell us more (if you like)",
+    "send": "Send report",
+    "fine": "A person reads every report. The maker does not see who sent it."
+  },
   "crew": {
     "open": "Play with friends",
     "of": "{name}'s crew",
@@ -519,7 +540,6 @@ export default {
     "unmute": "Unmute",
     "fullscreen": "Fullscreen",
     "report_btn": "Report",
-    "report_prompt": "Why are you reporting this game? For example spam, harmful or not suitable.",
     "report_sent": "Thanks. We'll look at this game.",
     "report_failed": "The report didn't go through. Please try again."
   },
@@ -876,9 +896,6 @@ export default {
     "file_downloaded": "Backup file downloaded",
     "restarted": "Game restarted",
     "already_reported": "You already reported this game. Thank you.",
-    "report_prompt": "What is wrong with this game? A person will review it.",
-    "no_reason": "No reason given",
-    "report_default": "Policy or safety concern",
     "report_thanks": "Thanks. A person will look at it.",
     "deleted": "Game deleted",
     "changes_saved": "Changes saved",
@@ -886,7 +903,6 @@ export default {
     "challenge_copied": "Challenge copied. Paste it to a friend.",
     "published_copied": "Published. Link copied.",
     "published": "Published.",
-    "backup_key": "Save a backup of your creator key? You need it to edit or delete your games from another browser, or if this browser's data is cleared.",
     "challenge_text": "I scored {score} in {title}. Beat that: {url}",
     "keep": "Save game",
     "kept_added": "Saved. Find it in Saved games.",
