@@ -204,6 +204,11 @@ async function turn(browser, id) {
     await page.waitForTimeout(700);
     await fits('turned back');
     await shot(page, `${id}-turned-back`);
+    // The same on a computer: full screen in the middle of a run
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.waitForTimeout(700);
+    await fits('full screen');
+    await shot(page, `${id}-full-screen`);
   } catch (err) {
     problems.push(String(err.message || err).split('\n')[0].slice(0, 200));
   }

@@ -4320,6 +4320,7 @@ function drawHintBubble(text, x, y, alpha, icon) {
 function drawHints(cs) {
   if (gameState !== 'PLAY' || isPaused) return;
   if (hintGrabA < 0.02 && hintRelA < 0.02) return;
+  if (performance.now() < calloutUntil + 250) return; // a call in big letters stands in the same place
   const sx = (player.x - camX) * cs;
   const sy = (player.y - camY) * cs;
   if (hintGrabA > 0.02) {

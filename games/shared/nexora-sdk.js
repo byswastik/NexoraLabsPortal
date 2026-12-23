@@ -6150,6 +6150,11 @@
       const flush = () => {
         rafId = 0;
         if (this.isDestroyed) return;
+        // One turn of a phone calls this several times. setupCanvas sets a plain scale each time, and only
+        // the first call reports a change, so a game with a scale of its own has it handed back below.
+        const flat = canvas && !options.webgl && options.contextType !== 'webgl' && !this._isWebGLCanvas(canvas);
+        const g = flat && canvas.getContext ? canvas.getContext('2d') : null;
+        const own = g && typeof g.getTransform === 'function' ? g.getTransform() : null;
         const metrics = canvas
           ? this.setupCanvas(canvas, Object.assign({}, options, { autoResize: false, onResize: null, _isInternalResizeFlush: true }))
           : {
@@ -6161,11 +6166,13 @@
               resized: true
             };
         const nextKey = `${metrics.physicalWidth}x${metrics.physicalHeight}@${metrics.dpr}:${metrics.cssWidth || metrics.width}x${metrics.cssHeight || metrics.height}`;
-        if (nextKey !== lastKey || options.forceCallback) {
+        if (nextKey !== lastKey || options.forceCallback || (canvas && metrics.resized)) {
           lastKey = nextKey;
           if (typeof onResize === 'function') {
             try { onResize(metrics); } catch (_) {}
           }
+        } else if (own) {
+          g.setTransform(own.a, own.b, own.c, own.d, own.e, own.f);
         }
       };
 

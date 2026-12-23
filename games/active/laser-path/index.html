@@ -268,9 +268,9 @@
   @keyframes hintBob { 50% { margin-top: -5px; } }
 
   #toast {
-    position: absolute; z-index: 16; left: 50%; bottom: calc(110px + var(--safe-b));
+    position: absolute; z-index: 16; left: 50%; bottom: max(calc(110px + var(--safe-b)), var(--over-fire, 0px));
     transform: translate(-50%, 12px); opacity: 0;
-    max-width: calc(100vw - 32px);
+    width: max-content; max-width: min(calc(100vw - 32px), 460px);
     padding: 9px 18px; border-radius: 14px;
     background: rgba(28, 16, 9, 0.92); border: 1px solid var(--panel-line);
     color: var(--ivory); font-size: 15px; font-weight: 600; text-align: center;
@@ -2586,6 +2586,10 @@ function showToast(text, ms) {
   const t = $('toast');
   if (!t || !text || IS_PREVIEW) return;
   t.textContent = text;
+  // On an upright phone Fire laser stands in the middle: the note goes above it, never over it
+  const fire = $('laserToggleBtn')?.getBoundingClientRect?.();
+  const middle = fire && fire.width > 0 && Math.abs(fire.left + fire.width / 2 - window.innerWidth / 2) < fire.width / 2;
+  t.style?.setProperty?.('--over-fire', middle ? `${Math.round(window.innerHeight - fire.top + 12)}px` : '0px');
   setClass(t, 'show', true);
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => setClass(t, 'show', false), ms || 3200);

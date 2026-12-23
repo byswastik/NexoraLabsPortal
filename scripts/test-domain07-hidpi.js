@@ -288,6 +288,18 @@ runCheck('NexoraSDK.observeResize: Coalesces burst ResizeObserver notifications 
   assert.strictEqual(lastDims.physicalWidth, 1280);
   assert.strictEqual(lastDims.physicalHeight, 720);
 
+  // A turned phone reports the same size once more: a game's own scale must survive that.
+  let scale = [1, 1];
+  const g = canvas.getContext('2d');
+  g.setTransform = (a, b, c, d) => { scale = [a, d]; };
+  g.getTransform = () => ({ a: scale[0], b: 0, c: 0, d: scale[1], e: 0, f: 0 });
+  canvas.getContext = () => g;
+  g.setTransform(1.4, 0, 0, 1.4, 0, 0);
+  ro.trigger([{ target: canvas, contentRect: { width: 640, height: 360 } }]);
+  sandbox.stepFrames(1, 16.66);
+  assert.strictEqual(resizeCount, 1, 'the same size is no resize');
+  assert.deepStrictEqual(scale, [1.4, 1.4], 'and leaves the scale the game had set');
+
   stop();
   assert.strictEqual(ro.disconnected, true, 'Cleanup must disconnect ResizeObserver');
   sandbox.destroy();
