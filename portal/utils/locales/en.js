@@ -816,7 +816,7 @@ export default {
     "optional": "(optional)",
     "howto_ph": "Arrow keys to move, space to jump.",
     "scores_title": "Daily score board",
-    "scores_sub": "For games that call {code}. Scores come from the game itself, so treat them as bragging rights, not prizes.",
+    "scores_sub": "For games that save a best score, or call {code}. Scores come from the game itself, so treat them as bragging rights, not prizes.",
     "listing_title": "Show it in the public gallery",
     "listing_sub": "Games that players report can be taken down. Your link works straight away either way.",
     "right_now": "Right now: {note}",

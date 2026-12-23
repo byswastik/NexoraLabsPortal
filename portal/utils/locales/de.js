@@ -812,7 +812,7 @@ export default {
     "optional": "(optional)",
     "howto_ph": "Pfeiltasten zum Bewegen, Leertaste zum Springen.",
     "scores_title": "Tägliche Bestenliste",
-    "scores_sub": "Für Spiele, die {code} aufrufen. Die Punkte kommen vom Spiel selbst, also zum Angeben, nicht für Preise.",
+    "scores_sub": "Für Spiele, die einen Highscore speichern oder {code} aufrufen. Die Punkte kommen vom Spiel selbst, also zum Angeben, nicht für Preise.",
     "listing_title": "In der öffentlichen Galerie zeigen",
     "listing_sub": "Spiele, die Spieler melden, können entfernt werden. Dein Link funktioniert so oder so sofort.",
     "right_now": "Gerade: {note}",

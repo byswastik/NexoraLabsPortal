@@ -812,7 +812,7 @@ export default {
     "optional": "(opcional)",
     "howto_ph": "Setas para mover, espaço para pular.",
     "scores_title": "Placar diário",
-    "scores_sub": "Para jogos que chamam {code}. As pontuações vêm do próprio jogo, então valem para se gabar, não para prêmios.",
+    "scores_sub": "Para jogos que salvam um recorde ou chamam {code}. As pontuações vêm do próprio jogo, então valem para se gabar, não para prêmios.",
     "listing_title": "Mostrar na galeria pública",
     "listing_sub": "Jogos denunciados pelos jogadores podem ser retirados. Seu link funciona na hora de qualquer forma.",
     "right_now": "Agora: {note}",

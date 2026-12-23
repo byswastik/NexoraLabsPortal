@@ -810,7 +810,7 @@ export default {
     "optional": "(isteğe bağlı)",
     "howto_ph": "Hareket için ok tuşları, zıplamak için boşluk.",
     "scores_title": "Günlük skor tablosu",
-    "scores_sub": "{code} çağıran oyunlar için. Skorlar oyunun kendisinden gelir; ödül için değil, hava atmak için.",
+    "scores_sub": "En iyi skoru kaydeden veya {code} çağıran oyunlar için. Skorlar oyunun kendisinden gelir; ödül için değil, hava atmak için.",
     "listing_title": "Herkese açık galeride göster",
     "listing_sub": "Oyuncuların bildirdiği oyunlar kaldırılabilir. Bağlantın her durumda hemen çalışır.",
     "right_now": "Şu an: {note}",

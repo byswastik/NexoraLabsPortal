@@ -812,7 +812,7 @@ export default {
     "optional": "(opcional)",
     "howto_ph": "Flechas para moverte, espacio para saltar.",
     "scores_title": "Tabla de puntuaciones diaria",
-    "scores_sub": "Para juegos que llaman a {code}. Las puntuaciones las da el propio juego, así que son para presumir, no para premios.",
+    "scores_sub": "Para juegos que guardan un récord o llaman a {code}. Las puntuaciones las da el propio juego, así que son para presumir, no para premios.",
     "listing_title": "Mostrarlo en la galería pública",
     "listing_sub": "Los juegos que los jugadores reporten pueden retirarse. Tu enlace funciona al instante en cualquier caso.",
     "right_now": "Ahora mismo: {note}",

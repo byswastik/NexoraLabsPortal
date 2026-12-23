@@ -13,6 +13,7 @@ import { friendlyError } from '../utils/friendlyErrors.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { GAME_TOOLS, publishGame, updateGame, deleteGame, MAX_GAME_HTML_BYTES, canCompress } from './gamesApi.js';
+import { keepsBest } from './savedBest.js';
 import { getCreatorName, setCreatorName, buildKeyBackup } from './creatorIdentity.js';
 import { downloadText } from '../utils/download.js';
 import { GAME_FILE_TYPES } from './fileTypes.js';
@@ -35,7 +36,7 @@ const LAST_TOOL_STORAGE = 'nexora_creator_last_tool_v1';
 
 /** Guesses whether a game reports scores, so the box starts ticked for those that do. */
 export function detectScoreBridge(html) {
-  return /NexoraCartridge\s*\.\s*reportScore\s*\(/.test(String(html || ''));
+  return /NexoraCartridge\s*\.\s*reportScore\s*\(/.test(String(html || '')) || keepsBest(html);
 }
 
 function lastTool() {

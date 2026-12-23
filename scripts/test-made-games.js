@@ -13,6 +13,7 @@ import { loadCompiler } from '../portal/creator/buildComponents.js';
 import { iconFor, loadBabel, loadIcons } from '../portal/creator/buildGame.js';
 import { SHIMS } from '../portal/creator/buildShims.js';
 import { loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
+import { bestIn, keepsBest } from '../portal/creator/savedBest.js';
 import { nameFromFile, toolOf } from '../portal/creator/takeGame.js';
 import { LINE_MARK, brokenLine, STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
 import { fingerFor, fitFor, growFor, keysInGame, readsTouch } from '../portal/cartridge/gameControls.js';
@@ -563,6 +564,21 @@ await check('a game too big for its window is made just small enough, and a few 
   assert.equal(growFor({ innerWide: 1100, innerHigh: 620, boardWide: 800, boardHigh: 600 }), 1, 'large enough');
   assert.equal(growFor({ innerWide: 1100, innerHigh: 620, boardWide: 60, boardHigh: 60 }), 1, 'a picture, not a board');
   assert.equal(fitFor({ wide: 9000, high: 100, innerWide: 400, innerHigh: 560 }), 0.3);
+});
+
+await check('a best score a game keeps for itself is found, and nothing else is taken for one', () => {
+  assert.equal(bestIn({ highScore: '120' }), 120);
+  assert.equal(bestIn({ 'snake.best': '40', theme: 'dark', level: '9' }), 40);
+  assert.equal(bestIn({ 'nova-dash_high_score': '77.9' }), 77);
+  assert.equal(bestIn({ save: '{"coins":900,"stats":{"bestScore":310}}' }), 310);
+  assert.equal(bestIn({ leaderboard: '[{"name":"A","score":50},{"name":"B","score":65}]', highscores: '[10,90]' }), 90);
+  assert.equal(bestIn({ bestTime: '31', coins: '500', score: '12', best_moves: '4', lastPlayed: '1766480000000' }), 0);
+  assert.equal(bestIn({ best: '{broken' }), 0);
+  assert.equal(keepsBest("localStorage.setItem('flappyHighScore', best)"), true);
+  assert.equal(keepsBest("const KEY = 'orbit-best-score'; localStorage.setItem(KEY, s)"), true);
+  assert.equal(keepsBest('localStorage.highscore = s'), true);
+  assert.equal(keepsBest("localStorage.setItem('theme', 'dark')"), false);
+  assert.equal(keepsBest('let bestScore = 0;'), false, 'kept nowhere');
 });
 
 console.log(`\n${passed} made-game checks passed.`);

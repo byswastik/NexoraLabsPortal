@@ -1512,6 +1512,29 @@ async function run() {
       return `${tall.scale.toFixed(2)} and ${small.scale.toFixed(2)}`;
     });
 
+    await step('A game that only keeps a best score for itself gets its daily board', async () => {
+      await pasteGame(page, `<!DOCTYPE html><html><head><title>Tap Ten</title></head><body style="margin:0"><canvas id="c" width="600" height="400"></canvas><script>
+let score = 0; const c = document.getElementById('c'), g = c.getContext('2d');
+const draw = () => { g.fillStyle = '#134074'; g.fillRect(0, 0, 600, 400); g.fillStyle = '#fff'; g.font = '40px sans-serif'; g.fillText('Taps ' + score + '  Best ' + (localStorage.getItem('tapTenHighScore') || 0), 60, 200); };
+c.addEventListener('mousedown', () => { score += 10; if (score === 50) { localStorage.setItem('tapTenHighScore', score); } draw(); });
+draw();
+</script></body></html>`);
+      await page.locator('#cartridge-publish-btn, #cartridge-publish-nudge-btn').first().click();
+      await page.waitForSelector('#creator-sheet-form', { timeout: 8000 });
+      expect(await page.isChecked('#creator-sheet-form input[name="hasScores"]'), 'the sheet does not offer the board');
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(400);
+      const id = await publish(page, { title: 'Tap Ten', author: 'Playthrough', tool: 'chatgpt', description: 'Tap five times.', listed: false });
+      await page.waitForTimeout(2500);
+      const box = await page.locator('#nexora-cartridge-frame').boundingBox();
+      for (let i = 0; i < 5; i += 1) { await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(150); }
+      await page.waitForTimeout(6500); // it is sent once it has stopped rising
+      const board = await (await fetch(`${ORIGIN}/api/games/${id}/board`)).json();
+      expect(board.scores?.[0]?.score === 50, `the board: ${JSON.stringify(board).slice(0, 200)}`);
+      await shot(page, 'board-from-save');
+      return JSON.stringify(board.scores[0]);
+    });
+
     // ---------- Phone ----------
     const phone = await browser.newContext({
       viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,

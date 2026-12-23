@@ -52,6 +52,7 @@ import { renderCreatorGrid } from '../creator/creatorCards.js';
 import { jamById } from '../../shared/jams.js';
 import { jt, themeTitle } from '../creator/jamText.js';
 import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported } from '../creator/creatorIdentity.js';
+import { bestIn } from '../creator/savedBest.js';
 import { ScoreTracker } from '../creator/scoreTracker.js';
 import { QuestManager } from '../utils/questManager.js';
 import { mountSponsorSlot, hasLiveBanner } from '../components/SponsorSlot.js';
@@ -497,6 +498,7 @@ export class CartridgePlayView {
           : null;
         this._saveUnread = kept === 'no answer';
         this._save = tidySave(kept?.data);
+        this._savedBest = bestIn(this._save);
       }
       if (!iframe.isConnected) return;
       this._pendingCartridgeHtml = html;
@@ -536,6 +538,12 @@ export class CartridgePlayView {
       }
       if (data.type === 'NEXORA_CARTRIDGE_SAVE') {
         this._save = tidySave(data.payload?.data);
+        // A game that reports its scores itself knows them better than its save does
+        const best = this._reportsScores ? 0 : bestIn(this._save);
+        if (best > this._savedBest) {
+          this._savedBest = best;
+          this.scoreTracker?.report(best);
+        }
         if (saveKey && !this._saveUnread) StorageVault.set('game_saves', saveKey, { data: this._save }).catch(() => {});
         return;
       }
@@ -557,6 +565,7 @@ export class CartridgePlayView {
         return;
       }
       if (data.type === 'NEXORA_CARTRIDGE_SCORE') {
+        this._reportsScores = true;
         if (this.scoreTracker) this.scoreTracker.report(data.payload?.score);
         return;
       }

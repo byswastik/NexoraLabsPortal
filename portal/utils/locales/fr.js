@@ -812,7 +812,7 @@ export default {
     "optional": "(facultatif)",
     "howto_ph": "Flèches pour bouger, espace pour sauter.",
     "scores_title": "Classement du jour",
-    "scores_sub": "Pour les jeux qui appellent {code}. Les scores viennent du jeu lui-même : c'est pour frimer, pas pour gagner des prix.",
+    "scores_sub": "Pour les jeux qui gardent un meilleur score ou appellent {code}. Les scores viennent du jeu lui-même : c'est pour frimer, pas pour gagner des prix.",
     "listing_title": "L'afficher dans la galerie publique",
     "listing_sub": "Les jeux signalés par les joueurs peuvent être retirés. Ton lien marche tout de suite dans tous les cas.",
     "right_now": "En ce moment : {note}",
