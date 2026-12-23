@@ -6,7 +6,7 @@
  *    are unset on Cloudflare / non-local hosts (local dev / `ALLOW_EPHEMERAL_FALLBACK=true` preserved).
  *  - Optional Cloudflare Turnstile human check whenever `env.TURNSTILE_SECRET_KEY` is bound.
  *  - Verifies stateless HMAC `runToken` (`{ jti, gameId, deviceId, issuedAt }`) and enforces
- *    single-use `jti` anti-replay inside D1 `run_tokens` strictly at score submission time.
+ *    `jti` anti-replay inside D1 `run_tokens` at score submission time: one run may only ever raise its own score.
  *  - Leetspeak/homoglyph/separator-normalized profanity filter for Kid-Safe leaderboards.
  *  - Atomic single-query D1 rate limiting (20/hr/IP, IPv6 /64 normalized), periodic 30-day
  *    `scores` retention pruning, and immediate `caches.default` purge when Top 10/25 changes.
@@ -443,14 +443,27 @@ export async function onRequestPost(context) {
           .bind(verifiedRun.jti, gameId, verifiedRun.deviceId, verifiedRun.startedAt, createdAt)
           .first();
         if (!claimed || !claimed.jti) {
-          return jsonResponse({ error: 'runToken has already been redeemed or was not issued.' }, 409);
+          // One run may report again while its score rises: a finished stage first, the end of the run later.
+          // The same or a lower score is a replay.
+          const mine = await db
+            .prepare('SELECT jti FROM run_tokens WHERE jti = ? AND game_id = ? AND device_id = ?')
+            .bind(verifiedRun.jti, gameId, verifiedRun.deviceId)
+            .first();
+          const best = mine && await db
+            .prepare('SELECT MAX(score) AS score FROM best_daily_scores WHERE game_id = ? AND seed IN (?, ?) AND device_id = ?')
+            .bind(gameId, dailyKey, new Date(verifiedRun.startedAt).toISOString().slice(0, 10), verifiedRun.deviceId)
+            .first();
+          if (!mine || score <= (Number(best?.score) || 0)) {
+            return jsonResponse({ error: 'runToken has already been redeemed or was not issued.' }, 409);
+          }
         }
       } catch (_) {
         return jsonResponse({ ok: false, fallback: true, error: 'Unable to verify runToken state.' }, 503);
       }
     } else {
       const memTok = fallbackRunTokens.get(verifiedRun.jti);
-      if (memTok && (memTok.used_at !== null || memTok.game_id !== gameId || memTok.device_id !== verifiedRun.deviceId)) {
+      const spent = memTok && memTok.used_at !== null && score <= (memTok.score || 0);
+      if (memTok && (spent || memTok.game_id !== gameId || memTok.device_id !== verifiedRun.deviceId)) {
         return jsonResponse({ error: 'runToken has already been redeemed or was not issued.' }, 409);
       }
       fallbackRunTokens.set(verifiedRun.jti, {
@@ -458,7 +471,8 @@ export async function onRequestPost(context) {
         game_id: gameId,
         device_id: verifiedRun.deviceId,
         started_at: verifiedRun.startedAt,
-        used_at: createdAt
+        used_at: createdAt,
+        score
       });
       if (fallbackRunTokens.size > 1024) {
         const oldestKey = fallbackRunTokens.keys().next().value;

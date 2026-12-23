@@ -739,6 +739,22 @@ try {
     assert.strictEqual(remainingScores, 1, 'Recent scores row must remain after 30-day prune');
   });
 
+  await runCheck('One run may raise its own score on the board, never repeat or lower it', async () => {
+    const db = createSqliteD1Adapter();
+    const env = { DB: db, RUN_HMAC_SECRET: PROD_RUN_SECRET, RATE_LIMIT_SALT: PROD_RATE_SALT };
+    const run = await createAgedRunToken(PROD_RUN_SECRET, { gameId: 'neon-drift-3d', deviceId: 'dev_rising_01', jti: 'jti_rising_run_0001' });
+    const report = async (score, deviceId = 'dev_rising_01') => (await scoresPost({
+      request: makePostRequest(`${PROD_ORIGIN}/api/scores`, { gameId: 'neon-drift-3d', deviceId, playerName: 'Runner', score, durationMs: 25000, runToken: run.token }),
+      env
+    })).status;
+    assert.strictEqual(await report(3000), 200, 'the first stage');
+    assert.strictEqual(await report(3400), 200, 'the end of the same run');
+    assert.strictEqual(await report(3400), 409, 'a replay');
+    assert.strictEqual(await report(3100), 409, 'a lower score');
+    assert.strictEqual(await report(9000, 'dev_somebody_else'), 403, 'somebody else with this run');
+    assert.strictEqual(db.sqlite.prepare('SELECT score FROM best_scores WHERE game_id = ? AND device_id = ?').get('neon-drift-3d', 'dev_rising_01').score, 3400);
+  });
+
   await runCheck('Atomic D1 rate limiting blocks parallel burst races, normalizes IPv6 to /64, and salts IP hashes', async () => {
     __resetFallbackForTests();
     const db = createSqliteD1Adapter();

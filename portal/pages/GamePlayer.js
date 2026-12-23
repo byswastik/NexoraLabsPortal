@@ -2118,6 +2118,7 @@ export class GamePlayerView {
     this._latestTelemetrySig = null;
     this._lastSubmittedScoreKey = null;
     this._lastSubmittedScoreAt = 0;
+    this._flushBoardScore();
     this._requestRunToken();
     this.challengeBeaten = false;
     analytics.trackGameRestart(this.game.id);
@@ -2878,7 +2879,7 @@ export class GamePlayerView {
         {
           const levelScore = data.payload?.score ?? data.score ?? 0;
           const telemetry = this._extractIncomingTelemetry(data);
-          this.registerNewScore(levelScore, telemetry);
+          this.registerNewScore(levelScore, telemetry, { midRun: true });
           const xp = clampGameXp(data.payload?.xp ?? data.xp ?? 15);
           if (xp > 0 && typeof window.addPlayerXp === 'function') {
             window.addPlayerXp(xp);
@@ -2931,6 +2932,7 @@ export class GamePlayerView {
           const finalScore = data.payload?.score ?? data.score ?? 0;
           const telemetry = this._extractIncomingTelemetry(data);
           const accepted = this.registerNewScore(finalScore, telemetry);
+          this._flushBoardScore();
           const playDuration = (Date.now() - (this.loadStartTime || Date.now())) / 1000;
           analytics.trackGameOver(this.game.id, accepted ? finalScore : 0, playDuration);
 
@@ -3294,7 +3296,32 @@ export class GamePlayerView {
    * Processes score handshakes with Proof-of-Gameplay plausibility checks,
    * commits personal bests to localStorage with POG telemetry seals, and updates UI.
    */
-  registerNewScore(submittedScore, telemetry = {}) {
+  /**
+   * A level or stage finished while the run goes on: the world board hears about it once in a while,
+   * and always at the end of the run or when the player leaves. Every level would use up the hourly limit.
+   */
+  _holdBoardScore(board) {
+    this._heldBoard = board;
+    if (this._heldBoardTimer) return;
+    const wait = Math.max(3000, (this._boardPostedAt || -1e9) + 240000 - performance.now());
+    this._heldBoardTimer = setTimeout(() => this._flushBoardScore(), wait);
+  }
+
+  _flushBoardScore(leaving = false) {
+    if (this._heldBoard) this._postBoardScore(this._heldBoard, leaving);
+  }
+
+  _postBoardScore(board, leaving = false) {
+    if (this._heldBoardTimer) clearTimeout(this._heldBoardTimer);
+    this._heldBoardTimer = null;
+    const best = this._heldBoard && this._heldBoard.score > board.score ? this._heldBoard : board;
+    this._heldBoard = null;
+    this._boardPostedAt = performance.now();
+    if (!this.leaderboard || typeof this.leaderboard.submitGlobalScore !== 'function') return;
+    this.leaderboard.submitGlobalScore(best.score, { ...best.opts, runToken: best.opts.runToken || this._activeRunToken || undefined, leaving });
+  }
+
+  registerNewScore(submittedScore, telemetry = {}, { midRun = false } = {}) {
     const scoreCheck = validateScoreInput(submittedScore);
     if (!scoreCheck.valid || scoreCheck.value <= 0) {
       if (!scoreCheck.valid) {
@@ -3414,11 +3441,10 @@ export class GamePlayerView {
       64,
       todayUtc
     );
-    if ((isNewPersonalBest || isNewDailyBest) && this.leaderboard && typeof this.leaderboard.submitGlobalScore === 'function') {
-      const runToken = this._activeRunToken || undefined;
-      this._activeRunToken = null;
-      const deviceId = StorageVault._cachedDeviceId || undefined;
-      this.leaderboard.submitGlobalScore(scoreVal, { seed: edgeSeed, durationMs, runToken, deviceId });
+    if (isNewPersonalBest || isNewDailyBest) {
+      const board = { score: scoreVal, opts: { seed: edgeSeed, durationMs, runToken: this._activeRunToken || undefined, deviceId: StorageVault._cachedDeviceId || undefined } };
+      if (midRun) this._holdBoardScore(board);
+      else this._postBoardScore(board);
     }
 
     if (isNewPersonalBest) {
@@ -3603,6 +3629,7 @@ export class GamePlayerView {
     if (!this.iframeElement || this._isDisposed) return;
     this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
     this._syncPauseState({ allowResume: !this._isTabHidden });
+    if (this._isTabHidden) this._flushBoardScore(true); // the tab may never come back
   }
 
   /**
@@ -3708,6 +3735,7 @@ export class GamePlayerView {
       this.shareCardModal = null;
     }
 
+    this._flushBoardScore(true);
     if (this.leaderboard && typeof this.leaderboard.destroy === 'function') {
       this.leaderboard.destroy();
       this.leaderboard = null;

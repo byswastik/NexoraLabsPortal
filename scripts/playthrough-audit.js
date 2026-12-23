@@ -691,6 +691,49 @@ async function run() {
       return 'none, 1, still 1 after a reload, none again';
     });
 
+    await step('The world board keeps the end of a run, and other players see it', async () => {
+      const board = async (p) => {
+        await p.click('.lb-tab[data-tab="global"]');
+        await p.waitForSelector('.leaderboard-container .lb-score', { timeout: 8000 });
+        return (await p.locator('.leaderboard-container tbody tr').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
+      };
+      await page.goto(`${ORIGIN}/game/quantum-pinball`, { waitUntil: 'networkidle' });
+      const frame = await gameFrame('quantum-pinball');
+      const posts = [];
+      const seen = async (r) => { if (r.url().endsWith('/api/scores')) posts.push(`${JSON.parse(r.request().postData()).score}: ${r.status()}`); };
+      page.on('response', seen);
+      await frame.evaluate(() => window.NexoraSDK.gameplayStart());
+      await page.waitForTimeout(1800);
+      await frame.evaluate(() => window.NexoraSDK.levelComplete({ level: 1, score: 1200 }));
+      await page.waitForTimeout(3600); // the first stage is reported by now
+      await frame.evaluate(() => window.NexoraSDK.levelComplete({ level: 2, score: 2600 }));
+      await page.waitForTimeout(900);
+      await frame.evaluate(() => window.NexoraSDK.gameOver({ score: 5400 }));
+      await page.waitForTimeout(1500);
+      const mine = await board(page);
+      expect(posts.join(', ') === '1200: 200, 5400: 200', `sent: ${posts.join(', ')}`);
+      expect(mine.some((t) => /5,?400/.test(t)), `my board: ${mine.join(' | ')}`);
+      // A stage finished, then the player walks off to another page
+      await frame.evaluate(() => window.NexoraSDK.gameplayStart());
+      await page.waitForTimeout(2200);
+      await frame.evaluate(() => window.NexoraSDK.levelComplete({ level: 3, score: 7100 }));
+      await page.waitForTimeout(300);
+      await page.click('.nav-brand, .brand-logo, a[href="/"]');
+      await page.waitForTimeout(1200);
+      page.off('response', seen);
+      expect(posts[2] === '7100: 200', `after leaving: ${posts.join(', ')}`);
+      const other = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const p2 = await other.newPage();
+      await p2.goto(`${ORIGIN}/game/quantum-pinball`, { waitUntil: 'networkidle' });
+      const theirs = await board(p2);
+      await p2.locator('.leaderboard-container').first().scrollIntoViewIfNeeded().catch(() => {});
+      await p2.waitForTimeout(500);
+      await shot(p2, 'world-board');
+      await other.close();
+      expect(theirs.some((t) => /7,?100/.test(t)), `the other player's board: ${theirs.join(' | ')}`);
+      return `sent ${posts.join(', ')}; another player reads ${theirs[0]}`;
+    });
+
     await step('Score board panel on a built-in game page', async () => {
       await page.goto(`${ORIGIN}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1500);

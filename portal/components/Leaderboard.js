@@ -105,11 +105,13 @@ export class Leaderboard {
             const res = await fetch('/api/scores', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                keepalive: opts?.leaving === true, // the page may close before the answer comes
                 body: JSON.stringify(payload)
             });
             if (this._isDestroyed) return;
             if (!res.ok) {
-                this.submitError = { status: res.status, score: safeScore, opts: { ...opts, deviceId } };
+                // Only a board that is down is worth another try: a full hour or a refused score stays refused
+                this.submitError = res.status >= 500 ? { status: res.status, score: safeScore, opts: { ...opts, deviceId } } : null;
                 this.render();
                 return;
             }
