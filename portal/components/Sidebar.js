@@ -14,6 +14,7 @@ import { FocusTrap } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
 import { rankLabel } from '../utils/rankLabel.js';
 import { StarRoad } from '../utils/starRoad.js';
+import { clearProgress } from '../utils/progress.js';
 
 export const AVATAR_SVGS = [
   // Gamepad, star, lightning bolt and a little ghost: plain shapes that read at 20px.
@@ -411,15 +412,9 @@ export function initSidebar() {
         if (ev.target === modal) closeModal({ restoreFocus: true });
       });
 
-      confirmBtn.addEventListener('click', () => {
-        try {
-          for (let i = localStorage.length - 1; i >= 0; i--) {
-            const key = localStorage.key(i);
-            if (key && key.startsWith('nexora_')) {
-              localStorage.removeItem(key);
-            }
-          }
-        } catch (_) {}
+      confirmBtn.addEventListener('click', async () => {
+        confirmBtn.disabled = true;
+        await clearProgress().catch(() => {});
         closeModal({ restoreFocus: false });
         import('./Toast.js').then(module => {
           module.showToast(i18n.t('notices.reset'));

@@ -22,6 +22,9 @@ import { analytics } from './utils/analytics.js';
 import { FocusTrap, announcer } from './utils/a11y.js';
 import { icon } from './utils/icons.js';
 import { StarRoad } from './utils/starRoad.js';
+import { buildProgressBackup, readProgressBackup, restoreProgress } from './utils/progress.js';
+import { downloadText } from './utils/download.js';
+import { showToast } from './components/Toast.js';
 
 /**
  * Global Portal Shell Crash & Unhandled Rejection Boundaries (Domain 18)
@@ -376,6 +379,16 @@ window.openProfileModal = function(options = {}) {
           ${badgesGridMarkup}
         </ul>
       </div>
+
+      <div class="profile-backup">
+        <h3 class="avatar-selection-title">${escapeHtml(i18n.t('profile.backup_title'))}</h3>
+        <p>${escapeHtml(i18n.t('profile.backup_body'))}</p>
+        <div class="profile-backup-actions">
+          <button type="button" class="btn-cyber-outline" id="profile-backup-save">${escapeHtml(i18n.t('profile.backup_save'))}</button>
+          <button type="button" class="btn-cyber-outline" id="profile-backup-open">${escapeHtml(i18n.t('profile.backup_open'))}</button>
+          <input type="file" class="sr-only" id="profile-backup-file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+        </div>
+      </div>
     </div>
   `;
 
@@ -393,6 +406,27 @@ window.openProfileModal = function(options = {}) {
     if (card && card.dataset.avatarIdx !== undefined) {
       window.updateProfileAvatar(parseInt(card.dataset.avatarIdx, 10));
     }
+  });
+
+  modal.querySelector('#profile-backup-save').addEventListener('click', async () => {
+    downloadText(`nexoraplay-progress-${new Date().toISOString().slice(0, 10)}.json`, await buildProgressBackup());
+    showToast(i18n.t('profile.backup_saved'));
+  });
+  const backupFile = modal.querySelector('#profile-backup-file');
+  modal.querySelector('#profile-backup-open').addEventListener('click', () => backupFile.click());
+  backupFile.addEventListener('change', async () => {
+    const text = await (backupFile.files?.[0]?.text() || Promise.resolve('')).catch(() => '');
+    backupFile.value = '';
+    const backup = readProgressBackup(text);
+    if (!backup) {
+      showToast(i18n.t('profile.backup_bad'));
+      return;
+    }
+    const when = backup.savedAt ? backup.savedAt.toLocaleDateString(document.documentElement.lang || undefined, { dateStyle: 'medium' }) : '';
+    if (!window.confirm(i18n.t('profile.backup_confirm', { date: when }))) return;
+    await restoreProgress(backup);
+    showToast(i18n.t('profile.backup_done'));
+    setTimeout(() => window.location.reload(), 700);
   });
 
   // Bind close action

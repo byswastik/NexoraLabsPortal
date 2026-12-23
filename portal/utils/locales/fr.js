@@ -459,7 +459,7 @@ export default {
   },
   "reset_modal": {
     "title": "Effacer ta progression dans ce navigateur ?",
-    "desc": "Cela efface pour de bon ton XP, tes badges, tes quêtes, ta progression et tes records dans ce navigateur.",
+    "desc": "Cela efface pour de bon ton XP, tes badges, tes quêtes, ta progression et tes records dans ce navigateur. Tes listes et les jeux que tu as créés restent.",
     "confirm_btn": "Oui, tout effacer",
     "cancel_btn": "Annuler"
   },
@@ -1283,6 +1283,14 @@ export default {
     "picks_feed_link": "Flux de la sélection"
   },
   "profile": {
+    "backup_title": "Garde ta progression",
+    "backup_body": "Tes scores, étoiles, badges et sauvegardes ne sont que dans ce navigateur. Enregistre-les dans un fichier et ouvre-le sur un autre téléphone ou ordinateur pour continuer là-bas.",
+    "backup_save": "Enregistrer dans un fichier",
+    "backup_open": "Ouvrir un fichier",
+    "backup_saved": "Fichier de progression téléchargé",
+    "backup_bad": "Ce n'est pas un fichier de progression NexoraPlay.",
+    "backup_confirm": "Remplacer la progression de ce navigateur par le fichier du {date} ?",
+    "backup_done": "Progression restaurée. Rechargement…",
     "title": "Profil du joueur",
     "close": "Fermer le profil",
     "opened": "Profil du joueur ouvert.",

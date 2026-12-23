@@ -250,6 +250,34 @@ class NexoraStorageVault {
     });
   }
 
+  /** Every game's saved state, as stored: [{ gameId, payload }]. */
+  async allGameSaves() {
+    await this.init();
+    if (!this.db) return [];
+    return new Promise((resolve) => {
+      try {
+        const req = this.db.transaction('game_saves', 'readonly').objectStore('game_saves').getAll();
+        req.onsuccess = () => resolve((req.result || []).map((r) => ({ gameId: r.gameId, payload: r.payload })));
+        req.onerror = () => resolve([]);
+      } catch (_) { resolve([]); }
+    });
+  }
+
+  async clearGameSaves() {
+    await this.init();
+    for (const key of [...this.memFallback.keys()]) if (key.startsWith('game_saves:')) this.memFallback.delete(key);
+    if (!this.db) return true;
+    return new Promise((resolve) => {
+      try {
+        const tx = this.db.transaction('game_saves', 'readwrite');
+        tx.objectStore('game_saves').clear();
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+        tx.onabort = () => resolve(false);
+      } catch (_) { resolve(false); }
+    });
+  }
+
   // ── Specialized Domain Operations & Dual-Tier Reconciliation ──────────
 
   /**

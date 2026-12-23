@@ -462,7 +462,7 @@ export default {
   },
   "reset_modal": {
     "title": "Reset your progress on this browser?",
-    "desc": "This clears your XP, badges, quests, saved progress and best scores in this browser for good.",
+    "desc": "This clears your XP, badges, quests, saved progress and best scores in this browser for good. Your saved lists and the games you made stay.",
     "confirm_btn": "Yes, reset everything",
     "cancel_btn": "Cancel"
   },
@@ -1287,6 +1287,14 @@ export default {
     "picks_feed_link": "Picks feed"
   },
   "profile": {
+    "backup_title": "Keep your progress",
+    "backup_body": "Your scores, stars, badges and game saves live only in this browser. Save them to a file, and open that file on another phone or computer to carry on there.",
+    "backup_save": "Save to a file",
+    "backup_open": "Open a file",
+    "backup_saved": "Progress file downloaded",
+    "backup_bad": "That is not a NexoraPlay progress file.",
+    "backup_confirm": "Replace the progress in this browser with the file from {date}?",
+    "backup_done": "Progress restored. Reloading…",
     "title": "Player profile",
     "close": "Close player profile",
     "opened": "Player profile opened.",

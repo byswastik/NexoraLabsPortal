@@ -1167,6 +1167,67 @@ async function run() {
       await shot(m, 'phone-menu');
       if (!open) throw new Error('the menu drawer did not open');
     });
+    await step('Progress: a file carries it to another browser, and a reset leaves a maker their key', async () => {
+      const one = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+      await one.addInitScript(() => {
+        if (window.top !== window || sessionStorage.getItem('seeded')) return;
+        sessionStorage.setItem('seeded', '1');
+        localStorage.setItem('nexora_player_xp', '4000');
+        localStorage.setItem('nexora_highscore_neon-knight', '7400');
+        localStorage.setItem('nexora_star_road_v1', JSON.stringify({ v: 1, games: { 'neon-knight': { count: 9, goals: { a: 3, b: 2 } } } }));
+        localStorage.setItem('nexora_creator_key_v1', 'the-key-of-a-maker');
+        localStorage.setItem('nexora_favorites', '["neon-knight"]');
+      });
+      const p = await one.newPage();
+      await p.goto(`${ORIGIN}/game/glitch-dungeon`, { waitUntil: 'networkidle' });
+      const f = await p.waitForSelector('#nexora-game-frame', { timeout: 8000 }).then((h) => h.contentFrame());
+      await f.waitForFunction(() => Boolean(window.NexoraSDK), null, { timeout: 15000 });
+      await f.evaluate(() => window.NexoraSDK.storage.set('probe', 'room twelve'));
+      await p.waitForTimeout(1500);
+      const held = (pg) => pg.evaluate(() => new Promise((done) => {
+        const open = indexedDB.open('nexora_vault_v1');
+        open.onsuccess = () => {
+          const all = open.result.transaction('game_saves').objectStore('game_saves').getAll();
+          all.onsuccess = () => done({ saves: JSON.stringify(all.result), best: localStorage.getItem('nexora_highscore_neon-knight'), stars: localStorage.getItem('nexora_star_road_v1') || '', key: localStorage.getItem('nexora_creator_key_v1'), fav: localStorage.getItem('nexora_favorites') });
+        };
+      }));
+      const before = await held(p);
+      expect(before.saves.includes('room twelve'), 'the game save never reached the vault');
+      await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await p.evaluate(() => window.openProfileModal());
+      await p.locator('.profile-backup').scrollIntoViewIfNeeded();
+      await p.waitForTimeout(400);
+      await shot(p, 'progress-file');
+      const [file] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }), p.click('#profile-backup-save')]);
+      const saved = await file.path();
+      const text = fs.readFileSync(saved, 'utf8');
+      expect(!text.includes('the-key-of-a-maker'), 'the progress file carries the private key of a maker');
+      // Another browser opens the file
+      const two = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const q = await two.newPage();
+      q.on('dialog', (d) => d.accept().catch(() => {}));
+      await q.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await q.evaluate(() => window.openProfileModal());
+      await Promise.all([q.waitForEvent('load', { timeout: 10000 }), q.setInputFiles('#profile-backup-file', { name: 'progress.json', mimeType: 'application/json', buffer: Buffer.from(text) })]);
+      await q.waitForTimeout(800);
+      const there = await held(q);
+      const level = await q.locator('.vault-lvl-label').first().innerText();
+      await two.close();
+      // And the first one resets
+      await p.keyboard.press('Escape');
+      await p.locator('#header-vault-btn').click();
+      await p.locator('#profile-reboot-btn').click();
+      await Promise.all([p.waitForEvent('load', { timeout: 10000 }), p.click('#reset-confirm-btn')]);
+      await p.waitForTimeout(500);
+      const after = await held(p);
+      await one.close();
+      expect(there.saves.includes('room twelve') && there.best === '7400' && /neon-knight/.test(there.stars), `the other browser holds ${JSON.stringify(there).slice(0, 300)}`);
+      expect(/[2-9]/.test(level), `the other browser shows ${level}`);
+      expect(!after.saves.includes('room twelve') && after.best === null && !after.stars, `after a reset there is still ${JSON.stringify(after).slice(0, 300)}`);
+      expect(after.key === 'the-key-of-a-maker' && /neon-knight/.test(after.fav || ''), 'a reset threw away the key of a maker or the saved list');
+      return `other browser: ${level}, reset clean`;
+    });
+
     await step('Phone: profile, badges and a new rank', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await m.evaluate(() => window.openProfileModal());

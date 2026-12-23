@@ -148,20 +148,6 @@ export function restoreKeyBackup(text) {
   return { ok: true, key: data.key };
 }
 
-export function downloadText(filename, text, type = 'application/json') {
-  const blob = new Blob([text], { type });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => {
-    a.remove();
-    URL.revokeObjectURL(url);
-  }, 150);
-}
-
 /* Small per-browser memory of likes and reports so buttons show their state. */
 const LIKED_STORAGE = 'nexora_liked_games_v1';
 const REPORTED_STORAGE = 'nexora_reported_games_v1';

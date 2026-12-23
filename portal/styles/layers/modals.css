@@ -503,6 +503,24 @@
     color: var(--text-dim);
   }
 
+  .profile-backup {
+    padding-top: 16px;
+    border-top: var(--border-subtle);
+  }
+
+  .profile-backup p {
+    margin: 0 0 12px;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--text-medium);
+  }
+
+  .profile-backup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
   .badge-progress {
     width: 100%;
     margin-top: 6px;

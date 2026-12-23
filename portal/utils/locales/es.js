@@ -459,7 +459,7 @@ export default {
   },
   "reset_modal": {
     "title": "¿Borrar tu progreso en este navegador?",
-    "desc": "Se borrarán para siempre tu XP, insignias, misiones, partidas guardadas y récords en este navegador.",
+    "desc": "Se borrarán para siempre tu XP, insignias, misiones, partidas guardadas y récords en este navegador. Tus listas y los juegos que creaste se quedan.",
     "confirm_btn": "Sí, borrar todo",
     "cancel_btn": "Cancelar"
   },
@@ -1283,6 +1283,14 @@ export default {
     "picks_feed_link": "Feed de juegos elegidos"
   },
   "profile": {
+    "backup_title": "Guarda tu progreso",
+    "backup_body": "Tus puntuaciones, estrellas, insignias y partidas solo están en este navegador. Guárdalas en un archivo y ábrelo en otro móvil u ordenador para seguir allí.",
+    "backup_save": "Guardar en un archivo",
+    "backup_open": "Abrir un archivo",
+    "backup_saved": "Archivo de progreso descargado",
+    "backup_bad": "Ese no es un archivo de progreso de NexoraPlay.",
+    "backup_confirm": "¿Sustituir el progreso de este navegador por el del archivo del {date}?",
+    "backup_done": "Progreso recuperado. Recargando…",
     "title": "Perfil de jugador",
     "close": "Cerrar el perfil",
     "opened": "Perfil de jugador abierto.",

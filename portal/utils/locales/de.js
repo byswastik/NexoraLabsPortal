@@ -459,7 +459,7 @@ export default {
   },
   "reset_modal": {
     "title": "Deinen Fortschritt in diesem Browser zurücksetzen?",
-    "desc": "Das löscht XP, Abzeichen, Aufgaben, Spielstände und Bestwerte in diesem Browser endgültig.",
+    "desc": "Das löscht XP, Abzeichen, Aufgaben, Spielstände und Bestwerte in diesem Browser endgültig. Deine Listen und die Spiele, die du gemacht hast, bleiben.",
     "confirm_btn": "Ja, alles zurücksetzen",
     "cancel_btn": "Abbrechen"
   },
@@ -1283,6 +1283,14 @@ export default {
     "picks_feed_link": "Feed mit ausgewählten Spielen"
   },
   "profile": {
+    "backup_title": "Fortschritt mitnehmen",
+    "backup_body": "Deine Punkte, Sterne, Abzeichen und Spielstände liegen nur in diesem Browser. Speichere sie in einer Datei und öffne sie auf einem anderen Handy oder Computer, um dort weiterzuspielen.",
+    "backup_save": "In Datei speichern",
+    "backup_open": "Datei öffnen",
+    "backup_saved": "Fortschrittsdatei heruntergeladen",
+    "backup_bad": "Das ist keine Fortschrittsdatei von NexoraPlay.",
+    "backup_confirm": "Den Fortschritt in diesem Browser durch die Datei vom {date} ersetzen?",
+    "backup_done": "Fortschritt wiederhergestellt. Lädt neu…",
     "title": "Spielerprofil",
     "close": "Profil schließen",
     "opened": "Spielerprofil geöffnet.",

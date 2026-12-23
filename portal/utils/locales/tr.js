@@ -457,7 +457,7 @@ export default {
   },
   "reset_modal": {
     "title": "Bu tarayıcıdaki ilerlemen sıfırlansın mı?",
-    "desc": "Bu tarayıcıdaki XP, rozet, görev, kayıtlı ilerleme ve rekorların kalıcı olarak silinir.",
+    "desc": "Bu tarayıcıdaki XP, rozet, görev, kayıtlı ilerleme ve rekorların kalıcı olarak silinir. Listelerin ve yaptığın oyunlar kalır.",
     "confirm_btn": "Evet, her şeyi sıfırla",
     "cancel_btn": "İptal"
   },
@@ -1281,6 +1281,14 @@ export default {
     "picks_feed_link": "Seçilenler akışı"
   },
   "profile": {
+    "backup_title": "İlerlemeni sakla",
+    "backup_body": "Skorların, yıldızların, rozetlerin ve oyun kayıtların yalnızca bu tarayıcıda. Bir dosyaya kaydet, başka bir telefonda ya da bilgisayarda açıp oradan devam et.",
+    "backup_save": "Dosyaya kaydet",
+    "backup_open": "Dosya aç",
+    "backup_saved": "İlerleme dosyası indirildi",
+    "backup_bad": "Bu bir NexoraPlay ilerleme dosyası değil.",
+    "backup_confirm": "Bu tarayıcıdaki ilerlemenin yerine {date} tarihli dosya konsun mu?",
+    "backup_done": "İlerleme geri yüklendi. Yeniden yükleniyor…",
     "title": "Oyuncu profili",
     "close": "Profili kapat",
     "opened": "Oyuncu profili açıldı.",
