@@ -866,7 +866,6 @@ export default {
     "drop_sub": "HTML、React、.zip、フォルダー（512 KBまで）。バックアップファイルも使えます。",
     "play_demo": "3Dデモをプレイ",
     "copy_prompt": "スタータープロンプトをコピー",
-    "choose_file": "ファイルを選択",
     "saved_title": "このブラウザに保存済み({count} / {max})",
     "persist_on": "ブラウザが安全に保存しています",
     "persist_off": "ときどきバックアップをダウンロードしてください",

@@ -106,6 +106,7 @@ export class CartridgeStudioModal {
     this._cartridges = [];
     this._stats = { count: 0, maxCount: 50, totalBytes: 0, persisted: false, persistSupported: false };
     this._supporter = { active: false };
+    this._pasting = false;
     this._statusMessage = '';
     this._statusKind = 'info';
     this._onVaultUpdated = null;
@@ -195,6 +196,7 @@ export class CartridgeStudioModal {
       ? `<span class="byog-gold-badge">${escapeHtml(st('supporter_active', { name: this._supporter.holder || '' }).trim())}</span>`
       : `<span class="byog-subtle-badge">${escapeHtml(st('supporter_optional'))}</span>`;
 
+    const pasted = this.element.querySelector('#byog-paste-text')?.value || ''; // drawn anew, not thrown away
     this.element.innerHTML = `
       <div class="cartridge-studio-modal">
         <div class="byog-modal-header">
@@ -226,16 +228,21 @@ export class CartridgeStudioModal {
         </div>
 
         <div class="byog-quick-actions">
-          <button type="button" id="byog-try-demo-btn" class="btn-cyber">
-            ${escapeHtml(st('play_demo'))}
+          <button type="button" id="byog-paste-btn" class="btn-cyber" aria-expanded="${this._pasting ? 'true' : 'false'}" aria-controls="byog-paste-form">
+            ${escapeHtml(i18n.t('creator.paste_code'))}
           </button>
           <button type="button" id="byog-copy-prompt-btn" class="btn-cyber-outline">
             ${escapeHtml(st('copy_prompt'))}
           </button>
-          <button type="button" id="byog-browse-file-btn" class="btn-cyber-outline">
-            ${escapeHtml(st('choose_file'))}
+          <button type="button" id="byog-try-demo-btn" class="btn-cyber-outline">
+            ${escapeHtml(st('play_demo'))}
           </button>
         </div>
+        <form class="byog-hero-paste ${this._pasting ? '' : 'hidden'}" id="byog-paste-form">
+          <label for="byog-paste-text" class="creator-field-label">${escapeHtml(i18n.t('creator.paste_label'))}</label>
+          <textarea id="byog-paste-text" rows="5" spellcheck="false" placeholder="<!DOCTYPE html>…"></textarea>
+          <button type="submit" class="btn-cyber">${escapeHtml(i18n.t('creator.play_it'))}</button>
+        </form>
 
         <section class="byog-section">
           <div class="byog-section-head">
@@ -294,6 +301,8 @@ export class CartridgeStudioModal {
       </div>
     `;
 
+    if (pasted) this.element.querySelector('#byog-paste-text').value = pasted;
+
     if (this.isOpen() && hadModalFocus) {
       const target = (focusedId && this.element.querySelector(`#${CSS.escape(focusedId)}`))
         || this.element.querySelector('#byog-close-btn');
@@ -348,8 +357,18 @@ export class CartridgeStudioModal {
         return;
       }
 
+      await this._bringGame({ files });
+    } catch (err) {
+      this._setStatus(err?.message || st('add_failed'), 'error');
+    }
+  }
+
+  /** Files or pasted code, the same way as on the home page. */
+  async _bringGame(input) {
+    try {
+      this._setStatus(i18n.t('creator.checking'));
       const { takeGame } = await import('../creator/takeGame.js');
-      const game = await takeGame({ files }, st('default_title'));
+      const game = await takeGame(input, st('default_title'));
       if (!game.ok) {
         this._setStatus(game.message, 'error');
         return;
@@ -385,7 +404,17 @@ export class CartridgeStudioModal {
         return;
       }
 
-      if (e.target.closest('#byog-browse-file-btn') || e.target.closest('#byog-dropzone')) {
+      const pasteBtn = e.target.closest('#byog-paste-btn');
+      if (pasteBtn) {
+        this._pasting = !this._pasting;
+        pasteBtn.setAttribute('aria-expanded', String(this._pasting));
+        const form = this.element.querySelector('#byog-paste-form');
+        form.classList.toggle('hidden', !this._pasting);
+        if (this._pasting) form.querySelector('textarea').focus();
+        return;
+      }
+
+      if (e.target.closest('#byog-dropzone')) {
         const fileInput = this.element.querySelector('#byog-file-input');
         if (fileInput) fileInput.click();
         return;
@@ -489,6 +518,18 @@ export class CartridgeStudioModal {
           }
         }
       }
+    });
+
+    this.element.addEventListener('submit', (e) => {
+      if (e.target.id !== 'byog-paste-form') return;
+      e.preventDefault();
+      const text = e.target.querySelector('textarea').value;
+      if (text.trim()) this._bringGame({ text });
+      else this._setStatus(i18n.t('creator.paste_first'), 'error');
+    });
+    this.element.addEventListener('paste', (e) => {
+      if (e.target.id !== 'byog-paste-text' || e.target.value.trim()) return;
+      if ((e.clipboardData?.getData('text/plain') || '').length > 200) setTimeout(() => e.target.form.requestSubmit(), 0);
     });
 
     this.element.addEventListener('keydown', (e) => {

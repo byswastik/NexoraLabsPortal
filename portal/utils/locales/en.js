@@ -872,7 +872,6 @@ export default {
     "drop_sub": "HTML, React, .zip or a folder, up to 512 KB. Backup files work too.",
     "play_demo": "Play the 3D demo",
     "copy_prompt": "Copy a starter prompt",
-    "choose_file": "Choose a file",
     "saved_title": "Saved in this browser ({count} of {max})",
     "persist_on": "Your browser keeps these safe",
     "persist_off": "Download a backup now and then",

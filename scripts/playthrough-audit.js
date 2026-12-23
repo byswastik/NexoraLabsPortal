@@ -1330,6 +1330,24 @@ async function run() {
       const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow <= 1, `built-in game page is ${overflow}px wider than the screen`);
     });
+    await step('Phone: "Add a game" takes code pasted from a chat, and keeps it when something is wrong', async () => {
+      await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await m.evaluate(() => window.openCartridgeStudio());
+      await m.waitForSelector('#cartridge-studio-modal:not(.hidden) #byog-paste-btn', { timeout: 8000 });
+      await m.click('#byog-paste-btn');
+      await m.fill('#byog-paste-text', 'can you make it blue?');
+      await shot(m, 'phone-studio-paste');
+      await m.click('#byog-paste-form button[type="submit"]');
+      await m.waitForSelector('.byog-status-banner--error', { timeout: 8000 });
+      expect(await m.inputValue('#byog-paste-text') === 'can you make it blue?', 'the pasted words are gone after an error');
+      await shot(m, 'phone-studio-error');
+      await m.fill('#byog-paste-text', fs.readFileSync(path.join(fixtures, 'chat-answer.txt'), 'utf8'));
+      await m.click('#byog-paste-form button[type="submit"]');
+      await m.waitForURL(/\/cartridge\//, { timeout: 15000 });
+      await m.frameLocator('#nexora-cartridge-frame').locator('canvas').first().waitFor({ timeout: 12000 });
+      await shot(m, 'phone-studio-playing');
+      return await m.title();
+    });
     await step('Phone: gallery', async () => {
       await m.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
       await m.waitForTimeout(1000);

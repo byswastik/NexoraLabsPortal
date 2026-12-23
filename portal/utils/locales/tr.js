@@ -866,7 +866,6 @@ export default {
     "drop_sub": "HTML, React, .zip ya da klasör, en fazla 512 KB. Yedek dosyaları da olur.",
     "play_demo": "3D demoyu oyna",
     "copy_prompt": "Başlangıç komutunu kopyala",
-    "choose_file": "Dosya seç",
     "saved_title": "Bu tarayıcıda kayıtlı ({count} / {max})",
     "persist_on": "Tarayıcın bunları güvende tutuyor",
     "persist_off": "Arada bir yedek indir",

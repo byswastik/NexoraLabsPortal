@@ -868,7 +868,6 @@ export default {
     "drop_sub": "HTML, React, .zip ou uma pasta, até 512 KB. Cópias de segurança também servem.",
     "play_demo": "Jogar a demo 3D",
     "copy_prompt": "Copiar um prompt inicial",
-    "choose_file": "Escolher um arquivo",
     "saved_title": "Salvos neste navegador ({count} de {max})",
     "persist_on": "Seu navegador guarda estes com segurança",
     "persist_off": "Baixe uma cópia de vez em quando",
