@@ -1619,6 +1619,8 @@ document.getElementById('share').onclick = () => navigator.share({ title: 'Guess
       const game = page.frameLocator('#nexora-cartridge-frame');
       await game.locator('#word').click();
       await page.keyboard.press('Enter');
+      await page.waitForTimeout(400); // the browser points at the empty field first
+      await game.locator('#word').click();
       await page.keyboard.type('crane');
       await page.keyboard.press('Enter');
       await game.locator('#who').click();
