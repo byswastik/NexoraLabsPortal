@@ -44,7 +44,10 @@ export async function requestPersistentStorage() {
         persisted = await navigator.storage.persisted();
       }
       if (!persisted && supported) {
-        persisted = await navigator.storage.persist();
+        // Firefox asks the player and waits for as long as they do: nothing here waits with it
+        const asked = navigator.storage.persist().catch(() => false);
+        asked.then((yes) => { lastPersistStatus = { persisted: Boolean(yes), supported }; });
+        persisted = await Promise.race([asked, new Promise((done) => setTimeout(done, 400, false))]);
       }
       lastPersistStatus = { persisted: Boolean(persisted), supported };
       return lastPersistStatus;
@@ -312,7 +315,7 @@ export async function clearVault() {
  */
 export async function getVaultStats() {
   const items = await listCartridges();
-  const persistence = await requestPersistentStorage();
+  const persistence = items.length ? await requestPersistentStorage() : lastPersistStatus;
   const totalBytes = items.reduce((sum, c) => sum + (Number(c.byteSize) || 0), 0);
   return {
     count: items.length,

@@ -108,9 +108,13 @@ export const synthDrone = {
       const ctx = getPortalHostAudioContext();
       if (!ctx) return;
       this.audioCtx = ctx;
+      // On from the press itself: a second press while the sound still wakes up is a stop, not a second start
+      this.isPlaying = true;
+      this.isSuspended = false;
 
       if (this.audioCtx.state === 'suspended') {
         await this.audioCtx.resume();
+        if (!this.isPlaying || this.gainNode) return;
       }
       const now = this.audioCtx.currentTime;
 
@@ -185,13 +189,12 @@ export const synthDrone = {
         }
       }, 2400);
 
-      this.isPlaying = true;
-      this.isSuspended = false;
       try {
         localStorage.setItem('nexora_ambient_on', 'true');
       } catch (_) {}
 
     } catch (e) {
+      this.isPlaying = false;
       console.warn('Synth drone activation blocked by user gesture requirements:', e);
     }
   },
