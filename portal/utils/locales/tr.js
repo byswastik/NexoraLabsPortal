@@ -552,7 +552,7 @@ export default {
       },
       "2-player": {
         "label": "2 oyuncu",
-        "blurb": "Aynı ekranda bir arkadaşınla oyna"
+        "blurb": "Aynı ekranda, ya da bağlantıyla satranç"
       }
     },
     "build": {

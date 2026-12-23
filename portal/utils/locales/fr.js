@@ -554,7 +554,7 @@ export default {
       },
       "2-player": {
         "label": "2 joueurs",
-        "blurb": "Affronte un ami sur le même écran"
+        "blurb": "Sur le même écran, ou les échecs par lien"
       }
     },
     "build": {

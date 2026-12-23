@@ -557,7 +557,7 @@ export default {
       },
       "2-player": {
         "label": "2 players",
-        "blurb": "Play a friend on one screen"
+        "blurb": "On one screen, or chess by link"
       }
     },
     "build": {

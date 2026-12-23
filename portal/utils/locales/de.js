@@ -554,7 +554,7 @@ export default {
       },
       "2-player": {
         "label": "2 Spieler",
-        "blurb": "Gegen einen Freund am selben Bildschirm"
+        "blurb": "An einem Bildschirm, oder Schach per Link"
       }
     },
     "build": {

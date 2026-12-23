@@ -554,7 +554,7 @@ export default {
       },
       "2-player": {
         "label": "2 jogadores",
-        "blurb": "Desafie um amigo na mesma tela"
+        "blurb": "Na mesma tela, ou xadrez por link"
       }
     },
     "build": {

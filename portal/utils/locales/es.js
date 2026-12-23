@@ -554,7 +554,7 @@ export default {
       },
       "2-player": {
         "label": "2 jugadores",
-        "blurb": "Reta a un amigo en la misma pantalla"
+        "blurb": "En la misma pantalla, o ajedrez por enlace"
       }
     },
     "build": {

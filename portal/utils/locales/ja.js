@@ -552,7 +552,7 @@ export default {
       },
       "2-player": {
         "label": "2人プレイ",
-        "blurb": "同じ画面で友だちと対戦"
+        "blurb": "同じ画面で、チェスはリンクでも"
       }
     },
     "build": {
