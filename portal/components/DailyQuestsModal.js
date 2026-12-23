@@ -17,6 +17,7 @@ import { FocusTrap, announcer, FOCUSABLE_SELECTOR } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { StarRoad } from '../utils/starRoad.js';
+import { todaysGame } from '../utils/todayGame.js';
 
 /** Where an open quest is done: the genre it asks for, or one game that fits this player today. */
 export function questDoor(q, place = 0) {
@@ -36,6 +37,8 @@ export function questDoor(q, place = 0) {
     game = fresh.find((g) => !recent.includes(g)) || fresh[0]; // one they have not tried yet
   } else if (q.type === 'earn_star') {
     game = recent.find(starsLeft) || today.find(starsLeft);
+  } else if (q.type === 'play_time') {
+    game = todaysGame();
   } else {
     game = recent[0];
   }
@@ -50,6 +53,7 @@ function timeToNewQuests() {
   return i18n.formatNumber(n, { style: 'unit', unit, unitDisplay: 'long' });
 }
 
+const CHEVRON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 const qm = (key, params) => i18n.t(`quests_modal.${key}`, params);
 
 export class DailyQuestsModal {
@@ -95,34 +99,31 @@ export class DailyQuestsModal {
     const hadModalFocus = activeEl && this.element.contains(activeEl);
     const targetClaimId = claimedQuestId || (activeEl?.dataset?.id) || null;
 
+    const today = todaysGame();
     const door = (q, i) => {
       const { href, label } = questDoor(q, i);
-      return `<a href="${escapeAttribute(href)}" data-link class="quest-go">${escapeHtml(label)}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`;
+      return `<a href="${escapeAttribute(href)}" data-link class="quest-go">${escapeHtml(label)}${CHEVRON}</a>`;
     };
     const questHtml = quests.map((q, i) => {
       const isComplete = q.progress >= q.target;
       const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
       const qTitle = questText(q);
+      const reward = XPManager.withStreak(q.reward);
 
       return `
-        <div class="quest-card ${q.claimed ? 'claimed' : ''} ${isComplete && !q.claimed ? 'completed' : ''}" role="listitem">
-          <div class="quest-info">
-            <h4>${escapeHtml(qTitle)}</h4>
-            <p>${escapeHtml(questText(q, 'desc'))}</p>
+        <div class="quest-card quest-card--full ${q.claimed ? 'claimed' : ''} ${isComplete && !q.claimed ? 'completed' : ''}" role="listitem">
+          <h3 class="quest-title">${escapeHtml(qTitle)}</h3>
+          <span class="quest-status-pill">${escapeHtml(q.claimed ? qm('claimed') : qm('reward', { reward }))}</span>
+          <p class="quest-desc">${escapeHtml(questText(q, 'desc'))}</p>
+          <div class="quest-reach">
             <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeAttribute(qm('progress_aria', { title: qTitle }))}">
               <div class="progress-bar" data-pct="${pct}"></div>
             </div>
-            <span class="quest-count-text">
-              ${q.progress} / ${q.target}
-            </span>
+            <span class="quest-count-text">${q.progress} / ${q.target}</span>
           </div>
-          <div class="quest-action">
-            ${q.claimed 
-              ? `<span class="status quest-status-pill">${escapeHtml(qm('claimed'))}</span>` 
-              : (isComplete 
-                  ? `<button type="button" class="claim-btn" data-id="${escapeAttribute(String(q.id))}" aria-label="${escapeAttribute(qm('claim_aria', { reward: XPManager.withStreak(q.reward), title: qTitle }))}">${escapeHtml(qm('claim_reward', { reward: XPManager.withStreak(q.reward) }))}</button>` 
-                  : `<span class="status quest-status-pill">${escapeHtml(qm('reward', { reward: XPManager.withStreak(q.reward) }))}</span>${door(q, i)}`)}
-          </div>
+          ${q.claimed ? '' : (isComplete
+            ? `<button type="button" class="claim-btn" data-id="${escapeAttribute(String(q.id))}" aria-label="${escapeAttribute(qm('claim_aria', { reward, title: qTitle }))}">${escapeHtml(qm('claim_reward', { reward }))}</button>`
+            : door(q, i))}
         </div>
       `;
     }).join('');
@@ -133,6 +134,11 @@ export class DailyQuestsModal {
           <h2 id="quests-modal-title">${escapeHtml(qm('title'))}</h2>
           <button type="button" class="close-btn" aria-label="${escapeAttribute(qm('close_aria'))}">&times;</button>
         </div>
+        <a class="quest-today" href="/game/${escapeAttribute(today.id)}" data-link>
+          <img src="${escapeAttribute(today.thumbnail)}" alt="" width="400" height="300" loading="lazy" decoding="async">
+          <span class="quest-today-copy"><span class="quest-today-kicker">${escapeHtml(i18n.t('today.kicker'))}</span><span class="quest-today-title">${escapeHtml(today.title)}</span></span>
+          ${CHEVRON}
+        </a>
         <div class="quests-list" role="list">
           ${questHtml}
         </div>
@@ -193,7 +199,7 @@ export class DailyQuestsModal {
 
   bindEvents() {
     this.element.addEventListener('click', (e) => {
-      if (e.target === this.element || e.target.closest('.close-btn') || e.target.closest('.quest-go')) {
+      if (e.target === this.element || e.target.closest('.close-btn') || e.target.closest('.quest-go, .quest-today')) {
         this.close();
         return;
       }

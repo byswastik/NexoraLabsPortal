@@ -818,6 +818,7 @@ async function run() {
       expect(doors.length === 4 && doors[2] === '/category/puzzle' && [0, 1, 3].every((i) => doors[i].startsWith('/game/')), `the quests lead to ${doors.join(', ')}`);
       expect(/\d/.test(await page.locator('.quests-reset').innerText()), 'no word on when new quests come');
       await shot(page, 'quests-open');
+      expect(await page.locator('#daily-quests-modal .quest-today').getAttribute('href') === await page.locator('#home-today .today-play').getAttribute('href'), 'the window and the home page name different games of the day');
       await page.locator('#daily-quests-modal .quest-go').nth(1).click();
       await page.waitForTimeout(1500);
       expect(new URL(page.url()).pathname === doors[1], `the star quest opened ${page.url()}`);

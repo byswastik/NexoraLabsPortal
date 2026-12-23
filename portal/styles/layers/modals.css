@@ -978,26 +978,107 @@
   }
 
   /* ── Daily Quests Extensions & Particles ─────────────────────────────── */
-  .quest-action {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 8px;
-    flex-shrink: 0;
+  .quest-card--full {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 14px;
+    padding: 12px 14px;
   }
 
-  /* On a phone the card is one column: the way in and the reward share its last line */
-  @media (max-width: 560px) {
-    .quest-action {
-      flex-direction: row-reverse;
-      align-items: center;
-      justify-content: space-between;
-      width: 100%;
-    }
+  .quest-title {
+    font-family: var(--font-display);
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--text-high);
+  }
 
-    .quest-action:has(> :only-child) {
-      flex-direction: row;
-    }
+  .quest-card--full .quest-status-pill {
+    text-align: end;
+  }
+
+  .quest-desc {
+    grid-column: 1 / -1;
+    margin-bottom: 8px;
+    font-size: 0.84rem;
+    line-height: 1.4;
+    color: var(--text-dim);
+  }
+
+  .quest-reach {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .quest-reach .quest-progress {
+    flex: 1;
+  }
+
+  .quest-reach .quest-count-text {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .quest-card--full.claimed .quest-reach {
+    grid-column: 1 / -1;
+  }
+
+  /* The day's game leads the window */
+  .quest-today {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+    padding: 8px 16px 8px 8px;
+    border-radius: var(--radius-md);
+    background: var(--accent-fill);
+    color: #ffffff;
+    text-decoration: none;
+    transition: background 160ms ease;
+  }
+
+  [dir="rtl"] .quest-today {
+    padding: 8px 8px 8px 16px;
+  }
+
+  .quest-today:hover {
+    background: var(--accent-fill-hover);
+  }
+
+  .quest-today img {
+    width: 84px;
+    height: 60px;
+    border-radius: 10px;
+    object-fit: cover;
+  }
+
+  .quest-today-copy {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .quest-today-kicker {
+    font-size: 0.82rem;
+  }
+
+  .quest-today-title {
+    font-family: var(--font-display);
+    font-size: 1.12rem;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .quest-today svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+
+  [dir="rtl"] .quest-today svg {
+    transform: scaleX(-1);
   }
 
   .quest-go {

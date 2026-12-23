@@ -397,9 +397,11 @@ try {
     assert.ok(openedQuests.claimAriaLabel?.includes('Test Ready Quest'), 'Claim button aria-label includes quest title');
     assert.ok(openedQuests.activeClass.includes('close-btn'), 'Opening DailyQuestsModal focuses .close-btn');
 
-    // Tab -> claim-btn -> Tab -> the open quest's link -> Tab -> wraps back to close-btn!
+    // Tab -> today's game -> claim-btn -> the open quest's link -> wraps back to close-btn!
     await page.keyboard.press('Tab');
-    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('claim-btn')), 'Tab advances from .close-btn to .claim-btn');
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('quest-today')), "Tab advances from .close-btn to today's game");
+    await page.keyboard.press('Tab');
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('claim-btn')), 'Tab goes on to .claim-btn');
     await page.keyboard.press('Tab');
     assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('quest-go')), 'Tab advances to the link of the open quest');
     await page.keyboard.press('Tab');
@@ -418,8 +420,8 @@ try {
     });
     assert.strictEqual(afterClaimFocusInside, true, 'Claiming quest re-render preserves focus inside #daily-quests-modal');
 
-    // Two controls left (.close-btn and the open quest's link): a full round of Tab stays inside
-    for (let i = 0; i < 2; i += 1) {
+    // Three controls left (.close-btn, today's game and the open quest's link): a full round of Tab stays inside
+    for (let i = 0; i < 3; i += 1) {
       await page.keyboard.press('Tab');
       assert.ok(await page.evaluate(() => document.getElementById('daily-quests-modal').contains(document.activeElement)), 'Tab stays trapped inside DailyQuestsModal');
     }
