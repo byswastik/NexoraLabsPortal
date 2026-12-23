@@ -19,6 +19,9 @@ export const GAME_TOOLS = Object.freeze([
   { id: 'antigravity', label: 'Antigravity' },
   { id: 'grok', label: 'Grok' },
   { id: 'copilot', label: 'Copilot' },
+  { id: 'lovable', label: 'Lovable' },
+  { id: 'bolt', label: 'Bolt' },
+  { id: 'v0', label: 'v0' },
   { id: 'other', label: 'Another tool' }
 ]);
 

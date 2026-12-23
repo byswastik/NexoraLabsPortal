@@ -36,6 +36,9 @@ export const GAME_TOOLS = Object.freeze([
   'antigravity',
   'grok',
   'copilot',
+  'lovable',
+  'bolt',
+  'v0',
   'other'
 ]);
 

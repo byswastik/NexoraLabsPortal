@@ -976,6 +976,9 @@ export default {
       "antigravity": "Des jeux créés avec les agents de Google Antigravity. Tous tournent gratuitement dans le navigateur.",
       "grok": "Des jeux faits avec Grok. Gratuits dans le navigateur, sans téléchargement.",
       "copilot": "Des jeux créés avec GitHub Copilot ou Microsoft Copilot. Joue gratuitement dans le navigateur.",
+      "lovable": "Des jeux faits avec Lovable, y compris en 3D. Gratuits dans le navigateur, sans installation.",
+      "bolt": "Des jeux créés avec Bolt, de la première idée au dernier niveau. Joue gratuitement dans le navigateur.",
+      "v0": "Des jeux faits avec v0 de Vercel. Chacun tourne ici même, gratuitement et sans compte.",
       "other": "Des jeux faits avec d'autres outils d'IA. Tous tournent gratuitement dans le navigateur, sans compte."
     }
   },

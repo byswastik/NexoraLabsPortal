@@ -20,7 +20,7 @@ function clampText(text, max) {
 
 export const TOOL_NAMES = {
   claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', cursor: 'Cursor',
-  antigravity: 'Antigravity', grok: 'Grok', copilot: 'Copilot', other: 'AI'
+  antigravity: 'Antigravity', grok: 'Grok', copilot: 'Copilot', lovable: 'Lovable', bolt: 'Bolt', v0: 'v0', other: 'AI'
 };
 
 export async function onRequestGet(context) {

@@ -980,6 +980,9 @@ export default {
       "antigravity": "Games built with Google Antigravity's coding agents. Every one runs in your browser, free.",
       "grok": "Games people made with Grok. Free to play in your browser, with no download.",
       "copilot": "Games built with GitHub Copilot or Microsoft Copilot. Play them free, right in your browser.",
+      "lovable": "Games people made with Lovable, 3D ones included. Play them free in your browser, no install.",
+      "bolt": "Games built with Bolt, from the first prompt to the last level. Free to play in your browser.",
+      "v0": "Games made with Vercel's v0. Each one runs right here in your browser, free, with no account.",
       "other": "Games made with AI tools beyond the big names. Each one runs in your browser, free, with no account."
     }
   },

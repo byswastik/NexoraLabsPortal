@@ -974,6 +974,9 @@ export default {
       "antigravity": "Google Antigravity'nin kodlama ajanlarıyla yapılan oyunlar. Hepsi tarayıcında ücretsiz çalışır.",
       "grok": "İnsanların Grok ile yaptığı oyunlar. Tarayıcında ücretsiz, indirme yok.",
       "copilot": "GitHub Copilot ya da Microsoft Copilot ile yapılan oyunlar. Tarayıcında ücretsiz oyna.",
+      "lovable": "İnsanların Lovable ile yaptığı oyunlar, 3D olanlar da var. Tarayıcında ücretsiz, kurulum yok.",
+      "bolt": "Bolt ile ilk fikirden son bölüme kadar yapılan oyunlar. Tarayıcında ücretsiz oyna.",
+      "v0": "Vercel'in v0 aracıyla yapılan oyunlar. Hepsi burada, tarayıcında ücretsiz ve hesapsız çalışır.",
       "other": "Diğer yapay zeka araçlarıyla yapılan oyunlar. Hepsi tarayıcında ücretsiz, hesap gerekmez."
     }
   },
