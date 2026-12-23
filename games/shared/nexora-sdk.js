@@ -5452,7 +5452,7 @@
       const pressed = [...now].filter((b) => !pad.down.has(b));
       pad.down = now;
       for (const b of [...pad.spent]) if (!now.has(b)) pad.spent.delete(b);
-      if (now.size) { pad.on = true; document.documentElement.setAttribute('data-pad', ''); }
+      if (now.size && !pad.on) { pad.on = true; document.documentElement.setAttribute('data-pad', ''); this._padCaps(); }
       this._padStep(pressed);
       // Menus open on their own, and held buttons repeat, so the pad is looked at between its messages too
       if (now.size && !pad.timer) {
@@ -5466,7 +5466,7 @@
       if (!pad.watching) {
         pad.watching = true;
         // Back to mouse, finger or keyboard: the pad's marker goes
-        const leave = (e) => { if (e.isTrusted) { pad.on = false; this._padTwo = false; document.documentElement.removeAttribute('data-pad'); this._padMark(null); } };
+        const leave = (e) => { if (e.isTrusted) { pad.on = false; this._padTwo = false; document.documentElement.removeAttribute('data-pad'); this._padMark(null); this._padCaps(); } };
         for (const type of ['pointerdown', 'keydown']) {
           window.addEventListener(type, leave, true);
           this.eventListeners.push({ target: window, type, fn: leave });
@@ -5530,6 +5530,17 @@
     padLabel(button, player = 0) {
       if (player === 1 ? !this._padTwo : !(this._pad && this._pad.on)) return '';
       return (PAD_LABELS[this._padMake || ''] || {})[button] || button;
+    }
+
+    /** Key caps on a game's own buttons (data-pad-button="X") show the controller's button while it is in use. */
+    _padCaps() {
+      for (const el of document.querySelectorAll('[data-pad-button]')) {
+        const name = this.padLabel(el.getAttribute('data-pad-button'));
+        if (name) {
+          if (el._keyCap === undefined) el._keyCap = el.innerHTML;
+          el.textContent = name;
+        } else if (el._keyCap !== undefined) { el.innerHTML = el._keyCap; el._keyCap = undefined; }
+      }
     }
 
     /** The cap a letter key carries on this keyboard: on a French one, W is Z and A is Q. */

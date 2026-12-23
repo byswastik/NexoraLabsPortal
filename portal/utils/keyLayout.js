@@ -39,7 +39,7 @@ export function steadyKeys(win, typed) {
 /** A typing game, a word game or a quiz hears every letter; a steering game names its few. */
 export function takesTyping(html) {
   const code = String(html || '');
-  if (!/\[a-z[^\]\n]{0,12}\]|key\.length\s*={2,3}\s*1|fromCharCode\(\s*(?:e|ev|event)\.(?:keyCode|which)/i.test(code)) return false;
+  if (!/abcdefghij|qwertyuiop|\[a-z[^\]\n]{0,12}\]|key\.length\s*={2,3}\s*1|fromCharCode\(\s*(?:e|ev|event)\.(?:keyCode|which)/i.test(code)) return false;
   const letters = new Set([...code.matchAll(/(['"`])([a-z])\1/gi)].map((m) => m[2].toLowerCase()));
   return !([...'wasd'].every((l) => letters.has(l)) && letters.size < 15);
 }

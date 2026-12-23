@@ -56,6 +56,7 @@ assert.equal(takesTyping("<script>addEventListener('keydown', e => { if (/^[a-z]
 assert.equal(takesTyping("<script>onkeydown = e => { if (e.key.length === 1) type(e.key) }</script>"), true);
 assert.equal(takesTyping("<script>const rows = [['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l']]; if (e.key.length === 1) type(e.key)</script>"), true);
 assert.equal(takesTyping("<script>if (e.key.length === 1) keys[e.key.toLowerCase()] = true; if (keys['w']) y--; if (keys['a']) x--; if (keys['s']) y++; if (keys['d']) x++;</script>"), false);
+assert.equal(takesTyping("<script>const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; if (ABC.includes(e.key.toUpperCase())) guess(e.key)</script>"), true);
 assert.equal(takesTyping("<script>if (e.key === 'w') y--;</script>"), false);
 for (const f of ['tank-duel', 'treasure-map']) assert.equal(takesTyping(read(`tests/fixtures/games/${f}.html`)), false, f);
 
