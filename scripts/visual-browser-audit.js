@@ -120,6 +120,9 @@ async function installApiFixtures(context) {
     const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
     const parts = url.pathname.split('/').filter(Boolean); // api, games, :id, :action
     if (parts[1] === 'games' && parts.length === 2) return json({ ok: true, hasMore: false, games: creatorFixturesListed ? FIXTURE_GAMES : [] });
+    if (parts[1] === 'games' && parts[2] === 'tools') {
+      return json({ ok: true, tools: creatorFixturesListed ? [...new Set(FIXTURE_GAMES.map(g => g.tool))].map(id => ({ id, games: 1, plays: 0, likes: 0, top: FIXTURE_GAMES.find(g => g.tool === id) })) : [] });
+    }
     if (parts[1] === 'games' && parts[2] === 'mine') return json({ ok: true, games: [] });
     if (parts[1] === 'games' && parts[3] === 'like') return json({ ok: true, likes: 0 });
     if (parts[1] === 'creators' && parts[2]) {

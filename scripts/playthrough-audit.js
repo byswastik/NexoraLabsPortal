@@ -63,7 +63,7 @@ async function step(name, fn) {
   const heard = noise.length;
   try {
     // A browser that never answers would eat the whole hour, and with it every later step's result
-    const limit = ENGINE === 'chromium' ? 10 : name.startsWith('Every game') ? 8 : 3;
+    const limit = ENGINE === 'chromium' ? 10 : /^Every (game|page and window)/.test(name) ? 8 : 3;
     let bell;
     const note = await Promise.race([fn(), new Promise((_, no) => { bell = setTimeout(() => no(new Error(`no end after ${limit} minutes`)), limit * 60_000); })]).finally(() => clearTimeout(bell));
     results.push({ name, ok: true, note: note || '' });
@@ -302,6 +302,8 @@ async function run() {
     await step('Paste a score game and play it privately', async () => {
       await pasteGame(page, fs.readFileSync(path.join(fixtures, 'sky-hopper.html'), 'utf8'));
       await page.waitForTimeout(1500);
+      // The slow test machines take longer to start the game in its frame
+      await page.frameLocator('#nexora-cartridge-frame').locator('canvas').first().waitFor({ timeout: 15000 }).catch(() => {});
       const info = await frameCanvasInfo(page);
       await shot(page, 'private-play-sky-hopper');
       expect(!info.error, info.error);

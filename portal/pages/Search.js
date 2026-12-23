@@ -15,7 +15,8 @@ import { announcer } from '../utils/a11y.js';
 import { offerTools } from '../creator/toolLinks.js';
 import { i18n } from '../utils/i18n.js';
 import { listGames } from '../creator/gamesApi.js';
-import { renderCreatorGrid } from '../creator/creatorCards.js';
+import { renderCreatorGrid, renderCreatorGameCard } from '../creator/creatorCards.js';
+import { showMoreButton } from '../creator/showMore.js';
 import { STARTER_PROMPT } from '../creator/starterPrompt.js';
 import { copyText } from '../utils/clipboard.js';
 import { showToast } from '../components/Toast.js';
@@ -228,12 +229,18 @@ export class SearchView {
     if (token !== this._creatorToken) return;
     const games = res.ok && Array.isArray(res.games) ? res.games : [];
     this._creatorCount = games.length;
+    this._creatorMore?.remove();
+    this._creatorMore = null;
     if (games.length === 0) {
       section.classList.add('hidden');
       grid.innerHTML = '';
     } else {
       grid.innerHTML = renderCreatorGrid(games);
       section.classList.remove('hidden');
+      if (res.hasMore) {
+        const query = this.query;
+        this._creatorMore = showMoreButton(grid.querySelector('.ugc-grid'), games, (page) => listGames({ sort: 'popular', q: query, page }), (g) => renderCreatorGameCard(g));
+      }
     }
     this._syncSummary();
   }

@@ -224,7 +224,12 @@ export class ExploreView {
     const token = (this._loadToken = (this._loadToken || 0) + 1);
     const btn = document.getElementById('explore-more-btn');
     if (btn) btn.disabled = true;
-    const tools = this._tools || page > 1 ? null : listTools();
+    // The buttons for the AI tools, ready with the first games when the answer comes in time, else a bit later
+    const tools = this._tools || page > 1 ? null : listTools().then((r) => {
+      if (!r.ok) return;
+      this._tools = new Set((r.tools || []).map((t) => t.id));
+      if (this.page) this._showTools();
+    }).catch(() => {});
     let res = await listGames({ sort: this.sort === 'picks' ? 'new' : this.sort, tool: this.tool, page, prompts: this.prompts, remixable: this.remixable, picked: this.sort === 'picks' });
     if (token !== this._loadToken) return;
     if (this.sort === 'picks' && !this.sortChosen && page === 1 && res.ok && !(res.games || []).length) {
@@ -234,8 +239,7 @@ export class ExploreView {
       this._syncHeading();
       res = await listGames({ sort: 'new', tool: this.tool, page, prompts: this.prompts, remixable: this.remixable });
     }
-    const ranked = tools ? await tools : null;
-    if (ranked?.ok) this._tools = new Set((ranked.tools || []).map((t) => t.id));
+    if (tools) await Promise.race([tools, new Promise((go) => setTimeout(go, 300))]);
     if (token !== this._loadToken) return;
     if (btn) btn.disabled = false;
     const target = document.getElementById('explore-results');
@@ -251,7 +255,10 @@ export class ExploreView {
       return;
     }
     this.page = page;
-    this.games = page === 1 ? res.games : this.games.concat(res.games);
+    // Games that came in since the first page push others down a place: none is shown twice
+    const known = new Set(page === 1 ? [] : this.games.map((g) => g.id));
+    const fresh = res.games.filter((g) => !known.has(g.id));
+    this.games = page === 1 ? fresh : this.games.concat(fresh);
     this.hasMore = Boolean(res.hasMore);
     this._showTools();
     // With no game at all there is nothing to sort, filter or rank: only the way to make the first
@@ -283,21 +290,28 @@ export class ExploreView {
       }
       // Picks come in weeks, newest first, each card with the line on why it was picked.
       const groups = [];
-      this.games.forEach((g, i) => {
+      fresh.forEach((g, i) => {
         const key = picks ? weekStart(Number(g.pickedAt) || 0) : 0;
         if (!groups.length || groups[groups.length - 1].key !== key) groups.push({ key, cards: [] });
         const cards = groups[groups.length - 1].cards;
         cards.push(renderCreatorGameCard(g, { pickNote: picks }));
-        if (tile && i + 1 === SPONSOR_TILE_AFTER) cards.push(tile);
+        if (page === 1 && tile && i + 1 === SPONSOR_TILE_AFTER) cards.push(tile);
       });
-      target.innerHTML = picks
-        ? groups.map(gr => `
+      // More games join the ones on screen, so nothing moves and the keyboard stays where it is
+      if (page === 1) target.innerHTML = '';
+      const firstNew = target.querySelectorAll('.ugc-card').length;
+      for (const gr of groups) {
+        const cards = gr.cards.join('');
+        const grid = target.querySelector(`.ugc-grid[data-week="${gr.key}"]`);
+        if (grid) grid.insertAdjacentHTML('beforeend', cards);
+        else target.insertAdjacentHTML('beforeend', picks ? `
           <section class="explore-week" aria-labelledby="explore-week-${gr.key}">
             <h2 class="explore-week-head" id="explore-week-${gr.key}">${escapeHtml(weekLabel(gr.key))}</h2>
-            <div class="ugc-grid">${gr.cards.join('')}</div>
-          </section>`).join('')
-        : `<div class="ugc-grid">${groups[0].cards.join('')}</div>`;
-      trackSponsorElement(target.querySelector('[data-sponsor-id]'));
+            <div class="ugc-grid" data-week="${gr.key}">${cards}</div>
+          </section>` : `<div class="ugc-grid" data-week="${gr.key}">${cards}</div>`);
+      }
+      if (page > 1) target.querySelectorAll('.ugc-card')[firstNew]?.querySelector('a')?.focus({ preventScroll: true });
+      if (page === 1) trackSponsorElement(target.querySelector('[data-sponsor-id]'));
     }
     document.getElementById('explore-more-wrap')?.classList.toggle('hidden', !this.hasMore);
     // A thin gallery (or one filtered to a quiet tool) still leads somewhere to play.

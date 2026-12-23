@@ -94,7 +94,7 @@ import { currentJam, jamById, pastJamsWithEntries } from '../../../shared/jams.j
 import { RANKING_SQL, rankTools } from '../../../shared/tool-ranking.js';
 
 const PAGE_SIZE = 24;
-const MAX_PAGE = 20;
+const MAX_PAGE = 100;
 const SMALL_BODY_BYTES = 4096;
 
 /* ------------------------------------------------------------------ helpers */
@@ -376,7 +376,9 @@ async function handleGallery(context) {
   const where = clauses.join(' AND ');
   const binds = [...filterBinds, ...orderBinds, PAGE_SIZE + 1, page * PAGE_SIZE];
   let rows = [];
+  let total;
   try {
+    if (jam) total = Number((await db.prepare(`SELECT COUNT(*) AS n FROM games WHERE ${where}`).bind(...filterBinds).first())?.n) || 0;
     const res = await db
       .prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE ${where} ORDER BY ${order} LIMIT ? OFFSET ?`)
       .bind(...binds)
@@ -392,12 +394,12 @@ async function handleGallery(context) {
     tool: tool || null,
     q: q || null,
     jam: jam ? jam.id : null,
-    ...(jam ? { weeks: (await pastJamsWithEntries(db).catch(() => [])).map((w) => w.id) } : {}),
+    ...(jam ? { total, weeks: (await pastJamsWithEntries(db).catch(() => [])).map((w) => w.id) } : {}),
     prompts: withPrompt,
     remixable,
     picked,
     page,
-    hasMore: rows.length > PAGE_SIZE,
+    hasMore: rows.length > PAGE_SIZE && page < MAX_PAGE,
     games: rows.slice(0, PAGE_SIZE).map(publicGame)
   };
   if (uncached) return jsonResponse(body, 200, { 'Cache-Control': 'public, max-age=30' });

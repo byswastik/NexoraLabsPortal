@@ -8,6 +8,7 @@
 
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
+import { showMoreButton } from '../creator/showMore.js';
 import { renderStarters } from '../creator/starters.js';
 import { offerTools } from '../creator/toolLinks.js';
 import { i18n } from '../utils/i18n.js';
@@ -155,7 +156,7 @@ export class JamView {
     this._showArchive(res.weeks);
     const games = Array.isArray(res.games) ? res.games : [];
     if (count) {
-      count.textContent = i18n.t('pages.games_count', { count: games.length });
+      count.textContent = i18n.t('pages.games_count', { count: Math.max(Number(res.total) || 0, games.length) });
       count.hidden = games.length === 0;
     }
     if (!games.length) {
@@ -183,6 +184,8 @@ export class JamView {
     const topNote = !this.isCurrent && Number(top?.likes) > 0
       ? `<p class="jam-top-note">${escapeHtml(jt('top_past', { title: top.title }, `${top.title} got the most likes that week.`))}</p>`
       : '';
-    target.innerHTML = `${topNote}<ol class="ugc-grid jam-entries-grid">${games.map((g, i) => `<li class="jam-entry" data-rank="${i + 1}">${renderCreatorGameCard(g)}</li>`).join('')}</ol>`;
+    const entry = (g, i) => `<li class="jam-entry" data-rank="${i + 1}">${renderCreatorGameCard(g)}</li>`;
+    target.innerHTML = `${topNote}<ol class="ugc-grid jam-entries-grid">${games.map(entry).join('')}</ol>`;
+    if (res.hasMore) showMoreButton(target.querySelector('.jam-entries-grid'), games, (page) => listJamEntries(this.jam.id, page), entry);
   }
 }

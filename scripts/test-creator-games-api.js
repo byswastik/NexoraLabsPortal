@@ -1066,6 +1066,47 @@ await check('weekly themes: gallery games enter this week, stay put, and the the
   assert.equal(r.res.status, 404);
 });
 
+await check('a full gallery: every game is on exactly one page, and a busy theme tells its true number', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const { id } = (await publish({ title: 'First', requestListing: true, enterJam: true })).json.game;
+  const columns = db.sqlite.prepare('PRAGMA table_info(games)').all().map((c) => c.name);
+  const same = columns.filter((c) => !['id', 'title', 'listed_at', 'plays'].includes(c)).join(', ');
+  for (let i = 1; i < 60; i += 1) {
+    db.sqlite.prepare(`INSERT INTO games (id, title, listed_at, plays, ${same}) SELECT ?, ?, listed_at - ?, ?, ${same} FROM games WHERE id = ?`).run(`game${String(i).padStart(6, '0')}`, `Game ${i}`, i, i % 7, id);
+  }
+  const week = currentJam(Date.now()).id;
+  for (const query of ['?sort=new', '?sort=popular', `?jam=${week}`]) {
+    const ids = [];
+    let more = true;
+    for (let page = 0; more; page += 1) {
+      const { json } = await call('GET', [], undefined, { query: `${query}&page=${page}` });
+      ids.push(...json.games.map((g) => g.id));
+      more = json.hasMore;
+      if (query.includes('jam')) assert.equal(json.total, 60);
+    }
+    assert.equal(ids.length, 60, `${query}: ${ids.length} games`);
+    assert.equal(new Set(ids).size, 60, `${query} shows a game twice`);
+  }
+  // The browser's own "Show more" reaches every one of them too
+  const { listGames, listJamEntries } = await import('../portal/creator/gamesApi.js');
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (to) => {
+    const { json } = await call('GET', [], undefined, { query: new URL(to, ORIGIN).search });
+    return new Response(JSON.stringify(json), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    for (const read of [(page) => listGames({ page }), (page) => listJamEntries(week, page)]) {
+      const seen = new Set();
+      for (let page = 1; page < 9; page += 1) {
+        const res = await read(page);
+        res.games.forEach((g) => seen.add(g.id));
+        if (!res.hasMore) break;
+      }
+      assert.equal(seen.size, 60, `pressing Show more reaches ${seen.size} of 60 games`);
+    }
+  } finally { globalThis.fetch = realFetch; }
+});
+
 await check('weekly themes: a week nobody entered is not listed among the earlier ones', async () => {
   freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
   const { id } = (await publish({ title: 'Old Entry', requestListing: true })).json.game;

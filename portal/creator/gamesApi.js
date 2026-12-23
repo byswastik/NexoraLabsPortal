@@ -170,7 +170,8 @@ export function listGames({ sort = 'new', tool = '', page = 1, q: search = '', p
   if (prompts) q.set('prompts', '1');
   if (picked) q.set('picked', '1');
   if (remixable) q.set('remix', '1');
-  if (page > 1) q.set('page', String(page));
+  // The server counts pages from 0
+  if (page > 1) q.set('page', String(page - 1));
   return request(`/api/games?${q.toString()}`);
 }
 
@@ -180,8 +181,8 @@ export function listTools() {
 }
 
 /** Gallery games entered into one weekly theme, most liked first. */
-export function listJamEntries(jamId) {
-  return request(`/api/games?jam=${enc(jamId)}`);
+export function listJamEntries(jamId, page = 1) {
+  return request(`/api/games?jam=${enc(jamId)}${page > 1 ? `&page=${page - 1}` : ''}`);
 }
 
 export function getGame(id) {
