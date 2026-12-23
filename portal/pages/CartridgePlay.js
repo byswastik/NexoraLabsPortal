@@ -7,7 +7,7 @@
  *    loaded through /games/shared/cartridge-host.html so the portal's CSP does not block it.
  *  - Displays a permanent "Sandboxed game: never type a password here" pill.
  *  - Injects local offline `/vendor/` importmap + strict CSP + PostMessage touch/gamepad/mute bridge.
- *  - Provides 1-click Share (Tier 1 #cart= -> Tier 2 /api/cart -> Tier 3 .nxcart fallback),
+ *  - Provides 1-click Share (Tier 1 #cart= -> Tier 2 /api/cart -> Tier 3 the game as a file),
  *    Save to Vault, Mute, Restart, Touch Controls, and Fullscreen.
  *  - Renders a "More games" row below the stage: games made with the same AI tool when there are
  *    enough, otherwise the starter games.
@@ -29,6 +29,8 @@ import { isGameSaved, saveGame, unsaveGame } from '../creator/savedGames.js';
 import {
   compileSandboxedCartridge,
   resolveCartridgeLibraries,
+  gameAsFile,
+  saveFile,
   decodeCartridgeHash,
   fetchRemoteCartridge,
   buildCartridgeShareLink
@@ -37,8 +39,7 @@ import {
   getCartridge,
   saveCartridge,
   updateCartridgeThumbnail,
-  markCartridgePublished,
-  exportCartridgeFile
+  markCartridgePublished
 } from '../cartridge/cartridgeVault.js';
 import {
   DEMO_CARTRIDGE_ID,
@@ -401,7 +402,7 @@ export class CartridgePlayView {
                 </button>
               ` : ''}
               <span class="control-group-divider" aria-hidden="true"></span>
-              ${game ? '' : `
+              ${game && !isOwner ? '' : `
                 <button type="button" id="cartridge-export-btn" class="control-btn control-btn--icon" title="${escapeAttribute(cp('download_file'))}">
                   ${ICONS.download}<span class="sr-only">${escapeHtml(cp('download_file'))}</span>
                 </button>
@@ -767,7 +768,7 @@ export class CartridgePlayView {
       });
     }
 
-    // Share (Tier 1 #cart= -> Tier 2 /api/cart -> Tier 3 .nxcart)
+    // Share (Tier 1 #cart= -> Tier 2 /api/cart -> Tier 3 the game as a file)
     const shareBtn = document.getElementById('cartridge-share-btn');
     if (shareBtn) {
       shareBtn.addEventListener('click', async () => {
@@ -794,16 +795,7 @@ export class CartridgePlayView {
           await copyText(res.url);
           showToast(cp('link_copied'));
         } else {
-          const json = exportCartridgeFile(this.cartridge);
-          const slug = this.cartridge.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cartridge';
-          const blob = new Blob([json], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${slug}.nxcart`;
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 150);
+          saveFile(await gameAsFile(this.cartridge, window.location.origin));
           showToast(cp('file_downloaded'));
         }
       });
@@ -814,23 +806,10 @@ export class CartridgePlayView {
       openPhoneCode(game.title);
     });
 
-    // Export .nxcart
-    const exportBtn = document.getElementById('cartridge-export-btn');
-    if (exportBtn) {
-      exportBtn.addEventListener('click', () => {
-        const json = exportCartridgeFile(this.cartridge);
-        const slug = this.cartridge.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cartridge';
-        const blob = new Blob([json], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${slug}.nxcart`;
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 150);
-        showToast(cp('file_downloaded'));
-      });
-    }
+    document.getElementById('cartridge-export-btn')?.addEventListener('click', async () => {
+      saveFile(await gameAsFile(this.cartridge, window.location.origin));
+      showToast(cp('file_downloaded'));
+    });
 
     // Mute toggle
     const muteBtn = document.getElementById('cartridge-mute-btn');

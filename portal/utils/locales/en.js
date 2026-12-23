@@ -241,7 +241,6 @@ export default {
   },
   "player": {
     "quick_play": "More games",
-    "touch_hud": "Touch buttons",
     "favorite_title": "Save this game",
     "like_title": "I like this game",
     "dislike_title": "Not for me",
@@ -451,6 +450,7 @@ export default {
     "replace": "Replace",
     "delete_title": "Delete this game?",
     "delete": "Delete",
+    "draft_gone": "“{title}” is kept only in this browser. Once deleted, it is gone.",
     "got_it": "Got it",
     "key_body": "This browser holds the only key to change or delete your games. Keep a copy of it for another device, or for when this browser's data is cleared."
   },
@@ -870,7 +870,7 @@ export default {
     "liked": "Liked",
     "save_here": "Save in this browser",
     "share": "Share",
-    "download_file": "Download a backup file",
+    "download_file": "Download the game as a file",
     "touch_pad": "Touch pad",
     "hold_hint": "Hold a finger still for the right mouse button.",
     "turn_phone": "Turn your phone sideways for a bigger picture.",
@@ -893,7 +893,7 @@ export default {
     "saved_here": "Saved \"{title}\" in this browser",
     "save_failed": "Could not save this game",
     "link_copied": "Link copied",
-    "file_downloaded": "Backup file downloaded",
+    "file_downloaded": "Downloaded. The file plays in any browser, also offline",
     "restarted": "Game restarted",
     "already_reported": "You already reported this game. Thank you.",
     "report_thanks": "Thanks. A person will look at it.",
@@ -1077,7 +1077,7 @@ export default {
     "backup_failed": "The backup could not be made.",
     "removed": "Removed \"{title}\"",
     "link_copied": "Link copied",
-    "too_big_for_link": "This game is too big for a link, so a backup file was downloaded for you to send instead."
+    "too_big_for_link": "This game is too big for a link, so its file was downloaded for you to send instead. It opens in any browser."
   },
   "bookmark": {
     "title": "Like NexoraPlay? Bookmark it",
@@ -1171,18 +1171,6 @@ export default {
     "ios_share": "Share",
     "ios_add": "Add to Home Screen",
     "ios_ok": "Got it"
-  },
-  "touch": {
-    "stick_aria": "Movement stick",
-    "buttons_aria": "Action buttons",
-    "b_aria": "B button: jump",
-    "a_aria": "A button: fire",
-    "jump": "Jump",
-    "fire": "Fire",
-    "flip": "Swap sides",
-    "flip_short": "Swap",
-    "opacity": "Controls opacity",
-    "close": "Hide touch controls"
   },
   "levelup": {
     "heading": "Level {level}",

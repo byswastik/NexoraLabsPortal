@@ -13,7 +13,6 @@ const KEPT_SHEETS = [
   ['Animate.css', 'animate', /\/animate(?:\.css)?(?:@[^/]+)?\/(?:[\w.-]+\/)*animate(?:\.compat)?(?:\.min)?\.css|\/animate\.css(?:@[^/]+)?$/i],
   ['NES.css', 'nes', /\/nes\.css(?:@[^/]+)?(?:\/|$)|\/nes(?:\.min)?\.css/i]
 ];
-export const KEPT_SHEET = /\/vendor\/sheets\/(\w+)\.css/;
 const keptSheet = (href) => KEPT_SHEETS.find(([, , re]) => re.test(href.replace(/[?#].*$/, '')));
 
 const GOOGLE_FONTS = /^(?:https?:)?\/\/fonts\.(?:googleapis|bunny)\.(?:com|net)\/css2?\?([^"'\s)]+)/i;

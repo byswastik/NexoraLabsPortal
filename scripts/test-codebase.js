@@ -235,7 +235,7 @@ function testComponents() {
   console.log('\n--- MODULE 3: PORTAL COMPONENTS & TRACK 1 ARCHITECTURE CHECK ---');
   const components = [
     'Header', 'Sidebar', 'MobileNav', 'GameCard', 'Toast', 'PwaPrompt', 
-    'CommandPalette', 'TouchController', 'DailyQuestsModal', 'Leaderboard', 
+    'CommandPalette', 'DailyQuestsModal', 'Leaderboard', 
     'ShareCardModal'
   ];
 

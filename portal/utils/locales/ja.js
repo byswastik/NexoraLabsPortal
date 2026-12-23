@@ -238,7 +238,6 @@ export default {
   },
   "player": {
     "quick_play": "ほかのゲーム",
-    "touch_hud": "タッチボタン",
     "favorite_title": "このゲームを保存",
     "like_title": "このゲームが好き",
     "dislike_title": "好みではない",
@@ -446,6 +445,7 @@ export default {
     "replace": "置き換える",
     "delete_title": "このゲームを削除しますか？",
     "delete": "削除する",
+    "draft_gone": "「{title}」はこのブラウザにだけ保存されています。削除すると元に戻せません。",
     "got_it": "わかりました",
     "key_body": "ゲームの変更や削除に必要なキーは、このブラウザにしかありません。別の端末で使うときや、このブラウザのデータが消えたときのために、コピーを保管してください。"
   },
@@ -864,7 +864,7 @@ export default {
     "liked": "いいね済み",
     "save_here": "このブラウザに保存",
     "share": "共有",
-    "download_file": "バックアップをダウンロード",
+    "download_file": "ゲームをファイルでダウンロード",
     "touch_pad": "タッチパッド",
     "hold_hint": "指を止めて長押しすると右クリックになります。",
     "turn_phone": "スマホを横にすると大きく表示されます。",
@@ -887,7 +887,7 @@ export default {
     "saved_here": "「{title}」をこのブラウザに保存しました",
     "save_failed": "このゲームを保存できませんでした",
     "link_copied": "リンクをコピーしました",
-    "file_downloaded": "バックアップをダウンロードしました",
+    "file_downloaded": "ダウンロードしました。このファイルはどのブラウザでも、オフラインでも遊べます",
     "restarted": "ゲームをリスタートしました",
     "already_reported": "このゲームはすでに報告済みです。ありがとうございます。",
     "report_thanks": "ありがとうございます。担当者が確認します。",
@@ -1071,7 +1071,7 @@ export default {
     "backup_failed": "バックアップを作成できませんでした。",
     "removed": "「{title}」を削除しました",
     "link_copied": "リンクをコピーしました",
-    "too_big_for_link": "このゲームはリンクにするには大きすぎるため、送れるようにバックアップファイルをダウンロードしました。"
+    "too_big_for_link": "このゲームはリンクにするには大きすぎるため、代わりに送れるファイルをダウンロードしました。どのブラウザでも開けます。"
   },
   "bookmark": {
     "title": "NexoraPlayが気に入ったらブックマーク",
@@ -1165,18 +1165,6 @@ export default {
     "ios_share": "共有",
     "ios_add": "ホーム画面に追加",
     "ios_ok": "OK"
-  },
-  "touch": {
-    "stick_aria": "移動スティック",
-    "buttons_aria": "アクションボタン",
-    "b_aria": "Bボタン: ジャンプ",
-    "a_aria": "Aボタン: 発射",
-    "jump": "ジャンプ",
-    "fire": "発射",
-    "flip": "左右を入れ替え",
-    "flip_short": "入替",
-    "opacity": "操作ボタンの透明度",
-    "close": "タッチ操作を隠す"
   },
   "levelup": {
     "heading": "レベル{level}",

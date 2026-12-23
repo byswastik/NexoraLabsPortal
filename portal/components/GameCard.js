@@ -321,12 +321,6 @@ export class ThumbnailDecodeQueue {
     this.process();
   }
 
-  updatePriority(imgEl, priority) {
-    if (!imgEl) return;
-    const existing = this.queue.find(t => t.imgEl === imgEl);
-    if (existing) existing.priority = priority;
-  }
-
   cancel(imgEl) {
     if (!imgEl) return;
     for (let i = this.queue.length - 1; i >= 0; i--) {

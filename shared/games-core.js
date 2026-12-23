@@ -382,7 +382,3 @@ export function galleryCacheUrls(origin) {
   }
   return urls;
 }
-
-export function payloadCacheUrl(origin, id, build) {
-  return `${origin}/api/games/${encodeURIComponent(id)}/payload?b=${encodeURIComponent(build)}`;
-}

@@ -238,7 +238,6 @@ export default {
   },
   "player": {
     "quick_play": "Mehr Spiele",
-    "touch_hud": "Touch-Tasten",
     "favorite_title": "Dieses Spiel speichern",
     "like_title": "Gefällt mir",
     "dislike_title": "Nichts für mich",
@@ -448,6 +447,7 @@ export default {
     "replace": "Ersetzen",
     "delete_title": "Dieses Spiel löschen?",
     "delete": "Löschen",
+    "draft_gone": "„{title}“ liegt nur in diesem Browser. Einmal gelöscht, ist es weg.",
     "got_it": "Verstanden",
     "key_body": "Nur dieser Browser hat den Schlüssel, mit dem du deine Spiele änderst oder löschst. Bewahre eine Kopie auf, für ein anderes Gerät oder falls die Daten dieses Browsers gelöscht werden."
   },
@@ -866,7 +866,7 @@ export default {
     "liked": "Gefällt dir",
     "save_here": "In diesem Browser speichern",
     "share": "Teilen",
-    "download_file": "Kopie herunterladen",
+    "download_file": "Spiel als Datei herunterladen",
     "touch_pad": "Touch-Pad",
     "hold_hint": "Halte den Finger still, das ist die rechte Maustaste.",
     "turn_phone": "Dreh dein Handy quer, dann wird das Bild größer.",
@@ -889,7 +889,7 @@ export default {
     "saved_here": "„{title}“ in diesem Browser gespeichert",
     "save_failed": "Dieses Spiel konnte nicht gespeichert werden",
     "link_copied": "Link kopiert",
-    "file_downloaded": "Kopie heruntergeladen",
+    "file_downloaded": "Heruntergeladen. Die Datei läuft in jedem Browser, auch offline",
     "restarted": "Spiel neu gestartet",
     "already_reported": "Du hast dieses Spiel schon gemeldet. Danke.",
     "report_thanks": "Danke. Ein Mensch sieht es sich an.",
@@ -1073,7 +1073,7 @@ export default {
     "backup_failed": "Die Sicherung konnte nicht erstellt werden.",
     "removed": "„{title}“ entfernt",
     "link_copied": "Link kopiert",
-    "too_big_for_link": "Dieses Spiel ist zu groß für einen Link, deshalb wurde eine Sicherungsdatei zum Verschicken heruntergeladen."
+    "too_big_for_link": "Dieses Spiel ist zu groß für einen Link. Deshalb wurde seine Datei heruntergeladen, die du stattdessen schicken kannst. Sie öffnet sich in jedem Browser."
   },
   "bookmark": {
     "title": "Gefällt dir NexoraPlay? Setz ein Lesezeichen",
@@ -1167,18 +1167,6 @@ export default {
     "ios_share": "Teilen",
     "ios_add": "Zum Home-Bildschirm",
     "ios_ok": "Verstanden"
-  },
-  "touch": {
-    "stick_aria": "Bewegungsstick",
-    "buttons_aria": "Aktionstasten",
-    "b_aria": "B-Taste: springen",
-    "a_aria": "A-Taste: feuern",
-    "jump": "Sprung",
-    "fire": "Feuer",
-    "flip": "Seiten tauschen",
-    "flip_short": "Tauschen",
-    "opacity": "Deckkraft der Steuerung",
-    "close": "Touch-Steuerung ausblenden"
   },
   "levelup": {
     "heading": "Level {level}",

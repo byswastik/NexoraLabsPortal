@@ -543,8 +543,8 @@ export class HomeView {
       </div>
     `;
 
-    const shelvesMarkup = (hasRecents || hasFavs) ? `
-      <div class="discovery-shelves-container">
+    const shelvesMarkup = `
+      <div class="discovery-shelves-container${hasRecents || hasFavs ? '' : ' hidden'}">
         <section class="carousel-shelf${hasRecents ? '' : ' hidden'}" id="shelf-recent" data-shelf="recent">
           <div class="shelf-header">
             <div class="shelf-title">
@@ -591,7 +591,7 @@ export class HomeView {
           </div>
         </section>
       </div>
-    ` : '';
+    `;
 
     return `
       <div class="page-container home-page">
@@ -927,7 +927,10 @@ export class HomeView {
       if (shelf) shelf.classList.add('hidden');
       track.innerHTML = '';
     } else {
-      if (shelf) shelf.classList.remove('hidden');
+      if (shelf) {
+        shelf.classList.remove('hidden');
+        shelf.parentElement?.classList.remove('hidden');
+      }
       track.innerHTML = favGames.map(g => renderResumeTile(g)).join('');
     }
   }

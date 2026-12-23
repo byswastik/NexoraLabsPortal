@@ -11,7 +11,6 @@ import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { Leaderboard } from '../components/Leaderboard.js';
 import { ShareCardModal } from '../components/ShareCardModal.js';
-import { TouchController } from '../components/TouchController.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import { mountBannerAd, hasBannerToShow } from '../components/AdContainer.js';
 import { showToast } from '../components/Toast.js';
@@ -207,7 +206,6 @@ export class GamePlayerView {
     this._saveStateChain = Promise.resolve();
 
     // Sub-components are instantiated in init() to avoid DOM/window leaks during aborted router navigations
-    this.touchController = null;
     this.shareCardModal = null;
     this.leaderboard = null;
     this.reviews = null;
@@ -452,10 +450,6 @@ export class GamePlayerView {
         delete iframe.__nexoraTeardownPromise;
       }
     }
-  }
-
-  async _teardownIframeRuntimeAsync(targetFrame = null) {
-    return this._teardownIframeRuntime(targetFrame);
   }
 
   /**
@@ -789,12 +783,6 @@ export class GamePlayerView {
                   <svg viewBox="0 0 24 24" width="15" height="15" id="cinema-icon" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.lights_out'))}</span>
                 </button>
-                ${this.game.supportsVirtualPad ? `
-                <button class="control-btn control-btn--icon" id="ctrl-touch-btn" title="${escapeAttribute(i18n.t('player.touch_hud'))}" aria-label="${escapeAttribute(i18n.t('player.touch_hud'))}">
-                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
-                  <span>${escapeHtml(i18n.t('player.touch_hud'))}</span>
-                </button>
-                ` : ''}
                 <button class="control-btn" id="ctrl-share-btn" title="${escapeAttribute(i18n.t('player.t_share'))}" aria-label="${escapeAttribute(i18n.t('hud.share'))}">
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.share'))}</span>
@@ -973,31 +961,13 @@ export class GamePlayerView {
     if (!this.game || this._isDisposed || this.isMounting) return;
     this.isMounting = true;
     try {
-      // Sub-components instantiated on active mount to avoid memory leaks during router transitions
-    this.touchController = new TouchController({
-      getSessionNonce: () => this.sessionNonce
-    });
-    this.touchController.sessionNonce = this.sessionNonce;
-    this.touchController.gameSupportsVirtualPad = (this.game.supportsVirtualPad === true);
     const frameContainer = document.getElementById('player-viewport-frame');
     if (frameContainer) {
       const gameAspect = String(this.game?.aspectRatio || this.game?.aspect || (this.game?.orientation === 'portrait' ? '9 / 16' : '16 / 9'));
       if (frameContainer.style && typeof frameContainer.style.setProperty === 'function') {
         frameContainer.style.setProperty('--game-aspect', gameAspect);
       }
-      if (this.touchController.element && this.touchController.element.parentNode !== frameContainer) {
-        frameContainer.appendChild(this.touchController.element);
-      }
     }
-    // Mount TouchHUD ONLY on coarse-pointer mobile/tablet devices for titles designed for virtual gamepads (DEF-05-01, BRUTAL_24)
-    const isTouchDevice = (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ||
-      ('ontouchstart' in window && (navigator.maxTouchPoints || 0) > 0 && window.innerWidth <= 991);
-    if (isTouchDevice && this.game.supportsVirtualPad === true) {
-      this.touchController.show();
-    } else {
-      this.touchController.hide();
-    }
-
     try { this.shareCardModal = new ShareCardModal(); } catch (_) { this.shareCardModal = null; }
     try { this.leaderboard = new Leaderboard(this.game.id); } catch (_) { this.leaderboard = null; }
 
@@ -1204,13 +1174,6 @@ export class GamePlayerView {
         if (document.body.classList.contains('cinema-lights-active')) {
           this.toggleCinemaMode();
         }
-      });
-    }
-
-    const touchBtn = document.getElementById('ctrl-touch-btn');
-    if (touchBtn) {
-      touchBtn.addEventListener('click', () => {
-        this.touchController.toggle();
       });
     }
 
@@ -1477,20 +1440,6 @@ export class GamePlayerView {
 
       // Advance Daily Playtime Quest ('play_5_mins')
       QuestManager.recordPlayTime(1);
-
-      // Per-Game Playtime & Developer Revshare Attribution (DEF-MON-05)
-      try {
-        if (this.game && this.game.id) {
-          const ledgerKey = 'nexora_dev_ledger';
-          const parsedLedger = this._safeJsonParse(this._safeStorageGet(ledgerKey, '{}'), {});
-          const ledger = (parsedLedger && typeof parsedLedger === 'object' && !Array.isArray(parsedLedger)) ? parsedLedger : {};
-          const entry = ledger[this.game.id] || { minutes: 0, creator: this.game.creator || 'NexoraPlay' };
-          entry.minutes = (entry.minutes || 0) + 1;
-          entry.lastActive = Date.now();
-          ledger[this.game.id] = entry;
-          this._safeStorageSet(ledgerKey, JSON.stringify(ledger));
-        }
-      } catch (_) {}
 
       // Enforce daily heartbeat cap from xpRules.js
       const today = new Date().toISOString().split('T')[0];
@@ -2194,9 +2143,6 @@ export class GamePlayerView {
       for (let i = 0; i < 16; i++) nonceBytes[i] = Math.floor(Math.random() * 256);
     }
     this.sessionNonce = Array.from(nonceBytes).map(b => b.toString(16).padStart(2, '0')).join('');
-    if (this.touchController) {
-      this.touchController.sessionNonce = this.sessionNonce;
-    }
 
     // Clean 4-phase iframe replacement (P0-11: eliminates dirty iframe memory leaks)
     const container = document.getElementById('player-viewport-frame');
@@ -2280,11 +2226,6 @@ export class GamePlayerView {
   toggleFullscreen() {
     const container = document.getElementById('player-viewport-frame');
     if (!container) return;
-
-    // Ensure virtual touch HUD resides inside container so it persists in native Fullscreen Top Layer (DEF-TC-01)
-    if (this.touchController && this.touchController.element && this.touchController.element.parentNode !== container) {
-      container.appendChild(this.touchController.element);
-    }
 
     const isFullscreen = document.fullscreenElement || 
                          document.webkitFullscreenElement || 
@@ -3742,11 +3683,6 @@ export class GamePlayerView {
     const container = document.getElementById('player-viewport-frame');
     if (container) {
       container.classList.remove('is-pseudo-fullscreen');
-    }
-
-    if (this.touchController) {
-      this.touchController.destroy();
-      this.touchController = null;
     }
 
     if (this.shareCardModal) {

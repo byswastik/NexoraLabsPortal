@@ -433,7 +433,20 @@ async function run() {
       });
       const kept = (await inFrame().locator('#best').innerText()).trim();
       expect(kept === '5', `best after a reload of the page: ${kept}`);
-      return `styles and icons in place, best score ${kept} kept`;
+      // The game as one file, opened from the disk without this site
+      const [file] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('#cartridge-export-btn')]);
+      const at = path.join(outDir, file.suggestedFilename());
+      await file.saveAs(at);
+      const alone = await browser.newContext({ viewport: { width: 1280, height: 800 }, offline: true });
+      try {
+        const d = await alone.newPage();
+        await d.goto(`file://${path.resolve(at)}`);
+        await d.locator('button[aria-label^="Lamp"]').first().waitFor({ timeout: 12000 }).catch(() => { throw new Error('the downloaded file draws nothing'); });
+        await shot(d, 'game-from-the-disk');
+      } finally {
+        await alone.close().catch(() => {});
+      }
+      return `styles and icons in place, best score ${kept} kept, plays from the disk as ${file.suggestedFilename()}`;
     });
 
     if (!no3d) await step('An older three.js game that saves, says "Game over" and reloads itself', async () => {
@@ -1278,6 +1291,7 @@ async function run() {
       await page.waitForTimeout(900);
       await frame.evaluate(() => window.NexoraSDK.gameOver({ score: 5400 }));
       await page.waitForTimeout(1500);
+      for (let i = 0; i < 40 && posts.length < 2; i += 1) await page.waitForTimeout(250); // a slow machine answers late
       const mine = await board(page);
       expect(posts.join(', ') === '1200: 200, 5400: 200', `sent: ${posts.join(', ')}`);
       expect(mine.some((t) => /5,?400/.test(t)), `my board: ${mine.join(' | ')}`);
@@ -3222,6 +3236,99 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
     });
 
+    await step('The bar under a built-in game, pressed button by button', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, serviceWorkers: 'block' });
+      try {
+        const p = await ctx.newPage();
+        watchPage(p, 'bar', problems);
+        await p.addInitScript(() => { try { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { sessionStorage.setItem('copied', t); } } }); } catch (_) { /* a frame without storage */ } });
+        await p.goto(`${ORIGIN}/game/neon-knight`, { waitUntil: 'networkidle' });
+        const on = (id) => p.locator(`#${id}`).getAttribute('aria-pressed');
+        const press = async (id, want) => {
+          await p.click(`#${id}`);
+          await p.waitForFunction(([i, w]) => document.getElementById(i)?.getAttribute('aria-pressed') === w, [id, want], { timeout: 5000 });
+        };
+        const width = () => p.evaluate(() => document.getElementById('player-viewport-frame').getBoundingClientRect().width);
+
+        await press('ctrl-mute-btn', 'true');
+        await p.reload({ waitUntil: 'networkidle' });
+        expect(await on('ctrl-mute-btn') === 'true', 'a muted game is loud again after a reload');
+        await press('ctrl-mute-btn', 'false');
+
+        const narrow = await width();
+        await press('ctrl-theater-btn', 'true');
+        await p.waitForTimeout(500);
+        const wide = await width();
+        await shot(p, 'bar-theater');
+        expect(wide > narrow, `theater mode is no wider: ${narrow} to ${wide}`);
+        await press('ctrl-theater-btn', 'false');
+
+        await press('ctrl-cinema-btn', 'true');
+        await p.waitForTimeout(500);
+        await shot(p, 'bar-lights-out');
+        await p.mouse.click(12, 450);
+        await p.waitForFunction(() => document.getElementById('ctrl-cinema-btn').getAttribute('aria-pressed') === 'false', null, { timeout: 5000 });
+
+        await press('ctrl-favorite-btn', 'true');
+        await press('ctrl-dislike-btn', 'true');
+        await press('ctrl-like-btn', 'true');
+        expect(await on('ctrl-dislike-btn') === 'false', 'a game is liked and disliked at once');
+
+        await p.click('#ctrl-phone-btn');
+        await p.waitForSelector('#phone-code-overlay svg', { timeout: 5000 });
+        await p.click('[data-phone-copy]');
+        await p.waitForFunction(() => /\/game\/neon-knight$/.test(sessionStorage.getItem('copied') || ''), null, { timeout: 5000 });
+        await p.keyboard.press('Escape');
+        await p.waitForSelector('#phone-code-overlay', { state: 'detached', timeout: 5000 });
+
+        await p.click('#ctrl-reload-btn');
+        await p.waitForFunction(() => document.querySelector('#player-viewport-frame iframe')?.contentWindow, null, { timeout: 15000 });
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        const saved = await p.evaluate(() => localStorage.getItem('nexora_favorites') || '');
+        expect(/neon-knight/.test(saved), 'the star did not save the game');
+        return `theater ${Math.round(narrow)} to ${Math.round(wide)} px, all buttons answer`;
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
+    await step('The header menu by hand and by keyboard: theme, music, language', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+      try {
+        const p = await ctx.newPage();
+        watchPage(p, 'header', problems);
+        await p.goto(`${ORIGIN}/game/word-block`, { waitUntil: 'networkidle' });
+        await p.click('#header-prefs-btn');
+        await p.click('.theme-dot[data-theme="sunlit"]');
+        expect(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'sunlit', 'the light theme does not come on');
+        await p.keyboard.press('ArrowRight');
+        expect(await p.evaluate(() => document.documentElement.getAttribute('data-theme')) === 'oled', 'the arrow keys do not change the theme');
+        await p.click('#header-synth-btn');
+        expect(await p.locator('#header-synth-btn').getAttribute('aria-pressed') === 'true', 'the music does not start');
+        await p.click('#header-synth-btn');
+        expect(await p.locator('#header-synth-btn').getAttribute('aria-pressed') === 'false', 'the music does not stop');
+        await shot(p, 'header-menu');
+        await p.locator('#header-lang-btn').focus();
+        await p.keyboard.press('Enter');
+        await p.waitForSelector('#header-lang-dropdown:not(.hidden)', { timeout: 5000 });
+        await p.keyboard.press('Escape');
+        await p.waitForSelector('#header-lang-dropdown.hidden', { state: 'attached', timeout: 5000 });
+        if (!(await p.locator('#header-prefs-popover').isVisible())) await p.click('#header-prefs-btn');
+        await p.click('#header-lang-btn');
+        await p.click('.lang-dropdown-item[data-locale="de"]');
+        await p.waitForFunction(() => location.pathname === '/de/game/word-block' && document.documentElement.lang === 'de', null, { timeout: 10000 });
+        await p.waitForTimeout(800);
+        const shown = await p.evaluate(() => `${document.querySelector('.header-nav-pill')?.textContent.trim()} | ${document.getElementById('ctrl-share-btn')?.textContent.trim()} | ${document.title}`);
+        await shot(p, 'header-german');
+        expect(!/Share/.test(shown), `the page is still English: ${shown}`);
+        await p.reload({ waitUntil: 'networkidle' });
+        expect(await p.evaluate(() => document.documentElement.lang) === 'de', 'the language is forgotten after a reload');
+        return shown;
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
     await step('Saved games: keep a copy, share, remove, bring back', async () => {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', acceptDownloads: true });
       try {
@@ -3234,7 +3341,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         const manage = async () => {
           await p.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });
           await p.click('#mygames-saved-manage');
-          await p.waitForSelector('#byog-vault-list', { timeout: 8000 });
+          await p.waitForSelector('#byog-vault-list [data-action]', { timeout: 8000 });
         };
         const kept = () => p.locator('#byog-vault-list [data-action="delete"]').count();
         const down = async (press) => { const [file] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }), p.click(press)]); const at = path.join(outDir, `kept-${file.suggestedFilename()}`); await file.saveAs(at); return at; };
@@ -3249,10 +3356,12 @@ document.addEventListener('fullscreenchange', tell); tell();
         await p.click('#byog-copy-prompt-btn');
         await p.waitForFunction(() => (sessionStorage.getItem('copied') || '').length > 300, null, { timeout: 5000 });
         await p.click('#byog-vault-list [data-action="delete"]');
+        await p.click('#ask-sheet .creator-danger-btn');
         await p.waitForFunction(() => !document.querySelector('#byog-vault-list [data-action="delete"]'), null, { timeout: 5000 });
         await p.setInputFiles('#byog-vault-file-input', all);
         await p.waitForFunction(() => document.querySelector('#byog-vault-list [data-action="delete"]'), null, { timeout: 8000 });
         await p.click('#byog-vault-list [data-action="delete"]');
+        await p.click('#ask-sheet .creator-danger-btn');
         await p.waitForFunction(() => !document.querySelector('#byog-vault-list [data-action="delete"]'), null, { timeout: 5000 });
         await p.setInputFiles('#byog-file-input', one);
         await p.waitForURL(/\/cartridge\//, { timeout: 10000 });

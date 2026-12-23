@@ -784,6 +784,38 @@ export async function resolveCartridgeLibraries(compiledHtml, portalOrigin) {
 }
 
 /**
+ * The game as one .html file that plays by itself in any browser, also without internet: its
+ * libraries, fonts and icons written in, and none of the wrapping it gets on this site.
+ */
+export async function gameAsFile(cartridge, portalOrigin) {
+  const origin = normalizePortalOrigin(portalOrigin);
+  const checked = validateCartridgeHtml(cartridge?.html || '', { fallbackTitle: cartridge?.title });
+  if (!checked.valid) throw new Error(checked.error || 'Cannot download this game.');
+  const title = sanitizeCartridgeTitle(cartridge.title || checked.title);
+  const { sanitizedHtml, headInsertIdx } = stripDangerousTagsAndLocateHead(checked.sanitizedHtml);
+  const map = `<script type="importmap">${JSON.stringify(buildCartridgeImportMap(origin))}</script>`;
+  const start = headInsertIdx === -1
+    ? `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${title.replace(/[<>&]/g, '')}</title>\n${map}\n</head>\n${sanitizedHtml.replace(/^\s*<!doctype[^>]*>/i, '')}`
+    : `${sanitizedHtml.slice(0, headInsertIdx)}\n${/<meta[^>]+charset/i.test(sanitizedHtml) ? '' : '<meta charset="utf-8">\n'}${map}${sanitizedHtml.slice(headInsertIdx)}`;
+  const full = (await resolveCartridgeLibraries(start, origin)).replace(map, '');
+  // What could not be written in is fetched from the site
+  const html = full.replace(/((?:src|href)=["']|url\(["']?)\/(vendor|games\/shared)\//g, (_all, before, folder) => `${before}${origin}/${folder}/`);
+  const name = title.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}\p{M}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'game';
+  return { html, name: `${name}.html` };
+}
+
+/** Hands the browser a file to save. */
+export function saveFile({ html, name }) {
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 1500);
+}
+
+/**
  * Tier 1 Share Codec: Deflate + Base64URL encodes a cartridge into `#cart=<codec>.<token>`.
  */
 export async function encodeCartridgeHash(rawHtml, meta = {}) {

@@ -289,60 +289,6 @@ export function highlightRanges(text, ranges) {
   return html;
 }
 
-/**
- * Backward-compatibility wrapper for character-index highlighting.
- * Converts indices to contiguous ranges and delegates to highlightRanges.
- * 
- * @param {string} text - Target text
- * @param {number[]} indices - Character indices
- * @returns {string} Safe HTML string
- */
-export function highlightFuzzy(text, indices) {
-  if (!text) return '';
-  if (!indices || indices.length === 0) return escapeHtml(text);
-
-  const sorted = [...new Set(indices)].sort((a, b) => a - b);
-  const ranges = [];
-  let rangeStart = null;
-  let prev = null;
-  for (const idx of sorted) {
-    if (rangeStart === null) {
-      rangeStart = idx;
-      prev = idx;
-    } else if (idx === prev + 1) {
-      prev = idx;
-    } else {
-      ranges.push([rangeStart, prev + 1]);
-      rangeStart = idx;
-      prev = idx;
-    }
-  }
-  if (rangeStart !== null) {
-    ranges.push([rangeStart, prev + 1]);
-  }
-  return highlightRanges(text, ranges);
-}
-
-/**
- * Backward-compatibility wrapper for fuzzyScore.
- * 
- * @param {string} query - Query string
- * @param {string} text - Target text
- * @returns {{ match: boolean, score: number, indices: number[] }}
- */
-export function fuzzyScore(query, text) {
-  const res = scoreField(query, text, 1.0, true);
-  const indices = [];
-  for (const [start, end] of res.ranges) {
-    for (let i = start; i < end; i++) indices.push(i);
-  }
-  return {
-    match: res.matched,
-    score: res.score,
-    indices
-  };
-}
-
 const popularity = (game) => (game.rating || 0) * 10 + (game.featured ? 2 : 0);
 
 /** The whole list in the home page's order: for an empty search and for one that only says "games". */
@@ -421,5 +367,3 @@ export function fuzzySearch(query, gamesList = GAMES_DATABASE) {
   const floor = results.length ? results[0].score * 0.4 : 0;
   return results.filter(r => r.score >= floor);
 }
-
-export const fuzzySearchGames = fuzzySearch;

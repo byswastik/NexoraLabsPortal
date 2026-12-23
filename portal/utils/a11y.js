@@ -685,15 +685,3 @@ export function isModalOpen() {
     document.querySelector('[role="dialog"][aria-modal="true"]:not(.hidden), .profile-modal-overlay, #nexora-consent-modal, #nexora-reset-confirm-modal, #nexora-level-up-overlay')
   );
 }
-
-/**
- * Convenience helper to create and activate a FocusTrap
- * @param {HTMLElement} element
- * @param {Object} options
- * @returns {FocusTrap}
- */
-export function trapFocus(element, options = {}) {
-  const trap = new FocusTrap(element, options);
-  trap.activate();
-  return trap;
-}

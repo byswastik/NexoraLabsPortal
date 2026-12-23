@@ -13,7 +13,8 @@ import {
   validateCartridgeHtml,
   compileSandboxedCartridge,
   buildCartridgeImportMap,
-  resolveCartridgeLibraries
+  resolveCartridgeLibraries,
+  gameAsFile
 } from '../portal/cartridge/cartridgeValidator.js';
 import { inlineClassicLibraries } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
@@ -220,6 +221,20 @@ check('starter prompt only promises libraries the sandbox serves', () => {
       assert.ok(styled.valid && look.includes('--bs-body-color') && look.includes('.nes-btn') && look.includes('animate__bounce'));
       assert.ok(!/<link[^>]*sheets|@import/.test(look));
       assert.ok(validateEdgeCartridgeHtml(styled.sanitizedHtml).valid !== false);
+    });
+    globalThis.fetch = async (url) => {
+      const file = path.join(rootDir, 'public', new URL(url, origin).pathname);
+      return { ok: fs.existsSync(file), text: async () => fs.readFileSync(file, 'utf8') };
+    };
+    const kept = await gameAsFile({ title: 'Glücks Rad! 幸運', html: page('<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script><script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script><script type="module">import * as THREE from "three"; new THREE.Scene();</script>') }, origin);
+    const plain = await gameAsFile({ title: '???', html: '<canvas id="c"></canvas><script>let a = 1;</script>' }, origin);
+    check('a downloaded game is one file that needs nothing from anywhere', () => {
+      assert.equal(kept.name, 'glücks-rad-幸運.html');
+      assert.ok(/WebGLRenderer/.test(kept.html) && /Matter/.test(kept.html), 'its libraries are in it');
+      assert.ok(!/<script[^>]+src=/.test(kept.html) && !kept.html.includes('type="importmap">{"imports"'), 'and no link is left');
+      assert.ok(!/Content-Security-Policy|NEXORA_CARTRIDGE_BRIDGE/.test(kept.html), 'without the wrapping it gets on the site');
+      assert.equal(plain.name, 'game.html');
+      assert.ok(/^<!DOCTYPE html>/.test(plain.html) && /<canvas id="c">/.test(plain.html) && !/importmap/.test(plain.html));
     });
     const host = fs.readFileSync(path.join(rootDir, 'games/shared/cartridge-host.html'), 'utf8');
     check('the host page needs no second file', () => assert.ok(!/<script[^>]+src=/.test(host) && host.includes('NEXORA_CARTRIDGE_HOST_READY')));

@@ -238,7 +238,6 @@ export default {
   },
   "player": {
     "quick_play": "Diğer oyunlar",
-    "touch_hud": "Dokunmatik düğmeler",
     "favorite_title": "Bu oyunu kaydet",
     "like_title": "Bu oyunu beğendim",
     "dislike_title": "Bana göre değil",
@@ -446,6 +445,7 @@ export default {
     "replace": "Değiştir",
     "delete_title": "Bu oyun silinsin mi?",
     "delete": "Sil",
+    "draft_gone": "“{title}” yalnızca bu tarayıcıda duruyor. Silinirse geri gelmez.",
     "got_it": "Anladım",
     "key_body": "Oyunlarını değiştirmek veya silmek için gereken tek anahtar bu tarayıcıda. Başka bir cihaz için ya da bu tarayıcının verileri silinirse diye bir kopyasını sakla."
   },
@@ -864,7 +864,7 @@ export default {
     "liked": "Beğenildi",
     "save_here": "Bu tarayıcıya kaydet",
     "share": "Paylaş",
-    "download_file": "Yedek dosya indir",
+    "download_file": "Oyunu dosya olarak indir",
     "touch_pad": "Dokunmatik kumanda",
     "hold_hint": "Sağ tık için parmağını basılı tut.",
     "turn_phone": "Daha büyük görmek için telefonunu yan çevir.",
@@ -887,7 +887,7 @@ export default {
     "saved_here": "\"{title}\" bu tarayıcıya kaydedildi",
     "save_failed": "Bu oyun kaydedilemedi",
     "link_copied": "Bağlantı kopyalandı",
-    "file_downloaded": "Yedek dosya indirildi",
+    "file_downloaded": "İndirildi. Dosya her tarayıcıda, internetsiz de oynanır",
     "restarted": "Oyun yeniden başladı",
     "already_reported": "Bu oyunu zaten bildirdin. Teşekkürler.",
     "report_thanks": "Teşekkürler. Bir kişi bakacak.",
@@ -1071,7 +1071,7 @@ export default {
     "backup_failed": "Yedek oluşturulamadı.",
     "removed": "\"{title}\" kaldırıldı",
     "link_copied": "Bağlantı kopyalandı",
-    "too_big_for_link": "Bu oyun bir bağlantı için çok büyük, bu yüzden göndermen için bir yedek dosya indirildi."
+    "too_big_for_link": "Bu oyun bir bağlantı için fazla büyük, bu yüzden göndermen için dosyası indirildi. Her tarayıcıda açılır."
   },
   "bookmark": {
     "title": "NexoraPlay'i sevdin mi? Yer imlerine ekle",
@@ -1165,18 +1165,6 @@ export default {
     "ios_share": "Paylaş",
     "ios_add": "Ana Ekrana Ekle",
     "ios_ok": "Anladım"
-  },
-  "touch": {
-    "stick_aria": "Hareket çubuğu",
-    "buttons_aria": "Eylem düğmeleri",
-    "b_aria": "B düğmesi: zıpla",
-    "a_aria": "A düğmesi: ateş",
-    "jump": "Zıpla",
-    "fire": "Ateş",
-    "flip": "Taraf değiştir",
-    "flip_short": "Değiştir",
-    "opacity": "Kontrol saydamlığı",
-    "close": "Dokunmatik kontrolleri gizle"
   },
   "levelup": {
     "heading": "Seviye {level}",

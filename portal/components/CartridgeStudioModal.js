@@ -15,7 +15,7 @@ import { FocusTrap, announcer } from '../utils/a11y.js';
 import { showToast } from './Toast.js';
 import { i18n } from '../utils/i18n.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
-import { buildCartridgeShareLink } from '../cartridge/cartridgeValidator.js';
+import { buildCartridgeShareLink, gameAsFile, saveFile } from '../cartridge/cartridgeValidator.js';
 import { GAME_FILE_TYPES, droppedFiles } from '../creator/fileTypes.js';
 import {
   listCartridges,
@@ -502,6 +502,8 @@ export class CartridgeStudioModal {
         if (action === 'play') {
           this._launchCartridge(id);
         } else if (action === 'delete') {
+          const { askFirst } = await import('./AskSheet.js');
+          if (!await askFirst({ title: i18n.t('ask.delete_title'), text: i18n.t('ask.draft_gone', { title: cart.title }), button: i18n.t('ask.delete'), danger: true })) return;
           await deleteCartridge(id);
           StorageVault.delete('game_saves', saveSlotFor(id)).catch(() => {});
           await this.refreshData();
@@ -520,9 +522,7 @@ export class CartridgeStudioModal {
             this._setStatus(st('link_copied'), 'success');
             showToast(st('link_copied'));
           } else {
-            const content = exportCartridgeFile(cart);
-            const safeSlug = cart.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cartridge';
-            triggerFileDownload(`${safeSlug}.nxcart`, content);
+            saveFile(await gameAsFile(cart, window.location.origin));
             this._setStatus(st('too_big_for_link'), 'info');
           }
         }

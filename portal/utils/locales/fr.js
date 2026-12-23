@@ -238,7 +238,6 @@ export default {
   },
   "player": {
     "quick_play": "Plus de jeux",
-    "touch_hud": "Boutons tactiles",
     "favorite_title": "Enregistrer ce jeu",
     "like_title": "J'aime ce jeu",
     "dislike_title": "Pas pour moi",
@@ -448,6 +447,7 @@ export default {
     "replace": "Remplacer",
     "delete_title": "Supprimer ce jeu ?",
     "delete": "Supprimer",
+    "draft_gone": "« {title} » n'est gardé que dans ce navigateur. Une fois supprimé, il est perdu.",
     "got_it": "Compris",
     "key_body": "Seul ce navigateur a la clé pour modifier ou supprimer tes jeux. Gardes-en une copie pour un autre appareil, ou au cas où les données de ce navigateur seraient effacées."
   },
@@ -866,7 +866,7 @@ export default {
     "liked": "Aimé",
     "save_here": "Enregistrer dans ce navigateur",
     "share": "Partager",
-    "download_file": "Télécharger une copie",
+    "download_file": "Télécharger le jeu en un fichier",
     "touch_pad": "Manette tactile",
     "hold_hint": "Garde le doigt immobile pour faire un clic droit.",
     "turn_phone": "Tourne ton téléphone pour voir en plus grand.",
@@ -889,7 +889,7 @@ export default {
     "saved_here": "« {title} » enregistré dans ce navigateur",
     "save_failed": "Impossible d'enregistrer ce jeu",
     "link_copied": "Lien copié",
-    "file_downloaded": "Copie téléchargée",
+    "file_downloaded": "Téléchargé. Le fichier se joue dans tout navigateur, même hors ligne",
     "restarted": "Jeu relancé",
     "already_reported": "Tu as déjà signalé ce jeu. Merci.",
     "report_thanks": "Merci. Une personne va regarder.",
@@ -1073,7 +1073,7 @@ export default {
     "backup_failed": "Impossible de faire la sauvegarde.",
     "removed": "« {title} » retiré",
     "link_copied": "Lien copié",
-    "too_big_for_link": "Ce jeu est trop gros pour un lien, alors une sauvegarde a été téléchargée pour que tu l'envoies."
+    "too_big_for_link": "Ce jeu est trop gros pour un lien, son fichier a donc été téléchargé pour que tu l'envoies à la place. Il s'ouvre dans tout navigateur."
   },
   "bookmark": {
     "title": "Tu aimes NexoraPlay ? Ajoute-le aux favoris",
@@ -1167,18 +1167,6 @@ export default {
     "ios_share": "Partager",
     "ios_add": "Sur l'écran d'accueil",
     "ios_ok": "Compris"
-  },
-  "touch": {
-    "stick_aria": "Stick de déplacement",
-    "buttons_aria": "Boutons d'action",
-    "b_aria": "Bouton B : sauter",
-    "a_aria": "Bouton A : tirer",
-    "jump": "Saut",
-    "fire": "Tir",
-    "flip": "Inverser",
-    "flip_short": "Inverser",
-    "opacity": "Opacité des commandes",
-    "close": "Masquer les commandes tactiles"
   },
   "levelup": {
     "heading": "Niveau {level}",
