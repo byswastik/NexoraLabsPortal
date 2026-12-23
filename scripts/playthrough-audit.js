@@ -1435,6 +1435,18 @@ async function run() {
         await p.goto(`${ORIGIN}/game/neon-knight`, { waitUntil: 'domcontentloaded' });
         await p.waitForTimeout(3500);
         await shot(p, 'phone-offline-game');
+        const inGame = p.url();
+        await p.goto(`${ORIGIN}/ar/category/racing`, { waitUntil: 'domcontentloaded' });
+        await p.waitForTimeout(700);
+        await shot(p, 'phone-offline-ar');
+        expect(await p.locator('html[lang="ar"] #offline-game').count() === 1, `a page never visited does not open the Arabic offline page: ${(await p.locator('body').innerText()).slice(0, 80)}`);
+        await p.locator('#stage').dispatchEvent('pointerdown');
+        await p.waitForTimeout(500);
+        await p.evaluate(() => window.dispatchEvent(new Event('pointerup')));
+        await p.waitForFunction(() => /\d/.test(document.getElementById('said').textContent), null, { timeout: 20000 });
+        await shot(p, 'phone-offline-flight');
+        await p.goto(inGame, { waitUntil: 'domcontentloaded' });
+        await p.waitForTimeout(3500);
         const frame = p.frames().find(f => f.url().includes('/games/'));
         expect(Boolean(frame), 'the game frame did not load offline');
         const inside = await frame.evaluate(() => document.body ? document.body.children.length : 0).catch(() => 0);

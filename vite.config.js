@@ -13,13 +13,6 @@ function copyStaticGamesAndSwPlugin() {
       const distDir = path.resolve(rootDir, 'dist');
       if (!fs.existsSync(distDir)) return;
 
-      // Copy offline.html to dist/
-      const offlineSrc = path.resolve(rootDir, 'offline.html');
-      const offlineDest = path.resolve(distDir, 'offline.html');
-      if (fs.existsSync(offlineSrc)) {
-        fs.copyFileSync(offlineSrc, offlineDest);
-      }
-
       // Copy ONLY games/active and games/shared into dist/games/
       const activeSrc = path.resolve(rootDir, 'games/active');
       const activeDest = path.resolve(distDir, 'games/active');

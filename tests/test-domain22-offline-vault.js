@@ -405,8 +405,8 @@ for (const swPath of ['sw.js']) {
 }
 console.log('✔ sw.js runtime ServiceWorker execution verified (single SW pipeline)');
 
-// 2. Verify offline.html & public/offline.html DOM anchors & embedded script syntax
-for (const filePath of ['offline.html', 'public/offline.html']) {
+// 2. Verify public/offline.html DOM anchors & embedded script syntax
+for (const filePath of ['public/offline.html']) {
   const offlineHtml = fs.readFileSync(filePath, 'utf8');
   assert(!/LOCAL OFFLINE PROTOCOL ENGAGED|Matrix Offline Mode|REBOOT MATRIX/i.test(offlineHtml),
     `${filePath} must be free of AI sci-fi jargon`);
@@ -431,7 +431,7 @@ for (const filePath of ['offline.html', 'public/offline.html']) {
   assert(scriptBodies.some(c => c.includes('AudioContext')),
     `${filePath} script must synthesize procedural Web Audio`);
 }
-console.log('✔ offline.html and public/offline.html DOM & script verification passed');
+console.log('✔ public/offline.html DOM & script verification passed');
 
 // 3. Runtime execution of portal/components/PwaPrompt.js
 {
@@ -841,7 +841,6 @@ console.log('✔ portal/pages/Home.js runtime offline filter and ?filter=offline
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nexora-vite-sw-test-'));
   try {
     fs.copyFileSync(path.join(origCwd, 'sw.js'), path.join(tempRoot, 'sw.js'));
-    fs.copyFileSync(path.join(origCwd, 'offline.html'), path.join(tempRoot, 'offline.html'));
     const assetsDir = path.join(tempRoot, 'dist', 'assets');
     fs.mkdirSync(assetsDir, { recursive: true });
     fs.writeFileSync(path.join(assetsDir, 'main.abc123.js'), 'console.log("main");');
@@ -863,7 +862,6 @@ console.log('✔ portal/pages/Home.js runtime offline filter and ?filter=offline
     assert(!distSw.includes("'/portal/main.js'"), 'dist/sw.js must strip dev-only /portal/ paths');
     assert(/const SHELL_VERSION = 'v2\.3\.0-[a-z0-9]+';/.test(distSw),
       'dist/sw.js must stamp unique SHELL_VERSION build hash');
-    assert(fs.existsSync(path.join(tempRoot, 'dist', 'offline.html')), 'closeBundle() must copy offline.html to dist/');
   } finally {
     process.chdir(origCwd);
     fs.rmSync(tempRoot, { recursive: true, force: true });

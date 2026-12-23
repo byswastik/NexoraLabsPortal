@@ -246,8 +246,6 @@ function syncGamesDirectory() {
 function syncServiceWorker() {
   const swSrc = path.join(rootDir, 'sw.js');
   const swDest = path.join(rootDir, 'dist', 'sw.js');
-  const offlineSrc = path.join(rootDir, 'offline.html');
-  const offlineDest = path.join(rootDir, 'dist', 'offline.html');
 
   try {
     if (fs.existsSync(swSrc)) {
@@ -270,6 +268,8 @@ function syncServiceWorker() {
         const buildHash = crypto
           .createHash('sha256')
           .update(assetFiles.join('|') + '|' + swContent)
+          // The offline page has no hash in its name, so a change to it must renew the shell cache itself.
+          .update(['offline.html', 'offline.js'].map(f => fs.readFileSync(path.join(rootDir, 'public', f), 'utf8')).join('|'))
           .digest('hex')
           .slice(0, 8);
         swContent = swContent.replace(
@@ -279,12 +279,9 @@ function syncServiceWorker() {
       }
       fs.writeFileSync(swDest, swContent, 'utf8');
     }
-    if (fs.existsSync(offlineSrc)) {
-      fs.writeFileSync(offlineDest, fs.readFileSync(offlineSrc));
-    }
-    console.log('[ PWA Sync ] sw.js and offline.html mirrored to dist successfully with hashed production assets.');
+    console.log('[ PWA Sync ] sw.js mirrored to dist successfully with hashed production assets.');
   } catch (err) {
-    console.error('Failed to mirror sw.js or offline.html to dist:', err);
+    console.error('Failed to mirror sw.js to dist:', err);
   }
 }
 
