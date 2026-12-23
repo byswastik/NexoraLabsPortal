@@ -1609,7 +1609,9 @@ setInterval(() => { document.getElementById('say').textContent = ctx ? ctx.state
       await pasteGame(page, `<!DOCTYPE html><html><head><title>Guess It</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"></head><body class="container py-4">
 <form id="guess"><input id="word" class="form-control mb-3" required placeholder="Your guess"></form>
 <form id="name" class="input-group mb-3"><input id="who" class="form-control"><button class="btn btn-primary">OK</button></form>
-<button id="copy" class="btn btn-success">Copy result</button> <button id="share" class="btn btn-outline-secondary">Share</button><p id="say"></p><script>
+<button id="copy" class="btn btn-success">Copy result</button> <button id="share" class="btn btn-outline-secondary">Share</button><p id="say"></p><p id="thought"></p><script>
+const mind = new Worker(URL.createObjectURL(new Blob(['onmessage = (e) => { let n = 0; for (let i = 0; i <= e.data; i++) n += i; self.postMessage({ sum: n, page: typeof document }); };'], { type: 'text/javascript' })));
+mind.onmessage = (e) => { document.getElementById('thought').textContent = 'thought ' + e.data.sum + ' ' + e.data.page; }; mind.postMessage(100);
 const said = []; const say = (t) => { said.push(t); document.getElementById('say').textContent = said.join('|'); };
 document.getElementById('guess').addEventListener('submit', (e) => { e.preventDefault(); say('guess ' + document.getElementById('word').value); });
 document.getElementById('name').addEventListener('submit', (e) => { e.preventDefault(); say('name ' + document.getElementById('who').value); });
@@ -1632,6 +1634,7 @@ document.getElementById('share').onclick = () => navigator.share({ title: 'Guess
       expect(heard === 'guess crane|name Ada|name Ada', `the game heard "${heard}"`);
       const look = await game.locator('#copy').evaluate((el) => getComputedStyle(el).backgroundColor);
       expect(look === 'rgb(25, 135, 84)', `the Bootstrap button is ${look}`);
+      expect(await game.locator('#thought').innerText() === 'thought 5050 undefined', `its thread says: ${await game.locator('#thought').innerText()}`);
       await shot(page, 'word-game');
       await game.locator('#copy').click();
       await page.waitForTimeout(400);
@@ -1844,6 +1847,18 @@ document.addEventListener('fullscreenchange', tell); tell();
       const side = await frame.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return { bottom: Math.round(r.bottom), high: innerHeight }; });
       await m.setViewportSize({ width: 390, height: 844 });
       expect(side.bottom <= side.high + 2, `turned sideways the game is cut off: ${JSON.stringify(side)}`);
+      frame = await bring('paddle-duel.html');
+      await press(`${pad} [data-code="KeyW"]`, [0.5], 300);
+      const first = (await now()).split(' ').map(Number);
+      expect(first[0] < 160 && first[1] === 160, `player one's button: ${await now()}`);
+      await shot(m, 'phone-duel');
+      const cross = await m.locator(`${pad} .pad-cross`).boundingBox();
+      const down = { pointerId: 8, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: cross.x + cross.width / 2, clientY: cross.y + cross.height * 0.88 };
+      await m.dispatchEvent(`${pad} .pad-cross`, 'pointerdown', down);
+      await m.waitForTimeout(300);
+      await m.dispatchEvent(`${pad} .pad-cross`, 'pointerup', down);
+      await m.waitForTimeout(120);
+      expect(Number((await now()).split(' ')[1]) > 160, `player two's arrows: ${await now()}`);
       frame = await bring('brick-wall.html');
       expect(await m.locator(pad).count() === 0, 'a mouse game got key buttons');
       const area = await m.locator('#nexora-cartridge-frame').boundingBox();

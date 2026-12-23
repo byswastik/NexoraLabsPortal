@@ -149,6 +149,40 @@ function compile(Babel, code, name, options) {
   }
 }
 
+const THREAD = /\bnew\s+Worker\(\s*(?:new\s+URL\(\s*(["'`])([^"'`$\n]+)\1\s*(?:,[^()]*)?\)|(["'`])([^"'`$\n]+)\3)/g;
+
+/** A file that runs in a thread of its own, as one piece of code; '' when it leans on a library. */
+async function threadCode(project, file) {
+  const text = file.text.replace(/\bimportScripts\(([^)]*)\)\s*;?/g, (all, list) => {
+    const parts = [...list.matchAll(/(["'`])([^"'`]+)\1/g)].map((m) => project.findLoose(m[2], dirOf(file.name)));
+    return parts.length && parts.every(Boolean) ? `${parts.map((p) => p.text).join('\n;')}\n;` : all;
+  });
+  if (/^\s*(?:import\b(?!\s*\()|export\b)/m.test(text)) {
+    const code = await bundle(project, { name: file.name, text });
+    return /^import /.test(code) ? '' : code;
+  }
+  return /\.tsx?$/i.test(file.name) ? compile(await loadBabel(), text, file.name, { sourceType: 'script' }) : text;
+}
+const threadFrom = (code) => `URL.createObjectURL(new Blob([${JSON.stringify(code).replace(/<\//g, '<\\/')}],{type:"text/javascript"}))`;
+
+/** `new Worker('ai.js')` names a file the game's frame cannot fetch: its code goes in where it is started. */
+async function placeThreads(project) {
+  const placed = new Set();
+  for (const f of [...project.files.values()]) {
+    if (!f.text || !(CODE.test(f.name) || COMPONENT.test(f.name) || /\.html?$/i.test(f.name))) continue;
+    const made = new Map();
+    for (const m of f.text.matchAll(THREAD)) {
+      const local = project.findLoose(m[2] || m[4], dirOf(f.name));
+      if (!local || !CODE.test(local.name) || local === f) continue;
+      const code = await threadCode(project, local);
+      if (code) made.set(m[0], `new Worker(${threadFrom(code)}`);
+      if (code) placed.add(local.name);
+    }
+    if (made.size) project.files.set(f.name, { ...f, text: f.text.replace(THREAD, (all) => made.get(all) || all) });
+  }
+  placed.forEach((name) => project.files.delete(name));
+}
+
 const HOOKS = ['useState', 'useEffect', 'useRef', 'useCallback', 'useMemo', 'useReducer', 'useLayoutEffect', 'useContext', 'createContext', 'memo', 'forwardRef', 'Fragment'];
 
 /** Components are often shown without their first lines, or without the last. */
@@ -222,6 +256,14 @@ async function bundle(project, entry, { mount = false } = {}) {
 
   const need = async (ref, from) => {
     const dir = dirOf(from);
+    if (/\?(?:shared)?worker\b/.test(ref)) {
+      const file = project.find(ref, dir);
+      const code = file && await threadCode(project, file);
+      if (code) {
+        done.set(`${file.name}?worker`, `module.exports={__esModule:true,default:function(){return new Worker(${threadFrom(code)})}};`);
+        return `${file.name}?worker`;
+      }
+    }
     const local = /^(?:\.|\/|[@~]\/|src\/|@\w+\/|\$lib\b)/.test(ref) ? project.find(ref, dir) : null;
     if (local) {
       if (/\.css$/i.test(local.name)) {
@@ -553,6 +595,8 @@ async function finishStyles(project, code, { hasTailwind, v4 = false }) {
 export async function buildGame(files) {
   const older = !files.some((f) => /@tailwindcss\/browser|@import\s+["']tailwindcss/.test(f.text || ''));
   const project = new Project(older ? files.map((f) => (f.text && /-opacity-\d/.test(f.text) ? { ...f, text: modernOpacity(f.text) } : f)) : files);
+  await placeThreads(project);
+  files = [...project.files.values()];
   const parts = files.filter((f) => /\.(?:vue|svelte)$/i.test(f.name));
   const pages = files.filter((f) => /\.html?$/i.test(f.name) && !/%sveltekit\./.test(f.text || '')).sort((a, b) => a.name.split('/').length - b.name.split('/').length || (/(^|\/)index\.html?$/i.test(b.name) ? 1 : 0) - (/(^|\/)index\.html?$/i.test(a.name) ? 1 : 0));
   if (pages.length) {

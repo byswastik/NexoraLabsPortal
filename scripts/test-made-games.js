@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { zipped } from './lib/zip.js';
 import { prepareGame, readFiles } from '../portal/creator/prepareGame.js';
 import { loadCompiler } from '../portal/creator/buildComponents.js';
-import { iconFor, loadBabel, loadIcons } from '../portal/creator/buildGame.js';
+import { buildGame, iconFor, loadBabel, loadIcons } from '../portal/creator/buildGame.js';
 import { SHIMS } from '../portal/creator/buildShims.js';
 import { loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
 import { bestIn, keepsBest } from '../portal/creator/savedBest.js';
@@ -647,6 +647,50 @@ await check('a best score a game keeps for itself is found, and nothing else is 
   assert.equal(keepsBest('localStorage.highscore = s'), true);
   assert.equal(keepsBest("localStorage.setItem('theme', 'dark')"), false);
   assert.equal(keepsBest('let bestScore = 0;'), false, 'kept nowhere');
+});
+
+await check('a thread of its own (a chess computer) runs beside the game, and questions never hang the page', async () => {
+  const blobs = new Map();
+  const more = { EventTarget, structuredClone, performance, Function, Symbol, clearInterval, setInterval,
+    MessageEvent: class extends Event { constructor(type, init) { super(type); this.data = init.data; } },
+    ErrorEvent: class extends Event { constructor(type, init) { super(type, init); this.message = init.message; } },
+    fetch: async (url) => ({ text: async () => blobs.get(url) }) };
+  const f = frame({}, '', {}, { more });
+  f.run('var said = []; function start(url) { var w = new Worker(url); w.onmessage = function (e) { said.push(JSON.stringify(e.data)); }; w.onerror = function (e) { said.push(e.message); }; return w; }');
+  blobs.set('blob:a', "self.onmessage = function (e) { var n = 0; for (var i = 0; i <= e.data.n; i++) n += i; self.postMessage({ sum: n, page: typeof document }); };");
+  blobs.set('blob:b', "'use strict'; onmessage = (e) => { postMessage(Math.max(e.data, 2) * 2); }; // the end");
+  blobs.set('blob:c', "function onmessage() { throw new Error('out of ideas'); }");
+  blobs.set('blob:d', "var n = 0; setInterval(function () { postMessage('tick' + (++n)); }, 5);");
+  f.run("start('blob:a').postMessage({ n: 10 }); start('blob:b').postMessage(4); start('blob:c').postMessage(0); var d = start('blob:d'); setTimeout(function () { d.terminate(); }, 70);");
+  await new Promise((r) => setTimeout(r, 110));
+  const said = f.run('said.slice()');
+  for (const one of ['{"sum":55,"page":"undefined"}', '8', 'out of ideas', '"tick2"']) assert.ok(said.includes(one), `${one} in ${said}`);
+  const ticks = f.run('said.length');
+  await new Promise((r) => setTimeout(r, 30));
+  assert.equal(f.run('said.length'), ticks, 'a stopped thread is silent');
+  assert.throws(() => f.run('while (prompt("Guess a number from 1 to 100") != 57) {}'), /input field/);
+  const g = frame({}, '');
+  assert.deepEqual([g.run('prompt("How many players (2 to 4)?")'), g.run('prompt("Your name?")')], ['2', 'Player']);
+});
+
+await check('a file started as a thread comes along inside the game', async () => {
+  const page = await buildGame([
+    { name: 'index.html', text: '<html><head><title>Chess</title></head><body><script src="game.js"></script></body></html>' },
+    { name: 'game.js', text: 'const ai = new Worker("ai.js"); ai.postMessage(1); const two = new Worker("ai.js");' },
+    { name: 'ai.js', text: 'importScripts("rules.js"); onmessage = (e) => postMessage(best(e.data)); // </script>' },
+    { name: 'rules.js', text: 'function best(n) { return n + 1; }' }
+  ]);
+  assert.equal(page.html.match(/new Worker\(URL\.createObjectURL/g).length, 2);
+  assert.ok(page.html.includes('return n + 1') && !page.html.includes('importScripts') && page.html.match(/<\/script>/g).length === 1);
+  const vite = await buildGame([
+    { name: 'index.html', text: '<html><head><title>Go</title></head><body><script type="module" src="/src/main.ts"></script></body></html>' },
+    { name: 'src/main.ts', text: "import Deep from './deep.worker?worker'; const a: Worker = new Worker(new URL('./ai.worker.ts', import.meta.url), { type: 'module' }); const b = new Deep();" },
+    { name: 'src/ai.worker.ts', text: "import { best } from './rules'; self.onmessage = (e: MessageEvent<number>) => self.postMessage(best(e.data));" },
+    { name: 'src/deep.worker.ts', text: "import { best } from './rules'; self.onmessage = () => self.postMessage(best(99));" },
+    { name: 'src/rules.ts', text: 'export const best = (n: number): number => n + 41;' }
+  ]);
+  assert.equal(vite.html.match(/new Worker\(URL\.createObjectURL/g).length, 2);
+  assert.ok(!/MessageEvent<number>|new URL\(/.test(vite.html) && vite.html.includes('n + 41'));
 });
 
 await check('the code for the phone is still the one a reader read right', () => {

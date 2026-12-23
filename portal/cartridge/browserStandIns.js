@@ -109,9 +109,80 @@ export const STAND_INS_SCRIPT = `<script>
   // And the way such games ask Claude: turned down, which they answer with words of their own.
   put(window, 'claude', { complete: async function () { throw new Error('This game has no AI service here'); } });
 
-  // Code in its own thread is not available in this frame. Saying so at once lets libraries such as
-  // Tone.js go on without it; a thread that silently never answers would leave the music waiting.
-  put(window, 'Worker', function Worker() { throw new Error('Worker is not available here'); });
+  // This frame gets no threads of its own. What a game would run in one (a chess computer, a map being
+  // made) runs beside it instead, in a scope like a thread's: messages go in and out in the same way.
+  function Worker(url) {
+    url = String(url);
+    if (!/^(?:blob|data):/i.test(url)) throw new Error('Worker is not available here');
+    var me = this, dead = false, ready = false, waiting = [], timers = [], slow = 0;
+    var outside = new EventTarget(), inside = new EventTarget();
+    function copy(d) { try { return structuredClone(d); } catch (_) { return d; } }
+    function give(target, holder, d) {
+      var e = new MessageEvent('message', { data: d });
+      if (typeof holder.onmessage === 'function') holder.onmessage(e);
+      target.dispatchEvent(e);
+    }
+    function fail(err) {
+      if (dead) return;
+      var e = new ErrorEvent('error', { message: String(err && err.message || err), error: err, cancelable: true });
+      if (typeof me.onerror === 'function') me.onerror(e); else if (outside.dispatchEvent(e)) setTimeout(function () { throw err; }, 0);
+    }
+    // After a long think the page gets a moment to draw before the next one
+    function later(fn) {
+      setTimeout(function () {
+        if (dead) return;
+        var t = performance.now();
+        try { fn(); } catch (err) { fail(err); }
+        slow = performance.now() - t > 40 ? 30 : 0;
+      }, slow);
+    }
+    function timed(set) {
+      return function (fn, ms) {
+        var id = set.call(window, function () { if (!dead) try { typeof fn === 'function' ? fn() : (0, eval)(fn); } catch (err) { fail(err); } }, ms);
+        timers.push(id);
+        return id;
+      };
+    }
+    var own = {
+      onmessage: null, name: '', window: undefined, document: undefined,
+      postMessage: function (d) { d = copy(d); setTimeout(function () { if (!dead) give(outside, me, d); }, 0); },
+      addEventListener: inside.addEventListener.bind(inside), removeEventListener: inside.removeEventListener.bind(inside),
+      setTimeout: timed(window.setTimeout), setInterval: timed(window.setInterval),
+      close: function () { me.terminate(); },
+      importScripts: function () {
+        for (var i = 0; i < arguments.length; i++) {
+          var x = new XMLHttpRequest();
+          x.open('GET', String(arguments[i]), false);
+          x.send();
+          (0, eval)(x.responseText);
+        }
+      }
+    };
+    var scope = new Proxy(own, {
+      has: function (o, k) { return k in o; },
+      get: function (o, k) {
+        if (k in o) return o[k];
+        var v = window[k];
+        return typeof v === 'function' && !v.prototype ? v.bind(window) : v;
+      }
+    });
+    own.self = own.globalThis = scope;
+    me.onmessage = me.onerror = null;
+    me.addEventListener = outside.addEventListener.bind(outside);
+    me.removeEventListener = outside.removeEventListener.bind(outside);
+    me.postMessage = function (d) {
+      d = copy(d);
+      if (ready) later(function () { give(inside, own, d); }); else waiting.push(d);
+    };
+    me.terminate = function () { dead = true; timers.forEach(function (id) { clearTimeout(id); }); };
+    fetch(url).then(function (res) { return res.text(); }).then(function (code) {
+      if (dead) return;
+      new Function('scope', 'with(scope){(function(){' + code + '\\n;try{if(typeof onmessage==="function")self.onmessage=onmessage}catch(_){}\\n}).call(self)}')(scope);
+      ready = true;
+      waiting.splice(0).forEach(function (d) { later(function () { give(inside, own, d); }); });
+    }).catch(fail);
+  }
+  put(window, 'Worker', Worker);
   put(window, 'SharedWorker', undefined);
 
   // A game that moves a step with every picture runs twice as fast on a screen that shows 120 of them a
@@ -148,10 +219,12 @@ export const STAND_INS_SCRIPT = `<script>
 
   // This frame sends no forms, and a browser then keeps quiet about them: a guess typed into a word game
   // went nowhere on Enter. The game hears of it all the same, and nothing is sent anywhere.
+  var ours = null;
   function submitted(form, by) {
     if (!form.isConnected || (!form.noValidate && !(by && by.formNoValidate) && form.reportValidity && !form.reportValidity())) return;
     var how = { bubbles: true, cancelable: true, submitter: by || null }, e;
     try { e = new SubmitEvent('submit', how); } catch (_) { e = new Event('submit', how); }
+    ours = e;
     if (!form.dispatchEvent(e) || String(form.getAttribute('method')).toLowerCase() !== 'dialog') return;
     var box = form.closest('dialog');
     if (box && box.open) box.close(by && by.value);
@@ -190,6 +263,10 @@ export const STAND_INS_SCRIPT = `<script>
   window.addEventListener('submit', function (e) {
     if (e.isTrusted && toldOf === e.target) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
+  // No form of a game goes anywhere, once the game has had its say about it
+  window.addEventListener('submit', function (e) {
+    if (e !== ours && String(e.target.getAttribute('method')).toLowerCase() !== 'dialog') e.preventDefault();
+  });
   if (window.HTMLFormElement) put(window.HTMLFormElement.prototype, 'requestSubmit', function (by) { submitted(this, by); });
 
   // "Copy my result" and "Share": copying works from inside, sharing is the page's to do. The address a
@@ -294,8 +371,20 @@ export const STAND_INS_SCRIPT = `<script>
     // Kept by the page too: many games say "Game over" and reload in the same breath.
     tell('NEXORA_CARTRIDGE_NOTE', { text: String(text === undefined ? '' : text).slice(0, 240) });
   });
-  put(window, 'confirm', function () { return true; });
-  put(window, 'prompt', function (_text, preset) { return preset === undefined || preset === null || preset === '' ? 'Player' : String(preset); });
+  // Answered for the player, so a game that asks until it likes the answer would never let go of the
+  // page: after thirty questions in one breath it is stopped, and the maker told what to ask for.
+  var questions = 0;
+  function asks() {
+    if (!questions) setTimeout(function () { questions = 0; }, 0);
+    if (++questions > 30) throw new Error('This game asks its questions with prompt() or confirm(), which do nothing here. Use an input field and buttons on the page instead.');
+  }
+  put(window, 'confirm', function () { asks(); return true; });
+  put(window, 'prompt', function (text, preset) {
+    asks();
+    if (preset !== undefined && preset !== null && preset !== '') return String(preset);
+    var number = /\\d+/.exec(String(text));
+    return number ? number[0] : 'Player';
+  });
   showNote(${NOTE_SLOT});
 
   // How much room the game needs, told to the page around it when that changes. A page of text may be
