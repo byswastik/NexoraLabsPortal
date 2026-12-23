@@ -4549,10 +4549,19 @@
           this.recordInputEvent(act, px, py);
           this._postToParent('NEXORA_CANVAS_INTERACTION', { gameId: this.gameId });
         };
+        // A finger that steers without lifting, or a mouse that only aims, is playing too
+        let movedAt = 0;
+        const onMove = (e) => {
+          if (e.timeStamp - movedAt < 4000) return;
+          movedAt = e.timeStamp;
+          this._postToParent('NEXORA_CANVAS_INTERACTION', { gameId: this.gameId });
+        };
         window.addEventListener('pointerdown', onInteract, { passive: true });
+        window.addEventListener('pointermove', onMove, { passive: true });
         window.addEventListener('keydown', onInteract, { passive: true });
         this.eventListeners.push(
           { target: window, type: 'pointerdown', fn: onInteract },
+          { target: window, type: 'pointermove', fn: onMove },
           { target: window, type: 'keydown', fn: onInteract }
         );
       }

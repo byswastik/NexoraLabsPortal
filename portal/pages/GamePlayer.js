@@ -1948,6 +1948,7 @@ export class GamePlayerView {
             `${commands.btnA ? 1 : 0}${commands.btnB ? 1 : 0}${commands.btnX ? 1 : 0}${commands.btnY ? 1 : 0}${commands.bumperL ? 1 : 0}${commands.bumperR ? 1 : 0}${commands.pause ? 1 : 0}`;
 
           if (stateHash !== this.lastGamepadStateHashes[slot]) {
+            this._onIframeInteraction(); // playing with a controller counts as playing
             try {
               this.iframeElement.contentWindow.postMessage({
                 type: 'NEXORA_GAMEPAD_INPUT',

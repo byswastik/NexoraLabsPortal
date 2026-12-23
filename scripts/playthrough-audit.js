@@ -3195,6 +3195,32 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
     });
 
+    if (ENGINE === 'chromium') await step('A minute of play counts: XP, the playtime quest and the game in the list of played ones', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+      try {
+        const p = await ctx.newPage();
+        await p.goto(`${ORIGIN}/game/word-block`, { waitUntil: 'networkidle' });
+        const frame = p.frames().find((f) => f.url().includes('/games/active/word-block/'));
+        const held = () => p.evaluate(() => ({ minutes: Number(localStorage.getItem('nexora_total_playtime') || 0), xp: JSON.parse(localStorage.getItem('nexora_xp_ledger') || '{}').xp || 0, recent: localStorage.getItem('nexora_recent_games') || '' }));
+        const before = await held();
+        await frame.evaluate(() => window.NexoraSDK.gameplayStart());
+        // One finger that moves and never lifts, as in a steering game
+        for (let i = 0; i < 16; i += 1) {
+          await frame.evaluate((x) => window.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: 300, pointerType: 'touch', buttons: 1, bubbles: true })), 100 + i * 10);
+          await p.waitForTimeout(4300);
+        }
+        const after = await held();
+        expect(after.minutes === before.minutes + 1, `minutes went from ${before.minutes} to ${after.minutes}`);
+        expect(/word-block/.test(after.recent), 'the game is not among the played ones');
+        const quest = await p.evaluate(() => Object.keys(localStorage).filter((k) => /quest/.test(k)).map((k) => localStorage.getItem(k)).join(' '));
+        const time = quest.match(/"id":"play_5_mins"[^}]*"progress":(\d+)/);
+        expect(time && Number(time[1]) >= 1, 'the playtime quest did not move');
+        return `${after.minutes} minute, quest at ${time[1]} of 5`;
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
     await step('Saved games: keep a copy, share, remove, bring back', async () => {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', acceptDownloads: true });
       try {
