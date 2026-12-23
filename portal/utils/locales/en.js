@@ -734,7 +734,11 @@ export default {
     "kind_cards": "Memory cards",
     "own_btn": "Change with AI",
     "own_title": "Change {title}",
-    "own_lede": "What comes back is a draft of its own. This one stays as it is."
+    "own_lede": "What comes back is a draft of its own. This one stays as it is.",
+    "next_title": "The next version of {title}",
+    "next_body": "Put it on the game's page: the link, plays and likes stay.",
+    "update": "Update {title}",
+    "as_new": "Publish as a new game"
   },
   "phone": {
     "title": "Play on your phone",

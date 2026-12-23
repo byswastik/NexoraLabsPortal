@@ -728,7 +728,11 @@ export default {
     "kind_cards": "Hafıza kartları",
     "own_btn": "Yapay zekâyla değiştir",
     "own_title": "{title} oyununu değiştir",
-    "own_lede": "Gelen sonuç ayrı bir taslak olur. Bu taslak olduğu gibi kalır."
+    "own_lede": "Gelen sonuç ayrı bir taslak olur. Bu taslak olduğu gibi kalır.",
+    "next_title": "{title} için yeni sürüm",
+    "next_body": "Oyunun sayfasına koy: bağlantı, oynanma sayısı ve beğeniler kalır.",
+    "update": "{title} oyununu güncelle",
+    "as_new": "Yeni oyun olarak yayınla"
   },
   "phone": {
     "title": "Telefonunda oyna",

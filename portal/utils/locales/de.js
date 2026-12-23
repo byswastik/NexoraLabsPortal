@@ -730,7 +730,11 @@ export default {
     "kind_cards": "Memo-Karten",
     "own_btn": "Mit KI ändern",
     "own_title": "{title} ändern",
-    "own_lede": "Was zurückkommt, wird ein eigener Entwurf. Dieser bleibt, wie er ist."
+    "own_lede": "Was zurückkommt, wird ein eigener Entwurf. Dieser bleibt, wie er ist.",
+    "next_title": "Die nächste Version von {title}",
+    "next_body": "Stell sie auf die Seite des Spiels: Link, Spielzahl und Likes bleiben.",
+    "update": "{title} aktualisieren",
+    "as_new": "Als neues Spiel veröffentlichen"
   },
   "phone": {
     "title": "Auf dem Handy spielen",

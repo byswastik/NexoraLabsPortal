@@ -149,6 +149,7 @@ export class CartridgePlayView {
   async _resolveCartridge() {
     this.creatorGame = null;
     this.starter = null;
+    this.updated = null;
     const gameId = String(this.params.gameId || '').trim();
     if (gameId) {
       if (!/^[A-Za-z0-9_-]{10}$/.test(gameId)) return { error: cp('bad_link') };
@@ -190,6 +191,10 @@ export class CartridgePlayView {
     if (id) {
       const local = await getCartridge(id);
       if (local && local.html) {
+        if (local.updates && getCreatorId()) {
+          const { game } = await getGame(local.updates);
+          if (game && game.creatorId === getCreatorId()) this.updated = game;
+        }
         return { cartridge: local, savedLocally: true };
       }
     }
@@ -286,6 +291,8 @@ export class CartridgePlayView {
     const liked = Boolean(game && hasLiked(game.id));
     const canPublish = !game && this.isSavedLocally && this.cartridge.id !== DEMO_CARTRIDGE_ID;
     this.challenge = game && game.hasScores ? readChallenge() : null;
+    // A draft that began as the player's own published game can go back onto that game's page
+    const next = canPublish && this.updated ? { title: this.updated.title } : null;
 
     return `
       <div class="page-container player-wrapper cartridge-player-wrapper">
@@ -354,9 +361,9 @@ export class CartridgePlayView {
                   <span class="control-btn-count" id="cartridge-like-count">${Number(game.likes) > 0 ? escapeHtml(formatCount(game.likes)) : ''}</span>
                 </button>
               ` : ''}
-              ${game?.remixable || this.starter ? `
+              ${game?.remixable || isOwner || this.starter ? `
                 <button type="button" id="cartridge-remix-btn" class="control-btn${this.starter ? ' control-btn--primary' : ''}" data-remix>
-                  ${ICONS.remix}<span>${escapeHtml(i18n.t('remix.btn'))}</span>
+                  ${ICONS.remix}<span>${escapeHtml(i18n.t(isOwner ? 'remix.own_btn' : 'remix.btn'))}</span>
                 </button>
               ` : ''}
               ${game && !isOwner ? `
@@ -438,12 +445,13 @@ export class CartridgePlayView {
         ${canPublish ? `
           <section class="glass-panel creator-publish-nudge">
             <div>
-              <h2 class="player-section-subhead">${escapeHtml(cp('nudge_title'))}</h2>
-              <p class="player-sheet-body">${escapeHtml(cp('nudge_body'))}</p>
+              <h2 class="player-section-subhead">${escapeHtml(next ? i18n.t('remix.next_title', next) : cp('nudge_title'))}</h2>
+              <p class="player-sheet-body">${escapeHtml(next ? i18n.t('remix.next_body') : cp('nudge_body'))}</p>
             </div>
             <div class="creator-nudge-actions">
               <button type="button" class="btn-cyber-outline" data-remix>${escapeHtml(i18n.t('remix.own_btn'))}</button>
-              <button type="button" class="btn-cyber" id="cartridge-publish-nudge-btn">${escapeHtml(cp('nudge_btn'))}</button>
+              <button type="button" class="${next ? 'btn-cyber-outline' : 'btn-cyber'}" id="cartridge-publish-nudge-btn">${escapeHtml(next ? i18n.t('remix.as_new') : cp('nudge_btn'))}</button>
+              ${next ? `<button type="button" class="btn-cyber" id="cartridge-update-btn">${escapeHtml(i18n.t('remix.update', next))}</button>` : ''}
             </div>
           </section>
         ` : ''}
@@ -675,11 +683,12 @@ export class CartridgePlayView {
     const remix = async (wish = '') => {
       const { RemixSheet } = await import('../creator/RemixSheet.js');
       new RemixSheet().open({
-        game: game || {
+        game: game && getCreatorId() !== game.creatorId ? game : {
           id: '',
           title: this.cartridge.title,
           author: this.cartridge.author,
           own: !this.starter,
+          updates: game?.id || this.cartridge.updates || '',
           remixOf: this.cartridge.remixOf || null
         },
         html: this.cartridge.html,
@@ -1350,6 +1359,17 @@ export class CartridgePlayView {
       else window.location.href = `/g/${encodeURIComponent(result.game.id)}`;
     };
     document.getElementById('cartridge-publish-btn')?.addEventListener('click', open);
+    document.getElementById('cartridge-update-btn')?.addEventListener('click', async () => {
+      const { GameDetailsSheet } = await import('../creator/GameDetailsSheet.js');
+      const game = this.updated;
+      const result = await new GameDetailsSheet().open({ mode: 'edit', game, html: this.cartridge.html, cover: this._latestCover || '' });
+      if (!result) return;
+      if (result.action === 'saved') await markCartridgePublished(this.cartridge.id, game.id).catch(() => false);
+      showToast(cp(result.action === 'saved' ? 'changes_saved' : 'deleted'));
+      const to = result.action === 'saved' ? `/g/${encodeURIComponent(game.id)}` : '/me';
+      if (this.router?.navigateTo) this.router.navigateTo(to);
+      else window.location.href = to;
+    });
     document.getElementById('cartridge-publish-nudge-btn')?.addEventListener('click', open);
   }
 

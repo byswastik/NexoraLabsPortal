@@ -158,6 +158,7 @@ export class RemixSheet {
         tool: made.tool,
         source: 'remix',
         // One of our starters is nobody's game: what comes of it needs no mention
+        updates: this.game.updates,
         remixOf: own ? this.game.remixOf : this.game.id ? { id: this.game.id, title, author: this.game.author } : null
       });
       this.close();

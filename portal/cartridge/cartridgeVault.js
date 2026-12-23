@@ -227,6 +227,8 @@ export async function saveCartridge(input) {
     tool: String(input?.tool || existing?.tool || '').slice(0, 20),
     publishedId: String(input?.publishedId || existing?.publishedId || ''),
     remixOf: input?.remixOf?.id ? { id: String(input.remixOf.id), title: String(input.remixOf.title || '').slice(0, 80), author: String(input.remixOf.author || '').slice(0, 40) } : (existing?.remixOf || null),
+    // The player's own published game this is the next version of
+    updates: /^[A-Za-z0-9_-]{10}$/.test(input?.updates || '') ? input.updates : (existing?.updates || ''),
     createdAt: existing?.createdAt || input?.createdAt || now,
     updatedAt: now
   };

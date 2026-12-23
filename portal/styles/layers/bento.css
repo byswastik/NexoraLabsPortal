@@ -760,6 +760,10 @@
     color: var(--text-dim);
   }
 
+  .empty-state-panel > .btn-cyber {
+    margin-top: 14px;
+  }
+
   /* Inside a game grid the rows are card-sized; let the empty note size itself and centre its parts. */
   .game-grid:has(> .empty-state-panel) {
     grid-auto-rows: auto;

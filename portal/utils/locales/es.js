@@ -730,7 +730,11 @@ export default {
     "kind_cards": "Cartas de memoria",
     "own_btn": "Cambiar con IA",
     "own_title": "Cambiar {title}",
-    "own_lede": "Lo que vuelva será un borrador aparte. Este se queda como está."
+    "own_lede": "Lo que vuelva será un borrador aparte. Este se queda como está.",
+    "next_title": "La próxima versión de {title}",
+    "next_body": "Ponla en la página del juego: el enlace, las partidas y los me gusta se quedan.",
+    "update": "Actualizar {title}",
+    "as_new": "Publicar como juego nuevo"
   },
   "phone": {
     "title": "Juega en tu móvil",

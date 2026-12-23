@@ -1520,6 +1520,33 @@ async function run() {
       return 'Cave Bat, Night Owl, Night Owl 2';
     });
 
+    await step('A maker changes a published game with an AI tool, and its page keeps link and plays', async () => {
+      const about = async () => (await (await fetch(`${ORIGIN}/api/games/${games.phaser}?fresh=${Date.now()}`)).json()).game;
+      const old = await about();
+      await page.goto(`${ORIGIN}/g/${games.phaser}`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(800);
+      expect((await textOf(page, '#cartridge-remix-btn')).includes('Change with AI'), 'the maker is offered a remix of their own game');
+      await page.click('#cartridge-remix-btn');
+      await page.waitForSelector('#remix-sheet #remix-code', { timeout: 8000 });
+      const changed = fs.readFileSync(path.join(fixtures, 'sky-hopper.html'), 'utf8').replace(/<title>[^<]*<\/title>/, '<title>Star Catcher</title>');
+      await page.fill('#remix-code', changed);
+      await page.click('#remix-back button[type="submit"]');
+      await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
+      await page.waitForSelector('#cartridge-update-btn', { timeout: 15000 });
+      await page.locator('#cartridge-update-btn').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(500);
+      await shot(page, 'update-offer');
+      await page.click('#cartridge-update-btn');
+      await page.waitForSelector('#creator-sheet-form', { timeout: 8000 });
+      await page.waitForTimeout(300);
+      await shot(page, 'update-sheet');
+      await page.click('#creator-sheet-submit');
+      await page.waitForURL((url) => String(url).endsWith(`/g/${games.phaser}`), { timeout: 20000 });
+      const now = await about();
+      expect(now.build !== old.build && now.plays >= old.plays, `before ${JSON.stringify(old)}, after ${JSON.stringify(now)}`);
+      return `${old.build} to ${now.build}, ${now.plays} plays`;
+    });
+
     // ---------- Delete ----------
     await step('Creator deletes the Phaser game and its link stops working', async () => {
       await page.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });

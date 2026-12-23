@@ -69,7 +69,9 @@ export class GameDetailsSheet {
     this.madeWith = GAME_TOOLS.some((t) => t.id === tool) ? tool : '';
     // A frame captured from the running game, used as the gallery and link-preview picture.
     this.cover = typeof cover === 'string' && cover.startsWith('data:image/') ? cover : '';
-    this.replacementHtml = null;
+    // Opened with the next version already in hand: its picture takes the place of the old one
+    this.replacementHtml = mode === 'edit' && html ? html : null;
+    this.newLook = Boolean(this.replacementHtml);
     this.defaultTitle = title || game?.title || '';
     this._render();
     return new Promise((resolve) => {
@@ -176,7 +178,7 @@ export class GameDetailsSheet {
         ${isEdit ? `
           <div class="creator-sheet-row">
             <button type="button" class="btn-cyber-outline" data-sheet-replace>${escapeHtml(pt('replace_file'))}</button>
-            <span class="creator-replace-name" id="creator-replace-name" aria-live="polite"></span>
+            <span class="creator-replace-name" id="creator-replace-name" aria-live="polite">${this.replacementHtml ? escapeHtml(pt('will_replace', { name: this.defaultTitle })) : ''}</span>
             <input type="file" class="sr-only" id="creator-replace-input" accept="${GAME_FILE_TYPES}" multiple>
           </div>
         ` : ''}
@@ -261,6 +263,7 @@ export class GameDetailsSheet {
         return;
       }
       this.replacementHtml = made.html;
+      this.newLook = false;
       if (nameEl) nameEl.textContent = pt('will_replace', { name: files[0].name });
       this._status('');
     });
@@ -367,7 +370,7 @@ export class GameDetailsSheet {
   /** The captured cover, sent on publish, and on edit only when the game has none yet. */
   _coverToSend() {
     if (!this.cover) return '';
-    if (this.mode === 'edit' && this.game?.cover) return '';
+    if (this.mode === 'edit' && this.game?.cover && !this.newLook) return '';
     return this.cover;
   }
 

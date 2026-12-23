@@ -730,7 +730,11 @@ export default {
     "kind_cards": "Jogo da memória",
     "own_btn": "Mudar com IA",
     "own_title": "Mudar {title}",
-    "own_lede": "O que voltar vira um rascunho à parte. Este fica como está."
+    "own_lede": "O que voltar vira um rascunho à parte. Este fica como está.",
+    "next_title": "A próxima versão de {title}",
+    "next_body": "Coloque na página do jogo: o link, as partidas e as curtidas continuam.",
+    "update": "Atualizar {title}",
+    "as_new": "Publicar como jogo novo"
   },
   "phone": {
     "title": "Jogue no celular",

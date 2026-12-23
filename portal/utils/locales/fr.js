@@ -730,7 +730,11 @@ export default {
     "kind_cards": "Cartes mémoire",
     "own_btn": "Modifier avec l’IA",
     "own_title": "Modifier {title}",
-    "own_lede": "Le résultat devient un nouveau brouillon. Celui-ci reste tel quel."
+    "own_lede": "Le résultat devient un nouveau brouillon. Celui-ci reste tel quel.",
+    "next_title": "La prochaine version de {title}",
+    "next_body": "Mets-la sur la page du jeu : le lien, les parties et les j’aime restent.",
+    "update": "Mettre à jour {title}",
+    "as_new": "Publier comme nouveau jeu"
   },
   "phone": {
     "title": "Joue sur ton téléphone",
