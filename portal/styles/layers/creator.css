@@ -1241,6 +1241,135 @@
     padding: 18px 22px;
   }
 
+  /* Which AI makes the games people play */
+  .tool-ranking {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tool-rank {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) minmax(200px, 280px);
+    align-items: center;
+    gap: 8px 20px;
+    padding: 16px 20px;
+    border: var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+  }
+
+  .tool-rank--loading {
+    min-height: 96px;
+  }
+
+  .tool-rank-place {
+    font-family: var(--font-display);
+    font-size: 2.2rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--text-secondary);
+  }
+
+  .tool-rank[data-place="1"] {
+    border-color: var(--accent-amber);
+  }
+
+  .tool-rank[data-place="1"] .tool-rank-place {
+    color: var(--accent-amber);
+  }
+
+  .tool-rank-name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+
+  .tool-rank-name a {
+    color: var(--text-high);
+    text-decoration: none;
+  }
+
+  .tool-rank-name a:hover {
+    text-decoration: underline;
+  }
+
+  .tool-rank-bar {
+    height: 10px;
+    margin: 8px 0;
+    border-radius: var(--radius-pill);
+    background: var(--accent-primary-soft);
+    overflow: hidden;
+  }
+
+  .tool-rank-bar span {
+    display: block;
+    width: var(--share, 0%);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent-primary);
+  }
+
+  .tool-rank[data-place="1"] .tool-rank-bar span {
+    background: var(--accent-amber);
+  }
+
+  .tool-rank-counts {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+  }
+
+  .tool-rank-counts strong {
+    color: var(--text-high);
+  }
+
+  .tool-rank-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    color: var(--text-high);
+    text-decoration: none;
+  }
+
+  .tool-rank-top img {
+    width: 96px;
+    height: 60px;
+    border-radius: var(--radius-md);
+    object-fit: cover;
+  }
+
+  .tool-rank-top:hover .tool-rank-game {
+    text-decoration: underline;
+  }
+
+  .tool-rank-hint {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+
+  .tool-rank-game {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 720px) {
+    .tool-rank {
+      grid-template-columns: 40px minmax(0, 1fr);
+      padding: 14px;
+    }
+
+    .tool-rank-top {
+      grid-column: 2;
+    }
+  }
+
   /* Copied: where to paste it */
   .tool-links {
     display: flex;

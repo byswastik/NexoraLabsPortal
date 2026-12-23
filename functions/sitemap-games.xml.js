@@ -41,6 +41,10 @@ export async function onRequestGet(context) {
   urls.push(`  <url><loc>${e(origin)}/advertise</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>`);
   urls.push(`  <url><loc>${e(origin)}/explore</loc><lastmod>${isoDate(newest)}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>`);
 
+  if (new Set(games.map((g) => g.tool)).size > 1) {
+    urls.push(`  <url><loc>${e(origin)}/best-ai-for-games</loc><lastmod>${isoDate(newest)}</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>`);
+  }
+
   const now = Date.now();
   const week = currentJam(now);
   if (week) urls.push(`  <url><loc>${e(origin)}/jam</loc><changefreq>daily</changefreq><priority>0.8</priority></url>`);

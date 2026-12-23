@@ -747,6 +747,14 @@ export default {
     "as_new": "Publish as a new game",
     "fix_lede": "The repaired game takes the place of the broken one."
   },
+  "ranking": {
+    "title": "Which AI makes the games people play?",
+    "intro": "Counted from real plays and likes in the gallery. Makers name their AI tool when they publish.",
+    "link": "Which AI leads?",
+    "top": "Most played",
+    "empty": "Nothing to count yet",
+    "empty_body": "The list begins with the first game in the gallery."
+  },
   "phone": {
     "title": "Play on your phone",
     "how": "Point your phone's camera at the code and open the link.",

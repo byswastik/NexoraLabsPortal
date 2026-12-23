@@ -174,6 +174,11 @@ export function listGames({ sort = 'new', tool = '', page = 1, q: search = '', p
   return request(`/api/games?${q.toString()}`);
 }
 
+/** The AI tools, most played first, each with its counts and its most played game. */
+export function listTools() {
+  return request('/api/games/tools');
+}
+
 /** Gallery games entered into one weekly theme, most liked first. */
 export function listJamEntries(jamId) {
   return request(`/api/games?jam=${enc(jamId)}`);

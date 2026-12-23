@@ -743,6 +743,14 @@ export default {
     "as_new": "Als neues Spiel veröffentlichen",
     "fix_lede": "Das reparierte Spiel tritt an die Stelle des kaputten."
   },
+  "ranking": {
+    "title": "Welche KI macht die Spiele, die gespielt werden?",
+    "intro": "Gezählt aus echten Spielen und Likes in der Galerie. Wer veröffentlicht, nennt sein KI-Tool.",
+    "link": "Welche KI führt?",
+    "top": "Am meisten gespielt",
+    "empty": "Noch nichts zu zählen",
+    "empty_body": "Die Liste beginnt mit dem ersten Spiel in der Galerie."
+  },
   "phone": {
     "title": "Auf dem Handy spielen",
     "how": "Richte die Kamera deines Handys auf den Code und öffne den Link.",

@@ -743,6 +743,14 @@ export default {
     "as_new": "Publier comme nouveau jeu",
     "fix_lede": "Le jeu réparé remplace celui qui plante."
   },
+  "ranking": {
+    "title": "Quelle IA fait les jeux auxquels on joue ?",
+    "intro": "Compté à partir des vraies parties et des j’aime de la galerie. Chaque créateur indique son IA en publiant.",
+    "link": "Quelle IA est en tête ?",
+    "top": "Le plus joué",
+    "empty": "Rien à compter pour l’instant",
+    "empty_body": "La liste commence avec le premier jeu de la galerie."
+  },
   "phone": {
     "title": "Joue sur ton téléphone",
     "how": "Vise le code avec l'appareil photo de ton téléphone et ouvre le lien.",

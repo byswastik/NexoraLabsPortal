@@ -741,6 +741,14 @@ export default {
     "as_new": "Yeni oyun olarak yayınla",
     "fix_lede": "Onarılan oyun bozuk olanın yerine geçer."
   },
+  "ranking": {
+    "title": "İnsanların oynadığı oyunları hangi yapay zekâ yapıyor?",
+    "intro": "Galerideki gerçek oynanma ve beğeni sayılarıyla. Yapanlar, yayınlarken kullandıkları aracı belirtir.",
+    "link": "Hangi yapay zekâ önde?",
+    "top": "En çok oynanan",
+    "empty": "Henüz sayılacak bir şey yok",
+    "empty_body": "Liste, galerideki ilk oyunla başlar."
+  },
   "phone": {
     "title": "Telefonunda oyna",
     "how": "Telefonunun kamerasını koda tut ve bağlantıyı aç.",

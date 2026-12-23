@@ -743,6 +743,14 @@ export default {
     "as_new": "Publicar como juego nuevo",
     "fix_lede": "El juego arreglado ocupa el lugar del que falla."
   },
+  "ranking": {
+    "title": "¿Qué IA hace los juegos que más se juegan?",
+    "intro": "Contado con partidas y me gusta reales de la galería. Cada creador dice qué IA usó al publicar.",
+    "link": "¿Qué IA va primera?",
+    "top": "El más jugado",
+    "empty": "Aún no hay nada que contar",
+    "empty_body": "La lista empieza con el primer juego de la galería."
+  },
   "phone": {
     "title": "Juega en tu móvil",
     "how": "Apunta al código con la cámara del móvil y abre el enlace.",

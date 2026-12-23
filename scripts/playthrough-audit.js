@@ -1338,6 +1338,13 @@ async function run() {
       await shot(page, 'advertise', { fullPage: true });
       const body = await page.locator('body').innerText();
       expect(body.includes('Advertise on NexoraPlay'), 'advertise page heading missing');
+      await page.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
+      await page.locator('a[href="/best-ai-for-games"]').first().click();
+      await page.waitForSelector('.tool-ranking .tool-rank', { timeout: 10000 });
+      await page.waitForTimeout(500);
+      await shot(page, 'ai-ranking');
+      const ranks = await page.locator('.tool-rank-counts').allInnerTexts();
+      expect(ranks.length > 0 && ranks.every((t) => /plays?/.test(t)), `the ranking says ${JSON.stringify(ranks)}`);
       await page.goto(`${ORIGIN}/made-with/claude`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1000);
       await shot(page, 'made-with-claude');
@@ -2224,7 +2231,7 @@ document.addEventListener('fullscreenchange', tell); tell();
     await step('Phone: my games, maker page, search, advertise and 404 fit the screen', async () => {
       await m.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
       const maker = await m.locator('a[href^="/u/"]').first().getAttribute('href').catch(() => null);
-      const pages = [['/me', 'phone-mygames'], [maker || '/explore', 'phone-maker'], ['/search?q=dash', 'phone-search'], ['/advertise', 'phone-advertise'], ['/no-such-page', 'phone-404']];
+      const pages = [['/me', 'phone-mygames'], [maker || '/explore', 'phone-maker'], ['/search?q=dash', 'phone-search'], ['/best-ai-for-games', 'phone-ranking'], ['/advertise', 'phone-advertise'], ['/no-such-page', 'phone-404']];
       const notes = [];
       for (const [url, name] of pages) {
         await m.goto(`${ORIGIN}${url}`, { waitUntil: 'networkidle' });
@@ -2583,7 +2590,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       }).catch(() => '');
       const found = await readableCheck(browser, ORIGIN, [
         ['/'], ['/explore'], ['/category/puzzle'], ['/jam'], ['/me'], ['/favorites'], ['/search?q=dash'], ['/game/neon-knight'], [`/g/${games.nova}`],
-        ...(maker ? [[`/u/${maker}`]] : []), ['/advertise'], ['/about'], ['/privacy'], ['/made-with/claude'], ['/no-such-page'],
+        ...(maker ? [[`/u/${maker}`]] : []), ['/advertise'], ['/about'], ['/privacy'], ['/made-with/claude'], ['/best-ai-for-games'], ['/no-such-page'],
         ['/cartridge/starter-pairs'],
         ['/cartridge/starter-pairs', () => document.getElementById('cartridge-remix-btn')?.click()],
         ['/', () => window.openProfileModal()],

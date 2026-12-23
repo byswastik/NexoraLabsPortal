@@ -90,6 +90,7 @@ export class ExploreView {
           <div class="jam-actions">
             <a class="btn-cyber" href="/" data-link>${escapeHtml(ct('add_your_game'))}</a>
             ${this._jamLink()}
+            <a class="btn-cyber-outline" href="/best-ai-for-games" data-link>${escapeHtml(i18n.t('ranking.link'))}</a>
           </div>
         </header>
 

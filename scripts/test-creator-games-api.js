@@ -12,6 +12,7 @@ import { onRequest as adminRoute } from '../functions/api/admin/[[path]].js';
 import { onRequestGet as gamePageGet } from '../functions/g/[[id]].js';
 import { onRequestGet as creatorPageGet } from '../functions/u/[[id]].js';
 import { onRequestGet as madeWithGet } from '../functions/made-with/[[tool]].js';
+import { onRequestGet as rankingGet } from '../functions/best-ai-for-games/index.js';
 import { onRequestGet as jamPageGet } from '../functions/jam/[[week]].js';
 import { onRequestGet as exploreGet } from '../functions/explore/index.js';
 import { onRequestGet as sitemapGet } from '../functions/sitemap-games.xml.js';
@@ -647,6 +648,26 @@ const HOME_SHELL = SHELL.replace(
   '<div id="app"><main class="main-viewport"><nav><a href="/" class="header-nav-pill active" aria-current="page">Home</a></nav><div id="app-viewport-mount" tabindex="-1"><div class="page-container"><h1 class="byog-hero-title">Your AI made a game.</h1><div class="x"></div></div></div><div id="portal-footer-mount"></div></main></div>'
 );
 const HOME_ASSETS = { fetch: async (req) => new URL(req.url).pathname === '/' ? new Response(HOME_SHELL, { status: 200 }) : new Response('<h1>404</h1>', { status: 200 }) };
+
+await check('the AI tools are ranked by real plays, each with its most played game', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  env.ASSETS = HOME_ASSETS;
+  const made = [];
+  for (const [title, tool, plays, likes, listed] of [['Comet Hop', 'claude', 40, 2, true], ['Moon Dig', 'claude', 90, 1, true], ['Gem Dash', 'gemini', 200, 0, true], ['Hidden Hit', 'gemini', 999, 9, false], ['Own Hands', 'other', 500, 5, true], ['Late One', 'grok', 0, 0, true]]) {
+    const { id } = (await publish({ title, tool, requestListing: listed })).json.game;
+    await env.DB.prepare('UPDATE games SET plays = ?, likes = ? WHERE id = ?').bind(plays, likes, id).run();
+    made.push(id);
+  }
+  const { json } = await call('GET', ['tools']);
+  assert.deepEqual(json.tools.map((t) => [t.id, t.games, t.plays, t.likes, t.top.title]), [['gemini', 1, 200, 0, 'Gem Dash'], ['claude', 2, 130, 3, 'Moon Dig'], ['grok', 1, 0, 0, 'Late One']]);
+  assert.equal(JSON.stringify(json).includes('creator_key'), false);
+  const html = await (await rankingGet({ request: new Request(`${ORIGIN}/best-ai-for-games`), env, params: {}, waitUntil() {} })).text();
+  assert.match(html, /<h1>Which AI makes the games people play\?<\/h1>/);
+  assert.match(html, /Gemini leads with 200 plays of 1 game\./);
+  assert.match(html, new RegExp(`Games made with Claude</a>: 2 games, 130 plays, 3 likes\\. Most played: <a href="/g/${made[1]}">Moon Dig</a>`));
+  assert.match(html, /index, follow/);
+  assert.doesNotMatch(html, /Hidden Hit|Own Hands|byog-hero-title/);
+});
 
 await check('tool pages, the gallery page and game pages replace the home content with their own crawlable text', async () => {
   freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });

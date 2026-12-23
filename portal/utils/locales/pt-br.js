@@ -743,6 +743,14 @@ export default {
     "as_new": "Publicar como jogo novo",
     "fix_lede": "O jogo consertado fica no lugar do que falha."
   },
+  "ranking": {
+    "title": "Qual IA faz os jogos que as pessoas jogam?",
+    "intro": "Contado com partidas e curtidas reais da galeria. Quem cria diz qual IA usou ao publicar.",
+    "link": "Qual IA está na frente?",
+    "top": "O mais jogado",
+    "empty": "Ainda não há o que contar",
+    "empty_body": "A lista começa com o primeiro jogo da galeria."
+  },
   "phone": {
     "title": "Jogue no celular",
     "how": "Aponte a câmera do celular para o código e abra o link.",

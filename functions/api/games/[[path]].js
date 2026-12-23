@@ -89,6 +89,7 @@ import {
   utcDay
 } from '../../../shared/games-core.js';
 import { currentJam, jamById } from '../../../shared/jams.js';
+import { RANKING_SQL, rankTools } from '../../../shared/tool-ranking.js';
 
 const PAGE_SIZE = 24;
 const MAX_PAGE = 20;
@@ -385,6 +386,21 @@ async function handleGallery(context) {
   if (uncached) return jsonResponse(body, 200, { 'Cache-Control': 'public, max-age=30' });
   const cacheControl = `public, max-age=${GALLERY_CACHE_SECONDS}, s-maxage=${GALLERY_CACHE_SECONDS}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cacheControl }));
+  return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY, 'X-Cache': 'MISS' });
+}
+
+/** The AI tools by how much the games made with them are played. */
+async function handleTools(context) {
+  const { request: req, env } = context;
+  const { db, error } = dbOrError(env);
+  if (error) return error;
+  const cacheKey = `${new URL(req.url).origin}/api/games/tools`;
+  const cached = await matchEdgeCache(env, cacheKey);
+  if (cached) return forBrowser(cached, { 'X-Cache': 'HIT' });
+  const res = await db.prepare(RANKING_SQL).all().catch(() => null);
+  if (!res) return jsonResponse({ error: 'Unable to read the game list.' }, 503);
+  const body = { ok: true, tools: rankTools(res.results, publicGame) };
+  await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': `public, max-age=${GALLERY_CACHE_SECONDS}, s-maxage=${GALLERY_CACHE_SECONDS}` }));
   return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY, 'X-Cache': 'MISS' });
 }
 
@@ -932,6 +948,10 @@ export async function onRequest(context) {
       if (method === 'GET') return await handleGallery(context);
       if (method === 'POST') return await handlePublish(context);
       return jsonResponse({ error: 'Method not allowed.' }, 405);
+    }
+
+    if (parts.length === 1 && parts[0] === 'tools') {
+      return method === 'GET' ? await handleTools(context) : jsonResponse({ error: 'Method not allowed.' }, 405);
     }
 
     if (parts.length === 1 && parts[0] === 'mine') {
