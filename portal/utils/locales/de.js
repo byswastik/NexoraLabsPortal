@@ -1021,6 +1021,7 @@ export default {
     "persist_off": "Lade ab und zu eine Sicherung herunter",
     "empty": "Hier sind noch keine Spiele gespeichert. Zieh oben eins herein oder spiel die 3D-Demo.",
     "by_you": "Von dir gemacht",
+    "by_link": "Kam per Link",
     "play": "Spielen",
     "share": "Teilen",
     "export": "Sicherung",

@@ -1545,7 +1545,6 @@
   }
 
   @media (max-width: 1360px) {
-    .theme-label-text,
     .quests-label {
       display: none;
     }

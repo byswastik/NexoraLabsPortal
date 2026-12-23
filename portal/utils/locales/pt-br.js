@@ -1021,6 +1021,7 @@ export default {
     "persist_off": "Baixe uma cópia de vez em quando",
     "empty": "Ainda não há jogos salvos aqui. Solte um acima ou jogue a demo 3D.",
     "by_you": "Feito por você",
+    "by_link": "Chegou por um link",
     "play": "Jogar",
     "share": "Compartilhar",
     "export": "Cópia",

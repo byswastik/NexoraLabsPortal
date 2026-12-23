@@ -158,6 +158,10 @@ async function idbClear(db) {
   });
 }
 
+/** What stands in for a maker nobody named: the player's own drafts, and those that came by a link or a file. */
+export const isOwnDraftName = (name) => !name || /^(?:me|(?:local|imported) creator)$/i.test(String(name).trim());
+export const isNobody = (name) => isOwnDraftName(name) || /^(?:anonymous|shared|community) creator$/i.test(String(name).trim());
+
 /**
  * Lists all saved cartridges ordered newest-updated first.
  */

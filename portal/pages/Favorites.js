@@ -97,7 +97,7 @@ export class FavoritesView {
           <section class="favorites-ugc" aria-labelledby="favorites-makers-title">
             <div class="section-title">
               <h2 class="section-title-group" id="favorites-makers-title">${escapeHtml(i18n.t('creator.following_title'))}</h2>
-              <a class="section-meta-count" href="/explore?following=1" data-link>${escapeHtml(i18n.t('creator.see_all'))}</a>
+              <a class="section-meta-count" href="/explore?following=1" data-link>${escapeHtml(i18n.t('home_page.see_all'))}</a>
             </div>
             <div class="creator-profile-themes">${makers.map((m) => `<a class="follow-chip" href="/u/${encodeURIComponent(m.id)}" data-link><bdi>${escapeHtml(m.name || i18n.t('cplay.anon_author'))}</bdi></a>`).join('')}</div>
           </section>

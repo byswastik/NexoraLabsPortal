@@ -1019,6 +1019,7 @@ export default {
     "persist_off": "Arada bir yedek indir",
     "empty": "Burada henüz kayıtlı oyun yok. Yukarıya bir tane bırak ya da 3D demoyu oyna.",
     "by_you": "Senin yapımın",
+    "by_link": "Bağlantıyla geldi",
     "play": "Oyna",
     "share": "Paylaş",
     "export": "Yedek",

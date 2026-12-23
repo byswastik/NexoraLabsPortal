@@ -39,7 +39,9 @@ import {
   getCartridge,
   saveCartridge,
   updateCartridgeThumbnail,
-  markCartridgePublished
+  markCartridgePublished,
+  isOwnDraftName,
+  isNobody
 } from '../cartridge/cartridgeVault.js';
 import {
   DEMO_CARTRIDGE_ID,
@@ -299,8 +301,8 @@ export class CartridgePlayView {
 
     const safeTitle = escapeHtml(this.cartridge.title);
     const rawAuthor = String(this.cartridge.author || '').trim();
-    const authorLine = (!rawAuthor || /^(Local|Imported) Creator$/i.test(rawAuthor)) && this.isSavedLocally
-      ? i18n.t('studio.by_you')
+    const authorLine = !this.creatorGame && isNobody(rawAuthor)
+      ? i18n.t(this.isSavedLocally && isOwnDraftName(rawAuthor) ? 'studio.by_you' : 'studio.by_link')
       : cp('by', { author: `\u2068${rawAuthor || cp('anon_author')}\u2069` }); // an Arabic name keeps to itself in an English line
     const kb = Math.max(1, Math.round((this.compiled.byteSize || 0) / 1024));
     const game = this.creatorGame;
@@ -346,7 +348,7 @@ export class CartridgePlayView {
             <div class="control-bar-header">
               <div class="player-title-row">
                 <h1 class="player-game-title"><bdi>${safeTitle}</bdi></h1>
-                <span class="player-category-chip player-tool-chip">${escapeHtml(this.starter ? i18n.t(`remix.${this.starter.kind}`) : game ? cp('made_with', { tool: toolLabel(game.tool) }) : cp('private_chip'))}</span>
+                <span class="player-category-chip player-tool-chip">${escapeHtml(this.starter ? i18n.t(`remix.${this.starter.kind}`) : game ? cp('made_with', { tool: toolLabel(game.tool) }) : this.isSavedLocally ? cp('private_chip') : i18n.t('creator.state_unlisted'))}</span>
                 ${game && game.pickedAt ? `<span class="player-category-chip player-stars-chip player-pick-chip">★ ${escapeHtml(i18n.t('creator.picked'))}</span>` : ''}
                 ${this._jamChip(game)}
                 ${!game || isOwner ? `<span class="player-category-chip">${kb} KB</span>` : ''}

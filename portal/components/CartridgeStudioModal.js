@@ -25,7 +25,9 @@ import {
   exportCartridgeFile,
   parseCartridgeFile,
   exportVaultBackup,
-  restoreVaultBackup
+  restoreVaultBackup,
+  isOwnDraftName,
+  isNobody
 } from '../cartridge/cartridgeVault.js';
 import { saveSlotFor } from '../cartridge/browserStandIns.js';
 import { StorageVault } from '../utils/storageEngine.js';
@@ -44,7 +46,6 @@ import {
 const st = (key, params) => i18n.t(`studio.${key}`, params);
 
 /** Stored author names that only mean "made in this browser". */
-const isPlaceholderAuthor = (name) => !name || /^(Local|Imported) Creator$/i.test(String(name).trim());
 
 /** A toolkit card's tag or description, translated when the link has an id we know. */
 function toolkitText(tool, field) {
@@ -157,7 +158,7 @@ export class CartridgeStudioModal {
           const kb = Math.max(1, Math.round((cart.byteSize || cart.html?.length || 0) / 1024));
           const safeId = escapeAttribute(cart.id);
           const safeTitle = escapeHtml(cart.title);
-          const safeAuthor = escapeHtml(isPlaceholderAuthor(cart.author) ? st('by_you') : cart.author);
+          const safeAuthor = escapeHtml(isOwnDraftName(cart.author) ? st('by_you') : isNobody(cart.author) ? st('by_link') : cart.author);
           return `
             <div class="byog-vault-item" role="listitem" data-cart-id="${safeId}">
               <div class="byog-vault-item-main">

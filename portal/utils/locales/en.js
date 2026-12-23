@@ -1025,6 +1025,7 @@ export default {
     "persist_off": "Download a backup now and then",
     "empty": "No games saved here yet. Drop one above, or play the 3D demo.",
     "by_you": "Made by you",
+    "by_link": "Came by a link",
     "play": "Play",
     "share": "Share",
     "export": "Backup",
