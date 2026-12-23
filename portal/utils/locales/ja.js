@@ -689,6 +689,7 @@ export default {
     "following": "フォロー中",
     "follow_done": "{name}の新作がホームの先頭に出るようになりました。",
     "follow_undone": "{name}のフォローをやめました。",
+    "following_title": "フォロー中の作者",
     "following_empty": "フォロー中の作者のゲームはまだギャラリーにありません。",
     "filter_prompts": "プロンプトあり",
     "prompt_shared": "プロンプト公開",

@@ -489,8 +489,13 @@
 
   /* Beside "by <maker>" on a game's page. */
   .follow-chip {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
     min-height: 28px;
-    padding: 0 12px;
+    padding: 2px 12px;
+    text-decoration: none;
+    overflow-wrap: anywhere;
     font: inherit;
     font-size: 0.8rem;
     font-weight: 700;

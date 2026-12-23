@@ -695,6 +695,7 @@ export default {
     "following": "Following",
     "follow_done": "New games by {name} will come first on your home page.",
     "follow_undone": "You no longer follow {name}.",
+    "following_title": "Makers you follow",
     "following_empty": "No games in the gallery yet from the makers you follow.",
     "filter_prompts": "With prompt",
     "prompt_shared": "Prompt shared",

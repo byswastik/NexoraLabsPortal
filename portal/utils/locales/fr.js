@@ -691,6 +691,7 @@ export default {
     "following": "Suivi",
     "follow_done": "Les nouveaux jeux de {name} passeront en premier sur ta page d'accueil.",
     "follow_undone": "Tu ne suis plus {name}.",
+    "following_title": "Créateurs que tu suis",
     "following_empty": "Pas encore de jeu dans la galerie parmi les créateurs que tu suis.",
     "filter_prompts": "Avec prompt",
     "prompt_shared": "Prompt partagé",

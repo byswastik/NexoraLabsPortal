@@ -689,6 +689,7 @@ export default {
     "following": "تتابعه",
     "follow_done": "ستظهر ألعاب {name} الجديدة أولًا في صفحتك الرئيسية.",
     "follow_undone": "لم تعد تتابع {name}.",
+    "following_title": "من تتابعهم",
     "following_empty": "لا توجد ألعاب في المعرض بعد ممن تتابعهم.",
     "filter_prompts": "مع الطلب",
     "prompt_shared": "الطلب متاح",

@@ -689,6 +689,7 @@ export default {
     "following": "Takiptesin",
     "follow_done": "{name} yeni oyun çıkardığında ana sayfanda en önde görünecek.",
     "follow_undone": "{name} artık takibinde değil.",
+    "following_title": "Takip ettiklerin",
     "following_empty": "Takip ettiklerinden galeride henüz oyun yok.",
     "filter_prompts": "İstemli",
     "prompt_shared": "İstem paylaşıldı",

@@ -691,6 +691,7 @@ export default {
     "following": "Du folgst",
     "follow_done": "Neue Spiele von {name} stehen ab jetzt vorn auf deiner Startseite.",
     "follow_undone": "Du folgst {name} nicht mehr.",
+    "following_title": "Denen du folgst",
     "following_empty": "Von denen, denen du folgst, ist noch kein Spiel in der Galerie.",
     "filter_prompts": "Mit Prompt",
     "prompt_shared": "Prompt geteilt",
