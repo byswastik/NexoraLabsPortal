@@ -39,6 +39,7 @@ export const SCENES = {
     ['stage-1', 'window.startGame();', 2200],
     ...range([1, 2, 3, 4], (s) => [`stage-${s + 1}`, `window.startGame(); ${wait(500)} stagesCleared = ${s}; position = (${s} * STAGE_SEGMENTS + 260) * SEGMENT_LENGTH; speed = 280;`, 1400]),
     ['finish', `window.startGame(); ${wait(500)} stagesCleared = STAGES - 1; distanceTraveled = 48200; position = (NUM_SEGMENTS - 90) * SEGMENT_LENGTH; speed = 340;`, 6500],
+    ['garage', `driftCredits = 640; window.openShop();`, 900],
     ['builder', `document.getElementById('track-builder-btn').click(); ${wait(500)} document.querySelectorAll('.tb-seq-pill')[3]?.click();`, 900],
     // a track from the builder with a steep drop and no finish piece: it still needs a gate and a road beyond it
     ['own-track', `builderPieces = [1, 4, 7, 5, 8, 3]; window.raceCustomTrack(); ${wait(500)} position = 660 * SEGMENT_LENGTH; speed = 240;`, 1400],
@@ -50,6 +51,7 @@ export const SCENES = {
   ],
   'draw-to-smash': [
     ...range([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], (i) => [`level-${i + 1}`, `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(${i});`, 1400]),
+    ['levels', `unlockedLevels = 9; openLevelSelect();`, 900],
     ['hint', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(3); hint.misses = 2; showHint();`, 2600],
     // the level builder with its sample on the table and a slanted plank picked, then that level being played
     ['builder', `document.getElementById('btn-open-builder').click(); pbReplace(PB_SAMPLE); pbPicked = 2; pbRotate();`, 900],
@@ -61,6 +63,7 @@ export const SCENES = {
   'pixel-gridiron': range([1, 3, 5], (w) => [`week-${w + 1}`, `startGame(); seasonWeek = ${w}; restartGame(); ballYardline = 62;`, 1600, ['Space']]),
   'neon-chess': [
     ['puzzle', `startGame('puzzle'); ${wait(300)} loadChessPuzzle(4);`, 1200],
+    ['promotion', `startGame('2p'); ${wait(700)} board = new Array(64).fill(0); board[60] = WHITE | KING; board[4] = BLACK | KING; board[8] = WHITE | PAWN; castlingRights = { white: { k: false, q: false }, black: { k: false, q: false } }; onSquareInteracted(8); ${wait(250)} onSquareInteracted(0);`, 900],
     ['menu', `startGame('ai'); ${wait(500)} openMenu(false);`, 900],
     ['mate', `startGame('2p'); ${wait(700)} for (const [a, b] of [[53, 45], [12, 28], [54, 38], [3, 39]]) { onSquareInteracted(a); ${wait(250)} onSquareInteracted(b); ${wait(900)} }`, 3200]
   ],
@@ -70,7 +73,8 @@ export const SCENES = {
   ],
   'laser-path': [
     ...range([5, 11, 17, 23], (i) => [`level-${i + 1}`, `startRun(${i}, false);`, 1300]),
-    ['endless', `startRun(0, true);`, 1300]
+    ['endless', `startRun(0, true);`, 1300],
+    ['levels', `document.getElementById('levelsBtn').click();`, 900]
   ],
   'cyber-rogue': [
     ...range([3, 6, 10], (n) => [`floor-${n}`, `window.startGame(); floorNumber = ${n}; score = ${n * 640}; generateFloor(${n}); updateHUD();`, 1800]),
@@ -85,8 +89,8 @@ export const SCENES = {
   'synthwave-tennis': range([1, 3, 5], (k) => [`tour-${k + 1}`, `setMode('tour'); tourStep = ${k}; startMatch();`, 2600]),
   'cyber-drifter-2099': range(['alpine', 'harbor', 'vineyard', 'salt', 'docks'], (id) => [id, `selectCircuit('${id}'); startGame({ countdown: true });`, 6200, ['ArrowUp']]),
   'quantum-pinball': [['multiball', `startGame(); ${wait(3800)} score = 184300; spawnMultiball();`, 900]],
-  'stickman-rope': range([2, 4, 6, 8], (n) => [`stage-${n}`, `startRun(); ${wait(300)} stage = ${n}; const at = player.x; for (let x = at; x < ${(n - 1) * 2500 + 700}; x += 1200) streamWorldAhead(x + 3500); player.x = ${(n - 1) * 2500 + 700}; player.y = 260; player.vx = 420; player.vy = -160;`, 420]),
-  'water-sort': range([14, 45, 90, 120], (n) => [`level-${n}`, `startLevel(${n}); setBodyState(false); document.querySelectorAll('.title-screen, #startScreen').forEach((e) => e.classList.remove('active'));`, 1700]),
+  'stickman-rope': [['outfits', `document.getElementById('btn-wardrobe').click();`, 900], ...range([2, 4, 6, 8], (n) => [`stage-${n}`, `startRun(); ${wait(300)} stage = ${n}; const at = player.x; for (let x = at; x < ${(n - 1) * 2500 + 700}; x += 1200) streamWorldAhead(x + 3500); player.x = ${(n - 1) * 2500 + 700}; player.y = 260; player.vx = 420; player.vy = -160;`, 420])],
+  'water-sort': [['levels', `maxUnlockedLevel = 23; openLevelSelect();`, 900], ...range([14, 45, 90, 120], (n) => [`level-${n}`, `startLevel(${n}); setBodyState(false); document.querySelectorAll('.title-screen, #startScreen').forEach((e) => e.classList.remove('active'));`, 1700])],
   'word-block': [
     ['level-8', `startNewGame(); ${wait(500)} score = 5200; puzzleLevel = 7; gameState = 'LEVEL_CLEAR'; nextLevel();`, 1800]
   ]
