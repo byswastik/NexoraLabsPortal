@@ -19,6 +19,7 @@ import { initConsentManager } from './components/ConsentBanner.js';
 import { i18n } from './utils/i18n.js';
 import { GamepadNavigation } from './components/GamepadNavigation.js';
 import { learnKeyLayout } from './utils/keyLayout.js';
+import { listenToOtherTabs } from './utils/otherTabs.js';
 import { getPortalHostAudioContext, synthDrone, playConsoleBeep } from './utils/audioSynth.js';
 import { analytics } from './utils/analytics.js';
 import { FocusTrap, announcer, isWriting } from './utils/a11y.js';
@@ -250,7 +251,8 @@ function initBadges() {
   AchievementsManager.syncAutomaticAchievements({ quiet: true });
   newHeroes();
   let timer = 0;
-  const soon = () => {
+  const soon = (e) => {
+    if (e?.detail?.elsewhere) return; // the tab it happened in gives the badge
     clearTimeout(timer);
     timer = setTimeout(() => {
       AchievementsManager.syncAutomaticAchievements();
@@ -574,6 +576,7 @@ function boot() {
   // Initialize Spatial Gamepad Navigation for 10-foot couch & console browsing (DEF-27-01)
   window.gamepadNav = new GamepadNavigation(router);
   learnKeyLayout();
+  listenToOtherTabs();
   window.gamepadNav.init();
 
   // Defer heavy non-critical overlays to idle callback (DEF-BOOT-04)

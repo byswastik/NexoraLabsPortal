@@ -691,6 +691,8 @@ export class HomeView {
 
     this._onFavoritesUpdated = () => this._refreshFavoritesShelf();
     window.addEventListener('nexora_favorites_updated', this._onFavoritesUpdated);
+    this._onRecentUpdated = () => this._refreshRecentShelf();
+    window.addEventListener('nexora_recent_updated', this._onRecentUpdated);
 
     this._bindLoadMore();
 
@@ -911,6 +913,22 @@ export class HomeView {
     });
   }
 
+  /** A game opened in another tab joins "Jump back in" here too. */
+  _refreshRecentShelf() {
+    const shelf = document.getElementById('shelf-recent');
+    const track = document.getElementById('shelf-recent-track');
+    if (!shelf || !track) return;
+    let ids = [];
+    try { ids = JSON.parse(localStorage.getItem('nexora_recent_games') || '[]'); } catch (_) {}
+    const games = (Array.isArray(ids) ? ids : []).map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
+    if (!games.length) return;
+    track.innerHTML = games.map(g => renderResumeTile(g)).join('');
+    const badge = document.getElementById('shelf-recent-badge');
+    if (badge) badge.textContent = games.length;
+    shelf.classList.remove('hidden');
+    shelf.parentElement?.classList.remove('hidden');
+  }
+
   _refreshFavoritesShelf() {
     const shelf = document.getElementById('shelf-favorites');
     const track = document.getElementById('shelf-fav-track');
@@ -957,6 +975,7 @@ export class HomeView {
     }
     if (this._onFavoritesUpdated) {
       window.removeEventListener('nexora_favorites_updated', this._onFavoritesUpdated);
+      window.removeEventListener('nexora_recent_updated', this._onRecentUpdated);
       this._onFavoritesUpdated = null;
     }
     thumbnailDecoder.clear();

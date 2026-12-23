@@ -354,6 +354,13 @@ export function initHeader(routerInstance) {
   if (window._nexoraQuestUpdateHandler) {
     window.removeEventListener('nexora_quests_updated', window._nexoraQuestUpdateHandler);
   }
+  // The level in the corner goes up with the player, not with the next visit
+  if (window._nexoraHeaderLevelHandler) window.removeEventListener('nexora_xp_updated', window._nexoraHeaderLevelHandler);
+  window._nexoraHeaderLevelHandler = () => {
+    const label = document.querySelector('.vault-lvl-label');
+    if (label) label.textContent = `${i18n.t('header.lvl')} ${XPManager.getCurrentRank().level}`;
+  };
+  window.addEventListener('nexora_xp_updated', window._nexoraHeaderLevelHandler);
   window._nexoraQuestUpdateHandler = updateQuestNotificationDot;
   window.addEventListener('nexora_quests_updated', window._nexoraQuestUpdateHandler);
 

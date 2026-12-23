@@ -3552,6 +3552,34 @@ document.addEventListener('fullscreenchange', tell); tell();
       } finally { await ctx.close(); }
     });
 
+    await step('Two tabs: what is played in one shows in the other, and the level in the corner goes up at once', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, serviceWorkers: 'block' });
+      try {
+        const home = await ctx.newPage();
+        watchPage(home, 'tab one', []);
+        await home.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        const level = (p) => p.locator('.vault-lvl-label').first().innerText();
+        const recent = () => home.locator('#shelf-recent:not(.hidden) #shelf-recent-track').innerText().catch(() => '');
+        const [was, before] = [await level(home), await recent()];
+        const play = await ctx.newPage();
+        watchPage(play, 'tab two', []);
+        await play.goto(`${ORIGIN}/game/water-sort`, { waitUntil: 'networkidle' });
+        await play.click('#ctrl-favorite-btn');
+        const game = await builtInFrame(play, 'water-sort');
+        await game.waitForFunction(() => window.NexoraSDK?._gameReadySent, null, { timeout: 15000 });
+        await game.evaluate(() => { window.NexoraSDK.gameplayStart(); window.NexoraSDK.gameOver({ score: 4000 }); });
+        await play.waitForTimeout(1500);
+        const [here, there] = [await level(play), await level(home)];
+        const after = await recent();
+        const kept = await home.locator('#shelf-favorites:not(.hidden) #shelf-fav-track').innerText().catch(() => '');
+        const mark = await play.evaluate(() => JSON.parse(localStorage.getItem('nexora_progression_ledger') || '{}').xp);
+        expect(!before && /Color Fluid Lab/i.test(after), `"Jump back in" says "${after}" after a game in another tab`);
+        expect(/Color Fluid Lab/i.test(kept), `the saved shelf says "${kept}"`);
+        expect(here === there, `level ${here} in the tab that played, ${there} in the other; ${mark} XP`);
+        return `${was} to ${there} with ${mark} XP`;
+      } finally { await ctx.close(); }
+    });
+
     await step('Small laptop and large monitor: the game and its bar fill the first screen', async () => {
       const seen = [];
       for (const [name, width, height] of [['laptop', 1366, 625], ['full-hd', 1920, 950], ['large', 2560, 1300]]) {

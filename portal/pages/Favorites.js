@@ -142,6 +142,9 @@ export class FavoritesView {
         grid.innerHTML = readSavedGames().length ? '' : this._renderEmptyState();
         const loadMore = document.querySelector('.load-more-wrapper');
         if (loadMore) loadMore.remove();
+      } else if (e.detail?.elsewhere) {
+        grid.innerHTML = favGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('');
+        initGameCards(grid);
       } else if (e.detail && !e.detail.isFavorite) {
         const rawId = String(e.detail.gameId || '');
         const escapedId = (typeof CSS !== 'undefined' && typeof CSS.escape === 'function')
