@@ -6,7 +6,7 @@ import { validateCartridgeHtml } from '../cartridge/cartridgeValidator.js';
 import { friendlyError } from '../utils/friendlyErrors.js';
 import { i18n } from '../utils/i18n.js';
 import { foreignScripts } from '../../shared/page-links.js';
-import { GameProblem, prepareGame, readFiles } from './prepareGame.js';
+import { GameProblem, leftOut, prepareGame, readFiles } from './prepareGame.js';
 
 const NO_NAME = /^(?:index|game|app|main|script|page|component|untitled|download|code|src|project|new ?folder|artifact)(?:[ _-]?\(?\d+\)?)?$/i;
 
@@ -49,7 +49,9 @@ export async function takeGame({ text, files }, fallbackTitle) {
   try {
     const list = files ? await readFiles(files) : null;
     const made = await prepareGame(list ? { files: list } : { text });
-    const tool = toolOf(list ? list.filter((f) => typeof f.text === 'string').map((f) => f.text).join('\n') : String(text || ''));
+    const code = list ? list.filter((f) => typeof f.text === 'string').map((f) => f.text).join('\n') : String(text || '');
+    const tool = toolOf(code);
+    const gap = leftOut(code);
     // A key left in the code would go out to every player, and can do nothing here anyway
     let hadKey = false;
     const bare = made.html.replace(SECRET_KEY, (all, quote, at) => {
@@ -63,6 +65,7 @@ export async function takeGame({ text, files }, fallbackTitle) {
     const foreign = foreignScripts(check.sanitizedHtml)[0];
     if (foreign) throw new GameProblem('needs_library', { name: foreign.replace(/[?#].*$/, '').split('/').pop().replace(/(?:\.min)?\.js$/, '') || foreign.split('/')[2] });
     const notes = [
+      gap && i18n.t('creator.left_out', { line: gap }),
       hadKey && i18n.t('creator.key_removed'),
       AI_SERVICE.test(bare) && i18n.t('creator.ai_service'),
       GAME_SERVER.test(check.sanitizedHtml) && i18n.t('creator.own_server'),

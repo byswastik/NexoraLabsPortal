@@ -72,6 +72,27 @@ const kindOf = (block) => {
   return LANG_EXT[block.lang] || extension(block.name) || (/^\s*(?:import|export|const|let|var|function|class|\/\/|\/\*|['"]use)/.test(block.code) ? 'js' : '');
 };
 
+/**
+ * A page that ran out of room and went on in the next answer, made whole. The second part mostly
+ * begins with the line the first one broke off in, or with a few lines given again.
+ */
+function joinParts(blocks) {
+  const out = [];
+  for (const block of blocks) {
+    const page = out[out.length - 1];
+    if (!page || !looksLikeHtml(page.code) || !stopsHalfway(page.code) || /^\s*<(?:!doctype|html)\b/i.test(block.code)) {
+      out.push({ ...block });
+      continue;
+    }
+    const had = page.code.trimEnd().split('\n');
+    const broke = had[had.length - 1].trim();
+    const more = block.code.split('\n');
+    const again = more.slice(0, 12).findIndex((line) => broke.length > 3 && line.trim().startsWith(broke));
+    page.code = [...(again < 0 ? had : had.slice(0, -1)), ...more.slice(Math.max(0, again))].join('\n');
+  }
+  return out;
+}
+
 /** Files out of a pasted text: usually one, several when the answer spells out several. */
 function filesFromText(text) {
   const clean = text.replace(/^\uFEFF/, '').trim();
@@ -80,7 +101,7 @@ function filesFromText(text) {
   if (component) return [{ name: `App.${component}`, text: clean }];
   if (looksLikeHtml(clean) && !notFor) return [{ name: 'index.html', text: clean.replace(/(<\/html>)\s*(?:`{3}[\s\S]*)?$/i, '$1') }];
   if (notFor && !/(?:`{3}|~{3})/.test(clean)) throw new GameProblem('other_language', { name: notFor });
-  const blocks = /(?:`{3}|~{3})/.test(clean) ? codeBlocks(clean).map((b) => ({ ...b, ext: kindOf(b) })).filter((b) => b.ext) : [];
+  const blocks = /(?:`{3}|~{3})/.test(clean) ? joinParts(codeBlocks(clean)).map((b) => ({ ...b, ext: kindOf(b) })).filter((b) => b.ext) : [];
   if (blocks.length) {
     const pages = blocks.filter((b) => b.ext === 'html');
     const longest = (list) => list.reduce((a, b) => (b.code.length > a.code.length ? b : a));
@@ -265,6 +286,26 @@ export function localLinks(html) {
  * @returns {Promise<{ html: string, title: string }>} the game as one HTML file, and a name for it
  *   when the code itself gives one. Throws GameProblem with a sentence for the maker.
  */
+/** An answer that ran out of room ends inside a script, which a browser then drops without a word. */
+export function stopsHalfway(page) {
+  const code = page.toLowerCase();
+  return ['script', 'style'].some((tag) => code.lastIndexOf(`<${tag}`) > code.lastIndexOf(`</${tag}`));
+}
+
+const LEFT_OUT = [
+  /(?:\/\/|\/\*|<!--|\{\/\*)\s*(?:\.{3}|…)\s*\(?(?:the |your |all )?(?:rest|remaining|existing|previous|other|same|unchanged|keep)\b[^\n]{0,90}/i,
+  /(?:\/\/|\/\*|<!--|\{\/\*)\s*\[?\(?(?:the |your |all )?(?:rest of|remaining|existing|previous|original)\b[^\n]{0,50}\b(?:unchanged|(?:stays?|remains?) (?:the same|as is|as before)|goes here|same as before|as before)[^\n]{0,30}/i
+];
+
+/** "// ... rest of the code stays the same": the tool gave a part and meant the whole. */
+export function leftOut(code) {
+  for (const re of LEFT_OUT) {
+    const line = re.exec(code)?.[0];
+    if (line) return line.replace(/\*\/\}?|-->/g, '').trim().slice(0, 70);
+  }
+  return '';
+}
+
 export async function prepareGame({ text, files }) {
   let all = files;
   if (all && all.length === 1 && typeof all[0].text === 'string' && !/\.(?:jsx|tsx|ts|mjs)$/i.test(all[0].name)) {
@@ -272,6 +313,7 @@ export async function prepareGame({ text, files }) {
     all = null;
   }
   if (!all) all = filesFromText(String(text ?? ''));
+  if (all.some((f) => /\.html?$/i.test(f.name) && typeof f.text === 'string' && stopsHalfway(f.text))) throw new GameProblem('cut_off');
   const page = all.length === 1 && /\.html?$/i.test(all[0].name) ? all[0].text : null;
   if (page !== null && !NEEDS_BUILD.test(page) && !localLinks(page).some((l) => /\.(?:m?js|jsx|tsx?|css)$/i.test(l))) {
     return { html: page, title: '' };

@@ -567,6 +567,8 @@ async function run() {
       await status.waitFor({ timeout: 12000 });
       const words = await status.innerText();
       expect(/Python/.test(words) && /one HTML file/.test(words), words);
+      await page.setInputFiles('#byog-hero-file', { name: 'dig.html', mimeType: 'text/html', buffer: Buffer.from('<!DOCTYPE html><html><head><title>Dig</title></head><body><canvas></canvas><script>\nfunction draw() {') });
+      await status.filter({ hasText: 'was cut off' }).waitFor({ timeout: 12000 });
       return words;
     });
 

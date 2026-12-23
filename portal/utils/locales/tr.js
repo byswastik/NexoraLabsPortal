@@ -630,6 +630,8 @@ export default {
     "many_pages": "Bu oyun ikinci bir sayfada, {name}, devam ediyor; burada ise bir oyun tek sayfadır. Yapay zekâ aracına şunu söyle: “Her şeyi tek bir HTML dosyasına koy.”",
     "needs_file": "Oyun {name} dosyasını istiyor ama o eksik. Bütün dosyaları birden ya da .zip dosyasını bırak.",
     "code_broken": "Kod {line}. satırda bozuluyor. Yarıda kesilmiş olabilir: yapay zekândan dosyanın tamamını yeniden iste.",
+    "cut_off": "Kod yarıda kesiliyor, yani yanıt eksik geldi. Yapay zekâ aracına yaz: “Bana dosyanın tamamını yeniden ver.” Yanıt parça parça gelirse hepsini birlikte yapıştır.",
+    "left_out": "Yapay zekân bazı bölümleri atlamış gibi: {line}. Oyun çalışmazsa hiçbir şeyi kısaltmadan dosyanın tamamını iste.",
     "bad_zip": "Bu .zip açılamadı. Paketi aç ve dosyaları bırak.",
     "too_big": "Bu, tek bir oyun için çok fazla. Oyuna gerekmeyenleri çıkar.",
     "ai_service": "Bu oyun çalışırken bir yapay zekâ hizmetine soru soruyor. O kısım burada çalışmaz.",

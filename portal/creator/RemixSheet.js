@@ -6,6 +6,7 @@
  */
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
+import { showToast } from '../components/Toast.js';
 import { copyText } from '../utils/clipboard.js';
 import { downloadText } from '../utils/download.js';
 import { saveCartridge } from '../cartridge/cartridgeVault.js';
@@ -165,6 +166,7 @@ export class RemixSheet {
         remixOf: own ? this.game.remixOf : this.game.id ? { id: this.game.id, title, author: this.game.author } : null
       });
       this.close();
+      if (made.note) showToast(made.note);
       this.onReady(saved.id);
     } catch (err) {
       this._status(err?.message || i18n.t('creator.not_playable'), 'error');

@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { zipped } from './lib/zip.js';
-import { prepareGame, readFiles } from '../portal/creator/prepareGame.js';
+import { leftOut, prepareGame, readFiles } from '../portal/creator/prepareGame.js';
 import { loadCompiler } from '../portal/creator/buildComponents.js';
 import { buildGame, iconFor, loadBabel, loadIcons } from '../portal/creator/buildGame.js';
 import { SHIMS } from '../portal/creator/buildShims.js';
@@ -721,6 +721,21 @@ await check('the four starters are whole games that fit into a chat and pass the
   }
   assert.equal(starterFor('starter-none'), null);
   assert.equal(starterFor('cart-cave-bat-1'), null);
+});
+
+await check('an answer that was cut off, or that leaves parts out, is not taken for a whole game', async () => {
+  const page = '<!DOCTYPE html><html><head><title>Dig</title><style>b{}</style></head><body><canvas></canvas><script>\nconst a = "<script";\nfunction draw() {';
+  await assert.rejects(prepareGame({ text: page }), { code: 'cut_off' });
+  await assert.rejects(prepareGame({ text: `Here you go:\n\`\`\`html\n${page}` }), { code: 'cut_off' });
+  assert.ok((await prepareGame({ text: `${page}}\n</script></body></html>` })).html.includes('draw'));
+  const two = async (second) => (await prepareGame({ text: `Here:\n\`\`\`html\n${page}\n  board.fillSt\n\`\`\`\n\nContinue\n\n\`\`\`${second}\n}\n</script></body></html>\n\`\`\`` })).html;
+  assert.ok((await two("html\n  board.fillStyle = 'red';")).includes("function draw() {\n  board.fillStyle = 'red';\n}\n</script>"));
+  assert.ok((await two("javascript\nfunction draw() {\n  board.fillStyle = 'red';")).includes("  board.fillStyle = 'red';\n}\n</script>"));
+  const gaps = ['// ... rest of the code remains the same', '/* … existing styles … */', '<!-- ... keep the same head ... -->', '// [Previous functions stay the same]', '// Rest of your game loop goes here', '// ...(remaining code unchanged)...'];
+  assert.deepEqual(gaps.map((g) => Boolean(leftOut(`let a;\n${g}\nlet b;`))), gaps.map(() => true));
+  const whole = ['// the rest of the pieces fall', 'const x = [...rest];', '// ...', '// keep the same speed on every screen', '// existing gems glow', 'f(...existing, 1)', '// Remaining time in seconds', '/* previous position of the ball */'];
+  assert.deepEqual(whole.filter((w) => leftOut(`let a;\n${w}\nlet b;`)), []);
+  for (const { id } of STARTERS) assert.equal(leftOut(fs.readFileSync(path.join(root, `public/starters/${id}.txt`), 'utf8')), '');
 });
 
 await check('a change to my own draft keeps its name and names nobody', () => {
