@@ -59,7 +59,10 @@ async function shot(page, name, { fullPage = false } = {}) {
 async function step(name, fn) {
   const started = Date.now();
   try {
-    const note = await fn();
+    // A browser that never answers would eat the whole hour, and with it every later step's result
+    const limit = ENGINE === 'chromium' ? 10 : 3;
+    let bell;
+    const note = await Promise.race([fn(), new Promise((_, no) => { bell = setTimeout(() => no(new Error(`no end after ${limit} minutes`)), limit * 60_000); })]).finally(() => clearTimeout(bell));
     results.push({ name, ok: true, note: note || '' });
     log(`PASS  ${name}${note ? `  (${note})` : ''}  [${Date.now() - started}ms]`);
   } catch (err) {
