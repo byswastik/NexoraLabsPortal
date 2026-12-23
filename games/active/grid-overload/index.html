@@ -4054,22 +4054,26 @@
     if (S.cauFade < 1) S.cauFade = Math.min(1, S.cauFade + 0.02);
     const cg = S.cauCtx || (S.cauCtx = cau.getContext('2d'));
     if (!cg) return;
-    const speed = reduceMotion ? 1.2 : 3;
-    const fpos = (t * speed) % CAU_FRAMES;
-    const fa = Math.floor(fpos), fb = (fa + 1) % CAU_FRAMES, fr = fpos - fa;
-    cg.setTransform(1, 0, 0, 1, 0, 0);
-    cg.globalCompositeOperation = 'source-over';
-    cg.globalAlpha = 1;
-    cg.clearRect(0, 0, CAU_N, CAU_N);
-    cg.globalCompositeOperation = 'lighter';
-    cg.globalAlpha = 1 - fr;
-    if (frames[fa] && frames[fa].width) cg.drawImage(frames[fa], 0, 0);
-    cg.globalAlpha = fr;
-    if (frames[fb] && frames[fb].width) cg.drawImage(frames[fb], 0, 0);
-    cg.globalAlpha = 1;
-    cg.globalCompositeOperation = 'source-over';
+    // The light changes slowly, so its picture is mixed on every other frame
+    if ((S.cauTick = (S.cauTick || 0) + 1) % 2 || S.cauFade < 1) {
+      const speed = reduceMotion ? 1.2 : 3;
+      const fpos = (t * speed) % CAU_FRAMES;
+      const fa = Math.floor(fpos), fb = (fa + 1) % CAU_FRAMES, fr = fpos - fa;
+      cg.setTransform(1, 0, 0, 1, 0, 0);
+      cg.globalCompositeOperation = 'source-over';
+      cg.globalAlpha = 1;
+      cg.clearRect(0, 0, CAU_N, CAU_N);
+      cg.globalCompositeOperation = 'lighter';
+      cg.globalAlpha = 1 - fr;
+      if (frames[fa] && frames[fa].width) cg.drawImage(frames[fa], 0, 0);
+      cg.globalAlpha = fr;
+      if (frames[fb] && frames[fb].width) cg.drawImage(frames[fb], 0, 0);
+      cg.globalAlpha = 1;
+      cg.globalCompositeOperation = 'source-over';
+    }
     ctx.globalCompositeOperation = 'lighter';
-    for (let layer = 0; layer < 2; layer++) {
+    const layers = window.NexoraSDK && NexoraSDK.lightPicture ? 1 : 2; // a weak phone skips the faint second one
+    for (let layer = 0; layer < layers; layer++) {
       const size = layer ? CAU_WORLD * 1.41 : CAU_WORLD;
       const ox = layer ? -t * 5 : t * 7, oy = layer ? t * 6 : t * 4;
       ctx.globalAlpha = Math.min(0.5, (layer ? 0.1 : 0.26) * sea.cau) * S.cauFade;

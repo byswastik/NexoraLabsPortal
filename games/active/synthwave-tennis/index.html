@@ -2881,7 +2881,7 @@ function drawCourt(surf) {
 
   // Floodlight pool on the court
   const mid = project(camera.x * 0.3, 0, NET_Z - 100);
-  if (mid.scale) {
+  if (mid.scale && !(window.NexoraSDK && NexoraSDK.lightPicture)) { // a weak phone goes without this faint light
     const R = Math.max(width, height) * 0.7;
     const pool = ctx.createRadialGradient(mid.x, mid.y, 0, mid.x, mid.y, R);
     pool.addColorStop(0, 'rgba(255, 244, 220, 0.16)');

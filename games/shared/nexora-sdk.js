@@ -4967,6 +4967,9 @@
         || /[?&]preview=1(?:&|$)/.test((window.location && window.location.search) || '');
     }
 
+    /** True on a phone that stayed slow with fewer pixels: games may leave out a faint layer. */
+    get lightPicture() { return this._dprCap > 0 && this._dprCap <= 1.25; }
+
     /** Pixels per point at most; 0 lifts the limit. Kept for the tab, so the next game starts right. */
     _setSharpness(cap) {
       this._dprCap = cap;

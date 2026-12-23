@@ -67,7 +67,7 @@ const MUTATION_SPECS = [
   {
     name: 'MUT-07: NexoraSDK HiDPI DPR Clamp Enforcement',
     file: 'games/shared/nexora-sdk.js',
-    original: 'const dpr = Math.max(1, Math.min(rawDpr, maxDpr));',
+    original: 'const dpr = Math.max(1, Math.min(rawDpr, maxDpr, this._dprCap || 9));',
     mutated: 'const dpr = rawDpr;',
     testCmd: ['scripts/test-domain07-hidpi.js']
   },
