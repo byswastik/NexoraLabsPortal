@@ -121,11 +121,13 @@ export const STAND_INS_SCRIPT = `<script>
 
   // What goes wrong in the game, for the person who made it. Three are enough to know.
   var problems = 0;
+  // Browsers count lines in a page like this one from different places: this line says from where.
+  var here = Number((/:(\\d+):\\d+\\)?\\s*$/m.exec(String(new Error('line').stack)) || [])[1]) || 0; /*nexora-line*/
   function problem(message, line) {
     message = String(message || '').slice(0, 300);
-    if (!message || problems >= 3 || /ResizeObserver loop|^Script error/.test(message)) return;
+    if (!message || problems >= 3 || /ResizeObserver loop/.test(message)) return;
     problems += 1;
-    tell('NEXORA_CARTRIDGE_PROBLEM', { message: message, line: Number(line) || 0 });
+    tell('NEXORA_CARTRIDGE_PROBLEM', { message: message, line: Number(line) || 0, here: here });
   }
   window.addEventListener('error', function (e) { if (e.message) problem(e.message, e.lineno); });
   window.addEventListener('unhandledrejection', function (e) {
@@ -161,6 +163,9 @@ export const STAND_INS_SCRIPT = `<script>
   showNote(${NOTE_SLOT});
 })();
 </script>`;
+
+/** The line of the frame's first script that knows its own number, see _showProblem() in CartridgePlay.js */
+export const LINE_MARK = '/*nexora-line*/';
 
 /** Where a made game's save is kept: with the saves of the built-in games, so backup and reset know it. */
 export const saveSlotFor = (id) => `made-${String(id).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`.slice(0, 64);

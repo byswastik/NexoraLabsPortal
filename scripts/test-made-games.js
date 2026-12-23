@@ -13,7 +13,7 @@ import { loadBabel, loadIcons } from '../portal/creator/buildGame.js';
 import { SHIMS } from '../portal/creator/buildShims.js';
 import { loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
 import { nameFromFile } from '../portal/creator/takeGame.js';
-import { STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
+import { LINE_MARK, STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
 import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
@@ -277,7 +277,9 @@ await check('an error in the game is passed on, noise is not', () => {
   heard.error({ message: 'Uncaught TypeError: x is null', lineno: 12 });
   heard.unhandledrejection({ reason: Object.assign(new Error('play() failed'), { name: 'NotAllowedError' }) });
   heard.unhandledrejection({ reason: new Error('no level 3') });
-  assert.deepEqual(f.sent.map((m) => m.payload), [{ message: 'Uncaught TypeError: x is null', line: 12 }, { message: 'Error: no level 3', line: 0 }]);
+  const at = STAND_INS_SCRIPT.split('\n').findIndex((l) => l.includes(LINE_MARK)) + 1;
+  assert.equal(f.sent[0].payload.here, at, 'the frame knows on which line it stands');
+  assert.deepEqual(f.sent.map((m) => [m.payload.message, m.payload.line]), [['Uncaught TypeError: x is null', 12], ['Error: no level 3', 0]]);
 });
 
 await check('Claude\'s own storage, cookies and dialogs', async () => {

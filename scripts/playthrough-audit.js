@@ -58,6 +58,7 @@ async function shot(page, name, { fullPage = false } = {}) {
 
 async function step(name, fn) {
   const started = Date.now();
+  const heard = noise.length;
   try {
     // A browser that never answers would eat the whole hour, and with it every later step's result
     const limit = ENGINE === 'chromium' ? 10 : 3;
@@ -68,6 +69,7 @@ async function step(name, fn) {
   } catch (err) {
     results.push({ name, ok: false, note: String(err?.message || err).split('\n')[0] });
     log(`FAIL  ${name}  ${String(err?.message || err).split('\n').slice(0, 3).join(' | ')}`);
+    for (const line of [...new Set(noise.slice(heard))].slice(-12)) log(`      ${line}`);
     // What was on the screen, in every page still open: a time-out alone says little
     for (const context of liveBrowser?.contexts() || []) {
       for (const page of context.pages()) {
@@ -83,12 +85,15 @@ async function step(name, fn) {
 }
 
 let liveBrowser = null;
+// Everything the watched pages complained about, see watchPage()
+const noise = [];
 
 function expect(cond, message) {
   if (!cond) throw new Error(message);
 }
 
-function watchPage(page, label, sink) {
+function watchPage(page, label, list) {
+  const sink = { push: (line) => { noise.push(line); list.push(line); } };
   page.on('console', (msg) => {
     if (msg.type() === 'error') sink.push(`${label} console: ${msg.text().slice(0, 240)}`);
   });
@@ -440,6 +445,7 @@ async function run() {
       await shot(page, 'made-problem');
       await page.click('#cartridge-problem-btn');
       await page.locator('.toast-message').filter({ hasText: 'Paste it into the chat' }).first().waitFor({ timeout: 5000 });
+      // Safari keeps the words of an error in such a frame to itself; only that there was one is known
       if (ENGINE === 'chromium') {
         const copied = await page.evaluate(() => navigator.clipboard.readText());
         expect(copied.includes('null') && copied.includes(code), `the copied words: ${copied}`);
@@ -943,6 +949,7 @@ async function run() {
       // No offline worker here: in Safari's engine its requests pass by the made-up answer below
       const other = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
       const p2 = await other.newPage();
+      watchPage(p2, 'second player', []);
       await p2.goto(`${ORIGIN}/game/quantum-pinball`, { waitUntil: 'networkidle' });
       const theirs = await board(p2);
       await p2.locator('.leaderboard-container').first().scrollIntoViewIfNeeded().catch(() => {});
@@ -1690,22 +1697,27 @@ async function run() {
         await p.waitForTimeout(3500);
         await shot(p, 'phone-offline-game');
         const inGame = p.url();
-        await p.goto(`${ORIGIN}/ar/explore`, { waitUntil: 'domcontentloaded' });
-        await p.waitForTimeout(700);
-        await shot(p, 'phone-offline-ar');
-        expect(await p.locator('html[lang="ar"] #offline-game').count() === 1, `a page never visited does not open the Arabic offline page: ${(await p.locator('body').innerText()).slice(0, 80)}`);
-        await p.locator('#stage').dispatchEvent('pointerdown');
-        await p.waitForTimeout(500);
-        await p.evaluate(() => window.dispatchEvent(new Event('pointerup')));
-        await p.waitForFunction(() => /\d/.test(document.getElementById('said').textContent), null, { timeout: 20000 });
-        await shot(p, 'phone-offline-flight');
+        // Playwright's Firefox cuts the page's line but not the worker's: then the page is simply fetched
+        const workerCut = await p.evaluate(() => fetch(`/no-such-page-${Date.now()}`, { headers: { Accept: 'text/html' } }).then((r) => r.text()).then((t) => t.includes('offline-game'), () => true));
+        expect(workerCut || ENGINE === 'firefox', 'the worker still has a line while the browser is offline');
+        if (workerCut) {
+          await p.goto(`${ORIGIN}/ar/explore`, { waitUntil: 'domcontentloaded' });
+          await p.waitForTimeout(700);
+          await shot(p, 'phone-offline-ar');
+          expect(await p.locator('html[lang="ar"] #offline-game').count() === 1, `a page never visited does not open the Arabic offline page: ${(await p.locator('body').innerText()).slice(0, 80)}`);
+          await p.locator('#stage').dispatchEvent('pointerdown');
+          await p.waitForTimeout(500);
+          await p.evaluate(() => window.dispatchEvent(new Event('pointerup')));
+          await p.waitForFunction(() => /\d/.test(document.getElementById('said').textContent), null, { timeout: 20000 });
+          await shot(p, 'phone-offline-flight');
+        }
         await p.goto(inGame, { waitUntil: 'domcontentloaded' });
         await p.waitForTimeout(3500);
         const frame = p.frames().find(f => f.url().includes('/games/'));
         expect(Boolean(frame), 'the game frame did not load offline');
         const inside = await frame.evaluate(() => document.body ? document.body.children.length : 0).catch(() => 0);
         expect(inside > 0, 'the game frame is empty offline');
-        return `home and game opened offline (${inside} elements in the game)`;
+        return `home and game opened offline (${inside} elements in the game)${workerCut ? '' : '; this browser leaves the worker online'}`;
       } finally {
         await off.close().catch(() => {});
       }
