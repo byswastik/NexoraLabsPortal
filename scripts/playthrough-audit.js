@@ -3552,6 +3552,34 @@ document.addEventListener('fullscreenchange', tell); tell();
       } finally { await ctx.close(); }
     });
 
+    if (ENGINE !== 'webkit') await step('A Windows contrast theme: choices, bars and card edges are still seen, games keep their colors', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, serviceWorkers: 'block', forcedColors: 'active', colorScheme: 'dark' });
+      try {
+        const p = await ctx.newPage();
+        watchPage(p, 'contrast', []);
+        const ground = (sel, n = 0) => p.locator(sel).nth(n).evaluate((el) => getComputedStyle(el).backgroundColor);
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        expect(await p.evaluate(() => matchMedia('(forced-colors: active)').matches), 'the test browser shows no contrast theme');
+        const [on, off] = [await ground('.filter-pills .category-pill-tab.active'), await ground('.filter-pills .category-pill-tab:not(.active)')];
+        expect(on !== off, `the chosen kind looks like the others: ${on}`);
+        const edge = await p.locator('#home-game-grid .game-card').first().evaluate((el) => getComputedStyle(el).borderTopWidth);
+        expect(parseFloat(edge) >= 1, 'a game card has no edge');
+        await shot(p, 'contrast-home');
+        await p.click('#header-quests-badge');
+        await p.waitForTimeout(700);
+        await shot(p, 'contrast-quests');
+        await p.keyboard.press('Escape');
+        await p.goto(`${ORIGIN}/game/word-block`, { waitUntil: 'networkidle' });
+        const game = await builtInFrame(p, 'word-block');
+        const kept = await game.evaluate(() => getComputedStyle(document.documentElement).forcedColorAdjust);
+        expect(kept === 'none', `the game gives up its colors (${kept})`);
+        await shot(p, 'contrast-game');
+        await p.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
+        await shot(p, 'contrast-gallery');
+        return `on ${on}, off ${off}`;
+      } finally { await ctx.close(); }
+    });
+
     await step('A game page by keyboard: full screen, Shift keys, Tab past the game, the share card and the board', async () => {
       const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, serviceWorkers: 'block', acceptDownloads: true });
       try {

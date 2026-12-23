@@ -97,4 +97,42 @@
       scroll-behavior: auto !important;
     }
   }
+
+  /* Windows contrast themes repaint every surface in a handful of system colors: what only a fill said
+     (which choice is on, how full a bar is, where a card ends) is said again in those colors. */
+  @media (forced-colors: active) {
+    :is(button, [role="button"], a, [role="tab"], [role="radio"]):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current="page"], [aria-current="true"], .active) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+      border-color: Highlight;
+    }
+
+    button,
+    .btn-cyber,
+    .btn-filter,
+    .category-pill-tab,
+    .cyber-keycap,
+    .glass-panel,
+    .game-card,
+    .ugc-card,
+    [role="dialog"] {
+      border: 1px solid ButtonBorder;
+    }
+
+    :is(.home-stage-progress, .star-road-bar, .tool-rank-bar, .badge-progress-track, .quest-progress, .lb-stop-track) {
+      border: 1px solid CanvasText;
+    }
+
+    :is(.home-stage-progress-fill, .star-road-bar-fill, .tool-rank-bar span, .badge-progress-fill, .quest-progress .progress-bar, .lb-stop-fill) {
+      forced-color-adjust: none;
+      background: Highlight;
+    }
+
+    :focus-visible,
+    .gamepad-focused {
+      outline: 3px solid Highlight;
+      outline-offset: 2px;
+    }
+  }
 }

@@ -8,6 +8,7 @@ import { GAME_TAGS } from '../metadata/games-db.js';
 import { listingOf, listingSchema, tagLabel } from '../metadata/listing.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
+import { renderMoreToPlay, initMoreToPlay } from '../components/MoreToPlay.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 
@@ -83,6 +84,8 @@ export class TagView {
             <button type="button" id="load-more-btn" class="btn-cyber">${escapeHtml(i18n.t('home.load_more'))}</button>
           </div>
         ` : ''}
+
+        ${tagGames.length <= 6 ? renderMoreToPlay({ exclude: tagGames.map((g) => g.id) }) : ''}
       </div>
     `;
   }
@@ -94,6 +97,7 @@ export class TagView {
     }
 
     initGameCards(document.querySelector('.game-grid'));
+    initMoreToPlay();
 
     const loadMoreBtn = document.getElementById('load-more-btn');
     if (loadMoreBtn) {

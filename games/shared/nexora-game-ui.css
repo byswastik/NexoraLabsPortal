@@ -501,3 +501,9 @@ html[data-pad] .nx-pad-on.nx-pad-on { outline: 3px solid #fff; outline-offset: 4
   transition: opacity 160ms ease-out;
 }
 .nx-veil.is-on { opacity: 1; }
+
+/* A game is a picture: with a Windows contrast theme on, the page around it follows the theme and the
+   game keeps its own colors, or every label would sit on a black box over the canvas. */
+@media (forced-colors: active) {
+  html { forced-color-adjust: none; }
+}
