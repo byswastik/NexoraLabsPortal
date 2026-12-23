@@ -30,14 +30,14 @@ const COLORS = { back: '#2b1d5e', backLow: '#150f2b', rock: '#4b358f', edge: '#8
 const canvas = document.getElementById('game');
 const g = canvas.getContext('2d');
 const H = 600;
-let W = 900, scale = 1, top = 0;
+let W = 900, scale = 1, above = 0;
 function resize() {
   const sharp = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(innerWidth * sharp);
   canvas.height = Math.round(innerHeight * sharp);
   scale = Math.min(canvas.height / H, canvas.width / 640);
   W = canvas.width / scale;
-  top = (canvas.height / scale - H) / 2;
+  above = (canvas.height / scale - H) / 2;
 }
 addEventListener('resize', resize);
 resize();
@@ -157,19 +157,19 @@ function burst(x, y, color) {
 
 // ---------- Drawing ----------
 function draw() {
-  g.setTransform(scale, 0, 0, scale, 0, top * scale);
-  const sky = g.createLinearGradient(0, -top, 0, H + top);
+  g.setTransform(scale, 0, 0, scale, 0, above * scale);
+  const sky = g.createLinearGradient(0, -above, 0, H + above);
   sky.addColorStop(0, COLORS.backLow);
   sky.addColorStop(0.5, COLORS.back);
   sky.addColorStop(1, COLORS.backLow);
   g.fillStyle = sky;
-  g.fillRect(0, -top, W, H + top * 2);
+  g.fillRect(0, -above, W, H + above * 2);
 
   for (const side of ['roof', 'floor']) {
     g.beginPath();
-    g.moveTo(-10, side === 'roof' ? -top - 10 : H + top + 10);
+    g.moveTo(-10, side === 'roof' ? -above - 10 : H + above + 10);
     for (let x = -10; x <= W + 20; x += 20) g.lineTo(x, caveAt(Math.max(0, way + x))[side]);
-    g.lineTo(W + 20, side === 'roof' ? -top - 10 : H + top + 10);
+    g.lineTo(W + 20, side === 'roof' ? -above - 10 : H + above + 10);
     g.closePath();
     g.fillStyle = COLORS.rock;
     g.fill();
@@ -229,7 +229,7 @@ function words(text, y, size, color = COLORS.text) {
 function drawWords() {
   if (state === 'play') { words(String(score), 74, 46); return; }
   g.fillStyle = 'rgba(12, 8, 30, 0.55)';
-  g.fillRect(0, -top, W, H + top * 2);
+  g.fillRect(0, -above, W, H + above * 2);
   if (state === 'start') {
     words(SETTINGS.name, 250, 84, COLORS.bat);
     words(SETTINGS.hint, 312, 26);

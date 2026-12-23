@@ -31,14 +31,14 @@ const COLORS = { skyTop: '#5b3f8c', skyLow: '#ff9e6d', sun: '#ffe29a', far: '#7c
 const canvas = document.getElementById('game');
 const g = canvas.getContext('2d');
 const H = 600;
-let W = 900, scale = 1, top = 0;
+let W = 900, scale = 1, above = 0;
 function resize() {
   const sharp = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(innerWidth * sharp);
   canvas.height = Math.round(innerHeight * sharp);
   scale = Math.min(canvas.height / H, canvas.width / 640);
   W = canvas.width / scale;
-  top = (canvas.height / scale - H) / 2;
+  above = (canvas.height / scale - H) / 2;
 }
 addEventListener('resize', resize);
 resize();
@@ -157,7 +157,7 @@ function update(dt) {
 
   const wall = under && hero.y > under.y + 14;
   const stung = spikes.some((s) => Math.abs(s.x - x) < 24 && hero.y > s.y - 26 && hero.y <= s.y + 4);
-  if (wall || stung || hero.y > H + 80 + top) {
+  if (wall || stung || hero.y > H + 80 + above) {
     state = 'over';
     overAt = performance.now();
     beep(300, 60, 0.45, 0.2, 'sawtooth');
@@ -178,16 +178,16 @@ function skyline(color, speedPart, base, tall) {
   const step = 90, first = Math.floor(way * speedPart / step) - 1;
   for (let i = first; i < first + W / step + 3; i += 1) {
     const h = base + Math.abs(Math.sin(i * 12.9) * tall);
-    g.fillRect(i * step - way * speedPart, H - h, step - 8, h + top);
+    g.fillRect(i * step - way * speedPart, H - h, step - 8, h + above);
   }
 }
 function draw() {
-  g.setTransform(scale, 0, 0, scale, 0, top * scale);
-  const sky = g.createLinearGradient(0, -top, 0, H + top);
+  g.setTransform(scale, 0, 0, scale, 0, above * scale);
+  const sky = g.createLinearGradient(0, -above, 0, H + above);
   sky.addColorStop(0, COLORS.skyTop);
   sky.addColorStop(0.75, COLORS.skyLow);
   g.fillStyle = sky;
-  g.fillRect(0, -top, W, H + top * 2);
+  g.fillRect(0, -above, W, H + above * 2);
   g.fillStyle = COLORS.sun;
   g.beginPath(); g.arc(W * 0.72, 300, 90, 0, 7); g.fill();
   skyline(COLORS.far, 0.15, 150, 190);
@@ -197,11 +197,11 @@ function draw() {
     const x = r.x - way;
     if (x > W || x + r.w < 0) continue;
     g.fillStyle = COLORS.roof;
-    g.fillRect(x, r.y, r.w, H + top - r.y);
+    g.fillRect(x, r.y, r.w, H + above - r.y);
     g.fillStyle = COLORS.edge;
     g.fillRect(x - 6, r.y, r.w + 12, 9);
     g.fillStyle = COLORS.window;
-    for (let c = 0; c * 58 + 60 < r.w; c += 1) for (let row = 0; row < 5 + top / 48; row += 1) {
+    for (let c = 0; c * 58 + 60 < r.w; c += 1) for (let row = 0; row < 5 + above / 48; row += 1) {
       if ((c * 7 + row * 5 + r.seed) % 3 === 0) g.fillRect(x + 30 + c * 58, r.y + 38 + row * 48, 24, 28);
     }
   }
@@ -250,7 +250,7 @@ function words(text, y, size, color = COLORS.text) {
 function drawWords() {
   if (state === 'play') { words(String(score), 74, 46); return; }
   g.fillStyle = 'rgba(30, 16, 54, 0.6)';
-  g.fillRect(0, -top, W, H + top * 2);
+  g.fillRect(0, -above, W, H + above * 2);
   if (state === 'start') {
     words(SETTINGS.name, 240, 84, COLORS.edge);
     words(SETTINGS.hint, 298, 24);

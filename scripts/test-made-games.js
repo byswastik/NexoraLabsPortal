@@ -713,6 +713,8 @@ await check('the four starters are whole games that fit into a chat and pass the
     assert.ok(checked.valid, `${id}: ${checked.error}`);
     assert.ok(html.includes(`<title>${title}</title>`) && /reportScore\(/.test(html) && html.includes('const SETTINGS = {'), id);
     assert.ok(!/https?:\/\//.test(html), `${id} asks for something from outside`);
+    // A page may not name a variable after these four: the whole script would be refused
+    assert.ok(!/^(?:let|const)[^\n;]*\b(?:top|window|document|location) ?[=,;]/m.test(html), `${id} takes a name the browser keeps`);
     assert.ok(remixRequest({ title, author: 'NexoraPlay', wish: 'x'.repeat(1000), html }).length < 14_000, `${id} is long for a chat`);
     assert.ok(fs.statSync(path.join(root, `public/starters/${id}.webp`)).size < 15_000, `${id} has a heavy picture`);
     assert.equal(starterFor(`starter-${id}`).title, title);
