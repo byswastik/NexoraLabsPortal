@@ -451,6 +451,24 @@ await check('a game that wants a line to its own server hears that there is none
   assert.equal(f.run('told.join(" ")'), 'true error 1006 3');
 });
 
+await check('a link starts the game anew or says where it leads, and never empties the frame', () => {
+  const heard = {};
+  let reloads = 0;
+  const location = { href: 'https://x.example/games/shared/cartridge-host.html?run=1', reload() { reloads++; } };
+  const f = frame({}, '', heard, { more: { URL, location } });
+  const press = (href, more = {}) => {
+    const e = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, target: { closest: () => ({ href: new URL(href, location.href).href, hasAttribute: (n) => n in more }) } };
+    heard.all.filter(([type]) => type === 'click').forEach(([, fn]) => fn(e));
+    return e.defaultPrevented;
+  };
+  assert.deepEqual([press('#help'), press('?level=2'), press(''), press('song.mp3', { download: '' })], [false, false, false, false]);
+  assert.deepEqual([press('index.html'), press('/'), press('./game')], [true, true, true]);
+  assert.equal(reloads, 3);
+  assert.equal(press('https://github.com/me'), true);
+  assert.deepEqual(f.sent.at(-1), { type: 'NEXORA_CARTRIDGE_LINK', payload: { host: 'github.com' } });
+  assert.equal(reloads, 3);
+});
+
 await check('a game that asks for the whole screen or for new addresses gets an answer', async () => {
   const heard = {};
   const f = frame({}, '', heard);

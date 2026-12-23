@@ -886,6 +886,7 @@ export default {
     "seo_private_desc": "{title} oyununu NexoraPlay'in korumalı alanında oyna. Tarayıcında çalışır ve hesaplarını asla görmez.",
     "saved_here": "\"{title}\" bu tarayıcıya kaydedildi",
     "save_failed": "Bu oyun kaydedilemedi",
+    "link_out": "Bu bağlantı {host} adresine gidiyor. Oyunun içinden bağlantı açılmaz.",
     "link_copied": "Bağlantı kopyalandı",
     "file_downloaded": "İndirildi. Dosya her tarayıcıda, internetsiz de oynanır",
     "restarted": "Oyun yeniden başladı",

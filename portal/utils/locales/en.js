@@ -892,6 +892,7 @@ export default {
     "seo_private_desc": "Play {title} in NexoraPlay's locked-down sandbox. It runs in your browser and never sees your accounts.",
     "saved_here": "Saved \"{title}\" in this browser",
     "save_failed": "Could not save this game",
+    "link_out": "This link leads to {host}. Links do not open from inside a game.",
     "link_copied": "Link copied",
     "file_downloaded": "Downloaded. The file plays in any browser, also offline",
     "restarted": "Game restarted",

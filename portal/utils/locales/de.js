@@ -888,6 +888,7 @@ export default {
     "seo_private_desc": "Spiele {title} in der abgeschirmten Umgebung von NexoraPlay. Läuft in deinem Browser und sieht nie deine Konten.",
     "saved_here": "„{title}“ in diesem Browser gespeichert",
     "save_failed": "Dieses Spiel konnte nicht gespeichert werden",
+    "link_out": "Dieser Link führt zu {host}. Aus einem Spiel heraus öffnen sich keine Links.",
     "link_copied": "Link kopiert",
     "file_downloaded": "Heruntergeladen. Die Datei läuft in jedem Browser, auch offline",
     "restarted": "Spiel neu gestartet",

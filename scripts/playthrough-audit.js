@@ -470,6 +470,22 @@ async function run() {
       await page.waitForTimeout(700);
       await page.reload({ waitUntil: 'networkidle' });
       await until('Dig 3, gold 15, lines 3');
+      // Ways out of its own page: a link to it, one to another site, and an address that is not there
+      const run = () => page.evaluate(() => document.getElementById('nexora-cartridge-frame').src);
+      await inFrame().locator('#site').click();
+      await page.waitForFunction(() => /example\.com/.test(document.body.innerText), null, { timeout: 5000 }).catch(() => { throw new Error('nothing says where the link leads'); });
+      await until('Dig 3');
+      await inFrame().locator('#dig').click();
+      await until('Dig 4');
+      await page.waitForTimeout(500);
+      await inFrame().locator('#again').click();
+      await page.waitForTimeout(400);
+      await until('Dig 4');
+      const first = await run();
+      await inFrame().locator('#lost').click();
+      await page.waitForFunction((was) => document.getElementById('nexora-cartridge-frame').src !== was, first, { timeout: 15000 }).catch(() => { throw new Error('a game that sent itself away does not come back'); });
+      await until('Dig 4');
+      problems.length = Math.min(problems.length, from); // the address that is not there is meant to be missing
       return told();
     });
 

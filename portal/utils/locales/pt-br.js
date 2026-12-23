@@ -888,6 +888,7 @@ export default {
     "seo_private_desc": "Jogue {title} no ambiente isolado do NexoraPlay. Roda no seu navegador e nunca vê suas contas.",
     "saved_here": "\"{title}\" salvo neste navegador",
     "save_failed": "Não foi possível salvar este jogo",
+    "link_out": "Este link leva a {host}. Links não abrem de dentro de um jogo.",
     "link_copied": "Link copiado",
     "file_downloaded": "Baixado. O arquivo roda em qualquer navegador, até sem internet",
     "restarted": "Jogo reiniciado",

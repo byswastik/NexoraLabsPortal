@@ -409,7 +409,22 @@ ${GAME_DATABASE_SCRIPT}
   put(window, 'open', function (u) { return intent(String(u || '')) || !popup ? null : popup.apply(window, arguments); });
   window.addEventListener('click', function (e) {
     var link = e.target && e.target.closest && e.target.closest('a[href]');
-    if (link && !e.defaultPrevented && intent(link.href)) e.preventDefault();
+    if (!link || e.defaultPrevented) return;
+    if (intent(link.href)) { e.preventDefault(); return; }
+    var here = new URL(location.href), to;
+    try { to = new URL(link.href); } catch (_) { return; }
+    // Its own address, with another level or place behind it, works as it always did
+    if (!/^https?:$/.test(to.protocol) || (to.host === here.host && to.pathname === here.pathname) || link.hasAttribute('download')) return;
+    // "Play again" as a link to index.html starts the game anew. Any other place would leave an empty
+    // frame behind, so the page around the game says where the link leads instead.
+    e.preventDefault();
+    if (to.host !== here.host) tell('NEXORA_CARTRIDGE_LINK', { host: to.host });
+    else if (/(?:\\/|\\.html?|\\/[^.\\/]*)$/i.test(to.pathname)) location.reload();
+  });
+  // The page asks whether the game is still there: one that sent its frame to an address that does not
+  // exist cannot answer, and is started again.
+  window.addEventListener('message', function (e) {
+    if (e.source === window.parent && e.data && e.data.type === 'NEXORA_CARTRIDGE_PING') tell('NEXORA_CARTRIDGE_PONG', {});
   });
 
   // A browser can have its 3D graphics switched off. The game then stays empty without a word, so the

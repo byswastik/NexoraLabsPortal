@@ -886,6 +886,7 @@ export default {
     "seo_private_desc": "NexoraPlay の隔離された環境で「{title}」をプレイ。ブラウザ内で動き、あなたのアカウントには触れません。",
     "saved_here": "「{title}」をこのブラウザに保存しました",
     "save_failed": "このゲームを保存できませんでした",
+    "link_out": "このリンクの行き先は {host} です。ゲームの中からリンクは開けません。",
     "link_copied": "リンクをコピーしました",
     "file_downloaded": "ダウンロードしました。このファイルはどのブラウザでも、オフラインでも遊べます",
     "restarted": "ゲームをリスタートしました",

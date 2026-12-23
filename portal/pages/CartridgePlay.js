@@ -599,6 +599,23 @@ export class CartridgePlayView {
     };
     loadIntoFrame();
 
+    // `location.href = 'index.html'` and the like take the frame to a page that is not there. No answer
+    // from a game that did answer before means that it is gone: it starts again, a few times at most.
+    let heardAt = 0;
+    let playing = false;
+    const lost = [];
+    iframe?.addEventListener('load', () => {
+      if (!playing) return;
+      const asked = Date.now();
+      postToCartridge({ type: 'NEXORA_CARTRIDGE_PING' });
+      clearTimeout(this._lostTimer);
+      this._lostTimer = setTimeout(() => {
+        if (heardAt >= asked || !iframe.isConnected || lost.filter((t) => asked - t < 60_000).length >= 3) return;
+        lost.push(asked);
+        loadIntoFrame();
+      }, 2500);
+    });
+
     const postToCartridge = (msg) => {
       try {
         if (iframe && iframe.contentWindow) {
@@ -612,6 +629,12 @@ export class CartridgePlayView {
       if (!iframe || event.source !== iframe.contentWindow) return;
       const data = event.data;
       if (!data || typeof data !== 'object') return;
+      heardAt = Date.now();
+      playing = data.type !== 'NEXORA_CARTRIDGE_HOST_READY';
+      if (data.type === 'NEXORA_CARTRIDGE_LINK') {
+        showToast(cp('link_out', { host: String(data.payload?.host || '').slice(0, 60) }));
+        return;
+      }
       if (data.type === 'NEXORA_CARTRIDGE_HOST_READY') {
         if (typeof this._pendingCartridgeHtml === 'string') {
           // A game that does nothing but reload itself is left alone after a few turns.
@@ -1436,6 +1459,7 @@ export class CartridgePlayView {
       this._gamepadRaf = null;
     }
     if (this._messageHandler) {
+      clearTimeout(this._lostTimer);
       window.removeEventListener('message', this._messageHandler);
       this._messageHandler = null;
     }
