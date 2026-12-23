@@ -1372,6 +1372,9 @@
     }
     let bestDistance = Math.max(0, parseInt(store.get('touge_best_distance', '0'), 10) || 0);
 
+    /** Speed inside the game to km/h on the dial: 200 flat out, well over 300 with nitro. */
+    const SPEED_SHOWN = 0.6;
+
     // ── Meta-Progression & Garage Economy: 4 Distinct Sports Cars ──────
     const CAR_MODELS = [
       { id: 'retro', name: 'Retro Cruiser', desc: 'Light 80s coupe. Easy to slide and easy to catch.', speedBonus: 0, steerBonus: 1.15, nitroBonus: 1.0, color: '#f8f9fa', accent: '#ff007f', cost: 0 },
@@ -1381,7 +1384,7 @@
     ];
 
     const UPGRADES_DEF = [
-      { id: 'engine', name: 'Engine', desc: '+25 km/h top speed', baseCost: 15, maxLvl: 5 },
+      { id: 'engine', name: 'Engine', desc: '+15 km/h top speed', baseCost: 15, maxLvl: 5 },
       { id: 'nitroTank', name: 'Nitro tank', desc: '+25% more nitro', baseCost: 20, maxLvl: 5 },
       { id: 'grip', name: 'Drift tyres', desc: 'Drift multiplier builds 20% faster', baseCost: 15, maxLvl: 5 },
       { id: 'kers', name: 'Nitro refill', desc: 'Nitro refills 30% faster', baseCost: 25, maxLvl: 5 }
@@ -1512,7 +1515,7 @@
           </div>
           <div class="car-foot">
             <div class="car-card-stats">
-              <span class="stat-badge">+${car.speedBonus} km/h</span>
+              <span class="stat-badge">+${Math.round(car.speedBonus * SPEED_SHOWN)} km/h</span>
               <span class="stat-badge">Grip ${car.steerBonus.toFixed(2)}</span>
               <span class="stat-badge">Nitro x${car.nitroBonus.toFixed(2)}</span>
             </div>
@@ -2846,7 +2849,7 @@
 
     // Runs once per play frame. Touches the DOM only when a shown value changes.
     function updateHud(dt, attract) {
-      const spd = Math.floor(speed * 0.9);
+      const spd = Math.floor(speed * SPEED_SHOWN);
       if (spd !== hudDom.speedNum) {
         hudDom.speedNum = spd;
         if (hudDom.speed) hudDom.speed.textContent = spd;
