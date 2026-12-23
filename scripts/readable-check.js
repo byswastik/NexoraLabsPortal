@@ -99,6 +99,19 @@ export function lookAtPage({ touch, game }) {
   const ids = [...document.querySelectorAll('[id]')].map((n) => n.id);
   const twice = ids.filter((id, i) => id && ids.indexOf(id) !== i);
   if (twice.length) say('same id', twice[0], [...new Set(twice)].slice(0, 4).join(', '));
+  // 4. A control inside a control, a label that points nowhere, a code name in place of words
+  for (const el of document.querySelectorAll(':is(a[href], button) :is(a[href], button, input, select)')) if (shown(el)) say('inside another', name(el), `${name(el)} in ${name(el.parentElement.closest('a[href], button'))}`);
+  for (const attr of ['aria-labelledby', 'aria-describedby', 'aria-controls']) {
+    for (const el of document.querySelectorAll(`[${attr}]`)) {
+      const gone = el.getAttribute(attr).split(/\s+/).filter((id) => id && !document.getElementById(id));
+      if (gone.length && shown(el) && (attr !== 'aria-controls' || el.getAttribute('aria-expanded') === 'true')) say('points nowhere', name(el), `${attr} of ${name(el)}: ${gone.join(' ')}`);
+    }
+  }
+  for (const el of document.querySelectorAll('body *:not(script, style, code, pre)')) {
+    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ');
+    const said = [own, el.getAttribute('aria-label'), el.getAttribute('title'), el.getAttribute('placeholder')].find((t) => /^[a-z]+(?:_[a-z]+)*(?:\.[a-z_]+)+$|\{[a-z_]+\}|\bundefined\b|\bNaN\b/.test(t || ''));
+    if (said && !/\.(?:com|io|dev|app|nl|org|net|ai|html?|js|jsx|tsx|zip|txt|css)$/.test(said) && shown(el) && !el.closest('pre, code')) say('code', name(el), `${name(el)} "${said.slice(0, 40)}"`);
+  }
   return [...found.values()];
 }
 
