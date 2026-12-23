@@ -172,11 +172,32 @@ export const STAND_INS_SCRIPT = `<script>
   // How much room the game needs, told to the page around it when that changes. A page of text may be
   // scrolled; a canvas, or a page that cannot be scrolled, has to be seen whole.
   var lastSize = '', sizeTimer = 0;
+  // Widens the box by everything that stands in the own flow of the page
+  function spread(el, box) {
+    for (var c = el.firstElementChild; c && box.seen < 500; c = c.nextElementSibling) {
+      box.seen += 1;
+      var look = getComputedStyle(c), r = c.getBoundingClientRect();
+      if (look.position === 'absolute' || look.position === 'fixed' || look.display === 'none') continue;
+      if (r.width && r.height) {
+        box.left = Math.min(box.left, r.left); box.right = Math.max(box.right, r.right);
+        box.top = Math.min(box.top, r.top); box.bottom = Math.max(box.bottom, r.bottom);
+      }
+      if (!/hidden|clip|auto|scroll/.test(look.overflowX + look.overflowY)) spread(c, box);
+    }
+  }
   function measure() {
     sizeTimer = 0;
     var d = document.documentElement, b = document.body;
     if (!d || !b || !innerWidth || !innerHeight) return;
     var wide = Math.max(d.scrollWidth, b.scrollWidth), all = Math.max(d.scrollHeight, b.scrollHeight), high = 0, board = { width: 0, height: 0 };
+    // Where nothing can be scrolled, sparks and clouds that fly past the edge count for nothing
+    var stuck = /hidden|clip/.test(getComputedStyle(b).overflowY + getComputedStyle(d).overflowY);
+    if (stuck) {
+      var box = { left: 0, right: innerWidth, top: 0, bottom: innerHeight, seen: 0 };
+      spread(b, box);
+      wide = box.right - box.left;
+      all = box.bottom - box.top;
+    }
     Array.prototype.forEach.call(document.querySelectorAll('canvas'), function (c) {
       var r = c.getBoundingClientRect();
       if (r.width < 120 || r.height < 120) return;
@@ -184,7 +205,6 @@ export const STAND_INS_SCRIPT = `<script>
       high = Math.max(high, r.height);
       if (r.width * r.height > board.width * board.height) board = r;
     });
-    var stuck = /hidden|clip/.test(getComputedStyle(b).overflowY + getComputedStyle(d).overflowY);
     if (stuck || (high && all < innerHeight * 1.7)) high = Math.max(high, all);
     var size = { wide: Math.ceil(wide), high: Math.ceil(high), innerWide: innerWidth, innerHigh: innerHeight, boardWide: Math.round(board.width), boardHigh: Math.round(board.height) };
     var text = JSON.stringify(size);
