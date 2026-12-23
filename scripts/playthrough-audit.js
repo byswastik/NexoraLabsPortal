@@ -546,7 +546,10 @@ async function run() {
     const gameFrame = async (id) => {
       for (let i = 0; i < 40; i++) {
         const frame = page.frames().find((f) => f.url().includes(`/games/active/${id}/`));
-        if (frame && await frame.evaluate(() => document.readyState === 'complete' && !!window.NexoraSDK).catch(() => false)) return frame;
+        // The loading card must be gone too: a press on a covered button makes the test scroll the page
+        // about and try again, and the button then moves away under the press.
+        const open = await page.evaluate(() => { const o = document.getElementById('player-loading-overlay'); return !o || o.classList.contains('hidden'); }).catch(() => false);
+        if (open && frame && await frame.evaluate(() => document.readyState === 'complete' && !!window.NexoraSDK).catch(() => false)) return frame;
         await page.waitForTimeout(200);
       }
       throw new Error(`no ${id} frame on the page`);
