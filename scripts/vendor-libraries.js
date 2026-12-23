@@ -104,6 +104,12 @@ for (const f of ['controls/OrbitControls', 'controls/PointerLockControls', 'cont
   FILES[`classic/three-r128/${f}.js`] = pkg('three-0.128.0', `examples/js/${f}.js`);
 }
 
+// The letters three.js games build signs from; they ask three.js's own site for them
+for (const f of ['helvetiker', 'optimer', 'gentilis'].flatMap((n) => [`${n}_regular`, `${n}_bold`])) FILES[`three-fonts/${f}.typeface.json`] = pkg('three-0.128.0', `examples/fonts/${f}.typeface.json`);
+
+fs.mkdirSync(path.join(vendor, 'three-fonts'), { recursive: true });
+fs.copyFileSync(pkg('three-0.128.0', 'examples/fonts/LICENSE'), path.join(vendor, 'three-fonts/LICENSE.txt'));
+
 // Add-ons as modules, with everything they lean on. Left out: what needs WebGPU, and loaders of files
 // a game here cannot bring along.
 const jsm = (f) => pkg('three-0.187.0', `examples/jsm/${f}`);

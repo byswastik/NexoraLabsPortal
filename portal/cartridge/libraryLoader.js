@@ -90,8 +90,17 @@ async function iconRules(html, origin) {
   return `${faces.join('')}\n${ICON_LOOK}\n${used.map((n) => `.fa-${n}::before{content:"\\${names[n]}"}`).join('')}`;
 }
 
+/** The letters a three.js game builds its signs from: written in, since its frame can fetch nothing. */
+async function inlineLetters(html, origin) {
+  const files = new Set([...html.matchAll(/\/vendor\/three-fonts\/(\w+\.typeface\.json)/g)].map((m) => m[1]));
+  if (!files.size) return html;
+  const data = new Map(await Promise.all([...files].map(async (f) => [f, await readData(`${origin}/vendor/three-fonts/${f}`, 'application/json')])));
+  return html.replace(/(?:https?:\/\/[\w.:-]+)?\/vendor\/three-fonts\/(\w+\.typeface\.json)/g, (all, f) => data.get(f) || all);
+}
+
 /** Puts the fonts and icons a page asked for into it, see shared/page-links.js for how it asks. */
 export async function inlineFonts(html, origin) {
+  html = await inlineLetters(html, origin);
   const sheet = `(?:${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})?(${FONT_SHEET.replace('.', '\\.')}\\?family=([^"')\\s>]*)|${ICON_SHEET.replace('.', '\\.')})`;
   const tags = new RegExp(`<link\\b[^>]*href="${sheet}"[^>]*>`, 'g');
   const imports = new RegExp(`@import url\\("${sheet}"\\);`, 'g');

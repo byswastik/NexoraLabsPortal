@@ -72,6 +72,8 @@ const classicCases = [
   ['https://cdn.jsdelivr.net/npm/nipplejs@0.10.1/dist/nipplejs.min.js', '/vendor/classic/nipplejs.min.js'],
   ['https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js', '/vendor/classic/chess.min.js'],
   ['https://aframe.io/releases/1.5.0/aframe.min.js', '/vendor/classic/aframe.min.js'],
+  ['https://threejs.org/examples/fonts/helvetiker_bold.typeface.json', '/vendor/three-fonts/helvetiker_bold.typeface.json'],
+  ['https://cdn.jsdelivr.net/npm/three@0.133.0/examples/js/loaders/FontLoader.js', '/vendor/own/nothing.js'],
   ['https://cdn.jsdelivr.net/npm/sweetalert2@11', '/vendor/classic/sweetalert2.min.js'],
   ['https://unpkg.com/preact@10/hooks/dist/hooks.umd.js', '/vendor/classic/preact-hooks.min.js'],
   ['https://unpkg.com/preact@10/dist/preact.umd.js', '/vendor/classic/preact.min.js'],
@@ -167,7 +169,7 @@ check('every swapped file exists and carries a license notice', () => {
   for (const lib of VENDORED_CLASSIC_LIBRARIES) {
     const file = path.join(rootDir, 'public', lib.file);
     if (lib.file.includes('$1')) continue;
-    assert.ok(fs.statSync(file).size > (/seedrandom|stats|zzfx|htm|hooks|own\//.test(file) ? 1_000 : 9_000), `${lib.file} present`);
+    assert.ok(fs.statSync(file).size > (/seedrandom|stats|zzfx|htm|hooks|own\//.test(file) ? 40 : 9_000), `${lib.file} present`);
     assert.ok(licenses.includes(path.basename(lib.file)), `${lib.file} listed in LICENSES.md`);
   }
   const orbit = fs.readFileSync(path.join(rootDir, 'public/vendor/OrbitControls.js'), 'utf8');

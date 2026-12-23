@@ -48,6 +48,16 @@ const plain = (name, file, on, { dir = '', major = '[0-9]+', only = '[^"\'\\s?]*
 });
 
 export const VENDORED_CLASSIC_LIBRARIES = [
+  {
+    name: 'three.js letters',
+    file: '/vendor/own/nothing.js', // the older three.js holds these two itself
+    patterns: [new RegExp(String.raw`(?:${CDN_HOSTS}three(?:@[0-9.]+)?|(?:https?:)?\/\/(?:www\.)?threejs\.org)\/examples\/js\/(?:loaders\/FontLoader|geometries\/TextGeometry)(?:\.min)?\.js`, 'gi')]
+  },
+  {
+    name: 'three.js fonts',
+    file: '/vendor/three-fonts/$1.typeface.json',
+    patterns: [/(?:https?:)?\/\/[^"'`\s]+\/((?:helvetiker|optimer|gentilis)_(?:regular|bold))\.typeface\.json/gi]
+  },
   plain('p5.sound', 'classic/p5.sound.min.js', 'p5', { dir: 'p5\\.js', major: '1', only: '(?:lib\\/)?addons\\/p5\\.sound(?:\\.min)?' }),
   plain('Motion', 'classic/framer-motion.min.js', 'framer-motion', { dir: 'framer-motion' }),
   {
@@ -338,7 +348,7 @@ export const PORTAL_SDK_SHIMS = [
 ];
 
 const ADDRESS = /(?:https?:)?\/\/[^"'`\s<>)\\]{6,}|\/socket\.io\/socket\.io(?:\.min)?\.js/g;
-const LIBRARY_HOSTS = /jsdelivr|unpkg|cdnjs|gstatic|esm\.sh|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|sfxr\.me|github\.io/i;
+const LIBRARY_HOSTS = /jsdelivr|unpkg|cdnjs|gstatic|esm\.sh|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|sfxr\.me|github\.io|\.typeface\.json/i;
 
 /** Our own address for a library's, given with the letter that follows it in the page; null when we have none. */
 function ourCopy(text) {
@@ -357,7 +367,7 @@ function ourCopy(text) {
  * and the names of the libraries that were swapped (empty when nothing changed).
  */
 export function normalizeCdnLibraries(html, { drop = false } = {}) {
-  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|sfxr\.me|github\.io|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
+  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|sfxr\.me|github\.io|\.typeface\.json|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
     return { html, swapped: [] };
   }
   const links = localizeLinks(html, { drop });

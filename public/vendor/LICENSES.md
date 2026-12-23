@@ -81,6 +81,7 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | esm/maath-random.mjs, esm/maath-easing.mjs, esm/maath-misc.mjs | maath | 0.10.8 | MIT, Copyright its authors |
 | esm/hookform-resolvers-zod.mjs | @hookform/resolvers | 3.10.0 | MIT, Copyright bluebill1049 |
 | esm/wouter.mjs | wouter | 3.13.0 | Unlicense, Copyright Alexey Taktarov |
+| three-fonts/*.typeface.json | Helvetiker, Optimer and Gentilis from the three.js examples (made from the MgOpen fonts) | r128 | MgOpen license (free to use, change and pass on), Copyright Magenta Ltd. |
 | esm/recharts.mjs | Recharts | 2.15.4 | MIT, Copyright Recharts Group |
 | esm/sonner.mjs, esm/next-themes.mjs | Sonner, next-themes | 2.0.8, 0.4.6 | MIT, Copyright Emil Kowalski; Copyright Paco Coursey |
 | classic/babylon.min.js | Babylon.js | 6.49.0 | Apache-2.0, Copyright Babylon.js contributors |
@@ -119,7 +120,7 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | classic/htm.min.js | htm | 3.1.1 | Apache-2.0, Copyright Google Inc. |
 | classic/babylon-loaders.min.js, classic/babylon-gui.min.js | Babylon.js loaders and GUI | 6.49.0 | Apache-2.0, Copyright Babylon.js contributors |
 | classic/particles.min.js | particles.js | 2.0.0 | MIT, Copyright Vincent Garreau |
-| own/*.js, own/*.mjs (firebase-app, firebase-firestore, firebase-database, firebase-compat.js, supabase.js, online-play.js, ai-kit, htm-preact) | NexoraPlay's own stand-ins for online services a game cannot reach: the same calls, no code of theirs |  | NexoraPlay |
+| own/*.js, own/*.mjs (firebase-app, firebase-firestore, firebase-database, firebase-compat.js, supabase.js, online-play.js, nothing.js, ai-kit, htm-preact) | NexoraPlay's own stand-ins for online services a game cannot reach: the same calls, no code of theirs |  | NexoraPlay |
 | classic/phaser.min.js | Phaser | 3.90.0 | MIT, Copyright Phaser Studio Inc. |
 | classic/p5.min.js | p5.js | 1.11.13 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
 | classic/matter.min.js | Matter.js | 0.20.0 | MIT, Copyright Liam Brummitt and contributors |

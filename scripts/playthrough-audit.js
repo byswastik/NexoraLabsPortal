@@ -16,6 +16,7 @@
 
 import { readableCheck } from './readable-check.js';
 import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -155,6 +156,33 @@ function startWrangler() {
   child.stderr.on('data', keep);
   child.tail = tail;
   return child;
+}
+
+/**
+ * A line to the server that can be cut. Playwright's own offline switch leaves Firefox's worker online
+ * and makes WebKit refuse even what the worker has saved (microsoft/playwright#42775); with the line
+ * cut for real both do what a phone does.
+ */
+async function cuttableLine() {
+  const live = new Set();
+  let dead = false;
+  const drop = (socket) => { live.delete(socket); socket.destroy(); };
+  const relay = net.createServer((near) => {
+    if (dead) { near.destroy(); return; }
+    const far = net.connect(PORT, '127.0.0.1');
+    for (const [a, b] of [[near, far], [far, near]]) {
+      live.add(a);
+      a.on('error', () => drop(b));
+      a.on('close', () => { live.delete(a); drop(b); });
+      a.pipe(b);
+    }
+  });
+  await new Promise((ok) => { relay.listen(0, '127.0.0.1', ok); });
+  return {
+    origin: `http://127.0.0.1:${relay.address().port}`,
+    cut: (on) => { dead = on; if (on) for (const s of [...live]) drop(s); },
+    close: () => { for (const s of [...live]) drop(s); relay.close(); }
+  };
 }
 
 async function textOf(page, selector) {
@@ -1773,30 +1801,39 @@ async function run() {
     // count as errors of the other steps.
     await step('Phone: offline, home and a game played before still open', async () => {
       const off = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      const line = ENGINE === 'chromium' ? null : await cuttableLine();
+      const HERE = line ? line.origin : ORIGIN;
       try {
+        // The browser's own word for it, navigator.onLine, follows the cut as it does on a phone
+        if (line) await off.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => localStorage.getItem('check-line-cut') !== '1' }); } catch { /* a frame without storage */ } });
         // The shelf was saved this week, so the weekly quiet saving stays out of what is counted here.
         await off.addInitScript(() => { try { localStorage.setItem('nexora_vault_synced_at', String(Date.now())); } catch { /* storage is closed */ } });
         const p = await off.newPage();
-        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        const cut = async (on) => {
+          if (!line) { await off.setOffline(on); return; }
+          line.cut(on);
+          await p.evaluate((gone) => { localStorage.setItem('check-line-cut', gone ? '1' : '0'); window.dispatchEvent(new Event(gone ? 'offline' : 'online')); }, on);
+        };
+        await p.goto(`${HERE}/`, { waitUntil: 'networkidle' });
         const ready = await p.evaluate(() => Promise.race([
           navigator.serviceWorker.ready.then(() => true),
           new Promise(res => setTimeout(() => res(false), 15000))
         ]));
         expect(ready, 'the offline worker never became ready');
-        await p.goto(`${ORIGIN}/game/neon-knight`, { waitUntil: 'networkidle' });
+        await p.goto(`${HERE}/game/neon-knight`, { waitUntil: 'networkidle' });
         await p.waitForTimeout(3000);
         await p.reload({ waitUntil: 'networkidle' });
         await p.waitForTimeout(8000);
         // A game that was never saved says so without internet, and opens by itself when the line is back.
-        await off.setOffline(true);
-        await p.goto(`${ORIGIN}/game/retro-blocks`, { waitUntil: 'domcontentloaded' });
+        await cut(true);
+        await p.goto(`${HERE}/game/retro-blocks`, { waitUntil: 'domcontentloaded' });
         await p.waitForSelector('#player-not-saved', { timeout: 6000 });
         await p.waitForTimeout(500);
         await shot(p, 'phone-offline-unsaved');
-        await off.setOffline(false);
+        await cut(false);
         await p.waitForSelector('#nexora-game-frame', { timeout: 10000 });
         // Save the rest by hand, then open one that was never played with the line cut.
-        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await p.goto(`${HERE}/`, { waitUntil: 'networkidle' });
         await p.click('#pill-filter-offline');
         await p.waitForTimeout(400);
         await shot(p, 'phone-offline-shelf');
@@ -1804,44 +1841,42 @@ async function run() {
         expect(/^1 of 16/.test(before), `after one game played the shelf says "${before}"`);
         await p.click('#home-offline-save');
         await p.waitForFunction(() => /^All 16/.test(document.getElementById('home-offline-text')?.textContent || ''), null, { timeout: 60000 });
-        await off.setOffline(true);
-        await p.goto(`${ORIGIN}/game/water-sort`, { waitUntil: 'domcontentloaded' });
+        await cut(true);
+        await p.goto(`${HERE}/game/water-sort`, { waitUntil: 'domcontentloaded' });
         await p.waitForTimeout(3500);
         const unplayed = p.frames().find(f => f.url().includes('/games/active/water-sort'));
         const whole = unplayed ? await unplayed.evaluate(() => Boolean(window.NexoraScreens && window.NexoraSDK)).catch(() => false) : false;
         expect(whole, 'a saved game that was never opened is not whole offline');
-        await p.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' });
+        await p.goto(`${HERE}/`, { waitUntil: 'domcontentloaded' });
         await p.waitForTimeout(1500);
         await shot(p, 'phone-offline-home');
         const home = await p.evaluate(() => ({ mount: Boolean(document.getElementById('app-viewport-mount')), text: document.body.innerText.slice(0, 160) }));
         expect(home.mount, `home did not open offline: ${home.text}`);
-        await p.goto(`${ORIGIN}/game/neon-knight`, { waitUntil: 'domcontentloaded' });
+        await p.goto(`${HERE}/game/neon-knight`, { waitUntil: 'domcontentloaded' });
         await p.waitForTimeout(3500);
         await shot(p, 'phone-offline-game');
         const inGame = p.url();
-        // Playwright's Firefox cuts the page's line but not the worker's: then the page is simply fetched
         const workerCut = await p.evaluate(() => fetch(`/no-such-page-${Date.now()}`, { headers: { Accept: 'text/html' } }).then((r) => r.text()).then((t) => t.includes('offline-game'), () => true));
-        expect(workerCut || ENGINE === 'firefox', 'the worker still has a line while the browser is offline');
-        if (workerCut) {
-          await p.goto(`${ORIGIN}/ar/explore`, { waitUntil: 'domcontentloaded' });
-          await p.waitForTimeout(700);
-          await shot(p, 'phone-offline-ar');
-          expect(await p.locator('html[lang="ar"] #offline-game').count() === 1, `a page never visited does not open the Arabic offline page: ${(await p.locator('body').innerText()).slice(0, 80)}`);
-          await p.locator('#stage').dispatchEvent('pointerdown');
-          await p.waitForTimeout(500);
-          await p.evaluate(() => window.dispatchEvent(new Event('pointerup')));
-          await p.waitForFunction(() => /\d/.test(document.getElementById('said').textContent), null, { timeout: 20000 });
-          await shot(p, 'phone-offline-flight');
-        }
+        expect(workerCut, 'the worker still has a line while the browser is offline');
+        await p.goto(`${HERE}/ar/explore`, { waitUntil: 'domcontentloaded' });
+        await p.waitForTimeout(700);
+        await shot(p, 'phone-offline-ar');
+        expect(await p.locator('html[lang="ar"] #offline-game').count() === 1, `a page never visited does not open the Arabic offline page: ${(await p.locator('body').innerText()).slice(0, 80)}`);
+        await p.locator('#stage').dispatchEvent('pointerdown');
+        await p.waitForTimeout(500);
+        await p.evaluate(() => window.dispatchEvent(new Event('pointerup')));
+        await p.waitForFunction(() => /\d/.test(document.getElementById('said').textContent), null, { timeout: 20000 });
+        await shot(p, 'phone-offline-flight');
         await p.goto(inGame, { waitUntil: 'domcontentloaded' });
         await p.waitForTimeout(3500);
         const frame = p.frames().find(f => f.url().includes('/games/'));
         expect(Boolean(frame), 'the game frame did not load offline');
         const inside = await frame.evaluate(() => document.body ? document.body.children.length : 0).catch(() => 0);
         expect(inside > 0, 'the game frame is empty offline');
-        return `home and game opened offline (${inside} elements in the game)${workerCut ? '' : '; this browser leaves the worker online'}`;
+        return `home and game opened offline (${inside} elements in the game)`;
       } finally {
         await off.close().catch(() => {});
+        line?.close();
       }
     });
     // Sizes between a phone and a computer, and a phone held sideways, have their own layouts.

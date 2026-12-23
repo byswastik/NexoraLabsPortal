@@ -463,4 +463,16 @@ await check('every library the table names is there', () => {
   }
 });
 
+await check('the letters of a three.js sign are written into the game', async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => ({ ok: true, arrayBuffer: async () => fs.readFileSync(path.join(root, 'public', new URL(url).pathname)) });
+  try {
+    const { sanitizedHtml } = validateCartridgeHtml("<!DOCTYPE html><html><head><title>Sign</title></head><body><script type=\"module\">import { FontLoader } from 'three/addons/loaders/FontLoader.js';new FontLoader().load('https://threejs.org/examples/fonts/helvetiker_regular.typeface.json', (f) => f);</script></body></html>");
+    assert.ok(sanitizedHtml.includes("'/vendor/three-fonts/helvetiker_regular.typeface.json'"));
+    assert.match(await inlineFonts(sanitizedHtml, 'https://x.test'), /load\('data:application\/json;base64,[A-Za-z0-9+/=]{60000,}'/);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
 console.log(`\n${passed} made-game checks passed.`);
