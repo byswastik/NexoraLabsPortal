@@ -239,6 +239,8 @@ async function publish(page, { title, author, tool, description, listed, jam = f
     await shot(page, `publish-stuck-${tool}`).catch(() => {});
     throw new Error(`Publish did not reach the game page. Sheet status: "${status}". URL: ${page.url()}. ${err.message.split('\n')[0]}`);
   }
+  // The draft's page stays up until the new page is ready: its like button says that it is
+  await page.waitForSelector('#cartridge-like-btn', { timeout: 15000 });
   await page.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
   return new URL(page.url()).pathname.split('/').pop();
 }
