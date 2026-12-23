@@ -4940,10 +4940,12 @@
       if (p.off) return;
       const gap = ts - p.last;
       p.last = ts;
-      if (!(gap > 1) || gap > 250) return; // two callbacks in one frame, or a pause
+      if (!(gap > 1) || gap > 400) return; // two callbacks in one frame, or a pause
+      if (!p.seen.length) p.from = ts;
       p.seen.push(gap);
-      if (p.seen.length < 80) return;
-      const usual = p.seen.sort((a, b) => a - b)[40];
+      // 80 frames, or a second and a half where even those take too long to wait for
+      if (p.seen.length < 80 && !(p.seen.length >= 10 && ts - p.from > 1500)) return;
+      const usual = p.seen.sort((a, b) => a - b)[p.seen.length >> 1];
       p.seen = [];
       if (p.trial) {
         if (p.trial.settle) { p.trial.settle = false; return; } // the redraw at the new size is slow once

@@ -115,6 +115,7 @@ async function installApiFixtures(context) {
     const parts = url.pathname.split('/').filter(Boolean); // api, games, :id, :action
     if (parts[1] === 'games' && parts.length === 2) return json({ ok: true, hasMore: false, games: creatorFixturesListed ? FIXTURE_GAMES : [] });
     if (parts[1] === 'games' && parts[2] === 'mine') return json({ ok: true, games: [] });
+    if (parts[1] === 'games' && parts[3] === 'like') return json({ ok: true, likes: 0 });
     if (parts[1] === 'creators' && parts[2]) {
       const games = FIXTURE_GAMES.filter(g => g.creatorId === parts[2]);
       if (!games.length) return json({ ok: false, error: 'Creator not found.' }, 404);

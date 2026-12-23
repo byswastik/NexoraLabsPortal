@@ -41,7 +41,6 @@ import { GAME_TO_PORTAL, PORTAL_TO_GAME } from '../../games/shared/protocol.js';
 import { announcer, isModalOpen } from '../utils/a11y.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { icon } from '../utils/icons.js';
-import { getDeviceId } from '../creator/creatorIdentity.js';
 import { StarRoad } from '../utils/starRoad.js';
 
 /** The game opens in the player's language (games/shared/nexora-lang.js); English needs no word list. */
@@ -2125,7 +2124,7 @@ export class GamePlayerView {
       if ((now === 'like') !== liked) {
         liked = now === 'like';
         const on = liked;
-        Promise.resolve(getDeviceId()).then((deviceId) => ask({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deviceId, on }) })).catch(() => {});
+        Promise.resolve(StorageVault.getOrCreateDeviceId()).then((deviceId) => ask({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deviceId, on }) })).catch(() => {});
       }
       this.focusGameFrame();
     };
