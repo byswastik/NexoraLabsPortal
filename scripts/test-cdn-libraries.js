@@ -13,6 +13,7 @@ import {
   validateCartridgeHtml,
   compileSandboxedCartridge,
   buildCartridgeImportMap,
+  inlineClassicLibraries,
   resolveBlobImportMapHtml
 } from '../portal/cartridge/cartridgeValidator.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
@@ -158,6 +159,11 @@ check('starter prompt only promises libraries the sandbox serves', () => {
       assert.ok(html.includes('<script>var s = "$&<\\/script>"; // three</script>'), 'the library is in the page, word for word');
       assert.ok(!html.includes(`src="${origin}/vendor/classic/matter.min.js"`));
       assert.ok(html.includes(`src="${origin}/vendor/classic/p5.min.js"`));
+    });
+    globalThis.fetch = async () => ({ ok: true, text: async () => 'let shared;' });
+    const own = await inlineClassicLibraries('<script src="/games/shared/nexora-sdk.js"></script><script src="/games/other.js"></script>', origin);
+    check('our own shared scripts too, and nothing else', () => {
+      assert.equal(own, '<script>let shared;</script><script src="/games/other.js"></script>');
     });
     const host = fs.readFileSync(path.join(rootDir, 'games/shared/cartridge-host.html'), 'utf8');
     check('the host page needs no second file', () => assert.ok(!/<script[^>]+src=/.test(host) && host.includes('NEXORA_CARTRIDGE_HOST_READY')));

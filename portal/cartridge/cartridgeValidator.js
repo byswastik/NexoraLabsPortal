@@ -685,14 +685,15 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
 }
 
 /**
- * Puts the built-in classic libraries (Phaser, p5, Matter, Howler, the portal SDK stand-ins) into the
- * document itself. The frame has no origin, and in Safari the site's own files are then not "self":
+ * Puts the built-in classic libraries (Phaser, p5, Matter, Howler, the portal SDK stand-ins) and
+ * the shared game scripts into the document itself. The frame has no origin, and in Safari the site's own files are then not "self":
  * its policy blocks them, and the game never starts. A library that cannot be fetched stays a link.
  */
 export async function inlineClassicLibraries(html, portalOrigin) {
-  const base = `${normalizePortalOrigin(portalOrigin)}/vendor/classic/`;
+  const origin = normalizePortalOrigin(portalOrigin);
+  const ours = (url) => /^\/(vendor\/classic|games\/shared)\/[\w.-]+\.js$/.test(url.startsWith(origin) ? url.slice(origin.length) : url);
   const tagRe = /<script\b[^>]*\ssrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi;
-  const urls = new Set([...html.matchAll(tagRe)].map((m) => m[1]).filter((url) => url.startsWith(base)));
+  const urls = new Set([...html.matchAll(tagRe)].map((m) => m[1]).filter(ours));
   if (!urls.size) return html;
   const sources = new Map();
   await Promise.all([...urls].map(async (url) => {
