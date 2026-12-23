@@ -2712,7 +2712,15 @@ document.addEventListener('fullscreenchange', tell); tell();
         };
         const said = [await visit('home', '/', 5), await visit('gallery', '/explore', 6)];
         const covers = await p.locator('.ugc-cover-img').evaluateAll((all) => all.map((i) => i.naturalWidth));
-        expect(covers.length > 1 && covers.every((w) => w > 0), `widths of the covers: ${covers.join(', ')}`);
+        expect(covers.length && covers.every((w) => w > 0), `widths of the covers: ${covers.join(', ')}`);
+        // Two or more at once come in one pack; the test gallery has a real picture for one game only
+        const pack = await p.evaluate(async () => {
+          const [, id, v] = /games\/([^/]+)\/cover\?v=(\d+)/.exec(document.querySelector('.ugc-cover-img').dataset.cover);
+          const bytes = new Uint8Array(await (await fetch(`/api/games/covers?g=${id}.${v}`)).arrayBuffer());
+          const picture = await createImageBitmap(new Blob([bytes.slice(15)]));
+          return `${String.fromCharCode(...bytes.slice(0, 10)) === id} ${picture.width}`;
+        });
+        expect(pack === 'true 480', `the pack of covers: ${pack}`);
         said.push(await visit('built-in game', '/game/word-block', 8), await visit('made game', `/g/${games.nova}`, 9));
         return `${said.join(', ')}; ${covers.length} covers`;
       } finally {
