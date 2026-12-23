@@ -21,6 +21,21 @@ const ONLINE_SAVES = /["']firebase\/(?:firestore|database)|own\/firebase-compat\
 const GAME_SERVER = /own\/online-play\.js|["'](?:socket\.io-client|peerjs)["']|\bnew WebSocket\(|["'`]\/api\/\w/;
 const SECRET_KEY = /(["'`])(?:AIza[\w-]{35}|sk-(?:proj|ant|or|svcacct|admin)-[\w-]{20,}|sk-[A-Za-z0-9]{40,}|gsk_[A-Za-z0-9]{40,}|xai-[A-Za-z0-9]{60,}|hf_[A-Za-z0-9]{30,}|gh[pousr]_[A-Za-z0-9]{36,}|sk_live_[A-Za-z0-9]{20,})\1/g;
 
+/** What a tool leaves in the code it writes. Only signs that no other tool leaves. */
+const SIGNS = [
+  ['lovable', /lovable-uploads\/|lovable\.dev|cdn\.gpteng\.co|lovable-tagger/],
+  ['v0', /generator["']?\s*[:=]\s*["']v0\.(?:dev|app)|\bv0\.(?:dev|app)\/|vusercontent\.net/],
+  ['replit', /@replit\/|replit-dev-banner|replit\.com\/public/],
+  ['bolt', /\bbolt\.new\b/],
+  ['gemini', /aistudiocdn\.com|ai\.studio\/apps/],
+  ['claude', /\bwindow\.claude\./]
+];
+
+/** The AI tool the code itself names, or '' when it does not say. */
+export function toolOf(code) {
+  return SIGNS.find(([, sign]) => sign.test(code))?.[0] || '';
+}
+
 function sentence(err) {
   if (err instanceof GameProblem) return i18n.t(`creator.${err.code}`, err.params);
   return i18n.t('creator.not_playable');
@@ -28,12 +43,13 @@ function sentence(err) {
 
 /**
  * @param {{ text?: string, files?: File[] }} input
- * @returns {Promise<{ ok: true, html: string, title: string, note: string } | { ok: false, message: string }>}
+ * @returns {Promise<{ ok: true, html: string, title: string, tool: string, note: string } | { ok: false, message: string }>}
  */
 export async function takeGame({ text, files }, fallbackTitle) {
   try {
     const list = files ? await readFiles(files) : null;
     const made = await prepareGame(list ? { files: list } : { text });
+    const tool = toolOf(list ? list.filter((f) => typeof f.text === 'string').map((f) => f.text).join('\n') : String(text || ''));
     // A key left in the code would go out to every player, and can do nothing here anyway
     let hadKey = false;
     const bare = made.html.replace(SECRET_KEY, (all, quote, at) => {
@@ -54,7 +70,7 @@ export async function takeGame({ text, files }, fallbackTitle) {
       GAME_SERVER.test(check.sanitizedHtml) && i18n.t('creator.own_server'),
       ONLINE_SAVES.test(check.sanitizedHtml) && i18n.t('creator.own_device')
     ].filter(Boolean);
-    return { ok: true, html: check.sanitizedHtml, title: check.title, note: notes.slice(0, 2).join(' ') };
+    return { ok: true, html: check.sanitizedHtml, title: check.title, tool, note: notes.slice(0, 2).join(' ') };
   } catch (err) {
     return { ok: false, message: sentence(err) };
   }

@@ -985,6 +985,7 @@ export default {
       "lovable": "Des jeux faits avec Lovable, y compris en 3D. Gratuits dans le navigateur, sans installation.",
       "bolt": "Des jeux créés avec Bolt, de la première idée au dernier niveau. Joue gratuitement dans le navigateur.",
       "v0": "Des jeux faits avec v0 de Vercel. Chacun tourne ici même, gratuitement et sans compte.",
+      "replit": "Des jeux créés avec l'agent de Replit. Ils tournent ici même, dans ton navigateur, gratuitement et sans installation.",
       "other": "Des jeux faits avec d'autres outils d'IA. Tous tournent gratuitement dans le navigateur, sans compte."
     }
   },

@@ -13,7 +13,7 @@ import { loadCompiler } from '../portal/creator/buildComponents.js';
 import { iconFor, loadBabel, loadIcons } from '../portal/creator/buildGame.js';
 import { SHIMS } from '../portal/creator/buildShims.js';
 import { loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
-import { nameFromFile } from '../portal/creator/takeGame.js';
+import { nameFromFile, toolOf } from '../portal/creator/takeGame.js';
 import { LINE_MARK, brokenLine, STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
 import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
@@ -225,6 +225,9 @@ await check('a .zip is opened, its outer folder and its clutter left out', async
 });
 
 await check('files name the game only when their name says something', () => {
+  assert.equal(toolOf('<script type="importmap">{"imports":{"react":"https://aistudiocdn.com/react@19"}}</script>'), 'gemini');
+  assert.equal(toolOf('<meta name="author" content="Lovable"><img src="/lovable-uploads/a.png">'), 'lovable');
+  assert.equal(toolOf('<script>const claude = 1; bolt();</script>'), '', 'no sign, no guess');
   assert.equal(nameFromFile('space-dodger (2).zip'), 'space dodger');
   for (const dull of ['index.html', 'App.tsx', 'download (3).html', 'game.js']) assert.equal(nameFromFile(dull), '', dull);
 });

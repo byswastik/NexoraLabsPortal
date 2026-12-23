@@ -224,6 +224,7 @@ export async function saveCartridge(input) {
       ? input.thumbnail
       : (existing?.thumbnail || ''),
     source: input?.source || existing?.source || 'local',
+    tool: String(input?.tool || existing?.tool || '').slice(0, 20),
     publishedId: String(input?.publishedId || existing?.publishedId || ''),
     createdAt: existing?.createdAt || input?.createdAt || now,
     updatedAt: now

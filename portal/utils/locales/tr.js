@@ -983,6 +983,7 @@ export default {
       "lovable": "İnsanların Lovable ile yaptığı oyunlar, 3D olanlar da var. Tarayıcında ücretsiz, kurulum yok.",
       "bolt": "Bolt ile ilk fikirden son bölüme kadar yapılan oyunlar. Tarayıcında ücretsiz oyna.",
       "v0": "Vercel'in v0 aracıyla yapılan oyunlar. Hepsi burada, tarayıcında ücretsiz ve hesapsız çalışır.",
+      "replit": "Replit'in yapay zekâ aracıyla yapılan oyunlar. Hepsi burada, tarayıcında, ücretsiz ve kurulumsuz çalışır.",
       "other": "Diğer yapay zeka araçlarıyla yapılan oyunlar. Hepsi tarayıcında ücretsiz, hesap gerekmez."
     }
   },

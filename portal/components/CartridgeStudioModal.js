@@ -381,6 +381,7 @@ export class CartridgeStudioModal {
         title: game.title,
         author: 'Local Creator',
         html: game.html,
+        tool: game.tool,
         source: 'html-drop'
       });
       this._pasting = false;

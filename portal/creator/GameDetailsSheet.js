@@ -59,10 +59,11 @@ export class GameDetailsSheet {
     this._busy = false;
   }
 
-  open({ mode = 'publish', html = '', title = '', game = null, cover = '' } = {}) {
+  open({ mode = 'publish', html = '', title = '', tool = '', game = null, cover = '' } = {}) {
     this.mode = mode;
     this.html = html;
     this.game = game;
+    this.madeWith = GAME_TOOLS.some((t) => t.id === tool) ? tool : '';
     // A frame captured from the running game, used as the gallery and link-preview picture.
     this.cover = typeof cover === 'string' && cover.startsWith('data:image/') ? cover : '';
     this.replacementHtml = null;
@@ -77,7 +78,7 @@ export class GameDetailsSheet {
     this.close(null, { silent: true });
     const isEdit = this.mode === 'edit';
     const g = this.game || {};
-    const tool = g.tool || lastTool();
+    const tool = g.tool || this.madeWith || lastTool();
     const hasScores = isEdit ? Boolean(g.hasScores) : detectScoreBridge(this.html);
     const visibility = g.visibility || 'unlisted';
     const wantsListing = isEdit ? visibility === 'listed' || visibility === 'pending' : false;

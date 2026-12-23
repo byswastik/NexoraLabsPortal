@@ -989,6 +989,7 @@ export default {
       "lovable": "Games people made with Lovable, 3D ones included. Play them free in your browser, no install.",
       "bolt": "Games built with Bolt, from the first prompt to the last level. Free to play in your browser.",
       "v0": "Games made with Vercel's v0. Each one runs right here in your browser, free, with no account.",
+      "replit": "Games people built with Replit's agent. They run right here in your browser, free, with nothing to install.",
       "other": "Games made with AI tools beyond the big names. Each one runs in your browser, free, with no account."
     }
   },

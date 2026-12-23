@@ -79,6 +79,7 @@ async function ingest(input, router, setStatus) {
       title: game.title,
       author: 'Me',
       html: game.html,
+      tool: game.tool,
       source: 'home-drop'
     });
     if (game.note) showToast(game.note);

@@ -44,6 +44,10 @@ export const TOOL_PAGES = Object.freeze({
     name: 'v0',
     intro: 'Games made with Vercel\'s v0. Each one runs right here in your browser, free, with no account.'
   },
+  replit: {
+    name: 'Replit',
+    intro: 'Games people built with Replit\'s agent. They run right here in your browser, free, with nothing to install.'
+  },
   other: {
     name: 'other AI tools',
     intro: 'Games made with AI tools beyond the big names. Each one runs in your browser, free, with no account.'

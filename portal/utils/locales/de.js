@@ -985,6 +985,7 @@ export default {
       "lovable": "Spiele, die Leute mit Lovable gemacht haben, auch in 3D. Kostenlos im Browser, ohne Installation.",
       "bolt": "Spiele, gebaut mit Bolt, von der ersten Idee bis zum letzten Level. Kostenlos im Browser spielen.",
       "v0": "Spiele, gemacht mit v0 von Vercel. Jedes läuft direkt hier, kostenlos und ohne Konto.",
+      "replit": "Spiele, gebaut mit dem Agenten von Replit. Sie laufen direkt hier im Browser, kostenlos und ohne Installation.",
       "other": "Spiele, gemacht mit anderen KI-Tools. Alle laufen kostenlos im Browser, ohne Konto."
     }
   },

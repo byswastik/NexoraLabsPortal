@@ -22,6 +22,7 @@ export const GAME_TOOLS = Object.freeze([
   { id: 'lovable', label: 'Lovable' },
   { id: 'bolt', label: 'Bolt' },
   { id: 'v0', label: 'v0' },
+  { id: 'replit', label: 'Replit' },
   { id: 'other', label: 'Another tool' }
 ]);
 

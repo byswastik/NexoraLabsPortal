@@ -39,6 +39,7 @@ export const GAME_TOOLS = Object.freeze([
   'lovable',
   'bolt',
   'v0',
+  'replit',
   'other'
 ]);
 

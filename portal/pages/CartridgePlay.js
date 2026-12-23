@@ -1081,6 +1081,7 @@ export class CartridgePlayView {
         mode: 'publish',
         html: this.cartridge.html,
         title: this.cartridge.title,
+        tool: this.cartridge.tool,
         cover: this._latestCover || ''
       });
       if (!result || result.action !== 'published' || !result.game) return;
