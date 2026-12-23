@@ -8,13 +8,16 @@ import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { fuzzySearch } from '../utils/fuzzySearch.js';
 import { pickGamesToPlay } from '../components/MoreToPlay.js';
-import { escapeHtml } from '../utils/escapeHtml.js';
+import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { SITE_CONFIG } from '../../site.config.js';
 import { announcer } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
 import { listGames } from '../creator/gamesApi.js';
 import { renderCreatorGrid } from '../creator/creatorCards.js';
+import { STARTER_PROMPT } from '../creator/starterPrompt.js';
+import { copyText } from '../utils/clipboard.js';
+import { showToast } from '../components/Toast.js';
 
 export class SearchView {
   constructor(params = {}, router) {
@@ -43,8 +46,14 @@ export class SearchView {
         <svg class="search-empty-icon" viewBox="0 0 24 24" width="36" height="36" fill="currentColor" aria-hidden="true">
           <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
         </svg>
-        <h2 class="search-empty-title">${escapeHtml(i18n.t('pages.search_empty_title'))}</h2>
-        <p class="search-empty-desc">${escapeHtml(i18n.t('pages.search_empty_desc'))}</p>
+        <h2 class="search-empty-title">${escapeHtml(i18n.t('pages.search_make_title'))}</h2>
+        <p class="search-empty-desc">${escapeHtml(i18n.t('pages.search_make_desc', { query: this.query }))}</p>
+        <div class="search-empty-actions">
+          <button type="button" class="btn-cyber" id="search-make-copy">${escapeHtml(i18n.t('pages.search_make_btn'))}</button>
+          <a href="/create" data-link class="btn-cyber-outline">${escapeHtml(i18n.t('pages.search_make_drop'))}</a>
+        </div>
+        <textarea class="search-make-text hidden" id="search-make-text" rows="6" readonly aria-label="${escapeAttribute(i18n.t('pages.search_make_btn'))}"></textarea>
+        <p class="search-empty-hint">${escapeHtml(i18n.t('pages.search_empty_desc'))}</p>
       </div>
       <h2 class="section-title search-suggest-title"><span>${escapeHtml(i18n.t('pages.search_suggest'))}</span></h2>
       <div class="game-grid search-suggest-grid">
@@ -97,11 +106,26 @@ export class SearchView {
     if (!empty) return;
     const settled = this._creatorCount !== null;
     const showEmpty = this._builtInCount === 0 && settled && total === 0;
-    if (showEmpty && !empty.childElementCount) {
+    if (showEmpty && this._emptyFor !== this.query) {
+      this._emptyFor = this.query;
       empty.innerHTML = this._renderEmptyState();
       initGameCards(empty.querySelector('.search-suggest-grid'));
+      empty.querySelector('#search-make-copy')?.addEventListener('click', async () => {
+        const prompt = `${STARTER_PROMPT}${this.query}`;
+        if (await copyText(prompt)) {
+          showToast(i18n.t('pages.search_make_copied'));
+          return;
+        }
+        const box = empty.querySelector('#search-make-text');
+        box.value = prompt;
+        box.classList.remove('hidden');
+        box.select();
+      });
     }
-    if (!showEmpty) empty.innerHTML = '';
+    if (!showEmpty) {
+      empty.innerHTML = '';
+      this._emptyFor = null;
+    }
     empty.classList.toggle('hidden', !showEmpty);
   }
 

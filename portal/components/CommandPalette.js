@@ -115,6 +115,7 @@ export class CommandPalette {
       clearTimeout(this.debounceTimer);
       const val = e.target.value;
       this.debounceTimer = setTimeout(() => {
+        this.debounceTimer = null;
         this.filterGames(val);
       }, 180);
     });
@@ -124,6 +125,19 @@ export class CommandPalette {
       if (e.key === 'Escape') {
         e.preventDefault();
         this.close();
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        // Someone who types fast presses Enter before the list has caught up with the words.
+        if (this.debounceTimer) {
+          clearTimeout(this.debounceTimer);
+          this.debounceTimer = null;
+          this.filterGames(input.value);
+        }
+        if (this.filteredResults.length > 0) this.launchSelected();
+        else this.searchEverywhere();
         return;
       }
 
@@ -152,9 +166,6 @@ export class CommandPalette {
         e.preventDefault();
         this.selectedIndex = count - 1;
         this.updateSelection();
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        this.launchSelected();
       }
     });
 
@@ -232,7 +243,10 @@ export class CommandPalette {
     const input = this.element.querySelector('#cp-search');
 
     if (this.filteredResults.length === 0) {
-      resultsEl.innerHTML = `<div class="cp-no-results">${escapeHtml(pp('no_results'))}</div>`;
+      const query = input.value.trim().slice(0, 64);
+      resultsEl.innerHTML = `<div class="cp-no-results"><span>${escapeHtml(pp('no_results'))}</span>${query
+        ? `<button type="button" class="search-look-ai">${escapeHtml(i18n.t('pages.search_make_look'))}</button>` : ''}</div>`;
+      resultsEl.querySelector('.search-look-ai')?.addEventListener('click', () => this.searchEverywhere());
       input.setAttribute('aria-activedescendant', '');
       return;
     }
@@ -302,23 +316,26 @@ export class CommandPalette {
     });
   }
 
+  /** None of our own games fit: the search page also asks the gallery, and offers a prompt to make one. */
+  searchEverywhere() {
+    const query = this.element.querySelector('#cp-search').value.trim().slice(0, 64);
+    if (query) this._goTo(`/search?q=${encodeURIComponent(query)}`);
+  }
+
+  _goTo(url) {
+    this.element.querySelector('#cp-search')?.blur(); // puts a phone's keyboard away
+    this.close({ restoreFocus: false }); // the opener is about to leave the page
+    if (typeof this.router?.navigateTo === 'function') {
+      this.router.navigateTo(url);
+    } else {
+      window.history.pushState(window.history.state || {}, '', url);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+  }
+
   launchSelected() {
     const match = this.filteredResults[this.selectedIndex];
-    if (match && match.game) {
-      const input = this.element.querySelector('#cp-search');
-      if (input) input.blur(); // Dismiss mobile software keyboard
-      // Do not restore opener focus when navigating directly into a newly launched route
-      this.close({ restoreFocus: false });
-
-      const targetUrl = `/game/${match.game.id}`;
-      if (this.router && typeof this.router.navigateTo === 'function') {
-        this.router.navigateTo(targetUrl);
-      } else {
-        const state = (typeof window !== 'undefined' ? window.history.state : null) || {};
-        window.history.pushState(state, '', targetUrl);
-        window.dispatchEvent(new PopStateEvent('popstate'));
-      }
-    }
+    if (match?.game) this._goTo(`/game/${match.game.id}`);
   }
 
   _syncTriggerExpanded(expanded) {

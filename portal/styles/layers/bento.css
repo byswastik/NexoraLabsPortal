@@ -798,6 +798,7 @@
     gap: 6px;
     padding: 28px 20px 30px;
     text-align: center;
+    text-wrap: balance;
     background: var(--bg-surface);
     border: var(--border-subtle);
     border-radius: var(--radius-lg, 18px);
@@ -820,6 +821,83 @@
     margin: 0;
     font-size: 0.92rem;
     color: var(--text-secondary);
+  }
+
+  .search-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  /* The 0 of the 404 is an arcade stick seen from above; it leans towards the way out. */
+  .notfound-num {
+    display: flex;
+    align-items: center;
+    gap: 0.06em;
+    margin: 0 0 6px;
+    font: 800 clamp(4.4rem, 14vw, 7.5rem)/1 var(--font-display);
+    letter-spacing: -0.04em;
+    color: var(--text-high);
+  }
+
+  .notfound-stick {
+    position: relative;
+    width: 0.78em;
+    height: 0.78em;
+    border-radius: 50%;
+    background: var(--bg-surface-alt);
+    border: 0.07em solid var(--text-high);
+  }
+
+  .notfound-stick::after {
+    content: '';
+    position: absolute;
+    inset: 0.14em;
+    border-radius: 50%;
+    background: var(--accent-fill);
+    box-shadow: inset -0.03em -0.05em 0 rgba(0, 0, 0, 0.18), 0.02em 0.05em 0 rgba(0, 0, 0, 0.16);
+    transform: translateY(0.09em);
+    animation: notfound-lean 2.6s cubic-bezier(0.3, 1.5, 0.5, 1) 0.5s 2 both;
+  }
+
+  @keyframes notfound-lean {
+    0%, 100% { transform: translateY(0.09em); }
+    20%, 32% { transform: translate(-0.1em, 0.04em); }
+    50%, 62% { transform: translate(0.1em, 0.04em); }
+  }
+
+  .search-make-text {
+    width: min(100%, 560px);
+    margin-top: 12px;
+    padding: 12px;
+    border: var(--border-subtle);
+    border-radius: 12px;
+    background: var(--bg-surface-alt);
+    color: var(--text-high);
+    font: 0.82rem/1.5 var(--font-body);
+  }
+
+  .search-empty-hint {
+    margin: 10px 0 0;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+  }
+
+  .search-look-ai {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    padding: 4px 14px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--accent-primary-soft);
+    color: var(--accent-ink);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
   }
 
   .search-suggest-title {

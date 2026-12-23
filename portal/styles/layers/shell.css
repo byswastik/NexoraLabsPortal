@@ -193,6 +193,10 @@
   }
 
   .search-dropdown-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
     padding: 20px;
     text-align: center;
     color: var(--text-dim);

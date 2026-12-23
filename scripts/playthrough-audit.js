@@ -468,12 +468,45 @@ async function run() {
       expect(!/^0 /.test(heading.trim()), `search heading says "${heading}" above a game it found`);
       const emptyShown = await page.locator('#search-empty:not(.hidden)').count();
       expect(emptyShown === 0, 'search shows "no matching games" above a game it found');
-      await page.goto(`${ORIGIN}/search?q=zzqxv`, { waitUntil: 'networkidle' });
+      await page.goto(`${ORIGIN}/search?q=zombie`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(800);
       await shot(page, 'search-nothing');
       const suggestions = await page.locator('#search-empty .search-suggest-grid .game-card').count();
       expect(suggestions >= 3, `a search with no match offers games to try (got ${suggestions})`);
-      return `found; heading "${heading}"; empty search offers ${suggestions} games`;
+      await page.click('#search-make-copy');
+      await page.waitForTimeout(300);
+      const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+      expect(clip.endsWith('The game I want: zombie'), `the prompt for a missing game ends with "${clip.slice(-40)}"`);
+      return `found; heading "${heading}"; empty search offers ${suggestions} games and a prompt`;
+    });
+
+    await step('Search: fast typing, other languages and dead ends', async () => {
+      const ids = () => page.$$eval('#search-grid .game-card', (els) => els.map((el) => el.querySelector('a')?.getAttribute('href') || ''));
+      for (const [q, id] of [['schach', 'neon-chess'], ['juegos de coches', 'neon-drift-3d'], ['mots', 'word-block'], ['車のゲーム', 'cyber-drifter-2099']]) {
+        await page.goto(`${ORIGIN}/search?q=${encodeURIComponent(q)}`, { waitUntil: 'networkidle' });
+        const found = await ids();
+        expect(found.some((h) => h.endsWith(`/game/${id}`)), `"${q}" does not find ${id} (${found.join(', ') || 'nothing'})`);
+      }
+      // Enter comes before the suggestions do: the results must stay free of a late list.
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.fill('#global-search-input', 'castle');
+      await page.press('#global-search-input', 'Enter');
+      await page.waitForURL('**/search?q=castle');
+      await page.waitForTimeout(500);
+      expect(await page.locator('#header-search-dropdown:not(.hidden)').count() === 0, 'suggestions open on top of the results');
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.keyboard.press('Control+k');
+      await page.fill('#cp-search', 'pinball');
+      await page.press('#cp-search', 'Enter');
+      await page.waitForURL('**/game/quantum-pinball');
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.keyboard.press('Control+k');
+      await page.fill('#cp-search', 'zombie');
+      await page.waitForSelector('#cp-results .search-look-ai');
+      await shot(page, 'palette-nothing');
+      await page.press('#cp-search', 'Enter');
+      await page.waitForURL('**/search?q=zombie');
+      return 'four languages, quick Enter in both search boxes, and a way on when nothing fits';
     });
 
     await step('Bundled first-party game page plays', async () => {

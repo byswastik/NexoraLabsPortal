@@ -411,9 +411,11 @@ export function initHeader(routerInstance) {
     if (currentMatches.length === 0) {
       searchDropdown.innerHTML = `
         <div class="search-dropdown-empty">
-          ${escapeHtml(i18n.t('common.palette.no_results'))}
+          <span>${escapeHtml(i18n.t('common.palette.no_results'))}</span>
+          <a href="/search?q=${encodeURIComponent(trimmed)}" data-link class="search-look-ai">${escapeHtml(i18n.t('pages.search_make_look'))}</a>
         </div>
       `;
+      searchDropdown.querySelector('.search-look-ai').addEventListener('click', hideDropdown);
       announcer.announce(i18n.t('common.palette.no_results'), 'polite');
     } else {
       announcer.announce(i18n.t('common.palette.announce_query', { count: currentMatches.length, q: trimmed.slice(0, 20) }), 'polite');
@@ -466,8 +468,10 @@ export function initHeader(routerInstance) {
   };
 
   if (searchForm && searchInput) {
+    let headerSearchDebounce = null;
     searchForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      clearTimeout(headerSearchDebounce); // or the suggestions open again on top of the results
       if (selectedIndex >= 0 && currentMatches[selectedIndex]) {
         const gameId = currentMatches[selectedIndex].game.id;
         hideDropdown();
@@ -494,7 +498,6 @@ export function initHeader(routerInstance) {
     };
     window.addEventListener('keydown', window._nexoraHeaderKeyHandler);
 
-    let headerSearchDebounce = null;
     searchInput.addEventListener('input', () => {
       clearTimeout(headerSearchDebounce);
       const query = searchInput.value.trim().slice(0, 64);
