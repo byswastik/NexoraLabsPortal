@@ -690,6 +690,11 @@ export default {
     "profile_picks": "اختارتها Nexora: {n}",
     "sort_aria": "ترتيب"
   },
+  "phone": {
+    "title": "العب على هاتفك",
+    "how": "وجّه كاميرا هاتفك نحو الرمز وافتح الرابط.",
+    "copy": "انسخ الرابط"
+  },
   "cplay": {
     "problem_title": "تُبلغ اللعبة عن خطأ",
     "problem_copy": "انسخه لأداة الذكاء الاصطناعي",

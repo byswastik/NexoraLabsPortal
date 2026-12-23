@@ -188,7 +188,7 @@ export default defineConfig({
           if (id.includes('node_modules')) return 'vendor';
           if (id.includes('/metadata/')) return 'metadata';
           if (
-            (id.includes('/portal/utils/') && !id.includes('/utils/cryptoVerify') && !id.includes('/utils/challengeManager')) ||
+            (id.includes('/portal/utils/') && !id.includes('/utils/cryptoVerify') && !id.includes('/utils/challengeManager') && !id.includes('/utils/qr')) ||
             id.includes('/portal/config/') ||
             id.includes('/games/shared/protocol') ||
             id.includes('/components/Toast') ||

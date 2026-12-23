@@ -424,6 +424,66 @@
     white-space: nowrap;
   }
 
+  /* The way to the phone is only for people who are not on one */
+  @media (pointer: coarse), (max-width: 640px) {
+    .control-bar .control-btn.control-btn--phone {
+      display: none;
+    }
+  }
+
+  .phone-code {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: min(92vw, 340px);
+    max-height: calc(100dvh - 36px);
+    overflow-y: auto;
+    padding: 20px;
+    text-align: center;
+    background: var(--surface-modal);
+    color: var(--text-high);
+    border: var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-modal);
+  }
+
+  .phone-code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    align-self: stretch;
+  }
+
+  .phone-code-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 800;
+    text-align: start;
+  }
+
+  .phone-code-card svg {
+    display: block;
+    width: 232px;
+    height: 232px;
+    border-radius: var(--radius-md);
+  }
+
+  .phone-code-name {
+    margin: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .phone-code-how {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+
   .control-bar .control-btn--icon svg {
     width: 18px;
     height: 18px;

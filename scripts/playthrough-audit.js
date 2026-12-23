@@ -641,6 +641,21 @@ async function run() {
       return `likes ${before} -> ${after}`;
     });
 
+    await step('A computer shows a code that brings the game to a phone', async () => {
+      for (const address of [`/g/${games.nova}`, '/game/neon-chess']) {
+        await page.goto(`${ORIGIN}${address}`, { waitUntil: 'networkidle' });
+        await page.click('.control-btn--phone');
+        await page.waitForSelector('#phone-code-overlay svg', { timeout: 8000 });
+        await page.waitForTimeout(300);
+        await shot(page, `phone-code${address.startsWith('/g/') ? '' : '-chess'}`);
+        const size = await page.locator('.phone-code-card svg').boundingBox();
+        expect(size.width >= 200 && size.height >= 200, `the code is only ${size.width} wide`);
+        await page.keyboard.press('Escape');
+        expect(await page.locator('#phone-code-overlay').count() === 0, 'Escape does not close the code');
+      }
+      return 'made game and built-in game';
+    });
+
     await step('Gallery lists the two public games', async () => {
       await page.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1200);

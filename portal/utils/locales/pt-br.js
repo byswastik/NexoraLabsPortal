@@ -692,6 +692,11 @@ export default {
     "profile_picks": "Escolhidos pela Nexora: {n}",
     "sort_aria": "Ordenar"
   },
+  "phone": {
+    "title": "Jogue no celular",
+    "how": "Aponte a câmera do celular para o código e abra o link.",
+    "copy": "Copiar o link"
+  },
   "cplay": {
     "problem_title": "O jogo dá um erro",
     "problem_copy": "Copiar para a sua IA",

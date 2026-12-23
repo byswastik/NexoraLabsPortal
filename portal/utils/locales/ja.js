@@ -690,6 +690,11 @@ export default {
     "profile_picks": "Nexoraのおすすめ: {n}",
     "sort_aria": "並べ替え"
   },
+  "phone": {
+    "title": "スマホで遊ぶ",
+    "how": "スマホのカメラをコードに向けて、リンクを開いてください。",
+    "copy": "リンクをコピー"
+  },
   "cplay": {
     "problem_title": "ゲームでエラーが出ています",
     "problem_copy": "AIに渡すためにコピー",

@@ -797,6 +797,10 @@ export class GamePlayerView {
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.share'))}</span>
                 </button>
+                <button class="control-btn control-btn--icon control-btn--phone" id="ctrl-phone-btn" title="${escapeAttribute(i18n.t('phone.title'))}">
+                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M17 1H7c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm0 17H7V4h10v14zm-3.5 3h-3v-1h3v1z"/></svg>
+                  <span>${escapeHtml(i18n.t('phone.title'))}</span>
+                </button>
               </div>
             </div>
           </div>
@@ -1208,6 +1212,11 @@ export class GamePlayerView {
         this.touchController.toggle();
       });
     }
+
+    document.getElementById('ctrl-phone-btn')?.addEventListener('click', async () => {
+      const { openPhoneCode } = await import('../components/PhoneCode.js');
+      openPhoneCode(this.game.title);
+    });
 
     const shareBtn = document.getElementById('ctrl-share-btn');
     if (shareBtn) {

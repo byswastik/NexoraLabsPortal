@@ -696,6 +696,11 @@ export default {
     "profile_picks": "Picked by Nexora: {n}",
     "sort_aria": "Sort"
   },
+  "phone": {
+    "title": "Play on your phone",
+    "how": "Point your phone's camera at the code and open the link.",
+    "copy": "Copy the link"
+  },
   "cplay": {
     "problem_title": "The game reports an error",
     "problem_copy": "Copy it for your AI tool",

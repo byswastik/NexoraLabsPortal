@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { zipped } from './lib/zip.js';
 import { prepareGame, readFiles } from '../portal/creator/prepareGame.js';
@@ -20,6 +21,7 @@ import { fingerFor, fitFor, growFor, keysInGame, readsTouch } from '../portal/ca
 import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
+import { qrMatrix } from '../portal/utils/qr.js';
 import { GAME_MODULES, moduleForUrl } from '../shared/game-modules.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -579,6 +581,16 @@ await check('a best score a game keeps for itself is found, and nothing else is 
   assert.equal(keepsBest('localStorage.highscore = s'), true);
   assert.equal(keepsBest("localStorage.setItem('theme', 'dark')"), false);
   assert.equal(keepsBest('let bestScore = 0;'), false, 'kept nowhere');
+});
+
+await check('the code for the phone is still the one a reader read right', () => {
+  // Every length from 1 to 213 bytes was read back with an outside reader; these stand for that drawing
+  const print = (text) => createHash('sha256').update(qrMatrix(text).map((row) => row.join('')).join()).digest('hex').slice(0, 16);
+  assert.equal(print('https://nexoraplay.pages.dev/g/PDvo-AHJU2'), '0b6b9865bb24a31d');
+  assert.equal(print('https://nexoraplay.pages.dev/pt-br/game/grand-slam-tennis'), '13b750daa37ad9b9');
+  assert.equal(print('x'.repeat(130)), 'f1c92c28d46483e2');
+  assert.equal(print('é'.repeat(100)), '1902d22d34b3253b');
+  assert.equal(qrMatrix('x'.repeat(214)), null);
 });
 
 console.log(`\n${passed} made-game checks passed.`);

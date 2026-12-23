@@ -690,6 +690,11 @@ export default {
     "profile_picks": "Nexora'nın seçtikleri: {n}",
     "sort_aria": "Sırala"
   },
+  "phone": {
+    "title": "Telefonunda oyna",
+    "how": "Telefonunun kamerasını koda tut ve bağlantıyı aç.",
+    "copy": "Bağlantıyı kopyala"
+  },
   "cplay": {
     "problem_title": "Oyun bir hata veriyor",
     "problem_copy": "Yapay zekân için kopyala",
