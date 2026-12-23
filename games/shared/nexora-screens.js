@@ -169,6 +169,26 @@
     global.addEventListener('keydown', keyHandler, true);
   }
 
+  /** Opened from a friend's score link: say who is ahead, by the score the game just reported. */
+  function rivalLine(card) {
+    const sdk = global.NexoraSDK;
+    const dare = sdk && sdk.challengeData;
+    const target = dare ? Math.floor(Number(dare.targetScore) || 0) : 0;
+    if (target <= 0) return;
+    const line = el('p', 'nx-rival', '\u00a0');
+    card.appendChild(line);
+    // Some games report just after they open the card
+    later(() => {
+      const last = sdk._lastScoreReport;
+      if (!last || !(last.score > 0) || performance.now() - last.at > 9000) { line.remove(); return; }
+      const name = dare.challenger && dare.challenger !== 'Arcade Rival' ? String(dare.challenger) : 'your friend';
+      const won = last.score > target;
+      line.textContent = won ? 'You beat ' + name + ', ' + fmt(last.score) + ' to ' + fmt(target) + '.'
+        : fmt(target - last.score + 1) + ' more to beat ' + name + '.';
+      line.classList.toggle('is-won', won);
+    }, 60);
+  }
+
   /** End of a run or a level. */
   function end(opts) {
     const o = opts || {};
@@ -241,6 +261,7 @@
       }
     }
 
+    rivalLine(card);
     if (Array.isArray(o.stats) && o.stats.length) {
       const dl = el('dl', 'nx-stats');
       o.stats.slice(0, 4).forEach(([k, v]) => {

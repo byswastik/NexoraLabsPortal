@@ -593,6 +593,39 @@ async function run() {
       return 'two seconds quicker than the ghost, and the card stays open while the link is copied';
     });
 
+    await step("A friend's score link: the end card says who is ahead", async () => {
+      const run = async (metres, name) => {
+        const frame = await gameFrame('neon-drift-3d');
+        await frame.click('#btn-start');
+        await page.keyboard.down('ArrowUp');
+        await page.waitForTimeout(1600);
+        await page.keyboard.up('ArrowUp');
+        await frame.evaluate((m) => { bumpGrace = 0; bumper = false; distanceTraveled = m; triggerCrash(); }, metres);
+        await frame.waitForSelector('.nx-card .nx-btn', { timeout: 8000 });
+        await page.waitForTimeout(1500);
+        if (name) await shot(page, name);
+        return frame.evaluate(() => document.querySelector('.nx-card').innerText);
+      };
+      await page.goto(`${ORIGIN}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
+      const alone = await run(840);
+      expect(!/to beat|You beat/.test(alone), 'a run without a dare talks about one');
+      await page.click('#ctrl-share-btn');
+      await page.waitForSelector('#btn-copy-link', { timeout: 8000 });
+      await page.waitForTimeout(900);
+      await page.click('#btn-copy-link');
+      await page.waitForTimeout(300);
+      const link = await page.evaluate(() => navigator.clipboard.readText());
+      expect(/[?&](challenge|c)=/.test(link), `the link carries no dare: ${link.slice(0, 120)}`);
+      await page.goto(link, { waitUntil: 'networkidle' });
+      const behind = await run(600, 'dare-behind');
+      expect(/\d+ more to beat /.test(behind), `behind: ${behind.slice(0, 220)}`);
+      await page.goto(link, { waitUntil: 'networkidle' });
+      const ahead = await run(1450, 'dare-won');
+      const said = /You beat .+, 1,450 to [\d,]+\./.exec(ahead);
+      expect(said, `ahead: ${ahead.slice(0, 220)}`);
+      return said[0];
+    });
+
     await step('Score board panel on a built-in game page', async () => {
       await page.goto(`${ORIGIN}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1500);

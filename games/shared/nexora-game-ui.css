@@ -272,6 +272,9 @@ button {
 .nx-score.is-best .nx-best-badge { opacity: 1; transform: none; }
 .nx-score.is-best .nx-score-value { color: var(--nx-game-best, var(--nx-gold)); }
 
+.nx-rival { margin: 10px 0 0; font: 800 15px/1.3 var(--nx-font-display); color: var(--nx-text); font-variant-numeric: tabular-nums; }
+.nx-rival.is-won { color: var(--nx-game-best, var(--nx-gold)); }
+
 .nx-stats {
   display: flex;
   justify-content: center;
