@@ -3,7 +3,7 @@
 ## What NexoraPlay is
 
 A home for games people make with AI tools (Claude, ChatGPT, Gemini, Cursor, Antigravity, v0 and
-the rest). You drop in one HTML file and get: a page that loads fast and plays offline, a share
+the rest). You drop in an HTML file, a pasted answer, a folder or a zipped project and get: a page that loads fast and plays offline, a share
 link, a daily leaderboard and challenge links, and an optional spot in a public gallery. The 16
 bundled games are the showroom, not the product.
 
@@ -17,10 +17,11 @@ promise is "your AI made a game, give it a home in ten seconds."
 ## What is true today, and what is not
 
 - True: upload, play offline, publish without an account, edit and delete later from the same
-  browser, gallery, creator pages, daily boards, challenge links, common game libraries working
-  without a network, game sandboxing, moderation with reports.
+  browser, gallery, creator pages, likes, daily boards, challenge links, remixes, weekly themes, a
+  ranking of the AI tools by real plays, news for makers since their last visit, common game libraries
+  working without a network, game sandboxing, moderation with reports and blocking.
 - Not there yet: accounts that move between devices (the creator key is per browser, with a
-  download for backup), comments, likes, follows, a bot check on scores, analytics.
+  download for backup), comments, follows, a bot check on scores, analytics.
 - Not a business yet. There is no revenue and no reason to add ads before people come back
   weekly. Do not promise anyone money, prizes or "millions of players".
 
@@ -55,8 +56,7 @@ not more features.
 ## Later, only if the signals are good
 
 - Optional accounts so a creator's games follow them between devices.
-- Remixes ("fork this game and change it with your AI").
-- Weekly themed challenges with a featured winner.
+- A featured winner for each weekly theme.
 - Money, in this order: a paid "pro creator" tier (custom page, more storage, analytics), then
   sponsorship of weekly challenges. Ads last, and never inside creators' games.
 
