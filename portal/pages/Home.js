@@ -5,6 +5,7 @@
  */
 
 import { GAMES_DATABASE } from '../metadata/games-db.js';
+import { showToast } from '../components/Toast.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards, thumbnailDecoder, VideoHoverController } from '../components/GameCard.js';
 import { renderResumeTile } from '../components/ResumeTile.js';
@@ -835,7 +836,16 @@ export class HomeView {
         if (!isPopState) {
           try { window.history.replaceState({ ...(window.history.state || {}) }, '', '/'); } catch (_) {}
         }
-        setTimeout(() => document.getElementById('header-mystery-shuffle-btn')?.click(), 300);
+        // The "Play a random game" shortcut of the installed app: any game but the one played last
+        let last = '';
+        try { last = JSON.parse(localStorage.getItem('nexora_recent_games') || '[]')[0] || ''; } catch (_) { /* no list yet */ }
+        const pool = GAMES_DATABASE.filter(g => g.id !== last);
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        showToast(i18n.t('mobile_nav.shuffle_toast', { title: pick.title }));
+        setTimeout(() => {
+          if (this.router?.navigateTo) this.router.navigateTo(`/game/${pick.id}`);
+          else window.location.href = `/game/${pick.id}`;
+        }, 0);
       }
       if (!isPopState && urlParams.get('action') === 'favorites') {
         try { window.history.replaceState({ ...(window.history.state || {}) }, '', '/'); } catch (_) {}

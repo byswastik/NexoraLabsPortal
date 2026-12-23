@@ -817,7 +817,27 @@ async function run() {
       await middle(); await p.waitForTimeout(400);
       await shot(p, 'score-board-phone-top');
       const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      // A gold score hands out its badge at once, and the profile shows what is earned and how far the rest is
+      const f = await p.waitForSelector('#nexora-game-frame', { timeout: 8000 }).then((h) => h.contentFrame());
+      await f.waitForFunction(() => Boolean(window.NexoraSDK), null, { timeout: 15000 });
+      await p.evaluate(() => document.getElementById('nexora-game-frame').scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await f.evaluate(() => window.NexoraSDK.gameplayStart());
+      await p.waitForTimeout(2500);
+      await f.evaluate(() => window.NexoraSDK.gameOver({ score: 26000 }));
+      const gold = await p.waitForFunction(() => (localStorage.getItem('nexora_badges') || '').includes('MEDAL_GOLD'), null, { timeout: 6000 }).then(() => true, () => false);
+      await p.evaluate(() => window.openProfileModal());
+      await p.waitForTimeout(700);
+      const done = await p.locator('.badge-card.unlocked .badge-title').allInnerTexts();
+      await p.locator('.achievements-grid').evaluate((g) => g.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      await p.waitForTimeout(400);
+      await shot(p, 'badges-phone');
+      // The installed app's shortcut
+      await p.goto(`${ORIGIN}/?action=shuffle`, { waitUntil: 'networkidle' });
+      const landed = await p.waitForFunction(() => /^\/game\//.test(location.pathname), null, { timeout: 6000 }).then(() => true, () => false);
       await ctx.close();
+      expect(gold, 'a gold score gave no badge while playing');
+      expect(done.includes('Gold medal') && done.includes('Grid Runner') && !done.includes('Grand tour'), `badges shown as earned: ${done.join(', ')}`);
+      expect(landed, 'the "Play a random game" shortcut does not open a game');
       expect(rows.length === 4 && /Ember Drift/.test(rows[0]) && /New badge: Grid Runner/.test(rows[1]), `the window lists: ${rows.join(' | ')}`);
       expect(new Set(badges).size === 1 && badges[0] === 'RANK_5', `rank badges held: ${badges.join(', ')}`);
       expect(/Silver: 2,600 points to go/.test(next), `the board says: ${next}`);

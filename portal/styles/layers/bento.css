@@ -919,7 +919,6 @@
   }
 
   @media (max-width: 1320px) {
-    .shuffle-label,
     .synth-label {
       display: none;
     }

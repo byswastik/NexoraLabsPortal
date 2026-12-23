@@ -20,6 +20,8 @@ import { GamepadNavigation } from './components/GamepadNavigation.js';
 import { getPortalHostAudioContext, synthDrone, playConsoleBeep, isUiSoundActive } from './utils/audioSynth.js';
 import { analytics } from './utils/analytics.js';
 import { FocusTrap, announcer } from './utils/a11y.js';
+import { icon } from './utils/icons.js';
+import { StarRoad } from './utils/starRoad.js';
 
 /**
  * Global Portal Shell Crash & Unhandled Rejection Boundaries (Domain 18)
@@ -285,6 +287,18 @@ window.closeProfileModal = function({ restoreFocus = true } = {}) {
   window._profileModalOpenerId = null;
 };
 
+/** Badges come the moment they are earned, not the next time the profile is opened. */
+function initBadges() {
+  AchievementsManager.syncAutomaticAchievements({ quiet: true });
+  let timer = 0;
+  const soon = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => AchievementsManager.syncAutomaticAchievements(), 1200);
+  };
+  ['nexora_highscore_updated', 'nexora_xp_updated', 'nexora_quests_updated', StarRoad.CHANGE_EVENT].forEach((name) => window.addEventListener(name, soon));
+  window.addEventListener('nexora:feat', (e) => AchievementsManager.earn(String(e.detail || '')));
+}
+
 window.openProfileModal = function(options = {}) {
   // Prevent duplicated panels
   if (document.getElementById('profile-modal')) return;
@@ -318,16 +332,18 @@ window.openProfileModal = function(options = {}) {
     </button>
   `).join('');
 
-  // Earned badges first, then the ones still to earn, each with how to earn it.
+  // Earned badges first, then the ones still to earn, the nearest one first.
   const badgesList = AchievementsManager.getAchievementsList();
   const earned = badgesList.filter(b => b.unlocked).length;
-  const badgesGridMarkup = [...badgesList].sort((a, b) => Number(b.unlocked) - Number(a.unlocked)).map(badge => `
+  const badgesGridMarkup = [...badgesList].sort((a, b) => Number(b.unlocked) - Number(a.unlocked) || (a.unlocked ? 0 : b.have / b.need - a.have / a.need)).map(badge => `
     <li class="badge-card ${badge.unlocked ? 'unlocked' : ''}">
       <div class="badge-icon-wrapper" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="${badge.icon}"/></svg>
+        ${icon(badge.icon, 20)}
       </div>
       <div class="badge-title">${escapeHtml(badge.title)}</div>
       <div class="badge-desc">${escapeHtml(badge.desc)}</div>
+      ${!badge.unlocked && badge.need > 1 && badge.have > 0 ? `
+      <div class="badge-progress"><span class="badge-progress-track" aria-hidden="true"><span class="badge-progress-fill" data-pct="${Math.floor((badge.have / badge.need) * 100)}"></span></span>${i18n.formatNumber(badge.have)} / ${i18n.formatNumber(badge.need)}</div>` : ''}
       <span class="sr-only">${escapeHtml(i18n.t(badge.unlocked ? 'profile.unlocked' : 'profile.locked'))}</span>
     </li>
   `).join('');
@@ -363,6 +379,7 @@ window.openProfileModal = function(options = {}) {
     </div>
   `;
 
+  modal.querySelectorAll('.badge-progress-fill').forEach((bar) => bar.style.setProperty('--badge-pct', `${bar.dataset.pct}%`));
   document.body.appendChild(modal);
 
   // Delegated avatar selection & backdrop dismissal click listener
@@ -533,6 +550,7 @@ function boot() {
   
   // Check streak
   XPManager.checkStreak();
+  initBadges();
 
   const sidebarMount = document.getElementById('portal-sidebar-mount');
   const headerMount = document.getElementById('portal-header-mount');

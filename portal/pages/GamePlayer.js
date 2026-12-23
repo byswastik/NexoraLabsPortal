@@ -3380,6 +3380,7 @@ export class GamePlayerView {
     ) {
       this.challengeBeaten = true;
       challengeBeatenThisRound = true;
+      window.dispatchEvent(new CustomEvent('nexora:feat', { detail: 'DARE_WON' }));
       if (fp) {
         markChallengeConsumed(fp, { gameId: this.game.id, score: scoreVal });
         this.challenge.alreadyClaimed = true;

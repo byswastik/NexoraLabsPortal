@@ -36,7 +36,6 @@ export function renderHeader(searchValue = '', activePath = '/') {
   const currentLocale = (typeof SUPPORTED_LOCALES !== 'undefined' && SUPPORTED_LOCALES[currentLocaleKey]) || { code: 'en', name: 'English', flag: '🇺🇸', label: 'EN' };
   const searchPlaceholder = (typeof i18n !== 'undefined' && i18n.t('header.search_placeholder')) || 'Search games...';
   const questsText = (typeof i18n !== 'undefined' && i18n.t('header.quests')) || 'Quests';
-  const shuffleText = (typeof i18n !== 'undefined' && i18n.t('header.shuffle')) || 'Shuffle';
   const installText = (typeof i18n !== 'undefined' && i18n.t('header.install')) || 'Install';
   const selectLangTitle = (typeof i18n !== 'undefined' && i18n.t('header.select_language')) || 'Select Language';
   const byogText = (typeof i18n !== 'undefined' && i18n.t('header.byog')) || 'AI Game';
@@ -53,7 +52,6 @@ export function renderHeader(searchValue = '', activePath = '/') {
   const quickCatsAria = (typeof i18n !== 'undefined' && i18n.t('header.quick_categories_aria')) || 'Quick Categories';
   const searchAria = (typeof i18n !== 'undefined' && i18n.t('header.search_aria')) || 'Search Games';
   const searchSuggestionsAria = (typeof i18n !== 'undefined' && i18n.t('header.search_suggestions_aria')) || 'Search Suggestions';
-  const shuffleTitle = (typeof i18n !== 'undefined' && i18n.t('header.shuffle_title')) || 'Play a Random Game';
   const questsTitle = (typeof i18n !== 'undefined' && i18n.t('header.quests_title')) || 'Daily Quests & Streak';
   const vaultTitle = (typeof i18n !== 'undefined' && i18n.t('header.vault_title')) || 'Player Profile & Vault';
   const installTitle = (typeof i18n !== 'undefined' && i18n.t('header.install_title')) || 'Install NexoraPlay App';
@@ -361,24 +359,6 @@ export function initHeader(routerInstance) {
   }
   window._nexoraQuestUpdateHandler = updateQuestNotificationDot;
   window.addEventListener('nexora_quests_updated', window._nexoraQuestUpdateHandler);
-
-  // Instant Shuffle Navigation
-  const shuffleBtn = document.getElementById('header-mystery-shuffle-btn');
-  if (shuffleBtn) {
-    shuffleBtn.addEventListener('click', () => {
-      const randomIndex = Math.floor(Math.random() * GAMES_DATABASE.length);
-      const chosen = GAMES_DATABASE[randomIndex];
-      showToast(i18n.t('mobile_nav.shuffle_toast', { title: chosen.title }));
-      if (routerInstance && typeof routerInstance.navigateTo === 'function') {
-        const localized = typeof routerInstance.localizePath === 'function'
-          ? routerInstance.localizePath('/game/' + chosen.id)
-          : '/game/' + chosen.id;
-        routerInstance.navigateTo(localized);
-      } else {
-        window.location.href = '/game/' + chosen.id;
-      }
-    });
-  }
 
   // Fuzzy Search Dropdown & Keyboard Navigation
   const searchDropdown = document.getElementById('header-search-dropdown');
@@ -763,8 +743,6 @@ export function initHeader(routerInstance) {
     if (byogLabel) byogLabel.textContent = i18n.t('navigation.ai_lab') || 'AI Lab';
     const questsLabel = document.querySelector('.quests-label');
     if (questsLabel) questsLabel.textContent = i18n.t('header.daily') || 'Daily';
-    const shuffleLabel = document.querySelector('.shuffle-label');
-    if (shuffleLabel) shuffleLabel.textContent = i18n.t('header.shuffle') || 'Shuffle';
     const installLabel = document.querySelector('.install-label');
     if (installLabel) installLabel.textContent = i18n.t('header.install') || 'Install';
     const sunlitLabel = document.querySelector('[data-theme-label="sunlit"]');

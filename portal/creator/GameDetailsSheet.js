@@ -336,6 +336,7 @@ export class GameDetailsSheet {
       this._status(res.error, 'error');
       return;
     }
+    window.dispatchEvent(new CustomEvent('nexora:feat', { detail: 'MAKER' }));
     this.close({ action: 'published', game: res.game });
   }
 

@@ -1039,8 +1039,7 @@
       padding: 10px 12px calc(76px + env(safe-area-inset-bottom, 0px));
     }
 
-    .quests-label,
-    .shuffle-label {
+    .quests-label {
       display: none;
     }
 
@@ -1476,7 +1475,6 @@
       gap: 4px;
     }
 
-    .shuffle-label,
     .synth-label {
       display: none;
     }

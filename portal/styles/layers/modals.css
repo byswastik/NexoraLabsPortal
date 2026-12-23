@@ -503,6 +503,31 @@
     color: var(--text-dim);
   }
 
+  .badge-progress {
+    width: 100%;
+    margin-top: 6px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-medium);
+  }
+
+  .badge-progress-track {
+    display: block;
+    height: 5px;
+    margin-bottom: 4px;
+    border-radius: 999px;
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+
+  .badge-progress-fill {
+    display: block;
+    height: 100%;
+    width: var(--badge-pct, 0%);
+    background: var(--accent-primary);
+  }
+
   /* ── Consent Banner (Non-Obstructive Dock) ───────────────────────────── */
   #nexora-consent-banner {
     position: fixed;

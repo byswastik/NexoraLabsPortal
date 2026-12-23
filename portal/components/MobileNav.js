@@ -5,12 +5,9 @@
  * Features:
  * - Active-path highlighting
  * - Category path matching
- * - Mystery Shuffle roulette quick button with 720° spin animation
  * - Profile modal integration
  */
 
-import { GAMES_DATABASE } from '../metadata/games-db.js';
-import { showToast } from './Toast.js';
 import { XPManager } from '../utils/xpManager.js';
 import { i18n } from '../utils/i18n.js';
 
@@ -127,8 +124,7 @@ export function updateMobileNavActive(activePath = '/') {
 
 /**
  * Attaches event handlers to the mobile bottom nav.
- * Binds the profile button to the global profile modal opener,
- * and binds the Mystery Shuffle roulette button.
+ * Binds the profile button to the global profile modal opener.
  * @param {Object} routerInstance - SPA router instance
  */
 export function initMobileNav(routerInstance) {
@@ -150,25 +146,6 @@ export function initMobileNav(routerInstance) {
     profileBtn.addEventListener('click', () => {
       if (typeof window.openProfileModal === 'function') {
         window.openProfileModal();
-      }
-    });
-  }
-
-  // Handle Mystery Shuffle action (instant navigation, zero artificial delay or premature badge)
-  const shuffleBtn = nav.querySelector('[data-action="shuffle"]');
-  if (shuffleBtn) {
-    shuffleBtn.addEventListener('click', () => {
-      const randomIndex = Math.floor(Math.random() * GAMES_DATABASE.length);
-      const chosen = GAMES_DATABASE[randomIndex];
-      showToast(i18n.t('mobile_nav.shuffle_toast', { title: chosen.title }));
-
-      if (routerInstance && typeof routerInstance.navigateTo === 'function') {
-        const localized = typeof routerInstance.localizePath === 'function'
-          ? routerInstance.localizePath('/game/' + chosen.id)
-          : '/game/' + chosen.id;
-        routerInstance.navigateTo(localized);
-      } else {
-        window.location.href = '/game/' + chosen.id;
       }
     });
   }

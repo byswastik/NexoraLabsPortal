@@ -35,7 +35,7 @@ console.log('✓ RTL direction handling validated for Arabic and English.');
 const requiredKeys = [
   'navigation.dashboard', 'navigation.collection', 'navigation.arcade',
   'navigation.action', 'navigation.puzzle', 'navigation.racing',
-  'header.quests', 'header.shuffle', 'header.install', 'header.search_placeholder',
+  'header.quests', 'header.install', 'header.search_placeholder',
   'hud.mute', 'hud.reload', 'hud.fullscreen', 'hud.theater', 'hud.lights_out',
   'hud.share', 'hud.back_to_dashboard',
   'modals.quests_title', 'modals.challenge_title', 'modals.install_title', 'modals.cookie_title',

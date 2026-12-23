@@ -384,6 +384,15 @@ assert(registeredIds.includes('STREAK_30'), 'STREAK_30 registered in ACHIEVEMENT
 assert(registeredIds.includes('RANK_10'), 'RANK_10 registered in ACHIEVEMENTS_REGISTRY');
 assert(registeredIds.includes('RANK_20'), 'RANK_20 registered in ACHIEVEMENTS_REGISTRY');
 assert(registeredIds.includes('RANK_50'), 'RANK_50 registered in ACHIEVEMENTS_REGISTRY');
+// Every badge on the wall can be earned: by a number the player's own saves hold, or by code that hands it out
+const { playerFacts } = await import('../portal/utils/achievements.js');
+const { readFileSync } = await import('node:fs');
+const givers = ['../portal/pages/GamePlayer.js', '../portal/creator/GameDetailsSheet.js'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
+const facts = playerFacts();
+for (const b of ACHIEVEMENTS_REGISTRY) {
+  if (b.fact) assert(Number.isFinite(facts[b.fact]), `${b.id} counts "${b.fact}", which nothing measures`);
+  else assert(givers.includes(`detail: '${b.id}'`), `${b.id} is on the wall but nothing hands it out`);
+}
 pass('Zero ghost badges: All streak and rank milestone achievements registered');
 
 // Test first-time high score bug (DEF-19-13)
