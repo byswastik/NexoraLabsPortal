@@ -670,11 +670,12 @@ function boot() {
     if (!cs.isOpen()) cs.open();
     return cs.bring(input);
   });
-  if ('launchQueue' in window) import('./creator/sharedGame.js').then((m) => m.followLaunches(window.bringGame)).catch(() => {});
 
   const initIdleComponents = () => {
     initCommandPalette();
     initDailyQuests();
+    // The browser keeps a launch until somebody asks for it, so this can wait for a quiet moment
+    if ('launchQueue' in window) import('./creator/sharedGame.js').then((m) => m.followLaunches(window.bringGame)).catch(() => {});
   };
 
   if ('requestIdleCallback' in window) {
