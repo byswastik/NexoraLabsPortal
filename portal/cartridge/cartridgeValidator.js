@@ -593,10 +593,9 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     }
   });
 
-  // Neutralize any accidental form submission inside air-gapped cartridge
+  // No form is ever sent from here; the game itself still hears that one was filled in
   document.addEventListener('submit', function (e) {
-    e.preventDefault();
-    e.stopImmediatePropagation();
+    if (e.isTrusted) e.preventDefault();
   }, true);
 
   window.addEventListener('message', function (event) {

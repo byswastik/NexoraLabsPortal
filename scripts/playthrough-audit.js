@@ -1590,6 +1590,40 @@ setInterval(() => { document.getElementById('say').textContent = ctx ? ctx.state
       return 'sound made and sound played as a file';
     });
 
+    await step('A word game hears Enter in its form, and its Copy and Share buttons work', async () => {
+      await pasteGame(page, `<!DOCTYPE html><html><head><title>Guess It</title></head><body>
+<form id="guess"><input id="word" required placeholder="Your guess"></form>
+<form id="name"><input id="who"><button>OK</button></form>
+<button id="copy">Copy result</button> <button id="share">Share</button><p id="say"></p><script>
+const said = []; const say = (t) => { said.push(t); document.getElementById('say').textContent = said.join('|'); };
+document.getElementById('guess').addEventListener('submit', (e) => { e.preventDefault(); say('guess ' + document.getElementById('word').value); });
+document.getElementById('name').addEventListener('submit', (e) => { e.preventDefault(); say('name ' + document.getElementById('who').value); });
+document.getElementById('copy').onclick = () => navigator.clipboard.writeText('Guess It 3/6').then(() => say('copied'), (err) => say(err.name));
+document.getElementById('share').onclick = () => navigator.share({ title: 'Guess It', text: 'I got it in 3', url: location.href }).then(() => say('shared'));
+</script></body></html>`);
+      const game = page.frameLocator('#nexora-cartridge-frame');
+      await game.locator('#word').click();
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('crane');
+      await page.keyboard.press('Enter');
+      await game.locator('#who').click();
+      await page.keyboard.type('Ada');
+      await page.keyboard.press('Enter');
+      await game.locator('#name button').click();
+      await page.waitForTimeout(400);
+      const heard = await game.locator('#say').innerText();
+      expect(heard === 'guess crane|name Ada|name Ada', `the game heard "${heard}"`);
+      await game.locator('#copy').click();
+      await page.waitForTimeout(400);
+      expect((await game.locator('#say').innerText()).endsWith('|copied'), `copying: ${await game.locator('#say').innerText()}`);
+      // Not every test browser can share, and none may open a window of the system: the page copies instead
+      await page.evaluate(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: undefined }); });
+      await game.locator('#share').click();
+      await page.waitForTimeout(700);
+      expect((await textOf(page, '.toast-container') || '').includes('Copied'), 'sharing says nothing');
+      return heard;
+    });
+
     await step('A game that wants pictures from another site says so, and hands over what to ask the AI', async () => {
       await pasteGame(page, `<!DOCTYPE html><html><head><title>Far Away</title></head><body><canvas id="c" width="500" height="300"></canvas><script>
 const sky = new Image(); sky.onload = () => document.getElementById('c').getContext('2d').drawImage(sky, 0, 0); sky.src = 'https://labs.example.com/assets/sky.png';

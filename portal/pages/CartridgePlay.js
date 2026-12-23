@@ -542,7 +542,7 @@ export class CartridgePlayView {
           this._reloads.push(now);
           const note = this._note && now - this._note.at < 3000 ? this._note.text : '';
           this._note = null;
-          this._sentHtml = withSavedState(this._pendingCartridgeHtml, this._save, note, isTouchScreen() ? fingerFor(this.cartridge?.html) : null, paceFor(this.cartridge?.html));
+          this._sentHtml = withSavedState(this._pendingCartridgeHtml, this._save, note, isTouchScreen() ? fingerFor(this.cartridge?.html) : null, paceFor(this.cartridge?.html), game ? `${window.location.origin}/g/${encodeURIComponent(game.id)}` : '');
           postToCartridge({ type: 'NEXORA_CARTRIDGE_HOST_LOAD', html: this._sentHtml });
         }
         return;
@@ -568,6 +568,10 @@ export class CartridgePlayView {
       }
       if (data.type === 'NEXORA_CARTRIDGE_SIZE') {
         this._fitGame(stageContainer, data.payload);
+        return;
+      }
+      if (data.type === 'NEXORA_CARTRIDGE_SHARE') {
+        if (navigator.userActivation?.isActive !== false) this._shareFromGame(data.payload || {});
         return;
       }
       if (data.type === 'NEXORA_CARTRIDGE_FULLSCREEN') {
@@ -1169,6 +1173,23 @@ export class CartridgePlayView {
     const free = !at || at === document.body || at.id === 'cartridge-restart-btn' || (at.tabIndex < 0 && !at.matches('input, textarea, select'));
     const windowOpen = [...document.querySelectorAll('[aria-modal="true"]')].some((el) => el.getClientRects().length > 0);
     if (!free || windowOpen || isTouchScreen() || !keysInGame(this.cartridge?.html)) return;
+    document.getElementById('nexora-cartridge-frame')?.focus({ preventScroll: true });
+  }
+
+  /** The game's own Share button: its words, with the address of the game and no other. */
+  async _shareFromGame({ title, text }) {
+    const game = this.creatorGame;
+    const url = game ? `${window.location.origin}/g/${encodeURIComponent(game.id)}` : '';
+    const words = String(text || '').replace(/https?:\/\/\S+/g, '').replace(/[ \t]+$/gm, '').trim().slice(0, 1000);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: String(title || game?.title || '').slice(0, 120), ...(words && { text: words }), ...(url && { url }) });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    if (await copyText([words, url].filter(Boolean).join('\n'))) showToast(cp('result_copied'));
     document.getElementById('nexora-cartridge-frame')?.focus({ preventScroll: true });
   }
 

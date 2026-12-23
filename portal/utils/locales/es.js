@@ -697,6 +697,7 @@ export default {
     "copy": "Copiar el enlace"
   },
   "cplay": {
+    "result_copied": "Copiado. Pégalo donde quieras.",
     "outside_title": "El juego carga archivos de otro sitio",
     "outside_body": "Las imágenes o los sonidos de {host} no entran: aquí un juego solo puede usar lo que trae consigo. Pon los archivos en la carpeta del juego y añade la carpeta entera, o pide a tu IA que los dibuje con código.",
     "outside_prompt": "Mi juego carga archivos de otros sitios, y donde se ejecuta eso está bloqueado:\n\n{error}\n\nCámbialo para que no necesite nada de internet: dibuja las imágenes con canvas o SVG, crea los sonidos con la Web Audio API y dame el archivo completo corregido.",

@@ -7,13 +7,14 @@
  * A finger also gets to be a mouse for games that know nothing else, and the page around the frame
  * hears how much room the game takes, so it can show it whole.
  *
- * SAVE_SLOT, NOTE_SLOT, FINGER_SLOT and PACE_SLOT are filled in by withSavedState() each time the game starts.
+ * SAVE_SLOT, NOTE_SLOT, FINGER_SLOT, PACE_SLOT and LINK_SLOT are filled in by withSavedState() each time the game starts.
  */
 export const MAX_SAVE_CHARS = 200_000;
 const SAVE_SLOT = '/*nexora-save*/{}';
 const NOTE_SLOT = '/*nexora-note*/""';
 const FINGER_SLOT = '/*nexora-finger*/null';
 const PACE_SLOT = '/*nexora-pace*/0';
+const LINK_SLOT = '/*nexora-link*/""';
 
 export const STAND_INS_SCRIPT = `<script>
 (function () {
@@ -144,6 +145,69 @@ export const STAND_INS_SCRIPT = `<script>
   })();
   // Three dots of the screen for every one of the picture is more than an eye sees and a phone can paint
   if (window.devicePixelRatio > 2) try { Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: function () { return 2; } }); } catch (_) {}
+
+  // This frame sends no forms, and a browser then keeps quiet about them: a guess typed into a word game
+  // went nowhere on Enter. The game hears of it all the same, and nothing is sent anywhere.
+  var real = null;
+  function submitted(form, by) {
+    if (!form.isConnected || (!form.noValidate && !(by && by.formNoValidate) && form.reportValidity && !form.reportValidity())) return;
+    var how = { bubbles: true, cancelable: true, submitter: by || null }, e;
+    try { e = new SubmitEvent('submit', how); } catch (_) { e = new Event('submit', how); }
+    if (!form.dispatchEvent(e) || String(form.getAttribute('method')).toLowerCase() !== 'dialog') return;
+    var box = form.closest('dialog');
+    if (box && box.open) box.close(by && by.value);
+  }
+  window.addEventListener('submit', function (e) { if (e.isTrusted) { real = e.target; setTimeout(function () { real = null; }, 0); } }, true);
+  function sends(el) { return el && !el.disabled && /^(submit|image)$/.test(el.type) && /^(button|input)$/i.test(el.nodeName); }
+  window.addEventListener('click', function (e) {
+    var by = e.target && e.target.closest && e.target.closest('button,input'), form = sends(by) && by.form;
+    if (form) setTimeout(function () { if (!e.defaultPrevented && real !== form) submitted(form, by); }, 0);
+  }, true);
+  window.addEventListener('keydown', function (e) {
+    var el = e.target, form = e.key === 'Enter' && !e.isComposing && el && /^input$/i.test(el.nodeName) && el.form;
+    if (!form || /^(button|submit|image|reset|checkbox|radio|file|color|range)$/.test(el.type)) return;
+    var all = Array.prototype.slice.call(form.elements);
+    // With a button to send it, the browser presses that one itself
+    if (all.some(sends) || all.filter(function (x) { return /^input$/i.test(x.nodeName) && !/^(button|reset|hidden|checkbox|radio|file|color|range)$/.test(x.type); }).length > 1) return;
+    setTimeout(function () { if (!e.defaultPrevented && real !== form) submitted(form, null); }, 0);
+  }, true);
+  if (window.HTMLFormElement) put(window.HTMLFormElement.prototype, 'requestSubmit', function (by) { submitted(this, by); });
+
+  // "Copy my result" and "Share": copying works from inside, sharing is the page's to do. The address a
+  // game finds for itself is that of its frame, so its words get the address of the game instead.
+  var home = ${LINK_SLOT};
+  function withLink(text) {
+    text = String(text === undefined || text === null ? '' : text);
+    return home ? text.split(String(location.href).split(/[?#]/)[0]).join(home) : text;
+  }
+  function copy(text) {
+    var had = document.activeElement, field = document.createElement('textarea'), ok = false;
+    field.value = withLink(text);
+    field.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;font-size:16px';
+    document.body.appendChild(field);
+    field.focus({ preventScroll: true });
+    field.select();
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    field.remove();
+    if (had && had.focus) had.focus({ preventScroll: true });
+    return ok ? Promise.resolve() : Promise.reject(new DOMException('Copying needs a press first', 'NotAllowedError'));
+  }
+  put(window.navigator, 'clipboard', {
+    writeText: copy,
+    write: function (items) {
+      var one = items && items[0];
+      if (!one || !one.types || one.types.indexOf('text/plain') < 0) return Promise.reject(new DOMException('Only words can be copied here', 'NotAllowedError'));
+      return one.getType('text/plain').then(function (blob) { return blob.text(); }).then(copy);
+    },
+    readText: function () { return Promise.reject(new DOMException('Not allowed here', 'NotAllowedError')); }
+  });
+  put(window.navigator, 'canShare', function (what) { return Boolean(what) && !what.files; });
+  put(window.navigator, 'share', function (what) {
+    what = what || {};
+    if (what.files) return Promise.reject(new DOMException('Files cannot be shared here', 'NotAllowedError'));
+    tell('NEXORA_CARTRIDGE_SHARE', { title: String(what.title || '').slice(0, 120), text: withLink([what.text, what.url && what.url !== location.href ? what.url : ''].filter(Boolean).join(' ')).slice(0, 1000) });
+    return Promise.resolve();
+  });
 
   // A browser can have its 3D graphics switched off. The game then stays empty without a word, so the
   // page around it says why.
@@ -516,6 +580,6 @@ export function tidySave(data) {
  * The compiled document with the player's save and a message that outlived a reload written in, and
  * what a finger has to stand in for (fingerFor() in gameControls.js).
  */
-export function withSavedState(html, save, note = '', finger = null, pace = 0) {
-  return html.replace(SAVE_SLOT, () => literal(tidySave(save))).replace(NOTE_SLOT, () => literal(String(note))).replace(FINGER_SLOT, () => literal(finger)).replace(PACE_SLOT, () => literal(Number(pace) || 0));
+export function withSavedState(html, save, note = '', finger = null, pace = 0, link = '') {
+  return html.replace(SAVE_SLOT, () => literal(tidySave(save))).replace(NOTE_SLOT, () => literal(String(note))).replace(FINGER_SLOT, () => literal(finger)).replace(PACE_SLOT, () => literal(Number(pace) || 0)).replace(LINK_SLOT, () => literal(String(link)));
 }
