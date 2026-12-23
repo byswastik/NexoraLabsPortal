@@ -26,7 +26,7 @@ import { rememberPlayedGame, forgetPlayedGame } from '../creator/playedGames.js'
 import { isGameSaved, saveGame, unsaveGame } from '../creator/savedGames.js';
 import {
   compileSandboxedCartridge,
-  resolveBlobImportMapHtml,
+  resolveCartridgeLibraries,
   decodeCartridgeHash,
   fetchRemoteCartridge,
   buildCartridgeShareLink
@@ -464,7 +464,6 @@ export class CartridgePlayView {
 
     const iframe = document.getElementById('nexora-cartridge-frame');
     const stageContainer = document.getElementById('cartridge-viewport-frame');
-    this._blobImportUrls = [];
 
     // The cartridge runs in /games/shared/cartridge-host.html rather than a srcdoc frame: a srcdoc
     // document inherits this page's CSP (script-src 'self'), which blocks the cartridge's inline
@@ -479,12 +478,7 @@ export class CartridgePlayView {
         : 'https://nexoraplay.pages.dev';
       let html;
       try {
-        const resolved = await resolveBlobImportMapHtml(this.compiled.compiledHtml, origin);
-        if (Array.isArray(this._blobImportUrls)) {
-          this._blobImportUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
-        }
-        this._blobImportUrls = resolved.blobUrls || [];
-        html = resolved.html;
+        html = await resolveCartridgeLibraries(this.compiled.compiledHtml, origin);
       } catch (_) {
         html = this.compiled.compiledHtml;
       }
@@ -1074,10 +1068,6 @@ export class CartridgePlayView {
     clearInterval(this._questClock);
     (this._thumbTimers || []).forEach(clearTimeout);
     this._thumbTimers = [];
-    if (Array.isArray(this._blobImportUrls)) {
-      this._blobImportUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (_) {} });
-      this._blobImportUrls = [];
-    }
     if (this._onGamepadConnected) {
       window.removeEventListener('gamepadconnected', this._onGamepadConnected);
       this._onGamepadConnected = null;

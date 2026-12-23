@@ -5,21 +5,31 @@
  * from jsDelivr would just show a blank screen. AI tools write those links constantly, so instead
  * of rejecting the game we point the well-known ones at files we serve from /vendor/:
  *
- *   classic <script src>: Phaser 3, p5.js 1.x, Matter.js 0.x, Howler.js 2.x → /vendor/classic/…
- *   ES module URLs: three.js core, OrbitControls, GLTFLoader → the bare names our import map serves
+ *   classic <script src>: three.js, Phaser 3, p5.js, Matter.js, Howler.js, Tone.js, PixiJS, React,
+ *     kaboom, KAPLAY, cannon.js, jQuery and a few small ones → /vendor/classic/…
+ *   ES module URLs: three.js with its add-ons, PixiJS, Rapier, React, Tone.js and friends → the bare
+ *     names our import map serves (portal/cartridge/libraryLoader.js)
  *   game portal SDKs (Poki, CrazyGames, GameDistribution) → small local stand-ins in /vendor/classic/
  *     that answer every call at once and never show an ad, so a game made for those portals still
  *     starts here, and NexoraPlay keeps its promise of no video ads inside games.
  *
- * Only exact library files on jsDelivr, unpkg, cdnjs and esm.sh are touched; anything else is left
+ * Only known library files on the usual CDNs are touched; anything else is left
  * as it is (the validators then warn about or refuse it). Used by the browser validator and by the
  * edge validator, so a game published through either path ends up the same.
  */
 
-const CDN_HOSTS = String.raw`(?:https?:)?\/\/(?:cdn\.jsdelivr\.net\/npm|unpkg\.com|esm\.sh)\/`;
+import { normalizeModules } from './game-modules.js';
+
+const CDN_HOSTS = String.raw`(?:https?:)?\/\/(?:(?:cdn|fastly)\.jsdelivr\.net\/npm|unpkg\.com|esm\.sh|cdn\.skypack\.dev|ga\.jspm\.io\/npm:)\/?`;
 const CDNJS = String.raw`(?:https?:)?\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/`;
 // An optional @version, then an optional /-separated rest that must not leave the string.
 const VERSION = (major) => String.raw`(?:@${major}(?:\.[0-9]+){0,2}(?:-[0-9A-Za-z.]+)?|@latest)?`;
+
+const CLASSIC_THREE_ADDONS = [
+  'controls\\/OrbitControls', 'controls\\/PointerLockControls', 'controls\\/FirstPersonControls', 'loaders\\/GLTFLoader',
+  'postprocessing\\/EffectComposer', 'postprocessing\\/RenderPass', 'postprocessing\\/ShaderPass', 'postprocessing\\/UnrealBloomPass',
+  'shaders\\/CopyShader', 'shaders\\/LuminosityHighPassShader'
+];
 
 export const VENDORED_CLASSIC_LIBRARIES = [
   {
@@ -53,6 +63,121 @@ export const VENDORED_CLASSIC_LIBRARIES = [
       new RegExp(String.raw`${CDN_HOSTS}howler${VERSION('2')}\/dist\/howler(?:\.core)?(?:\.min)?\.js`, 'gi'),
       new RegExp(String.raw`${CDNJS}howler\/2(?:\.[0-9]+){1,2}\/howler(?:\.core)?(?:\.min)?\.js`, 'gi')
     ]
+  },
+  // three.js as one global THREE: what most AI tools write. Colours changed for good in r152, so an
+  // older game gets r128 (the version they nearly always name) and a newer one r159, the last of its kind.
+  {
+    name: 'three.js',
+    file: '/vendor/classic/three-r128.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDNJS}three\.js\/(?:r|0\.)(?:[5-9][0-9]|1[0-4][0-9]|15[01])(?:\.[0-9]+)?\/three(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDN_HOSTS}three@0?\.?(?:[5-9][0-9]|1[0-4][0-9]|15[01])(?:\.[0-9]+)?\/build\/three(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`(?:https?:)?\/\/(?:www\.)?threejs\.org\/build\/three(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'three.js',
+    file: '/vendor/classic/three-r159.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDNJS}three\.js\/(?:r|0\.)1(?:5[2-9]|[6-9][0-9])(?:\.[0-9]+)?\/three(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDN_HOSTS}three(?:@latest|@0?\.?1(?:5[2-9]|[6-9][0-9])(?:\.[0-9]+)?)?\/build\/three(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'three.js add-ons',
+    // $1 is the add-on: the global kind only ever existed next to the older three.js
+    file: '/vendor/classic/three-r128/$1.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}three(?:@[0-9.]+)?\/examples\/js\/(${CLASSIC_THREE_ADDONS.join('|')})(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`(?:https?:)?\/\/(?:www\.)?threejs\.org\/examples\/js\/(${CLASSIC_THREE_ADDONS.join('|')})(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'React',
+    file: '/vendor/classic/react.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}react(?:@[0-9.]+)?\/umd\/react\.(?:development|production\.min|production|profiling\.min)\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}react\/1[678](?:\.[0-9]+){1,2}\/umd\/react\.(?:development|production\.min)(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'React DOM',
+    file: '/vendor/classic/react-dom.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}react-dom(?:@[0-9.]+)?\/umd\/react-dom\.(?:development|production\.min|production|profiling\.min)\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}react-dom\/1[678](?:\.[0-9]+){1,2}\/umd\/react-dom\.(?:development|production\.min)(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'Tone.js',
+    file: '/vendor/classic/tone.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}tone(?:@[0-9.]+)?(?:\/build\/Tone(?:\.min)?\.js)?(?=["'])`, 'gi'),
+      new RegExp(String.raw`${CDNJS}tone\/1[345](?:\.[0-9]+){1,2}\/Tone(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`(?:https?:)?\/\/tonejs\.github\.io\/build\/Tone(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'PixiJS',
+    file: '/vendor/classic/pixi7.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}pixi(?:\.js|js-legacy|\.js-legacy)@[567](?:\.[x0-9]+){0,2}\/dist\/(?:browser\/)?pixi(?:-legacy)?(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}pixi\.js\/[567](?:\.[0-9]+){1,2}\/(?:browser\/)?pixi(?:-legacy)?(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`(?:https?:)?\/\/pixijs\.download\/v[567][^"'/]*\/pixi(?:-legacy)?(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'PixiJS',
+    file: '/vendor/classic/pixi8.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}pixi\.js(?:@(?:latest|8(?:\.[x0-9]+){0,2}))?\/dist\/pixi(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}pixi\.js\/8(?:\.[0-9]+){1,2}\/pixi(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`(?:https?:)?\/\/pixijs\.download\/(?:release|v8[^"'/]*)\/pixi(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'kaboom.js',
+    file: '/vendor/classic/kaboom.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}kaboom(?:@[0-9a-z.-]+)?(?:\/dist\/kaboom(?:\.min)?\.js)`, 'gi'),
+      new RegExp(String.raw`(?:https?:)?\/\/kaboomjs\.com\/lib\/(?:[0-9a-z.]+)\/kaboom\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'KAPLAY',
+    file: '/vendor/classic/kaplay.min.js',
+    patterns: [new RegExp(String.raw`${CDN_HOSTS}kaplay(?:@[0-9a-z.-]+)?(?:\/dist\/(?:kaplay|kaboom)(?:\.min)?\.js)`, 'gi')]
+  },
+  {
+    name: 'cannon.js',
+    file: '/vendor/classic/cannon.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}cannon(?:@0[0-9.]*)?\/build\/cannon(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}cannon\.js\/0(?:\.[0-9]+){1,2}\/cannon(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'canvas-confetti',
+    file: '/vendor/classic/confetti.min.js',
+    patterns: [new RegExp(String.raw`${CDN_HOSTS}canvas-confetti(?:@[0-9.]+)?(?:\/dist\/confetti\.browser(?:\.min)?\.js)`, 'gi')]
+  },
+  {
+    name: 'jQuery',
+    file: '/vendor/classic/jquery.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}jquery(?:@[123][0-9.]*)?\/dist\/jquery(?:\.slim)?(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}jquery\/[123](?:\.[0-9]+){1,2}\/jquery(?:\.slim)?(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`(?:https?:)?\/\/code\.jquery\.com\/jquery-[123](?:\.[0-9]+){1,2}(?:\.slim)?(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`(?:https?:)?\/\/ajax\.googleapis\.com\/ajax\/libs\/jquery\/[123](?:\.[0-9]+){1,2}\/jquery(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'simplex-noise',
+    file: '/vendor/classic/simplex-noise.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}simplex-noise@[23][0-9.]*\/(?:dist\/)?simplex-noise(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}simplex-noise\/[23](?:\.[0-9]+){1,2}\/simplex-noise(?:\.min)?\.js`, 'gi')
+    ]
   }
 ];
 
@@ -77,47 +202,17 @@ export const PORTAL_SDK_SHIMS = [
   }
 ];
 
-const THREE_VERSION = String.raw`(?:@0\.[0-9]+(?:\.[0-9]+)?|@latest)?`;
-const THREE_BASE = String.raw`${CDN_HOSTS}three${THREE_VERSION}`;
-
-export const VENDORED_MODULES = [
-  {
-    name: 'three.js',
-    specifier: 'three',
-    patterns: [
-      new RegExp(String.raw`${THREE_BASE}\/build\/three\.module(?:\.min)?\.js`, 'gi'),
-      // esm.sh and jsDelivr's "+esm" serve the package root as a module.
-      new RegExp(String.raw`${THREE_BASE}(?:\/\+esm)?(?=["'])`, 'gi')
-    ]
-  },
-  {
-    name: 'three.js OrbitControls',
-    specifier: 'three/addons/controls/OrbitControls.js',
-    patterns: [
-      new RegExp(String.raw`${THREE_BASE}\/examples\/jsm\/controls\/OrbitControls\.js`, 'gi'),
-      new RegExp(String.raw`(?<=["'])three\/examples\/jsm\/controls\/OrbitControls\.js(?=["'])`, 'g')
-    ]
-  },
-  {
-    name: 'three.js GLTFLoader',
-    specifier: 'three/addons/loaders/GLTFLoader.js',
-    patterns: [
-      new RegExp(String.raw`${THREE_BASE}\/examples\/jsm\/loaders\/GLTFLoader\.js`, 'gi'),
-      new RegExp(String.raw`(?<=["'])three\/examples\/jsm\/loaders\/GLTFLoader\.js(?=["'])`, 'g')
-    ]
-  }
-];
-
 /**
  * Returns `{ html, swapped }`: the game with known library links pointed at NexoraPlay's copies,
  * and the names of the libraries that were swapped (empty when nothing changed).
  */
 export function normalizeCdnLibraries(html) {
-  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|esm\.sh|three\/examples\/jsm|poki\.com|crazygames\.com|gamedistribution\.com)/i.test(html)) {
+  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com)/i.test(html)) {
     return { html, swapped: [] };
   }
-  let out = html;
-  const swapped = [];
+  const modules = normalizeModules(html);
+  let out = modules.html;
+  const swapped = modules.swapped;
   for (const lib of [...VENDORED_CLASSIC_LIBRARIES, ...PORTAL_SDK_SHIMS]) {
     for (const re of lib.patterns) {
       re.lastIndex = 0;
@@ -125,16 +220,6 @@ export function normalizeCdnLibraries(html) {
         re.lastIndex = 0;
         out = out.replace(re, lib.file);
         if (!swapped.includes(lib.name)) swapped.push(lib.name);
-      }
-    }
-  }
-  for (const mod of VENDORED_MODULES) {
-    for (const re of mod.patterns) {
-      re.lastIndex = 0;
-      if (re.test(out)) {
-        re.lastIndex = 0;
-        out = out.replace(re, mod.specifier);
-        if (!swapped.includes(mod.name)) swapped.push(mod.name);
       }
     }
   }

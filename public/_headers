@@ -36,6 +36,13 @@
 /games/shared/*
   Access-Control-Allow-Origin: *
 
+# The frame a maker's game runs in. It never has the site's origin (the sandbox line holds even when
+# someone opens it on its own), so code that writes code is no danger here, and PixiJS and many small
+# game engines need it. The first line takes back the policy that /games/* gave.
+/games/shared/cartridge-host*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src data: blob:; media-src data: blob:; connect-src 'self' data: blob:; worker-src blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://nexoraplay.pages.dev; sandbox allow-scripts allow-pointer-lock
+
 # Tier 1: HTML Entry Points & SPA Routes (Zero third-party ad-tech domains)
 /
   Cache-Control: public, max-age=0, must-revalidate

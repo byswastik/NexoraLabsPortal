@@ -14,6 +14,7 @@
  */
 
 import { normalizeCdnLibraries } from '../../shared/cdn-libraries.js';
+import { inlineClassicLibraries, inlineModules, moduleAddresses } from './libraryLoader.js';
 
 export const MAX_CARTRIDGE_BYTES = 512 * 1024;
 export const TIER1_HASH_MAX_CHARS = 1800;
@@ -377,14 +378,7 @@ export function buildCartridgeCsp(portalOrigin) {
 export function buildCartridgeImportMap(portalOrigin) {
   const origin = normalizePortalOrigin(portalOrigin);
   return {
-    imports: {
-      three: `${origin}/vendor/three.module.min.js`,
-      'three/addons/loaders/GLTFLoader.js': `${origin}/vendor/GLTFLoader.js`,
-      'three/addons/controls/OrbitControls.js': `${origin}/vendor/OrbitControls.js`,
-      'pixi.js': `${origin}/vendor/pixi.min.mjs`,
-      '@dimforge/rapier3d-compat': `${origin}/vendor/rapier3d-compat.mjs`,
-      '@dimforge/rapier2d-compat': `${origin}/vendor/rapier2d-compat.mjs`
-    }
+    imports: moduleAddresses(origin)
   };
 }
 
@@ -685,97 +679,14 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
 }
 
 /**
- * Puts the built-in classic libraries (Phaser, p5, Matter, Howler, the portal SDK stand-ins) and
- * the shared game scripts into the document itself. The frame has no origin, and in Safari the site's own files are then not "self":
- * its policy blocks them, and the game never starts. A library that cannot be fetched stays a link.
+ * Writes every library a compiled game uses into its document, see libraryLoader.js. Also works
+ * without internet, and in Safari, where a frame without an origin may load no file of the site.
  */
-export async function inlineClassicLibraries(html, portalOrigin) {
+export async function resolveCartridgeLibraries(compiledHtml, portalOrigin) {
+  if (typeof fetch !== 'function') return compiledHtml;
   const origin = normalizePortalOrigin(portalOrigin);
-  const ours = (url) => /^\/(vendor\/classic|games\/shared)\/[\w.-]+\.js$/.test(url.startsWith(origin) ? url.slice(origin.length) : url);
-  const tagRe = /<script\b[^>]*\ssrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi;
-  const urls = new Set([...html.matchAll(tagRe)].map((m) => m[1]).filter(ours));
-  if (!urls.size) return html;
-  const sources = new Map();
-  await Promise.all([...urls].map(async (url) => {
-    try {
-      const res = await fetch(url, { credentials: 'same-origin' });
-      if (res && res.ok) sources.set(url, (await res.text()).replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--'));
-    } catch (_) { /* stays a link */ }
-  }));
-  return html.replace(tagRe, (tag, url) => (sources.has(url) ? `<script>${sources.get(url)}</script>` : tag));
-}
-
-/**
- * Pre-fetches local `/vendor/` ES modules into same-session Blob URLs so compiled importmaps
- * work 100% offline inside 'null'-origin sandboxed cartridges without network hits.
- * Returns `{ html, blobUrls }` so callers can safely revoke Blob URLs on unmount.
- */
-export async function resolveBlobImportMapHtml(documentHtml, portalOrigin) {
-  const createdUrls = [];
-  if (typeof fetch !== 'function') {
-    return { html: documentHtml, blobUrls: createdUrls };
-  }
-  const importMap = buildCartridgeImportMap(portalOrigin);
-  const importMapTagRe = /<script\b[^>]*type=["']importmap["'][^>]*>[\s\S]*?<\/script>/i;
-  // The compiled document's own import map names every specifier, so look for imports outside it;
-  // otherwise every vendor library (several MB) is fetched and inlined into every cartridge.
-  const htmlWithoutImportMap = documentHtml.replace(importMapTagRe, '');
-  const neededSpecifiers = new Set();
-  for (const specifier of Object.keys(importMap.imports)) {
-    const escaped = specifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const importRefRe = new RegExp(`['"]${escaped}['"]`);
-    if (importRefRe.test(htmlWithoutImportMap)) {
-      neededSpecifiers.add(specifier);
-    }
-  }
-  // three.js add-ons import 'three' themselves, so the core has to come along.
-  if (Array.from(neededSpecifiers).some(spec => spec.startsWith('three/addons/'))) {
-    neededSpecifiers.add('three');
-  }
-  const compiledHtml = await inlineClassicLibraries(documentHtml, portalOrigin);
-  if (neededSpecifiers.size === 0) {
-    return { html: compiledHtml, blobUrls: createdUrls };
-  }
-
-  // Fetch local /vendor/ sources in the parent (where Service Worker offline cache works),
-  // then inject an inline bootstrapper so the opaque 'null'-origin iframe creates its OWN
-  // same-origin `blob:null/...` URLs (Chromium blocks cross-origin parent `blob:http://...`).
-  const inlinedSources = {};
-  await Promise.all(
-    Array.from(neededSpecifiers).map(async (specifier) => {
-      const targetUrl = importMap.imports[specifier];
-      if (!targetUrl) return;
-      try {
-        const res = await fetch(targetUrl, { credentials: 'same-origin' });
-        if (res && res.ok) {
-          let text = await res.text();
-          if (specifier === 'three/addons/loaders/GLTFLoader.js') {
-            text = text.replace(/from\s*["']\.\/three\.module\.min\.js["']/g, 'from"three"');
-          }
-          inlinedSources[specifier] = text;
-        }
-      } catch (_) {}
-    })
-  );
-
-  if (Object.keys(inlinedSources).length === 0) {
-    return { html: compiledHtml, blobUrls: createdUrls };
-  }
-
-  const staticImports = {};
-  for (const [k, v] of Object.entries(importMap.imports)) {
-    if (!inlinedSources[k]) staticImports[k] = v;
-  }
-  const sourcesJson = JSON.stringify(inlinedSources).replace(/</g, '\\u003c');
-  const staticJson = JSON.stringify(staticImports).replace(/</g, '\\u003c');
-  const bootstrapTag = `<script>(function(){var s=${sourcesJson};var m=${staticJson};for(var k in s){if(Object.prototype.hasOwnProperty.call(s,k)){m[k]=URL.createObjectURL(new Blob([s[k]],{type:'application/javascript'}));}}document.write('<scr'+'ipt type="importmap">'+JSON.stringify({imports:m}).replace(/</g,'\\\\u003c')+'</scr'+'ipt>');})();</script>`;
-
-  // Use a replacer function: the inlined library sources contain `$'`, `$&` and similar sequences,
-  // which a plain replacement string would expand and so corrupt the bootstrap script.
-  const patchedHtml = importMapTagRe.test(compiledHtml)
-    ? compiledHtml.replace(importMapTagRe, () => bootstrapTag)
-    : compiledHtml;
-  return { html: patchedHtml, blobUrls: createdUrls };
+  // Modules first: a classic library written into the page may hold a module's name by chance.
+  return inlineClassicLibraries(await inlineModules(compiledHtml, origin), origin);
 }
 
 /**

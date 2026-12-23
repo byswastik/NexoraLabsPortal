@@ -11,6 +11,26 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | OrbitControls.js | three.js OrbitControls add-on | 0.187.0 | MIT, Three.js Authors |
 | pixi.min.mjs | PixiJS | 8.x | MIT, Copyright Mat Groves and PixiJS contributors |
 | rapier2d-compat.mjs, rapier3d-compat.mjs | Rapier physics | see file | Apache-2.0, Dimforge |
+| three-addons/… | three.js add-ons (post-processing, controls, sky, water, noise) | 0.187.0 | MIT, Three.js Authors |
+| esm/cannon-es.mjs | cannon-es | 0.20.0 | MIT, Copyright 2015 cannon.js Authors |
+| esm/canvas-confetti.mjs, classic/confetti.min.js | canvas-confetti | 1.9.4 | ISC, Copyright Kiril Vatev |
+| esm/simplex-noise.mjs | simplex-noise | 4.0.3 | MIT, Copyright Jonas Wagner |
+| esm/kaplay.mjs, classic/kaplay.min.js | KAPLAY | 3001.0.19 | MIT, Copyright KAPLAY contributors |
+| esm/kaboom.mjs, classic/kaboom.min.js | kaboom.js | 3000.1.17 | MIT, Copyright Replit |
+| classic/three-r128.min.js, classic/three-r128/… | three.js and its classic add-ons | 0.128.0 | MIT, Copyright 2010-2021 Three.js Authors |
+| classic/three-r159.min.js | three.js | 0.159.0 | MIT, Copyright 2010-2023 Three.js Authors |
+| classic/react.min.js, classic/react-jsx-runtime.min.js | React | 18.3.1 | MIT, Copyright Facebook, Inc. and its affiliates |
+| classic/react-dom.min.js | React DOM | 18.3.1 | MIT, Copyright Facebook, Inc. and its affiliates |
+| classic/framer-motion.min.js | Motion (framer-motion) | 11.18.2 | MIT, Copyright Framer B.V. |
+| classic/tone.min.js | Tone.js | 14.8.49 | MIT, Copyright 2014-2020 Yotam Mann |
+| classic/pixi7.min.js | PixiJS | 7.4.2 | MIT, Copyright Mat Groves and PixiJS contributors |
+| classic/pixi8.min.js | PixiJS | 8.24.0 | MIT, Copyright Mat Groves and PixiJS contributors |
+| classic/cannon.min.js | cannon.js | 0.6.2 | MIT, Copyright 2015 cannon.js Authors |
+| classic/jquery.min.js | jQuery | 3.7.1 | MIT, Copyright OpenJS Foundation and contributors |
+| classic/simplex-noise.js | simplex-noise | 2.4.0 | MIT, Copyright Jonas Wagner |
+| maker/babel.min.js | Babel (standalone) | 8.1.9 | MIT, Copyright Sebastian McKenzie and contributors |
+| maker/tailwind/… | Tailwind CSS | 4.3.5 | MIT, Copyright Tailwind Labs, Inc. |
+| maker/lucide-icons.json | Lucide icons (drawings only) | 1.96.0 | ISC, Copyright Lucide Contributors; some from Feather, MIT, Copyright Cole Bemis |
 | classic/phaser.min.js | Phaser | 3.90.0 | MIT, Copyright Phaser Studio Inc. |
 | classic/p5.min.js | p5.js | 1.11.13 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
 | classic/matter.min.js | Matter.js | 0.20.0 | MIT, Copyright Liam Brummitt and contributors |

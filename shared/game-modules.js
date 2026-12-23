@@ -1,0 +1,104 @@
+/**
+ * The libraries a maker's game can import by name, and where NexoraPlay keeps them.
+ *   esm: a module as it is
+ *   umd: an older-style file; portal/cartridge/libraryLoader.js wraps it into a module and offers the
+ *        names listed in shared/umd-exports.js
+ */
+const addon = (name) => [`three/addons/${name}.js`, { name: 'three.js', esm: `/vendor/three-addons/${name}.js` }];
+
+export const GAME_MODULES = {
+  three: { name: 'three.js', esm: '/vendor/three.module.min.js' },
+  'three/addons/loaders/GLTFLoader.js': { name: 'three.js GLTFLoader', esm: '/vendor/GLTFLoader.js' },
+  'three/addons/controls/OrbitControls.js': { name: 'three.js OrbitControls', esm: '/vendor/OrbitControls.js' },
+  ...Object.fromEntries([
+    'postprocessing/EffectComposer', 'postprocessing/RenderPass', 'postprocessing/ShaderPass', 'postprocessing/UnrealBloomPass',
+    'postprocessing/OutputPass', 'postprocessing/FilmPass', 'postprocessing/BokehPass', 'postprocessing/AfterimagePass',
+    'postprocessing/Pass', 'postprocessing/MaskPass', 'shaders/CopyShader', 'shaders/LuminosityHighPassShader', 'shaders/OutputShader',
+    'shaders/FilmShader', 'shaders/BokehShader', 'shaders/AfterimageShader', 'controls/PointerLockControls', 'controls/FirstPersonControls',
+    'math/ImprovedNoise', 'math/SimplexNoise', 'objects/Sky', 'objects/Water', 'geometries/RoundedBoxGeometry', 'utils/BufferGeometryUtils'
+  ].map(addon)),
+  'pixi.js': { name: 'PixiJS', esm: '/vendor/pixi.min.mjs' },
+  '@dimforge/rapier3d-compat': { name: 'Rapier', esm: '/vendor/rapier3d-compat.mjs' },
+  '@dimforge/rapier2d-compat': { name: 'Rapier', esm: '/vendor/rapier2d-compat.mjs' },
+  'cannon-es': { name: 'cannon-es', esm: '/vendor/esm/cannon-es.mjs' },
+  'canvas-confetti': { name: 'canvas-confetti', esm: '/vendor/esm/canvas-confetti.mjs' },
+  'simplex-noise': { name: 'simplex-noise', esm: '/vendor/esm/simplex-noise.mjs' },
+  kaplay: { name: 'KAPLAY', esm: '/vendor/esm/kaplay.mjs' },
+  kaboom: { name: 'kaboom.js', esm: '/vendor/esm/kaboom.mjs' },
+  react: { name: 'React', umd: '/vendor/classic/react.min.js' },
+  'react/jsx-runtime': { name: 'React', umd: '/vendor/classic/react-jsx-runtime.min.js', needs: ['react'] },
+  'react-dom': { name: 'React', umd: '/vendor/classic/react-dom.min.js', needs: ['react'] },
+  'react-dom/client': { name: 'React', same: 'react-dom', needs: ['react-dom'] },
+  'framer-motion': { name: 'Motion', umd: '/vendor/classic/framer-motion.min.js', needs: ['react'] },
+  tone: { name: 'Tone.js', umd: '/vendor/classic/tone.min.js' },
+  phaser: { name: 'Phaser 3', umd: '/vendor/classic/phaser.min.js' },
+  p5: { name: 'p5.js', umd: '/vendor/classic/p5.min.js' },
+  'matter-js': { name: 'Matter.js', umd: '/vendor/classic/matter.min.js' },
+  howler: { name: 'Howler.js', umd: '/vendor/classic/howler.min.js' }
+};
+
+// Majors we do not have: a game written for them would break in ways nobody can see from outside.
+const OTHER_MAJORS = { 'pixi.js': /^[1-7](\.|$)/, phaser: /^[24](\.|$)/, p5: /^2(\.|$)/ };
+
+const CDN = /^(?:https?:)?\/\/(?:(?:cdn|fastly)\.jsdelivr\.net\/npm\/|unpkg\.com\/|esm\.sh\/(?:v\d+\/|stable\/)?|esm\.run\/|cdn\.skypack\.dev\/|ga\.jspm\.io\/npm:)(@[\w.-]+\/[\w.-]+|[\w.-]+)(?:@([^/?]+))?(\/[^?]*)?(?:\?.*)?$/i;
+const CDNJS_THREE = /^(?:https?:)?\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/[^/]+\/three\.module(?:\.min)?\.js$/i;
+
+/** The import name for a module address on a public CDN, or '' when it is not one of ours. */
+export function moduleForUrl(url) {
+  if (CDNJS_THREE.test(url)) return 'three';
+  const m = CDN.exec(url);
+  if (!m) return '';
+  const [, pkg, version = '', rest = ''] = m;
+  if (OTHER_MAJORS[pkg]?.test(version)) return '';
+  if (pkg === 'three') {
+    const extra = /^\/(?:examples\/jsm|addons)\/(.+?)(?:\.js)?$/.exec(rest);
+    if (extra) return GAME_MODULES[`three/addons/${extra[1]}.js`] ? `three/addons/${extra[1]}.js` : '';
+  }
+  const inside = rest.replace(/^\//, '').replace(/\.m?js$/, '');
+  if (GAME_MODULES[`${pkg}/${inside}`]) return `${pkg}/${inside}`;
+  return GAME_MODULES[pkg] && (inside === '' || inside === '+esm' || /(?:^|\/)(?:build|dist|esm|lib)\//.test(`/${inside}`)) ? pkg : '';
+}
+
+/** `three/examples/jsm/…` and `three/addons/…` without the ending are the same add-ons. */
+export function tidySpecifier(name) {
+  const m = /^three\/(?:examples\/jsm|addons)\/(.+?)(?:\.js)?$/.exec(name);
+  return m && GAME_MODULES[`three/addons/${m[1]}.js`] ? `three/addons/${m[1]}.js` : name;
+}
+
+const IMPORT = /((?:\bfrom|\bimport)\s*\(?\s*)(["'])([^"'\s]+)\2/g;
+
+/**
+ * Points every import of a known library at its plain name, whatever it was called: a CDN address,
+ * an older path, or a name the game's own import map made up. Returns `{ html, swapped }`.
+ */
+export function normalizeModules(html) {
+  const swapped = new Set();
+  const names = new Map();
+  const folders = [];
+  for (const [, body] of html.matchAll(/<script\b[^>]*type=["']importmap["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    let imports = {};
+    try { imports = JSON.parse(body).imports || {}; } catch (_) { /* a broken map maps nothing */ }
+    for (const [alias, url] of Object.entries(imports)) {
+      if (typeof url !== 'string') continue;
+      if (alias.endsWith('/')) {
+        if (/\/three(?:@[^/]+)?\/(?:examples\/jsm|addons)\/$/.test(url)) folders.push([alias, 'three/addons/']);
+        else if (/\/three(?:@[^/]+)?\/$/.test(url)) folders.push([alias, 'three/']);
+        continue;
+      }
+      const ours = moduleForUrl(url);
+      if (ours) names.set(alias, ours);
+    }
+  }
+  const out = html.replace(IMPORT, (all, before, quote, name) => {
+    let to = names.get(name) || '';
+    if (!to && /^(?:https?:)?\/\//.test(name)) to = moduleForUrl(name);
+    if (!to) {
+      const folder = folders.find(([alias]) => name.startsWith(alias));
+      to = tidySpecifier(folder ? folder[1] + name.slice(folder[0].length) : name);
+    }
+    if (!GAME_MODULES[to]) return all;
+    if (to !== name || names.has(name)) swapped.add(GAME_MODULES[to].name);
+    return `${before}${quote}${to}${quote}`;
+  });
+  return { html: out, swapped: [...swapped] };
+}

@@ -1,0 +1,125 @@
+/**
+ * Lays out the game libraries NexoraPlay serves itself (public/vendor/), from the official npm
+ * packages. Run it by hand when a version changes; the results are committed.
+ *
+ *   npm pack three@0.128.0 react@18.3.1 …   (each unpacked to <dir>/x-<name>-<version>/package)
+ *   node scripts/vendor-libraries.js <dir>
+ *
+ * It also writes shared/umd-exports.js: the names each older-style (UMD) library offers, so a game
+ * that says `import { useState } from 'react'` finds them, see portal/cartridge/libraryLoader.js.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const from = path.resolve(process.argv[2] || '.');
+const vendor = path.join(root, 'public/vendor');
+const pkg = (name, file) => path.join(from, `x-${name}`, 'package', file);
+
+const FILES = {
+  'classic/three-r128.min.js': pkg('three-0.128.0', 'build/three.min.js'),
+  'classic/three-r159.min.js': pkg('three-0.159.0', 'build/three.min.js'),
+  'classic/react.min.js': pkg('react-18.3.1', 'umd/react.production.min.js'),
+  'classic/react-dom.min.js': pkg('react-dom-18.3.1', 'umd/react-dom.production.min.js'),
+  'classic/tone.min.js': pkg('tone-14.8.49', 'build/Tone.js'),
+  'classic/pixi7.min.js': pkg('pixi.js-7.4.2', 'dist/pixi.min.js'),
+  'classic/pixi8.min.js': pkg('pixi.js-8.24.0', 'dist/pixi.min.js'),
+  'classic/kaboom.min.js': pkg('kaboom-3000.1.17', 'dist/kaboom.js'),
+  'classic/kaplay.min.js': pkg('kaplay-3001.0.19', 'dist/kaplay.js'),
+  'classic/cannon.min.js': pkg('cannon-0.6.2', 'build/cannon.min.js'),
+  'classic/confetti.min.js': pkg('canvas-confetti-1.9.4', 'dist/confetti.browser.js'),
+  'classic/jquery.min.js': pkg('jquery-3.7.1', 'dist/jquery.min.js'),
+  'classic/simplex-noise.js': pkg('simplex-noise-2.4.0', 'simplex-noise.js'),
+  'classic/framer-motion.min.js': pkg('framer-motion-11.18.2', 'dist/framer-motion.js'),
+  'esm/cannon-es.mjs': pkg('cannon-es-0.20.0', 'dist/cannon-es.js'),
+  'esm/canvas-confetti.mjs': pkg('canvas-confetti-1.9.4', 'dist/confetti.module.mjs'),
+  'esm/kaplay.mjs': pkg('kaplay-3001.0.19', 'dist/kaplay.mjs'),
+  'esm/kaboom.mjs': pkg('kaboom-3000.1.17', 'dist/kaboom.mjs'),
+  'esm/simplex-noise.mjs': pkg('simplex-noise-4.0.3', 'dist/esm/simplex-noise.js'),
+  // For makers only: turns React code and Tailwind classes into plain files when a game is added
+  'maker/babel.min.js': pkg('babel-standalone-8.1.9', 'babel.min.js'),
+  ...Object.fromEntries(['dist/lib.mjs', 'dist/chunk-3IIMCCN4.mjs', 'dist/chunk-DCG7AFIE.mjs', 'dist/chunk-JYLR5UAN.mjs', 'theme.css', 'preflight.css']
+    .map((f) => [`maker/tailwind/${path.basename(f)}`, pkg('tailwindcss-4.3.5', f)]))
+};
+
+// Add-ons for the classic three.js that most AI tools still write (they set THREE.OrbitControls and so on)
+for (const f of ['controls/OrbitControls', 'controls/PointerLockControls', 'controls/FirstPersonControls', 'loaders/GLTFLoader',
+  'postprocessing/EffectComposer', 'postprocessing/RenderPass', 'postprocessing/ShaderPass', 'postprocessing/UnrealBloomPass',
+  'shaders/CopyShader', 'shaders/LuminosityHighPassShader']) {
+  FILES[`classic/three-r128/${f}.js`] = pkg('three-0.128.0', `examples/js/${f}.js`);
+}
+
+// Add-ons as modules, with everything they lean on
+const jsm = (f) => pkg('three-0.187.0', `examples/jsm/${f}`);
+const addons = new Set();
+const take = (f) => {
+  if (addons.has(f)) return;
+  addons.add(f);
+  FILES[`three-addons/${f}`] = jsm(f);
+  for (const [, rel] of fs.readFileSync(jsm(f), 'utf8').matchAll(/from\s*['"](\.[^'"]+)['"]/g)) {
+    take(path.posix.normalize(path.posix.join(path.posix.dirname(f), rel)));
+  }
+};
+['postprocessing/EffectComposer', 'postprocessing/RenderPass', 'postprocessing/ShaderPass', 'postprocessing/UnrealBloomPass',
+  'postprocessing/OutputPass', 'postprocessing/FilmPass', 'postprocessing/BokehPass', 'postprocessing/AfterimagePass',
+  'controls/PointerLockControls', 'controls/FirstPersonControls', 'math/ImprovedNoise', 'math/SimplexNoise', 'objects/Sky',
+  'objects/Water', 'geometries/RoundedBoxGeometry', 'utils/BufferGeometryUtils'].forEach((f) => take(`${f}.js`));
+
+for (const [to, source] of Object.entries(FILES)) {
+  const target = path.join(vendor, to);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, fs.readFileSync(source, 'utf8').replace(/\n?\/\/# sourceMappingURL=.*\s*$/, '\n'));
+}
+
+// The jsx-runtime ships as CommonJS only; it is small enough to stand here as a wrapper around it
+const runtime = fs.readFileSync(pkg('react-18.3.1', 'cjs/react-jsx-runtime.production.min.js'), 'utf8');
+fs.writeFileSync(path.join(vendor, 'classic/react-jsx-runtime.min.js'), runtime);
+
+// lucide icons: name -> drawing, older names pointing at the newer ones
+const icons = {};
+const context = { module: { exports: {} } };
+context.exports = context.module.exports;
+context.window = context.globalThis = context.self = context;
+vm.runInNewContext(fs.readFileSync(pkg('lucide-1.96.0', 'dist/umd/lucide.js'), 'utf8'), context);
+const lucide = context.module.exports;
+const seen = new Map();
+for (const [name, node] of Object.entries(lucide)) {
+  if (!Array.isArray(node) || !/^[A-Z]/.test(name)) continue;
+  const drawing = JSON.stringify(node);
+  if (seen.has(drawing)) icons[name] = seen.get(drawing);
+  else { seen.set(drawing, name); icons[name] = node; }
+}
+fs.writeFileSync(path.join(vendor, 'maker/lucide-icons.json'), JSON.stringify(icons));
+
+// Names of the UMD libraries
+const load = (file, requires = {}, page = true) => {
+  const box = { React: requires.react, module: { exports: {} }, console, setTimeout, clearTimeout, queueMicrotask, performance, require: (n) => { if (!requires[n]) throw new Error(`needs ${n}`); return requires[n]; } };
+  box.exports = box.module.exports;
+  box.self = box.globalThis = box.global = box;
+  if (page) {
+    box.window = box;
+    box.navigator = { userAgent: '' };
+    box.document = { createElement: () => ({ style: {} }), documentElement: { style: {} }, addEventListener() {}, body: {} };
+    box.addEventListener = () => {};
+  }
+  vm.runInNewContext(fs.readFileSync(path.join(vendor, file), 'utf8'), box);
+  return box.module.exports;
+};
+const names = (m) => Object.keys(m).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k) && k !== 'default' && k !== '__esModule').sort();
+const react = load('classic/react.min.js');
+const reactDom = load('classic/react-dom.min.js', { react }, false);
+const out = {
+  react: names(react),
+  'react-dom': names(reactDom),
+  'react/jsx-runtime': names(load('classic/react-jsx-runtime.min.js', { react })),
+  tone: names(load('classic/tone.min.js', {}, false)),
+  'matter-js': names(load('classic/matter.min.js')),
+  howler: names(load('classic/howler.min.js')),
+  // Phaser needs a whole page to start, so its main names stand here
+  phaser: 'AUTO Actions Animations BlendModes CANVAS Cache Cameras Class Core Create Curves DOM Data Display Events FX Game GameObjects Geom HEADLESS Input Loader Math Physics Plugins Renderer Scale ScaleModes Scene Scenes Sound Structs Textures Tilemaps Time Tweens Types Utils VERSION WEBGL'.split(' '),
+  'framer-motion': names(load('classic/framer-motion.min.js', { react }, false))
+};
+fs.writeFileSync(path.join(root, 'shared/umd-exports.js'), `/** Written by scripts/vendor-libraries.js: what each older-style library offers by name. */\nexport const UMD_EXPORTS = ${JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.join(' ')])), null, 2)};\n`);
+console.log(Object.entries(out).map(([k, v]) => `${k}: ${v.length}`).join(', '), `| ${Object.keys(icons).length} icons, ${Object.keys(FILES).length} files, add-ons: ${[...addons].join(' ')}`);

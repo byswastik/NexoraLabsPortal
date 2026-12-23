@@ -13,9 +13,9 @@ import {
   validateCartridgeHtml,
   compileSandboxedCartridge,
   buildCartridgeImportMap,
-  inlineClassicLibraries,
-  resolveBlobImportMapHtml
+  resolveCartridgeLibraries
 } from '../portal/cartridge/cartridgeValidator.js';
+import { inlineClassicLibraries } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -46,7 +46,28 @@ const classicCases = [
   ['https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js', '/vendor/classic/matter.min.js'],
   ['https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.18.0/matter.min.js', '/vendor/classic/matter.min.js'],
   ['https://cdn.jsdelivr.net/npm/howler@2.2.3/dist/howler.min.js', '/vendor/classic/howler.min.js'],
-  ['//cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.core.min.js', '/vendor/classic/howler.min.js']
+  ['//cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.core.min.js', '/vendor/classic/howler.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', '/vendor/classic/three-r128.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js', '/vendor/classic/three-r159.min.js'],
+  ['https://unpkg.com/three@0.128.0/build/three.min.js', '/vendor/classic/three-r128.min.js'],
+  ['https://cdn.jsdelivr.net/npm/three@0.155/build/three.min.js', '/vendor/classic/three-r159.min.js'],
+  ['https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js', '/vendor/classic/three-r128/controls/OrbitControls.js'],
+  ['https://unpkg.com/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js', '/vendor/classic/three-r128/postprocessing/UnrealBloomPass.js'],
+  ['https://unpkg.com/react@18/umd/react.production.min.js', '/vendor/classic/react.min.js'],
+  ['https://unpkg.com/react-dom@18/umd/react-dom.development.js', '/vendor/classic/react-dom.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js', '/vendor/classic/react.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js', '/vendor/classic/react-dom.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js', '/vendor/classic/tone.min.js'],
+  ['https://unpkg.com/tone', '/vendor/classic/tone.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/pixi.js/7.2.4/pixi.min.js', '/vendor/classic/pixi7.min.js'],
+  ['https://pixijs.download/release/pixi.js', '/vendor/classic/pixi8.min.js'],
+  ['https://cdn.jsdelivr.net/npm/pixi.js@8/dist/pixi.min.js', '/vendor/classic/pixi8.min.js'],
+  ['https://unpkg.com/kaboom@3000.0.1/dist/kaboom.js', '/vendor/classic/kaboom.min.js'],
+  ['https://unpkg.com/kaplay@3001/dist/kaplay.js', '/vendor/classic/kaplay.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js', '/vendor/classic/cannon.min.js'],
+  ['https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js', '/vendor/classic/confetti.min.js'],
+  ['https://code.jquery.com/jquery-3.6.0.min.js', '/vendor/classic/jquery.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/simplex-noise/2.4.0/simplex-noise.min.js', '/vendor/classic/simplex-noise.js']
 ];
 
 check('classic script links point at /vendor/classic/', () => {
@@ -132,6 +153,7 @@ check('every swapped file exists and carries a license notice', () => {
   const licenses = fs.readFileSync(path.join(rootDir, 'public/vendor/LICENSES.md'), 'utf8');
   for (const lib of VENDORED_CLASSIC_LIBRARIES) {
     const file = path.join(rootDir, 'public', lib.file);
+    if (lib.file.includes('$1')) continue;
     assert.ok(fs.statSync(file).size > 10_000, `${lib.file} present`);
     assert.ok(licenses.includes(path.basename(lib.file)), `${lib.file} listed in LICENSES.md`);
   }
@@ -154,7 +176,7 @@ check('starter prompt only promises libraries the sandbox serves', () => {
   globalThis.fetch = async (url) => ({ ok: url.endsWith('matter.min.js'), text: async () => 'var s = "$&</script>"; // three' });
   try {
     const compiled = compileSandboxedCartridge(page('<script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script><script src="https://cdn.jsdelivr.net/npm/p5@1.9.0/lib/p5.min.js"></script>'), { portalOrigin: origin }).compiledHtml;
-    const { html } = await resolveBlobImportMapHtml(compiled, origin);
+    const html = await resolveCartridgeLibraries(compiled, origin);
     check('classic libraries are written into the document, and one that will not load stays a link', () => {
       assert.ok(html.includes('<script>var s = "$&<\\/script>"; // three</script>'), 'the library is in the page, word for word');
       assert.ok(!html.includes(`src="${origin}/vendor/classic/matter.min.js"`));
