@@ -1762,14 +1762,6 @@
     background: #ffd166;
   }
 
-  /* A note over the buttons would be in the way of the thumbs */
-  @media (max-width: 640px) and (orientation: portrait) {
-    body:has(.has-pad) .toast-container {
-      top: calc(6px + env(safe-area-inset-top, 0px));
-      bottom: auto;
-    }
-  }
-
   /* Sideways every line of height goes to the game: what stood above it comes after it, and the keys
      that start a game go into the corner with the others instead of standing in the picture. */
   @media (max-height: 500px) and (orientation: landscape) {

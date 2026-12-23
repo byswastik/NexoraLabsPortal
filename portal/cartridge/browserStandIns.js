@@ -258,7 +258,9 @@ export const STAND_INS_SCRIPT = `<script>
     if (!/^(Arrow(Up|Down|Left|Right)|Space|PageUp|PageDown)$/.test(e.code) || !document.body) return;
     var t = e.target;
     if (t && t.closest && t.closest(e.code === 'Space' ? 'input,select,textarea,button,a,summary,audio,video,[role=button],[contenteditable]' : 'input,select,textarea,audio,video,[contenteditable]')) return;
-    if (!scrolls()) e.preventDefault();
+    var d = document.documentElement, over = d.scrollHeight - innerHeight, up = /Up$/.test(e.code) || (e.code === 'Space' && e.shiftKey);
+    // A text longer than its window can be scrolled to its end, and no further
+    if (!scrolls() || over < 24 || /Left|Right/.test(e.code) || (up ? scrollY <= 1 : scrollY >= over - 1)) e.preventDefault();
   });
 
   // Filling the screen is up to the page around the frame. The game asks, and hears how it went.

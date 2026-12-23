@@ -760,6 +760,12 @@
       top: auto;
       bottom: calc(80px + env(safe-area-inset-bottom, 0px));
     }
+
+    /* Where a game has its buttons at the bottom, the thumbs are there: up again */
+    body:has(.has-pad) .toast-container {
+      top: calc(6px + env(safe-area-inset-top, 0px));
+      bottom: auto;
+    }
   }
 
   .toast {
