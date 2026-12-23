@@ -11,7 +11,7 @@ import { pickCampaign } from '../../shared/sponsor-campaigns.js';
 import { liveNetworkUnit, renderNetworkBanner } from '../components/NetworkBanner.js';
 
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
-import { GAME_TOOLS, listGames } from '../creator/gamesApi.js';
+import { GAME_TOOLS, listGames, listTools } from '../creator/gamesApi.js';
 import { renderCreatorGameCard } from '../creator/creatorCards.js';
 import { toolPage } from '../../shared/tool-pages.js';
 
@@ -83,14 +83,14 @@ export class ExploreView {
 
   async render() {
     return `
-      <div class="page-container creator-page">
+      <div class="page-container creator-page explore-page">
         <header class="creator-page-head">
           <h1 id="explore-heading">${escapeHtml(this._heading())}</h1>
           <p id="explore-intro">${escapeHtml(this._intro())}</p>
           <div class="jam-actions">
             <a class="btn-cyber" href="/" data-link>${escapeHtml(ct('add_your_game'))}</a>
             ${this._jamLink()}
-            <a class="btn-cyber-outline" href="/best-ai-for-games" data-link>${escapeHtml(i18n.t('ranking.link'))}</a>
+            <a class="btn-cyber-outline explore-ranking-link" href="/best-ai-for-games" data-link>${escapeHtml(i18n.t('ranking.link'))}</a>
           </div>
         </header>
 
@@ -202,6 +202,19 @@ export class ExploreView {
     } catch (_) {}
   }
 
+  /**
+   * Only the tools that have games get a button, so none of them opens an empty page. A tool whose
+   * games are on screen counts too, as the list of tools can be a few minutes old.
+   */
+  _showTools() {
+    if (!this._tools) return;
+    this.games.forEach((g) => this._tools.add(g.tool));
+    document.querySelectorAll('.creator-tool-filter [data-tool]').forEach((b) => {
+      const id = b.dataset.tool;
+      b.hidden = Boolean(id) && id !== 'other' && id !== this.tool && !this._tools.has(id);
+    });
+  }
+
   _reload() {
     this.games = [];
     this._loadPage(1);
@@ -211,6 +224,7 @@ export class ExploreView {
     const token = (this._loadToken = (this._loadToken || 0) + 1);
     const btn = document.getElementById('explore-more-btn');
     if (btn) btn.disabled = true;
+    const tools = this._tools || page > 1 ? null : listTools();
     let res = await listGames({ sort: this.sort === 'picks' ? 'new' : this.sort, tool: this.tool, page, prompts: this.prompts, remixable: this.remixable, picked: this.sort === 'picks' });
     if (token !== this._loadToken) return;
     if (this.sort === 'picks' && !this.sortChosen && page === 1 && res.ok && !(res.games || []).length) {
@@ -220,6 +234,8 @@ export class ExploreView {
       this._syncHeading();
       res = await listGames({ sort: 'new', tool: this.tool, page, prompts: this.prompts, remixable: this.remixable });
     }
+    const ranked = tools ? await tools : null;
+    if (ranked?.ok) this._tools = new Set((ranked.tools || []).map((t) => t.id));
     if (token !== this._loadToken) return;
     if (btn) btn.disabled = false;
     const target = document.getElementById('explore-results');
@@ -237,12 +253,16 @@ export class ExploreView {
     this.page = page;
     this.games = page === 1 ? res.games : this.games.concat(res.games);
     this.hasMore = Boolean(res.hasMore);
+    this._showTools();
+    // With no game at all there is nothing to sort, filter or rank: only the way to make the first
+    const bare = this.games.length === 0 && this.sort === 'new' && !this.tool && !this.prompts && !this.remixable;
+    document.querySelector('.explore-page')?.classList.toggle('is-bare', bare);
     if (this.games.length === 0) {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel">
           <h2 class="player-section-subhead">${escapeHtml(this.remixable ? i18n.t('remix.filter_empty') : ct(this.sort === 'picks' ? 'picks_empty' : (this.prompts ? 'prompts_empty' : (this.tool ? 'tool_empty' : 'gallery_empty'))))}</h2>
           <p class="player-sheet-body">${escapeHtml(ct('gallery_empty_desc'))}</p>
-          <a href="/" data-link class="btn-cyber">${escapeHtml(ct('add_your_game'))}</a>
+          ${bare ? '' : `<a href="/" data-link class="btn-cyber">${escapeHtml(ct('add_your_game'))}</a>`}
         </div>
         ${renderStarters({ panel: true })}`;
     } else {

@@ -1498,6 +1498,11 @@
     margin-top: 6px;
   }
 
+  /* Nothing in the gallery yet: no buttons to sort, filter or rank nothing */
+  .explore-page.is-bare :is(.creator-filter-bar, .explore-ranking-link) {
+    display: none;
+  }
+
   .creator-filter-bar {
     display: flex;
     flex-wrap: wrap;
