@@ -726,7 +726,21 @@ function fmtInt(n) {
   return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
+// The phone was turned: everybody stands on the new ground, and nobody waits far outside the picture
+let fieldReady = false;
+function moveField(dy) {
+  if (dy) {
+    for (const list of [enemies, projectiles, [player], ghostTrails]) for (const o of list) {
+      o.y += dy;
+      if (o.baseY !== undefined) o.baseY += dy;
+    }
+  }
+  player.x = Math.min(player.x, cw - player.width - 10);
+  for (const en of enemies) if (en.x > cw) en.x = cw + Math.min(en.x - cw, 200);
+}
+
 function resize() {
+  const oldGround = groundY;
   const w = window.innerWidth || 800;
   const h = window.innerHeight || 600;
   // Upright phones get a closer view (a 520-unit arena instead of 640), so the
@@ -760,6 +774,7 @@ function resize() {
   groundY = controlsTop > 0 ? Math.min(ch - 90, controlsTop / viewScale - 14) : ch - 90;
   groundY = Math.max(ch * 0.5, groundY);
   layersReady = false;
+  if (fieldReady) moveField(groundY - oldGround);
 }
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
   NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
@@ -1689,6 +1704,7 @@ syncGauntletHud();
 
 let enemies = [];
 let projectiles = []; // Arrows & Boss shockwaves
+fieldReady = true;
 let entityId = 0;
 let spawnTimer = 1.0;
 let activeBoss = null;

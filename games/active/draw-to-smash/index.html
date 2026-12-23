@@ -1922,7 +1922,7 @@ function getStagePoint(clientX, clientY) {
 }
 
 function resize() {
-  const prevW = W;
+  const prevW = W, prevH = H;
   const dims = (window.NexoraSDK && typeof window.NexoraSDK.setupCanvas === 'function')
     ? window.NexoraSDK.setupCanvas(canvas, { context: ctx, preserveCssSize: true, maxDpr: 2 })
     : null;
@@ -1945,13 +1945,14 @@ function resize() {
   H = Math.round(H * back);
   dpr /= back;
   ctx.setTransform(canvas.width / Math.max(1, W), 0, 0, canvas.height / Math.max(1, H), 0, 0);
-  const hasActiveProgress = isPointerDown || (typeof currentPath !== 'undefined' && currentPath.length > 0) || (typeof drawnBodies !== 'undefined' && drawnBodies.length > 0);
+  // A machine is built to the size of its sheet: when the phone is turned it is set up again, or it
+  // would stand half outside the picture. A result on the screen stays as it is.
+  const newSheet = Math.abs(W - prevW) > 2 || Math.abs(H - prevH) > 40;
   if (typeof releaseRenderCaches === 'function') releaseRenderCaches();
-  if (gameState === 'START' && eggs.length === 0 && W > 0 && H > 0) {
+  if (gameState === 'START' && (eggs.length === 0 || newSheet) && W > 0 && H > 0) {
     if (activeCustomPuzzle) loadCustomPuzzle(activeCustomPuzzle, true);
     else createLevel(0, true);
-  } else if (gameState !== 'START' && gameState !== 'LEVEL_SELECT' && gameState !== 'BUILDER' && !hasActiveProgress && Math.abs(W - prevW) > 2) {
-    // Recreate level only when idle and viewport width changes meaningfully
+  } else if (newSheet && !/^(START|LEVEL_SELECT|BUILDER|VICTORY|FAILED)$/.test(gameState)) {
     if (activeCustomPuzzle) loadCustomPuzzle(activeCustomPuzzle);
     else createLevel(currentLevelIdx);
   }
