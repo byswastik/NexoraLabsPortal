@@ -506,13 +506,13 @@ export class GamePlayerView {
       `;
     }
 
-    // Single recommendation pass: top 6 for Related carousel, distinct next 4 for Quick Play side-rail (DEF-39-07, DEF-40-04)
-    const allRecommendations = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, 10);
-    const relatedGames = allRecommendations.slice(0, 6);
+    // The six most alike stand under the game, all the others beside it: no cover shows twice
+    const sameKind = (g) => (g.category === this.game.category ? 0 : 1);
+    const relatedGames = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, 6).sort((a, b) => sameKind(a) - sameKind(b));
     const relatedMarkup = relatedGames.map((rg, i) => renderGameCard(rg, { staggerIndex: i })).join('');
 
-    // Instant Side-Rail Discovery (Desktop >= 1280px) (Up Next 10-tile rail)
-    const sideRailGames = allRecommendations.slice(0, 10);
+    // Beside the game on a wide screen
+    const sideRailGames = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, GAMES_DATABASE.length).filter((g) => !relatedGames.includes(g));
     const sideRailMarkup = sideRailGames.map((rg) => {
       const rgId = escapeAttribute(rg.id);
       const rgTitle = escapeHtml(rg.title);
@@ -853,7 +853,6 @@ export class GamePlayerView {
                 ${escapeHtml(this._gameLine())}
               </p>
               ${this._howToText() ? `
-              <h3 class="player-section-subhead">${escapeHtml(i18n.t('common.player_controls.how_to_play'))}</h3>
               <p class="player-sheet-body">
                 ${escapeHtml(this._howToText())}
               </p>

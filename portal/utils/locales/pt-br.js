@@ -109,7 +109,6 @@ export default {
       "share": "Compartilhar",
       "more_games_like_this": "Jogos parecidos",
       "about_game": "Sobre este jogo",
-      "how_to_play": "Como jogar",
       "personal_record": "Seu recorde"
     },
     "share": {

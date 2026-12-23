@@ -264,7 +264,7 @@ export class RecommendationEngine {
         ? [...gTags].reduce((s, t) => s + (tagFreq.get(t) || totalN), 0) / gTags.size
         : totalN;
       const nicheLift = (1 - Math.min(1, avgTagFreq / Math.max(1, totalN * 0.5))) * 0.07;
-      const ringAnchor = (forwardDist === 1) ? 0.25 : 0;
+      const ringAnchor = (forwardDist === 1) ? 0.16 : 0;
 
       let recencyPenalty = 0;
       const recIndex = recentIds.indexOf(g.id);

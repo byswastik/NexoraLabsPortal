@@ -109,7 +109,6 @@ export default {
       "share": "Paylaş",
       "more_games_like_this": "Benzer oyunlar",
       "about_game": "Bu oyun hakkında",
-      "how_to_play": "Nasıl oynanır",
       "personal_record": "Rekorun"
     },
     "share": {

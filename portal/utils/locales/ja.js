@@ -109,7 +109,6 @@ export default {
       "share": "共有",
       "more_games_like_this": "似たゲーム",
       "about_game": "このゲームについて",
-      "how_to_play": "遊び方",
       "personal_record": "自己ベスト"
     },
     "share": {
