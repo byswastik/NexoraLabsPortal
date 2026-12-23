@@ -600,8 +600,15 @@ async function run() {
         await page.keyboard.down('ArrowUp');
         await page.waitForTimeout(1600);
         await page.keyboard.up('ArrowUp');
-        await frame.evaluate((m) => { bumpGrace = 0; bumper = false; distanceTraveled = m; triggerCrash(); }, metres);
-        await frame.waitForSelector('.nx-card .nx-btn', { timeout: 8000 });
+        const before = await frame.evaluate((m) => {
+          const was = `${gamePhase}, over ${isGameOver}, paused ${isGamePaused}, ${Math.floor(distanceTraveled)} m`;
+          bumpGrace = 0; bumper = false; distanceTraveled = m; triggerCrash();
+          return was;
+        }, metres);
+        await frame.waitForSelector('.nx-card .nx-btn', { timeout: 8000 }).catch(async () => {
+          const now = await frame.evaluate(() => `${gamePhase}, over ${isGameOver}, screen ${window.NexoraScreens && window.NexoraScreens.isOpen()}`);
+          throw new Error(`no end card at ${metres} m: before the crash ${before}; now ${now}`);
+        });
         await page.waitForTimeout(1500);
         if (name) await shot(page, name);
         return frame.evaluate(() => document.querySelector('.nx-card').innerText);
