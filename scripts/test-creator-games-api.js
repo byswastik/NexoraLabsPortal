@@ -936,6 +936,8 @@ await check('remixes: only where the maker allows it, named on both games, and n
   // A remix that only its link opens is not named to everybody, and an unlisted original neither
   await publish({ title: 'Quiet Remix', creatorKey: KEY_B, remixOf: open.id });
   assert.equal((await read(open.id)).remixes.length, 1);
+  const mine = (await call('POST', ['mine'], { creatorKey: KEY_A }, { ip: nextIp() })).json.games;
+  assert.deepEqual([open.id, shut.id].map((id) => mine.find((g) => g.id === id).remixed), [1, 0]);
   await call('PUT', [open.id], { creatorKey: KEY_A, requestListing: false, remixable: false }, { ip: nextIp() });
   const orphan = await read(child.id);
   assert.deepEqual([orphan.isRemix, orphan.remixOf], [true, null]);

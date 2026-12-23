@@ -647,6 +647,8 @@ export default {
     "state_unlisted": "Yalnızca bağlantıyla",
     "plays": "{n} oynanma",
     "plays_plural": "{n} oynanma",
+    "remixed": "{n} remix",
+    "remixed_plural": "{n} remix",
     "likes": "{n} beğeni",
     "likes_plural": "{n} beğeni",
     "card_aria": "{title}, {author} tarafından {tool} ile yapıldı",

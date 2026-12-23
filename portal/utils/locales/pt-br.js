@@ -649,6 +649,8 @@ export default {
     "state_unlisted": "Só pelo link",
     "plays": "{n} partida",
     "plays_plural": "{n} partidas",
+    "remixed": "{n} remix",
+    "remixed_plural": "{n} remixes",
     "likes": "{n} curtida",
     "likes_plural": "{n} curtidas",
     "card_aria": "{title} de {author}, feito com {tool}",

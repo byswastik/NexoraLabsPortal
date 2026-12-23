@@ -2062,6 +2062,27 @@ document.addEventListener('fullscreenchange', tell); tell();
       const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow <= 1, `theme page is ${overflow}px wider than the screen`);
     });
+    await step('Phone: start from a little game and change it', async () => {
+      await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await m.locator('.starters').scrollIntoViewIfNeeded();
+      await m.waitForTimeout(700);
+      await shot(m, 'phone-starters');
+      await m.locator('.starter-card').last().tap();
+      await m.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
+      await m.waitForTimeout(1800);
+      await shot(m, 'phone-starter-pairs');
+      await m.locator('#cartridge-remix-btn').tap();
+      await m.waitForSelector('#remix-sheet #remix-wish', { timeout: 8000 });
+      await m.locator('[data-idea]').nth(1).tap();
+      await m.locator('#remix-copy').tap();
+      await m.waitForTimeout(500);
+      await shot(m, 'phone-remix-sheet');
+      const wide = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(wide <= 1, `the sheet is ${wide}px wider than the screen`);
+      const said = await textOf(m, '#remix-copied');
+      await m.locator('[data-remix-close]').tap();
+      return said;
+    });
     await step('Phone: saved games page', async () => {
       await m.goto(`${ORIGIN}/favorites`, { waitUntil: 'networkidle' });
       await m.waitForTimeout(800);

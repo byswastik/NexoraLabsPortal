@@ -653,6 +653,8 @@ export default {
     "state_unlisted": "Link only",
     "plays": "{n} play",
     "plays_plural": "{n} plays",
+    "remixed": "{n} remix",
+    "remixed_plural": "{n} remixes",
     "likes": "{n} like",
     "likes_plural": "{n} likes",
     "card_aria": "{title} by {author}, made with {tool}",

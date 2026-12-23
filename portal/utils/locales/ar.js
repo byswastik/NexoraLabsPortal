@@ -647,6 +647,8 @@ export default {
     "state_unlisted": "بالرابط فقط",
     "plays": "{n} مرة لعب",
     "plays_plural": "{n} مرات لعب",
+    "remixed": "{n} ريمكس",
+    "remixed_plural": "{n} ريمكس",
     "likes": "{n} إعجاب",
     "likes_plural": "{n} إعجابات",
     "card_aria": "{title} من {author}، صُنعت بـ {tool}",

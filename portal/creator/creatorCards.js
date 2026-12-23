@@ -49,7 +49,8 @@ export function renderCreatorGameCard(game, { showState = false, pickNote = fals
   // A brand-new game shows no "0 plays · 0 likes": only counts that have started.
   const statsText = [
     Number(game.plays) > 0 ? countLabel(game.plays, 'plays') : '',
-    Number(game.likes) > 0 ? countLabel(game.likes, 'likes') : ''
+    Number(game.likes) > 0 ? countLabel(game.likes, 'likes') : '',
+    Number(game.remixed) > 0 ? countLabel(game.remixed, 'remixed') : ''
   ].filter(Boolean).join(' · ');
   // In the Picks view the card carries the line on why it was picked, not just the chip.
   const note = pickNote && game.pickedAt && game.pickNote ? String(game.pickNote) : '';

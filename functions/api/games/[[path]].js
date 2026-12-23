@@ -492,10 +492,10 @@ async function handleMine(context) {
   const identity = await deriveCreatorIdentity(parsed.creatorKey);
   if (!identity) return jsonResponse({ error: 'Missing or invalid creator key.' }, 401);
   const res = await db
-    .prepare(`SELECT ${SINGLE_GAME_COLUMNS} FROM games WHERE creator_key_hash = ? AND status = 'active' ORDER BY updated_at DESC LIMIT ?`)
+    .prepare(`SELECT ${SINGLE_GAME_COLUMNS}, (SELECT COUNT(*) FROM games r WHERE r.remix_of = games.id AND r.visibility = 'listed' AND r.status = 'active') AS remixed FROM games WHERE creator_key_hash = ? AND status = 'active' ORDER BY updated_at DESC LIMIT ?`)
     .bind(identity.keyHash, MAX_GAMES_PER_CREATOR)
     .all();
-  return jsonResponse({ ok: true, creatorId: identity.creatorId, games: (res?.results || []).map(publicGame) });
+  return jsonResponse({ ok: true, creatorId: identity.creatorId, games: (res?.results || []).map((row) => ({ ...publicGame(row), remixed: Number(row.remixed) || 0 })) });
 }
 
 /* ------------------------------------------------------------------ one game */

@@ -647,6 +647,8 @@ export default {
     "state_unlisted": "リンクのみ",
     "plays": "{n}回プレイ",
     "plays_plural": "{n}回プレイ",
+    "remixed": "リミックス {n} 件",
+    "remixed_plural": "リミックス {n} 件",
     "likes": "{n}いいね",
     "likes_plural": "{n}いいね",
     "card_aria": "{title}（{author}作、{tool}で制作）",
