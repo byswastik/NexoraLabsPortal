@@ -284,6 +284,7 @@ async function run() {
         await page.waitForSelector('.starters-panel .starter-card', { timeout: 8000 });
         await page.waitForTimeout(500);
         await shot(page, name);
+        if (to === '/explore') expect(!(await page.isVisible('.creator-filter-bar')), 'an empty gallery still offers to sort and filter it');
       }
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
     });
@@ -700,6 +701,14 @@ async function run() {
       expect(filtered.includes('Prompt shared'), 'card does not say the prompt is shared');
       expect(page.url().includes('prompts=1'), 'prompt filter is not in the address');
       return 'both listed, unlisted hidden, prompt filter works';
+    });
+
+    await step('The gallery offers only the AI tools it has games from', async () => {
+      await page.goto(`${ORIGIN}/explore?sort=new`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('#explore-results .ugc-card:not(.ugc-card--skeleton)', { timeout: 8000 });
+      const shown = await page.locator('.creator-tool-filter [data-tool]:visible').evaluateAll((all) => all.map((b) => b.dataset.tool));
+      expect(shown.includes('claude') && shown.includes('gemini') && !shown.includes('grok'), `tools shown: ${shown.join(', ')}`);
+      return shown.filter(Boolean).join(', ');
     });
 
     await step("This week's theme page lists the entered game", async () => {
