@@ -318,6 +318,8 @@
     font-weight: 800;
     letter-spacing: -0.02em;
     color: var(--text-high);
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .player-category-chip {
@@ -1607,6 +1609,8 @@
   }
 
   .cartridge-author-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 0.8rem;
     color: var(--text-dim);
     font-weight: 600;
