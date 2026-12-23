@@ -96,7 +96,7 @@ and retry the deployment.
   stop answering until the next day; nothing is ever charged unless you add a card and upgrade yourself.
 - In the Pages project open **Settings**, **Runtime**, **Fail open / closed** and leave it on **Fail
   open**. On a day with too many visitors every page then still opens, our own games play on, and the
-  gallery says that it is back at midnight UTC.
+  gallery says when it is back (midnight UTC, shown in the visitor's own time).
 - The free database also stops at 5 million rows read and 100,000 rows written a day (Cloudflare
   sends you an email). A score sent writes about 13 rows, so that is roughly 7,000 new scores a day.
 - New games stop at 450 MB, so scores and likes keep working. `/admin`, tab **Do makers come back?**,

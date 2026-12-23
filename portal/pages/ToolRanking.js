@@ -1,7 +1,7 @@
 /**
  * `/best-ai-for-games`: which AI tool makes the games people play, from the gallery's real counts.
  */
-import { failedPanel } from '../components/FailedPanel.js';
+import { showFailed } from '../components/FailedPanel.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { copyText } from '../utils/clipboard.js';
@@ -73,7 +73,7 @@ export class ToolRankingView {
     const target = document.getElementById('ranking-list');
     if (!target) return;
     if (!res.ok) {
-      target.innerHTML = failedPanel(i18n.t('creator.gallery_failed'), res.error);
+      showFailed(target, i18n.t('creator.gallery_failed'), res.error);
       return;
     }
     if (!res.tools.length) {

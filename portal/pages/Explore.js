@@ -5,7 +5,8 @@
  * (shared with the edge Function that prerenders the page for search engines).
  */
 
-import { failedPanel } from '../components/FailedPanel.js';
+import { showToast } from '../components/Toast.js';
+import { showFailed } from '../components/FailedPanel.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderSponsorMarkup, trackSponsorElement } from '../components/SponsorSlot.js';
 import { pickCampaign } from '../../shared/sponsor-campaigns.js';
@@ -247,7 +248,10 @@ export class ExploreView {
     if (!target) return;
 
     if (!res.ok) {
-      target.innerHTML = failedPanel(ct('gallery_failed'), res.error);
+      // The games already on screen stay, and so does the button to ask for more
+      if (page > 1) return showToast(res.error);
+      document.getElementById('explore-more-games')?.replaceChildren();
+      showFailed(target, ct('gallery_failed'), res.error);
       document.getElementById('explore-more-wrap')?.classList.add('hidden');
       return;
     }

@@ -3,7 +3,7 @@
  * No accounts: the creator key in localStorage is what proves ownership.
  */
 
-import { failedPanel } from '../components/FailedPanel.js';
+import { showFailed } from '../components/FailedPanel.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { showToast } from '../components/Toast.js';
@@ -103,8 +103,12 @@ export class MyGamesView {
     this._onVault = () => this._loadSaved();
     window.addEventListener('nexora:cartridges_updated', this._onVault);
     this._published = null;
-    if (peekCreatorKey()) await this._load();
+    // What is kept in this browser shows at once, whatever the server does
     await this._loadSaved();
+    if (peekCreatorKey()) {
+      await this._load();
+      await this._loadSaved();
+    }
   }
 
   /** Games kept in this browser that have no public page yet. */
@@ -137,7 +141,7 @@ export class MyGamesView {
     const target = document.getElementById('mygames-results');
     if (!target) return;
     if (!res.ok) {
-      target.innerHTML = failedPanel(pt('mg_failed'), res.error);
+      showFailed(target, pt('mg_failed'), res.error, { games: false });
       return;
     }
     const games = Array.isArray(res.games) ? res.games : [];

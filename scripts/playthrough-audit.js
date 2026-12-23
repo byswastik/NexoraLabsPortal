@@ -2886,6 +2886,8 @@ document.addEventListener('fullscreenchange', tell); tell();
         for (const [name, href] of [['gallery', '/explore'], ['made-game', `/g/${games.nova}`]]) {
           await p.goto(`${ORIGIN}${href}`, { waitUntil: 'domcontentloaded' });
           await p.getByText('Too many visitors').first().waitFor({ timeout: 10000 });
+          expect(await p.locator('.more-to-play a[href^="/game/"], .related-scroller a[href^="/game/"]').count() >= 4, `${name}: no games of our own are offered`);
+          expect(/back at \d{1,2}:\d\d/.test(await p.locator('main').innerText()), `${name}: it does not say when the server is back`);
           await shot(p, `busy-day-${name}`);
         }
         await p.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' });

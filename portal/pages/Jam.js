@@ -6,7 +6,7 @@
  * archive. There are no prizes and no invented entries: an empty week says so.
  */
 
-import { failedPanel } from '../components/FailedPanel.js';
+import { showFailed } from '../components/FailedPanel.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showMoreButton } from '../creator/showMore.js';
@@ -147,7 +147,8 @@ export class JamView {
     const count = document.getElementById('jam-entries-count');
 
     if (!res.ok) {
-      target.innerHTML = failedPanel(jt('entries_failed', undefined, 'Entries could not load'), res.error);
+      document.getElementById('jam-more-games')?.replaceChildren();
+      showFailed(target, jt('entries_failed', undefined, 'Entries could not load'), res.error);
       return;
     }
     this._showArchive(res.weeks);

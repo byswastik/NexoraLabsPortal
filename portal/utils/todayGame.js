@@ -23,6 +23,16 @@ export function todaysGame(now = Date.now()) {
 /** Milliseconds until the next game takes over. */
 export const untilNextGame = (now = Date.now()) => DAY - (now % DAY);
 
+/** When the day turns, as the player's own clock shows it: "5:30 AM" in India, "1:00" in Berlin. */
+export function turnTime(locale, now = Date.now()) {
+  const at = new Date(now + untilNextGame(now));
+  try {
+    return new Intl.DateTimeFormat(locale || undefined, { hour: 'numeric', minute: '2-digit' }).format(at);
+  } catch (_) {
+    return `${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}`;
+  }
+}
+
 /** The best score made here today, 0 when there is none. */
 export function myBestToday(gameId, now = Date.now()) {
   try {

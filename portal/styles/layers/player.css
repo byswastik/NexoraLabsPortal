@@ -1624,6 +1624,13 @@
     margin-bottom: 20px;
   }
 
+  .cartridge-error-panel h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.8rem);
+    letter-spacing: -0.02em;
+  }
+
   .cartridge-error-actions {
     display: flex;
     flex-wrap: wrap;

@@ -8,6 +8,7 @@
 
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { getBoard, toolLabel } from './gamesApi.js';
+import { turnTime } from '../utils/todayGame.js';
 import { getPlayerName } from './creatorIdentity.js';
 import { i18n } from '../utils/i18n.js';
 
@@ -86,7 +87,7 @@ export function renderCreatorPanel(game, { challenge = null, isOwner = false } =
           <div class="creator-board" id="creator-board">
             <div class="creator-board-head">
               <h2 class="creator-board-title">${escapeHtml(pt('board_title'))}</h2>
-              <span class="creator-board-sub">${escapeHtml(pt('board_sub'))}</span>
+              <span class="creator-board-sub">${escapeHtml(pt('board_sub', { time: turnTime(i18n.getLocale()) }))}</span>
             </div>
             <ol class="creator-board-list" id="creator-board-list" aria-live="polite">
               <li class="creator-board-empty">${escapeHtml(pt('board_loading'))}</li>
