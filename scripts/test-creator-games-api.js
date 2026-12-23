@@ -150,7 +150,7 @@ await check('publish stores an unlisted game with tool, title and compressed pay
   assert.equal(json.game.visibility, 'unlisted');
   assert.match(json.game.id, /^[A-Za-z0-9_-]{10}$/);
   assert.ok(!JSON.stringify(json).includes(KEY_A));
-  const row = db.sqlite.prepare('SELECT payload, creator_key_hash FROM games WHERE id = ?').get(json.game.id);
+  const row = db.sqlite.prepare('SELECT f.payload, g.creator_key_hash FROM games g JOIN game_files f ON f.game_id = g.id WHERE g.id = ?').get(json.game.id);
   assert.deepEqual(Array.from(row.payload.slice(0, 4)), [0x4e, 0x58, 0x5a, 0x31]);
   assert.ok(!row.creator_key_hash.includes(KEY_A));
 });
@@ -287,6 +287,7 @@ await check('a removed game leaves no file, picture or scores behind', async () 
   await adminCall('POST', ['games', id], { action: 'remove' });
   assert.equal((await call('GET', [id, 'payload'], undefined, { query: `?b=${build}` })).res.status, 404, 'not from the edge either');
   assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM game_covers').get().n, 0);
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM game_files').get().n, 0);
   assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM best_daily_scores').get().n, 0);
 });
 
@@ -465,7 +466,7 @@ await check('moderator removal hides the game and its file', async () => {
   assert.equal((await call('GET', [id])).res.status, 404);
   const p = await gamesRoute(ctx('GET', [id, 'payload']));
   assert.equal(p.status, 404);
-  assert.equal(db.sqlite.prepare('SELECT length(payload) AS n FROM games WHERE id = ?').get(id).n, 0);
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM game_files WHERE game_id = ?').get(id).n, 0);
 });
 
 // A run that started ten seconds ago, signed with the test secret, so score checks don't wait.

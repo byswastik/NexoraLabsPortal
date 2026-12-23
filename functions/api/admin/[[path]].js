@@ -126,7 +126,7 @@ export async function onRequest(context) {
       seen: ["UPDATE games SET looked_at = ? WHERE id = ? AND status = 'active'", [now, id]],
       reject: ["UPDATE games SET visibility = 'rejected', picked_at = NULL, pick_note = NULL WHERE id = ? AND status = 'active'", [id]],
       unlist: ["UPDATE games SET visibility = 'unlisted', picked_at = NULL, pick_note = NULL WHERE id = ? AND status = 'active'", [id]],
-      remove: ["UPDATE games SET status = 'removed', visibility = 'rejected', payload = x'', picked_at = NULL, pick_note = NULL WHERE id = ?", [id]],
+      remove: ["UPDATE games SET status = 'removed', visibility = 'rejected', picked_at = NULL, pick_note = NULL WHERE id = ?", [id]],
       restore: ["UPDATE games SET report_count = 0 WHERE id = ? AND status = 'active'", [id]],
       // Only a listed game can be picked; unlisting or removing a game drops its pick.
       pick: ["UPDATE games SET picked_at = COALESCE(picked_at, ?), pick_note = ?, looked_at = ? WHERE id = ? AND status = 'active' AND visibility = 'listed'", [now, note, now, id]],
@@ -136,9 +136,10 @@ export async function onRequest(context) {
     if (!stmt) return jsonResponse({ error: 'Unknown action.' }, 400);
     const before = await db.prepare('SELECT id, build_hash, cover_version FROM games WHERE id = ?').bind(id).first();
     const res = await db.prepare(stmt[0]).bind(...stmt[1]).run();
-    // What was taken away is gone for good: the file above, and its picture and scores here
+    // What was taken away is gone for good: the file, its picture and its scores
     if (action === 'remove') {
       await db.batch([
+        db.prepare('DELETE FROM game_files WHERE game_id = ?').bind(id),
         db.prepare('DELETE FROM game_covers WHERE game_id = ?').bind(id),
         db.prepare('DELETE FROM best_daily_scores WHERE game_id = ?').bind(`u:${id}`),
         // The very same file does not come back under another name

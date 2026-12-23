@@ -485,18 +485,22 @@ async function handlePublish(context) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const candidate = randomId(GAME_ID_LENGTH);
     try {
-      const res = await db
+      const insert = db
         .prepare(
-          'INSERT OR IGNORE INTO games (id, title, author, tool, description, creator_id, creator_key_hash, payload, byte_size, stored_bytes, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, jam, prompt, remixable, remix_of) ' +
-          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, 0, 1, ?, ?, ?, ?, ?, ?, ?)"
+          'INSERT OR IGNORE INTO games (id, title, author, tool, description, creator_id, creator_key_hash, byte_size, stored_bytes, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, jam, prompt, remixable, remix_of) ' +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, 0, 1, ?, ?, ?, ?, ?, ?, ?)"
         )
         .bind(
           candidate, meta.title, meta.author, meta.tool, meta.description,
-          identity.creatorId, identity.keyHash, file.stored, file.byteSize, file.stored.byteLength,
+          identity.creatorId, identity.keyHash, file.byteSize, file.stored.byteLength,
           file.buildHash, meta.hasScores, visibility, now, now, visibility === 'listed' ? now : null, jamId,
           meta.prompt || null, meta.remixable, remixOf
-        )
-        .run();
+        );
+      // The file lives beside the game, not in its row, so lists never read past it
+      const [res] = await db.batch([
+        insert,
+        db.prepare('INSERT OR IGNORE INTO game_files (game_id, payload) VALUES (?, ?)').bind(candidate, file.stored)
+      ]);
       if (Number(res?.meta?.changes || 0) > 0) {
         id = candidate;
         break;
@@ -578,7 +582,7 @@ async function handlePayload(context, id) {
     if (cached) return cached;
   }
   const row = await db
-    .prepare('SELECT payload, build_hash, status FROM games WHERE id = ?')
+    .prepare('SELECT f.payload, g.build_hash, g.status FROM games g JOIN game_files f ON f.game_id = g.id WHERE g.id = ?')
     .bind(id)
     .first();
   if (!row || row.status !== 'active') return jsonResponse({ error: 'Game not found.' }, 404);
@@ -671,18 +675,18 @@ async function handleUpdate(context, id) {
       if (file.error) return file.error;
       const refused = await refusedByModerator(db, owned.identity.creatorId, file.buildHash);
       if (refused) return refused;
-      await db
+      const update = db
         .prepare(
           'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, remixable = ?, ' +
-          'payload = ?, byte_size = ?, stored_bytes = ?, build_hash = ?, ' +
+          'byte_size = ?, stored_bytes = ?, build_hash = ?, ' +
           'version = CASE WHEN build_hash = ? THEN version ELSE version + 1 END, ' +
           // A pick was for the game a moderator played: a new file needs a new look.
           'picked_at = CASE WHEN build_hash = ? AND ? = 1 THEN picked_at ELSE NULL END, ' +
           'pick_note = CASE WHEN build_hash = ? AND ? = 1 THEN pick_note ELSE NULL END, updated_at = ? WHERE id = ?'
         )
         .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, meta.prompt || null, meta.remixable,
-          file.stored, file.byteSize, file.stored.byteLength, file.buildHash, file.buildHash, file.buildHash, keepPick, file.buildHash, keepPick, now, id)
-        .run();
+          file.byteSize, file.stored.byteLength, file.buildHash, file.buildHash, file.buildHash, keepPick, file.buildHash, keepPick, now, id);
+      await db.batch([update, db.prepare('INSERT OR REPLACE INTO game_files (game_id, payload) VALUES (?, ?)').bind(id, file.stored)]);
     } else {
       await db
         .prepare(
