@@ -599,7 +599,7 @@ function renderQuests(container) {
     const title = questText(q);
     const state = q.claimed
       ? i18n.t('quests_modal.claimed')
-      : (isDone ? i18n.t('quests_modal.ready') : i18n.t('quests_modal.reward', { reward: q.reward }));
+      : (isDone ? i18n.t('quests_modal.ready') : i18n.t('quests_modal.reward', { reward: XPManager.withStreak(q.reward) }));
     return `
       <div class="quest-card">
         <div class="quest-info">

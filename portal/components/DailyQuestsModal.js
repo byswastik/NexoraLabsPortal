@@ -120,8 +120,8 @@ export class DailyQuestsModal {
             ${q.claimed 
               ? `<span class="status quest-status-pill">${escapeHtml(qm('claimed'))}</span>` 
               : (isComplete 
-                  ? `<button type="button" class="claim-btn" data-id="${escapeAttribute(String(q.id))}" aria-label="${escapeAttribute(qm('claim_aria', { reward: q.reward, title: qTitle }))}">${escapeHtml(qm('claim_reward', { reward: q.reward }))}</button>` 
-                  : `<span class="status quest-status-pill">${escapeHtml(qm('reward', { reward: q.reward }))}</span>${door(q, i)}`)}
+                  ? `<button type="button" class="claim-btn" data-id="${escapeAttribute(String(q.id))}" aria-label="${escapeAttribute(qm('claim_aria', { reward: XPManager.withStreak(q.reward), title: qTitle }))}">${escapeHtml(qm('claim_reward', { reward: XPManager.withStreak(q.reward) }))}</button>` 
+                  : `<span class="status quest-status-pill">${escapeHtml(qm('reward', { reward: XPManager.withStreak(q.reward) }))}</span>${door(q, i)}`)}
           </div>
         </div>
       `;
@@ -149,6 +149,7 @@ export class DailyQuestsModal {
               <li class="streak-day ${d <= currentStreak ? 'active' : ''}" title="${escapeAttribute(qm('day', { day: d }))}"><span class="sr-only">${escapeHtml(qm('day', { day: d }))}</span><span aria-hidden="true">${d}</span></li>
             `).join('')}
           </ol>
+          <p class="streak-note">${escapeHtml(qm('streak_bonus'))} ${escapeHtml(qm('shields_hint'))}.</p>
         </div>
       </div>
     `;

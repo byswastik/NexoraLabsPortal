@@ -129,6 +129,7 @@ export default {
       "copy_failed": "Bağlantı kopyalanamadı. Adres çubuğundan kopyalayabilirsin."
     },
     "quests_modal": {
+      "streak_bonus": "Üst üste her gün %10 daha fazla XP verir, en fazla %50.",
       "reset_in": "{time} sonra yeni görevler",
       "title": "Günlük görevler",
       "claimed": "Alındı",

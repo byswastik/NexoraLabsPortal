@@ -898,7 +898,8 @@
     transform: scaleX(-1);
   }
 
-  .quests-reset {
+  .quests-reset,
+  .streak-note {
     margin: 12px 0 0;
     font-size: 0.78rem;
     color: var(--text-dim);

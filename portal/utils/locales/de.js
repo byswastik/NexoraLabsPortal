@@ -129,6 +129,7 @@ export default {
       "copy_failed": "Der Link ließ sich nicht kopieren. Kopiere ihn aus der Adressleiste."
     },
     "quests_modal": {
+      "streak_bonus": "Jeder Tag in Folge bringt 10 % mehr XP, bis zu 50 %.",
       "reset_in": "Neue Aufgaben in {time}",
       "title": "Tägliche Aufgaben",
       "claimed": "Eingelöst",

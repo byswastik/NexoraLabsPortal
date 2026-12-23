@@ -129,6 +129,7 @@ export default {
       "copy_failed": "Não deu para copiar o link. Copie da barra de endereço."
     },
     "quests_modal": {
+      "streak_bonus": "Cada dia seguido dá mais 10% de XP, até 50%.",
       "reset_in": "Novas missões em {time}",
       "title": "Missões diárias",
       "claimed": "Resgatado",

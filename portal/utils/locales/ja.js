@@ -129,6 +129,7 @@ export default {
       "copy_failed": "リンクをコピーできませんでした。アドレスバーからコピーしてください。"
     },
     "quests_modal": {
+      "streak_bonus": "連続1日ごとにXPが10%増え、最大50%になります。",
       "reset_in": "{time}後に新しいクエスト",
       "title": "デイリークエスト",
       "claimed": "獲得済み",

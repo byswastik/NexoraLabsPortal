@@ -129,6 +129,7 @@ export default {
       "copy_failed": "Couldn't copy the link. You can copy it from the address bar."
     },
     "quests_modal": {
+      "streak_bonus": "Each day in a row adds 10% XP, up to 50%.",
       "reset_in": "New quests in {time}",
       "title": "Daily quests",
       "claimed": "Claimed",

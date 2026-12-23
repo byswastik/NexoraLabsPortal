@@ -288,6 +288,11 @@ export class XPManager {
     return +(1.0 + Math.min(Math.max(0, streak - 1), 5) * 0.1).toFixed(2);
   }
 
+  /** What an award really pays today, streak bonus included: the number to show the player. */
+  static withStreak(amount) {
+    return Math.round(Math.floor(amount) * this.getStreakMultiplier());
+  }
+
   static getLevel() {
     const xp = this.getXP();
     return getLevelFromCumulativeXp(xp);
@@ -442,7 +447,7 @@ export class XPManager {
     this.checkStreakBadges(ledger.streak);
 
     // Award bonus XP via streak pathway
-    this.addXP(bonusXP, true);
+    const paid = this.addXP(bonusXP, true);
 
     if (protectedByFreeze) {
       showToast(i18n.t('notices.shield_used', { days: ledger.streak }), { icon: 'shield' });
@@ -450,7 +455,7 @@ export class XPManager {
       showToast(i18n.t('notices.shield_earned', { days: ledger.streak }), { icon: 'shield' });
     } else if (ledger.streak > 1) {
       // Day one is every first visit: nothing to celebrate yet, and a new player has enough to look at.
-      showToast(i18n.t('notices.streak', { days: ledger.streak, xp: bonusXP }), { icon: 'flame' });
+      showToast(i18n.t('notices.streak', { days: ledger.streak, xp: paid }), { icon: 'flame' });
     }
 
     return ledger.streak;

@@ -129,6 +129,7 @@ export default {
       "copy_failed": "Impossible de copier le lien. Copie-le depuis la barre d'adresse."
     },
     "quests_modal": {
+      "streak_bonus": "Chaque jour de suite ajoute 10 % d'XP, jusqu'à 50 %.",
       "reset_in": "Nouvelles quêtes dans {time}",
       "title": "Quêtes du jour",
       "claimed": "Réclamé",

@@ -129,6 +129,7 @@ export default {
       "copy_failed": "تعذّر نسخ الرابط. انسخه من شريط العنوان."
     },
     "quests_modal": {
+      "streak_bonus": "كل يوم متتالٍ يضيف 10% من XP، حتى 50%.",
       "reset_in": "مهام جديدة بعد {time}",
       "title": "المهام اليومية",
       "claimed": "تم الاستلام",

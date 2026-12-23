@@ -397,13 +397,17 @@ try {
     assert.ok(openedQuests.claimAriaLabel?.includes('Test Ready Quest'), 'Claim button aria-label includes quest title');
     assert.ok(openedQuests.activeClass.includes('close-btn'), 'Opening DailyQuestsModal focuses .close-btn');
 
-    // Tab -> claim-btn -> Tab -> wraps back to close-btn!
+    // Tab -> claim-btn -> Tab -> the open quest's link -> Tab -> wraps back to close-btn!
     await page.keyboard.press('Tab');
     assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('claim-btn')), 'Tab advances from .close-btn to .claim-btn');
     await page.keyboard.press('Tab');
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('quest-go')), 'Tab advances to the link of the open quest');
+    await page.keyboard.press('Tab');
     assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('close-btn')), 'Tab wraps at modal boundary back to .close-btn');
     await page.keyboard.press('Shift+Tab');
-    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('claim-btn')), 'Shift+Tab wraps backward from .close-btn to .claim-btn');
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('quest-go')), 'Shift+Tab wraps backward from .close-btn to the last link');
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('claim-btn')), 'Shift+Tab goes on to .claim-btn');
 
     // Claim quest -> verify DOM re-render preserves focus inside modal (NOT dropped to document.body!)
     await page.keyboard.press('Enter');
@@ -414,9 +418,11 @@ try {
     });
     assert.strictEqual(afterClaimFocusInside, true, 'Claiming quest re-render preserves focus inside #daily-quests-modal');
 
-    // Single remaining button (.close-btn) + Tab -> stays trapped inside modal cleanly
-    await page.keyboard.press('Tab');
-    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('close-btn')), 'Single-control DailyQuestsModal keeps Tab trapped on .close-btn');
+    // Two controls left (.close-btn and the open quest's link): a full round of Tab stays inside
+    for (let i = 0; i < 2; i += 1) {
+      await page.keyboard.press('Tab');
+      assert.ok(await page.evaluate(() => document.getElementById('daily-quests-modal').contains(document.activeElement)), 'Tab stays trapped inside DailyQuestsModal');
+    }
 
     // Escape closes & restores focus to #header-quests-badge
     await page.keyboard.press('Escape');
