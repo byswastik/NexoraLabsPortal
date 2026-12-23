@@ -76,9 +76,11 @@ async function withPad(browser) {
   await context.addInitScript(() => {
     window.__NEXORA_FIXED_SHARPNESS = true;
     if (window.top !== window) return;
-    const pad = { id: 'Test pad', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
-    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => [pad] });
-    window.__press = (on) => pad.buttons.forEach((b, i) => { b.pressed = on.includes(i); b.value = b.pressed ? 1 : 0; });
+    const make = (index) => ({ id: 'Test pad', index, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) });
+    const pads = [make(0)];
+    Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => pads });
+    window.__second = () => pads.push(make(1));
+    window.__press = (on, which = 0) => pads[which].buttons.forEach((b, i) => { b.pressed = on.includes(i); b.value = b.pressed ? 1 : 0; });
   });
   const page = await context.newPage();
   const press = async (names, ms) => { await page.evaluate((on) => window.__press(on), names.map((n) => BUTTONS[n])); await page.waitForTimeout(ms); };
@@ -187,6 +189,46 @@ async function site(browser) {
   }
 }
 
+/** A made game for two at one keyboard, with a controller for each of them. */
+async function two(browser) {
+  const { context, page, plugIn } = await withPad(browser);
+  try {
+    await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+    await page.evaluate(() => window.openCartridgeStudio());
+    await page.click('#byog-paste-btn');
+    await page.fill('#byog-paste-text', fs.readFileSync(path.join(rootDir, 'tests/fixtures/games/tank-duel.html'), 'utf8'));
+    await page.click('#byog-paste-form button[type="submit"]');
+    await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
+    await page.frameLocator('#nexora-cartridge-frame').locator('canvas').first().waitFor({ timeout: 12000 });
+    const frame = await (await page.$('#nexora-cartridge-frame')).contentFrame();
+    await page.evaluate(() => window.__second());
+    await plugIn();
+    await page.waitForTimeout(1000);
+    const hold = async (which, names, until) => {
+      await page.evaluate(([on, w]) => window.__press(on, w), [names.map((n) => BUTTONS[n]), which]);
+      await frame.waitForFunction(until, null, { timeout: 6000 }).catch(() => {});
+      await page.evaluate((w) => window.__press([], w), which);
+      await page.waitForTimeout(150);
+      return (await frame.evaluate(() => document.title)).split(' ');
+    };
+    const start = (await frame.evaluate(() => document.title)).split(' ');
+    const one = await hold(0, ['right'], () => Number(document.title.split(' ')[0]) > 130);
+    if (!(Number(one[0]) > 130) || one[1] !== start[1]) throw new Error(`the first controller: ${start} to ${one}`);
+    const other = await hold(1, ['left'], () => Number(document.title.split(' ')[1]) < 670);
+    if (!(Number(other[1]) < 670) || other[0] !== one[0]) throw new Error(`the second controller: ${one} to ${other}`);
+    const shot1 = await hold(1, ['A'], () => Number(document.title.split(' ')[3]) > 0 || /:1/.test(document.title));
+    if (!(Number(shot1[3]) > 0) && !/:1/.test(shot1[2])) throw new Error(`the second player cannot shoot: ${shot1}`);
+    lines.push(`OK    two controllers in one made game: ${start.join(' ')} to ${shot1.join(' ')}`);
+    await context.close();
+    return true;
+  } catch (err) {
+    await shot(page, 'two-stuck').catch(() => {});
+    lines.push(`BAD   two controllers in one made game: ${String(err.message || err).split('\n')[0].slice(0, 300)}`);
+    await context.close();
+    return false;
+  }
+}
+
 async function play(browser, id) {
   const [script, probe, want] = PLAY[id];
   const { context, page, press, tap, plugIn } = await withPad(browser);
@@ -279,7 +321,7 @@ let bad = unknown.length;
 for (const id of unknown) lines.push(`BAD   ${id}  has no controller turn in this check`);
 const work = queue.filter((id) => PLAY[id]);
 await Promise.all([0, 1].map(async () => { while (work.length) if (!(await play(browser, work.shift()))) bad += 1; }));
-if (!ONLY.length && !(await site(browser))) bad += 1;
+if (!ONLY.length) for (const ok of await Promise.all([site(browser), two(browser)])) if (!ok) bad += 1;
 await browser.close();
 server.close();
 for (const l of lines.sort()) console.log(l);
