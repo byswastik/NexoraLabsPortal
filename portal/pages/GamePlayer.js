@@ -66,12 +66,23 @@ const SAFE_STATE_STR_RE = /^[A-Za-z0-9_.:/#%, +-]{0,160}$/;
 const DANGEROUS_SCHEME_RE = /^(?:javascript|vbscript|data)\s*(?::|%3a)/i;
 const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-function sanitizeInitialStateValue(val, depth = 0) {
+// Some games keep a list or a table as JSON text (Touge's garage, a level you built). It goes through
+// only when everything inside it would go through by itself; text inside that text never does.
+function isSoundJsonText(text) {
+  if (!/^[[{]/.test(text) || text.length > 2048) return false;
+  try {
+    const value = JSON.parse(text);
+    return JSON.stringify(sanitizeInitialStateValue(value, 1, false)) === JSON.stringify(value);
+  } catch (_) { return false; }
+}
+
+function sanitizeInitialStateValue(val, depth = 0, allowJson = true) {
   if (depth > 4) return undefined;
   if (val === null || typeof val === 'boolean') return val;
   if (typeof val === 'number') return Number.isFinite(val) ? val : undefined;
   if (typeof val === 'string') {
     const trimmed = val.trim();
+    if (allowJson && isSoundJsonText(trimmed)) return trimmed;
     if (trimmed.length > 160 || DANGEROUS_SCHEME_RE.test(trimmed)) return undefined;
     if (!SAFE_STATE_STR_RE.test(trimmed)) return undefined;
     return trimmed;
@@ -80,7 +91,7 @@ function sanitizeInitialStateValue(val, depth = 0) {
     const out = [];
     const len = Math.min(val.length, 128);
     for (let i = 0; i < len; i++) {
-      const cleaned = sanitizeInitialStateValue(val[i], depth + 1);
+      const cleaned = sanitizeInitialStateValue(val[i], depth + 1, allowJson);
       if (cleaned !== undefined) out.push(cleaned);
     }
     return out;
@@ -93,7 +104,7 @@ function sanitizeInitialStateValue(val, depth = 0) {
     for (const key of Object.keys(val)) {
       if (count >= 64) break;
       if (DANGEROUS_KEYS.has(key) || !SAFE_STATE_KEY_RE.test(key)) continue;
-      const cleaned = sanitizeInitialStateValue(val[key], depth + 1);
+      const cleaned = sanitizeInitialStateValue(val[key], depth + 1, allowJson);
       if (cleaned !== undefined) {
         out[key] = cleaned;
         count++;

@@ -104,6 +104,21 @@ check('DEF-30-01 / DEF-30-02: GamePlayerView._getIframeSrc() unwraps envelope, e
   src = gp._getIframeSrc();
   url = new URL(src, 'http://127.0.0.1:4173');
   assert.strictEqual(url.searchParams.get('initialState'), null);
+
+  // Case E: lists and tables kept as JSON text arrive whole (Touge's garage was empty again on every visit),
+  // but not when anything inside them would be refused by itself
+  const garage = {
+    nexora_drift_cars: '["retro","wedge","gt"]',
+    nexora_drift_upgrades: '{"engine":3,"nitroTank":1,"grip":0,"kers":2}',
+    nexora_drift_credits: '640'
+  };
+  globalThis.localStorage.setItem('nexora_savestate_neon-drift-3d', JSON.stringify({
+    state: { ...garage, trick: '["<img src=x onerror=alert(1)>"]', scheme: '{"a":"javascript:alert(1)"}', nested: '["[1]"]' },
+    updatedAt: Date.now(),
+    version: 5
+  }));
+  url = new URL(gp._getIframeSrc(), 'http://127.0.0.1:4173');
+  assert.deepStrictEqual(JSON.parse(url.searchParams.get('initialState')), garage);
 });
 
 // ── Helper: boot real NexoraSDKClient in an isolated sandboxed VM ─────────────
