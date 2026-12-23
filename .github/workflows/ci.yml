@@ -121,12 +121,6 @@ jobs:
           NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
         run: node scripts/playthrough-audit.js
 
-      - name: Play all 16 games with a controller
-        if: always()
-        env:
-          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
-        run: node scripts/controller-check.js
-
       - name: Upload Playthrough Screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -135,6 +129,41 @@ jobs:
           path: playthrough-results/
           if-no-files-found: ignore
           retention-days: 14
+
+  # The same site with nothing but a game controller, and two people with one each.
+  controller:
+    name: Controller only (all 16 games and the site)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright Browsers
+        # The runner image already has Chrome's system libraries, and fetching them again took up to
+        # 14 minutes. Only fetch them if the browser will not start without them.
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
+            || npx playwright install --with-deps chromium
+
+      - name: Play all 16 games with a controller
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/controller-check.js
 
   # Everything else runs in Chromium. An iPhone has only Safari's engine, and Firefox has its own.
   other-browsers:
