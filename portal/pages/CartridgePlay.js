@@ -595,6 +595,7 @@ export class CartridgePlayView {
           this._playCounted = true;
           countPlay(game.id).catch(() => {});
         }
+        this._handKeys();
         if (this.isMuted) {
           postToCartridge({ type: 'NEXORA_SDK_MUTE_TOGGLE', payload: { isMuted: true } });
         }
@@ -722,6 +723,13 @@ export class CartridgePlayView {
         postToCartridge({ type: 'NEXORA_SDK_MUTE_TOGGLE', payload: { isMuted: this.isMuted } });
       });
     }
+
+    // A mouse that pressed Mute or Restart is done there: Space is the game's again, not one more press.
+    // Whoever walks the buttons with the keyboard stays on them.
+    document.querySelector('.cartridge-control-bar')?.addEventListener('click', (e) => {
+      const button = e.detail > 0 && e.target.closest('#cartridge-mute-btn, #cartridge-restart-btn, #cartridge-like-btn, #cartridge-keep-btn');
+      if (button) { button.blur(); this._handKeys(); }
+    });
 
     // Restart cartridge cleanly
     const restartBtn = document.getElementById('cartridge-restart-btn');
@@ -1150,6 +1158,15 @@ export class CartridgePlayView {
       if (played === 15) QuestManager.recordGamePlay(game.id);
       if (played % 60 === 0) QuestManager.recordPlayTime(1);
     }, 5000);
+  }
+
+  /** A game played with keys gets them without a click first, unless they are wanted somewhere else. */
+  _handKeys() {
+    const at = document.activeElement;
+    const free = !at || at === document.body || at.id === 'cartridge-restart-btn' || (at.tabIndex < 0 && !at.matches('input, textarea, select'));
+    const windowOpen = [...document.querySelectorAll('[aria-modal="true"]')].some((el) => el.getClientRects().length > 0);
+    if (!free || windowOpen || isTouchScreen() || !keysInGame(this.cartridge?.html)) return;
+    document.getElementById('nexora-cartridge-frame')?.focus({ preventScroll: true });
   }
 
   _fillsScreen(stage) {

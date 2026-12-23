@@ -1622,6 +1622,16 @@ document.addEventListener('fullscreenchange', tell); tell();
         const text = await game.locator('#say').innerText();
         expect(text === want, `the game says "${text}", not "${want}"`);
       };
+      // Its keys work without a click first, and after a press on a button of the page
+      await page.keyboard.press('Space');
+      await heard('jumps 1, full false');
+      await page.click('#cartridge-mute-btn');
+      await page.keyboard.press('Space');
+      await heard('jumps 2, full false');
+      await page.click('#cartridge-restart-btn');
+      await game.locator('#say').waitFor();
+      await page.waitForTimeout(1200);
+      await page.click('#cartridge-mute-btn');
       await game.locator('#c').click();
       const before = await page.evaluate(() => scrollY);
       for (const key of ['Space', 'ArrowDown', 'Space', 'ArrowDown']) await page.keyboard.press(key);
