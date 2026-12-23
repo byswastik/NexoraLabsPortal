@@ -1018,7 +1018,7 @@ await check('remixes: only where the maker allows it, named on both games, and n
   const open = (await publish({ title: 'Cave Run', author: 'Ada', requestListing: true, remixable: true })).json.game;
   const shut = (await publish({ title: 'Keep Off', requestListing: true })).json.game;
   assert.deepEqual([open.remixable, shut.remixable], [true, false]);
-  const child = (await publish({ title: 'Cave Run in Space', creatorKey: KEY_B, requestListing: true, remixOf: open.id })).json.game;
+  const child = (await publish({ title: 'Cave Run in Space', html: GAME_HTML.replace('</body>', '<p>In space</p></body>'), creatorKey: KEY_B, requestListing: true, remixOf: open.id })).json.game;
   const cheeky = (await publish({ title: 'Took It Anyway', creatorKey: KEY_B, requestListing: true, remixOf: shut.id })).json.game;
   const odd = (await publish({ title: 'Odd', creatorKey: KEY_B, remixOf: "x' OR 1=1" })).json.game;
   const own = (await publish({ title: 'Keep Off 2', remixOf: shut.id })).json.game;
@@ -1166,6 +1166,21 @@ await check('following: only the makers asked for, newest first, and nothing for
   const { json } = await call('GET', [], undefined, { query: `?makers=${creatorId},nobody_here1,'%20OR%201=1` });
   assert.deepEqual(json.games.map((g) => g.title), ['Mine Two', 'Mine One']);
   assert.equal((await call('GET', [], undefined, { query: '?makers=nobody_here1' })).json.games.length, 0);
+});
+
+await check('a copy of a gallery game: its own link, but no second place in the gallery', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const mine = (await publish({ title: 'The First', requestListing: true })).json.game;
+  assert.equal((await publish({ title: 'Mine Again', requestListing: true })).json.game.visibility, 'listed', 'a maker may list their own game twice');
+  const copy = await publish({ title: 'Stolen', requestListing: true, creatorKey: KEY_B });
+  assert.equal(copy.json.game.visibility, 'unlisted');
+  assert.equal(copy.json.twin, 'The First');
+  const again = await call('PUT', [copy.json.game.id], { creatorKey: KEY_B, requestListing: true });
+  assert.equal(again.json.game.visibility, 'unlisted');
+  assert.equal(again.json.twin, 'The First');
+  const plan = db.sqlite.prepare("EXPLAIN QUERY PLAN SELECT title FROM games INDEXED BY idx_games_gallery_build WHERE build_hash = ? AND visibility = 'listed' AND status = 'active' AND creator_key_hash <> ? LIMIT 1").all('x', 'y');
+  assert.match(plan[0].detail, /idx_games_gallery_build/);
+  assert.ok(mine.id);
 });
 
 await check('names: nothing unseen, no towers of marks, no emoji cut in half', async () => {

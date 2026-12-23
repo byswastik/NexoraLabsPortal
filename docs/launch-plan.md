@@ -22,7 +22,7 @@ promise is "your AI made a game, give it a home in ten seconds."
   ranking of the AI tools by real plays, news for makers since their last visit, common game libraries
   working without a network, game sandboxing, moderation with reports and blocking.
 - Not there yet: accounts that move between devices (the creator key is per browser, with a
-  download for backup), comments, follows, a bot check on scores, analytics.
+  download for backup), comments, a bot check on scores, analytics.
 - Not a business yet. There is no revenue and no reason to add ads before people come back
   weekly. Do not promise anyone money, prizes or "millions of players".
 

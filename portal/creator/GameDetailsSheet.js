@@ -9,6 +9,7 @@
  * scores in user games are self-reported and only for fun.
  */
 
+import { showToast } from '../components/Toast.js';
 import { drawnCard } from './drawnCard.js';
 import { friendlyError } from '../utils/friendlyErrors.js';
 import { newsFrom } from './makerNews.js';
@@ -342,6 +343,7 @@ export class GameDetailsSheet {
         this._status(res.error, 'error');
         return;
       }
+      if (res.twin) showToast(pt('twin', { title: res.twin }));
       this.close({ action: 'saved', game: res.game });
       return;
     }
@@ -355,6 +357,7 @@ export class GameDetailsSheet {
       return;
     }
     newsFrom(res.game);
+    if (res.twin) showToast(pt('twin', { title: res.twin }));
     window.dispatchEvent(new CustomEvent('nexora:feat', { detail: 'MAKER' }));
     this.close({ action: 'published', game: res.game });
   }

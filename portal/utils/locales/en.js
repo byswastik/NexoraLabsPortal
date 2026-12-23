@@ -934,6 +934,7 @@ export default {
     "panel_pending": "Waiting for review before it appears in the gallery. Anyone with the link can play it now.",
     "panel_unlisted": "Not in the public gallery. Anyone with the link can play it.",
     "board_title": "Today's best",
+    "twin": "The gallery already has this very game, \"{title}\". Yours works by its link.",
     "board_sub": "Resets at {time}",
     "board_loading": "Loading scores…",
     "run_best": "Your best this run:",

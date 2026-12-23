@@ -303,6 +303,15 @@ async function loadOwnedGame(db, id, creatorKey) {
 }
 
 /** A maker a moderator blocked publishes nothing, and a file that was taken down does not come back. */
+/** Somebody else's gallery game made of the very same file, or null. */
+async function galleryTwin(db, buildHash, keyHash) {
+  return db
+    .prepare("SELECT title FROM games INDEXED BY idx_games_gallery_build WHERE build_hash = ? AND visibility = 'listed' AND status = 'active' AND creator_key_hash <> ? LIMIT 1")
+    .bind(buildHash, keyHash)
+    .first()
+    .catch(() => null);
+}
+
 async function refusedByModerator(db, creatorId, buildHash) {
   const rows = await db
     .prepare('SELECT key FROM meta_counters WHERE key IN (?, ?)')
@@ -488,7 +497,10 @@ async function handlePublish(context) {
     const m = file.html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
     meta.title = cleanText(m?.[1], 80, 'Untitled game');
   }
-  const visibility = listingStateFor(parsed.requestListing === true, env);
+  let visibility = listingStateFor(parsed.requestListing === true, env);
+  // A copy of a game that is in the gallery gets its own link and nothing more
+  const twin = visibility === 'unlisted' ? null : await galleryTwin(db, file.buildHash, identity.keyHash);
+  if (twin) visibility = 'unlisted';
   const now = Date.now();
   // Only a game headed for the gallery can enter the week's theme, since the theme page lists
   // gallery games. It joins the week running now; that never changes later.
@@ -535,7 +547,7 @@ async function handlePublish(context) {
 
   const row = await db.prepare(`SELECT ${SINGLE_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
   return jsonResponse(
-    { ok: true, game: publicGame(row), creatorId: identity.creatorId },
+    { ok: true, game: publicGame(row), creatorId: identity.creatorId, ...(twin && { twin: twin.title }) },
     201,
     corsHeadersForOrigin(req, env)
   );
@@ -713,6 +725,15 @@ async function handleUpdate(context, id) {
     visibility = 'unlisted';
   }
 
+  const hasNewFile = (typeof parsed.payload === 'string' && parsed.payload) || typeof parsed.html === 'string';
+  const file = hasNewFile ? await prepareGameFile(parsed) : null;
+  if (file?.error) return file.error;
+  let twin = null;
+  if (visibility !== 'unlisted' && visibility !== 'rejected' && (file || row.visibility === 'unlisted')) {
+    twin = await galleryTwin(db, file ? file.buildHash : row.build_hash, owned.identity.keyHash);
+    if (twin) visibility = 'unlisted';
+  }
+
   // The week's theme: a gallery game can join the week running now, or leave it while that
   // week runs. An entry to a past week stays where it is, so the archive does not change.
   const current = currentJam(now);
@@ -726,11 +747,8 @@ async function handleUpdate(context, id) {
   // A game that leaves the gallery loses its pick, as when a moderator unlists it, so a game
   // listed again later does not come back as an old pick nobody looked at again.
   const keepPick = visibility === 'listed' ? 1 : 0;
-  const hasNewFile = (typeof parsed.payload === 'string' && parsed.payload) || typeof parsed.html === 'string';
   try {
-    if (hasNewFile) {
-      const file = await prepareGameFile(parsed);
-      if (file.error) return file.error;
+    if (file) {
       const refused = await refusedByModerator(db, owned.identity.creatorId, file.buildHash);
       if (refused) return refused;
       const update = db
@@ -765,7 +783,7 @@ async function handleUpdate(context, id) {
   if (newCover || ['title', 'author', 'description', 'prompt', 'build_hash'].some((k) => (fresh?.[k] || '') !== (row[k] || ''))) {
     await db.prepare('UPDATE games SET changed_at = ? WHERE id = ?').bind(now, id).run();
   }
-  return jsonResponse({ ok: true, game: publicGame(fresh) });
+  return jsonResponse({ ok: true, game: publicGame(fresh), ...(twin && { twin: twin.title }) });
 }
 
 async function handleDelete(context, id) {

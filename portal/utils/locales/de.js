@@ -930,6 +930,7 @@ export default {
     "panel_pending": "Wartet auf Prüfung, bevor es in der Galerie erscheint. Wer den Link hat, kann schon spielen.",
     "panel_unlisted": "Nicht in der öffentlichen Galerie. Wer den Link hat, kann es spielen.",
     "board_title": "Beste von heute",
+    "twin": "Genau dieses Spiel ist schon in der Galerie: „{title}“. Deins läuft über seinen Link.",
     "board_sub": "Wird um {time} Uhr zurückgesetzt",
     "board_loading": "Punkte werden geladen…",
     "run_best": "Dein Bestwert in dieser Runde:",

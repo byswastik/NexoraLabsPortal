@@ -930,6 +930,7 @@ export default {
     "panel_pending": "En attente de vérification avant d'apparaître dans la galerie. Tout le monde peut y jouer avec le lien dès maintenant.",
     "panel_unlisted": "Pas dans la galerie publique. Tout le monde peut y jouer avec le lien.",
     "board_title": "Meilleurs du jour",
+    "twin": "La galerie a déjà ce même jeu, « {title} ». Le tien marche avec son lien.",
     "board_sub": "Remis à zéro à {time}",
     "board_loading": "Chargement des scores…",
     "run_best": "Ton meilleur score cette partie :",

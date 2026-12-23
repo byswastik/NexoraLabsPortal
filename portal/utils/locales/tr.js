@@ -928,6 +928,7 @@ export default {
     "panel_pending": "Galeride görünmeden önce inceleme bekliyor. Bağlantısı olan herkes şimdi oynayabilir.",
     "panel_unlisted": "Herkese açık galeride değil. Bağlantısı olan herkes oynayabilir.",
     "board_title": "Bugünün en iyileri",
+    "twin": "Bu oyunun aynısı galeride zaten var: \"{title}\". Seninki kendi bağlantısıyla çalışır.",
     "board_sub": "Saat {time} itibarıyla sıfırlanır",
     "board_loading": "Skorlar yükleniyor…",
     "run_best": "Bu turdaki en iyin:",

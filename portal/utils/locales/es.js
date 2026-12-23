@@ -930,6 +930,7 @@ export default {
     "panel_pending": "Esperando revisión antes de aparecer en la galería. Cualquiera con el enlace puede jugarlo ya.",
     "panel_unlisted": "No está en la galería pública. Cualquiera con el enlace puede jugarlo.",
     "board_title": "Lo mejor de hoy",
+    "twin": "La galería ya tiene este mismo juego, «{title}». El tuyo funciona con su enlace.",
     "board_sub": "Se reinicia a las {time}",
     "board_loading": "Cargando puntuaciones…",
     "run_best": "Tu mejor marca en esta partida:",
