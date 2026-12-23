@@ -5485,6 +5485,7 @@ function drawKeyCap(label, x, y) {
   return w;
 }
 function drawHints(dt) {
+  if (banner.active) return; // one thing at a time: on a small phone the wave's name covers this spot
   const cur = tickHints(dt);
   if (!cur || hint.alpha <= 0) return;
   const a = hint.alpha;
