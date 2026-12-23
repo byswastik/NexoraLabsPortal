@@ -1052,7 +1052,29 @@ async function run() {
         const state = await back.evaluate(() => ({ men: board[28] === (BLACK | PAWN) && board[36] === (WHITE | PAWN), turn: currentTurn === mySide && mySide === WHITE }));
         expect(state.men && state.turn, `the board after one round: ${JSON.stringify(state)}`);
         await shot(page, 'chess-link-back');
-        return 'e4 went out, e5 came back';
+
+        // The shortest mate: the one who gives it sends it on, the other opens it and sees the end
+        theirs = await open(friend, `${ORIGIN}/game/neon-chess?p=1tMc2m`);
+        await theirs.click('#linkGoBtn');
+        await friend.waitForTimeout(1200);
+        await move(theirs, 'd8', 'h4');
+        await theirs.waitForSelector('.nx-card .nx-btn', { timeout: 10000 });
+        await friend.waitForTimeout(1500);
+        const end = await theirs.locator('.nx-card').innerText();
+        expect(/Checkmate/i.test(end) && /Send the link/.test(end), `the end card reads: ${end.slice(0, 200)}`);
+        await shot(friend, 'chess-link-mate');
+        await theirs.locator('.nx-card .nx-btn', { hasText: 'Send the link' }).click();
+        await friend.waitForFunction(() => /[?&]p=1tMc2mDn/.test(location.search), null, { timeout: 8000 });
+        await friend.waitForTimeout(600);
+        await shot(friend, 'chess-link-mate-sent');
+        const beaten = await open(page, friend.url());
+        await beaten.click('#linkGoBtn');
+        await beaten.waitForSelector('.nx-card .nx-btn', { timeout: 10000 });
+        await page.waitForTimeout(1500);
+        const lost = await beaten.locator('.nx-card').innerText();
+        expect(/Your friend wins/.test(lost), `the beaten player reads: ${lost.slice(0, 200)}`);
+        await shot(page, 'chess-link-lost');
+        return 'e4 went out, e5 came back, and a mate reached the other side';
       } finally { await ctx.close(); }
     });
 

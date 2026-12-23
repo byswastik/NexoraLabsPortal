@@ -3619,7 +3619,7 @@ function openLinkSheet(kind, line) {
     send: ['Send your move', 'Your friend opens the link, moves and sends one back. It takes as long as you both like.', 'Send the link', 'Take it back'],
     sent: ['Waiting for your friend', 'When their link comes, open it and play on.', 'Send it again', 'New game']
   }[kind];
-  $('linkTitle').textContent = words[0];
+  $('linkTitle').textContent = gameState === 'GAMEOVER' ? $('goTitle').textContent : words[0];
   $('linkSub').textContent = line || words[1];
   $('linkGoBtn').textContent = words[2];
   $('linkAltBtn').textContent = words[3] || 'Take it back';
