@@ -732,6 +732,7 @@ export default {
     "share": "Teilen",
     "download_file": "Kopie herunterladen",
     "touch_pad": "Touch-Pad",
+    "turn_phone": "Dreh dein Handy quer, dann wird das Bild größer.",
     "keys": "Tasten",
     "sound": "Ton",
     "mute": "Stumm",

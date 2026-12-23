@@ -732,6 +732,7 @@ export default {
     "share": "Compartilhar",
     "download_file": "Baixar uma cópia",
     "touch_pad": "Controle de toque",
+    "turn_phone": "Vire o celular de lado para ver maior.",
     "keys": "Teclas",
     "sound": "Som",
     "mute": "Silenciar",

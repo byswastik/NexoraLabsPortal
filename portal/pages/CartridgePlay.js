@@ -902,6 +902,11 @@ export class CartridgePlayView {
     }
     const ratio = fitFor(need);
     if (ratio > 0.985) {
+      // A wide game in an upright phone is whole but small: say once that turning the phone helps
+      if (!this._turnTold && fit.scale < 0.62 && need.boardWide > need.boardHigh * 1.25 && window.innerHeight > window.innerWidth && isTouchScreen()) {
+        this._turnTold = true;
+        showToast(cp('turn_phone'));
+      }
       const grow = fit.tries || fit.grown ? 1 : growFor(need);
       if (grow > 1) {
         fit.grown = need.boardWide;

@@ -736,6 +736,7 @@ export default {
     "share": "Share",
     "download_file": "Download a backup file",
     "touch_pad": "Touch pad",
+    "turn_phone": "Turn your phone sideways for a bigger picture.",
     "keys": "Keys",
     "sound": "Sound",
     "mute": "Mute",

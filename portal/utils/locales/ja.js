@@ -730,6 +730,7 @@ export default {
     "share": "共有",
     "download_file": "バックアップをダウンロード",
     "touch_pad": "タッチパッド",
+    "turn_phone": "スマホを横にすると大きく表示されます。",
     "keys": "キー",
     "sound": "サウンド",
     "mute": "ミュート",

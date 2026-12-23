@@ -730,6 +730,7 @@ export default {
     "share": "Paylaş",
     "download_file": "Yedek dosya indir",
     "touch_pad": "Dokunmatik kumanda",
+    "turn_phone": "Daha büyük görmek için telefonunu yan çevir.",
     "keys": "Tuşlar",
     "sound": "Ses",
     "mute": "Sesi kapat",

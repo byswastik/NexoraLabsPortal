@@ -732,6 +732,7 @@ export default {
     "share": "Partager",
     "download_file": "Télécharger une copie",
     "touch_pad": "Manette tactile",
+    "turn_phone": "Tourne ton téléphone pour voir en plus grand.",
     "keys": "Touches",
     "sound": "Son",
     "mute": "Couper le son",
