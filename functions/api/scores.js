@@ -38,6 +38,7 @@ import {
   verifyHmacSha256Base64Url,
   verifyTurnstileChallenge
 } from '../../shared/edge-security.js';
+import { cutLine } from '../../shared/plain-line.js';
 
 export const CATALOG_LIMITS = catalogLimits;
 export const MAX_SCORE_SUBMISSIONS_PER_HOUR = Number(catalogLimits.maxScoreSubmissionsPerHour) || 20;
@@ -67,7 +68,7 @@ export const GAME_MAX_PPS = Object.freeze(
 
 export function sanitizePlayerName(raw) {
   if (typeof raw !== 'string') return '';
-  const cleaned = stripControlAndMarkup(raw).slice(0, 24);
+  const cleaned = cutLine(stripControlAndMarkup(raw), 24);
   if (!cleaned) return '';
   if (containsBlockedName(cleaned)) return 'Player';
   return cleaned;

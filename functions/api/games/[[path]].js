@@ -39,6 +39,7 @@ import {
   sha256Base64Url,
   verifyTurnstileChallenge
 } from '../../../shared/edge-security.js';
+import { cutLine } from '../../../shared/plain-line.js';
 import { BUILTIN_GAME_IDS } from '../../../shared/builtin-games.js';
 import { validateEdgeCartridgeHtml } from '../cart/[[id]].js';
 import {
@@ -988,7 +989,7 @@ async function handleScore(context, id) {
   }
   const deviceId = typeof parsed.deviceId === 'string' ? parsed.deviceId.trim() : '';
   if (!DEVICE_ID_RE.test(deviceId)) return jsonResponse({ error: 'Invalid deviceId.' }, 400);
-  const name = cleanName(parsed.name, 'Player').slice(0, 24);
+  const name = cutLine(cleanName(parsed.name, 'Player'), 24);
   const ticketProblem = await checkRunTicket(getRunHmacSecret(env, req), parsed.ticket, id, deviceId);
   if (ticketProblem) return jsonResponse({ error: ticketProblem }, 403);
 

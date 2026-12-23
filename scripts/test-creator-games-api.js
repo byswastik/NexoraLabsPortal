@@ -1158,4 +1158,17 @@ await check('weekly themes: a week nobody entered is not listed among the earlie
   } finally { Date.now = now; }
 });
 
+await check('names: nothing unseen, no towers of marks, no emoji cut in half', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const named = async (title, author = 'Ana') => (await publish({ title, author })).json.game;
+  assert.equal((await named('Good', '\u200B\u3164\u2800')).author, 'Anonymous');
+  assert.notEqual((await named('Good', 'f\u200Buck')).author, 'f\u200Buck');
+  assert.notEqual((await named('Good', 'fu\u200Dck')).author.replace(/\u200D/g, ''), 'fuck');
+  assert.equal((await named('Z' + '\u0300\u0301'.repeat(20) + 'algo')).title.length, 9);
+  assert.equal((await named('a'.repeat(79) + '\u{1F3AE}')).title, 'a'.repeat(79));
+  const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+  assert.equal((await named(`${family} Run`)).title, `${family} Run`);
+  assert.equal((await named('a'.repeat(75) + family)).title, 'a'.repeat(75));
+});
+
 console.log(`\nSUMMARY: ${passed} creator games API checks passed.`);

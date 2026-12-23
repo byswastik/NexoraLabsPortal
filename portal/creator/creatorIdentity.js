@@ -7,6 +7,7 @@
  */
 
 import { StorageVault } from '../utils/storageEngine.js';
+import { cutLine } from '../../shared/plain-line.js';
 
 export const CREATOR_KEY_STORAGE = 'nexora_creator_key_v1';
 export const CREATOR_NAME_STORAGE = 'nexora_creator_name_v1';
@@ -66,7 +67,7 @@ export function getCreatorName() {
 }
 
 export function setCreatorName(name) {
-  const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const clean = cutLine(String(name || '').replace(/\s+/g, ' ').trim(), 40);
   writeLocal(CREATOR_NAME_STORAGE, clean || null);
   return clean;
 }

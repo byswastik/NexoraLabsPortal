@@ -12,6 +12,7 @@
  */
 
 import { base64UrlToBytes, bytesToBase64Url, sha256Base64Url, stripControlAndMarkup, containsBlockedName, hmacSha256Base64Url, verifyHmacSha256Base64Url } from './edge-security.js';
+import { cutLine } from './plain-line.js';
 
 export const MAX_GAME_HTML_BYTES = 512 * 1024;
 /** Raw (uncompressed) HTML the server will compress itself. Bigger games must be sent compressed. */
@@ -126,7 +127,7 @@ const MAGIC_NXZ1 = [0x4e, 0x58, 0x5a, 0x31];
 
 export function cleanText(raw, maxLen, fallback = '') {
   if (typeof raw !== 'string') return fallback;
-  const cleaned = stripControlAndMarkup(raw).replace(/\s+/g, ' ').trim().slice(0, maxLen);
+  const cleaned = cutLine(stripControlAndMarkup(raw), maxLen);
   return cleaned || fallback;
 }
 
@@ -142,13 +143,12 @@ export const PICK_NOTE_MAX = 140;
  */
 export function cleanPrompt(raw) {
   if (typeof raw !== 'string') return '';
-  return raw
+  return cutLine(raw
     .replace(/\r\n?/g, '\n')
     .replace(/[\u0000-\u0008\u000B-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
-    .trim()
-    .slice(0, PROMPT_MAX);
+    .trim(), PROMPT_MAX);
 }
 
 export function cleanName(raw, fallback = 'Anonymous') {

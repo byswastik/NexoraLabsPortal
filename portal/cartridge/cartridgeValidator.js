@@ -14,6 +14,7 @@
  */
 
 import { normalizeCdnLibraries } from '../../shared/cdn-libraries.js';
+import { cutLine } from '../../shared/plain-line.js';
 import { packDeflate, unpackDeflate } from '../utils/deflate.js';
 import { STAND_INS_SCRIPT } from './browserStandIns.js';
 import { inlineClassicLibraries, inlineFonts, inlineModules, moduleAddresses } from './libraryLoader.js';
@@ -83,7 +84,7 @@ export function sanitizeCartridgeTitle(rawTitle, fallback = 'Untitled AI Cartrid
     .replace(/\s+/g, ' ')
     .trim();
   if (!cleaned) return fallback;
-  return cleaned.length > 80 ? cleaned.slice(0, 80).trim() : cleaned;
+  return cutLine(cleaned, 80);
 }
 
 /**
