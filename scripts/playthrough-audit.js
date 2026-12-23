@@ -949,7 +949,7 @@ async function run() {
     });
 
     const gameFrame = async (id) => {
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < (ENGINE === 'chromium' ? 40 : 100); i++) {
         const frame = page.frames().find((f) => f.url().includes(`/games/active/${id}/`));
         // The loading card must be gone too: a press on a covered button makes the test scroll the page
         // about and try again, and the button then moves away under the press.

@@ -51,6 +51,8 @@ export async function launchBrowser() {
       ...(isMobile && ENGINE === 'webkit' ? { isMobile } : {}),
       ...(serviceWorkers ? { serviceWorkers } : {})
     });
+    // Safari's engine draws the games without a graphics card there, and its machine may be slow on top
+    context.setDefaultNavigationTimeout(60_000);
     tellWhatKeepsItBusy(context);
     // Only Chromium lets a test read the clipboard: remember what the page itself managed to copy.
     if (permissions?.some((p) => p.startsWith('clipboard'))) {
