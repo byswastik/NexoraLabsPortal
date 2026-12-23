@@ -5,6 +5,9 @@
  */
 import { escapeHtml } from '../utils/escapeHtml.js';
 
+/** The name on a cover without a picture. A long one is set smaller, clear of the labels in the corners. */
+export const coverName = (title) => `<span class="ugc-cover-name${String(title || '').length > 13 ? ' ugc-cover-name--long' : ''}">${escapeHtml(title)}</span>`;
+
 const PACK_SIZE = 24;
 const ID_LENGTH = 10;
 const HEAD = ID_LENGTH + 1 + 4;
@@ -84,7 +87,7 @@ function showName(img) {
   const title = img.closest('.ugc-card')?.querySelector('.ugc-card-title')?.textContent;
   if (!box || !title) return;
   box.classList.remove('ugc-cover--picture');
-  img.insertAdjacentHTML('afterend', `<span class="ugc-cover-name">${escapeHtml(title)}</span>`);
+  img.insertAdjacentHTML('afterend', coverName(title));
   img.remove();
 }
 

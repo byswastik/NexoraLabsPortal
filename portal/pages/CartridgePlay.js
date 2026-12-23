@@ -299,7 +299,7 @@ export class CartridgePlayView {
     const rawAuthor = String(this.cartridge.author || '').trim();
     const authorLine = (!rawAuthor || /^(Local|Imported) Creator$/i.test(rawAuthor)) && this.isSavedLocally
       ? i18n.t('studio.by_you')
-      : cp('by', { author: rawAuthor || cp('anon_author') });
+      : cp('by', { author: `\u2068${rawAuthor || cp('anon_author')}\u2069` }); // an Arabic name keeps to itself in an English line
     const kb = Math.max(1, Math.round((this.compiled.byteSize || 0) / 1024));
     const game = this.creatorGame;
     const isOwner = Boolean(game && getCreatorId() && getCreatorId() === game.creatorId);

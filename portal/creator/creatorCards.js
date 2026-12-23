@@ -5,6 +5,7 @@
  * with the game's name set large on it.
  */
 
+import { coverName } from './coverPack.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { toolLabel } from './gamesApi.js';
 import { formatCount } from './creatorGamePanel.js';
@@ -65,7 +66,7 @@ export function renderCreatorGameCard(game, { showState = false, pickNote = fals
         <div class="ugc-cover${coverUrl ? ' ugc-cover--picture' : ''}" data-hue="${hue}" data-pattern="${pattern}" aria-hidden="true">
           ${coverUrl
             ? `<img class="ugc-cover-img" data-cover="${escapeAttribute(coverUrl)}" alt="" decoding="async" width="480" height="300">`
-            : `<span class="ugc-cover-name">${escapeHtml(game.title)}</span>`}
+            : coverName(game.title)}
           <span class="ugc-cover-tool">${escapeHtml(toolLabel(game.tool))}</span>
           ${game.hasScores ? `<span class="ugc-cover-board">${escapeHtml(i18n.t('creator.daily_board'))}</span>` : ''}
           ${openTo ? `<span class="ugc-cover-prompt">${escapeHtml(openTo)}</span>` : ''}
@@ -105,7 +106,7 @@ export function renderSavedGameCard(cart) {
         <div class="ugc-cover${shot ? ' ugc-cover--picture' : ''}" data-hue="${hue}" data-pattern="${pattern}" aria-hidden="true">
           ${shot
             ? `<img class="ugc-cover-img" src="${escapeAttribute(shot)}" alt="" loading="lazy" decoding="async" width="480" height="300">`
-            : `<span class="ugc-cover-name">${escapeHtml(cart.title)}</span>`}
+            : coverName(cart.title)}
         </div>
         <div class="ugc-card-body">
           <h3 class="ugc-card-title"><bdi>${escapeHtml(cart.title)}</bdi></h3>
