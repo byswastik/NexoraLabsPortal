@@ -47,7 +47,7 @@ function blockAt(code, from) {
   return code.slice(from, from + 1500);
 }
 
-const QUOTED = /["'`]([^"'`\n]{1,10})["'`]/g;
+const QUOTED = /["'`]([^"'`\n]{1,60})["'`]/g;
 
 function wordsIn(code) {
   const words = [];
@@ -55,7 +55,10 @@ function wordsIn(code) {
   const takeList = (text) => { for (const m of text.matchAll(QUOTED)) words.push(...(m[1].includes(',') ? m[1].split(',') : [m[1]])); };
 
   // Names that can mean nothing but a key
-  take(/["'`.](Arrow(?:Left|Right|Up|Down)|Key[A-Z]|Digit[0-9]|Spacebar|ShiftLeft|ShiftRight|ControlLeft)\b/g);
+  take(/\b(Arrow(?:Left|Right|Up|Down)|Key[A-Z]|Digit[0-9]|Spacebar|ShiftLeft|ShiftRight|ControlLeft)\b/g);
+  if (words.length) take(/\b(Space|Enter)\s*:/g);
+  // held.has('a'), pressed.current.has(' ')
+  take(/\b\w*(?:[kK]eys?|[pP]ressed|[hH]eld|[dD]own|[iI]nput)\w*(?:\.current)?\.(?:has|get|includes|isDown|isPressed)\(\s*["'`]([^"'`\n]{1,10})["'`]/g);
   // e.key === 'w', key.toLowerCase() == ' ', and the other way round
   take(/\b(?:\w*[kK]ey|code|k|keyName|pressed)(?:\.to\w+\(\))?\s*[!=]==?\s*["'`]([^"'`\n]{1,10})["'`]/g);
   take(/["'`]([^"'`\n]{1,10})["'`]\s*[!=]==?\s*(?:\w+\.)?(?:key|code)\b/g);
@@ -99,12 +102,19 @@ const LETTERS = { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS' };
 const ASIDE = ['Enter', 'KeyR', 'KeyP', 'Escape'];
 const NEVER = ['KeyM'];
 
+let last = { html: null, keys: null }; // one page asks for the same game several times
+
 /**
  * @returns {{ move: Partial<Record<'left'|'right'|'up'|'down', string>>, act: string[], aside: string[] } | null}
  *   KeyboardEvent codes for the buttons a game needs, or null when it reads no keys (or all of them,
  *   as a typing game does).
  */
 export function keysInGame(html) {
+  if (last.html !== html) last = { html, keys: readKeys(html) };
+  return last.keys;
+}
+
+function readKeys(html) {
   const code = codeOf(html);
   const found = new Set(wordsIn(code).map(codeFor).filter(Boolean));
   if (!found.size) return null;

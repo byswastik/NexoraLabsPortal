@@ -533,6 +533,12 @@ await check('the buttons are the keys the code reads, however it reads them', ()
   assert.equal(keys("const KEYS = ['d','f','j','k'];onkeydown=(e)=>KEYS.indexOf(e.key)"), ' | KeyD KeyF KeyJ KeyK | ');
   assert.equal(keys("if(['ArrowLeft','a'].includes(e.key))m(-1);if(['ArrowRight','d'].includes(e.key))m(1)"), 'ArrowLeft ArrowRight |  | ');
   assert.equal(keys('const KEY={LEFT:37,RIGHT:39,DOWN:40,UP:38,SPACE:32};switch(event.keyCode){case KEY.LEFT:break}'), `${arrows} | Space | `);
+  assert.equal(keys("onkeydown=e=>down.add(e.key.toLowerCase());if(down.has('a')||down.has('arrowleft'))l();if(down.has('d')||down.has('arrowright'))r();if(down.has(' '))j()"), 'ArrowLeft ArrowRight | Space | ');
+  assert.equal(keys('const actions={ArrowLeft:()=>move(-1),ArrowRight:()=>move(1),Space:()=>hard()};onkeydown=e=>actions[e.code]?.()'), 'ArrowLeft ArrowRight | Space | ');
+  assert.equal(keys("this.wasd=this.input.keyboard.addKeys('W,A,S,D,SPACE')"), 'KeyA KeyD KeyW KeyS | Space | ');
+  assert.equal(keys('document.addEventListener("keydown",t=>{"ArrowLeft"===t.key?n=-1:"ArrowRight"===t.key?n=1:" "===t.key&&s()})'), 'ArrowLeft ArrowRight | Space | ');
+  assert.equal(keys("<KeyboardControls map={[{ name: 'forward', keys: ['ArrowUp', 'KeyW'] }, { name: 'back', keys: ['ArrowDown', 'KeyS'] }, { name: 'left', keys: ['ArrowLeft', 'KeyA'] }, { name: 'right', keys: ['ArrowRight', 'KeyD'] }, { name: 'jump', keys: ['Space'] }]}>"), `${arrows} | Space | `);
+  assert.equal(keys("if(/^[a-z]$/.test(e.key))guess(e.key);if(e.key==='Enter')go()"), ' |  | Enter', 'a typing game gets no letters');
   assert.equal(keys("const marks=['x','o'];cell.addEventListener('click',go)"), null, 'letters that are no keys');
 });
 
