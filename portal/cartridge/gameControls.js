@@ -57,6 +57,7 @@ function wordsIn(code) {
   // Names that can mean nothing but a key
   take(/\b(Arrow(?:Left|Right|Up|Down)|Key[A-Z]|Digit[0-9]|Spacebar|ShiftLeft|ShiftRight|ControlLeft)\b/g);
   if (words.length) take(/\b(Space|Enter)\s*:/g);
+  take(/\b\w*(?:[kK]eys?|[pP]ressed|[hH]eld|[iI]nput)\w*(?:\.current)?\.(Space|Enter)\b/g);
   // held.has('a'), pressed.current.has(' ')
   take(/\b\w*(?:[kK]eys?|[pP]ressed|[hH]eld|[dD]own|[iI]nput)\w*(?:\.current)?\.(?:has|get|includes|isDown|isPressed)\(\s*["'`]([^"'`\n]{1,10})["'`]/g);
   // e.key === 'w', key.toLowerCase() == ' ', and the other way round
@@ -114,6 +115,12 @@ export function keysInGame(html) {
   return last.keys;
 }
 
+/** Letters and arrows for two players, not two ways to do the same: `w || ArrowUp` is one player's. */
+function twoAtOnce(code) {
+  if (!/\b(?:p|player|paddle|tank|snake|car)_?(?:2|two)\b|\bplayer(?:2|Two|B)\w*|\b(?:right|second)(?:Paddle|Player)\b|\bpaddles?\[1\]|\bplayers\[1\]/i.test(code)) return false;
+  return !/\bw\b[^;{}]{0,40}(?:\|\||,)[^;{}]{0,60}arrowup|arrowup[^;{}]{0,60}(?:\|\||,)[^;{}]{0,40}(?:\bw\b|keyw)|keyw[^;{}]{0,40}(?:\|\||,)[^;{}]{0,60}arrowup/i.test(code);
+}
+
 function readKeys(html) {
   const code = codeOf(html);
   const found = new Set(wordsIn(code).map(codeFor).filter(Boolean));
@@ -123,6 +130,8 @@ function readKeys(html) {
   const letters = pick(LETTERS);
   const both = (m) => (m.left && m.right) || (m.up && m.down);
   const move = both(arrows) ? arrows : both(letters) ? letters : {};
+  // Two people at one keyboard: the arrows are the second one's, and the first needs buttons too
+  const second = both(arrows) && both(letters) && twoAtOnce(code) ? Object.values(letters) : [];
   if (both(letters)) Object.values(LETTERS).forEach((c) => found.delete(c));
   Object.values(ARROWS).forEach((c) => {
     // One arrow alone is another way to do what Space does
@@ -133,7 +142,7 @@ function readKeys(html) {
   let act = rest.filter((c) => !ASIDE.includes(c));
   if (act.length > 8) return null;
   const rank = (c) => (c === 'Space' ? 0 : c.startsWith('Key') ? 1 : c.startsWith('Arrow') ? 1 : c.startsWith('Digit') ? 3 : 2);
-  act = act.sort((a, b) => rank(a) - rank(b)).slice(0, 4);
+  act = [...second, ...act.sort((a, b) => rank(a) - rank(b))].slice(0, 4);
   return { move, act, aside };
 }
 

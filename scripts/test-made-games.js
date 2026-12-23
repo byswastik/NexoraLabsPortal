@@ -598,6 +598,15 @@ await check('a game that answers fingers is left alone, one that knows a mouse g
   assert.match(withSavedState(STAND_INS_SCRIPT, {}), /var finger = null, /);
 });
 
+await check('two players at one keyboard get buttons for both, one player only once', () => {
+  const pong = "addEventListener('keydown', (e) => { keys[e.key] = 1; }); if (keys['w']) p1.y -= 5; if (keys['s']) p1.y += 5; if (keys['ArrowUp']) p2.y -= 5; if (keys['ArrowDown']) p2.y += 5;";
+  const duel = keysInGame(`<script>${pong}</script>`);
+  assert.deepEqual([Object.values(duel.move), duel.act], [['ArrowUp', 'ArrowDown'], ['KeyW', 'KeyS']]);
+  const alone = keysInGame(`<script>const player2 = new Bot(); ${pong.replace("if (keys['w'])", "if (keys['w'] || keys['ArrowUp'])")}</script>`);
+  assert.deepEqual(alone.act, []);
+  assert.deepEqual(keysInGame("<script>onkeydown = (e) => { keys[e.code] = 1; }; if (keys.KeyA) l(); if (keys.KeyD) r(); if (keys.Space) jump();</script>").act, ['Space']);
+});
+
 await check('a finger held still is the right button, only where that one does something', () => {
   const hold = (code) => Boolean(fingerFor(`<script>${code}</script>`)?.hold);
   assert.equal(hold("cell.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleFlag(r, c); });"), true);
