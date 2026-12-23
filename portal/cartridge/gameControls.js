@@ -3,7 +3,7 @@
  * phone they then sit there unplayable. Three things help, and all three start from what the game's
  * own code says:
  *  - keysInGame: which keys it listens to, so the buttons on the screen are exactly those;
- *  - followsMouse: whether it knows a mouse only, so a finger can stand in for one;
+ *  - fingerFor: whether it knows a mouse only, so a finger can stand in for one;
  *  - fitFor: how far a game wider or taller than its window has to be made smaller to be seen whole.
  */
 
@@ -138,10 +138,17 @@ export function readsTouch(html, keys = keysInGame(html)) {
   return /pointerdown/i.test(code) && !Object.keys(keys?.move || {}).length;
 }
 
-/** A game that follows a mouse and has never heard of a finger: a drag then has to look like a mouse. */
-export function followsMouse(html) {
-  const code = codeOf(html);
-  return /mousemove|mousedown|mouseup/i.test(code) && !/touchstart|touchmove|pointermove|pointerdown|ontouch|onPointer/i.test(code);
+/**
+ * What a finger has to stand in for in a game that has never heard of one: a mouse (also one the game
+ * catches to look around), or the browser's own drag and drop. Null when the game reads touches itself.
+ * @returns {{ mouse: boolean, drag: boolean } | null}
+ */
+export function fingerFor(html) {
+  const code = codeOf(html) + (/\sdraggable\s*=/i.test(String(html || '')) ? ' dragstart' : '');
+  if (/touchstart|touchmove|pointermove|pointerdown|ontouch|onPointer/i.test(code)) return null;
+  const drag = /dragstart|["'`]drop["'`]|onDrop/i.test(code);
+  const mouse = /mousemove|mousedown|mouseup|requestPointerLock|PointerLockControls/i.test(code);
+  return drag || mouse ? { mouse, drag } : null;
 }
 
 const SHOWN = { Space: 'Space', Enter: 'Enter', ShiftLeft: 'Shift', ControlLeft: 'Ctrl', Escape: 'Esc', ArrowLeft: '◀', ArrowRight: '▶', ArrowUp: '▲', ArrowDown: '▼' };

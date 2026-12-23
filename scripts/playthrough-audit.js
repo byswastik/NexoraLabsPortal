@@ -1554,21 +1554,23 @@ async function run() {
       return await m.title();
     });
     await step('Phone: a keyboard game gets the buttons it needs, a mouse game a finger, and both are seen whole', async () => {
-      const bring = async (name) => {
+      const bring = async (name, sel = 'canvas') => {
         await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
         await m.evaluate(() => window.openCartridgeStudio());
         await m.click('#byog-paste-btn');
         await m.fill('#byog-paste-text', fs.readFileSync(path.join(fixtures, name), 'utf8'));
         await m.click('#byog-paste-form button[type="submit"]');
         await m.waitForURL(/\/cartridge\//, { timeout: 15000 });
-        await m.frameLocator('#nexora-cartridge-frame').locator('canvas').first().waitFor({ timeout: 12000 });
+        await m.frameLocator('#nexora-cartridge-frame').locator(sel).first().waitFor({ timeout: 12000 });
         await m.waitForTimeout(2200);
         const frame = await (await m.$('#nexora-cartridge-frame')).contentFrame();
-        const seen = await frame.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), wide: innerWidth, high: innerHeight }; });
+        const seen = await frame.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), wide: innerWidth, high: innerHeight }; }, sel);
         expect(seen.left >= -2 && seen.right <= seen.wide + 2 && seen.bottom <= seen.high + 2, `${name} is cut off: ${JSON.stringify(seen)}`);
         return frame;
       };
       let frame = await bring('cave-runner.html');
+      // Firefox's test browser cannot pass for a phone, so there the buttons are asked for
+      if (ENGINE === 'firefox') await m.click('#cartridge-touch-btn');
       const pad = '#cartridge-touch-overlay:not(.hidden)';
       const labels = (await m.locator(`${pad} .pad-key`).allInnerTexts()).join(' ');
       expect(labels === 'Enter R Space', `the buttons are: ${labels}`);
@@ -1605,6 +1607,30 @@ async function run() {
       await m.waitForTimeout(200);
       expect(Number.parseInt(await now(), 10) > 330, `the paddle did not follow the finger: ${await now()}`);
       await shot(m, 'phone-mouse-game');
+      // Finger events by hand: the test browser itself only knows a tap
+      const finger = (sel, points) => frame.evaluate(async ([sel, points]) => {
+        const el = document.querySelector(sel);
+        const at = (p) => { const r = document.querySelector(p[0]).getBoundingClientRect(); return { identifier: 3, clientX: r.left + r.width * p[1], clientY: r.top + r.height * p[2], screenX: 0, screenY: 0 }; };
+        const fire = (type, p) => { const e = new Event(type, { bubbles: true, cancelable: true }); Object.defineProperty(e, 'changedTouches', { value: [at(p)] }); el.dispatchEvent(e); };
+        fire('touchstart', points[0]);
+        for (const p of points.slice(1)) { fire('touchmove', p); await new Promise((r) => setTimeout(r, 60)); }
+        fire('touchend', points[points.length - 1]);
+        await new Promise((r) => setTimeout(r, 120));
+      }, [sel, points]);
+      frame = await bring('sort-shapes.html', '.bin');
+      await finger('.circle', [['.circle', 0.5, 0.5], ['.square', 0.5, 0.9], ['.bin', 0.5, 0.5], ['.bin', 0.6, 0.6]]);
+      expect(await frame.locator('#left').innerText() === '1', 'a shape dragged into its box did not stay there');
+      await shot(m, 'phone-drag-game');
+      if (ENGINE !== 'firefox') {
+        frame = await bring('look-around.html');
+        await finger('canvas', [['canvas', 0.5, 0.5]]);
+        await finger('canvas', [['canvas', 0.3, 0.5], ['canvas', 0.5, 0.5], ['canvas', 0.7, 0.5]]);
+        const [looking, yaw, shots] = (await now()).split(' ');
+        expect(looking === 'true' && Number(yaw) > 0.2 && shots === '0', `looking around with a finger: ${await now()}`);
+        await finger('canvas', [['canvas', 0.5, 0.5]]);
+        expect((await now()).split(' ')[2] === '1', `a tap does not shoot: ${await now()}`);
+        await shot(m, 'phone-look-game');
+      }
       return `buttons ${labels}; ran to ${left} and ${right}`;
     });
     await step('Phone: gallery', async () => {

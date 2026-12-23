@@ -12,7 +12,7 @@
 export const MAX_SAVE_CHARS = 200_000;
 const SAVE_SLOT = '/*nexora-save*/{}';
 const NOTE_SLOT = '/*nexora-note*/""';
-const FINGER_SLOT = '/*nexora-finger*/false';
+const FINGER_SLOT = '/*nexora-finger*/null';
 
 export const STAND_INS_SCRIPT = `<script>
 (function () {
@@ -198,32 +198,92 @@ export const STAND_INS_SCRIPT = `<script>
   // The board often comes only after the press on Start
   window.addEventListener('click', function () { setTimeout(measure, 300); setTimeout(measure, 1200); }, true);
 
-  // A finger as a mouse: down, move, up and click, at the same places a mouse would give them.
-  if (${FINGER_SLOT}) (function () {
-    var id = null, on = null, x = 0, y = 0;
+  // A finger as a mouse, for games that know nothing else: down, move, up and click at the same places
+  // a mouse would give them, a look around in games that catch the mouse, and things dragged and dropped.
+  var finger = ${FINGER_SLOT};
+  if (finger) (function () {
+    var id = null, on = null, x = 0, y = 0, x0 = 0, y0 = 0, since = 0;
     var LEAVE = 'a,button,input,select,textarea,label,summary,audio,video,[role=button],[contenteditable]';
     function scrolls() {
       var d = document.documentElement;
       return d.scrollHeight > innerHeight + 4 && !/hidden|clip/.test(getComputedStyle(document.body).overflowY + getComputedStyle(d).overflowY);
     }
-    function mouse(type, t, target, down) {
-      target.dispatchEvent(new MouseEvent(type, {
+    function mouse(type, t, target, down, speed) {
+      var by = speed || 1;
+      var e = new MouseEvent(type, {
         bubbles: true, cancelable: true, view: window, detail: type === 'mousemove' ? 0 : 1, button: 0, buttons: down ? 1 : 0,
-        clientX: t.clientX, clientY: t.clientY, screenX: t.screenX, screenY: t.screenY, movementX: t.clientX - x, movementY: t.clientY - y
-      }));
+        clientX: t.clientX, clientY: t.clientY, screenX: t.screenX, screenY: t.screenY, movementX: (t.clientX - x) * by, movementY: (t.clientY - y) * by
+      });
+      if (e.movementX === undefined) { put(e, 'movementX', (t.clientX - x) * by); put(e, 'movementY', (t.clientY - y) * by); }
+      target.dispatchEvent(e);
       x = t.clientX; y = t.clientY;
     }
+
+    // A phone has no mouse to catch: the game is told it has it, and a drag then turns the view.
+    var caught = null;
+    if (window.matchMedia && matchMedia('(pointer: coarse)').matches) {
+      var changed = function () { setTimeout(function () { document.dispatchEvent(new Event('pointerlockchange')); }, 0); };
+      put(Element.prototype, 'requestPointerLock', function () { caught = this; changed(); return Promise.resolve(); });
+      put(document, 'exitPointerLock', function () { if (caught) { caught = null; changed(); } });
+      try { Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: function () { return caught; } }); } catch (_) {}
+    }
+
+    // Drag and drop: what is held, its picture under the finger, and what it is over
+    var held = null, ghost = null, over = null, welcome = false, parcel = null;
+    function dnd(type, t, target) {
+      var e;
+      try { e = new DragEvent(type, { bubbles: true, cancelable: true, clientX: t.clientX, clientY: t.clientY, dataTransfer: parcel }); }
+      catch (_) { e = new Event(type, { bubbles: true, cancelable: true }); }
+      if (!e.dataTransfer) put(e, 'dataTransfer', parcel);
+      return target.dispatchEvent(e);
+    }
+    function dragTo(t) {
+      if (!ghost) {
+        if (Math.abs(t.clientX - x0) + Math.abs(t.clientY - y0) < 8) return;
+        try { parcel = new DataTransfer(); } catch (_) {
+          var kept = {};
+          parcel = { types: [], setData: function (k, v) { kept[k] = String(v); }, getData: function (k) { return kept[k] || ''; }, clearData: function () { kept = {}; }, setDragImage: function () {} };
+        }
+        if (!dnd('dragstart', t, held)) { held = null; return; }
+        var r = held.getBoundingClientRect();
+        ghost = held.cloneNode(true);
+        ghost.removeAttribute('id');
+        ghost.style.cssText += ';position:fixed;margin:0;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;opacity:.8;pointer-events:none;z-index:2147483646;transition:none';
+        document.body.appendChild(ghost);
+      }
+      ghost.style.transform = 'translate(' + (t.clientX - x0) + 'px,' + (t.clientY - y0) + 'px)';
+      dnd('drag', t, held);
+      var under = document.elementFromPoint(t.clientX, t.clientY) || document.body;
+      if (under !== over) {
+        dnd('dragenter', t, under);
+        if (over) dnd('dragleave', t, over);
+        over = under;
+      }
+      welcome = !dnd('dragover', t, under);
+    }
+    function dropAt(t, cancelled) {
+      var thing = held, moved = Boolean(ghost);
+      if (ghost) ghost.remove();
+      held = ghost = null;
+      if (!moved) { if (!cancelled) mouse('click', t, thing, false); return; }
+      if (over && welcome && !cancelled) dnd('drop', t, over);
+      dnd('dragend', t, thing);
+      over = null; welcome = false;
+    }
+
     function mine(e) {
       return Array.prototype.find.call(e.changedTouches, function (t) { return t.identifier === id; });
     }
     var opt = { capture: true, passive: false };
     window.addEventListener('touchstart', function (e) {
       if (id !== null || !e.target || !e.target.closest || e.target.closest(LEAVE)) return;
-      if (e.target.tagName !== 'CANVAS' && scrolls()) return;
+      var thing = finger.drag ? e.target.closest('[draggable="true"]') : null;
+      if (!thing && (!finger.mouse || (e.target.tagName !== 'CANVAS' && !caught && scrolls()))) return;
       e.preventDefault();
       var t = e.changedTouches[0];
-      id = t.identifier; on = e.target; x = t.clientX; y = t.clientY;
-      if (window.focus) window.focus();
+      id = t.identifier; on = e.target; x = x0 = t.clientX; y = y0 = t.clientY; since = Date.now();
+      if (thing) { held = thing; return; }
+      if (caught) return;
       mouse('mousemove', t, on, false);
       mouse('mousedown', t, on, true);
     }, opt);
@@ -231,16 +291,26 @@ export const STAND_INS_SCRIPT = `<script>
       var t = mine(e);
       if (!t) return;
       e.preventDefault();
-      mouse('mousemove', t, document.elementFromPoint(t.clientX, t.clientY) || on, true);
+      if (held) dragTo(t);
+      else if (caught) mouse('mousemove', t, caught, false, 2.2);
+      else mouse('mousemove', t, document.elementFromPoint(t.clientX, t.clientY) || on, true);
     }, opt);
     function end(e) {
       var t = mine(e);
       if (!t) return;
       e.preventDefault();
-      var under = document.elementFromPoint(t.clientX, t.clientY) || on;
       id = null;
+      if (held) { dropAt(t, e.type !== 'touchend'); return; }
+      var tap = e.type === 'touchend';
+      if (caught) {
+        // Turning the view is no shot: only a short tap presses the button
+        if (!tap || Date.now() - since > 260 || Math.abs(t.clientX - x0) + Math.abs(t.clientY - y0) > 14) return;
+        on = caught;
+        mouse('mousedown', t, on, true);
+      }
+      var under = caught || document.elementFromPoint(t.clientX, t.clientY) || on;
       mouse('mouseup', t, under, false);
-      if (e.type === 'touchend' && under === on) mouse('click', t, on, false);
+      if (tap && under === on) mouse('click', t, on, false);
     }
     window.addEventListener('touchend', end, opt);
     window.addEventListener('touchcancel', end, opt);
@@ -288,8 +358,8 @@ export function tidySave(data) {
 
 /**
  * The compiled document with the player's save and a message that outlived a reload written in, and
- * whether a finger has to pass for a mouse.
+ * what a finger has to stand in for (fingerFor() in gameControls.js).
  */
-export function withSavedState(html, save, note = '', finger = false) {
-  return html.replace(SAVE_SLOT, () => literal(tidySave(save))).replace(NOTE_SLOT, () => literal(String(note))).replace(FINGER_SLOT, () => String(Boolean(finger)));
+export function withSavedState(html, save, note = '', finger = null) {
+  return html.replace(SAVE_SLOT, () => literal(tidySave(save))).replace(NOTE_SLOT, () => literal(String(note))).replace(FINGER_SLOT, () => literal(finger));
 }

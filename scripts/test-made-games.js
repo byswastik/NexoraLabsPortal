@@ -15,7 +15,7 @@ import { SHIMS } from '../portal/creator/buildShims.js';
 import { loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
 import { nameFromFile, toolOf } from '../portal/creator/takeGame.js';
 import { LINE_MARK, brokenLine, STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
-import { fitFor, followsMouse, keysInGame, readsTouch } from '../portal/cartridge/gameControls.js';
+import { fingerFor, fitFor, keysInGame, readsTouch } from '../portal/cartridge/gameControls.js';
 import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
@@ -540,10 +540,13 @@ await check('a game that answers fingers is left alone, one that knows a mouse g
   const page = (code) => `<script>${code}</script>`;
   assert.equal(readsTouch(page("addEventListener('touchstart',a);if(e.key==='ArrowLeft'||e.key==='ArrowRight')q")), true);
   assert.equal(readsTouch(page("start.addEventListener('pointerdown',go);if(e.key==='ArrowLeft'||e.key==='ArrowRight')q")), false, 'one press on Start does not steer');
-  assert.equal(followsMouse(page("c.addEventListener('mousemove',m)")), true);
-  assert.equal(followsMouse(page("c.addEventListener('mousemove',m);c.addEventListener('touchmove',m)")), false);
-  assert.match(withSavedState(STAND_INS_SCRIPT, {}, '', true), /if \(true\) \(function/);
-  assert.match(withSavedState(STAND_INS_SCRIPT, {}), /if \(false\) \(function/);
+  assert.deepEqual(fingerFor(page("c.addEventListener('mousemove',m)")), { mouse: true, drag: false });
+  assert.deepEqual(fingerFor(page('new PointerLockControls(camera, document.body)')), { mouse: true, drag: false });
+  assert.deepEqual(fingerFor(page("card.addEventListener('dragstart',m)")), { mouse: false, drag: true });
+  assert.equal(fingerFor(page("c.addEventListener('mousemove',m);c.addEventListener('touchmove',m)")), null);
+  assert.equal(fingerFor(page("c.addEventListener('click',m)")), null, 'a click comes from a finger anyway');
+  assert.match(withSavedState(STAND_INS_SCRIPT, {}, '', { mouse: true, drag: false }), /var finger = \{"mouse":true,"drag":false\};/);
+  assert.match(withSavedState(STAND_INS_SCRIPT, {}), /var finger = null;/);
 });
 
 await check('a game too big for its window is made just small enough, and a few pixels change nothing', () => {
