@@ -1391,8 +1391,14 @@ async function run() {
       const plain = await (await fetch(`${ORIGIN}/g/${games.hopper}`)).text();
       const card = (plain.match(/property="og:image" content="([^"]*)"/) || [])[1] || '';
       expect(/\/cover\?v=-?\d+$/.test(card), `the picture of a shared link: ${card}`);
-      await page.goto(card.replace(/^https?:\/\/[^/]+/, ORIGIN));
-      const wide = await page.evaluate(() => document.images[0]?.naturalWidth || 0);
+      await page.goto(`${ORIGIN}/about`, { waitUntil: 'load' });
+      const wide = await page.evaluate(async (src) => {
+        const img = new Image();
+        img.src = src;
+        await img.decode().catch(() => {});
+        document.body.replaceChildren(img);
+        return img.naturalWidth;
+      }, card.replace(/^https?:\/\/[^/]+/, ''));
       expect(wide >= 400, `the picture is ${wide} wide`);
       await shot(page, 'link-card');
       return `picture ${card.split('/').pop()} title="${title}" og="${og}" unlisted robots="${robotsUnlisted}"`;
