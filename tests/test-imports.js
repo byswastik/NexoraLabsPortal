@@ -33,3 +33,15 @@ if (missing.length) {
   process.exit(1);
 }
 console.log(`✔ Imports: every call to another file's function is imported (${files.length} files)`);
+
+// The page names the style layers before the style sheet does, and the first order counts: a layer left
+// out there lands on top of all others, where it beat the focus rings and the reduced-motion rule.
+{
+  const orderIn = (file) => /@layer ([\w, ]+);/.exec(fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'))?.[1];
+  const [page, sheet] = [orderIn('index.html'), orderIn('portal/styles/main.css')];
+  if (!page || page !== sheet) {
+    console.error(`Style layers in another order: index.html "${page}", main.css "${sheet}"`);
+    process.exit(1);
+  }
+  console.log('Style layers are named in one order.');
+}
