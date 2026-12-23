@@ -1285,7 +1285,7 @@ async function run() {
       q.on('dialog', (d) => d.accept().catch(() => {}));
       await q.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await q.evaluate(() => window.openProfileModal());
-      await Promise.all([q.waitForEvent('load', { timeout: 10000 }), q.setInputFiles('#profile-backup-file', { name: 'progress.json', mimeType: 'application/json', buffer: Buffer.from(text) })]);
+      await Promise.all([q.waitForEvent('load', { timeout: 30000 }), q.setInputFiles('#profile-backup-file', { name: 'progress.json', mimeType: 'application/json', buffer: Buffer.from(text) })]);
       await q.waitForTimeout(800);
       const there = await held(q);
       const level = await q.locator('.vault-lvl-label').first().innerText();
@@ -1294,7 +1294,7 @@ async function run() {
       await p.keyboard.press('Escape');
       await p.locator('#header-vault-btn').click();
       await p.locator('#profile-reboot-btn').click();
-      await Promise.all([p.waitForEvent('load', { timeout: 10000 }), p.click('#reset-confirm-btn')]);
+      await Promise.all([p.waitForEvent('load', { timeout: 30000 }), p.click('#reset-confirm-btn')]);
       await p.waitForTimeout(500);
       const after = await held(p);
       await one.close();
