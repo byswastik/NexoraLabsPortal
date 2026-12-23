@@ -141,6 +141,26 @@ async function toDataUrl(blob, type) {
   return `data:${type};base64,${btoa(bin)}`;
 }
 
+/**
+ * A game has 512 KB, and one picture out of an image tool is often larger than that. As WebP it is a
+ * tenth of it and looks the same. The size in pixels stays, because sprite sheets are cut by pixels.
+ */
+async function lighter(blob, type) {
+  if (!/png|jpeg/.test(type) || blob.size < 24_000 || typeof createImageBitmap !== 'function' || typeof document === 'undefined') return { blob, type };
+  try {
+    const picture = await createImageBitmap(blob);
+    const canvas = document.createElement('canvas');
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    canvas.getContext('2d').drawImage(picture, 0, 0);
+    picture.close();
+    const small = await new Promise((done) => { canvas.toBlob(done, 'image/webp', 0.86); });
+    // A browser that cannot write WebP hands back a PNG.
+    if (small?.type === 'image/webp' && small.size < blob.size * 0.9) return { blob: small, type: 'image/webp' };
+  } catch (_) { /* not a picture this browser reads: it goes in as it is */ }
+  return { blob, type };
+}
+
 /** Everything a drop or a file box holds, folders and archives opened. */
 export async function readFiles(list) {
   let raw = [];
@@ -167,7 +187,9 @@ export async function readFiles(list) {
   if (root && raw.every((f) => f.name.startsWith(root))) raw = raw.map((f) => ({ ...f, name: f.name.slice(root.length) }));
   return Promise.all(raw.map(async ({ name, blob }) => {
     const type = ASSET_TYPES[extension(name)];
-    return type ? { name, dataUrl: await toDataUrl(blob, type) } : { name, text: await blob.text() };
+    if (!type) return { name, text: await blob.text() };
+    const kept = await lighter(blob, type);
+    return { name, dataUrl: await toDataUrl(kept.blob, kept.type) };
   }));
 }
 
