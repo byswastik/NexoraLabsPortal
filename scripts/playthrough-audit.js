@@ -3353,7 +3353,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await p.waitForSelector('#daily-quests-modal.show, #daily-quests-modal:not(.hidden)', { timeout: 5000 }).catch(() => errors.push('the quests do not open'));
         await p.keyboard.press('Escape');
         await p.goto(`${ORIGIN}/game/word-block`, { waitUntil: 'networkidle' });
-        const frame = await builtInFrame(p, 'word-block');
+        const frame = await builtInFrame(p, 'word-block').catch((e) => { throw new Error([...errors, e.message].slice(0, 6).join(' | ')); });
         await frame.waitForFunction(() => window.NexoraSDK?._gameReadySent, null, { timeout: 15000 }).catch(() => errors.push('the game does not get ready'));
         await frame.evaluate(() => { window.NexoraSDK.gameplayStart(); window.NexoraSDK.gameOver({ score: 40 }); });
         await p.waitForTimeout(800);

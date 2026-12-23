@@ -34,4 +34,38 @@ export function tidySavedState(storage) {
   return dropped;
 }
 
+/** What stands in for storage a browser refuses: it lasts as long as the page. */
+export function memoryStorage() {
+  const kept = new Map();
+  return {
+    get length() { return kept.size; },
+    key: (i) => [...kept.keys()][i] ?? null,
+    getItem: (k) => (kept.has(String(k)) ? kept.get(String(k)) : null),
+    setItem: (k, v) => { kept.set(String(k), String(v)); },
+    removeItem: (k) => { kept.delete(String(k)); },
+    clear: () => { kept.clear(); }
+  };
+}
+
+/**
+ * With every cookie blocked a browser throws at the mere mention of localStorage, `typeof` included, and
+ * a page that only wanted to know a favorite stayed empty. Such a page gets a storage of its own.
+ */
+export function openStorage(scope) {
+  const replaced = [];
+  const put = (name, value) => {
+    try { Object.defineProperty(scope, name, { configurable: true, writable: true, value }); replaced.push(name); } catch (_) { /* the readers have their own fallbacks */ }
+  };
+  for (const name of ['localStorage', 'sessionStorage']) {
+    let there = null;
+    try { there = scope[name]; } catch (_) { there = null; }
+    if (!there) put(name, memoryStorage());
+  }
+  try { void scope.indexedDB; } catch (_) { put('indexedDB', undefined); }
+  return replaced;
+}
+
+// Node, where the tests and the page builder run, has no window and keeps what it has
+if (typeof window !== 'undefined' && window === globalThis) openStorage(window);
+
 try { if (typeof localStorage !== 'undefined') tidySavedState(localStorage); } catch (_) { /* no storage here */ }

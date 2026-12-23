@@ -210,6 +210,22 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log('✔ [PASS] The portal drops a damaged list or profile and keeps the rest');
 }
 
+// 5b. With all cookies blocked the page gets a storage that lasts as long as it is open
+{
+  const { openStorage } = await import('../portal/utils/savedState.js');
+  const blocked = {};
+  for (const name of ['localStorage', 'sessionStorage', 'indexedDB']) Object.defineProperty(blocked, name, { configurable: true, get() { throw new Error('Access is denied for this document.'); } });
+  assert.deepStrictEqual(openStorage(blocked), ['localStorage', 'sessionStorage', 'indexedDB']);
+  blocked.localStorage.setItem('a', 1);
+  assert.deepStrictEqual([blocked.localStorage.getItem('a'), blocked.localStorage.getItem('b'), blocked.localStorage.length, blocked.localStorage.key(0), blocked.sessionStorage.length, typeof blocked.indexedDB], ['1', null, 1, 'a', 0, 'undefined']);
+  blocked.localStorage.clear();
+  assert.strictEqual(blocked.localStorage.length, 0);
+  const own = { localStorage: { mine: true }, sessionStorage: {}, indexedDB: {} };
+  assert.deepStrictEqual(openStorage(own), []);
+  assert.strictEqual(own.localStorage.mine, true);
+  console.log('✔ [PASS] A browser that refuses storage still opens every page');
+}
+
 // 6. A weak phone gets a lighter picture, and a phone that is only locked to 30 frames keeps its own
 {
   const watch = (cost) => {
