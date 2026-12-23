@@ -2871,7 +2871,8 @@ document.addEventListener('fullscreenchange', tell); tell();
         ['/', () => (window.dailyQuestsModal ? window.dailyQuestsModal.open() : window.openDailyQuests?.())],
         ['/', () => window.openCartridgeStudio?.()],
         ['/', () => window.openCommandPalette?.()],
-        ['/', () => document.getElementById('header-vault-btn')?.click()]
+        ['/', () => document.getElementById('header-vault-btn')?.click()],
+        ['/', () => document.querySelector('#home-today [data-crew-open]')?.click()]
       ], log);
       found.forEach((l) => log(`  read: ${l}`));
       expect(found.length === 0, `${found.length} things to fix (listed above): ${found.slice(0, 3).join(' | ')}`);

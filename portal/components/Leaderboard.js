@@ -3,6 +3,7 @@ import { escapeHtml } from '../utils/escapeHtml.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { i18n } from '../utils/i18n.js';
 import { icon } from '../utils/icons.js';
+import { showToast } from './Toast.js';
 import { medalTargets } from '../utils/medalTargets.js';
 
 export function getParTargetsForGame(gameId) {
@@ -244,6 +245,7 @@ export class Leaderboard {
             this.fetchGlobalLeaderboard(true);
             return;
         }
+        const before = this._crewLeader;
         const at = res.ok ? res.week.places.findIndex((p) => p.you) : -1;
         this.globalState = {
             status: res.ok ? 'loaded' : 'error',
@@ -253,6 +255,10 @@ export class Leaderboard {
             waiting: res.ok ? res.today.waiting.filter((p) => !p.you).map((p) => p.name) : [],
             standing: at >= 0 ? { place: at + 1, size: res.crew.size, points: res.week.places[at].points } : null
         };
+        const lead = this.globalState.entries[0];
+        // The moment a run takes the lead from a friend
+        if (lead?.me && before && before !== 'me') showToast(i18n.t('crew.lead_you', { score: num(lead.score) }));
+        if (lead) this._crewLeader = lead.me ? 'me' : 'friend';
         if (this.activeTab === 'global') this.render();
     }
 
