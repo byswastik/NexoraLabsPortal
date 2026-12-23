@@ -134,6 +134,8 @@ async function request(path, { method = 'GET', body, keepalive = false, headers 
     const res = read?.res || await fetch(path, {
       method,
       keepalive,
+      // Long enough for a big game on a slow line; after that the player may try again
+      signal: AbortSignal.timeout?.(120_000),
       headers: body !== undefined ? { 'Content-Type': 'application/json', ...headers } : headers,
       body: body !== undefined ? JSON.stringify(body) : undefined
     });
