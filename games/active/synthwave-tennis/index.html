@@ -1519,7 +1519,7 @@ function updateScoreboard() {
     _shownRally = rallyCount;
   }
   if (tagP1) tagP1.textContent = sideName('p1');
-  if (tagP2) tagP2.textContent = sideName('p2');
+  if (tagP2 && gameState !== 'GAMEOVER') tagP2.textContent = sideName('p2'); // the board keeps the rival just played
   if (callout) {
     const p1MatchPt = p1Score >= 6 && p1Score - p2Score >= 1;
     const p2MatchPt = p2Score >= 6 && p2Score - p1Score >= 1;
