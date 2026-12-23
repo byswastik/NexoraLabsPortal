@@ -690,7 +690,7 @@ export class CartridgePlayView {
           own: !this.starter,
           draft: this.isSavedLocally ? this.cartridge.id : '',
           updates: game?.id || this.cartridge.updates || '',
-          remixOf: this.cartridge.remixOf || null
+          remixOf: this.cartridge.remixOf || game?.remixOf || null
         },
         html: this.cartridge.html,
         wish,
