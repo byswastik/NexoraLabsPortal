@@ -916,6 +916,14 @@ window.parent.postMessage({ type: 'LIB_PROBE', payload: { kind: 'module',
     });
     assert.strictEqual(stillInsideAfterShiftTab, true);
 
+    // The key box shows only where a key can be had
+    assert.strictEqual(await page.locator('#byog-gold-key-input').count(), 0, 'no supporter box while no key is on sale');
+    await page.evaluate(async () => {
+      const { MONETIZATION_CONFIG } = await import('/portal/config/monetization.config.js');
+      MONETIZATION_CONFIG.supporter.checkoutUrl = 'https://example.com/key';
+      window.dispatchEvent(new CustomEvent('nexora:cartridges_updated'));
+    });
+    await page.waitForSelector('#byog-gold-key-input', { timeout: 4000 });
     await page.fill('#byog-gold-key-input', VALID_GOLD_SUPPORTER_KEY);
     await page.click('#byog-gold-key-btn');
     await page.waitForFunction(() => document.body.classList.contains('gold-cabinet-unlocked'), null, { timeout: 4000 });
@@ -950,12 +958,29 @@ window.parent.postMessage({ type: 'LIB_PROBE', payload: { kind: 'module',
       const emptyCount = (await vault.listCartridges()).length;
       const restoreRes = await vault.restoreVaultBackup(exported);
       const restored = await vault.listCartridges();
+
+      // The same file twice is one game; a full vault gives up only a game that is also published
+      const html = (n) => `<!DOCTYPE html><html><head><title>Draft ${n}</title></head><body><canvas></canvas></body></html>`;
+      const once = await vault.saveCartridge({ title: 'Draft 0', html: html(0) });
+      const twice = await vault.saveCartridge({ title: 'Draft 0', html: html(0) });
+      for (let n = 1; (await vault.listCartridges()).length < vault.MAX_VAULT_CARTRIDGES; n += 1) await vault.saveCartridge({ title: `Draft ${n}`, html: html(n) });
+      const refused = await vault.saveCartridge({ title: 'One too many', html: html('extra') }).then(() => '', (e) => e.message);
+      await vault.markCartridgePublished(once.id, 'abc123');
+      await vault.saveCartridge({ title: 'One too many', html: html('extra') });
+      const full = await vault.listCartridges();
+      await vault.clearVault();
       return {
+        sameId: once.id === twice.id,
+        refused,
+        madeRoom: full.length === vault.MAX_VAULT_CARTRIDGES && !full.some((c) => c.id === once.id) && full.some((c) => c.id === 'vault-game-a'),
         emptyCount,
         restoredCount: restoreRes.restoredCount,
         titles: restored.map(c => c.title).sort()
       };
     });
+    assert.strictEqual(vaultRoundTrip.sameId, true, 'the same file dropped twice stays one saved game');
+    assert.match(vaultRoundTrip.refused, /50/, 'a full vault of drafts says so and throws nothing out');
+    assert.strictEqual(vaultRoundTrip.madeRoom, true, 'only the published copy makes room');
     assert.strictEqual(vaultRoundTrip.emptyCount, 0);
     assert.strictEqual(vaultRoundTrip.restoredCount, 2);
     assert.deepStrictEqual(vaultRoundTrip.titles, ['Drift Maze', 'Star Hopper']);

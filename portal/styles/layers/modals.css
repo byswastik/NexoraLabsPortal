@@ -878,6 +878,20 @@
     flex-shrink: 0;
   }
 
+  /* On a phone the card is one column: the way in and the reward share its last line */
+  @media (max-width: 560px) {
+    .quest-action {
+      flex-direction: row-reverse;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+
+    .quest-action:has(> :only-child) {
+      flex-direction: row;
+    }
+  }
+
   .quest-go {
     display: inline-flex;
     align-items: center;
