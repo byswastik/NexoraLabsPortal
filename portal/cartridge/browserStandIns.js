@@ -247,10 +247,32 @@ export const STAND_INS_SCRIPT = `<script>
     });
     return far;
   }
+  // A page that names no background is white in a browser, and its words are black. Here it would stand
+  // on our dark stage, black on black: it gets its white paper, unless nothing dark is written on it.
+  var clear = /^(transparent|rgba\\(.*, ?0\\))$/, papered = false;
+  function paper() {
+    if (papered || [document.documentElement, document.body].some(function (el) {
+      var look = getComputedStyle(el);
+      return !clear.test(look.backgroundColor) || look.backgroundImage !== 'none';
+    })) return;
+    var words = document.createTreeWalker(document.body, 4), seen = 0, t;
+    while ((t = words.nextNode()) && (seen += 1) < 200) {
+      var el = t.parentNode;
+      if (!t.data.trim() || /^(script|style|template|button|option|textarea)$/i.test(el.nodeName) || el.id === 'nexora-note' || !el.getClientRects().length) continue;
+      var c = (getComputedStyle(el).color.match(/[\\d.]+/g) || []).map(Number);
+      if (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 > 110) continue;
+      for (var up = el; up && up !== document.body; up = up.parentElement) if (!clear.test(getComputedStyle(up).backgroundColor) || getComputedStyle(up).backgroundImage !== 'none') break;
+      if (up && up !== document.body) continue;
+      papered = true;
+      document.documentElement.style.backgroundColor = '#fff';
+      return;
+    }
+  }
   function measure() {
     sizeTimer = 0;
     var d = document.documentElement, b = document.body;
     if (!d || !b || !innerWidth || !innerHeight) return;
+    paper();
     var wide = Math.max(d.scrollWidth, b.scrollWidth), all = Math.max(d.scrollHeight, b.scrollHeight), high = 0, board = { width: 0, height: 0 };
     // Where nothing can be scrolled, sparks and clouds that fly past the edge count for nothing
     var stuck = /hidden|clip/.test(getComputedStyle(b).overflowY + getComputedStyle(d).overflowY);
@@ -269,7 +291,7 @@ export const STAND_INS_SCRIPT = `<script>
     });
     if (stuck || (high && all < innerHeight * 1.7)) high = Math.max(high, all);
     var size = { wide: Math.ceil(wide), high: Math.ceil(high), innerWide: innerWidth, innerHigh: innerHeight, boardWide: Math.round(board.width), boardHigh: Math.round(board.height), boardLeft: Math.round(board.left || 0), reach: board.width ? Math.ceil(reach()) : 0 };
-    size.back = getComputedStyle(b).backgroundColor;
+    size.back = papered ? 'rgb(255, 255, 255)' : getComputedStyle(b).backgroundColor;
     var text = JSON.stringify(size);
     if (text !== lastSize) { lastSize = text; tell('NEXORA_CARTRIDGE_SIZE', size); }
   }

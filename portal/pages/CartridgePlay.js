@@ -602,6 +602,9 @@ export class CartridgePlayView {
         // Take pictures through the first fifteen seconds. Each comes with a detail score,
         // and the most detailed frame becomes the cover on publish.
         (this._thumbTimers || []).forEach(clearTimeout);
+        this._thumbTimers = [];
+        // Only for whoever may still publish or change it: a player's phone has better things to do
+        if (game && getCreatorId() !== game.creatorId) return;
         this._thumbTimers = [900, 2500, 4500, 8000, 15000].map(ms => setTimeout(() => {
           postToCartridge({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' });
         }, ms));

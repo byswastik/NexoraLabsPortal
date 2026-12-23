@@ -630,7 +630,11 @@ function buildPostMessageBridgeScript(safeTitleJson) {
       requestAnimationFrame(function () {
         try {
           var canvas = biggestCanvas();
-          if (canvas) sendPicture(canvas, canvas.width, canvas.height); else drawPage();
+          // Titles, scores and menus often stand over the board as ordinary page parts: the picture
+          // shows them too where the browser can draw a page, and the board alone where it cannot.
+          if (!canvas) drawPage();
+          else if (!hasWordsOver(canvas)) sendPicture(canvas, canvas.width, canvas.height);
+          else drawPage(function () { sendPicture(canvas, canvas.width, canvas.height); });
         } catch (_) {}
       });
     }
@@ -656,7 +660,7 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     scaled.height = h;
     var sctx = scaled.getContext('2d');
     var back = [document.body, document.documentElement].map(function (el) { return getComputedStyle(el).backgroundColor; }).filter(function (c) { return !/^rgba\(.*, 0\)$|transparent/.test(c); })[0];
-    sctx.fillStyle = back || '#ffffff';
+    sctx.fillStyle = back || '#0b0f19';
     sctx.fillRect(0, 0, w, h);
     sctx.drawImage(picture, 0, 0, w, h);
     var px = sctx.getImageData(0, 0, w, h).data;
@@ -682,15 +686,42 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     }
   }
 
+  function hasWordsOver(canvas) {
+    var c = canvas.getBoundingClientRect();
+    return Array.prototype.some.call(document.body.querySelectorAll('h1,h2,h3,p,div,span,button,b,strong'), function (el) {
+      if (el.firstElementChild || !el.textContent.trim() || el.id === 'nexora-note') return false;
+      var r = el.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8 || r.left >= c.right || r.right <= c.left || r.top >= c.bottom || r.bottom <= c.top) return false;
+      return el.checkVisibility ? el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : true;
+    });
+  }
+
   // Many games are made of buttons and boxes instead of a canvas. Their picture is the page itself,
-  // drawn once more as an image; everything it needs is already written into it.
-  function drawPage() {
+  // drawn once more as an image; everything it needs is already written into it. Boards are copied
+  // into it as pictures, and whatever moves stands at its end.
+  function drawPage(instead) {
+    var fail = function () { if (instead) try { instead(); } catch (_) {} };
     var copy = document.documentElement.cloneNode(true);
+    var boards = document.querySelectorAll('canvas');
+    Array.prototype.forEach.call(copy.querySelectorAll('canvas'), function (el, n) {
+      var from = boards[n], look = getComputedStyle(from), img = document.createElement('img');
+      if (!from.width || !from.height) return;
+      Array.prototype.forEach.call(el.attributes, function (a) { if (!/^(width|height|style)$/.test(a.name)) img.setAttribute(a.name, a.value); });
+      try { img.src = from.toDataURL('image/webp', 0.8); } catch (_) {}
+      img.style.cssText = el.style.cssText;
+      img.style.width = look.width;
+      img.style.height = look.height;
+      el.parentNode.replaceChild(img, el);
+    });
     Array.prototype.forEach.call(copy.querySelectorAll('script,iframe,video,audio,link,#nexora-note'), function (el) { el.remove(); });
+    var still = document.createElement('style');
+    still.textContent = '*,*::before,*::after{animation-duration:0s !important;animation-delay:0s !important;transition:none !important}';
+    copy.appendChild(still);
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + innerWidth + '" height="' + innerHeight + '"><foreignObject width="100%" height="100%">' + new XMLSerializer().serializeToString(copy) + '</foreignObject></svg>';
-    if (svg.length > 3000000) return;
+    if (svg.length > 3000000) { fail(); return; }
     var image = new Image();
-    image.onload = function () { try { sendPicture(image, innerWidth, innerHeight); } catch (_) {} };
+    image.onload = function () { try { sendPicture(image, innerWidth, innerHeight); } catch (_) { fail(); } };
+    image.onerror = fail;
     image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
