@@ -83,6 +83,8 @@ export function lookAtPage({ touch, game }) {
       || (el.getAttribute('aria-labelledby') || '').split(/\s+/).map((id) => document.getElementById(id)?.textContent || '').join('')
       || [...el.querySelectorAll('img[alt]')].map((i) => i.alt).join('') || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent) || el.closest('label')?.textContent || '';
     if (!String(label).trim()) say('no name', name(el), `${name(el)}#${el.id || ''}`);
+    const typed = el.matches('textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="button"], [type="submit"])');
+    if (touch && typed && parseFloat(getComputedStyle(el).fontSize) < 16) say('zooms', name(el), `${name(el)} letters of ${getComputedStyle(el).fontSize}: an iPhone zooms in when it is tapped`);
     if (!touch || (r.width >= 24 && r.height >= 24)) continue;
     if (/^(checkbox|radio|file)$/.test(el.type || '')) continue;
     const inText = getComputedStyle(el).display === 'inline' && el.parentElement && el.parentElement.textContent.trim().length > el.textContent.trim().length + 3;

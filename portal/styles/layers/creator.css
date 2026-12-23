@@ -1865,4 +1865,11 @@
       gap: 10px;
     }
   }
+
+  /* An iPhone zooms the whole page in when a field with letters under 16px is tapped, and stays there. */
+  @media (pointer: coarse) {
+    :root:root :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], #profile-modal-name), textarea, select) {
+      font-size: max(16px, 1rem);
+    }
+  }
 }
