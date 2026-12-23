@@ -7,11 +7,11 @@ import { GAMES_DATABASE } from '../metadata/games-db.js';
 
 const DAY = 86400000;
 
-// Only games where every run starts from zero: a total over many days would settle the board before
-// it opens. The order alternates between kinds, so two days in a row never feel alike.
+// Only games where every run starts from zero: a total over many days, or a run picked up
+// from yesterday, would settle the board before it opens. The order alternates between kinds, so two days in a row never feel alike.
 export const TODAY_ORDER = [
   'quantum-pinball', 'neon-drift-3d', 'word-block', 'neon-knight', 'synthwave-tennis', 'retro-blocks',
-  'stickman-rope', 'pixel-gridiron', 'cyber-rogue', 'cyber-drifter-2099', 'grid-overload', 'glitch-dungeon'
+  'stickman-rope', 'pixel-gridiron', 'cyber-rogue', 'cyber-drifter-2099', 'grid-overload'
 ];
 
 /** @param {number} [now] */
