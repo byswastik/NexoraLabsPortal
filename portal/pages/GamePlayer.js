@@ -149,15 +149,12 @@ export class GamePlayerView {
     this.mountWatchdogTimer = null;
     this.MOUNT_TIMEOUT_THRESHOLD = 12000;
     
-    // Diagnostic FPS & Speedrun Timer state
+    // Diagnostic FPS state
     this.diagTime = 0;
     this.diagFrames = 0;
     this.diagActive = false;
     this.loadStartTime = Date.now();
     this.lastBreakTimestamp = 0;
-    this.speedrunActive = false;
-    this.speedrunStartTime = 0;
-    this.speedrunRaf = null;
     this.isReloading = false;
     this._suppressNextLoadXp = false;
     this.isGameRunning = false;
@@ -165,7 +162,6 @@ export class GamePlayerView {
     this._isGraphicsContextLost = false;
     this._lastContextLostToastAt = 0;
     this._lastContextRestoredToastAt = 0;
-    this.speedrunRaf = null;
 
     // Parse Zero-Backend Viral Challenge Link if present (validated against active gameId)
     const rawSeedParam = params?.seed || params?.queryMap?.seed;
@@ -193,9 +189,6 @@ export class GamePlayerView {
     this._runTokenPending = false;
     this._latestTelemetry = null;
     this._latestTelemetrySig = null;
-    this.speedrunFreezeTime = 0;
-    this.speedrunPausedAccumulator = 0;
-    this._speedrunPausedAt = 0;
     this.breakTimeout = null;
     this._readyFailsafeTimer = null;
     this._hasRecordedSessionPlay = false;
@@ -300,13 +293,6 @@ export class GamePlayerView {
     const shouldPause = this._isAnyPaused();
     const wasPaused = this.isGamePaused;
     this.isGamePaused = shouldPause;
-    const nowPerf = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-    if (shouldPause && !wasPaused) {
-      this._speedrunPausedAt = nowPerf;
-    } else if (!shouldPause && wasPaused && this._speedrunPausedAt) {
-      this.speedrunPausedAccumulator = (this.speedrunPausedAccumulator || 0) + Math.max(0, nowPerf - this._speedrunPausedAt);
-      this._speedrunPausedAt = 0;
-    }
     const cw = this.iframeElement?.contentWindow;
     if (!cw || this._isDisposed) return;
     try {
@@ -327,37 +313,6 @@ export class GamePlayerView {
         cw.postMessage(msg, '*');
       }
     } catch (_) {}
-  }
-
-  _getSpeedrunElapsedMs() {
-    if (this.speedrunFreezeTime) return this.speedrunFreezeTime;
-    const nowPerf = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-    const activePauseMs = (this.isGamePaused && this._speedrunPausedAt)
-      ? Math.max(0, nowPerf - this._speedrunPausedAt)
-      : 0;
-    return Math.max(0, nowPerf - this.speedrunStartTime - (this.speedrunPausedAccumulator || 0) - activePauseMs);
-  }
-
-  _startSpeedrunLoop() {
-    if (this.speedrunRaf) {
-      cancelAnimationFrame(this.speedrunRaf);
-      this.speedrunRaf = null;
-    }
-    const updateTimer = () => {
-      if (!this.speedrunActive || this._isDisposed) return;
-      const elapsed = this._getSpeedrunElapsedMs();
-      const mins = Math.floor(elapsed / 60000);
-      const secs = Math.floor((elapsed % 60000) / 1000);
-      const ms = Math.floor(elapsed % 1000);
-      const label = document.getElementById('speedrun-time-val');
-      if (label) {
-        label.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
-      }
-      if (!this.speedrunFreezeTime) {
-        this.speedrunRaf = requestAnimationFrame(updateTimer);
-      }
-    };
-    this.speedrunRaf = requestAnimationFrame(updateTimer);
   }
 
   /** The built-in games' own end card names a new best and who won a dare, so no note covers it. */
@@ -725,12 +680,6 @@ export class GamePlayerView {
             </div>
             <!-- Dynamic Game Player Iframe Container -->
             <div class="iframe-container ${isPortraitViewport ? 'portrait-mode' : ''}" id="player-viewport-frame" style="--game-aspect: ${escapeAttribute(rawAspect)}; --game-thumb: ${safeThumbCss};">
-              <!-- Built-In Speedrun Split Timer HUD -->
-              <div id="speedrun-hud-overlay" class="speedrun-hud-overlay hidden">
-                <div class="speedrun-hud-label">${escapeHtml(i18n.t('player.run_timer'))}</div>
-                <div id="speedrun-time-val" class="speedrun-time-val">00:00.000</div>
-              </div>
-
               <!-- Clean loading overlay -->
               <div id="player-loading-overlay" class="player-loading-overlay">
                 <div class="player-loading-inner">
@@ -810,10 +759,6 @@ export class GamePlayerView {
                 <button class="control-btn control-btn--icon" id="ctrl-reload-btn" title="${escapeAttribute(i18n.t('hud.reload'))}" aria-label="${escapeAttribute(i18n.t('hud.reload'))}">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.reload'))}</span>
-                </button>
-                <button class="control-btn control-btn--icon" id="ctrl-speedrun-btn" title="${escapeAttribute(i18n.t('hud.timer'))}" aria-label="${escapeAttribute(i18n.t('hud.timer'))}" aria-pressed="false">
-                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 0 0 7.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
-                  <span>${escapeHtml(i18n.t('hud.timer'))}</span>
                 </button>
                 <button class="control-btn control-btn--primary" id="ctrl-fs-btn" title="${escapeAttribute(i18n.t('player.t_fs'))}" aria-label="${escapeAttribute(i18n.t('hud.fullscreen'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
@@ -1166,7 +1111,6 @@ export class GamePlayerView {
             }
           }, 2500);
         }
-        this.speedrunStartTime = performance.now();
         this.isReloading = false;
         this._suppressNextLoadXp = false;
       };
@@ -1182,15 +1126,10 @@ export class GamePlayerView {
 
     // Attach control listeners
     const reloadBtn = document.getElementById('ctrl-reload-btn');
-    const speedrunBtn = document.getElementById('ctrl-speedrun-btn');
     const fsBtn = document.getElementById('ctrl-fs-btn');
 
     if (reloadBtn) {
       reloadBtn.addEventListener('click', () => this.reloadGame());
-    }
-
-    if (speedrunBtn) {
-      speedrunBtn.addEventListener('click', () => this.toggleSpeedrunTimer());
     }
 
     if (fsBtn) {
@@ -1674,7 +1613,6 @@ export class GamePlayerView {
       '#ctrl-mute-btn',
       '#ctrl-reload-btn',
       '#ctrl-restart-btn',
-      '#ctrl-speedrun-btn',
       '#ctrl-theater-btn',
       '#ctrl-cinema-btn',
       '#ctrl-share-btn',
@@ -2183,18 +2121,7 @@ export class GamePlayerView {
     this._lastSubmittedScoreKey = null;
     this._lastSubmittedScoreAt = 0;
     this._requestRunToken();
-    this.speedrunStartTime = performance.now();
-    this.speedrunFreezeTime = 0;
-    this.speedrunPausedAccumulator = 0;
-    this._speedrunPausedAt = 0;
     this.challengeBeaten = false;
-    if (this.speedrunRaf) {
-      cancelAnimationFrame(this.speedrunRaf);
-      this.speedrunRaf = null;
-    }
-    if (this.speedrunActive) {
-      this._startSpeedrunLoop();
-    }
     analytics.trackGameRestart(this.game.id);
     const loadingOverlay = document.getElementById('player-loading-overlay');
     if (loadingOverlay) {
@@ -2309,38 +2236,6 @@ export class GamePlayerView {
         }
       }
     }, this.MOUNT_TIMEOUT_THRESHOLD);
-  }
-
-  /**
-   * Built-in Millisecond Speedrun Split Timer HUD
-   */
-  toggleSpeedrunTimer() {
-    this.speedrunActive = !this.speedrunActive;
-    const hud = document.getElementById('speedrun-hud-overlay');
-    const btn = document.getElementById('ctrl-speedrun-btn');
-    if (btn) {
-      btn.classList.toggle('active', this.speedrunActive);
-      btn.setAttribute('aria-pressed', String(this.speedrunActive));
-    }
-
-    if (this.speedrunActive) {
-      if (hud) hud.classList.remove('hidden');
-      if (!this.speedrunStartTime || this.speedrunFreezeTime) {
-        this.speedrunStartTime = performance.now();
-        this.speedrunFreezeTime = 0;
-        this.speedrunPausedAccumulator = 0;
-        this._speedrunPausedAt = 0;
-      }
-      this._startSpeedrunLoop();
-      showToast(i18n.t('player.timer_on'));
-    } else {
-      if (hud) hud.classList.add('hidden');
-      if (this.speedrunRaf) {
-        cancelAnimationFrame(this.speedrunRaf);
-        this.speedrunRaf = null;
-      }
-    }
-    this.focusGameFrame();
   }
 
   /**
@@ -2596,8 +2491,7 @@ export class GamePlayerView {
 
     const rank = sanitizeNickname(this.leaderboard?.getMyRank() || 'Contender', 24, 'Contender');
     const activeSeed = sanitizeSeed(this.currentSessionSeed, 64, `${this.game.id}-daily`);
-    const liveRunDurationMs = this.speedrunFreezeTime || (this.speedrunStartTime ? this._getSpeedrunElapsedMs() : 0);
-    const runDurationMs = storedDur > 0 ? storedDur : liveRunDurationMs;
+    const runDurationMs = storedDur;
 
     verifyScore(this.game.id, rawScore, ts, seal, telemetryForVerify).then(async isSealValid => {
       if (this._isDisposed) return;
@@ -2861,22 +2755,17 @@ export class GamePlayerView {
         {
           this.isGameRunning = true;
           this._roundOpen = true;
+          const wasStarted = this._hasGameplayStarted;
           this._hasGameplayStarted = true;
           this._lastInteractionTs = Date.now();
           this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
           this.isGamePaused = this._isAnyPaused();
-          this.gameplayStartTime = performance.now();
-          this.speedrunStartTime = performance.now();
-          this.speedrunFreezeTime = 0;
-          this.speedrunPausedAccumulator = 0;
-          this._speedrunPausedAt = 0;
+          // Resuming after a pause sends this too: the round keeps the time it began
+          if (this._roundCompletedOnce || !wasStarted) this.gameplayStartTime = performance.now();
           if (this._roundCompletedOnce || (!this._activeRunToken && !this._runTokenPending)) {
             this._requestRunToken();
           }
           this._roundCompletedOnce = false;
-          if (this.speedrunActive) {
-            this._startSpeedrunLoop();
-          }
         }
         break;
       case 'NEXORA_GAMEPLAY_STOP':
@@ -3040,9 +2929,6 @@ export class GamePlayerView {
 
           this.isGameRunning = false;
           this._roundCompletedOnce = true;
-          if (this.speedrunActive && !this.speedrunFreezeTime && this.speedrunStartTime) {
-            this.speedrunFreezeTime = this._getSpeedrunElapsedMs();
-          }
           awardRoundCompleted(this.game.id, window.addPlayerXp);
           const finalScore = data.payload?.score ?? data.score ?? 0;
           const telemetry = this._extractIncomingTelemetry(data);
@@ -3765,13 +3651,8 @@ export class GamePlayerView {
     this._pendingScoreSealPromise = null;
     this._inAdBreak = false;
 
-    // Stop diagnostic ticking & speedrun timer
+    // Stop diagnostic ticking
     this.diagActive = false;
-    this.speedrunActive = false;
-    if (this.speedrunRaf) {
-      cancelAnimationFrame(this.speedrunRaf);
-      this.speedrunRaf = null;
-    }
 
     XPManager.flushPendingLevelUp();
     const lingeringDrawer = document.getElementById('nexora-next-game-drawer');

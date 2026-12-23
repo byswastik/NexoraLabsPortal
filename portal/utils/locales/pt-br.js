@@ -58,8 +58,7 @@ export default {
     "theater": "Modo cinema",
     "lights_out": "Apagar luzes",
     "share": "Compartilhar",
-    "back_to_dashboard": "Todos os jogos",
-    "timer": "Cronômetro"
+    "back_to_dashboard": "Todos os jogos"
   },
   "modals": {
     "quests_title": "Missões diárias",
@@ -248,7 +247,6 @@ export default {
     "pad_ready": "Controle pronto. O analógico e A funcionam em todos os menus, Start pausa.",
     "pad_menu": "Menu do controle: direcional para escolher, A para apertar, B para voltar ao jogo.",
     "saved": "Salvo nos seus jogos.",
-    "timer_on": "Cronômetro iniciado.",
     "exit_fullscreen": "Sair da tela cheia",
     "expanded": "O jogo ocupa a tela toda. Pressione Esc para voltar.",
     "gfx_reset": "O navegador reiniciou os gráficos. Restaurando o jogo...",
@@ -295,7 +293,6 @@ export default {
     "page_shortcuts": "Atalhos da página:",
     "made_by_nexora": "Feito pela Nexora com IA",
     "ad_label": "Anúncio",
-    "run_timer": "Cronômetro",
     "skip_game": "Pular o jogo",
     "frame_start": "Início do jogo",
     "frame_end": "Fim do jogo",

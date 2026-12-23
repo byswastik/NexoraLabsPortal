@@ -58,8 +58,7 @@ export default {
     "theater": "Mode cinéma",
     "lights_out": "Éteindre",
     "share": "Partager",
-    "back_to_dashboard": "Tous les jeux",
-    "timer": "Chronomètre"
+    "back_to_dashboard": "Tous les jeux"
   },
   "modals": {
     "quests_title": "Quêtes du jour",
@@ -248,7 +247,6 @@ export default {
     "pad_ready": "Manette prête. Le stick et A marchent dans tous les menus, Start met en pause.",
     "pad_menu": "Menu manette : croix pour choisir, A pour valider, B pour revenir au jeu.",
     "saved": "Ajouté à tes jeux.",
-    "timer_on": "Chrono lancé.",
     "exit_fullscreen": "Quitter le plein écran",
     "expanded": "Le jeu remplit l'écran. Appuie sur Échap pour revenir.",
     "gfx_reset": "Le navigateur a réinitialisé les graphismes. Restauration du jeu...",
@@ -295,7 +293,6 @@ export default {
     "page_shortcuts": "Raccourcis de la page :",
     "made_by_nexora": "Fait par Nexora avec l’IA",
     "ad_label": "Publicité",
-    "run_timer": "Chrono",
     "skip_game": "Passer le jeu",
     "frame_start": "Début du jeu",
     "frame_end": "Fin du jeu",

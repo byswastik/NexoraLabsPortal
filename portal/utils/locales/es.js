@@ -58,8 +58,7 @@ export default {
     "theater": "Modo cine",
     "lights_out": "Apagar luces",
     "share": "Compartir",
-    "back_to_dashboard": "Todos los juegos",
-    "timer": "Cronómetro"
+    "back_to_dashboard": "Todos los juegos"
   },
   "modals": {
     "quests_title": "Misiones diarias",
@@ -248,7 +247,6 @@ export default {
     "pad_ready": "Mando listo. El stick y A sirven en todos los menús, Start pausa.",
     "pad_menu": "Menú del mando: cruceta para elegir, A para pulsar, B para volver al juego.",
     "saved": "Guardado en tus juegos.",
-    "timer_on": "Cronómetro iniciado.",
     "exit_fullscreen": "Salir de pantalla completa",
     "expanded": "El juego ocupa toda la pantalla. Pulsa Esc para volver.",
     "gfx_reset": "El navegador reinició los gráficos. Restaurando el juego...",
@@ -295,7 +293,6 @@ export default {
     "page_shortcuts": "Atajos de la página:",
     "made_by_nexora": "Hecho por Nexora con IA",
     "ad_label": "Anuncio",
-    "run_timer": "Cronómetro",
     "skip_game": "Saltar el juego",
     "frame_start": "Inicio del juego",
     "frame_end": "Fin del juego",

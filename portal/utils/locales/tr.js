@@ -58,8 +58,7 @@ export default {
     "theater": "Sinema modu",
     "lights_out": "Işıkları kapat",
     "share": "Paylaş",
-    "back_to_dashboard": "Tüm oyunlar",
-    "timer": "Zamanlayıcı"
+    "back_to_dashboard": "Tüm oyunlar"
   },
   "modals": {
     "quests_title": "Günlük görevler",
@@ -248,7 +247,6 @@ export default {
     "pad_ready": "Oyun kolu hazır. Çubuk ve A her menüde çalışır, Start duraklatır.",
     "pad_menu": "Kumanda menüsü: seçmek için yön tuşu, basmak için A, oyuna dönmek için B.",
     "saved": "Oyunlarına kaydedildi.",
-    "timer_on": "Süre sayacı başladı.",
     "exit_fullscreen": "Tam ekrandan çık",
     "expanded": "Oyun ekranı kaplıyor. Geri dönmek için Esc'ye bas.",
     "gfx_reset": "Tarayıcı grafikleri sıfırladı. Oyun geri yükleniyor...",
@@ -295,7 +293,6 @@ export default {
     "page_shortcuts": "Sayfa kısayolları:",
     "made_by_nexora": "Nexora yapay zekâ ile yaptı",
     "ad_label": "Reklam",
-    "run_timer": "Süre",
     "skip_game": "Oyunu atla",
     "frame_start": "Oyunun başı",
     "frame_end": "Oyunun sonu",

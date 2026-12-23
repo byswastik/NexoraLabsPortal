@@ -268,7 +268,6 @@ function testComponents() {
 
   const playerCode = fs.readFileSync(path.join(rootDir, 'portal/pages/GamePlayer.js'), 'utf8');
   assert(playerCode.includes('challenge-mode-banner'), 'GamePlayer renders Challenge Mode banner');
-  assert(playerCode.includes('speedrun-hud-overlay'), 'GamePlayer renders Millisecond Speedrun Split Timer HUD');
   assert(playerCode.includes('QuestManager.recordPlayTime'), 'GamePlayer wires playtime heartbeat to QuestManager');
   assert(!/id=["']mobile-fs-prompt["']/.test(playerCode), 'GamePlayer removed overlapping #mobile-fs-prompt pill (P0-5)');
 

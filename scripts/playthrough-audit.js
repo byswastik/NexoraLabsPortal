@@ -664,7 +664,7 @@ async function run() {
       await first.ctx.close();
       const third = await visit({ viewport: { width: 1280, height: 800 } }, 3, 'install-offer');
       expect(third.card, 'no offer on the third visit');
-      expect(await third.p.evaluate(() => { const a = document.querySelector('#home-game-grid a.game-card-link') || document.querySelector('a.game-card-link'); a.scrollIntoView({ block: 'center' }); const r = a.getBoundingClientRect(); return a.contains(document.elementFromPoint(r.left + 40, r.top + r.height / 2)); }), 'the offer covers the games');
+      expect(await third.p.evaluate(() => { const a = document.querySelector('#home-game-grid a.game-card-link') || document.querySelector('a.game-card-link'); a.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = a.getBoundingClientRect(); return a.contains(document.elementFromPoint(r.left + 40, r.top + r.height / 2)); }), 'the offer covers the games');
       await third.p.click('#pwa-install-btn');
       await third.p.waitForTimeout(500);
       expect(await third.p.evaluate(() => window.__asked && !document.querySelector('.pwa-card')), 'Install does not ask the browser');

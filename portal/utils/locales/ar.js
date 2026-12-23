@@ -58,8 +58,7 @@ export default {
     "theater": "وضع السينما",
     "lights_out": "إطفاء الأنوار",
     "share": "مشاركة",
-    "back_to_dashboard": "جميع الألعاب",
-    "timer": "المؤقت"
+    "back_to_dashboard": "جميع الألعاب"
   },
   "modals": {
     "quests_title": "المهام اليومية",
@@ -248,7 +247,6 @@ export default {
     "pad_ready": "يد التحكم جاهزة. العصا وزر A يعملان في كل القوائم، وStart للإيقاف المؤقت.",
     "pad_menu": "قائمة ذراع التحكم: الأسهم للاختيار، A للضغط، B للعودة إلى اللعبة.",
     "saved": "حُفظت في ألعابك.",
-    "timer_on": "بدأ مؤقت الجولة.",
     "exit_fullscreen": "الخروج من ملء الشاشة",
     "expanded": "اللعبة تملأ الشاشة. اضغط Esc للعودة.",
     "gfx_reset": "أعاد المتصفح ضبط الرسومات. جارٍ استعادة اللعبة...",
@@ -295,7 +293,6 @@ export default {
     "page_shortcuts": "اختصارات الصفحة:",
     "made_by_nexora": "صنعتها Nexora بالذكاء الاصطناعي",
     "ad_label": "إعلان",
-    "run_timer": "مؤقّت الجولة",
     "skip_game": "تخطَّ اللعبة",
     "frame_start": "بداية اللعبة",
     "frame_end": "نهاية اللعبة",

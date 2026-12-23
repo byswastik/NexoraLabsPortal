@@ -301,12 +301,12 @@ try {
     assert.strictEqual(sentinelAttrs.afterHidden, null, '#iframe-sentinel-after must not have aria-hidden="true"');
     assert.ok(sentinelAttrs.beforeLabel && sentinelAttrs.afterLabel, 'Sentinels expose descriptive aria-label');
 
-    // All 8 toggle buttons expose aria-pressed and update dynamically
+    // All 7 toggle buttons expose aria-pressed and update dynamically
     const initialPressed = await page.evaluate(() => {
-      const ids = ['ctrl-mute-btn', 'ctrl-speedrun-btn', 'ctrl-fs-btn', 'ctrl-theater-btn', 'ctrl-cinema-btn', 'ctrl-favorite-btn', 'ctrl-like-btn', 'ctrl-dislike-btn'];
+      const ids = ['ctrl-mute-btn', 'ctrl-fs-btn', 'ctrl-theater-btn', 'ctrl-cinema-btn', 'ctrl-favorite-btn', 'ctrl-like-btn', 'ctrl-dislike-btn'];
       return ids.every(id => ['true', 'false'].includes(document.getElementById(id)?.getAttribute('aria-pressed')));
     });
-    assert.strictEqual(initialPressed, true, 'All 8 GamePlayer toggle buttons expose aria-pressed');
+    assert.strictEqual(initialPressed, true, 'All 7 GamePlayer toggle buttons expose aria-pressed');
 
     await page.click('#ctrl-mute-btn');
     assert.strictEqual(await page.getAttribute('#ctrl-mute-btn', 'aria-pressed'), 'true', 'Mute toggle updates aria-pressed="true"');

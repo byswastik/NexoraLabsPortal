@@ -404,7 +404,7 @@ export class ShareCardModal {
    * @param {string} [rankBadge='Operative'] - User rank tier
    * @param {string|null} [screenshotUrl=null] - Frame capture from postMessage
    * @param {string|null} [seed=null] - Active gameplay seed
-   * @param {number} [runDurationMs=0] - Speedrun run duration
+   * @param {number} [runDurationMs=0] - How long the run took
    * @param {boolean} [isVerifiedScore=false] - Whether local score seal was cryptographically verified
    */
   open(gameInfo, score, rankBadge = 'Contender', screenshotUrl = null, seed = null, runDurationMs = 0, isVerifiedScore = false, telemetry = {}, options = {}) {

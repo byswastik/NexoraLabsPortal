@@ -58,8 +58,7 @@ export default {
     "theater": "Kinomodus",
     "lights_out": "Licht aus",
     "share": "Teilen",
-    "back_to_dashboard": "Alle Spiele",
-    "timer": "Timer"
+    "back_to_dashboard": "Alle Spiele"
   },
   "modals": {
     "quests_title": "Tägliche Aufgaben",
@@ -248,7 +247,6 @@ export default {
     "pad_ready": "Controller bereit. Stick und A bedienen jedes Menü, Start macht Pause.",
     "pad_menu": "Controller-Menü: Steuerkreuz zum Wählen, A zum Drücken, B zurück zum Spiel.",
     "saved": "In deinen Spielen gespeichert.",
-    "timer_on": "Lauf-Timer gestartet.",
     "exit_fullscreen": "Vollbild beenden",
     "expanded": "Das Spiel füllt den Bildschirm. Mit Esc geht es zurück.",
     "gfx_reset": "Der Browser hat die Grafik zurückgesetzt. Spiel wird wiederhergestellt...",
@@ -295,7 +293,6 @@ export default {
     "page_shortcuts": "Tastenkürzel der Seite:",
     "made_by_nexora": "Von Nexora mit KI gemacht",
     "ad_label": "Anzeige",
-    "run_timer": "Laufzeit",
     "skip_game": "Spiel überspringen",
     "frame_start": "Anfang des Spiels",
     "frame_end": "Ende des Spiels",

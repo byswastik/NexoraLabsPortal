@@ -58,8 +58,7 @@ export default {
     "theater": "Theater",
     "lights_out": "Lights out",
     "share": "Share",
-    "back_to_dashboard": "All games",
-    "timer": "Timer"
+    "back_to_dashboard": "All games"
   },
   "modals": {
     "quests_title": "Daily quests",
@@ -251,7 +250,6 @@ export default {
     "pad_ready": "Controller ready. Stick and A work every menu, Start pauses.",
     "pad_menu": "Controller menu: D-pad to choose, A to press, B to go back to the game.",
     "saved": "Saved to your games.",
-    "timer_on": "Run timer started.",
     "exit_fullscreen": "Exit fullscreen",
     "expanded": "The game fills the screen. Press Esc to go back.",
     "gfx_reset": "The browser reset the graphics. Restoring the game...",
@@ -298,7 +296,6 @@ export default {
     "page_shortcuts": "Page shortcuts:",
     "made_by_nexora": "Made by Nexora with AI",
     "ad_label": "Ad",
-    "run_timer": "Run timer",
     "skip_game": "Skip past the game",
     "frame_start": "Start of the game",
     "frame_end": "End of the game",

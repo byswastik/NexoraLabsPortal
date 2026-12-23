@@ -58,8 +58,7 @@ export default {
     "theater": "シアター",
     "lights_out": "消灯",
     "share": "共有",
-    "back_to_dashboard": "すべてのゲーム",
-    "timer": "タイマー"
+    "back_to_dashboard": "すべてのゲーム"
   },
   "modals": {
     "quests_title": "デイリークエスト",
@@ -248,7 +247,6 @@ export default {
     "pad_ready": "コントローラーの準備ができました。メニューはスティックとAで操作、Startで一時停止。",
     "pad_menu": "コントローラーメニュー:十字キーで選択、Aで決定、Bでゲームに戻ります。",
     "saved": "あなたのゲームに保存しました。",
-    "timer_on": "タイマーを開始しました。",
     "exit_fullscreen": "全画面を終了",
     "expanded": "ゲームが画面いっぱいに表示されています。Escで戻ります。",
     "gfx_reset": "ブラウザがグラフィックをリセットしました。ゲームを復元しています...",
@@ -295,7 +293,6 @@ export default {
     "page_shortcuts": "ページのショートカット:",
     "made_by_nexora": "Nexora が AI で制作",
     "ad_label": "広告",
-    "run_timer": "タイム",
     "skip_game": "ゲームをスキップ",
     "frame_start": "ゲームの先頭",
     "frame_end": "ゲームの末尾",
