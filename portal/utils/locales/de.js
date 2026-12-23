@@ -713,6 +713,7 @@ export default {
     "idea_hard": "Lass es schneller schwer werden",
     "idea_boss": "Füge am Ende einen Boss hinzu",
     "idea_two": "Füge einen Modus für zwei Spieler hinzu",
+    "idea_link": "Zu zweit per Link spielbar machen",
     "copy": "Für dein KI-Tool kopieren",
     "copy_file": "Spiel speichern und Auftrag kopieren",
     "copy_file_sub": "Dieses Spiel ist lang. Hänge die gespeicherte Datei in deinem KI-Tool an und füge dann den Auftrag ein.",

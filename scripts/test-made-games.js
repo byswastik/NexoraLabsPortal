@@ -326,7 +326,7 @@ await check('fonts, icons and counters from other sites: ours, or gone', async (
 console.log('The frame a made game runs in');
 
 /** The stand-ins in a make-believe frame whose own storage throws, as in the real one. */
-function frame(save, note, heard = {}, { pace = 0, more = {} } = {}) {
+function frame(save, note, heard = {}, { pace = 0, more = {}, link = '' } = {}) {
   const sent = [];
   const win = {
     parent: { postMessage: (m) => sent.push(JSON.parse(JSON.stringify(m))) },
@@ -337,7 +337,7 @@ function frame(save, note, heard = {}, { pace = 0, more = {} } = {}) {
   };
   Object.defineProperty(win, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
   win.window = win;
-  const script = withSavedState(STAND_INS_SCRIPT, save, note, null, pace).replace(/^<script>|<\/script>$/g, '');
+  const script = withSavedState(STAND_INS_SCRIPT, save, note, null, pace, link).replace(/^<script>|<\/script>$/g, '');
   vm.runInContext(script, vm.createContext(win));
   return { win, sent, run: (code) => vm.runInContext(code, win) };
 }
@@ -356,6 +356,19 @@ await check('localStorage works, starts with what was saved, and tells the page 
   assert.throws(() => f.run('localStorage.setItem("x", "y".repeat(300000))'), { name: 'QuotaExceededError' });
   f.run('delete localStorage.level; localStorage.clear()');
   assert.equal(f.run('localStorage.length'), 0);
+});
+
+await check('a link the game makes about itself keeps what the game put in it, and the page hands that back', async () => {
+  const host = 'https://x.test/games/shared/cartridge-host.html', home = 'https://x.test/g/abc';
+  const f = frame({}, '', {}, { link: home, more: { location: { href: `${host}?match=1&run=3#a` }, navigator: {} } });
+  const handed = (code) => { f.run(code); return f.sent.at(-1).payload.text; };
+  assert.equal(handed('navigator.share({ text: "Go", url: location.href.split("?")[0] + "?match=XO.&run=3#b" })'), `Go ${home}?match=XO.#b`);
+  assert.equal(handed('navigator.share({ text: "Mine: " + location.href + " and " + location.href.split("?")[0] })'), `Mine: ${home}?match=1#a and ${home}`);
+  assert.equal(handed('navigator.share({ url: location.href.split("?")[0] + "?run=12" })'), home);
+  const { linkPart } = await import('../portal/pages/CartridgePlay.js');
+  assert.deepEqual(linkPart({ search: '?utm_source=x&match=XO.&fbclid=1&lang=de', hash: '#b' }), { search: 'match=XO.&', hash: '#b' });
+  assert.deepEqual(linkPart({ search: '', hash: '#cart=abc' }), { search: '', hash: '' });
+  assert.deepEqual(linkPart({ search: `?m=${'x'.repeat(7000)}`, hash: '' }), { search: '', hash: '' });
 });
 
 await check('an error in the game is passed on, noise is not', () => {

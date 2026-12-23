@@ -18,6 +18,7 @@ Rules so it runs on NexoraPlay:
   - Phaser 3, p5.js, Matter.js, Howler.js, Tone.js or KAPLAY from cdn.jsdelivr.net (NexoraPlay swaps these for local copies)
 - A React component in one .jsx or .tsx file, with Tailwind classes, lucide-react icons, and @react-three/fiber with @react-three/drei for 3D, is fine too.
 - Fill the whole window and handle resizing. Support keyboard (arrows or WASD, space) and touch.
+- A turn-based game can be played by two people through a link, without a server: put the whole match behind the address (location.href.split('?')[0] + '?match=' + ..., at most 1500 characters), hand it over with navigator.share or the clipboard, and read it from location.search on start.
 - Put the game's name in <title>.
 - Show a clear start screen, a score, and a quick restart.
 - Whenever the score changes, call: window.NexoraCartridge?.reportScore(score) (a whole number). This powers the daily score board.

@@ -326,7 +326,14 @@ export const STAND_INS_SCRIPT = `<script>
   var home = ${LINK_SLOT};
   function withLink(text) {
     text = String(text === undefined || text === null ? '' : text);
-    return home ? text.split(String(location.href).split(/[?#]/)[0]).join(home) : text;
+    if (!home) return text;
+    // What the game puts behind its address (a level, a match between two people) stays; our own number does not
+    return text.split(String(location.href).split(/[?#]/)[0]).map(function (part, i) {
+      return i ? home + part.replace(/^\\?([^#\\s]*)/, function (all, q) {
+        q = q.split('&').filter(function (p) { return !/^run=\\d*$/.test(p); }).join('&');
+        return q ? '?' + q : '';
+      }) : part;
+    }).join('');
   }
   function copy(text) {
     var had = document.activeElement, field = document.createElement('textarea'), ok = false;
@@ -353,7 +360,7 @@ export const STAND_INS_SCRIPT = `<script>
   put(window.navigator, 'share', function (what) {
     what = what || {};
     if (what.files) return Promise.reject(new DOMException('Files cannot be shared here', 'NotAllowedError'));
-    tell('NEXORA_CARTRIDGE_SHARE', { title: String(what.title || '').slice(0, 120), text: withLink([what.text, what.url && what.url !== location.href ? what.url : ''].filter(Boolean).join(' ')).slice(0, 1000) });
+    tell('NEXORA_CARTRIDGE_SHARE', { title: String(what.title || '').slice(0, 120), text: withLink([what.text, what.url && what.url !== location.href ? what.url : ''].filter(Boolean).join(' ')).slice(0, 8000) });
     return Promise.resolve();
   });
   // "Tweet my score": no window opens from a game's frame, so the words go the same way as Share

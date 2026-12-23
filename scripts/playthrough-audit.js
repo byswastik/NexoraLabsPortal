@@ -1962,6 +1962,36 @@ document.getElementById('share').onclick = () => navigator.share({ title: 'Guess
       return heard;
     });
 
+    await step('A made game played by link: the match in its own address reaches the other player', async () => {
+      await pasteGame(page, `<!DOCTYPE html><html><head><title>Three Row</title><style>body{margin:0;display:grid;place-items:center;height:100vh;background:#1d2440;color:#fff;font:600 22px sans-serif}#b{display:grid;grid-template-columns:repeat(3,96px);gap:8px}#b button{height:96px;font-size:44px;border:0;border-radius:14px;background:#33407a;color:#fff}#send{margin-top:14px;padding:12px 22px;font:inherit;border:0;border-radius:12px}</style></head><body><main><div id="b"></div><p id="say"></p><button id="send">Send my move</button></main><script>
+const cells = (new URLSearchParams(location.search).get('match') || '.........').split('');
+const me = cells.filter((c) => c !== '.').length % 2 ? 'O' : 'X';
+let moved = false;
+const draw = () => { document.getElementById('b').innerHTML = cells.map((c, i) => '<button data-i="' + i + '">' + (c === '.' ? '' : c) + '</button>').join(''); document.getElementById('say').textContent = 'You are ' + me + ', board ' + cells.join('') + ' ' + location.hash; };
+document.getElementById('b').onclick = (e) => { const i = e.target.dataset.i; if (moved || cells[i] !== '.') return; cells[i] = me; moved = true; draw(); };
+document.getElementById('send').onclick = () => { const url = new URL(location.href); url.searchParams.set('match', cells.join('')); url.hash = 'round-1'; navigator.share({ title: 'Three Row', text: 'Your move!', url: url.toString() }); };
+draw();
+</script></body></html>`);
+      const id = await publish(page, { title: 'Three Row', author: 'Playthrough', tool: 'claude', description: 'Noughts and crosses by link.', listed: false });
+      const game = page.frameLocator('#nexora-cartridge-frame');
+      await game.locator('[data-i="4"]').click();
+      let handed = '';
+      await page.exposeFunction('__handed', (t) => { handed = t; }).catch(() => {});
+      await page.evaluate(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: async (what) => { window.__handed(JSON.stringify(what)); } }); });
+      await game.locator('#send').click();
+      for (let i = 0; i < 20 && !handed; i++) await page.waitForTimeout(200);
+      const what = JSON.parse(handed || '{}');
+      expect(what.url === `${ORIGIN}/g/${id}?match=....X....#round-1` && what.text === 'Your move!', `the page hands over ${handed}`);
+      await p2.goto(what.url, { waitUntil: 'load' });
+      const say = p2.frameLocator('#nexora-cartridge-frame').locator('#say');
+      await say.waitFor({ timeout: 15000 });
+      const text = await say.innerText();
+      expect(text === 'You are O, board ....X.... #round-1', `the other player sees "${text}"`);
+      await p2.waitForTimeout(1200);
+      await shot(p2, 'made-by-link');
+      return text;
+    });
+
     await step('A game that wants pictures from another site says so, and hands over what to ask the AI', async () => {
       await pasteGame(page, `<!DOCTYPE html><html><head><title>Far Away</title></head><body><canvas id="c" width="500" height="300"></canvas><script>
 const sky = new Image(); sky.onload = () => document.getElementById('c').getContext('2d').drawImage(sky, 0, 0); sky.src = 'https://labs.example.com/assets/sky.png';

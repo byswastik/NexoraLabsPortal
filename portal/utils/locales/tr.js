@@ -711,6 +711,7 @@ export default {
     "idea_hard": "Daha çabuk zorlaşsın",
     "idea_boss": "Sona bir boss ekle",
     "idea_two": "İki kişilik bir mod ekle",
+    "idea_link": "İki kişi bağlantıyla oynayabilsin",
     "copy": "Yapay zekâ aracın için kopyala",
     "copy_file": "Oyunu kaydet ve isteği kopyala",
     "copy_file_sub": "Bu oyun uzun. Kaydedilen dosyayı yapay zekâ aracına ekle, sonra isteği yapıştır.",

@@ -84,6 +84,17 @@ const FLAGSHIP_TRENDING_IDS = [
 ];
 
 
+/**
+ * What stands behind the page's address goes on to the game: links a game makes about itself (a shared
+ * level, a match between two people) then work here as they do anywhere. Tracking marks are left out.
+ */
+export function linkPart({ search = '', hash = '' } = {}) {
+  const parts = String(search).replace(/^\?/, '').split('&').filter((p) => p && !/^(?:utm_\w*|fbclid|gclid|run|lang)(?:=|$)/i.test(p)).join('&');
+  const mark = /^#(?!cart=)[!-~]+$/.test(hash) ? hash : '';
+  if (parts.length + mark.length > 6000) return { search: '', hash: '' };
+  return { search: parts && `${parts}&`, hash: mark };
+}
+
 const ICON = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICONS = {
   share: ICON('M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z'),
@@ -564,7 +575,8 @@ export class CartridgePlayView {
       this._note = null;
       // A new query each time makes Restart load a fresh host document.
       this._hostLoadCount += 1;
-      iframe.src = `${CARTRIDGE_HOST_URL}?run=${this._hostLoadCount}`;
+      const { search, hash } = linkPart(window.location);
+      iframe.src = `${CARTRIDGE_HOST_URL}?${search}run=${this._hostLoadCount}${hash}`;
     };
     loadIntoFrame();
 
@@ -590,7 +602,7 @@ export class CartridgePlayView {
           this._reloads.push(now);
           const note = this._note && now - this._note.at < 3000 ? this._note.text : '';
           this._note = null;
-          this._sentHtml = withSavedState(this._pendingCartridgeHtml, this._save, note, isTouchScreen() ? fingerFor(this.cartridge?.html) : null, paceFor(this.cartridge?.html), game ? `${window.location.origin}/g/${encodeURIComponent(game.id)}` : '');
+          this._sentHtml = withSavedState(this._pendingCartridgeHtml, this._save, note, isTouchScreen() ? fingerFor(this.cartridge?.html) : null, paceFor(this.cartridge?.html), this._gameLink());
           postToCartridge({ type: 'NEXORA_CARTRIDGE_HOST_LOAD', html: this._sentHtml });
         }
         return;
@@ -1264,10 +1276,20 @@ export class CartridgePlayView {
     document.getElementById('nexora-cartridge-frame')?.focus({ preventScroll: true });
   }
 
+  /** Where others open this game, or '' for a draft nobody else can open. */
+  _gameLink() {
+    if (this.creatorGame) return `${window.location.origin}/g/${encodeURIComponent(this.creatorGame.id)}`;
+    const id = String(this.cartridge?.id || '');
+    return id.startsWith('starter-') ? `${window.location.origin}/cartridge/${id}` : '';
+  }
+
   /** The game's own Share button: its words, with the address of the game and no other. */
   async _shareFromGame({ title, text }) {
     const game = this.creatorGame;
-    const url = game ? `${window.location.origin}/g/${encodeURIComponent(game.id)}` : '';
+    let url = this._gameLink();
+    // A link the game made about itself, with a level or a match in it, goes out as it is
+    const own = url ? String(text || '').split(url)[1]?.match(/^[?#]\S{1,6000}/) : null;
+    if (own) url += own[0];
     const words = String(text || '').replace(/https?:\/\/\S+/g, '').replace(/[ \t]+$/gm, '').trim().slice(0, 1000);
     if (navigator.share) {
       try {

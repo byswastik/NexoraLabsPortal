@@ -717,6 +717,7 @@ export default {
     "idea_hard": "Make it get harder faster",
     "idea_boss": "Add a boss at the end",
     "idea_two": "Add a mode for two players",
+    "idea_link": "Let two people play it by link",
     "copy": "Copy it for your AI tool",
     "copy_file": "Save the game and copy the request",
     "copy_file_sub": "This game is long. Attach the saved file in your AI tool, then paste the request.",

@@ -713,6 +713,7 @@ export default {
     "idea_hard": "Faça ficar difícil mais rápido",
     "idea_boss": "Coloque um chefão no final",
     "idea_two": "Adicione um modo para dois jogadores",
+    "idea_link": "Deixar duas pessoas jogarem por link",
     "copy": "Copiar para a sua IA",
     "copy_file": "Salvar o jogo e copiar o pedido",
     "copy_file_sub": "Este jogo é longo. Anexe o arquivo salvo na sua IA e depois cole o pedido.",
