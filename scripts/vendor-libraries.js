@@ -53,6 +53,35 @@ const FILES = {
   'classic/gsap.min.js': pkg('gsap-3.15.1', 'dist/gsap.min.js'),
   'classic/anime.min.js': pkg('animejs-3.2.2', 'lib/anime.min.js'),
   'classic/seedrandom.min.js': pkg('seedrandom', 'seedrandom.min.js'),
+  'classic/p5.sound.min.js': pkg('p5-1.11.13', 'lib/addons/p5.sound.min.js'),
+  'classic/nipplejs.min.js': pkg('nipplejs', 'dist/nipplejs.js'),
+  'classic/zzfx.min.js': pkg('zzfx', 'ZzFXMicro.js'),
+  'classic/jsfxr.min.js': [pkg('jsfxr', 'riffwave.js'), pkg('jsfxr', 'sfxr.js')],
+  'classic/planck.min.js': pkg('planck', 'dist/planck.min.js'),
+  'classic/box2d.min.js': pkg('box2dweb', 'box2d.js'),
+  'classic/chess.min.js': pkg('chess.js-0', 'chess.js'),
+  'esm/chess.mjs': pkg('chess.js-1', 'dist/esm/chess.js'),
+  'esm/zzfx.mjs': pkg('zzfx', 'ZzFX.js'),
+  'classic/sweetalert2.min.js': pkg('sweetalert2', 'dist/sweetalert2.all.min.js'),
+  'classic/aframe.min.js': pkg('aframe', 'dist/aframe-v1.7.1.min.js'),
+  'classic/createjs.min.js': pkg('createjs', 'builds/1.0.0/createjs.min.js'),
+  'classic/konva.min.js': pkg('konva', 'konva.min.js'),
+  'classic/fabric.min.js': pkg('fabric', 'dist/fabric.min.js'),
+  'classic/pathfinding.min.js': pkg('pathfinding', 'visual/lib/pathfinding-browser.min.js'),
+  'classic/easystar.min.js': pkg('easystarjs', 'bin/easystar-0.4.4.min.js'),
+  'classic/rot.min.js': pkg('rot-js', 'dist/rot.min.js'),
+  'classic/littlejs.min.js': pkg('littlejsengine', 'dist/littlejs.min.js'),
+  'classic/hammer.min.js': pkg('hammerjs', 'hammer.min.js'),
+  'classic/typed.min.js': pkg('typed.js', 'dist/typed.umd.js'),
+  'classic/d3.min.js': pkg('d3', 'dist/d3.min.js'),
+  'classic/chart.min.js': pkg('chart.js', 'dist/chart.umd.js'),
+  'classic/alpine.min.js': pkg('alpinejs', 'dist/cdn.min.js'),
+  'classic/preact.min.js': pkg('preact', 'dist/preact.min.umd.js'),
+  'classic/preact-hooks.min.js': pkg('preact', 'hooks/dist/hooks.umd.js'),
+  'classic/htm.min.js': pkg('htm', 'dist/htm.umd.js'),
+  'classic/babylon-loaders.min.js': pkg('babylonjs-loaders', 'babylonjs.loaders.min.js'),
+  'classic/babylon-gui.min.js': pkg('babylonjs-gui', 'babylon.gui.min.js'),
+  'classic/particles.min.js': pkg('particles.js', 'particles.js'),
   'esm/cannon-es.mjs': pkg('cannon-es-0.20.0', 'dist/cannon-es.js'),
   'esm/canvas-confetti.mjs': pkg('canvas-confetti-1.9.4', 'dist/confetti.module.mjs'),
   'esm/kaplay.mjs': pkg('kaplay-3001.0.19', 'dist/kaplay.mjs'),
@@ -63,6 +92,10 @@ const FILES = {
   ...Object.fromEntries(['dist/lib.mjs', 'dist/chunk-3IIMCCN4.mjs', 'dist/chunk-DCG7AFIE.mjs', 'dist/chunk-JYLR5UAN.mjs', 'theme.css', 'preflight.css']
     .map((f) => [`maker/tailwind/${path.basename(f)}`, pkg('tailwindcss-4.3.5', f)]))
 };
+
+for (const f of ['ScrollTrigger', 'Draggable', 'MotionPathPlugin', 'TextPlugin', 'Observer', 'EasePack', 'CustomEase', 'SplitText', 'Flip', 'Physics2DPlugin', 'InertiaPlugin']) {
+  FILES[`classic/gsap/${f}.min.js`] = pkg('gsap-3.15.1', `dist/${f}.min.js`);
+}
 
 // Add-ons for the classic three.js that most AI tools still write (they set THREE.OrbitControls and so on)
 for (const f of ['controls/OrbitControls', 'controls/PointerLockControls', 'controls/FirstPersonControls', 'loaders/GLTFLoader',
@@ -100,7 +133,7 @@ fs.writeFileSync(path.join(root, 'shared/three-addons.js'), `/** Written by scri
 for (const [to, source] of Object.entries(FILES)) {
   const target = path.join(vendor, to);
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, fs.readFileSync(source, 'utf8').replace(/\n?\/\/# sourceMappingURL=.*\s*$/, '\n'));
+  fs.writeFileSync(target, [source].flat().map((f) => fs.readFileSync(f, 'utf8').replace(/\n?\/\/# sourceMappingURL=.*\s*$/, '\n').replace(/\nmodule\.exports = Box2D\s*$/, "\nif (typeof module === 'object') module.exports = Box2D;\n")).join('\n'));
 }
 
 // The jsx-runtime ships as CommonJS only; it is small enough to stand here as a wrapper around it
@@ -155,7 +188,21 @@ const out = {
   gsap: names(load('classic/gsap.min.js')),
   '@tweenjs/tween.js': names(load('classic/tween.min.js')),
   'lil-gui': names(load('classic/lil-gui.min.js')),
-  babylonjs: names(load('classic/babylon.min.js'))
+  babylonjs: names(load('classic/babylon.min.js')),
+  nipplejs: names(load('classic/nipplejs.min.js')),
+  planck: names(load('classic/planck.min.js')),
+  d3: names(load('classic/d3.min.js')),
+  // Chart.js looks at the page as it starts
+  'chart.js': 'Chart registerables'.split(' '),
+  konva: names(load('classic/konva.min.js')),
+  pathfinding: names(load('classic/pathfinding.min.js')),
+  easystarjs: names(load('classic/easystar.min.js')),
+  'rot-js': names(load('classic/rot.min.js')),
+  preact: names(load('classic/preact.min.js')),
+  'preact/hooks': names(load('classic/preact-hooks.min.js', { preact: load('classic/preact.min.js') })),
+  'socket.io-client': 'io Socket Manager'.split(' '),
+  peerjs: ['Peer'],
+  '@supabase/supabase-js': ['createClient']
 };
 fs.writeFileSync(path.join(root, 'shared/umd-exports.js'), `/** Written by scripts/vendor-libraries.js: what each older-style library offers by name. */\nexport const UMD_EXPORTS = ${JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.join(' ')])), null, 2)};\n`);
 console.log(Object.entries(out).map(([k, v]) => `${k}: ${v.length}`).join(', '), `| ${Object.keys(icons).length} icons, ${Object.keys(FILES).length} files, ${addons.size} add-ons`);

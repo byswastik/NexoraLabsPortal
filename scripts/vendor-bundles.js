@@ -7,9 +7,11 @@
  *
  * React, three.js and Rapier stay outside: a game must have only one of each, see shared/game-modules.js.
  */
+import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { SHIMS } from '../portal/creator/buildShims.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const from = path.resolve(process.argv[2] || '.');
@@ -170,3 +172,10 @@ await Promise.all(Object.entries(BUNDLES).map(async ([name, contents]) => {
   const out = Object.values(built.metafile.outputs)[0];
   console.log(name, Math.round(out.bytes / 1024), 'KB, needs', [...new Set(out.imports.map((i) => i.path))].join(' ') || 'nothing');
 }));
+
+// The same words for Supabase as a plain script gets them, and as a built project does
+fs.writeFileSync(path.join(root, 'public/vendor/own/supabase.js'), `/** Written by scripts/vendor-bundles.js: NexoraPlay's own stand-in for Supabase, see portal/creator/buildShims.js. */\nglobalThis.supabase = (function () { var exports = {};${SHIMS['@supabase/supabase-js'].code}return exports; })();\n`);
+
+// NexoraPlay's own stand-in for the older Firebase, as one plain script
+const own = await esbuild.build({ entryPoints: [path.join(root, 'scripts/vendor-src/firebase-compat.js')], bundle: true, format: 'iife', minify: true, target: 'es2020', outfile: path.join(root, 'public/vendor/own/firebase-compat.js'), metafile: true, logLevel: 'warning' });
+console.log('firebase-compat', Math.round(Object.values(own.metafile.outputs)[0].bytes / 1024), 'KB');

@@ -17,7 +17,8 @@ export function nameFromFile(name) {
 }
 
 const AI_SERVICE = /generativelanguage\.googleapis|api\.(?:openai|anthropic|groq|mistral|elevenlabs|replicate|x)\.(?:com|ai|io)|openrouter\.ai\/api|["']@google\/gen(?:ai|erative-ai)|This game has no AI service here/;
-const ONLINE_SAVES = /["']firebase\/(?:firestore|database)/;
+const ONLINE_SAVES = /["']firebase\/(?:firestore|database)|own\/firebase-compat\.js/;
+const GAME_SERVER = /own\/online-play\.js|["'](?:socket\.io-client|peerjs)["']|\bnew WebSocket\(/;
 const SECRET_KEY = /(["'`])(?:AIza[\w-]{35}|sk-(?:proj|ant|or|svcacct|admin)-[\w-]{20,}|sk-[A-Za-z0-9]{40,}|gsk_[A-Za-z0-9]{40,}|xai-[A-Za-z0-9]{60,}|hf_[A-Za-z0-9]{30,}|gh[pousr]_[A-Za-z0-9]{36,}|sk_live_[A-Za-z0-9]{20,})\1/g;
 
 function sentence(err) {
@@ -46,6 +47,7 @@ export async function takeGame({ text, files }, fallbackTitle) {
       hadKey && i18n.t('creator.key_removed'),
       site && i18n.t('creator.foreign_media', { site }),
       AI_SERVICE.test(bare) && i18n.t('creator.ai_service'),
+      GAME_SERVER.test(check.sanitizedHtml) && i18n.t('creator.own_server'),
       ONLINE_SAVES.test(check.sanitizedHtml) && i18n.t('creator.own_device')
     ].filter(Boolean);
     return { ok: true, html: check.sanitizedHtml, title: check.title, note: notes.slice(0, 2).join(' ') };

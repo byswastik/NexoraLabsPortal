@@ -698,7 +698,7 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
     importMap,
     // Built-in classic libraries (see shared/cdn-libraries.js) load from the portal's /vendor/ folder,
     // which the cartridge CSP allows; spell out the origin so the path never depends on the host page.
-    compiledHtml: doc.replace(/(["'])\/vendor\/classic\//g, (_m, q) => `${q}${portalOrigin}/vendor/classic/`)
+    compiledHtml: doc.replace(/(["'])\/vendor\/(classic|own)\//g, (_m, q, folder) => `${q}${portalOrigin}/vendor/${folder}/`)
   };
 }
 

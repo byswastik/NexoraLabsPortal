@@ -32,7 +32,59 @@ const CLASSIC_THREE_ADDONS = [
   'shaders\\/CopyShader', 'shaders\\/LuminosityHighPassShader'
 ];
 
+/**
+ * A library with one file: any address for it on the public CDNs leads there. `on` names its packages
+ * on npm, `dir` its folders on cdnjs, `major` the versions that fit; `file` its own name when the
+ * package holds other scripts too.
+ */
+const plain = (name, file, on, { dir = '', major = '[0-9]+', only = '[^"\'\\s?]*', extra = [] } = {}) => ({
+  name,
+  file: `/vendor/${file}`,
+  patterns: [
+    new RegExp(String.raw`${CDN_HOSTS}(?:${on})(?:@(?:${major})(?:\.[0-9x]+){0,2}(?:-[0-9A-Za-z.]+)?|@latest)?(?:\/${only}\.m?js|\/?)(?=["'])`, 'gi'),
+    ...(dir ? [new RegExp(String.raw`${CDNJS}(?:${dir})\/(?:r|v)?(?:${major})(?:\.[0-9]+){0,2}(?:-[0-9A-Za-z.]+)?\/${only}\.js`, 'gi')] : []),
+    ...extra.map((e) => new RegExp(String.raw`(?:https?:)?\/\/${e}(?=["'])`, 'gi'))
+  ]
+});
+
 export const VENDORED_CLASSIC_LIBRARIES = [
+  plain('p5.sound', 'classic/p5.sound.min.js', 'p5', { dir: 'p5\\.js', major: '1', only: '(?:lib\\/)?addons\\/p5\\.sound(?:\\.min)?' }),
+  plain('Motion', 'classic/framer-motion.min.js', 'framer-motion', { dir: 'framer-motion' }),
+  {
+    name: 'GSAP plugins',
+    file: '/vendor/classic/gsap/$1.min.js',
+    patterns: [new RegExp(String.raw`(?:${CDN_HOSTS}gsap(?:@3[0-9.]*|@latest)?\/dist|${CDNJS}gsap\/3(?:\.[0-9]+){1,2})\/(ScrollTrigger|Draggable|MotionPathPlugin|TextPlugin|Observer|EasePack|CustomEase|SplitText|Flip|Physics2DPlugin|InertiaPlugin)(?:\.min)?\.js`, 'gi')]
+  },
+  plain('nipplejs', 'classic/nipplejs.min.js', 'nipplejs', { dir: 'nipplejs' }),
+  plain('ZzFX', 'classic/zzfx.min.js', 'zzfx', { extra: ['cdn\\.jsdelivr\\.net\\/gh\\/KilledByAPixel\\/ZzFX(?:@[\\w.-]+)?\\/ZzFX[\\w.]*\\.js', 'killedbyapixel\\.github\\.io\\/ZzFX\\/ZzFX[\\w.]*\\.js'] }),
+  plain('jsfxr', 'classic/jsfxr.min.js', 'jsfxr', { dir: 'jsfxr', only: '(?:sfxr|jsfxr)(?:\\.min)?', extra: ['sfxr\\.me\\/sfxr\\.js'] }),
+  plain('planck.js', 'classic/planck.min.js', 'planck|planck-js', { dir: 'planck|planck-js' }),
+  plain('Box2D', 'classic/box2d.min.js', 'box2dweb', { dir: 'box2dweb' }),
+  plain('chess.js', 'classic/chess.min.js', 'chess\\.js', { dir: 'chess\\.js', major: '0' }),
+  plain('SweetAlert2', 'classic/sweetalert2.min.js', 'sweetalert2', { dir: 'limonte-sweetalert2|sweetalert2' }),
+  plain('A-Frame', 'classic/aframe.min.js', 'aframe', { dir: 'aframe', major: '1', extra: ['aframe\\.io\\/releases\\/1[0-9.]*\\/aframe(?:\\.min)?\\.js'] }),
+  plain('CreateJS', 'classic/createjs.min.js', 'createjs', { dir: 'createjs|EaselJS|TweenJS|SoundJS|PreloadJS', extra: ['code\\.createjs\\.com\\/(?:[0-9.]+\\/)?(?:createjs|easeljs|tweenjs|soundjs|preloadjs)[\\w.-]*\\.js'] }),
+  plain('Konva', 'classic/konva.min.js', 'konva', { dir: 'konva' }),
+  plain('Fabric.js', 'classic/fabric.min.js', 'fabric', { dir: 'fabric\\.js', major: '[1-5]' }),
+  plain('PathFinding.js', 'classic/pathfinding.min.js', 'pathfinding', { dir: 'pathfinding' }),
+  plain('EasyStar.js', 'classic/easystar.min.js', 'easystarjs', { dir: 'easystarjs' }),
+  plain('rot.js', 'classic/rot.min.js', 'rot-js', { dir: 'rot\\.js' }),
+  plain('LittleJS', 'classic/littlejs.min.js', 'littlejsengine', { major: '1', extra: ['cdn\\.jsdelivr\\.net\\/gh\\/KilledByAPixel\\/LittleJS(?:@[\\w.-]+)?\\/(?:dist|build)\\/littlejs(?:\\.min|\\.release)?\\.js'] }),
+  plain('Hammer.js', 'classic/hammer.min.js', 'hammerjs', { dir: 'hammer\\.js', extra: ['hammerjs\\.github\\.io\\/dist\\/hammer(?:\\.min)?\\.js'] }),
+  plain('Typed.js', 'classic/typed.min.js', 'typed\\.js', { dir: 'typed\\.js' }),
+  plain('D3', 'classic/d3.min.js', 'd3', { dir: 'd3', major: '[4-7]', extra: ['d3js\\.org\\/d3\\.v[4-7](?:\\.min)?\\.js'] }),
+  plain('Chart.js', 'classic/chart.min.js', 'chart\\.js', { dir: 'Chart\\.js', major: '[34]' }),
+  plain('Alpine.js', 'classic/alpine.min.js', 'alpinejs', { dir: 'alpinejs', major: '3' }),
+  plain('Preact hooks', 'classic/preact-hooks.min.js', 'preact', { major: '10', only: 'hooks\\/dist\\/hooks\\.umd(?:\\.min)?' }),
+  plain('Preact', 'classic/preact.min.js', 'preact', { dir: 'preact', major: '10', only: '(?:dist\\/)?preact(?:\\.min)?(?:\\.umd)?(?:\\.min)?' }),
+  plain('htm', 'classic/htm.min.js', 'htm', { dir: 'htm', only: '(?:dist\\/)?htm(?:\\.umd)?(?:\\.min)?' }),
+  plain('Babylon.js loaders', 'classic/babylon-loaders.min.js', 'babylonjs-loaders', { extra: ['(?:cdn|preview)\\.babylonjs\\.com\\/(?:v?[0-9.]+\\/)?loaders\\/babylonjs?\\.[\\w.]*\\.js'] }),
+  plain('Babylon.js GUI', 'classic/babylon-gui.min.js', 'babylonjs-gui', { extra: ['(?:cdn|preview)\\.babylonjs\\.com\\/(?:v?[0-9.]+\\/)?gui\\/babylon\\.gui(?:\\.min)?\\.js'] }),
+  plain('particles.js', 'classic/particles.min.js', 'particles\\.js', { dir: 'particles\\.js' }),
+  // Online services a game cannot reach: NexoraPlay's own files with the same calls, see public/vendor/own/
+  plain('Socket.IO', 'own/online-play.js', 'socket\\.io-client|peerjs', { dir: 'socket\\.io|peerjs', extra: ['cdn\\.socket\\.io\\/[\\w./-]*socket\\.io[\\w.-]*\\.js', '\\/?socket\\.io\\/socket\\.io\\.js'] }),
+  plain('Supabase', 'own/supabase.js', '@supabase\\/supabase-js', { major: '[12]' }),
+  { name: 'Firebase', file: '/vendor/own/firebase-compat.js', patterns: [/(?:https?:)?\/\/www\.gstatic\.com\/firebasejs\/(?:[0-9.]+\/firebase-app-compat|[0-8][0-9.]*\/firebase(?:-app)?)\.js/gi] },
   {
     name: 'Phaser 3',
     file: '/vendor/classic/phaser.min.js',
@@ -289,7 +341,7 @@ export const PORTAL_SDK_SHIMS = [
  * and the names of the libraries that were swapped (empty when nothing changed).
  */
 export function normalizeCdnLibraries(html, { drop = false } = {}) {
-  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
+  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
     return { html, swapped: [] };
   }
   const links = localizeLinks(html, { drop });

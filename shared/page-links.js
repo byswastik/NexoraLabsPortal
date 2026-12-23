@@ -12,6 +12,8 @@ const AWESOME = /font-?awesome|\/all(?:\.min)?\.css/i;
 /** Visitor counters and ad scripts: a game loses nothing without them. */
 const WATCHERS = /googletagmanager|google-analytics|googlesyndication|doubleclick|hotjar|clarity\.ms|plausible|posthog|sentry|cloudflareinsights|\/analytics|fundingchoices|connect\.facebook/i;
 
+const FIREBASE_PARTS = /\/firebasejs\/[0-9.]+\/firebase-(?!app\b)[a-z-]+\.js/i;
+
 /** `family=Orbitron:wght@400;900&family=VT323&display=swap` as `Orbitron|VT323`. */
 function families(query) {
   const names = [];
@@ -62,6 +64,8 @@ export function localizeLinks(html, { drop = false } = {}) {
       icons = true;
       return `<link rel="stylesheet" href="${ICON_SHEET}">`;
     }
+    // The older Firebase comes in many scripts; ours is one, and its first script already brings it
+    if (FIREBASE_PARTS.test(src)) return '';
     return drop && WATCHERS.test(src) ? '' : tag;
   });
   return { html: out, swapped: [...swapped] };

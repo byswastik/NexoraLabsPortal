@@ -55,6 +55,25 @@ export const GAME_MODULES = {
   p5: { name: 'p5.js', umd: '/vendor/classic/p5.min.js' },
   'matter-js': { name: 'Matter.js', umd: '/vendor/classic/matter.min.js' },
   howler: { name: 'Howler.js', umd: '/vendor/classic/howler.min.js' },
+  nipplejs: { name: 'nipplejs', umd: '/vendor/classic/nipplejs.min.js' },
+  planck: { name: 'planck.js', umd: '/vendor/classic/planck.min.js' },
+  'planck-js': { name: 'planck.js', same: 'planck', needs: ['planck'] },
+  'chess.js': { name: 'chess.js', esm: '/vendor/esm/chess.mjs' },
+  zzfx: { name: 'ZzFX', esm: '/vendor/esm/zzfx.mjs' },
+  d3: { name: 'D3', umd: '/vendor/classic/d3.min.js' },
+  'chart.js': { name: 'Chart.js', umd: '/vendor/classic/chart.min.js' },
+  'chart.js/auto': { name: 'Chart.js', same: 'chart.js', needs: ['chart.js'] },
+  konva: { name: 'Konva', umd: '/vendor/classic/konva.min.js' },
+  pathfinding: { name: 'PathFinding.js', umd: '/vendor/classic/pathfinding.min.js' },
+  easystarjs: { name: 'EasyStar.js', umd: '/vendor/classic/easystar.min.js', gives: 'EasyStar' },
+  'rot-js': { name: 'rot.js', umd: '/vendor/classic/rot.min.js' },
+  sweetalert2: { name: 'SweetAlert2', umd: '/vendor/classic/sweetalert2.min.js' },
+  preact: { name: 'Preact', umd: '/vendor/classic/preact.min.js' },
+  'preact/hooks': { name: 'Preact', umd: '/vendor/classic/preact-hooks.min.js', needs: ['preact'] },
+  htm: { name: 'htm', umd: '/vendor/classic/htm.min.js' },
+  'htm/preact': { name: 'htm', esm: '/vendor/own/htm-preact.mjs' },
+  'socket.io-client': { name: 'Socket.IO', umd: '/vendor/own/online-play.js', gives: 'io' },
+  peerjs: { name: 'PeerJS', umd: '/vendor/own/online-play.js', gives: 'Peer' },
   // Online services a game cannot reach from here. These are NexoraPlay's own files with the same calls:
   // what a game saves stays on the player's device, and an AI service says no.
   'firebase/app': { name: 'Firebase', esm: '/vendor/own/firebase-app.mjs' },
@@ -62,6 +81,7 @@ export const GAME_MODULES = {
   'firebase/firestore': { name: 'Firebase', esm: '/vendor/own/firebase-firestore.mjs' },
   'firebase/firestore/lite': { name: 'Firebase', same: 'firebase/firestore', needs: ['firebase/firestore'] },
   'firebase/database': { name: 'Firebase', esm: '/vendor/own/firebase-database.mjs' },
+  '@supabase/supabase-js': { name: 'Supabase', umd: '/vendor/own/supabase.js', gives: 'supabase' },
   '@google/genai': { name: 'Google Gen AI', esm: '/vendor/own/ai-kit.mjs' },
   ...Object.fromEntries(['@google/generative-ai', 'openai', '@anthropic-ai/sdk', 'groq-sdk'].map((name) => [name, { name: 'AI service', same: '@google/genai', needs: ['@google/genai'] }]))
 };
@@ -78,6 +98,7 @@ export function moduleForUrl(url) {
   if (CDNJS_THREE.test(url)) return 'three';
   const fire = FIREBASE.exec(url);
   if (fire) return GAME_MODULES[`firebase/${fire[1]}`] ? `firebase/${fire[1]}${fire[2] ? '/lite' : ''}` : '';
+  if (/^(?:https?:)?\/\/cdn\.socket\.io\/.*\.esm(?:\.min)?\.js$/i.test(url)) return 'socket.io-client';
   const m = CDN.exec(url);
   if (!m) return '';
   const [, pkg, version = '', rest = ''] = m;

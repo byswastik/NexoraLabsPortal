@@ -639,6 +639,7 @@ export default {
     "foreign_media": "This game loads pictures or sounds from {site}, and other sites are blocked here. Drop those files in together with the game.",
     "ai_service": "This game asks an AI service while it runs. That part does not work here.",
     "own_device": "What this game saves online stays on each player's own device here.",
+    "own_server": "This game wants its own server to play together online. That part does not work here.",
     "key_removed": "There was a secret key in the code. It is taken out: anyone who plays could have copied it.",
     "try_again": "A part needed to build this game did not load. Check your connection and try again.",
     "checking": "Checking your game…",

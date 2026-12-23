@@ -50,6 +50,33 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | classic/gsap.min.js | GSAP | 3.15.1 | GreenSock standard license (gsap.com/standard-license): free for use on any website; its notice stays in the file |
 | classic/anime.min.js | anime.js | 3.2.2 | MIT, Copyright Julian Garnier |
 | classic/seedrandom.min.js | seedrandom | 3.0.5 | MIT, Copyright David Bau |
+| classic/p5.sound.min.js | p5.sound | 1.11.13 | MIT, Copyright Processing Foundation and p5.sound contributors |
+| classic/gsap/*.min.js | GSAP plugins | 3.15.1 | GreenSock standard license, as GSAP itself |
+| classic/nipplejs.min.js | nipplejs | 0.10.2 | MIT, Copyright Yoann Moinet |
+| classic/zzfx.min.js, esm/zzfx.mjs | ZzFX | 1.4.0 | MIT, Copyright Frank Force |
+| classic/jsfxr.min.js | jsfxr | 1.4.1 | Unlicense (public domain), Eric Fredricksen and Chris McCormick |
+| classic/planck.min.js | planck.js | 1.5.1 | MIT, Copyright Ali Shakiba and Erin Catto |
+| classic/box2d.min.js | Box2DWeb | 2.1.0-b | Zlib, Copyright Erin Catto and Uli Hecht |
+| classic/chess.min.js, esm/chess.mjs | chess.js | 0.10.3, 1.4.0 | BSD-2-Clause, Copyright Jeff Hlywa |
+| classic/sweetalert2.min.js | SweetAlert2 | 11.22.0 | MIT, Copyright Tristan Edwards and Limon Monte |
+| classic/aframe.min.js | A-Frame | 1.7.1 | MIT, Copyright A-Frame authors |
+| classic/createjs.min.js | CreateJS | 1.0.0 | MIT, Copyright gskinner.com, inc. |
+| classic/konva.min.js | Konva | 9.3.22 | MIT, Copyright Anton Lavrenov and Eric Rowell |
+| classic/fabric.min.js | Fabric.js | 5.3.0 | MIT, Copyright Printio |
+| classic/pathfinding.min.js | PathFinding.js | 0.4.18 | MIT, Copyright Xueqiao Xu |
+| classic/easystar.min.js | EasyStar.js | 0.4.4 | MIT, Copyright Bryce Neal |
+| classic/rot.min.js | rot.js | 2.2.0 | BSD-3-Clause, Copyright Ondrej Zara |
+| classic/littlejs.min.js | LittleJS | 1.31.5 | MIT, Copyright Frank Force |
+| classic/hammer.min.js | Hammer.js | 2.0.10 | MIT, Copyright Jorik Tangelder |
+| classic/typed.min.js | Typed.js | 2.1.0 | MIT, Copyright Matt Boldt |
+| classic/d3.min.js | D3 | 7.9.0 | ISC, Copyright Mike Bostock |
+| classic/chart.min.js | Chart.js | 4.4.9 | MIT, Copyright Chart.js contributors |
+| classic/alpine.min.js | Alpine.js | 3.14.9 | MIT, Copyright Caleb Porzio and contributors |
+| classic/preact.min.js, classic/preact-hooks.min.js | Preact | 10.26.5 | MIT, Copyright Jason Miller |
+| classic/htm.min.js | htm | 3.1.1 | Apache-2.0, Copyright Google Inc. |
+| classic/babylon-loaders.min.js, classic/babylon-gui.min.js | Babylon.js loaders and GUI | 6.49.0 | Apache-2.0, Copyright Babylon.js contributors |
+| classic/particles.min.js | particles.js | 2.0.0 | MIT, Copyright Vincent Garreau |
+| own/*.js, own/*.mjs (firebase-app, firebase-firestore, firebase-database, firebase-compat.js, supabase.js, online-play.js, ai-kit, htm-preact) | NexoraPlay's own stand-ins for online services a game cannot reach: the same calls, no code of theirs |  | NexoraPlay |
 | classic/phaser.min.js | Phaser | 3.90.0 | MIT, Copyright Phaser Studio Inc. |
 | classic/p5.min.js | p5.js | 1.11.13 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
 | classic/matter.min.js | Matter.js | 0.20.0 | MIT, Copyright Liam Brummitt and contributors |

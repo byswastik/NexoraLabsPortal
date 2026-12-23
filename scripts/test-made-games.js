@@ -401,4 +401,26 @@ await check('Firebase from Google\'s address is our own copy, and keeps document
   }
 });
 
+await check('the older Firebase, as one script, talks to the same documents', async () => {
+  const world = { crypto, setTimeout, queueMicrotask, structuredClone, console };
+  world.globalThis = world;
+  const kept = new Map();
+  world.localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'public/vendor/own/firebase-compat.js'), 'utf8'), world);
+  const { firebase } = world;
+  firebase.initializeApp({});
+  const col = firebase.firestore().collection('scores');
+  for (const n of [1, 7, 4]) await col.add({ n });
+  const top = await col.orderBy('n', 'desc').limit(2).get();
+  assert.equal(top.docs.map((d) => d.data().n).join(), '7,4');
+  await top.docs[0].ref.update({ n: firebase.firestore.FieldValue.increment(2) });
+  assert.equal((await top.docs[0].ref.get()).data().n, 9);
+  const made = await firebase.database().ref('p').push({ n: 3 });
+  assert.equal((await firebase.database().ref(`p/${made.key}`).once('value')).val().n, 3);
+});
+
+await check('Supabase says the same as a script and in a built project', () => {
+  assert.ok(fs.readFileSync(path.join(root, 'public/vendor/own/supabase.js'), 'utf8').includes(SHIMS['@supabase/supabase-js'].code), 'run scripts/vendor-bundles.js again');
+});
+
 console.log(`\n${passed} made-game checks passed.`);

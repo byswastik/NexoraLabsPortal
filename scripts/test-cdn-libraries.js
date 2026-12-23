@@ -67,7 +67,21 @@ const classicCases = [
   ['https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js', '/vendor/classic/cannon.min.js'],
   ['https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js', '/vendor/classic/confetti.min.js'],
   ['https://code.jquery.com/jquery-3.6.0.min.js', '/vendor/classic/jquery.min.js'],
-  ['https://cdnjs.cloudflare.com/ajax/libs/simplex-noise/2.4.0/simplex-noise.min.js', '/vendor/classic/simplex-noise.js']
+  ['https://cdnjs.cloudflare.com/ajax/libs/simplex-noise/2.4.0/simplex-noise.min.js', '/vendor/classic/simplex-noise.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.4/addons/p5.sound.min.js', '/vendor/classic/p5.sound.min.js'],
+  ['https://cdn.jsdelivr.net/npm/nipplejs@0.10.1/dist/nipplejs.min.js', '/vendor/classic/nipplejs.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js', '/vendor/classic/chess.min.js'],
+  ['https://aframe.io/releases/1.5.0/aframe.min.js', '/vendor/classic/aframe.min.js'],
+  ['https://cdn.jsdelivr.net/npm/sweetalert2@11', '/vendor/classic/sweetalert2.min.js'],
+  ['https://unpkg.com/preact@10/hooks/dist/hooks.umd.js', '/vendor/classic/preact-hooks.min.js'],
+  ['https://unpkg.com/preact@10/dist/preact.umd.js', '/vendor/classic/preact.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js', '/vendor/classic/gsap/ScrollTrigger.min.js'],
+  ['https://cdn.babylonjs.com/gui/babylon.gui.min.js', '/vendor/classic/babylon-gui.min.js'],
+  ['https://cdn.socket.io/4.7.2/socket.io.min.js', '/vendor/own/online-play.js'],
+  ['https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js', '/vendor/own/online-play.js'],
+  ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', '/vendor/own/supabase.js'],
+  ['https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js', '/vendor/own/firebase-compat.js'],
+  ['https://www.gstatic.com/firebasejs/7.24.0/firebase.js', '/vendor/own/firebase-compat.js']
 ];
 
 check('classic script links point at /vendor/classic/', () => {
@@ -83,9 +97,8 @@ check('other majors and unknown files are left alone', () => {
   const untouched = [
     'https://cdn.jsdelivr.net/npm/phaser@2.6.2/build/phaser.min.js',
     'https://cdn.jsdelivr.net/npm/p5@2.0.0/lib/p5.min.js',
-    'https://cdn.jsdelivr.net/npm/p5@1.9.0/lib/addons/p5.sound.min.js',
     'https://example.com/phaser.min.js',
-    'https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js'
+    'https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js'
   ];
   for (const url of untouched) {
     const input = page(`<script src="${url}"></script>`);
@@ -154,7 +167,7 @@ check('every swapped file exists and carries a license notice', () => {
   for (const lib of VENDORED_CLASSIC_LIBRARIES) {
     const file = path.join(rootDir, 'public', lib.file);
     if (lib.file.includes('$1')) continue;
-    assert.ok(fs.statSync(file).size > (/seedrandom|stats/.test(file) ? 1_500 : 10_000), `${lib.file} present`);
+    assert.ok(fs.statSync(file).size > (/seedrandom|stats|zzfx|htm|hooks|own\//.test(file) ? 1_000 : 9_000), `${lib.file} present`);
     assert.ok(licenses.includes(path.basename(lib.file)), `${lib.file} listed in LICENSES.md`);
   }
   const orbit = fs.readFileSync(path.join(rootDir, 'public/vendor/OrbitControls.js'), 'utf8');

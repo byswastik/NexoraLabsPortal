@@ -635,6 +635,7 @@ export default {
     "foreign_media": "Dieses Spiel lädt Bilder oder Töne von {site}, und andere Seiten sind hier gesperrt. Zieh diese Dateien zusammen mit dem Spiel herein.",
     "ai_service": "Dieses Spiel fragt beim Spielen einen KI-Dienst. Dieser Teil geht hier nicht.",
     "own_device": "Was dieses Spiel online speichert, bleibt hier auf dem Gerät jedes Spielers.",
+    "own_server": "Dieses Spiel braucht einen eigenen Server, um online zusammen zu spielen. Dieser Teil geht hier nicht.",
     "key_removed": "Im Code stand ein geheimer Schlüssel. Er ist entfernt: Jeder, der spielt, hätte ihn kopieren können.",
     "try_again": "Ein Teil, der für den Bau dieses Spiels nötig ist, wurde nicht geladen. Prüfe deine Verbindung und versuch es noch einmal.",
     "checking": "Dein Spiel wird geprüft…",

@@ -633,6 +633,7 @@ export default {
     "foreign_media": "Bu oyun {site} adresinden resim ya da ses yüklüyor, ama başka siteler burada engelli. O dosyaları oyunla birlikte bırak.",
     "ai_service": "Bu oyun çalışırken bir yapay zekâ hizmetine soru soruyor. O kısım burada çalışmaz.",
     "own_device": "Bu oyunun çevrim içi kaydettikleri burada her oyuncunun kendi cihazında kalır.",
+    "own_server": "Bu oyun çevrim içi birlikte oynamak için kendi sunucusunu istiyor. O kısım burada çalışmaz.",
     "key_removed": "Kodda gizli bir anahtar vardı. Çıkarıldı: oynayan herkes onu kopyalayabilirdi.",
     "try_again": "Bu oyunu hazırlamak için gereken bir parça yüklenmedi. Bağlantını kontrol edip yeniden dene.",
     "checking": "Oyunun kontrol ediliyor…",

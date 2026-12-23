@@ -31,7 +31,7 @@ export function moduleAddresses(origin) {
  */
 export async function inlineClassicLibraries(html, origin) {
   const tagRe = /<script\b[^>]*\ssrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi;
-  const ours = (url) => /^\/(vendor\/classic|games\/shared)\/(?:[\w-]+\/)*[\w.-]+\.js$/.test(url.startsWith(origin) ? url.slice(origin.length) : url);
+  const ours = (url) => /^\/(vendor\/(?:classic|own)|games\/shared)\/(?:[\w-]+\/)*[\w.-]+\.js$/.test(url.startsWith(origin) ? url.slice(origin.length) : url);
   const urls = new Set([...html.matchAll(tagRe)].map((m) => m[1]).filter(ours));
   if (!urls.size) return html;
   const sources = new Map();
