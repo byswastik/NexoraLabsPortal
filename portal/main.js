@@ -759,7 +759,6 @@ function boot() {
 
   // Performance Prefetching: Pre-warm GamePlayer view & shared engine assets on card hover (120ms) or pointerdown (DEF-BOOT-09, DEF-39-07)
   let prefetchTimer = null;
-  const prefetchedGameAssets = new Set();
   const warmGameAssets = (card) => {
     if (!card || (navigator.connection && navigator.connection.saveData)) return;
     const gameRoute = ROUTES.find(r => r.path === '/game/:id');
@@ -776,24 +775,11 @@ function boot() {
     const pathname = rawUrl.split('?')[0].split('#')[0];
     const gameId = pathname.split('/').filter(Boolean).pop();
     if (!gameId) return;
-    for (const url of [
-      `/games/active/${gameId}/index.html`,
-      '/games/shared/nexora-sdk.js',
-      '/games/shared/nexora-engine.js'
-    ]) {
-      if (!prefetchedGameAssets.has(url)) {
-        prefetchedGameAssets.add(url);
-        if (typeof fetch === 'function') {
-          fetch(url, { credentials: 'same-origin' }).then((res) => res?.arrayBuffer?.()).catch(() => {});
-        }
-      }
-      if (!document.querySelector(`link[rel="prefetch"][href="${url}"]`)) {
-        const link = document.createElement('link');
-        link.rel = 'prefetch';
-        link.href = url;
-        document.head.appendChild(link);
-      }
-    }
+    // Once each, and given up when they hang: the cards themselves fetch ahead through the same list
+    import('./utils/prefetcher.js').then(({ Prefetcher }) => {
+      Prefetcher.prefetchGame(gameId);
+      ['lang', 'sdk', 'screens', 'feel'].forEach((name) => Prefetcher.enqueueUrl(`/games/shared/nexora-${name}.js`));
+    }).catch(() => {});
   };
 
   document.addEventListener('mouseover', (e) => {

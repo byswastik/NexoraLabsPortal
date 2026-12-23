@@ -70,8 +70,10 @@ export class Prefetcher {
   }
 
   static enqueuePrefetch(gameId) {
-    if (!gameId) return;
-    const url = `/games/active/${gameId}/index.html`;
+    if (gameId) this.enqueueUrl(`/games/active/${gameId}/index.html`);
+  }
+
+  static enqueueUrl(url) {
     if (!this.prefetchedUrls) this.prefetchedUrls = new Set();
     if (this.prefetchedUrls.has(url)) return;
     this.prefetchedUrls.add(url);
