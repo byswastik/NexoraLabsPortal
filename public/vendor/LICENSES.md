@@ -28,6 +28,8 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | classic/cannon.min.js | cannon.js | 0.6.2 | MIT, Copyright 2015 cannon.js Authors |
 | classic/jquery.min.js | jQuery | 3.7.1 | MIT, Copyright OpenJS Foundation and contributors |
 | classic/simplex-noise.js | simplex-noise | 2.4.0 | MIT, Copyright Jonas Wagner |
+| fonts/*.woff2 (Orbitron, Press Start 2P and 28 more, names in shared/game-fonts.js) | Google Fonts families, from the @fontsource packages | 5.3 | SIL Open Font License 1.1; Luckiest Guy and Permanent Marker Apache 2.0; Copyright their authors |
+| fonts/fa-*.woff2, fonts/fa-icons.json | Font Awesome Free | 7.3.1 | Icons CC BY 4.0, fonts SIL OFL 1.1, code MIT, Copyright Fonticons, Inc. |
 | maker/babel.min.js | Babel (standalone) | 8.1.9 | MIT, Copyright Sebastian McKenzie and contributors |
 | maker/tailwind/… | Tailwind CSS | 4.3.5 | MIT, Copyright Tailwind Labs, Inc. |
 | maker/lucide-icons.json | Lucide icons (drawings only) | 1.96.0 | ISC, Copyright Lucide Contributors; some from Feather, MIT, Copyright Cole Bemis |

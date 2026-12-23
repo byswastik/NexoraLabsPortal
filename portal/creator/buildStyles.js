@@ -136,8 +136,10 @@ export function themeFrom(config) {
 
 export async function buildTailwind({ code, styles, config, v4, loadBabel }) {
   const { compile, theme, preflight } = await loadTailwind();
+  // Fonts from elsewhere are fetched later, see shared/page-links.js; the generator must not see them.
+  const fetched = [];
   const own = styles
-    .replace(/@import\s+(?:url\()?["'][^"']+["']\)?[^;]*;/g, '')
+    .replace(/@import\s+(?:url\(\s*)?["']?(?:[^"'();]|;[\d.])+["']?\s*\)?[^;]*;/g, (line) => { if (/\/\//.test(line)) fetched.push(line); return ''; })
     .replace(/@tailwind\s+[\w-]+\s*;/g, '')
     .replace(/@(?:config|plugin|source)\s+[^;]+;/g, '');
   const extra = config ? themeFrom(await readConfig(config, loadBabel)) : '';
@@ -155,5 +157,5 @@ export async function buildTailwind({ code, styles, config, v4, loadBabel }) {
     built = await make(false).catch(() => { throw new GameProblem('try_again'); });
   }
   const names = new Set(code.split(/[\s"'`<>=\\]+/).concat(code.split(/[\s"'`<>=\\;,{}()]+/)).filter((n) => n && n.length < 120 && /^[!@*\-a-z[]/.test(n)));
-  return built.build([...names]).replace(/^\s*\n/gm, '').trim();
+  return `${fetched.join('\n')}\n${built.build([...names]).replace(/^\s*\n/gm, '')}`.trim();
 }

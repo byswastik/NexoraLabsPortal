@@ -18,6 +18,16 @@ const from = path.resolve(process.argv[2] || '.');
 const vendor = path.join(root, 'public/vendor');
 const pkg = (name, file) => path.join(from, `x-${name}`, 'package', file);
 
+/** Fonts AI tools like to give a game, Latin letters only. `wght` files hold every weight. */
+const FONTS = {
+  'Press Start 2P': [400], VT323: [400], Bangers: [400], 'Luckiest Guy': [400], Rajdhani: [500, 700], Audiowide: [400], 'Russo One': [400],
+  Bungee: [400], Poppins: [400, 600, 800], 'Share Tech Mono': [400], Silkscreen: [400, 700], Creepster: [400], 'Permanent Marker': [400],
+  Righteous: [400], 'Lilita One': [400], Orbitron: 'wght', Fredoka: 'wght', 'Exo 2': 'wght', Inter: 'wght', Roboto: 'wght', Montserrat: 'wght',
+  Nunito: 'wght', 'Space Grotesk': 'wght', 'Pixelify Sans': 'wght', Cinzel: 'wght', 'Baloo 2': 'wght', 'JetBrains Mono': 'wght',
+  Oswald: 'wght', Outfit: 'wght', Quicksand: 'wght'
+};
+const slug = (name) => name.toLowerCase().replace(/ /g, '-');
+
 const FILES = {
   'classic/three-r128.min.js': pkg('three-0.128.0', 'build/three.min.js'),
   'classic/three-r159.min.js': pkg('three-0.159.0', 'build/three.min.js'),
@@ -123,3 +133,29 @@ const out = {
 };
 fs.writeFileSync(path.join(root, 'shared/umd-exports.js'), `/** Written by scripts/vendor-libraries.js: what each older-style library offers by name. */\nexport const UMD_EXPORTS = ${JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.join(' ')])), null, 2)};\n`);
 console.log(Object.entries(out).map(([k, v]) => `${k}: ${v.length}`).join(', '), `| ${Object.keys(icons).length} icons, ${Object.keys(FILES).length} files, add-ons: ${[...addons].join(' ')}`);
+
+// Fonts and the Font Awesome icons, see portal/cartridge/libraryLoader.js
+fs.mkdirSync(path.join(vendor, 'fonts'), { recursive: true });
+const fonts = {};
+for (const [name, weights] of Object.entries(FONTS)) {
+  const id = slug(name);
+  if (weights === 'wght') {
+    const file = `${id}.woff2`;
+    fs.copyFileSync(path.join(from, `x-_fontsource-variable_${id}`, 'package/files', `${id}-latin-wght-normal.woff2`), path.join(vendor, 'fonts', file));
+    const range = /font-weight:\s*(\d+ \d+)/.exec(fs.readFileSync(path.join(from, `x-_fontsource-variable_${id}`, 'package/index.css'), 'utf8'))[1];
+    fonts[name] = [[range, file]];
+  } else {
+    fonts[name] = weights.map((w) => {
+      const file = weights.length > 1 ? `${id}-${w}.woff2` : `${id}.woff2`;
+      fs.copyFileSync(path.join(from, `x-_fontsource_${id}`, 'package/files', `${id}-latin-${w}-normal.woff2`), path.join(vendor, 'fonts', file));
+      return [String(w), file];
+    });
+  }
+}
+const awesome = path.join(from, 'x-_fortawesome_fontawesome-free/package');
+for (const [file, to] of [['fa-solid-900', 'fa-solid'], ['fa-regular-400', 'fa-regular'], ['fa-brands-400', 'fa-brands']]) fs.copyFileSync(path.join(awesome, 'webfonts', `${file}.woff2`), path.join(vendor, 'fonts', `${to}.woff2`));
+const glyphs = {};
+for (const m of fs.readFileSync(path.join(awesome, 'css/all.css'), 'utf8').matchAll(/((?:\.fa-[\w-]+,?\s*)+)\{\s*--fa:\s*"\\?([^"]+)"/g)) for (const c of m[1].matchAll(/\.fa-([\w-]+)/g)) glyphs[c[1]] = m[2];
+fs.writeFileSync(path.join(vendor, 'fonts/fa-icons.json'), JSON.stringify(glyphs));
+fs.writeFileSync(path.join(root, 'shared/game-fonts.js'), `/** Written by scripts/vendor-libraries.js: the fonts in public/vendor/fonts/, as [weights, file]. */\nexport const GAME_FONTS = ${JSON.stringify(fonts).replace(/\]\],/g, ']],\n  ')};\n`);
+console.log(`${Object.keys(fonts).length} fonts, ${Object.keys(glyphs).length} icon names`);

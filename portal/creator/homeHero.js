@@ -81,6 +81,7 @@ async function ingest(input, router, setStatus) {
       html: game.html,
       source: 'home-drop'
     });
+    if (game.note) showToast(game.note);
     const path = `/cartridge/${encodeURIComponent(saved.id)}`;
     if (router?.navigateTo) router.navigateTo(path);
     else window.location.href = path;

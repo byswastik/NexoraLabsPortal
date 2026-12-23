@@ -10,11 +10,13 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { prepareGame, readFiles } from '../portal/creator/prepareGame.js';
 import { loadBabel, loadIcons } from '../portal/creator/buildGame.js';
+import { SHIMS } from '../portal/creator/buildShims.js';
 import { loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
 import { nameFromFile } from '../portal/creator/takeGame.js';
 import { STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
 import { compileSandboxedCartridge } from '../portal/cartridge/cartridgeValidator.js';
-import { inlineModules } from '../portal/cartridge/libraryLoader.js';
+import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
+import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
 import { GAME_MODULES } from '../shared/game-modules.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -75,6 +77,7 @@ export default function SnakeRush() {
 }` });
   assert.equal(title, 'Snake Rush');
   assert.match(html, /\.p-4 \{/);
+  assert.match(html, /\.rounded-lg \{/, 'the card brings its own look');
   assert.match(html, /import \* as \w+ from "react"/);
   assert.match(html, /"Play":\[\[/);
   assert.match(html, /"Github":\[\[/, 'an icon that no longer exists gets a drawing too');
@@ -87,6 +90,15 @@ await check('a component without its import lines or its export', async () => {
   const { html } = await prepareGame({ text: 'const Tile = ({ n }) => <b>{n}</b>;\nconst MemoryGame = () => {\n  const [n, setN] = useState(0);\n  return <button onClick={() => setN(n + 1)}><Tile n={n} /></button>;\n};' });
   assert.match(html, /exports\.default = /);
   assert.match(html, /require\("react"\)/);
+});
+
+await check('class names given later win, as with tailwind-merge', () => {
+  const module = { exports: {} };
+  new Function('module', 'exports', SHIMS.clsx.code)(module, module.exports);
+  const { cn, clsx } = module.exports;
+  assert.equal(cn('bg-white p-6 text-sm text-slate-950 rounded-lg', { 'bg-white/5': true, hidden: false }, 'text-white'), 'p-6 text-sm rounded-lg bg-white/5 text-white');
+  assert.equal(cn('hover:bg-red-500 border border-white/10', 'bg-blue-500 border-red-500'), 'hover:bg-red-500 border bg-blue-500 border-red-500');
+  assert.equal(clsx('a', ['b', { c: 1, d: 0 }]), 'a b c');
 });
 
 await check('a page with Babel, Tailwind and Lucide from a CDN', async () => {
@@ -199,6 +211,28 @@ await check('modules come with everything they import, and nothing else', async 
     globalThis.fetch = real;
   }
   for (const [name, m] of Object.entries(GAME_MODULES)) if (!m.same) assert.ok(fs.existsSync(path.join(root, 'public', m.esm || m.umd)), name);
+});
+
+await check('fonts, icons and counters from other sites: ours, or gone', async () => {
+  const head = `<link rel="preconnect" href="https://fonts.gstatic.com"><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nobody+Knows&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"><script async src="https://www.googletagmanager.com/gtag/js?id=G"></script><style>@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&display=swap'); b { color: red }</style>`;
+  const page = PAGE.replace('<canvas>', '<i class="fas fa-star"></i><canvas>').replace('</head>', `${head}</head>`);
+  assert.deepEqual({ ...validateEdgeCartridgeHtml(page), html: 0, sanitizedHtml: 0 }.error ?? null, null, 'the server takes it');
+  const compiled = compileSandboxedCartridge(page, { portalOrigin: 'https://x.example' }).compiledHtml;
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const file = path.join(root, 'public', new URL(url).pathname);
+    const body = fs.readFileSync(file);
+    return { ok: true, text: async () => body.toString(), arrayBuffer: async () => body.buffer.slice(body.byteOffset, body.byteOffset + body.length) };
+  };
+  try {
+    const html = await inlineFonts(compiled, 'https://x.example');
+    assert.match(html, /@font-face\{font-family:"Press Start 2P";font-weight:400;src:url\(data:font\/woff2;base64,/);
+    assert.match(html, /<style>@font-face\{font-family:"Orbitron";font-weight:400 900/);
+    assert.match(html, /\.fa-star::before\{content:"\\f005"\}/);
+    assert.ok(!/googletagmanager|fonts\.googleapis|cdnjs|gstatic|Nobody/.test(html));
+  } finally {
+    globalThis.fetch = real;
+  }
 });
 
 console.log('The frame a made game runs in');

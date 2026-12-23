@@ -362,9 +362,9 @@ async function run() {
       await page.click('#byog-hero-paste button[type="submit"]');
       await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
       await inFrame().locator('canvas').first().waitFor({ timeout: 12000 }).catch(() => { throw new Error(`no canvas: ${said(from)}`); });
-      const look = await inFrame().locator('#score').evaluate((e) => ({ pos: getComputedStyle(e).position, size: getComputedStyle(e).fontSize, body: getComputedStyle(document.body).backgroundColor }));
+      const look = await inFrame().locator('#score').evaluate((e) => ({ pos: getComputedStyle(e).position, size: getComputedStyle(e).fontSize, body: getComputedStyle(document.body).backgroundColor, font: document.fonts.check("24px 'Press Start 2P'") && [...document.fonts].some((f) => f.family.includes('Press Start') && f.status === 'loaded'), icon: getComputedStyle(e.querySelector('i'), '::before').content.length }));
       await shot(page, 'private-play-chat');
-      expect(look.pos === 'fixed' && look.size === '24px' && look.body === 'rgb(6, 40, 61)', JSON.stringify(look));
+      expect(look.pos === 'fixed' && look.size === '24px' && look.body === 'rgb(6, 40, 61)' && look.font && look.icon === 3, JSON.stringify(look));
       return JSON.stringify(look);
     });
 

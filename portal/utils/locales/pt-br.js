@@ -632,6 +632,7 @@ export default {
     "code_broken": "O código falha na linha {line}. Talvez tenha sido cortado: peça o arquivo completo à sua IA de novo.",
     "bad_zip": "Não foi possível abrir este .zip. Descompacte e solte os arquivos.",
     "too_big": "É demais para um jogo só. Tire o que o jogo não precisa.",
+    "foreign_media": "Este jogo carrega imagens ou sons de {site}, e outros sites são bloqueados aqui. Solte esses arquivos junto com o jogo.",
     "try_again": "Uma parte necessária para montar este jogo não carregou. Verifique sua conexão e tente de novo.",
     "checking": "Verificando o seu jogo…",
     "prompt_copied": "Prompt copiado. Cole na sua ferramenta de IA e adicione sua ideia no final.",

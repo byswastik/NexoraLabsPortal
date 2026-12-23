@@ -6,8 +6,8 @@
  *  - Strips <base>, <meta http-equiv="refresh">, untrusted CSP metas, and conflicting importmaps.
  *  - Injects strict Air-Gapped <meta http-equiv="Content-Security-Policy"> blocking all external
  *    network exfiltration, forms, frames, and objects while allowing local /vendor/ ESM & WASM.
- *  - Injects local offline <script type="importmap"> mapping Three.js, GLTFLoader, PixiJS v8,
- *    and single-threaded Rapier 3D/2D to `${portalOrigin}/vendor/*`.
+ *  - Injects a local <script type="importmap"> for the libraries in shared/game-modules.js.
+ *  - Gives the frame a localStorage of its own (browserStandIns.js), kept per game by the page.
  *  - Injects PostMessage control bridge relaying parent touch, gamepad, and mute signals
  *    strictly without exposing parent DOM or storage.
  *  - Implements Tier 1 (< 1,800-char #cart=<deflate-base64url>) & Tier 2 (/api/cart) share protocol.
@@ -15,7 +15,7 @@
 
 import { normalizeCdnLibraries } from '../../shared/cdn-libraries.js';
 import { STAND_INS_SCRIPT } from './browserStandIns.js';
-import { inlineClassicLibraries, inlineModules, moduleAddresses } from './libraryLoader.js';
+import { inlineClassicLibraries, inlineFonts, inlineModules, moduleAddresses } from './libraryLoader.js';
 
 export const MAX_CARTRIDGE_BYTES = 512 * 1024;
 export const TIER1_HASH_MAX_CHARS = 1800;
@@ -530,48 +530,70 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     } else if (type === 'NEXORA_CARTRIDGE_CAPTURE_THUMB') {
       requestAnimationFrame(function () {
         try {
-          var canvas = document.querySelector('canvas');
-          if (!canvas || !(canvas.width > 0) || !(canvas.height > 0)) return;
-          // Draw the frame at cover size, then measure how much of it is more than one flat
-          // colour, so the portal can keep the most telling frame instead of the latest one.
-          var maxWidth = 480;
-          var w = Math.min(maxWidth, canvas.width);
-          var h = Math.max(1, Math.round(canvas.height * (w / canvas.width)));
-          var source = canvas;
-          var detail = -1;
-          try {
-            var scaled = document.createElement('canvas');
-            scaled.width = w;
-            scaled.height = h;
-            var sctx = scaled.getContext('2d');
-            sctx.drawImage(canvas, 0, 0, w, h);
-            var px = sctx.getImageData(0, 0, w, h).data;
-            var buckets = {};
-            var samples = 0;
-            var best = 0;
-            for (var p = 0; p < px.length; p += 4 * 29) {
-              var key = (px[p] >> 5) * 64 + (px[p + 1] >> 5) * 8 + (px[p + 2] >> 5);
-              var n = (buckets[key] || 0) + 1;
-              buckets[key] = n;
-              if (n > best) best = n;
-              samples++;
-            }
-            detail = samples > 0 ? 1 - best / samples : 0;
-            if (detail < 0.004) return;
-            source = scaled;
-          } catch (_) { source = canvas; }
-          var dataUrl = '';
-          try { dataUrl = source.toDataURL('image/webp', 0.78); } catch (_) {}
-          if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
-            try { dataUrl = source.toDataURL('image/jpeg', 0.8); } catch (_) {}
-          }
-          if (dataUrl && dataUrl.length > 256) {
-            window.parent.postMessage({ type: 'NEXORA_CARTRIDGE_THUMB', payload: { dataUrl: dataUrl, detail: detail } }, '*');
-          }
+          var canvas = biggestCanvas();
+          if (canvas) sendPicture(canvas, canvas.width, canvas.height); else drawPage();
         } catch (_) {}
       });
     }
   });
+
+  // The canvas the game is played on, or null when the page itself is the game.
+  function biggestCanvas() {
+    var best = null, size = innerWidth * innerHeight * 0.15;
+    Array.prototype.forEach.call(document.querySelectorAll('canvas'), function (c) {
+      var r = c.getBoundingClientRect();
+      if (c.width > 0 && c.height > 0 && r.width * r.height > size) { best = c; size = r.width * r.height; }
+    });
+    return best;
+  }
+
+  // Draws the frame at cover size and measures how much of it is more than one flat colour, so the
+  // portal can keep the most telling frame instead of the latest one.
+  function sendPicture(picture, width, height) {
+    var w = Math.min(480, width);
+    var h = Math.max(1, Math.round(height * (w / width)));
+    var scaled = document.createElement('canvas');
+    scaled.width = w;
+    scaled.height = h;
+    var sctx = scaled.getContext('2d');
+    var back = [document.body, document.documentElement].map(function (el) { return getComputedStyle(el).backgroundColor; }).filter(function (c) { return !/^rgba\(.*, 0\)$|transparent/.test(c); })[0];
+    sctx.fillStyle = back || '#ffffff';
+    sctx.fillRect(0, 0, w, h);
+    sctx.drawImage(picture, 0, 0, w, h);
+    var px = sctx.getImageData(0, 0, w, h).data;
+    var buckets = {};
+    var samples = 0;
+    var best = 0;
+    for (var p = 0; p < px.length; p += 4 * 29) {
+      var key = (px[p] >> 5) * 64 + (px[p + 1] >> 5) * 8 + (px[p + 2] >> 5);
+      var n = (buckets[key] || 0) + 1;
+      buckets[key] = n;
+      if (n > best) best = n;
+      samples++;
+    }
+    var detail = samples > 0 ? 1 - best / samples : 0;
+    if (detail < 0.004) return;
+    var dataUrl = '';
+    try { dataUrl = scaled.toDataURL('image/webp', 0.78); } catch (_) {}
+    if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
+      try { dataUrl = scaled.toDataURL('image/jpeg', 0.8); } catch (_) {}
+    }
+    if (dataUrl && dataUrl.length > 256) {
+      window.parent.postMessage({ type: 'NEXORA_CARTRIDGE_THUMB', payload: { dataUrl: dataUrl, detail: detail } }, '*');
+    }
+  }
+
+  // Many games are made of buttons and boxes instead of a canvas. Their picture is the page itself,
+  // drawn once more as an image; everything it needs is already written into it.
+  function drawPage() {
+    var copy = document.documentElement.cloneNode(true);
+    Array.prototype.forEach.call(copy.querySelectorAll('script,iframe,video,audio,link,#nexora-note'), function (el) { el.remove(); });
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + innerWidth + '" height="' + innerHeight + '"><foreignObject width="100%" height="100%">' + new XMLSerializer().serializeToString(copy) + '</foreignObject></svg>';
+    if (svg.length > 3000000) return;
+    var image = new Image();
+    image.onload = function () { try { sendPicture(image, innerWidth, innerHeight); } catch (_) {} };
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
 
   var notifyReady = function () {
     try {
@@ -688,7 +710,7 @@ export async function resolveCartridgeLibraries(compiledHtml, portalOrigin) {
   if (typeof fetch !== 'function') return compiledHtml;
   const origin = normalizePortalOrigin(portalOrigin);
   // Modules first: a classic library written into the page may hold a module's name by chance.
-  return inlineClassicLibraries(await inlineModules(compiledHtml, origin), origin);
+  return inlineClassicLibraries(await inlineModules(await inlineFonts(compiledHtml, origin), origin), origin);
 }
 
 /**

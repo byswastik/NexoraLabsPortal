@@ -1,0 +1,78 @@
+/**
+ * Links a made game's page has to other sites. Nothing outside loads in a game's frame, and the
+ * server refuses a page that still asks for it, so before anything else looks at a game:
+ * fonts and Font Awesome icons point at NexoraPlay's own copies, the rest is taken out.
+ */
+export const FONT_SHEET = '/vendor/fonts/fonts.css';
+export const ICON_SHEET = '/vendor/fonts/icons.css';
+
+const GOOGLE_FONTS = /^(?:https?:)?\/\/fonts\.(?:googleapis|bunny)\.(?:com|net)\/css2?\?([^"'\s)]+)/i;
+const AWESOME = /font-?awesome|\/all(?:\.min)?\.css/i;
+/** Visitor counters and ad scripts: a game loses nothing without them. */
+const WATCHERS = /googletagmanager|google-analytics|googlesyndication|doubleclick|hotjar|clarity\.ms|plausible|posthog|sentry|cloudflareinsights|\/analytics|fundingchoices|connect\.facebook/i;
+
+/** `family=Orbitron:wght@400;900&family=VT323&display=swap` as `Orbitron|VT323`. */
+function families(query) {
+  const names = [];
+  for (const m of query.replace(/&amp;/g, '&').matchAll(/(?:^|&)family=([^&]+)/g)) {
+    for (const one of decodeURIComponent(m[1].replace(/\+/g, ' ')).split('|')) {
+      const name = one.split(':')[0].replace(/[^\w -]/g, '').trim();
+      if (name && !names.includes(name)) names.push(name);
+    }
+  }
+  return names;
+}
+const fontSheet = (names) => `${FONT_SHEET}?family=${names.map((n) => encodeURIComponent(n)).join('|')}`;
+
+const attr = (tag, name) => new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag)?.slice(1).find((v) => v !== undefined) || '';
+
+export function localizeLinks(html) {
+  const swapped = new Set();
+  let icons = false;
+  let out = html.replace(/<link\b[^>]*>/gi, (tag) => {
+    const href = attr(tag, 'href').trim();
+    if (!/^(?:https?:)?\/\//i.test(href)) return tag;
+    const google = GOOGLE_FONTS.exec(href);
+    if (google) {
+      if (/\b(?:preload|preconnect|dns-prefetch)\b/i.test(attr(tag, 'rel'))) return '';
+      const names = families(google[1]);
+      swapped.add('Google Fonts');
+      return names.length ? `<link rel="stylesheet" href="${fontSheet(names)}">` : '';
+    }
+    if (AWESOME.test(href) && /stylesheet/i.test(attr(tag, 'rel') || 'stylesheet')) {
+      swapped.add('Font Awesome');
+      if (icons) return '';
+      icons = true;
+      return `<link rel="stylesheet" href="${ICON_SHEET}">`;
+    }
+    return '';
+  });
+  out = out.replace(/@import\s+(?:url\(\s*)?["']?((?:https?:)?\/\/[^"'\s;)]+(?:;[\d.;]+)*[^"'\s;)]*)["']?\s*\)?[^;<]*;?/gi, (all, url) => {
+    const google = GOOGLE_FONTS.exec(url);
+    if (!google) return AWESOME.test(url) ? `@import url("${ICON_SHEET}");` : '';
+    const names = families(google[1]);
+    swapped.add('Google Fonts');
+    return names.length ? `@import url("${fontSheet(names)}");` : '';
+  });
+  out = out.replace(/<script\b[^>]*\bsrc\s*=\s*["']((?:https?:)?\/\/[^"']+)["'][^>]*>\s*<\/script>/gi, (tag, src) => {
+    if (/font-?awesome/i.test(src)) {
+      swapped.add('Font Awesome');
+      if (icons) return '';
+      icons = true;
+      return `<link rel="stylesheet" href="${ICON_SHEET}">`;
+    }
+    return WATCHERS.test(src) ? '' : tag;
+  });
+  return { html: out, swapped: [...swapped] };
+}
+
+/** Scripts from other sites that are still in the page: the game cannot run without what they bring. */
+export function foreignScripts(html) {
+  return [...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']((?:https?:)?\/\/[^"']+)["']/gi)].map((m) => m[1]);
+}
+
+/** The site a picture or a sound is fetched from, when a game keeps them elsewhere. */
+export function foreignMedia(html) {
+  const m = /["'(`](?:https?:)?\/\/([\w.-]+)\/[^"'()`\s]*\.(?:png|jpe?g|gif|webp|svg|mp3|ogg|wav|m4a|glb|gltf)\b/i.exec(html);
+  return m && !/w3\.org$/i.test(m[1]) ? m[1] : '';
+}

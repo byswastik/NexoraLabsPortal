@@ -182,7 +182,10 @@ async function bundle(project, entry, { mount = false } = {}) {
   };
 
   const shim = async (name) => {
-    if (!done.has(name)) await add({ name, text: SHIMS[name].code, ready: true });
+    if (!done.has(name)) {
+      project.sources.push(SHIMS[name].code); // its class names need styles too
+      await add({ name, text: SHIMS[name].code, ready: true });
+    }
     return name;
   };
 
@@ -386,7 +389,7 @@ async function fromPage(project, file) {
   html = html.replace(/<(?!script|\/)[a-z][^>]*>/gi, (tag) => project.withAssets(tag, dir));
 
   const head = [];
-  const styles = await finishStyles(project, `${html}\n${late.join('\n')}\n${project.sources.join('\n')}`, { hasTailwind, v4 });
+  const styles = await finishStyles(project, `${html}\n${late.join('\n')}`, { hasTailwind, v4 });
   if (styles) head.push(styles);
   if (late.length) html = /<\/body\s*>/i.test(html) ? html.replace(/<\/body\s*>/i, (end) => `${late.join('\n')}\n${end}`) : `${html}\n${late.join('\n')}`;
   if (lucide) {
@@ -414,7 +417,7 @@ async function finishStyles(project, code, { hasTailwind, v4 = false }) {
   if (!tailwind) return own.trim() ? `<style>\n${own.replace(/<\/style/gi, '<\\/style')}\n</style>` : '';
   let config = project.config;
   for (const f of project.files.values()) if (/(?:^|\/)tailwind\.config\.\w+$/i.test(f.name)) config += `\n${f.text}`;
-  const css = await buildTailwind({ code, styles: own, config, v4: v4 || /@import\s+["']tailwindcss/.test(own), loadBabel });
+  const css = await buildTailwind({ code: [code, ...project.sources].join('\n'), styles: own, config, v4: v4 || /@import\s+["']tailwindcss/.test(own), loadBabel });
   return `<style>\n${css.replace(/<\/style/gi, '<\\/style')}\n</style>`;
 }
 

@@ -361,7 +361,7 @@ export class CartridgeStudioModal {
         source: 'html-drop'
       });
       await this.refreshData();
-      showToast(st('added', { title: saved.title }));
+      showToast(game.note || st('added', { title: saved.title }));
       this._launchCartridge(saved.id);
     } catch (err) {
       this._setStatus(err?.message || st('add_failed'), 'error');

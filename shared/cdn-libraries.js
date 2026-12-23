@@ -19,6 +19,7 @@
  */
 
 import { normalizeModules } from './game-modules.js';
+import { localizeLinks } from './page-links.js';
 
 const CDN_HOSTS = String.raw`(?:https?:)?\/\/(?:(?:cdn|fastly)\.jsdelivr\.net\/npm|unpkg\.com|esm\.sh|cdn\.skypack\.dev|ga\.jspm\.io\/npm:)\/?`;
 const CDNJS = String.raw`(?:https?:)?\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/`;
@@ -207,12 +208,13 @@ export const PORTAL_SDK_SHIMS = [
  * and the names of the libraries that were swapped (empty when nothing changed).
  */
 export function normalizeCdnLibraries(html) {
-  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com)/i.test(html)) {
+  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
     return { html, swapped: [] };
   }
-  const modules = normalizeModules(html);
+  const links = localizeLinks(html);
+  const modules = normalizeModules(links.html);
   let out = modules.html;
-  const swapped = modules.swapped;
+  const swapped = [...links.swapped, ...modules.swapped];
   for (const lib of [...VENDORED_CLASSIC_LIBRARIES, ...PORTAL_SDK_SHIMS]) {
     for (const re of lib.patterns) {
       re.lastIndex = 0;

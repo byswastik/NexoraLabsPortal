@@ -636,6 +636,7 @@ export default {
     "code_broken": "The code does not add up at line {line}. It may have been cut off: ask your AI tool for the complete file again.",
     "bad_zip": "This .zip could not be opened. Unpack it and drop the files.",
     "too_big": "That is too much for one game. Leave out what the game does not need.",
+    "foreign_media": "This game loads pictures or sounds from {site}, and other sites are blocked here. Drop those files in together with the game.",
     "try_again": "A part needed to build this game did not load. Check your connection and try again.",
     "checking": "Checking your game…",
     "prompt_copied": "Prompt copied. Paste it into your AI tool and add your idea at the end.",

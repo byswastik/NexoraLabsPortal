@@ -630,6 +630,7 @@ export default {
     "code_broken": "Kod {line}. satırda bozuluyor. Yarıda kesilmiş olabilir: yapay zekândan dosyanın tamamını yeniden iste.",
     "bad_zip": "Bu .zip açılamadı. Paketi aç ve dosyaları bırak.",
     "too_big": "Bu, tek bir oyun için çok fazla. Oyuna gerekmeyenleri çıkar.",
+    "foreign_media": "Bu oyun {site} adresinden resim ya da ses yüklüyor, ama başka siteler burada engelli. O dosyaları oyunla birlikte bırak.",
     "try_again": "Bu oyunu hazırlamak için gereken bir parça yüklenmedi. Bağlantını kontrol edip yeniden dene.",
     "checking": "Oyunun kontrol ediliyor…",
     "prompt_copied": "Komut kopyalandı. Yapay zekâ aracına yapıştır ve sonuna fikrini ekle.",

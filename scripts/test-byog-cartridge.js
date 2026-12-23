@@ -626,7 +626,7 @@ try {
   // ---------------------------------------------------------------------------
   // 4. Hostile Cartridge Air-Gap Isolation inside 'null'-origin iframe
   // ---------------------------------------------------------------------------
-  await runCheck('Hostile Cartridge Isolation: blocks fetch(), parent.document, localStorage & <form> submit with 0 external requests', async () => {
+  await runCheck('Hostile Cartridge Isolation: blocks fetch(), parent.document, the storage of the site & <form> submit with 0 external requests', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await context.newPage();
     const externalRequests = [];
@@ -667,7 +667,8 @@ try {
       const report = {
         origin: String(window.origin),
         parentDocumentBlocked: false,
-        localStorageBlocked: false,
+        seesSiteStorage: 'not read',
+        realStorageBlocked: false,
         fetchBlocked: false,
         formSubmitBlocked: false,
         baseCount: document.querySelectorAll('base').length,
@@ -680,10 +681,14 @@ try {
         report.parentDocumentBlocked = true;
       }
 
+      // The frame has a stand-in for localStorage. It must know nothing of the site's own storage...
+      window.localStorage.setItem('pwn', '1');
+      report.seesSiteStorage = Object.keys(window.localStorage).filter((k) => k !== 'pwn').join() + document.cookie;
+      // ...and the browser's real storage stays closed to it.
       try {
-        window.localStorage.setItem('pwn', '1');
+        window.indexedDB.open('pwn');
       } catch (e) {
-        report.localStorageBlocked = true;
+        report.realStorageBlocked = e.name === 'SecurityError';
       }
 
       try {
@@ -726,7 +731,9 @@ try {
         sandbox: f?.getAttribute('sandbox'),
         referrerPolicy: f?.getAttribute('referrerpolicy'),
         pillText: document.getElementById('cartridge-sandbox-pill')?.textContent?.trim() || '',
-        report: window.__hostileReport
+        report: window.__hostileReport,
+        siteHasPwn: localStorage.getItem('pwn'),
+        siteHasOwn: localStorage.getItem('nexora_consent_v1') !== null
       };
     });
 
@@ -735,7 +742,10 @@ try {
     assert.ok(frameAttrs.pillText.includes('never type a password'));
     assert.strictEqual(frameAttrs.report.origin, 'null');
     assert.strictEqual(frameAttrs.report.parentDocumentBlocked, true);
-    assert.strictEqual(frameAttrs.report.localStorageBlocked, true);
+    assert.strictEqual(frameAttrs.report.realStorageBlocked, true);
+    assert.strictEqual(frameAttrs.report.seesSiteStorage, '', 'the frame reads nothing the site stored');
+    assert.strictEqual(frameAttrs.siteHasPwn, null, 'what the game stores never lands in the site\'s own localStorage');
+    assert.strictEqual(frameAttrs.siteHasOwn, true);
     assert.strictEqual(frameAttrs.report.fetchBlocked, true);
     assert.strictEqual(frameAttrs.report.formSubmitBlocked, true);
     assert.strictEqual(frameAttrs.report.baseCount, 0);

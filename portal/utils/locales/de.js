@@ -632,6 +632,7 @@ export default {
     "code_broken": "Der Code geht in Zeile {line} nicht auf. Vielleicht wurde er abgeschnitten: Lass dir von deiner KI die ganze Datei noch einmal geben.",
     "bad_zip": "Diese .zip lässt sich nicht öffnen. Entpacke sie und zieh die Dateien herein.",
     "too_big": "Das ist zu viel für ein Spiel. Lass weg, was das Spiel nicht braucht.",
+    "foreign_media": "Dieses Spiel lädt Bilder oder Töne von {site}, und andere Seiten sind hier gesperrt. Zieh diese Dateien zusammen mit dem Spiel herein.",
     "try_again": "Ein Teil, der für den Bau dieses Spiels nötig ist, wurde nicht geladen. Prüfe deine Verbindung und versuch es noch einmal.",
     "checking": "Dein Spiel wird geprüft…",
     "prompt_copied": "Prompt kopiert. Füge ihn in dein KI-Tool ein und hänge deine Idee an.",

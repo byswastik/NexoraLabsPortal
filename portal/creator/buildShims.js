@@ -9,7 +9,7 @@ const ICONS=__ICONS__;
 
 const UI = `
 const{createElement:h,forwardRef}=require("react");
-const join=(...a)=>a.filter(Boolean).join(" ");
+const{twMerge:join}=require("clsx");
 const part=(tag,look)=>forwardRef(({className,...p},ref)=>h(tag,{ref,className:join(look,className),...p}));
 const SIZES={default:"h-10 px-4 py-2",sm:"h-9 px-3 text-sm",lg:"h-11 px-8",icon:"h-10 w-10"};
 const LOOKS={default:"bg-slate-900 text-white hover:bg-slate-800",destructive:"bg-red-600 text-white hover:bg-red-500",outline:"border border-slate-300 bg-transparent hover:bg-slate-100 hover:text-slate-900",secondary:"bg-slate-100 text-slate-900 hover:bg-slate-200",ghost:"hover:bg-slate-100 hover:text-slate-900",link:"text-slate-900 underline-offset-4 hover:underline"};
@@ -57,7 +57,11 @@ el.replaceWith(svg);
   clsx: { code: `
 const flat=(a)=>a.flatMap((x)=>!x?[]:Array.isArray(x)?flat(x):typeof x==="object"?Object.keys(x).filter((k)=>x[k]):[String(x)]);
 const clsx=(...a)=>flat(a).join(" ");
-module.exports=Object.assign(clsx,{default:clsx,clsx,cn:clsx,twMerge:clsx,twJoin:clsx,__esModule:true});
+const what=(c)=>{const at=c.lastIndexOf(":")+1,n=c.slice(at).replace(/^[!-]/,"");
+const g=/^text-(xs|sm|base|lg|\\d?xl)$/.test(n)?"size":/^text-(left|center|right|justify)$/.test(n)?"align":/^border(-[\\dxytrbl]+)?$/.test(n)?"w"+n.replace(/-\\d+$/,""):/^(bg|text|border|rounded|shadow|font|h|w|p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|leading|tracking|z|opacity|size|min-h|min-w|max-w|max-h)(-|$)/.exec(n)?.[1];
+return g?c.slice(0,at)+g:/^(flex|inline-flex|grid|block|inline-block|inline|hidden)$/.test(n)?c.slice(0,at)+"display":c;};
+const twMerge=(...a)=>{const seen=new Set();return clsx(...a).split(/\\s+/).reverse().filter((c)=>{const w=what(c);if(seen.has(w))return false;seen.add(w);return true;}).reverse().join(" ");};
+module.exports=Object.assign(clsx,{default:clsx,clsx,cn:twMerge,twMerge,twJoin:clsx,__esModule:true});
 ` },
   'class-variance-authority': { code: `
 exports.cva=(base,{variants={},defaultVariants={},compoundVariants=[]}={})=>(props={})=>{
@@ -70,3 +74,4 @@ return[base,...Object.keys(variants).map((k)=>variants[k][pick[k]]),...compoundV
   }
 };
 for (const same of ['classnames', 'tailwind-merge']) SHIMS[same] = SHIMS.clsx;
+

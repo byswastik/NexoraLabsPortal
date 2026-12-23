@@ -5,6 +5,8 @@
  */
 import { GAME_MODULES } from '../../shared/game-modules.js';
 import { UMD_EXPORTS } from '../../shared/umd-exports.js';
+import { GAME_FONTS } from '../../shared/game-fonts.js';
+import { FONT_SHEET, ICON_SHEET } from '../../shared/page-links.js';
 
 const inScript = (text) => text.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
 
@@ -38,6 +40,66 @@ export async function inlineClassicLibraries(html, origin) {
     if (text !== null) sources.set(url, inScript(text));
   }));
   return html.replace(tagRe, (tag, url) => (sources.has(url) ? `<script>${sources.get(url)}</script>` : tag));
+}
+
+async function readData(url, type) {
+  try {
+    const res = await fetch(url, { credentials: 'same-origin' });
+    if (!res.ok) return '';
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return `data:${type};base64,${btoa(bin)}`;
+  } catch (_) {
+    return '';
+  }
+}
+
+const FONT_NAMES = new Map(Object.keys(GAME_FONTS).map((n) => [n.toLowerCase(), n]).concat([['fredoka one', 'Fredoka'], ['roboto flex', 'Roboto'], ['inter tight', 'Inter'], ['nunito sans', 'Nunito']]));
+
+/** The rules for the fonts a page asked for, each file written in. A font we do not keep is left out. */
+async function fontRules(query, origin) {
+  const rules = await Promise.all(query.split('|').map(async (raw) => {
+    let asked = raw;
+    try { asked = decodeURIComponent(raw); } catch (_) { return ''; }
+    const ours = FONT_NAMES.get(asked.toLowerCase());
+    if (!ours) return '';
+    return (await Promise.all(GAME_FONTS[ours].map(async ([weight, file]) => {
+      const data = await readData(`${origin}/vendor/fonts/${file}`, 'font/woff2');
+      return data ? `@font-face{font-family:"${asked.replace(/["\\<]/g, '')}";font-weight:${weight};src:url(${data}) format("woff2")}` : '';
+    }))).join('');
+  }));
+  return rules.join('\n');
+}
+
+const ICON_LOOK = `.fa,.fas,.far,.fab,.fa-solid,.fa-regular,.fa-brands{font-family:"Font Awesome 6 Free";font-weight:900;font-style:normal;font-variant:normal;line-height:1;display:inline-block;text-rendering:auto;-webkit-font-smoothing:antialiased}
+.far,.fa-regular{font-weight:400}.fab,.fa-brands{font-family:"Font Awesome 6 Brands";font-weight:400}
+.fa-xs{font-size:.75em}.fa-sm{font-size:.875em}.fa-lg{font-size:1.25em}.fa-xl{font-size:1.5em}.fa-2xl{font-size:2em}.fa-fw{text-align:center;width:1.25em}
+.fa-rotate-90{transform:rotate(90deg)}.fa-rotate-180{transform:rotate(180deg)}.fa-rotate-270{transform:rotate(270deg)}.fa-flip-horizontal{transform:scaleX(-1)}
+@keyframes fa-spin{to{transform:rotate(360deg)}}@keyframes fa-beat{0%,90%{transform:scale(1)}45%{transform:scale(1.25)}}@keyframes fa-bounce{0%,60%,100%{transform:none}30%{transform:translateY(-.5em)}}
+.fa-spin{animation:fa-spin 2s linear infinite}.fa-pulse{animation:fa-spin 1s steps(8) infinite}.fa-beat{animation:fa-beat 1s ease-in-out infinite}.fa-bounce{animation:fa-bounce 1s ease infinite}
+${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `.fa-${n}x{font-size:${n}em}`).join('')}`;
+
+/** Font Awesome's look with only the icons the page names, wherever in its code it names them. */
+async function iconRules(html, origin) {
+  const names = JSON.parse(await read(`${origin}/vendor/fonts/fa-icons.json`) || '{}');
+  const used = [...new Set([...html.matchAll(/\bfa-([a-z0-9]+(?:-[a-z0-9]+)*)/g)].map((m) => m[1]))].filter((n) => Object.prototype.hasOwnProperty.call(names, n));
+  if (!used.length) return '';
+  const files = [['"Font Awesome 6 Free";font-weight:900', 'fa-solid', true], ['"Font Awesome 6 Free";font-weight:400', 'fa-regular', /\bfar\b|fa-regular/.test(html)], ['"Font Awesome 6 Brands"', 'fa-brands', /\bfab\b|fa-brands/.test(html)]];
+  const faces = await Promise.all(files.filter((f) => f[2]).map(async ([look, file]) => `@font-face{font-family:${look};src:url(${await readData(`${origin}/vendor/fonts/${file}.woff2`, 'font/woff2')}) format("woff2")}`));
+  return `${faces.join('')}\n${ICON_LOOK}\n${used.map((n) => `.fa-${n}::before{content:"\\${names[n]}"}`).join('')}`;
+}
+
+/** Puts the fonts and icons a page asked for into it, see shared/page-links.js for how it asks. */
+export async function inlineFonts(html, origin) {
+  const sheet = `(?:${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})?(${FONT_SHEET.replace('.', '\\.')}\\?family=([^"')\\s>]*)|${ICON_SHEET.replace('.', '\\.')})`;
+  const tags = new RegExp(`<link\\b[^>]*href="${sheet}"[^>]*>`, 'g');
+  const imports = new RegExp(`@import url\\("${sheet}"\\);`, 'g');
+  const rules = new Map();
+  for (const re of [tags, imports]) for (const m of html.matchAll(re)) rules.set(m[1], m[2]);
+  if (!rules.size) return html;
+  await Promise.all([...rules].map(async ([key, query]) => rules.set(key, await (query === undefined ? iconRules(html, origin) : fontRules(query, origin)))));
+  return html.replace(tags, (all, key) => (rules.get(key) ? `<style>${rules.get(key)}</style>` : '')).replace(imports, (all, key) => rules.get(key) || '');
 }
 
 /** An older-style library as a module: its own scope, its needs handed in, its names handed out. */

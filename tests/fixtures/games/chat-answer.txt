@@ -6,6 +6,10 @@ Sure! Here's a complete **Bubble Pop** game. Save it as `index.html` and open it
 <head>
 <meta charset="UTF-8">
 <title>Bubble Pop</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0000000000"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 tailwind.config = { theme: { extend: { colors: { sea: { 500: '#0ea5b7', 900: '#06283d' } } } } }
@@ -13,7 +17,7 @@ tailwind.config = { theme: { extend: { colors: { sea: { 500: '#0ea5b7', 900: '#0
 <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
 </head>
 <body class="m-0 overflow-hidden bg-sea-900">
-<div id="score" class="fixed left-4 top-4 rounded-full bg-sea-500 bg-opacity-80 px-5 py-2 text-2xl font-bold text-white">0</div>
+<div id="score" class="fixed left-4 top-4 rounded-full bg-sea-500 bg-opacity-80 px-5 py-2 text-2xl text-white" style="font-family: 'Press Start 2P', cursive"><i class="fas fa-star"></i> <span id="count">0</span></div>
 <script>
 let bubbles = [], popped = 0;
 function setup() {
@@ -30,7 +34,7 @@ function draw() {
 }
 function mousePressed() {
   bubbles = bubbles.filter((b) => dist(mouseX, mouseY, b.x, b.y) > b.r || (popped++, false));
-  document.getElementById('score').textContent = popped;
+  document.getElementById('count').textContent = popped;
 }
 </script>
 </body>
