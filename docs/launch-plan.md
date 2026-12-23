@@ -18,7 +18,8 @@ promise is "your AI made a game, give it a home in ten seconds."
 
 - True: upload, play offline, publish without an account, edit and delete later from the same
   browser, gallery, creator pages, likes, daily boards, challenge links, chess and
-  any turn-based AI game played with a friend by link (no account, no server), remixes, weekly themes, a
+  any turn-based AI game played with a friend by link (no account, no server), crews (up to 30 friends
+  with their own table for the game of the day), following makers, remixes, weekly themes, a
   ranking of the AI tools by real plays, news for makers since their last visit, common game libraries
   working without a network, game sandboxing, moderation with reports and blocking.
 - Not there yet: accounts that move between devices (the creator key is per browser, with a
@@ -44,6 +45,8 @@ The only goal for the first month is 100 games published by people who are not y
 3. Every new creator gets a personal thank-you and a challenge link to their own game.
 4. Start a chess game by link with ten friends. Every move they send back is a link to the site, so
    the game itself brings people in.
+   Start a crew too (home page, "Play with friends") and send its link to a group chat: friends come
+   back daily to beat each other, which no advert can do.
 5. Watch what breaks. Fix the top problem each week before adding anything new.
 
 ## Signals that it is working (check weekly)
