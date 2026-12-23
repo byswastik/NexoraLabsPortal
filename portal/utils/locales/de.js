@@ -866,6 +866,7 @@ export default {
     "key_replace_confirm": "Dieser Browser hat schon einen Ersteller-Schlüssel. Durch den aus der Sicherung ersetzen? Mit dem aktuellen Schlüssel gemachte Spiele bleiben online, lassen sich aber nur mit ihm bearbeiten.",
     "key_restored": "Schlüssel wiederhergestellt",
     "mg_failed": "Deine Spiele konnten nicht geladen werden",
+    "mg_taken_down": "Ein Moderator hat entfernt: {games}. Es hat gegen die Regeln für Spiele auf NexoraPlay verstoßen.",
     "mg_empty_title": "Noch keine veröffentlichten Spiele",
     "mg_empty_body": "Zieh ein Spiel auf die Startseite, spiel es und tippe auf Veröffentlichen.",
     "mg_public_page": "Deine öffentliche Seite ansehen",

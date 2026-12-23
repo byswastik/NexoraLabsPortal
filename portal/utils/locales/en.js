@@ -870,6 +870,7 @@ export default {
     "key_replace_confirm": "This browser already has a creator key. Replace it with the one in the backup? Games made with the current key stay online, but you can only edit them with that key.",
     "key_restored": "Key restored",
     "mg_failed": "Your games could not load",
+    "mg_taken_down": "A moderator took this down: {games}. It broke the rules for games on NexoraPlay.",
     "mg_empty_title": "No published games yet",
     "mg_empty_body": "Drop a game on the home page, play it, then press Publish.",
     "mg_public_page": "See your public page",

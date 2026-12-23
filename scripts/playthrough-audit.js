@@ -1671,7 +1671,15 @@ async function run() {
       await shot(page, 'admin-removed');
       const more = await post('Another', html('Another'));
       expect(more.status === 403, `a blocked maker still publishes: ${more.status}`);
-      return 'looked up, two presses to remove, maker blocked';
+      const mine = await page.evaluate((k) => { const had = localStorage.getItem('nexora_creator_key_v1'); localStorage.setItem('nexora_creator_key_v1', k); return had; }, creatorKey);
+      try {
+        await page.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });
+        await page.locator('.mygames-gone-note', { hasText: 'Bad Game' }).waitFor({ timeout: 8000 });
+        await shot(page, 'my-games-taken-down');
+      } finally {
+        await page.evaluate((k) => (k ? localStorage.setItem('nexora_creator_key_v1', k) : localStorage.removeItem('nexora_creator_key_v1')), mine);
+      }
+      return 'looked up, two presses to remove, maker blocked and told';
     });
 
     await step('A game drawn at one size is shown whole on a computer, and a small one larger', async () => {

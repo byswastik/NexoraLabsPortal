@@ -866,6 +866,7 @@ export default {
     "key_replace_confirm": "Este navegador já tem uma chave de criador. Trocar pela da cópia? Os jogos feitos com a chave atual continuam no ar, mas só podem ser editados com ela.",
     "key_restored": "Chave restaurada",
     "mg_failed": "Não foi possível carregar seus jogos",
+    "mg_taken_down": "Um moderador tirou do ar: {games}. Não seguia as regras para jogos do NexoraPlay.",
     "mg_empty_title": "Nenhum jogo publicado ainda",
     "mg_empty_body": "Solte um jogo na página inicial, jogue e toque em Publicar.",
     "mg_public_page": "Ver sua página pública",

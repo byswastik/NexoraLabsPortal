@@ -866,6 +866,7 @@ export default {
     "key_replace_confirm": "Ce navigateur a déjà une clé de créateur. La remplacer par celle de la copie ? Les jeux faits avec la clé actuelle restent en ligne, mais tu ne pourras les modifier qu'avec elle.",
     "key_restored": "Clé restaurée",
     "mg_failed": "Impossible de charger tes jeux",
+    "mg_taken_down": "Un modérateur a retiré : {games}. Cela ne respectait pas les règles des jeux sur NexoraPlay.",
     "mg_empty_title": "Aucun jeu publié pour l'instant",
     "mg_empty_body": "Dépose un jeu sur l'accueil, joue-y, puis appuie sur Publier.",
     "mg_public_page": "Voir ta page publique",

@@ -530,7 +530,12 @@ async function handleMine(context) {
     .prepare(`SELECT ${SINGLE_GAME_COLUMNS}, (SELECT COUNT(*) FROM games r WHERE r.remix_of = games.id AND r.visibility = 'listed' AND r.status = 'active') AS remixed FROM games WHERE creator_key_hash = ? AND status = 'active' ORDER BY updated_at DESC LIMIT ?`)
     .bind(identity.keyHash, MAX_GAMES_PER_CREATOR)
     .all();
-  return jsonResponse({ ok: true, creatorId: identity.creatorId, games: (res?.results || []).map((row) => ({ ...publicGame(row), remixed: Number(row.remixed) || 0 })) });
+  // Whoever made a game that was taken down is told, instead of finding it gone
+  const gone = await db
+    .prepare("SELECT title FROM games WHERE creator_key_hash = ? AND status = 'removed' ORDER BY updated_at DESC LIMIT 20")
+    .bind(identity.keyHash)
+    .all();
+  return jsonResponse({ ok: true, creatorId: identity.creatorId, takenDown: (gone?.results || []).map((r) => r.title), games: (res?.results || []).map((row) => ({ ...publicGame(row), remixed: Number(row.remixed) || 0 })) });
 }
 
 /* ------------------------------------------------------------------ one game */

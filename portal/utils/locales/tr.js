@@ -864,6 +864,7 @@ export default {
     "key_replace_confirm": "Bu tarayıcıda zaten bir yapımcı anahtarı var. Yedektekiyle değiştirilsin mi? Mevcut anahtarla yapılan oyunlar yayında kalır ama yalnızca o anahtarla düzenlenebilir.",
     "key_restored": "Anahtar geri yüklendi",
     "mg_failed": "Oyunların yüklenemedi",
+    "mg_taken_down": "Bir moderatör şunu kaldırdı: {games}. NexoraPlay'in oyun kurallarına uymuyordu.",
     "mg_empty_title": "Henüz yayınlanan oyun yok",
     "mg_empty_body": "Ana sayfaya bir oyun bırak, oyna, sonra Yayınla'ya bas.",
     "mg_public_page": "Herkese açık sayfanı gör",

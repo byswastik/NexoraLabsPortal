@@ -301,6 +301,7 @@ await check('a blocked maker publishes nothing more, and a file taken down does 
   await adminCall('POST', ['games', id], { action: 'remove' });
   got = (await find(id)).games[0];
   assert.equal(got.removed, true);
+  assert.deepEqual((await call('POST', ['mine'], { creatorKey: KEY_A })).json.takenDown, ['Bad one'], 'its maker is told');
   const again = await publish({ title: 'New name' }, { ip: nextIp() });
   assert.equal(again.res.status, 403);
   assert.match(again.json.error, /took this game down/);

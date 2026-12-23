@@ -144,8 +144,13 @@ export class MyGamesView {
     }
     const games = Array.isArray(res.games) ? res.games : [];
     this._published = new Set(games.map(g => g.id));
+    const gone = Array.isArray(res.takenDown) ? res.takenDown : [];
+    const goneNote = gone.length
+      ? `<p class="glass-panel mygames-gone-note" role="note">${escapeHtml(pt('mg_taken_down', { games: gone.join(', ') }))}</p>`
+      : '';
     if (games.length === 0) {
       target.innerHTML = `
+        ${goneNote}
         <div class="glass-panel empty-state-panel" data-empty>
           <h2 class="player-section-subhead">${escapeHtml(pt('mg_empty_title'))}</h2>
           <p class="player-sheet-body">${escapeHtml(pt('mg_empty_body'))}</p>
@@ -156,6 +161,7 @@ export class MyGamesView {
     // A quiet nudge, never a badge or a count on the card: sharing a prompt is optional.
     const withoutPrompt = games.filter(g => !g.hasPrompt).length;
     target.innerHTML = `
+      ${goneNote}
       ${withoutPrompt ? `<p class="creator-sheet-fineprint mygames-prompt-note">${escapeHtml(pt('mg_prompt_note', { count: withoutPrompt }))}</p>` : ''}
       <div class="ugc-grid">${games.map(g => renderCreatorGameCard(g, { showState: true, pickNote: true })).join('')}</div>
     `;
