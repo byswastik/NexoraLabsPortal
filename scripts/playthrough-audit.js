@@ -1876,8 +1876,9 @@ async function run() {
         const inGame = p.url();
         const workerCut = await p.evaluate(() => fetch(`/no-such-page-${Date.now()}`, { headers: { Accept: 'text/html' } }).then((r) => r.text()).then((t) => t.includes('offline-game'), () => true));
         expect(workerCut, 'the worker still has a line while the browser is offline');
-        await p.goto(`${HERE}/ar/explore`, { waitUntil: 'domcontentloaded' });
-        await p.waitForTimeout(700);
+        // Firefox also reports the worker's own failed look at the network here; what is on the page counts
+        await p.goto(`${HERE}/ar/explore`, { waitUntil: 'domcontentloaded' }).catch((err) => { if (ENGINE !== 'firefox') throw err; });
+        await p.waitForTimeout(ENGINE === 'firefox' ? 2500 : 700);
         await shot(p, 'phone-offline-ar');
         expect(await p.locator('html[lang="ar"] #offline-game').count() === 1, `a page never visited does not open the Arabic offline page: ${(await p.locator('body').innerText()).slice(0, 80)}`);
         await p.locator('#stage').dispatchEvent('pointerdown');
