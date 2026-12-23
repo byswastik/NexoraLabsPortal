@@ -696,6 +696,9 @@ export default {
     "copy": "Bağlantıyı kopyala"
   },
   "cplay": {
+    "outside_title": "Oyun başka bir siteden dosya yüklüyor",
+    "outside_body": "{host} adresindeki resimler veya sesler dışarıda kalır: Buradaki bir oyun yalnızca yanında getirdiğini kullanabilir. Dosyaları oyunun klasörüne koyup klasörün tamamını ekle ya da yapay zekândan bunları kodla çizmesini iste.",
+    "outside_prompt": "Oyunum başka sitelerden dosya yüklüyor ve çalıştığı yerde bu engelli:\n\n{error}\n\nOyunu internetten hiçbir şeye ihtiyaç duymayacak şekilde değiştir: resimleri canvas veya SVG ile çiz, sesleri Web Audio API ile üret ve bana düzeltilmiş dosyanın tamamını ver.",
     "problem_title": "Oyun bir hata veriyor",
     "problem_copy": "Yapay zekân için kopyala",
     "problem_copied": "Kopyalandı. Yapay zekânın oyunu yaptığı sohbete yapıştır.",

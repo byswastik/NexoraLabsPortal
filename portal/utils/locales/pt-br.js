@@ -698,6 +698,9 @@ export default {
     "copy": "Copiar o link"
   },
   "cplay": {
+    "outside_title": "O jogo carrega arquivos de outro site",
+    "outside_body": "Imagens ou sons de {host} ficam de fora: aqui um jogo só pode usar o que traz consigo. Coloque os arquivos na pasta do jogo e adicione a pasta inteira, ou peça à sua IA para desenhá-los com código.",
+    "outside_prompt": "Meu jogo carrega arquivos de outros sites, e onde ele roda isso é bloqueado:\n\n{error}\n\nMude o jogo para não precisar de nada da internet: desenhe as imagens com canvas ou SVG, crie os sons com a Web Audio API e me dê o arquivo completo corrigido.",
     "problem_title": "O jogo dá um erro",
     "problem_copy": "Copiar para a sua IA",
     "problem_copied": "Copiado. Cole no chat em que sua IA fez o jogo.",

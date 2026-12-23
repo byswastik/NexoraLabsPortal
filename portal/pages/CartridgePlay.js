@@ -562,6 +562,10 @@ export class CartridgePlayView {
         this._showProblem(data.payload);
         return;
       }
+      if (data.type === 'NEXORA_CARTRIDGE_OUTSIDE') {
+        this._showOutside(data.payload?.urls);
+        return;
+      }
       if (data.type === 'NEXORA_CARTRIDGE_SIZE') {
         this._fitGame(stageContainer, data.payload);
         return;
@@ -619,7 +623,7 @@ export class CartridgePlayView {
     if (game) this._initCreatorGame(game);
     this._initPublishButtons();
     document.getElementById('cartridge-problem-btn')?.addEventListener('click', async () => {
-      const copied = await copyText(cp('problem_prompt', { error: this._problem || '' }));
+      const copied = await copyText(cp(this._outside ? 'outside_prompt' : 'problem_prompt', { error: this._problem || '' }));
       showToast(copied ? cp('problem_copied') : i18n.t('cpub.prompt_copy_failed'));
     });
 
@@ -1288,11 +1292,24 @@ export class CartridgePlayView {
     const text = message.slice(0, 300) + (known ? `\n${code}` : '');
     // A browser without 3D graphics makes the same noise, and there the game is not to blame
     setTimeout(() => {
-      if (this._no3d || !panel.isConnected) return;
+      if (this._no3d || this._outside || !panel.isConnected) return;
       this._problem = text;
       document.getElementById('cartridge-problem-text').textContent = message.slice(0, 300);
       panel.classList.remove('hidden');
     }, 900);
+  }
+
+  /** Files the game wanted from other sites: said before any error, which often only follows from them. */
+  _showOutside(urls) {
+    const panel = document.getElementById('cartridge-problem');
+    const list = (Array.isArray(urls) ? urls : []).filter((u) => typeof u === 'string' && /^https?:\/\//.test(u)).map((u) => u.slice(0, 200)).slice(0, 8);
+    if (!panel || !list.length) return;
+    this._outside = true;
+    this._problem = list.join('\n');
+    const host = list[0].split('/')[2].replace(/^www\./, '');
+    panel.querySelector('h2').textContent = cp('outside_title');
+    document.getElementById('cartridge-problem-text').textContent = cp('outside_body', { host });
+    panel.classList.remove('hidden');
   }
 
   destroy() {

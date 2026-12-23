@@ -702,6 +702,9 @@ export default {
     "copy": "Copy the link"
   },
   "cplay": {
+    "outside_title": "The game loads files from another site",
+    "outside_body": "Pictures or sounds from {host} stay out: a game here may only use what it brings along. Put the files into the game's folder and add the whole folder, or ask your AI to draw them in code.",
+    "outside_prompt": "My game loads files from other sites, and where it runs that is blocked:\n\n{error}\n\nPlease change it so it needs nothing from the internet: draw the pictures with canvas or SVG, make the sounds with the Web Audio API, and give me the complete corrected file.",
     "problem_title": "The game reports an error",
     "problem_copy": "Copy it for your AI tool",
     "problem_copied": "Copied. Paste it into the chat where your AI made the game.",

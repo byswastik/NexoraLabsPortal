@@ -144,6 +144,17 @@ export const STAND_INS_SCRIPT = `<script>
     problem(why && why.message ? why.name + ': ' + why.message : why, 0);
   });
 
+  // Pictures and sounds from other sites are kept out. The game shows a hole there and says nothing.
+  var outside = [], outsideTimer = 0;
+  document.addEventListener('securitypolicyviolation', function (e) {
+    var url = String(e.blockedURI || '');
+    if (!/^https?:/.test(url) || !/^(img|media|connect|font|style|script)-src/.test(e.effectiveDirective || e.violatedDirective || '')) return;
+    if (/google-analytics|googletag|doubleclick|googlesyndication|plausible|posthog|sentry|clarity\.ms|hotjar|vercel-(insights|scripts)/.test(url)) return;
+    if (outside.indexOf(url) < 0 && outside.length < 8) outside.push(url.slice(0, 200));
+    clearTimeout(outsideTimer);
+    outsideTimer = setTimeout(function () { tell('NEXORA_CARTRIDGE_OUTSIDE', { urls: outside }); }, 700);
+  });
+
   var noteTimer = 0;
   function showNote(text) {
     text = String(text === undefined ? '' : text).trim().slice(0, 240);

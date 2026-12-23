@@ -1587,6 +1587,24 @@ setInterval(() => { document.getElementById('say').textContent = ctx ? ctx.state
       return 'sound made and sound played as a file';
     });
 
+    await step('A game that wants pictures from another site says so, and hands over what to ask the AI', async () => {
+      await pasteGame(page, `<!DOCTYPE html><html><head><title>Far Away</title></head><body><canvas id="c" width="500" height="300"></canvas><script>
+const sky = new Image(); sky.onload = () => document.getElementById('c').getContext('2d').drawImage(sky, 0, 0); sky.src = 'https://labs.example.com/assets/sky.png';
+fetch('https://labs.example.com/assets/level1.json').then((r) => r.json()).then((l) => { window.level = l; });
+</script></body></html>`);
+      await page.waitForSelector('#cartridge-problem:not(.hidden)', { timeout: 12000 });
+      await page.waitForTimeout(1500);
+      const panel = await page.locator('#cartridge-problem').innerText();
+      expect(panel.includes('loads files from another site') && panel.includes('labs.example.com'), `the page says: ${panel}`);
+      await page.locator('#cartridge-problem').scrollIntoViewIfNeeded();
+      await shot(page, 'outside-files');
+      await page.click('#cartridge-problem-btn');
+      await page.waitForTimeout(400);
+      const asked = await page.evaluate(() => navigator.clipboard.readText()).catch(() => '');
+      expect(asked.includes('https://labs.example.com/assets/sky.png') && asked.includes('level1.json'), `copied: ${asked.slice(0, 200)}`);
+      return 'both files named';
+    });
+
     await step('A made game can fill the screen, and its keys never move the page', async () => {
       await pasteGame(page, `<!DOCTYPE html><html><head><title>Wide Awake</title></head><body style="margin:0;background:#1d3557;color:#fff;font:20px sans-serif">
 <canvas id="c" width="700" height="360" style="background:#457b9d"></canvas><br><button id="big">Fullscreen</button> <b id="say"></b><script>
