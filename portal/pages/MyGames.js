@@ -10,6 +10,7 @@ import { listMyGames } from '../creator/gamesApi.js';
 import { renderCreatorGameCard, renderSavedGameCard } from '../creator/creatorCards.js';
 import { listCartridges } from '../cartridge/cartridgeVault.js';
 import { peekCreatorKey, restoreKeyBackup, getCreatorId } from '../creator/creatorIdentity.js';
+import { newsText, takeNews } from '../creator/makerNews.js';
 import { renderStarters } from '../creator/starters.js';
 import { i18n } from '../utils/i18n.js';
 
@@ -160,10 +161,12 @@ export class MyGamesView {
     }
     // A quiet nudge, never a badge or a count on the card: sharing a prompt is optional.
     const withoutPrompt = games.filter(g => !g.hasPrompt).length;
+    const news = takeNews(games);
     target.innerHTML = `
       ${goneNote}
+      ${news ? `<p class="maker-news maker-news--page"><span class="maker-news-text"><strong>${escapeHtml(pt('news_since'))}</strong> <bdi>${escapeHtml(newsText(news))}</bdi></span></p>` : ''}
       ${withoutPrompt ? `<p class="creator-sheet-fineprint mygames-prompt-note">${escapeHtml(pt('mg_prompt_note', { count: withoutPrompt }))}</p>` : ''}
-      <div class="ugc-grid">${games.map(g => renderCreatorGameCard(g, { showState: true, pickNote: true })).join('')}</div>
+      <div class="ugc-grid">${games.map(g => renderCreatorGameCard(g, { showState: true, pickNote: true, gained: news?.each[g.id] })).join('')}</div>
     `;
   }
 }

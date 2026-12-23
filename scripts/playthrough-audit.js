@@ -804,6 +804,31 @@ async function run() {
       return 'edit saved';
     });
 
+    await step('A maker who comes back reads what happened to their games', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      expect(await page.locator('.maker-news').count() === 0, 'news without anything new');
+      // As if the last visit was before the plays the games have now
+      await page.evaluate(() => {
+        const seen = JSON.parse(localStorage.getItem('nexora_maker_seen_v1'));
+        for (const g of Object.values(seen.games)) g.plays = 0;
+        localStorage.setItem('nexora_maker_seen_v1', JSON.stringify(seen));
+        localStorage.setItem('nexora_maker_latest_v1', JSON.stringify({ at: 0, games: {} }));
+      });
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.waitForSelector('a.maker-news', { timeout: 8000 });
+      await shot(page, 'maker-news');
+      const line = await textOf(page, 'a.maker-news');
+      expect(/since your last visit.*\d+ plays?/i.test(line), `the line says: ${line}`);
+      await page.click('a.maker-news');
+      await page.waitForSelector('.maker-news--page', { timeout: 8000 });
+      const cards = await page.locator('#mygames-results').innerText();
+      expect(/\(\+\d+\)/.test(cards), 'no card says how many plays are new');
+      await shot(page, 'maker-news-games');
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      expect(await page.locator('a.maker-news').count() === 0, 'read news is still shown as new');
+      return line;
+    });
+
     await step('A game saved here and never published shows under My games, once', async () => {
       const html = '<!doctype html><html><head><title>Quiet Draft</title></head><body><canvas id="c" width="320" height="200"></canvas><script>const x=document.getElementById("c").getContext("2d");let t=0;(function f(){t++;x.fillStyle="#123";x.fillRect(0,0,320,200);x.fillStyle="#fc3";for(let i=0;i<9;i++)x.fillRect((t+i*37)%320,20*i,14,14);requestAnimationFrame(f)})()</script></body></html>';
       for (let i = 0; i < 2; i += 1) {

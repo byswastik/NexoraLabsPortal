@@ -53,6 +53,7 @@ import { renderCreatorGrid } from '../creator/creatorCards.js';
 import { starterFor, loadStarter } from '../creator/starters.js';
 import { jamById } from '../../shared/jams.js';
 import { jt, themeTitle } from '../creator/jamText.js';
+import { ownPlay } from '../creator/makerNews.js';
 import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported } from '../creator/creatorIdentity.js';
 import { bestIn } from '../creator/savedBest.js';
 import { ScoreTracker } from '../creator/scoreTracker.js';
@@ -644,7 +645,7 @@ export class CartridgePlayView {
       if (data.type === 'NEXORA_CARTRIDGE_READY') {
         if (game && !this._playCounted) {
           this._playCounted = true;
-          countPlay(game.id).catch(() => {});
+          countPlay(game.id).then((res) => { if (res?.counted && getCreatorId() === game.creatorId) ownPlay(game.id); }).catch(() => {});
         }
         this._handKeys();
         if (!this._holdTold && isTouchScreen() && fingerFor(this.cartridge?.html)?.hold) {

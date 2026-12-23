@@ -11,6 +11,7 @@
 
 import { drawnCard } from './drawnCard.js';
 import { friendlyError } from '../utils/friendlyErrors.js';
+import { newsFrom } from './makerNews.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { GAME_TOOLS, publishGame, updateGame, deleteGame, MAX_GAME_HTML_BYTES, canCompress } from './gamesApi.js';
@@ -357,6 +358,7 @@ export class GameDetailsSheet {
       this._status(res.error, 'error');
       return;
     }
+    newsFrom(res.game);
     window.dispatchEvent(new CustomEvent('nexora:feat', { detail: 'MAKER' }));
     this.close({ action: 'published', game: res.game });
   }

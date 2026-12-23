@@ -33,7 +33,7 @@ function countLabel(n, key) {
 
 const PICK_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
 
-export function renderCreatorGameCard(game, { showState = false, pickNote = false } = {}) {
+export function renderCreatorGameCard(game, { showState = false, pickNote = false, gained = null } = {}) {
   const { hue, pattern } = coverSeed(game.id);
   const coverUrl = safeCoverUrl(game.cover);
   const stateLabel = {
@@ -46,11 +46,13 @@ export function renderCreatorGameCard(game, { showState = false, pickNote = fals
   // On the maker's own cards, say which weekly theme the game entered.
   const jam = showState && game.jam ? jamById(String(game.jam)) : null;
   const jamText = jam ? jt('chip', { theme: themeTitle(jam.theme) }, `Theme: ${themeTitle(jam.theme)}`) : '';
+  // How many of them are new since the maker last looked
+  const more = (k) => (gained?.[k] ? ` (+${formatCount(gained[k])})` : '');
   // A brand-new game shows no "0 plays · 0 likes": only counts that have started.
   const statsText = [
-    Number(game.plays) > 0 ? countLabel(game.plays, 'plays') : '',
-    Number(game.likes) > 0 ? countLabel(game.likes, 'likes') : '',
-    Number(game.remixed) > 0 ? countLabel(game.remixed, 'remixed') : ''
+    Number(game.plays) > 0 ? countLabel(game.plays, 'plays') + more('plays') : '',
+    Number(game.likes) > 0 ? countLabel(game.likes, 'likes') + more('likes') : '',
+    Number(game.remixed) > 0 ? countLabel(game.remixed, 'remixed') + more('remixed') : ''
   ].filter(Boolean).join(' · ');
   // In the Picks view the card carries the line on why it was picked, not just the chip.
   const note = pickNote && game.pickedAt && game.pickNote ? String(game.pickNote) : '';

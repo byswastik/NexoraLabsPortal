@@ -17,6 +17,7 @@ import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 import { StarRoad } from '../utils/starRoad.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
+import { renderMakerNews, refreshMakerNews } from '../creator/makerNews.js';
 import { renderHomeHero, initHomeHero, loadFreshStrip, initPlayedStrip } from '../creator/homeHero.js';
 import { renderJamStrip } from '../creator/jamStrip.js';
 
@@ -601,6 +602,8 @@ export class HomeView {
 
         ${renderStage()}
 
+        ${renderMakerNews()}
+
         ${shelvesMarkup}
 
         ${hasRecents ? renderTodayGame() : ''}
@@ -695,6 +698,7 @@ export class HomeView {
     this._heroCleanup = initHomeHero(this.router);
     this._playedCleanup = initPlayedStrip();
     loadFreshStrip();
+    refreshMakerNews();
     loadTodayBoard();
 
     updatePageSEO(

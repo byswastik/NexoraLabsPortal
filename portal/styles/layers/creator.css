@@ -618,6 +618,41 @@
     margin: 0 0 8px;
   }
 
+  #maker-news:empty {
+    display: none;
+  }
+
+  .maker-news {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-block: 14px 0;
+    padding: 12px 16px;
+    font-size: 0.95rem;
+    color: var(--text-high);
+    text-decoration: none;
+    background: var(--bg-surface);
+    border: 1px solid var(--accent-amber);
+    border-radius: var(--radius-md);
+  }
+  a.maker-news:is(:hover, :focus-visible) {
+    background: var(--bg-surface-hover);
+  }
+  .maker-news--page {
+    margin-block: 0 14px;
+  }
+  .maker-news-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .maker-news svg {
+    flex: 0 0 auto;
+  }
+  [dir="rtl"] .maker-news svg {
+    transform: scaleX(-1);
+  }
+
   .mygames-gone-note {
     margin: 0 0 14px;
     padding: 12px 16px;
