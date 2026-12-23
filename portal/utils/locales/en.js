@@ -719,6 +719,7 @@ export default {
     "need_wish": "Say what should change first.",
     "back": "Paste what it gives you",
     "need_code": "Paste the new code first, or choose the file.",
+    "only_part": "That looks like only a part of the game. Ask for the complete file, not just what changed.",
     "same": "That is still the same game. Paste the changed one.",
     "play": "Play my version",
     "name": "{title} remix",

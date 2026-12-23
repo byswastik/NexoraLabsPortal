@@ -154,6 +154,10 @@ export class RemixSheet {
         this._status(rt('same'), 'error');
         return;
       }
+      if (made.html.length < this.html.length * 0.3) {
+        this._status(rt('only_part'), 'error');
+        return;
+      }
       const saved = await saveCartridge({
         id: this.replaces || undefined,
         title: made.title === title && !own ? rt('name', { title }) : made.title,

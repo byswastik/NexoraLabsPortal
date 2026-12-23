@@ -715,6 +715,7 @@ export default {
     "need_wish": "Sag zuerst, was sich ändern soll.",
     "back": "Füge ein, was du zurückbekommst",
     "need_code": "Füge zuerst den neuen Code ein oder wähle die Datei.",
+    "only_part": "Das sieht nur nach einem Teil des Spiels aus. Bitte um die vollständige Datei, nicht nur um das Geänderte.",
     "same": "Das ist noch dasselbe Spiel. Füge das geänderte ein.",
     "play": "Meine Version spielen",
     "name": "{title} Remix",

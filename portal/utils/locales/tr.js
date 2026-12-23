@@ -713,6 +713,7 @@ export default {
     "need_wish": "Önce neyin değişeceğini yaz.",
     "back": "Sana verdiğini yapıştır",
     "need_code": "Önce yeni kodu yapıştır ya da dosyayı seç.",
+    "only_part": "Bu, oyunun yalnızca bir bölümü gibi görünüyor. Yalnızca değişeni değil, dosyanın tamamını iste.",
     "same": "Bu hâlâ aynı oyun. Değiştirilmiş olanı yapıştır.",
     "play": "Benim sürümümü oyna",
     "name": "{title} remiks",

@@ -715,6 +715,7 @@ export default {
     "need_wish": "Primero di qué quieres cambiar.",
     "back": "Pega lo que te dé",
     "need_code": "Primero pega el código nuevo o elige el archivo.",
+    "only_part": "Eso parece solo una parte del juego. Pide el archivo completo, no solo lo que cambió.",
     "same": "Sigue siendo el mismo juego. Pega el cambiado.",
     "play": "Jugar mi versión",
     "name": "{title} remix",
