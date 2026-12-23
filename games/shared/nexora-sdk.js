@@ -5767,6 +5767,19 @@
             return origResume();
           };
         }
+        // The game and the SDK both clean up when a player leaves; Firefox reports the second close as an error.
+        if (typeof ctx.close === 'function' && !ctx.__nexoraCloseGuarded) {
+          ctx.__nexoraCloseGuarded = true;
+          const origClose = ctx.close.bind(ctx);
+          let closing = null;
+          ctx.close = function() {
+            if (!closing) {
+              closing = Promise.resolve(origClose());
+              closing.catch(() => {});
+            }
+            return closing;
+          };
+        }
         if ((this.isMuted || this.isPaused) && ctx.state === 'running') {
           try { ctx.suspend(); } catch (e) {}
         }

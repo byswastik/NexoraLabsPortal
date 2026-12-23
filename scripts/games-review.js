@@ -161,7 +161,8 @@ async function reviewGame(browser, game) {
   const result = { id: game.id, title: game.title };
   const watch = (page, label) => {
     page.on('pageerror', e => problems.push(`${label}: ${String(e.message || e).slice(0, 200)}`));
-    page.on('console', m => { if (m.type() === 'error') problems.push(`${label} console: ${m.text().slice(0, 200)}`); });
+    // Firefox reports promises that were still open when this check closes the page
+    page.on('console', m => { if (m.type() === 'error' && !/Navigated away from page/.test(m.text())) problems.push(`${label} console: ${m.text().slice(0, 200)}`); });
   };
 
   const desk = await browser.newContext({ viewport: { width: 1280, height: 720 } });
