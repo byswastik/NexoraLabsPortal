@@ -87,6 +87,18 @@ export function jamById(id, now = Date.now()) {
   return jam;
 }
 
+/** Past weeks somebody entered a game in, newest first: a list of empty weeks reads as a dead site. */
+export async function pastJamsWithEntries(db, now = Date.now(), limit = 8) {
+  const weeks = pastJams(now, limit);
+  if (!weeks.length) return [];
+  const res = await db
+    .prepare(`SELECT DISTINCT jam FROM games WHERE jam IN (${weeks.map(() => '?').join(',')}) AND visibility = 'listed' AND status = 'active'`)
+    .bind(...weeks.map((w) => w.id))
+    .all();
+  const entered = new Set((res?.results || []).map((r) => r.jam));
+  return weeks.filter((w) => entered.has(w.id));
+}
+
 /** Past weeks, newest first, not counting the current one. */
 export function pastJams(now = Date.now(), limit = 8) {
   const out = [];

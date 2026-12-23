@@ -90,7 +90,7 @@ import {
   toUint8,
   utcDay
 } from '../../../shared/games-core.js';
-import { currentJam, jamById } from '../../../shared/jams.js';
+import { currentJam, jamById, pastJamsWithEntries } from '../../../shared/jams.js';
 import { RANKING_SQL, rankTools } from '../../../shared/tool-ranking.js';
 
 const PAGE_SIZE = 24;
@@ -392,6 +392,7 @@ async function handleGallery(context) {
     tool: tool || null,
     q: q || null,
     jam: jam ? jam.id : null,
+    ...(jam ? { weeks: (await pastJamsWithEntries(db).catch(() => [])).map((w) => w.id) } : {}),
     prompts: withPrompt,
     remixable,
     picked,

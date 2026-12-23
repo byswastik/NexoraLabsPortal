@@ -1066,4 +1066,16 @@ await check('weekly themes: gallery games enter this week, stay put, and the the
   assert.equal(r.res.status, 404);
 });
 
+await check('weekly themes: a week nobody entered is not listed among the earlier ones', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const { id } = (await publish({ title: 'Old Entry', requestListing: true })).json.game;
+  await db.prepare("UPDATE games SET jam = '2026-12-28' WHERE id = ?").bind(id).run();
+  const now = Date.now;
+  Date.now = () => JAM_EPOCH + 4 * WEEK_MS + 1000;
+  try {
+    const res = await call('GET', [], undefined, { query: `?jam=${currentJam(Date.now()).id}` });
+    assert.deepEqual(res.json.weeks, ['2026-12-28']);
+  } finally { Date.now = now; }
+});
+
 console.log(`\nSUMMARY: ${passed} creator games API checks passed.`);

@@ -7,7 +7,7 @@
 
 import { GALLERY_CACHE_SECONDS, coverUrlFor } from '../../shared/games-core.js';
 import { countOf, escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
-import { JAM_THEME_WORDS_EN, currentJam, jamById, pastJams } from '../../shared/jams.js';
+import { JAM_THEME_WORDS_EN, currentJam, jamById, pastJamsWithEntries } from '../../shared/jams.js';
 
 const LIST_SIZE = 30;
 
@@ -48,7 +48,7 @@ export async function onRequestGet(context) {
   const intro = `${words.brief} Makers publish a game they made with an AI tool and tick the theme box. Entries are listed by likes from players. ${dates}.`;
   const firstCover = games.map(coverUrlFor).find(Boolean);
   const e = escapeHtmlAttr;
-  const past = pastJams(now, 8).filter(p => p.id !== jam.id);
+  const past = (db ? await pastJamsWithEntries(db, now).catch(() => []) : []).filter(p => p.id !== jam.id);
 
   const jsonLd = {
     '@context': 'https://schema.org',

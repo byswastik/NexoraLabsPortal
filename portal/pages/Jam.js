@@ -11,7 +11,7 @@ import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { renderStarters } from '../creator/starters.js';
 import { offerTools } from '../creator/toolLinks.js';
 import { i18n } from '../utils/i18n.js';
-import { currentJam, jamById, pastJams, JAM_THEME_WORDS_EN } from '../../shared/jams.js';
+import { currentJam, jamById, JAM_THEME_WORDS_EN } from '../../shared/jams.js';
 import { STARTER_PROMPT } from '../creator/starterPrompt.js';
 import { copyText } from '../utils/clipboard.js';
 import { showToast } from '../components/Toast.js';
@@ -54,7 +54,6 @@ export class JamView {
     }
     const { jam } = this;
     const title = themeTitle(jam.theme);
-    const past = pastJams(Date.now(), 8);
     return `
       <div class="page-container creator-page jam-page">
         <header class="creator-page-head jam-head">
@@ -89,24 +88,31 @@ export class JamView {
           </div>
         </section>
 
-        ${past.length ? `
-          <section class="jam-archive" aria-labelledby="jam-archive-title">
-            <h2 class="section-title" id="jam-archive-title"><span>${escapeHtml(jt('archive_title', undefined, 'Earlier themes'))}</span></h2>
-            <ul class="jam-archive-list">
-              ${past.map(p => `
-                <li><a class="jam-archive-item${p.id === jam.id ? ' is-current' : ''}" href="/jam/${escapeAttribute(p.id)}" data-link${p.id === jam.id ? ' aria-current="page"' : ''}>
-                  ${jamArt(p.theme, 'jam-archive-art')}
-                  <span class="jam-archive-name">${escapeHtml(themeTitle(p.theme))}</span>
-                  <span class="jam-archive-dates">${escapeHtml(weekDates(p))}</span>
-                </a></li>
-              `).join('')}
-            </ul>
-          </section>
-        ` : ''}
+        <div id="jam-archive"></div>
 
         <div id="jam-more-games"></div>
       </div>
     `;
+  }
+
+  /** Earlier weeks that have games in them; an empty week is not worth a visit. */
+  _showArchive(ids) {
+    const target = document.getElementById('jam-archive');
+    const past = (Array.isArray(ids) ? ids : []).map((id) => jamById(id)).filter(Boolean);
+    if (!target || !past.length) return;
+    target.innerHTML = `
+      <section class="jam-archive" aria-labelledby="jam-archive-title">
+        <h2 class="section-title" id="jam-archive-title"><span>${escapeHtml(jt('archive_title', undefined, 'Earlier themes'))}</span></h2>
+        <ul class="jam-archive-list">
+          ${past.map(p => `
+            <li><a class="jam-archive-item${p.id === this.jam.id ? ' is-current' : ''}" href="/jam/${escapeAttribute(p.id)}" data-link${p.id === this.jam.id ? ' aria-current="page"' : ''}>
+              ${jamArt(p.theme, 'jam-archive-art')}
+              <span class="jam-archive-name">${escapeHtml(themeTitle(p.theme))}</span>
+              <span class="jam-archive-dates">${escapeHtml(weekDates(p))}</span>
+            </a></li>
+          `).join('')}
+        </ul>
+      </section>`;
   }
 
   _daysLeft() {
@@ -146,6 +152,7 @@ export class JamView {
         </div>`;
       return;
     }
+    this._showArchive(res.weeks);
     const games = Array.isArray(res.games) ? res.games : [];
     if (count) {
       count.textContent = i18n.t('pages.games_count', { count: games.length });
