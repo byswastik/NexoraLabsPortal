@@ -1237,6 +1237,7 @@ let reqId = null;
 let engine = null;
 let gameState = 'START'; // START, PLAYING, GAMEOVER, DESTROYED
 let readyEmitted = false;
+let mayBake = false;
 let parallaxDue = false;
 
 // One class on <body> says which screen is up, so CSS can show the right pieces.
@@ -1258,6 +1259,8 @@ function emitGameReadyOnce() {
   if (window.NexoraSDK && typeof window.NexoraSDK.gameReady === 'function') {
     window.NexoraSDK.gameReady();
   }
+  // Let the portal hear that first: painting the scenery takes a frame, and it waited behind it
+  setTimeout(() => { mayBake = true; }, 0);
 }
 
 function teardownGame() {
@@ -5565,7 +5568,7 @@ function drawBanner(dt) {
 function draw(alpha = 1, frameDt = 1/60) {
   const dt = Math.min(0.05, Math.max(0, frameDt || 1 / 60));
   animTime += dt;
-  if (!readyEmitted) {
+  if (!mayBake) {
     // The very first frame paints only a plain dusk backdrop under the title menu, so the game
     // can say it is ready before any layer is baked. The full scene follows on the next frame.
     ctx.setTransform(1, 0, 0, 1, 0, 0);
