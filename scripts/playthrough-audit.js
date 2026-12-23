@@ -795,7 +795,8 @@ async function run() {
       await page.waitForTimeout(1200);
       page.off('response', seen);
       expect(posts[2] === '7100: 200', `after leaving: ${posts.join(', ')}`);
-      const other = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      // No offline worker here: in Safari's engine its requests pass by the made-up answer below
+      const other = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
       const p2 = await other.newPage();
       await p2.goto(`${ORIGIN}/game/quantum-pinball`, { waitUntil: 'networkidle' });
       const theirs = await board(p2);
@@ -856,7 +857,7 @@ async function run() {
     });
 
     await step('A new rank: the window names what the player really gets, once per rank', async () => {
-      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
       await ctx.addInitScript(() => {
         if (localStorage.getItem('nexora_player_xp')) return;
         localStorage.setItem('nexora_player_xp', '2300'); // level 4, a short way from the second rank
