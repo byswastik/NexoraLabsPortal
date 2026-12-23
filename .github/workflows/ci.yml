@@ -138,7 +138,7 @@ jobs:
 
   # Everything else runs in Chromium. An iPhone has only Safari's engine, and Firefox has its own.
   other-browsers:
-    name: Games and site in ${{ matrix.name }}
+    name: ${{ matrix.part }} in ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: true
@@ -146,8 +146,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { browser: webkit, name: Safari }
-          - { browser: firefox, name: Firefox }
+          - { browser: webkit, name: Safari, part: Games }
+          - { browser: webkit, name: Safari, part: Site }
+          - { browser: firefox, name: Firefox, part: Games }
+          - { browser: firefox, name: Firefox, part: Site }
 
     steps:
       - name: Checkout Repository
@@ -169,13 +171,14 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Play every built-in game
+        if: matrix.part == 'Games'
         env:
           BROWSER: ${{ matrix.browser }}
           NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
         run: node scripts/games-review.js
 
       - name: Play the site
-        if: always()
+        if: matrix.part == 'Site'
         env:
           BROWSER: ${{ matrix.browser }}
           NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
