@@ -20,7 +20,8 @@ function tellWhatKeepsItBusy(context) {
     page.goto = (url, options) => go(url, options).catch((err) => {
       if (/Timeout/.test(String(err?.message))) {
         const ago = (t) => `${((Date.now() - t) / 1000).toFixed(1)} s ago`;
-        err.message += ` | still open: ${[...open].map(([r, t]) => `${name(r)} (${ago(t)})`).join(', ') || 'nothing'} | last asked: ${last.map(([n, t]) => `${n} (${ago(t)})`).join(', ')}`;
+        const busy = ` | still open: ${[...open].map(([r, t]) => `${name(r)} (${ago(t)})`).join(', ') || 'nothing'} | last asked: ${last.map(([n, t]) => `${n} (${ago(t)})`).join(', ')}`;
+        err.message = String(err.message).replace(/$/m, () => busy);
       }
       throw err;
     });

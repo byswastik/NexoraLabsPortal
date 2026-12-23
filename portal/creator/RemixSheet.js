@@ -139,7 +139,8 @@ export class RemixSheet {
         this._status(made.message, 'error');
         return;
       }
-      if (made.html === this.html) {
+      const bare = (code) => code.replace(/\s+/g, '');
+      if (bare(made.html) === bare(this.html)) {
         this._status(rt('same'), 'error');
         return;
       }
