@@ -14,7 +14,7 @@ import { HeadlessSandbox, extractScriptsWithSources, stripHtmlComments } from '.
 const GAMES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'games', 'active');
 
 /** Boots a game and returns a function that runs code beside the game's own. */
-function boot(id, brokenValue) {
+function boot(id, brokenValue, { dpr = 0 } = {}) {
   const file = path.join(GAMES, id, 'index.html');
   const dir = path.dirname(file);
   const html = fs.readFileSync(file, 'utf8')
@@ -28,10 +28,12 @@ function boot(id, brokenValue) {
   }
   const ctx = sandbox.createContext();
   vm.runInContext('window.focus ??= () => {}; document.createElementNS ??= (n, t) => document.createElement(t);', ctx);
+  if (dpr) vm.runInContext(`window.devicePixelRatio = globalThis.devicePixelRatio = ${dpr};`, ctx);
   for (const s of extractScriptsWithSources(stripHtmlComments(html), dir)) {
     vm.runInContext(s.code, ctx, { filename: `${id}/${s.filename}`, timeout: 8000 });
   }
-  return (code) => (ctx.__inside ? ctx.__inside(code) : vm.runInContext(code, ctx, { timeout: 60000 }));
+  const run = (code) => (ctx.__inside ? ctx.__inside(code) : vm.runInContext(code, ctx, { timeout: 60000 }));
+  return Object.assign(run, { sandbox, sdk: () => ctx.window.NexoraSDK });
 }
 const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`));
 
@@ -155,6 +157,27 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   assert.deepStrictEqual([...kept], [['nexora_favorites', '["neon-chess"]'], ['nexora_badges', '["first"]'], ['nexora_other', 'left alone']]);
   assert.strictEqual(dropped.length, 5);
   console.log('✔ [PASS] The portal drops a damaged list or profile and keeps the rest');
+}
+
+// 6. A weak phone gets a lighter picture, and a phone that is only locked to 30 frames keeps its own
+{
+  const watch = (cost) => {
+    const run = boot('grid-overload', undefined, { dpr: 2 });
+    const sdk = run.sdk();
+    const sharp = () => { let d = 0; sdk.canvases.forEach((c) => { d = Math.max(d, c.__nexoraDpr || 0); }); return d; };
+    run.sandbox.stepFrames(3, 16.7);
+    const seen = [sharp()];
+    run.sandbox.stepFrames(1000, () => {
+      if (sharp() !== seen[seen.length - 1]) seen.push(sharp());
+      return cost(sharp());
+    });
+    return seen;
+  };
+  assert.deepStrictEqual(watch((d) => 6 + d * d * 12), [2, 1.5, 1.25, 1], 'slow painting: fewer pixels, step by step');
+  assert.deepStrictEqual(watch((d) => (d >= 2 ? 32 : 17)), [2, 1.5], 'one step was enough');
+  assert.deepStrictEqual(watch(() => 33.4), [2, 1.5, 2], 'fewer pixels did not help: back to sharp, and it stays');
+  assert.deepStrictEqual(watch(() => 16.7), [2], 'a fast phone is left alone');
+  console.log('✔ [PASS] The picture gets lighter only on a phone that needs it');
 }
 console.log('\n--- GAME RULES CHECKS PASSED ---');
 process.exit(0);

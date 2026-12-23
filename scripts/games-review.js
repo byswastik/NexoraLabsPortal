@@ -412,6 +412,13 @@ async function main() {
   fs.mkdirSync(outDir, { recursive: true });
   const server = await startServer();
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  // This machine paints slowly; the pictures should show what a phone shows
+  const plainContext = browser.newContext.bind(browser);
+  browser.newContext = async (options) => {
+    const context = await plainContext(options);
+    await context.addInitScript(() => { window.__NEXORA_FIXED_SHARPNESS = true; });
+    return context;
+  };
   const games = GAMES_DATABASE.filter(g => !ONLY.length || ONLY.includes(g.id));
   const results = [];
   if (LANGS.length) {

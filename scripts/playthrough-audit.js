@@ -596,6 +596,13 @@ async function run() {
     await step("A friend's score link: the end card says who is ahead", async () => {
       const run = async (metres, name) => {
         const frame = await gameFrame('neon-drift-3d');
+        // Where the press lands, in the game and on the page around it, in case Play does not react
+        const note = () => {
+          window.__presses = [];
+          for (const type of ['pointerdown', 'click']) window.addEventListener(type, (e) => window.__presses.push(`${type} ${e.target.id || e.target.className || e.target.tagName} at ${Math.round(e.clientX)},${Math.round(e.clientY)}`), true);
+        };
+        await frame.evaluate(note);
+        await page.evaluate(note);
         await frame.click('#btn-start');
         await page.keyboard.down('ArrowUp');
         await page.waitForTimeout(1600);
@@ -607,7 +614,9 @@ async function run() {
         }, metres);
         await frame.waitForSelector('.nx-card .nx-btn', { timeout: 8000 }).catch(async () => {
           const now = await frame.evaluate(() => `${gamePhase}, over ${isGameOver}, screen ${window.NexoraScreens && window.NexoraScreens.isOpen()}`);
-          throw new Error(`no end card at ${metres} m: before the crash ${before}; now ${now}`);
+          const inGame = await frame.evaluate(() => { const r = document.getElementById('btn-start').getBoundingClientRect(); return `${window.__presses.join(', ') || 'no press'}; Play at ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`; });
+          const onPage = await page.evaluate(() => `${window.__presses.join(', ') || 'no press'}; scrolled ${Math.round(document.querySelector('.main-viewport')?.scrollTop || window.scrollY)}`);
+          throw new Error(`no end card at ${metres} m: before the crash ${before}; now ${now}; in the game: ${inGame}; on the page: ${onPage}`);
         });
         await page.waitForTimeout(1500);
         if (name) await shot(page, name);

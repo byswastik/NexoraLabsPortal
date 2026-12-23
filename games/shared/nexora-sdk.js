@@ -4270,6 +4270,9 @@
       this.glContexts = new Set();
       this.glHardwareInfo = new Map();
       this._resizeObservers = new Set();
+      this._resizeSchedules = new Set();
+      this._dprCap = 0; // see _watchPace
+      try { this._dprCap = this._paceUnwanted() ? 0 : Math.max(0, Math.min(2, Number(sessionStorage.getItem('nexora_sharpness')) || 0)); } catch (_) {}
       this._intersectionObserver = null;
       this.isViewportOccluded = false;
       this._recentErrorTimestamps = new Map();
@@ -4399,7 +4402,7 @@
         getDpr: (maxOverride) => {
           const isMobile = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
           const maxDpr = maxOverride || (isMobile ? 2.5 : 3.0);
-          return Math.max(1, Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, maxDpr));
+          return Math.max(1, Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, maxDpr, this._dprCap || 9));
         },
         getGlowSprite: (colorOrRadius, sizeOrColor, intensity) => {
           if (!this.juice || typeof this.juice.getGlowSprite !== 'function') return null;
@@ -4846,6 +4849,7 @@
             return;
           }
           self._pogTickCount = (self._pogTickCount || 0) + 1;
+          self._watchPace(nativeTs);
           const virtualTs = self._deliverVirtualTimestamp(nativeTs);
           callback(virtualTs);
         });
@@ -4924,6 +4928,50 @@
           this.pausedRafQueue = [{ id: lastId, cb: lastCb }];
         }
       }
+    }
+
+    /**
+     * Keeps a game smooth on a weak phone. When frames stay slow, the canvases get fewer pixels
+     * (2 to 1.5 to 1.25 to 1 per point); when that does not make the game faster, the pixels
+     * were not the reason and the picture goes back to full sharpness for good.
+     */
+    _watchPace(ts) {
+      const p = this._pace || (this._pace = { last: 0, seen: [], slow: 0, trial: null, off: this._paceUnwanted() });
+      if (p.off) return;
+      const gap = ts - p.last;
+      p.last = ts;
+      if (!(gap > 1) || gap > 250) return; // two callbacks in one frame, or a pause
+      p.seen.push(gap);
+      if (p.seen.length < 80) return;
+      const usual = p.seen.sort((a, b) => a - b)[40];
+      p.seen = [];
+      if (p.trial) {
+        if (p.trial.settle) { p.trial.settle = false; return; } // the redraw at the new size is slow once
+        const helped = usual < p.trial.before * 0.88;
+        if (!helped) { this._setSharpness(p.trial.cap); p.off = true; return; }
+        p.trial = null;
+      }
+      p.slow = usual > 22 ? p.slow + 1 : 0; // under 45 frames a second
+      if (p.slow < 2) return;
+      p.slow = 0;
+      let dpr = 1;
+      this.canvases.forEach((c) => { if (c && c.__nexoraDpr > dpr) dpr = c.__nexoraDpr; });
+      const next = [1.5, 1.25, 1].find((d) => d < dpr - 0.05);
+      if (!next) return;
+      p.trial = { before: usual, cap: this._dprCap || 0, settle: true };
+      this._setSharpness(next);
+    }
+
+    _paceUnwanted() {
+      return typeof window === 'undefined' || window.__NEXORA_FIXED_SHARPNESS === true
+        || /[?&]preview=1(?:&|$)/.test((window.location && window.location.search) || '');
+    }
+
+    /** Pixels per point at most; 0 lifts the limit. Kept for the tab, so the next game starts right. */
+    _setSharpness(cap) {
+      this._dprCap = cap;
+      try { cap ? sessionStorage.setItem('nexora_sharpness', String(cap)) : sessionStorage.removeItem('nexora_sharpness'); } catch (_) {}
+      this._resizeSchedules.forEach((fn) => fn());
     }
 
     _flushSingleFlightRafResume() {
@@ -5785,7 +5833,7 @@
       const isMobile = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
       const maxDpr = options.maxDpr || (isMobile ? 2.5 : 3.0);
       const rawDpr = window.devicePixelRatio || 1;
-      const dpr = Math.max(1, Math.min(rawDpr, maxDpr));
+      const dpr = Math.max(1, Math.min(rawDpr, maxDpr, this._dprCap || 9));
 
       // Exact CSS bounds from explicit options, bounding box, or viewport dimensions
       // (a size given outright spares the browser laying out the page right here, 30 ms on a slow computer)
@@ -5945,6 +5993,7 @@
       window.addEventListener('orientationchange', schedule, { passive: true });
 
       const cleanup = () => {
+        this._resizeSchedules.delete(schedule);
         if (rafId) {
           try { cancelAnimationFrame(rafId); } catch (_) {}
           this.activeRafIds.delete(rafId);
@@ -5959,6 +6008,7 @@
         if (canvas) canvas.__nexoraResizeObserved = false;
       };
 
+      this._resizeSchedules.add(schedule);
       this._resizeObservers.add(cleanup);
       return cleanup;
     }

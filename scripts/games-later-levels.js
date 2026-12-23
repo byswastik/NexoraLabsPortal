@@ -148,6 +148,8 @@ const VIEW_3D = ['desk-3d', { viewport: { width: 640, height: 360 } }];
 async function visit(browser, id, [name, code, ms, keys], [view, options]) {
   const problems = [];
   const context = await browser.newContext(options);
+  // This machine paints slowly; the pictures should show what a phone shows
+  await context.addInitScript(() => { window.__NEXORA_FIXED_SHARPNESS = true; });
   const page = await context.newPage();
   page.on('pageerror', (e) => problems.push(String(e.message || e).slice(0, 200)));
   page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text().slice(0, 200)); });

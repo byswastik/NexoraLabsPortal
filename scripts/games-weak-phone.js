@@ -22,11 +22,11 @@ const server = await startServer();
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const at = (list, share) => list[Math.min(list.length - 1, Math.floor(list.length * share))] || 0;
 const games = fs.readdirSync('games/active').filter((id) => !ONLY.length || ONLY.includes(id));
-console.log('game                  scene        frames   usual   slow (1 in 20)   worst   (ms of work per frame, processor at a quarter)');
+console.log('game                  scene        frames   usual   slow (1 in 20)   worst   sharpness   (ms of work per frame, processor at a quarter)');
 for (const id of games) {
   const scenes = SCENES[id] || [];
   const scene = scenes.find((s) => s[0] === BUSY[id]) || scenes[scenes.length - 1];
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   await page.addInitScript(() => {
     const raf = window.requestAnimationFrame.bind(window);
@@ -49,10 +49,11 @@ for (const id of games) {
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await page.waitForTimeout(500);
     await page.evaluate(() => { window.__work.length = 0; });
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(9000);
     const work = (await page.evaluate(() => window.__work)).sort((a, b) => a - b);
+    const sharp = await page.evaluate(() => { let d = 0; window.NexoraSDK?.canvases?.forEach((c) => { d = Math.max(d, c.__nexoraDpr || 0); }); return d; });
     const ms = (n) => n.toFixed(1).padStart(6);
-    console.log(`${id.padEnd(20)}  ${String(scene ? scene[0] : 'title').padEnd(10)}  ${String(work.length).padStart(5)}  ${ms(at(work, 0.5))}   ${ms(at(work, 0.95))}          ${ms(work[work.length - 1] || 0)}`);
+    console.log(`${id.padEnd(20)}  ${String(scene ? scene[0] : 'title').padEnd(10)}  ${String(work.length).padStart(5)}  ${ms(at(work, 0.5))}   ${ms(at(work, 0.95))}          ${ms(work[work.length - 1] || 0)}   ${sharp}`);
   } catch (err) {
     console.log(`${id.padEnd(20)}  could not be measured: ${String(err.message || err).split('\n')[0]}`);
   }
