@@ -1656,6 +1656,7 @@ async function run() {
       await p2.waitForTimeout(600);
       await shot(p2, 'starter-draft');
       await change('.creator-nudge-actions [data-remix]', 'Night Owl 2');
+      await p2.waitForTimeout(600); // the new page is still sliding in, and a press would land on the slide
       await p2.click('#cartridge-publish-nudge-btn');
       await p2.waitForSelector('.creator-sheet', { timeout: 8000 });
       expect(!(await p2.locator('.creator-sheet').innerText()).includes('Remix of'), 'a game made from a starter names a first game');
