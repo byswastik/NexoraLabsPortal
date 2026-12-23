@@ -1035,6 +1035,8 @@ export default {
     "db_missing": "Bu sitede yayınlama henüz açık değil.",
     "server_full": "Sunucu şu anda dolu. Daha sonra tekrar dene.",
     "rate_hour": "Çok fazla deneme. Bir saat sonra tekrar dene.",
+    "maker_blocked": "Yayınlama senin için kapatıldı. Bunu bir moderatör kararlaştırdı.",
+    "taken_down": "Bir moderatör bu oyunu kaldırdı, bu yüzden yeniden yayınlanamaz.",
     "no_board": "Bu oyunun skor tablosu yok.",
     "bad_score": "Skorlar sıfırdan büyük tam sayı olmalı.",
     "share_too_big": "Bu oyun bağlantı için çok büyük. Dosya olarak kaydetmek için Yedek'i kullan.",

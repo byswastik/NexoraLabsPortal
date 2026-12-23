@@ -41,6 +41,8 @@ import {
 import { BUILTIN_GAME_IDS } from '../../../shared/builtin-games.js';
 import { validateEdgeCartridgeHtml } from '../cart/[[id]].js';
 import {
+  blockedMakerKey,
+  goneFileKey,
   BOARD_CACHE_SECONDS,
   CREATOR_KEY_RE,
   DEVICE_ID_RE,
@@ -292,6 +294,20 @@ async function loadOwnedGame(db, id, creatorKey) {
   return { row, identity };
 }
 
+/** A maker a moderator blocked publishes nothing, and a file that was taken down does not come back. */
+async function refusedByModerator(db, creatorId, buildHash) {
+  const rows = await db
+    .prepare('SELECT key FROM meta_counters WHERE key IN (?, ?)')
+    .bind(blockedMakerKey(creatorId), goneFileKey(buildHash))
+    .all();
+  const keys = (rows?.results || []).map((r) => r.key);
+  if (keys.includes(blockedMakerKey(creatorId))) {
+    return jsonResponse({ error: 'A moderator has closed publishing for this maker.', code: 'blocked' }, 403);
+  }
+  if (keys.length) return jsonResponse({ error: 'A moderator took this game down. It cannot be published again.', code: 'taken_down' }, 403);
+  return null;
+}
+
 function listingStateFor(requestListing, env) {
   if (!requestListing) return 'unlisted';
   return env?.AUTO_APPROVE_LISTINGS === 'true' ? 'listed' : 'pending';
@@ -437,6 +453,9 @@ async function handlePublish(context) {
   } catch (_) {
     return jsonResponse({ error: 'Unable to read the game database.' }, 503);
   }
+
+  const refused = await refusedByModerator(db, identity.creatorId, file.buildHash);
+  if (refused) return refused;
 
   const limited = await rateLimit(db, req, env, 'game-publish', MAX_PUBLISHES_PER_HOUR);
   if (limited) return limited;
@@ -637,6 +656,8 @@ async function handleUpdate(context, id) {
     if (hasNewFile) {
       const file = await prepareGameFile(parsed);
       if (file.error) return file.error;
+      const refused = await refusedByModerator(db, owned.identity.creatorId, file.buildHash);
+      if (refused) return refused;
       await db
         .prepare(
           'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, remixable = ?, ' +

@@ -1041,6 +1041,8 @@ export default {
     "db_missing": "Publishing isn't switched on for this site yet.",
     "server_full": "The server is full right now. Please try again later.",
     "rate_hour": "Too many tries. Please try again in an hour.",
+    "maker_blocked": "Publishing is closed for this maker. A moderator decided that.",
+    "taken_down": "A moderator took this game down, so it cannot be published again.",
     "no_board": "This game has no score board.",
     "bad_score": "Scores must be whole numbers above zero.",
     "share_too_big": "This game is too big for a link. Use Backup to save it as a file instead.",

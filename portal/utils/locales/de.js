@@ -1037,6 +1037,8 @@ export default {
     "db_missing": "Veröffentlichen ist auf dieser Seite noch nicht eingeschaltet.",
     "server_full": "Der Server ist gerade voll. Versuch es später noch einmal.",
     "rate_hour": "Zu viele Versuche. Versuch es in einer Stunde noch einmal.",
+    "maker_blocked": "Für dich ist das Veröffentlichen gesperrt. Das hat ein Moderator entschieden.",
+    "taken_down": "Ein Moderator hat dieses Spiel entfernt. Es kann nicht noch einmal veröffentlicht werden.",
     "no_board": "Dieses Spiel hat keine Bestenliste.",
     "bad_score": "Punktzahlen müssen ganze Zahlen über null sein.",
     "share_too_big": "Dieses Spiel ist zu groß für einen Link. Speichere es mit Sicherung als Datei.",

@@ -7,7 +7,7 @@
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from '../components/Toast.js';
-import { adminList, adminAction, adminMakers, adminRemoveScore, adminScores, toolLabel } from '../creator/gamesApi.js';
+import { adminList, adminAction, adminFind, adminMakers, adminRemoveScore, adminScores, toolLabel } from '../creator/gamesApi.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { JAM_THEME_WORDS_EN } from '../../shared/jams.js';
 
@@ -29,8 +29,22 @@ const ACTIONS = {
   pending: [['approve', 'Approve'], ['reject', 'Reject'], ['remove', 'Remove']],
   changed: [['seen', 'Looks fine'], ['unlist', 'Unlist'], ['remove', 'Remove']],
   reported: [['restore', 'Clear reports'], ['unlist', 'Unlist'], ['remove', 'Remove']],
-  listed: []
+  listed: [['unlist', 'Unlist'], ['remove', 'Remove']]
 };
+
+/** What can be done with a game that was looked up by its link depends on where it stands. */
+function actionsFor(g) {
+  const maker = g.blocked ? ['unblock', 'Let this maker publish again'] : ['block', 'Block this maker'];
+  if (g.removed) return [maker];
+  const gallery = g.visibility === 'listed' ? [['unlist', 'Unlist']] : [['approve', 'Put in the gallery']];
+  return [...gallery, ['remove', 'Remove'], maker, ...(g.otherGames?.length ? [['remove-others', `Remove this maker's ${plural(g.otherGames.length, 'other game', 'other games')}`]] : [])];
+}
+
+/** These cannot be taken back, so they ask for a second press. */
+const FINAL = new Set(['remove', 'remove-others']);
+const ARMED_MS = 5000;
+
+const lastPart = (link) => String(link || '').trim().replace(/[?#].*$/, '').split('/').filter(Boolean).pop() || '';
 
 export class AdminView {
   constructor(params, router) {
@@ -54,6 +68,13 @@ export class AdminView {
           </label>
           <button type="submit" class="btn-cyber">Open queue</button>
         </form>
+        <form class="glass-panel admin-token-form admin-find-form" id="admin-find-form">
+          <label class="creator-field">
+            <span class="creator-field-label">Look up any game by its link</span>
+            <input type="text" name="link" autocomplete="off" inputmode="url" placeholder="/g/…">
+          </label>
+          <button type="submit" class="btn-cyber-outline">Look up</button>
+        </form>
         <div class="creator-seg" role="radiogroup" aria-label="Queue">
           <button type="button" class="creator-seg-btn" role="radio" data-queue="pending" aria-checked="true">Gallery requests</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="changed" aria-checked="false">New and changed</button>
@@ -75,6 +96,11 @@ export class AdminView {
       const token = String(new FormData(e.target).get('token') || '').trim();
       setToken(token);
       this._load();
+    });
+    root?.querySelector('#admin-find-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = lastPart(new FormData(e.target).get('link'));
+      if (id) this._find(id);
     });
     // Picks: play the game on a phone first, then say in one line why it is worth five minutes.
     root?.addEventListener('submit', async (e) => {
@@ -103,7 +129,7 @@ export class AdminView {
       e.preventDefault();
       const data = new FormData(form);
       // A maker's game is named by its link: /g/abc123 or only the last part
-      const typed = String(data.get('link') || '').trim().replace(/[?#].*$/, '').split('/').filter(Boolean).pop() || '';
+      const typed = lastPart(data.get('link'));
       this.board = { game: typed || String(data.get('game')), link: typed, scope: String(data.get('scope')) };
       this._load();
     });
@@ -120,28 +146,110 @@ export class AdminView {
       const q = e.target.closest('[data-queue]');
       if (q) {
         this.state = q.dataset.queue;
+        this.found = null;
         root.querySelectorAll('[data-queue]').forEach(b => b.setAttribute('aria-checked', String(b === q)));
         this._load();
         return;
       }
       const act = e.target.closest('[data-admin-action]');
       if (act) {
+        const action = act.dataset.adminAction;
+        if (FINAL.has(action) && !act.dataset.armed) {
+          const words = act.textContent;
+          act.dataset.armed = 'yes';
+          act.textContent = 'Press again: gone for good';
+          setTimeout(() => {
+            if (!act.isConnected || act.disabled) return;
+            delete act.dataset.armed;
+            act.textContent = words;
+          }, ARMED_MS);
+          return;
+        }
         act.disabled = true;
-        const res = await adminAction(getToken(), act.dataset.id, act.dataset.adminAction);
+        const res = action === 'remove-others' ? await this._removeOthers() : await adminAction(getToken(), act.dataset.id, action);
         if (!res.ok) {
           act.disabled = false;
           showToast(res.error || 'That did not work.');
           return;
         }
-        showToast(`Done: ${act.textContent.trim()}`);
-        if (this.state === 'listed') this._load();
-        else act.closest('.admin-row')?.remove();
+        showToast(FINAL.has(action) ? 'Removed.' : `Done: ${act.textContent.trim()}`);
+        if (this.found) this._find(this.found.id);
+        else this._load();
       }
     });
     if (getToken()) this._load();
   }
 
+  async _find(id) {
+    const target = document.getElementById('admin-results');
+    if (!target || !getToken()) return;
+    const res = await adminFind(getToken(), id);
+    if (!res.ok) {
+      if (res.status === 401) setToken('');
+      target.innerHTML = `<p class="player-sheet-body">${escapeHtml(res.status === 401 ? 'That token is not right.' : res.error)}</p>`;
+      return;
+    }
+    this._showWaiting(res.waiting);
+    this.found = res.games?.[0] || null;
+    document.querySelectorAll('.admin-page [data-queue]').forEach(b => b.setAttribute('aria-checked', 'false'));
+    target.innerHTML = this.found
+      ? `<ul class="admin-list">${this._rowMarkup(this.found, actionsFor(this.found))}</ul>`
+      : '<p class="player-sheet-body">There is no game with that link.</p>';
+  }
+
+  /** Everything else the looked-up game's maker has up, one by one. */
+  async _removeOthers() {
+    for (const id of this.found?.otherGames || []) {
+      const res = await adminAction(getToken(), id, 'remove');
+      if (!res.ok) return res;
+    }
+    return { ok: true };
+  }
+
+  _showWaiting(waiting) {
+    document.querySelectorAll('.admin-page [data-queue]').forEach((b) => {
+      const n = Number(waiting?.[b.dataset.queue]) || 0;
+      let badge = b.querySelector('.admin-count');
+      if (!n) { badge?.remove(); return; }
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'admin-count';
+        b.append(' ', badge);
+      }
+      badge.textContent = String(n);
+    });
+  }
+
+  _rowMarkup(g, actions) {
+    const where = { listed: 'In the gallery', pending: 'Asked for the gallery', rejected: 'Turned down for the gallery', unlisted: 'Only by its link' }[g.visibility];
+    const facts = [
+      ...(this.found ? [g.removed ? 'Removed' : where, ...(g.blocked ? ['Maker blocked'] : [])] : []),
+      toolLabel(g.tool),
+      `${Math.max(1, Math.round(g.byteSize / 1024))} KB`,
+      plural(g.plays, 'play', 'plays'),
+      ...(g.reports ? [plural(g.reports, 'report', 'reports')] : [])
+    ];
+    return `
+      <li class="glass-panel admin-row">
+        ${g.cover && !g.removed ? `<img class="admin-row-cover" src="${escapeAttribute(g.cover)}" alt="" loading="lazy" width="120" height="90">` : ''}
+        <div class="admin-row-main">
+          ${g.removed ? `<span class="admin-row-title">${escapeHtml(g.title)}</span>` : `<a href="/g/${encodeURIComponent(g.id)}" target="_blank" rel="noopener" class="admin-row-title">${escapeHtml(g.title)}</a>`}
+          <span class="admin-row-meta"><a href="/u/${encodeURIComponent(g.creatorId)}" target="_blank" rel="noopener">${escapeHtml(g.author)}</a> · ${escapeHtml(facts.join(' · '))}</span>
+          ${g.description ? `<p class="admin-row-desc">${escapeHtml(g.description)}</p>` : ''}
+          ${g.prompt ? `<details class="admin-row-prompt"><summary>Shared prompt (public on the game page)</summary><pre>${escapeHtml(g.prompt)}</pre></details>` : ''}
+          ${Array.isArray(g.reasons) && g.reasons.length ? `<ul class="admin-reasons">${g.reasons.map(r => `<li>${escapeHtml(r || 'No reason given')}</li>`).join('')}</ul>` : ''}
+        </div>
+        ${!this.found && this.state === 'listed' ? this._pickMarkup(g) : ''}
+        <div class="admin-row-actions">
+          ${actions.map(([a, label]) => `
+            <button type="button" class="${FINAL.has(a) || a === 'block' ? 'creator-danger-btn' : 'btn-cyber-outline'}" data-admin-action="${a}" data-id="${escapeAttribute(g.id)}">${escapeHtml(label)}</button>
+          `).join('')}
+        </div>
+      </li>`;
+  }
+
   async _load() {
+    this.found = null;
     const target = document.getElementById('admin-results');
     if (!target) return;
     const token = getToken();
@@ -164,27 +272,13 @@ export class AdminView {
       target.innerHTML = `<p class="player-sheet-body">${escapeHtml(res.status === 401 ? 'That token is not right.' : res.error)}</p>`;
       return;
     }
+    this._showWaiting(res.waiting);
     const games = res.games || [];
     if (games.length === 0) {
       target.innerHTML = `<p class="player-sheet-body">${{ pending: 'No gallery requests waiting.', changed: 'You have seen every game in the gallery as it is now.', reported: 'No reported games.', listed: 'No games in the gallery yet.' }[this.state]}</p>`;
       return;
     }
-    target.innerHTML = `<ul class="admin-list">${games.map(g => `
-      <li class="glass-panel admin-row">
-        <div class="admin-row-main">
-          <a href="/g/${encodeURIComponent(g.id)}" target="_blank" rel="noopener" class="admin-row-title">${escapeHtml(g.title)}</a>
-          <span class="admin-row-meta">${escapeHtml(`${g.author} · ${toolLabel(g.tool)} · ${Math.max(1, Math.round(g.byteSize / 1024))} KB · ${g.plays} plays${g.reports ? ` · ${g.reports} reports` : ''}`)}</span>
-          ${g.description ? `<p class="admin-row-desc">${escapeHtml(g.description)}</p>` : ''}
-          ${g.prompt ? `<details class="admin-row-prompt"><summary>Shared prompt (public on the game page)</summary><pre>${escapeHtml(g.prompt)}</pre></details>` : ''}
-          ${Array.isArray(g.reasons) && g.reasons.length ? `<ul class="admin-reasons">${g.reasons.map(r => `<li>${escapeHtml(r || 'No reason given')}</li>`).join('')}</ul>` : ''}
-        </div>
-        ${this.state === 'listed' ? this._pickMarkup(g) : ''}
-        <div class="admin-row-actions">
-          ${ACTIONS[this.state].map(([a, label]) => `
-            <button type="button" class="${a === 'remove' ? 'creator-danger-btn' : 'btn-cyber-outline'}" data-admin-action="${a}" data-id="${escapeAttribute(g.id)}">${escapeHtml(label)}</button>
-          `).join('')}
-        </div>
-      </li>`).join('')}</ul>`;
+    target.innerHTML = `<ul class="admin-list">${games.map(g => this._rowMarkup(g, ACTIONS[this.state])).join('')}</ul>`;
   }
 
   _pickMarkup(g) {

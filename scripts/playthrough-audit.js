@@ -1646,6 +1646,34 @@ async function run() {
       return `${before} scores, one taken off`;
     });
 
+    await step('Admin: look up a bad game by its link, take it down, block its maker', async () => {
+      const creatorKey = 'nxk_' + 'troublemaker'.padEnd(43, 'x');
+      const post = (title, body) => page.evaluate(async ([t, b, k]) => {
+        const res = await fetch('/api/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ creatorKey: k, title: t, author: 'Trouble', tool: 'other', html: b }) });
+        return { status: res.status, ...(await res.json()) };
+      }, [title, body, creatorKey]);
+      const html = (word) => `<!DOCTYPE html><html><head><title>${word}</title></head><body><canvas id="c"></canvas><script>let ${word.toLowerCase()} = 0; setInterval(() => { ${word.toLowerCase()}++; }, 50);</script></body></html>`;
+      const bad = await post('Bad Game', html('Badgame'));
+      expect(bad.game?.id, `the test game was not published: ${JSON.stringify(bad).slice(0, 200)}`);
+      await page.locator('#admin-find-form input').fill(`${ORIGIN}/g/${bad.game.id}?x=1`);
+      await page.locator('#admin-find-form button').click();
+      const row = page.locator('.admin-row', { hasText: 'Bad Game' });
+      await row.waitFor({ timeout: 8000 });
+      await shot(page, 'admin-lookup');
+      await row.locator('[data-admin-action="block"]').click();
+      await row.locator('[data-admin-action="unblock"]').waitFor({ timeout: 8000 });
+      const remove = row.locator('[data-admin-action="remove"]');
+      await remove.click();
+      expect(/again/i.test(await remove.innerText()), 'one press was enough to remove a game for good');
+      expect((await fetch(`${ORIGIN}/api/games/${bad.game.id}`)).status === 200, 'the first press removed the game');
+      await remove.click();
+      await page.waitForFunction(() => /Removed · Maker blocked/.test(document.querySelector('.admin-row')?.innerText || ''), null, { timeout: 8000 });
+      await shot(page, 'admin-removed');
+      const more = await post('Another', html('Another'));
+      expect(more.status === 403, `a blocked maker still publishes: ${more.status}`);
+      return 'looked up, two presses to remove, maker blocked';
+    });
+
     await step('A game drawn at one size is shown whole on a computer, and a small one larger', async () => {
       const size = async () => {
         await page.waitForTimeout(2500);

@@ -6,8 +6,10 @@
  *
  *  GET  /api/admin/games?state=pending|changed|reported|listed   review queue (changed: gallery games
  *                                                  no moderator has seen as they are now; listed: games to pick from)
+ *  GET  /api/admin/games?find=ID                  any one game, in the gallery or not, taken down or not
  *  GET  /api/admin/makers                          do makers come back? (see makerReturn)
- *  POST /api/admin/games/:id  { action }          approve | seen | reject | unlist | remove | restore
+ *  POST /api/admin/games/:id  { action }          approve | seen | reject | unlist | remove | restore | block | unblock
+ *                                                  (block: this game's maker can publish nothing more)
  *  GET  /api/admin/scores?game=&scope=all|daily    the top 25 of a board, to take a row out
  *  POST /api/admin/scores { game, device }         takes that player's scores off that game's boards
  */
@@ -26,7 +28,9 @@ import {
   safeEqual,
   cleanText,
   PICK_NOTE_MAX,
-  utcDay
+  utcDay,
+  blockedMakerKey,
+  goneFileKey
 } from '../../../shared/games-core.js';
 
 function authorized(req, env) {
@@ -68,6 +72,13 @@ export async function onRequest(context) {
   }
 
   if (p.length === 1 && p[0] === 'games' && method === 'GET') {
+    const find = new URL(req.url).searchParams.get('find');
+    if (find !== null) {
+      const row = GAME_ID_RE.test(find)
+        ? await db.prepare(`SELECT ${SINGLE_GAME_COLUMNS}, report_count FROM games WHERE id = ?`).bind(find).first()
+        : null;
+      return jsonResponse({ ok: true, games: row ? [await foundGame(db, row)] : [], waiting: await waitingCounts(db) });
+    }
     const wanted = new URL(req.url).searchParams.get('state');
     const state = ['reported', 'changed', 'listed'].includes(wanted) ? wanted : 'pending';
     const sql = {
@@ -90,7 +101,7 @@ export async function onRequest(context) {
         (reasons[r.game_id] ||= []).push(r.reason);
       }
     }
-    return jsonResponse({ ok: true, state, games: games.map(g => ({ ...g, reasons: (reasons[g.id] || []).slice(0, 5) })) });
+    return jsonResponse({ ok: true, state, games: games.map(g => ({ ...g, reasons: (reasons[g.id] || []).slice(0, 5) })), waiting: await waitingCounts(db) });
   }
 
   if (p.length === 2 && p[0] === 'games' && GAME_ID_RE.test(p[1]) && method === 'POST') {
@@ -106,6 +117,7 @@ export async function onRequest(context) {
       note = cleanText(parsed?.note, PICK_NOTE_MAX);
     } catch (_) {}
     if (action === 'pick' && !note) return jsonResponse({ error: 'Say in one line why this game is worth playing.' }, 400);
+    if (action === 'block' || action === 'unblock') return blockMaker(db, id, action === 'block');
     const now = Date.now();
     const statements = {
       approve: ["UPDATE games SET visibility = 'listed', listed_at = COALESCE(listed_at, ?), looked_at = ?, report_count = 0 WHERE id = ? AND status = 'active'", [now, now, id]],
@@ -126,7 +138,9 @@ export async function onRequest(context) {
     if (action === 'remove') {
       await db.batch([
         db.prepare('DELETE FROM game_covers WHERE game_id = ?').bind(id),
-        db.prepare('DELETE FROM best_daily_scores WHERE game_id = ?').bind(`u:${id}`)
+        db.prepare('DELETE FROM best_daily_scores WHERE game_id = ?').bind(`u:${id}`),
+        // The very same file does not come back under another name
+        ...(before ? [db.prepare('INSERT OR REPLACE INTO meta_counters (key, val) VALUES (?, 1)').bind(goneFileKey(before.build_hash))] : [])
       ]);
     }
     if (action === 'approve' || action === 'restore') {
@@ -145,6 +159,39 @@ export async function onRequest(context) {
   if (p.length === 1 && p[0] === 'scores') return scoreBoards(context, db, method);
 
   return jsonResponse({ error: 'Not found.' }, 404);
+}
+
+/** How many games wait in each queue, for the numbers on the tabs. */
+async function waitingCounts(db) {
+  const row = await db.prepare(
+    "SELECT SUM(visibility = 'pending') AS pending, SUM(report_count > 0) AS reported, "
+    + "SUM(visibility = 'listed' AND COALESCE(changed_at, listed_at, 0) > COALESCE(looked_at, 0)) AS changed "
+    + "FROM games WHERE status = 'active' AND (visibility IN ('pending', 'listed') OR report_count > 0)"
+  ).first();
+  return { pending: Number(row?.pending) || 0, changed: Number(row?.changed) || 0, reported: Number(row?.reported) || 0 };
+}
+
+/** One game a moderator asked for by its link, with what is needed to decide about its maker. */
+async function foundGame(db, row) {
+  const others = await db.prepare("SELECT id FROM games WHERE creator_id = ? AND status = 'active' AND id != ? ORDER BY updated_at DESC LIMIT 200").bind(row.creator_id, row.id).all();
+  const blocked = await db.prepare('SELECT val FROM meta_counters WHERE key = ?').bind(blockedMakerKey(row.creator_id)).first();
+  return {
+    ...publicGame(row),
+    reports: Number(row.report_count) || 0,
+    removed: row.status !== 'active',
+    blocked: Boolean(Number(blocked?.val)),
+    otherGames: (others?.results || []).map((g) => g.id)
+  };
+}
+
+/** A blocked maker keeps what is up until a moderator removes it, and can publish nothing new. */
+async function blockMaker(db, id, block) {
+  const row = await db.prepare('SELECT creator_id FROM games WHERE id = ?').bind(id).first();
+  if (!row) return jsonResponse({ error: 'Game not found.' }, 404);
+  const key = blockedMakerKey(row.creator_id);
+  if (block) await db.prepare('INSERT OR REPLACE INTO meta_counters (key, val) VALUES (?, 1)').bind(key).run();
+  else await db.prepare('DELETE FROM meta_counters WHERE key = ?').bind(key).run();
+  return jsonResponse({ ok: true, action: block ? 'block' : 'unblock' });
 }
 
 /** A board of a built-in game by its slug, or today's board of a maker's game by its id. */

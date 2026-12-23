@@ -22,6 +22,8 @@ const RULES = [
   [/server is full|capacity reached/i, 'server_full'],
   [/in an hour|rate limit exceeded/i, 'rate_hour'],
   [/too many/i, 'too_many'],
+  [/closed publishing/i, 'maker_blocked'],
+  [/took this game down/i, 'taken_down'],
   [/no score board/i, 'no_board'],
   [/whole number above zero/i, 'bad_score'],
   [/not found/i, 'not_found'],

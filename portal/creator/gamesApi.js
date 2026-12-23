@@ -295,6 +295,11 @@ export function adminList(token, state = 'pending') {
   return request(`/api/admin/games?state=${enc(state)}`, { headers: { Authorization: `Bearer ${token}` } });
 }
 
+/** Any one game by the last part of its link. */
+export function adminFind(token, id) {
+  return request(`/api/admin/games?find=${enc(id)}`, { headers: { Authorization: `Bearer ${token}` } });
+}
+
 export function adminMakers(token) {
   return request('/api/admin/makers', { headers: { Authorization: `Bearer ${token}` } });
 }

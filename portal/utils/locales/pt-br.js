@@ -1037,6 +1037,8 @@ export default {
     "db_missing": "A publicação ainda não está ativada neste site.",
     "server_full": "O servidor está cheio agora. Tente mais tarde.",
     "rate_hour": "Tentativas demais. Tente de novo em uma hora.",
+    "maker_blocked": "A publicação está fechada para esta conta. Foi decisão de um moderador.",
+    "taken_down": "Um moderador tirou este jogo do ar, então ele não pode ser publicado de novo.",
     "no_board": "Este jogo não tem placar.",
     "bad_score": "As pontuações precisam ser números inteiros acima de zero.",
     "share_too_big": "Este jogo é grande demais para um link. Use Backup para salvá-lo como arquivo.",

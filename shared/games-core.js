@@ -174,6 +174,10 @@ export async function deriveCreatorIdentity(rawKey) {
   return { keyHash, creatorId };
 }
 
+/** Rows of `meta_counters` a moderator's decisions leave: a maker who may not publish, a file that may not return. */
+export const blockedMakerKey = (creatorId) => `blocked:${creatorId}`;
+export const goneFileKey = (buildHash) => `gone:${buildHash}`;
+
 /** Constant-time string compare for secrets of known format. */
 export function safeEqual(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string') return false;

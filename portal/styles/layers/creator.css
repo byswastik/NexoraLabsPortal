@@ -1743,6 +1743,28 @@
     flex: 1 1 320px;
   }
 
+  .admin-row-cover {
+    flex: 0 0 auto;
+    width: 120px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-alt);
+  }
+
+  .admin-count {
+    display: inline-block;
+    min-width: 1.5em;
+    padding: 1px 6px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    color: var(--bg-surface);
+    background: var(--text-high);
+    border-radius: 999px;
+  }
+
   .admin-row-title {
     font-weight: 800;
     color: var(--text-high);

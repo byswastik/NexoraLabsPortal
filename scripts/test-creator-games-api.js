@@ -290,6 +290,39 @@ await check('a removed game leaves no file, picture or scores behind', async () 
   assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM best_daily_scores').get().n, 0);
 });
 
+await check('a blocked maker publishes nothing more, and a file taken down does not come back', async () => {
+  freshEnv();
+  const { id } = (await publish({ title: 'Bad one' })).json.game;
+  const second = (await publish({ title: 'Second', html: GAME_HTML.replace('Comet', 'Second') })).json.game.id;
+  const find = async (q) => (await adminCall('GET', ['games'], undefined, { query: `?find=${q}` })).json;
+  let got = (await find(id)).games[0];
+  assert.deepEqual([got.title, got.removed, got.blocked, got.otherGames], ['Bad one', false, false, [second]], 'a game outside the gallery can be looked up');
+  assert.deepEqual((await find('nope')).games, []);
+  await adminCall('POST', ['games', id], { action: 'remove' });
+  got = (await find(id)).games[0];
+  assert.equal(got.removed, true);
+  const again = await publish({ title: 'New name' }, { ip: nextIp() });
+  assert.equal(again.res.status, 403);
+  assert.match(again.json.error, /took this game down/);
+  const swapped = await call('PUT', [second], { creatorKey: KEY_A, html: GAME_HTML }, { ip: nextIp() });
+  assert.equal(swapped.res.status, 403, 'nor as an update of another game');
+  const other = () => publish({ title: 'Third', html: GAME_HTML.replace('Comet', 'Third') }, { ip: nextIp() });
+  await adminCall('POST', ['games', id], { action: 'block' });
+  assert.equal((await find(second)).games[0].blocked, true);
+  assert.match((await other()).json.error, /closed publishing/);
+  await adminCall('POST', ['games', id], { action: 'unblock' });
+  assert.equal((await other()).res.status, 201);
+});
+
+await check('the queue tells how many games wait', async () => {
+  freshEnv();
+  await publish({ title: 'Wants In', requestListing: true });
+  const id = (await publish({ title: 'Quiet', html: GAME_HTML.replace('Comet', 'Quiet') })).json.game.id;
+  await call('POST', [id, 'report'], { reason: 'broken' }, { ip: nextIp() });
+  const res = await adminCall('GET', ['games'], undefined, { query: '?state=pending' });
+  assert.deepEqual(res.json.waiting, { pending: 1, changed: 0, reported: 1 });
+});
+
 await check('a moderator can take one player off a board, and only that one', async () => {
   freshEnv();
   const add = db.sqlite.prepare('INSERT INTO best_scores (game_id, device_id, player_name, score, seed, achieved_at) VALUES (?, ?, ?, ?, ?, 1)');
