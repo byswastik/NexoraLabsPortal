@@ -181,7 +181,7 @@
     later(() => {
       const last = sdk._lastScoreReport;
       if (!last || !(last.score > 0) || performance.now() - last.at > 9000) { line.remove(); return; }
-      const name = dare.challenger && dare.challenger !== 'Arcade Rival' ? String(dare.challenger) : 'your friend';
+      const name = /^(?:(?:Arcade )?Rival|Arcade Master)?$/.test(dare.challenger || '') ? 'your friend' : String(dare.challenger);
       const won = last.score > target;
       line.textContent = won ? 'You beat ' + name + ', ' + fmt(last.score) + ' to ' + fmt(target) + '.'
         : fmt(target - last.score + 1) + ' more to beat ' + name + '.';
@@ -196,10 +196,15 @@
     const card = mount('end', o.title || 'Run over');
     root.classList.add('nx-outcome-' + outcome);
     onCloseCb = o.onClose || null;
+    // Two halves, one under the other; side by side on a phone held sideways
+    const head = el('div', 'nx-half');
+    const body = el('div', 'nx-half');
+    card.appendChild(head);
+    card.appendChild(body);
 
-    if (o.kicker) card.appendChild(el('p', 'nx-kicker', o.kicker));
-    card.appendChild(el('h2', 'nx-title', o.title || (outcome === 'win' ? 'Cleared' : 'Game over')));
-    if (o.line) card.appendChild(el('p', 'nx-line', o.line));
+    if (o.kicker) head.appendChild(el('p', 'nx-kicker', o.kicker));
+    head.appendChild(el('h2', 'nx-title', o.title || (outcome === 'win' ? 'Cleared' : 'Game over')));
+    if (o.line) head.appendChild(el('p', 'nx-line', o.line));
 
     const starCount = typeof o.stars === 'number' ? Math.max(0, Math.min(3, Math.round(o.stars))) : null;
     // Star Road: a named goal with stars goes to the portal, which keeps the best per goal.
@@ -220,7 +225,7 @@
         row.appendChild(s);
         stars.push(s);
       }
-      card.appendChild(row);
+      head.appendChild(row);
       stars.forEach((s, i) => {
         if (i >= starCount) return;
         if (reduceMotion) { s.classList.add('is-on'); return; }
@@ -244,7 +249,7 @@
           box.appendChild(el('span', 'nx-best', 'Best ' + fmt(o.best)));
         }
       }
-      card.appendChild(box);
+      body.appendChild(box);
       if (!reduceMotion && o.score > 0) {
         const t0 = performance.now();
         const dur = Math.min(1100, 400 + Math.log10(o.score + 1) * 180);
@@ -261,7 +266,7 @@
       }
     }
 
-    rivalLine(card);
+    rivalLine(body);
     if (Array.isArray(o.stats) && o.stats.length) {
       const dl = el('dl', 'nx-stats');
       o.stats.slice(0, 4).forEach(([k, v]) => {
@@ -270,11 +275,11 @@
         d.appendChild(el('dd', '', v));
         dl.appendChild(d);
       });
-      card.appendChild(dl);
+      body.appendChild(dl);
     }
-    if (o.tip) card.appendChild(el('p', 'nx-tip', o.tip));
+    if (o.tip) body.appendChild(el('p', 'nx-tip', o.tip));
 
-    const btns = buttons(card, o.primary, o.secondary);
+    const btns = buttons(body, o.primary, o.secondary);
     trapKeys(btns, () => btns[0] && btns[0].click(), o.escape ? () => { close(); o.escape(); } : null);
     later(() => { if (btns[0]) btns[0].focus({ preventScroll: true }); }, reduceMotion ? 0 : 200);
     if (outcome === 'win' && global.NexoraSDK && typeof global.NexoraSDK.happytime === 'function') {

@@ -302,18 +302,33 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
       const page = await ctx.newPage();
       await page.addInitScript(cwvInitScript);
-      // In the game's frame, note when the page reader reaches each script and when it speaks to the portal
+      // In the game's frame, note what the boot spends its time on
       await page.addInitScript(() => {
         if (window === window.top) return;
         const marks = window.__marks = [];
         const mark = (what) => { if (marks.length < 40) marks.push([Math.round(performance.now()), what]); };
         mark('start');
-        new MutationObserver((list) => {
-          for (const m of list) for (const n of m.addedNodes) {
-            if (n.tagName === 'SCRIPT') mark(n.src ? n.src.split('/').pop() : 'inline ' + n.textContent.length);
-            else if (n.tagName === 'BODY') mark('body');
-          }
-        }).observe(document, { childList: true, subtree: true });
+        // Reading a size makes the browser lay out the page there and then: note the slow ones
+        const timed = (proto, name) => {
+          const d = Object.getOwnPropertyDescriptor(proto, name);
+          if (!d) return;
+          const wrap = (fn) => function (...a) {
+            const t = performance.now();
+            const out = fn.apply(this, a);
+            const took = performance.now() - t;
+            if (took > 1) mark(`${name} took ${Math.round(took)}`);
+            return out;
+          };
+          Object.defineProperty(proto, name, d.get ? { ...d, get: wrap(d.get) } : { ...d, value: wrap(d.value) });
+        };
+        timed(window, 'innerWidth');
+        timed(window, 'innerHeight');
+        timed(window, 'getComputedStyle');
+        timed(window, 'matchMedia');
+        for (const n of ['clientWidth', 'clientHeight', 'getBoundingClientRect']) timed(Element.prototype, n);
+        for (const n of ['offsetWidth', 'offsetHeight', 'focus']) timed(HTMLElement.prototype, n);
+        timed(HTMLCanvasElement.prototype, 'getContext');
+        for (const n of ['fillText', 'measureText', 'drawImage']) timed(CanvasRenderingContext2D.prototype, n);
         const getContext = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function (...a) { mark('canvas ' + a[0]); return getContext.apply(this, a); };
         const raf = window.requestAnimationFrame;

@@ -47,7 +47,15 @@ export const GAME_ID_LOOKUP = [
 ];
 
 export const BITPACK_VERSION_V5 = 0x05;
-export const BITPACK_V5_BYTE_LENGTH = 56;
+export const BITPACK_V5_BYTE_LENGTH = 56; // with a name of up to 10 bytes; a longer name makes the token that much longer
+const BITPACK_NAME_ROOM = 10;
+const BITPACK_NAME_MAX = 40;              // "StarGamer_412", and ten letters of any script
+/** Where the tag starts in a v5 token, or 0 when the bytes are not one. */
+function bitPackTagOffset(bytes) {
+  if (!bytes || bytes.length < BITPACK_V5_BYTE_LENGTH || bytes[0] !== BITPACK_VERSION_V5) return 0;
+  const at = 30 + Math.max(BITPACK_NAME_ROOM, Math.min(BITPACK_NAME_MAX, bytes[29]));
+  return bytes.length === at + 16 ? at : 0;
+}
 
 const BASE64URL_RE = /^[A-Za-z0-9_-]{8,1024}$/;
 
@@ -185,7 +193,7 @@ function base64UrlToBytes(token) {
 }
 
 /**
- * Encodes challenge metadata into a compact 56-byte BitPack V5 binary token:
+ * Encodes challenge metadata into a compact BitPack V5 binary token (56 bytes, more for a long name):
  * - [0]:     0x05 (Protocol Version 5)
  * - [1..4]:  Uint32BE hashGameSlug32(gameId)
  * - [5..8]:  Uint32BE validated targetScore (0..4294967295)
@@ -194,9 +202,9 @@ function base64UrlToBytes(token) {
  * - [17..20]: Uint32BE deterministic seed hash (hashSeed32(seedStr))
  * - [21..24]: Uint32BE random CSPRNG nonce
  * - [25..28]: Uint32BE inputDigest 32-bit prefix
- * - [29]:    nameLen (0..10)
- * - [30..39]: 10-byte code-point-safe UTF-8 challenger name
- * - [40..55]: 16-byte (128-bit) keyed HMAC-SHA256 tag ('nexora-bitpack-v5')
+ * - [29]:    nameLen (0..40)
+ * - [30..]:  code-point-safe UTF-8 challenger name, padded to 10 bytes
+ * - [last 16]: 16-byte (128-bit) keyed HMAC-SHA256 tag ('nexora-bitpack-v5')
  */
 export function encodeBitPackToken(gameId, score, challengerName, seedStr, durationMs = 0, timestamp = undefined, inputDigest = '') {
   const cleanGameId = registerSlugHash(gameId);
@@ -226,8 +234,9 @@ export function encodeBitPackToken(gameId, score, challengerName, seedStr, durat
 
   const normalizedSeed = sanitizeSeed(seedStr, 64, 'nexora-default-seed');
   const seedHash32 = hashSeed32(normalizedSeed);
-  const safeName = sanitizeNickname(challengerName, 10, 'Rival');
-  const validNameBytes = safeEncodeUtf8Bytes(safeName, 10);
+  const safeName = sanitizeNickname(challengerName, 24, 'Rival');
+  const validNameBytes = safeEncodeUtf8Bytes(safeName, BITPACK_NAME_MAX);
+  const tagAt = 30 + Math.max(BITPACK_NAME_ROOM, validNameBytes.length);
   const gameHash = hashGameSlug32(cleanGameId);
   const nonce32 = getRandomUint32();
 
@@ -236,7 +245,7 @@ export function encodeBitPackToken(gameId, score, challengerName, seedStr, durat
     digestPrefix = parseInt(inputDigest.trim().slice(0, 8), 16) >>> 0;
   }
 
-  const buf = new ArrayBuffer(BITPACK_V5_BYTE_LENGTH);
+  const buf = new ArrayBuffer(tagAt + 16);
   const view = new DataView(buf);
   const bytes = new Uint8Array(buf);
 
@@ -255,8 +264,8 @@ export function encodeBitPackToken(gameId, score, challengerName, seedStr, durat
     bytes[30 + i] = validNameBytes[i];
   }
 
-  const mac128 = computeBitPackHmacSync(bytes.subarray(0, 40), 'nexora-bitpack-v5');
-  bytes.set(mac128, 40);
+  const mac128 = computeBitPackHmacSync(bytes.subarray(0, tagAt), 'nexora-bitpack-v5');
+  bytes.set(mac128, tagAt);
 
   return bytesToBase64Url(bytes);
 }
@@ -299,9 +308,10 @@ export function decodeBitPackToken(token, expectedGameId = null) {
       return null;
     }
 
-    if (bytes.length !== BITPACK_V5_BYTE_LENGTH) return null;
+    const tagAt = bitPackTagOffset(bytes);
+    if (!tagAt) return null;
 
-    const view = new DataView(bytes.buffer, bytes.byteOffset, BITPACK_V5_BYTE_LENGTH);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
     const version = view.getUint8(0);
     if (version !== BITPACK_VERSION_V5) return null;
 
@@ -332,19 +342,19 @@ export function decodeBitPackToken(token, expectedGameId = null) {
     const inputDigestPrefix = digestPrefix32 > 0 ? digestPrefix32.toString(16).padStart(8, '0') : '';
 
     const nameLen = bytes[29];
-    let nameMalformed = nameLen > 10;
+    let nameMalformed = nameLen > BITPACK_NAME_MAX;
     let challenger = 'Rival';
     if (!nameMalformed && nameLen > 0) {
       try {
         const decodedName = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(30, 30 + nameLen));
-        challenger = sanitizeNickname(decodedName, 10, 'Rival');
+        challenger = sanitizeNickname(decodedName, 24, 'Rival');
       } catch (_) {
         nameMalformed = true;
       }
     }
 
-    const providedMac = bytes.subarray(40, 56);
-    const expectedMac = computeBitPackHmacSync(bytes.subarray(0, 40), 'nexora-bitpack-v5');
+    const providedMac = bytes.subarray(tagAt, tagAt + 16);
+    const expectedMac = computeBitPackHmacSync(bytes.subarray(0, tagAt), 'nexora-bitpack-v5');
     const macValid = !nameMalformed && timingSafeEqualBuffers(providedMac, expectedMac);
 
     const freshness = validateTimestampFreshness(timestamp);
@@ -408,11 +418,12 @@ export async function verifyBitPackChallengeStatus(token, expectedGameId = null)
     return decoded;
   }
   const bytes = base64UrlToBytes(token);
-  if (!bytes || bytes.length !== BITPACK_V5_BYTE_LENGTH) {
+  const tagAt = bitPackTagOffset(bytes);
+  if (!tagAt) {
     return { ...decoded, status: 'TAMPERED', isVerified: false, reason: 'INVALID_BITPACK_LENGTH' };
   }
-  const expectedMac = await computeBitPackHmacAsync(bytes.subarray(0, 40), 'nexora-bitpack-v5');
-  const providedMac = bytes.subarray(40, 56);
+  const expectedMac = await computeBitPackHmacAsync(bytes.subarray(0, tagAt), 'nexora-bitpack-v5');
+  const providedMac = bytes.subarray(tagAt, tagAt + 16);
   if (!timingSafeEqualBuffers(providedMac, expectedMac)) {
     return { ...decoded, status: 'TAMPERED', isVerified: false, reason: 'SIGNATURE_MISMATCH' };
   }
@@ -530,7 +541,7 @@ export function parseChallengeFromUrl(expectedGameId = null) {
     const bytes = base64UrlToBytes(token);
     if (!bytes) return null;
 
-    if (bytes.length === 32 || bytes.length === BITPACK_V5_BYTE_LENGTH) {
+    if (bytes.length === 32 || bitPackTagOffset(bytes)) {
       const bitPackObj = decodeBitPackToken(token, expectedGameId);
       if (bitPackObj) return bitPackObj;
     }

@@ -425,6 +425,16 @@ button {
   .nx-tip { margin-top: 10px; }
   .nx-actions { margin-top: 14px; }
   .nx-btn--primary { min-height: 48px; }
+  .nx-screen--end .nx-btn:not(.nx-btn--primary) { min-height: 44px; padding: 0 15px; font-size: 15px; }
+  .nx-screen--end .nx-actions { gap: 8px; }
+}
+/* A phone held sideways: the result on the left, the score and the buttons on the right */
+@media (max-height: 520px) and (min-width: 521px) {
+  .nx-screen--end .nx-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 8px 24px; width: min(720px, 100%); }
+  .nx-screen--end .nx-half > :first-child { margin-top: 0; }
+  .nx-screen--end .nx-star { width: 48px; height: 48px; }
+  .nx-screen--end .nx-star--mid { width: 62px; height: 62px; }
+  .nx-screen--end .nx-stars { margin: 16px 0 0; }
 }
 /* A phone held sideways: the star count and the way back share the last row of a level list */
 @media (max-height: 520px) and (min-width: 521px) {

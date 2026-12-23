@@ -350,6 +350,11 @@ export class GamePlayerView {
     this.speedrunRaf = requestAnimationFrame(updateTimer);
   }
 
+  /** The built-in games' own end card names a new best and who won a dare, so no note covers it. */
+  _endCardTells() {
+    return String(this.game?.src || '').startsWith('/games/active/');
+  }
+
   /**
    * Constructs the deterministic iframe src URL, injecting the challenge seed, origin, session nonce,
    * Frame-0 mute state, and bounded initial save state (<= 8192 chars) for sandboxed instant hydration.
@@ -3449,7 +3454,7 @@ export class GamePlayerView {
         title.textContent = i18n.t('player.victory_title', { name: safeChallenger, score: this.challenge.targetScore.toLocaleString(i18n.currentLocale || undefined) });
         title.classList.add('is-victory');
       }
-      showToast(i18n.t('player.victory_toast', { name: safeChallenger, score: Number(scoreVal).toLocaleString(i18n.currentLocale || undefined) }));
+      if (!this._endCardTells()) showToast(i18n.t('player.victory_toast', { name: safeChallenger, score: Number(scoreVal).toLocaleString(i18n.currentLocale || undefined) }));
     }
 
     const gameId = this.game.id;
@@ -3589,7 +3594,7 @@ export class GamePlayerView {
       this.highScoreToastTimeout = setTimeout(() => {
         this.highScoreToastTimeout = null;
         if (this._isDisposed) return;
-        showToast(i18n.t('player.new_best', { score: Number(scoreVal).toLocaleString(i18n.currentLocale || undefined) }));
+        if (!this._endCardTells()) showToast(i18n.t('player.new_best', { score: Number(scoreVal).toLocaleString(i18n.currentLocale || undefined) }));
       }, 500);
     }
 
