@@ -685,20 +685,40 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
 }
 
 /**
+ * Puts the built-in classic libraries (Phaser, p5, Matter, Howler, the portal SDK stand-ins) into the
+ * document itself. The frame has no origin, and in Safari the site's own files are then not "self":
+ * its policy blocks them, and the game never starts. A library that cannot be fetched stays a link.
+ */
+export async function inlineClassicLibraries(html, portalOrigin) {
+  const base = `${normalizePortalOrigin(portalOrigin)}/vendor/classic/`;
+  const tagRe = /<script\b[^>]*\ssrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi;
+  const urls = new Set([...html.matchAll(tagRe)].map((m) => m[1]).filter((url) => url.startsWith(base)));
+  if (!urls.size) return html;
+  const sources = new Map();
+  await Promise.all([...urls].map(async (url) => {
+    try {
+      const res = await fetch(url, { credentials: 'same-origin' });
+      if (res && res.ok) sources.set(url, (await res.text()).replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--'));
+    } catch (_) { /* stays a link */ }
+  }));
+  return html.replace(tagRe, (tag, url) => (sources.has(url) ? `<script>${sources.get(url)}</script>` : tag));
+}
+
+/**
  * Pre-fetches local `/vendor/` ES modules into same-session Blob URLs so compiled importmaps
  * work 100% offline inside 'null'-origin sandboxed cartridges without network hits.
  * Returns `{ html, blobUrls }` so callers can safely revoke Blob URLs on unmount.
  */
-export async function resolveBlobImportMapHtml(compiledHtml, portalOrigin) {
+export async function resolveBlobImportMapHtml(documentHtml, portalOrigin) {
   const createdUrls = [];
   if (typeof fetch !== 'function') {
-    return { html: compiledHtml, blobUrls: createdUrls };
+    return { html: documentHtml, blobUrls: createdUrls };
   }
   const importMap = buildCartridgeImportMap(portalOrigin);
   const importMapTagRe = /<script\b[^>]*type=["']importmap["'][^>]*>[\s\S]*?<\/script>/i;
   // The compiled document's own import map names every specifier, so look for imports outside it;
   // otherwise every vendor library (several MB) is fetched and inlined into every cartridge.
-  const htmlWithoutImportMap = compiledHtml.replace(importMapTagRe, '');
+  const htmlWithoutImportMap = documentHtml.replace(importMapTagRe, '');
   const neededSpecifiers = new Set();
   for (const specifier of Object.keys(importMap.imports)) {
     const escaped = specifier.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -711,6 +731,7 @@ export async function resolveBlobImportMapHtml(compiledHtml, portalOrigin) {
   if (Array.from(neededSpecifiers).some(spec => spec.startsWith('three/addons/'))) {
     neededSpecifiers.add('three');
   }
+  const compiledHtml = await inlineClassicLibraries(documentHtml, portalOrigin);
   if (neededSpecifiers.size === 0) {
     return { html: compiledHtml, blobUrls: createdUrls };
   }

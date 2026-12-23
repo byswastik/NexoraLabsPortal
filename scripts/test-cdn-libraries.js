@@ -12,7 +12,8 @@ import { normalizeCdnLibraries, VENDORED_CLASSIC_LIBRARIES } from '../shared/cdn
 import {
   validateCartridgeHtml,
   compileSandboxedCartridge,
-  buildCartridgeImportMap
+  buildCartridgeImportMap,
+  resolveBlobImportMapHtml
 } from '../portal/cartridge/cartridgeValidator.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
 
@@ -144,5 +145,25 @@ check('starter prompt only promises libraries the sandbox serves', () => {
     assert.ok(prompt.includes(name), `${name} in prompt`);
   }
 });
+
+// Safari lets no site file into a frame without an origin, so the libraries travel inside the document.
+{
+  const origin = 'https://nexoraplay.example';
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => ({ ok: url.endsWith('matter.min.js'), text: async () => 'var s = "$&</script>"; // three' });
+  try {
+    const compiled = compileSandboxedCartridge(page('<script src="https://cdn.jsdelivr.net/npm/matter-js@0.19.0/build/matter.min.js"></script><script src="https://cdn.jsdelivr.net/npm/p5@1.9.0/lib/p5.min.js"></script>'), { portalOrigin: origin }).compiledHtml;
+    const { html } = await resolveBlobImportMapHtml(compiled, origin);
+    check('classic libraries are written into the document, and one that will not load stays a link', () => {
+      assert.ok(html.includes('<script>var s = "$&<\\/script>"; // three</script>'), 'the library is in the page, word for word');
+      assert.ok(!html.includes(`src="${origin}/vendor/classic/matter.min.js"`));
+      assert.ok(html.includes(`src="${origin}/vendor/classic/p5.min.js"`));
+    });
+    const host = fs.readFileSync(path.join(rootDir, 'games/shared/cartridge-host.html'), 'utf8');
+    check('the host page needs no second file', () => assert.ok(!/<script[^>]+src=/.test(host) && host.includes('NEXORA_CARTRIDGE_HOST_READY')));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
 
 console.log(`\n${passed} CDN library checks passed.`);

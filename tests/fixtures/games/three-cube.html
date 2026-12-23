@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spinning Crate</title>
+<style>html, body { margin: 0; height: 100%; overflow: hidden; background: #101425; } canvas { display: block; }</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1b2340');
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 50);
+camera.position.set(3, 2.4, 4);
+new OrbitControls(camera, renderer.domElement);
+const crate = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 1.8), new THREE.MeshStandardMaterial({ color: '#ffb02e' }));
+scene.add(crate, new THREE.HemisphereLight('#ffffff', '#334466', 2.4));
+const sun = new THREE.DirectionalLight('#ffffff', 2);
+sun.position.set(4, 6, 3);
+scene.add(sun);
+function fit() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', fit);
+fit();
+let frames = 0;
+renderer.setAnimationLoop((t) => {
+  crate.rotation.y = t / 900;
+  camera.lookAt(0, 0, 0);
+  renderer.render(scene, camera);
+  frames += 1;
+  document.body.dataset.frames = String(frames);
+});
+</script>
+</body>
+</html>

@@ -270,6 +270,7 @@ async function run() {
       await page.waitForTimeout(1500);
       await shot(page, 'nova-dash-after-click');
       expect(!info.error, info.error);
+      expect(info.canvases?.length > 0 || info.text.length > 20, `an empty frame: ${JSON.stringify(info)}`);
       return JSON.stringify(info).slice(0, 200);
     });
 
@@ -290,6 +291,16 @@ async function run() {
       expect(info.canvases?.length > 0, `no canvas: ${JSON.stringify(info)}`);
       games.phaserLocal = new URL(page.url()).pathname.split('/').pop();
       return JSON.stringify(info.canvases?.[0]);
+    });
+
+    await step('A three.js game with modules from a CDN plays', async () => {
+      await uploadGame(page, 'three-cube.html');
+      await page.waitForTimeout(3500);
+      const frames = await page.frameLocator('#nexora-cartridge-frame').locator('body').evaluate(() => Number(document.body.dataset.frames || 0), null, { timeout: 8000 });
+      await shot(page, 'private-play-three');
+      expect(frames > 2, `the scene drew ${frames} times`);
+      await page.goto(`${ORIGIN}/cartridge/${games.phaserLocal}`, { waitUntil: 'networkidle' });
+      return `${frames} pictures drawn`;
     });
 
     await step('Publish the Phaser game unlisted', async () => {
