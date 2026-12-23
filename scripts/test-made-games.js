@@ -479,7 +479,8 @@ await check('Vue and Svelte files become plain modules', async () => {
   const vue = (await prepareGame({ text: "Here you go:\n\`\`\`vue\n<template><b class=\"p-4\" @click=\"n++\">{{ n }}</b></template>\n<script setup lang=\"ts\">\nimport { ref } from 'vue'\nconst n = ref<number>(0)\n</script>\n<style scoped>b { color: tomato; }</style>\n\`\`\`" })).html;
   for (const piece of ['<div id="app"></div>', 'createApp', 'from "vue"', 'b[data-v-']) assert.ok(vue.includes(piece), piece);
   assert.ok(!vue.includes('ref<number>'), 'types are gone');
-  const svelte = (await prepareGame({ text: fs.readFileSync(path.join(root, 'tests/fixtures/games/lamps.svelte'), 'utf8') })).html;
+  const { html: svelte, title } = await prepareGame({ text: fs.readFileSync(path.join(root, 'tests/fixtures/games/lamps.svelte'), 'utf8') });
+  assert.equal(title, 'Lamps Out');
   for (const piece of ['<div id="app"></div>', 'from "svelte/all"', '.lit.svelte-']) assert.ok(svelte.includes(piece), piece);
   const at = 'tests/fixtures/games/vue-dash';
   const files = fs.readdirSync(at, { recursive: true }).map(String).filter((f) => fs.statSync(`${at}/${f}`).isFile()).map((name) => ({ name, text: fs.readFileSync(`${at}/${name}`, 'utf8') }));

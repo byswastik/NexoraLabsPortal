@@ -380,6 +380,8 @@ ${body}
 
 /** A name from the code: its heading, or the component's own name when it says more than "App". */
 function titleOf(code) {
+  const named = /<title>\s*([^<>{}\n]{3,48}?)\s*<\/title>/i.exec(code)?.[1];
+  if (named) return named;
   const heading = /<h1\b[^>]*>\s*([^<>{}\n]{3,48}?)\s*<\/h1>/.exec(code)?.[1];
   if (heading && /[\p{L}\d]/u.test(heading)) return heading.replace(/&\w+;/g, ' ').replace(/^[^\p{L}\d]+|\s+$/gu, '').trim();
   const name = /export\s+default\s+(?:async\s+)?(?:function\s+|class\s+)?([A-Z]\w+)/.exec(code)?.[1] || '';
@@ -572,6 +574,7 @@ export async function buildGame(files) {
     project.files.set('main.js', { name: 'main.js', text: `${styles}${/\.vue$/i.test(top.name) ? `import { createApp } from 'vue';\nimport App from ${from};\ncreateApp(App).mount('#app');` : `import { mount } from 'svelte';\nimport App from ${from};\nmount(App, { target: document.getElementById('app') });`}` });
   }
   const made = await fromScript(project);
+  if (!made.title && parts.length) made.title = titleOf(parts.map((f) => f.text).join('\n'));
   const code = [...project.files.values()].filter((f) => CODE.test(f.name)).map((f) => f.text).join('\n');
   // Class names in a component mean Tailwind nearly always; its own style sheet says otherwise.
   const hasTailwind = Boolean(made.react) && /className=/.test(code) && !project.styles.some((s) => s.text.trim() && !usesTailwindSource(s.text));
