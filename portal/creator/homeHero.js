@@ -159,6 +159,14 @@ export function initHomeHero(router) {
     await ingest({ text }, router, setStatus);
   };
 
+  // A game pasted into the empty box plays at once; the button is there for what was typed or changed.
+  const onPaste = (e) => {
+    const box = e.target;
+    if (box?.id !== 'byog-hero-paste-text' || box.value.trim()) return;
+    const text = e.clipboardData?.getData('text/plain') || '';
+    if (text.length > 200) setTimeout(() => pasteForm.requestSubmit(), 0);
+  };
+
   // Accept drops anywhere on the hero, not just the box: people aim loosely.
   let dragDepth = 0;
   const onDragEnter = (e) => {
@@ -190,6 +198,7 @@ export function initHomeHero(router) {
   drop?.addEventListener('keydown', onKey);
   fileInput?.addEventListener('change', onChange);
   pasteForm?.addEventListener('submit', onSubmit);
+  pasteForm?.addEventListener('paste', onPaste);
   hero.addEventListener('dragenter', onDragEnter);
   hero.addEventListener('dragover', onDragOver);
   hero.addEventListener('dragleave', onDragLeave);
@@ -200,6 +209,7 @@ export function initHomeHero(router) {
     drop?.removeEventListener('keydown', onKey);
     fileInput?.removeEventListener('change', onChange);
     pasteForm?.removeEventListener('submit', onSubmit);
+    pasteForm?.removeEventListener('paste', onPaste);
     hero.removeEventListener('dragenter', onDragEnter);
     hero.removeEventListener('dragover', onDragOver);
     hero.removeEventListener('dragleave', onDragLeave);

@@ -358,8 +358,14 @@ async function run() {
       const answer = fs.readFileSync(path.join(fixtures, 'chat-answer.txt'), 'utf8');
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await page.click('#byog-hero-paste-toggle');
-      await page.fill('#byog-hero-paste-text', answer);
-      await page.click('#byog-hero-paste button[type="submit"]');
+      // Pasted, not typed: that alone starts it
+      await page.locator('#byog-hero-paste-text').evaluate((box, text) => {
+        const data = new DataTransfer();
+        data.setData('text/plain', text);
+        if (box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))) box.value = text;
+      }, answer);
+      // Only Chromium lets a script make a paste with something in it
+      if (ENGINE !== 'chromium') await page.click('#byog-hero-paste button[type="submit"]');
       await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
       await inFrame().locator('canvas').first().waitFor({ timeout: 12000 }).catch(() => { throw new Error(`no canvas: ${said(from)}`); });
       const look = await inFrame().locator('#score').evaluate((e) => ({ pos: getComputedStyle(e).position, size: getComputedStyle(e).fontSize, body: getComputedStyle(document.body).backgroundColor, font: document.fonts.check("24px 'Press Start 2P'") && [...document.fonts].some((f) => f.family.includes('Press Start') && f.status === 'loaded'), icon: getComputedStyle(e.querySelector('i'), '::before').content.length }));
