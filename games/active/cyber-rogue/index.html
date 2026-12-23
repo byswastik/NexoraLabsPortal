@@ -2404,7 +2404,7 @@
       if (shared) {
         const hpLeft = player.maxHp > 0 ? player.hp / player.maxHp : 0;
         shared.end({
-          outcome: 'win',
+          outcome: 'win', cup: wasBoss,
           kicker: `Floor ${floorNumber}`,
           title: wasBoss ? 'The Overlord falls' : 'Floor cleared',
           line: wasBoss ? 'The next ten floors hit harder. Keep going as deep as you dare.' : 'Next floor: +200 points and one health back.',

@@ -4639,14 +4639,14 @@ function showEndScreen() {
   setClass(goScr, 'nx-replaced', Boolean(shared));
   if (shared && endInfo) {
     shared.end({
-      outcome: 'win',
+      outcome: 'win', cup: true,
       kicker: 'Rank ' + endInfo.rank,
       title: endInfo.deaths === 0 ? 'Flawless escape' : 'You escaped',
       line: endInfo.deaths === 0 ? 'Not a single trap caught you.' : `${endInfo.deaths} ${endInfo.deaths === 1 ? 'fall' : 'falls'} on the way out.`,
       stars: endInfo.deaths <= 4 ? 3 : endInfo.deaths <= 12 ? 2 : 1,
       goal: 'escape', goalCount: 1,
       score: endScore, best: endInfo.prevBest, newBest: endNewBest,
-      stats: [['Time', endInfo.time], ['Deaths', String(endInfo.deaths)], ['Rank', endInfo.rank]],
+      stats: [['Time', endInfo.time]],
       tip: endInfo.deaths > 4 ? 'Escape with 4 deaths or fewer for three stars' : '',
       primary: { label: 'Play again', run: () => $('btnAgain').click() },
       secondary: [{ label: 'Main menu', run: () => window.NexoraScreens.toTitle() }]

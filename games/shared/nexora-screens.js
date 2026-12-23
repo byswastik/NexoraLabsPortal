@@ -87,6 +87,19 @@
     return svg;
   }
 
+  /** The cup for winning it all: a season, a tour, the whole mountain. */
+  function cupIcon() {
+    const box = el('div', 'nx-cup');
+    box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = '<svg viewBox="0 0 96 88"><defs><linearGradient id="nx-cup-gold" x1="0" x2="1">'
+      + '<stop offset="0" stop-color="#ffe9a3"/><stop offset=".45" stop-color="#ffc93d"/><stop offset="1" stop-color="#d98a12"/></linearGradient></defs>'
+      + '<g fill="none" stroke="#e39b1c" stroke-width="6" stroke-linecap="round"><path d="M28 16H15c-3 15 4 26 18 28"/><path d="M68 16h13c3 15-4 26-18 28"/></g>'
+      + '<path fill="url(#nx-cup-gold)" d="M26 6h44c1 26-5 43-17 47v12h9c4 0 6 3 6 7H28c0-4 2-7 6-7h9V53C31 49 25 32 26 6z"/>'
+      + '<rect x="22" y="72" width="52" height="12" rx="3" fill="#7a3d12"/><path d="M36 13c0 14 2 24 7 30" fill="none" stroke="#fff6d0" stroke-width="4" stroke-linecap="round" opacity=".75"/>'
+      + '<path fill="#fff3c4" d="M50 18l3 6.3 6.9.9-5 4.8 1.2 6.9-6.1-3.3-6.1 3.3 1.2-6.9-5-4.8 6.9-.9z"/></svg>';
+    return box;
+  }
+
   function mount(kind, label) {
     close(true);
     lastFocus = doc.activeElement;
@@ -202,6 +215,7 @@
     card.appendChild(head);
     card.appendChild(body);
 
+    if (o.cup) head.appendChild(cupIcon());
     if (o.kicker) head.appendChild(el('p', 'nx-kicker', o.kicker));
     head.appendChild(el('h2', 'nx-title', o.title || (outcome === 'win' ? 'Cleared' : 'Game over')));
     if (o.line) head.appendChild(el('p', 'nx-line', o.line));

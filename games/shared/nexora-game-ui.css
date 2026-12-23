@@ -242,6 +242,23 @@ button {
   100% { transform: scale(1.15); opacity: 0; }
 }
 
+/* The cup: drops in, then a slow light turns behind it */
+.nx-cup { position: relative; width: 96px; margin: -4px auto 10px; animation: nx-cup-in 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.nx-cup svg { position: relative; display: block; width: 100%; filter: drop-shadow(0 8px 18px rgba(255, 176, 32, 0.45)); }
+.nx-cup::before {
+  content: '';
+  position: absolute;
+  inset: -46px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 207, 74, 0.2) 0 12deg, transparent 12deg 30deg);
+  -webkit-mask: radial-gradient(closest-side, #000 30%, transparent);
+  mask: radial-gradient(closest-side, #000 30%, transparent);
+  animation: nx-cup-light 18s linear infinite;
+}
+.nx-cup ~ * { position: relative; }
+@keyframes nx-cup-in { 0% { transform: translateY(-30px) scale(0.5); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes nx-cup-light { to { transform: rotate(360deg); } }
+
 /* Score with count-up and a best line or a "New best" badge */
 .nx-score {
   display: grid;
@@ -416,6 +433,8 @@ button {
   .nx-card { padding: 18px 22px 16px; }
   .nx-line { margin-top: 4px; font-size: 14px; }
   .nx-stars { margin: 10px 0 2px; }
+  .nx-cup { width: 66px; margin-bottom: 6px; }
+  .nx-cup::before { inset: -34px; }
   .nx-star { width: 40px; height: 40px; }
   .nx-star--mid { width: 52px; height: 52px; margin-bottom: 8px; }
   .nx-score { margin: 10px auto 2px; padding: 8px 14px 10px; }
@@ -448,7 +467,7 @@ button {
 }
 @media (prefers-reduced-motion: reduce) {
   .nx-screen, .nx-card, .nx-btn, .nx-level { transition: none; }
-  .nx-star.is-on, .nx-star.is-on::after { animation: none; }
+  .nx-star.is-on, .nx-star.is-on::after, .nx-cup, .nx-cup::before { animation: none; }
 }
 
 /* A game's own sheet that a shared screen stands in for stays in the DOM

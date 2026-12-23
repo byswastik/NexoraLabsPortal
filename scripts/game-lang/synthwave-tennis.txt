@@ -28,6 +28,7 @@ Player 2's point | Punto del jugador 2 | Ponto do jogador 2 | Punkt für Spieler
 Your point | Punto tuyo | Ponto seu | Dein Punkt | Ton point | Sayı senin | نقطة لك | あなたの得点
 Player # wins! | ¡Gana el jugador #! | Jogador # venceu! | Spieler # gewinnt! | Le joueur # gagne ! | #. oyuncu kazandı! | فاز اللاعب #! | プレイヤー#の勝ち！
 Tour champion! | ¡Campeón del circuito! | Campeão do circuito! | Tour-Sieger! | Champion du circuit ! | Tur şampiyonu! | بطل البطولة! | ツアー優勝！
+You beat {0} in the final. | Ganaste a {0} en la final. | Você venceu {0} na final. | Du hast {0} im Finale geschlagen. | Tu as battu {0} en finale. | Finalde {0} karşısında kazandın. | تغلبت على {0} في النهائي. | 決勝で{0}に勝った！
 You beat {0} | Ganaste a {0} | Você venceu {0} | Du hast {0} besiegt | Tu as battu {0} | {0} yenildi | هزمت {0} | {0}に勝った
 {0} wins | Gana {0} | {0} venceu | {0} gewinnt | {0} gagne | {0} kazandı | فاز {0} | {0}の勝ち
 Computer wins | Gana la máquina | O computador venceu | Computer gewinnt | L'ordinateur gagne | Bilgisayar kazandı | فاز الحاسوب | コンピューターの勝ち

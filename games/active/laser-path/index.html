@@ -2772,7 +2772,7 @@ function showLevelResult() {
     if (sharedV) {
       const total = levelStars.reduce((a, b) => a + (b || 0), 0);
       sharedV.end({
-        outcome: 'win', kicker: levelStars.every(n => n > 0) ? `All ${LEVELS.length} levels lit` : 'Last level solved', title: 'Every beam found its mark',
+        outcome: 'win', cup: true, kicker: levelStars.every(n => n > 0) ? `All ${LEVELS.length} levels lit` : 'Last level solved', title: 'Every beam found its mark',
         line: `${total} of ${LEVELS.length * 3} stars collected`,
         stars: lastLevelStars, goal: 'level-' + LEVELS.length, goalCount: LEVELS.length, score, scoreLabel: 'Total',
         stats: [['This level', `+${fmt(lastLevelGain)}`], ['Pieces', `${lastUsedCount} / par ${currentLevelPar}`]],

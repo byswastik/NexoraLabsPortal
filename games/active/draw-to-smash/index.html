@@ -3646,7 +3646,7 @@ function handleVictory() {
       playSound('win');
       celebrate(isNewBest ? 2 : 1);
       shared.end({
-        outcome: 'win',
+        outcome: 'win', cup: isLast && !activeCustomPuzzle,
         kicker: activeCustomPuzzle ? 'Custom level' : `Level ${currentLevelIdx + 1} of ${LEVEL_DEFS.length}`,
         title: duel && duel.won ? 'You win' : isLast ? 'Every egg cracked' : 'All eggs cracked',
         line: duel ? duel.text : activeCustomPuzzle ? (activeCustomPuzzle.name || 'Your own puzzle') : LEVEL_DEFS[currentLevelIdx].name,

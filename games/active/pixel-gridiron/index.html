@@ -2533,12 +2533,11 @@ function endGame() {
   const shared = window.NexoraScreens;
   gameoverModal.classList.toggle('nx-replaced', Boolean(shared));
   if (shared) {
-    const tds = totalTouchdowns > 0 ? `${totalTouchdowns} ${totalTouchdowns === 1 ? 'touchdown' : 'touchdowns'}` : 'No touchdowns';
     shared.end({
       outcome: won ? 'win' : 'lose',
       kicker: `${played.week}  ·  ${score} - ${played.target} ${played.short}`,
       title: champion ? 'Season champions' : won ? `You beat the ${played.name}` : tied ? `Level with the ${played.name}` : `The ${played.name} win`,
-      line: `${tds}, ${totalPassYards} passing yards.`,
+      cup: champion,
       stars: totalTouchdowns >= 3 ? 3 : totalTouchdowns >= 2 ? 2 : totalTouchdowns >= 1 ? 1 : 0,
       goal: 'week-' + (SEASON.indexOf(played) + 1), goalCount: SEASON.length,
       score: rating, scoreLabel: 'Rating', best: prevRating, newBest: isNewBest,
