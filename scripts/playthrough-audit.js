@@ -876,7 +876,10 @@ async function run() {
         // The loading card must be gone too: a press on a covered button makes the test scroll the page
         // about and try again, and the button then moves away under the press.
         const open = await page.evaluate(() => { const o = document.getElementById('player-loading-overlay'); return !o || o.classList.contains('hidden'); }).catch(() => false);
-        if (open && frame && await frame.evaluate(() => document.readyState === 'complete' && !!window.NexoraSDK).catch(() => false)) return frame;
+        if (open && frame && await frame.evaluate(() => document.readyState === 'complete' && !!window.NexoraSDK).catch(() => false)) {
+          await page.waitForTimeout(500); // the card fades out for a moment longer
+          return frame;
+        }
         await page.waitForTimeout(200);
       }
       throw new Error(`no ${id} frame on the page`);
