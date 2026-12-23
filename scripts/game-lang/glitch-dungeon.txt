@@ -58,3 +58,4 @@ The Sunken Crypt | La cripta hundida | A cripta submersa | Die versunkene Krypta
 The Furnace | El horno | A fornalha | Der Schmelzofen | La fournaise | Ocak | الفرن | 溶鉱炉
 Skip this room | Saltar esta sala | Pular esta sala | Raum überspringen | Passer cette salle | Bu odayı atla | تخطَّ هذه الغرفة | この部屋を飛ばす
 +# deaths | +# muertes | +# mortes | +# Tode | +# morts | +# ölüm | +# وفيات | ミス+#
+Press {0} in a room to try it again. | Pulsa {0} en una sala para repetirla. | Aperte {0} numa sala para tentar de novo. | Drücke {0}, um einen Raum neu zu starten. | Appuie sur {0} pour recommencer une salle. | Odayı yeniden denemek için {0} düğmesine bas. | اضغط {0} لإعادة الغرفة. | 部屋の中で{0}を押すとやり直し。

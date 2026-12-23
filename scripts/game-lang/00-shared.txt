@@ -96,3 +96,5 @@ Menu (Esc) | Menú (Esc) | Menu (Esc) | Menü (Esc) | Menu (Échap) | Menü (Esc
 your friend | tu amigo | seu amigo | deinen Freund | ton ami | arkadaşın | صديقك | 友だち
 You beat {0}, # to #. | Ganaste a {0}: # a #. | Você venceu {0}: # a #. | Du hast {0} geschlagen: # zu #. | Tu bats {0} : # à #. | Sen: # · {0}: #. Kazandın! | تغلبت على {0}: # مقابل #. | {0}に勝ったよ！ # 対 #
 # more to beat {0}. | Te faltan # para ganar a {0}. | Faltam # para vencer {0}. | Noch #, dann hast du {0} geschlagen. | Encore # pour battre {0}. | {0} önde. Geçmek için # daha. | بقي # لتتغلب على {0}. | {0}に勝つまであと#！
+Stick | Stick | Analógico | Stick | Stick | Çubuk | العصا | スティック
+Move with the stick | Muévete con el stick | Mova com o analógico | Bewege dich mit dem Stick | Bouge avec le stick | Çubukla hareket et | تحرك بالعصا | スティックで移動

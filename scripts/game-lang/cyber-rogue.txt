@@ -82,3 +82,4 @@ Hex Phalanx game board | Tablero de Hex Phalanx | Tabuleiro de Hex Phalanx | Spi
 Shield bash | Golpe de escudo | Golpe de escudo | Schildschlag | Coup de bouclier | Kalkan darbesi | ضربة الدرع | 盾でバッシュ
 Throw spear | Lanzar la lanza | Arremessar a lança | Speer werfen | Lancer la lance | Mızrak fırlat | ارمِ الرمح | 槍を投げる
 Wait a turn | Esperar un turno | Esperar um turno | Eine Runde warten | Attendre un tour | Bir tur bekle | انتظر دورًا | 1ターン待つ
+Press {0}, {1} or {2} to use a skill | Pulsa {0}, {1} o {2} para usar una habilidad | Aperte {0}, {1} ou {2} para usar uma habilidade | Drücke {0}, {1} oder {2} für eine Fähigkeit | Appuie sur {0}, {1} ou {2} pour une compétence | Yetenek için {0}, {1} veya {2} düğmesine bas | اضغط {0} أو {1} أو {2} لاستخدام مهارة | {0}・{1}・{2}でスキルを使う

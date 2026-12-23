@@ -47,3 +47,6 @@ Longest: | Más larga: | Mais longa: | Längstes: | Plus long : | En uzun: | ا�
 Shuffle the letters | Mezclar las letras | Embaralhar as letras | Buchstaben mischen | Mélanger les lettres | Harfleri karıştır | اخلط الحروف | 文字を混ぜる
 Play the word | Jugar la palabra | Jogar a palavra | Wort spielen | Jouer le mot | Kelimeyi oyna | العب الكلمة | 単語を決定
 to spell a word | para formar una palabra | para formar uma palavra | um ein Wort zu bilden | pour former un mot | bir kelime oluşturmak için | لتكوين كلمة | 単語を作ろう
+{0} picks letters, {1} plays the word | {0} elige letras, {1} juega la palabra | {0} escolhe letras, {1} joga a palavra | {0} wählt Buchstaben, {1} spielt das Wort | {0} choisit les lettres, {1} joue le mot | {0} harf seçer, {1} kelimeyi oynar | {0} لاختيار الحروف و{1} للعب الكلمة | {0}で文字を選び、{1}で決定
+{0} picks a letter | {0} elige una letra | {0} escolhe uma letra | {0} wählt Buchstaben | {0} choisit une lettre | {0} harf seçer | {0} لاختيار حرف | {0}で文字を選ぶ
+{0} plays the word | {0} juega la palabra | {0} joga a palavra | {0} spielt das Wort | {0} joue le mot | {0} kelimeyi oynar | {0} للعب الكلمة | {0}で決定

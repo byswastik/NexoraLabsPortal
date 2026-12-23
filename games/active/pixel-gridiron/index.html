@@ -2195,7 +2195,7 @@ function setupPlay() {
   showEl(fgOverlay, false);
   showEl(mobileInPlay, false);
   showEl(hintEl, live && !hintsSeen.snap);
-  if (hintEl) hintEl.textContent = inputMode === 'touch' ? 'Then tap Snap' : 'Keys 1-4, then Space';
+  sayHint();
 }
 
 function ordinal(n) {
@@ -2645,11 +2645,20 @@ function showNotice(text, tone, sub, long) {
   msgEl.classList.add('show');
 }
 
+function padKey(b, who) { return window.NexoraSDK?.padLabel?.(b, who) || ''; } // a controller's button, '' without one
+function sayHint() {
+  if (!hintEl) return;
+  hintPad = padKey('A');
+  hintEl.textContent = hintPad ? `Pick with ${['X', 'Y', 'LB', 'RB'].map((b) => padKey(b)).join(' ')}, then ${hintPad}`
+    : inputMode === 'touch' ? 'Then tap Snap' : 'Keys 1-4, then Space';
+}
+var hintPad = '';
 function setInputMode(mode) {
+  if (hintPad !== padKey('A')) sayHint();
   if (inputMode === mode) return;
   inputMode = mode;
   setBodyClass('keys', mode === 'keys');
-  if (hintEl) hintEl.textContent = inputMode === 'touch' ? 'Then tap Snap' : 'Keys 1-4, then Space';
+  sayHint();
   showEl(mobileInPlay, playState === 'running' && inputMode === 'touch' && gamePhase === 'play');
 }
 
@@ -4090,15 +4099,15 @@ function drawHints(t) {
   const s = FB.ps;
   if (playState === 'pocket' && !hintsSeen.throw && receivers[0]) {
     const r = receivers[0];
-    if (inputMode === 'touch') {
+    if (inputMode === 'touch' && !padKey('A')) {
       drawFinger(r.x, r.y - 34 * s, t);
       drawHintBubble(r.x, r.y - 52 * s, 'Drag, then let go to throw', t);
     } else {
-      drawHintBubble(r.x, r.y - 36 * s, 'Click a receiver or press 1 / 2', t);
+      drawHintBubble(r.x, r.y - 36 * s, padKey('X') ? `Throw with ${padKey('X')} or ${padKey('Y')}` : 'Click a receiver or press 1 / 2', t);
     }
   }
   if (playState === 'running' && !hintsSeen.run && ballCarrier) {
-    drawHintBubble(ballCarrier.x, ballCarrier.y - 40 * s, inputMode === 'touch' ? 'Hold the arrows to steer' : '← → to steer, Space to spin', t);
+    drawHintBubble(ballCarrier.x, ballCarrier.y - 40 * s, padKey('A') ? `Stick to steer, ${padKey('A')} to spin` : inputMode === 'touch' ? 'Hold the arrows to steer' : '← → to steer, Space to spin', t);
   }
 }
 

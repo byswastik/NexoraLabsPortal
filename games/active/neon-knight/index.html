@@ -5421,12 +5421,12 @@ try {
   if ((window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || isTouchDevice) inputMode = 'touch';
 } catch (_) {}
 const HINT_STEPS = [
-  { id: 'move', caps: ['A', 'D'], text: 'Move', touch: 'Hold the arrows to move', btns: ['mbL', 'mbR'] },
-  { id: 'attack', caps: ['J'], text: 'Swing your sword', touch: 'Tap the sword to swing', btns: ['mbAtk'] },
-  { id: 'jump', caps: ['Space'], text: 'Jump', touch: 'Tap the up arrow to jump', btns: ['mbJump'] },
-  { id: 'parry', caps: ['L'], text: 'Block the arrow', touch: 'Tap the shield to block', btns: ['mbParry'],
+  { id: 'move', pad: 'Stick', caps: ['A', 'D'], text: 'Move', touch: 'Hold the arrows to move', btns: ['mbL', 'mbR'] },
+  { id: 'attack', pad: 'X', caps: ['J'], text: 'Swing your sword', touch: 'Tap the sword to swing', btns: ['mbAtk'] },
+  { id: 'jump', pad: 'A', caps: ['Space'], text: 'Jump', touch: 'Tap the up arrow to jump', btns: ['mbJump'] },
+  { id: 'parry', pad: 'Y', caps: ['L'], text: 'Block the arrow', touch: 'Tap the shield to block', btns: ['mbParry'],
     when: () => enemies.some((e) => e.type === 'archer' && e.aimTimer > 0) },
-  { id: 'dash', caps: ['K'], text: 'Dash past danger', touch: 'Tap the dash button', btns: ['mbDash'],
+  { id: 'dash', pad: 'B', caps: ['K'], text: 'Dash past danger', touch: 'Tap the dash button', btns: ['mbDash'],
     when: () => hint.clock > 6 }
 ];
 const hint = { step: 0, alpha: 0, leaving: false, wait: 0, clock: 0, startX: 0 };
@@ -5504,7 +5504,8 @@ function drawHints(dt) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
-  if (inputMode === 'touch') {
+  const onPad = window.NexoraSDK?.padLabel?.(cur.pad);
+  if (inputMode === 'touch' && !onPad) {
     ctx.font = '700 16px Alegreya, Georgia, "Palatino Linotype", serif';
     const bw = ctx.measureText(cur.touch).width + 30;
     ctx.fillStyle = 'rgba(27, 16, 32, 0.82)';
@@ -5518,14 +5519,15 @@ function drawHints(dt) {
   } else {
     ctx.font = '700 15px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
     let total = 0;
-    const widths = cur.caps.map((c) => Math.max(30, ctx.measureText(c).width + 16));
+    const caps = onPad ? [onPad] : cur.caps;
+    const widths = caps.map((c) => Math.max(30, ctx.measureText(c).width + 16));
     widths.forEach((w) => { total += w + 6; });
     ctx.font = '700 16px Alegreya, Georgia, "Palatino Linotype", serif';
     const tw = ctx.measureText(cur.text).width;
     let x = cx - (total + tw + 4) / 2;
     ctx.font = '700 15px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
-    for (let i = 0; i < cur.caps.length; i++) {
-      drawKeyCap(cur.caps[i], x + widths[i] / 2, y);
+    for (let i = 0; i < caps.length; i++) {
+      drawKeyCap(caps[i], x + widths[i] / 2, y);
       x += widths[i] + 6;
     }
     ctx.font = '700 16px Alegreya, Georgia, "Palatino Linotype", serif';

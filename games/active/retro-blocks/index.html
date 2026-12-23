@@ -3019,7 +3019,10 @@ function drawCallouts() {
 function drawHint() {
   if (hintStage < 0 || gameState !== 'PLAYING' || hintFade <= 0) return;
   const id = HINT_ORDER[hintStage];
-  const text = (HINT_TEXT[inputMode] || HINT_TEXT.keys)[id];
+  const pad = window.NexoraSDK?.padLabel;
+  const b = pad ? pad.call(window.NexoraSDK, { move: 'Stick', rotate: 'A', drop: 'Y', hold: 'X' }[id]) : '';
+  const text = b ? { move: 'Move with the stick', rotate: `Press ${b} to rotate`, drop: `Press ${b} to drop`, hold: `Press ${b} to hold a piece` }[id]
+    : (HINT_TEXT[inputMode] || HINT_TEXT.keys)[id];
   if (!text) return;
   let fs = Math.max(15, Math.min(22, Math.round(CELL_SIZE * 0.62)));
   ctx.save();

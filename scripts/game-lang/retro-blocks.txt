@@ -58,3 +58,6 @@ double | doble | duplo | doppelt | double | ikili | مزدوج | ダブル
 triple | triple | triplo | dreifach | triple | üçlü | ثلاثي | トリプル
 Hold piece | Guardar pieza | Guardar peça | Stein halten | Garder la pièce | Parçayı tut | احتفظ بالقطعة | ピースをホールド
 Next | Próxima | Próxima | Weiter | Suivant | Sıradaki | التالي | 次
+Press {0} to rotate | Pulsa {0} para girar | Aperte {0} para girar | {0} zum Drehen | {0} pour tourner | Döndürmek için {0} düğmesine bas | اضغط {0} للتدوير | {0}で回転
+Press {0} to drop | Pulsa {0} para soltar | Aperte {0} para soltar | {0} zum Fallenlassen | {0} pour lâcher | Bırakmak için {0} düğmesine bas | اضغط {0} للإسقاط | {0}で落とす
+Press {0} to hold a piece | Pulsa {0} para guardar pieza | Aperte {0} para guardar peça | {0} hält ein Teil | {0} pour garder une pièce | Parça saklamak için {0} düğmesine bas | اضغط {0} للاحتفاظ بقطعة | {0}でホールド

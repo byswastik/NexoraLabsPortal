@@ -41,6 +41,7 @@ import { GAME_TO_PORTAL, PORTAL_TO_GAME } from '../../games/shared/protocol.js';
 import { isModalOpen } from '../utils/a11y.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { icon } from '../utils/icons.js';
+import { padMake, padName, padWords, currentPadMake } from '../utils/padNames.js';
 import { StarRoad } from '../utils/starRoad.js';
 
 /** The game opens in the player's language (games/shared/nexora-lang.js); English needs no word list. */
@@ -576,7 +577,7 @@ export class GamePlayerView {
             <div class="controls-binding-list">
               ${pad.map(([names, i]) => `
                 <div class="controls-binding-row">
-                  <div class="controls-keycap-cluster">${names.split(' ').map((k) => (k === '+' ? '<span>+</span>' : `<kbd class="cyber-keycap">${escapeHtml(k === 'Stick' ? i18n.t('common.player_controls.stick') : k)}</kbd>`)).join('')}</div>
+                  <div class="controls-keycap-cluster">${names.split(' ').map((k) => (k === '+' ? '<span>+</span>' : `<kbd class="cyber-keycap" data-pad-key="${escapeAttribute(k)}">${escapeHtml(k === 'Stick' ? i18n.t('common.player_controls.stick') : padName(k, currentPadMake()))}</kbd>`)).join('')}</div>
                   <span class="controls-binding-label">${escapeHtml(String(localControls.bindings[i] || kb[i]?.label || '').replace(/\s*[(（][^)）]*[)）]\s*$/, ''))}</span>
                 </div>
               `).join('')}
@@ -1649,7 +1650,7 @@ export class GamePlayerView {
     if (targets.length > 0) {
       this._setCouchHudFocus(targets[0]);
     }
-    showToast(i18n.t('player.pad_menu'));
+    showToast(i18n.t('player.pad_menu', padWords()));
   }
 
   _exitCouchHudMode(restoreFrameFocus = true) {
@@ -1888,7 +1889,8 @@ export class GamePlayerView {
             select: !!buttons[8]?.pressed,
             chordHud,
             pause: !chordHud && !!buttons[9]?.pressed,  // Start / Options
-            keys: this.game?.controls?.pad?.keys || null   // this game's own button layout
+            keys: this.game?.controls?.pad?.keys || null,  // this game's own button layout
+            make: padMake(gp.id)
           };
 
           // Deduplicate state strictly on inputs WITHOUT volatile timestamp (DEF-27-05)
@@ -1931,9 +1933,14 @@ export class GamePlayerView {
     };
 
     this.onGamepadConnected = () => {
+      // The list under the game names the buttons this controller really has
+      const make = currentPadMake();
+      document.querySelectorAll('.controls-diagram-card [data-pad-key]').forEach((el) => {
+        if (el.dataset.padKey !== 'Stick') el.textContent = padName(el.dataset.padKey, make);
+      });
       if (!this._padGreeted && this.game?.controls?.pad) {
         this._padGreeted = true;
-        showToast(i18n.t('player.pad_ready'));
+        showToast(i18n.t('player.pad_ready', padWords()));
       }
       if (!this.gamepadRaf) {
         this.gamepadRaf = requestAnimationFrame(pollGamepad);

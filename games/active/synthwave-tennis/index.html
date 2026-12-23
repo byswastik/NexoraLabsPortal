@@ -3327,7 +3327,8 @@ function drawMoveHint(pl, alpha, keysLabel, isFar) {
   const bob = Math.sin(gameClock * 4) * 3;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  if (inputMode === 'touch') {
+  const stick = window.NexoraSDK?.padLabel?.('Stick', isFar ? 1 : 0);
+  if (inputMode === 'touch' && !stick) {
     // Finger sliding side to side under the player
     const y = isFar ? g.y - 150 * u - 18 : Math.min(height - 46, g.y + 34);
     const slide = Math.sin(gameClock * 2.6) * 46;
@@ -3350,9 +3351,9 @@ function drawMoveHint(pl, alpha, keysLabel, isFar) {
   }
   const y = g.y - 150 * u - 26 + bob;
   ctx.font = `900 16px 'Plus Jakarta Sans', system-ui, sans-serif`;
-  const k1 = keysLabel[0], k2 = keysLabel[1];
+  const k1 = stick || keysLabel[0], k2 = stick ? '' : keysLabel[1];
   const gap = 8;
-  const w1 = Math.max(34, ctx.measureText(k1).width + 16), w2 = Math.max(34, ctx.measureText(k2).width + 16);
+  const w1 = Math.max(34, ctx.measureText(k1).width + 16), w2 = stick ? -4 : Math.max(34, ctx.measureText(k2).width + 16);
   ctx.font = `800 15px 'Plus Jakarta Sans', system-ui, sans-serif`;
   const label = 'Move';
   const lw = ctx.measureText(label).width;
@@ -3360,7 +3361,8 @@ function drawMoveHint(pl, alpha, keysLabel, isFar) {
   let x = g.x - total / 2;
   ctx.font = `900 16px 'Plus Jakarta Sans', system-ui, sans-serif`;
   drawKeycap(x + w1 / 2, y, k1, alpha, 34); x += w1 + 4;
-  drawKeycap(x + w2 / 2, y, k2, alpha, 34); x += w2 + gap;
+  if (!stick) drawKeycap(x + w2 / 2, y, k2, alpha, 34);
+  x += w2 + gap;
   ctx.font = `800 15px 'Plus Jakarta Sans', system-ui, sans-serif`;
   ctx.textAlign = 'left';
   ctx.fillStyle = `rgba(10, 16, 48, ${0.6 * alpha})`;
@@ -3378,7 +3380,8 @@ function drawShotHint(alpha) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = `800 15px 'Plus Jakarta Sans', system-ui, sans-serif`;
-  const parts = [['W', 'Topspin'], ['S', 'Slice'], ['Q', 'Lob']];
+  const pad = (b) => window.NexoraSDK?.padLabel?.(b);
+  const parts = [[pad('A') || 'W', 'Topspin'], [pad('B') || 'S', 'Slice'], [pad('X') || 'Q', 'Lob']];
   const widths = parts.map(p => 34 + 6 + ctx.measureText(p[1]).width);
   const total = widths.reduce((a, b) => a + b, 0) + 14 * (parts.length - 1);
   let x = Math.max(8, Math.min(width - total - 8, g.x - total / 2));

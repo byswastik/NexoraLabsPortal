@@ -60,3 +60,4 @@ Night City | Ciudad nocturna | Cidade à noite | Stadt bei Nacht | Ville de nuit
 Jungle Ruins | Ruinas de la selva | Ruínas da selva | Dschungelruinen | Ruines de la jungle | Orman Harabeleri | أطلال الأدغال | 密林の遺跡
 Frozen Peaks | Picos helados | Picos gelados | Eisgipfel | Pics gelés | Buzlu Zirveler | القمم المتجمدة | 氷の峰
 Fire Mountain | Montaña de fuego | Montanha de fogo | Feuerberg | Montagne de feu | Ateş Dağı | جبل النار | 炎の山
+Hold {0} to grab | Mantén {0} para agarrar | Segure {0} para agarrar | {0} halten zum Greifen | Maintiens {0} pour saisir | Tutmak için {0} düğmesine basılı tut | اضغط {0} مطولًا للإمساك | {0}長押しでつかむ

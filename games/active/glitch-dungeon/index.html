@@ -1267,7 +1267,7 @@ let hintsDone = Storage.get('hints_done', false) === true;
 let hintMoveDone = false, hintJumpDone = false;
 let hintMoveA = 0, hintJumpA = 0;
 function updateTouchHints() {
-  const show = state === 'play' && inputMode === 'touch' && !hintsDone && !isPaused;
+  const show = state === 'play' && inputMode === 'touch' && !padKey('A') && !hintsDone && !isPaused;
   setClass($('tbL'), 'hint', show && !hintMoveDone);
   setClass($('tbJ'), 'hint', show && hintMoveDone && !hintJumpDone);
 }
@@ -1381,7 +1381,7 @@ function openPause(auto) {
   setClass(pauseScr, 'active', true);
   updateTouchHints();
   const note = $('pauseNote');
-  if (note) note.hidden = inputMode === 'touch';
+  if (note) { note.hidden = inputMode === 'touch' && !padKey('A'); note.textContent = `Press ${padKey('Y') || 'R'} in a room to try it again.`; }
   window.NexoraSDK?.gameplayStop?.();
   if (!auto) {
     sfxPause(true);
@@ -4214,8 +4214,9 @@ function drawKeycap(x, y, label, w) {
   X.fillStyle = '#2a1606';
   X.fillText(label, x, y + 3);
 }
+function padKey(b, who) { return window.NexoraSDK?.padLabel?.(b, who) || ''; } // a controller's button, '' without one
 function drawKeyHints(dt) {
-  const show = !IS_PREVIEW && state === 'play' && inputMode === 'keyboard' && !hintsDone && currentRoom === 0;
+  const show = !IS_PREVIEW && state === 'play' && (inputMode === 'keyboard' || padKey('A')) && !hintsDone && currentRoom === 0;
   hintMoveA += ((show && !hintMoveDone ? 1 : 0) - hintMoveA) * Math.min(1, dt * 8);
   hintJumpA += ((show && hintMoveDone && !hintJumpDone ? 1 : 0) - hintJumpA) * Math.min(1, dt * 8);
   if (hintMoveA < 0.02 && hintJumpA < 0.02) return;
@@ -4227,8 +4228,11 @@ function drawKeyHints(dt) {
   if (hintMoveA > 0.02) {
     X.globalAlpha = hintMoveA;
     const y = player.y - 38 + bob;
-    drawKeycap(px - 16, y, '←', 24);
-    drawKeycap(px + 16, y, '→', 24);
+    if (padKey('A')) drawKeycap(px, y, 'Stick', 58);
+    else {
+      drawKeycap(px - 16, y, '←', 24);
+      drawKeycap(px + 16, y, '→', 24);
+    }
     X.fillStyle = '#f3e3c3';
     X.strokeStyle = 'rgba(18, 13, 9, 0.9)';
     X.lineWidth = 4;
@@ -4238,7 +4242,7 @@ function drawKeyHints(dt) {
   if (hintJumpA > 0.02) {
     X.globalAlpha = hintJumpA;
     const y = player.y - 38 + bob;
-    drawKeycap(px, y, 'Space', 58);
+    drawKeycap(px, y, padKey('A') || 'Space', padKey('A') ? 24 : 58);
     X.fillStyle = '#f3e3c3';
     X.strokeStyle = 'rgba(18, 13, 9, 0.9)';
     X.lineWidth = 4;

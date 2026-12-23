@@ -2292,6 +2292,8 @@ function updateWorld(dt, now) {
 
 function currentHintText() {
   const p2 = !vsAI && !linkMode && currentTurn === BLACK;
+  const a = window.NexoraSDK?.padLabel?.('A');
+  if (a) return hintStage === 0 ? `Stick to aim, ${a} to pick up` : `Aim at a dot, then press ${a}`;
   if (hintStage === 0) {
     if (inputMode === 'keyboard') {
       if (vsAI || linkMode) return 'Arrow keys to aim, Space to pick up';
@@ -2916,6 +2918,8 @@ window.addEventListener('keydown', (e) => {
   const navKeys = ['w', 'a', 's', 'd', 'i', 'j', 'k', 'l', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'enter'];
   if (navKeys.indexOf(k) !== -1 || isConfirm) inputMode = 'keyboard';
 
+  // One controller handed back and forth sends the first player's keys for both
+  const shared = isP2Turn && !!(window.NexoraSDK && NexoraSDK.padLabel && NexoraSDK.padLabel('A')) && !e.isTrusted;
   if (!isP2Turn) {
     let r = Math.floor(cursorSquare / 8);
     let c = cursorSquare % 8;
@@ -2931,11 +2935,11 @@ window.addEventListener('keydown', (e) => {
   } else {
     let r = Math.floor(p2CursorSquare / 8);
     let c = p2CursorSquare % 8;
-    if (k === 'arrowup' || k === 'i') { r = (r - stepDir + 8) % 8; p2CursorSquare = r * 8 + c; showCursor = true; pd(); }
-    else if (k === 'arrowdown' || k === 'k') { r = (r + stepDir + 8) % 8; p2CursorSquare = r * 8 + c; showCursor = true; pd(); }
-    else if (k === 'arrowleft' || k === 'j') { c = (c - stepDir + 8) % 8; p2CursorSquare = r * 8 + c; showCursor = true; pd(); }
-    else if (k === 'arrowright' || k === 'l') { c = (c + stepDir + 8) % 8; p2CursorSquare = r * 8 + c; showCursor = true; pd(); }
-    else if (e.code === 'Enter' || k === 'enter') {
+    if (k === 'arrowup' || k === 'i' || (shared && k === 'w')) { r = (r - stepDir + 8) % 8; p2CursorSquare = r * 8 + c; showCursor = true; pd(); }
+    else if (k === 'arrowdown' || k === 'k' || (shared && k === 's')) { r = (r + stepDir + 8) % 8; p2CursorSquare = r * 8 + c; showCursor = true; pd(); }
+    else if (k === 'arrowleft' || k === 'j' || (shared && k === 'a')) { c = (c - stepDir + 8) % 8; p2CursorSquare = r * 8 + c; showCursor = true; pd(); }
+    else if (k === 'arrowright' || k === 'l' || (shared && k === 'd')) { c = (c + stepDir + 8) % 8; p2CursorSquare = r * 8 + c; showCursor = true; pd(); }
+    else if (e.code === 'Enter' || k === 'enter' || (shared && e.code === 'Space')) {
       showCursor = true;
       onSquareInteracted(p2CursorSquare);
       pd();

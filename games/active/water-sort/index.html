@@ -2527,10 +2527,11 @@ function drawHint(L, g) {
   const target = holding ? mv.dst : mv.src;
   const pos = getRenderMouth(target, L);
   const bob = Math.sin(wavePhase * 5) * 6;
-  const kb = inputMode === 'keyboard';
+  const a = window.NexoraSDK?.padLabel?.('A');
+  const kb = a || inputMode === 'keyboard';
   let text;
   if (hintMove) text = holding ? 'Pour it here' : 'Pick this one up';
-  else if (kb) text = holding ? 'Space to pour here' : '← → choose, Space to pick up';
+  else if (kb) text = holding ? `${a || 'Space'} to pour here` : a ? `Stick to choose, ${a} to pick up` : '← → choose, Space to pick up';
   else if (inputMode === 'touch') text = holding ? 'Tap where to pour' : 'Tap a tube to pick it up';
   else text = holding ? 'Click where to pour' : 'Click a tube to pick it up';
 

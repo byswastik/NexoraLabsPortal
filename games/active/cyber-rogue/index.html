@@ -348,6 +348,7 @@
   .btn-alt:focus-visible { outline: 3px solid #b56a22; outline-offset: 2px; }
   .key-tip { margin-top: 10px; font-size: 13px; color: #6b4e2c; font-weight: 600; display: none; }
   body.kbd .key-tip { display: block; }
+  html[data-pad] .key-tip { display: none; }
 
   /* Shrine choices */
   .altar-grid { display: flex; gap: 10px; justify-content: center; margin: 6px 0 4px; flex-wrap: wrap; }
@@ -623,6 +624,7 @@
 
   const REDUCE_MOTION = (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) || Boolean(window.NexoraSDK?.prefersReducedMotion);
   const COARSE = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  const padKey = (b) => window.NexoraSDK?.padLabel?.(b) || ''; // a controller's button, '' without one
   let inputMode = COARSE ? 'touch' : 'mouse';
   function setInputMode(mode) {
     if (mode === inputMode) return;
@@ -3981,15 +3983,15 @@
     if (selectedAbility) {
       const how = selectedAbility === 'bash' ? 'Pick a monster next to you'
         : (selectedAbility === 'leap' ? 'Pick a lit tile 2 or 3 steps away' : 'Pick a target up to 4 tiles away');
-      const cancel = inputMode === 'kbd' ? ' (Esc to cancel)' : '';
+      const cancel = inputMode === 'kbd' && !padKey('A') ? ' (Esc to cancel)' : '';
       const sp = barSpot(how + cancel, boardTop);
       drawPill(how + cancel, sp.x, sp.y, 1);
       return;
     }
     if (pa.mt < 1) return;
     if (!hintsSeen.move) {
-      const txt = inputMode === 'touch' ? 'Tap a lit tile to move' : (inputMode === 'kbd' ? 'W A S D or arrow keys to move' : 'Click a lit tile to move');
-      if (inputMode === 'touch') {
+      const txt = padKey('A') ? 'Move with the stick' : inputMode === 'touch' ? 'Tap a lit tile to move' : (inputMode === 'kbd' ? 'W A S D or arrow keys to move' : 'Click a lit tile to move');
+      if (inputMode === 'touch' && !padKey('A')) {
         // Point at the lowest open tile next to the hero, so the hand hangs
         // below the hero and never covers the label above it.
         let bx = 0, by = -Infinity;
@@ -4016,12 +4018,12 @@
         const above = fy - (FIG[foe.type].head + 30) * L.s;
         const below = fy + R * 0.95;
         const y = (pa.dy < fy - 2 || above < safeTop) ? below : above;
-        drawPill(inputMode === 'touch' ? 'Tap a monster next to you to strike' : 'Move into a monster to strike it', foe.anim.dx, y, hintA, 'rgba(255, 120, 90, 0.8)');
+        drawPill(inputMode === 'touch' && !padKey('A') ? 'Tap a monster next to you to strike' : 'Move into a monster to strike it', foe.anim.dx, y, hintA, 'rgba(255, 120, 90, 0.8)');
         return;
       }
     }
     if (!hintsSeen.ability && turnCount >= 5 && player.energy > 0) {
-      const txt = inputMode === 'kbd' ? 'Press 1, 2 or 3 to use a skill' : 'Try Bash, Leap or Throw below';
+      const txt = inputMode === 'kbd' || padKey('A') ? `Press ${padKey('X') || 1}, ${padKey('B') || 2} or ${padKey('Y') || 3} to use a skill` : 'Try Bash, Leap or Throw below';
       const sp = barSpot(txt, boardTop);
       drawPill(txt, sp.x, sp.y, 0.85);
       return;

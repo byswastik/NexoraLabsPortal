@@ -2357,7 +2357,9 @@ function fmt(n) {
   return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); // by hand: the browser's own way costs 12 ms the first time
 }
 
+function padKey(b, who) { return window.NexoraSDK?.padLabel?.(b, who) || ''; } // a controller's button, '' without one
 function placeholderText() {
+  if (padKey('A')) return `${padKey('A')} picks letters, ${padKey('X')} plays the word`;
   if (inputMode === 'keyboard') return 'Type a word, then press Enter';
   if (inputMode === 'touch') return 'Drag across letters to spell a word';
   return 'Drag across letters, or type a word';
@@ -2393,7 +2395,7 @@ function updatePreviewWord() {
 
   if (isValid) {
     let tag = '+' + fmt(info.score);
-    if (!isDragging) tag += inputMode === 'keyboard' ? ' · Enter' : (inputMode === 'touch' ? ' · Tap' : ' · Click');
+    if (!isDragging) tag += padKey('X') ? ` · ${padKey('X')}` : inputMode === 'keyboard' ? ' · Enter' : (inputMode === 'touch' ? ' · Tap' : ' · Click');
     badgeEl.textContent = tag;
     badgeEl.className = 'word-val-badge is-score';
   } else {
@@ -3276,9 +3278,10 @@ function drawHint(cellSize, offsetX, offsetY, tSize) {
     return false;
   };
 
-  if (inputMode === 'keyboard' && !hintDone) {
-    if (!offBoard(['Type any word', 'you can see,', 'Enter plays it'])) {
-      drawPill('Type a word you see, Enter plays it', centerX, labelY, maxW);
+  if ((inputMode === 'keyboard' || padKey('A')) && !hintDone) {
+    const a = padKey('A'), x = padKey('X');
+    if (!offBoard(a ? ['Move with the stick', `${a} picks a letter`, `${x} plays the word`] : ['Type any word', 'you can see,', 'Enter plays it'])) {
+      drawPill(a ? `${a} picks letters, ${x} plays the word` : 'Type a word you see, Enter plays it', centerX, labelY, maxW);
     }
     ctx.restore();
     return;

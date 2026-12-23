@@ -3135,12 +3135,13 @@ function currentHint() {
 }
 
 function hintText(step) {
-  const kb = inputMode === 'keyboard';
+  const btn = (b, key) => `<kbd>${window.NexoraSDK?.padLabel?.(b) || key}</kbd>`;
+  const kb = inputMode === 'keyboard' || !!window.NexoraSDK?.padLabel?.('A');
   const touch = inputMode === 'touch';
-  if (step === 'place') return kb ? 'Press <kbd>Enter</kbd> to place a mirror' : 'Drag a mirror onto the glowing ring';
-  if (step === 'turn') return kb ? '<kbd>Q</kbd> <kbd>E</kbd> turn the mirror' : 'Drag the gold knob to turn the mirror';
-  if (step === 'fire') return kb ? '<kbd>Space</kbd> fires the laser' : (touch ? 'Tap Fire laser' : 'Click Fire laser');
-  if (step === 'aim') return kb ? 'Turn with <kbd>Q</kbd> <kbd>E</kbd> until the beam reaches the crystal' : 'Turn the mirror until the beam reaches the crystal';
+  if (step === 'place') return kb ? `Press ${btn('A', 'Enter')} to place a mirror` : 'Drag a mirror onto the glowing ring';
+  if (step === 'turn') return kb ? `${btn('LB', 'Q')} ${btn('RB', 'E')} turn the mirror` : 'Drag the gold knob to turn the mirror';
+  if (step === 'fire') return kb ? `${btn('X', 'Space')} fires the laser` : (touch ? 'Tap Fire laser' : 'Click Fire laser');
+  if (step === 'aim') return kb ? `Turn with ${btn('LB', 'Q')} ${btn('RB', 'E')} until the beam reaches the crystal` : 'Turn the mirror until the beam reaches the crystal';
   return '';
 }
 
@@ -3158,7 +3159,7 @@ function updateWorldHint() {
   if (!worldHintEl) return;
   const step = currentHint();
   setClass(laserBtn, 'nudge', step === 'fire');
-  const key = step ? `${step}:${inputMode}` : '';
+  const key = step ? `${step}:${inputMode}${window.NexoraSDK?.padLabel?.('A') || ''}` : '';
   if (!step) {
     if (hintKey) { setClass(worldHintEl, 'show', false); hintKey = ''; }
     return;

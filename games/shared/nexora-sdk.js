@@ -4251,6 +4251,12 @@
   // 5. Unified Master Client (NexoraSDKClient)
   // ─────────────────────────────────────────────────────────────────────
 
+  // What other makers print on the buttons an Xbox controller calls A, B, X...
+  const PAD_LABELS = {
+    ps: { A: '\u2715', B: '\u25CB', X: '\u25A1', Y: '\u25B3', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2' },
+    nin: { A: 'B', B: 'A', X: 'Y', Y: 'X', LB: 'L', RB: 'R', LT: 'ZL', RT: 'ZR' }
+  };
+
   class NexoraSDKClient {
     constructor() {
       this.version = '2.1.0';
@@ -5419,7 +5425,8 @@
       }
 
       // Synthesize non-conflicting synthetic keys
-      if (layout) this._padInput(this.gamepadStates[0], layout, !!(gp.select || gp.chordHud));
+      if (playerIndex === 1 && (activePad.up || activePad.down || activePad.left || activePad.right || activePad.action)) this._padTwo = true;
+      if (layout) this._padInput(this.gamepadStates[0], layout, !!(gp.select || gp.chordHud), gp.make);
       else this._synthesizeIndexedGamepadKeys(this.gamepadStates[playerIndex], playerIndex);
       this._lastGamepadStates[playerIndex] = Object.assign({}, this.gamepadStates[playerIndex]);
       if (playerIndex === 0) {
@@ -5431,7 +5438,8 @@
      * A controller plays the whole game: in play its buttons are the keys the game already knows,
      * and in any menu the stick walks from button to button and A presses the one that is lit.
      */
-    _padInput(state, layout, chord) {
+    _padInput(state, layout, chord, make) {
+      this._padMake = make === 'ps' || make === 'nin' ? make : '';
       const pad = this._pad || (this._pad = { down: new Set(), spent: new Set(), held: new Map(), menuSince: 0, timer: 0 });
       pad.layout = layout;
       const now = new Set();
@@ -5444,7 +5452,7 @@
       const pressed = [...now].filter((b) => !pad.down.has(b));
       pad.down = now;
       for (const b of [...pad.spent]) if (!now.has(b)) pad.spent.delete(b);
-      if (now.size) document.documentElement.setAttribute('data-pad', '');
+      if (now.size) { pad.on = true; document.documentElement.setAttribute('data-pad', ''); }
       this._padStep(pressed);
       // Menus open on their own, and held buttons repeat, so the pad is looked at between its messages too
       if (now.size && !pad.timer) {
@@ -5458,7 +5466,7 @@
       if (!pad.watching) {
         pad.watching = true;
         // Back to mouse, finger or keyboard: the pad's marker goes
-        const leave = (e) => { if (e.isTrusted) { document.documentElement.removeAttribute('data-pad'); this._padMark(null); } };
+        const leave = (e) => { if (e.isTrusted) { pad.on = false; this._padTwo = false; document.documentElement.removeAttribute('data-pad'); this._padMark(null); } };
         for (const type of ['pointerdown', 'keydown']) {
           window.addEventListener(type, leave, true);
           this.eventListeners.push({ target: window, type, fn: leave });
@@ -5513,6 +5521,15 @@
         if (typeof code === 'string' && /^(Key[A-Z]|Digit\d|Arrow(Up|Down|Left|Right)|Space|Enter|Escape|Tab|Backspace|Shift(Left|Right))$/.test(code)) want.add(code);
       }
       this._padKeys(want);
+    }
+
+    /**
+     * What is written on a button of the controller in the player's hands ('A' is a cross on a PlayStation
+     * pad), or '' while they play some other way. Games put it in their first hints in place of a key.
+     */
+    padLabel(button, player = 0) {
+      if (player === 1 ? !this._padTwo : !(this._pad && this._pad.on)) return '';
+      return (PAD_LABELS[this._padMake || ''] || {})[button] || button;
     }
 
     /** Presses, repeats and lets go of keys, as a keyboard does. */

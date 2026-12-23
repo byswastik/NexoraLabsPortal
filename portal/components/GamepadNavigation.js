@@ -7,6 +7,7 @@
 
 import { showToast } from './Toast.js';
 import { i18n } from '../utils/i18n.js';
+import { padWords } from '../utils/padNames.js';
 
 export class GamepadNavigation {
   constructor(router) {
@@ -88,7 +89,7 @@ export class GamepadNavigation {
     if (this.currentFocusedElement) this.setFocus(this.currentFocusedElement);
     if (!this._told) {
       this._told = true;
-      showToast(i18n.t('player.pad_site'));
+      showToast(i18n.t('player.pad_site', padWords()));
     }
     return false;
   }
@@ -215,7 +216,7 @@ export class GamepadNavigation {
         this.shown = true;
         document.body.classList.add('gamepad-mode-active');
         this.setFocus(document.getElementById('cartridge-fullscreen-btn') || this.getFocusableElements()[0]);
-        showToast(i18n.t('player.pad_menu'));
+        showToast(i18n.t('player.pad_menu', padWords()));
       }
     } else if (frame.dataset.pad === 'page' && document.activeElement === frame) {
       this._giveBack(frame); // the player went back into it with the mouse

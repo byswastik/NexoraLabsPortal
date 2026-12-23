@@ -2494,10 +2494,11 @@
     function renderHint(visible) {
       const box = hintDom.box;
       if (!box) return;
-      const key = visible ? hintStep * 2 + (inputMode === 'touch' ? 1 : 0) : -1;
+      const pad = (b) => window.NexoraSDK?.padLabel?.(b) || '';
+      const key = visible ? hintStep * 3 + (pad('A') ? 2 : inputMode === 'touch' ? 1 : 0) : -1;
       if (key === hintRendered) return;
       hintRendered = key;
-      const touch = inputMode === 'touch';
+      const touch = inputMode === 'touch' && !pad('A');
       box.classList.remove('show', 'at-stick', 'at-button', 'at-drift', 'at-nitro');
       if (hintDom.finger) hintDom.finger.classList.remove('show');
       if (!visible || hintStep < 0 || hintStep > 2) return;
@@ -2510,6 +2511,9 @@
           box.classList.add('at-button', hintStep === 1 ? 'at-drift' : 'at-nitro');
         }
         if (hintDom.text) hintDom.text.textContent = HINT_TOUCH_TEXT[hintStep];
+      } else if (pad('A')) {
+        if (hintDom.keys) hintDom.keys.innerHTML = '';
+        if (hintDom.text) hintDom.text.textContent = ['Steer with the stick', `Hold ${pad('B')} to drift through corners`, `Press ${pad('A')} for nitro`][hintStep];
       } else {
         if (hintDom.keys) hintDom.keys.innerHTML = HINT_KEYS[hintStep];
         if (hintDom.text) hintDom.text.textContent = HINT_KEY_TEXT[hintStep];

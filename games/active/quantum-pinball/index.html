@@ -3086,6 +3086,7 @@ function roundRectPath(g, x, y, w, h, r) {
     if (typeof g.roundRect === 'function') g.roundRect(x, y, w, h, r);
     else g.rect(x, y, w, h);
 }
+function padKey(b, who) { return window.NexoraSDK?.padLabel?.(b, who) || ''; } // a controller's button, '' without one
 function drawKeycap(x, y, label, alpha) {
     ctx.font = "800 15px 'Plus Jakarta Sans', Inter, system-ui, sans-serif";
     const tw = ctx.measureText ? ctx.measureText(label).width : label.length * 9;
@@ -3142,7 +3143,7 @@ function drawHints(dt) {
     hintLaunchAlpha += (launchTarget - hintLaunchAlpha) * step;
     hintFlipAlpha += (flipTarget - hintFlipAlpha) * step;
     if (hintLaunchAlpha < 0.02 && hintFlipAlpha < 0.02) return;
-    const touchy = inputMode === 'touch' || inputMode === 'mouse';
+    const touchy = !padKey('A') && (inputMode === 'touch' || inputMode === 'mouse');
     const verb = inputMode === 'mouse' ? 'Click' : 'Tap';
     const bob = REDUCE_MOTION ? 0 : Math.sin(gameTime * 5) * 3;
     ctx.save();
@@ -3155,7 +3156,7 @@ function drawHints(dt) {
             drawHintLabel(spot.x, spot.y - 34 + bob, `Hold the right side, let go to launch`, a);
         } else {
             const p = toScreen(boardW * 0.66, boardH - 42);
-            drawKeycap(p.x, p.y + bob, 'Space', a);
+            drawKeycap(p.x, p.y + bob, padKey('A') || 'Space', a);
             drawHintLabel(p.x, p.y - 32 + bob, 'Hold, then let go to launch', a);
         }
         // Arrow pointing at the plunger lane
@@ -3183,13 +3184,19 @@ function drawHints(dt) {
             }
         } else {
             if (!hintLeftDone) {
-                drawKeycap(lp.x - 19, lp.y + bob, 'A', a);
-                drawKeycap(lp.x + 19, lp.y + bob, '←', a);
+                if (padKey('LB')) drawKeycap(lp.x, lp.y + bob, padKey('LB'), a);
+                else {
+                    drawKeycap(lp.x - 19, lp.y + bob, 'A', a);
+                    drawKeycap(lp.x + 19, lp.y + bob, '←', a);
+                }
                 drawHintLabel(lp.x, lp.y - 30 + bob, 'Left flipper', a);
             }
             if (!hintRightDone) {
-                drawKeycap(rp.x - 19, rp.y + bob, 'D', a);
-                drawKeycap(rp.x + 19, rp.y + bob, '→', a);
+                if (padKey('RB')) drawKeycap(rp.x, rp.y + bob, padKey('RB'), a);
+                else {
+                    drawKeycap(rp.x - 19, rp.y + bob, 'D', a);
+                    drawKeycap(rp.x + 19, rp.y + bob, '→', a);
+                }
                 drawHintLabel(rp.x, rp.y - 30 + bob, 'Right flipper', a);
             }
         }

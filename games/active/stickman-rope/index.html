@@ -445,7 +445,7 @@
   .end-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
   .end-actions .btn-play { width: min(320px, 100%); }
   .key-hint { font-size: 14px; font-weight: 700; color: rgba(255, 244, 220, 0.6); }
-  body.mode-touch .key-hint { display: none; }
+  body.mode-touch .key-hint, html[data-pad] .key-hint { display: none; }
   @media (max-height: 560px) {
     .end-num { font-size: 64px; }
     .end-stats { margin: 8px 0 12px; }
@@ -4325,8 +4325,9 @@ function drawHints(cs) {
   const sx = (player.x - camX) * cs;
   const sy = (player.y - camY) * cs;
   if (hintGrabA > 0.02) {
-    const label = inputMode === 'touch' ? 'Touch and hold to grab' : (inputMode === 'mouse' ? 'Hold the mouse button to grab' : 'Hold Space to grab');
-    drawHintBubble(label, sx, sy - 40 * cs - 44, hintGrabA, inputMode === 'keys' ? 'key' : inputMode);
+    const a = window.NexoraSDK?.padLabel?.('A');
+    const label = a ? `Hold ${a} to grab` : inputMode === 'touch' ? 'Touch and hold to grab' : (inputMode === 'mouse' ? 'Hold the mouse button to grab' : 'Hold Space to grab');
+    drawHintBubble(label, sx, sy - 40 * cs - 44, hintGrabA, a || inputMode === 'keys' ? 'key' : inputMode);
   }
   if (hintRelA > 0.02) {
     drawHintBubble('Let go to fly', sx, sy - 40 * cs - 44, hintRelA, null);

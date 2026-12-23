@@ -2182,10 +2182,10 @@ function updateHud(dt) {
 const HINTS_KEY = 'sunset_drift_hints_done';
 const hints = { done: String(store.get(HINTS_KEY, '')) === '1', stage: 0, progress: 0, alpha: 0 };
 const KEY_HINTS = [
-  { keys: ['↑'], text: 'hold to drive' },
-  { keys: ['←', '→'], text: 'steer' },
-  { keys: ['Space'], text: 'hold in corners to drift' },
-  { keys: ['Shift'], text: 'nitro boost' }
+  { keys: ['↑'], pad: 'RT', text: 'hold to drive' },
+  { keys: ['←', '→'], pad: 'Stick', text: 'steer' },
+  { keys: ['Space'], pad: 'A', text: 'hold in corners to drift' },
+  { keys: ['Shift'], pad: 'B', text: 'nitro boost' }
 ];
 function hintsActive() { return !hints.done && gameState === 'PLAYING' && raceCountdown <= 0 && raceClock > 0.4 && !IS_PREVIEW; }
 function advanceHint() {
@@ -3299,11 +3299,13 @@ function drawLighting() {
 // Keyboard players get key caps floating under their car the first time each control matters
 let hintStageDrawn = -1;
 function drawKeyHint(px, py, dt) {
-  const show = hintsActive() && inputMode === 'keys' && hints.stage <= 3;
+  const show = hintsActive() && (inputMode === 'keys' || window.NexoraSDK?.padLabel?.('A')) && hints.stage <= 3;
   if (hints.stage !== hintStageDrawn) { hintStageDrawn = hints.stage; hints.alpha = 0; }
   hints.alpha += ((show ? 1 : 0) - hints.alpha) * (1 - Math.exp(-7 * dt));
   if (hints.alpha < 0.02 || hints.stage > 3) return;
   const h = KEY_HINTS[hints.stage];
+  const onPad = window.NexoraSDK?.padLabel?.(h.pad);
+  const caps = onPad ? [onPad] : h.keys;
   const sx = (px - cam.x) * cam.zoom + width / 2;
   const sy = Math.min(height - 70, (py - cam.y) * cam.zoom + height / 2 + 62);
   ctx.font = '800 16px "Plus Jakarta Sans", system-ui, sans-serif';
@@ -3311,7 +3313,7 @@ function drawKeyHint(px, py, dt) {
   ctx.textAlign = 'left';
   let total = 0;
   const capW = [];
-  for (const key of h.keys) { const w = Math.max(36, ctx.measureText(key).width + 20); capW.push(w); total += w + 6; }
+  for (const key of caps) { const w = Math.max(36, ctx.measureText(key).width + 20); capW.push(w); total += w + 6; }
   const textW = ctx.measureText(h.text).width;
   total += 6 + textW;
   const bob = reduceMotion ? 0 : Math.sin(renderTime * 4) * 3;
@@ -3320,14 +3322,14 @@ function drawKeyHint(px, py, dt) {
   ctx.globalAlpha = hints.alpha;
   ctx.fillStyle = 'rgba(29, 11, 26, 0.8)';
   ctx.beginPath(); ctx.roundRect(x - 12, y - 24, total + 24, 48, 16); ctx.fill();
-  for (let i = 0; i < h.keys.length; i++) {
+  for (let i = 0; i < caps.length; i++) {
     ctx.fillStyle = '#b4452a';
     ctx.beginPath(); ctx.roundRect(x, y - 15, capW[i], 32, 8); ctx.fill();
     ctx.fillStyle = '#fff4e0';
     ctx.beginPath(); ctx.roundRect(x, y - 17, capW[i], 30, 8); ctx.fill();
     ctx.fillStyle = '#1d0b1a';
     ctx.textAlign = 'center';
-    ctx.fillText(h.keys[i], x + capW[i] / 2, y - 2);
+    ctx.fillText(caps[i], x + capW[i] / 2, y - 2);
     ctx.textAlign = 'left';
     x += capW[i] + 6;
   }

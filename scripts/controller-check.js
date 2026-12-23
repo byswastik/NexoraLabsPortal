@@ -37,6 +37,15 @@ const PLAY = {
   'water-sort': [[['A'], 120, [], 300], 'selectedTube', 'now !== was'],
   'word-block': [[['A'], 120, [], 100, ['right'], 120, [], 100, ['A'], 120, [], 100], 'selectedPath.length', 'now === 2']
 };
+// The first hint of each game while a controller is in use, and the pad it is tried with
+const SAYS = {
+  'neon-chess': /^Stick to aim, ✕ to pick up$/, 'water-sort': /^Stick to choose, ✕ to pick up$/, 'neon-knight': /^Stick$/,
+  'cyber-rogue': /^Move with the stick$/, 'grid-overload': /^Move with the stick$/, 'retro-blocks': /^Move with the stick$/,
+  'word-block': /^A picks (letters|a letter)/, 'stickman-rope': /^Hold A to grab$/, 'glitch-dungeon': /^Stick$/,
+  'pixel-gridiron': /^Pick with X Y LB RB, then A$/, 'laser-path': /^Press B to place a mirror$/, 'synthwave-tennis': /^Stick$/
+};
+const MADE_BY = { 'neon-chess': 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', 'water-sort': 'Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)', 'laser-path': 'Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)' };
+const KEY_NAMES = /\b(W A S D|WASD|Space|Enter|Esc|Shift|[Aa]rrow keys)\b|^[←→↑↓]$|← →/;
 const BUTTONS = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, start: 9, up: 12, down: 13, left: 14, right: 15 };
 
 function serve() {
@@ -71,17 +80,24 @@ async function shot(page, name) {
   shots.push([name, buf]);
 }
 
-async function withPad(browser) {
+async function withPad(browser, id = 'Test pad') {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  await context.addInitScript(() => {
+  await context.addInitScript((padId) => {
     window.__NEXORA_FIXED_SHARPNESS = true;
+    // What a game writes while a controller plays it
+    window.__said = new Set();
+    const write = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+      if (this.globalAlpha > 0.05 && window.__said.size < 600 && document.documentElement.hasAttribute('data-pad')) window.__said.add(String(text));
+      return write.call(this, text, ...rest);
+    };
     if (window.top !== window) return;
-    const make = (index) => ({ id: 'Test pad', index, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) });
+    const make = (index) => ({ id: padId, index, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) });
     const pads = [make(0)];
     Object.defineProperty(navigator, 'getGamepads', { configurable: true, value: () => pads });
     window.__second = () => pads.push(make(1));
     window.__press = (on, which = 0) => pads[which].buttons.forEach((b, i) => { b.pressed = on.includes(i); b.value = b.pressed ? 1 : 0; });
-  });
+  }, id);
   const page = await context.newPage();
   const press = async (names, ms) => { await page.evaluate((on) => window.__press(on), names.map((n) => BUTTONS[n])); await page.waitForTimeout(ms); };
   const tap = async (name, rest = 450) => { await press([name], 130); await press([], rest); };
@@ -229,9 +245,73 @@ async function two(browser) {
   }
 }
 
+/** Two people, built-in games: one controller handed over in chess, and one each in tennis. */
+async function pair(browser) {
+  let step = 'chess opens';
+  const open = async (id, make) => {
+    const pad = await withPad(browser, make);
+    await pad.page.goto(`${ORIGIN}/game/${id}`, { waitUntil: 'load' });
+    await pad.page.waitForSelector('#nexora-game-frame', { timeout: 15000 });
+    const frame = await (await pad.page.$('#nexora-game-frame')).contentFrame();
+    await frame.waitForFunction(() => window.NexoraSDK && window.NexoraSDK._gameReadySent && window.__at, null, { timeout: 20000 });
+    await pad.plugIn();
+    await pad.page.waitForTimeout(900);
+    return { ...pad, frame, at: (code) => frame.evaluate((c) => window.__at(c), code) };
+  };
+  let now = null;
+  try {
+    const chess = now = await open('neon-chess', MADE_BY['neon-chess']);
+    await chess.page.evaluate(() => document.querySelector('.controls-diagram-card')?.scrollIntoView());
+    const named = await chess.page.evaluate(() => [...document.querySelectorAll('.controls-diagram-card [data-pad-key]')].map((k) => k.textContent.trim()));
+    if (!named.includes('✕') || named.includes('A')) throw new Error(`the page lists ${named.join(' ')} for a PlayStation pad`);
+    await chess.frame.click('#titleTwoBtn');
+    await chess.page.waitForTimeout(1500);
+    for (const [who, way] of [['White', 'up'], ['Black', 'down'], ['White', 'up']]) {
+      step = `${who} moves with the one controller`;
+      const before = await chess.at('moveHistory.length');
+      if (before === 2) for (const to of ['left', 'down', 'down']) await chess.tap(to, 200); // from e4 to the pawn on d2
+      await chess.tap('A', 350);
+      const turned = await chess.at('viewFlip');
+      const dir = turned ? (way === 'up' ? 'down' : 'up') : way;
+      await chess.tap(dir, 200);
+      await chess.tap(dir, 200);
+      await chess.tap('A', 1600);
+      if (await chess.at('moveHistory.length') !== before + 1) throw new Error(`no move from ${await chess.at('JSON.stringify([cursorSquare, p2CursorSquare, currentTurn, selectedSquare])')}`);
+    }
+    await shot(chess.page, 'pair-chess');
+    await chess.context.close();
+
+    step = 'tennis with a controller each';
+    const court = now = await open('synthwave-tennis');
+    await court.page.evaluate(() => window.__second());
+    await court.frame.click('#btn-mode-2p');
+    await court.frame.click('#btn-start');
+    await court.page.waitForTimeout(1500);
+    const was = [await court.at('player1.x'), await court.at('player2.x')];
+    const hold = async (which, name) => {
+      await court.page.evaluate(([n, w]) => window.__press([n], w), [BUTTONS[name], which]);
+      await court.page.waitForTimeout(700);
+      await court.page.evaluate((w) => window.__press([], w), which);
+      return [await court.at('player1.x'), await court.at('player2.x')];
+    };
+    const one = await hold(0, 'right');
+    if (!(one[0] > was[0]) || one[1] !== was[1]) throw new Error(`the first controller: ${was} to ${one}`);
+    const other = await hold(1, 'left');
+    if (!(other[1] < one[1])) throw new Error(`the second controller: ${one} to ${other}`);
+    await shot(court.page, 'pair-tennis');
+    lines.push(`OK    two people: chess with one controller, tennis with one each (${was.map(Math.round)} to ${other.map(Math.round)})`);
+    await court.context.close();
+    return true;
+  } catch (err) {
+    if (now) { await shot(now.page, 'pair-stuck').catch(() => {}); await now.context.close(); }
+    lines.push(`BAD   two people: ${step}: ${String(err.message || err).split('\n')[0].slice(0, 300)}`);
+    return false;
+  }
+}
+
 async function play(browser, id) {
   const [script, probe, want] = PLAY[id];
-  const { context, page, press, tap, plugIn } = await withPad(browser);
+  const { context, page, press, tap, plugIn } = await withPad(browser, MADE_BY[id]);
   let step = 'open';
   try {
     await page.goto(`${ORIGIN}/game/${id}`, { waitUntil: 'load' });
@@ -247,6 +327,9 @@ async function play(browser, id) {
     while (!(await running()) && presses < 3) { presses += 1; await tap('A', 900); }
     if (!(await running())) throw new Error('three presses of A did not start it');
 
+    const pageSays = () => frame.evaluate(() => document.body.innerText.split('\n').map((t) => t.trim().replace(/\s+/g, ' ')).filter(Boolean));
+    const read = await pageSays();
+
     step = 'the buttons play';
     const was = await frame.evaluate((p) => window.__at(p), probe);
     for (let i = 0; i < script.length; i += 2) await press(script[i], script[i + 1]);
@@ -254,6 +337,12 @@ async function play(browser, id) {
     await press([], 250);
     // eslint-disable-next-line no-new-func
     if (!new Function('was', 'now', `return ${want};`)(was, now)) throw new Error(`${probe} went from ${was} to ${now}`);
+
+    step = 'the hints name the controller';
+    read.push(...await pageSays(), ...await frame.evaluate(() => [...window.__said]));
+    const keyed = read.filter((t) => KEY_NAMES.test(t));
+    if (keyed.length) throw new Error(`speaks of keys: ${[...new Set(keyed)].slice(0, 4).join(' / ')}`);
+    if (SAYS[id] && !read.some((t) => SAYS[id].test(t))) throw new Error(`no ${SAYS[id]} in: ${[...new Set(read)].slice(0, 14).join(' / ').slice(0, 220)}`);
 
     step = 'Start opens the menu';
     await tap('start', 700);
@@ -321,7 +410,7 @@ let bad = unknown.length;
 for (const id of unknown) lines.push(`BAD   ${id}  has no controller turn in this check`);
 const work = queue.filter((id) => PLAY[id]);
 await Promise.all([0, 1].map(async () => { while (work.length) if (!(await play(browser, work.shift()))) bad += 1; }));
-if (!ONLY.length) for (const ok of await Promise.all([site(browser), two(browser)])) if (!ok) bad += 1;
+if (!ONLY.length) for (const ok of await Promise.all([site(browser), two(browser), pair(browser)])) if (!ok) bad += 1;
 await browser.close();
 server.close();
 for (const l of lines.sort()) console.log(l);
