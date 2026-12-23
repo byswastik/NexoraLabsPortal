@@ -65,8 +65,21 @@ async function step(name, fn) {
   } catch (err) {
     results.push({ name, ok: false, note: String(err?.message || err).split('\n')[0] });
     log(`FAIL  ${name}  ${String(err?.message || err).split('\n').slice(0, 3).join(' | ')}`);
+    // What was on the screen, in every page still open: a time-out alone says little
+    for (const context of liveBrowser?.contexts() || []) {
+      for (const page of context.pages()) {
+        const state = await Promise.race([
+          page.evaluate(() => `${document.readyState}, ${document.querySelectorAll('*').length} elements, "${(document.querySelector('main, #app')?.innerText || document.body?.innerText || '').replace(/\s+/g, ' ').slice(0, 90)}"`),
+          new Promise((done) => { setTimeout(done, 3000, 'no answer'); })
+        ]).catch((e) => String(e?.message || e).slice(0, 120));
+        log(`      ${page.url().replace(ORIGIN, '')}: ${state}`);
+        await shot(page, `failed-${results.length}`).catch(() => {});
+      }
+    }
   }
 }
+
+let liveBrowser = null;
 
 function expect(cond, message) {
   if (!cond) throw new Error(message);
@@ -202,6 +215,7 @@ async function run() {
     });
     log(`Server up at ${ORIGIN}`);
     browser = await launchBrowser();
+    liveBrowser = browser;
 
     // ---------- Desktop, player 1 (the creator) ----------
     const desk = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
