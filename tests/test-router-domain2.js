@@ -392,6 +392,18 @@ global.CustomEvent = class CustomEvent {
   await router.navigateTo('/gone', { replace: true });
   assert.strictEqual(reloads, 1, 'but only once');
   assert.ok(mountNode.innerHTML.includes('btn-cyber'), 'after that the error card shows');
+  // Safari and Firefox drop the code of a page the visitor is just leaving: no reload, no error card.
+  kept.clear();
+  mountNode.innerHTML = '';
+  const listen = window.addEventListener;
+  window.addEventListener = (type, fn) => { if (type === 'beforeunload') fn(); };
+  const realTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = () => 0;
+  await router.navigateTo('/gone?again=1');
+  globalThis.setTimeout = realTimeout;
+  window.addEventListener = listen;
+  assert.strictEqual(reloads, 1, 'someone on the way out is not pulled back');
+  assert.strictEqual(mountNode.innerHTML, '', 'and sees no error card');
   window.location.reload = locationBefore;
   globalThis.sessionStorage = before;
   router.destroy();

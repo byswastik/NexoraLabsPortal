@@ -442,11 +442,18 @@ export class Router {
     // 4. Instantiate Candidate View (Do NOT unmount current view yet! DEF-02-02)
     let candidateView = null;
     let renderedHtml = '';
+    let leaving = false;
 
     try {
       let ViewClass = matchedRoute.view;
       if (!ViewClass && typeof matchedRoute.loader === 'function') {
-        ViewClass = await matchedRoute.loader();
+        const onLeave = () => { leaving = true; };
+        window.addEventListener?.('beforeunload', onLeave);
+        try {
+          ViewClass = await matchedRoute.loader();
+        } finally {
+          window.removeEventListener?.('beforeunload', onLeave);
+        }
         // Check race condition guard after dynamic import
         if (abortController.signal.aborted || currentNavId !== this._navId) return;
         matchedRoute.view = ViewClass; // Cache resolved constructor
@@ -461,6 +468,12 @@ export class Router {
       // Aborted or superseded render
       if (abortController.signal.aborted || currentNavId !== this._navId) return;
 
+      // Safari and Firefox drop a page's code the moment the visitor goes elsewhere: a reload now
+      // would pull them back. Only someone still here ten seconds later gets it.
+      if (leaving) {
+        setTimeout(() => this._reloadForMissingCode(err), 10000);
+        return;
+      }
       if (this._reloadForMissingCode(err)) return;
 
       console.error('[Router] Route rendering failed:', err);
