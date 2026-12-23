@@ -107,6 +107,7 @@ export class CartridgeStudioModal {
     this._stats = { count: 0, maxCount: 50, totalBytes: 0, persisted: false, persistSupported: false };
     this._supporter = { active: false };
     this._pasting = false;
+    this._pasted = '';
     this._statusMessage = '';
     this._statusKind = 'info';
     this._onVaultUpdated = null;
@@ -196,7 +197,7 @@ export class CartridgeStudioModal {
       ? `<span class="byog-gold-badge">${escapeHtml(st('supporter_active', { name: this._supporter.holder || '' }).trim())}</span>`
       : `<span class="byog-subtle-badge">${escapeHtml(st('supporter_optional'))}</span>`;
 
-    const pasted = this.element.querySelector('#byog-paste-text')?.value || ''; // drawn anew, not thrown away
+    this._pasted = this.element.querySelector('#byog-paste-text')?.value ?? this._pasted; // drawn anew, not thrown away
     this.element.innerHTML = `
       <div class="cartridge-studio-modal">
         <div class="byog-modal-header">
@@ -218,18 +219,26 @@ export class CartridgeStudioModal {
           </div>
         ` : ''}
 
+        ${this._pasting ? `
+        <form class="byog-hero-paste" id="byog-paste-form">
+          <label for="byog-paste-text" class="creator-field-label">${escapeHtml(i18n.t('creator.paste_label'))}</label>
+          <textarea id="byog-paste-text" rows="5" spellcheck="false" placeholder="<!DOCTYPE html>…"></textarea>
+          <button type="submit" class="btn-cyber">${escapeHtml(i18n.t('creator.play_it'))}</button>
+        </form>
+        ` : `
         <div class="byog-dropzone" id="byog-dropzone" tabindex="0" role="button" aria-label="${escapeAttribute(st('drop_aria'))}">
           <div class="byog-dropzone-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
           </div>
-          <div class="byog-dropzone-title">${escapeHtml(st('drop_title'))}</div>
+          <div class="byog-dropzone-title">${escapeHtml(window.matchMedia?.('(pointer: coarse)').matches ? i18n.t('creator.choose_file') : st('drop_title'))}</div>
           <div class="byog-dropzone-sub">${escapeHtml(st('drop_sub'))}</div>
-          <input type="file" id="byog-file-input" class="sr-only" accept="${GAME_FILE_TYPES},.nxcart,.nxvault,application/json" multiple>
         </div>
+        `}
+        <input type="file" id="byog-file-input" class="sr-only" accept="${GAME_FILE_TYPES},.nxcart,.nxvault,application/json" multiple>
 
         <div class="byog-quick-actions">
-          <button type="button" id="byog-paste-btn" class="btn-cyber" aria-expanded="${this._pasting ? 'true' : 'false'}" aria-controls="byog-paste-form">
-            ${escapeHtml(i18n.t('creator.paste_code'))}
+          <button type="button" id="byog-paste-btn" class="${this._pasting ? 'btn-cyber-outline' : 'btn-cyber'}">
+            ${escapeHtml(i18n.t(this._pasting ? 'creator.choose_file' : 'creator.paste_code'))}
           </button>
           <button type="button" id="byog-copy-prompt-btn" class="btn-cyber-outline">
             ${escapeHtml(st('copy_prompt'))}
@@ -238,11 +247,6 @@ export class CartridgeStudioModal {
             ${escapeHtml(st('play_demo'))}
           </button>
         </div>
-        <form class="byog-hero-paste ${this._pasting ? '' : 'hidden'}" id="byog-paste-form">
-          <label for="byog-paste-text" class="creator-field-label">${escapeHtml(i18n.t('creator.paste_label'))}</label>
-          <textarea id="byog-paste-text" rows="5" spellcheck="false" placeholder="<!DOCTYPE html>…"></textarea>
-          <button type="submit" class="btn-cyber">${escapeHtml(i18n.t('creator.play_it'))}</button>
-        </form>
 
         <section class="byog-section">
           <div class="byog-section-head">
@@ -301,7 +305,7 @@ export class CartridgeStudioModal {
       </div>
     `;
 
-    if (pasted) this.element.querySelector('#byog-paste-text').value = pasted;
+    if (this._pasting) this.element.querySelector('#byog-paste-text').value = this._pasted || '';
 
     if (this.isOpen() && hadModalFocus) {
       const target = (focusedId && this.element.querySelector(`#${CSS.escape(focusedId)}`))
@@ -379,6 +383,9 @@ export class CartridgeStudioModal {
         html: game.html,
         source: 'html-drop'
       });
+      this._pasting = false;
+      this.element.querySelector('#byog-paste-text')?.remove();
+      this._pasted = '';
       await this.refreshData();
       showToast(game.note || st('added', { title: saved.title }));
       this._launchCartridge(saved.id);
@@ -407,10 +414,9 @@ export class CartridgeStudioModal {
       const pasteBtn = e.target.closest('#byog-paste-btn');
       if (pasteBtn) {
         this._pasting = !this._pasting;
-        pasteBtn.setAttribute('aria-expanded', String(this._pasting));
-        const form = this.element.querySelector('#byog-paste-form');
-        form.classList.toggle('hidden', !this._pasting);
-        if (this._pasting) form.querySelector('textarea').focus();
+        this._statusMessage = '';
+        this.render();
+        this.element.querySelector(this._pasting ? '#byog-paste-text' : '#byog-file-input')[this._pasting ? 'focus' : 'click']();
         return;
       }
 

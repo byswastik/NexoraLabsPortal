@@ -1388,6 +1388,7 @@ async function run() {
       await m.click('#byog-paste-btn');
       await m.fill('#byog-paste-text', 'can you make it blue?');
       await shot(m, 'phone-studio-paste');
+      expect(await m.locator('#byog-paste-form button[type="submit"]').evaluate((b) => b.getBoundingClientRect().bottom < innerHeight - 20), 'Play is below the edge of the screen');
       await m.click('#byog-paste-form button[type="submit"]');
       await m.waitForSelector('.byog-status-banner--error', { timeout: 8000 });
       expect(await m.inputValue('#byog-paste-text') === 'can you make it blue?', 'the pasted words are gone after an error');
