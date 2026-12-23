@@ -212,10 +212,7 @@ export default {
   },
   "mobile_nav": {
     "home": "Início",
-    "arcade": "Arcade",
     "shuffle": "Aleatório",
-    "search": "Buscar",
-    "profile": "Perfil",
     "install": "Instalar",
     "nav_aria": "Menu principal",
     "install_aria": "Instalar o app",
@@ -443,7 +440,7 @@ export default {
   },
   "leaderboard": {
     "title": "Melhores pontuações",
-    "daily_tab": "Hoje ({seed})",
+    "daily_tab": "Hoje",
     "all_time_tab": "Todos os tempos",
     "offline_503": "O placar está fora do ar agora. Sua pontuação está salva neste aparelho. Toque em Tentar de novo para enviá-la.",
     "retry_btn": "Tentar de novo",
@@ -453,27 +450,20 @@ export default {
     "bronze": "Bronze",
     "silver": "Prata",
     "gold": "Ouro",
-    "local_only": "Salvo neste aparelho",
-    "score_submitted": "Pontuação salva no placar.",
-    "rank_label": "Ranque",
     "tab_best": "Seu recorde",
     "tab_top": "Top 10",
     "tabs_aria": "Visões do placar",
     "scope_aria": "Período",
     "loading": "Carregando pontuações…",
-    "to_top": "Seu recorde é {best}. Faltam {gap} pontos para entrar no top 10.",
-    "col_rank": "Posição",
-    "col_player": "Jogador",
-    "col_score": "Pontos",
-    "col_medal": "Medalha",
-    "no_medal": "Ainda não"
+    "to_medal": "{medal}: faltam {gap} pontos",
+    "has_gold": "Você tem a medalha de ouro",
+    "to_top": "Seu recorde é {best}. Faltam {gap} pontos para entrar no top 10."
   },
   "reset_modal": {
     "title": "Apagar seu progresso neste navegador?",
     "desc": "Isso apaga para sempre seu XP, medalhas, missões, progresso salvo e recordes neste navegador.",
     "confirm_btn": "Sim, apagar tudo",
-    "cancel_btn": "Cancelar",
-    "done_toast": "Seu progresso neste navegador foi apagado."
+    "cancel_btn": "Cancelar"
   },
   "pocket_hud": {
     "back": "Voltar",
@@ -483,8 +473,7 @@ export default {
     "report_btn": "Denunciar",
     "report_prompt": "Por que você está denunciando este jogo? Por exemplo: spam, nocivo ou impróprio.",
     "report_sent": "Obrigado. Vamos analisar este jogo.",
-    "report_failed": "A denúncia não foi enviada. Tente de novo.",
-    "touch_controls": "Controles de toque"
+    "report_failed": "A denúncia não foi enviada. Tente de novo."
   },
   "share": {
     "score_zero_cta": "Vem jogar",
@@ -1012,7 +1001,7 @@ export default {
     "heading": "Nível {level}",
     "tag": "Subiu de nível",
     "desc": "Você chegou ao nível {level}.",
-    "perk_title": "Seu rank, {rank}, aparece ao lado das suas pontuações",
+    "perk_title": "Seu novo título, {rank}, está no seu perfil e nos cartões que você compartilha",
     "continue": "Continuar jogando",
     "announce": "Subiu de nível. Você chegou ao nível {level}, {rank}.",
     "perk_unlock": "Novo cartão para compartilhar: {name}",

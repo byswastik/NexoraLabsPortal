@@ -215,10 +215,7 @@ export default {
   },
   "mobile_nav": {
     "home": "Home",
-    "arcade": "Arcade",
     "shuffle": "Shuffle",
-    "search": "Search",
-    "profile": "Profile",
     "install": "Install",
     "nav_aria": "Main menu",
     "install_aria": "Install the app",
@@ -446,7 +443,7 @@ export default {
   },
   "leaderboard": {
     "title": "Top scores",
-    "daily_tab": "Today ({seed})",
+    "daily_tab": "Today",
     "all_time_tab": "All time",
     "offline_503": "The score board is offline right now. Your score is saved on this device. Tap Retry to send it.",
     "retry_btn": "Retry",
@@ -456,27 +453,20 @@ export default {
     "bronze": "Bronze",
     "silver": "Silver",
     "gold": "Gold",
-    "local_only": "Saved on this device",
-    "score_submitted": "Score saved to the board.",
-    "rank_label": "Rank",
     "tab_best": "Your best",
     "tab_top": "Top 10",
     "tabs_aria": "Score board views",
     "scope_aria": "Time range",
     "loading": "Loading scores…",
-    "to_top": "Your best is {best}. {gap} more points put you in the top 10.",
-    "col_rank": "Rank",
-    "col_player": "Player",
-    "col_score": "Score",
-    "col_medal": "Medal",
-    "no_medal": "Not yet"
+    "to_medal": "{medal}: {gap} points to go",
+    "has_gold": "You have the gold medal",
+    "to_top": "Your best is {best}. {gap} more points put you in the top 10."
   },
   "reset_modal": {
     "title": "Reset your progress on this browser?",
     "desc": "This clears your XP, badges, quests, saved progress and best scores in this browser for good.",
     "confirm_btn": "Yes, reset everything",
-    "cancel_btn": "Cancel",
-    "done_toast": "Your progress on this browser was reset."
+    "cancel_btn": "Cancel"
   },
   "pocket_hud": {
     "back": "Back",
@@ -486,8 +476,7 @@ export default {
     "report_btn": "Report",
     "report_prompt": "Why are you reporting this game? For example spam, harmful or not suitable.",
     "report_sent": "Thanks. We'll look at this game.",
-    "report_failed": "The report didn't go through. Please try again.",
-    "touch_controls": "Touch controls"
+    "report_failed": "The report didn't go through. Please try again."
   },
   "share": {
     "score_zero_cta": "Come and play",
@@ -1016,7 +1005,7 @@ export default {
     "heading": "Level {level}",
     "tag": "Level up",
     "desc": "You reached level {level}.",
-    "perk_title": "Your rank, {rank}, shows next to your scores",
+    "perk_title": "Your new title, {rank}, is on your profile and on the cards you share",
     "continue": "Keep playing",
     "announce": "Level up. You reached level {level}, {rank}.",
     "perk_unlock": "New share card: {name}",

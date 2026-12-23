@@ -212,10 +212,7 @@ export default {
   },
   "mobile_nav": {
     "home": "ホーム",
-    "arcade": "アーケード",
     "shuffle": "シャッフル",
-    "search": "検索",
-    "profile": "プロフィール",
     "install": "インストール",
     "nav_aria": "メインメニュー",
     "install_aria": "アプリをインストール",
@@ -441,7 +438,7 @@ export default {
   },
   "leaderboard": {
     "title": "ハイスコア",
-    "daily_tab": "今日 ({seed})",
+    "daily_tab": "今日",
     "all_time_tab": "全期間",
     "offline_503": "ランキングに今つながりません。スコアはこの端末に保存されています。「再試行」を押すと送信します。",
     "retry_btn": "再試行",
@@ -451,27 +448,20 @@ export default {
     "bronze": "ブロンズ",
     "silver": "シルバー",
     "gold": "ゴールド",
-    "local_only": "この端末に保存",
-    "score_submitted": "スコアをランキングに保存しました。",
-    "rank_label": "ランク",
     "tab_best": "自己ベスト",
     "tab_top": "トップ10",
     "tabs_aria": "スコア表の表示",
     "scope_aria": "期間",
     "loading": "スコアを読み込み中…",
-    "to_top": "自己ベストは{best}。あと{gap}点でトップ10入り。",
-    "col_rank": "順位",
-    "col_player": "プレイヤー",
-    "col_score": "スコア",
-    "col_medal": "メダル",
-    "no_medal": "まだ"
+    "to_medal": "{medal}まであと{gap}点",
+    "has_gold": "ゴールドメダル獲得済み",
+    "to_top": "自己ベストは{best}。あと{gap}点でトップ10入り。"
   },
   "reset_modal": {
     "title": "このブラウザの進行状況をリセットしますか？",
     "desc": "このブラウザのXP、バッジ、クエスト、セーブデータ、ベストスコアが完全に消えます。",
     "confirm_btn": "はい、すべてリセット",
-    "cancel_btn": "キャンセル",
-    "done_toast": "このブラウザの進行状況をリセットしました。"
+    "cancel_btn": "キャンセル"
   },
   "pocket_hud": {
     "back": "戻る",
@@ -481,8 +471,7 @@ export default {
     "report_btn": "通報",
     "report_prompt": "このゲームを通報する理由を教えてください。例: スパム、有害、不適切。",
     "report_sent": "ありがとうございます。このゲームを確認します。",
-    "report_failed": "通報を送信できませんでした。もう一度お試しください。",
-    "touch_controls": "タッチ操作"
+    "report_failed": "通報を送信できませんでした。もう一度お試しください。"
   },
   "share": {
     "score_zero_cta": "いっしょに遊ぼう",
@@ -1010,7 +999,7 @@ export default {
     "heading": "レベル{level}",
     "tag": "レベルアップ",
     "desc": "レベル{level}になりました。",
-    "perk_title": "ランク「{rank}」がスコアの横に表示されます",
+    "perk_title": "新しい称号「{rank}」がプロフィールとシェアカードに表示されます",
     "continue": "遊び続ける",
     "announce": "レベルアップ。レベル{level}、{rank}になりました。",
     "perk_unlock": "新しいシェアカード：{name}",

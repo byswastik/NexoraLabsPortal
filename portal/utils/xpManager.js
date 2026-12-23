@@ -495,8 +495,11 @@ export class XPManager {
 
   static triggerLevelUpCelebration(newRank, oldLevel = newRank.level - 1) {
     // A new rank gets the full window. The levels between are a short note, so play is not interrupted.
-    const newTier = RANK_TIERS.some(t => t.minLevel > oldLevel && t.minLevel <= newRank.level);
-    this.unlockBadge(`RANK_${newRank.level}`, `${newRank.title} (Level ${newRank.level})`, { quiet: true });
+    // One badge per rank, under the level it starts at: a badge for every level would fill the wall with copies.
+    const reached = RANK_TIERS.filter(t => t.minLevel > oldLevel && t.minLevel <= newRank.level);
+    const newTier = reached.length > 0;
+    if (newTier) newRank = { ...newRank, newRank: true };
+    reached.forEach(t => this.unlockBadge(`RANK_${t.minLevel}`, `${t.title} (Level ${t.minLevel})`, { quiet: true }));
 
     // Never disrupt an active in-game session with a modal takeover; queue it for GAME_OVER / exit
     const activeGameFrame = typeof document !== 'undefined' ? document.getElementById('nexora-game-frame') : null;

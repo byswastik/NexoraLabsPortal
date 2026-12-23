@@ -212,10 +212,7 @@ export default {
   },
   "mobile_nav": {
     "home": "Inicio",
-    "arcade": "Arcade",
     "shuffle": "Aleatorio",
-    "search": "Buscar",
-    "profile": "Perfil",
     "install": "Instalar",
     "nav_aria": "Menú principal",
     "install_aria": "Instalar la app",
@@ -443,7 +440,7 @@ export default {
   },
   "leaderboard": {
     "title": "Mejores puntuaciones",
-    "daily_tab": "Hoy ({seed})",
+    "daily_tab": "Hoy",
     "all_time_tab": "De siempre",
     "offline_503": "La clasificación no está disponible ahora. Tu puntuación está guardada en este dispositivo. Toca Reintentar para enviarla.",
     "retry_btn": "Reintentar",
@@ -453,27 +450,20 @@ export default {
     "bronze": "Bronce",
     "silver": "Plata",
     "gold": "Oro",
-    "local_only": "Guardado en este dispositivo",
-    "score_submitted": "Puntuación guardada en la clasificación.",
-    "rank_label": "Rango",
     "tab_best": "Tu récord",
     "tab_top": "Top 10",
     "tabs_aria": "Vistas de puntuaciones",
     "scope_aria": "Periodo",
     "loading": "Cargando puntuaciones…",
-    "to_top": "Tu mejor marca es {best}. Te faltan {gap} puntos para entrar en el top 10.",
-    "col_rank": "Puesto",
-    "col_player": "Jugador",
-    "col_score": "Puntos",
-    "col_medal": "Medalla",
-    "no_medal": "Aún no"
+    "to_medal": "{medal}: te faltan {gap} puntos",
+    "has_gold": "Tienes la medalla de oro",
+    "to_top": "Tu mejor marca es {best}. Te faltan {gap} puntos para entrar en el top 10."
   },
   "reset_modal": {
     "title": "¿Borrar tu progreso en este navegador?",
     "desc": "Se borrarán para siempre tu XP, insignias, misiones, partidas guardadas y récords en este navegador.",
     "confirm_btn": "Sí, borrar todo",
-    "cancel_btn": "Cancelar",
-    "done_toast": "Se ha borrado tu progreso en este navegador."
+    "cancel_btn": "Cancelar"
   },
   "pocket_hud": {
     "back": "Volver",
@@ -483,8 +473,7 @@ export default {
     "report_btn": "Reportar",
     "report_prompt": "¿Por qué denuncias este juego? Por ejemplo: spam, dañino o inadecuado.",
     "report_sent": "Gracias. Revisaremos este juego.",
-    "report_failed": "No se pudo enviar la denuncia. Inténtalo de nuevo.",
-    "touch_controls": "Controles táctiles"
+    "report_failed": "No se pudo enviar la denuncia. Inténtalo de nuevo."
   },
   "share": {
     "score_zero_cta": "Ven a jugar",
@@ -1012,7 +1001,7 @@ export default {
     "heading": "Nivel {level}",
     "tag": "Subes de nivel",
     "desc": "Has llegado al nivel {level}.",
-    "perk_title": "Tu rango, {rank}, aparece junto a tus puntuaciones",
+    "perk_title": "Tu nuevo título, {rank}, está en tu perfil y en las tarjetas que compartes",
     "continue": "Seguir jugando",
     "announce": "Subes de nivel. Has llegado al nivel {level}, {rank}.",
     "perk_unlock": "Nueva tarjeta para compartir: {name}",

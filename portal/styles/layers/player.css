@@ -600,11 +600,6 @@
     border-color: rgba(255, 255, 255, 0.14);
   }
 
-  body.cinema-lights-active .control-bar .player-record-label,
-  body.cinema-lights-active .control-bar .player-record-val {
-    color: #f8fafc;
-  }
-
   body.cinema-lights-active .control-bar .control-btn {
     background: rgba(30, 41, 59, 0.9);
     border-color: rgba(148, 163, 184, 0.28);
@@ -796,35 +791,6 @@
     color: var(--text-medium);
     font-size: 0.92rem;
     line-height: 1.6;
-  }
-
-  .player-highscore-box[hidden] {
-    display: none;
-  }
-
-  .player-highscore-box {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-surface-alt);
-    margin-top: 16px;
-  }
-
-  .player-record-label {
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: var(--text-dim);
-    text-transform: uppercase;
-  }
-
-  .player-record-val {
-    font-variant-numeric: tabular-nums;
-    font-variant-numeric: tabular-nums;
-    font-size: 1.15rem;
-    font-weight: 800;
-    color: var(--accent-primary);
   }
 
   .player-meta-label {

@@ -5,7 +5,7 @@
  */
 
 import { XPManager } from './xpManager.js';
-import { getRankForLevel } from './xpRules.js';
+import { getRankForLevel, RANK_TIERS } from './xpRules.js';
 import { badgeText } from './badgeText.js';
 import { showToast } from '../components/Toast.js';
 import { i18n } from './i18n.js';
@@ -212,6 +212,8 @@ export class AchievementsManager {
         if (id.startsWith('RANK_')) {
           const lvl = parseInt(id.replace('RANK_', ''), 10) || 1;
           const rankInfo = getRankForLevel(lvl);
+          // Older saves hold one badge per level; only the level a rank starts at counts.
+          if (!RANK_TIERS.some(t => t.minLevel === lvl)) return;
           registryMap.set(id, {
             id,
             ...badgeText(id, rankInfo.title),

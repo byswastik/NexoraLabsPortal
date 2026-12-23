@@ -695,7 +695,7 @@ async function run() {
       const board = async (p) => {
         await p.click('.lb-tab[data-tab="global"]');
         await p.waitForSelector('.leaderboard-container .lb-score', { timeout: 8000 });
-        return (await p.locator('.leaderboard-container tbody tr').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
+        return (await p.locator('.leaderboard-container .lb-list li').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
       };
       await page.goto(`${ORIGIN}/game/quantum-pinball`, { waitUntil: 'networkidle' });
       const frame = await gameFrame('quantum-pinball');
@@ -784,6 +784,47 @@ async function run() {
       return `doors ${doors.join(', ')}; the star quest paid ${paid} XP`;
     });
 
+    await step('A new rank: the window names what the player really gets, once per rank', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+      await ctx.addInitScript(() => {
+        if (localStorage.getItem('nexora_player_xp')) return;
+        localStorage.setItem('nexora_player_xp', '2300'); // level 4, a short way from the second rank
+        const q = (id, type, reward, progress) => ({ id, type, target: 1, reward, title: id, desc: id, progress, claimed: false, history: [] });
+        localStorage.setItem('nexora_daily_quests', JSON.stringify({ date: new Date().toISOString().slice(0, 10), lastUpdated: Date.now(), quests: [
+          q('earn_star', 'earn_star', 200, 1), q('beat_pb', 'new_pb', 300, 0)] }));
+      });
+      const p = await ctx.newPage();
+      await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await p.locator('#header-quests-badge').first().click();
+      await p.click('.claim-btn[data-id="earn_star"]', { timeout: 6000 });
+      await p.waitForSelector('#nexora-level-up-overlay.visible', { timeout: 6000 });
+      await p.waitForTimeout(2600);
+      await shot(p, 'new-rank-phone');
+      const rows = await p.locator('.level-up-perk').allInnerTexts();
+      const badges = await p.evaluate(() => (localStorage.getItem('nexora_badges') || '').match(/RANK_\d+/g) || []);
+      // The score board on a phone, both halves
+      await p.locator('#level-up-claim-btn').click();
+      await p.evaluate(() => localStorage.setItem('nexora_highscore_neon-knight', '7400'));
+      await p.route('**/api/leaderboard?*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, entries: Array.from({ length: 10 }, (_, i) => ({ rank: i + 1, playerName: ['PixelKnight_173', 'Ana', 'TurboFalcon_88', 'レン', 'A name of twenty-four le'][i % 5], score: 120000 - i * 9700 })) }) }));
+      await p.goto(`${ORIGIN}/game/neon-knight`, { waitUntil: 'networkidle' });
+      const card = p.locator('.leaderboard-card').first();
+      const middle = () => card.evaluate((c) => c.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await middle(); await p.waitForTimeout(500);
+      await shot(p, 'score-board-phone');
+      const next = await p.locator('.lb-best-next').innerText();
+      await p.click('.lb-tab[data-tab="global"]');
+      await p.waitForSelector('.lb-list .lb-row', { timeout: 6000 });
+      await middle(); await p.waitForTimeout(400);
+      await shot(p, 'score-board-phone-top');
+      const wide = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      await ctx.close();
+      expect(rows.length === 4 && /Ember Drift/.test(rows[0]) && /New badge: Grid Runner/.test(rows[1]), `the window lists: ${rows.join(' | ')}`);
+      expect(new Set(badges).size === 1 && badges[0] === 'RANK_5', `rank badges held: ${badges.join(', ')}`);
+      expect(/Silver: 2,600 points to go/.test(next), `the board says: ${next}`);
+      expect(wide <= 0, `the page is ${wide}px too wide on a phone`);
+      return rows.join(' | ');
+    });
+
     await step('Score board panel on a built-in game page', async () => {
       await page.goto(`${ORIGIN}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1500);
@@ -791,7 +832,7 @@ async function run() {
       await board.scrollIntoViewIfNeeded({ timeout: 4000 }).catch(() => {});
       await page.waitForTimeout(400);
       await shot(page, 'score-board');
-      const heading = (await board.locator('h3').first().innerText().catch(() => '')).trim();
+      const heading = (await board.locator('h2').first().innerText().catch(() => '')).trim();
       const techLabel = await page.locator('.lb-mode-pill').count();
       expect(techLabel === 0, 'a technical server label shows on the score board');
       return `heading="${heading}"`;

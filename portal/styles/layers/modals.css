@@ -593,46 +593,6 @@
   }
 
   /* ── Leaderboard, Reviews, Share & Toast ─────────────────────────────── */
-  .leaderboard-card,
-  .lb-header,
-  .lb-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.86rem;
-  }
-
-  .lb-table th,
-  .lb-table td {
-    padding: 10px 8px;
-    text-align: start;
-    border-bottom: var(--border-subtle);
-  }
-
-  .lb-user {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .lb-avatar {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: var(--accent-primary-soft);
-    color: var(--accent-primary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.74rem;
-    font-weight: 800;
-  }
-
-  .lb-score {
-    font-variant-numeric: tabular-nums;
-    font-weight: 700;
-    color: var(--accent-primary);
-  }
-
   /* Under the header, in the middle: the corners belong to the game's own buttons. */
   .toast-container {
     position: fixed;
@@ -1231,14 +1191,29 @@
     color: var(--accent-primary);
   }
 
-  /* ── Leaderboard Extensions ────────────────────────────────── */
+  /* ── Score board on a game page ──────────────────────────────────────── */
+  .leaderboard-card {
+    padding: 22px;
+    margin-top: 20px;
+    font-size: 0.86rem;
+  }
+
+  .lb-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
   .lb-tabs {
     display: flex;
     gap: 6px;
   }
 
   .lb-tab {
-    padding: 5px 12px;
+    padding: 6px 14px;
     border-radius: var(--radius-pill);
     border: var(--border-subtle);
     background: var(--bg-surface-alt);
@@ -1255,116 +1230,231 @@
     border-color: var(--accent-primary);
   }
 
-  .lb-scope-bar {
+  /* Your best: the number, then the road over the three medals */
+  .lb-best {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    align-items: baseline;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 10px;
+    gap: 4px 14px;
+    margin-bottom: 16px;
   }
 
+  .lb-best-score {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-high);
+  }
+
+  .lb-best-next {
+    font-size: 0.92rem;
+    color: var(--text-medium);
+  }
+
+  .lb-road {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lb-stop--bronze {
+    --medal: #c9783a;
+  }
+
+  .lb-stop--silver {
+    --medal: #9aa6b8;
+  }
+
+  .lb-stop--gold {
+    --medal: #e0a21b;
+  }
+
+  .lb-stop-track {
+    display: block;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--bg-surface-alt);
+    overflow: hidden;
+  }
+
+  .lb-stop:first-child .lb-stop-track {
+    border-start-start-radius: 999px;
+    border-end-start-radius: 999px;
+  }
+
+  .lb-stop:last-child .lb-stop-track {
+    border-start-end-radius: 999px;
+    border-end-end-radius: 999px;
+  }
+
+  .lb-stop-fill {
+    display: block;
+    height: 100%;
+    width: var(--lb-pct, 0%);
+    background: var(--medal);
+  }
+
+  .lb-stop-label {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    margin-top: 8px;
+    font-size: 0.8rem;
+    color: var(--text-medium);
+  }
+
+  .lb-stop-label b {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-high);
+  }
+
+  .lb-stop-label .ui-icon {
+    color: var(--text-dim);
+  }
+
+  .lb-stop.achieved .ui-icon {
+    color: var(--medal);
+  }
+
+  /* Top 10: two columns of five where there is room, so a name and its score stay close */
   .lb-scope-group {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 16px;
+    margin-bottom: 12px;
   }
 
   .lb-scope-btn {
-    padding: 4px 10px;
-    border-radius: var(--radius-pill);
-    border: var(--border-subtle);
-    background: var(--bg-surface-alt);
+    padding: 6px 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
     color: var(--text-medium);
-    font-size: 0.74rem;
+    font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
   }
 
   .lb-scope-btn.active {
-    background: var(--accent-primary);
-    color: #ffffff;
-    border-color: transparent;
+    color: var(--text-high);
+    border-bottom-color: var(--accent-primary);
   }
 
-  .lb-rank-cell {
+  .lb-list {
+    display: grid;
+    gap: 4px 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 900px) {
+    .lb-list {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: repeat(5, auto);
+      grid-auto-flow: column;
+    }
+  }
+
+  .lb-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-alt);
+  }
+
+  .lb-row--me {
+    box-shadow: inset 0 0 0 1.5px var(--accent-primary);
+  }
+
+  .lb-rank {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    font-size: 0.8rem;
+    font-weight: 800;
     font-variant-numeric: tabular-nums;
-    font-weight: 700;
-    color: var(--text-dim);
-    width: 48px;
+    color: var(--text-medium);
   }
 
-  .lb-rank-top {
-    color: var(--accent-primary);
+  .lb-rank--1,
+  .lb-rank--2,
+  .lb-rank--3 {
+    color: #1b1206;
+  }
+
+  .lb-rank--1 {
+    background: #f2b72e;
+  }
+
+  .lb-rank--2 {
+    background: #b9c3d1;
+  }
+
+  .lb-rank--3 {
+    background: #d98a4c;
   }
 
   .lb-player-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-weight: 600;
     color: var(--text-high);
   }
 
-  .lb-fallback-note {
-    max-width: 360px;
-    margin: 0 auto;
-    line-height: 1.45;
-  }
-
-  .lb-gap {
-    margin: 12px 0 0;
-    text-align: center;
-    font-size: 0.86rem;
-    color: var(--text-dim);
-  }
-
-  .lb-me-name {
-    font-weight: 800;
-    color: var(--accent-primary);
-  }
-
-  .lb-badge {
-    display: inline-block;
-    padding: 2px 10px;
-    border-radius: var(--radius-pill);
-    background: var(--bg-surface-alt);
-    border: var(--border-subtle);
-    font-size: 0.74rem;
+  .lb-score {
+    flex: none;
+    font-variant-numeric: tabular-nums;
     font-weight: 700;
     color: var(--text-high);
   }
 
-  /* Medal colours sit on the pill's edge so the label keeps full text contrast in both themes */
-  .lb-badge.gold {
-    border-color: #d4a017;
-    box-shadow: inset 0 0 0 1px #d4a017;
+  .lb-gap {
+    margin: 14px 0 0;
+    color: var(--text-medium);
   }
 
-  .lb-badge.silver {
-    border-color: #9aa4b2;
-    box-shadow: inset 0 0 0 1px #9aa4b2;
+  .lb-empty-state {
+    padding: 18px 0 10px;
+    text-align: center;
+    color: var(--text-medium);
   }
 
-  .lb-badge.bronze {
-    border-color: #b8733d;
-    box-shadow: inset 0 0 0 1px #b8733d;
-  }
-
-  .lb-badge--none {
-    color: var(--text-secondary);
-    font-weight: 600;
-  }
-
-  .lb-empty-state,
   .lb-empty-icon {
-    display: flex;
-    justify-content: center;
+    margin-bottom: 6px;
     color: var(--star-ink);
-    margin-bottom: 8px;
   }
 
   .lb-empty-title {
     font-weight: 700;
     color: var(--text-high);
+  }
+
+  .lb-empty-state .lb-empty-title {
     margin-bottom: 4px;
+    font-size: 0.98rem;
+  }
+
+  .lb-best .lb-empty-title {
+    font-size: 1.05rem;
   }
 
   .star.filled {
@@ -1991,67 +2081,6 @@
     opacity: 0.55;
     cursor: not-allowed;
   }
-
-  /* ── Leaderboard Par Targets, Rank Crests & Honest 503 Retry ─────────── */
-  .lb-par-targets {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 10px;
-  }
-
-  .lb-par-label {
-    font-size: 0.74rem;
-    font-weight: 700;
-    color: var(--text-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .lb-par-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 9px;
-    border-radius: var(--radius-pill);
-    font-size: 0.72rem;
-    font-weight: 700;
-    background: var(--bg-surface-alt);
-    border: var(--border-subtle);
-    color: var(--text-high);
-  }
-
-  .lb-par-bronze .ui-icon {
-    color: #c9783a;
-  }
-
-  .lb-par-silver .ui-icon {
-    color: #9aa6b8;
-  }
-
-  .lb-par-gold .ui-icon {
-    color: #e0a21b;
-  }
-
-  .lb-par-chip.lb-par-bronze {
-    border-color: rgba(217, 119, 6, 0.4);
-  }
-
-  .lb-par-chip.lb-par-silver {
-    border-color: rgba(148, 163, 184, 0.45);
-  }
-
-  .lb-par-chip.lb-par-gold {
-    border-color: rgba(234, 179, 8, 0.5);
-  }
-
-  /* A target the player has reached reads as earned: solid tint, full-strength text. */
-  .lb-par-chip.achieved {
-    background: var(--accent-primary-soft);
-    color: var(--text-high);
-  }
-
 
   .lb-error-banner {
     display: flex;

@@ -401,6 +401,16 @@ pass('First-time high score race condition resolved (HIGH_SCORER unlocked withou
 // =========================================================================
 // TEST SUITE 6: HONEST PERKS & AUDIO MUTE DISCIPLINE (DEF-19-07, DEF-19-08)
 // =========================================================================
+// A win that jumps over a rank's first level still hands out that rank, once.
+localStorage.setItem('nexora_badges', '[]');
+XPManager.triggerLevelUpCelebration(getRankForLevel(12), 4);
+const jumped = XPManager.getBadges().filter((id) => String(id).startsWith('RANK_'));
+assert.deepStrictEqual([...jumped].sort(), ['RANK_10', 'RANK_5'], 'Jumping from level 4 to 12 unlocks both ranks passed and no copies');
+XPManager.triggerLevelUpCelebration(getRankForLevel(13), 12);
+assert.strictEqual(XPManager.getBadges().filter((id) => String(id).startsWith('RANK_')).length, 2, 'A level inside a rank adds no badge');
+const jumpWindow = document.getElementById('nexora-level-up-overlay');
+if (jumpWindow?.parentNode) jumpWindow.parentNode.removeChild(jumpWindow);
+
 console.log('\n[TEST 6] LevelUpModal Honest Perks & Audio Mute Discipline:');
 
 // Render LevelUpModal
@@ -413,7 +423,8 @@ assert(overlay, 'LevelUpModal overlay mounted into DOM');
 assert(!overlay.innerHTML.includes('Profile Frame &amp; Theme Perks'), 'Hollow perk "Profile Frame & Theme Perks" eradicated');
 assert(!overlay.innerHTML.includes('+500 Energy'), 'Hollow energy capacity perks eradicated');
 assert(overlay.innerHTML.includes(testRank.perkTitle), `Authentic perk "${testRank.perkTitle}" rendered`);
-assert(overlay.innerHTML.includes(`Your rank, ${testRank.title}, shows next to your scores`), 'Authentic title reward rendered');
+assert(overlay.innerHTML.includes(`New badge: ${testRank.title}`), 'The badge a rank really unlocks is named');
+assert(overlay.innerHTML.includes(`Your new title, ${testRank.title}, is on your profile and on the cards you share`), 'Authentic title reward rendered');
 pass('GEMINI.md Invariant 4 verified: Zero hollow perks in LevelUpModal');
 
 // Audio mute discipline check (LevelUpModal multiplexes shared host AudioContext & decouples from nexora_game_muted per Rule 6)

@@ -492,7 +492,6 @@ export class GamePlayerView {
     // Single recommendation pass: top 6 for Related carousel, distinct next 4 for Quick Play side-rail (DEF-39-07, DEF-40-04)
     const allRecommendations = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, 10);
     const relatedGames = allRecommendations.slice(0, 6);
-    const bestScore = Math.max(0, parseInt(this._safeStorageGet(`nexora_highscore_${this.game.id}`, '0') || '0', 10) || 0);
     const relatedMarkup = relatedGames.map((rg, i) => renderGameCard(rg, { staggerIndex: i })).join('');
 
     // Instant Side-Rail Discovery (Desktop >= 1280px) (Up Next 10-tile rail)
@@ -821,6 +820,9 @@ export class GamePlayerView {
         </div>
         ` : ''}
 
+        <!-- Leaderboard -->
+        <div id="player-leaderboard-mount" class="player-widget-mount"></div>
+
         <!-- Under Player Metadata Description Sheet -->
         <div class="player-meta-grid">
           <div class="glass-panel player-sheet-card player-meta-col player-meta-col--about">
@@ -836,16 +838,8 @@ export class GamePlayerView {
               </p>
               ` : ''}
             </div>
-            
-            <!-- High Score Personal Record Box -->
-            <div class="player-highscore-box" ${bestScore > 0 ? '' : 'hidden'}>
-              <span class="player-record-label">${escapeHtml(i18n.t('common.player_controls.personal_record'))}</span>
-              <span class="player-record-val" id="player-record-val">
-                ${i18n.formatNumber(bestScore)}
-              </span>
-            </div>
           </div>
-          
+
           <div class="glass-panel player-meta-col">
             <div>
               <div class="player-meta-label">${escapeHtml(i18n.t('player.made_by'))}</div>
@@ -862,9 +856,6 @@ export class GamePlayerView {
             </div>
           </div>
         </div>
-
-        <!-- Leaderboard -->
-        <div id="player-leaderboard-mount" class="player-widget-mount"></div>
 
         <!-- Visible FAQ Section Matching Schema.org FAQPage (DEF-12-02) -->
         <section class="glass-panel game-faq-section" aria-label="${escapeAttribute(i18n.t('seo.faq_heading'))}">
@@ -3520,11 +3511,6 @@ export class GamePlayerView {
       }
 
       // 3. Update active DOM labels & re-render Leaderboard component
-      const recordValNode = document.getElementById('player-record-val');
-      if (recordValNode) {
-        recordValNode.textContent = i18n.formatNumber(scoreVal);
-        recordValNode.closest?.('.player-highscore-box')?.removeAttribute('hidden');
-      }
       if (this.leaderboard && typeof this.leaderboard.render === 'function') {
         try { this.leaderboard.render(); } catch (e) {}
       }

@@ -212,10 +212,7 @@ export default {
   },
   "mobile_nav": {
     "home": "Ana Sayfa",
-    "arcade": "Arcade",
     "shuffle": "Rastgele",
-    "search": "Ara",
-    "profile": "Profil",
     "install": "Yükle",
     "nav_aria": "Ana menü",
     "install_aria": "Uygulamayı yükle",
@@ -441,7 +438,7 @@ export default {
   },
   "leaderboard": {
     "title": "En iyi skorlar",
-    "daily_tab": "Bugün ({seed})",
+    "daily_tab": "Bugün",
     "all_time_tab": "Tüm zamanlar",
     "offline_503": "Skor tablosuna şu anda ulaşılamıyor. Skorun bu cihazda kayıtlı. Göndermek için Yeniden dene düğmesine dokun.",
     "retry_btn": "Yeniden dene",
@@ -451,27 +448,20 @@ export default {
     "bronze": "Bronz",
     "silver": "Gümüş",
     "gold": "Altın",
-    "local_only": "Bu cihazda kayıtlı",
-    "score_submitted": "Skor tabloya kaydedildi.",
-    "rank_label": "Derece",
     "tab_best": "Rekorun",
     "tab_top": "İlk 10",
     "tabs_aria": "Skor tablosu görünümleri",
     "scope_aria": "Zaman aralığı",
     "loading": "Skorlar yükleniyor…",
-    "to_top": "En iyi skorun {best}. İlk 10'a girmek için {gap} puan daha gerekiyor.",
-    "col_rank": "Sıra",
-    "col_player": "Oyuncu",
-    "col_score": "Skor",
-    "col_medal": "Madalya",
-    "no_medal": "Henüz yok"
+    "to_medal": "{medal}: {gap} puan kaldı",
+    "has_gold": "Altın madalya sende",
+    "to_top": "En iyi skorun {best}. İlk 10'a girmek için {gap} puan daha gerekiyor."
   },
   "reset_modal": {
     "title": "Bu tarayıcıdaki ilerlemen sıfırlansın mı?",
     "desc": "Bu tarayıcıdaki XP, rozet, görev, kayıtlı ilerleme ve rekorların kalıcı olarak silinir.",
     "confirm_btn": "Evet, her şeyi sıfırla",
-    "cancel_btn": "İptal",
-    "done_toast": "Bu tarayıcıdaki ilerlemen sıfırlandı."
+    "cancel_btn": "İptal"
   },
   "pocket_hud": {
     "back": "Geri",
@@ -481,8 +471,7 @@ export default {
     "report_btn": "Bildir",
     "report_prompt": "Bu oyunu neden bildiriyorsun? Örneğin spam, zararlı veya uygunsuz.",
     "report_sent": "Teşekkürler. Bu oyuna bakacağız.",
-    "report_failed": "Bildirim gönderilemedi. Lütfen tekrar dene.",
-    "touch_controls": "Dokunmatik kontroller"
+    "report_failed": "Bildirim gönderilemedi. Lütfen tekrar dene."
   },
   "share": {
     "score_zero_cta": "Gel, sen de oyna",
@@ -1010,7 +999,7 @@ export default {
     "heading": "Seviye {level}",
     "tag": "Seviye atladın",
     "desc": "{level}. seviyeye ulaştın.",
-    "perk_title": "Rütben {rank}, skorlarının yanında görünür",
+    "perk_title": "Yeni unvanın {rank}, profilinde ve paylaştığın kartlarda",
     "continue": "Oynamaya devam et",
     "announce": "Seviye atladın. {level}. seviye, {rank}.",
     "perk_unlock": "Yeni paylaşım kartı: {name}",

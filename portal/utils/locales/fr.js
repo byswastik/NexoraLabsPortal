@@ -212,10 +212,7 @@ export default {
   },
   "mobile_nav": {
     "home": "Accueil",
-    "arcade": "Arcade",
     "shuffle": "Aléatoire",
-    "search": "Chercher",
-    "profile": "Profil",
     "install": "Installer",
     "nav_aria": "Menu principal",
     "install_aria": "Installer l'appli",
@@ -443,7 +440,7 @@ export default {
   },
   "leaderboard": {
     "title": "Meilleurs scores",
-    "daily_tab": "Aujourd'hui ({seed})",
+    "daily_tab": "Aujourd'hui",
     "all_time_tab": "Depuis toujours",
     "offline_503": "Le classement n'est pas disponible pour le moment. Ton score est gardé sur cet appareil. Touche Réessayer pour l'envoyer.",
     "retry_btn": "Réessayer",
@@ -453,27 +450,20 @@ export default {
     "bronze": "Bronze",
     "silver": "Argent",
     "gold": "Or",
-    "local_only": "Gardé sur cet appareil",
-    "score_submitted": "Score inscrit au classement.",
-    "rank_label": "Rang",
     "tab_best": "Ton record",
     "tab_top": "Top 10",
     "tabs_aria": "Vues du classement",
     "scope_aria": "Période",
     "loading": "Chargement des scores…",
-    "to_top": "Ton record est de {best}. Encore {gap} points et tu entres dans le top 10.",
-    "col_rank": "Rang",
-    "col_player": "Joueur",
-    "col_score": "Score",
-    "col_medal": "Médaille",
-    "no_medal": "Pas encore"
+    "to_medal": "{medal} : encore {gap} points",
+    "has_gold": "Tu as la médaille d'or",
+    "to_top": "Ton record est de {best}. Encore {gap} points et tu entres dans le top 10."
   },
   "reset_modal": {
     "title": "Effacer ta progression dans ce navigateur ?",
     "desc": "Cela efface pour de bon ton XP, tes badges, tes quêtes, ta progression et tes records dans ce navigateur.",
     "confirm_btn": "Oui, tout effacer",
-    "cancel_btn": "Annuler",
-    "done_toast": "Ta progression dans ce navigateur a été effacée."
+    "cancel_btn": "Annuler"
   },
   "pocket_hud": {
     "back": "Retour",
@@ -483,8 +473,7 @@ export default {
     "report_btn": "Signaler",
     "report_prompt": "Pourquoi signales-tu ce jeu ? Par exemple : spam, dangereux ou inapproprié.",
     "report_sent": "Merci. Nous allons vérifier ce jeu.",
-    "report_failed": "Le signalement n'est pas parti. Réessaie.",
-    "touch_controls": "Commandes tactiles"
+    "report_failed": "Le signalement n'est pas parti. Réessaie."
   },
   "share": {
     "score_zero_cta": "Viens jouer",
@@ -1012,7 +1001,7 @@ export default {
     "heading": "Niveau {level}",
     "tag": "Niveau supérieur",
     "desc": "Tu as atteint le niveau {level}.",
-    "perk_title": "Ton rang, {rank}, s'affiche à côté de tes scores",
+    "perk_title": "Ton nouveau titre, {rank}, est sur ton profil et sur les cartes que tu partages",
     "continue": "Continuer à jouer",
     "announce": "Niveau supérieur. Tu as atteint le niveau {level}, {rank}.",
     "perk_unlock": "Nouvelle carte à partager : {name}",

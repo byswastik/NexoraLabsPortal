@@ -212,10 +212,7 @@ export default {
   },
   "mobile_nav": {
     "home": "Start",
-    "arcade": "Arcade",
     "shuffle": "Zufall",
-    "search": "Suche",
-    "profile": "Profil",
     "install": "App laden",
     "nav_aria": "Hauptmenü",
     "install_aria": "App installieren",
@@ -443,7 +440,7 @@ export default {
   },
   "leaderboard": {
     "title": "Bestenliste",
-    "daily_tab": "Heute ({seed})",
+    "daily_tab": "Heute",
     "all_time_tab": "Aller Zeiten",
     "offline_503": "Die Bestenliste ist gerade nicht erreichbar. Deine Punkte sind auf diesem Gerät gespeichert. Tippe auf Erneut versuchen, um sie zu senden.",
     "retry_btn": "Erneut versuchen",
@@ -453,27 +450,20 @@ export default {
     "bronze": "Bronze",
     "silver": "Silber",
     "gold": "Gold",
-    "local_only": "Auf diesem Gerät gespeichert",
-    "score_submitted": "Punkte in der Bestenliste gespeichert.",
-    "rank_label": "Rang",
     "tab_best": "Dein Bestwert",
     "tab_top": "Top 10",
     "tabs_aria": "Ansichten der Bestenliste",
     "scope_aria": "Zeitraum",
     "loading": "Punkte werden geladen…",
-    "to_top": "Dein Bestwert ist {best}. Noch {gap} Punkte bis in die Top 10.",
-    "col_rank": "Platz",
-    "col_player": "Spieler",
-    "col_score": "Punkte",
-    "col_medal": "Medaille",
-    "no_medal": "Noch nicht"
+    "to_medal": "{medal}: noch {gap} Punkte",
+    "has_gold": "Du hast die Goldmedaille",
+    "to_top": "Dein Bestwert ist {best}. Noch {gap} Punkte bis in die Top 10."
   },
   "reset_modal": {
     "title": "Deinen Fortschritt in diesem Browser zurücksetzen?",
     "desc": "Das löscht XP, Abzeichen, Aufgaben, Spielstände und Bestwerte in diesem Browser endgültig.",
     "confirm_btn": "Ja, alles zurücksetzen",
-    "cancel_btn": "Abbrechen",
-    "done_toast": "Dein Fortschritt in diesem Browser wurde zurückgesetzt."
+    "cancel_btn": "Abbrechen"
   },
   "pocket_hud": {
     "back": "Zurück",
@@ -483,8 +473,7 @@ export default {
     "report_btn": "Melden",
     "report_prompt": "Warum meldest du dieses Spiel? Zum Beispiel Spam, schädlich oder unpassend.",
     "report_sent": "Danke. Wir sehen uns dieses Spiel an.",
-    "report_failed": "Die Meldung ging nicht durch. Bitte versuch es noch einmal.",
-    "touch_controls": "Touch-Steuerung"
+    "report_failed": "Die Meldung ging nicht durch. Bitte versuch es noch einmal."
   },
   "share": {
     "score_zero_cta": "Komm und spiel mit",
@@ -1012,7 +1001,7 @@ export default {
     "heading": "Level {level}",
     "tag": "Level-up",
     "desc": "Du hast Level {level} erreicht.",
-    "perk_title": "Dein Rang, {rank}, steht neben deinen Punkten",
+    "perk_title": "Dein neuer Titel, {rank}, steht in deinem Profil und auf den Karten, die du teilst",
     "continue": "Weiterspielen",
     "announce": "Level-up. Du hast Level {level} erreicht, {rank}.",
     "perk_unlock": "Neue Karte zum Teilen: {name}",

@@ -289,16 +289,18 @@ export class Leaderboard {
         }
     }
 
-    _renderRecordPanel(myScore, myName, rankBadge) {
+    /** The player's best score on the way to bronze, silver and gold. */
+    _renderRecordPanel(myScore) {
         const pars = getParTargetsForGame(this.gameId);
-        const parStrip = `
-            <div class="lb-par-targets" aria-label="${escapeHtml(i18n.t('leaderboard.par_targets'))}">
-                <span class="lb-par-label">${escapeHtml(i18n.t('leaderboard.par_targets'))}:</span>
-                <span class="lb-par-chip lb-par-bronze ${myScore >= pars.bronze ? 'achieved' : ''}">${icon('medal', 13)}${escapeHtml(i18n.t('leaderboard.bronze'))} ${num(pars.bronze)}</span>
-                <span class="lb-par-chip lb-par-silver ${myScore >= pars.silver ? 'achieved' : ''}">${icon('medal', 13)}${escapeHtml(i18n.t('leaderboard.silver'))} ${num(pars.silver)}</span>
-                <span class="lb-par-chip lb-par-gold ${myScore >= pars.gold ? 'achieved' : ''}">${icon('medal', 13)}${escapeHtml(i18n.t('leaderboard.gold'))} ${num(pars.gold)}</span>
-            </div>
-        `;
+        const stops = [['bronze', 0, pars.bronze], ['silver', pars.bronze, pars.silver], ['gold', pars.silver, pars.gold]];
+        const next = stops.find(([, , target]) => myScore < target);
+        const headline = myScore > 0
+            ? `<strong class="lb-best-score">${num(myScore)}</strong>
+               <span class="lb-best-next">${escapeHtml(next
+                    ? i18n.t('leaderboard.to_medal', { medal: i18n.t(`leaderboard.${next[0]}`), gap: num(next[2] - myScore) })
+                    : i18n.t('leaderboard.has_gold'))}</span>`
+            : `<strong class="lb-empty-title">${escapeHtml(i18n.t('leaderboard.empty_title'))}</strong>
+               <span class="lb-best-next">${escapeHtml(i18n.t('leaderboard.empty_desc'))}</span>`;
         const submitNotice = this.submitError ? `
             <div class="lb-error-banner" role="alert">
                 <span>${escapeHtml(i18n.t('leaderboard.offline_503'))}</span>
@@ -306,43 +308,19 @@ export class Leaderboard {
             </div>
         ` : '';
 
-        if (myScore > 0) {
-            return `
-                ${submitNotice}
-                <table class="lb-table">
-                    <thead>
-                        <tr>
-                            <th>${escapeHtml(i18n.t('leaderboard.col_player'))}</th>
-                            <th>${escapeHtml(i18n.t('common.player_controls.personal_record'))}</th>
-                            <th>${escapeHtml(i18n.t('leaderboard.col_medal'))}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr class="lb-me">
-                            <td>
-                                <div class="lb-user">
-                                    <div class="lb-avatar">${escapeHtml(myName.substring(0, 2).toUpperCase())}</div>
-                                    <span class="lb-me-name">${escapeHtml(myName)}</span>
-                                </div>
-                            </td>
-                            <td class="lb-score">${num(myScore)}</td>
-                            <td>${rankBadge
-                                ? `<span class="lb-badge ${rankBadge}">${escapeHtml(i18n.t(`leaderboard.${rankBadge}`))}</span>`
-                                : `<span class="lb-badge lb-badge--none">${escapeHtml(i18n.t('leaderboard.no_medal'))}</span>`}</td>
-                        </tr>
-                    </tbody>
-                </table>
-                ${parStrip}
-            `;
-        }
         return `
             ${submitNotice}
-            <div class="lb-empty-state">
-                <div class="lb-empty-icon" aria-hidden="true">${icon('trophy', 26)}</div>
-                <div class="lb-empty-title">${escapeHtml(i18n.t('leaderboard.empty_title'))}</div>
-                <div>${escapeHtml(i18n.t('leaderboard.empty_desc'))}</div>
-            </div>
-            ${parStrip}
+            <div class="lb-best">${headline}</div>
+            <ol class="lb-road" aria-label="${escapeHtml(i18n.t('leaderboard.par_targets'))}">
+                ${stops.map(([medal, from, to]) => {
+                    const pct = Math.round(Math.min(1, Math.max(0, (myScore - from) / Math.max(1, to - from))) * 100);
+                    return `
+                        <li class="lb-stop lb-stop--${medal} ${myScore >= to ? 'achieved' : ''}">
+                            <span class="lb-stop-track" aria-hidden="true"><span class="lb-stop-fill" data-pct="${pct}"></span></span>
+                            <span class="lb-stop-label">${icon('medal', 18)}<span>${escapeHtml(i18n.t(`leaderboard.${medal}`))}</span><b>${num(to)}</b></span>
+                        </li>`;
+                }).join('')}
+            </ol>
         `;
     }
 
@@ -353,7 +331,7 @@ export class Leaderboard {
             <div class="lb-scope-bar">
                 <div class="lb-scope-group" role="group" aria-label="${escapeHtml(i18n.t('leaderboard.scope_aria'))}">
                     <button type="button" class="lb-scope-btn ${isAll ? 'active' : ''}" data-scope="all" aria-pressed="${isAll ? 'true' : 'false'}">${escapeHtml(i18n.t('leaderboard.all_time_tab'))}</button>
-                    <button type="button" class="lb-scope-btn ${!isAll ? 'active' : ''}" data-scope="daily" aria-pressed="${!isAll ? 'true' : 'false'}">${escapeHtml(i18n.t('leaderboard.daily_tab', { seed: new Date().toISOString().slice(0, 10) }))}</button>
+                    <button type="button" class="lb-scope-btn ${!isAll ? 'active' : ''}" data-scope="daily" aria-pressed="${!isAll ? 'true' : 'false'}">${escapeHtml(i18n.t('leaderboard.daily_tab'))}</button>
                 </div>
             </div>
         `;
@@ -390,35 +368,21 @@ export class Leaderboard {
 
         return `
             ${scopeBar}
-            <table class="lb-table">
-                <thead>
-                    <tr>
-                        <th>${escapeHtml(i18n.t('leaderboard.col_rank'))}</th>
-                        <th>${escapeHtml(i18n.t('leaderboard.col_player'))}</th>
-                        <th>${escapeHtml(i18n.t('leaderboard.col_score'))}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${entries.map((entry, idx) => {
-                        const rankNum = Number(entry.rank) || (idx + 1);
-                        const name = String(entry.playerName || 'Player');
-                        const score = Number(entry.score) || 0;
-                        const isMe = name.toLowerCase() === myName.toLowerCase();
-                        return `
-                            <tr class="${isMe ? 'lb-me' : ''}">
-                                <td class="lb-rank-cell ${rankNum <= 3 ? 'lb-rank-top' : ''}">#${rankNum}</td>
-                                <td>
-                                    <div class="lb-user">
-                                        <div class="lb-avatar">${escapeHtml(name.substring(0, 2).toUpperCase())}</div>
-                                        <span class="${isMe ? 'lb-me-name' : 'lb-player-name'}">${escapeHtml(name)}</span>
-                                    </div>
-                                </td>
-                                <td class="lb-score">${num(score)}</td>
-                            </tr>
-                        `;
-                    }).join('')}
-                </tbody>
-            </table>
+            <ol class="lb-list" aria-label="${escapeHtml(tabLabel('tab_top', 'Top 10'))}">
+                ${entries.slice(0, 10).map((entry, idx) => {
+                    const rankNum = Number(entry.rank) || (idx + 1);
+                    const name = String(entry.playerName || 'Player');
+                    const score = Number(entry.score) || 0;
+                    const isMe = name.toLowerCase() === myName.toLowerCase();
+                    return `
+                        <li class="lb-row ${isMe ? 'lb-row--me' : ''}">
+                            <span class="lb-rank ${rankNum <= 3 ? `lb-rank--${rankNum}` : ''}">${rankNum}</span>
+                            <span class="lb-player-name">${escapeHtml(name)}</span>
+                            <span class="lb-score">${num(score)}</span>
+                        </li>
+                    `;
+                }).join('')}
+            </ol>
             ${this._gapToTop(entries, isAll)}
         `;
     }
@@ -435,14 +399,13 @@ export class Leaderboard {
     render() {
         const myScore = this.getMyScore();
         const myName = this._getPlayerName();
-        const rankBadge = this.getMyRank();
         const safeId = escapeHtml(String(this.gameId || 'game').replace(/[^a-z0-9_-]/gi, ''));
         const isRecord = this.activeTab !== 'global';
 
         this.element.innerHTML = `
-            <div class="leaderboard-card">
+            <div class="leaderboard-card glass-panel">
                 <div class="lb-header">
-                    <h3>${escapeHtml(i18n.t('leaderboard.title'))}</h3>
+                    <h2 class="player-section-heading">${icon('trophy', 18)}<span>${escapeHtml(i18n.t('leaderboard.title'))}</span></h2>
                     <div class="lb-tabs" role="tablist" aria-label="${escapeHtml(i18n.t('leaderboard.tabs_aria'))}">
                         <button type="button" class="lb-tab ${isRecord ? 'active' : ''}" id="lb-tab-record-${safeId}" role="tab" aria-selected="${isRecord ? 'true' : 'false'}" aria-controls="lb-panel-${safeId}" tabindex="${isRecord ? '0' : '-1'}" data-tab="record">${escapeHtml(tabLabel('tab_best', 'Your Best'))}</button>
                         <button type="button" class="lb-tab ${!isRecord ? 'active' : ''}" id="lb-tab-global-${safeId}" role="tab" aria-selected="${!isRecord ? 'true' : 'false'}" aria-controls="lb-panel-${safeId}" tabindex="${!isRecord ? '0' : '-1'}" data-tab="global">${escapeHtml(tabLabel('tab_top', 'Global Top 10'))}</button>
@@ -450,11 +413,14 @@ export class Leaderboard {
                 </div>
                 <div class="lb-content" id="lb-panel-${safeId}" role="tabpanel" aria-labelledby="${isRecord ? `lb-tab-record-${safeId}` : `lb-tab-global-${safeId}`}">
                     ${isRecord
-                        ? this._renderRecordPanel(myScore, myName, rankBadge)
+                        ? this._renderRecordPanel(myScore)
                         : this._renderGlobalPanel(myName)}
                 </div>
             </div>
         `;
+        this.element.querySelectorAll?.('.lb-stop-fill').forEach((bar) => {
+            bar.style?.setProperty?.('--lb-pct', `${bar.dataset?.pct || 0}%`);
+        });
     }
 
     bindEvents() {

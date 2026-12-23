@@ -106,19 +106,19 @@ export class LevelUpModal {
     this.element.setAttribute('aria-labelledby', 'level-up-heading-id');
     this.element.setAttribute('aria-describedby', 'level-up-desc-id');
 
-    const matchedTheme = SHARE_CARD_THEMES.find(t => t.id === this.rank.shareThemeId);
     const rankName = rankLabel(this.rank.title || 'Grid Runner');
     const rankTitleSafe = escapeHtml(rankName);
     const safeLevel = Math.max(1, Math.floor(Number(this.rank.level) || 1));
 
     // Only what this level really brings: the new card or badge comes with a new rank, not every level.
-    const isNewRank = RANK_TIERS.some(t => t.minLevel === safeLevel);
+    // A big win can jump over a rank's first level, so the caller says when the rank is new.
+    const tier = RANK_TIERS.find(t => safeLevel >= t.minLevel && safeLevel <= t.maxLevel);
+    const isNewRank = this.rank.newRank === true || tier?.minLevel === safeLevel;
     const nextTier = RANK_TIERS.find(t => t.minLevel > safeLevel);
-    const perkName = this.rank.perkTitle || (matchedTheme ? matchedTheme.name : '');
+    const newCard = tier && SHARE_CARD_THEMES.find(t => t.minLevel === tier.minLevel);
     const rows = [];
-    if (isNewRank && perkName) {
-      rows.push([safeLevel >= 50 ? 'crest' : 'frame', i18n.t(safeLevel >= 50 ? 'levelup.perk_badge' : 'levelup.perk_unlock', { name: perkName })]);
-    }
+    if (isNewRank && newCard) rows.push(['frame', i18n.t('levelup.perk_unlock', { name: newCard.name })]);
+    if (isNewRank) rows.push(['crest', i18n.t('levelup.perk_badge', { name: rankName })]);
     if (isNewRank) rows.push(['medal', i18n.t('levelup.perk_title', { rank: rankName })]);
     if (nextTier) rows.push(['target', i18n.t('levelup.next_rank', { rank: rankLabel(nextTier.title), level: nextTier.minLevel })]);
 
