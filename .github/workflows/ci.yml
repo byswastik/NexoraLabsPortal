@@ -136,6 +136,51 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Everything else runs in Chromium. An iPhone has only Safari's engine, and Firefox has its own.
+  other-browsers:
+    name: Games and site in ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: webkit, name: Safari }
+          - { browser: firefox, name: Firefox }
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install the browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Play every built-in game
+        env:
+          BROWSER: ${{ matrix.browser }}
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/games-review.js
+
+      - name: Play the site
+        if: always()
+        env:
+          BROWSER: ${{ matrix.browser }}
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/playthrough-audit.js
+
   games-languages:
     name: Games in other languages (screenshots, small phone)
     runs-on: ubuntu-latest

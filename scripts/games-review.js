@@ -6,6 +6,7 @@
  *   npm run build && node scripts/games-review.js            (screenshots in games-review-results/)
  *   NEXORA_AUDIT_INLINE=1 node scripts/games-review.js       (also prints them into the log for CI)
  *   GAMES=neon-knight,water-sort node scripts/games-review.js (only some games)
+ *   BROWSER=webkit node scripts/games-review.js               (Safari's engine; or firefox)
  *
  * It fails only when a game throws errors or never draws anything, because how good a game looks
  * is judged from the screenshots, not by a script.
@@ -15,7 +16,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '@playwright/test';
+import { launchBrowser } from './lib/engine.js';
 import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -411,7 +412,7 @@ async function main() {
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
   const server = await startServer();
-  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const browser = await launchBrowser();
   // This machine paints slowly; the pictures should show what a phone shows
   const plainContext = browser.newContext.bind(browser);
   browser.newContext = async (options) => {

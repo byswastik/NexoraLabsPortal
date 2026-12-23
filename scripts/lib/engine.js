@@ -1,0 +1,36 @@
+/**
+ * Starts the browser for the checks that play the site. BROWSER=webkit is the engine of Safari and of
+ * every browser on an iPhone, BROWSER=firefox is Firefox; without it, Chromium as always.
+ * The other two know fewer test options, so those are left out or stood in for here.
+ */
+import { chromium, firefox, webkit } from '@playwright/test';
+
+const ENGINES = { chromium, firefox, webkit };
+export const ENGINE = ENGINES[process.env.BROWSER] ? process.env.BROWSER : 'chromium';
+
+export async function launchBrowser() {
+  if (ENGINE === 'chromium') return chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const browser = await ENGINES[ENGINE].launch();
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (options = {}) => {
+    const { permissions, isMobile, serviceWorkers, ...rest } = options;
+    const context = await newContext({
+      ...rest,
+      ...(isMobile && ENGINE === 'webkit' ? { isMobile } : {}),
+      ...(serviceWorkers ? { serviceWorkers } : {})
+    });
+    // Only Chromium lets a test read the clipboard: remember what the page itself managed to copy.
+    if (permissions?.some((p) => p.startsWith('clipboard'))) {
+      await context.addInitScript(() => {
+        const board = navigator.clipboard;
+        if (!board) return;
+        const write = board.writeText.bind(board);
+        let last = '';
+        board.writeText = async (text) => { await write(text); last = String(text); };
+        board.readText = async () => last;
+      });
+    }
+    return context;
+  };
+  return browser;
+}
