@@ -194,8 +194,17 @@ export default defineConfig({
             id.includes('/components/Toast') ||
             id.includes('/components/GameCard') ||
             // Tiny, and read by the consent prompt on every page: keep it out of the player chunk.
-            id.includes('/components/NetworkBanner')
+            id.includes('/components/NetworkBanner') ||
+            // Read by main and by several pages. Left alone, each would land in whichever page's chunk
+            // comes first, and every other page would then fetch that whole page.
+            id.includes('/creator/coverPack') ||
+            id.includes('/shared/today-order') ||
+            id.endsWith('/site.config.js')
           ) return 'shared-core';
+          // The banner strip, read by the player and by three other pages
+          if (id.includes('/components/SponsorSlot') || id.includes('/shared/sponsor-campaigns')) return 'comp-strip';
+          // What the home page, the gallery and a made game's page have in common: cards, makers, the games API.
+          if (/\/(?:portal\/creator\/(?:creatorCards|creatorGamePanel|creatorIdentity|gamesApi|following|makerNews|jamText|playedGames|localCards|toolLinks|starters|starterPrompt|fileTypes|jamArt)|shared\/(?:plain-line|jams))\.js$/.test(id)) return 'creator-core';
           if (id.includes('/pages/GamePlayer')) return 'view-player';
           if (id.includes('/pages/Home')) return 'view-home';
           if (id.includes('/pages/Legal')) return 'view-legal';

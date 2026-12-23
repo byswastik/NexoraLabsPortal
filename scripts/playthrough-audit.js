@@ -3023,7 +3023,8 @@ document.addEventListener('fullscreenchange', tell); tell();
       try {
         const p = await ctx.newPage();
         const wrong = [];
-        p.on('pageerror', (e) => wrong.push(String(e).slice(0, 160)));
+        // Safari words a request that the page walked away from this way; it is not a fault of the next game
+        p.on('pageerror', (e) => { if (!/due to access control checks/.test(String(e))) wrong.push(String(e).slice(0, 160)); });
         for (const { id } of GAMES_DATABASE) {
           await p.goto(`${ORIGIN}/game/${id}`, { waitUntil: 'domcontentloaded' });
           await p.waitForFunction(() => document.getElementById('player-loading-overlay')?.classList.contains('hidden'), null, { timeout: 20000 });

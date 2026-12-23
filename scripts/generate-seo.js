@@ -491,6 +491,12 @@ function applyMetaReplacements(html, { title, desc: fullDesc, canonical, image =
     updated = updated.replace('</head>', `  <link rel="modulepreload" crossorigin href="${pageChunkHref}"${others ? ` data-page-code${others}` : ''}>\n</head>`);
   }
 
+  // The cards and the games API, which the home page and every page built from it on request read first
+  const common = pageChunk === 'view-home' ? pageChunkFor('creator-core') : null;
+  if (common && !updated.includes(common)) {
+    updated = updated.replace('</head>', `  <link rel="modulepreload" crossorigin href="${common}">\n</head>`);
+  }
+
   if (isRtl && !updated.includes('rtl-mode')) {
     updated = updated.replace(/<body(\s+class=")([^"]*)(")/i, '<body$1$2 rtl-mode$3')
       .replace(/<body(?!\s+class=)/i, '<body class="rtl-mode"');

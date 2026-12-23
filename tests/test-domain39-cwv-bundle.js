@@ -181,6 +181,16 @@ await runCheck('DEF-39-03: dist/assets/ chunk graph isolates view-player and vie
     const code = fs.readFileSync(path.join(assetsDir, nonHomeFile), 'utf8');
     assert.ok(!code.includes(viewHomeFile), `${nonHomeFile} must NOT import or reference ${viewHomeFile}`);
   }
+
+  // A page that shares one small file with another page must not fetch that whole page with it.
+  // The crew window opens on the home page only, so it may lean on the home page's code.
+  const borrowed = [];
+  for (const file of jsFiles) {
+    if (/^CrewSheet\./.test(file)) continue;
+    const code = fs.readFileSync(path.join(assetsDir, file), 'utf8');
+    for (const [, page] of code.matchAll(/(?:from|import)\s*["']\.\/((?:view-|comp-palette|comp-quests|CartridgePlay|Explore|Jam)[^"']*)["']/g)) borrowed.push(`${file} -> ${page}`);
+  }
+  assert.deepEqual(borrowed, [], 'Pages that fetch another page with their own code');
 });
 
 // 3. DEF-39-01, DEF-39-03, DEF-39-05, DEF-39-06 & DEF-39-07: Live Playwright Chromium CWV, bundle network isolation & SPA boot

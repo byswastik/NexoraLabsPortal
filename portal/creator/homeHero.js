@@ -11,7 +11,6 @@ import { escapeHtml } from '../utils/escapeHtml.js';
 import { sendForm } from '../utils/sendForm.js';
 import { showToast } from '../components/Toast.js';
 import { announcer } from '../utils/a11y.js';
-import { saveCartridge } from '../cartridge/cartridgeVault.js';
 import { GAME_FILE_TYPES } from './fileTypes.js';
 import { STARTER_PROMPT } from './starterPrompt.js';
 import { GAME_TOOLS, listGames } from './gamesApi.js';
@@ -72,10 +71,17 @@ async function copyToClipboard(text) {
   }
 }
 
+// Reading, checking and keeping a game is a lot of code that most visitors never need, so it is fetched
+// when somebody comes near the band, not with the page.
+async function gameTools() {
+  const [{ takeGame }, { saveCartridge }] = await Promise.all([import('./takeGame.js'), import('../cartridge/cartridgeVault.js')]);
+  return { takeGame, saveCartridge };
+}
+
 /** Builds and checks the game, saves to this browser and opens the private play page. */
 async function ingest(input, router, setStatus) {
   setStatus(ct('checking'));
-  const { takeGame } = await import('./takeGame.js');
+  const { takeGame, saveCartridge } = await gameTools();
   const game = await takeGame(input, ct('my_game'));
   if (!game.ok) {
     setStatus(game.message, 'error');
@@ -203,6 +209,8 @@ export function initHomeHero(router) {
     await handleFiles(await dropped);
   };
 
+  const warm = () => { gameTools().catch(() => {}); };
+  hero.addEventListener('pointerenter', warm, { once: true });
   hero.addEventListener('click', onClick);
   drop?.addEventListener('keydown', onKey);
   fileInput?.addEventListener('change', onChange);
@@ -214,6 +222,7 @@ export function initHomeHero(router) {
   hero.addEventListener('drop', onDrop);
 
   return () => {
+    hero.removeEventListener('pointerenter', warm);
     hero.removeEventListener('click', onClick);
     drop?.removeEventListener('keydown', onKey);
     fileInput?.removeEventListener('change', onChange);
