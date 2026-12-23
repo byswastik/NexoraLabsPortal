@@ -278,13 +278,10 @@ export class ShareCardModal {
 
     // Share or copy seeded challenge link without yielding transient user gesture before navigator.share
     this.element.querySelector('#btn-copy-link').addEventListener('click', async () => {
-      const url = this.cachedShareUrl || this.getSyncChallengeFallbackUrl();
-      const linkPayload = {
-        title: i18n.t('share.beat_title', { game: this.gameInfo?.title || 'NexoraPlay' }),
-        text: i18n.t('share.beat_text', { score: i18n.formatNumber(this.score || 0), game: this.gameInfo?.title || 'NexoraPlay' }),
-        url
-      };
-      if (typeof navigator !== 'undefined' && navigator.share &&
+      const linkPayload = this._shareWords();
+      const { url } = linkPayload;
+      // On a phone the link goes to an app; on a computer it is copied, as everywhere else on the site
+      if (typeof navigator !== 'undefined' && navigator.share && window.matchMedia?.('(pointer: coarse)').matches &&
           (typeof navigator.canShare !== 'function' || navigator.canShare(linkPayload))) {
         try {
           await navigator.share(linkPayload);
@@ -298,25 +295,25 @@ export class ShareCardModal {
     });
   }
 
+  /** What goes along with the link. Without a score there is nothing to beat, only a game to play. */
+  _shareWords() {
+    const game = this.gameInfo?.title || 'NexoraPlay';
+    const url = this.cachedShareUrl || this.getSyncChallengeFallbackUrl();
+    return this.score > 0
+      ? { title: i18n.t('share.beat_title', { game }), text: i18n.t('share.beat_text', { score: i18n.formatNumber(this.score), game }), url }
+      : { title: game, text: `${game}: ${i18n.t('share.score_zero_cta')}`, url };
+  }
+
   /**
    * Triggers the Web Share API (navigator.share) without losing transient user activation.
    * Leverages pre-rendered File and pre-calculated challenge URL for tick-0 execution.
    */
   async handleWebShare() {
-    const gameTitle = this.gameInfo?.title || 'NexoraPlay';
-    const scoreVal = i18n.formatNumber(this.score || 0);
-    const shareUrl = this.cachedShareUrl || this.getSyncChallengeFallbackUrl();
-    const shareTitle = i18n.t('share.beat_title', { game: gameTitle });
-    const shareText = i18n.t('share.beat_text', { score: scoreVal, game: gameTitle });
+    const fullPayload = this._shareWords();
+    const { title: shareTitle, text: shareText, url: shareUrl } = fullPayload;
 
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
-        const fullPayload = {
-          title: shareTitle,
-          text: shareText,
-          url: shareUrl
-        };
-
         // Check exact filePayload with navigator.canShare to prevent dual files+url crashes on Windows/Android
         if (this.preRenderedFile && typeof navigator.canShare === 'function') {
           const filePayload = { ...fullPayload, files: [this.preRenderedFile] };

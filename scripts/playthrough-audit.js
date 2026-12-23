@@ -3536,6 +3536,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await p.waitForFunction(() => window.__shared, null, { timeout: 6000 });
         const shared = await p.evaluate(() => window.__shared);
         expect(/\/game\/word-block/.test(shared.url + shared.text), `the shared link: ${JSON.stringify(shared)}`);
+        expect(!/\b0\b/.test(shared.text), `it dares a friend to beat nothing: ${shared.text}`);
         if (!(await p.locator('#btn-download-png').isVisible())) { await p.evaluate(() => document.activeElement?.blur()); await p.keyboard.press('Shift+S'); await p.waitForTimeout(800); }
         const [png] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }), p.click('#btn-download-png')]);
         expect(/\.png$/.test(png.suggestedFilename()), `the picture is called ${png.suggestedFilename()}`);
