@@ -322,7 +322,7 @@ export function validateCartridgeHtml(rawHtml, options = {}) {
 
   // AI tools often load Phaser, p5, three.js and friends from a CDN, which the sandbox blocks.
   // Point the well-known files at NexoraPlay's own copies before anything else looks at the game.
-  const libraries = normalizeCdnLibraries(rawHtml);
+  const libraries = normalizeCdnLibraries(rawHtml, { drop: true });
   rawHtml = libraries.html;
 
   const byteSize = getUtf8ByteLength(rawHtml);

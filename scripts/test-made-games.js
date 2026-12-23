@@ -14,7 +14,7 @@ import { SHIMS } from '../portal/creator/buildShims.js';
 import { loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
 import { nameFromFile } from '../portal/creator/takeGame.js';
 import { STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
-import { compileSandboxedCartridge } from '../portal/cartridge/cartridgeValidator.js';
+import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
 import { GAME_MODULES } from '../shared/game-modules.js';
@@ -216,7 +216,8 @@ await check('modules come with everything they import, and nothing else', async 
 await check('fonts, icons and counters from other sites: ours, or gone', async () => {
   const head = `<link rel="preconnect" href="https://fonts.gstatic.com"><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nobody+Knows&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"><script async src="https://www.googletagmanager.com/gtag/js?id=G"></script><style>@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&display=swap'); b { color: red }</style>`;
   const page = PAGE.replace('<canvas>', '<i class="fas fa-star"></i><canvas>').replace('</head>', `${head}</head>`);
-  assert.deepEqual({ ...validateEdgeCartridgeHtml(page), html: 0, sanitizedHtml: 0 }.error ?? null, null, 'the server takes it');
+  assert.equal(validateEdgeCartridgeHtml(validateCartridgeHtml(page).sanitizedHtml).valid, true, 'what the maker\'s browser sends is taken');
+  assert.equal(validateEdgeCartridgeHtml(PAGE.replace('</head>', '<link rel="stylesheet" href="https://evil.example/x.css"></head>')).valid, false, 'the server itself takes nothing out, it refuses');
   const compiled = compileSandboxedCartridge(page, { portalOrigin: 'https://x.example' }).compiledHtml;
   const real = globalThis.fetch;
   globalThis.fetch = async (url) => {

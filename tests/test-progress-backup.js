@@ -48,3 +48,13 @@ for (const bad of ['', 'not json', '{}', '[]', '{"format":"nexora-vault-v1"}', '
   assert.equal(readProgressBackup(bad), null);
 }
 console.log('✓ Progress backup and reset: 1 file, no keys, nothing planted.');
+
+// Everybody who asks on a first visit gets the same id, or a like could not be taken back
+{
+  const { StorageVault } = await import('../portal/utils/storageEngine.js');
+  StorageVault._cachedDeviceId = '';
+  const ids = await Promise.all([1, 2, 3].map(() => StorageVault.getOrCreateDeviceId()));
+  assert.equal(new Set(ids).size, 1, `one browser, one id: ${ids.join(', ')}`);
+  assert.equal(await StorageVault.getOrCreateDeviceId(), ids[0]);
+}
+console.log('✓ One device id, however many ask at once.');

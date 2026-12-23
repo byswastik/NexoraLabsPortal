@@ -136,7 +136,11 @@ class NexoraStorageVault {
     if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persist === 'function') {
       try {
         const isPersisted = await navigator.storage.persisted?.();
-        if (!isPersisted) {
+        // Firefox puts this question to the visitor, in a window over the page. Nobody has to answer
+        // that on a first visit; saving a game of one's own asks it, see cartridgeVault.js.
+        if (!isPersisted && /Firefox\//.test(navigator.userAgent || '')) {
+          this.isPersisted = false;
+        } else if (!isPersisted) {
           this.isPersisted = await navigator.storage.persist();
         } else {
           this.isPersisted = true;
@@ -471,7 +475,15 @@ class NexoraStorageVault {
    * matching `/api/run/start` and `/api/scores` `[a-zA-Z0-9_-]{8,64}` constraints without exposing flat `localStorage`.
    * @returns {Promise<string>}
    */
-  async getOrCreateDeviceId() {
+  getOrCreateDeviceId() {
+    // One answer for everybody who asks while the first is still being worked out. Two callers on a
+    // first visit used to get two different ids: a like given with one could not be taken back with
+    // the other.
+    this._deviceIdPromise ||= this._readOrMakeDeviceId().finally(() => { this._deviceIdPromise = null; });
+    return this._deviceIdPromise;
+  }
+
+  async _readOrMakeDeviceId() {
     const SECRET_KEY = 'nexora_device_id';
     const VALID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
     if (this._cachedDeviceId && VALID_RE.test(this._cachedDeviceId)) {

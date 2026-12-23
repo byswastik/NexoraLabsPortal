@@ -1,7 +1,8 @@
 /**
  * Links a made game's page has to other sites. Nothing outside loads in a game's frame, and the
- * server refuses a page that still asks for it, so before anything else looks at a game:
- * fonts and Font Awesome icons point at NexoraPlay's own copies, the rest is taken out.
+ * server refuses a page that still asks for it, so before anything else looks at a game, fonts and
+ * Font Awesome icons point at NexoraPlay's own copies. In the maker's browser (`drop`) the rest is
+ * taken out as well; the server leaves it in place and says no.
  */
 export const FONT_SHEET = '/vendor/fonts/fonts.css';
 export const ICON_SHEET = '/vendor/fonts/icons.css';
@@ -26,7 +27,7 @@ const fontSheet = (names) => `${FONT_SHEET}?family=${names.map((n) => encodeURIC
 
 const attr = (tag, name) => new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag)?.slice(1).find((v) => v !== undefined) || '';
 
-export function localizeLinks(html) {
+export function localizeLinks(html, { drop = false } = {}) {
   const swapped = new Set();
   let icons = false;
   let out = html.replace(/<link\b[^>]*>/gi, (tag) => {
@@ -45,11 +46,11 @@ export function localizeLinks(html) {
       icons = true;
       return `<link rel="stylesheet" href="${ICON_SHEET}">`;
     }
-    return '';
+    return drop ? '' : tag;
   });
   out = out.replace(/@import\s+(?:url\(\s*)?["']?((?:https?:)?\/\/[^"'\s;)]+(?:;[\d.;]+)*[^"'\s;)]*)["']?\s*\)?[^;<]*;?/gi, (all, url) => {
     const google = GOOGLE_FONTS.exec(url);
-    if (!google) return AWESOME.test(url) ? `@import url("${ICON_SHEET}");` : '';
+    if (!google) return AWESOME.test(url) ? `@import url("${ICON_SHEET}");` : drop ? '' : all;
     const names = families(google[1]);
     swapped.add('Google Fonts');
     return names.length ? `@import url("${fontSheet(names)}");` : '';
@@ -61,7 +62,7 @@ export function localizeLinks(html) {
       icons = true;
       return `<link rel="stylesheet" href="${ICON_SHEET}">`;
     }
-    return WATCHERS.test(src) ? '' : tag;
+    return drop && WATCHERS.test(src) ? '' : tag;
   });
   return { html: out, swapped: [...swapped] };
 }

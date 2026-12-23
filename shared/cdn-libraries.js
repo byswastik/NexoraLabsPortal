@@ -207,11 +207,11 @@ export const PORTAL_SDK_SHIMS = [
  * Returns `{ html, swapped }`: the game with known library links pointed at NexoraPlay's copies,
  * and the names of the libraries that were swapped (empty when nothing changed).
  */
-export function normalizeCdnLibraries(html) {
+export function normalizeCdnLibraries(html, { drop = false } = {}) {
   if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
     return { html, swapped: [] };
   }
-  const links = localizeLinks(html);
+  const links = localizeLinks(html, { drop });
   const modules = normalizeModules(links.html);
   let out = modules.html;
   const swapped = [...links.swapped, ...modules.swapped];
