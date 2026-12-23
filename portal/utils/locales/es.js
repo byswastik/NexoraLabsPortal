@@ -558,8 +558,8 @@ export default {
       }
     },
     "build": {
-      "title": "Crea el tuyo",
-      "sub": "En dos de nuestros juegos construyes tú. Créalo, supéralo y mándale el enlace a un amigo.",
+      "title": "Reta a un amigo",
+      "sub": "Crea una carretera o una trampa y manda el enlace, o jugad al ajedrez jugada a jugada. Sin cuenta.",
       "neon-drift-3d": {
         "title": "Traza tu carretera",
         "text": "Combina curvas, túneles y bajadas, y corre en ella. Tu coche fantasma viaja con el enlace.",
@@ -569,6 +569,11 @@ export default {
         "title": "Monta tu trampa",
         "text": "Apila piedra, vidrio y TNT alrededor de los huevos y reta a un amigo a romperlos.",
         "open": "Abrir el editor de niveles"
+      },
+      "neon-chess": {
+        "title": "Ajedrez por enlace",
+        "text": "Mueve y envía tu jugada como enlace. Tu amigo te manda otro, en un minuto o la semana que viene.",
+        "open": "Jugar con un amigo"
       }
     },
     "games_count": "{count} juego",

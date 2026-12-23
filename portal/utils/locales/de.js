@@ -558,8 +558,8 @@ export default {
       }
     },
     "build": {
-      "title": "Bau deins",
-      "sub": "In zwei unserer Spiele baust du selbst. Bau es, schaff es und schick einem Freund den Link.",
+      "title": "Fordere einen Freund heraus",
+      "sub": "Bau eine Straße oder eine Falle und schick den Link, oder spielt Schach Zug um Zug. Ohne Konto.",
       "neon-drift-3d": {
         "title": "Leg deine eigene Straße",
         "text": "Reih Kurven, Tunnel und steile Abfahrten aneinander und fahr los. Dein Geisterauto reist im Link mit.",
@@ -569,6 +569,11 @@ export default {
         "title": "Stell deine eigene Falle",
         "text": "Stapel Stein, Glas und TNT um die Eier und fordere einen Freund heraus, sie zu knacken.",
         "open": "Level-Baukasten öffnen"
+      },
+      "neon-chess": {
+        "title": "Schach per Link",
+        "text": "Zieh und schick deinen Zug als Link. Dein Freund schickt einen zurück, gleich oder nächste Woche.",
+        "open": "Mit einem Freund spielen"
       }
     },
     "games_count": "{count} Spiel",

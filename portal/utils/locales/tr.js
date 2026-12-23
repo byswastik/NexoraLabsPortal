@@ -556,8 +556,8 @@ export default {
       }
     },
     "build": {
-      "title": "Kendin yap",
-      "sub": "İki oyunumuzda kurucu sensin. Kur, geç, sonra bağlantıyı bir arkadaşına gönder.",
+      "title": "Arkadaşına meydan oku",
+      "sub": "Bir yol ya da tuzak kur ve bağlantıyı gönder, ya da hamle hamle satranç oynayın. Hesap gerekmez.",
       "neon-drift-3d": {
         "title": "Kendi yolunu döşe",
         "text": "Virajları, tünelleri ve dik inişleri sırala, sonra yarış. Hayalet araban bağlantıyla birlikte gider.",
@@ -567,6 +567,11 @@ export default {
         "title": "Kendi tuzağını kur",
         "text": "Yumurtaların etrafına taş, cam ve TNT diz, sonra arkadaşına kırması için meydan oku.",
         "open": "Seviye yapıcıyı aç"
+      },
+      "neon-chess": {
+        "title": "Bağlantıyla satranç",
+        "text": "Hamleni yap ve bağlantı olarak gönder. Arkadaşın yenisini yollar, bir dakika sonra ya da haftaya.",
+        "open": "Arkadaşınla oyna"
       }
     },
     "games_count": "{count} oyun",

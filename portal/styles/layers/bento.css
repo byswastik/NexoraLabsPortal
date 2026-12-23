@@ -1836,7 +1836,7 @@
     }
   }
 
-  /* ── "Build your own": the two games with a builder ───────────────────── */
+  /* ── "Challenge a friend": two builders and chess by link ──────────────── */
   .home-build {
     margin: 40px 0 0;
   }
@@ -1878,6 +1878,15 @@
     background: #f7ecd2;
   }
 
+  .home-build-row > li:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .home-build-card[data-game="neon-chess"] {
+    height: 230px;
+    background: radial-gradient(90% 160% at 78% 40%, #2f6a59 0%, #1c4038 45%, #122a26 100%);
+  }
+
   .home-build-card:hover {
     transform: translateY(-4px);
     box-shadow: var(--shadow-card-hover);
@@ -1902,6 +1911,17 @@
     object-position: right bottom;
   }
 
+  .home-build-card[data-game="neon-chess"] .home-build-art {
+    inset: 0 5% 0 auto;
+    width: auto;
+    max-width: 54%;
+    object-fit: contain;
+  }
+
+  [dir="rtl"] .home-build-card[data-game="neon-chess"] .home-build-art {
+    inset: 0 auto 0 5%;
+  }
+
   [dir="rtl"] .home-build-art {
     transform: scaleX(-1);
   }
@@ -1920,6 +1940,12 @@
 
   .home-build-card[data-game="draw-to-smash"] .home-build-copy {
     background: linear-gradient(90deg, rgba(255, 249, 234, 0.96) 0%, rgba(255, 249, 234, 0.82) 62%, transparent 100%);
+  }
+
+  .home-build-card[data-game="neon-chess"] .home-build-copy,
+  [dir="rtl"] .home-build-card[data-game="neon-chess"] .home-build-copy {
+    width: 46%;
+    background: none;
   }
 
   [dir="rtl"] .home-build-copy {
@@ -1963,6 +1989,11 @@
     .home-build-row {
       grid-template-columns: minmax(0, 1fr);
     }
+
+    .home-build-card[data-game="neon-chess"] .home-build-art,
+    [dir="rtl"] .home-build-card[data-game="neon-chess"] .home-build-art {
+      inset-inline: auto 0;
+    }
   }
 
   @media (max-width: 640px) {
@@ -1982,8 +2013,20 @@
       aspect-ratio: 2 / 1;
     }
 
+    .home-build-card[data-game="neon-chess"] {
+      height: auto;
+    }
+
+    .home-build-card[data-game="neon-chess"] .home-build-art,
+    [dir="rtl"] .home-build-card[data-game="neon-chess"] .home-build-art {
+      width: 100%;
+      max-width: none;
+    }
+
     .home-build-copy,
-    [dir="rtl"] .home-build-copy {
+    [dir="rtl"] .home-build-copy,
+    .home-build-card[data-game="neon-chess"] .home-build-copy,
+    [dir="rtl"] .home-build-card[data-game="neon-chess"] .home-build-copy {
       width: auto;
       height: auto;
       gap: 6px;

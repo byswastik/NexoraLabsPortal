@@ -558,8 +558,8 @@ export default {
       }
     },
     "build": {
-      "title": "Crée le tien",
-      "sub": "Dans deux de nos jeux, c'est toi qui construis. Crée, réussis, puis envoie le lien à un ami.",
+      "title": "Défie un ami",
+      "sub": "Construis une route ou un piège et envoie le lien, ou jouez aux échecs coup par coup. Sans compte.",
       "neon-drift-3d": {
         "title": "Trace ta route",
         "text": "Enchaîne virages, tunnels et descentes, puis lance la course. Ta voiture fantôme part avec le lien.",
@@ -569,6 +569,11 @@ export default {
         "title": "Monte ton piège",
         "text": "Empile pierre, verre et TNT autour des œufs, puis défie un ami de les casser.",
         "open": "Ouvrir l'éditeur de niveaux"
+      },
+      "neon-chess": {
+        "title": "Échecs par lien",
+        "text": "Joue ton coup et envoie-le sous forme de lien. Ton ami t'en renvoie un, tout de suite ou la semaine prochaine.",
+        "open": "Jouer avec un ami"
       }
     },
     "games_count": "{count} jeu",

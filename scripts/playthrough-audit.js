@@ -1010,8 +1010,12 @@ async function run() {
         };
         const words = (f) => f.locator('#linkModal.active .sheet').innerText({ timeout: 8000 });
 
-        const mine = await open(page, `${ORIGIN}/game/neon-chess`);
-        await mine.click('#titleLinkBtn');
+        await page.goto(`${ORIGIN}/`, { waitUntil: 'load' });
+        const card = page.locator('.home-build-card[data-game="neon-chess"]');
+        await card.scrollIntoViewIfNeeded();
+        await page.waitForTimeout(900);
+        await shot(page, 'chess-link-card');
+        const mine = await open(page, new URL(await card.getAttribute('href'), ORIGIN).href);
         await page.waitForTimeout(700);
         await move(mine, 'e2', 'e4');
         await mine.waitForSelector('#linkModal.active', { timeout: 8000 });

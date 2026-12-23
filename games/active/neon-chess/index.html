@@ -3681,8 +3681,12 @@ on('linkBoardBtn', () => { playChessSound('ui'); closeLinkSheet(); });
 
 /** A page opened through a friend's link starts at their move; one's own link again waits for them. */
 function openLinkFromAddress() {
-  const moves = new URLSearchParams(window.location.search || '').get('p');
-  if (!moves) return;
+  const params = new URLSearchParams(window.location.search || '');
+  const moves = params.get('p');
+  if (!moves) {
+    if (params.get('build') === '1') $('titleLinkBtn').click();   // from the card on the home page
+    return;
+  }
   startGame('link');
   const kept = keptLink();
   const own = kept && kept.moves === moves;

@@ -558,8 +558,8 @@ export default {
       }
     },
     "build": {
-      "title": "Crie o seu",
-      "sub": "Em dois dos nossos jogos, quem constrói é você. Crie, vença e mande o link para um amigo.",
+      "title": "Desafie um amigo",
+      "sub": "Crie uma estrada ou uma armadilha e mande o link, ou jogue xadrez lance a lance. Sem conta.",
       "neon-drift-3d": {
         "title": "Trace sua estrada",
         "text": "Junte curvas, túneis e descidas e corra nela. Seu carro fantasma vai junto com o link.",
@@ -569,6 +569,11 @@ export default {
         "title": "Monte sua armadilha",
         "text": "Empilhe pedra, vidro e TNT em volta dos ovos e desafie um amigo a quebrar todos.",
         "open": "Abrir o editor de fases"
+      },
+      "neon-chess": {
+        "title": "Xadrez por link",
+        "text": "Faça seu lance e envie como link. Seu amigo manda outro de volta, em um minuto ou na semana que vem.",
+        "open": "Jogar com um amigo"
       }
     },
     "games_count": "{count} jogo",

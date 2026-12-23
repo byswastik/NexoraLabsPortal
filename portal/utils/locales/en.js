@@ -561,8 +561,8 @@ export default {
       }
     },
     "build": {
-      "title": "Build your own",
-      "sub": "Two of our games let you be the maker. Build it, beat it, then send a friend the link.",
+      "title": "Challenge a friend",
+      "sub": "Build a road or a trap and send the link, or play chess move by move. No account needed.",
       "neon-drift-3d": {
         "title": "Lay your own road",
         "text": "Line up bends, tunnels and steep drops, then race it. Your ghost car goes along with the link.",
@@ -572,6 +572,11 @@ export default {
         "title": "Set your own trap",
         "text": "Stack stone, glass and TNT around the eggs, then dare a friend to crack them.",
         "open": "Open the level builder"
+      },
+      "neon-chess": {
+        "title": "Chess by link",
+        "text": "Make your move and send it as a link. Your friend sends one back, in a minute or next week.",
+        "open": "Play a friend"
       }
     },
     "games_count": "{count} game",
