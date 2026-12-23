@@ -1220,6 +1220,8 @@
     /* Both rows stay on one line and slide sideways when a language needs more room. */
     .creator-filter-lead .creator-seg {
       flex: 0 0 auto;
+      /* Its own place to rest, or the row opens slid over to the chip behind it with Picks out of view. */
+      scroll-snap-align: start;
     }
 
     .creator-filter-lead .creator-seg-btn,

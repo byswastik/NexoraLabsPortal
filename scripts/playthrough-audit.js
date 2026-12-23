@@ -1467,6 +1467,8 @@ async function run() {
     await step('Phone: offline, home and a game played before still open', async () => {
       const off = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
       try {
+        // The shelf was saved this week, so the weekly quiet saving stays out of what is counted here.
+        await off.addInitScript(() => { try { localStorage.setItem('nexora_vault_synced_at', String(Date.now())); } catch { /* storage is closed */ } });
         const p = await off.newPage();
         await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
         const ready = await p.evaluate(() => Promise.race([
@@ -1689,6 +1691,7 @@ async function run() {
               const t = range.getBoundingClientRect();
               for (let box = el; box && box !== document.body; box = box.parentElement) {
                 const bs = getComputedStyle(box);
+                if (/auto|scroll/.test(bs.overflowX) && box.scrollWidth > box.clientWidth + 1) break; // a row to swipe
                 if (!/hidden|clip/.test(`${bs.overflowX} ${bs.overflowY}`)) continue;
                 if (bs.textOverflow === 'ellipsis' || bs.webkitLineClamp !== 'none') break; // cut on purpose, with dots
                 const b = box.getBoundingClientRect();
