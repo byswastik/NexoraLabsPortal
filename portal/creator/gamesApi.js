@@ -9,6 +9,7 @@
  */
 
 import { friendlyError, friendlyStatusError } from '../utils/friendlyErrors.js';
+import { i18n } from '../utils/i18n.js';
 import { packDeflate, unpackDeflate } from '../utils/deflate.js';
 import { getOrCreateCreatorKey, peekCreatorKey, rememberCreatorId, getDeviceId } from './creatorIdentity.js';
 
@@ -132,6 +133,9 @@ async function request(path, { method = 'GET', body, keepalive = false, headers 
     if (ct.includes('application/json')) {
       data = await (read ? new Response(read.bytes) : res).json().catch(() => null);
     }
+    // Our server always answers in JSON. A page instead means that it did not run at all: the free plan's
+    // questions for today are used up, and only files are handed out until midnight UTC.
+    if (!data && !ct.includes('json') && (res.ok || res.status === 404)) return { ok: false, status: 503, error: i18n.t('errs.busy') };
     if (!res.ok) {
       return {
         ok: false,

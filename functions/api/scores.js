@@ -163,21 +163,14 @@ async function verifyRunTokenEnvelope(rawToken, secret, expectedGameId, explicit
 }
 
 /**
- * Periodically prunes raw `scores` rows older than 30 days, expired `run_tokens`, and this game's
- * daily boards older than 30 days (one game at a time, so the index does the work and a busy day
- * does not read the whole table). All-time bests stay.
+ * Periodically prunes expired `run_tokens` and this game's daily boards older than 30 days (one game
+ * at a time, so the key does the work and a busy day does not read the whole table). All-time bests stay.
  */
 export async function pruneExpiredScoreData(db, nowMs = Date.now(), gameId = '') {
-  if (!db) return { prunedScores: 0, prunedTokens: 0 };
+  if (!db) return { prunedTokens: 0 };
   const scoreCutoff = nowMs - SCORE_RETENTION_MS;
   const tokenCutoff = nowMs - MAX_DURATION_MS_FOR_SCORE - 60000;
-  let prunedScores = 0;
   let prunedTokens = 0;
-
-  try {
-    const scoreRes = await db.prepare('DELETE FROM scores WHERE created_at < ?').bind(scoreCutoff).run();
-    prunedScores = Number(scoreRes?.meta?.changes || 0);
-  } catch (_) {}
 
   try {
     const tokRes = await db.prepare('DELETE FROM run_tokens WHERE started_at < ?').bind(tokenCutoff).run();
@@ -189,7 +182,7 @@ export async function pruneExpiredScoreData(db, nowMs = Date.now(), gameId = '')
     await db.prepare('DELETE FROM best_daily_scores WHERE game_id = ? AND seed < ?').bind(gameId, oldest).run().catch(() => {});
   }
 
-  return { prunedScores, prunedTokens };
+  return { prunedTokens };
 }
 
 async function invalidateLeaderboardCachesIfRanked(db, env, reqUrlOrigin, gameId, seed, deviceId) {
@@ -385,17 +378,6 @@ export async function onRequestPost(context) {
     }
   }
 
-  let metadataObj = {};
-  if (parsed.metadata !== undefined && parsed.metadata !== null) {
-    if (typeof parsed.metadata === 'object' && !Array.isArray(parsed.metadata)) {
-      const serialized = JSON.stringify(parsed.metadata);
-      if (serialized.length <= 512) {
-        metadataObj = { ...parsed.metadata };
-      }
-    }
-  }
-  metadataObj.durationMs = durationMs;
-
   let rate;
   try {
     rate = await checkAndIncrementRateLimit(db, clientIp, env, {
@@ -440,7 +422,7 @@ export async function onRequestPost(context) {
           .prepare(
             'INSERT INTO run_tokens (jti, game_id, device_id, started_at, used_at) ' +
             'VALUES (?, ?, ?, ?, ?) ' +
-            'ON CONFLICT(jti) DO UPDATE SET used_at = excluded.used_at ' +
+            'ON CONFLICT(started_at, jti) DO UPDATE SET used_at = excluded.used_at ' +
             'WHERE run_tokens.used_at IS NULL ' +
             'AND run_tokens.game_id = excluded.game_id ' +
             'AND run_tokens.device_id = excluded.device_id ' +
@@ -452,8 +434,8 @@ export async function onRequestPost(context) {
           // One run may report again while its score rises: a finished stage first, the end of the run later.
           // The same or a lower score is a replay.
           const mine = await db
-            .prepare('SELECT jti FROM run_tokens WHERE jti = ? AND game_id = ? AND device_id = ?')
-            .bind(verifiedRun.jti, gameId, verifiedRun.deviceId)
+            .prepare('SELECT jti FROM run_tokens WHERE started_at = ? AND jti = ? AND game_id = ? AND device_id = ?')
+            .bind(verifiedRun.startedAt, verifiedRun.jti, gameId, verifiedRun.deviceId)
             .first();
           const best = mine && await db
             .prepare('SELECT MAX(score) AS score FROM best_daily_scores WHERE game_id = ? AND seed IN (?, ?) AND device_id = ?')
@@ -487,17 +469,11 @@ export async function onRequestPost(context) {
     }
   }
 
-  const metadataJson = JSON.stringify(metadataObj).slice(0, 600);
   let saved = 'ephemeral-fallback';
 
   if (db) {
     try {
       const stmts = [
-        db
-          .prepare(
-            'INSERT INTO scores (game_id, device_id, player_name, score, seed, metadata, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-          )
-          .bind(gameId, deviceId, playerName, score, seed, metadataJson, createdAt),
         db
           .prepare(
             'INSERT INTO best_scores (game_id, device_id, player_name, score, seed, achieved_at) ' +

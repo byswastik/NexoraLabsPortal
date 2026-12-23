@@ -1023,6 +1023,7 @@ export default {
     "offline": "Çevrimdışı görünüyorsun. Bağlantını kontrol edip tekrar dene.",
     "not_found": "O oyunu bulamadık.",
     "too_many": "Çok fazla deneme. Biraz bekleyip tekrar dene.",
+    "busy": "Bugün ücretsiz sunucumuz için çok fazla ziyaretçi var. Gece yarısı (UTC) geri döner; kendi oyunlarımız her zamanki gibi çalışır.",
     "too_big": "Oyun dosyası çok büyük. Sınır 512 KB.",
     "server": "Sunucu bunu şu anda yapamadı. Birazdan tekrar dene.",
     "generic": "Bir şeyler ters gitti. Tekrar dene.",

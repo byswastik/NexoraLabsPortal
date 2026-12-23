@@ -1025,6 +1025,7 @@ export default {
     "offline": "Parece que você está sem internet. Confira a conexão e tente de novo.",
     "not_found": "Não encontramos esse jogo.",
     "too_many": "Tentativas demais. Espere um pouco e tente de novo.",
+    "busy": "Hoje há visitas demais para o nosso servidor gratuito. Ele volta à meia-noite UTC; os nossos próprios jogos continuam funcionando como sempre.",
     "too_big": "O arquivo do jogo é grande demais. O limite é 512 KB.",
     "server": "O servidor não conseguiu fazer isso agora. Tente de novo em breve.",
     "generic": "Algo deu errado. Tente de novo.",

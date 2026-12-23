@@ -2720,6 +2720,29 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
     });
 
+    // More visitors than the free plan serves in a day: Cloudflare then runs no Function and hands out files only
+    await step('A day with too many visitors: the pages open and say so, our own games play on', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+      try {
+        const p = await ctx.newPage();
+        const shell = await (await fetch(`${ORIGIN}/app-shell/`)).text();
+        const missing = await (await fetch(`${ORIGIN}/404.html`)).text();
+        await p.route((u) => /^\/(?:api|g|explore)(?:\/|$)/.test(u.pathname), (route) => route.fulfill(route.request().isNavigationRequest()
+          ? { status: 200, contentType: 'text/html', body: shell } : { status: 404, contentType: 'text/html', body: missing }));
+        for (const [name, href] of [['gallery', '/explore'], ['made-game', `/g/${games.nova}`]]) {
+          await p.goto(`${ORIGIN}${href}`, { waitUntil: 'domcontentloaded' });
+          await p.getByText('Too many visitors').first().waitFor({ timeout: 10000 });
+          await shot(p, `busy-day-${name}`);
+        }
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' });
+        await p.waitForSelector('#home-game-grid a', { timeout: 8000 });
+        await p.goto(`${ORIGIN}/game/word-block`, { waitUntil: 'domcontentloaded' });
+        await p.waitForFunction(() => document.getElementById('player-loading-overlay')?.classList.contains('hidden'), null, { timeout: 15000 });
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
     // An iPhone 6s or 7 stops at iOS 15, and many are still in use. No such browser runs here, so this
     // one is made to forget what it does not know: the page, our games and the made games' frame alike.
     await step('An iPhone that stopped at iOS 15 plays our games and published ones, and can publish', async () => {

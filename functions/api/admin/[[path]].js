@@ -226,7 +226,7 @@ async function scoreBoards(context, db, method) {
     const board = known(String(parsed?.game || ''));
     const device = String(parsed?.device || '');
     if (!board || !/^[\w-]{8,64}$/.test(device)) return jsonResponse({ error: 'Unknown score.' }, 400);
-    const gone = await db.batch(['scores', 'best_scores', 'best_daily_scores'].map((table) =>
+    const gone = await db.batch(['best_scores', 'best_daily_scores'].map((table) =>
       db.prepare(`DELETE FROM ${table} WHERE game_id = ? AND device_id = ?`).bind(board, device)));
     if (board.startsWith('u:')) {
       await purgeEdgeCacheUrls(env, [`${gameCacheUrls(url.origin, board.slice(2)).board}?day=${utcDay()}`]);

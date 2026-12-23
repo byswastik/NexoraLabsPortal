@@ -94,6 +94,11 @@ and retry the deployment.
 - The free plan allows 500 builds a month, 100,000 API requests a day and 500 MB in one database.
   That covers thousands of players a day and roughly 5,000 published games. Past a daily limit the APIs
   stop answering until the next day; nothing is ever charged unless you add a card and upgrade yourself.
+- In the Pages project open **Settings**, **Runtime**, **Fail open / closed** and leave it on **Fail
+  open**. On a day with too many visitors every page then still opens, our own games play on, and the
+  gallery says that it is back at midnight UTC.
+- The free database also stops at 5 million rows read and 100,000 rows written a day (Cloudflare
+  sends you an email). A score sent writes about 13 rows, so that is roughly 7,000 new scores a day.
 - New games stop at 450 MB, so scores and likes keep working. `/admin`, tab **Do makers come back?**,
   shows how much is used.
 - Listings go public at once and are hidden automatically after 3 player reports. To review every

@@ -18,6 +18,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { listMigrationFiles } from './lib/edge-test-harness.js';
 import catalogLimits from '../shared/catalog-limits.json' with { type: 'json' };
 import {
   hmacSha256Base64Url,
@@ -101,18 +102,11 @@ function createEdgeCacheMock() {
 }
 
 /**
- * Real SQLite-backed D1 adapter executing actual migration SQL files (0001..0004).
+ * Real SQLite-backed D1 adapter executing actual migration SQL files, all of them.
  */
 function createSqliteD1Adapter() {
   const sqlite = new DatabaseSync(':memory:');
-  const migrationFiles = [
-    'migrations/0001_cartridges_and_scores.sql',
-    'migrations/0002_scores_indexes_and_integrity.sql',
-    'migrations/0003_best_scores_and_moderation.sql',
-    'migrations/0004_review_queue_and_indexes.sql',
-    'migrations/0005_games_and_creators.sql'
-  ];
-  for (const rel of migrationFiles) {
+  for (const rel of listMigrationFiles()) {
     sqlite.exec(fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8'));
   }
 
@@ -591,11 +585,9 @@ try {
     assert.strictEqual(body.playerName, 'DriftAce');
     assert.strictEqual(body.deviceId, 'dev_driftace_001');
 
-    const scoresRows = db.sqlite.prepare('SELECT * FROM scores ORDER BY id ASC').all();
     const bestRows = db.sqlite.prepare('SELECT * FROM best_scores').all();
     const dailyRows = db.sqlite.prepare('SELECT * FROM best_daily_scores').all();
-    assert.strictEqual(scoresRows.length, 2);
-    assert.strictEqual(scoresRows[1].device_id, 'dev_driftace_001');
+    assert.ok(bestRows.some((r) => r.device_id === 'dev_driftace_001'));
     assert.strictEqual(bestRows.length, 2);
     // Daily bests are keyed by the UTC date the score arrived, which is what GET /api/leaderboard?scope=daily reads,
     // so both accepted runs land on today's board whatever seed the client sent.
@@ -604,7 +596,7 @@ try {
     assert.ok(dailyRows.every(r => r.seed === todayUtc), 'best_daily_scores rows are keyed by the UTC date');
   });
 
-  await runCheck('Stateless POST /api/run/start issues 0 D1 writes/reads, enforces jti replay strictly on /api/scores, and prunes >30d scores', async () => {
+  await runCheck('Stateless POST /api/run/start issues 0 D1 writes/reads, enforces jti replay strictly on /api/scores, and prunes old daily boards and tokens', async () => {
     const db = createSqliteD1Adapter();
     const env = {
       DB: db,
@@ -725,10 +717,8 @@ try {
     });
     assert.strictEqual(replayRes.status, 409, 'Replaying redeemed stateless runToken must return 409');
 
-    // 30-day periodic pruning removes >30d scores & expired run_tokens while preserving recent scores & best_scores
+    // 30-day periodic pruning removes old daily boards and expired run_tokens and keeps the rest
     const now = Date.now();
-    db.sqlite.prepare('INSERT INTO scores (game_id, device_id, player_name, score, seed, metadata, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run('neon-drift-3d', 'dev_old_player', 'OldPlayer', 1200, '', '{}', now - 31 * 86400000);
     db.sqlite.prepare('INSERT INTO run_tokens (jti, game_id, device_id, started_at, used_at) VALUES (?, ?, ?, ?, ?)')
       .run('jti_expired_prune_001', 'neon-drift-3d', 'dev_old_player', now - 2 * 86400000, now - 2 * 86400000);
 
@@ -739,10 +729,7 @@ try {
     const pruned = await pruneExpiredScoreData(db, now, 'neon-drift-3d');
     const days = db.sqlite.prepare("SELECT seed FROM best_daily_scores WHERE device_id = 'dev_old_player'").all().map((r) => r.seed);
     assert.deepStrictEqual(days, [day(3)], 'Daily boards go after 30 days, not before');
-    assert.strictEqual(pruned.prunedScores, 1, '31-day-old scores row must be pruned');
     assert.strictEqual(pruned.prunedTokens, 1, 'Expired run_tokens row must be pruned');
-    const remainingScores = db.sqlite.prepare('SELECT COUNT(*) AS cnt FROM scores').get().cnt;
-    assert.strictEqual(remainingScores, 1, 'Recent scores row must remain after 30-day prune');
   });
 
   await runCheck('One run may raise its own score on the board, never repeat or lower it', async () => {
@@ -1145,12 +1132,10 @@ try {
       assert.strictEqual(delRes.status, 200);
       const delJson = await delRes.json();
       assert.strictEqual(delJson.ok, true);
-      assert.strictEqual(delJson.deleted.scores, 1);
       assert.strictEqual(delJson.deleted.bestScores, 1);
       assert.strictEqual(delJson.deleted.bestDailyScores, 1);
 
       // Verify DB rows deleted for dev_gdpr_delete_01 and preserved for dev_gdpr_keep_02
-      assert.strictEqual(db.sqlite.prepare('SELECT COUNT(*) AS c FROM scores WHERE device_id = ?').get('dev_gdpr_delete_01').c, 0);
       assert.strictEqual(db.sqlite.prepare('SELECT COUNT(*) AS c FROM best_scores WHERE device_id = ?').get('dev_gdpr_delete_01').c, 0);
       assert.strictEqual(db.sqlite.prepare('SELECT COUNT(*) AS c FROM best_daily_scores WHERE device_id = ?').get('dev_gdpr_delete_01').c, 0);
       assert.strictEqual(db.sqlite.prepare('SELECT COUNT(*) AS c FROM best_scores WHERE device_id = ?').get('dev_gdpr_keep_02').c, 1);

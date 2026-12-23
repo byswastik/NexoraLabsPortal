@@ -51,6 +51,8 @@ import {
   DEVICE_ID_RE,
   EXACT_PLAY_COUNT_LIMIT,
   GALLERY_CACHE_SECONDS,
+  RANKING_CACHE_SECONDS,
+  SEARCH_CACHE_SECONDS,
   BROWSER_NO_STORE_COPY,
   forBrowser,
   GAME_ID_LENGTH,
@@ -343,11 +345,12 @@ async function handleGallery(context) {
   const jamRaw = url.searchParams.get('jam');
   const jam = jamRaw ? jamById(jamRaw) : null;
   if (jamRaw && !jam) return jsonResponse({ error: 'No such weekly theme.' }, 404);
-  const cacheKey = `${url.origin}/api/games?sort=${picked ? 'new' : sort}${tool ? `&tool=${tool}` : ''}${picked ? '&picked=1' : ''}${page ? `&page=${page}` : ''}`;
+  const cacheKey = `${url.origin}/api/games?sort=${picked ? 'new' : sort}${tool ? `&tool=${tool}` : ''}${picked ? '&picked=1' : ''}${q ? `&q=${encodeURIComponent(q.toLowerCase())}${withPrompt ? '&prompts=1' : ''}${remixable ? '&remix=1' : ''}` : ''}${page ? `&page=${page}` : ''}`;
 
-  // Searches, theme pages and the shared-prompt filter are not edge cached: entries change while a week runs and the
-  // purge list would grow every week. They are cheap indexed reads capped at one page.
-  const uncached = Boolean(q || jam || withPrompt || remixable);
+  // Theme pages and the shared-prompt filter are not edge cached: entries change while a week runs and the
+  // purge list would grow every week. They are cheap indexed reads capped at one page. A search reads every
+  // listed game, so the same words are answered from the cache for a few minutes.
+  const uncached = Boolean(jam || (!q && (withPrompt || remixable)));
   const cached = uncached ? null : await matchEdgeCache(env, cacheKey);
   if (cached) {
     return forBrowser(cached, { 'X-Cache': 'HIT' });
@@ -408,7 +411,8 @@ async function handleGallery(context) {
     games: rows.slice(0, PAGE_SIZE).map(publicGame)
   };
   if (uncached) return jsonResponse(body, 200, { 'Cache-Control': 'public, max-age=30' });
-  const cacheControl = `public, max-age=${GALLERY_CACHE_SECONDS}, s-maxage=${GALLERY_CACHE_SECONDS}`;
+  const keep = q ? SEARCH_CACHE_SECONDS : GALLERY_CACHE_SECONDS;
+  const cacheControl = `public, max-age=${keep}, s-maxage=${keep}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cacheControl }));
   return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY, 'X-Cache': 'MISS' });
 }
@@ -424,7 +428,7 @@ async function handleTools(context) {
   const res = await db.prepare(RANKING_SQL).all().catch(() => null);
   if (!res) return jsonResponse({ error: 'Unable to read the game list.' }, 503);
   const body = { ok: true, tools: rankTools(res.results, publicGame) };
-  await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': `public, max-age=${GALLERY_CACHE_SECONDS}, s-maxage=${GALLERY_CACHE_SECONDS}` }));
+  await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': `public, max-age=${RANKING_CACHE_SECONDS}, s-maxage=${RANKING_CACHE_SECONDS}` }));
   return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY, 'X-Cache': 'MISS' });
 }
 
@@ -848,7 +852,7 @@ async function handleLike(context, id) {
 
 /**
  * Games that ship with the site have no row of their own, so their likes are the votes themselves.
- * They are counted when somebody votes; the many who only look read that one number.
+ * The number is kept beside them, so the many who only look read one row.
  */
 async function handleBuiltinLike(context, slug) {
   const { request: req, env } = context;
@@ -869,17 +873,18 @@ async function handleBuiltinLike(context, slug) {
     if (limited) return limited;
     const ipHash = await hashClientIp(getClientIp(req, env), env, { scope: 'like', includeHour: false, req });
     const voterHash = await sha256Base64Url(`${ipHash}:${deviceId}`, 24);
-    await (parsed.on === false
+    const off = parsed.on === false;
+    const vote = await (off
       ? db.prepare('DELETE FROM game_likes WHERE game_id = ? AND voter_hash = ?').bind(id, voterHash)
       : db.prepare('INSERT OR IGNORE INTO game_likes (game_id, voter_hash, created_at) VALUES (?, ?, ?)').bind(id, voterHash, Date.now())
     ).run();
-    await db
-      .prepare(
-        'INSERT INTO meta_counters (key, val) SELECT ?, COUNT(*) FROM game_likes WHERE game_id = ? ' +
-        'ON CONFLICT(key) DO UPDATE SET val = excluded.val'
-      )
-      .bind(`likes:${id}`, id)
-      .run();
+    // One up or down: counting them all again would read every vote the game ever got
+    if (Number(vote?.meta?.changes || 0) > 0) {
+      await db
+        .prepare('INSERT INTO meta_counters (key, val) VALUES (?, MAX(0, ?)) ON CONFLICT(key) DO UPDATE SET val = MAX(0, val + ?)')
+        .bind(`likes:${id}`, off ? -1 : 1, off ? -1 : 1)
+        .run();
+    }
   }
   const row = await db.prepare('SELECT val FROM meta_counters WHERE key = ?').bind(`likes:${id}`).first();
   return jsonResponse({ ok: true, likes: Number(row?.val) || 0 });

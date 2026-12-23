@@ -1029,6 +1029,7 @@ export default {
     "offline": "You seem to be offline. Check your connection and try again.",
     "not_found": "We couldn't find that game.",
     "too_many": "Too many tries. Please wait a while and try again.",
+    "busy": "Too many visitors for our free server today. It is back at midnight UTC; our own games play on as always.",
     "too_big": "This game file is too large. The limit is 512 KB.",
     "server": "The server couldn't do that right now. Please try again soon.",
     "generic": "Something went wrong. Please try again.",

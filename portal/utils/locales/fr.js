@@ -1025,6 +1025,7 @@ export default {
     "offline": "Tu sembles hors ligne. Vérifie ta connexion et réessaie.",
     "not_found": "Nous n'avons pas trouvé ce jeu.",
     "too_many": "Trop d'essais. Patiente un peu et réessaie.",
+    "busy": "Trop de visites aujourd'hui pour notre serveur gratuit. Il revient à minuit UTC ; nos propres jeux marchent comme d'habitude.",
     "too_big": "Le fichier du jeu est trop lourd. La limite est de 512 Ko.",
     "server": "Le serveur n'a pas pu le faire pour l'instant. Réessaie bientôt.",
     "generic": "Un problème est survenu. Réessaie.",
