@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { launchBrowser } from './lib/engine.js';
+import { ENGINE, launchBrowser } from './lib/engine.js';
 import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -278,9 +278,11 @@ async function reviewGame(browser, game) {
   }
   await phone.close();
 
-  // The same start screen and play on a phone held sideways and on a small old phone,
+  // The same start screen and play on a phone held sideways, a small old phone and a tablet both ways,
   // at the size the portal's game frame has there.
-  for (const [name, width, height] of [['side', 788, 382], ['small', 360, 590]]) {
+  const sizes = [['side', 788, 382], ['small', 360, 590]];
+  if (ENGINE === 'chromium') sizes.push(['tablet', 1024, 690], ['tablet-up', 768, 930]);
+  for (const [name, width, height] of sizes) {
     const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
     const s = await ctx.newPage();
     watch(s, name);

@@ -396,6 +396,24 @@
     .final-score { margin-top: 6px; font-size: 40px; }
     .run-stats { grid-template-columns: repeat(4, 1fr); margin: 10px 0; }
   }
+  /* A tablet: the pads sit under the thumbs in the two corners, and the board gets the height */
+  @media (orientation: landscape) and (min-width: 900px) and (min-height: 561px) {
+    body.input-touch .mobile-controls {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      padding: 0 calc(24px + var(--safe-r)) calc(24px + var(--safe-b)) calc(24px + var(--safe-l));
+    }
+    .pad-cluster { pointer-events: auto; width: min(22vw, 270px); }
+  }
+  @media (orientation: portrait) and (min-width: 700px) {
+    body.input-touch .mobile-controls { width: 100%; max-width: 680px; margin-inline: auto; }
+  }
   @media (max-height: 620px) and (orientation: portrait) {
     .logo-mark { display: none; }
   }
