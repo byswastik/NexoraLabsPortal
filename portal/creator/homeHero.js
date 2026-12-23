@@ -11,7 +11,7 @@ import { escapeHtml } from '../utils/escapeHtml.js';
 import { sendForm } from '../utils/sendForm.js';
 import { showToast } from '../components/Toast.js';
 import { announcer } from '../utils/a11y.js';
-import { GAME_FILE_TYPES } from './fileTypes.js';
+import { GAME_FILE_TYPES, droppedFiles } from './fileTypes.js';
 import { STARTER_PROMPT } from './starterPrompt.js';
 import { GAME_TOOLS, listGames } from './gamesApi.js';
 import { readPlayedGames, clearPlayedGames } from './playedGames.js';

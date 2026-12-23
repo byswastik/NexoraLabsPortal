@@ -14,6 +14,7 @@
  * Needs network access the first time (npx downloads wrangler). Exit code 1 if any step failed.
  */
 
+import { watchCode } from './code-never-run.js';
 import { readableCheck } from './readable-check.js';
 import fs from 'node:fs';
 import net from 'node:net';
@@ -253,6 +254,7 @@ const NOVA_PROMPT = [
 async function run() {
   const server = startWrangler();
   let browser;
+  let unused = null;
   const problems = [];
   const games = {};
   try {
@@ -263,6 +265,7 @@ async function run() {
     log(`Server up at ${ORIGIN}`);
     browser = await launchBrowser();
     liveBrowser = browser;
+    if (process.env.NEXORA_UNUSED && ENGINE === 'chromium') unused = watchCode(browser);
 
     // ---------- Desktop, player 1 (the creator) ----------
     const desk = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -3156,6 +3159,32 @@ document.addEventListener('fullscreenchange', tell); tell();
       return 'home, game, explore, my games, profile, quests and menu at 150%';
     });
 
+    await step('Drop a game file on the home page, and on the Add a game window', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+      try {
+        const p = await ctx.newPage();
+        const drop = (selector, title) => p.evaluate(([where, name]) => {
+          const file = new File([`<!DOCTYPE html><html><head><title>${name}</title></head><body><canvas id="c" width="300" height="200"></canvas><script>let x=0;setInterval(()=>{x=(x+3)%300;const g=document.getElementById('c').getContext('2d');g.fillStyle='#123';g.fillRect(0,0,300,200);g.fillStyle='#fd4';g.fillRect(x,90,20,20)},30)<\/script></body></html>`], 'dropped.html', { type: 'text/html' });
+          const data = new DataTransfer();
+          data.items.add(file);
+          const at = document.querySelector(where);
+          for (const type of ['dragenter', 'dragover', 'drop']) at.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: data }));
+        }, [selector, title]);
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await drop('#byog-hero-drop', 'Dropped at home');
+        await p.waitForURL(/\/cartridge\//, { timeout: 15000 });
+        await p.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await p.evaluate(() => window.openCartridgeStudio());
+        await p.waitForSelector('#byog-dropzone', { timeout: 8000 });
+        await drop('#byog-dropzone', 'Dropped in the window');
+        await p.waitForFunction(() => /\/cartridge\//.test(location.pathname) || /Dropped in the window/.test(document.getElementById('cartridge-studio-modal')?.innerText || ''), null, { timeout: 15000 });
+        return 'both take it';
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
     await step('Crews: one friend starts one, another joins by its link, and both see how the day stands', async () => {
       const open = async (phone) => {
         const ctx = await browser.newContext(phone
@@ -3377,6 +3406,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       return cut.length ? `${cut.length} places with shortened words (listed above)` : 'all fit';
     });
   } finally {
+    await unused?.report(log).catch((err) => log(`unused code: ${err.message}`));
     if (browser) await browser.close().catch(() => {});
     server.kill('SIGTERM');
   }

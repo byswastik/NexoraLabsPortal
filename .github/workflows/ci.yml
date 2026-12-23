@@ -119,6 +119,7 @@ jobs:
       - name: Play the site
         env:
           NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+          NEXORA_UNUSED: '1'
         run: node scripts/playthrough-audit.js
 
       - name: Play all 16 games with a controller
