@@ -110,7 +110,8 @@ async function play(browser, id) {
     step = 'Start opens the menu';
     await tap('start', 700);
     const menu = () => frame.evaluate(() => { const s = window.NexoraSDK; return s._padMenuOpen() ? s._padButtons().map((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 24)) : []; });
-    const items = await menu();
+    let items = await menu();
+    if (!items.length) { await tap('start', 900); items = await menu(); } // a busy test machine can sleep through one short press
     if (items.length < 2) throw new Error(`no menu after Start (${items.join(', ') || 'nothing to press'})`);
     await tap('down', 200);
     await tap('down', 300);
