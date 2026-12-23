@@ -1300,6 +1300,8 @@ export default {
     "picks_feed_link": "おすすめのフィード"
   },
   "profile": {
+    "heroes_note": "ゲームで銅メダルを取ると、その主人公をアバターにできます。いま {total} 人中 {have} 人。",
+    "hero_locked": "{game}：銅メダルの {score} 点で使えるようになります。",
     "backup_title": "進行状況を残す",
     "backup_body": "スコア、星、バッジ、ゲームのセーブはこのブラウザだけにあります。ファイルに保存して、別のスマホやパソコンで開けば続きから遊べます。",
     "backup_save": "ファイルに保存",
@@ -1342,6 +1344,7 @@ export default {
     "maker_desc": "自分のゲームを公開する"
   },
   "notices": {
+    "hero": "{game} で銅メダル！主人公がアバターに加わりました。",
     "badge": "新しいバッジ：{name}",
     "streak": "{days}日連続：+{xp} XP",
     "shield_earned": "{days}日連続。連続記録シールドを獲得しました。",

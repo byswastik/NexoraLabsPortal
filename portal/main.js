@@ -6,7 +6,7 @@
 
 import './utils/savedState.js';
 import { Router } from './router/router.js';
-import { renderSidebar, initSidebar, updateSidebarActive, AVATAR_SVGS } from './components/Sidebar.js';
+import { renderSidebar, initSidebar, updateSidebarActive } from './components/Sidebar.js';
 import { renderHeader, initHeader, updateHeaderActive, initWindowControlsOverlay } from './components/Header.js';
 import { renderMobileNav, initMobileNav, updateMobileNavActive } from './components/MobileNav.js';
 import { initPwaPrompt } from './components/PwaPrompt.js';
@@ -22,6 +22,7 @@ import { analytics } from './utils/analytics.js';
 import { FocusTrap, announcer } from './utils/a11y.js';
 import { icon } from './utils/icons.js';
 import { StarRoad } from './utils/starRoad.js';
+import { PLAIN_AVATARS, PERSON_ICON, heroes, heroPicture, currentAvatar, wearAvatar, newHeroes } from './utils/avatars.js';
 import { buildProgressBackup, readProgressBackup, restoreProgress } from './utils/progress.js';
 import { downloadText } from './utils/download.js';
 import { showToast } from './components/Toast.js';
@@ -293,10 +294,15 @@ window.closeProfileModal = function({ restoreFocus = true } = {}) {
 /** Badges come the moment they are earned, not the next time the profile is opened. */
 function initBadges() {
   AchievementsManager.syncAutomaticAchievements({ quiet: true });
+  newHeroes();
   let timer = 0;
   const soon = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => AchievementsManager.syncAutomaticAchievements(), 1200);
+    timer = setTimeout(() => {
+      AchievementsManager.syncAutomaticAchievements();
+      const [hero] = newHeroes();
+      if (hero) showToast(i18n.t('notices.hero', { game: hero.title }), { icon: 'medal' });
+    }, 1200);
   };
   ['nexora_highscore_updated', 'nexora_xp_updated', 'nexora_quests_updated', StarRoad.CHANGE_EVENT].forEach((name) => window.addEventListener(name, soon));
   window.addEventListener('nexora:feat', (e) => AchievementsManager.earn(String(e.detail || '')));
@@ -324,16 +330,19 @@ window.openProfileModal = function(options = {}) {
     return;
   }
 
-  const activeAvatarIdx = profile.avatarIdx || 0;
-  const avatarGridMarkup = AVATAR_SVGS.map((svg, index) => `
-    <button type="button"
-            class="avatar-card ${index === activeAvatarIdx ? 'active' : ''}"
-            data-avatar-idx="${index}"
-            aria-pressed="${index === activeAvatarIdx ? 'true' : 'false'}"
-            aria-label="${escapeHtml(i18n.t('profile.avatar_n', { n: index + 1 }))}">
-      ${svg}
-    </button>
-  `).join('');
+  const wearing = currentAvatar(profile);
+  const heroList = heroes();
+  const heroesHeld = heroList.filter(h => h.unlocked).length;
+  const avatarGridMarkup = PLAIN_AVATARS.map((svg, index) => `
+    <button type="button" class="avatar-card ${index === wearing.plain ? 'active' : ''}" data-plain="${index}"
+            aria-pressed="${index === wearing.plain}" aria-label="${escapeHtml(i18n.t('profile.avatar_n', { n: index + 1 }))}">${svg}</button>
+  `).concat([...heroList].sort((a, b) => Number(b.unlocked) - Number(a.unlocked)).map(h => (h.unlocked ? `
+    <button type="button" class="avatar-card avatar-card--hero ${h.id === wearing.hero ? 'active' : ''}" data-hero="${escapeHtml(h.id)}"
+            aria-pressed="${h.id === wearing.hero}" aria-label="${escapeHtml(h.title)}" title="${escapeHtml(h.title)}">${heroPicture(h.id, 56)}</button>
+  ` : `
+    <button type="button" class="avatar-card avatar-card--hero is-locked" data-locked="${escapeHtml(h.id)}"
+            aria-label="${escapeHtml(i18n.t('profile.hero_locked', { game: h.title, score: i18n.formatNumber(h.bronze) }))}">${heroPicture(h.id, 56)}${icon('lock', 14)}</button>
+  `))).join('');
 
   // Earned badges first, then the ones still to earn, the nearest one first.
   const badgesList = AchievementsManager.getAchievementsList();
@@ -364,14 +373,20 @@ window.openProfileModal = function(options = {}) {
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
       </button>
 
-      <span class="profile-eyebrow">${escapeHtml(i18n.t('profile.title'))}</span>
-      <h2 id="profile-modal-title" class="profile-modal-title">${escapeHtml(profile.username || i18n.t('common.share.player'))}</h2>
+      <div class="profile-head">
+        <span class="profile-face" id="profile-face" aria-hidden="true">${wearing.markup}</span>
+        <div>
+          <span class="profile-eyebrow">${escapeHtml(i18n.t('profile.title'))}</span>
+          <h2 id="profile-modal-title" class="profile-modal-title">${escapeHtml(profile.username || i18n.t('common.share.player'))}</h2>
+        </div>
+      </div>
 
       <div>
         <h3 class="avatar-selection-title" id="profile-avatars-heading">${escapeHtml(i18n.t('profile.pick_avatar'))}</h3>
         <div class="avatar-grid" role="group" aria-labelledby="profile-avatars-heading">
           ${avatarGridMarkup}
         </div>
+        <p class="avatar-note" id="avatar-note" aria-live="polite">${escapeHtml(i18n.t('profile.heroes_note', { have: heroesHeld, total: heroList.length }))}</p>
       </div>
 
       <div>
@@ -404,9 +419,15 @@ window.openProfileModal = function(options = {}) {
       return;
     }
     const card = e.target.closest('.avatar-card');
-    if (card && card.dataset.avatarIdx !== undefined) {
-      window.updateProfileAvatar(parseInt(card.dataset.avatarIdx, 10));
+    if (!card) return;
+    if (card.dataset.locked) {
+      const hero = heroList.find(h => h.id === card.dataset.locked);
+      document.getElementById('avatar-note').innerHTML = `${escapeHtml(i18n.t('profile.hero_locked', { game: hero.title, score: i18n.formatNumber(hero.bronze) }))}
+        <a href="/game/${encodeURIComponent(hero.id)}" data-link id="avatar-play">${escapeHtml(i18n.t('common.play_now'))}</a>`;
+      document.getElementById('avatar-play').addEventListener('click', () => window.closeProfileModal({ restoreFocus: false }));
+      return;
     }
+    chooseAvatar(card);
   });
 
   modal.querySelector('#profile-backup-save').addEventListener('click', async () => {
@@ -452,46 +473,25 @@ window.openProfileModal = function(options = {}) {
   announcer.announce(i18n.t('profile.opened'), 'polite');
 };
 
-/**
- * Global player avatar switcher hook (permanent function to preserve V8 hidden class shape)
- */
-window.updateProfileAvatar = function(idx) {
-  if (typeof window.playConsoleBeep === 'function') {
-    window.playConsoleBeep('click');
-  }
-  
-  // Save to localStorage
-  try {
-    const pStr = localStorage.getItem('nexora_user_profile') || '{}';
-    const p = JSON.parse(pStr);
-    p.avatarIdx = idx;
-    localStorage.setItem('nexora_user_profile', JSON.stringify(p));
-    
-    // Flash dynamic toast
-    import('./components/Toast.js').then(module => {
-      module.showToast(i18n.t('sidebar.avatar_updated'));
-    }).catch(() => {});
+/** Puts on the avatar of a pressed tile, everywhere it shows, without rebuilding the open window. */
+function chooseAvatar(card) {
+  window.playConsoleBeep?.('click');
+  wearAvatar(card.dataset.hero ? { hero: card.dataset.hero } : { plain: Number(card.dataset.plain) });
+  document.querySelectorAll('#profile-modal .avatar-card[aria-pressed]').forEach(tile => {
+    tile.classList.toggle('active', tile === card);
+    tile.setAttribute('aria-pressed', String(tile === card));
+  });
+  showAvatar();
+  showToast(i18n.t('sidebar.avatar_updated'));
+}
 
-    // Update avatar selection state in place so FocusTrap & focus stay intact
-    const modal = document.getElementById('profile-modal');
-    if (modal) {
-      modal.querySelectorAll('.avatar-card').forEach(btn => {
-        const isMatch = parseInt(btn.dataset.avatarIdx, 10) === idx;
-        btn.classList.toggle('active', isMatch);
-        btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
-      });
-    }
-
-    const sidebarMount = document.getElementById('portal-sidebar-mount');
-    if (sidebarMount) {
-      sidebarMount.innerHTML = renderSidebar(window.location.pathname);
-      initSidebar();
-      if (modal && window._profileModalOpenerId) {
-        window._profileModalOpener = document.getElementById(window._profileModalOpenerId) || window._profileModalOpener;
-      }
-    }
-  } catch(e) {}
-};
+/** The face in the menu, the profile window and the top bar. The top bar shows heroes only. */
+function showAvatar() {
+  const { markup, hero } = currentAvatar();
+  document.querySelectorAll('#profile-face, #profile-avatar-btn').forEach(spot => { spot.innerHTML = markup; });
+  const pill = document.getElementById('header-face');
+  if (pill) pill.innerHTML = hero ? markup : PERSON_ICON;
+}
 
 /**
  * Initializes the persistent outer layout scaffolding of Nexora OS

@@ -1,5 +1,6 @@
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { fuzzySearch } from '../utils/fuzzySearch.js';
+import { currentAvatar, PERSON_ICON } from '../utils/avatars.js';
 import { showToast } from './Toast.js';
 import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';
@@ -47,6 +48,7 @@ export function renderHeader(searchValue = '', activePath = '/') {
   const audioTitle = (typeof i18n !== 'undefined' && i18n.t('header.audio_title')) || 'Toggle Ambient Music';
   const onText = (typeof i18n !== 'undefined' && i18n.t('header.on')) || 'ON';
   const offText = (typeof i18n !== 'undefined' && i18n.t('header.off')) || 'OFF';
+  const face = currentAvatar();
   const lvlText = (typeof i18n !== 'undefined' && i18n.t('header.lvl')) || 'LVL';
   const menuAria = (typeof i18n !== 'undefined' && i18n.t('header.menu_aria')) || 'Open Vault & Menu';
   const quickCatsAria = (typeof i18n !== 'undefined' && i18n.t('header.quick_categories_aria')) || 'Quick Categories';
@@ -171,7 +173,7 @@ export function renderHeader(searchValue = '', activePath = '/') {
         </div>
 
         <button type="button" id="header-vault-btn" class="header-action-btn header-profile-btn" aria-label="${escapeAttribute(vaultTitle)}" aria-expanded="false" aria-controls="sidebar-node" title="${escapeAttribute(vaultTitle)}">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+          <span class="header-face" id="header-face" aria-hidden="true">${face.hero ? face.markup : PERSON_ICON}</span>
           <span class="vault-lvl-label">${escapeHtml(lvlText)} ${rank.level}</span>
         </button>
 

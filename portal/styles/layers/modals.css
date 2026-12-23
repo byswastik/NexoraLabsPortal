@@ -419,27 +419,102 @@
     margin-bottom: 8px;
   }
 
+  .profile-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-inline-end: 48px;
+  }
+
+  .profile-face {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 60px;
+    height: 60px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--accent-primary-soft);
+    color: var(--accent-ink);
+    box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent-primary);
+  }
+
+  .profile-face svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .avatar-hero {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
   .avatar-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
     gap: 10px;
+    justify-items: center;
   }
 
   .avatar-card {
-    padding: 12px;
-    border-radius: var(--radius-md);
-    border: var(--border-subtle);
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
     background: var(--bg-surface-alt);
     color: var(--text-medium);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    cursor: pointer;
+    transition: transform 140ms ease, box-shadow 140ms ease;
+  }
+
+  .avatar-card .avatar-hero {
+    border-radius: 50%;
+  }
+
+  .avatar-card:hover {
+    transform: scale(1.07);
   }
 
   .avatar-card.active {
-    border-color: var(--accent-primary);
-    background: var(--accent-primary-soft);
+    box-shadow: 0 0 0 3px var(--bg-surface), 0 0 0 5px var(--accent-primary);
     color: var(--accent-ink);
+  }
+
+  .avatar-card.is-locked .avatar-hero {
+    filter: grayscale(1) brightness(0.62);
+    opacity: 0.6;
+  }
+
+  .avatar-card.is-locked svg {
+    position: absolute;
+    bottom: -2px;
+    inset-inline-end: -2px;
+    width: 21px;
+    height: 21px;
+    padding: 4px;
+    border-radius: 50%;
+    background: var(--bg-surface);
+    color: var(--text-medium);
+  }
+
+  .avatar-note {
+    margin-top: 12px;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+
+  .avatar-note a {
+    display: inline-block;
+    padding: 2px 4px;
+    font-weight: 700;
+    color: var(--accent-primary);
   }
 
   .achievements-grid {

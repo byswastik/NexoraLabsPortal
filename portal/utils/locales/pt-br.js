@@ -1302,6 +1302,8 @@ export default {
     "picks_feed_link": "Feed de jogos escolhidos"
   },
   "profile": {
+    "heroes_note": "Ganhe uma medalha de bronze em um jogo e o herói dele vira seu avatar. Até agora, {have} de {total}.",
+    "hero_locked": "{game}: faça {score} pontos, o bronze, para usar este.",
     "backup_title": "Guarde seu progresso",
     "backup_body": "Suas pontuações, estrelas, emblemas e jogos salvos ficam só neste navegador. Salve tudo em um arquivo e abra em outro celular ou computador para continuar lá.",
     "backup_save": "Salvar em um arquivo",
@@ -1344,6 +1346,7 @@ export default {
     "maker_desc": "Publique um jogo seu"
   },
   "notices": {
+    "hero": "Bronze em {game}! O herói dele agora é um dos seus avatares.",
     "badge": "Novo emblema: {name}",
     "streak": "Dia {days} seguido: +{xp} XP",
     "shield_earned": "{days} dias seguidos. Você ganhou um escudo de sequência.",

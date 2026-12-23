@@ -1302,6 +1302,8 @@ export default {
     "picks_feed_link": "Flux de la sélection"
   },
   "profile": {
+    "heroes_note": "Gagne une médaille de bronze dans un jeu et son héros devient ton avatar. {have} sur {total} pour l’instant.",
+    "hero_locked": "{game} : marque {score} points, le bronze, pour porter celui-ci.",
     "backup_title": "Garde ta progression",
     "backup_body": "Tes scores, étoiles, badges et sauvegardes ne sont que dans ce navigateur. Enregistre-les dans un fichier et ouvre-le sur un autre téléphone ou ordinateur pour continuer là-bas.",
     "backup_save": "Enregistrer dans un fichier",
@@ -1344,6 +1346,7 @@ export default {
     "maker_desc": "Publie un jeu à toi"
   },
   "notices": {
+    "hero": "Bronze dans {game} ! Son héros fait maintenant partie de tes avatars.",
     "badge": "Nouveau badge : {name}",
     "streak": "Jour {days} de suite : +{xp} XP",
     "shield_earned": "{days} jours de suite. Tu gagnes un bouclier de série.",

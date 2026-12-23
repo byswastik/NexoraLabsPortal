@@ -1302,6 +1302,8 @@ export default {
     "picks_feed_link": "Feed mit ausgewählten Spielen"
   },
   "profile": {
+    "heroes_note": "Hol dir Bronze in einem Spiel und du kannst seinen Helden als Avatar tragen. Bisher {have} von {total}.",
+    "hero_locked": "{game}: Mit {score} Punkten für Bronze gehört dieser dir.",
     "backup_title": "Fortschritt mitnehmen",
     "backup_body": "Deine Punkte, Sterne, Abzeichen und Spielstände liegen nur in diesem Browser. Speichere sie in einer Datei und öffne sie auf einem anderen Handy oder Computer, um dort weiterzuspielen.",
     "backup_save": "In Datei speichern",
@@ -1344,6 +1346,7 @@ export default {
     "maker_desc": "Veröffentliche ein eigenes Spiel"
   },
   "notices": {
+    "hero": "Bronze in {game}! Der Held des Spiels ist jetzt einer deiner Avatare.",
     "badge": "Neues Abzeichen: {name}",
     "streak": "Tag {days} in Folge: +{xp} XP",
     "shield_earned": "{days} Tage in Folge. Du hast einen Serienschutz verdient.",

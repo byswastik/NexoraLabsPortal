@@ -217,6 +217,10 @@
   Cloudflare-CDN-Cache-Control: max-age=31536000, public
 
 # Tier 4: Unhashed Game Media, Modules & Models (Mutable + Edge SWR, CORS Safe for Sandboxed Iframes)
+/avatars/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Cloudflare-CDN-Cache-Control: max-age=86400, stale-while-revalidate=604800
+
 /thumbs/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
   Cloudflare-CDN-Cache-Control: max-age=3600, stale-while-revalidate=86400

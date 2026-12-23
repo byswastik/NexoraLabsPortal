@@ -1306,6 +1306,8 @@ export default {
     "picks_feed_link": "Picks feed"
   },
   "profile": {
+    "heroes_note": "Win a bronze medal in a game and its hero becomes yours to wear. {have} of {total} so far.",
+    "hero_locked": "{game}: score {score} for bronze to wear this one.",
     "backup_title": "Keep your progress",
     "backup_body": "Your scores, stars, badges and game saves live only in this browser. Save them to a file, and open that file on another phone or computer to carry on there.",
     "backup_save": "Save to a file",
@@ -1348,6 +1350,7 @@ export default {
     "maker_desc": "Publish a game of your own"
   },
   "notices": {
+    "hero": "Bronze in {game}! Its hero is now one of your avatars.",
     "badge": "New badge: {name}",
     "streak": "Day {days} in a row: +{xp} XP",
     "shield_earned": "{days} days in a row. You earned a streak shield.",

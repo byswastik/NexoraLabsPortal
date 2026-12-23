@@ -507,7 +507,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Route C: Isolated Thumbnails (/thumbs/*) with True Isolated LRU
-  if (url.pathname.startsWith('/thumbs/')) {
+  if (url.pathname.startsWith('/thumbs/') || url.pathname.startsWith('/avatars/')) {
     event.respondWith(
       (async () => {
         const cache = await caches.open(THUMBS_CACHE);

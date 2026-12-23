@@ -1302,6 +1302,8 @@ export default {
     "picks_feed_link": "Feed de juegos elegidos"
   },
   "profile": {
+    "heroes_note": "Gana una medalla de bronce en un juego y su héroe será tuyo como avatar. Llevas {have} de {total}.",
+    "hero_locked": "{game}: consigue {score} puntos, el bronce, para usarlo.",
     "backup_title": "Guarda tu progreso",
     "backup_body": "Tus puntuaciones, estrellas, insignias y partidas solo están en este navegador. Guárdalas en un archivo y ábrelo en otro móvil u ordenador para seguir allí.",
     "backup_save": "Guardar en un archivo",
@@ -1344,6 +1346,7 @@ export default {
     "maker_desc": "Publica un juego tuyo"
   },
   "notices": {
+    "hero": "¡Bronce en {game}! Su héroe ya es uno de tus avatares.",
     "badge": "Nueva insignia: {name}",
     "streak": "Día {days} seguido: +{xp} XP",
     "shield_earned": "{days} días seguidos. Ganaste un escudo de racha.",

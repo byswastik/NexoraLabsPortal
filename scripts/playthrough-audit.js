@@ -1284,6 +1284,17 @@ async function run() {
       const wide = await m.evaluate(() => document.querySelector('.profile-modal-box').scrollWidth - document.querySelector('.profile-modal-box').clientWidth);
       expect(wide <= 1, `the profile window is ${wide}px too narrow for what it holds`);
       await m.keyboard.press('Escape');
+      // A bronze medal hands over that game's hero, and wearing it shows in the top bar.
+      const before = await m.evaluate(() => localStorage.getItem('nexora_highscore_neon-chess'));
+      await m.evaluate(() => { localStorage.setItem('nexora_highscore_neon-chess', '900'); window.openProfileModal(); });
+      await m.click('.avatar-card[data-locked="water-sort"]');
+      expect(/1,500/.test(await m.locator('#avatar-note').innerText()), `a locked hero says "${await m.locator('#avatar-note').innerText()}"`);
+      await m.click('.avatar-card[data-hero="neon-chess"]');
+      await m.waitForTimeout(500);
+      await shot(m, 'phone-avatars');
+      expect(await m.locator('#header-face img[src="/avatars/neon-chess.webp"]').count() === 1, 'the chosen hero does not show in the top bar');
+      await m.evaluate((was) => { if (was === null) localStorage.removeItem('nexora_highscore_neon-chess'); else localStorage.setItem('nexora_highscore_neon-chess', was); }, before);
+      await m.keyboard.press('Escape');
       await m.waitForTimeout(400);
       // A player whose saved progress sits just under level 5, then one normal reward.
       await m.evaluate(() => {

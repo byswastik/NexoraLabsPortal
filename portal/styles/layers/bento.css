@@ -629,20 +629,6 @@
     transform: scale(0.97);
   }
 
-  .btn-subtle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 10px 18px;
-    border-radius: var(--radius-pill);
-    border: var(--border-subtle);
-    background: var(--bg-surface-alt);
-    color: var(--text-high);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
   .category-hero-card {
     padding: clamp(20px, 3vw, 28px);
     margin-bottom: 20px;

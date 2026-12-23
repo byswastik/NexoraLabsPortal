@@ -1,10 +1,9 @@
 /**
  * Nexora Sidebar Component
  * Renders logo branding, main site routing, and category indexes.
- * Upgraded with Neural Profile Card, dynamic SVG avatar arrays, and click event triggers.
+ * Also holds the player card: avatar, name, level, stars and best scores.
  */
 
-// Central dynamic inline SVG avatar assets
 import { XPManager } from '../utils/xpManager.js';
 import { QuestManager, questText } from '../utils/questManager.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
@@ -17,14 +16,7 @@ import { StarRoad } from '../utils/starRoad.js';
 import { clearProgress } from '../utils/progress.js';
 import { medalTargets } from '../utils/medalTargets.js';
 import { icon } from '../utils/icons.js';
-
-export const AVATAR_SVGS = [
-  // Gamepad, star, lightning bolt and a little ghost: plain shapes that read at 20px.
-  `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>`,
-  `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`,
-  `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>`,
-  `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M12 2a8 8 0 0 0-8 8v12l2.67-2 2.66 2L12 20l2.67 2 2.66-2L20 22V10a8 8 0 0 0-8-8zM9 12a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm6 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>`
-];
+import { currentAvatar } from '../utils/avatars.js';
 
 /** One line for the menu: how many stars are on the player's Star Road and its milestone. */
 function starRoadLine() {
@@ -94,10 +86,6 @@ export function renderSidebar(activePath = '/') {
   // 1. Fetch gamified profile stats from localStorage
   const profile = getUserProfile();
 
-  // Determine active avatar representation
-  const avatarIdx = profile.avatarIdx || 0;
-  const avatarSvg = AVATAR_SVGS[avatarIdx] || AVATAR_SVGS[0];
-
   const scores = scoresMarkup();
 
   return `
@@ -157,8 +145,8 @@ export function renderSidebar(activePath = '/') {
 
       <div class="profile-card" title="${escapeAttribute(i18n.t('sidebar.profile_card_title'))}">
         <div class="profile-card-header">
-          <button type="button" id="profile-avatar-btn" class="profile-avatar-wrapper" aria-label="${escapeAttribute(i18n.t('sidebar.switch_avatar_aria'))}" title="${escapeAttribute(i18n.t('sidebar.switch_avatar_aria'))}">
-            ${avatarSvg}
+          <button type="button" id="profile-avatar-btn" class="profile-avatar-wrapper" aria-haspopup="dialog" aria-label="${escapeAttribute(i18n.t('sidebar.switch_avatar_aria'))}" title="${escapeAttribute(i18n.t('sidebar.switch_avatar_aria'))}">
+            ${currentAvatar(profile).markup}
           </button>
           <div class="profile-info-column">
             <div class="profile-name-row">
@@ -421,30 +409,11 @@ export function initSidebar() {
     });
   }
 
-  // Tapping the avatar moves to the next one; the profile window shows them all.
-  const avatarWrapper = document.querySelector('.profile-avatar-wrapper');
-  if (avatarWrapper) {
-    avatarWrapper.title = i18n.t('sidebar.switch_avatar_aria');
-    avatarWrapper.addEventListener('click', (e) => {
-      e.stopPropagation();
-      let profile = {};
-      try {
-        profile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
-        if (!profile || typeof profile !== 'object') profile = {};
-      } catch (_) {
-        profile = {};
-      }
-      let nextIdx = ((profile.avatarIdx || 0) + 1) % AVATAR_SVGS.length;
-      profile.avatarIdx = nextIdx;
-      try {
-        localStorage.setItem('nexora_user_profile', JSON.stringify(profile));
-      } catch (_) {}
-      avatarWrapper.innerHTML = AVATAR_SVGS[nextIdx] || AVATAR_SVGS[0];
-      import('./Toast.js').then(module => {
-        module.showToast(i18n.t('sidebar.avatar_updated'));
-      });
-    });
-  }
+  // The avatar opens the profile window, where all of them are.
+  document.getElementById('profile-avatar-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    window.openProfileModal?.();
+  });
 
   // Dedicated button and non-interactive card surface click to open Profile Modal
   const profileModalBtn = document.getElementById('profile-open-modal-btn');

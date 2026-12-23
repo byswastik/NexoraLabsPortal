@@ -1300,6 +1300,8 @@ export default {
     "picks_feed_link": "Seçilenler akışı"
   },
   "profile": {
+    "heroes_note": "Bir oyunda bronz madalya kazan, kahramanı avatarın olsun. Şimdiye kadar {have}/{total}.",
+    "hero_locked": "{game}: bunu kullanmak için {score} puanla bronz kazan.",
     "backup_title": "İlerlemeni sakla",
     "backup_body": "Skorların, yıldızların, rozetlerin ve oyun kayıtların yalnızca bu tarayıcıda. Bir dosyaya kaydet, başka bir telefonda ya da bilgisayarda açıp oradan devam et.",
     "backup_save": "Dosyaya kaydet",
@@ -1342,6 +1344,7 @@ export default {
     "maker_desc": "Kendi oyununu yayınla"
   },
   "notices": {
+    "hero": "{game} oyununda bronz! Kahramanı artık avatarlarından biri.",
     "badge": "Yeni rozet: {name}",
     "streak": "Üst üste {days}. gün: +{xp} XP",
     "shield_earned": "Üst üste {days} gün. Bir seri kalkanı kazandın.",
