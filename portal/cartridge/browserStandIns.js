@@ -80,6 +80,58 @@ export const STAND_INS_SCRIPT = `<script>
   var local = makeStorage(${SAVE_SLOT}, keep);
   put(window, 'localStorage', local);
   put(window, 'sessionStorage', makeStorage({}, function () {}));
+
+  // What AI tools like to write and phones a few years old do not know yet. A game would stop there.
+  function lacks(target, name, value) { if (target && !(name in target)) put(target, name, value); }
+  [window.CanvasRenderingContext2D, window.Path2D].forEach(function (Kind) {
+    lacks(Kind && Kind.prototype, 'roundRect', function (x, y, w, h, r) {
+      var q = (typeof r === 'number' || !r || r.length === undefined ? [r] : [].slice.call(r)).map(function (v) { return typeof v === 'number' ? v : (v && v.x) || 0; });
+      var a = q[0], b = q.length > 1 ? q[1] : a, c = q.length > 2 ? q[2] : a, d = q.length > 3 ? q[3] : b;
+      if (w < 0) { x += w; w = -w; }
+      if (h < 0) { y += h; h = -h; }
+      var s = w && h ? Math.min(1, w / (a + b || 1e-9), w / (c + d || 1e-9), h / (a + d || 1e-9), h / (b + c || 1e-9)) : 0;
+      a *= s; b *= s; c *= s; d *= s;
+      this.moveTo(x + a, y);
+      this.lineTo(x + w - b, y); this.arcTo(x + w, y, x + w, y + b, b);
+      this.lineTo(x + w, y + h - c); this.arcTo(x + w, y + h, x + w - c, y + h, c);
+      this.lineTo(x + d, y + h); this.arcTo(x, y + h, x, y + h - d, d);
+      this.lineTo(x, y + a); this.arcTo(x, y, x + a, y, a);
+      this.closePath();
+    });
+  });
+  lacks(window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype, 'createConicGradient', function (from, x, y) {
+    return this.createLinearGradient(x, y - 50, x, y + 50);
+  });
+  lacks(window, 'OffscreenCanvas', function (w, h) {
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.convertToBlob = function (o) { return new Promise(function (ok) { c.toBlob(ok, o && o.type, o && o.quality); }); };
+    return c;
+  });
+  lacks(window, 'requestIdleCallback', function (go) {
+    return setTimeout(function () { go({ didTimeout: false, timeRemaining: function () { return 5; } }); }, 1);
+  });
+  lacks(window, 'cancelIdleCallback', function (id) { clearTimeout(id); });
+  var list = Array.prototype;
+  lacks(list, 'at', function (i) { i = Math.trunc(i) || 0; return this[i < 0 ? this.length + i : i]; });
+  lacks(list, 'findLast', function (f, t) { for (var i = this.length - 1; i >= 0; i--) if (f.call(t, this[i], i, this)) return this[i]; });
+  lacks(list, 'findLastIndex', function (f, t) { for (var i = this.length - 1; i >= 0; i--) if (f.call(t, this[i], i, this)) return i; return -1; });
+  lacks(list, 'toSorted', function (f) { return this.slice().sort(f); });
+  lacks(list, 'toReversed', function () { return this.slice().reverse(); });
+  lacks(list, 'toSpliced', function () { var a = this.slice(); a.splice.apply(a, arguments); return a; });
+  lacks(list, 'with', function (i, v) { var a = this.slice(); a[i < 0 ? a.length + i : i] = v; return a; });
+  lacks(Object, 'hasOwn', function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); });
+  lacks(Object, 'groupBy', function (all, f) {
+    var out = Object.create(null), i = 0;
+    Array.from(all).forEach(function (v) { var k = f(v, i++); (out[k] = out[k] || []).push(v); });
+    return out;
+  });
+  lacks(window.Promise, 'withResolvers', function () {
+    var out = {};
+    out.promise = new Promise(function (ok, no) { out.resolve = ok; out.reject = no; });
+    return out;
+  });
+
   var jar = {};
   try {
     Object.defineProperty(document, 'cookie', {

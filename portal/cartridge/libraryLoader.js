@@ -149,6 +149,37 @@ function namedImports(name, code) {
   });
 }
 
+const IMPORTED = '(\\bfrom\\s*|\\bimport\\s*\\(?\\s*)(["\'])([^"\'\\s]+)\\2';
+const IMPORT_MAP_PLACE = '<!--nexora-modules-->';
+const forScript = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
+
+/** Safari learned import maps with iOS 16.4; Chrome before 96 has them but cannot be asked. */
+function knowsImportMaps() {
+  const Script = globalThis.HTMLScriptElement;
+  if (!Script) return true;
+  return typeof Script.supports === 'function' ? Script.supports('importmap') : /Chrom/.test(navigator.userAgent);
+}
+
+/**
+ * The same for a browser without import maps: every library gets its address first, those it leans on
+ * before it, and each import then names the address itself, in the libraries and in the game.
+ */
+function withoutImportMap(html, sources) {
+  const order = [];
+  const visit = (name, above) => {
+    if (order.some(([n]) => n === name) || above.includes(name)) return;
+    for (const m of sources[name].matchAll(new RegExp(IMPORTED, 'g'))) if (sources[m[3]]) visit(m[3], [...above, name]);
+    order.push([name, sources[name]]);
+  };
+  Object.keys(sources).forEach((name) => visit(name, []));
+  const setUp = `<script>(function(){var m=Object.create(null);function fix(t){return t.replace(new RegExp(${forScript(IMPORTED)},'g'),function(all,before,q,name){return m[name]?before+q+m[name]+q:all})}`
+    + `${forScript(order)}.forEach(function(p){m[p[0]]=URL.createObjectURL(new Blob([fix(p[1])],{type:'application/javascript'}))});`
+    + `Object.defineProperty(window,'__nexoraModule',{value:function(a,t){document.write('<scr'+'ipt'+a+'>'+fix(t)+'</scr'+'ipt>')}})})();</script>`;
+  return html
+    .replace(/<script\b([^>]*\btype=["']module["'][^>]*)>([\s\S]*?)<\/script>/gi, (_all, attributes, code) => `<script>__nexoraModule(${forScript(attributes)},${forScript(code)})</script>`)
+    .replace(IMPORT_MAP_PLACE, () => setUp);
+}
+
 /**
  * Finds the modules a document imports, with everything those import, and has the frame turn them
  * into addresses of its own before the game's code runs.
@@ -179,10 +210,10 @@ export async function inlineModules(html, origin) {
   };
   await Promise.all([...wanted].map(take));
   if (!Object.keys(sources).length) return html;
+  if (!knowsImportMaps()) return withoutImportMap(html.replace(importMapTagRe, () => IMPORT_MAP_PLACE), sources);
 
   const links = Object.fromEntries(Object.entries(moduleAddresses(origin)).filter(([name]) => seen.has(name) && !sources[name]));
-  const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
-  const tag = `<script>(function(){var s=${json(sources)};var m=${json(links)};for(var k in s){if(Object.prototype.hasOwnProperty.call(s,k)){m[k]=URL.createObjectURL(new Blob([s[k]],{type:'application/javascript'}));}}document.write('<scr'+'ipt type="importmap">'+JSON.stringify({imports:m}).replace(/</g,'\\\\u003c')+'</scr'+'ipt>');})();</script>`;
+  const tag = `<script>(function(){var s=${forScript(sources)};var m=${forScript(links)};for(var k in s){if(Object.prototype.hasOwnProperty.call(s,k)){m[k]=URL.createObjectURL(new Blob([s[k]],{type:'application/javascript'}));}}document.write('<scr'+'ipt type="importmap">'+JSON.stringify({imports:m}).replace(/</g,'\\\\u003c')+'</scr'+'ipt>');})();</script>`;
   // A function, not a string: the library sources hold `$'` and `$&`, which a replacement string expands.
   return html.replace(importMapTagRe, () => tag);
 }

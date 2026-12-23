@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { zipped } from './lib/zip.js';
 import { leftOut, prepareGame, readFiles } from '../portal/creator/prepareGame.js';
 import { loadCompiler } from '../portal/creator/buildComponents.js';
@@ -259,6 +259,45 @@ await check('modules come with everything they import, and nothing else', async 
     globalThis.fetch = real;
   }
   for (const [name, m] of Object.entries(GAME_MODULES)) if (!m.same) assert.ok(fs.existsSync(path.join(root, 'public', m.esm || m.umd)), name);
+});
+
+await check('an older iPhone gets the same modules without an import map, and packs game files itself', async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => ({ ok: true, text: async () => fs.readFileSync(path.join(root, 'public', new URL(url).pathname), 'utf8') });
+  globalThis.HTMLScriptElement = { supports: () => false };
+  try {
+    const html = await inlineModules('<script type="importmap">{}</script><script type="module" id="g">import {EffectComposer} from "three/addons/postprocessing/EffectComposer.js"; import("three"); const s = "$& tone";</script>', 'https://x.example');
+    assert.ok(!/type="(?:importmap|module)"/.test(html));
+    const libraries = [];
+    let written = '';
+    const window = {};
+    const frame = vm.createContext({
+      window, document: { write: (t) => { written += t; } }, Blob: class { constructor([t]) { this.text = t; } },
+      URL: { createObjectURL: (b) => `blob:${libraries.push(b.text) - 1}` }
+    });
+    const [setUp, game] = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    vm.runInContext(setUp, frame);
+    frame.__nexoraModule = window.__nexoraModule;
+    vm.runInContext(game, frame);
+    assert.match(written, /^<script type="module" id="g">import \{EffectComposer\} from "blob:\d+"; import\("blob:\d+"\); const s = "\$& tone";<\/script>$/);
+    assert.ok(libraries.length > 4);
+    for (const code of libraries) assert.ok(!/\bfrom\s*["'](?:three|react)/.test(code.replace(/\/\*[\s\S]*?\*\//g, '')));
+  } finally {
+    globalThis.fetch = realFetch;
+    delete globalThis.HTMLScriptElement;
+  }
+
+  // The library that stands in for the browser's own packing speaks the same language
+  const { deflateSync, Inflate } = await import(pathToFileURL(path.join(root, 'public/vendor/three-addons/libs/fflate.module.js')).href);
+  const { packDeflate, unpackDeflate } = await import('../portal/utils/deflate.js');
+  const bytes = new TextEncoder().encode(PAGE.repeat(400));
+  const same = async (packed) => assert.deepEqual(Buffer.from(await unpackDeflate(packed, bytes.length)), Buffer.from(bytes));
+  await same(await packDeflate(bytes));
+  await same(deflateSync(bytes));
+  await assert.rejects(unpackDeflate(deflateSync(bytes), bytes.length - 1));
+  let out = 0;
+  new Inflate((part) => { out += part.length; }).push(await packDeflate(bytes), true);
+  assert.equal(out, bytes.length);
 });
 
 await check('fonts, icons and counters from other sites: ours, or gone', async () => {

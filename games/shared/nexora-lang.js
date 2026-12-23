@@ -11,6 +11,27 @@
   'use strict';
   const doc = global.document;
   if (!doc || global.NexoraLang) return;
+
+  // Every game loads this file first, so this is also where an iPhone before iOS 16 learns to draw a
+  // box with round corners: without it a game stops at the first one.
+  [global.CanvasRenderingContext2D, global.Path2D].forEach((Kind) => {
+    if (!Kind || !Kind.prototype || Kind.prototype.roundRect) return;
+    Kind.prototype.roundRect = function (x, y, w, h, r) {
+      var q = (typeof r === 'number' || !r || r.length === undefined ? [r] : [].slice.call(r)).map(function (v) { return typeof v === 'number' ? v : (v && v.x) || 0; });
+      var a = q[0], b = q.length > 1 ? q[1] : a, c = q.length > 2 ? q[2] : a, d = q.length > 3 ? q[3] : b;
+      if (w < 0) { x += w; w = -w; }
+      if (h < 0) { y += h; h = -h; }
+      var s = w && h ? Math.min(1, w / (a + b || 1e-9), w / (c + d || 1e-9), h / (a + d || 1e-9), h / (b + c || 1e-9)) : 0;
+      a *= s; b *= s; c *= s; d *= s;
+      this.moveTo(x + a, y);
+      this.lineTo(x + w - b, y); this.arcTo(x + w, y, x + w, y + b, b);
+      this.lineTo(x + w, y + h - c); this.arcTo(x + w, y + h, x + w - c, y + h, c);
+      this.lineTo(x + d, y + h); this.arcTo(x, y + h, x, y + h - d, d);
+      this.lineTo(x, y + a); this.arcTo(x, y, x + a, y, a);
+      this.closePath();
+    };
+  });
+
   const LANGS = ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
   const query = (global.location && global.location.search) || '';
   const m = /[?&]lang=([a-z-]{2,5})(?:&|$)/i.exec(query);

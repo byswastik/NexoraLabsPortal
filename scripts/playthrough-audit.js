@@ -63,7 +63,7 @@ async function step(name, fn) {
   const heard = noise.length;
   try {
     // A browser that never answers would eat the whole hour, and with it every later step's result
-    const limit = ENGINE === 'chromium' ? 10 : /^Every (game|page and window)/.test(name) ? 8 : 3;
+    const limit = ENGINE === 'chromium' ? 10 : /^Every (game|page and window)|^An iPhone/.test(name) ? 8 : 3;
     let bell;
     const note = await Promise.race([fn(), new Promise((_, no) => { bell = setTimeout(() => no(new Error(`no end after ${limit} minutes`)), limit * 60_000); })]).finally(() => clearTimeout(bell));
     results.push({ name, ok: true, note: note || '' });
@@ -2686,6 +2686,63 @@ document.addEventListener('fullscreenchange', tell); tell();
       found.forEach((l) => log(`  read: ${l}`));
       expect(found.length === 0, `${found.length} things to fix (listed above): ${found.slice(0, 3).join(' | ')}`);
       return 'all pages, two themes, phone and desktop';
+    });
+
+    // An iPhone 6s or 7 stops at iOS 15, and many are still in use. No such browser runs here, so this
+    // one is made to forget what it does not know: the page, our games and the made games' frame alike.
+    await step('An iPhone that stopped at iOS 15 plays our games and published ones, and can publish', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, hasTouch: true, ...(ENGINE === 'firefox' ? {} : { isMobile: true }), serviceWorkers: 'block' });
+      await ctx.addInitScript(() => {
+        const forget = (owner, ...names) => names.forEach((n) => { try { delete owner[n]; } catch (_) {} });
+        forget(window, 'CompressionStream', 'DecompressionStream', 'OffscreenCanvas', 'requestIdleCallback', 'cancelIdleCallback');
+        for (const Kind of ['CanvasRenderingContext2D', 'Path2D']) forget(window[Kind].prototype, 'roundRect', 'createConicGradient');
+        forget(Array.prototype, 'toSorted', 'toReversed', 'toSpliced', 'with');
+        forget(Object, 'groupBy');
+        forget(Promise, 'withResolvers');
+        forget(HTMLFormElement.prototype, 'requestSubmit');
+        forget(Document.prototype, 'startViewTransition');
+        forget(Navigator.prototype, 'userActivation');
+        forget(HTMLScriptElement, 'supports');
+        // Only its answer about import maps matters: with this one the site must do without them
+        HTMLScriptElement.supports = (kind) => kind === 'classic' || kind === 'module';
+      });
+      try {
+        const p = await ctx.newPage();
+        const wrong = [];
+        p.on('pageerror', (e) => wrong.push(String(e).slice(0, 160)));
+        for (const { id } of GAMES_DATABASE) {
+          await p.goto(`${ORIGIN}/game/${id}`, { waitUntil: 'domcontentloaded' });
+          await p.waitForFunction(() => document.getElementById('player-loading-overlay')?.classList.contains('hidden'), null, { timeout: 20000 });
+          const frame = p.frames().find((x) => x.url().includes(`/games/active/${id}/`));
+          expect(await frame.evaluate(() => typeof CompressionStream) === 'undefined', 'the browser still knows what it should have forgotten');
+          await frame.evaluate(() => [...document.querySelectorAll('button')].find((b) => /^play$/i.test(b.textContent.trim()) && b.getClientRects().length)?.click());
+          await p.waitForTimeout(1500);
+          if (id === 'neon-knight') await shot(p, 'old-iphone-game');
+          expect(!wrong.length, `${id}: ${wrong.join(' | ').slice(0, 400)}`);
+        }
+        await p.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
+        await p.frameLocator('#nexora-cartridge-frame').locator('canvas').first().waitFor({ timeout: 12000 });
+        await p.waitForTimeout(1500);
+        await shot(p, 'old-iphone-published-game');
+        const drawn = [];
+        await uploadGame(p, 'lights-react.tsx');
+        await p.frameLocator('#nexora-cartridge-frame').locator('button').first().waitFor({ timeout: 15000 });
+        drawn.push('React');
+        expect(await p.frameLocator('#nexora-cartridge-frame').locator('script[type="importmap"]').count() === 0, 'an import map was used');
+        await shot(p, 'old-iphone-react-game');
+        const id = await publish(p, { title: 'From an old phone', author: 'Playthrough', tool: 'claude', description: 'Sent without the packing of newer browsers.', listed: false });
+        expect(id, 'nothing was published');
+        if (ENGINE !== 'firefox') {
+          await uploadGame(p, 'three-cube.html');
+          await p.waitForTimeout(3500);
+          const frames = await p.frameLocator('#nexora-cartridge-frame').locator('body').evaluate(() => Number(document.body.dataset.frames || 0));
+          expect(frames > 2, `the 3D game drew ${frames} times: ${wrong.join(' | ').slice(0, 400)}`);
+          drawn.push(`3D (${frames} pictures)`);
+        }
+        return `all 16, a published one, ${drawn.join(', ')}`;
+      } finally {
+        await ctx.close().catch(() => {});
+      }
     });
 
     // An evening of play: from game to game without ever loading the page again. What a game leaves

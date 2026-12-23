@@ -9,6 +9,7 @@
  */
 
 import { friendlyError, friendlyStatusError } from '../utils/friendlyErrors.js';
+import { packDeflate, unpackDeflate } from '../utils/deflate.js';
 import { getOrCreateCreatorKey, peekCreatorKey, rememberCreatorId, getDeviceId } from './creatorIdentity.js';
 
 export const GAME_TOOLS = Object.freeze([
@@ -33,10 +34,6 @@ export function toolLabel(id) {
   return (GAME_TOOLS.find(t => t.id === id) || GAME_TOOLS[GAME_TOOLS.length - 1]).label;
 }
 
-export function canCompress() {
-  return typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
-}
-
 function bytesToBase64Url(bytes) {
   let bin = '';
   const step = 0x8000;
@@ -48,14 +45,7 @@ function bytesToBase64Url(bytes) {
 
 export async function compressHtml(html) {
   const utf8 = new TextEncoder().encode(String(html || ''));
-  const cs = new CompressionStream('deflate-raw');
-  const writer = cs.writable.getWriter();
-  const [buf] = await Promise.all([
-    new Response(cs.readable).arrayBuffer(),
-    writer.write(utf8),
-    writer.close()
-  ]);
-  const body = new Uint8Array(buf);
+  const body = await packDeflate(utf8);
   const out = new Uint8Array(4 + body.byteLength);
   out.set(MAGIC, 0);
   out.set(body, 4);
@@ -65,29 +55,7 @@ export async function compressHtml(html) {
 export async function decompressPayload(buffer, maxBytes = MAX_GAME_HTML_BYTES) {
   let bytes = new Uint8Array(buffer);
   if (bytes.byteLength > 4 && MAGIC.every((b, i) => bytes[i] === b)) bytes = bytes.subarray(4);
-  const ds = new DecompressionStream('deflate-raw');
-  const writer = ds.writable.getWriter();
-  writer.write(bytes).then(() => writer.close()).catch(() => {});
-  const reader = ds.readable.getReader();
-  const chunks = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      await reader.cancel().catch(() => {});
-      throw new Error('Game file is larger than allowed.');
-    }
-    chunks.push(value);
-  }
-  const all = new Uint8Array(total);
-  let offset = 0;
-  for (const c of chunks) {
-    all.set(c, offset);
-    offset += c.byteLength;
-  }
-  return new TextDecoder('utf-8').decode(all);
+  return new TextDecoder('utf-8').decode(await unpackDeflate(bytes, maxBytes));
 }
 
 /** Phones drop a request without a word when they change networks: silent this long, it is asked anew. */

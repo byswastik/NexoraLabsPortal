@@ -10,6 +10,7 @@
 
 import { friendlyError } from '../utils/friendlyErrors.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
+import { sendForm } from '../utils/sendForm.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { showToast } from './Toast.js';
 import { i18n } from '../utils/i18n.js';
@@ -536,7 +537,7 @@ export class CartridgeStudioModal {
     });
     this.element.addEventListener('paste', (e) => {
       if (e.target.id !== 'byog-paste-text' || e.target.value.trim()) return;
-      if ((e.clipboardData?.getData('text/plain') || '').length > 200) setTimeout(() => e.target.form.requestSubmit(), 0);
+      if ((e.clipboardData?.getData('text/plain') || '').length > 200) setTimeout(() => sendForm(e.target.form), 0);
     });
 
     this.element.addEventListener('keydown', (e) => {

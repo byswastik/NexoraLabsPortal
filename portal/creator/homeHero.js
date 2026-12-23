@@ -8,6 +8,7 @@
  */
 
 import { escapeHtml } from '../utils/escapeHtml.js';
+import { sendForm } from '../utils/sendForm.js';
 import { showToast } from '../components/Toast.js';
 import { announcer } from '../utils/a11y.js';
 import { saveCartridge } from '../cartridge/cartridgeVault.js';
@@ -170,7 +171,7 @@ export function initHomeHero(router) {
     const box = e.target;
     if (box?.id !== 'byog-hero-paste-text' || box.value.trim()) return;
     const text = e.clipboardData?.getData('text/plain') || '';
-    if (text.length > 200) setTimeout(() => pasteForm.requestSubmit(), 0);
+    if (text.length > 200) setTimeout(() => sendForm(pasteForm), 0);
   };
 
   // Accept drops anywhere on the hero, not just the box: people aim loosely.

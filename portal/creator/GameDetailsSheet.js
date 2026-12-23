@@ -14,7 +14,7 @@ import { friendlyError } from '../utils/friendlyErrors.js';
 import { newsFrom } from './makerNews.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
-import { GAME_TOOLS, publishGame, updateGame, deleteGame, MAX_GAME_HTML_BYTES, canCompress } from './gamesApi.js';
+import { GAME_TOOLS, publishGame, updateGame, deleteGame, MAX_GAME_HTML_BYTES } from './gamesApi.js';
 import { keepsBest } from './savedBest.js';
 import { getCreatorName, setCreatorName, buildKeyBackup } from './creatorIdentity.js';
 import { downloadText } from '../utils/download.js';
@@ -321,10 +321,6 @@ export class GameDetailsSheet {
     if (!fields.title) {
       this._status(pt('need_name'), 'error');
       this.element.querySelector('input[name="title"]')?.focus();
-      return;
-    }
-    if (!canCompress()) {
-      this._status(pt('old_browser'), 'error');
       return;
     }
     const html = this.mode === 'edit' ? this.replacementHtml : this.html;

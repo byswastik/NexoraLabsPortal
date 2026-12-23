@@ -1959,6 +1959,7 @@
     padding: 18px 16px;
     color: var(--text-primary);
     text-decoration: none;
+    background: var(--bg-surface);
     background: color-mix(in srgb, var(--accent-primary) 7%, var(--bg-surface));
   }
 
@@ -2024,6 +2025,7 @@
     inset-inline-end: 6px;
     padding: 1px 6px;
     border-radius: var(--radius-xs);
+    background: var(--bg-surface);
     background: color-mix(in srgb, var(--bg-surface) 82%, transparent);
   }
 
@@ -2053,6 +2055,7 @@
     padding: 10px 14px;
     margin: 0 0 8px;
     border-radius: var(--radius-sm);
+    background: var(--bg-surface);
     background: color-mix(in srgb, var(--accent-primary) 9%, var(--bg-surface));
     font-weight: 600;
   }

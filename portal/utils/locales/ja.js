@@ -901,7 +901,6 @@ export default {
     "my_game": "マイゲーム",
     "will_replace": "{name} で現在のバージョンを置き換えます。",
     "need_name": "ゲームに名前を付けてください。",
-    "old_browser": "このブラウザは古すぎてゲームを公開できません。最新の Chrome、Edge、Firefox、Safari をお試しください。",
     "too_big": "このゲームは 512 KB を超えています。画像を埋め込む代わりに図形を描くなど、AIに小さくしてもらってください。",
     "saving": "保存中…",
     "publishing": "公開中…",

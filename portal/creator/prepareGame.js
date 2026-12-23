@@ -5,6 +5,7 @@
  * built is done by buildGame.js, in the maker's own browser, and only then is it loaded.
  */
 
+import { unpackDeflate } from '../utils/deflate.js';
 import { BUILT, IGNORED } from './fileTypes.js';
 
 /** Something the maker can act on. `code` names a sentence in the `creator` texts. */
@@ -173,15 +174,11 @@ async function unzip(buffer, seen = []) {
 
 /** Unpacks one entry, and stops when it turns out larger than the archive said. */
 async function inflate(data, size) {
-  const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
-  const parts = [];
-  let length = 0;
-  for (let r = await reader.read(); !r.done; r = await reader.read()) {
-    length += r.value.length;
-    if (length > size) throw new GameProblem('bad_zip');
-    parts.push(r.value);
+  try {
+    return await unpackDeflate(data, size);
+  } catch (_) {
+    throw new GameProblem('bad_zip');
   }
-  return new Uint8Array(await new Blob(parts).arrayBuffer());
 }
 
 const wanted = (name) => CODE_FILE.test(name) || extension(name) in ASSET_TYPES;

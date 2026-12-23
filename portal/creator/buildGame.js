@@ -189,7 +189,7 @@ const HOOKS = ['useState', 'useEffect', 'useRef', 'useCallback', 'useMemo', 'use
 function completeComponent(code, single) {
   let out = code.replace(/^\s*(['"])use (?:client|strict)\1;?/, '');
   if (!/from\s*['"]react['"]|require\(\s*['"]react['"]/.test(out)) {
-    const free = HOOKS.filter((h) => new RegExp(`(?<![.\\w])${h}\\b`).test(out) && !new RegExp(`(?:const|let|var)\\s*\\{[^}]*\\b${h}\\b[^}]*\\}\\s*=\\s*React|function\\s+${h}\\b`).test(out));
+    const free = HOOKS.filter((h) => new RegExp(`(?:^|[^.\\w])${h}\\b`).test(out) && !new RegExp(`(?:const|let|var)\\s*\\{[^}]*\\b${h}\\b[^}]*\\}\\s*=\\s*React|function\\s+${h}\\b`).test(out));
     if (free.length || /\bReact\b/.test(out)) out = `import React${free.length ? `, { ${free.join(', ')} }` : ''} from 'react';${out}`;
   }
   if (single && !/\bexport\s+default\b|\bas\s+default\b|module\.exports/.test(out) && !mountsItself(out)) {

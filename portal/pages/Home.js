@@ -7,7 +7,7 @@
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { showToast } from '../components/Toast.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
-import { renderGameCard, initGameCards, thumbnailDecoder, VideoHoverController } from '../components/GameCard.js';
+import { renderGameCard, initGameCards, thumbnailDecoder, VideoHoverController, onFirstPicture } from '../components/GameCard.js';
 import { renderResumeTile } from '../components/ResumeTile.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { isSaved } from '../utils/offlineGames.js';
@@ -304,9 +304,7 @@ function createStageFilm(stage, slides) {
       v.setAttribute('playsinline', '');
       v.setAttribute('aria-hidden', 'true');
       // Shown once a picture has really been drawn: "playing" can come a moment before the first one
-      const reveal = () => v.classList.add('is-playing');
-      v.requestVideoFrameCallback?.(reveal);
-      v.addEventListener('timeupdate', reveal, { once: true });
+      onFirstPicture(v, () => v.classList.add('is-playing'));
       v.addEventListener('error', () => v.remove(), { once: true });
       v.src = `/trailers/${encodeURIComponent(id)}.webm`;
       img.after(v);

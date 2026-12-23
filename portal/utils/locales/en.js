@@ -907,7 +907,6 @@ export default {
     "my_game": "My game",
     "will_replace": "{name} will replace the current version.",
     "need_name": "Give your game a name.",
-    "old_browser": "This browser is too old to publish games. Try a current Chrome, Edge, Firefox or Safari.",
     "too_big": "This game is larger than 512 KB. Ask your AI to make it smaller, for example by drawing shapes instead of embedding images.",
     "saving": "Saving…",
     "publishing": "Publishing…",

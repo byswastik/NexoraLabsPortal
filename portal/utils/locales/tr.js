@@ -901,7 +901,6 @@ export default {
     "my_game": "Oyunum",
     "will_replace": "{name} mevcut sürümün yerini alacak.",
     "need_name": "Oyununa bir ad ver.",
-    "old_browser": "Bu tarayıcı oyun yayınlamak için çok eski. Güncel bir Chrome, Edge, Firefox ya da Safari dene.",
     "too_big": "Bu oyun 512 KB'tan büyük. Yapay zekândan küçültmesini iste, örneğin resim gömmek yerine şekil çizdirerek.",
     "saving": "Kaydediliyor…",
     "publishing": "Yayınlanıyor…",

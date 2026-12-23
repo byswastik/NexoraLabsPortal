@@ -165,6 +165,23 @@ export function renderGameCardMobile(game) {
 }
 
 /**
+ * Calls back once a picture of the clip is really on the screen. "playing" and even "timeupdate" can
+ * come before that on a slow computer, and the clip would cover its drawing with plain black.
+ */
+export function onFirstPicture(video, done) {
+  if (typeof video.requestVideoFrameCallback === 'function') {
+    video.requestVideoFrameCallback(done);
+    return;
+  }
+  const look = () => {
+    if (!(video.currentTime > 0)) return;
+    video.removeEventListener('timeupdate', look);
+    done();
+  };
+  video.addEventListener('timeupdate', look);
+}
+
+/**
  * Pooled O(1) Real Gameplay Video Hover Controller.
  * Replaces legacy procedural doodle canvas with real muted .webm clips on desktop hover.
  */
@@ -196,12 +213,6 @@ export const VideoHoverController = {
       vid.setAttribute('muted', '');
       vid.setAttribute('playsinline', '');
       vid.setAttribute('aria-hidden', 'true');
-
-      vid.addEventListener('playing', () => {
-        if (this.activeCard && vid.parentNode) {
-          vid.classList.add('is-playing');
-        }
-      });
 
       vid.addEventListener('error', () => {
         vid.classList.remove('is-playing');
@@ -251,6 +262,9 @@ export const VideoHoverController = {
         mediaBox.appendChild(vid);
       }
 
+      onFirstPicture(vid, () => {
+        if (this.activeCard === card && vid.parentNode === mediaBox) vid.classList.add('is-playing');
+      });
       const playPromise = vid.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(() => {

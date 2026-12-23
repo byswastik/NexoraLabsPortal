@@ -91,7 +91,7 @@ export async function drawnCard({ title, author, madeWith, seed = title }) {
     g.fillText([author, madeWith].filter(Boolean).join(' · '), 44, H - 56, W - 380);
     g.fillStyle = '#ffd166';
     g.beginPath();
-    g.roundRect(W - 292, H - 90, 248, 66, 33);
+    (g.roundRect || g.rect).call(g, W - 292, H - 90, 248, 66, 33);
     g.fill();
     g.fillStyle = '#11131a';
     g.beginPath();

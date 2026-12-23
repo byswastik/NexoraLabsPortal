@@ -14,6 +14,7 @@
  */
 
 import { normalizeCdnLibraries } from '../../shared/cdn-libraries.js';
+import { packDeflate, unpackDeflate } from '../utils/deflate.js';
 import { STAND_INS_SCRIPT } from './browserStandIns.js';
 import { inlineClassicLibraries, inlineFonts, inlineModules, moduleAddresses } from './libraryLoader.js';
 
@@ -58,15 +59,7 @@ function base64UrlToBytes(b64url) {
 }
 
 async function deflateBytes(inputBytes) {
-  if (typeof CompressionStream === 'function') {
-    const cs = new CompressionStream('deflate-raw');
-    const writer = cs.writable.getWriter();
-    writer.write(inputBytes);
-    writer.close();
-    const outBuf = await new Response(cs.readable).arrayBuffer();
-    return { codec: 'z', bytes: new Uint8Array(outBuf) };
-  }
-  return { codec: 'r', bytes: inputBytes };
+  return { codec: 'z', bytes: await packDeflate(inputBytes) };
 }
 
 async function inflateBytes(compressedBytes, codec = 'z', maxBytes = MAX_CARTRIDGE_BYTES) {
@@ -76,34 +69,7 @@ async function inflateBytes(compressedBytes, codec = 'z', maxBytes = MAX_CARTRID
     }
     return compressedBytes;
   }
-  if (typeof DecompressionStream !== 'function') {
-    throw new Error('DecompressionStream is not supported in this environment');
-  }
-  const ds = new DecompressionStream('deflate-raw');
-  const writer = ds.writable.getWriter();
-  writer.write(compressedBytes);
-  writer.close();
-
-  const reader = ds.readable.getReader();
-  const chunks = [];
-  let total = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      try { await reader.cancel(); } catch (_) {}
-      throw new Error('Decompressed cartridge exceeds 512 KB safety limit');
-    }
-    chunks.push(value);
-  }
-  const merged = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    merged.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return merged;
+  return unpackDeflate(compressedBytes, maxBytes);
 }
 
 /**
