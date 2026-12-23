@@ -547,6 +547,10 @@ export async function buildGame(files) {
   const pages = files.filter((f) => /\.html?$/i.test(f.name) && !/%sveltekit\./.test(f.text || '')).sort((a, b) => a.name.split('/').length - b.name.split('/').length || (/(^|\/)index\.html?$/i.test(b.name) ? 1 : 0) - (/(^|\/)index\.html?$/i.test(a.name) ? 1 : 0));
   if (pages.length) {
     project.home = dirOf(pages[0].name);
+    // A start page that hands over to game.html would leave its frame empty: one game is one page here
+    const code = files.filter((f) => /\.(?:html?|jsx?|mjs|tsx?)$/i.test(f.name)).map((f) => f.text).join('\n');
+    const next = pages.slice(1).map((f) => f.name.split('/').pop()).find((n) => n !== pages[0].name.split('/').pop() && new RegExp(`(?:href|location|assign|replace|open)\\b[^;\\n]{0,30}["'\`](?:\\.?/)?${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[?#][^"'\`]*)?["'\`]`, 'i').test(code));
+    if (next) throw new GameProblem('many_pages', { name: next });
     const made = await fromPage(project, pages[0]);
     const list = project.filesScript();
     if (list) made.html = /<head\b[^>]*>/i.test(made.html) ? made.html.replace(/<head\b[^>]*>/i, (all) => `${all}\n${list}`) : made.html.replace(/^(\s*(?:<!doctype[^>]*>)?\s*(?:<html\b[^>]*>)?)/i, (all) => `${all}\n${list}\n`);

@@ -490,4 +490,11 @@ await check('Vue and Svelte files become plain modules', async () => {
   assert.equal((await prepareGame({ text: PAGE })).html, PAGE);
 });
 
+await check('a start page that opens a second page is said to be one too many', async () => {
+  const page = (body) => `<!DOCTYPE html><html><head><title>T</title></head><body>${body}</body></html>`;
+  await assert.rejects(prepareGame({ files: [{ name: 'index.html', text: page('<button onclick="location.href=\'game.html?level=1\'">Play</button>') }, { name: 'game.html', text: page('<canvas></canvas>') }] }), (err) => err.code === 'many_pages' && err.params.name === 'game.html');
+  const { html } = await prepareGame({ files: [{ name: 'index.html', text: page('<canvas></canvas>') }, { name: 'docs/index.html', text: page('about') }, { name: 'old.html', text: page('old') }] });
+  assert.match(html, /<canvas>/);
+});
+
 console.log(`\n${passed} made-game checks passed.`);

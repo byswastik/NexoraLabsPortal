@@ -633,6 +633,7 @@ export default {
     "save_failed": "This browser could not save the game. Try again, or use a different browser.",
     "needs_library": "This game uses {name}, which does not run here. Ask your AI tool: “Make it without {name}.”",
     "other_language": "This is a game for {name}, which a browser cannot run. Ask your AI tool: “Make this game as one HTML file.”",
+    "many_pages": "This game goes on in a second page, {name}, and here a game is one page. Ask your AI tool: “Put everything in one HTML file.”",
     "needs_file": "The game asks for {name}, which is missing. Drop all its files at once, or its .zip.",
     "code_broken": "The code does not add up at line {line}. It may have been cut off: ask your AI tool for the complete file again.",
     "bad_zip": "This .zip could not be opened. Unpack it and drop the files.",

@@ -627,6 +627,7 @@ export default {
     "save_failed": "Bu tarayıcı oyunu kaydedemedi. Tekrar dene ya da başka bir tarayıcı kullan.",
     "needs_library": "Bu oyun burada çalışmayan {name} kullanıyor. Yapay zekâna şunu söyle: “{name} olmadan yap.”",
     "other_language": "Bu, {name} için yapılmış bir oyun ve tarayıcı onu çalıştıramaz. Yapay zekâ aracına şunu söyle: “Bu oyunu tek bir HTML dosyası olarak yap.”",
+    "many_pages": "Bu oyun ikinci bir sayfada, {name}, devam ediyor; burada ise bir oyun tek sayfadır. Yapay zekâ aracına şunu söyle: “Her şeyi tek bir HTML dosyasına koy.”",
     "needs_file": "Oyun {name} dosyasını istiyor ama o eksik. Bütün dosyaları birden ya da .zip dosyasını bırak.",
     "code_broken": "Kod {line}. satırda bozuluyor. Yarıda kesilmiş olabilir: yapay zekândan dosyanın tamamını yeniden iste.",
     "bad_zip": "Bu .zip açılamadı. Paketi aç ve dosyaları bırak.",
