@@ -4,12 +4,10 @@
  * - 7-Day Snooze Policy (Never permanently bans installation)
  * - Route Transition Re-checking (Presents prompt after exiting gameplay)
  * - Dedicated iOS Safari "Add to Home Screen" Instruction Sheet
- * - Full Keyboard Trap and Focus Management with Event Cleanup
- * - Backdrop Click Dismissal
+ * - A small corner card that leaves the page usable, closed with Escape, its cross or "Not now"
  * - Safe Legacy Dismissal Flag Auto-Migration
  */
 
-import { FocusTrap } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 
@@ -118,7 +116,7 @@ export function initPwaPrompt() {
 
 export function promptInstall() {
   if (deferredPrompt) {
-    showCustomPwaPrompt(true);
+    askBrowser(); // the player asked for it: no second question
   } else if (isIosSafari()) {
     showIosSafariSheet();
   }
@@ -168,105 +166,77 @@ function snoozePrompt(days = 7) {
   } catch (_) {}
 }
 
-export function showCustomPwaPrompt(force = false) {
-  if (!deferredPrompt && !force) return;
-  if (document.getElementById('pwa-install-modal')) return;
+const SHARE_ICON = '<svg class="pwa-ios-glyph" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9H6a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10a1 1 0 0 0-1-1h-2M12 15V3M8.5 6.5 12 3l3.5 3.5"/></svg>';
+const ADD_ICON = '<svg class="pwa-ios-glyph" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
+
+/**
+ * A small card in the corner. The page behind it stays usable and keeps the focus:
+ * an offer to install must never stand between a player and a game.
+ */
+function openCard(id, title, body, snoozeOnEscape) {
   isPromptActive = true;
-
-  const previousActiveElement = document.activeElement;
-  const modal = document.createElement('div');
-  modal.id = 'pwa-install-modal';
-  modal.className = 'profile-modal-overlay pwa-modal-overlay';
-  modal.setAttribute('role', 'dialog');
-  modal.setAttribute('aria-modal', 'true');
-  modal.setAttribute('aria-labelledby', 'pwa-prompt-title');
-
-  modal.innerHTML = `
-    <div class="profile-modal-box pwa-modal-box">
-      <button class="profile-modal-close" id="pwa-close-btn" aria-label="${escapeAttribute(i18n.t('pwa.close_aria'))}" title="${escapeAttribute(i18n.t('pwa.close_aria'))}">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-      </button>
-
-      <div class="pwa-icon-wrap">
-        <svg class="pwa-cloud-icon" viewBox="0 0 24 24" width="56" height="56">
-          <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/>
-        </svg>
-      </div>
-
-      <h2 id="pwa-prompt-title" class="pwa-prompt-title">${withMarkup('pwa.title', { brand: '<span class="pwa-brand-accent">NexoraPlay</span>' })}</h2>
-
-      <p class="pwa-prompt-desc">${escapeHtml(i18n.t('pwa.desc'))}</p>
-
-      <button type="button" id="pwa-install-btn" class="btn-cyber-3d pwa-install-btn">${escapeHtml(i18n.t('pwa.install'))}</button>
-
-      <button type="button" id="pwa-decline-btn" class="pwa-decline-btn">${escapeHtml(i18n.t('pwa.later'))}</button>
+  const card = document.createElement('section');
+  card.id = id;
+  card.className = 'pwa-card';
+  card.setAttribute('role', 'region');
+  card.setAttribute('aria-labelledby', `${id}-title`);
+  card.innerHTML = `
+    <button type="button" class="pwa-card-close" id="${id}-close" aria-label="${escapeAttribute(i18n.t('pwa.close_aria'))}">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+    <img class="pwa-card-icon" src="/assets/logos/icon-192.png" alt="" width="48" height="48">
+    <div class="pwa-card-text">
+      <h2 class="pwa-card-title" id="${id}-title">${title}</h2>
+      ${body}
     </div>
   `;
-
-  document.body.appendChild(modal);
-
-  let focusTrap = null;
-
-  const dismiss = (snoozeDays = 7) => {
-    if (focusTrap) {
-      focusTrap.deactivate({ restoreFocus: false });
-      focusTrap = null;
-    }
-    snoozePrompt(snoozeDays);
+  let open = true;
+  const onKey = (e) => { if (e.key === 'Escape') dismiss(snoozeOnEscape); };
+  const dismiss = (days = 0) => {
+    if (!open) return;
+    open = false;
     isPromptActive = false;
-    modal.classList.add('pwa-dismissing');
-    if (previousActiveElement && typeof previousActiveElement.focus === 'function') {
-      try { previousActiveElement.focus(); } catch (_) {}
-    }
-    setTimeout(() => {
-      if (document.body.contains(modal)) {
-        document.body.removeChild(modal);
-      }
-    }, 250);
+    document.removeEventListener('keydown', onKey);
+    if (days) snoozePrompt(days);
+    card.classList.add('pwa-dismissing');
+    setTimeout(() => card.remove(), 250);
   };
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(card);
+  document.getElementById(`${id}-close`)?.addEventListener('click', () => dismiss(snoozeOnEscape));
+  return dismiss;
+}
 
-  focusTrap = new FocusTrap(modal, {
-    initialFocus: () => document.getElementById('pwa-install-btn') || document.getElementById('pwa-close-btn') || modal,
-    onEscape: () => dismiss(3),
-    returnFocus: false,
-    isolateBackground: true
-  });
-  focusTrap.activate();
-
-  // Backdrop click dismisses
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) dismiss(3);
-  });
-
-  const closeBtn = document.getElementById('pwa-close-btn');
-  if (closeBtn) closeBtn.addEventListener('click', () => dismiss(3));
-
-  const installBtn = document.getElementById('pwa-install-btn');
-  const declineBtn = document.getElementById('pwa-decline-btn');
-  if (declineBtn) declineBtn.addEventListener('click', () => dismiss(7));
-
-  if (installBtn) installBtn.addEventListener('click', async () => {
-    if (!deferredPrompt) {
-      dismiss(1);
-      return;
+/** The browser's own install window, straight away. */
+async function askBrowser() {
+  const prompt = deferredPrompt;
+  if (!prompt) return '';
+  deferredPrompt = null;
+  let outcome = '';
+  try {
+    prompt.prompt();
+    ({ outcome } = await prompt.userChoice);
+    if (outcome === 'accepted') {
+      try { localStorage.setItem('nexora_pwa_installed', 'true'); } catch (_) {}
     }
-    modal.classList.add('hidden');
-    try {
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (import.meta.env?.DEV) {
-        console.log(`User response to the install prompt: ${outcome}`);
-      }
-      if (outcome === 'accepted') {
-        try { localStorage.setItem('nexora_pwa_installed', 'true'); } catch (_) {}
-      }
-      deferredPrompt = null;
-      window.dispatchEvent(new CustomEvent('nexora_pwa_installable'));
-      dismiss(outcome === 'accepted' ? 365 : 7);
-    } catch (_) {
-      deferredPrompt = null;
-      dismiss(1);
-    }
+  } catch (_) { /* the browser said no; it offers again when it wants to */ }
+  window.dispatchEvent(new CustomEvent('nexora_pwa_installable'));
+  return outcome;
+}
+
+export function showCustomPwaPrompt() {
+  if (!deferredPrompt || document.getElementById('pwa-install-modal')) return;
+  const dismiss = openCard('pwa-install-modal',
+    withMarkup('pwa.title', { brand: '<span class="pwa-brand-accent">NexoraPlay</span>' }),
+    `<p class="pwa-card-desc">${escapeHtml(i18n.t('pwa.desc'))}</p>
+      <div class="pwa-card-actions">
+        <button type="button" id="pwa-install-btn" class="btn-cyber pwa-install-btn">${escapeHtml(i18n.t('pwa.install'))}</button>
+        <button type="button" id="pwa-decline-btn" class="pwa-decline-btn">${escapeHtml(i18n.t('pwa.later'))}</button>
+      </div>`, 3);
+  document.getElementById('pwa-decline-btn')?.addEventListener('click', () => dismiss(7));
+  document.getElementById('pwa-install-btn')?.addEventListener('click', async () => {
+    const outcome = await askBrowser();
+    dismiss(outcome === 'accepted' ? 365 : 7);
   });
 }
 
@@ -275,59 +245,13 @@ export function showIosSafariSheet() {
   try {
     localStorage.setItem('nexora_ios_sheet_shown', 'true');
   } catch (_) {}
-
-  const previousActiveElement = document.activeElement;
-  const sheet = document.createElement('div');
-  sheet.id = 'ios-pwa-sheet';
-  sheet.className = 'profile-modal-overlay pwa-modal-overlay';
-  sheet.setAttribute('role', 'dialog');
-  sheet.setAttribute('aria-modal', 'true');
-
-  sheet.innerHTML = `
-    <div class="profile-modal-box pwa-ios-box">
-      <h3 class="pwa-ios-title">${escapeHtml(i18n.t('pwa.ios_title'))}</h3>
-      <p class="pwa-ios-desc">${escapeHtml(i18n.t('pwa.ios_desc'))}</p>
-      <ol class="pwa-ios-steps">
-        <li>${withMarkup('pwa.ios_step1', { share: `<strong>${escapeHtml(i18n.t('pwa.ios_share'))}</strong> <span class="pwa-ios-glyph" aria-hidden="true">⎋</span>` })}</li>
-        <li>${withMarkup('pwa.ios_step2', { add: `<strong>${escapeHtml(i18n.t('pwa.ios_add'))}</strong> <span class="pwa-ios-glyph" aria-hidden="true">⊞</span>` })}</li>
+  const dismiss = openCard('ios-pwa-sheet', escapeHtml(i18n.t('pwa.ios_title')),
+    `<ol class="pwa-ios-steps">
+        <li>${withMarkup('pwa.ios_step1', { share: `<strong>${escapeHtml(i18n.t('pwa.ios_share'))}</strong> ${SHARE_ICON}` })}</li>
+        <li>${withMarkup('pwa.ios_step2', { add: `<strong>${escapeHtml(i18n.t('pwa.ios_add'))}</strong> ${ADD_ICON}` })}</li>
       </ol>
-      <button type="button" class="btn-cyber-3d pwa-ios-close-btn" id="ios-sheet-close">${escapeHtml(i18n.t('pwa.ios_ok'))}</button>
-    </div>
-  `;
-
-  document.body.appendChild(sheet);
-
-  let iosFocusTrap = null;
-
-  const dismissIos = () => {
-    if (iosFocusTrap) {
-      iosFocusTrap.deactivate({ restoreFocus: false });
-      iosFocusTrap = null;
-    }
-    sheet.classList.add('pwa-dismissing');
-    if (previousActiveElement && typeof previousActiveElement.focus === 'function') {
-      try { previousActiveElement.focus(); } catch (_) {}
-    }
-    setTimeout(() => {
-      if (document.body.contains(sheet)) sheet.remove();
-    }, 250);
-  };
-
-  iosFocusTrap = new FocusTrap(sheet, {
-    initialFocus: () => document.getElementById('ios-sheet-close') || sheet,
-    onEscape: () => dismissIos(),
-    returnFocus: false,
-    isolateBackground: true
-  });
-  iosFocusTrap.activate();
-
-  // Backdrop click dismisses
-  sheet.addEventListener('click', (e) => {
-    if (e.target === sheet) dismissIos();
-  });
-
-  const closeBtn = document.getElementById('ios-sheet-close');
-  if (closeBtn) {
-    closeBtn.addEventListener('click', dismissIos);
-  }
+      <div class="pwa-card-actions">
+        <button type="button" class="btn-cyber pwa-ios-close-btn" id="ios-sheet-close">${escapeHtml(i18n.t('pwa.ios_ok'))}</button>
+      </div>`, 0);
+  document.getElementById('ios-sheet-close')?.addEventListener('click', () => dismiss());
 }

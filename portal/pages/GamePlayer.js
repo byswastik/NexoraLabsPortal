@@ -234,6 +234,12 @@ export class GamePlayerView {
   }
 
   /** Keys and touch in one line, for the "how do you play" answer. */
+  /** Questions and answers under the game; the page's search data says exactly the same. */
+  _faq() {
+    const words = { title: this.game.title, cat: i18n.t(`common.categories.${String(this.game.category || '').toLowerCase()}`), controls: this._faqControls() };
+    return [1, 2, 3, 4].map((n) => [i18n.t(`seo.faq_q${n}`, words), String(i18n.t(`seo.faq_a${n}`, words)).replace(/\.{2,}/g, '.')]);
+  }
+
   _faqControls() {
     const local = this._localControls();
     const own = this.game.controls || {};
@@ -916,18 +922,11 @@ export class GamePlayerView {
         <section class="glass-panel game-faq-section" aria-label="${escapeAttribute(i18n.t('seo.faq_heading'))}">
           <h2 class="player-section-heading">${escapeHtml(i18n.t('seo.faq_heading'))}</h2>
           <div class="faq-list">
+            ${this._faq().map(([q, a]) => `
             <div class="faq-item">
-              <h3>${escapeHtml(i18n.t('seo.faq_q1', { title: this.game.title }))}</h3>
-              <p>${escapeHtml(String(i18n.t('seo.faq_a1', { title: this.game.title, cat: i18n.t(`common.categories.${String(this.game.category || '').toLowerCase()}`), controls: this._faqControls() })).replace(/\.{2,}/g, '.'))}</p>
-            </div>
-            <div class="faq-item">
-              <h3>${escapeHtml(i18n.t('seo.faq_q2', { title: this.game.title }))}</h3>
-              <p>${escapeHtml(i18n.t('seo.faq_a2', { title: this.game.title }))}</p>
-            </div>
-            <div class="faq-item">
-              <h3>${escapeHtml(i18n.t('seo.faq_q3', { title: this.game.title }))}</h3>
-              <p>${escapeHtml(i18n.t('seo.faq_a3', { title: this.game.title }))}</p>
-            </div>
+              <h3>${escapeHtml(q)}</h3>
+              <p>${escapeHtml(a)}</p>
+            </div>`).join('')}
           </div>
         </section>
 
@@ -1047,7 +1046,7 @@ export class GamePlayerView {
       i18n.t('seo.game_title', { title: this.game.title, site: 'NexoraPlay' }),
       i18n.t('seo.game_desc', { title: this.game.title, site: 'NexoraPlay', desc: this._gameLine() }),
       linkPicture(this.game),
-      generateGameSchema(this.game)
+      generateGameSchema(this.game, this._faq())
     );
 
     this.iframeElement = document.getElementById('nexora-game-frame');

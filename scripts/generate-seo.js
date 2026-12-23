@@ -563,14 +563,6 @@ function getLocalizedSchema(schema, loc, canonical, localizedGame = null) {
       } else if (node['@type'] === 'FAQPage') {
         node['@id'] = `${canonical}#faq`;
         node.inLanguage = loc;
-        if (localizedGame && Array.isArray(node.mainEntity) && node.mainEntity.length >= 3) {
-          node.mainEntity[0].name = localizedGame.q1;
-          node.mainEntity[0].acceptedAnswer.text = localizedGame.a1;
-          node.mainEntity[1].name = localizedGame.q2;
-          node.mainEntity[1].acceptedAnswer.text = localizedGame.a2;
-          node.mainEntity[2].name = localizedGame.q3;
-          node.mainEntity[2].acceptedAnswer.text = localizedGame.a3;
-        }
       } else if (node['@type'] === 'BreadcrumbList') {
         node['@id'] = `${canonical}#breadcrumb`;
         if (Array.isArray(node.itemListElement) && node.itemListElement.length > 0) {
@@ -907,7 +899,6 @@ async function generatePreRenderedRoutes() {
       .filter(g => g.category === game.category && g.id !== game.id)
       .slice(0, 4);
 
-    const baseSchema = generateGameSchema(game);
     const controlsText = (game.controls && (game.controls.summary || game.controls.touch)) || (typeof game.controls === 'string' ? game.controls : 'Touchscreen taps or keyboard arrows/WASD');
 
     LOCALES.forEach(loc => {
@@ -932,18 +923,15 @@ async function generatePreRenderedRoutes() {
       const desc = i18n.t('seo.game_desc', { title: game.title, site: SITE_CONFIG.name, desc: gameLine });
       const image = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${linkPicture(game)}`;
 
-      const q1 = i18n.t('seo.faq_q1', { title: game.title });
-      const a1 = i18n.t('seo.faq_a1', { title: game.title, cat: catName, controls: localControlsText.replace(/[.。]+$/, '') });
-      const q2 = i18n.t('seo.faq_q2', { title: game.title });
-      const a2 = i18n.t('seo.faq_a2', { title: game.title });
-      const q3 = i18n.t('seo.faq_q3', { title: game.title });
-      const a3 = i18n.t('seo.faq_a3', { title: game.title });
+      const faq = [1, 2, 3, 4].map((n) => [
+        i18n.t(`seo.faq_q${n}`, { title: game.title }),
+        i18n.t(`seo.faq_a${n}`, { title: game.title, cat: catName, controls: localControlsText.replace(/[.。]+$/, '') })
+      ]);
 
-      const schema = getLocalizedSchema(baseSchema, loc, canonical, {
+      const schema = getLocalizedSchema(generateGameSchema(game, faq), loc, canonical, {
         desc,
         catName,
-        catUrl: `${domain}${catLinkPrefix}/${game.category}`,
-        q1, a1, q2, a2, q3, a3
+        catUrl: `${domain}${catLinkPrefix}/${game.category}`
       });
 
       // Same shape as the player's frame (portal/pages/GamePlayer.js), so nothing moves when it takes over.
@@ -1018,18 +1006,11 @@ async function generatePreRenderedRoutes() {
           <!-- Visible FAQ Section Matching Schema.org FAQPage (DEF-12-02) -->
           <section class="game-faq-section prerender-surface prerender-faq-card">
             <h2>${escapeHtml(i18n.t('seo.faq_heading'))}</h2>
+            ${faq.map(([q, a]) => `
             <div class="faq-item prerender-faq-item">
-              <h3>${escapeHtml(q1)}</h3>
-              <p>${escapeHtml(a1)}</p>
-            </div>
-            <div class="faq-item prerender-faq-item">
-              <h3>${escapeHtml(q2)}</h3>
-              <p>${escapeHtml(a2)}</p>
-            </div>
-            <div class="faq-item prerender-faq-item">
-              <h3>${escapeHtml(q3)}</h3>
-              <p>${escapeHtml(a3)}</p>
-            </div>
+              <h3>${escapeHtml(q)}</h3>
+              <p>${escapeHtml(a)}</p>
+            </div>`).join('')}
           </section>
 
           <section aria-label="Related Games" class="prerender-related-section">

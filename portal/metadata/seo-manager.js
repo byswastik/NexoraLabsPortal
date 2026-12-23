@@ -125,14 +125,13 @@ export function updatePageSEO(title, description, image = null, schemaData = nul
  * Generates structured JSON-LD VideoGame/SoftwareApplication schema for active game pages.
  * No aggregateRating: there is no shared rating to report, and a made-up one is against the rules.
  */
-export function generateGameSchema(game) {
+export function generateGameSchema(game, faq = []) {
   if (!game) return null;
   const descriptionText = `Play ${game.title} for free instantly on NexoraPlay. ${game.description || 'A high-performance HTML5 browser game with instant play and no downloads.'}`;
   const imageUrl = game.thumbnail.startsWith('http') ? game.thumbnail : `${SITE_CONFIG.url}${game.thumbnail}`;
   const pictureUrl = `${SITE_CONFIG.url}${linkPicture(game)}`;
   const isMultiplayer = Array.isArray(game.tags) && game.tags.some(t => t.toLowerCase() === '2-player');
 
-  const controlsText = (game.controls && (game.controls.summary || game.controls.touch)) || (typeof game.controls === 'string' ? game.controls : 'Touchscreen taps or keyboard arrows/WASD');
 
   const gameNode = {
     "@type": ["SoftwareApplication", "WebApplication", "VideoGame"],
@@ -180,32 +179,12 @@ export function generateGameSchema(game) {
   const faqNode = {
     "@type": "FAQPage",
     "@id": `${SITE_CONFIG.url}/game/${game.id}#faq`,
-    "mainEntity": [
-      {
-        "@type": "Question",
-        "name": `How do you play ${game.title} online?`,
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": `${game.title} is an instant-play ${game.category} game playable for free in any modern web browser. Controls: ${controlsText}.`
-        }
-      },
-      {
-        "@type": "Question",
-        "name": `Is ${game.title} free to play without download?`,
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": `Yes, ${game.title} is 100% free with zero downloads, installs, or registration required.`
-        }
-      },
-      {
-        "@type": "Question",
-        "name": `Can I play ${game.title} offline on school Chromebook or mobile?`,
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": `Yes! ${game.title} is fully cached by NexoraPlay's Offline Vault PWA for seamless offline classroom and travel play.`
-        }
-      }
-    ]
+    // The same words as the questions on the page, in the page's language
+    "mainEntity": faq.map(([name, text]) => ({
+      "@type": "Question",
+      "name": name,
+      "acceptedAnswer": { "@type": "Answer", "text": text }
+    }))
   };
 
   return {
@@ -221,7 +200,7 @@ export function generateGameSchema(game) {
           { "@type": "ListItem", "position": 3, "name": game.title, "item": `${SITE_CONFIG.url}/game/${game.id}` }
         ]
       },
-      faqNode
+      ...(faq.length ? [faqNode] : [])
     ]
   };
 }

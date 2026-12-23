@@ -642,6 +642,39 @@ async function run() {
       return said[0];
     });
 
+    await step('The install offer waits for the third visit and leaves the page usable', async () => {
+      const visit = async (options, visits, name) => {
+        const ctx = await browser.newContext(options);
+        await ctx.addInitScript((n) => { try { if (!localStorage.getItem('nexora_session_count')) localStorage.setItem('nexora_session_count', String(n)); } catch (_) {} }, visits - 1);
+        const p = await ctx.newPage();
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await p.evaluate(() => {
+          const e = new Event('beforeinstallprompt', { cancelable: true });
+          e.prompt = () => { window.__asked = true; };
+          e.userChoice = Promise.resolve({ outcome: 'accepted' });
+          window.dispatchEvent(e);
+        });
+        await p.waitForTimeout(1600);
+        const card = await p.$('.pwa-card');
+        if (card && name) await shot(p, name);
+        return { ctx, p, card };
+      };
+      const first = await visit({ viewport: { width: 1280, height: 800 } }, 1);
+      expect(!first.card, 'a first visitor is asked to install');
+      await first.ctx.close();
+      const third = await visit({ viewport: { width: 1280, height: 800 } }, 3, 'install-offer');
+      expect(third.card, 'no offer on the third visit');
+      expect(await third.p.evaluate(() => { const a = document.querySelector('#home-game-grid a.game-card-link') || document.querySelector('a.game-card-link'); a.scrollIntoView({ block: 'center' }); const r = a.getBoundingClientRect(); return a.contains(document.elementFromPoint(r.left + 40, r.top + r.height / 2)); }), 'the offer covers the games');
+      await third.p.click('#pwa-install-btn');
+      await third.p.waitForTimeout(500);
+      expect(await third.p.evaluate(() => window.__asked && !document.querySelector('.pwa-card')), 'Install does not ask the browser');
+      await third.ctx.close();
+      const ios = await visit({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' }, 3, 'install-offer-phone');
+      expect(ios.card, 'no offer on an iPhone');
+      await ios.ctx.close();
+      return 'first visit quiet, third visit a small card';
+    });
+
     await step('A like on a built-in game is a real vote, and can be taken back', async () => {
       const count = () => page.locator('#ctrl-like-count').textContent();
       await page.goto(`${ORIGIN}/game/water-sort`, { waitUntil: 'networkidle' });
