@@ -329,16 +329,17 @@ export function publicGame(row) {
     hasPrompt: row.has_prompt !== undefined ? Number(row.has_prompt) === 1 : Boolean(row.prompt),
     pickedAt: row.picked_at ? Number(row.picked_at) : null,
     pickNote: row.picked_at ? (row.pick_note || '') : '',
+    remixable: Number(row.remixable) === 1,
     url: `/g/${row.id}`
   };
 }
 
 export const PUBLIC_GAME_COLUMNS =
-  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version, jam, picked_at, pick_note, '
+  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version, jam, picked_at, pick_note, remixable, '
   + "(COALESCE(prompt, '') <> '') AS has_prompt";
 
 /** Columns for reading one game: the public ones plus the maker's shared prompt. */
-export const SINGLE_GAME_COLUMNS = `${PUBLIC_GAME_COLUMNS}, prompt`;
+export const SINGLE_GAME_COLUMNS = `${PUBLIC_GAME_COLUMNS}, prompt, remix_of`;
 
 export function gameCacheUrls(origin, id) {
   const e = encodeURIComponent(id);

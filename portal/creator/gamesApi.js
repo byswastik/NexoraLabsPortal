@@ -121,13 +121,14 @@ const enc = encodeURIComponent;
 
 /* ---------------------------------------------------------------- reading */
 
-export function listGames({ sort = 'new', tool = '', page = 1, q: search = '', prompts = false, picked = false } = {}) {
+export function listGames({ sort = 'new', tool = '', page = 1, q: search = '', prompts = false, picked = false, remixable = false } = {}) {
   const q = new URLSearchParams();
   q.set('sort', sort === 'popular' ? 'popular' : 'new');
   if (tool) q.set('tool', tool);
   if (search) q.set('q', String(search).slice(0, 48));
   if (prompts) q.set('prompts', '1');
   if (picked) q.set('picked', '1');
+  if (remixable) q.set('remix', '1');
   if (page > 1) q.set('page', String(page));
   return request(`/api/games?${q.toString()}`);
 }
@@ -163,7 +164,7 @@ export function getCreator(creatorId) {
 
 /* ---------------------------------------------------------------- creator actions */
 
-export async function publishGame({ html, title, author, tool, description, prompt, hasScores, requestListing, enterJam, cover, card }) {
+export async function publishGame({ html, title, author, tool, description, prompt, hasScores, requestListing, enterJam, remixable, remixOf, cover, card }) {
   const { payload } = await compressHtml(html);
   const res = await request('/api/games', {
     method: 'POST',
@@ -178,6 +179,8 @@ export async function publishGame({ html, title, author, tool, description, prom
       hasScores: Boolean(hasScores),
       requestListing: Boolean(requestListing),
       enterJam: Boolean(enterJam),
+      remixable: Boolean(remixable),
+      ...(remixOf ? { remixOf } : {}),
       ...(typeof cover === 'string' && cover ? { cover } : {}),
       ...(typeof card === 'string' && card ? { card } : {})
     }
@@ -190,7 +193,7 @@ export async function updateGame(id, changes = {}) {
   const key = peekCreatorKey();
   if (!key) return { ok: false, status: 401, error: friendlyError('', 'no_key') };
   const body = { creatorKey: key };
-  for (const field of ['title', 'author', 'tool', 'description', 'prompt', 'hasScores', 'requestListing', 'enterJam']) {
+  for (const field of ['title', 'author', 'tool', 'description', 'prompt', 'hasScores', 'requestListing', 'enterJam', 'remixable']) {
     if (changes[field] !== undefined) body[field] = changes[field];
   }
   if (typeof changes.cover === 'string' && changes.cover) body.cover = changes.cover;

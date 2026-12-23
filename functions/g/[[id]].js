@@ -31,7 +31,7 @@ export async function onRequestGet(context) {
   if (!db) return notFoundShell(context, 'Games are not available on this server yet.');
 
   const row = await db
-    .prepare('SELECT id, title, author, tool, description, prompt, picked_at, pick_note, creator_id, visibility, status, plays, likes, created_at, updated_at, cover_version FROM games WHERE id = ?')
+    .prepare('SELECT id, title, author, tool, description, prompt, picked_at, pick_note, creator_id, visibility, status, plays, likes, created_at, updated_at, cover_version, remix_of FROM games WHERE id = ?')
     .bind(id)
     .first();
   if (!row || row.status !== 'active') return notFoundShell(context, 'This game was deleted or never existed.');
@@ -65,6 +65,10 @@ export async function onRequestGet(context) {
     }
   }
 
+  const from = row.remix_of
+    ? await db.prepare("SELECT id, title, author FROM games WHERE id = ? AND visibility = 'listed' AND status = 'active'").bind(row.remix_of).first().catch(() => null)
+    : null;
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'VideoGame',
@@ -80,6 +84,7 @@ export async function onRequestGet(context) {
     operatingSystem: 'Any',
     isAccessibleForFree: true,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    ...(from ? { isBasedOn: `${origin}/g/${from.id}` } : {}),
     dateCreated: new Date(Number(row.created_at) || Date.now()).toISOString(),
     dateModified: new Date(Number(row.updated_at) || Date.now()).toISOString(),
     keywords: `AI game, made with ${tool}, ${tool} game, HTML5 game, free online game`,
@@ -97,6 +102,7 @@ export async function onRequestGet(context) {
       <p>A free browser game by <a href="/u/${e(row.creator_id)}">${e(row.author)}</a>, made with ${e(tool)}.</p>
       ${row.picked_at && row.pick_note ? `<p><strong>Picked by Nexora:</strong> ${e(row.pick_note)}</p>` : ''}
       ${row.description ? `<p>${e(row.description)}</p>` : ''}
+      ${from ? `<p>Remix of <a href="/g/${e(from.id)}">${e(from.title)}</a> by ${e(from.author)}.</p>` : ''}
       ${row.prompt ? `<h2>How it was made</h2><p>The prompt ${e(row.author)} gave ${e(tool)}:</p><pre>${e(row.prompt)}</pre>` : ''}
       <p><a href="/g/${e(id)}">Play ${e(row.title)}</a> · ${countOf(row.plays, 'play')} · ${countOf(row.likes, 'like')}</p>
       ${more.length ? `<h2>More games made with ${e(tool)}</h2><ul>${more.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> by ${e(g.author)}</li>`).join('')}</ul>` : ''}

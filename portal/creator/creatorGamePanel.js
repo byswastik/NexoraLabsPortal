@@ -61,11 +61,21 @@ export function renderCreatorPanel(game, { challenge = null } = {}) {
             ${dateText ? `<span class="creator-panel-date">${escapeHtml(pt('published_on', { date: dateText }))}</span>` : ''}
             ${Number(game.plays) > 0 ? `<span class="creator-panel-plays">${escapeHtml(pt('plays', { count: Number(game.plays), n: formatCount(game.plays) }))}</span>` : ''}
           </div>
+          ${game.remixOf ? `
+            <p class="creator-panel-from"><a href="/g/${escapeAttribute(encodeURIComponent(game.remixOf.id))}" data-link>${escapeHtml(i18n.t('remix.of', { title: game.remixOf.title, name: game.remixOf.author }))}</a></p>
+          ` : ''}
           ${game.pickedAt && game.pickNote ? `
             <p class="creator-panel-pick"><strong>${escapeHtml(pt('picked_by'))}</strong> <bdi dir="auto">${escapeHtml(game.pickNote)}</bdi></p>
           ` : ''}
           ${game.description ? `<p class="creator-panel-desc" dir="auto">${escapeHtml(game.description)}</p>` : ''}
           ${game.prompt ? renderPromptBlock(game) : ''}
+          ${game.remixable ? `
+            <div class="creator-remix">
+              <strong class="creator-remix-title">${escapeHtml(i18n.t('remix.make_title'))}</strong>
+              <p class="creator-remix-body">${escapeHtml(i18n.t('remix.make_body', { name: game.author }))}</p>
+              <button type="button" class="btn-cyber-outline" data-remix>${escapeHtml(i18n.t('remix.btn'))}</button>
+            </div>
+          ` : ''}
           ${game.visibility !== 'listed' ? `
             <p class="creator-panel-note">${game.visibility === 'pending'
               ? escapeHtml(pt('panel_pending'))

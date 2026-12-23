@@ -8,8 +8,36 @@ import { chromium, firefox, webkit } from '@playwright/test';
 const ENGINES = { chromium, firefox, webkit };
 export const ENGINE = ENGINES[process.env.BROWSER] ? process.env.BROWSER : 'chromium';
 
+/** A page that never falls quiet says what it was still busy with. */
+function tellWhatKeepsItBusy(context) {
+  context.on('page', (page) => {
+    const open = new Map();
+    const last = [];
+    const name = (r) => `${r.method()} ${r.url().replace(/^https?:\/\/[^/]+/, '').slice(0, 90)}`;
+    page.on('request', (r) => { open.set(r, Date.now()); last.push([name(r), Date.now()]); if (last.length > 6) last.shift(); });
+    for (const end of ['requestfinished', 'requestfailed']) page.on(end, (r) => open.delete(r));
+    const go = page.goto.bind(page);
+    page.goto = (url, options) => go(url, options).catch((err) => {
+      if (/Timeout/.test(String(err?.message))) {
+        const ago = (t) => `${((Date.now() - t) / 1000).toFixed(1)} s ago`;
+        err.message += ` | still open: ${[...open].map(([r, t]) => `${name(r)} (${ago(t)})`).join(', ') || 'nothing'} | last asked: ${last.map(([n, t]) => `${n} (${ago(t)})`).join(', ')}`;
+      }
+      throw err;
+    });
+  });
+}
+
 export async function launchBrowser() {
-  if (ENGINE === 'chromium') return chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  if (ENGINE === 'chromium') {
+    const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+    const plain = browser.newContext.bind(browser);
+    browser.newContext = async (options) => {
+      const context = await plain(options);
+      tellWhatKeepsItBusy(context);
+      return context;
+    };
+    return browser;
+  }
   // Playwright's Firefox loses track of a page now and then when it sends a Cross-Origin-Opener-Policy, as
   // ours do (microsoft/playwright#42731). Without a graphics card it has no 3D graphics either.
   const firefoxUserPrefs = { 'browser.tabs.remote.useCrossOriginOpenerPolicy': false };
@@ -22,6 +50,7 @@ export async function launchBrowser() {
       ...(isMobile && ENGINE === 'webkit' ? { isMobile } : {}),
       ...(serviceWorkers ? { serviceWorkers } : {})
     });
+    tellWhatKeepsItBusy(context);
     // Only Chromium lets a test read the clipboard: remember what the page itself managed to copy.
     if (permissions?.some((p) => p.startsWith('clipboard'))) {
       await context.addInitScript(() => {

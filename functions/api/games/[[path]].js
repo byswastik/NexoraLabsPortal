@@ -248,7 +248,32 @@ function readMeta(parsed, existing = null) {
       ? cleanText(parsed.description, 280, '')
       : (existing?.description || ''),
     hasScores: parsed.hasScores !== undefined ? (parsed.hasScores === true ? 1 : 0) : Number(existing?.has_scores || 0),
-    prompt: parsed.prompt !== undefined ? cleanPrompt(parsed.prompt) : (existing?.prompt || '')
+    prompt: parsed.prompt !== undefined ? cleanPrompt(parsed.prompt) : (existing?.prompt || ''),
+    remixable: parsed.remixable !== undefined ? (parsed.remixable === true ? 1 : 0) : Number(existing?.remixable || 0)
+  };
+}
+
+/** The game a new one began from, or null: only a game whose maker lets others remix it, or the maker's own. */
+async function remixSource(db, id, creatorId) {
+  if (typeof id !== 'string' || !GAME_ID_RE.test(id)) return null;
+  const row = await db.prepare("SELECT id, creator_id, remixable FROM games WHERE id = ? AND status = 'active'").bind(id).first();
+  return row && (Number(row.remixable) === 1 || row.creator_id === creatorId) ? row.id : null;
+}
+
+/**
+ * Where a game came from and what came of it. Only gallery games are named: a game that just its
+ * link opens stays between the people who have the link.
+ */
+async function family(db, row) {
+  const seen = "visibility = 'listed' AND status = 'active'";
+  const from = row.remix_of
+    ? await db.prepare(`SELECT id, title, author FROM games WHERE id = ? AND ${seen}`).bind(row.remix_of).first()
+    : null;
+  const made = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE remix_of = ? AND ${seen} ORDER BY likes DESC, listed_at DESC LIMIT 6`).bind(row.id).all();
+  return {
+    isRemix: Boolean(row.remix_of),
+    remixOf: from ? { id: from.id, title: from.title, author: from.author } : null,
+    remixes: (made?.results || []).map(publicGame)
   };
 }
 
@@ -292,6 +317,7 @@ async function handleGallery(context) {
     .slice(0, 48);
   const withPrompt = url.searchParams.get('prompts') === '1';
   const picked = url.searchParams.get('picked') === '1';
+  const remixable = url.searchParams.get('remix') === '1';
   const jamRaw = url.searchParams.get('jam');
   const jam = jamRaw ? jamById(jamRaw) : null;
   if (jamRaw && !jam) return jsonResponse({ error: 'No such weekly theme.' }, 404);
@@ -299,7 +325,7 @@ async function handleGallery(context) {
 
   // Searches, theme pages and the shared-prompt filter are not edge cached: entries change while a week runs and the
   // purge list would grow every week. They are cheap indexed reads capped at one page.
-  const uncached = Boolean(q || jam || withPrompt);
+  const uncached = Boolean(q || jam || withPrompt || remixable);
   const cached = uncached ? null : await matchEdgeCache(env, cacheKey);
   if (cached) {
     return forBrowser(cached, { 'X-Cache': 'HIT' });
@@ -325,6 +351,7 @@ async function handleGallery(context) {
   }
   if (withPrompt) clauses.push("COALESCE(prompt, '') <> ''");
   if (picked) clauses.push('picked_at IS NOT NULL');
+  if (remixable) clauses.push('remixable = 1');
   if (q) {
     clauses.push('(title LIKE ? OR author LIKE ? OR description LIKE ? OR prompt LIKE ?)');
     filterBinds.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
@@ -349,6 +376,7 @@ async function handleGallery(context) {
     q: q || null,
     jam: jam ? jam.id : null,
     prompts: withPrompt,
+    remixable,
     picked,
     page,
     hasMore: rows.length > PAGE_SIZE,
@@ -408,20 +436,22 @@ async function handlePublish(context) {
   // gallery games. It joins the week running now; that never changes later.
   const jamId = parsed.enterJam === true && visibility !== 'unlisted' ? (currentJam(now)?.id || null) : null;
 
+  const remixOf = await remixSource(db, parsed.remixOf, identity.creatorId).catch(() => null);
+
   let id = '';
   for (let attempt = 0; attempt < 4; attempt++) {
     const candidate = randomId(GAME_ID_LENGTH);
     try {
       const res = await db
         .prepare(
-          'INSERT OR IGNORE INTO games (id, title, author, tool, description, creator_id, creator_key_hash, payload, byte_size, stored_bytes, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, jam, prompt) ' +
-          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, 0, 1, ?, ?, ?, ?, ?)"
+          'INSERT OR IGNORE INTO games (id, title, author, tool, description, creator_id, creator_key_hash, payload, byte_size, stored_bytes, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, jam, prompt, remixable, remix_of) ' +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, 0, 1, ?, ?, ?, ?, ?, ?, ?)"
         )
         .bind(
           candidate, meta.title, meta.author, meta.tool, meta.description,
           identity.creatorId, identity.keyHash, file.stored, file.byteSize, file.stored.byteLength,
           file.buildHash, meta.hasScores, visibility, now, now, visibility === 'listed' ? now : null, jamId,
-          meta.prompt || null
+          meta.prompt || null, meta.remixable, remixOf
         )
         .run();
       if (Number(res?.meta?.changes || 0) > 0) {
@@ -438,6 +468,7 @@ async function handlePublish(context) {
   if (visibility === 'listed') {
     const origin = new URL(req.url).origin;
     await purgeEdgeCacheUrls(env, [...galleryCacheUrls(origin), `${origin}/api/creators/${encodeURIComponent(identity.creatorId)}`]);
+    if (remixOf) await purgeEdgeCacheUrls(env, Object.values(gameCacheUrls(origin, remixOf)));
   }
 
   const row = await db.prepare(`SELECT ${SINGLE_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
@@ -481,7 +512,7 @@ async function handleGetGame(context, id) {
   }
   const row = await db.prepare(`SELECT ${SINGLE_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
   if (!row || row.status !== 'active') return jsonResponse({ error: 'Game not found.' }, 404);
-  const body = { ok: true, game: publicGame(row) };
+  const body = { ok: true, game: { ...publicGame(row), ...(await family(db, row)) } };
   const cc = `public, max-age=${GAME_META_CACHE_SECONDS}, s-maxage=${GAME_META_CACHE_SECONDS}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cc }));
   return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY, 'X-Cache': 'MISS' });
@@ -592,23 +623,23 @@ async function handleUpdate(context, id) {
       if (file.error) return file.error;
       await db
         .prepare(
-          'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, ' +
+          'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, remixable = ?, ' +
           'payload = ?, byte_size = ?, stored_bytes = ?, build_hash = ?, ' +
           'version = CASE WHEN build_hash = ? THEN version ELSE version + 1 END, ' +
           // A pick was for the game a moderator played: a new file needs a new look.
           'picked_at = CASE WHEN build_hash = ? AND ? = 1 THEN picked_at ELSE NULL END, ' +
           'pick_note = CASE WHEN build_hash = ? AND ? = 1 THEN pick_note ELSE NULL END, updated_at = ? WHERE id = ?'
         )
-        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, meta.prompt || null,
+        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, meta.prompt || null, meta.remixable,
           file.stored, file.byteSize, file.stored.byteLength, file.buildHash, file.buildHash, file.buildHash, keepPick, file.buildHash, keepPick, now, id)
         .run();
     } else {
       await db
         .prepare(
-          'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, ' +
+          'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, remixable = ?, ' +
           'picked_at = CASE WHEN ? = 1 THEN picked_at ELSE NULL END, pick_note = CASE WHEN ? = 1 THEN pick_note ELSE NULL END, updated_at = ? WHERE id = ?'
         )
-        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, meta.prompt || null, keepPick, keepPick, now, id)
+        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, meta.prompt || null, meta.remixable, keepPick, keepPick, now, id)
         .run();
     }
   } catch (_) {

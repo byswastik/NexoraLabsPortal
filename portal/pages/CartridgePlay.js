@@ -91,6 +91,7 @@ const ICONS = {
   restart: ICON('M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z'),
   flag: ICON('M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z'),
   plus: ICON('M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'),
+  remix: ICON('M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z'),
   star: ICON('M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'),
   close: ICON('M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'),
   fullscreen: ICON('M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z')
@@ -343,6 +344,11 @@ export class CartridgePlayView {
                   <span class="control-btn-count" id="cartridge-like-count">${Number(game.likes) > 0 ? escapeHtml(formatCount(game.likes)) : ''}</span>
                 </button>
               ` : ''}
+              ${game?.remixable ? `
+                <button type="button" id="cartridge-remix-btn" class="control-btn" data-remix>
+                  ${ICONS.remix}<span>${escapeHtml(i18n.t('remix.btn'))}</span>
+                </button>
+              ` : ''}
               ${game && !isOwner ? `
                 <button type="button" id="cartridge-keep-btn" class="control-btn control-btn--icon control-btn--keep" aria-pressed="${isGameSaved(game.id) ? 'true' : 'false'}" title="${escapeAttribute(cp('keep'))}">
                   ${ICONS.star}<span class="sr-only">${escapeHtml(cp('keep'))}</span>
@@ -415,6 +421,13 @@ export class CartridgePlayView {
               <p class="player-sheet-body">${escapeHtml(cp('nudge_body'))}</p>
             </div>
             <button type="button" class="btn-cyber" id="cartridge-publish-nudge-btn">${escapeHtml(cp('nudge_btn'))}</button>
+          </section>
+        ` : ''}
+
+        ${game?.remixes?.length ? `
+          <section class="glass-panel related-section-card" aria-labelledby="cartridge-remixes-heading">
+            <h2 class="player-section-heading" id="cartridge-remixes-heading">${escapeHtml(i18n.t('remix.list'))}</h2>
+            <div class="cartridge-more-grid" id="cartridge-remixes-grid">${renderCreatorGrid(game.remixes)}</div>
           </section>
         ` : ''}
 
@@ -1023,6 +1036,18 @@ export class CartridgePlayView {
     if (!(getCreatorId() && getCreatorId() === game.creatorId)) rememberPlayedGame(game);
     mountSponsorSlot(document.getElementById('cartridge-sponsor-slot'), 'game-below');
     this._loadMoreFromMaker(game).then(skip => this._loadMoreFromTool(game, skip));
+    document.querySelectorAll('[data-remix]').forEach((btn) => btn.addEventListener('click', async () => {
+      const { RemixSheet } = await import('../creator/RemixSheet.js');
+      new RemixSheet().open({
+        game,
+        html: this.cartridge.html,
+        onReady: (id) => {
+          const to = `/cartridge/${encodeURIComponent(id)}`;
+          if (this.router?.navigateTo) this.router.navigateTo(to);
+          else window.location.href = to;
+        }
+      });
+    }));
     const promptCopy = document.getElementById('creator-prompt-copy');
     if (promptCopy && game.prompt) {
       promptCopy.addEventListener('click', async () => {
@@ -1250,6 +1275,7 @@ export class CartridgePlayView {
         html: this.cartridge.html,
         title: this.cartridge.title,
         tool: this.cartridge.tool,
+        remixOf: this.cartridge.remixOf || null,
         cover: this._latestCover || ''
       });
       if (!result || result.action !== 'published' || !result.game) return;

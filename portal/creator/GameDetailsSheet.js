@@ -61,10 +61,11 @@ export class GameDetailsSheet {
     this._busy = false;
   }
 
-  open({ mode = 'publish', html = '', title = '', tool = '', game = null, cover = '' } = {}) {
+  open({ mode = 'publish', html = '', title = '', tool = '', game = null, cover = '', remixOf = null } = {}) {
     this.mode = mode;
     this.html = html;
     this.game = game;
+    this.remixOf = remixOf;
     this.madeWith = GAME_TOOLS.some((t) => t.id === tool) ? tool : '';
     // A frame captured from the running game, used as the gallery and link-preview picture.
     this.cover = typeof cover === 'string' && cover.startsWith('data:image/') ? cover : '';
@@ -104,6 +105,7 @@ export class GameDetailsSheet {
         </div>
         ${isEdit ? '' : `
           <p class="creator-sheet-lede">${escapeHtml(pt('lede'))}</p>
+          ${this.remixOf ? `<p class="creator-sheet-fineprint">${escapeHtml(i18n.t('remix.of', { title: this.remixOf.title, name: this.remixOf.author }))}</p>` : ''}
         `}
         ${this._coverToSend() ? `
           <figure class="creator-sheet-cover">
@@ -158,6 +160,14 @@ export class GameDetailsSheet {
           <span>
             <strong>${escapeHtml(pt('listing_title'))}</strong>
             <span class="creator-check-sub">${escapeHtml(pt('listing_sub'))}${isEdit && listingNote ? ` ${escapeHtml(pt('right_now', { note: listingNote }))}` : ''}</span>
+          </span>
+        </label>
+
+        <label class="creator-check">
+          <input type="checkbox" name="remixable" ${(isEdit ? g.remixable : this.remixOf) ? 'checked' : ''}>
+          <span>
+            <strong>${escapeHtml(i18n.t('remix.allow_title'))}</strong>
+            <span class="creator-check-sub">${escapeHtml(i18n.t('remix.allow_sub'))}</span>
           </span>
         </label>
 
@@ -284,6 +294,7 @@ export class GameDetailsSheet {
       ...promptField(form, data),
       hasScores: data.get('hasScores') === 'on',
       requestListing: data.get('requestListing') === 'on',
+      remixable: data.get('remixable') === 'on',
       ...(form.querySelector('input[name="enterJam"]') ? { enterJam: data.get('enterJam') === 'on' } : {})
     };
   }
@@ -337,7 +348,7 @@ export class GameDetailsSheet {
 
     this._setBusy(true, pt('publishing'));
     const cover = this._coverToSend();
-    const res = await publishGame({ html, ...fields, cover, card: cover ? '' : await this._card(fields) });
+    const res = await publishGame({ html, ...fields, remixOf: this.remixOf?.id, cover, card: cover ? '' : await this._card(fields) });
     this._setBusy(false, pt('publish'));
     if (!res.ok) {
       this._status(res.error, 'error');

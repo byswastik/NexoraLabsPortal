@@ -919,6 +919,32 @@ await check('picks: a moderator picks listed games with a reason; a new file or 
   assert.equal(back.json.game.pickedAt, null);
 });
 
+await check('remixes: only where the maker allows it, named on both games, and never one that is link only', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const open = (await publish({ title: 'Cave Run', author: 'Ada', requestListing: true, remixable: true })).json.game;
+  const shut = (await publish({ title: 'Keep Off', requestListing: true })).json.game;
+  assert.deepEqual([open.remixable, shut.remixable], [true, false]);
+  const child = (await publish({ title: 'Cave Run in Space', creatorKey: KEY_B, requestListing: true, remixOf: open.id })).json.game;
+  const cheeky = (await publish({ title: 'Took It Anyway', creatorKey: KEY_B, requestListing: true, remixOf: shut.id })).json.game;
+  const odd = (await publish({ title: 'Odd', creatorKey: KEY_B, remixOf: "x' OR 1=1" })).json.game;
+  const own = (await publish({ title: 'Keep Off 2', remixOf: shut.id })).json.game;
+  const read = async (id) => { env.EDGE_CACHE = createEdgeCache(); return (await call('GET', [id])).json.game; }; // a page is kept for a minute
+  assert.deepEqual((await read(child.id)).remixOf, { id: open.id, title: 'Cave Run', author: 'Ada' });
+  assert.deepEqual([(await read(cheeky.id)).isRemix, (await read(odd.id)).isRemix, (await read(own.id)).remixOf.title], [false, false, 'Keep Off']);
+  const parent = await read(open.id);
+  assert.deepEqual([parent.isRemix, parent.remixes.map((g) => g.title)], [false, ['Cave Run in Space']]);
+  // A remix that only its link opens is not named to everybody, and an unlisted original neither
+  await publish({ title: 'Quiet Remix', creatorKey: KEY_B, remixOf: open.id });
+  assert.equal((await read(open.id)).remixes.length, 1);
+  await call('PUT', [open.id], { creatorKey: KEY_A, requestListing: false, remixable: false }, { ip: nextIp() });
+  const orphan = await read(child.id);
+  assert.deepEqual([orphan.isRemix, orphan.remixOf], [true, null]);
+  assert.equal((await read(open.id)).remixable, false);
+  await call('PUT', [shut.id], { creatorKey: KEY_A, remixable: true }, { ip: nextIp() });
+  const list = await call('GET', [], undefined, { query: '?remix=1' });
+  assert.deepEqual(list.json.games.map((g) => g.title), ['Keep Off']);
+});
+
 await check('weekly themes: the schedule is pure date math and never shows a future week', async () => {
   assert.equal(currentJam(JAM_EPOCH - 1), null, 'nothing before the first week');
   const first = currentJam(JAM_EPOCH + 1000);

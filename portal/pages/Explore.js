@@ -66,6 +66,7 @@ export class ExploreView {
     const tool = String(params?.tool || q.get('tool') || '').toLowerCase();
     this.tool = GAME_TOOLS.some(t => t.id === tool) ? tool : '';
     this.prompts = q.get('prompts') === '1';
+    this.remixable = q.get('remix') === '1';
     this.page = 1;
     this.games = [];
     this.hasMore = false;
@@ -99,6 +100,7 @@ export class ExploreView {
               `).join('')}
             </div>
             <button type="button" class="creator-filter-chip creator-prompt-filter" id="explore-prompts" aria-pressed="${this.prompts ? 'true' : 'false'}">${escapeHtml(ct('filter_prompts'))}</button>
+            <button type="button" class="creator-filter-chip creator-prompt-filter" id="explore-remix" aria-pressed="${this.remixable ? 'true' : 'false'}">${escapeHtml(i18n.t('remix.filter'))}</button>
           </div>
           <div class="creator-tool-filter" role="radiogroup" aria-label="${escapeAttribute(ct('made_with'))}">
             <button type="button" class="creator-filter-chip" role="radio" data-tool="" aria-checked="${this.tool ? 'false' : 'true'}">${escapeHtml(ct('all_tools'))}</button>
@@ -155,6 +157,10 @@ export class ExploreView {
         this.prompts = !this.prompts;
         this._syncControls();
         this._reload();
+      } else if (e.target.closest('#explore-remix')) {
+        this.remixable = !this.remixable;
+        this._syncControls();
+        this._reload();
       } else if (sortBtn) {
         this.sort = sortBtn.dataset.sort;
         this.sortChosen = true;
@@ -182,9 +188,11 @@ export class ExploreView {
     document.querySelectorAll('[data-sort]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.sort === this.sort)));
     document.querySelectorAll('.creator-filter-chip[data-tool]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.tool === this.tool)));
     document.getElementById('explore-prompts')?.setAttribute('aria-pressed', String(this.prompts));
+    document.getElementById('explore-remix')?.setAttribute('aria-pressed', String(this.remixable));
     const q = new URLSearchParams();
     if (this.sort !== 'picks') q.set('sort', this.sort);
     if (this.prompts) q.set('prompts', '1');
+    if (this.remixable) q.set('remix', '1');
     const qs = q.toString();
     const path = this.tool ? `/made-with/${this.tool}` : '/explore';
     try {
@@ -201,14 +209,14 @@ export class ExploreView {
     const token = (this._loadToken = (this._loadToken || 0) + 1);
     const btn = document.getElementById('explore-more-btn');
     if (btn) btn.disabled = true;
-    let res = await listGames({ sort: this.sort === 'picks' ? 'new' : this.sort, tool: this.tool, page, prompts: this.prompts, picked: this.sort === 'picks' });
+    let res = await listGames({ sort: this.sort === 'picks' ? 'new' : this.sort, tool: this.tool, page, prompts: this.prompts, remixable: this.remixable, picked: this.sort === 'picks' });
     if (token !== this._loadToken) return;
     if (this.sort === 'picks' && !this.sortChosen && page === 1 && res.ok && !(res.games || []).length) {
       // Nothing picked yet (here, or for this tool): show the newest games rather than an empty page.
       this.sort = 'new';
       this._syncControls();
       this._syncHeading();
-      res = await listGames({ sort: 'new', tool: this.tool, page, prompts: this.prompts });
+      res = await listGames({ sort: 'new', tool: this.tool, page, prompts: this.prompts, remixable: this.remixable });
     }
     if (token !== this._loadToken) return;
     if (btn) btn.disabled = false;
@@ -230,7 +238,7 @@ export class ExploreView {
     if (this.games.length === 0) {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel">
-          <h2 class="player-section-subhead">${escapeHtml(ct(this.sort === 'picks' ? 'picks_empty' : (this.prompts ? 'prompts_empty' : (this.tool ? 'tool_empty' : 'gallery_empty'))))}</h2>
+          <h2 class="player-section-subhead">${escapeHtml(this.remixable ? i18n.t('remix.filter_empty') : ct(this.sort === 'picks' ? 'picks_empty' : (this.prompts ? 'prompts_empty' : (this.tool ? 'tool_empty' : 'gallery_empty'))))}</h2>
           <p class="player-sheet-body">${escapeHtml(ct('gallery_empty_desc'))}</p>
           <a href="/" data-link class="btn-cyber">${escapeHtml(ct('add_your_game'))}</a>
         </div>`;

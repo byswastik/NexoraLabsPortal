@@ -216,7 +216,7 @@ async function uploadGame(page, file) {
   await page.waitForTimeout(500); // the page is still gliding in, and takes no press until it stands
 }
 
-async function publish(page, { title, author, tool, description, listed, jam = false, prompt = '' }) {
+async function publish(page, { title, author, tool, description, listed, jam = false, prompt = '', remixable = false }) {
   const btn = page.locator('#cartridge-publish-btn, #cartridge-publish-nudge-btn').first();
   await btn.click();
   await page.waitForSelector('#creator-sheet-form', { timeout: 8000 });
@@ -226,6 +226,7 @@ async function publish(page, { title, author, tool, description, listed, jam = f
   await page.fill('#creator-sheet-form textarea[name="description"]', description);
   if (prompt) await page.fill('#creator-sheet-form textarea[name="prompt"]', prompt);
   if (listed) await page.check('#creator-sheet-form input[name="requestListing"]', { force: true });
+  if (remixable) await page.check('#creator-sheet-form input[name="remixable"]', { force: true });
   if (jam) await page.check('#creator-sheet-form input[name="enterJam"]', { force: true });
   await shot(page, `publish-sheet-${tool}`);
   await page.click('#creator-sheet-submit');
@@ -298,7 +299,7 @@ async function run() {
     await step('Publish the score game to the gallery', async () => {
       games.hopper = await publish(page, {
         title: 'Sky Hopper', author: 'Playthrough', tool: 'claude',
-        description: 'Tap or press space to hop between the pipes.', listed: true
+        description: 'Tap or press space to hop between the pipes.', remixable: true, listed: true
       });
       await page.waitForTimeout(1500);
       await shot(page, 'published-sky-hopper');
@@ -1417,6 +1418,43 @@ async function run() {
       await submit.click().catch(() => {});
       await p2.waitForTimeout(1000);
       await shot(p2, 'after-report');
+    });
+
+    await step('Another player remixes a game, and both games name each other', async () => {
+      await p2.goto(`${ORIGIN}/g/${games.hopper}`, { waitUntil: 'networkidle' });
+      await p2.waitForSelector('#cartridge-remix-btn', { timeout: 8000 });
+      await p2.waitForTimeout(800);
+      await p2.click('#cartridge-remix-btn');
+      await p2.waitForSelector('#remix-sheet #remix-wish', { timeout: 8000 });
+      await p2.click('#remix-copy');
+      expect((await textOf(p2, '#remix-copied')).includes('Say what'), 'an empty wish was copied');
+      await p2.locator('[data-idea]').first().click();
+      await p2.fill('#remix-wish', `${await p2.inputValue('#remix-wish')}. Call it Star Hopper.`);
+      await p2.click('#remix-copy');
+      await p2.waitForTimeout(400);
+      expect((await textOf(p2, '#remix-copied')).startsWith('Copied'), `after copying: ${await textOf(p2, '#remix-copied')}`);
+      await shot(p2, 'remix-sheet');
+      const before = fs.readFileSync(path.join(fixtures, 'sky-hopper.html'), 'utf8');
+      const after = `Sure! Here is the changed game:\n\n\`\`\`html\n${before.replace(/<title>[^<]*<\/title>/, '<title>Star Hopper</title>').replace(/#[0-9a-f]{6}/i, '#1b0b3a')}\n\`\`\`\n`;
+      await p2.fill('#remix-code', after);
+      await p2.click('#remix-back button[type="submit"]');
+      await p2.waitForURL(/\/cartridge\//, { timeout: 15000 });
+      await p2.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
+      await p2.waitForTimeout(800);
+      const id = await publish(p2, { title: 'Star Hopper', author: 'Second Player', tool: 'copilot', description: 'Hop between the stars.', listed: true });
+      const from = await textOf(p2, '.creator-panel-from');
+      expect(from.includes('Remix of Sky Hopper'), `the remix says: ${from}`);
+      await p2.locator('.creator-panel-from').scrollIntoViewIfNeeded();
+      await shot(p2, 'remix-page');
+      await p2.locator('.creator-panel-from a').click();
+      await p2.waitForSelector('#cartridge-remixes-grid .ugc-card', { timeout: 10000 });
+      const made = await p2.locator('#cartridge-remixes-grid').innerText();
+      expect(made.includes('Star Hopper'), `the first game lists: ${made}`);
+      await p2.locator('#cartridge-remixes-grid').scrollIntoViewIfNeeded();
+      await shot(p2, 'remix-original');
+      const page0 = await (await fetch(`${ORIGIN}/g/${id}`)).text();
+      expect(page0.includes('Remix of <a href='), 'the page for search engines does not name the first game');
+      return from;
     });
 
     // ---------- Delete ----------

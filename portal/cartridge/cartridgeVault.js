@@ -226,6 +226,7 @@ export async function saveCartridge(input) {
     source: input?.source || existing?.source || 'local',
     tool: String(input?.tool || existing?.tool || '').slice(0, 20),
     publishedId: String(input?.publishedId || existing?.publishedId || ''),
+    remixOf: input?.remixOf?.id ? { id: String(input.remixOf.id), title: String(input.remixOf.title || '').slice(0, 80), author: String(input.remixOf.author || '').slice(0, 40) } : (existing?.remixOf || null),
     createdAt: existing?.createdAt || input?.createdAt || now,
     updatedAt: now
   };
