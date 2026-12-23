@@ -143,11 +143,17 @@ async function safeCachePut(cacheName, request, response) {
   }
 }
 
-// The page gets its file at once and the copy is written behind its back. Waiting for the copy first
-// made every first visit slower, and Firefox could then hold a page or a script back for a minute.
-function keepCopy(event, cacheName, key, response) {
-  const copy = response.clone();
-  event.waitUntil(safeCachePut(cacheName, key, copy));
+// The page gets its file at once and the copy is written behind its back. Waiting for the copy made
+// every first visit slower. The body is read whole first: with a clone, both ends drink from the same
+// stream, and in Safari a picture could then hang half way.
+async function keepCopy(event, cacheName, key, response) {
+  const body = await response.blob();
+  const headers = new Headers(response.headers);
+  headers.delete('content-encoding');
+  headers.delete('content-length');
+  const again = () => new Response(body, { status: response.status, statusText: response.statusText, headers });
+  event.waitUntil(safeCachePut(cacheName, key, again()));
+  return again();
 }
 
 async function trimThumbnails(maxItems = 100) {
@@ -317,7 +323,7 @@ self.addEventListener('fetch', (event) => {
               const targetCache = (url.pathname.startsWith('/games/shared/') || url.pathname.startsWith('/vendor/')) ? SHARED_CACHE : GAMES_CACHE;
               // Store under the path alone: games load with a per-session ?nonce, and keying on it
               // would add a new copy of the game to the cache on every play.
-              keepCopy(event, targetCache, url.origin + url.pathname, networkRes);
+              return keepCopy(event, targetCache, url.origin + url.pathname, networkRes);
             }
             return networkRes;
           })
@@ -436,7 +442,7 @@ self.addEventListener('fetch', (event) => {
             clearTimeout(timeoutId);
             if (networkRes && networkRes.status === 200) {
               // Key by path so ?filter=…, ?utm_… and similar do not each add a copy of the shell.
-              keepCopy(event, SHELL_CACHE, url.origin + url.pathname, networkRes);
+              return await keepCopy(event, SHELL_CACHE, url.origin + url.pathname, networkRes);
             }
             return networkRes;
           } catch (_) {
@@ -483,8 +489,8 @@ self.addEventListener('fetch', (event) => {
         try {
           const networkRes = await fetch(req);
           if (networkRes && networkRes.status === 200) {
-            keepCopy(event, THUMBS_CACHE, req, networkRes);
             event.waitUntil(trimThumbnails(100));
+            return await keepCopy(event, THUMBS_CACHE, req, networkRes);
           }
           return networkRes;
         } catch (_) {
@@ -511,7 +517,7 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached;
       return fetch(req).then(async (networkRes) => {
         if (networkRes && networkRes.status === 200) {
-          keepCopy(event, SHELL_CACHE, req, networkRes);
+          return keepCopy(event, SHELL_CACHE, req, networkRes);
         }
         return networkRes;
       }).catch(async () => {

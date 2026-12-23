@@ -62,13 +62,14 @@ function createServiceWorkerHarness(swPath, { connection } = {}) {
   class MockHeaders {
     constructor(init = {}) {
       this._map = new Map();
-      for (const [k, v] of Object.entries(init || {})) {
+      for (const [k, v] of init instanceof MockHeaders ? init._map : Object.entries(init || {})) {
         this._map.set(k.toLowerCase(), String(v));
       }
     }
     get(k) { return this._map.get(String(k).toLowerCase()) ?? null; }
     has(k) { return this._map.has(String(k).toLowerCase()); }
     set(k, v) { this._map.set(String(k).toLowerCase(), String(v)); }
+    delete(k) { this._map.delete(String(k).toLowerCase()); }
   }
 
   class MockResponse {
@@ -88,6 +89,7 @@ function createServiceWorkerHarness(swPath, { connection } = {}) {
     async json() {
       return JSON.parse(await this.text());
     }
+    async blob() { return this.body; }
   }
 
   function normalizeKey(reqOrUrl, ignoreSearch = false) {
