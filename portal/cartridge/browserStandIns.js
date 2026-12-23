@@ -148,7 +148,6 @@ export const STAND_INS_SCRIPT = `<script>
 
   // This frame sends no forms, and a browser then keeps quiet about them: a guess typed into a word game
   // went nowhere on Enter. The game hears of it all the same, and nothing is sent anywhere.
-  var real = null;
   function submitted(form, by) {
     if (!form.isConnected || (!form.noValidate && !(by && by.formNoValidate) && form.reportValidity && !form.reportValidity())) return;
     var how = { bubbles: true, cancelable: true, submitter: by || null }, e;
@@ -157,19 +156,39 @@ export const STAND_INS_SCRIPT = `<script>
     var box = form.closest('dialog');
     if (box && box.open) box.close(by && by.value);
   }
-  window.addEventListener('submit', function (e) { if (e.isTrusted) { real = e.target; setTimeout(function () { real = null; }, 0); } }, true);
   function sends(el) { return el && !el.disabled && /^(submit|image)$/.test(el.type) && /^(button|input)$/i.test(el.nodeName); }
-  window.addEventListener('click', function (e) {
-    var by = e.target && e.target.closest && e.target.closest('button,input'), form = sends(by) && by.form;
-    if (form) setTimeout(function () { if (!e.defaultPrevented && real !== form) submitted(form, by); }, 0);
-  }, true);
-  window.addEventListener('keydown', function (e) {
-    var el = e.target, form = e.key === 'Enter' && !e.isComposing && el && /^input$/i.test(el.nodeName) && el.form;
-    if (!form || /^(button|submit|image|reset|checkbox|radio|file|color|range)$/.test(el.type)) return;
+  function formOf(e) {
+    var el = e.target;
+    if (e.type === 'click') {
+      var by = el && el.closest && el.closest('button,input');
+      return sends(by) && by.form ? [by.form, by] : null;
+    }
+    var form = e.key === 'Enter' && !e.isComposing && el && /^input$/i.test(el.nodeName) && el.form;
+    if (!form || /^(button|submit|image|reset|checkbox|radio|file|color|range)$/.test(el.type)) return null;
     var all = Array.prototype.slice.call(form.elements);
     // With a button to send it, the browser presses that one itself
-    if (all.some(sends) || all.filter(function (x) { return /^input$/i.test(x.nodeName) && !/^(button|reset|hidden|checkbox|radio|file|color|range)$/.test(x.type); }).length > 1) return;
-    setTimeout(function () { if (!e.defaultPrevented && real !== form) submitted(form, null); }, 0);
+    if (all.some(sends) || all.filter(function (x) { return /^input$/i.test(x.nodeName) && !/^(button|reset|hidden|checkbox|radio|file|color|range)$/.test(x.type); }).length > 1) return null;
+    return [form, null];
+  }
+  // Told as soon as the game's own listeners are through with the press; a moment later where one of
+  // them keeps the press to itself. Should a browser tell of it after all, once is enough.
+  var toldOf = null;
+  ['click', 'keydown'].forEach(function (name) {
+    var open = null;
+    function now(e) {
+      if (open !== e) return;
+      open = null;
+      var which = e.defaultPrevented ? null : formOf(e);
+      if (!which) return;
+      toldOf = which[0];
+      setTimeout(function () { toldOf = null; }, 0);
+      submitted(which[0], which[1]);
+    }
+    window.addEventListener(name, function (e) { if (formOf(e)) { open = e; setTimeout(now, 0, e); } }, true);
+    window.addEventListener(name, now);
+  });
+  window.addEventListener('submit', function (e) {
+    if (e.isTrusted && toldOf === e.target) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   if (window.HTMLFormElement) put(window.HTMLFormElement.prototype, 'requestSubmit', function (by) { submitted(this, by); });
 
