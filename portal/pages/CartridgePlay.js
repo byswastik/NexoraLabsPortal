@@ -600,6 +600,10 @@ export class CartridgePlayView {
           countPlay(game.id).catch(() => {});
         }
         this._handKeys();
+        if (!this._holdTold && isTouchScreen() && fingerFor(this.cartridge?.html)?.hold) {
+          this._holdTold = true;
+          showToast(cp('hold_hint'));
+        }
         if (this.isMuted) {
           postToCartridge({ type: 'NEXORA_SDK_MUTE_TOGGLE', payload: { isMuted: true } });
         }

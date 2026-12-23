@@ -426,8 +426,48 @@ export const STAND_INS_SCRIPT = `<script>
 
   // A finger as a mouse, for games that know nothing else: down, move, up and click at the same places
   // a mouse would give them, a look around in games that catch the mouse, and things dragged and dropped.
-  var finger = ${FINGER_SLOT};
-  if (finger) (function () {
+  var finger = ${FINGER_SLOT}, longPress = false;
+  // Held still for a moment, a finger is the right button: flags in a minefield, a second kind of shot
+  if (finger && finger.hold) (function () {
+    var timer = 0, over = 0, x = 0, y = 0;
+    var calm = document.createElement('style');
+    calm.textContent = ':not(input):not(textarea){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';
+    document.documentElement.appendChild(calm);
+    function right(type, target, down) {
+      target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 2, buttons: down ? 2 : 0, clientX: x, clientY: y }));
+    }
+    var opt = { capture: true, passive: true };
+    window.addEventListener('touchstart', function (e) {
+      clearTimeout(timer);
+      longPress = false;
+      var t = e.changedTouches[0], target = e.target;
+      if ((e.touches || []).length > 1 || !target.closest || target.closest('input,textarea,select,a')) return;
+      x = t.clientX; y = t.clientY;
+      timer = setTimeout(function () {
+        longPress = true;
+        try { navigator.vibrate(15); } catch (_) {}
+        right('mousedown', target, true);
+        right('mouseup', target, false);
+        right('contextmenu', target, false);
+      }, 420);
+    }, opt);
+    window.addEventListener('touchmove', function (e) {
+      var t = e.changedTouches[0];
+      if (Math.abs(t.clientX - x) + Math.abs(t.clientY - y) > 12) clearTimeout(timer);
+    }, opt);
+    ['touchend', 'touchcancel'].forEach(function (name) {
+      window.addEventListener(name, function () { clearTimeout(timer); over = Date.now(); }, opt);
+    });
+    // Android sends its own menu a moment later, and an iPhone a press when the finger leaves: once is enough
+    ['contextmenu', 'click'].forEach(function (name) {
+      window.addEventListener(name, function (e) {
+        if (!e.isTrusted || !longPress || (name === 'click' && Date.now() - over > 600)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }, true);
+    });
+  })();
+  if (finger && (finger.mouse || finger.drag)) (function () {
     var id = null, on = null, x = 0, y = 0, x0 = 0, y0 = 0, since = 0;
     var LEAVE = 'a,button,input,select,textarea,label,summary,audio,video,[role=button],[contenteditable]';
     function mouse(type, t, target, down, speed) {
@@ -530,7 +570,7 @@ export const STAND_INS_SCRIPT = `<script>
       }
       var under = caught || document.elementFromPoint(t.clientX, t.clientY) || on;
       mouse('mouseup', t, under, false);
-      if (tap && under === on) mouse('click', t, on, false);
+      if (tap && under === on && !longPress) mouse('click', t, on, false);
     }
     window.addEventListener('touchend', end, opt);
     window.addEventListener('touchcancel', end, opt);

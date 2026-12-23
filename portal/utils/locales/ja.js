@@ -741,6 +741,7 @@ export default {
     "share": "共有",
     "download_file": "バックアップをダウンロード",
     "touch_pad": "タッチパッド",
+    "hold_hint": "指を止めて長押しすると右クリックになります。",
     "turn_phone": "スマホを横にすると大きく表示されます。",
     "keys": "キー",
     "sound": "サウンド",

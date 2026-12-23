@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Mine Field</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #2b2d42; color: #edf2f4; text-align: center; }
+  #board { display: inline-grid; grid-template-columns: repeat(6, 44px); gap: 3px; }
+  .cell { width: 44px; height: 44px; line-height: 44px; background: #8d99ae; border-radius: 4px; font-weight: bold; }
+  .cell.open { background: #edf2f4; color: #2b2d42; }
+</style>
+</head>
+<body>
+<h1>Mine Field</h1>
+<p>Left click to open, right click to place a flag.</p>
+<div id="board"></div>
+<p id="say"></p>
+<script>
+  const board = document.getElementById('board');
+  let opened = 0, flags = 0;
+  const mines = new Set([3, 9, 14, 22, 27, 31]);
+  function tell() { document.title = `opened ${opened} flags ${flags}`; document.getElementById('say').textContent = document.title; }
+  for (let i = 0; i < 36; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.addEventListener('click', () => {
+      if (cell.textContent === '🚩' || cell.classList.contains('open')) return;
+      opened++;
+      cell.classList.add('open');
+      cell.textContent = mines.has(i) ? '💣' : [i - 7, i - 6, i - 5, i - 1, i + 1, i + 5, i + 6, i + 7].filter((n) => mines.has(n)).length || '';
+      tell();
+    });
+    cell.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      if (cell.classList.contains('open')) return;
+      cell.textContent = cell.textContent ? '' : '🚩';
+      flags += cell.textContent ? 1 : -1;
+      tell();
+    });
+    board.appendChild(cell);
+  }
+</script>
+</body>
+</html>

@@ -1856,6 +1856,23 @@ document.addEventListener('fullscreenchange', tell); tell();
       await finger('canvas', [['canvas', 0.5, 0.5]]);
       expect((await now()).split(' ')[2] === '1', `a tap does not shoot: ${await now()}`);
       await shot(m, 'phone-look-game');
+      frame = await bring('mine-field.html', '#board');
+      await frame.evaluate(async () => {
+        const cell = document.querySelectorAll('.cell')[0];
+        const r = cell.getBoundingClientRect();
+        const fire = (type) => { const e = new Event(type, { bubbles: true, cancelable: true }); Object.defineProperty(e, 'changedTouches', { value: [{ identifier: 1, clientX: r.left + 9, clientY: r.top + 9 }] }); cell.dispatchEvent(e); };
+        fire('touchstart');
+        await new Promise((done) => setTimeout(done, 700));
+        fire('touchend');
+      });
+      expect(await now() === 'opened 0 flags 1', `a finger held still: ${await now()}`);
+      const cell = await frame.evaluate(() => { const r = document.querySelectorAll('.cell')[7].getBoundingClientRect(); return [(r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight]; });
+      const field = await m.locator('#nexora-cartridge-frame').boundingBox();
+      await m.waitForTimeout(700);
+      await m.touchscreen.tap(field.x + field.width * cell[0], field.y + field.height * cell[1]);
+      await m.waitForTimeout(300);
+      expect(await now() === 'opened 1 flags 1', `a tap after it: ${await now()}`);
+      await shot(m, 'phone-mine-field');
       return `buttons ${labels}; ran to ${left} and ${right}`;
     });
     await step('Phone: gallery', async () => {

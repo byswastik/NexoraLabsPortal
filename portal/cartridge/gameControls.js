@@ -155,17 +155,33 @@ export function readsTouch(html, keys = keysInGame(html)) {
   return /pointerdown/i.test(code) && !Object.keys(keys?.move || {}).length;
 }
 
+/** Does the right mouse button do something, other than being told to stay quiet? */
+function readsRightButton(html) {
+  const code = String(html || '');
+  if (/\bbutton\s*={2,3}\s*2\b|\bwhich\s*={2,3}\s*3\b/.test(code)) return true;
+  return [...code.matchAll(/contextmenu["'`]?\s*[,=:]\s*/gi)].some((m) => {
+    const rest = code.slice(m.index + m[0].length, m.index + 600);
+    const head = /^(?:["']|\{?\s*(?:async\s+)?(?:function\b[^(]*\([^)]*\)|\(?[\w\s]*\)?\s*=>))\s*/.exec(rest);
+    if (!head) return true; // a function with a name of its own
+    const body = rest.slice(head[0].length);
+    const end = body[0] === '{' ? body.indexOf('}') : body.search(/["'\n;]|\)\s*[;,)]|$/);
+    return Boolean(body.slice(0, end + 1).replace(/\w+\.(?:preventDefault|stopPropagation|stopImmediatePropagation)\(\)|\breturn\b|\bfalse\b|\btrue\b|[\s;{}()"']/g, ''));
+  });
+}
+
 /**
  * What a finger has to stand in for in a game that has never heard of one: a mouse (also one the game
  * catches to look around), or the browser's own drag and drop. Null when the game reads touches itself.
- * @returns {{ mouse: boolean, drag: boolean } | null}
+ * `hold`: a finger held still is the right button.
+ * @returns {{ mouse: boolean, drag: boolean, hold?: true } | null}
  */
 export function fingerFor(html) {
   const code = codeOf(html) + (/\sdraggable\s*=/i.test(String(html || '')) ? ' dragstart' : '');
   if (/touchstart|touchmove|pointermove|pointerdown|ontouch|onPointer/i.test(code)) return null;
   const drag = /dragstart|["'`]drop["'`]|onDrop/i.test(code);
   const mouse = /mousemove|mousedown|mouseup|requestPointerLock|PointerLockControls/i.test(code);
-  return drag || mouse ? { mouse, drag } : null;
+  const hold = readsRightButton(html);
+  return drag || mouse || hold ? { mouse, drag, ...(hold && { hold }) } : null;
 }
 
 const SHOWN = { Space: 'Space', Enter: 'Enter', ShiftLeft: 'Shift', ControlLeft: 'Ctrl', Escape: 'Esc', ArrowLeft: '◀', ArrowRight: '▶', ArrowUp: '▲', ArrowDown: '▼' };

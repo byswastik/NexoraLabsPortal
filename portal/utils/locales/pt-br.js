@@ -743,6 +743,7 @@ export default {
     "share": "Compartilhar",
     "download_file": "Baixar uma cópia",
     "touch_pad": "Controle de toque",
+    "hold_hint": "Segure o dedo parado para usar o botão direito do mouse.",
     "turn_phone": "Vire o celular de lado para ver maior.",
     "keys": "Teclas",
     "sound": "Som",

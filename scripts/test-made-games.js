@@ -594,8 +594,22 @@ await check('a game that answers fingers is left alone, one that knows a mouse g
   assert.deepEqual(fingerFor(page("card.addEventListener('dragstart',m)")), { mouse: false, drag: true });
   assert.equal(fingerFor(page("c.addEventListener('mousemove',m);c.addEventListener('touchmove',m)")), null);
   assert.equal(fingerFor(page("c.addEventListener('click',m)")), null, 'a click comes from a finger anyway');
-  assert.match(withSavedState(STAND_INS_SCRIPT, {}, '', { mouse: true, drag: false }), /var finger = \{"mouse":true,"drag":false\};/);
-  assert.match(withSavedState(STAND_INS_SCRIPT, {}), /var finger = null;/);
+  assert.match(withSavedState(STAND_INS_SCRIPT, {}, '', { mouse: true, drag: false }), /var finger = \{"mouse":true,"drag":false\}, /);
+  assert.match(withSavedState(STAND_INS_SCRIPT, {}), /var finger = null, /);
+});
+
+await check('a finger held still is the right button, only where that one does something', () => {
+  const hold = (code) => Boolean(fingerFor(`<script>${code}</script>`)?.hold);
+  assert.equal(hold("cell.addEventListener('contextmenu', (e) => { e.preventDefault(); toggleFlag(r, c); });"), true);
+  assert.equal(hold('cell.oncontextmenu = function (e) { e.preventDefault(); flag(this); return false; };'), true);
+  assert.equal(hold("board.addEventListener('mousedown', (e) => { if (e.button === 2) flag(e); });"), true);
+  assert.equal(hold('<td onContextMenu={(e) => onFlag(e, i)}>'), true);
+  assert.equal(hold('h("td",{onContextMenu:e=>{e.preventDefault(),f(i)}})'), true);
+  assert.equal(hold('h("canvas",{onContextMenu:e=>e.preventDefault(),ref:c})'), false);
+  assert.equal(hold("canvas.addEventListener('contextmenu', (e) => e.preventDefault());"), false);
+  assert.equal(hold("canvas.addEventListener('contextmenu', e => { e.preventDefault(); });"), false);
+  assert.equal(hold('window.oncontextmenu = () => false; canvas.oncontextmenu = function (e) { e.preventDefault(); return false; };'), false);
+  assert.equal(Boolean(fingerFor('<body oncontextmenu="return false"><script>onclick = go</script>')?.hold), false);
 });
 
 await check('a game too big for its window is made just small enough, and a few pixels change nothing', () => {

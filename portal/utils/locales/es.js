@@ -743,6 +743,7 @@ export default {
     "share": "Compartir",
     "download_file": "Descargar una copia",
     "touch_pad": "Mando táctil",
+    "hold_hint": "Deja el dedo quieto para usar el botón derecho del ratón.",
     "turn_phone": "Gira el móvil para verlo más grande.",
     "keys": "Teclas",
     "sound": "Sonido",

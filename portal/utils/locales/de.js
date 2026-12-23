@@ -743,6 +743,7 @@ export default {
     "share": "Teilen",
     "download_file": "Kopie herunterladen",
     "touch_pad": "Touch-Pad",
+    "hold_hint": "Halte den Finger still, das ist die rechte Maustaste.",
     "turn_phone": "Dreh dein Handy quer, dann wird das Bild größer.",
     "keys": "Tasten",
     "sound": "Ton",

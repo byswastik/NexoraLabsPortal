@@ -743,6 +743,7 @@ export default {
     "share": "Partager",
     "download_file": "Télécharger une copie",
     "touch_pad": "Manette tactile",
+    "hold_hint": "Garde le doigt immobile pour faire un clic droit.",
     "turn_phone": "Tourne ton téléphone pour voir en plus grand.",
     "keys": "Touches",
     "sound": "Son",
