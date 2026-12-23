@@ -947,10 +947,22 @@ export class GamePlayerView {
       chip.classList.remove('player-stars-chip--new');
     }
   }
+  _stopWaitingForLine() {
+    if (!this._onBackOnline) return;
+    window.removeEventListener('online', this._onBackOnline);
+    clearInterval(this._lineTimer);
+    this._onBackOnline = null;
+  }
+
   init() {
     if (this._outOfReach && !this._isDisposed) {
-      this._onBackOnline = () => this.router?.handleRoute?.();
-      window.addEventListener('online', this._onBackOnline, { once: true });
+      // The browser says when the line is back. Not every one does, so look as well.
+      this._onBackOnline = () => {
+        this._stopWaitingForLine();
+        this.router?.handleRoute?.();
+      };
+      window.addEventListener('online', this._onBackOnline);
+      this._lineTimer = setInterval(() => { if (navigator.onLine) this._onBackOnline?.(); }, 2000);
       return;
     }
     if (!this.game || this._isDisposed || this.isMounting) return;
@@ -3640,7 +3652,7 @@ export class GamePlayerView {
     }
     
     clearTimeout(this._keepTimer);
-    if (this._onBackOnline) window.removeEventListener('online', this._onBackOnline);
+    this._stopWaitingForLine();
     // Clear pending toast timeouts & mount watchdog timer (DEF-11-03, DEF-11-05)
     if (this.highScoreToastTimeout) {
       clearTimeout(this.highScoreToastTimeout);
