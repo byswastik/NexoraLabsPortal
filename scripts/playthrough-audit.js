@@ -1614,6 +1614,12 @@ async function run() {
       const before = await now();
       await m.waitForTimeout(300);
       expect(await now() === before, `it runs on after the thumb is lifted: ${before} -> ${await now()}`);
+      await m.setViewportSize({ width: 844, height: 390 });
+      await m.waitForTimeout(1500);
+      await shot(m, 'phone-keys-sideways');
+      const side = await frame.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return { bottom: Math.round(r.bottom), high: innerHeight }; });
+      await m.setViewportSize({ width: 390, height: 844 });
+      expect(side.bottom <= side.high + 2, `turned sideways the game is cut off: ${JSON.stringify(side)}`);
       frame = await bring('brick-wall.html');
       expect(await m.locator(pad).count() === 0, 'a mouse game got key buttons');
       const area = await m.locator('#nexora-cartridge-frame').boundingBox();
