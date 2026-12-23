@@ -127,6 +127,13 @@ export function keysInGame(html) {
   return { move, act, aside };
 }
 
+/** A phone or tablet: fingers first, whatever else may be plugged in. */
+export function isTouchScreen() {
+  if (typeof window === 'undefined') return false;
+  return Boolean(window.matchMedia?.('(pointer: coarse)').matches)
+    || ('ontouchstart' in window && navigator.maxTouchPoints > 0 && window.innerWidth <= 991);
+}
+
 /** What stands in when the game says nothing and the player asks for buttons all the same. */
 export const PLAIN_KEYS = { move: { ...ARROWS }, act: ['Space', 'ShiftLeft'], aside: ['Enter'] };
 

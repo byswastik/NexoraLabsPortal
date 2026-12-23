@@ -42,7 +42,7 @@ import {
   DEMO_CARTRIDGE_ID,
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
-import { fingerFor, fitFor, growFor, keysInGame, labelFor, PLAIN_KEYS, readsTouch } from '../cartridge/gameControls.js';
+import { fingerFor, fitFor, growFor, isTouchScreen, keysInGame, labelFor, PLAIN_KEYS, readsTouch } from '../cartridge/gameControls.js';
 import { mountTouchPad } from '../cartridge/touchPad.js';
 import { brokenLine, withSavedState, tidySave, saveSlotFor } from '../cartridge/browserStandIns.js';
 import { StorageVault } from '../utils/storageEngine.js';
@@ -529,7 +529,7 @@ export class CartridgePlayView {
           this._reloads.push(now);
           const note = this._note && now - this._note.at < 3000 ? this._note.text : '';
           this._note = null;
-          this._sentHtml = withSavedState(this._pendingCartridgeHtml, this._save, note, fingerFor(this.cartridge?.html));
+          this._sentHtml = withSavedState(this._pendingCartridgeHtml, this._save, note, isTouchScreen() ? fingerFor(this.cartridge?.html) : null);
           postToCartridge({ type: 'NEXORA_CARTRIDGE_HOST_LOAD', html: this._sentHtml });
         }
         return;
@@ -868,9 +868,8 @@ export class CartridgePlayView {
       btn.setAttribute('aria-pressed', String(on));
     };
     btn.addEventListener('click', () => show(overlay.classList.contains('hidden')));
-    const isPhone = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
     const useful = keys && (Object.keys(keys.move).length || keys.act.length);
-    if (isPhone && useful && !readsTouch(html, keys)) show(true);
+    if (useful && isTouchScreen() && !readsTouch(html, keys)) show(true);
   }
 
   /**

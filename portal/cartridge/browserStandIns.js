@@ -222,12 +222,10 @@ export const STAND_INS_SCRIPT = `<script>
 
     // A phone has no mouse to catch: the game is told it has it, and a drag then turns the view.
     var caught = null;
-    if (window.matchMedia && matchMedia('(pointer: coarse)').matches) {
-      var changed = function () { setTimeout(function () { document.dispatchEvent(new Event('pointerlockchange')); }, 0); };
-      put(Element.prototype, 'requestPointerLock', function () { caught = this; changed(); return Promise.resolve(); });
-      put(document, 'exitPointerLock', function () { if (caught) { caught = null; changed(); } });
-      try { Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: function () { return caught; } }); } catch (_) {}
-    }
+    function changed() { setTimeout(function () { document.dispatchEvent(new Event('pointerlockchange')); }, 0); }
+    put(Element.prototype, 'requestPointerLock', function () { caught = this; changed(); return Promise.resolve(); });
+    put(document, 'exitPointerLock', function () { if (caught) { caught = null; changed(); } });
+    try { Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: function () { return caught; } }); } catch (_) {}
 
     // Drag and drop: what is held, its picture under the finger, and what it is over
     var held = null, ghost = null, over = null, welcome = false, parcel = null;

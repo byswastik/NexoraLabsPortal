@@ -1588,8 +1588,6 @@ async function run() {
         return frame;
       };
       let frame = await bring('cave-runner.html');
-      // Firefox's test browser cannot pass for a phone, so there the buttons are asked for
-      if (ENGINE === 'firefox') await m.click('#cartridge-touch-btn');
       const pad = '#cartridge-touch-overlay:not(.hidden)';
       const labels = (await m.locator(`${pad} .pad-key`).allInnerTexts()).join(' ');
       expect(labels === 'Enter R Space', `the buttons are: ${labels}`);
@@ -1640,16 +1638,14 @@ async function run() {
       await finger('.circle', [['.circle', 0.5, 0.5], ['.square', 0.5, 0.9], ['.bin', 0.5, 0.5], ['.bin', 0.6, 0.6]]);
       expect(await frame.locator('#left').innerText() === '1', 'a shape dragged into its box did not stay there');
       await shot(m, 'phone-drag-game');
-      if (ENGINE !== 'firefox') {
-        frame = await bring('look-around.html');
-        await finger('canvas', [['canvas', 0.5, 0.5]]);
-        await finger('canvas', [['canvas', 0.3, 0.5], ['canvas', 0.5, 0.5], ['canvas', 0.7, 0.5]]);
-        const [looking, yaw, shots] = (await now()).split(' ');
-        expect(looking === 'true' && Number(yaw) > 0.2 && shots === '0', `looking around with a finger: ${await now()}`);
-        await finger('canvas', [['canvas', 0.5, 0.5]]);
-        expect((await now()).split(' ')[2] === '1', `a tap does not shoot: ${await now()}`);
-        await shot(m, 'phone-look-game');
-      }
+      frame = await bring('look-around.html');
+      await finger('canvas', [['canvas', 0.5, 0.5]]);
+      await finger('canvas', [['canvas', 0.3, 0.5], ['canvas', 0.5, 0.5], ['canvas', 0.7, 0.5]]);
+      const [looking, yaw, shots] = (await now()).split(' ');
+      expect(looking === 'true' && Number(yaw) > 0.2 && shots === '0', `looking around with a finger: ${await now()}`);
+      await finger('canvas', [['canvas', 0.5, 0.5]]);
+      expect((await now()).split(' ')[2] === '1', `a tap does not shoot: ${await now()}`);
+      await shot(m, 'phone-look-game');
       return `buttons ${labels}; ran to ${left} and ${right}`;
     });
     await step('Phone: gallery', async () => {

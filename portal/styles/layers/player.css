@@ -1559,7 +1559,7 @@
   }
 
   /* On a phone the same keys are the buttons under the game */
-  @media (pointer: coarse) {
+  @media (pointer: coarse), (max-width: 640px) {
     .cartridge-keys {
       display: none;
     }
