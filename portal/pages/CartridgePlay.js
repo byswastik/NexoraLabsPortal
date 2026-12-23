@@ -921,37 +921,48 @@ export class CartridgePlayView {
       };
 
       const read = keysInGame(this.cartridge?.html);
-      const padKeys = { move: { ...PLAIN_KEYS.move, ...read?.move }, act: read?.act.length ? read.act : PLAIN_KEYS.act, aside: read?.aside || PLAIN_KEYS.aside };
+      // Two players at one keyboard: the second controller is the second player's
+      const hands = [{ move: read?.second ? read.move : { ...PLAIN_KEYS.move, ...read?.move }, act: read?.act.length ? read.act : PLAIN_KEYS.act }, read?.second].filter(Boolean);
+      const aside = read?.aside || PLAIN_KEYS.aside;
+      // A controller that is switched off or runs empty lets go of what it held
+      const letGo = () => {
+        for (const c of Object.keys(this._lastPadState).filter((k) => this._lastPadState[k])) {
+          this._lastPadState[c] = false;
+          postToCartridge({ type: 'NEXORA_CARTRIDGE_KEY', payload: { key: keyFor(c), code: c, pressed: false } });
+        }
+      };
       const pollGamepad = () => {
         if (!hasConnectedPad()) {
           this._gamepadRaf = null;
+          letGo();
           return;
         }
         try {
-          const pads = navigator.getGamepads();
-          const pad = pads && Array.from(pads).find(p => p && p.connected);
-          if (pad) {
+          const pads = Array.from(navigator.getGamepads() || []).filter(p => p && p.connected);
+          const now = new Map();
+          hands.forEach((hand, i) => {
+            const pad = pads[i];
             // While the player walks the page's own buttons the game hears nothing, see GamepadNavigation
             const ours = document.getElementById('nexora-cartridge-frame')?.dataset.pad !== 'page';
-            const down = (n) => ours && Boolean(pad.buttons[n]?.pressed);
-            const stick = (n) => (ours ? pad.axes[n] || 0 : 0);
+            const down = (n) => ours && Boolean(pad?.buttons[n]?.pressed);
+            const stick = (n) => (ours ? pad?.axes[n] || 0 : 0);
             const left = stick(0) < -0.45 || down(14);
             const right = stick(0) > 0.45 || down(15);
             const up = stick(1) < -0.45 || down(12);
             const below = stick(1) > 0.45 || down(13);
 
             // The keys this game reads, on the buttons where a hand expects them
-            const [a, b, x, y] = padKeys.act;
-            const map = [
-              [padKeys.move.left, left], [padKeys.move.right, right], [padKeys.move.up, up], [padKeys.move.down, below],
+            const [a, b, x, y] = hand.act;
+            [
+              [hand.move.left, left], [hand.move.right, right], [hand.move.up, up], [hand.move.down, below],
               [a, down(0) || down(7)], [b, down(1) || down(5)], [x, down(2)], [y, down(3)],
-              [padKeys.aside[0], down(9)], [padKeys.aside[1], down(8)]
-            ].filter(([code]) => code);
-            for (const [c, active] of map) {
-              if (Boolean(this._lastPadState[c]) !== active) {
-                this._lastPadState[c] = active;
-                postToCartridge({ type: 'NEXORA_CARTRIDGE_KEY', payload: { key: keyFor(c), code: c, pressed: active } });
-              }
+              [aside[0], down(9)], [aside[1], down(8)]
+            ].forEach(([code, active]) => { if (code) now.set(code, active || now.get(code) || false); });
+          });
+          for (const [c, active] of now) {
+            if (Boolean(this._lastPadState[c]) !== active) {
+              this._lastPadState[c] = active;
+              postToCartridge({ type: 'NEXORA_CARTRIDGE_KEY', payload: { key: keyFor(c), code: c, pressed: active } });
             }
           }
         } catch (_) {}
@@ -969,6 +980,7 @@ export class CartridgePlayView {
         if (!hasConnectedPad() && this._gamepadRaf !== null) {
           cancelAnimationFrame(this._gamepadRaf);
           this._gamepadRaf = null;
+          letGo();
         }
       };
       window.addEventListener('gamepadconnected', this._onGamepadConnected);
@@ -981,8 +993,8 @@ export class CartridgePlayView {
   _keysLine() {
     const keys = keysInGame(this.cartridge?.html);
     if (!keys) return '';
-    const { left, up, down, right } = keys.move;
-    const groups = [[left, up, down, right].filter(Boolean), ...keys.act.map((c) => [c]), ...keys.aside.map((c) => [c])].filter((g) => g.length);
+    const hand = ({ move, act }) => [[move.left, move.up, move.down, move.right].filter(Boolean), ...act.map((c) => [c])];
+    const groups = [...hand(keys), ...(keys.second ? hand(keys.second) : []), ...keys.aside.map((c) => [c])].filter((g) => g.length);
     const caps = (g) => `<span class="controls-keycap-cluster">${g.map((c) => `<kbd class="cyber-keycap cyber-keycap--sm">${escapeHtml(labelFor(c))}</kbd>`).join('')}</span>`;
     return `<p class="cartridge-keys">${escapeHtml(cp('keys'))} <bdi dir="ltr">${groups.map(caps).join('')}</bdi></p>`;
   }

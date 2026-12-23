@@ -1677,6 +1677,39 @@
     height: 96px;
   }
 
+  /* Two players: a cross at either end, and each one's buttons beside it. */
+  .pad-between {
+    flex: 1;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .pad-between .pad-aside {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  .pad-between .pad-key--act,
+  .pad-between .pad-acts[data-count="1"] .pad-key--act {
+    width: 52px;
+    height: 52px;
+    font-size: 0.78rem;
+  }
+
+  .pad-duel:has(.pad-key--act) .pad-cross {
+    width: 116px;
+    height: 116px;
+  }
+
+  .pad-duel:has(.pad-key--act) .pad-cross--flat {
+    height: 72px;
+  }
+
   .pad-key.is-down {
     color: #11131a;
     background: #ffd166;
@@ -1712,6 +1745,17 @@
       right: 14px;
       bottom: 118px;
       flex-direction: row;
+    }
+
+    .pad-between {
+      align-self: flex-end;
+    }
+
+    .pad-between .pad-aside {
+      right: 0;
+      bottom: 14px;
+      left: 0;
+      pointer-events: none;
     }
 
     .cartridge-touch-overlay:has([data-count="3"], [data-count="4"]) .pad-aside {

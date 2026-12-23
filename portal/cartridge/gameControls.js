@@ -102,13 +102,15 @@ const LETTERS = { left: 'KeyA', right: 'KeyD', up: 'KeyW', down: 'KeyS' };
 /** Keys that start, stop or restart: small ones, out of the thumbs' way. */
 const ASIDE = ['Enter', 'KeyR', 'KeyP', 'Escape'];
 const NEVER = ['KeyM'];
+/** What the hand on W, A, S and D reaches: with two at one keyboard these belong to the first player. */
+const LEFT_HAND = /^(?:Space|ShiftLeft|ControlLeft|AltLeft|Tab|CapsLock|Key[QERFGZXCVT]|Digit[1-5])$/;
 
 let last = { html: null, keys: null }; // one page asks for the same game several times
 
 /**
- * @returns {{ move: Partial<Record<'left'|'right'|'up'|'down', string>>, act: string[], aside: string[] } | null}
+ * @returns {{ move: Partial<Record<'left'|'right'|'up'|'down', string>>, act: string[], aside: string[], second?: { move: object, act: string[] } } | null}
  *   KeyboardEvent codes for the buttons a game needs, or null when it reads no keys (or all of them,
- *   as a typing game does).
+ *   as a typing game does). `second` is the other player of two at one keyboard: the arrows' side.
  */
 export function keysInGame(html) {
   if (last.html !== html) last = { html, keys: readKeys(html) };
@@ -129,9 +131,8 @@ function readKeys(html) {
   const arrows = pick(ARROWS);
   const letters = pick(LETTERS);
   const both = (m) => (m.left && m.right) || (m.up && m.down);
-  const move = both(arrows) ? arrows : both(letters) ? letters : {};
-  // Two people at one keyboard: the arrows are the second one's, and the first needs buttons too
-  const second = both(arrows) && both(letters) && twoAtOnce(code) ? Object.values(letters) : [];
+  const duel = both(arrows) && both(letters) && twoAtOnce(code);
+  const move = duel ? letters : both(arrows) ? arrows : both(letters) ? letters : {};
   if (both(letters)) Object.values(LETTERS).forEach((c) => found.delete(c));
   Object.values(ARROWS).forEach((c) => {
     // One arrow alone is another way to do what Space does
@@ -142,8 +143,15 @@ function readKeys(html) {
   let act = rest.filter((c) => !ASIDE.includes(c));
   if (act.length > 8) return null;
   const rank = (c) => (c === 'Space' ? 0 : c.startsWith('Key') ? 1 : c.startsWith('Arrow') ? 1 : c.startsWith('Digit') ? 3 : 2);
-  act = [...second, ...act.sort((a, b) => rank(a) - rank(b))].slice(0, 4);
-  return { move, act, aside };
+  act.sort((a, b) => rank(a) - rank(b));
+  if (duel) {
+    const first = act.filter((c) => LEFT_HAND.test(c)).slice(0, 2);
+    const other = act.filter((c) => !LEFT_HAND.test(c)).slice(0, 2);
+    // Where only one side can shoot, Enter is how the other one does
+    if (first.length && !other.length && aside.includes('Enter')) other.push(...aside.splice(aside.indexOf('Enter'), 1));
+    return { move, act: first, aside, second: { move: arrows, act: other } };
+  }
+  return { move, act: act.slice(0, 4), aside };
 }
 
 /** A phone or tablet: fingers first, whatever else may be plugged in. */

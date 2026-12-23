@@ -2252,18 +2252,43 @@ document.addEventListener('fullscreenchange', tell); tell();
       await m.setViewportSize({ width: 390, height: 844 });
       expect(side.bottom <= side.high + 2, `turned sideways the game is cut off: ${JSON.stringify(side)}`);
       frame = await bring('paddle-duel.html');
-      await press(`${pad} [data-code="KeyW"]`, [0.5], 300);
+      // Both hold the phone: the first player's cross is on the left, as in the game, the other's on the right
+      const thumb = async (who, x, y, moved) => {
+        const box = await m.locator(`${pad} .pad-cross[data-who="${who}"]`).boundingBox();
+        const at = { pointerId: 7 + who, pointerType: 'touch', isPrimary: who === 1, bubbles: true, cancelable: true, clientX: box.x + box.width * x, clientY: box.y + box.height * y };
+        await m.dispatchEvent(`${pad} .pad-cross[data-who="${who}"]`, 'pointerdown', at);
+        // Held until it moves: right after a picture a slow machine draws nothing for a while
+        await frame.waitForFunction(moved, null, { timeout: 5000 }).catch(() => {});
+        await m.dispatchEvent(`${pad} .pad-cross[data-who="${who}"]`, 'pointerup', at);
+        await m.waitForTimeout(120);
+        return box;
+      };
+      const one = await thumb(1, 0.5, 0.12, () => Number(document.title.split(' ')[0]) < 160);
       const first = (await now()).split(' ').map(Number);
-      expect(first[0] < 160 && first[1] === 160, `player one's button: ${await now()}`);
+      expect(first[0] < 160 && first[1] === 160, `player one's cross: ${await now()}`);
       await shot(m, 'phone-duel');
-      const cross = await m.locator(`${pad} .pad-cross`).boundingBox();
-      const down = { pointerId: 8, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: cross.x + cross.width / 2, clientY: cross.y + cross.height * 0.88 };
-      await m.dispatchEvent(`${pad} .pad-cross`, 'pointerdown', down);
-      // Held until the paddle moves: right after a picture a slow machine draws nothing for a while
-      await frame.waitForFunction(() => Number(document.title.split(' ')[1]) > 160, null, { timeout: 5000 }).catch(() => {});
-      await m.dispatchEvent(`${pad} .pad-cross`, 'pointerup', down);
-      await m.waitForTimeout(120);
-      expect(Number((await now()).split(' ')[1]) > 160, `player two's arrows: ${await now()}`);
+      const two = await thumb(2, 0.5, 0.88, () => Number(document.title.split(' ')[1]) > 160);
+      expect(Number((await now()).split(' ')[1]) > 160, `player two's cross: ${await now()}`);
+      expect(one.x + one.width < two.x, `the crosses stand at ${one.x} and ${two.x}`);
+
+      frame = await bring('tank-duel.html');
+      const tanks = async () => (await now()).split(' ');
+      await thumb(1, 0.88, 0.5, () => Number(document.title.split(' ')[0]) > 130);
+      await thumb(2, 0.12, 0.5, () => Number(document.title.split(' ')[1]) < 670);
+      await press(`${pad} [data-code="Space"]`, [0.5], 60);
+      await press(`${pad} [data-code="Enter"]`, [0.5], 60);
+      expect(Number((await tanks())[0]) > 130 && Number((await tanks())[3]) >= 1, `the tanks: ${await now()}`);
+      const rows = await m.locator(`${pad} :is(.pad-cross, .pad-key)`).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { is: e.dataset.code || `cross ${e.dataset.who}`, l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
+      const wide = await m.evaluate(() => innerWidth);
+      for (const a of rows) {
+        expect(a.l >= 0 && a.r <= wide, `${a.is} stands outside the screen: ${Math.round(a.l)} to ${Math.round(a.r)}`);
+        for (const b of rows) if (a.is < b.is) expect(a.r <= b.l + 1 || b.r <= a.l + 1 || a.b <= b.t + 1 || b.b <= a.t + 1, `${a.is} lies on ${b.is}`);
+      }
+      await shot(m, 'phone-tanks');
+      await m.setViewportSize({ width: 844, height: 390 });
+      await m.waitForTimeout(1500);
+      await shot(m, 'phone-tanks-sideways');
+      await m.setViewportSize({ width: 390, height: 844 });
       frame = await bring('brick-wall.html');
       expect(await m.locator(pad).count() === 0, 'a mouse game got key buttons');
       const area = await m.locator('#nexora-cartridge-frame').boundingBox();

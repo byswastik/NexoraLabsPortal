@@ -656,9 +656,11 @@ await check('a game that answers fingers is left alone, one that knows a mouse g
 await check('two players at one keyboard get buttons for both, one player only once', () => {
   const pong = "addEventListener('keydown', (e) => { keys[e.key] = 1; }); if (keys['w']) p1.y -= 5; if (keys['s']) p1.y += 5; if (keys['ArrowUp']) p2.y -= 5; if (keys['ArrowDown']) p2.y += 5;";
   const duel = keysInGame(`<script>${pong}</script>`);
-  assert.deepEqual([Object.values(duel.move), duel.act], [['ArrowUp', 'ArrowDown'], ['KeyW', 'KeyS']]);
+  assert.deepEqual([Object.values(duel.move), Object.values(duel.second.move)], [['KeyW', 'KeyS'], ['ArrowUp', 'ArrowDown']], 'the first player is the one on the left');
+  const tanks = keysInGame(`<script>${pong} if (keys['a']) p1.x--; if (keys['d']) p1.x++; if (keys['ArrowLeft']) p2.x--; if (keys['ArrowRight']) p2.x++; if (keys[' ']) fire(p1); if (keys['Enter']) fire(p2); if (keys['r']) again();</script>`);
+  assert.deepEqual([Object.keys(tanks.move).length, tanks.act, Object.keys(tanks.second.move).length, tanks.second.act, tanks.aside], [4, ['Space'], 4, ['Enter'], ['KeyR']], 'both can shoot');
   const alone = keysInGame(`<script>const player2 = new Bot(); ${pong.replace("if (keys['w'])", "if (keys['w'] || keys['ArrowUp'])")}</script>`);
-  assert.deepEqual(alone.act, []);
+  assert.deepEqual([alone.act, alone.second], [[], undefined]);
   assert.deepEqual(keysInGame("<script>onkeydown = (e) => { keys[e.code] = 1; }; if (keys.KeyA) l(); if (keys.KeyD) r(); if (keys.Space) jump();</script>").act, ['Space']);
 });
 
