@@ -6,10 +6,14 @@ import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { copyText } from '../utils/clipboard.js';
 import { showToast } from '../components/Toast.js';
 import { listTools, toolLabel } from '../creator/gamesApi.js';
+import { coverSeed } from '../creator/creatorCards.js';
 import { formatCount } from '../creator/creatorGamePanel.js';
 import { renderStarters } from '../creator/starters.js';
 import { RANKING_PATH } from '../../shared/tool-ranking.js';
 import { i18n } from '../utils/i18n.js';
+
+/** With fewer plays than this the order says little yet, and the page says so. */
+const EARLY = 500;
 
 const kt = (key, params) => i18n.t(`ranking.${key}`, params);
 const count = (n, key) => i18n.t(`creator.${key}`, { count: n, n: formatCount(n) });
@@ -17,6 +21,7 @@ const count = (n, key) => i18n.t(`creator.${key}`, { count: n, n: formatCount(n)
 function row(tool, place, most) {
   const name = toolLabel(tool.id);
   const { top } = tool;
+  const { hue, pattern } = coverSeed(top.id);
   return `
     <li class="tool-rank" data-place="${place}">
       <span class="tool-rank-place" aria-hidden="true">${place}</span>
@@ -26,7 +31,9 @@ function row(tool, place, most) {
         <p class="tool-rank-counts"><strong>${escapeHtml(count(tool.plays, 'plays'))}</strong> · ${escapeHtml(i18n.t('pages.games_count', { count: tool.games }))}${tool.likes ? ` · ${escapeHtml(count(tool.likes, 'likes'))}` : ''}</p>
       </div>
       <a class="tool-rank-top" href="/g/${encodeURIComponent(top.id)}" data-link>
-        ${top.cover ? `<img src="${escapeAttribute(top.cover)}" alt="" width="96" height="60" loading="lazy" decoding="async">` : ''}
+        ${top.cover
+          ? `<img src="${escapeAttribute(top.cover)}" alt="" width="96" height="60" loading="lazy" decoding="async">`
+          : `<span class="ugc-cover tool-rank-cover" data-hue="${hue}" data-pattern="${pattern}" aria-hidden="true"></span>`}
         <span><span class="tool-rank-hint">${escapeHtml(kt('top'))}</span><bdi class="tool-rank-game">${escapeHtml(top.title)}</bdi></span>
       </a>
     </li>`;
@@ -73,7 +80,11 @@ export class ToolRankingView {
       return;
     }
     const most = res.tools[0].plays;
-    target.innerHTML = `<ol class="tool-ranking">${res.tools.map((t, i) => row(t, i + 1, most)).join('')}</ol>`;
+    const all = res.tools.reduce((n, t) => n + t.plays, 0);
+    target.innerHTML = `
+      ${all < EARLY ? `<p class="tool-ranking-early">${escapeHtml(kt('early', { count: all, n: formatCount(all) }))}</p>` : ''}
+      <ol class="tool-ranking">${res.tools.map((t, i) => row(t, i + 1, most)).join('')}</ol>
+      ${res.tools.length < 5 ? renderStarters({ panel: true }) : ''}`;
     target.querySelectorAll('[data-share]').forEach((bar) => bar.style.setProperty('--share', `${bar.dataset.share}%`));
   }
 

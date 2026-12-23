@@ -747,6 +747,8 @@ export default {
     "title": "¿Qué IA hace los juegos que más se juegan?",
     "intro": "Contado con partidas y me gusta reales de la galería. Cada creador dice qué IA usó al publicar.",
     "link": "¿Qué IA va primera?",
+    "early": "Acaba de empezar: {n} partida contada hasta ahora.",
+    "early_plural": "Acaba de empezar: {n} partidas contadas hasta ahora.",
     "top": "El más jugado",
     "empty": "Aún no hay nada que contar",
     "empty_body": "La lista empieza con el primer juego de la galería."

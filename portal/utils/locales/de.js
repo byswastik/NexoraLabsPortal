@@ -747,6 +747,8 @@ export default {
     "title": "Welche KI macht die Spiele, die gespielt werden?",
     "intro": "Gezählt aus echten Spielen und Likes in der Galerie. Wer veröffentlicht, nennt sein KI-Tool.",
     "link": "Welche KI führt?",
+    "early": "Noch ganz am Anfang: bisher {n} Spiel gezählt.",
+    "early_plural": "Noch ganz am Anfang: bisher {n} Spiele gezählt.",
     "top": "Am meisten gespielt",
     "empty": "Noch nichts zu zählen",
     "empty_body": "Die Liste beginnt mit dem ersten Spiel in der Galerie."

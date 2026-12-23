@@ -751,6 +751,8 @@ export default {
     "title": "Which AI makes the games people play?",
     "intro": "Counted from real plays and likes in the gallery. Makers name their AI tool when they publish.",
     "link": "Which AI leads?",
+    "early": "Early days: {n} play counted so far.",
+    "early_plural": "Early days: {n} plays counted so far.",
     "top": "Most played",
     "empty": "Nothing to count yet",
     "empty_body": "The list begins with the first game in the gallery."

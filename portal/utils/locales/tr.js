@@ -745,6 +745,8 @@ export default {
     "title": "İnsanların oynadığı oyunları hangi yapay zekâ yapıyor?",
     "intro": "Galerideki gerçek oynanma ve beğeni sayılarıyla. Yapanlar, yayınlarken kullandıkları aracı belirtir.",
     "link": "Hangi yapay zekâ önde?",
+    "early": "Daha yolun başında: şimdiye dek {n} oynanma sayıldı.",
+    "early_plural": "Daha yolun başında: şimdiye dek {n} oynanma sayıldı.",
     "top": "En çok oynanan",
     "empty": "Henüz sayılacak bir şey yok",
     "empty_body": "Liste, galerideki ilk oyunla başlar."

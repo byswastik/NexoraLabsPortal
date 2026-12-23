@@ -1337,11 +1337,23 @@
     text-decoration: none;
   }
 
-  .tool-rank-top img {
+  .tool-ranking-early {
+    margin: 0 0 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  .tool-rank-top img,
+  .tool-rank-top .tool-rank-cover {
+    flex: none;
     width: 96px;
     height: 60px;
     border-radius: var(--radius-md);
     object-fit: cover;
+  }
+
+  .tool-rank-top .tool-rank-cover {
+    overflow: hidden;
   }
 
   .tool-rank-top:hover .tool-rank-game {
