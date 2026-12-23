@@ -184,8 +184,9 @@ await runCheck('DEF-36-04: single sw.js falls back /game/<slug> to cached "/" wh
     assert.strictEqual(await gameResp.text(), 'cached:/',
       `${rel}: offline navigation to /game/<slug> must fall back to cached "/" SPA shell before /offline.html`);
 
-    // 3. Offline '/ar/game/neon-drift-3d' works via precached GAMES_CACHE + '/' SPA fallback,
+    // 3. Offline '/ar/game/neon-drift-3d' works via the saved game in GAMES_CACHE + '/' SPA fallback,
     //    whereas uncached '/ar/game/uncached-slug-xyz' (when /ar and game are uncached) MUST serve '/offline.html'
+    await getBucket('nexora-games-v1').addAll(['/games/active/neon-drift-3d/index.html']); // saved by playing it
     let cachedLocaleGameP;
     listeners.fetch({
       request: {
@@ -199,7 +200,7 @@ await runCheck('DEF-36-04: single sw.js falls back /game/<slug> to cached "/" wh
     });
     const cachedLocaleGameResp = await cachedLocaleGameP;
     assert.strictEqual(await cachedLocaleGameResp.text(), 'cached:/',
-      `${rel}: offline navigation to precached /ar/game/neon-drift-3d falls back to cached "/" SPA shell`);
+      `${rel}: offline navigation to a saved /ar/game/neon-drift-3d falls back to cached "/" SPA shell`);
 
     let uncachedRespP;
     listeners.fetch({

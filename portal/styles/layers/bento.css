@@ -1635,6 +1635,198 @@
     }
   }
 
+  /* ── Today's game: one game a day, one board for everyone ─────────────── */
+  .today {
+    display: grid;
+    grid-template-columns: minmax(200px, 292px) minmax(0, 1fr) minmax(250px, 330px);
+    align-items: stretch;
+    margin: 22px 0 28px;
+    border: var(--border-subtle);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .today-art {
+    position: relative;
+    display: block;
+    min-height: 196px;
+    overflow: hidden;
+  }
+
+  .today-art img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 500ms var(--ease-out-expo);
+  }
+
+  .today:hover .today-art img {
+    transform: scale(1.04);
+  }
+
+  .today-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 20px 26px;
+  }
+
+  .today-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    font-size: 0.88rem;
+    color: var(--text-medium);
+  }
+
+  .today-kicker b {
+    color: var(--accent-ink);
+    font-weight: 700;
+  }
+
+  .today-title {
+    margin: 4px 0 4px;
+    font-family: var(--font-display);
+    font-size: clamp(1.45rem, 2.4vw, 2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: var(--text-high);
+  }
+
+  .today-line {
+    max-width: 44ch;
+    font-size: 0.96rem;
+    line-height: 1.45;
+    color: var(--text-medium);
+  }
+
+  .today-play {
+    margin-top: 14px;
+  }
+
+  .today-board {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 18px 22px;
+    border-inline-start: var(--border-subtle);
+  }
+
+  .today-board-title {
+    margin-bottom: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-medium);
+  }
+
+  .today-places {
+    list-style: none;
+    display: grid;
+    gap: 6px;
+  }
+
+  .today-place {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 36px;
+    color: var(--text-high);
+  }
+
+  .today-place.is-free .today-name {
+    color: var(--text-dim);
+  }
+
+  .today-rank {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #3a2600;
+    background: #f5c542;
+  }
+
+  .today-rank[data-rank="2"] {
+    color: #232b36;
+    background: #c9d2dc;
+  }
+
+  .today-rank[data-rank="3"] {
+    color: #331703;
+    background: #dc9a63;
+  }
+
+  .today-place.is-free .today-rank {
+    color: var(--text-dim);
+    background: transparent;
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+
+  .today-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  .today-score {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  @media (max-width: 1080px) {
+    .today {
+      grid-template-columns: minmax(130px, 240px) minmax(0, 1fr);
+    }
+
+    .today-board {
+      grid-column: 1 / -1;
+      border-inline-start: 0;
+      border-top: var(--border-subtle);
+      padding: 12px 16px;
+    }
+
+    .today-places {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 4px 14px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .today {
+      grid-template-columns: 34% minmax(0, 1fr);
+      margin: 16px 0 22px;
+    }
+
+    .today-art {
+      min-height: 0;
+    }
+
+    .today-copy {
+      padding: 14px 16px;
+    }
+
+    .today-play {
+      margin-top: 10px;
+    }
+
+    .today-places {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   /* ── "Build your own": the two games with a builder ───────────────────── */
   .home-build {
     margin: 40px 0 0;

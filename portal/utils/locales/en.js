@@ -294,6 +294,9 @@ export default {
     "missing_title": "Game not found",
     "missing_desc": "We couldn't find that game. Every other game is one click away.",
     "missing_back": "Back to games",
+    "unsaved_title": "{title} needs internet the first time",
+    "unsaved_desc": "You are offline, and this game is not saved on this device yet. It opens by itself once you are back online. These play right now:",
+    "unsaved_none": "You are offline, and this game is not saved on this device yet. It opens by itself once you are back online.",
     "controls_in_game": "The game shows its controls when it starts.",
     "page_shortcuts": "Page shortcuts:",
     "made_by_nexora": "Made by Nexora with AI",
@@ -443,6 +446,16 @@ export default {
     "erase_btn": "Erase my leaderboard data (GDPR)",
     "erase_done": "All leaderboard entries linked to this device have been erased.",
     "erase_fail": "The score board is not answering right now. Please try again later."
+  },
+  "today": {
+    "kicker": "Today's game",
+    "next": "Next one in {time}",
+    "line": "One game a day for everyone. Who scores highest before it changes?",
+    "mine": "Your best today is {score}. There is still time to beat it.",
+    "play": "Play today's game",
+    "again": "Beat your score",
+    "board": "Best scores today",
+    "free": "This place is free"
   },
   "leaderboard": {
     "title": "Top scores",

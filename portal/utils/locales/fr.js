@@ -291,6 +291,9 @@ export default {
     "missing_title": "Jeu introuvable",
     "missing_desc": "Ce jeu est introuvable. Tous les autres sont à un clic.",
     "missing_back": "Retour aux jeux",
+    "unsaved_title": "{title} a besoin d’internet la première fois",
+    "unsaved_desc": "Tu es hors ligne et ce jeu n’est pas encore enregistré sur cet appareil. Il s’ouvrira tout seul au retour de la connexion. Ceux-ci marchent tout de suite :",
+    "unsaved_none": "Tu es hors ligne et ce jeu n’est pas encore enregistré sur cet appareil. Il s’ouvrira tout seul au retour de la connexion.",
     "controls_in_game": "Le jeu affiche ses commandes au démarrage.",
     "page_shortcuts": "Raccourcis de la page :",
     "made_by_nexora": "Fait par Nexora avec l’IA",
@@ -440,6 +443,16 @@ export default {
     "erase_btn": "Effacer mes données du classement (RGPD)",
     "erase_done": "Tous les scores associés à cet appareil ont été supprimés.",
     "erase_fail": "Le classement ne répond pas pour le moment. Réessaie plus tard."
+  },
+  "today": {
+    "kicker": "Le jeu du jour",
+    "next": "Le prochain dans {time}",
+    "line": "Un seul jeu par jour pour tout le monde. Qui marquera le plus de points avant le suivant ?",
+    "mine": "Ton record du jour est de {score}. Il est encore temps de le battre.",
+    "play": "Jouer au jeu du jour",
+    "again": "Battre mon record",
+    "board": "Meilleurs scores du jour",
+    "free": "Place libre"
   },
   "leaderboard": {
     "title": "Meilleurs scores",

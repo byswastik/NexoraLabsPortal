@@ -1,3 +1,4 @@
+import { todaysGame } from '../utils/todayGame.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { i18n } from '../utils/i18n.js';
@@ -22,7 +23,8 @@ export class Leaderboard {
     constructor(gameId) {
         this.gameId = gameId;
         this.activeTab = 'record';
-        this.globalScope = 'all';
+        // Today's game is a race for today: its board opens there.
+        this.globalScope = todaysGame().id === gameId ? 'daily' : 'all';
         this.globalState = {
             status: 'idle',
             mode: 'd1',

@@ -4,6 +4,7 @@
  * Premium build: CSS-class driven, shared GameCard component, mobile fullscreen prompt.
  */
 
+import { isSaved, saveGames } from '../utils/offlineGames.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { updatePageSEO, generateGameSchema, linkPicture } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
@@ -157,6 +158,8 @@ export class GamePlayerView {
     this.lastBreakTimestamp = 0;
     this.isReloading = false;
     this._suppressNextLoadXp = false;
+    // Without internet a game that was never saved cannot open: say so, and show the ones that can.
+    this._outOfReach = Boolean(this.game) && typeof navigator !== 'undefined' && navigator.onLine === false && !isSaved(this.game.id);
     this.isGameRunning = false;
     this.isGamePaused = false;
     this._isGraphicsContextLost = false;
@@ -485,6 +488,19 @@ export class GamePlayerView {
             <p class="player-not-found-desc">${escapeHtml(i18n.t('player.missing_desc'))}</p>
             <a href="/" data-link class="btn-cyber-3d">${escapeHtml(i18n.t('player.missing_back'))}</a>
           </div>
+        </div>
+      `;
+    }
+
+    if (this._outOfReach) {
+      const saved = GAMES_DATABASE.filter((g) => isSaved(g.id));
+      return `
+        <div class="page-container">
+          <div class="glass-panel player-not-found-card" id="player-not-saved">
+            <h1 class="player-not-found-title">${escapeHtml(i18n.t('player.unsaved_title', { title: this.game.title }))}</h1>
+            <p class="player-not-found-desc">${escapeHtml(i18n.t(saved.length ? 'player.unsaved_desc' : 'player.unsaved_none'))}</p>
+          </div>
+          <div class="game-grid">${saved.map((g, i) => renderGameCard(g, { staggerIndex: i })).join('')}</div>
         </div>
       `;
     }
@@ -931,6 +947,11 @@ export class GamePlayerView {
     }
   }
   init() {
+    if (this._outOfReach && !this._isDisposed) {
+      this._onBackOnline = () => this.router?.handleRoute?.();
+      window.addEventListener('online', this._onBackOnline, { once: true });
+      return;
+    }
     if (!this.game || this._isDisposed || this.isMounting) return;
     this.isMounting = true;
     try {
@@ -999,7 +1020,7 @@ export class GamePlayerView {
 
     // A game someone plays is kept on the device, so it opens without internet from then on
     this._keepTimer = setTimeout(() => {
-      import('../utils/offlineGames.js').then((m) => m.saveGames([this.game.id])).catch(() => {});
+      saveGames([this.game.id]).catch(() => {});
     }, 6000);
 
     // Retrieve Global Volume mute settings from localStorage
@@ -2087,7 +2108,6 @@ export class GamePlayerView {
       clearTimeout(this.breakTimeout);
       this.breakTimeout = null;
     }
-    clearTimeout(this._keepTimer);
     if (this._readyFailsafeTimer) {
       clearTimeout(this._readyFailsafeTimer);
       this._readyFailsafeTimer = null;
@@ -3618,6 +3638,8 @@ export class GamePlayerView {
       console.log('Teardown active: purging client-side iframe memory...');
     }
     
+    clearTimeout(this._keepTimer);
+    if (this._onBackOnline) window.removeEventListener('online', this._onBackOnline);
     // Clear pending toast timeouts & mount watchdog timer (DEF-11-03, DEF-11-05)
     if (this.highScoreToastTimeout) {
       clearTimeout(this.highScoreToastTimeout);

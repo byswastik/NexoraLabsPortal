@@ -291,6 +291,9 @@ export default {
     "missing_title": "Juego no encontrado",
     "missing_desc": "No encontramos ese juego. Los demás están a un clic.",
     "missing_back": "Volver a los juegos",
+    "unsaved_title": "{title} necesita internet la primera vez",
+    "unsaved_desc": "No tienes conexión y este juego aún no está guardado en este dispositivo. Se abrirá solo cuando vuelvas a tenerla. Estos funcionan ahora mismo:",
+    "unsaved_none": "No tienes conexión y este juego aún no está guardado en este dispositivo. Se abrirá solo cuando vuelvas a tenerla.",
     "controls_in_game": "El juego muestra sus controles al empezar.",
     "page_shortcuts": "Atajos de la página:",
     "made_by_nexora": "Hecho por Nexora con IA",
@@ -440,6 +443,16 @@ export default {
     "erase_btn": "Borrar mis datos de la clasificación (RGPD)",
     "erase_done": "Todas las puntuaciones vinculadas a este dispositivo fueron eliminadas.",
     "erase_fail": "La clasificación no responde ahora mismo. Inténtalo más tarde."
+  },
+  "today": {
+    "kicker": "El juego de hoy",
+    "next": "El siguiente, en {time}",
+    "line": "Un juego al día para todo el mundo. ¿Quién consigue más puntos antes de que cambie?",
+    "mine": "Tu mejor marca de hoy es {score}. Todavía hay tiempo para superarla.",
+    "play": "Jugar al juego de hoy",
+    "again": "Superar mi marca",
+    "board": "Mejores marcas de hoy",
+    "free": "Puesto libre"
   },
   "leaderboard": {
     "title": "Mejores puntuaciones",

@@ -861,7 +861,21 @@ async function run() {
       // The score board on a phone, both halves
       await p.locator('#level-up-claim-btn').click();
       await p.evaluate(() => localStorage.setItem('nexora_highscore_neon-knight', '7400'));
-      await p.route('**/api/leaderboard?*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, entries: Array.from({ length: 10 }, (_, i) => ({ rank: i + 1, playerName: ['PixelKnight_173', 'Ana', 'TurboFalcon_88', 'レン', 'A name of twenty-four le'][i % 5], score: 120000 - i * 9700 })) }) }));
+      await p.route('**/api/leaderboard?*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, mode: 'd1', entries: Array.from({ length: 10 }, (_, i) => ({ rank: i + 1, playerName: ['PixelKnight_173', 'Ana', 'TurboFalcon_88', 'レン', 'A name of twenty-four le'][i % 5], score: 120000 - i * 9700 })) }) }));
+      // Today's game on the home page: a card, and the three best of the day
+      await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await p.waitForSelector('.today-board:not(.hidden) .today-place', { state: 'attached', timeout: 6000 });
+      for (const [name, width, height] of [['today-phone', 390, 844], ['today-desk', 1280, 800]]) {
+        await p.setViewportSize({ width, height });
+        await p.locator('#home-today').evaluate((c) => c.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await p.waitForTimeout(500);
+        await shot(p, name);
+      }
+      await p.setViewportSize({ width: 390, height: 844 });
+      const today = await p.locator('#home-today').getAttribute('data-game');
+      await p.goto(`${ORIGIN}/game/${today}`, { waitUntil: 'networkidle' });
+      await p.click('.lb-tab[data-tab="global"]');
+      expect(await p.locator('.lb-scope-btn[data-scope="daily"][aria-pressed="true"]').count() === 1, `the board of today's game (${today}) does not open on today`);
       await p.goto(`${ORIGIN}/game/neon-knight`, { waitUntil: 'networkidle' });
       const card = p.locator('.leaderboard-card').first();
       const middle = () => card.evaluate((c) => c.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -1443,6 +1457,14 @@ async function run() {
         await p.waitForTimeout(3000);
         await p.reload({ waitUntil: 'networkidle' });
         await p.waitForTimeout(8000);
+        // A game that was never saved says so without internet, and opens by itself when the line is back.
+        await off.setOffline(true);
+        await p.goto(`${ORIGIN}/game/retro-blocks`, { waitUntil: 'domcontentloaded' });
+        await p.waitForSelector('#player-not-saved', { timeout: 6000 });
+        await p.waitForTimeout(500);
+        await shot(p, 'phone-offline-unsaved');
+        await off.setOffline(false);
+        await p.waitForSelector('#nexora-game-frame', { timeout: 10000 });
         // Save the rest by hand, then open one that was never played with the line cut.
         await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
         await p.click('#pill-filter-offline');

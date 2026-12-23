@@ -291,6 +291,9 @@ export default {
     "missing_title": "Oyun bulunamadı",
     "missing_desc": "Bu oyunu bulamadık. Diğer oyunlar bir tık uzakta.",
     "missing_back": "Oyunlara dön",
+    "unsaved_title": "{title} ilk açılışta internet ister",
+    "unsaved_desc": "Çevrimdışısın ve bu oyun henüz bu cihazda kayıtlı değil. Bağlantı gelince kendiliğinden açılır. Bunlar şimdi oynanıyor:",
+    "unsaved_none": "Çevrimdışısın ve bu oyun henüz bu cihazda kayıtlı değil. Bağlantı gelince kendiliğinden açılır.",
     "controls_in_game": "Oyun açılınca kontrollerini gösterir.",
     "page_shortcuts": "Sayfa kısayolları:",
     "made_by_nexora": "Nexora yapay zekâ ile yaptı",
@@ -438,6 +441,16 @@ export default {
     "erase_btn": "Liderlik tablosu verilerimi sil (GDPR)",
     "erase_done": "Bu cihaza bağlı tüm liderlik skorları silindi.",
     "erase_fail": "Skor tablosu şu anda yanıt vermiyor. Lütfen daha sonra tekrar dene."
+  },
+  "today": {
+    "kicker": "Günün oyunu",
+    "next": "Sıradaki oyuna {time} kaldı",
+    "line": "Herkes için günde tek oyun. Değişmeden önce en yüksek skoru kim yapacak?",
+    "mine": "Bugünkü en iyi skorun {score}. Geçmek için hâlâ zaman var.",
+    "play": "Günün oyununu oyna",
+    "again": "Skorunu geç",
+    "board": "Bugünün en iyileri",
+    "free": "Bu sıra boş"
   },
   "leaderboard": {
     "title": "En iyi skorlar",

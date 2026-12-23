@@ -12,6 +12,7 @@ import { renderResumeTile } from '../components/ResumeTile.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { isSaved } from '../utils/offlineGames.js';
 import { showOfflineShelf } from '../components/OfflineShelf.js';
+import { renderTodayGame, loadTodayBoard } from '../components/TodayGame.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 import { StarRoad } from '../utils/starRoad.js';
@@ -602,6 +603,8 @@ export class HomeView {
 
         ${shelvesMarkup}
 
+        ${hasRecents ? renderTodayGame() : ''}
+
         <section class="home-fresh-strip hidden" id="home-played-strip" aria-labelledby="home-played-title">
           <div class="section-title">
             <h2 class="section-title-group" id="home-played-title">${escapeHtml(hp('played_title'))}</h2>
@@ -630,6 +633,8 @@ export class HomeView {
             </button>
           </div>
         ` : ''}
+
+        ${hasRecents ? '' : renderTodayGame()}
 
         ${renderBuilders()}
 
@@ -690,6 +695,7 @@ export class HomeView {
     this._heroCleanup = initHomeHero(this.router);
     this._playedCleanup = initPlayedStrip();
     loadFreshStrip();
+    loadTodayBoard();
 
     updatePageSEO(
       'NexoraPlay | Free browser games, and a home for games you made with AI',

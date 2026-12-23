@@ -291,6 +291,9 @@ export default {
     "missing_title": "Spiel nicht gefunden",
     "missing_desc": "Dieses Spiel gibt es nicht. Alle anderen sind einen Klick entfernt.",
     "missing_back": "Zurück zu den Spielen",
+    "unsaved_title": "{title} braucht beim ersten Mal Internet",
+    "unsaved_desc": "Du bist offline und dieses Spiel ist noch nicht auf diesem Gerät gespeichert. Es öffnet sich von selbst, sobald du wieder online bist. Diese laufen jetzt schon:",
+    "unsaved_none": "Du bist offline und dieses Spiel ist noch nicht auf diesem Gerät gespeichert. Es öffnet sich von selbst, sobald du wieder online bist.",
     "controls_in_game": "Das Spiel zeigt die Steuerung beim Start.",
     "page_shortcuts": "Tastenkürzel der Seite:",
     "made_by_nexora": "Von Nexora mit KI gemacht",
@@ -440,6 +443,16 @@ export default {
     "erase_btn": "Meine Bestenlistendaten löschen (DSGVO)",
     "erase_done": "Alle mit diesem Gerät verknüpften Bestenlisteneinträge wurden gelöscht.",
     "erase_fail": "Die Bestenliste antwortet gerade nicht. Bitte versuch es später noch einmal."
+  },
+  "today": {
+    "kicker": "Spiel des Tages",
+    "next": "Das nächste kommt in {time}",
+    "line": "Ein Spiel am Tag für alle. Wer holt die meisten Punkte, bevor es wechselt?",
+    "mine": "Deine Bestleistung heute: {score}. Noch ist Zeit, sie zu schlagen.",
+    "play": "Jetzt mitspielen",
+    "again": "Bestleistung schlagen",
+    "board": "Die Besten von heute",
+    "free": "Platz noch frei"
   },
   "leaderboard": {
     "title": "Bestenliste",
