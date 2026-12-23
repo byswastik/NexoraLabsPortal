@@ -3290,6 +3290,43 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
     });
 
+    await step('A browser that may keep nothing: every page opens and a game plays', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+      const errors = [];
+      try {
+        await ctx.addInitScript(() => {
+          for (const name of ['localStorage', 'sessionStorage']) Object.defineProperty(window, name, { configurable: true, get() { throw new DOMException('Access is denied for this document.', 'SecurityError'); } });
+          Object.defineProperty(window, 'indexedDB', { configurable: true, get() { throw new DOMException('Access is denied for this document.', 'SecurityError'); } });
+        });
+        const p = await ctx.newPage();
+        p.on('pageerror', (e) => errors.push(`${new URL(p.url()).pathname}: ${String(e.message).slice(0, 140)}`));
+        for (const where of ['/', '/explore', '/me', '/favorites', '/jam', '/category/puzzle', '/search?q=touge', '/privacy', `/g/${games.nova}`]) {
+          await p.goto(`${ORIGIN}${where}`, { waitUntil: 'networkidle' });
+          const words = (await textOf(p, '#app-viewport-mount')).length;
+          if (words < 80) errors.push(`${where}: only ${words} letters on the page`);
+        }
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await p.locator('#home-game-grid [data-fav-id]').first().click();
+        await p.click('#header-quests-badge');
+        await p.waitForSelector('#daily-quests-modal.show, #daily-quests-modal:not(.hidden)', { timeout: 5000 }).catch(() => errors.push('the quests do not open'));
+        await p.keyboard.press('Escape');
+        await p.goto(`${ORIGIN}/game/word-block`, { waitUntil: 'networkidle' });
+        const frame = p.frames().find((x) => x.url().includes('/games/active/word-block/'));
+        await frame.waitForFunction(() => window.NexoraSDK?._gameReadySent, null, { timeout: 15000 }).catch(() => errors.push('the game does not get ready'));
+        await frame.evaluate(() => { window.NexoraSDK.gameplayStart(); window.NexoraSDK.gameOver({ score: 40 }); });
+        await p.waitForTimeout(800);
+        await p.click('#ctrl-like-btn');
+        await shot(p, 'nothing-kept-game');
+        await pasteGame(p, '<!DOCTYPE html><title>Short Life</title><canvas id="c"></canvas><script>document.title="ok"</script>').catch((e) => errors.push(`pasting a game: ${String(e.message).split('\n')[0].slice(0, 120)}`));
+        await p.waitForTimeout(1200);
+        await shot(p, 'nothing-kept-made');
+        expect(!errors.length, [...new Set(errors)].slice(0, 6).join(' | '));
+        return 'nine pages, a game and a pasted one';
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
     await step('The bar under a built-in game, pressed button by button', async () => {
       const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, serviceWorkers: 'block' });
       try {
