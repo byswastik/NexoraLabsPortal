@@ -17,7 +17,7 @@ import { loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildS
 import { bestIn, keepsBest } from '../portal/creator/savedBest.js';
 import { nameFromFile, toolOf } from '../portal/creator/takeGame.js';
 import { LINE_MARK, brokenLine, STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
-import { fingerFor, fitFor, growFor, keysInGame, readsTouch, shareOf } from '../portal/cartridge/gameControls.js';
+import { fingerFor, fitFor, growFor, keysInGame, paceFor, readsTouch, shareOf } from '../portal/cartridge/gameControls.js';
 import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
@@ -284,18 +284,18 @@ await check('fonts, icons and counters from other sites: ours, or gone', async (
 console.log('The frame a made game runs in');
 
 /** The stand-ins in a make-believe frame whose own storage throws, as in the real one. */
-function frame(save, note, heard = {}) {
+function frame(save, note, heard = {}, { pace = 0, more = {} } = {}) {
   const sent = [];
   const win = {
     parent: { postMessage: (m) => sent.push(JSON.parse(JSON.stringify(m))) },
     addEventListener(type, fn) { heard[type] = fn; (heard.all ||= []).push([type, fn]); },
     document: { addEventListener() {}, body: null, dispatchEvent(e) { sent.push({ heard: e.type }); } },
     history: { pushState() { throw new Error('SecurityError'); }, back() { throw new Error('left the page'); } },
-    Event, Promise, DOMException, Date, setTimeout, clearTimeout, Object, String, Proxy, Error
+    Event, Promise, DOMException, Date, setTimeout, clearTimeout, Object, String, Proxy, Error, ...more
   };
   Object.defineProperty(win, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
   win.window = win;
-  const script = withSavedState(STAND_INS_SCRIPT, save, note).replace(/^<script>|<\/script>$/g, '');
+  const script = withSavedState(STAND_INS_SCRIPT, save, note, null, pace).replace(/^<script>|<\/script>$/g, '');
   vm.runInContext(script, vm.createContext(win));
   return { win, sent, run: (code) => vm.runInContext(code, win) };
 }
@@ -367,6 +367,29 @@ await check('a game that asks for the whole screen or for new addresses gets an 
   assert.equal(f.run('document.fullscreenElement'), 'the page');
   assert.equal(f.sent.filter((m) => m.heard === 'fullscreenchange').length, 1);
   f.run('history.pushState({}, "", "/level/2"); history.back()');
+});
+
+await check('a game that counts pictures runs at one speed on every screen', () => {
+  for (const [hertz, want] of [[60, 60], [75, 60], [90, 60], [120, 60], [144, 60], [240, 60], [30, 30]]) {
+    let queue = [];
+    let ids = 0;
+    const f = frame({}, '', {}, { pace: 60, more: {
+      requestAnimationFrame: (fn) => { queue.push([ids += 1, fn]); return ids; },
+      cancelAnimationFrame: (id) => { queue = queue.filter(([n]) => n !== id); },
+      Math
+    } });
+    f.run('var steps = 0, never = 0; (function loop() { steps += 1; requestAnimationFrame(loop); })(); cancelAnimationFrame(requestAnimationFrame(function () { never += 1; }));');
+    for (let i = 0; i < hertz * 10; i += 1) { const now = queue; queue = []; now.forEach(([, fn]) => fn(1000 + (i * 1000) / hertz + (i % 3) * 0.2)); }
+    const steps = f.run('steps') / 10;
+    assert.ok(Math.abs(steps - want) <= 2, `${steps} steps a second on ${hertz} Hz`);
+    assert.equal(f.run('never'), 0);
+  }
+  const game = (code) => `<script>${code}</script>`;
+  assert.equal(paceFor(game('function loop(){ x += 4; if (Date.now() - lastSpawn > 900) spawn(); requestAnimationFrame(loop) }')), 60);
+  assert.equal(paceFor(game('function loop(t){ const dt = t - last; x += v * dt; requestAnimationFrame(loop) }')), 0);
+  assert.equal(paceFor(game('function loop(now){ const s = (now - lastTime) / 1000; requestAnimationFrame(loop) }')), 0);
+  assert.equal(paceFor(game('const d = clock.getDelta(); requestAnimationFrame(tick)')), 0);
+  assert.equal(paceFor(game('setInterval(tick, 100)')), 0);
 });
 
 await check('a save cannot break out of the page, and rubbish becomes an empty save', () => {

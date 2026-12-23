@@ -209,3 +209,15 @@ export function shareOf({ innerWide, boardWide, boardLeft, reach }) {
   const share = (reach + Math.max(0, boardLeft)) / innerWide;
   return share < 0.88 ? share : 1;
 }
+
+/**
+ * How many pictures a second a game was made for: 60 when it moves one step with every picture, 0 when
+ * it measures the time between two pictures itself and so runs right on any screen.
+ */
+export function paceFor(html) {
+  const code = codeOf(html);
+  if (!/requestAnimationFrame|setAnimationLoop|useFrame|\bdraw\s*\(|\bupdate\s*\(/.test(code)) return 0;
+  if (/\b(?:dt|delta|delta_?(?:time|seconds|secs|ms|t)|getDelta|frame_?time|elapsed(?:Ms|Time)?)\b/i.test(code)) return 0;
+  if (/-\s*(?:\w+\.)*_?(?:last|prev|previous|old|then)_?(?:time|timestamp|frame|tick|now|t|ts|update|render|draw)?(?:time)?\b/i.test(code)) return 0;
+  return 60;
+}

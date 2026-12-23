@@ -7,12 +7,13 @@
  * A finger also gets to be a mouse for games that know nothing else, and the page around the frame
  * hears how much room the game takes, so it can show it whole.
  *
- * SAVE_SLOT, NOTE_SLOT and FINGER_SLOT are filled in by withSavedState() each time the game starts.
+ * SAVE_SLOT, NOTE_SLOT, FINGER_SLOT and PACE_SLOT are filled in by withSavedState() each time the game starts.
  */
 export const MAX_SAVE_CHARS = 200_000;
 const SAVE_SLOT = '/*nexora-save*/{}';
 const NOTE_SLOT = '/*nexora-note*/""';
 const FINGER_SLOT = '/*nexora-finger*/null';
+const PACE_SLOT = '/*nexora-pace*/0';
 
 export const STAND_INS_SCRIPT = `<script>
 (function () {
@@ -111,6 +112,38 @@ export const STAND_INS_SCRIPT = `<script>
   // Tone.js go on without it; a thread that silently never answers would leave the music waiting.
   put(window, 'Worker', function Worker() { throw new Error('Worker is not available here'); });
   put(window, 'SharedWorker', undefined);
+
+  // A game that moves a step with every picture runs twice as fast on a screen that shows 120 of them a
+  // second. Such a game gets as many as it was made for; one that measures time itself gets them all.
+  var pace = ${PACE_SLOT};
+  var picture = window.requestAnimationFrame, forget = window.cancelAnimationFrame;
+  if (pace && picture) (function () {
+    var step = 1000 / pace, next = 0, asked = 0, before = 0, gap = step, yes = true, ids = {}, count = 0;
+    function due(t) {
+      if (t === asked) return yes;
+      asked = t;
+      if (before) gap = Math.min(step, gap * 0.9 + (t - before) * 0.1);
+      before = t;
+      yes = t >= next - gap / 2;
+      if (yes) next = Math.max(next + step, t);
+      return yes;
+    }
+    put(window, 'requestAnimationFrame', function (draw) {
+      var id = count += 1;
+      function go(t) {
+        if (!due(t)) { ids[id] = picture.call(window, go); return; }
+        delete ids[id];
+        draw(t);
+      }
+      ids[id] = picture.call(window, go);
+      return id;
+    });
+    put(window, 'cancelAnimationFrame', function (id) {
+      if (id in ids) { forget.call(window, ids[id]); delete ids[id]; }
+    });
+  })();
+  // Three dots of the screen for every one of the picture is more than an eye sees and a phone can paint
+  if (window.devicePixelRatio > 2) try { Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: function () { return 2; } }); } catch (_) {}
 
   // A browser can have its 3D graphics switched off. The game then stays empty without a word, so the
   // page around it says why.
@@ -459,6 +492,6 @@ export function tidySave(data) {
  * The compiled document with the player's save and a message that outlived a reload written in, and
  * what a finger has to stand in for (fingerFor() in gameControls.js).
  */
-export function withSavedState(html, save, note = '', finger = null) {
-  return html.replace(SAVE_SLOT, () => literal(tidySave(save))).replace(NOTE_SLOT, () => literal(String(note))).replace(FINGER_SLOT, () => literal(finger));
+export function withSavedState(html, save, note = '', finger = null, pace = 0) {
+  return html.replace(SAVE_SLOT, () => literal(tidySave(save))).replace(NOTE_SLOT, () => literal(String(note))).replace(FINGER_SLOT, () => literal(finger)).replace(PACE_SLOT, () => literal(Number(pace) || 0));
 }
