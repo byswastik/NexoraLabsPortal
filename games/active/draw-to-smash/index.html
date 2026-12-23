@@ -3266,6 +3266,49 @@ function ensureKbCursorInit() {
   }
 }
 
+/** The pen without a mouse: keys move it in steps, a controller's stick smoothly. */
+function movePen(dx, dy) {
+  ensureKbCursorInit();
+  kbCursor.active = true;
+  kbCursor.x = Math.max(24, Math.min(W - 24, kbCursor.x + dx));
+  kbCursor.y = Math.max(84, Math.min(H - 24, kbCursor.y + dy));
+  if (!kbCursor.drawing || !(inkRemaining > 0)) return;
+  const last = currentPath[currentPath.length - 1];
+  const dist = last ? Math.hypot(kbCursor.x - last.x, kbCursor.y - last.y) : 0;
+  if (last && crossesKeepOut(last.x, last.y, kbCursor.x, kbCursor.y)) {
+    keepOutRefuse(kbCursor.x, kbCursor.y);
+    kbCursor.x = last.x; kbCursor.y = last.y;
+  } else if (dist >= 4) {
+    inkRemaining = Math.max(0, inkRemaining - dist);
+    currentStrokeLen += dist;
+    updateInkMeter();
+    currentPath.push({ x: kbCursor.x, y: kbCursor.y });
+    playSound('sketch');
+  }
+}
+function pressPen(down) {
+  ensureKbCursorInit();
+  kbCursor.active = true;
+  if (down === kbCursor.drawing) return;
+  if (!down) { kbCursor.drawing = false; finalizeStroke(); return; }
+  if (keepOutAt(kbCursor.x, kbCursor.y)) keepOutRefuse(kbCursor.x, kbCursor.y);
+  else if (inkRemaining >= MIN_STROKE_INK) {
+    kbCursor.drawing = true;
+    currentPath = [{ x: kbCursor.x, y: kbCursor.y }];
+    currentStrokeLen = 0;
+    playSound('sketch');
+  }
+}
+let padA = false;
+function padPen(dt) {
+  const pad = window.NexoraSDK?.getGamepad?.(0);
+  if (!pad || !canDraw() || isPaused) { padA = Boolean(pad?.btnA); return; }
+  const x = Math.abs(pad.x) > 0.02 ? pad.x : (pad.right ? 1 : 0) - (pad.left ? 1 : 0);
+  const y = Math.abs(pad.y) > 0.02 ? pad.y : (pad.down ? 1 : 0) - (pad.up ? 1 : 0);
+  if (pad.btnA !== padA) { padA = pad.btnA; pressPen(padA); }
+  if (x || y) movePen(x * 430 * dt, y * 430 * dt);
+}
+
 function stampInkShape(kind) {
   if (!canDraw() || inkRemaining < MIN_STROKE_INK) return;
   ensureKbCursorInit();
@@ -5063,6 +5106,7 @@ framePacer = new NexoraEngine({
   fixedUpdate: (fixedDt) => {
     if (isDestroyed) return;
     if (levelGraceTimer > 0) levelGraceTimer = Math.max(0, levelGraceTimer - fixedDt);
+    padPen(fixedDt);
     // Hit-stop: hold the world still for a few frames on big impacts
     if (hitStop > 0) { hitStop = Math.max(0, hitStop - fixedDt); return; }
     // Freeze dynamic props (boulders, pendulums, cages) cleanly until first ink stroke drops
@@ -6854,43 +6898,13 @@ window.addEventListener('keydown', (e) => {
     else if (e.key === 'ArrowDown' || k === 's') dy = step;
     if (dx !== 0 || dy !== 0) {
       e.preventDefault();
-      ensureKbCursorInit();
-      kbCursor.active = true;
-      kbCursor.x = Math.max(24, Math.min(W - 24, kbCursor.x + dx));
-      kbCursor.y = Math.max(84, Math.min(H - 24, kbCursor.y + dy));
-      if (kbCursor.drawing && inkRemaining > 0) {
-        const last = currentPath[currentPath.length - 1];
-        const dist = last ? Math.hypot(kbCursor.x - last.x, kbCursor.y - last.y) : 0;
-        if (last && crossesKeepOut(last.x, last.y, kbCursor.x, kbCursor.y)) {
-          keepOutRefuse(kbCursor.x, kbCursor.y);
-          kbCursor.x = last.x; kbCursor.y = last.y;
-        } else if (dist > 0) {
-          inkRemaining = Math.max(0, inkRemaining - dist);
-          currentStrokeLen += dist;
-          updateInkMeter();
-          currentPath.push({ x: kbCursor.x, y: kbCursor.y });
-          playSound('sketch');
-        }
-      }
+      movePen(dx, dy);
       return;
     }
     if (k === 'h' && !e.repeat) { showHint(); return; }
     if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
       e.preventDefault();
-      ensureKbCursorInit();
-      kbCursor.active = true;
-      if (!kbCursor.drawing) {
-        if (keepOutAt(kbCursor.x, kbCursor.y)) keepOutRefuse(kbCursor.x, kbCursor.y);
-        else if (inkRemaining >= MIN_STROKE_INK) {
-          kbCursor.drawing = true;
-          currentPath = [{ x: kbCursor.x, y: kbCursor.y }];
-          currentStrokeLen = 0;
-          playSound('sketch');
-        }
-      } else {
-        kbCursor.drawing = false;
-        finalizeStroke();
-      }
+      pressPen(!kbCursor.drawing);
       return;
     }
   }

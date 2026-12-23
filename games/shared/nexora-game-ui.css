@@ -429,6 +429,8 @@ button {
 }
 /* Short screens (a laptop's landscape game frame): the end card fits whole,
    so its main button is on screen without scrolling. */
+/* The button a controller stands on */
+html[data-pad] .nx-pad-on.nx-pad-on { outline: 3px solid #fff; outline-offset: 4px; box-shadow: 0 0 0 7px rgba(10, 12, 24, 0.55), 0 0 26px 6px rgba(255, 255, 255, 0.35); }
 /* The gold cup makes a card taller; on a laptop it all still fits with room below */
 @media (min-height: 621px) and (max-height: 780px) and (min-width: 521px) {
   .nx-cup { width: 76px; margin-bottom: 6px; }

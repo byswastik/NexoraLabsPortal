@@ -151,7 +151,8 @@ export class GamepadNavigation {
       return;
     }
 
-    this._processGamepad(gp);
+    // A published game that is being played reads the controller itself; the page leaves it alone
+    if (document.activeElement?.tagName !== 'IFRAME') this._processGamepad(gp);
 
     if (this.isActive) {
       this.rafId = requestAnimationFrame(this._tick);

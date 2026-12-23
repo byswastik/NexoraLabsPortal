@@ -580,6 +580,7 @@ export class GamePlayerView {
     } else if (this.game.controls && typeof this.game.controls === 'object') {
       const kb = this.game.controls.keybindings || [];
       const localControls = this._localControls();
+      const pad = this.game.controls.pad?.rows || null;
       controlsContent = `
         <div class="controls-diagram-grid">
           <div class="controls-group-box controls-group-box--keys">
@@ -593,6 +594,18 @@ export class GamePlayerView {
               `).join('')}
             </div>
           </div>
+          ${pad ? `
+          <div class="controls-group-box controls-group-box--keys">
+            <div class="controls-group-title">${escapeHtml(i18n.t('common.player_controls.controller'))}</div>
+            <div class="controls-binding-list">
+              ${pad.map(([names, i]) => `
+                <div class="controls-binding-row">
+                  <div class="controls-keycap-cluster">${names.split(' ').map((k) => (k === '+' ? '<span>+</span>' : `<kbd class="cyber-keycap">${escapeHtml(k === 'Stick' ? i18n.t('common.player_controls.stick') : k)}</kbd>`)).join('')}</div>
+                  <span class="controls-binding-label">${escapeHtml(String(localControls.bindings[i] || kb[i]?.label || '').replace(/\s*[(（][^)）]*[)）]\s*$/, ''))}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>` : ''}
           <div class="controls-group-box">
             <div class="controls-group-title">${escapeHtml(i18n.t('common.player_controls.mobile_touch_gestures'))}</div>
             <div class="touch-control-badge">
@@ -1954,7 +1967,8 @@ export class GamePlayerView {
             action: btnAPressed || btnBPressed,
             select: !!buttons[8]?.pressed,
             chordHud,
-            pause: !chordHud && !!buttons[9]?.pressed   // Start / Options
+            pause: !chordHud && !!buttons[9]?.pressed,  // Start / Options
+            keys: this.game?.controls?.pad?.keys || null   // this game's own button layout
           };
 
           // Deduplicate state strictly on inputs WITHOUT volatile timestamp (DEF-27-05)
@@ -1996,6 +2010,10 @@ export class GamePlayerView {
     };
 
     this.onGamepadConnected = () => {
+      if (!this._padGreeted && this.game?.controls?.pad) {
+        this._padGreeted = true;
+        showToast(i18n.t('player.pad_ready'));
+      }
       if (!this.gamepadRaf) {
         this.gamepadRaf = requestAnimationFrame(pollGamepad);
       }

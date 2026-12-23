@@ -2988,6 +2988,40 @@ function armToolByKey(n) {
   playSound('pick');
 }
 
+/** T goes through the kinds of piece still in stock; Enter puts the chosen one down where there is room. */
+function armNextTool() {
+  const stock = TOOL_KEYS.filter((k) => (levelInventory[k] || 0) > 0);
+  const now = stock.indexOf(armedToolColor ? `filter-${armedToolColor}` : armedToolType);
+  for (let i = 1; i <= stock.length; i++) {
+    const n = (now + i + stock.length) % stock.length;
+    if ((inventory[stock[n]] || 0) > 0) { armToolByKey(n); return; }
+  }
+  playSound('deny');
+}
+function placeByKey() {
+  if (!armedToolType || (inventory[armedToolColor ? `filter-${armedToolColor}` : armedToolType] || 0) <= 0) armNextTool();
+  if (!armedToolType) return;
+  // The first level points at its ring; anywhere else the free spot nearest the middle
+  let spot = currentHint() === 'place' ? { x: 300, y: 300 } : null;
+  const taken = [...components, ...targets, ...emitters];
+  for (let ring = 0; !spot && ring < 6; ring++) {
+    for (let k = 0; k < Math.max(1, ring * 8); k++) {
+      const a = k / Math.max(1, ring * 8) * Math.PI * 2;
+      const p = { x: VW / 2 + Math.cos(a) * ring * 64, y: VH / 2 + Math.sin(a) * ring * 48 };
+      if (p.x < 40 || p.y < 40 || p.x > VW - 40 || p.y > VH - 40) continue;
+      if (taken.every((c) => Math.hypot(c.x - p.x, c.y - p.y) > 70)) { spot = p; break; }
+    }
+  }
+  if (!spot) spot = { x: VW / 2, y: VH / 2 };
+  const type = armedToolType, color = armedToolColor;
+  placeComponentAt(type, color, spot.x, spot.y);
+  if ((inventory[color ? `filter-${color}` : type] || 0) <= 0) {
+    armedToolType = null;
+    armedToolColor = null;
+    document.querySelectorAll('.tool-item.armed').forEach((item) => item.classList.remove('armed'));
+  }
+}
+
 window.addEventListener('keydown', (e) => {
   if (!e) return;
   const key = String(e.key || '').toLowerCase();
@@ -3021,7 +3055,13 @@ window.addEventListener('keydown', (e) => {
   if ((key === 'escape' || key === 'p') && !e.repeat) { if (e.preventDefault) e.preventDefault(); openPause(false); return; }
   if (!canPlay()) return;
 
-  if ((code === 'Space' || key === ' ' || key === 'f') && !e.repeat) {
+  if (code === 'Enter' && !onButton && !e.repeat) {
+    if (e.preventDefault) e.preventDefault();
+    placeByKey();
+  } else if (key === 't' && !e.repeat) {
+    if (e.preventDefault) e.preventDefault();
+    armNextTool();
+  } else if ((code === 'Space' || key === ' ' || key === 'f') && !e.repeat) {
     if (e.preventDefault) e.preventDefault();
     toggleLaser();
   } else if (key === 'q' || key === 'arrowleft' && e.shiftKey) {
@@ -3078,7 +3118,7 @@ function currentHint() {
 function hintText(step) {
   const kb = inputMode === 'keyboard';
   const touch = inputMode === 'touch';
-  if (step === 'place') return kb ? 'Press <kbd>1</kbd> for a mirror, then click the ring' : 'Drag a mirror onto the glowing ring';
+  if (step === 'place') return kb ? 'Press <kbd>Enter</kbd> to place a mirror' : 'Drag a mirror onto the glowing ring';
   if (step === 'turn') return kb ? '<kbd>Q</kbd> <kbd>E</kbd> turn the mirror' : 'Drag the gold knob to turn the mirror';
   if (step === 'fire') return kb ? '<kbd>Space</kbd> fires the laser' : (touch ? 'Tap Fire laser' : 'Click Fire laser');
   if (step === 'aim') return kb ? 'Turn with <kbd>Q</kbd> <kbd>E</kbd> until the beam reaches the crystal' : 'Turn the mirror until the beam reaches the crystal';

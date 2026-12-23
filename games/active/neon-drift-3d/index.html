@@ -2742,35 +2742,10 @@
     bindHoldButton(mNitroBtn, 'nitro');
     bindHoldButton(mBrakeBtn, 'down');
 
-    // Gamepad Bridge
-    let padActionWas = false;
-    let padStartWas = false;
+    // Controller: its buttons arrive as keys; the stick also steers by how far it is pushed
+    let padSteer = 0;
     function handleGamepadInput(pad) {
-      if (!pad) return;
-      const actionNow = !!pad.action;
-      const startNow = !!pad.start;
-      const actionEdge = actionNow && !padActionWas;
-      const startEdge = startNow && !padStartWas;
-      padActionWas = actionNow;
-      padStartWas = startNow;
-      if (!isAnyMenuOpen()) {
-        if ((gamePhase === 'title' && !isPreviewMode) || (gamePhase === 'over' && performance.now() - crashTimestamp > 600)) {
-          if (actionEdge || startEdge) { window.startGame(); return; }
-        } else if (gamePhase === 'play') {
-          if (startEdge) { if (isGamePaused) resumeGame(); else pauseGame('user'); return; }
-          if (isGamePaused) { if (actionEdge) resumeGame(); return; }
-        }
-      }
-      keys.left = pad.left ? 1 : 0;
-      keys.right = pad.right ? 1 : 0;
-      keys.up = pad.up ? 1 : 0;
-      keys.down = pad.down ? 1 : 0;
-      keys.nitro = pad.action ? 1 : 0;
-      keys.drift = pad.b ? 1 : 0;
-      if (typeof pad.x === 'number') {
-        stickSteer = pad.x;
-        keys.up = 1;
-      }
+      padSteer = pad && Math.abs(pad.x) > 0.02 ? Math.sign(pad.x) * Math.pow(Math.abs(pad.x), 1.4) : 0;
     }
 
     // ── Cached HUD Elements & Dirty State ─────────────────────────────
@@ -4642,6 +4617,7 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
         if (keys.left) steer -= 1;
         if (keys.right) steer += 1;
         if (stickActive) steer = stickSteer;
+        else if (padSteer) steer = padSteer;
       }
       if (autopilot) {
         const previewTrackLen = NUM_SEGMENTS * SEGMENT_LENGTH;

@@ -69,6 +69,10 @@ export const GAMES_DATABASE = [
           "label": "Nitro boost"
         }
       ],
+      "pad": {
+        "keys": { "left": "KeyA", "right": "KeyD", "A": "Space", "RB": "Space", "B": "ShiftLeft", "RT": "ShiftLeft", "X": "ShiftLeft", "LT": "KeyS" },
+        "rows": [["Stick", 1], ["A", 3], ["B", 2], ["RT", 2], ["LT", 0]]
+      },
       "touch": "On-screen stick, plus drift, nitro and brake buttons",
       "summary": "Steer with WASD or the arrow keys, hold Shift or Z to drift for points, and press Space for nitro."
     }
@@ -149,6 +153,10 @@ export const GAMES_DATABASE = [
           "label": "Shield parry"
         }
       ],
+      "pad": {
+        "keys": { "left": "KeyA", "right": "KeyD", "down": "KeyS", "A": "Space", "X": "KeyJ", "RT": "KeyJ", "B": "ShiftLeft", "RB": "ShiftLeft", "Y": "KeyL", "LB": "KeyL", "LT": "KeyL" },
+        "rows": [["Stick", 0], ["A", 1], ["X", 2], ["B", 3], ["Y", 4]]
+      },
       "touch": "On-screen pad, plus jump, sword, dash and parry buttons",
       "summary": "Move with A and D (S drops down), jump with Space or W, slash with J, Z or left click, dash with K or Shift, and parry with L, C or right click."
     }
@@ -209,6 +217,10 @@ export const GAMES_DATABASE = [
           "label": "Pick a bar, block or wedge shape"
         }
       ],
+      "pad": {
+        "keys": { "B": "KeyZ", "Y": "KeyR", "X": "Digit1", "LB": "Digit2", "RB": "Digit3", "LT": "KeyH" },
+        "rows": [["Stick + A", 1], ["X LB RB", 2]]
+      },
       "touch": "Draw shapes with your finger",
       "summary": "Draw shapes in mid-air with the mouse, your finger or the keyboard pen. Let go to drop them and smash every egg."
     }
@@ -280,6 +292,10 @@ export const GAMES_DATABASE = [
           "label": "Pick a play or a quick pass"
         }
       ],
+      "pad": {
+        "keys": { "up": "KeyW", "down": "KeyS", "left": "KeyA", "right": "KeyD", "A": "Space", "B": "ShiftLeft", "X": "Digit1", "Y": "Digit2", "LB": "Digit3", "RB": "Digit4" },
+        "rows": [["Stick", 0], ["A", 1], ["B", 2], ["X Y LB RB", 3]]
+      },
       "touch": "Tap or drag downfield to throw; use the buttons to spin, dive and dodge",
       "summary": "Tap or drag downfield to aim a pass, dodge with A and D or the buttons, press Space to snap, spin or kick, and Shift to dive."
     }
@@ -367,6 +383,10 @@ export const GAMES_DATABASE = [
           "label": "Undo a move or flip the board"
         }
       ],
+      "pad": {
+        "keys": { "up": "KeyW", "down": "KeyS", "left": "KeyA", "right": "KeyD", "A": "Space", "X": "KeyU", "Y": "KeyF" },
+        "rows": [["Stick", 1], ["A", 0], ["X Y", 2]]
+      },
       "touch": "Tap a piece, then tap where it goes",
       "summary": "Click, tap or use the arrows and Space to see legal moves. Castle, promote, and play the computer or a friend on the same device."
     }
@@ -436,6 +456,10 @@ export const GAMES_DATABASE = [
           "label": "Hold piece"
         }
       ],
+      "pad": {
+        "keys": { "left": "ArrowLeft", "right": "ArrowRight", "down": "ArrowDown", "A": "ArrowUp", "B": "KeyZ", "Y": "Space", "RT": "Space", "X": "KeyC", "LB": "KeyC", "RB": "KeyC" },
+        "rows": [["Stick", 0], ["A B", 1], ["Y", 2], ["X", 3]]
+      },
       "touch": "Swipe left or right to move, tap to rotate, swipe down to drop",
       "summary": "Move with A and D, rotate with W, Up, X or Z, hard drop with Space, and hold with C or Shift."
     }
@@ -496,6 +520,10 @@ export const GAMES_DATABASE = [
           "label": "Fire the laser"
         }
       ],
+      "pad": {
+        "keys": { "up": "ArrowUp", "down": "ArrowDown", "left": "ArrowLeft", "right": "ArrowRight", "A": "Enter", "X": "Space", "LB": "KeyQ", "RB": "KeyE", "Y": "Tab", "B": "KeyX", "RT": "KeyT", "LT": "KeyH" },
+        "rows": [["A + Stick", 0], ["LB RB", 1], ["X", 2]]
+      },
       "touch": "Drag a piece onto the bench, then turn it by its gold knob",
       "summary": "Place mirrors, prisms, filters and portals by dragging or tapping, turn them with Q and E or the gold knob, and press Space to fire the laser. H shows a hint."
     }
@@ -560,6 +588,10 @@ export const GAMES_DATABASE = [
           "label": "Shield bash, spear lunge or leap"
         }
       ],
+      "pad": {
+        "keys": { "up": "KeyW", "down": "KeyS", "left": "KeyA", "right": "KeyD", "A": "Space", "X": "Digit1", "B": "Digit2", "Y": "Digit3" },
+        "rows": [["Stick", 0], ["A", 1], ["X B Y", 2]]
+      },
       "touch": "Tap a nearby hex to move or attack; tap a skill to use it",
       "summary": "Move hex by hex with WASD, the arrows or taps, hit the monsters, spend energy on skills 1 to 3, and press Space to wait."
     }
@@ -621,6 +653,10 @@ export const GAMES_DATABASE = [
           "label": "Restart the room"
         }
       ],
+      "pad": {
+        "keys": { "left": "KeyA", "right": "KeyD", "A": "Space", "B": "Space", "Y": "KeyR", "X": "KeyN" },
+        "rows": [["Stick", 0], ["A", 1], ["Y", 2]]
+      },
       "touch": "Left, right and jump buttons under the game",
       "summary": "Move with A and D or the arrows, jump traps with Space, W or Up, and press R to restart."
     }
@@ -678,6 +714,10 @@ export const GAMES_DATABASE = [
           "label": "Pick an upgrade"
         }
       ],
+      "pad": {
+        "keys": { "up": "KeyW", "down": "KeyS", "left": "KeyA", "right": "KeyD" },
+        "rows": [["Stick", 0]]
+      },
       "touch": "Drag anywhere to steer",
       "summary": "Steer with WASD, the arrows or the touch stick. Weapons fire and aim by themselves."
     }
@@ -741,6 +781,10 @@ export const GAMES_DATABASE = [
           "label": "Player 2: move left or right"
         }
       ],
+      "pad": {
+        "keys": { "left": "KeyA", "right": "KeyD", "A": "KeyW", "B": "KeyS", "X": "KeyQ" },
+        "rows": [["Stick", 0], ["A B", 1]]
+      },
       "touch": "Drag sideways to move your racket",
       "summary": "Move with A and D or by dragging, add spin with W and S, and player 2 uses the arrow keys."
     }
@@ -803,6 +847,10 @@ export const GAMES_DATABASE = [
           "label": "Nitro boost"
         }
       ],
+      "pad": {
+        "keys": { "up": "KeyW", "down": "KeyS", "left": "KeyA", "right": "KeyD", "RT": "KeyW", "LT": "KeyS", "A": "Space", "X": "ShiftLeft", "B": "ShiftLeft", "RB": "ShiftLeft" },
+        "rows": [["Stick RT", 0], ["A", 1], ["B", 2]]
+      },
       "touch": "Left and right buttons, plus drift and nitro",
       "summary": "Steer with WASD or the arrow keys. Drift through bends with Space and boost with Shift."
     }
@@ -873,6 +921,10 @@ export const GAMES_DATABASE = [
           "label": "Nudge the table (3 nudges before tilt)"
         }
       ],
+      "pad": {
+        "keys": { "left": "KeyA", "right": "KeyD", "down": "KeyS", "LB": "KeyA", "LT": "KeyA", "RB": "KeyD", "RT": "KeyD", "A": "Space", "X": "ShiftLeft", "B": "ShiftRight" },
+        "rows": [["A", 0], ["LB", 1], ["RB", 2], ["X B", 3]]
+      },
       "touch": "Tap the left or right side to flip, drag the plunger lane to launch",
       "summary": "Hold Space, S or Down to pull the plunger, press A or Left and D or Right to flip, and Shift or N to nudge."
     }
@@ -922,6 +974,10 @@ export const GAMES_DATABASE = [
           "label": "Hold to grab a pillar and swing, let go to fly"
         }
       ],
+      "pad": {
+        "keys": { "A": "Space", "B": "Space", "RT": "Space" },
+        "rows": [["A", 0]]
+      },
       "touch": "Hold to grab an anchor, let go to fly",
       "summary": "Hold the mouse, your finger or Space to grab the glowing anchors and swing. Let go at the top of the swing to fly."
     }
@@ -986,6 +1042,10 @@ export const GAMES_DATABASE = [
           "label": "Undo or restart the level"
         }
       ],
+      "pad": {
+        "keys": { "up": "ArrowUp", "down": "ArrowDown", "left": "ArrowLeft", "right": "ArrowRight", "A": "Space", "B": "KeyZ", "Y": "KeyR", "X": "KeyH" },
+        "rows": [["Stick", 1], ["A", 0], ["B Y", 2]]
+      },
       "touch": "Tap a tube, then tap the tube to pour into",
       "summary": "Pour colors between tubes until each tube holds one color."
     }
@@ -1040,6 +1100,10 @@ export const GAMES_DATABASE = [
           "label": "Type a word and play it"
         }
       ],
+      "pad": {
+        "keys": { "up": "ArrowUp", "down": "ArrowDown", "left": "ArrowLeft", "right": "ArrowRight", "A": "Space", "X": "Enter", "B": "Backspace", "Y": "Digit1" },
+        "rows": [["Stick + A", 0], ["X", 1]]
+      },
       "touch": "Drag or tap linked letters, then tap the last one to score",
       "summary": "Trace letters to make words, or type them. Each real word clears and the grid shifts."
     }

@@ -5361,9 +5361,12 @@
         this.gamepadState = Object.assign({}, this.gamepadStates[0]);
       }
 
+      // The page sends the game's own button layout along (games-db.js, controls.pad)
+      const layout = playerIndex === 0 && gp.keys && typeof gp.keys === 'object' ? gp.keys : null;
+
       // Handle Pause (ignore Start+Back / Couch HUD chord so pause state does not race host HUD)
       const lastState = (this._lastGamepadStates && this._lastGamepadStates[playerIndex]) || {};
-      if (gp.pause && !gp.select && !gp.chordHud && !lastState.pause) {
+      if (!layout && gp.pause && !gp.select && !gp.chordHud && !lastState.pause) {
         this.setPause(!this.isPaused);
       }
 
@@ -5382,11 +5385,176 @@
       }
 
       // Synthesize non-conflicting synthetic keys
-      this._synthesizeIndexedGamepadKeys(this.gamepadStates[playerIndex], playerIndex);
+      if (layout) this._padInput(this.gamepadStates[0], layout, !!(gp.select || gp.chordHud));
+      else this._synthesizeIndexedGamepadKeys(this.gamepadStates[playerIndex], playerIndex);
       this._lastGamepadStates[playerIndex] = Object.assign({}, this.gamepadStates[playerIndex]);
       if (playerIndex === 0) {
         this._lastGamepadState = Object.assign({}, this.gamepadStates[0]);
       }
+    }
+
+    /**
+     * A controller plays the whole game: in play its buttons are the keys the game already knows,
+     * and in any menu the stick walks from button to button and A presses the one that is lit.
+     */
+    _padInput(state, layout, chord) {
+      const pad = this._pad || (this._pad = { down: new Set(), spent: new Set(), held: new Map(), menuSince: 0, timer: 0 });
+      pad.layout = layout;
+      const now = new Set();
+      for (const [name, on] of [
+        ['up', state.up], ['down', state.down], ['left', state.left], ['right', state.right],
+        ['A', state.btnA], ['B', state.btnB], ['X', state.btnX], ['Y', state.btnY],
+        ['LB', state.bumperL], ['RB', state.bumperR], ['LT', state.triggerL > 0.35], ['RT', state.triggerR > 0.35],
+        ['start', state.pause && !chord]
+      ]) if (on) now.add(name);
+      const pressed = [...now].filter((b) => !pad.down.has(b));
+      pad.down = now;
+      for (const b of [...pad.spent]) if (!now.has(b)) pad.spent.delete(b);
+      if (now.size) document.documentElement.setAttribute('data-pad', '');
+      this._padStep(pressed);
+      // Menus open on their own, and held buttons repeat, so the pad is looked at between its messages too
+      if (now.size && !pad.timer) {
+        pad.timer = setInterval(() => {
+          if (this.isDestroyed || !pad.down.size) { clearInterval(pad.timer); pad.timer = 0; return; }
+          this._padStep([]);
+        }, 40);
+        this.activeIntervals?.add?.(pad.timer);
+      }
+      if (!pad.watching) {
+        pad.watching = true;
+        // Back to mouse, finger or keyboard: the pad's marker goes
+        const leave = (e) => { if (e.isTrusted) { document.documentElement.removeAttribute('data-pad'); this._padMark(null); } };
+        for (const type of ['pointerdown', 'keydown']) {
+          window.addEventListener(type, leave, true);
+          this.eventListeners.push({ target: window, type, fn: leave });
+        }
+      }
+    }
+
+    _padStep(pressed) {
+      const pad = this._pad;
+      const t = performance.now();
+      const menu = this._padMenuOpen() ? this._padButtons() : [];
+      if (menu.length) {
+        if (!pad.menuSince) {
+          pad.menuSince = t;
+          this._padKeys(new Set());
+          for (const b of pad.down) if (!pressed.includes(b)) pad.spent.add(b); // held over from play
+        }
+        const step = ['up', 'down', 'left', 'right'].find((d) => pad.down.has(d) && !pad.spent.has(d));
+        if (step !== pad.step) { pad.step = step; pad.stepAt = t; pad.stepWait = 380; if (step) this._padWalk(menu, step); }
+        else if (step && t - pad.stepAt > pad.stepWait) { pad.stepAt = t; pad.stepWait = 120; this._padWalk(menu, step); }
+        for (const b of pressed) pad.spent.add(b); // one press does one thing: it is not a jump in the game that follows
+        if (step) pad.spent.delete(step);
+        if (t - pad.menuSince < 220) return; // a button mashed at the last moment does not skip the card
+        if (pressed.includes('A')) {
+          const el = menu.includes(pad.mark) ? pad.mark : this._padMain(menu);
+          this._padMark(null);
+          el.click();
+        } else if (pressed.includes('B') || pressed.includes('start')) {
+          this._padKey('keydown', 'Escape');
+          this._padKey('keyup', 'Escape');
+        }
+        return;
+      }
+      if (pad.menuSince) { pad.menuSince = 0; pad.step = undefined; this._padMark(null); for (const b of pad.down) pad.spent.add(b); }
+      const L = pad.layout;
+      const want = new Set();
+      for (const b of pad.down) {
+        if (pad.spent.has(b)) {
+          if (!['up', 'down', 'left', 'right'].includes(b)) continue; // a stick already held steers at once
+        }
+        const code = b === 'start' ? 'Escape' : L[b];
+        if (typeof code === 'string' && /^(Key[A-Z]|Digit\d|Arrow(Up|Down|Left|Right)|Space|Enter|Escape|Tab|Backspace|Shift(Left|Right))$/.test(code)) want.add(code);
+      }
+      this._padKeys(want);
+    }
+
+    /** Presses, repeats and lets go of keys, as a keyboard does. */
+    _padKeys(want) {
+      const held = this._pad.held;
+      const t = performance.now();
+      for (const code of [...held.keys()]) if (!want.has(code)) { held.delete(code); this._padKey('keyup', code); }
+      let last = null;
+      for (const code of want) {
+        if (held.has(code)) continue;
+        held.set(code, t);
+        last = code;
+        this._padKey('keydown', code);
+      }
+      if (last) { this._pad.repeat = { code: last, next: t + 380 }; return; }
+      const r = this._pad.repeat;
+      if (r && held.has(r.code) && t >= r.next && r.code !== 'Escape') { r.next = t + 45; this._padKey('keydown', r.code, true); }
+    }
+
+    _padKey(type, code, repeat = false) {
+      const key = code === 'Space' ? ' ' : /^Key/.test(code) ? code.slice(3).toLowerCase() : /^Digit/.test(code) ? code.slice(5) : /^Shift/.test(code) ? 'Shift' : code;
+      const keyCode = { ' ': 32, Shift: 16, Enter: 13, Escape: 27, Tab: 9, Backspace: 8, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[key] || key.toUpperCase().charCodeAt(0);
+      const el = document.activeElement;
+      if (type === 'keydown' && el && el !== document.body && /^(BUTTON|A)$/.test(el.tagName) && typeof el.blur === 'function' && !this._padMenuOpen()) el.blur(); // the pressed Play keeps no keys to itself
+      const e = new KeyboardEvent(type, { key, code, keyCode, which: keyCode, repeat, bubbles: true, cancelable: true, composed: true });
+      (document.activeElement || document.body || document).dispatchEvent(e);
+    }
+
+    _padMenuOpen() {
+      if (!this._isGameplayRunning || this.isPaused || (window.NexoraScreens && window.NexoraScreens.isOpen())) return true;
+      for (const d of document.querySelectorAll('[role="dialog"]')) if (this._padSeen(d)) return true;
+      return false;
+    }
+
+    _padSeen(el) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) return false;
+      if (typeof el.checkVisibility === 'function') return el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      const cs = getComputedStyle(el);
+      return cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0';
+    }
+
+    /** The buttons of the menu on top: those a finger could press, and the rest of the same card. */
+    _padButtons() {
+      const all = [...document.querySelectorAll('button, [role="button"], a[href]')].filter((b) => !b.disabled && b.getAttribute('aria-hidden') !== 'true' && this._padSeen(b));
+      const top = all.filter((b) => {
+        const r = b.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return hit && b.contains(hit);
+      });
+      const cards = new Set(top.map((b) => b.closest('[role="dialog"]')).filter(Boolean));
+      return all.filter((b) => top.includes(b) || cards.has(b.closest('[role="dialog"]')));
+    }
+
+    _padMain(menu) {
+      if (menu.includes(document.activeElement)) return document.activeElement;
+      const size = (b) => { const r = b.getBoundingClientRect(); return r.width * r.height; };
+      return menu.reduce((a, b) => (size(b) > size(a) ? b : a));
+    }
+
+    _padMark(el) {
+      const pad = this._pad;
+      if (!pad || pad.mark === el) return;
+      pad.mark?.classList?.remove('nx-pad-on');
+      pad.mark = el || null;
+      if (!el) return;
+      el.classList.add('nx-pad-on');
+      try { el.focus(); } catch (_) {}
+    }
+
+    _padWalk(menu, dir) {
+      const from = menu.includes(this._pad.mark) ? this._pad.mark : null;
+      if (!from) { this._padMark(this._padMain(menu)); return; }
+      const a = from.getBoundingClientRect();
+      const across = dir === 'left' || dir === 'right';
+      const sign = dir === 'left' || dir === 'up' ? -1 : 1;
+      let best = null, bestCost = Infinity;
+      for (const b of menu) {
+        if (b === from) continue;
+        const r = b.getBoundingClientRect();
+        const ahead = across ? (r.left + r.width / 2 - a.left - a.width / 2) * sign : (r.top + r.height / 2 - a.top - a.height / 2) * sign;
+        const overlap = across ? Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) : Math.min(a.right, r.right) - Math.max(a.left, r.left);
+        if (ahead < 4 || (across && overlap <= 0)) continue;
+        const cost = ahead + (overlap > 0 ? 0 : -overlap * 2.5);
+        if (cost < bestCost) { bestCost = cost; best = b; }
+      }
+      if (best) this._padMark(best);
     }
 
     _synthesizeIndexedGamepadKeys(state, playerIndex) {
