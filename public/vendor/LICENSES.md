@@ -11,7 +11,7 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | OrbitControls.js | three.js OrbitControls add-on | 0.187.0 | MIT, Three.js Authors |
 | pixi.min.mjs | PixiJS | 8.x | MIT, Copyright Mat Groves and PixiJS contributors |
 | rapier2d-compat.mjs, rapier3d-compat.mjs | Rapier physics | see file | Apache-2.0, Dimforge |
-| three-addons/… | three.js add-ons (post-processing, controls, sky, water, noise) | 0.187.0 | MIT, Three.js Authors |
+| three-addons/… | three.js add-ons, names in shared/three-addons.js | 0.187.0 | MIT, Three.js Authors |
 | esm/cannon-es.mjs | cannon-es | 0.20.0 | MIT, Copyright 2015 cannon.js Authors |
 | esm/canvas-confetti.mjs, classic/confetti.min.js | canvas-confetti | 1.9.4 | ISC, Copyright Kiril Vatev |
 | esm/simplex-noise.mjs | simplex-noise | 4.0.3 | MIT, Copyright Jonas Wagner |
@@ -40,6 +40,11 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | esm/react-query.mjs | TanStack Query | 5.108.9 | MIT, Copyright Tanner Linsley |
 | esm/radix-ui.mjs | Radix Primitives | 1.9.1 | MIT, Copyright WorkOS |
 | esm/sonner.mjs, esm/next-themes.mjs | Sonner, next-themes | 2.0.8, 0.4.6 | MIT, Copyright Emil Kowalski; Copyright Paco Coursey |
+| classic/babylon.min.js | Babylon.js | 6.49.0 | Apache-2.0, Copyright Babylon.js contributors |
+| classic/tween.min.js | tween.js | 25.0.0 | MIT, Copyright Tween.js authors |
+| classic/stats.min.js | stats.js | 0.17.0 | MIT, Copyright stats.js authors |
+| classic/dat.gui.min.js | dat.GUI | 0.7.9 | Apache-2.0, Copyright Data Arts Team, Google Creative Lab |
+| classic/lil-gui.min.js | lil-gui | 0.21.0 | MIT, Copyright George Michael Brower |
 | classic/vue.min.js | Vue | 3.5.48 | MIT, Copyright Yuxi (Evan) You and Vue contributors |
 | classic/lodash.min.js | Lodash | 4.18.1 | MIT, Copyright OpenJS Foundation and contributors |
 | classic/gsap.min.js | GSAP | 3.15.1 | GreenSock standard license (gsap.com/standard-license): free for use on any website; its notice stays in the file |

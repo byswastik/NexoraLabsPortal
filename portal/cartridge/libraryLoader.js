@@ -154,13 +154,13 @@ export async function inlineModules(html, origin) {
       text = m.umd ? wrapUmd(name, file) : namedImports(name, file);
     }
     sources[name] = text;
-    const inner = m.esm ? [...text.matchAll(/\bfrom\s*(["'])([^"'\s]+)\1/g)].map((x) => x[2]) : m.needs || [];
+    const inner = m.esm ? [...text.replace(/\/\*\*[\s\S]*?\*\//g, '').matchAll(/\bfrom\s*(["'])([^"'\s]+)\1/g)].map((x) => x[2]) : m.needs || [];
     await Promise.all(inner.map(take));
   };
   await Promise.all([...wanted].map(take));
   if (!Object.keys(sources).length) return html;
 
-  const links = Object.fromEntries(Object.entries(moduleAddresses(origin)).filter(([name]) => !sources[name]));
+  const links = Object.fromEntries(Object.entries(moduleAddresses(origin)).filter(([name]) => seen.has(name) && !sources[name]));
   const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
   const tag = `<script>(function(){var s=${json(sources)};var m=${json(links)};for(var k in s){if(Object.prototype.hasOwnProperty.call(s,k)){m[k]=URL.createObjectURL(new Blob([s[k]],{type:'application/javascript'}));}}document.write('<scr'+'ipt type="importmap">'+JSON.stringify({imports:m}).replace(/</g,'\\\\u003c')+'</scr'+'ipt>');})();</script>`;
   // A function, not a string: the library sources hold `$'` and `$&`, which a replacement string expands.

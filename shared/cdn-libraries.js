@@ -219,6 +219,47 @@ export const VENDORED_CLASSIC_LIBRARIES = [
       new RegExp(String.raw`${CDN_HOSTS}seedrandom(?:@[0-9.]+)?\/seedrandom(?:\.min)?\.js`, 'gi'),
       new RegExp(String.raw`${CDNJS}seedrandom\/[23](?:\.[0-9]+){1,2}\/seedrandom(?:\.min)?\.js`, 'gi')
     ]
+  },
+  {
+    name: 'Babylon.js',
+    file: '/vendor/classic/babylon.min.js',
+    patterns: [
+      new RegExp(String.raw`(?:https?:)?\/\/(?:cdn|preview)\.babylonjs\.com\/(?:v?[0-9.]+\/)?babylon(?:\.max|\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDN_HOSTS}babylonjs(?:@[0-9.]+)?(?:\/babylon(?:\.max|\.min)?\.js)?(?=["\'])`, 'gi'),
+      new RegExp(String.raw`${CDNJS}babylonjs\/[4-9](?:\.[0-9]+){1,2}\/babylon(?:\.max|\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'tween.js',
+    file: '/vendor/classic/tween.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}@tweenjs\/tween\.js(?:@[0-9.]+)?\/dist\/tween\.umd(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}tween\.js\/[0-9.]+\/[Tt]ween(?:\.umd)?(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'stats.js',
+    file: '/vendor/classic/stats.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}stats\.js(?:@[0-9.]+)?\/build\/stats(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}stats\.js\/(?:r|[0-9.])+\/(?:[Ss]tats)(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'dat.gui',
+    file: '/vendor/classic/dat.gui.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}dat\.gui(?:@[0-9.]+)?\/build\/dat\.gui(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}dat-gui\/[0-9.]+\/dat\.gui(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'lil-gui',
+    file: '/vendor/classic/lil-gui.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}lil-gui(?:@[0-9.]+)?(?:\/dist\/lil-gui\.umd(?:\.min)?\.js)?(?=["\'])`, 'gi'),
+      new RegExp(String.raw`${CDNJS}lil-gui\/[0-9.]+\/lil-gui\.umd(?:\.min)?\.js`, 'gi')
+    ]
   }
 ];
 
@@ -248,7 +289,7 @@ export const PORTAL_SDK_SHIMS = [
  * and the names of the libraries that were swapped (empty when nothing changed).
  */
 export function normalizeCdnLibraries(html, { drop = false } = {}) {
-  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
+  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
     return { html, swapped: [] };
   }
   const links = localizeLinks(html, { drop });

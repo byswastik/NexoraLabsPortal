@@ -4,19 +4,13 @@
  *   umd: an older-style file; portal/cartridge/libraryLoader.js wraps it into a module and offers the
  *        names listed in shared/umd-exports.js
  */
-const addon = (name) => [`three/addons/${name}.js`, { name: 'three.js', esm: `/vendor/three-addons/${name}.js` }];
+import { THREE_ADDONS } from './three-addons.js';
 
 export const GAME_MODULES = {
   three: { name: 'three.js', esm: '/vendor/three.module.min.js' },
   'three/addons/loaders/GLTFLoader.js': { name: 'three.js GLTFLoader', esm: '/vendor/GLTFLoader.js' },
   'three/addons/controls/OrbitControls.js': { name: 'three.js OrbitControls', esm: '/vendor/OrbitControls.js' },
-  ...Object.fromEntries([
-    'postprocessing/EffectComposer', 'postprocessing/RenderPass', 'postprocessing/ShaderPass', 'postprocessing/UnrealBloomPass',
-    'postprocessing/OutputPass', 'postprocessing/FilmPass', 'postprocessing/BokehPass', 'postprocessing/AfterimagePass',
-    'postprocessing/Pass', 'postprocessing/MaskPass', 'shaders/CopyShader', 'shaders/LuminosityHighPassShader', 'shaders/OutputShader',
-    'shaders/FilmShader', 'shaders/BokehShader', 'shaders/AfterimageShader', 'controls/PointerLockControls', 'controls/FirstPersonControls',
-    'math/ImprovedNoise', 'math/SimplexNoise', 'objects/Sky', 'objects/Water', 'geometries/RoundedBoxGeometry', 'utils/BufferGeometryUtils'
-  ].map(addon)),
+  ...Object.fromEntries(THREE_ADDONS.map((f) => [`three/addons/${f}`, { name: 'three.js', esm: `/vendor/three-addons/${f}` }])),
   'pixi.js': { name: 'PixiJS', esm: '/vendor/pixi.min.mjs' },
   '@dimforge/rapier3d-compat': { name: 'Rapier', esm: '/vendor/rapier3d-compat.mjs' },
   '@dimforge/rapier2d-compat': { name: 'Rapier', esm: '/vendor/rapier2d-compat.mjs' },
@@ -47,6 +41,12 @@ export const GAME_MODULES = {
   vue: { name: 'Vue', umd: '/vendor/classic/vue.min.js', gives: 'Vue' },
   lodash: { name: 'Lodash', umd: '/vendor/classic/lodash.min.js' },
   'lodash-es': { name: 'Lodash', same: 'lodash', needs: ['lodash'] },
+  babylonjs: { name: 'Babylon.js', umd: '/vendor/classic/babylon.min.js' },
+  '@babylonjs/core': { name: 'Babylon.js', same: 'babylonjs', needs: ['babylonjs'] },
+  '@tweenjs/tween.js': { name: 'tween.js', umd: '/vendor/classic/tween.min.js' },
+  'stats.js': { name: 'stats.js', umd: '/vendor/classic/stats.min.js' },
+  'lil-gui': { name: 'lil-gui', umd: '/vendor/classic/lil-gui.min.js' },
+  'dat.gui': { name: 'dat.gui', umd: '/vendor/classic/dat.gui.min.js' },
   gsap: { name: 'GSAP', umd: '/vendor/classic/gsap.min.js' },
   animejs: { name: 'anime.js', umd: '/vendor/classic/anime.min.js' },
   seedrandom: { name: 'seedrandom', umd: '/vendor/classic/seedrandom.min.js' },

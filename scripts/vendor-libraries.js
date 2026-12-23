@@ -43,6 +43,11 @@ const FILES = {
   'classic/jquery.min.js': pkg('jquery-3.7.1', 'dist/jquery.min.js'),
   'classic/simplex-noise.js': pkg('simplex-noise-2.4.0', 'simplex-noise.js'),
   'classic/framer-motion.min.js': pkg('framer-motion-11.18.2', 'dist/framer-motion.js'),
+  'classic/babylon.min.js': pkg('babylonjs-6.49.0', 'babylon.js'),
+  'classic/tween.min.js': pkg('_tweenjs_tween.js', 'dist/tween.umd.js'),
+  'classic/stats.min.js': pkg('stats.js', 'build/stats.min.js'),
+  'classic/dat.gui.min.js': pkg('dat.gui', 'build/dat.gui.min.js'),
+  'classic/lil-gui.min.js': pkg('lil-gui', 'dist/lil-gui.umd.min.js'),
   'classic/vue.min.js': pkg('vue', 'dist/vue.global.prod.js'),
   'classic/lodash.min.js': pkg('lodash', 'lodash.min.js'),
   'classic/gsap.min.js': pkg('gsap-3.15.1', 'dist/gsap.min.js'),
@@ -66,21 +71,31 @@ for (const f of ['controls/OrbitControls', 'controls/PointerLockControls', 'cont
   FILES[`classic/three-r128/${f}.js`] = pkg('three-0.128.0', `examples/js/${f}.js`);
 }
 
-// Add-ons as modules, with everything they lean on
+// Add-ons as modules, with everything they lean on. Left out: what needs WebGPU, and loaders of files
+// a game here cannot bring along.
 const jsm = (f) => pkg('three-0.187.0', `examples/jsm/${f}`);
+const FOLDERS = ['animation', 'controls', 'curves', 'effects', 'environments', 'geometries', 'helpers', 'interactive', 'lights', 'lines', 'math', 'misc',
+  'modifiers', 'objects', 'postprocessing', 'renderers', 'shaders', 'utils'];
+const LOADERS = ['FBXLoader', 'FontLoader', 'HDRLoader', 'MTLLoader', 'OBJLoader', 'PLYLoader', 'STLLoader', 'SVGLoader', 'TTFLoader', 'VOXLoader'];
+const wantedAddons = [...FOLDERS.flatMap((d) => fs.readdirSync(jsm(d)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`)), ...LOADERS.map((f) => `loaders/${f}.js`), 'capabilities/WebGL.js', 'libs/stats.module.js', 'libs/lil-gui.module.min.js', 'libs/tween.module.js'];
+const near = (f) => [...fs.readFileSync(jsm(f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:from|import)\s*['"]([^'"]+)['"]/g)].map((m) => (m[1].startsWith('.') ? path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])) : m[1]));
+const fine = new Map();
+const isFine = (f) => {
+  if (fine.has(f)) return fine.get(f);
+  fine.set(f, true); // a circle leans on itself
+  const ok = near(f).every((n) => (n === 'three' ? true : n.endsWith('.js') && !n.startsWith('three') && fs.existsSync(jsm(n)) && isFine(n)));
+  fine.set(f, ok);
+  return ok;
+};
 const addons = new Set();
 const take = (f) => {
-  if (addons.has(f)) return;
+  if (addons.has(f) || f === 'loaders/GLTFLoader.js' || f === 'controls/OrbitControls.js') return;
   addons.add(f);
   FILES[`three-addons/${f}`] = jsm(f);
-  for (const [, rel] of fs.readFileSync(jsm(f), 'utf8').matchAll(/from\s*['"](\.[^'"]+)['"]/g)) {
-    take(path.posix.normalize(path.posix.join(path.posix.dirname(f), rel)));
-  }
+  near(f).filter((n) => n !== 'three').forEach(take);
 };
-['postprocessing/EffectComposer', 'postprocessing/RenderPass', 'postprocessing/ShaderPass', 'postprocessing/UnrealBloomPass',
-  'postprocessing/OutputPass', 'postprocessing/FilmPass', 'postprocessing/BokehPass', 'postprocessing/AfterimagePass',
-  'controls/PointerLockControls', 'controls/FirstPersonControls', 'math/ImprovedNoise', 'math/SimplexNoise', 'objects/Sky',
-  'objects/Water', 'geometries/RoundedBoxGeometry', 'utils/BufferGeometryUtils'].forEach((f) => take(`${f}.js`));
+wantedAddons.filter(isFine).forEach(take);
+fs.writeFileSync(path.join(root, 'shared/three-addons.js'), `/** Written by scripts/vendor-libraries.js: the three.js add-ons in public/vendor/three-addons/. */\nexport const THREE_ADDONS = \`\n${[...addons].sort().join('\n')}\n\`.trim().split('\\n');\n`);
 
 for (const [to, source] of Object.entries(FILES)) {
   const target = path.join(vendor, to);
@@ -137,10 +152,13 @@ const out = {
   'framer-motion': names(load('classic/framer-motion.min.js', { react }, false)),
   vue: names(vm.runInNewContext(`${fs.readFileSync(path.join(vendor, 'classic/vue.min.js'), 'utf8')};Vue`, { document: { createElement: () => ({}) }, window: {}, navigator: {}, console })),
   lodash: names(load('classic/lodash.min.js', {}, false)).filter((n) => n !== '_'),
-  gsap: names(load('classic/gsap.min.js'))
+  gsap: names(load('classic/gsap.min.js')),
+  '@tweenjs/tween.js': names(load('classic/tween.min.js')),
+  'lil-gui': names(load('classic/lil-gui.min.js')),
+  babylonjs: names(load('classic/babylon.min.js'))
 };
 fs.writeFileSync(path.join(root, 'shared/umd-exports.js'), `/** Written by scripts/vendor-libraries.js: what each older-style library offers by name. */\nexport const UMD_EXPORTS = ${JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.join(' ')])), null, 2)};\n`);
-console.log(Object.entries(out).map(([k, v]) => `${k}: ${v.length}`).join(', '), `| ${Object.keys(icons).length} icons, ${Object.keys(FILES).length} files, add-ons: ${[...addons].join(' ')}`);
+console.log(Object.entries(out).map(([k, v]) => `${k}: ${v.length}`).join(', '), `| ${Object.keys(icons).length} icons, ${Object.keys(FILES).length} files, ${addons.size} add-ons`);
 
 // Fonts and the Font Awesome icons, see portal/cartridge/libraryLoader.js
 fs.mkdirSync(path.join(vendor, 'fonts'), { recursive: true });
