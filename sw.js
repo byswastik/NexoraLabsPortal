@@ -143,6 +143,13 @@ async function safeCachePut(cacheName, request, response) {
   }
 }
 
+// The page gets its file at once and the copy is written behind its back. Waiting for the copy first
+// made every first visit slower, and Firefox could then hold a page or a script back for a minute.
+function keepCopy(event, cacheName, key, response) {
+  const copy = response.clone();
+  event.waitUntil(safeCachePut(cacheName, key, copy));
+}
+
 async function trimThumbnails(maxItems = 100) {
   try {
     const cache = await caches.open(THUMBS_CACHE);
@@ -310,7 +317,7 @@ self.addEventListener('fetch', (event) => {
               const targetCache = (url.pathname.startsWith('/games/shared/') || url.pathname.startsWith('/vendor/')) ? SHARED_CACHE : GAMES_CACHE;
               // Store under the path alone: games load with a per-session ?nonce, and keying on it
               // would add a new copy of the game to the cache on every play.
-              await safeCachePut(targetCache, url.origin + url.pathname, networkRes.clone());
+              keepCopy(event, targetCache, url.origin + url.pathname, networkRes);
             }
             return networkRes;
           })
@@ -408,14 +415,15 @@ self.addEventListener('fetch', (event) => {
           }
         }
 
-        // 2. Background revalidation promise using Navigation Preload if available with Lie-Fi protection
+        // 2. Background revalidation promise using Navigation Preload if available. A slow line is not no
+        // line: only after twelve seconds is a page nobody has saved given up for the offline page.
         const controller = new AbortController();
         let timeoutId;
         const timeoutPromise = new Promise((resolve) => {
           timeoutId = setTimeout(() => {
             controller.abort();
             resolve(null);
-          }, 2500);
+          }, 12000);
         });
 
         const fetchPromise = (async () => {
@@ -428,7 +436,7 @@ self.addEventListener('fetch', (event) => {
             clearTimeout(timeoutId);
             if (networkRes && networkRes.status === 200) {
               // Key by path so ?filter=…, ?utm_… and similar do not each add a copy of the shell.
-              await safeCachePut(SHELL_CACHE, url.origin + url.pathname, networkRes.clone());
+              keepCopy(event, SHELL_CACHE, url.origin + url.pathname, networkRes);
             }
             return networkRes;
           } catch (_) {
@@ -475,8 +483,8 @@ self.addEventListener('fetch', (event) => {
         try {
           const networkRes = await fetch(req);
           if (networkRes && networkRes.status === 200) {
-            await safeCachePut(THUMBS_CACHE, req, networkRes.clone());
-            trimThumbnails(100);
+            keepCopy(event, THUMBS_CACHE, req, networkRes);
+            event.waitUntil(trimThumbnails(100));
           }
           return networkRes;
         } catch (_) {
@@ -503,7 +511,7 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached;
       return fetch(req).then(async (networkRes) => {
         if (networkRes && networkRes.status === 200) {
-          await safeCachePut(SHELL_CACHE, req, networkRes.clone());
+          keepCopy(event, SHELL_CACHE, req, networkRes);
         }
         return networkRes;
       }).catch(async () => {
