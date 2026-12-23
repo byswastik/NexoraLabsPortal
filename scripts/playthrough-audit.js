@@ -460,6 +460,19 @@ async function run() {
       return `styles and icons in place, best score ${kept} kept, plays from the disk as ${file.suggestedFilename()}`;
     });
 
+    await step('A game that keeps its progress in a database finds it again', async () => {
+      const from = problems.length;
+      await uploadGame(page, 'treasure-map.html');
+      const told = () => inFrame().locator('#say').innerText();
+      const until = (want) => inFrame().locator('#say', { hasText: want }).waitFor({ timeout: 12000 }).catch(async () => { throw new Error(`waited for "${want}", it says "${await told()}"; ${said(from)}`); });
+      await until('Dig 0');
+      for (let i = 1; i <= 3; i += 1) { await inFrame().locator('#dig').click(); await until(`Dig ${i}`); }
+      await page.waitForTimeout(700);
+      await page.reload({ waitUntil: 'networkidle' });
+      await until('Dig 3, gold 15, lines 3');
+      return told();
+    });
+
     if (!no3d) await step('An older three.js game that saves, says "Game over" and reloads itself', async () => {
       const from = problems.length;
       await uploadGame(page, 'classic-three.html');

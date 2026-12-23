@@ -81,6 +81,12 @@ const classicCases = [
   ['https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js', '/vendor/classic/interact.min.js'],
   ['https://cdnjs.cloudflare.com/ajax/libs/interact.js/1.10.11/interact.min.js', '/vendor/classic/interact.min.js'],
   ['https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js', '/vendor/classic/lz-string.min.js'],
+  ['https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js', '/vendor/classic/localforage.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js', '/vendor/classic/localforage.min.js'],
+  ['https://unpkg.com/dexie/dist/dexie.js', '/vendor/classic/dexie.min.js'],
+  ['https://unpkg.com/dexie@latest/dist/dexie.min.js', '/vendor/classic/dexie.min.js'],
+  ['https://cdn.jsdelivr.net/npm/idb@8/build/umd.js', '/vendor/classic/idb.min.js'],
+  ['https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js', '/vendor/classic/idb-keyval.min.js'],
   ['https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js', '/vendor/classic/moment.min.js'],
   ['https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js', '/vendor/classic/dayjs.min.js'],
   ['https://cdnjs.cloudflare.com/ajax/libs/two.js/0.8.10/two.min.js', '/vendor/classic/two.min.js'],
@@ -181,7 +187,7 @@ check('every swapped file exists and carries a license notice', () => {
   for (const lib of VENDORED_CLASSIC_LIBRARIES) {
     const file = path.join(rootDir, 'public', lib.file);
     if (lib.file.includes('$1')) continue;
-    assert.ok(fs.statSync(file).size > (/seedrandom|stats|zzfx|htm|hooks|lz-string|dayjs|own\//.test(file) ? 40 : 9_000), `${lib.file} present`);
+    assert.ok(fs.statSync(file).size > (/seedrandom|stats|zzfx|htm|hooks|idb|lz-string|dayjs|own\//.test(file) ? 40 : 9_000), `${lib.file} present`);
     assert.ok(licenses.includes(path.basename(lib.file)), `${lib.file} listed in LICENSES.md`);
   }
   const orbit = fs.readFileSync(path.join(rootDir, 'public/vendor/OrbitControls.js'), 'utf8');

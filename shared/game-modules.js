@@ -72,6 +72,11 @@ export const GAME_MODULES = {
   sortablejs: { name: 'SortableJS', umd: '/vendor/classic/sortable.min.js' },
   interactjs: { name: 'interact.js', umd: '/vendor/classic/interact.min.js' },
   'lz-string': { name: 'lz-string', umd: '/vendor/classic/lz-string.min.js' },
+  // IndexedDB made easy; the frame has its own, see portal/cartridge/gameDatabase.js
+  idb: { name: 'idb', esm: '/vendor/esm/idb.mjs' },
+  'idb-keyval': { name: 'idb-keyval', esm: '/vendor/esm/idb-keyval.mjs' },
+  localforage: { name: 'localForage', umd: '/vendor/classic/localforage.min.js' },
+  dexie: { name: 'Dexie.js', umd: '/vendor/classic/dexie.min.js' },
   dayjs: { name: 'Day.js', umd: '/vendor/classic/dayjs.min.js' },
   moment: { name: 'Moment.js', umd: '/vendor/classic/moment.min.js' },
   'two.js': { name: 'Two.js', esm: '/vendor/esm/two.mjs' },

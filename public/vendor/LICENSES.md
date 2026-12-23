@@ -110,6 +110,10 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | classic/interact.min.js | interact.js | 1.10.29 | MIT, Copyright Taye Adeyemi |
 | classic/lz-string.min.js | lz-string | 1.5.0 | MIT, Copyright pieroxy |
 | classic/dayjs.min.js | Day.js | 1.11.23 | MIT, Copyright iamkun |
+| classic/localforage.min.js | localForage | 1.10.0 | Apache-2.0, Copyright Mozilla |
+| classic/dexie.min.js | Dexie.js | 4.4.7 | Apache-2.0, Copyright David Fahlander |
+| classic/idb.min.js, esm/idb.mjs | idb | 8.0.4 | ISC, Copyright Jake Archibald |
+| classic/idb-keyval.min.js, esm/idb-keyval.mjs | idb-keyval | 6.3.0 | Apache-2.0, Copyright Jake Archibald |
 | classic/moment.min.js | Moment.js | 2.31.0 | MIT, Copyright JS Foundation and other contributors |
 | classic/two.min.js, esm/two.mjs | Two.js | 0.8.26 | MIT, Copyright Jono Brandel |
 | classic/zdog.min.js | Zdog | 1.1.3 | MIT, Copyright Metafizzy |

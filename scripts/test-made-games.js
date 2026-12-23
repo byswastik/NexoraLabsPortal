@@ -333,7 +333,7 @@ function frame(save, note, heard = {}, { pace = 0, more = {}, link = '' } = {}) 
     addEventListener(type, fn) { heard[type] = fn; (heard.all ||= []).push([type, fn]); },
     document: { addEventListener() {}, body: null, dispatchEvent(e) { sent.push({ heard: e.type }); } },
     history: { pushState() { throw new Error('SecurityError'); }, back() { throw new Error('left the page'); } },
-    Event, Promise, DOMException, Date, setTimeout, clearTimeout, Object, String, Proxy, Error, ...more
+    Event, EventTarget, structuredClone, Promise, DOMException, Date, setTimeout, clearTimeout, Object, String, Proxy, Error, ...more
   };
   Object.defineProperty(win, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
   win.window = win;
@@ -406,6 +406,49 @@ await check('Claude\'s own storage, cookies and dialogs', async () => {
   f.run('alert("Game over")');
   assert.deepEqual(f.sent.at(-1), { type: 'NEXORA_CARTRIDGE_NOTE', payload: { text: 'Game over' } });
   assert.throws(() => f.run('new Worker("x")'), /not available/);
+});
+
+await check('cookies are still there tomorrow, and the game does not see where they are kept', async () => {
+  const f = frame({ hi: '9' });
+  f.run('document.cookie = "highscore=120; path=/; max-age=99999"; document.cookie = "old=1"; document.cookie = "old=; expires=Thu, 01 Jan 1970 00:00:00 GMT"');
+  assert.deepEqual([f.run('document.cookie'), f.run('localStorage.length'), f.run('Object.keys(localStorage).join()')], ['highscore=120', 1, 'hi']);
+  f.run('localStorage.clear()');
+  await new Promise((ok) => setTimeout(ok, 450));
+  const { data } = f.sent.filter((m) => m.type === 'NEXORA_CARTRIDGE_SAVE').at(-1).payload;
+  assert.equal(frame(data).run('document.cookie'), 'highscore=120');
+  assert.equal(bestIn(data), 120, 'a best score in a cookie counts as one');
+  assert.equal(keepsBest('<script>document.cookie = "highscore=" + best;</script>'), true);
+});
+
+await check('a game that keeps its progress in IndexedDB finds it again', async () => {
+  const f = frame({});
+  const told = (g) => g.run('told.join(" ")');
+  f.run(`var told = [];
+    var r = indexedDB.open('game', 2);
+    r.onupgradeneeded = (e) => { var db = e.target.result; told.push('from ' + e.oldVersion); db.createObjectStore('runs', { keyPath: 'id', autoIncrement: true }).createIndex('points', 'points'); db.createObjectStore('kv'); };
+    r.onsuccess = (e) => {
+      var tx = e.target.result.transaction(['runs', 'kv'], 'readwrite');
+      [5, 40, 12].forEach((points) => tx.objectStore('runs').add({ points }));
+      tx.objectStore('kv').put({ level: 3, items: ['sword'], at: new Date(5) }, 'save');
+      tx.objectStore('kv').add(1, 'save').onerror = (x) => { told.push(x.target.error.name); x.preventDefault(); };
+      tx.oncomplete = () => { e.target.result.transaction('runs').objectStore('runs').index('points').openCursor(null, 'prev').onsuccess = (c) => { var at = c.target.result; if (at) { told.push(at.value.points); at.continue(); } }; };
+    };`);
+  await new Promise((ok) => setTimeout(ok, 600));
+  assert.equal(told(f), 'from 0 ConstraintError 40 12 5');
+  const { data } = f.sent.filter((m) => m.type === 'NEXORA_CARTRIDGE_SAVE').at(-1).payload;
+  const g = frame(data);
+  g.run(`var told = []; var r = indexedDB.open('game', 2); r.onupgradeneeded = () => told.push('anew');
+    r.onsuccess = () => { var s = r.result.transaction('kv').objectStore('kv'); s.get('save').onsuccess = (e) => told.push(JSON.stringify(e.target.result), e.target.result.at.getTime()); s.get('none').onsuccess = (e) => told.push(typeof e.target.result); };
+    var older = indexedDB.open('game', 1); older.onerror = () => told.push(older.error.name);`);
+  await new Promise((ok) => setTimeout(ok, 60));
+  assert.equal(told(g).split(' ').sort().join(' '), '5 VersionError undefined {"level":3,"items":["sword"],"at":"1970-01-01T00:00:00.005Z"}');
+});
+
+await check('a game that wants a line to its own server hears that there is none', async () => {
+  const f = frame({});
+  f.run('var told = []; var ws = new WebSocket("wss://x.example"); told.push(ws.readyState === WebSocket.CONNECTING); ws.onerror = () => told.push("error"); ws.onclose = (e) => told.push(e.code); ws.addEventListener("close", () => told.push(ws.readyState));');
+  await new Promise((ok) => setTimeout(ok, 100));
+  assert.equal(f.run('told.join(" ")'), 'true error 1006 3');
 });
 
 await check('a game that asks for the whole screen or for new addresses gets an answer', async () => {

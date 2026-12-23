@@ -45,7 +45,9 @@ export function bestIn(data) {
 /** Does the code of a game keep such a best? */
 export function keepsBest(html) {
   const code = String(html || '');
-  if (!/localStorage|\bstorage\.set\(/.test(code)) return false;
+  const cookies = /document\.cookie/.test(code);
+  if (!cookies && !/localStorage|\bstorage\.set\(/.test(code)) return false;
+  if (cookies) for (const m of code.matchAll(/["'`]([\w.-]{3,40})=/g)) if (lastWords(m[1]).some(isBest)) return true;
   for (const m of code.matchAll(/(?:setItem\(\s*|localStorage(?:\.(?!setItem|getItem|removeItem|clear)|\[\s*)|storage\.set\(\s*)["'`]?([\w.:/ -]{2,60})/g)) {
     if (lastWords(m[1].trim()).some(isBest)) return true;
   }

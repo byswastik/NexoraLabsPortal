@@ -9,6 +9,8 @@
  *
  * SAVE_SLOT, NOTE_SLOT, FINGER_SLOT, PACE_SLOT and LINK_SLOT are filled in by withSavedState() each time the game starts.
  */
+import { GAME_DATABASE_SCRIPT } from './gameDatabase.js';
+
 export const MAX_SAVE_CHARS = 200_000;
 const SAVE_SLOT = '/*nexora-save*/{}';
 const NOTE_SLOT = '/*nexora-note*/""';
@@ -26,6 +28,8 @@ export const STAND_INS_SCRIPT = `<script>
 
   function makeStorage(start, onChange) {
     var data = Object.create(null);
+    // Cookies and databases are kept in here too, under names the game does not see
+    function keys() { return Object.keys(data).filter(function (k) { return k.charCodeAt(0) !== 1; }); }
     Object.keys(start).forEach(function (k) { data[k] = String(start[k]); });
     function size() {
       var n = 0;
@@ -44,19 +48,19 @@ export const STAND_INS_SCRIPT = `<script>
         onChange(data);
       },
       removeItem: function (k) { k = String(k); if (k in data) { delete data[k]; onChange(data); } },
-      clear: function () { data = Object.create(null); onChange(data); },
-      key: function (i) { var ks = Object.keys(data); return i in ks ? ks[i] : null; }
+      clear: function () { keys().forEach(function (k) { delete data[k]; }); onChange(data); },
+      key: function (i) { var ks = keys(); return i in ks ? ks[i] : null; }
     };
     return new Proxy(api, {
       get: function (_t, k) {
-        if (k === 'length') return Object.keys(data).length;
+        if (k === 'length') return keys().length;
         if (typeof k === 'symbol') return undefined;
         return k in api ? api[k] : data[k];
       },
       set: function (_t, k, v) { api.setItem(k, v); return true; },
       has: function (_t, k) { return k in api || k in data; },
       deleteProperty: function (_t, k) { api.removeItem(k); return true; },
-      ownKeys: function () { return Object.keys(data); },
+      ownKeys: function () { return keys(); },
       getOwnPropertyDescriptor: function (_t, k) {
         return k in data ? { value: data[k], writable: true, enumerable: true, configurable: true } : undefined;
       }
@@ -72,7 +76,8 @@ export const STAND_INS_SCRIPT = `<script>
     var wait = 400 - (Date.now() - last);
     if (wait <= 0) send(); else timer = setTimeout(send, wait);
   }
-  window.addEventListener('pagehide', function () { if (timer) { clearTimeout(timer); send(); } });
+  var databases = null;
+  window.addEventListener('pagehide', function () { if (databases) databases.write(); if (timer) { clearTimeout(timer); send(); } });
 
   function put(target, name, value) {
     try { Object.defineProperty(target, name, { value: value, configurable: true, writable: true }); } catch (_) {}
@@ -132,17 +137,46 @@ export const STAND_INS_SCRIPT = `<script>
     return out;
   });
 
-  var jar = {};
+  var JAR = '\\u0001cookies', DATABASES = '\\u0001databases', jar = {};
+  try { jar = JSON.parse(local.getItem(JAR) || '{}'); } catch (_) {}
   try {
     Object.defineProperty(document, 'cookie', {
       configurable: true,
       get: function () { return Object.keys(jar).map(function (k) { return k + '=' + jar[k]; }).join('; '); },
       set: function (line) {
-        var m = /^\\s*([^=;]+)=([^;]*)/.exec(String(line));
-        if (m) jar[m[1].trim()] = m[2];
+        line = String(line);
+        var m = /^\\s*([^=;]+)=([^;]*)/.exec(line);
+        if (!m) return;
+        var ends = /;\\s*expires=([^;]+)/i.exec(line), age = /;\\s*max-age=(-?\\d+)/i.exec(line);
+        if (age ? Number(age[1]) <= 0 : ends && Date.parse(ends[1]) < Date.now()) delete jar[m[1].trim()];
+        else jar[m[1].trim()] = m[2];
+        try { local.setItem(JAR, JSON.stringify(jar)); } catch (_) {}
       }
     });
   } catch (_) {}
+
+${GAME_DATABASE_SCRIPT}
+  databases = makeDatabases(local.getItem(DATABASES), function (text) { local.setItem(DATABASES, text); });
+  Object.keys(databases.names).forEach(function (name) { put(window, name, databases.names[name]); });
+
+  // There is no line to a server of the game's own. The real one throws here; a game hears "closed" instead.
+  function WebSocket(url) {
+    var me = new EventTarget();
+    me.url = String(url); me.readyState = 0; me.bufferedAmount = 0; me.binaryType = 'blob'; me.protocol = ''; me.extensions = '';
+    me.send = function () { if (me.readyState === 0) throw new DOMException('Still in CONNECTING state', 'InvalidStateError'); };
+    me.close = function () {};
+    setTimeout(function () {
+      me.readyState = 3;
+      ['error', 'close'].forEach(function (type) {
+        var e = type === 'close' ? Object.assign(new Event(type), { code: 1006, reason: '', wasClean: false }) : new Event(type);
+        if (typeof me['on' + type] === 'function') me['on' + type](e);
+        me.dispatchEvent(e);
+      });
+    }, 60);
+    return me;
+  }
+  ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(function (n, i) { WebSocket[n] = i; });
+  put(window, 'WebSocket', WebSocket);
 
   // The storage that games made in a Claude artifact use: the same store, answered with promises.
   put(window, 'storage', {
