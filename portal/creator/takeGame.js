@@ -35,8 +35,12 @@ export async function takeGame({ text, files }, fallbackTitle) {
     const list = files ? await readFiles(files) : null;
     const made = await prepareGame(list ? { files: list } : { text });
     // A key left in the code would go out to every player, and can do nothing here anyway
-    const bare = made.html.replace(SECRET_KEY, '$1$1');
-    const hadKey = bare !== made.html;
+    let hadKey = false;
+    const bare = made.html.replace(SECRET_KEY, (all, quote, at) => {
+      // Firebase's is no secret, it stands in every page that uses it: gone too, but no reason to alarm anybody
+      if (!/authDomain|projectId/.test(made.html.slice(Math.max(0, at - 250), at + 300))) hadKey = true;
+      return quote + quote;
+    });
     const named = files?.length === 1 ? nameFromFile(files[0].name) : nameFromFile(/^([^/]+)\//.exec(files?.[0]?.path || files?.[0]?.webkitRelativePath || '')?.[1]);
     const check = validateCartridgeHtml(bare, { fallbackTitle: made.title || named || fallbackTitle });
     if (!check.valid) return { ok: false, message: check.error ? friendlyError(check.error) : i18n.t('creator.not_playable') };
