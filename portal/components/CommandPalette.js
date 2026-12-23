@@ -8,7 +8,7 @@
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { fuzzySearch } from '../utils/fuzzySearch.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
-import { FocusTrap, announcer } from '../utils/a11y.js';
+import { FocusTrap, announcer, isWriting } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
 
 const pp = (key, params) => i18n.t(`common.palette.${key}`, params);
@@ -122,6 +122,7 @@ export class CommandPalette {
 
     // Keyboard navigation with circular wrap-around & mouse-scroll collision guard
     input.addEventListener('keydown', (e) => {
+      if (isWriting(e)) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         this.close();

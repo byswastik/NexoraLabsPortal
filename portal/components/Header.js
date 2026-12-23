@@ -6,7 +6,7 @@ import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n, SUPPORTED_LOCALES } from '../utils/i18n.js';
-import { announcer, isModalOpen, onBack } from '../utils/a11y.js';
+import { announcer, isModalOpen, isWriting, onBack } from '../utils/a11y.js';
 import { icon } from '../utils/icons.js';
 
 function categoryName(category) {
@@ -517,6 +517,7 @@ export function initHeader(routerInstance) {
     });
 
     searchInput.addEventListener('keydown', (e) => {
+      if (isWriting(e)) return;
       if (searchDropdown && !searchDropdown.classList.contains('hidden') && currentMatches.length > 0) {
         if (e.key === 'ArrowDown') {
           e.preventDefault();

@@ -673,6 +673,12 @@ export function announceRouteChange(title) {
 }
 
 /**
+ * A key that belongs to the word being put together, as in Japanese: Enter there picks the characters and
+ * the arrows move through the choices. Safari marks it with code 229 only.
+ */
+export const isWriting = (e) => Boolean(e.isComposing || e.keyCode === 229);
+
+/**
  * Returns true if any modal dialog or active FocusTrap is currently open.
  * @returns {boolean}
  */

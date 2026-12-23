@@ -2810,6 +2810,13 @@ document.addEventListener('fullscreenchange', tell); tell();
       await page.keyboard.press('Control+k');
       await page.waitForTimeout(600);
       await shot(page, 'quick-search');
+      // Enter that picks the characters of a Japanese word is not yet Enter for the search
+      const here = page.url();
+      await page.locator('#cp-search').evaluate((el) => {
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, isComposing: true }));
+      });
+      await page.waitForTimeout(300);
+      expect(page.url() === here && await page.locator('#cp-search').isVisible(), 'a half-written word started a game');
       await page.keyboard.press('Escape');
       return 'opened both';
     });

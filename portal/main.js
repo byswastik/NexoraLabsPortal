@@ -20,7 +20,7 @@ import { i18n } from './utils/i18n.js';
 import { GamepadNavigation } from './components/GamepadNavigation.js';
 import { getPortalHostAudioContext, synthDrone, playConsoleBeep } from './utils/audioSynth.js';
 import { analytics } from './utils/analytics.js';
-import { FocusTrap, announcer } from './utils/a11y.js';
+import { FocusTrap, announcer, isWriting } from './utils/a11y.js';
 import { icon } from './utils/icons.js';
 import { StarRoad } from './utils/starRoad.js';
 import { PLAIN_AVATARS, PERSON_ICON, heroes, heroPicture, currentAvatar, wearAvatar, renamePlayer, newHeroes } from './utils/playerProfile.js';
@@ -394,7 +394,7 @@ window.openProfileModal = function(options = {}) {
     if (inMenu) inMenu.value = nameBox.value;
     showToast(i18n.t('sidebar.name_updated', { name: nameBox.value }));
   });
-  nameBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') nameBox.blur(); });
+  nameBox.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !isWriting(e)) nameBox.blur(); });
 
   modal.querySelector('#profile-backup-save').addEventListener('click', async () => {
     downloadText(`nexoraplay-progress-${new Date().toISOString().slice(0, 10)}.json`, await buildProgressBackup());

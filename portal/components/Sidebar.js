@@ -9,7 +9,7 @@ import { QuestManager, questText } from '../utils/questManager.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
-import { FocusTrap } from '../utils/a11y.js';
+import { FocusTrap, isWriting } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
 import { rankLabel } from '../utils/rankLabel.js';
 import { StarRoad } from '../utils/starRoad.js';
@@ -278,8 +278,8 @@ export function initSidebar() {
       });
     });
 
-    nameInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
+    nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !isWriting(e)) {
         nameInput.blur();
       }
     });
