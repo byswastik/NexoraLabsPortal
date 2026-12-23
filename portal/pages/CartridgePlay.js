@@ -683,6 +683,10 @@ export class CartridgePlayView {
         if (!on || navigator.userActivation?.isActive !== false) this._fillScreen(stageContainer, on);
         return;
       }
+      if (data.type === 'NEXORA_CARTRIDGE_KEYBOARD') {
+        this._otherHands?.();
+        return;
+      }
       if (data.type === 'NEXORA_CARTRIDGE_NO_3D') {
         this._no3d = true;
         showToast(cp('no_3d'));
@@ -986,6 +990,7 @@ export class CartridgePlayView {
           for (const [c, active] of now) {
             if (Boolean(this._lastPadState[c]) !== active) {
               this._lastPadState[c] = active;
+              if (active) this._otherHands?.();
               postToCartridge({ type: 'NEXORA_CARTRIDGE_KEY', payload: { key: keyFor(c), code: c, pressed: active } });
             }
           }
@@ -1041,7 +1046,10 @@ export class CartridgePlayView {
       stage.classList.toggle('has-pad', on);
       btn.setAttribute('aria-pressed', String(on));
     };
-    btn.addEventListener('click', () => show(overlay.classList.contains('hidden')));
+    // Buttons that came by themselves go when a keyboard or a controller is in use; asked for, they stay
+    let asked = false;
+    btn.addEventListener('click', () => { asked = true; show(overlay.classList.contains('hidden')); });
+    this._otherHands = () => { if (!asked && !overlay.classList.contains('hidden')) show(false); };
     const useful = keys && (Object.keys(keys.move).length || keys.act.length);
     if (useful && isTouchScreen() && !readsTouch(html, keys)) show(true);
   }

@@ -2318,6 +2318,10 @@ document.addEventListener('fullscreenchange', tell); tell();
       await m.waitForTimeout(1500);
       await shot(m, 'phone-tanks-sideways');
       await m.setViewportSize({ width: 390, height: 844 });
+      // A keyboard joins in: the buttons that came by themselves clear the game
+      await m.locator('#nexora-cartridge-frame').focus();
+      await m.keyboard.press('KeyR');
+      await m.waitForSelector(pad, { state: 'detached', timeout: 4000 }).catch(() => { throw new Error('the buttons stay when a real key is pressed'); });
       frame = await bring('brick-wall.html');
       expect(await m.locator(pad).count() === 0, 'a mouse game got key buttons');
       const area = await m.locator('#nexora-cartridge-frame').boundingBox();

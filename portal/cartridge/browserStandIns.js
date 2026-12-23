@@ -618,6 +618,13 @@ ${GAME_DATABASE_SCRIPT}
     if (!scrolls() || over < 24 || /Left|Right/.test(e.code) || (up ? scrollY <= 1 : scrollY >= over - 1)) e.preventDefault();
   });
 
+  // A tablet with a keyboard: the first real key tells the page to clear its buttons off the game
+  window.addEventListener('keydown', function first(e) {
+    if (!e.isTrusted || !e.code || (e.target && (e.target.isContentEditable || /^(INPUT|TEXTAREA)$/.test(e.target.tagName || '')))) return;
+    window.removeEventListener('keydown', first, true);
+    tell('NEXORA_CARTRIDGE_KEYBOARD');
+  }, true);
+
   // Filling the screen is up to the page around the frame. The game asks, and hears how it went.
   var full = false;
   function askFull(on) { tell('NEXORA_CARTRIDGE_FULLSCREEN', { on: on }); return Promise.resolve(); }
