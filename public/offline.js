@@ -29,7 +29,7 @@
     $('stage').setAttribute('aria-label', T.hint);
     document.title = `${T.title} | NexoraPlay`;
   }
-  const number = (n) => { try { return n.toLocaleString(lang); } catch { return String(n); } };
+  const number = (n) => { try { return n.toLocaleString(lang, { numberingSystem: 'latn' }); } catch { return String(n); } };
   const fill = (text, n) => text.replace('{n}', number(n));
 
   $('retry-btn').addEventListener('click', () => location.reload());
@@ -80,7 +80,7 @@
 
   const metres = () => Math.floor((x - start) / 4) + caught * 10;
   function show() {
-    $('far').textContent = phase === 'ready' ? '' : `${number(metres())} m`;
+    $('far').textContent = phase === 'ready' ? '' : fill(T.best.slice(T.best.indexOf('{n}')), metres());
     $('best').textContent = best ? fill(T.best, best) : '';
   }
 
