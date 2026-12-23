@@ -454,6 +454,13 @@ button {
   .nx-screen--end .nx-star { width: 48px; height: 48px; }
   .nx-screen--end .nx-star--mid { width: 62px; height: 62px; }
   .nx-screen--end .nx-stars { margin: 16px 0 0; }
+  .nx-screen--end .nx-btn:not(.nx-btn--primary) { padding: 0 11px; font-size: 14px; }
+  .nx-screen--end .nx-tip { margin-top: 8px; }
+}
+/* With the cup on it the card is too tall for a laptop's game frame, so it opens up there too */
+@media (min-height: 521px) and (max-height: 620px) and (min-width: 700px) {
+  .nx-screen--end .nx-card:has(.nx-cup) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 8px 28px; width: min(760px, 100%); }
+  .nx-card:has(.nx-cup) .nx-half > :first-child { margin-top: 0; }
 }
 /* A phone held sideways: the star count and the way back share the last row of a level list */
 @media (max-height: 520px) and (min-width: 521px) {
