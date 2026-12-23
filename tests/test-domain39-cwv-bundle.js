@@ -380,6 +380,23 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
       }, t0).catch(() => null);
       if (split) console.log(`  Aegis Rampart boot split (ms after click): ${JSON.stringify(split)}`);
       assert.ok(bootMs <= 150, `SPA game boot time (${bootMs.toFixed(1)} ms) must be <= 150 ms (GEMINI.md Rule 11)`);
+
+      // The other fifteen, for the record: click to ready, in ms
+      const times = [];
+      for (const id of fs.readdirSync('games/active').filter((d) => d !== 'neon-knight')) {
+        await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+        const ms = await page.evaluate(async (game) => {
+          const card = document.querySelector(`a[href="/game/${game}"]`);
+          if (!card) return null;
+          window.__cwvTest.readyAt = null;
+          const from = performance.now();
+          card.click();
+          while (!window.__cwvTest.readyAt && performance.now() - from < 4000) await new Promise((r) => setTimeout(r, 5));
+          return window.__cwvTest.readyAt ? Math.round(window.__cwvTest.readyAt - from) : -1;
+        }, id);
+        times.push(`${id} ${ms}`);
+      }
+      console.log(`  Click to ready, all games (ms): ${times.join(', ')}`);
       await ctx.close();
     }
   } finally {
