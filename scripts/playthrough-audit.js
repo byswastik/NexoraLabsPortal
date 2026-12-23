@@ -14,6 +14,7 @@
  * Needs network access the first time (npx downloads wrangler). Exit code 1 if any step failed.
  */
 
+import { readableCheck } from './readable-check.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -1520,6 +1521,25 @@ async function run() {
       return seen.join('; ');
     });
     // German has the longest words and Japanese the widest letters: nothing may be cut or push the page wide.
+    await step('Every page and window can be read: contrast, names, touch size, one main heading', async () => {
+      const maker = await page.evaluate(async () => {
+        const res = await fetch('/api/games?sort=new').then((r) => r.json()).catch(() => null);
+        return res?.games?.[0]?.creatorId || '';
+      }).catch(() => '');
+      const found = await readableCheck(browser, ORIGIN, [
+        ['/'], ['/explore'], ['/category/puzzle'], ['/jam'], ['/me'], ['/favorites'], ['/search?q=dash'], ['/game/neon-knight'], [`/g/${games.nova}`],
+        ...(maker ? [[`/u/${maker}`]] : []), ['/advertise'], ['/about'], ['/privacy'], ['/made-with/claude'], ['/no-such-page'],
+        ['/', () => window.openProfileModal()],
+        ['/', () => (window.dailyQuestsModal ? window.dailyQuestsModal.open() : window.openDailyQuests?.())],
+        ['/', () => window.openCartridgeStudio?.()],
+        ['/', () => window.openCommandPalette?.()],
+        ['/', () => document.getElementById('header-vault-btn')?.click()]
+      ], log);
+      found.forEach((l) => log(`  read: ${l}`));
+      expect(found.length === 0, `${found.length} things to fix (listed above): ${found.slice(0, 3).join(' | ')}`);
+      return 'all pages, two themes, phone and desktop';
+    });
+
     await step('Every language: no cut words, no page wider than the screen', async () => {
       const cut = [];
       for (const lang of ['de', 'fr', 'es', 'pt-br', 'tr', 'ja', 'ar']) {
