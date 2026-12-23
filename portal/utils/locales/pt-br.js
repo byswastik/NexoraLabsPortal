@@ -246,6 +246,7 @@ export default {
     "focus_released": "Agora as teclas navegam pela página. Clique no jogo para voltar a jogar.",
     "pad_ready": "Controle pronto. O analógico e A funcionam em todos os menus, Start pausa.",
     "pad_menu": "Menu do controle: direcional para escolher, A para apertar, B para voltar ao jogo.",
+    "pad_site": "Controle: A abre, B volta, os botões de cima trocam o tipo de jogo e Start abre a busca.",
     "saved": "Salvo nos seus jogos.",
     "exit_fullscreen": "Sair da tela cheia",
     "expanded": "O jogo ocupa a tela toda. Pressione Esc para voltar.",

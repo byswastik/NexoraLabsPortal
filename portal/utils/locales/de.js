@@ -246,6 +246,7 @@ export default {
     "focus_released": "Die Tasten steuern jetzt die Seite. Klicke ins Spiel, um weiterzuspielen.",
     "pad_ready": "Controller bereit. Stick und A bedienen jedes Menü, Start macht Pause.",
     "pad_menu": "Controller-Menü: Steuerkreuz zum Wählen, A zum Drücken, B zurück zum Spiel.",
+    "pad_site": "Controller: A öffnet, B geht zurück, die Schultertasten wechseln die Spielart, Start öffnet die Suche.",
     "saved": "In deinen Spielen gespeichert.",
     "exit_fullscreen": "Vollbild beenden",
     "expanded": "Das Spiel füllt den Bildschirm. Mit Esc geht es zurück.",

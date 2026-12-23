@@ -246,6 +246,7 @@ export default {
     "focus_released": "Ahora las teclas recorren la página. Haz clic en el juego para volver a jugar.",
     "pad_ready": "Mando listo. El stick y A sirven en todos los menús, Start pausa.",
     "pad_menu": "Menú del mando: cruceta para elegir, A para pulsar, B para volver al juego.",
+    "pad_site": "Mando: A abre, B vuelve, los botones superiores cambian el tipo de juego y Start abre la búsqueda.",
     "saved": "Guardado en tus juegos.",
     "exit_fullscreen": "Salir de pantalla completa",
     "expanded": "El juego ocupa toda la pantalla. Pulsa Esc para volver.",

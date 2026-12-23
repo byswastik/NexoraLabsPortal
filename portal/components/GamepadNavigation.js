@@ -5,6 +5,9 @@
  * (Domain 27: DEF-27-01, DEF-27-06, DEF-27-12, DEF-27-13)
  */
 
+import { showToast } from './Toast.js';
+import { i18n } from '../utils/i18n.js';
+
 export class GamepadNavigation {
   constructor(router) {
     this.router = router;
@@ -19,7 +22,12 @@ export class GamepadNavigation {
     this._hasRepeated = false;
     this.deadzone = 0.18; // Radial console-standard deadzone
     this.lastButtonState = {};
+    // The marker shows only while the controller is what the player uses, not merely plugged in
+    this.shown = true;
+    this._told = false;
+    this._lastLook = 0;
 
+    this._onOtherInput = this._onOtherInput.bind(this);
     this._onGamepadConnected = this._onGamepadConnected.bind(this);
     this._onGamepadDisconnected = this._onGamepadDisconnected.bind(this);
     this._onRouteChange = this._onRouteChange.bind(this);
@@ -31,7 +39,7 @@ export class GamepadNavigation {
     const p = pathOverride !== null
       ? String(pathOverride)
       : (typeof window !== 'undefined' && window.location ? String(window.location.pathname || '') : '');
-    return /^\/(?:[a-z]{2}\/)?game(?:\/|$)/i.test(p);
+    return /^\/(?:(?:pt-br|[a-z]{2})\/)?game(?:\/|$)/i.test(p);
   }
 
   _hasConnectedGamepad() {
@@ -54,11 +62,34 @@ export class GamepadNavigation {
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this._onVisibilityChange);
     }
+    this.shown = false;
+    for (const type of ['pointermove', 'pointerdown', 'keydown']) window.addEventListener?.(type, this._onOtherInput, { passive: true });
 
     // Check if a gamepad is already plugged in at boot on a non-game discovery view
     if (!this._isGameRoute() && this._hasConnectedGamepad()) {
       this.start();
     }
+  }
+
+  /** A hand on the mouse or the keyboard: the marker leaves until the controller is pressed again. */
+  _onOtherInput(e) {
+    if (!this.shown || e.isTrusted === false) return;
+    this.shown = false;
+    if (this.isActive) document.body?.classList.remove('gamepad-mode-active');
+  }
+
+  /** True when the marker was already on the page; a first press only brings it, so nothing opens by surprise. */
+  _show() {
+    if (this.shown) return true;
+    this.shown = true;
+    document.body?.classList.add('gamepad-mode-active');
+    this.ensureFocus();
+    if (this.currentFocusedElement) this.setFocus(this.currentFocusedElement);
+    if (!this._told) {
+      this._told = true;
+      showToast(i18n.t('player.pad_site'));
+    }
+    return false;
   }
 
   _onRouteChange(e) {
@@ -109,9 +140,7 @@ export class GamepadNavigation {
     if (typeof document !== 'undefined' && document.hidden) return;
 
     this.isActive = true;
-    if (typeof document !== 'undefined' && document.body) {
-      document.body.classList.add('gamepad-mode-active');
-    }
+    if (this.shown) document.body?.classList.add('gamepad-mode-active');
     this.ensureFocus();
     this.rafId = requestAnimationFrame(this._tick);
   }
@@ -152,7 +181,15 @@ export class GamepadNavigation {
     }
 
     // A published game that is being played reads the controller itself; the page leaves it alone
-    if (document.activeElement?.tagName !== 'IFRAME') this._processGamepad(gp);
+    if (document.activeElement?.tagName !== 'IFRAME') {
+      this._processGamepad(gp);
+      // A new page or a window that opened or closed: the marker goes there without a press
+      const now = performance.now();
+      if (this.shown && this.isActive && now - this._lastLook > 200) {
+        this._lastLook = now;
+        this.ensureFocus();
+      }
+    }
 
     if (this.isActive) {
       this.rafId = requestAnimationFrame(this._tick);
@@ -183,7 +220,7 @@ export class GamepadNavigation {
       this._heldDirection = null;
       this._hasRepeated = false;
     } else if (dir !== this._heldDirection) {
-      if (now - this.lastNavTime > 40) {
+      if (now - this.lastNavTime > 40 && this._show()) {
         this.navigate(dir);
         this.lastNavTime = now;
       }
@@ -200,7 +237,7 @@ export class GamepadNavigation {
 
     // 2. Button A: Activate / Click
     const btnA = !!buttons[0]?.pressed;
-    if (btnA && !this.lastButtonState.btnA) {
+    if (btnA && !this.lastButtonState.btnA && this._show()) {
       this.activateCurrent();
     }
     this.lastButtonState.btnA = btnA;
@@ -344,10 +381,14 @@ export class GamepadNavigation {
       this.clearVisualFocus();
     }
 
+    // Where the page put the focus (the button of a window that closed), else the page's own first
+    // choice, not the logo above it
     const focusables = this.getFocusableElements();
-    if (focusables.length > 0) {
-      this.setFocus(focusables[0]);
-    }
+    const page = document.getElementById?.('app-viewport-mount');
+    const target = focusables.find((el) => el === document.activeElement)
+      || (!activeModal && page && focusables.find((el) => page.contains(el)))
+      || focusables[0];
+    if (target) this.setFocus(target);
   }
 
   setFocus(el) {
@@ -357,6 +398,7 @@ export class GamepadNavigation {
     this.currentFocusedElement = el || null;
     if (el) {
       el.classList.add('gamepad-focused');
+      if (!this.shown) return; // only noted: a controller lying on the table moves neither page nor focus
       try { el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); } catch (_) {}
       try { el.focus({ preventScroll: true }); } catch (_) {}
     }
@@ -480,18 +522,20 @@ export class GamepadNavigation {
 
   cycleCategory(offset) {
     if (typeof document === 'undefined') return;
-    const categoryLinks = Array.from(document.querySelectorAll('.nav-menu a[data-link], .filter-pills a, .category-pill'));
-    if (categoryLinks.length === 0) return;
-    const activeIdx = categoryLinks.findIndex(l => l.classList.contains('active'));
-    const baseIdx = activeIdx === -1 ? 0 : activeIdx;
-    const nextIdx = (baseIdx + offset + categoryLinks.length) % categoryLinks.length;
-    categoryLinks[nextIdx].click();
-    this.setFocus(categoryLinks[nextIdx]);
+    const kinds = ['.filter-pills .category-pill-tab[data-cat]', '.category-chip', '.header-nav-pill[data-link]'];
+    const row = kinds.map((sel) => [...document.querySelectorAll(sel)].filter((el) => this._isNodeVisible(el) && el.getClientRects().length)).find((list) => list.length > 1);
+    if (!row) return;
+    this._show();
+    const at = row.findIndex((el) => el.classList.contains('active') || el.getAttribute('aria-current') === 'page');
+    const next = row[(Math.max(at, 0) + offset + row.length) % row.length];
+    next.click();
+    if (next.isConnected) this.setFocus(next);
   }
 
   destroy() {
     this.stop();
     if (typeof window !== 'undefined') {
+      for (const type of ['pointermove', 'pointerdown', 'keydown']) window.removeEventListener?.(type, this._onOtherInput);
       window.removeEventListener('gamepadconnected', this._onGamepadConnected);
       window.removeEventListener('gamepaddisconnected', this._onGamepadDisconnected);
       window.removeEventListener('nexora:route', this._onRouteChange);

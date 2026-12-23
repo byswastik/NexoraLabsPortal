@@ -1,5 +1,5 @@
 /**
- * Plays all 16 built-in games through the site with a controller only: A on the start screen, a short
+ * Walks the site and plays all 16 built-in games with a controller only: A on the start screen, a short
  * turn at play, Start for the pause menu, a walk through its buttons, B to go on. Needs a build in dist/.
  * A made-up controller stands in for a real one; everything after navigator.getGamepads is the real thing.
  */
@@ -71,8 +71,7 @@ async function shot(page, name) {
   shots.push([name, buf]);
 }
 
-async function play(browser, id) {
-  const [script, probe, want] = PLAY[id];
+async function withPad(browser) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await context.addInitScript(() => {
     window.__NEXORA_FIXED_SHARPNESS = true;
@@ -84,13 +83,97 @@ async function play(browser, id) {
   const page = await context.newPage();
   const press = async (names, ms) => { await page.evaluate((on) => window.__press(on), names.map((n) => BUTTONS[n])); await page.waitForTimeout(ms); };
   const tap = async (name, rest = 450) => { await press([name], 130); await press([], rest); };
+  const plugIn = () => page.evaluate(() => { const e = new Event('gamepadconnected'); e.gamepad = navigator.getGamepads()[0]; window.dispatchEvent(e); });
+  return { context, page, press, tap, plugIn };
+}
+
+/** From the home page to a game and back, search and windows included, without mouse or keyboard. */
+async function site(browser) {
+  const { context, page, tap, plugIn } = await withPad(browser);
+  let step = 'a controller that is only plugged in changes nothing';
+  const marker = () => page.evaluate(() => {
+    const el = document.querySelector('.gamepad-focused');
+    if (!el || !document.body.classList.contains('gamepad-mode-active')) return null;
+    const card = el.closest('.game-card, .ugc-card') || el;
+    const r = el.getBoundingClientRect();
+    const ring = [el, card].some((x) => parseFloat(getComputedStyle(x).outlineWidth) >= 3 && getComputedStyle(x).outlineStyle !== 'none');
+    return { what: `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} ${(el.getAttribute('aria-label') || el.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30)}`, ring, inView: r.bottom > 0 && r.top < innerHeight, card: el.matches('.game-card-link'), inWindow: Boolean(el.closest('[role="dialog"]')) };
+  });
+  try {
+    await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+    await plugIn();
+    await page.waitForTimeout(500);
+    if (await marker()) throw new Error('the marker is on the page');
+    step = 'the first press brings the marker';
+    await tap('down');
+    const first = await marker();
+    if (!first?.ring || !first.inView) throw new Error(JSON.stringify(first));
+    if (page.url() !== `${ORIGIN}/`) throw new Error('it opened something');
+    step = 'down reaches the games';
+    let at = first;
+    for (let i = 0; i < 25 && !at?.card; i += 1) { await tap('down', 350); at = await marker(); if (!at?.ring || !at.inView) throw new Error(`lost: ${JSON.stringify(at)}`); }
+    if (!at.card) throw new Error(`25 presses ended on ${at.what}`);
+    await page.waitForTimeout(500);
+    await shot(page, 'site-home');
+    step = 'the shoulder button changes the kind';
+    const kind = () => page.evaluate(() => document.querySelector('.filter-pills .category-pill-tab.active')?.dataset.cat);
+    const was = await kind();
+    await tap('RB', 600);
+    if (await kind() === was) throw new Error(`still ${was}`);
+    await shot(page, 'site-kind');
+    await tap('LB', 600);
+    if (await kind() !== was) throw new Error(`LB does not go back to ${was}`);
+    step = 'Start opens the search, B closes it';
+    await tap('start', 900);
+    const found = await marker();
+    if (!found?.inWindow) throw new Error(`the marker is not in it: ${JSON.stringify(found)}`);
+    await shot(page, 'site-search');
+    await tap('B', 700);
+    if ((await marker())?.inWindow) throw new Error('the search is still open');
+    step = 'A opens a game';
+    at = await marker();
+    for (let i = 0; i < 25 && !at?.card; i += 1) { await tap('down', 350); at = await marker(); }
+    await tap('A', 1500);
+    if (!/\/game\//.test(page.url())) throw new Error(`A on ${at?.what} leads to ${page.url()}`);
+    step = 'the other pages';
+    const seen = [];
+    for (const where of ['/explore', '/favorites', '/me', '/category/puzzle']) {
+      await page.evaluate((to) => { const a = document.createElement('a'); a.setAttribute('data-link', ''); a.href = to; document.body.appendChild(a); a.click(); a.remove(); }, where);
+      await page.waitForTimeout(1200);
+      await tap('down', 400);
+      const on = await marker();
+      if (!on?.ring || !on.inView) throw new Error(`${where}: ${JSON.stringify(on)}`);
+      seen.push(`${where} ${on.what}`);
+    }
+    step = 'B goes home';
+    await tap('B', 1000);
+    if (new URL(page.url()).pathname !== '/') throw new Error(page.url());
+    step = 'the mouse takes over';
+    await page.mouse.move(300, 300);
+    await page.mouse.move(340, 320);
+    await page.waitForTimeout(200);
+    if (await marker()) throw new Error('the marker stays');
+    lines.push(`OK    the site itself, starting on "${first.what}"; ${seen.join('; ')}`);
+    await context.close();
+    return true;
+  } catch (err) {
+    await shot(page, 'site-stuck').catch(() => {});
+    lines.push(`BAD   the site itself, ${step}: ${String(err.message || err).split('\n')[0].slice(0, 300)}`);
+    await context.close();
+    return false;
+  }
+}
+
+async function play(browser, id) {
+  const [script, probe, want] = PLAY[id];
+  const { context, page, press, tap, plugIn } = await withPad(browser);
   let step = 'open';
   try {
     await page.goto(`${ORIGIN}/game/${id}`, { waitUntil: 'load' });
     await page.waitForSelector('#nexora-game-frame', { timeout: 15000 });
     const frame = await (await page.$('#nexora-game-frame')).contentFrame();
     await frame.waitForFunction(() => window.NexoraSDK && window.NexoraSDK._gameReadySent && window.__at, null, { timeout: 20000 });
-    await page.evaluate(() => { const e = new Event('gamepadconnected'); e.gamepad = navigator.getGamepads()[0]; window.dispatchEvent(e); });
+    await plugIn();
     await page.waitForTimeout(900);
 
     step = 'A starts the game';
@@ -173,9 +256,10 @@ let bad = unknown.length;
 for (const id of unknown) lines.push(`BAD   ${id}  has no controller turn in this check`);
 const work = queue.filter((id) => PLAY[id]);
 await Promise.all([0, 1].map(async () => { while (work.length) if (!(await play(browser, work.shift()))) bad += 1; }));
+if (!ONLY.length && !(await site(browser))) bad += 1;
 await browser.close();
 server.close();
 for (const l of lines.sort()) console.log(l);
 if (INLINE) for (const [name, buf] of shots) console.log(`=====INLINE-JPEG ${name} BEGIN=====\n${buf.toString('base64')}\n=====INLINE-JPEG ${name} END=====`);
-console.log(bad ? `\n${bad} games do not play with a controller.` : '\nEvery game plays with a controller.');
+console.log(bad ? `\n${bad} things do not work with a controller.` : '\nEvery game, and the site around them, works with a controller.');
 process.exitCode = bad ? 1 : 0; // no hard exit: the pictures are still on their way to the log

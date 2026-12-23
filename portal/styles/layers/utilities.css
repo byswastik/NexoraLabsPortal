@@ -40,6 +40,23 @@
     outline-offset: 2px;
   }
 
+  /* Where the controller stands: seen from a couch, and never under the bars at the top or bottom */
+  .gamepad-mode-active .gamepad-focused {
+    outline: 4px solid var(--focus-ring);
+    outline-offset: 3px;
+    scroll-margin-block: 110px;
+  }
+
+  .gamepad-mode-active :is(.game-card-link, .ugc-card-link).gamepad-focused {
+    outline: none;
+  }
+
+  .gamepad-mode-active :is(.game-card, .ugc-card):has(.game-card-link.gamepad-focused, .ugc-card-link.gamepad-focused) {
+    outline: 4px solid var(--focus-ring);
+    outline-offset: 3px;
+    transform: scale(1.03);
+  }
+
   /* A heading that only takes the focus so a screen reader starts there is no button: no ring. */
   :is(h1, h2, main, #app-viewport-mount)[tabindex="-1"]:focus-visible {
     outline: none;

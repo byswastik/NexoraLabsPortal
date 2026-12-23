@@ -249,6 +249,7 @@ export default {
     "focus_released": "Keys now move around the page. Click the game to play again.",
     "pad_ready": "Controller ready. Stick and A work every menu, Start pauses.",
     "pad_menu": "Controller menu: D-pad to choose, A to press, B to go back to the game.",
+    "pad_site": "Controller: A opens, B goes back, the shoulder buttons change the kind of game, Start searches.",
     "saved": "Saved to your games.",
     "exit_fullscreen": "Exit fullscreen",
     "expanded": "The game fills the screen. Press Esc to go back.",

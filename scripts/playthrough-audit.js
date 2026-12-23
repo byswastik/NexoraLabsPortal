@@ -437,7 +437,8 @@ async function run() {
       const [file] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('#cartridge-export-btn')]);
       const at = path.join(outDir, file.suggestedFilename());
       await file.saveAs(at);
-      const alone = await browser.newContext({ viewport: { width: 1280, height: 800 }, offline: true });
+      // Safari's engine opens no file at all with the line cut
+      const alone = await browser.newContext({ viewport: { width: 1280, height: 800 }, offline: ENGINE !== 'webkit' });
       try {
         const d = await alone.newPage();
         await d.goto(`file://${path.resolve(at)}`);
