@@ -738,6 +738,13 @@ await check('an answer that was cut off, or that leaves parts out, is not taken 
   for (const { id } of STARTERS) assert.equal(leftOut(fs.readFileSync(path.join(root, `public/starters/${id}.txt`), 'utf8')), '');
 });
 
+await check('a link to a shared chat is not taken for code', async () => {
+  for (const [url, name] of [['https://claude.ai/public/artifacts/0b1c-2d', 'claude.ai'], [' https://www.chatgpt.com/share/abc?x=1\n', 'chatgpt.com']]) {
+    await assert.rejects(prepareGame({ text: url }), (err) => err.code === 'is_link' && err.params.name === name);
+  }
+  await assert.rejects(prepareGame({ text: 'https://a.example and more words' }), { code: 'not_playable' });
+});
+
 await check('a change to my own draft keeps its name and names nobody', () => {
   const mine = remixRequest({ title: 'My Game', author: 'Local Creator', wish: 'Faster', html: '<p>', own: true });
   assert.ok(!mine.includes('Local Creator') && !mine.includes('new name') && mine.includes('"My Game"'));

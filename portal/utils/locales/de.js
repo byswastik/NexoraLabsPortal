@@ -632,6 +632,7 @@ export default {
     "many_pages": "Dieses Spiel geht auf einer zweiten Seite weiter, {name}, und hier ist ein Spiel eine einzige Seite. Bitte dein KI-Tool: „Pack alles in eine einzige HTML-Datei.“",
     "needs_file": "Dem Spiel fehlt {name}. Zieh alle Dateien auf einmal herein oder die .zip.",
     "code_broken": "Der Code geht in Zeile {line} nicht auf. Vielleicht wurde er abgeschnitten: Lass dir von deiner KI die ganze Datei noch einmal geben.",
+    "is_link": "Das ist ein Link, ein Spiel kommt aber als Code herein. Öffne {name}, kopiere dort den Code des Spiels und füg ihn hier ein.",
     "cut_off": "Der Code hört mittendrin auf, die Antwort wurde also abgeschnitten. Bitte dein KI-Tool: „Gib mir die vollständige Datei noch einmal.“ Kommt sie in mehreren Teilen, füg alle zusammen ein.",
     "left_out": "Deine KI hat wohl Teile weggelassen: {line}. Wenn das Spiel nicht läuft, bitte um die vollständige Datei ohne Kürzungen.",
     "bad_zip": "Diese .zip lässt sich nicht öffnen. Entpacke sie und zieh die Dateien herein.",

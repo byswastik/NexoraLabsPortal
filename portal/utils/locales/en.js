@@ -636,6 +636,7 @@ export default {
     "many_pages": "This game goes on in a second page, {name}, and here a game is one page. Ask your AI tool: “Put everything in one HTML file.”",
     "needs_file": "The game asks for {name}, which is missing. Drop all its files at once, or its .zip.",
     "code_broken": "The code does not add up at line {line}. It may have been cut off: ask your AI tool for the complete file again.",
+    "is_link": "That is a link, and a game comes in as code. Open {name}, copy the game's code there and paste it here.",
     "cut_off": "The code stops in the middle, so the answer was cut off. Ask your AI tool: “Give me the complete file again.” If it says “continue”, paste all parts in one go.",
     "left_out": "Your AI seems to have left out parts: {line}. If the game does not work, ask for the complete file with nothing shortened.",
     "bad_zip": "This .zip could not be opened. Unpack it and drop the files.",

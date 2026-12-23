@@ -96,6 +96,8 @@ function joinParts(blocks) {
 /** Files out of a pasted text: usually one, several when the answer spells out several. */
 function filesFromText(text) {
   const clean = text.replace(/^\uFEFF/, '').trim();
+  const link = /^(?:https?:\/\/)(?:www\.)?([\w.-]+\.[a-z]{2,})(?:[/?#:]\S*)?$/i.exec(clean);
+  if (link) throw new GameProblem('is_link', { name: link[1].toLowerCase() });
   const notFor = otherCode(clean);
   const component = /(?:`{3}|~{3})/.test(clean) ? '' : componentKind(clean);
   if (component) return [{ name: `App.${component}`, text: clean }];

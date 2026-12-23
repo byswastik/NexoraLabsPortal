@@ -632,6 +632,7 @@ export default {
     "many_pages": "Ce jeu continue sur une deuxième page, {name}, et ici un jeu tient en une page. Demande à ton IA : « Mets tout dans un seul fichier HTML. »",
     "needs_file": "Il manque {name} au jeu. Dépose tous ses fichiers d'un coup, ou son .zip.",
     "code_broken": "Le code ne tient plus à la ligne {line}. Il a peut-être été coupé : redemande le fichier complet à ton IA.",
+    "is_link": "C’est un lien, or un jeu s’ajoute avec son code. Ouvre {name}, copie le code du jeu et colle-le ici.",
     "cut_off": "Le code s’arrête au milieu : la réponse a été coupée. Demande à ton IA : « Redonne-moi le fichier complet. » Si elle répond en plusieurs parties, colle-les toutes ensemble.",
     "left_out": "Ton IA semble avoir laissé des parties de côté : {line}. Si le jeu ne marche pas, demande le fichier complet, sans rien raccourcir.",
     "bad_zip": "Impossible d'ouvrir ce .zip. Décompresse-le et dépose les fichiers.",
