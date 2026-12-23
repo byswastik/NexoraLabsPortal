@@ -42,7 +42,7 @@ import {
   DEMO_CARTRIDGE_ID,
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
-import { fingerFor, fitFor, growFor, isTouchScreen, keysInGame, labelFor, PLAIN_KEYS, readsTouch } from '../cartridge/gameControls.js';
+import { fingerFor, fitFor, growFor, isTouchScreen, keyFor, keysInGame, labelFor, PLAIN_KEYS, readsTouch } from '../cartridge/gameControls.js';
 import { mountTouchPad } from '../cartridge/touchPad.js';
 import { brokenLine, withSavedState, tidySave, saveSlotFor } from '../cartridge/browserStandIns.js';
 import { StorageVault } from '../utils/storageEngine.js';
@@ -785,6 +785,8 @@ export class CartridgePlayView {
         }
       };
 
+      const read = keysInGame(this.cartridge?.html);
+      const padKeys = { move: { ...PLAIN_KEYS.move, ...read?.move }, act: read?.act.length ? read.act : PLAIN_KEYS.act, aside: read?.aside || PLAIN_KEYS.aside };
       const pollGamepad = () => {
         if (!hasConnectedPad()) {
           this._gamepadRaf = null;
@@ -797,22 +799,20 @@ export class CartridgePlayView {
             const left = (pad.axes[0] || 0) < -0.45 || Boolean(pad.buttons[14]?.pressed);
             const right = (pad.axes[0] || 0) > 0.45 || Boolean(pad.buttons[15]?.pressed);
             const up = (pad.axes[1] || 0) < -0.45 || Boolean(pad.buttons[12]?.pressed);
-            const down = (pad.axes[1] || 0) > 0.45 || Boolean(pad.buttons[13]?.pressed);
-            const actionA = Boolean(pad.buttons[0]?.pressed);
-            const actionB = Boolean(pad.buttons[1]?.pressed || pad.buttons[2]?.pressed);
+            const below = (pad.axes[1] || 0) > 0.45 || Boolean(pad.buttons[13]?.pressed);
 
+            // The keys this game reads, on the buttons where a hand expects them
+            const down = (n) => Boolean(pad.buttons[n]?.pressed);
+            const [a, b, x, y] = padKeys.act;
             const map = [
-              ['ArrowLeft', 'ArrowLeft', left],
-              ['ArrowRight', 'ArrowRight', right],
-              ['ArrowUp', 'ArrowUp', up],
-              ['ArrowDown', 'ArrowDown', down],
-              [' ', 'Space', actionA],
-              ['Shift', 'ShiftLeft', actionB]
-            ];
-            for (const [k, c, active] of map) {
+              [padKeys.move.left, left], [padKeys.move.right, right], [padKeys.move.up, up], [padKeys.move.down, below],
+              [a, down(0) || down(7)], [b, down(1) || down(5)], [x, down(2)], [y, down(3)],
+              [padKeys.aside[0], down(9)], [padKeys.aside[1], down(8)]
+            ].filter(([code]) => code);
+            for (const [c, active] of map) {
               if (Boolean(this._lastPadState[c]) !== active) {
                 this._lastPadState[c] = active;
-                postToCartridge({ type: 'NEXORA_CARTRIDGE_KEY', payload: { key: k, code: c, pressed: active } });
+                postToCartridge({ type: 'NEXORA_CARTRIDGE_KEY', payload: { key: keyFor(c), code: c, pressed: active } });
               }
             }
           }

@@ -1495,6 +1495,20 @@ async function run() {
       const small = await size();
       expect(small.scale > 1.5 && small.top > -3 && small.bottom < small.high + 3, `the small game stays small: ${JSON.stringify(small)}`);
       await shot(page, 'made-small-game');
+      // A game on A, D and Space is played with a controller all the same
+      await pasteGame(page, fs.readFileSync(path.join(fixtures, 'cave-runner.html'), 'utf8'));
+      await page.waitForTimeout(1500);
+      expect((await page.locator('.cartridge-keys').innerText()).replace(/\s+/g, ' ').trim() === 'Keys A D Space Enter R', `the keys on the page: ${await page.locator('.cartridge-keys').innerText()}`);
+      await shot(page, 'made-keys-line');
+      await page.evaluate(() => {
+        const pad = { id: 'Test pad', index: 0, connected: true, mapping: 'standard', axes: [-1, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 9, value: 0 })) };
+        navigator.getGamepads = () => [pad];
+        window.dispatchEvent(new Event('gamepadconnected'));
+      });
+      await page.waitForTimeout(900);
+      const run = await (await (await page.$('#nexora-cartridge-frame')).contentFrame()).evaluate(() => document.title);
+      expect(/^play /.test(run) && Number(run.split(' ')[1]) < 340, `the controller does not play it: ${run}`);
+      await page.evaluate(() => { navigator.getGamepads = () => []; window.dispatchEvent(new Event('gamepaddisconnected')); });
       return `${tall.scale.toFixed(2)} and ${small.scale.toFixed(2)}`;
     });
 
