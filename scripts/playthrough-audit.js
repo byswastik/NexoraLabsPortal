@@ -190,6 +190,16 @@ async function textOf(page, selector) {
   return (await page.locator(selector).first().textContent({ timeout: 3000 }).catch(() => '')) || '';
 }
 
+/** The frame a built-in game runs in, once it is there: a page can stand still before its game has an address. */
+async function builtInFrame(page, id = '') {
+  for (let i = 0; i < 60; i++) {
+    const frame = page.frames().find((f) => f.url().includes(`/games/active/${id}`));
+    if (frame) return frame;
+    await page.waitForTimeout(250);
+  }
+  throw new Error(`no frame with the game after 15 s; frames: ${page.frames().map((f) => f.url().slice(0, 90)).join(', ')}`);
+}
+
 async function frameCanvasInfo(page) {
   const frame = page.frameLocator('#nexora-cartridge-frame');
   return frame.locator('body').evaluate(() => {
@@ -949,7 +959,7 @@ async function run() {
     });
 
     await step('Star Road: stars from a game reach the home page', async () => {
-      const frame = page.frames().find(f => f.url().includes('/games/active/'));
+      const frame = await builtInFrame(page);
       expect(frame, 'no built-in game frame on the game page');
       await frame.waitForFunction(() => !!window.NexoraSDK, null, { timeout: 8000 });
       await frame.evaluate(() => window.NexoraSDK.reportStars('level-1', 3, 10));
@@ -973,7 +983,7 @@ async function run() {
 
     const gameFrame = async (id) => {
       for (let i = 0; i < (ENGINE === 'chromium' ? 40 : 100); i++) {
-        const frame = page.frames().find((f) => f.url().includes(`/games/active/${id}/`));
+        const frame = await builtInFrame(page, id);
         // The loading card must be gone too: a press on a covered button makes the test scroll the page
         // about and try again, and the button then moves away under the press.
         const open = await page.evaluate(() => { const o = document.getElementById('player-loading-overlay'); return !o || o.classList.contains('hidden'); }).catch(() => false);
@@ -1017,7 +1027,7 @@ async function run() {
         const open = async (p, url) => {
           await p.goto(url, { waitUntil: 'load' });
           for (let i = 0; i < 100; i++) {
-            const f = p.frames().find((x) => x.url().includes('/games/active/neon-chess/'));
+            const f = await builtInFrame(p, 'neon-chess');
             const clear = await p.evaluate(() => { const o = document.getElementById('player-loading-overlay'); return !o || o.classList.contains('hidden'); }).catch(() => false);
             if (f && clear && await f.evaluate(() => document.readyState === 'complete').catch(() => false)) { await p.waitForTimeout(600); return f; }
             await p.waitForTimeout(200);
@@ -2737,7 +2747,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await cut(true);
         await p.goto(`${HERE}/game/water-sort`, { waitUntil: 'domcontentloaded' });
         await p.waitForTimeout(3500);
-        const unplayed = p.frames().find(f => f.url().includes('/games/active/water-sort'));
+        const unplayed = await builtInFrame(p, 'water-sort');
         const whole = unplayed ? await unplayed.evaluate(() => Boolean(window.NexoraScreens && window.NexoraSDK)).catch(() => false) : false;
         expect(whole, 'a saved game that was never opened is not whole offline');
         await p.goto(`${HERE}/`, { waitUntil: 'domcontentloaded' });
@@ -3117,7 +3127,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         for (const { id } of GAMES_DATABASE) {
           await p.goto(`${ORIGIN}/game/${id}`, { waitUntil: 'domcontentloaded' });
           await p.waitForFunction(() => document.getElementById('player-loading-overlay')?.classList.contains('hidden'), null, { timeout: 20000 });
-          const frame = p.frames().find((x) => x.url().includes(`/games/active/${id}/`));
+          const frame = await builtInFrame(p, id);
           expect(await frame.evaluate(() => typeof CompressionStream) === 'undefined', 'the browser still knows what it should have forgotten');
           await frame.evaluate(() => [...document.querySelectorAll('button')].find((b) => /^play$/i.test(b.textContent.trim()) && b.getClientRects().length)?.click());
           await p.waitForTimeout(1500);
@@ -3173,7 +3183,7 @@ document.addEventListener('fullscreenchange', tell); tell();
           for (const id of ids) {
             await go(`/game/${id}`);
             await p.waitForFunction((g) => location.pathname.endsWith(g) && document.getElementById('player-loading-overlay')?.classList.contains('hidden'), id, { timeout: 15000 }).catch(() => {});
-            const frame = p.frames().find((x) => x.url().includes(`/games/active/${id}/`));
+            const frame = await builtInFrame(p, id);
             await frame?.evaluate(() => [...document.querySelectorAll('button')].find((b) => /^play$/i.test(b.textContent.trim()) && b.getClientRects().length)?.click()).catch(() => {});
             await p.waitForTimeout(700);
           }
@@ -3276,7 +3286,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       try {
         const p = await ctx.newPage();
         await p.goto(`${ORIGIN}/game/word-block`, { waitUntil: 'networkidle' });
-        const frame = p.frames().find((f) => f.url().includes('/games/active/word-block/'));
+        const frame = await builtInFrame(p, 'word-block');
         const held = () => p.evaluate(() => ({ minutes: Number(localStorage.getItem('nexora_total_playtime') || 0), xp: JSON.parse(localStorage.getItem('nexora_xp_ledger') || '{}').xp || 0, recent: localStorage.getItem('nexora_recent_games') || '' }));
         const before = await held();
         await frame.evaluate(() => window.NexoraSDK.gameplayStart());
@@ -3318,7 +3328,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await p.waitForSelector('#daily-quests-modal.show, #daily-quests-modal:not(.hidden)', { timeout: 5000 }).catch(() => errors.push('the quests do not open'));
         await p.keyboard.press('Escape');
         await p.goto(`${ORIGIN}/game/word-block`, { waitUntil: 'networkidle' });
-        const frame = p.frames().find((x) => x.url().includes('/games/active/word-block/'));
+        const frame = await builtInFrame(p, 'word-block');
         await frame.waitForFunction(() => window.NexoraSDK?._gameReadySent, null, { timeout: 15000 }).catch(() => errors.push('the game does not get ready'));
         await frame.evaluate(() => { window.NexoraSDK.gameplayStart(); window.NexoraSDK.gameOver({ score: 40 }); });
         await p.waitForTimeout(800);
