@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { onRequestPost, MAX_CREW } from '../functions/api/crew.js';
+import { onRequestGet as inviteGet } from '../functions/crew/[[code]].js';
 import { weekTable } from '../shared/crew-table.js';
 import { lastWeek, weekSoFar, todaysGameId, DAY } from '../shared/today-order.js';
 
@@ -47,6 +48,17 @@ assert.equal(made.status, 200);
 const { code } = made.crew;
 assert.match(code, /^[A-Za-z0-9_-]{10}$/);
 assert.deepEqual([made.crew.name, made.crew.size, made.today.waiting], ['Ana', 1, [{ name: 'Ana', you: true }]]);
+
+// The link a friend gets: the inviter's name for a chat, the home page's own code, not for search engines
+const SHELL = '<html><head><title>x</title><meta property="og:title" content="x"><meta property="og:image" content="x"><meta name="robots" content="index"><link rel="modulepreload" crossorigin href="/assets/view-home.a.js" data-page-code data-game="/assets/b.js"></head><body><div id="app-viewport-mount">home</div><div id="portal-footer-mount"></div></body></html>';
+const invite = async (path, at) => (await inviteGet({ env: { ...env, ASSETS: { fetch: async () => new Response(SHELL) } }, params: { code: [at] }, waitUntil() {}, request: new Request(`${ORIGIN}${path}/crew/${at}`) })).text();
+const page = await invite('', code);
+assert.match(page, /og:title" content="Join Ana's crew \| NexoraPlay"/);
+assert.match(page, /og:image" content="https:\/\/nexoraplay\.pages\.dev\/og\/[a-z0-9-]+\.jpg"/);
+assert.match(page, /view-home\.a\.js/);
+assert.match(page, /noindex, nofollow/);
+assert.match(await invite('/de', code), /Komm in die Crew von Ana/);
+assert.match(await invite('', 'nosuchcode'), /<title>Play with friends/);
 
 const look = await ask({ do: 'see', crew: code, deviceId: BEN });
 assert.deepEqual([look.member, look.crew.size, look.today], [false, 1, undefined], 'a stranger sees the name and the size only');

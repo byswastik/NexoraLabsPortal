@@ -700,10 +700,10 @@ export class HomeView {
     loadFreshStrip();
     refreshMakerNews();
     loadTodayBoard();
-    // An invite link to a crew; the address is clean again before anything else reads it
-    const invited = new URLSearchParams(window.location.search).get('crew') || '';
+    // An invite link to a crew (/crew/CODE); it opens once, and the page behind it is the home page
+    const [, invited] = window.location.pathname.match(/\/crew\/([^/]+)\/?$/) || [];
     if (invited) {
-      try { window.history.replaceState({ ...(window.history.state || {}) }, '', window.location.pathname); } catch (_) {}
+      try { window.history.replaceState({ ...(window.history.state || {}) }, '', window.location.pathname.replace(/crew\/[^/]+\/?$/, '')); } catch (_) {}
     }
     this._crewCleanup = initCrew(isCrewCode(invited) ? invited : '');
 

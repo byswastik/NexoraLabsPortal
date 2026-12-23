@@ -195,3 +195,11 @@
 /tr/advertise                    /tr/app-shell/           200
 /ar/advertise                    /ar/app-shell/           200
 /ja/advertise                    /ja/app-shell/           200
+/crew/*                          /                        200
+/es/crew/*                       /es/                     200
+/pt-br/crew/*                    /pt-br/                  200
+/de/crew/*                       /de/                     200
+/fr/crew/*                       /fr/                     200
+/tr/crew/*                       /tr/                     200
+/ar/crew/*                       /ar/                     200
+/ja/crew/*                       /ja/                     200

@@ -4,6 +4,7 @@
  */
 
 import { request } from './gamesApi.js';
+import { i18n } from '../utils/i18n.js';
 import { getDeviceId, getPlayerName } from './creatorIdentity.js';
 
 const KEY = 'nexora_crew_v1';
@@ -72,4 +73,8 @@ export async function readCrew({ fresh = false } = {}) {
   return res;
 }
 
-export const crewLink = (code) => `${window.location.origin}/?crew=${encodeURIComponent(code)}`;
+/** The invite, in the sender's language: a chat shows who is asking (functions/crew). */
+export function crewLink(code) {
+  const lang = i18n.getLocale();
+  return `${window.location.origin}${lang === 'en' ? '' : `/${lang}`}/crew/${encodeURIComponent(code)}`;
+}

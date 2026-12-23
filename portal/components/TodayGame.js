@@ -90,7 +90,7 @@ async function loadCrewLine() {
   ].filter(Boolean).map((t) => `<span>${escapeHtml(t)}</span>`).join('');
 }
 
-/** Opens the crew window from the card, and from an invite link (?crew=). Returns what undoes it. */
+/** Opens the crew window from the card, and from an invite link (/crew/CODE). Returns what undoes it. */
 export function initCrew(invited = '') {
   let sheet = null;
   const open = async (code = '') => {

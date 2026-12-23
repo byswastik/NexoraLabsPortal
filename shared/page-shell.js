@@ -151,6 +151,7 @@ export function applyMeta(html, { title, description, url, robots, image, jsonLd
   // The home page asks early for its own code. The build lists the other pages' files beside it
   // (scripts/generate-seo.js), so each page asks for the file it needs instead.
   out = out.replace(/[ \t]*<link rel="modulepreload"[^>]*data-page-code[^>]*>\n?/i, link => {
+    if (page === 'home') return link; // an invite opens on the home page
     const href = page ? (link.match(new RegExp(`data-${page}="([^"]+)"`)) || [])[1] : '';
     return href ? `  <link rel="modulepreload" crossorigin href="${href}">\n` : '';
   });

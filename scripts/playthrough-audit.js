@@ -3194,10 +3194,13 @@ document.addEventListener('fullscreenchange', tell); tell();
         const sent = await ana.play(300);
         expect(sent.ok, `Ana's score was refused: ${JSON.stringify(sent).slice(0, 160)}`);
 
-        await ben.p.goto(`${ORIGIN}/?crew=${code}`, { waitUntil: 'networkidle' });
+        // A chat asks for the link first, to show who is inviting
+        const preview = await (await fetch(`${ORIGIN}/crew/${code}`)).text();
+        expect(/<meta property="og:title" content="Join Ana&#39;s crew|og:title" content="Join Ana's crew/.test(preview) && /og:image" content="[^"]+\/og\/[a-z0-9-]+\.jpg/.test(preview), 'the link shows no invitation in a chat');
+        await ben.p.goto(`${ORIGIN}/crew/${code}`, { waitUntil: 'networkidle' });
         await ben.p.waitForSelector('#crew-name', { timeout: 10000 });
         expect(/Ana/.test(await ben.p.locator('#crew-title').innerText()), 'the invite does not say whose crew it is');
-        expect(!ben.p.url().includes('crew='), 'the code stays in the address');
+        expect(new URL(ben.p.url()).pathname === '/', 'the code stays in the address');
         await shot(ben.p, 'crew-invite-phone');
         await ben.p.fill('#crew-name', 'Ben');
         await ben.p.click('.crew-form button');
