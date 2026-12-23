@@ -73,6 +73,9 @@ export async function readCrew({ fresh = false } = {}) {
   return res;
 }
 
+/** Who won the crew's last week. */
+export const lastWeekLine = (last) => i18n.t(last.you ? 'crew.last_you' : 'crew.last', { name: `\u2068${last.name}\u2069`, points: last.points });
+
 /** The invite, in the sender's language: a chat shows who is asking (functions/crew). */
 export function crewLink(code) {
   const lang = i18n.getLocale();

@@ -183,10 +183,8 @@ await runCheck('DEF-39-03: dist/assets/ chunk graph isolates view-player and vie
   }
 
   // A page that shares one small file with another page must not fetch that whole page with it.
-  // The crew window opens on the home page only, so it may lean on the home page's code.
   const borrowed = [];
   for (const file of jsFiles) {
-    if (/^CrewSheet\./.test(file)) continue;
     const code = fs.readFileSync(path.join(assetsDir, file), 'utf8');
     for (const [, page] of code.matchAll(/(?:from|import)\s*["']\.\/((?:view-|comp-palette|comp-quests|CartridgePlay|Explore|Jam)[^"']*)["']/g)) borrowed.push(`${file} -> ${page}`);
   }

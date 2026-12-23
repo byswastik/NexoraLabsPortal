@@ -2,8 +2,7 @@
  * The crew window: start one, answer an invite, or see today's places and the week's table.
  */
 
-import { crewLink, joinCrew, leaveCrew, lookAtCrew, makeCrew, myCrew, readCrew } from '../creator/crew.js';
-import { lastWeekLine } from './TodayGame.js';
+import { crewLink, joinCrew, lastWeekLine, leaveCrew, lookAtCrew, makeCrew, myCrew, readCrew } from '../creator/crew.js';
 import { getPlayerName, setPlayerName } from '../creator/creatorIdentity.js';
 import { todaysGame } from '../utils/todayGame.js';
 import { copyText } from '../utils/clipboard.js';

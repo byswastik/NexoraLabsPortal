@@ -33,9 +33,9 @@ export class Leaderboard {
         this.gameId = gameId;
         this.activeTab = 'record';
         // Today's game is a race for today: its board opens there.
-        const isToday = todaysGame().id === gameId;
-        this.crew = isToday ? ownCrew() : null;
-        this.globalScope = this.crew ? 'crew' : isToday ? 'daily' : 'all';
+        this.isToday = todaysGame().id === gameId;
+        this.crew = this.isToday ? ownCrew() : null;
+        this.globalScope = this.crew ? 'crew' : this.isToday ? 'daily' : 'all';
         if (this.crew) this.activeTab = 'global'; // friends first
         this.globalState = {
             status: 'idle',
@@ -51,6 +51,7 @@ export class Leaderboard {
         this._onHighscoreUpdated = this._onHighscoreUpdated.bind(this);
         this._onStorageChanged = this._onStorageChanged.bind(this);
         this._onClick = this._onClick.bind(this);
+        this._onCrew = this._onCrew.bind(this);
         this._onKeyDown = this._onKeyDown.bind(this);
         this.init();
     }
@@ -282,7 +283,22 @@ export class Leaderboard {
         }
     }
 
+    /** Started, joined or left a crew in the window that the board opened. */
+    _onCrew() {
+        if (!this.isToday) return;
+        const crew = ownCrew();
+        if (crew?.code === this.crew?.code) return;
+        this.crew = crew;
+        this.globalScope = crew ? 'crew' : 'daily';
+        this.activeTab = 'global';
+        this.fetchGlobalLeaderboard(true);
+    }
+
     _onClick(e) {
+        if (e.target.closest('[data-crew-window]')) {
+            import('./CrewSheet.js').then(({ CrewSheet }) => new CrewSheet().open()).catch(() => showToast(i18n.t('errs.generic')));
+            return;
+        }
         const tabBtn = e.target.closest('.lb-tab[data-tab]');
         if (tabBtn && this.element.contains(tabBtn)) {
             this._setActiveTab(tabBtn.getAttribute('data-tab'));
@@ -477,6 +493,10 @@ export class Leaderboard {
                         ? this._renderRecordPanel(myScore)
                         : this._renderGlobalPanel(myName)}
                 </div>
+                ${this.isToday ? `<div class="lb-crew">
+                    ${this.crew ? '' : `<p>${escapeHtml(i18n.t('crew.lede'))}</p>`}
+                    <button type="button" class="btn-cyber-outline" data-crew-window>${escapeHtml(this.crew ? i18n.t('crew.of', { name: `\u2068${this.crew.name}\u2069` }) : i18n.t('crew.open'))}</button>
+                </div>` : ''}
             </div>
         `;
         this.element.querySelectorAll?.('.lb-stop-fill').forEach((bar) => {
@@ -486,6 +506,7 @@ export class Leaderboard {
 
     bindEvents() {
         window.addEventListener('nexora_highscore_updated', this._onHighscoreUpdated);
+        window.addEventListener('nexora:crew', this._onCrew);
         window.addEventListener('storage', this._onStorageChanged);
         this.element.addEventListener('click', this._onClick);
         this.element.addEventListener('keydown', this._onKeyDown);
@@ -498,6 +519,7 @@ export class Leaderboard {
             this._fetchController = null;
         }
         window.removeEventListener('nexora_highscore_updated', this._onHighscoreUpdated);
+        window.removeEventListener('nexora:crew', this._onCrew);
         window.removeEventListener('storage', this._onStorageChanged);
         this.element.removeEventListener('click', this._onClick);
         this.element.removeEventListener('keydown', this._onKeyDown);

@@ -6,7 +6,7 @@
 import { todaysGame, untilNextGame, myBestToday } from '../utils/todayGame.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
-import { myCrew, readCrew } from '../creator/crew.js';
+import { lastWeekLine, myCrew, readCrew } from '../creator/crew.js';
 
 const tt = (key, params) => i18n.t(`today.${key}`, params);
 const PLACES = 3;
@@ -69,9 +69,6 @@ export async function loadTodayBoard() {
     root.querySelector('.today-board').classList.remove('hidden');
   } catch (_) { /* no connection: the game is still there to play */ }
 }
-
-/** Who won the crew's last week. */
-export const lastWeekLine = (last) => i18n.t(last.you ? 'crew.last_you' : 'crew.last', { name: `\u2068${last.name}\u2069`, points: last.points });
 
 /** The line under the card for somebody with a crew: today's leader among friends, and how the week stands. */
 async function loadCrewLine() {

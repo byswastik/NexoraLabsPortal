@@ -3266,6 +3266,22 @@ document.addEventListener('fullscreenchange', tell); tell();
         expect(/Ana/.test(await ana.p.locator('.lb-row--me').innerText()), 'her own row is not marked');
         await ana.p.locator('.leaderboard-card').scrollIntoViewIfNeeded();
         await shot(ana.p, 'crew-on-game-page');
+        // Somebody without a crew can start one right there
+        const cleo = await open(false);
+        try {
+          await cleo.p.goto(`${ORIGIN}/game/${today}`, { waitUntil: 'domcontentloaded' });
+          await cleo.p.locator('.lb-crew [data-crew-window]').click();
+          await cleo.p.waitForSelector('#crew-name', { timeout: 8000 });
+          await cleo.p.fill('#crew-name', 'Cleo');
+          await cleo.p.click('.crew-form button');
+          await cleo.p.waitForSelector('[data-crew-invite]', { timeout: 8000 });
+          await cleo.p.keyboard.press('Escape');
+          await cleo.p.waitForSelector('.lb-scope-btn.active[data-scope="crew"]', { timeout: 8000 });
+          await cleo.p.locator('.leaderboard-card').scrollIntoViewIfNeeded();
+          await shot(cleo.p, 'crew-from-game-page');
+        } finally {
+          await cleo.ctx.close().catch(() => {});
+        }
         await ben.p.click('[data-crew-leave]');
         await ben.p.waitForFunction(() => !localStorage.getItem('nexora_crew_v1'), null, { timeout: 8000 });
         return line.replace(/\s+/g, ' ');

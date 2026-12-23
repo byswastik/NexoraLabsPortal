@@ -1679,6 +1679,24 @@
     color: var(--text-high);
   }
 
+  /* Today's game: the way to a table among friends */
+  .lb-crew {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: var(--border-subtle);
+  }
+
+  .lb-crew p {
+    flex: 1 1 260px;
+    color: var(--text-medium);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
   .lb-gap {
     margin: 14px 0 0;
     color: var(--text-medium);
