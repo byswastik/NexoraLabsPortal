@@ -1590,7 +1590,8 @@ async function run() {
       let frame = await bring('cave-runner.html');
       const pad = '#cartridge-touch-overlay:not(.hidden)';
       const labels = (await m.locator(`${pad} .pad-key`).allInnerTexts()).join(' ');
-      expect(labels === 'Enter R Space', `the buttons are: ${labels}`);
+      const kind = await m.evaluate(() => `coarse ${matchMedia('(pointer: coarse)').matches}, any ${matchMedia('(any-pointer: coarse)').matches}, fingers ${navigator.maxTouchPoints}, events ${'ontouchstart' in window}, width ${innerWidth}, overlay ${document.getElementById('cartridge-touch-overlay')?.className}`);
+      expect(labels === 'Enter R Space', `the buttons are: ${labels} (${kind})`);
       expect(!(await m.locator('.cartridge-keys').isVisible()), 'the line for keyboards shows on a phone');
       const press = async (sel, at, ms) => {
         const box = await m.locator(sel).boundingBox();
