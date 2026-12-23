@@ -147,4 +147,4 @@ server.close();
 for (const l of lines.sort()) console.log(l);
 if (INLINE) for (const [name, buf] of shots) console.log(`=====INLINE-JPEG ${name} BEGIN=====\n${buf.toString('base64')}\n=====INLINE-JPEG ${name} END=====`);
 console.log(bad ? `\n${bad} games do not play with a controller.` : '\nEvery game plays with a controller.');
-process.exit(bad ? 1 : 0);
+process.exitCode = bad ? 1 : 0; // no hard exit: the pictures are still on their way to the log

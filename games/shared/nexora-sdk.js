@@ -5415,7 +5415,8 @@
       // Menus open on their own, and held buttons repeat, so the pad is looked at between its messages too
       if (now.size && !pad.timer) {
         pad.timer = setInterval(() => {
-          if (this.isDestroyed || !pad.down.size) { clearInterval(pad.timer); pad.timer = 0; return; }
+          if (pad.down.size) pad.idleAt = performance.now();
+          if (this.isDestroyed || performance.now() - pad.idleAt > 1500) { clearInterval(pad.timer); pad.timer = 0; return; }
           this._padStep([]);
         }, 40);
         this.activeIntervals?.add?.(pad.timer);
@@ -5434,10 +5435,19 @@
     _padStep(pressed) {
       const pad = this._pad;
       const t = performance.now();
+      const fresh = !(t - pad.seenAt < 600); // nothing pressed for a while: a menu on screen is no surprise
+      pad.seenAt = t;
       const menu = this._padMenuOpen() ? this._padButtons() : [];
+      if (menu.length) pad.startAt = 0;
+      else if (pad.startAt && t - pad.startAt > 180) {
+        // A first Escape can also drop a half-made word or a picked tube; Start always means the menu
+        pad.startAt = 0;
+        this._padKey('keydown', 'Escape');
+        this._padKey('keyup', 'Escape');
+      }
       if (menu.length) {
         if (!pad.menuSince) {
-          pad.menuSince = t;
+          pad.menuSince = fresh ? t - 1000 : t;
           this._padKeys(new Set());
           for (const b of pad.down) if (!pressed.includes(b)) pad.spent.add(b); // held over from play
         }
@@ -5458,6 +5468,7 @@
         return;
       }
       if (pad.menuSince) { pad.menuSince = 0; pad.step = undefined; this._padMark(null); for (const b of pad.down) pad.spent.add(b); }
+      if (pressed.includes('start')) pad.startAt = t;
       const L = pad.layout;
       const want = new Set();
       for (const b of pad.down) {

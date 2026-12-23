@@ -5,7 +5,7 @@
  * Strictly executes real project source modules inside a headless Chromium browser
  * served by Vite (`portal/utils/a11y.js`, `portal/router/router.js`,
  * `CommandPalette.js`, `DailyQuestsModal.js`, `GamePlayer.js`, `GameCard.js`,
- * `Header.js`, `Sidebar.js`, `Toast.js`, `Reviews.js`, `Home.js`, `MobileNav.js`).
+ * `Header.js`, `Sidebar.js`, `Toast.js`, `Home.js`, `MobileNav.js`).
  * Zero inline mock DOM classes, zero fs.readFileSync tautologies (GEMINI.md Rule 2).
  */
 
@@ -599,10 +599,10 @@ try {
 
   // ---------------------------------------------------------------------------
   // 8. Contrast (DEF-13-04), Single Live Region Toast (DEF-13-08), Header Combobox & Theme Radiogroup (DEF-13-07/12),
-  //    Sidebar Controls & Reset Modal (DEF-13-10/11), Profile Modal, Reviews Radio Stars (DEF-13-13),
+  //    Sidebar Controls & Reset Modal (DEF-13-10/11), Profile Modal, Like Buttons,
   //    Home Carousel Focus Pause (DEF-13-14), MobileNav aria-current (DEF-13-15)
   // ---------------------------------------------------------------------------
-  await runTest('DEF-13-04..15 / UI Chrome Contrast, Toast Live Region, Header, Sidebar, Home Carousel, Reviews & MobileNav', async () => {
+  await runTest('DEF-13-04..15 / UI Chrome Contrast, Toast Live Region, Header, Sidebar, Home Carousel, Like Buttons & MobileNav', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await context.newPage();
     await page.addInitScript(() => {
@@ -784,27 +784,20 @@ try {
     assert.strictEqual(drawerClosedState.isOpen, false, 'Escape closes #sidebar-node Slide-Over Vault Drawer');
     assert.strictEqual(drawerClosedState.activeId, 'header-vault-btn', 'Closing Vault Drawer restores focus to #header-vault-btn');
 
-    // F) Reviews Star Radiogroup (DEF-13-13) on GamePlayer via SPA navigation
+    // F) Like and dislike on GamePlayer via SPA navigation: pressed state, one at a time, and taken back
     await page.click('#home-game-grid .game-card:first-child a.game-card-link');
-    await page.waitForSelector('#rev-input-stars .rev-star-btn', { state: 'attached' });
-    // With no reviews yet the form starts collapsed behind the "Write a review" toggle.
-    if (await page.locator('#btn-toggle-review-form').count()) {
-      const formHidden = await page.evaluate(() => document.querySelector('.rev-form')?.classList.contains('hidden'));
-      if (formHidden) await page.click('#btn-toggle-review-form');
-    }
-    await page.waitForSelector('#rev-input-stars .rev-star-btn');
-    await page.focus('#rev-input-stars .rev-star-btn[data-val="5"]');
-    await page.keyboard.press('ArrowLeft');
-    const revState = await page.evaluate(() => ({
-      groupRole: document.getElementById('rev-input-stars')?.getAttribute('role'),
-      activeVal: document.activeElement?.dataset?.val,
-      activeChecked: document.activeElement?.getAttribute('aria-checked'),
-      textareaLabel: document.getElementById('rev-text')?.getAttribute('aria-label')
-    }));
-    assert.strictEqual(revState.groupRole, 'radiogroup', 'Star ratings form a WAI-ARIA radiogroup');
-    assert.strictEqual(revState.activeVal, '4', 'ArrowLeft moves rating selection from 5 stars to 4 stars');
-    assert.strictEqual(revState.activeChecked, 'true', 'Selected star radio reports aria-checked="true"');
-    assert.ok(revState.textareaLabel, 'Review textarea exposes accessible aria-label');
+    await page.waitForSelector('#ctrl-like-btn');
+    const pressed = () => page.evaluate(() => ['ctrl-like-btn', 'ctrl-dislike-btn'].map((id) => document.getElementById(id).getAttribute('aria-pressed')).join());
+    await page.focus('#ctrl-like-btn');
+    await page.keyboard.press('Enter');
+    assert.strictEqual(await pressed(), 'true,false', 'Enter on the like button marks it as pressed');
+    await page.focus('#ctrl-dislike-btn');
+    await page.keyboard.press('Enter');
+    assert.strictEqual(await pressed(), 'false,true', 'a dislike takes the like back');
+    await page.focus('#ctrl-dislike-btn');
+    await page.keyboard.press('Enter');
+    assert.strictEqual(await pressed(), 'false,false', 'pressing it again takes the mark back');
+    assert.ok(await page.evaluate(() => document.getElementById('ctrl-like-btn').getAttribute('aria-label')), 'the like button has a name');
 
     // G) MobileNav aria-current="page" (DEF-13-15)
     await page.setViewportSize({ width: 375, height: 812 });

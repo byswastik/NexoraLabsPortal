@@ -182,7 +182,6 @@ export default {
     "card_unsave": "Retirer {title} des jeux enregistrés",
     "card_saved": "{title} enregistré.",
     "card_unsaved": "{title} retiré des jeux enregistrés.",
-    "card_rated": "noté {rating} sur 5",
     "navigated": "Page ouverte : {title}"
   },
   "sidebar": {
@@ -466,31 +465,6 @@ export default {
     "col_score": "Score",
     "col_medal": "Médaille",
     "no_medal": "Pas encore"
-  },
-  "reviews": {
-    "title": "Note ce jeu",
-    "quick_prompt": "Ce jeu te plaît ? Donne un avis rapide :",
-    "thumbs_up": "J'aime",
-    "thumbs_down": "Pas pour moi",
-    "voted_thanks": "Merci, ta réaction est enregistrée.",
-    "write_btn": "Écrire un avis",
-    "placeholder": "Partage ce qui rend ce jeu amusant...",
-    "submit_btn": "Enregistrer l'avis",
-    "empty": "Pas encore d'avis écrit. Écris le premier.",
-    "verified_count": "{count} avis enregistré sur cet appareil",
-    "rating_aria": "Ta note",
-    "star_aria": "{count} étoile",
-    "star_aria_plural": "{count} étoiles",
-    "tags_aria": "Ce que tu as aimé",
-    "tag_smooth": "Tourne bien",
-    "tag_fun": "Amusant",
-    "tag_art": "Superbes graphismes",
-    "tag_hard": "Exigeant",
-    "verified_count_plural": "{count} avis enregistrés sur cet appareil",
-    "saved": "Avis enregistré sur cet appareil.",
-    "local_note": "Pour l'instant, les avis sont enregistrés dans ce navigateur uniquement.",
-    "you": "Toi",
-    "type_first": "Écris quelques mots d'abord."
   },
   "reset_modal": {
     "title": "Effacer ta progression dans ce navigateur ?",

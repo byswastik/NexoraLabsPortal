@@ -430,6 +430,21 @@ await check('creator page lists only gallery games and the creator name', async 
   assert.equal(missing.status, 404);
 });
 
+await check('games that ship with the site: real likes, one per device, taken back on request, no other slug', async () => {
+  const { GAMES_DATABASE } = await import('../portal/metadata/games-db.js');
+  const { BUILTIN_GAME_IDS } = await import('../shared/builtin-games.js');
+  assert.deepEqual([...BUILTIN_GAME_IDS].sort(), GAMES_DATABASE.map(g => g.id).sort(), 'shared/builtin-games.js lists the games of games-db.js');
+  const like = (device, ip, extra = {}) => call('POST', ['water-sort', 'like'], { deviceId: device, ...extra }, { ip });
+  assert.equal((await call('GET', ['water-sort', 'like'], undefined, { ip: '198.51.100.90' })).json.likes, 0);
+  assert.equal((await like('device-aaaa-1111', '198.51.100.90')).json.likes, 1);
+  assert.equal((await like('device-aaaa-1111', '198.51.100.90')).json.likes, 1, 'twice is still one');
+  assert.equal((await like('device-bbbb-2222', '198.51.100.91')).json.likes, 2);
+  assert.equal((await like('device-bbbb-2222', '198.51.100.91', { on: false })).json.likes, 1);
+  assert.equal((await call('GET', ['neon-chess', 'like'], undefined, { ip: '198.51.100.90' })).json.likes, 0, 'each game counts its own');
+  assert.equal((await like('x', '198.51.100.90')).res.status, 400);
+  assert.equal((await call('GET', ['no-such-game', 'like'], undefined, { ip: '198.51.100.90' })).res.status, 404);
+});
+
 await check('owner delete removes the game, its likes, reports and scores; others cannot delete', async () => {
   freshEnv();
   const id = (await publish({ hasScores: true })).json.game.id;

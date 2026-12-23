@@ -642,6 +642,22 @@ async function run() {
       return said[0];
     });
 
+    await step('A like on a built-in game is a real vote, and can be taken back', async () => {
+      const count = () => page.locator('#ctrl-like-count').textContent();
+      await page.goto(`${ORIGIN}/game/water-sort`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(3000);
+      expect(await count() === '', `a number shows before anybody liked the game: ${await count()}`);
+      await page.click('#ctrl-like-btn');
+      await page.waitForFunction(() => document.getElementById('ctrl-like-count').textContent === '1', null, { timeout: 8000 });
+      await shot(page, 'liked');
+      await page.reload({ waitUntil: 'networkidle' });
+      await page.waitForFunction(() => document.getElementById('ctrl-like-count').textContent === '1', null, { timeout: 8000 });
+      expect(await page.getAttribute('#ctrl-like-btn', 'aria-pressed') === 'true', 'the like is forgotten after a reload');
+      await page.click('#ctrl-like-btn');
+      await page.waitForFunction(() => document.getElementById('ctrl-like-count').textContent === '', null, { timeout: 8000 });
+      return 'none, 1, still 1 after a reload, none again';
+    });
+
     await step('Score board panel on a built-in game page', async () => {
       await page.goto(`${ORIGIN}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1500);

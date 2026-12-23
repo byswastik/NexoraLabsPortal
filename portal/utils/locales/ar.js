@@ -182,7 +182,6 @@ export default {
     "card_unsave": "إزالة {title} من الألعاب المحفوظة",
     "card_saved": "تم حفظ {title}.",
     "card_unsaved": "تمت إزالة {title} من الألعاب المحفوظة.",
-    "card_rated": "التقييم {rating} من 5",
     "navigated": "فُتحت صفحة {title}"
   },
   "sidebar": {
@@ -464,31 +463,6 @@ export default {
     "col_score": "النتيجة",
     "col_medal": "الميدالية",
     "no_medal": "ليس بعد"
-  },
-  "reviews": {
-    "title": "قيّم هذه اللعبة",
-    "quick_prompt": "هل أعجبتك اللعبة؟ شارك تقييمك السريع:",
-    "thumbs_up": "أعجبتني",
-    "thumbs_down": "ليست مناسبة لي",
-    "voted_thanks": "شكرًا، تم حفظ رأيك.",
-    "write_btn": "اكتب مراجعة",
-    "placeholder": "شارك ما يميز هذه اللعبة...",
-    "submit_btn": "احفظ المراجعة",
-    "empty": "لا توجد مراجعات مكتوبة بعد. كن أول من يكتب واحدة.",
-    "verified_count": "{count} مراجعة محفوظة على هذا الجهاز",
-    "rating_aria": "تقييمك",
-    "star_aria": "{count} نجمة",
-    "star_aria_plural": "{count} نجوم",
-    "tags_aria": "ما أعجبك",
-    "tag_smooth": "يعمل بسلاسة",
-    "tag_fun": "ممتعة",
-    "tag_art": "رسومات رائعة",
-    "tag_hard": "صعبة",
-    "verified_count_plural": "{count} مراجعات محفوظة على هذا الجهاز",
-    "saved": "تم حفظ المراجعة على هذا الجهاز.",
-    "local_note": "تُحفظ المراجعات في هذا المتصفح فقط حاليًا.",
-    "you": "أنت",
-    "type_first": "اكتب بضع كلمات أولًا."
   },
   "reset_modal": {
     "title": "هل تريد مسح تقدمك في هذا المتصفح؟",

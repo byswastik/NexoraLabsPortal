@@ -185,7 +185,6 @@ export default {
     "card_unsave": "Remove {title} from saved games",
     "card_saved": "{title} saved.",
     "card_unsaved": "{title} removed from saved games.",
-    "card_rated": "rated {rating} out of 5",
     "navigated": "Navigated to {title}"
   },
   "sidebar": {
@@ -469,31 +468,6 @@ export default {
     "col_score": "Score",
     "col_medal": "Medal",
     "no_medal": "Not yet"
-  },
-  "reviews": {
-    "title": "Rate this game",
-    "quick_prompt": "Enjoying this game? Leave a quick reaction:",
-    "thumbs_up": "I like it",
-    "thumbs_down": "Not for me",
-    "voted_thanks": "Thanks, your reaction is saved.",
-    "write_btn": "Write a review",
-    "placeholder": "Share what makes this game fun...",
-    "submit_btn": "Save review",
-    "empty": "No written reviews yet. Be the first to write one.",
-    "verified_count": "{count} review saved on this device",
-    "rating_aria": "Your rating",
-    "star_aria": "{count} star",
-    "star_aria_plural": "{count} stars",
-    "tags_aria": "What you liked",
-    "tag_smooth": "Runs smoothly",
-    "tag_fun": "Fun to play",
-    "tag_art": "Great art",
-    "tag_hard": "Challenging",
-    "verified_count_plural": "{count} reviews saved on this device",
-    "saved": "Review saved on this device.",
-    "local_note": "Reviews are saved in this browser only, for now.",
-    "you": "You",
-    "type_first": "Write a few words first."
   },
   "reset_modal": {
     "title": "Reset your progress on this browser?",

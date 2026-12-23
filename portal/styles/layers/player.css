@@ -397,6 +397,22 @@
     justify-content: center;
   }
 
+  .player-rating-btn.has-count {
+    width: auto;
+    padding-inline: 12px;
+    gap: 6px;
+  }
+
+  .player-like-count {
+    font-size: 0.82rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .player-like-count:empty {
+    display: none;
+  }
+
   .player-rating-btn.active {
     background: var(--accent-primary-soft);
     color: var(--accent-primary);

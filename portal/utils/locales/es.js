@@ -182,7 +182,6 @@ export default {
     "card_unsave": "Quitar {title} de los juegos guardados",
     "card_saved": "{title} guardado.",
     "card_unsaved": "{title} ya no está en los juegos guardados.",
-    "card_rated": "valorado con {rating} de 5",
     "navigated": "Has abierto {title}"
   },
   "sidebar": {
@@ -466,31 +465,6 @@ export default {
     "col_score": "Puntos",
     "col_medal": "Medalla",
     "no_medal": "Aún no"
-  },
-  "reviews": {
-    "title": "Valora este juego",
-    "quick_prompt": "¿Te gusta este juego? Deja una reacción rápida:",
-    "thumbs_up": "Me gusta",
-    "thumbs_down": "No es para mí",
-    "voted_thanks": "Gracias, tu reacción está guardada.",
-    "write_btn": "Escribir una reseña",
-    "placeholder": "Cuéntanos qué hace divertido este juego...",
-    "submit_btn": "Guardar reseña",
-    "empty": "Aún no hay reseñas escritas. Sé el primero en escribir una.",
-    "verified_count": "{count} reseña guardada en este dispositivo",
-    "rating_aria": "Tu valoración",
-    "star_aria": "{count} estrella",
-    "star_aria_plural": "{count} estrellas",
-    "tags_aria": "Lo que te gustó",
-    "tag_smooth": "Va fluido",
-    "tag_fun": "Divertido",
-    "tag_art": "Gran arte",
-    "tag_hard": "Desafiante",
-    "verified_count_plural": "{count} reseñas guardadas en este dispositivo",
-    "saved": "Reseña guardada en este dispositivo.",
-    "local_note": "Por ahora, las reseñas solo se guardan en este navegador.",
-    "you": "Tú",
-    "type_first": "Escribe unas palabras primero."
   },
   "reset_modal": {
     "title": "¿Borrar tu progreso en este navegador?",

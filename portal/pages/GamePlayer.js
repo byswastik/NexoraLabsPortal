@@ -9,7 +9,6 @@ import { updatePageSEO, generateGameSchema, linkPicture } from '../metadata/seo-
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { Leaderboard } from '../components/Leaderboard.js';
-import { Reviews } from '../components/Reviews.js';
 import { ShareCardModal } from '../components/ShareCardModal.js';
 import { TouchController } from '../components/TouchController.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
@@ -42,6 +41,7 @@ import { GAME_TO_PORTAL, PORTAL_TO_GAME } from '../../games/shared/protocol.js';
 import { announcer, isModalOpen } from '../utils/a11y.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { icon } from '../utils/icons.js';
+import { getDeviceId } from '../creator/creatorIdentity.js';
 import { StarRoad } from '../utils/starRoad.js';
 
 /** The game opens in the player's language (games/shared/nexora-lang.js); English needs no word list. */
@@ -784,6 +784,7 @@ export class GamePlayerView {
                   </button>
                   <button class="player-rating-btn" id="ctrl-like-btn" title="${escapeAttribute(i18n.t('player.like_title'))}" aria-label="${escapeAttribute(i18n.t('player.like_title'))}" aria-pressed="false">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
+                    <span id="ctrl-like-count" class="player-like-count"></span>
                   </button>
                   <button class="player-rating-btn" id="ctrl-dislike-btn" title="${escapeAttribute(i18n.t('player.dislike_title'))}" aria-label="${escapeAttribute(i18n.t('player.dislike_title'))}" aria-pressed="false">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L8.83 23l6.59-6.59c.37-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0h4v12h-4V3z"/></svg>
@@ -908,9 +909,8 @@ export class GamePlayerView {
           </div>
         </div>
 
-        <!-- Leaderboard & Reviews -->
+        <!-- Leaderboard -->
         <div id="player-leaderboard-mount" class="player-widget-mount"></div>
-        <div id="player-reviews-mount" class="player-widget-mount"></div>
 
         <!-- Visible FAQ Section Matching Schema.org FAQPage (DEF-12-02) -->
         <section class="glass-panel game-faq-section" aria-label="${escapeAttribute(i18n.t('seo.faq_heading'))}">
@@ -1023,7 +1023,6 @@ export class GamePlayerView {
 
     try { this.shareCardModal = new ShareCardModal(); } catch (_) { this.shareCardModal = null; }
     try { this.leaderboard = new Leaderboard(this.game.id); } catch (_) { this.leaderboard = null; }
-    try { this.reviews = new Reviews(this.game.id); } catch (_) { this.reviews = null; }
 
     // Perform asynchronous challenge cryptographic verification (DEF-23-02, DEF-23-10)
     if (this.challenge) {
@@ -1439,12 +1438,9 @@ export class GamePlayerView {
     };
     window.addEventListener('blur', this._onWindowBlur);
 
-    // Mount Leaderboard and Reviews
+    // Mount Leaderboard
     const lbMount = document.getElementById('player-leaderboard-mount');
     if (lbMount && this.leaderboard) lbMount.appendChild(this.leaderboard.getElement());
-
-    const revMount = document.getElementById('player-reviews-mount');
-    if (revMount && this.reviews) revMount.appendChild(this.reviews.getElement());
 
     // System ratings click event handlers
     this.initRatings();
@@ -2095,23 +2091,42 @@ export class GamePlayerView {
       dislikeBtn.classList.add('active');
     }
 
-    likeBtn.addEventListener('click', () => {
-      this._safeStorageSet(`nexora_rating_${this.game.id}`, 'like');
-      likeBtn.classList.add('active');
-      likeBtn.setAttribute('aria-pressed', 'true');
-      dislikeBtn.classList.remove('active');
-      dislikeBtn.setAttribute('aria-pressed', 'false');
-      this.focusGameFrame();
-    });
+    // Real votes, one per device: nothing shows until somebody has liked the game
+    const countEl = document.getElementById('ctrl-like-count');
+    const showCount = (n) => {
+      if (!countEl) return;
+      countEl.textContent = n > 0 ? Number(n).toLocaleString(i18n.currentLocale || undefined) : '';
+      likeBtn.classList.toggle('has-count', n > 0);
+    };
+    const url = `/api/games/${encodeURIComponent(this.game.id)}/like`;
+    const ask = async (init) => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      try {
+        const res = await fetch(url, init);
+        const data = res.ok ? await res.json() : null;
+        if (data && !this._isDisposed) showCount(Number(data.likes) || 0);
+      } catch (_) { /* the player's own mark stays, the count comes next time */ }
+    };
+    // The game comes first: the number is asked for once the page is quiet
+    setTimeout(() => { if (!this._isDisposed) ask(); }, 2500);
 
-    dislikeBtn.addEventListener('click', () => {
-      this._safeStorageSet(`nexora_rating_${this.game.id}`, 'dislike');
-      dislikeBtn.classList.add('active');
-      dislikeBtn.setAttribute('aria-pressed', 'true');
-      likeBtn.classList.remove('active');
-      likeBtn.setAttribute('aria-pressed', 'false');
+    let liked = savedRating === 'like';
+    const rate = (next) => {
+      const now = this._safeStorageGet(`nexora_rating_${this.game.id}`) === next ? '' : next; // pressed again: taken back
+      this._safeStorageSet(`nexora_rating_${this.game.id}`, now);
+      for (const [btn, name] of [[likeBtn, 'like'], [dislikeBtn, 'dislike']]) {
+        btn.classList.toggle('active', now === name);
+        btn.setAttribute('aria-pressed', String(now === name));
+      }
+      if ((now === 'like') !== liked) {
+        liked = now === 'like';
+        const on = liked;
+        Promise.resolve(getDeviceId()).then((deviceId) => ask({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deviceId, on }) })).catch(() => {});
+      }
       this.focusGameFrame();
-    });
+    };
+    likeBtn.addEventListener('click', () => rate('like'));
+    dislikeBtn.addEventListener('click', () => rate('dislike'));
   }
 
   /**
@@ -3622,23 +3637,6 @@ export class GamePlayerView {
   }
 
   _getGameHonestMeta(gameObj) {
-    let realAvg = null;
-    try {
-      const raw = this._safeStorageGet(`nexora_reviews_${gameObj.id}`, '');
-      if (raw) {
-        const list = this._safeJsonParse(raw, []);
-        if (Array.isArray(list) && list.length > 0) {
-          const valid = list.filter(r => Number.isFinite(Number(r?.rating)) && Number(r.rating) >= 1 && Number(r.rating) <= 5);
-          if (valid.length > 0) {
-            const sum = valid.reduce((acc, r) => acc + Number(r.rating), 0);
-            realAvg = (sum / valid.length).toFixed(1);
-          }
-        }
-      }
-    } catch (_) {}
-    if (realAvg) {
-      return { badge: `★ ${realAvg}`, ariaSuffix: `, Rated ${realAvg} stars` };
-    }
     if ((Array.isArray(gameObj.tags) && gameObj.tags.includes('2-player')) || Number(gameObj.players) >= 2) {
       return { badge: '2P', ariaSuffix: ', 2-Player' };
     }
@@ -3830,11 +3828,6 @@ export class GamePlayerView {
     if (this.leaderboard && typeof this.leaderboard.destroy === 'function') {
       this.leaderboard.destroy();
       this.leaderboard = null;
-    }
-
-    if (this.reviews && typeof this.reviews.destroy === 'function') {
-      this.reviews.destroy();
-      this.reviews = null;
     }
 
     if (this.playtimeHeartbeat) {

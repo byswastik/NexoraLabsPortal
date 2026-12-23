@@ -182,7 +182,6 @@ export default {
     "card_unsave": "{title}を保存したゲームから外す",
     "card_saved": "{title}を保存しました。",
     "card_unsaved": "{title}を保存したゲームから外しました。",
-    "card_rated": "5点中{rating}点",
     "navigated": "{title}を開きました"
   },
   "sidebar": {
@@ -464,31 +463,6 @@ export default {
     "col_score": "スコア",
     "col_medal": "メダル",
     "no_medal": "まだ"
-  },
-  "reviews": {
-    "title": "このゲームを評価",
-    "quick_prompt": "このゲームはどうでしたか？クイック評価:",
-    "thumbs_up": "いいね",
-    "thumbs_down": "好みではない",
-    "voted_thanks": "ありがとうございます。評価を保存しました。",
-    "write_btn": "レビューを書く",
-    "placeholder": "ゲームの面白いポイントを共有しよう...",
-    "submit_btn": "レビューを保存",
-    "empty": "まだレビューはありません。最初のレビューを書いてみましょう。",
-    "verified_count": "この端末に{count}件のレビュー",
-    "rating_aria": "あなたの評価",
-    "star_aria": "星{count}つ",
-    "star_aria_plural": "星{count}つ",
-    "tags_aria": "よかったところ",
-    "tag_smooth": "動きがなめらか",
-    "tag_fun": "楽しい",
-    "tag_art": "絵がきれい",
-    "tag_hard": "歯ごたえあり",
-    "verified_count_plural": "この端末に{count}件のレビュー",
-    "saved": "この端末にレビューを保存しました。",
-    "local_note": "レビューは今のところこのブラウザにだけ保存されます。",
-    "you": "あなた",
-    "type_first": "先にひとこと書いてください。"
   },
   "reset_modal": {
     "title": "このブラウザの進行状況をリセットしますか？",

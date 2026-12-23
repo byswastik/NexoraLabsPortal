@@ -24,29 +24,14 @@ function highlightText(text, query) {
  * @returns {string} HTML string for the game card
  */
 function getCardHonestMeta(game, cardSize = '1x1') {
-  if (typeof localStorage !== 'undefined' && game?.id) {
-    try {
-      const raw = localStorage.getItem('nexora_reviews_' + game.id);
-      if (raw) {
-        const list = JSON.parse(raw);
-        if (Array.isArray(list) && list.length > 0) {
-          const valid = list.filter(r => Number.isFinite(Number(r?.rating)) && Number(r.rating) >= 1 && Number(r.rating) <= 5);
-          if (valid.length > 0) {
-            const avg = (valid.reduce((acc, r) => acc + Number(r.rating), 0) / valid.length).toFixed(1);
-            return { isRating: true, text: avg, aria: `, ${i18n.t('common.card_rated', { rating: avg })}`, title: i18n.t('common.card_rated', { rating: avg }) };
-          }
-        }
-      }
-    } catch (_) {}
-  }
   // A 1x1 card already shows 2-player support as its corner badge, so the chip only
   // carries it on featured cards, whose corner says "Featured".
   if (cardSize === '2x2' && ((Array.isArray(game?.tags) && game.tags.includes('2-player')) || Number(game?.players) >= 2)) {
     const label2p = typeof i18n !== 'undefined' ? i18n.t('common.players_2p') : '2P';
-    return { isRating: false, text: label2p, aria: `, ${label2p}`, title: label2p };
+    return { text: label2p, aria: `, ${label2p}`, title: label2p };
   }
-  // No filler badges: a card shows a chip only for a real player rating or 2-player support.
-  return { isRating: false, text: '', aria: '', title: '' };
+  // No filler badges: a card shows a chip only for 2-player support.
+  return { text: '', aria: '', title: '' };
 }
 
 export function renderGameCard(game, options = {}) {
@@ -134,7 +119,6 @@ export function renderGameCard(game, options = {}) {
             <div class="card-info-meta">
               ${hideGenre ? '' : `<span class="card-genre-pill">${escapeHtml(i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category)}</span>`}
               ${honestMeta.text ? `<span class="card-rating-chip" title="${escapeAttribute(honestMeta.title)}">
-                ${honestMeta.isRating ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>' : ''}
                 <span>${escapeHtml(honestMeta.text)}</span>
               </span>` : ''}
               ${starsHtml}
@@ -170,7 +154,7 @@ export function renderGameCardMobile(game) {
         <div class="mobile-card-title">${escapeHtml(game.title)}</div>
         <div class="mobile-card-meta">
           <span class="mobile-card-category">${escapeHtml(i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category)}</span>
-          ${honestMeta.text ? `<span class="mobile-card-rating">${honestMeta.isRating ? `★ ${escapeHtml(honestMeta.text)}` : escapeHtml(honestMeta.text)}</span>` : ''}
+          ${honestMeta.text ? `<span class="mobile-card-rating">${escapeHtml(honestMeta.text)}</span>` : ''}
         </div>
       </div>
       <div class="mobile-card-play-btn" aria-hidden="true">

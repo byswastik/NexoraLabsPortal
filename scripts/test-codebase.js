@@ -236,7 +236,7 @@ function testComponents() {
   const components = [
     'Header', 'Sidebar', 'MobileNav', 'GameCard', 'Toast', 'PwaPrompt', 
     'CommandPalette', 'TouchController', 'DailyQuestsModal', 'Leaderboard', 
-    'Reviews', 'ShareCardModal', 'NextGameDrawer'
+    'ShareCardModal', 'NextGameDrawer'
   ];
 
   components.forEach(comp => {
@@ -368,7 +368,6 @@ function testStylesAndPwa() {
     'portal/components/PwaPrompt.js',
     'portal/components/ShareCardModal.js',
     'portal/components/Leaderboard.js',
-    'portal/components/Reviews.js',
     'portal/components/NextGameDrawer.js'
   ];
 

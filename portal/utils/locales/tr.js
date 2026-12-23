@@ -182,7 +182,6 @@ export default {
     "card_unsave": "{title} oyununu kaydedilenlerden çıkar",
     "card_saved": "{title} kaydedildi.",
     "card_unsaved": "{title} kaydedilenlerden çıkarıldı.",
-    "card_rated": "5 üzerinden {rating}",
     "navigated": "{title} açıldı"
   },
   "sidebar": {
@@ -464,31 +463,6 @@ export default {
     "col_score": "Skor",
     "col_medal": "Madalya",
     "no_medal": "Henüz yok"
-  },
-  "reviews": {
-    "title": "Bu oyunu puanla",
-    "quick_prompt": "Bu oyunu beğendin mi? Hızlı tepki bırak:",
-    "thumbs_up": "Beğendim",
-    "thumbs_down": "Bana göre değil",
-    "voted_thanks": "Teşekkürler, tepkin kaydedildi.",
-    "write_btn": "Yorum yaz",
-    "placeholder": "Bu oyunu neyin eğlenceli kıldığını paylaş...",
-    "submit_btn": "Değerlendirmeyi kaydet",
-    "empty": "Henüz yazılı yorum yok. İlk yorumu sen yaz.",
-    "verified_count": "Bu cihazda {count} değerlendirme",
-    "rating_aria": "Puanın",
-    "star_aria": "{count} yıldız",
-    "star_aria_plural": "{count} yıldız",
-    "tags_aria": "Neyi sevdin",
-    "tag_smooth": "Akıcı çalışıyor",
-    "tag_fun": "Eğlenceli",
-    "tag_art": "Harika grafikler",
-    "tag_hard": "Zorlayıcı",
-    "verified_count_plural": "Bu cihazda {count} değerlendirme",
-    "saved": "Değerlendirme bu cihaza kaydedildi.",
-    "local_note": "Değerlendirmeler şimdilik yalnızca bu tarayıcıda saklanır.",
-    "you": "Sen",
-    "type_first": "Önce birkaç kelime yaz."
   },
   "reset_modal": {
     "title": "Bu tarayıcıdaki ilerlemen sıfırlansın mı?",

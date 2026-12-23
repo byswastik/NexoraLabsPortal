@@ -182,7 +182,6 @@ export default {
     "card_unsave": "Tirar {title} dos jogos salvos",
     "card_saved": "{title} salvo.",
     "card_unsaved": "{title} saiu dos jogos salvos.",
-    "card_rated": "nota {rating} de 5",
     "navigated": "Você abriu {title}"
   },
   "sidebar": {
@@ -466,31 +465,6 @@ export default {
     "col_score": "Pontos",
     "col_medal": "Medalha",
     "no_medal": "Ainda não"
-  },
-  "reviews": {
-    "title": "Avalie este jogo",
-    "quick_prompt": "Curtindo este jogo? Deixe uma reação rápida:",
-    "thumbs_up": "Gostei",
-    "thumbs_down": "Não é para mim",
-    "voted_thanks": "Obrigado, sua reação foi salva.",
-    "write_btn": "Escrever uma avaliação",
-    "placeholder": "Conte o que torna este jogo divertido...",
-    "submit_btn": "Salvar avaliação",
-    "empty": "Ainda não há avaliações escritas. Seja o primeiro a escrever uma.",
-    "verified_count": "{count} avaliação salva neste aparelho",
-    "rating_aria": "Sua avaliação",
-    "star_aria": "{count} estrela",
-    "star_aria_plural": "{count} estrelas",
-    "tags_aria": "O que você curtiu",
-    "tag_smooth": "Roda liso",
-    "tag_fun": "Divertido",
-    "tag_art": "Arte incrível",
-    "tag_hard": "Desafiador",
-    "verified_count_plural": "{count} avaliações salvas neste aparelho",
-    "saved": "Avaliação salva neste aparelho.",
-    "local_note": "Por enquanto, as avaliações ficam salvas só neste navegador.",
-    "you": "Você",
-    "type_first": "Escreva algumas palavras primeiro."
   },
   "reset_modal": {
     "title": "Apagar seu progresso neste navegador?",

@@ -367,7 +367,6 @@ class NexoraStorageVault {
         await caches.delete('nexora-thumbs-v1');
       } catch (_) {}
     }
-    await this.pruneOldReviews();
   }
 
   /**
@@ -472,35 +471,6 @@ class NexoraStorageVault {
     this._cachedDeviceId = fresh;
     await this.setSecureSecret(SECRET_KEY, fresh).catch(() => {});
     return fresh;
-  }
-
-  async pruneOldReviews(maxPerGame = 20) {
-    await this.init();
-    if (!this.db) return true;
-    return new Promise((resolve) => {
-      try {
-        const tx = this.db.transaction('reviews', 'readwrite');
-        const store = tx.objectStore('reviews');
-        const req = store.openCursor();
-        req.onsuccess = (e) => {
-          const cursor = e.target.result;
-          if (cursor) {
-            const data = cursor.value;
-            if (Array.isArray(data.payload) && data.payload.length > maxPerGame) {
-              data.payload = data.payload.slice(0, maxPerGame);
-              cursor.update(data);
-            }
-            cursor.continue();
-          }
-        };
-        req.onerror = () => resolve(false);
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-        tx.onabort = () => resolve(false);
-      } catch (_) {
-        resolve(false);
-      }
-    });
   }
 }
 

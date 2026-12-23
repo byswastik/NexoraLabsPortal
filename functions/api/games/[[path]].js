@@ -11,6 +11,8 @@
  *  DELETE /api/games/:id                            delete the game (creator key)
  *  POST   /api/games/:id/play                       count a play
  *  POST   /api/games/:id/like                       like once per device
+ *  GET    /api/games/:slug/like                     likes of a game that ships with the site
+ *  POST   /api/games/:slug/like                     like it, or take the like back with { on: false }
  *  POST   /api/games/:id/report                     report; 3 reports take it out of the gallery for review
  *  GET    /api/games/:id/board                      today's top scores (UTC day)
  *  POST   /api/games/:id/run                        signed run ticket (needed to send a score)
@@ -36,6 +38,7 @@ import {
   sha256Base64Url,
   verifyTurnstileChallenge
 } from '../../../shared/edge-security.js';
+import { BUILTIN_GAME_IDS } from '../../../shared/builtin-games.js';
 import { validateEdgeCartridgeHtml } from '../cart/[[id]].js';
 import {
   BOARD_CACHE_SECONDS,
@@ -702,6 +705,35 @@ async function handleLike(context, id) {
   return jsonResponse({ ok: true, liked: true, added, likes: Number(row?.likes) || 0 });
 }
 
+/** Games that ship with the site have no row of their own, so their likes are the votes themselves, counted. */
+async function handleBuiltinLike(context, slug) {
+  const { request: req, env } = context;
+  const post = req.method.toUpperCase() === 'POST';
+  if (post) {
+    const guard = guardMutation(req, env);
+    if (guard) return guard;
+  }
+  const { db, error } = dbOrError(env);
+  if (error) return error;
+  const id = `b:${slug}`;
+  if (post) {
+    const { parsed, error: bodyErr } = await readJson(req, SMALL_BODY_BYTES);
+    if (bodyErr) return bodyErr;
+    const deviceId = typeof parsed.deviceId === 'string' ? parsed.deviceId.trim() : '';
+    if (!DEVICE_ID_RE.test(deviceId)) return jsonResponse({ error: 'Invalid deviceId.' }, 400);
+    const limited = await rateLimit(db, req, env, 'game-like', MAX_LIKES_PER_HOUR);
+    if (limited) return limited;
+    const ipHash = await hashClientIp(getClientIp(req, env), env, { scope: 'like', includeHour: false, req });
+    const voterHash = await sha256Base64Url(`${ipHash}:${deviceId}`, 24);
+    await (parsed.on === false
+      ? db.prepare('DELETE FROM game_likes WHERE game_id = ? AND voter_hash = ?').bind(id, voterHash)
+      : db.prepare('INSERT OR IGNORE INTO game_likes (game_id, voter_hash, created_at) VALUES (?, ?, ?)').bind(id, voterHash, Date.now())
+    ).run();
+  }
+  const row = await db.prepare('SELECT COUNT(*) AS n FROM game_likes WHERE game_id = ?').bind(id).first();
+  return jsonResponse({ ok: true, likes: Number(row?.n) || 0 });
+}
+
 async function handleReport(context, id) {
   const { request: req, env } = context;
   const guard = guardMutation(req, env);
@@ -856,6 +888,9 @@ export async function onRequest(context) {
     }
 
     const id = parts[0];
+    if (parts.length === 2 && parts[1] === 'like' && BUILTIN_GAME_IDS.has(id)) {
+      return method === 'GET' || method === 'POST' ? await handleBuiltinLike(context, id) : jsonResponse({ error: 'Method not allowed.' }, 405);
+    }
     if (!GAME_ID_RE.test(id)) return notFound();
 
     if (parts.length === 1) {

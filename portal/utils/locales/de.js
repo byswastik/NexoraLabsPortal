@@ -182,7 +182,6 @@ export default {
     "card_unsave": "{title} aus den gespeicherten Spielen entfernen",
     "card_saved": "{title} gespeichert.",
     "card_unsaved": "{title} aus den gespeicherten Spielen entfernt.",
-    "card_rated": "mit {rating} von 5 bewertet",
     "navigated": "{title} geöffnet"
   },
   "sidebar": {
@@ -466,31 +465,6 @@ export default {
     "col_score": "Punkte",
     "col_medal": "Medaille",
     "no_medal": "Noch nicht"
-  },
-  "reviews": {
-    "title": "Bewerte dieses Spiel",
-    "quick_prompt": "Gefällt dir dieses Spiel? Kurze Reaktion abgeben:",
-    "thumbs_up": "Gefällt mir",
-    "thumbs_down": "Nichts für mich",
-    "voted_thanks": "Danke, deine Reaktion ist gespeichert.",
-    "write_btn": "Bewertung schreiben",
-    "placeholder": "Teile mit, was an diesem Spiel Spaß macht...",
-    "submit_btn": "Bewertung speichern",
-    "empty": "Noch keine schriftlichen Bewertungen. Schreib die erste.",
-    "verified_count": "{count} Bewertung auf diesem Gerät",
-    "rating_aria": "Deine Bewertung",
-    "star_aria": "{count} Stern",
-    "star_aria_plural": "{count} Sterne",
-    "tags_aria": "Was dir gefiel",
-    "tag_smooth": "Läuft flüssig",
-    "tag_fun": "Macht Spaß",
-    "tag_art": "Tolle Grafik",
-    "tag_hard": "Fordernd",
-    "verified_count_plural": "{count} Bewertungen auf diesem Gerät",
-    "saved": "Bewertung auf diesem Gerät gespeichert.",
-    "local_note": "Bewertungen werden vorerst nur in diesem Browser gespeichert.",
-    "you": "Du",
-    "type_first": "Schreib zuerst ein paar Worte."
   },
   "reset_modal": {
     "title": "Deinen Fortschritt in diesem Browser zurücksetzen?",
