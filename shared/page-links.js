@@ -75,9 +75,3 @@ export function localizeLinks(html, { drop = false } = {}) {
 export function foreignScripts(html) {
   return [...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']((?:https?:)?\/\/[^"']+)["']/gi)].map((m) => m[1]);
 }
-
-/** The site a picture or a sound is fetched from, when a game keeps them elsewhere. */
-export function foreignMedia(html) {
-  const m = /["'(`](?:https?:)?\/\/([\w.-]+)\/[^"'()`\s]*\.(?:png|jpe?g|gif|webp|svg|mp3|ogg|wav|m4a|glb|gltf)\b/i.exec(html);
-  return m && !/w3\.org$/i.test(m[1]) ? m[1] : '';
-}

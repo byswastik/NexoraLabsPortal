@@ -5,7 +5,7 @@
 import { validateCartridgeHtml } from '../cartridge/cartridgeValidator.js';
 import { friendlyError } from '../utils/friendlyErrors.js';
 import { i18n } from '../utils/i18n.js';
-import { foreignMedia, foreignScripts } from '../../shared/page-links.js';
+import { foreignScripts } from '../../shared/page-links.js';
 import { GameProblem, prepareGame, readFiles } from './prepareGame.js';
 
 const NO_NAME = /^(?:index|game|app|main|script|page|component|untitled|download|code|src|project|new ?folder|artifact)(?:[ _-]?\(?\d+\)?)?$/i;
@@ -62,10 +62,8 @@ export async function takeGame({ text, files }, fallbackTitle) {
     if (!check.valid) return { ok: false, message: check.error ? friendlyError(check.error) : i18n.t('creator.not_playable') };
     const foreign = foreignScripts(check.sanitizedHtml)[0];
     if (foreign) throw new GameProblem('needs_library', { name: foreign.replace(/[?#].*$/, '').split('/').pop().replace(/(?:\.min)?\.js$/, '') || foreign.split('/')[2] });
-    const site = foreignMedia(check.sanitizedHtml);
     const notes = [
       hadKey && i18n.t('creator.key_removed'),
-      site && i18n.t('creator.foreign_media', { site }),
       AI_SERVICE.test(bare) && i18n.t('creator.ai_service'),
       GAME_SERVER.test(check.sanitizedHtml) && i18n.t('creator.own_server'),
       ONLINE_SAVES.test(check.sanitizedHtml) && i18n.t('creator.own_device')

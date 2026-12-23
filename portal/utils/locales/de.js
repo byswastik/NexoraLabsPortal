@@ -634,7 +634,6 @@ export default {
     "code_broken": "Der Code geht in Zeile {line} nicht auf. Vielleicht wurde er abgeschnitten: Lass dir von deiner KI die ganze Datei noch einmal geben.",
     "bad_zip": "Diese .zip lässt sich nicht öffnen. Entpacke sie und zieh die Dateien herein.",
     "too_big": "Das ist zu viel für ein Spiel. Lass weg, was das Spiel nicht braucht.",
-    "foreign_media": "Dieses Spiel lädt Bilder oder Töne von {site}, und andere Seiten sind hier gesperrt. Zieh diese Dateien zusammen mit dem Spiel herein, oder bitte dein KI-Tool: „Zeichne alles im Code.“",
     "ai_service": "Dieses Spiel fragt beim Spielen einen KI-Dienst. Dieser Teil geht hier nicht.",
     "own_device": "Was dieses Spiel online speichert, bleibt hier auf dem Gerät jedes Spielers.",
     "own_server": "Dieses Spiel braucht einen eigenen Server, für Punktelisten oder zum gemeinsamen Spielen. Dieser Teil geht hier nicht.",

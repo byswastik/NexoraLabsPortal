@@ -638,7 +638,6 @@ export default {
     "code_broken": "The code does not add up at line {line}. It may have been cut off: ask your AI tool for the complete file again.",
     "bad_zip": "This .zip could not be opened. Unpack it and drop the files.",
     "too_big": "That is too much for one game. Leave out what the game does not need.",
-    "foreign_media": "This game loads pictures or sounds from {site}, and other sites are blocked here. Drop those files in with the game, or ask your AI tool: “Draw everything in code.”",
     "ai_service": "This game asks an AI service while it runs. That part does not work here.",
     "own_device": "What this game saves online stays on each player's own device here.",
     "own_server": "This game leans on its own server, for scores or for playing together. That part does not work here.",

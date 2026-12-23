@@ -634,7 +634,6 @@ export default {
     "code_broken": "O código falha na linha {line}. Talvez tenha sido cortado: peça o arquivo completo à sua IA de novo.",
     "bad_zip": "Não foi possível abrir este .zip. Descompacte e solte os arquivos.",
     "too_big": "É demais para um jogo só. Tire o que o jogo não precisa.",
-    "foreign_media": "Este jogo carrega imagens ou sons de {site}, e outros sites são bloqueados aqui. Solte esses arquivos junto com o jogo, ou peça à sua IA: “Desenhe tudo com código”.",
     "ai_service": "Este jogo consulta um serviço de IA enquanto roda. Essa parte não funciona aqui.",
     "own_device": "O que este jogo salva online fica aqui no aparelho de cada jogador.",
     "own_server": "Este jogo depende do próprio servidor, para as pontuações ou para jogar com outras pessoas. Essa parte não funciona aqui.",
