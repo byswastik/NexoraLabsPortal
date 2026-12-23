@@ -54,18 +54,30 @@ export const GAME_MODULES = {
   phaser: { name: 'Phaser 3', umd: '/vendor/classic/phaser.min.js' },
   p5: { name: 'p5.js', umd: '/vendor/classic/p5.min.js' },
   'matter-js': { name: 'Matter.js', umd: '/vendor/classic/matter.min.js' },
-  howler: { name: 'Howler.js', umd: '/vendor/classic/howler.min.js' }
+  howler: { name: 'Howler.js', umd: '/vendor/classic/howler.min.js' },
+  // Online services a game cannot reach from here. These are NexoraPlay's own files with the same calls:
+  // what a game saves stays on the player's device, and an AI service says no.
+  'firebase/app': { name: 'Firebase', esm: '/vendor/own/firebase-app.mjs' },
+  ...Object.fromEntries(['auth', 'analytics', 'storage', 'functions', 'performance', 'remote-config', 'messaging'].map((part) => [`firebase/${part}`, { name: 'Firebase', same: 'firebase/app', needs: ['firebase/app'] }])),
+  'firebase/firestore': { name: 'Firebase', esm: '/vendor/own/firebase-firestore.mjs' },
+  'firebase/firestore/lite': { name: 'Firebase', same: 'firebase/firestore', needs: ['firebase/firestore'] },
+  'firebase/database': { name: 'Firebase', esm: '/vendor/own/firebase-database.mjs' },
+  '@google/genai': { name: 'Google Gen AI', esm: '/vendor/own/ai-kit.mjs' },
+  ...Object.fromEntries(['@google/generative-ai', 'openai', '@anthropic-ai/sdk', 'groq-sdk'].map((name) => [name, { name: 'AI service', same: '@google/genai', needs: ['@google/genai'] }]))
 };
 
 // Majors we do not have: a game written for them would break in ways nobody can see from outside.
 const OTHER_MAJORS = { 'pixi.js': /^[1-7](\.|$)/, phaser: /^[24](\.|$)/, p5: /^2(\.|$)/, vue: /^2(\.|$)/, animejs: /^4(\.|$)/ };
 
-const CDN = /^(?:https?:)?\/\/(?:(?:cdn|fastly)\.jsdelivr\.net\/npm\/|unpkg\.com\/|esm\.sh\/(?:v\d+\/|stable\/)?|esm\.run\/|cdn\.skypack\.dev\/|ga\.jspm\.io\/npm:)(@[\w.-]+\/[\w.-]+|[\w.-]+)(?:@([^/?]+))?(\/[^?]*)?(?:\?.*)?$/i;
+const CDN = /^(?:https?:)?\/\/(?:(?:cdn|fastly)\.jsdelivr\.net\/npm\/|unpkg\.com\/|esm\.sh\/(?:v\d+\/|stable\/)?|esm\.run\/|aistudiocdn\.com\/|cdn\.skypack\.dev\/|ga\.jspm\.io\/npm:)(@[\w.-]+\/[\w.-]+|[\w.-]+)(?:@([^/?]+))?(\/[^?]*)?(?:\?.*)?$/i;
+const FIREBASE = /^(?:https?:)?\/\/www\.gstatic\.com\/firebasejs\/[^/]+\/firebase-([a-z-]+?)(-lite)?\.js$/i;
 const CDNJS_THREE = /^(?:https?:)?\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/[^/]+\/three\.module(?:\.min)?\.js$/i;
 
 /** The import name for a module address on a public CDN, or '' when it is not one of ours. */
 export function moduleForUrl(url) {
   if (CDNJS_THREE.test(url)) return 'three';
+  const fire = FIREBASE.exec(url);
+  if (fire) return GAME_MODULES[`firebase/${fire[1]}`] ? `firebase/${fire[1]}${fire[2] ? '/lite' : ''}` : '';
   const m = CDN.exec(url);
   if (!m) return '';
   const [, pkg, version = '', rest = ''] = m;

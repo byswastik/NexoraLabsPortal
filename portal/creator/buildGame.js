@@ -161,11 +161,13 @@ function completeComponent(code, single) {
 const mountsItself = (code) => /\b(?:createRoot|hydrateRoot)\s*\(|ReactDOM\.render\s*\(/.test(code);
 
 /** The name of a library an import asks for, without a version: `lucide-react@0.263` or a CDN address. */
+const AI_KITS = /^(?:@google\/(?:genai|generative-ai)|openai|@anthropic-ai\/sdk|groq-sdk|@mistralai\/mistralai|@huggingface\/inference|replicate|@fal-ai\/client|ai|@ai-sdk\/[\w-]+|@openrouter\/[\w-]+|@elevenlabs\/[\w-]+)(?:\/|$)/;
+
 function library(ref) {
   if (/^(?:https?:)?\/\//.test(ref)) {
     const ours = moduleForUrl(ref);
     if (ours) return ours;
-    const pkg = /(?:npm\/|esm\.sh\/(?:v\d+\/|stable\/)?|unpkg\.com\/|skypack\.dev\/|npm:)((?:@[\w.-]+\/)?[\w.-]+)(?:@[^/?]+)?(\/[^?]*)?/.exec(ref);
+    const pkg = /(?:npm\/|aistudiocdn\.com\/|esm\.sh\/(?:v\d+\/|stable\/)?|unpkg\.com\/|skypack\.dev\/|npm:)((?:@[\w.-]+\/)?[\w.-]+)(?:@[^/?]+)?(\/[^?]*)?/.exec(ref);
     return pkg ? pkg[1] : ref;
   }
   const plain = ref.replace(/^npm:/, '').replace(/^((?:@[\w.-]+\/)?[\w.-]+)@[^/]+/, '$1');
@@ -232,6 +234,7 @@ async function bundle(project, entry, { mount = false } = {}) {
     const name = library(ref);
     if (/^react-icons(?:\/\w+)?$/.test(name)) return shim('react-icons');
     if (name === 'lucide-react') return shim('lucide-react');
+    if (AI_KITS.test(name)) return shim('nexora/ai');
     if (SHIMS[name]) return shim(name);
     const radix = /^@radix-ui\/react-([a-z-]+)$/.exec(name)?.[1];
     if (radix && radix !== 'icons') {
@@ -266,7 +269,7 @@ async function bundle(project, entry, { mount = false } = {}) {
     done.set(file.name, '');
     let code = file.text;
     if (!file.ready) {
-      const plain = file.text.replace(/\bimport\.meta\.env\b/g, '({MODE:"production",BASE_URL:"/",PROD:true,DEV:false})').replace(/\bprocess\.env\.NODE_ENV\b/g, '"production"');
+      const plain = file.text.replace(/\bimport\.meta\.env\b/g, '({MODE:"production",BASE_URL:"/",PROD:true,DEV:false})').replace(/\bprocess\.env\b(?!\s*=)/g, '({NODE_ENV:"production"})');
       const source = project.withAssets(completeComponent(plain, file === entry && mount), dirOf(file.name), true);
       project.sources.push(source);
       const wanted = [...source.matchAll(/import\s*(?:\w+\s*,\s*)?\{([^}]*)\}\s*from\s*['"]lucide-react(?:@[^'"]*)?['"]/g)].flatMap((m) => m[1].split(',')).map((n) => n.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]).filter(Boolean);
@@ -398,7 +401,10 @@ const attr = (attrs, name) => new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, 
 async function fromPage(project, file) {
   let html = file.text;
   const dir = dirOf(file.name);
+  // Google AI Studio and others name a style sheet they never made; a page styled by Tailwind does without
+  const loose = /cdn\.tailwindcss\.com|@tailwindcss\/browser|["']importmap["']/i.test(html);
   for (const link of localLinks(html)) {
+    if (loose && /\.css$/i.test(link) && !project.findLoose(link, dir)) continue;
     if (/\.(?:m?js|jsx|tsx?|css)$/i.test(link) && !project.findLoose(link, dir)) throw new GameProblem('needs_file', { name: link });
   }
 
@@ -453,7 +459,8 @@ async function fromPage(project, file) {
     const href = attr(tag, 'href');
     if (!href || !/stylesheet/i.test(tag) || /^(?:[a-z]+:|\/\/)/i.test(href)) return tag;
     const css = project.findLoose(href, dir);
-    if (!css?.text) return tag;
+    if (!css) return loose ? '' : tag;
+    if (!css.text) return '';
     if (usesTailwindSource(css.text)) { hasTailwind = true; project.styles.push(css); return ''; }
     return `<style>\n${project.withAssets(css.text, dirOf(css.name))}\n</style>`;
   });

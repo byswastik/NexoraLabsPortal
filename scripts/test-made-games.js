@@ -17,7 +17,7 @@ import { LINE_MARK, brokenLine, STAND_INS_SCRIPT, tidySave, withSavedState, save
 import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
-import { GAME_MODULES } from '../shared/game-modules.js';
+import { GAME_MODULES, moduleForUrl } from '../shared/game-modules.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const maker = path.join(root, 'public/vendor/maker');
@@ -352,6 +352,53 @@ await check('a save cannot break out of the page, and rubbish becomes an empty s
   assert.deepEqual(tidySave({ a: 1, b: 'x' }), { b: 'x' });
   assert.deepEqual(tidySave({ a: 'x'.repeat(300000) }), {});
   assert.match(saveSlotFor('Cart_Ab-1'), /^[a-z0-9-]{1,64}$/);
+});
+
+await check('a Google AI Studio export: its missing style sheet, its AI kit, its settings', async () => {
+  const dir = 'tests/fixtures/games/ai-studio';
+  const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => fs.statSync(`${dir}/${f}`).isFile()).map((name) => ({ name, text: fs.readFileSync(`${dir}/${name}`, 'utf8') }));
+  const { html } = await prepareGame({ files });
+  assert.ok(!/href="\/index\.css"|\bprocess\.env/.test(html));
+  assert.match(html, /This game has no AI service here/);
+  assert.match(html, /import \* as \w+ from "firebase\/firestore"/);
+  assert.match(html, /\.bg-amber-400/);
+});
+
+await check('Firebase from Google\'s address is our own copy, and keeps documents on the device', async () => {
+  const at = 'https://www.gstatic.com/firebasejs/11.6.1/firebase-';
+  assert.equal(moduleForUrl(`${at}firestore.js`), 'firebase/firestore');
+  assert.equal(moduleForUrl(`${at}firestore-lite.js`), 'firebase/firestore/lite');
+  assert.equal(moduleForUrl(`${at}auth.js`), 'firebase/auth');
+  const kept = new Map();
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) } });
+  try {
+    const f = await import('../public/vendor/own/firebase-firestore.mjs');
+    const db = f.getFirestore();
+    const col = f.collection(db, 'artifacts', 'x', 'public', 'data', 'scores');
+    const shown = [];
+    const stop = f.onSnapshot(f.query(col, f.orderBy('score', 'desc'), f.limit(2)), (s) => shown.push(s.docs.map((d) => d.data().score).join()));
+    for (const score of [3, 9, 5]) await f.addDoc(col, { score, at: f.serverTimestamp() });
+    const five = (await f.getDocs(f.query(col, f.where('score', '==', 5)))).docs[0];
+    await f.updateDoc(five.ref, { score: f.increment(6), 'more.deep': 1, tags: f.arrayUnion('a', 'a') });
+    await new Promise((r) => { setTimeout(r, 90); });
+    assert.equal(shown.at(-1), '11,9');
+    assert.deepEqual((await f.getDoc(five.ref)).data().more, { deep: 1 });
+    assert.ok((await f.getDoc(five.ref)).data().at.toDate() instanceof Date);
+    await assert.rejects(f.updateDoc(f.doc(col, 'nobody'), { a: 1 }), /No document/);
+    await f.deleteDoc(five.ref);
+    assert.equal((await f.getDocs(col)).size, 2);
+    stop();
+    const d = await import('../public/vendor/own/firebase-database.mjs');
+    for (const n of [4, 8, 6]) d.push(d.ref({}, 'scores'), { n });
+    const got = [];
+    (await d.get(d.query(d.ref({}, 'scores'), d.orderByChild('n'), d.limitToLast(2)))).forEach((c) => { got.push(c.val().n); });
+    assert.deepEqual(got, [6, 8]);
+    await new Promise((r) => { setTimeout(r, 90); });
+    assert.equal(JSON.parse(kept.get('__nexora_documents')).length, 2);
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'localStorage', before); else delete globalThis.localStorage;
+  }
 });
 
 console.log(`\n${passed} made-game checks passed.`);

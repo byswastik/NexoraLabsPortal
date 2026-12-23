@@ -289,7 +289,7 @@ export const PORTAL_SDK_SHIMS = [
  * and the names of the libraries that were swapped (empty when nothing changed).
  */
 export function normalizeCdnLibraries(html, { drop = false } = {}) {
-  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
+  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
     return { html, swapped: [] };
   }
   const links = localizeLinks(html, { drop });

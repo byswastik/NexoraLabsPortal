@@ -16,6 +16,10 @@ export function nameFromFile(name) {
   return NO_NAME.test(plain) ? '' : plain.replace(/[-_]+/g, ' ').trim();
 }
 
+const AI_SERVICE = /generativelanguage\.googleapis|api\.(?:openai|anthropic|groq|mistral|elevenlabs|replicate|x)\.(?:com|ai|io)|openrouter\.ai\/api|["']@google\/gen(?:ai|erative-ai)|This game has no AI service here/;
+const ONLINE_SAVES = /["']firebase\/(?:firestore|database)/;
+const SECRET_KEY = /(["'`])(?:AIza[\w-]{35}|sk-(?:proj|ant|or|svcacct|admin)-[\w-]{20,}|sk-[A-Za-z0-9]{40,}|gsk_[A-Za-z0-9]{40,}|xai-[A-Za-z0-9]{60,}|hf_[A-Za-z0-9]{30,}|gh[pousr]_[A-Za-z0-9]{36,}|sk_live_[A-Za-z0-9]{20,})\1/g;
+
 function sentence(err) {
   if (err instanceof GameProblem) return i18n.t(`creator.${err.code}`, err.params);
   return i18n.t('creator.not_playable');
@@ -29,13 +33,22 @@ export async function takeGame({ text, files }, fallbackTitle) {
   try {
     const list = files ? await readFiles(files) : null;
     const made = await prepareGame(list ? { files: list } : { text });
+    // A key left in the code would go out to every player, and can do nothing here anyway
+    const bare = made.html.replace(SECRET_KEY, '$1$1');
+    const hadKey = bare !== made.html;
     const named = files?.length === 1 ? nameFromFile(files[0].name) : nameFromFile(/^([^/]+)\//.exec(files?.[0]?.path || files?.[0]?.webkitRelativePath || '')?.[1]);
-    const check = validateCartridgeHtml(made.html, { fallbackTitle: made.title || named || fallbackTitle });
+    const check = validateCartridgeHtml(bare, { fallbackTitle: made.title || named || fallbackTitle });
     if (!check.valid) return { ok: false, message: check.error ? friendlyError(check.error) : i18n.t('creator.not_playable') };
     const foreign = foreignScripts(check.sanitizedHtml)[0];
     if (foreign) throw new GameProblem('needs_library', { name: foreign.replace(/[?#].*$/, '').split('/').pop().replace(/(?:\.min)?\.js$/, '') || foreign.split('/')[2] });
     const site = foreignMedia(check.sanitizedHtml);
-    return { ok: true, html: check.sanitizedHtml, title: check.title, note: site ? i18n.t('creator.foreign_media', { site }) : '' };
+    const notes = [
+      hadKey && i18n.t('creator.key_removed'),
+      site && i18n.t('creator.foreign_media', { site }),
+      AI_SERVICE.test(bare) && i18n.t('creator.ai_service'),
+      ONLINE_SAVES.test(check.sanitizedHtml) && i18n.t('creator.own_device')
+    ].filter(Boolean);
+    return { ok: true, html: check.sanitizedHtml, title: check.title, note: notes.slice(0, 2).join(' ') };
   } catch (err) {
     return { ok: false, message: sentence(err) };
   }

@@ -166,6 +166,15 @@ const auth=new Proxy({onAuthStateChange:()=>nobody},{get:(t,k)=>t[k]||(async()=>
 const channel={on:()=>channel,subscribe:()=>channel,unsubscribe:async()=>"ok",send:async()=>"ok",track:async()=>"ok",presenceState:()=>({})};
 exports.createClient=()=>({auth,from:ask,rpc:ask,functions:{invoke:async()=>answer},storage:{from:()=>new Proxy({getPublicUrl:()=>({data:{publicUrl:""}})},{get:(t,k)=>t[k]||(async()=>answer)})},channel:()=>channel,removeChannel:async()=>"ok",removeAllChannels:async()=>[]});
 ` },
+  // The kits of the AI services. A game cannot reach them from here, so each request is turned down, which
+  // games answer with words of their own; the lists in a kit (Type.OBJECT, Modality.AUDIO) keep working.
+  'nexora/ai': { code: `
+const no=()=>Promise.reject(new Error("This game has no AI service here"));
+const ask=()=>new Proxy(function(){},{get:(t,k)=>k==="then"?(ok,bad)=>no().then(ok,bad):k==="catch"?(bad)=>no().catch(bad):k==="finally"?(f)=>no().finally(f):typeof k==="symbol"?undefined:ask(),apply:()=>ask(),construct:()=>ask()});
+const kit=new Proxy(function(){},{get:(t,k)=>k==="prototype"||typeof k==="symbol"?t[k]:String(k),apply:()=>ask(),construct:()=>ask()});
+const own={__esModule:true,default:kit};
+module.exports=new Proxy(own,{get:(t,k)=>k in t?t[k]:kit,has:()=>true});
+` },
   uuid: { code: `
 const v4=()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;return[...b].map((x,i)=>([4,6,8,10].includes(i)?"-":"")+x.toString(16).padStart(2,"0")).join("");};
 module.exports={v4,v1:v4,v7:v4};

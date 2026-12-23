@@ -33,6 +33,16 @@ export async function launchBrowser() {
         board.readText = async () => last;
       });
     }
+    // A reload is where that Firefox loses the page most often. Leaving and coming back shows the same.
+    if (ENGINE === 'firefox') {
+      context.on('page', (page) => {
+        page.reload = async (options) => {
+          const url = page.url();
+          await page.goto('about:blank');
+          return page.goto(url, options);
+        };
+      });
+    }
     return context;
   };
   return browser;

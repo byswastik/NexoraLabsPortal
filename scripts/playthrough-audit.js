@@ -445,6 +445,30 @@ async function run() {
       return words;
     });
 
+    await step('A Google AI Studio export plays: no AI service, scores kept on the device, its key taken out', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      const dir = path.join(fixtures, 'ai-studio');
+      const key = `AIza${'Sy'.padEnd(35, 'x7Q-k')}`; // the look of a real key, made here so that none stands in the project
+      const files = fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => fs.statSync(path.join(dir, f)).isFile());
+      await page.setInputFiles('#byog-hero-file', { name: 'echo-taps.zip', mimeType: 'application/zip', buffer: zipped(files.map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8').replace('PUT_THE_KEY_HERE', key)])) });
+      await page.waitForURL(/\/cartridge\//, { timeout: 20000 });
+      const said = await page.locator('.toast').allInnerTexts();
+      const inGame = inFrame();
+      await inGame.locator('button', { hasText: 'Start' }).click({ timeout: 15000 });
+      for (let i = 0; i < 5; i += 1) await inGame.locator('button[data-lit="true"]').click();
+      await inGame.locator('#line', { hasText: 'Quick hands.' }).waitFor({ timeout: 6000 });
+      const first = await inGame.locator('#top li').allInnerTexts();
+      await shot(page, 'made-ai-studio');
+      expect(first.length === 1 && /^Player \w{3}: 5$/.test(first[0]), `top list: ${first.join(' | ')}`);
+      expect(/secret key/.test(said.join(' ')), `said on arrival: ${said.join(' | ')}`);
+      expect(!(await inGame.locator('body').evaluate(() => document.documentElement.outerHTML)).includes(key), 'the key is still in the game');
+      await page.waitForTimeout(900);
+      await page.reload({ waitUntil: 'networkidle' });
+      await inFrame().locator('#top li').first().waitFor({ timeout: 15000 });
+      expect((await inFrame().locator('#top li').allInnerTexts()).join() === first.join(), 'the score is gone after a reload');
+      return `${first[0]}, still there after a reload; ${said.join(' ')}`;
+    });
+
     await step('A whole 3D project from an app builder plays: React Three Fiber, router, store, toasts', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       const dir = path.join(fixtures, 'app-builder');
