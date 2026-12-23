@@ -251,7 +251,8 @@
     left: 50%;
     bottom: calc(112px + var(--safe-b));
     z-index: 25;
-    max-width: calc(100% - 32px);
+    width: max-content;
+    max-width: min(calc(100% - 32px), 460px);
     padding: 12px 18px;
     border-radius: 16px;
     background: rgba(43, 33, 24, 0.9);
