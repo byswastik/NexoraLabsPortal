@@ -43,6 +43,12 @@ if (!fs.existsSync(screenshotsDir)) {
 }
 
 async function collectBrokenImages(page, label) {
+  // A lazy picture further down the page has not been asked for yet: ask now, and hold it to the same test
+  await page.evaluate(() => Promise.all(Array.from(document.querySelectorAll('img[loading="lazy"]'), (img) => {
+    if (img.complete) return null;
+    img.loading = 'eager';
+    return Promise.race([img.decode().catch(() => {}), new Promise((done) => setTimeout(done, 5000))]);
+  })));
   const broken = await page.evaluate(() => {
     const imgs = Array.from(document.querySelectorAll('img'));
     const bad = [];
