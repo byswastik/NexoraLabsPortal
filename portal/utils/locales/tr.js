@@ -1030,6 +1030,7 @@ export default {
   },
   "errs": {
     "offline": "Çevrimdışı görünüyorsun. Bağlantını kontrol edip tekrar dene.",
+    "no_answer": "Sunucu yanıt vermedi. Bağlantını kontrol edip tekrar dene.",
     "not_found": "O oyunu bulamadık.",
     "too_many": "Çok fazla deneme. Biraz bekleyip tekrar dene.",
     "busy": "Bugün ücretsiz sunucumuz için çok fazla ziyaretçi var. Gece yarısı (UTC) geri döner; kendi oyunlarımız her zamanki gibi çalışır.",

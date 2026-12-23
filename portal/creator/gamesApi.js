@@ -145,7 +145,7 @@ async function request(path, { method = 'GET', body, keepalive = false, headers 
     }
     return { ok: true, status: res.status, ...(data || {}) };
   } catch (_) {
-    return { ok: false, status: 0, error: friendlyError('', 'offline') };
+    return { ok: false, status: 0, error: friendlyError('', globalThis.navigator?.onLine === false ? 'offline' : 'no_answer') };
   }
 }
 

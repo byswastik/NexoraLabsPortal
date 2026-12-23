@@ -1032,6 +1032,7 @@ export default {
   },
   "errs": {
     "offline": "Parece que no tienes conexión. Revísala y vuelve a intentarlo.",
+    "no_answer": "El servidor no respondió. Revisa tu conexión e inténtalo otra vez.",
     "not_found": "No encontramos ese juego.",
     "too_many": "Demasiados intentos. Espera un poco y vuelve a intentarlo.",
     "busy": "Hoy hay demasiadas visitas para nuestro servidor gratuito. Vuelve a medianoche UTC; nuestros propios juegos siguen funcionando como siempre.",
