@@ -71,6 +71,9 @@ async function step(name, fn) {
     results.push({ name, ok: false, note: String(err?.message || err).split('\n')[0] });
     log(`FAIL  ${name}  ${String(err?.message || err).split('\n').slice(0, 3).join(' | ')}`);
     for (const line of [...new Set(noise.slice(heard))].slice(-12)) log(`      ${line}`);
+    const asked = Date.now();
+    const alive = await fetch(`${ORIGIN}/`, { signal: AbortSignal.timeout(5000) }).then((r) => `${r.status} in ${Date.now() - asked} ms`, (e) => String(e?.message || e));
+    log(`      the server answers ${alive}; waiting for: ${[...open.values()].slice(-10).map(([what, since]) => `${what} (${Math.round((asked - since) / 1000)} s)`).join(', ') || 'nothing'}`);
     // What was on the screen, in every page still open: a time-out alone says little
     for (const context of liveBrowser?.contexts() || []) {
       for (const page of context.pages()) {
@@ -88,6 +91,8 @@ async function step(name, fn) {
 let liveBrowser = null;
 // Everything the watched pages complained about, see watchPage()
 const noise = [];
+// Requests still without an end: request -> [address, start]
+const open = new Map();
 
 function expect(cond, message) {
   if (!cond) throw new Error(message);
@@ -108,6 +113,8 @@ function watchPage(page, label, list) {
     if (!url.startsWith('data:') && !url.startsWith('blob:')) sink.push(`${label} request failed: ${url.slice(0, 160)} (${req.failure()?.errorText || ''})`);
   });
   page.on('dialog', (d) => d.accept().catch(() => {}));
+  page.on('request', (req) => open.set(req, [`${label} ${req.method()} ${req.url().replace(ORIGIN, '').slice(0, 90)}`, Date.now()]));
+  for (const end of ['requestfinished', 'requestfailed']) page.on(end, (req) => open.delete(req));
 }
 
 async function waitForServer(timeoutMs = 90000) {
