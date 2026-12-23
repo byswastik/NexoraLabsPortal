@@ -123,9 +123,13 @@
     if (f && typeof f.tap === 'function') { try { f.tap(); } catch (_) { /* optional */ } }
   }
 
-  /** A finger that was tapping the game when the card arrived is not a press. */
-  function tooSoon(e) {
-    return !!(e && e.isTrusted && performance.now() - openedAt < 300);
+  /**
+   * A finger that was tapping the game when the card arrived is not a press, and neither is a controller's
+   * button, whose clicks come from the page. The card stays: some games refuse a restart this early, and a
+   * card that had closed for it would leave the player with nothing to press.
+   */
+  function tooSoon() {
+    return performance.now() - openedAt < 300;
   }
 
   function buttons(card, primary, secondary) {
@@ -134,7 +138,7 @@
     if (primary && primary.label) {
       const b = el('button', 'nx-btn nx-btn--primary', primary.label);
       b.type = 'button';
-      b.addEventListener('click', (e) => { if (tooSoon(e)) return; pressFeel(); close(); primary.run && primary.run(); });
+      b.addEventListener('click', () => { if (tooSoon()) return; pressFeel(); close(); primary.run && primary.run(); });
       row.appendChild(b);
       all.push(b);
     }
@@ -144,7 +148,7 @@
       b.type = 'button';
       if (s.key) b.setAttribute('aria-keyshortcuts', s.key);
       b.addEventListener('click', (e) => {
-        if (tooSoon(e)) return;
+        if (tooSoon()) return;
         pressFeel();
         if (!s.stay) { close(); s.run && s.run(); return; }
         // Copying a link leaves the card open: the button says how it went

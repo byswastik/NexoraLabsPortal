@@ -217,10 +217,14 @@ async function reviewGame(browser, game) {
   problems.push(...await cutButtons(m, 'phone'), ...await stillOnStart(m, 'phone'));
   // The pause menu on a phone, where the Music switch sits beside Sound.
   // A short run can be over by now: pausing means something only while a run is on, so start the next one.
-  const restarted = await m.evaluate(() => {
+  const restarted = await m.evaluate(async () => {
     const again = [...document.querySelectorAll('button')].find((b) => b.getClientRects().length > 0
       && getComputedStyle(b).visibility !== 'hidden' && /^(play again|try again|retry)$/i.test((b.textContent || '').trim()));
-    if (again) again.click();
+    // A card does not take a press in its first moment
+    if (again) {
+      await new Promise((done) => setTimeout(done, 400));
+      again.click();
+    }
     return Boolean(again);
   }).catch(() => false);
   if (restarted) await m.waitForTimeout(1200);
