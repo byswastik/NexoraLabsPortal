@@ -718,7 +718,7 @@ async function run() {
       await page.waitForTimeout(2200);
       await frame.evaluate(() => window.NexoraSDK.levelComplete({ level: 3, score: 7100 }));
       await page.waitForTimeout(300);
-      await page.click('.nav-brand, .brand-logo, a[href="/"]');
+      await page.click('.top-header .brand-logo-link');
       await page.waitForTimeout(1200);
       page.off('response', seen);
       expect(posts[2] === '7100: 200', `after leaving: ${posts.join(', ')}`);

@@ -17,7 +17,7 @@ function progress(game) {
   let best = 0;
   try { best = Number(localStorage.getItem('nexora_highscore_' + game.id)) || 0; } catch (_) { /* storage blocked */ }
   if (best > 0) {
-    const text = i18n.t('home.tile_best', { score: new Intl.NumberFormat(document.documentElement.lang || 'en').format(best) });
+    const text = i18n.t('home.tile_best', { score: i18n.formatNumber(best) });
     return { html: escapeHtml(text), aria: `, ${text}` };
   }
   const genre = i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category || '';

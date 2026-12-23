@@ -21,11 +21,7 @@ export function formatCount(n) {
 }
 
 export function formatScore(n) {
-  try {
-    return new Intl.NumberFormat().format(Number(n) || 0);
-  } catch (_) {
-    return String(n);
-  }
+  return i18n.formatNumber(Number(n) || 0);
 }
 
 /** Reads `?beat=&by=` from the current URL. Returns null when absent or malformed. */
