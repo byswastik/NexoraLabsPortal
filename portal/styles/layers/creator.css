@@ -1075,6 +1075,13 @@
     align-items: center;
     justify-content: space-between;
     gap: 14px;
+    margin-top: 16px;
+    padding: 18px 22px;
+  }
+
+  /* The game stopped: first thing under it, and not to be taken for the panel about publishing */
+  .creator-game-problem {
+    border-inline-start: 4px solid var(--accent-amber);
   }
 
   .control-btn-count {
