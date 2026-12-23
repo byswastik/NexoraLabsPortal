@@ -193,6 +193,7 @@
   .modal-overlay.show {
     opacity: 1;
     visibility: visible;
+    transition: opacity 0.25s, visibility 0s; /* seen at once, or Resume cannot take the focus */
     pointer-events: auto;
   }
   /* Touch controls: move on the left, four actions on the right */

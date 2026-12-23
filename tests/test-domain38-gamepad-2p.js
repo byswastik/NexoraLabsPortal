@@ -141,7 +141,7 @@ async function run() {
     assert.strictEqual(esNavs, 0, `Expected 0 redundant navigations when pressing B on /es/, got ${esNavs}`);
     console.log('✔ [PASS] DEF-38-03: Home boot skips .skip-link & localized /es/ B-press is a clean no-op');
 
-    // 2. DEF-38-01, DEF-38-02, DEF-38-04: Slot-1-only Couch HUD activation, PAUSE_GAME / RESUME_GAME & NextGameDrawer focus
+    // 2. DEF-38-01, DEF-38-02, DEF-38-04: Slot-1-only Couch HUD activation, PAUSE_GAME / RESUME_GAME
     await page.evaluate(() => {
       window.__disconnectPad(0);
       window.__connectPad(1); // Only Slot 1 connected (Slot 0 is null!)
@@ -177,11 +177,9 @@ async function run() {
     await frame.evaluate(() => window.NexoraSDK?.gameOver(800));
     await new Promise(r => setTimeout(r, 350));
     const goFocus = await page.evaluate(() => ({
-      drawerAutoOpened: Boolean(document.getElementById('nexora-next-game-drawer')?.classList.contains('slide-in')),
       staysOnGame: window.location.pathname.includes('/game/'),
       frameExists: Boolean(document.getElementById('nexora-game-frame'))
     }));
-    assert.strictEqual(goFocus.drawerAutoOpened, false, 'NEXORA_GAME_OVER must not hijack player with auto-open NextGameDrawer');
     assert.strictEqual(goFocus.staysOnGame, true, 'NEXORA_GAME_OVER must keep player in-game');
     assert.strictEqual(goFocus.frameExists, true, 'Game iframe remains mounted on GAME_OVER');
     await page.evaluate(() => window.__disconnectPad(1));

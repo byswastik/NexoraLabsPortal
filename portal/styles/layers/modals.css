@@ -234,28 +234,6 @@
     padding: 8px;
   }
 
-  .cp-result-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 9px 10px;
-    border-radius: 12px;
-    cursor: pointer;
-  }
-
-  .cp-result-item:hover,
-  .cp-result-item.selected {
-    background: var(--accent-primary-soft);
-  }
-
-  .cp-result-thumb {
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
-    object-fit: cover;
-    flex-shrink: 0;
-  }
-
   .cp-footer {
     display: flex;
     flex-wrap: wrap;
@@ -714,17 +692,6 @@
   .legal-page-container {
     max-width: 920px;
     margin: 0 auto;
-  }
-
-  .legal-breadcrumb {
-    font-size: 0.85rem;
-    margin-bottom: 14px;
-  }
-
-  .legal-breadcrumb a {
-    color: var(--accent-primary);
-    text-decoration: none;
-    font-weight: 600;
   }
 
   .legal-content-card {
@@ -1294,17 +1261,6 @@
     border-color: transparent;
   }
 
-  .lb-mode-pill {
-    font-variant-numeric: tabular-nums;
-    font-size: 0.7rem;
-    font-weight: 700;
-    padding: 3px 9px;
-    border-radius: var(--radius-pill);
-    background: var(--bg-surface-alt);
-    border: var(--border-subtle);
-    color: var(--text-dim);
-  }
-
   .lb-rank-cell {
     font-variant-numeric: tabular-nums;
     font-weight: 700;
@@ -1361,12 +1317,6 @@
 
   .lb-badge--none {
     color: var(--text-secondary);
-    font-weight: 600;
-  }
-
-  .lb-status {
-    color: var(--accent-primary);
-    font-size: 0.8rem;
     font-weight: 600;
   }
 

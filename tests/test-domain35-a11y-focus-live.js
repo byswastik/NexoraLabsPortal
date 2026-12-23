@@ -279,7 +279,7 @@ try {
     await ctx.close();
   });
 
-  // ── 4. GamePlayer: Sentinels, aria-pressed, Modal Shortcut Isolation, NextGameDrawer Escape & ShareCard Focus ─
+  // ── 4. GamePlayer: Sentinels, aria-pressed, Modal Shortcut Isolation & ShareCard Focus ─
   await runTest('DEF-35-02, DEF-35-03, DEF-35-04, DEF-35-06 & DEF-35-07: GamePlayer sentinels, aria-pressed, modal guards, drawer Escape & ShareCard focus restore', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
@@ -323,13 +323,9 @@ try {
     await page.waitForTimeout(100);
     assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'ctrl-share-btn', 'ShareCardModal Escape restores focus to #ctrl-share-btn');
 
-    // Modal Escape & Shift+M isolation against NextGameDrawer + GamePlayer
+    // Modal Escape & Shift+M isolation against GamePlayer
     const preMuteState = await page.getAttribute('#ctrl-mute-btn', 'aria-pressed');
-    await page.evaluate(async () => {
-      const { NextGameDrawer } = await import('/portal/components/NextGameDrawer.js');
-      window.__d35Drawer = NextGameDrawer.show({ currentGameId: 'neon-knight' });
-      window.commandPalette.open();
-    });
+    await page.evaluate(() => window.commandPalette.open());
     await page.waitForSelector('#command-palette-modal:not(.hidden)');
     await page.focus('#cp-close');
     await page.keyboard.press('Shift+M');
@@ -338,16 +334,7 @@ try {
 
     await page.keyboard.press('Escape');
     await page.waitForTimeout(100);
-    const afterFirstEsc = await page.evaluate(() => ({
-      cpOpen: window.commandPalette.isOpen(),
-      drawerCanceled: window.__d35Drawer.isCanceled
-    }));
-    assert.strictEqual(afterFirstEsc.cpOpen, false, 'First Escape closes active modal');
-    assert.strictEqual(afterFirstEsc.drawerCanceled, false, 'First Escape must NOT cancel NextGameDrawer underneath open modal');
-
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(100);
-    assert.strictEqual(await page.evaluate(() => window.__d35Drawer.isCanceled), true, 'Second Escape dismisses NextGameDrawer cleanly');
+    assert.strictEqual(await page.evaluate(() => window.commandPalette.isOpen()), false, 'Escape closes active modal');
 
     await ctx.close();
   });

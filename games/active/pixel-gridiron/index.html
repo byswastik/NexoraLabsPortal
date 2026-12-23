@@ -615,6 +615,7 @@
   .modal.show {
     opacity: 1;
     visibility: visible;
+    transition: opacity 0.3s ease, visibility 0s; /* seen at once, or its button cannot take the focus */
     pointer-events: auto;
   }
   @keyframes boardIn {

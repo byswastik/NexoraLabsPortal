@@ -584,43 +584,33 @@
     z-index: 48;
   }
 
-  body.cinema-lights-out .cinema-backdrop,
   body.cinema-lights-active .cinema-backdrop {
     display: block;
   }
 
-  body.cinema-lights-out .iframe-container,
   body.cinema-lights-active .iframe-container,
-  body.cinema-lights-out .control-bar,
   body.cinema-lights-active .control-bar {
     position: relative;
     z-index: 50;
   }
 
-  body.cinema-lights-out .control-bar,
   body.cinema-lights-active .control-bar {
     background: rgba(15, 23, 42, 0.94);
     color: #f8fafc;
     border-color: rgba(255, 255, 255, 0.14);
   }
 
-  body.cinema-lights-out .control-bar .player-title-heading,
-  body.cinema-lights-active .control-bar .player-title-heading,
-  body.cinema-lights-out .control-bar .player-record-label,
   body.cinema-lights-active .control-bar .player-record-label,
-  body.cinema-lights-out .control-bar .player-record-val,
   body.cinema-lights-active .control-bar .player-record-val {
     color: #f8fafc;
   }
 
-  body.cinema-lights-out .control-bar .control-btn,
   body.cinema-lights-active .control-bar .control-btn {
     background: rgba(30, 41, 59, 0.9);
     border-color: rgba(148, 163, 184, 0.28);
     color: #e2e8f0;
   }
 
-  body.cinema-lights-out .control-bar .control-btn.active,
   body.cinema-lights-active .control-bar .control-btn.active {
     background: var(--accent-primary);
     border-color: var(--accent-primary);
@@ -706,15 +696,6 @@
     font-weight: 700;
     color: var(--text-high);
     margin: 14px 0 6px;
-  }
-
-  .controls-opt-badge {
-    font-size: 0.72rem;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: var(--radius-pill);
-    background: var(--accent-primary-soft);
-    color: var(--accent-primary);
   }
 
   .controls-diagram-grid {
@@ -928,14 +909,6 @@
     }
   }
 
-  /* ── Virtual Touch Overlay Inside Stage ──────────────────────────────── */
-  .touch-hud-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 15;
-    pointer-events: none;
-  }
-
   .tc-container {
     position: absolute;
     inset: 0;
@@ -1060,23 +1033,6 @@
     #ctrl-touch-btn {
       display: none;
     }
-  }
-
-  .touch-joystick-zone,
-  .touch-action-zone {
-    position: absolute;
-    bottom: 18px;
-    pointer-events: auto;
-  }
-
-  .touch-joystick-zone {
-    inset-inline-start: 18px;
-  }
-
-  .touch-action-zone {
-    inset-inline-end: 18px;
-    display: flex;
-    gap: 10px;
   }
 
   @media (max-width: 1120px) {
@@ -1472,11 +1428,6 @@
     margin: auto;
   }
 
-  .player-timeout-icon {
-    font-size: 2rem;
-    margin-bottom: 8px;
-  }
-
   .player-timeout-title {
     font-family: var(--font-display);
     color: var(--text-high);
@@ -1492,159 +1443,6 @@
   .player-retry-btn {
     padding: 8px 18px;
     border-radius: var(--radius-pill);
-  }
-
-  /* ── Next Game Recommendation Drawer ─────────────────────────────────── */
-  .next-game-drawer-dock {
-    position: fixed;
-    bottom: 18px;
-    inset-inline: 16px;
-    max-width: 680px;
-    margin: 0 auto;
-    z-index: 80;
-    opacity: 0;
-    transform: translateY(28px);
-    transition: transform 280ms var(--ease-out-expo), opacity 240ms ease;
-    pointer-events: none;
-  }
-
-  .next-game-drawer-dock.slide-in {
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
-
-  .next-game-drawer-dock.slide-out {
-    opacity: 0;
-    transform: translateY(28px);
-    pointer-events: none;
-  }
-
-  .next-game-drawer-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 12px 16px;
-    border-radius: var(--radius-lg);
-    background: var(--bg-surface);
-    color: var(--text-high);
-    border: var(--border-strong);
-    box-shadow: var(--shadow-modal);
-    transform: translateY(var(--drawer-drag-y, 0px));
-  }
-
-  .next-game-drawer-inner.is-dragging {
-    transition: none;
-  }
-
-  .next-game-drawer-inner.is-snapping {
-    transition: transform 0.2s ease-out;
-  }
-
-  .next-drawer-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    flex: 1 1 auto;
-  }
-
-  .countdown-circle-container {
-    position: relative;
-    width: 52px;
-    height: 52px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .countdown-circle-svg {
-    width: 52px;
-    height: 52px;
-    transform: rotate(-90deg);
-  }
-
-  .countdown-circle-track {
-    fill: none;
-    stroke: var(--bg-surface-alt);
-    stroke-width: 4;
-  }
-
-  .countdown-circle-progress {
-    fill: none;
-    stroke: var(--accent-primary);
-    stroke-width: 4;
-    stroke-linecap: round;
-  }
-
-  .countdown-number-label {
-    position: absolute;
-    font-variant-numeric: tabular-nums;
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: var(--text-high);
-  }
-
-  .next-drawer-info {
-    min-width: 0;
-  }
-
-  .next-drawer-badge-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 2px;
-  }
-
-  .next-drawer-tagline {
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    color: var(--accent-primary);
-  }
-
-  .next-drawer-cat {
-    font-size: 0.68rem;
-    font-weight: 700;
-    color: var(--text-dim);
-  }
-
-  .next-drawer-title {
-    font-family: var(--font-display);
-    font-size: 0.98rem;
-    font-weight: 800;
-    color: var(--text-high);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .next-drawer-tags {
-    font-size: 0.74rem;
-    color: var(--text-dim);
-  }
-
-  .next-drawer-teaser {
-    position: relative;
-    width: 72px;
-    height: 54px;
-    flex-shrink: 0;
-  }
-
-  .next-teaser-img {
-    width: 72px;
-    height: 54px;
-    object-fit: cover;
-    border-radius: 8px;
-  }
-
-  .next-drawer-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
   }
 
   /* Phone: the creator game bar stays one row, Share keeps its icon only. */
@@ -1686,19 +1484,6 @@
       overflow: hidden;
       clip: rect(0 0 0 0);
       white-space: nowrap;
-    }
-  }
-
-  @media (max-width: 640px) {
-    .next-game-drawer-inner {
-      flex-wrap: wrap;
-    }
-    .next-drawer-teaser {
-      display: none;
-    }
-    .next-drawer-actions {
-      width: 100%;
-      justify-content: flex-end;
     }
   }
 

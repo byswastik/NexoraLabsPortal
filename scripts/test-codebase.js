@@ -236,7 +236,7 @@ function testComponents() {
   const components = [
     'Header', 'Sidebar', 'MobileNav', 'GameCard', 'Toast', 'PwaPrompt', 
     'CommandPalette', 'TouchController', 'DailyQuestsModal', 'Leaderboard', 
-    'ShareCardModal', 'NextGameDrawer'
+    'ShareCardModal'
   ];
 
   components.forEach(comp => {
@@ -259,9 +259,6 @@ function testComponents() {
   assert(sdkCode.includes('_handleRestartCommand'), 'NexoraSDK v2.0 implements universal restart command handler');
   assert(sdkCode.includes('levelComplete'), 'NexoraSDK v2.0 implements levelComplete telemetry');
   assert(sdkCode.includes('setSeed') && sdkCode.includes('random'), 'NexoraSDK v2.0 implements Mulberry32 seeded PRNG');
-
-  const drawerCode = fs.readFileSync(path.join(rootDir, 'portal/components/NextGameDrawer.js'), 'utf8');
-  assert(!drawerCode.includes('Auto-launching in'), 'NextGameDrawer removed hostile auto-redirect countdown');
 
   const shareCode = fs.readFileSync(path.join(rootDir, 'portal/components/ShareCardModal.js'), 'utf8');
   assert(shareCode.includes('createChallengeUrl') && shareCode.includes('parseChallengeFromUrl'), 'ShareCardModal supports stateless ?challenge= URLs');
@@ -366,8 +363,7 @@ function testStylesAndPwa() {
     'portal/components/DailyQuestsModal.js',
     'portal/components/PwaPrompt.js',
     'portal/components/ShareCardModal.js',
-    'portal/components/Leaderboard.js',
-    'portal/components/NextGameDrawer.js'
+    'portal/components/Leaderboard.js'
   ];
 
   const inlineStyleOffenders = [];

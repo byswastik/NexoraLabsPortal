@@ -110,7 +110,7 @@ async function run() {
     assert.strictEqual(switchState.gameFrames, 1);
     console.log('✔ [PASS] DEF-37-01: Rapid 8-game 220ms SPA switch produced 0 pageerrors and 1 iframe');
 
-    // 2. DEF-37-02: Portrait games stay at scrollTop === 0 and NextGameDrawer dismisses on canvas tap
+    // 2. DEF-37-02: Portrait games stay at scrollTop === 0
     for (const id of ['retro-blocks', 'water-sort']) {
       await page.evaluate((gid) => {
         const a = document.createElement('a');
@@ -134,13 +134,11 @@ async function run() {
 
       await frame.evaluate(() => window.NexoraSDK?.gameOver(500));
       await new Promise(r => setTimeout(r, 350));
-      // Rule 5 Invariant: GAME_OVER never hijacks viewport with an auto-popup NextGameDrawer or forced scroll jump
+      // Rule 5 Invariant: GAME_OVER never hijacks viewport with a forced scroll jump
       const postGameOver = await page.evaluate(() => ({
-        drawerOpen: Boolean(document.getElementById('nexora-next-game-drawer')?.classList.contains('slide-in')),
         vpScroll: document.querySelector('.main-viewport')?.scrollTop || 0,
         staysOnGame: window.location.pathname.includes('/game/')
       }));
-      assert.strictEqual(postGameOver.drawerOpen, false, `${id} GAME_OVER must not auto-open NextGameDrawer (Rule 5)`);
       assert.strictEqual(postGameOver.vpScroll, 0, `${id} GAME_OVER must preserve viewport scrollTop=0`);
       assert.strictEqual(postGameOver.staysOnGame, true, `${id} GAME_OVER must keep player on game route`);
       await page.mouse.click(navMetrics.frameRect.left + navMetrics.frameRect.width / 2, navMetrics.frameRect.top + 80);

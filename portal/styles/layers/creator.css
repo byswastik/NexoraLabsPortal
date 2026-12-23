@@ -842,15 +842,13 @@
     color: var(--text-secondary);
   }
 
-  .creator-maker-link,
-  .creator-profile-link {
+  .creator-maker-link {
     font-weight: 700;
     color: var(--text-high);
     text-decoration: none;
   }
 
-  .creator-maker-link:hover,
-  .creator-profile-link:hover {
+  .creator-maker-link:hover {
     text-decoration: underline;
   }
 

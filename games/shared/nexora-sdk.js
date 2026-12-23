@@ -5033,7 +5033,11 @@
         'PageUp', 'PageDown', 'Home', 'End'
       ]);
 
-      let tabAt = -1e4;
+      let tabAt = -1e4, spaceOn = null;
+      // Space presses a button when it comes up again: a game that swallows that would undo the press
+      const onKeyUp = (e) => { if (e.key === ' ' && spaceOn && e.target === spaceOn) e.stopImmediatePropagation(); if (e.key === ' ') spaceOn = null; };
+      window.addEventListener('keyup', onKeyUp, true);
+      this.eventListeners.push({ target: window, type: 'keyup', fn: onKeyUp, options: { capture: true } });
       const onFocusIn = (e) => { this._focused = { el: e.target, at: performance.now(), byTab: performance.now() - tabAt < 120 }; };
       const onPoint = (e) => { this._pointed = e.target && e.target.closest ? e.target.closest('button') : null; };
       window.addEventListener('focusin', onFocusIn, true);
@@ -5055,6 +5059,7 @@
           const reached = Boolean(f && f.byTab);
           if (e.isTrusted && this._padSeen(e.target) && (reached || (e.target !== this._pointed && this._padMenuOpen()))) {
             e.stopImmediatePropagation(); // the browser presses it; the game must not act on the key as well
+            spaceOn = e.key === ' ' ? e.target : null;
             // A key still held or hammered from the game is no answer to a card that has only just opened
             if (e.repeat || (!reached && f && performance.now() - f.at < 400)) e.preventDefault();
             return;

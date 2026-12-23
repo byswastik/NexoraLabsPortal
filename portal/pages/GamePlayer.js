@@ -1606,8 +1606,6 @@ export class GamePlayerView {
     }
 
     const selectors = [
-      '#nexora-next-game-drawer #drawer-play-now-btn',
-      '#nexora-next-game-drawer #drawer-cancel-btn',
       '#pseudo-fs-exit-btn',
       '#ctrl-fs-btn',
       '#ctrl-mute-btn',
@@ -2936,7 +2934,7 @@ export class GamePlayerView {
           const playDuration = (Date.now() - (this.loadStartTime || Date.now())) / 1000;
           analytics.trackGameOver(this.game.id, accepted ? finalScore : 0, playDuration);
 
-          // Record category play once >=15s active play elapsed (never auto-redirect or force NextGameDrawer/PAUSE_GAME on death)
+          // Record category play once >=15s active play elapsed (never auto-redirect or force PAUSE_GAME on death)
           this._recordSessionPlay(playDuration);
         }
         break;
@@ -3655,10 +3653,6 @@ export class GamePlayerView {
     this.diagActive = false;
 
     XPManager.flushPendingLevelUp();
-    const lingeringDrawer = document.getElementById('nexora-next-game-drawer');
-    if (lingeringDrawer && lingeringDrawer.parentNode) {
-      lingeringDrawer.parentNode.removeChild(lingeringDrawer);
-    }
 
     if (this._onWindowBlur) {
       window.removeEventListener('blur', this._onWindowBlur);

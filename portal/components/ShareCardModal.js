@@ -438,12 +438,6 @@ export class ShareCardModal {
     this.bindEvents();
     this.element.classList.remove('hidden');
 
-    const activeDrawer = document.getElementById('nexora-next-game-drawer');
-    if (activeDrawer) {
-      activeDrawer.classList.remove('slide-in');
-      activeDrawer.classList.add('hidden');
-    }
-
     this.drawCanvas(this.gameInfo, this.score);
 
     // Announce share modal open to screen readers
