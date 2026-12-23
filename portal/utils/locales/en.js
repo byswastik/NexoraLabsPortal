@@ -745,6 +745,9 @@ export default {
     "mg_title": "My games",
     "mg_intro": "Games published from this browser. Open one and press Edit to change it, replace the file, or delete it.",
     "mg_add": "Add a game",
+    "mg_saved_title": "Not published yet",
+    "mg_saved_body": "Only you can see these. Open one and press Publish to get a link anyone can play.",
+    "mg_saved_manage": "Back up or remove",
     "mg_none_title": "Nothing published from this browser yet",
     "mg_none_body": "Drop a game on the home page, play it, then press Publish. If you published from another browser, restore your key below.",
     "key_title": "Your creator key",
@@ -830,6 +833,7 @@ export default {
     "picked_by": "Picked by Nexora:"
   },
   "studio": {
+    "full": "This browser keeps {max} games and all of them are only here. Publish or remove one first.",
     "eyebrow": "Play a game from any AI tool",
     "title": "Your games in this browser",
     "close": "Close",

@@ -7,7 +7,8 @@ import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { showToast } from '../components/Toast.js';
 import { listMyGames } from '../creator/gamesApi.js';
-import { renderCreatorGameCard } from '../creator/creatorCards.js';
+import { renderCreatorGameCard, renderSavedGameCard } from '../creator/creatorCards.js';
+import { listCartridges } from '../cartridge/cartridgeVault.js';
 import { peekCreatorKey, restoreKeyBackup, getCreatorId } from '../creator/creatorIdentity.js';
 import { i18n } from '../utils/i18n.js';
 
@@ -39,12 +40,19 @@ export class MyGamesView {
               ${Array.from({ length: 4 }, () => '<div class="ugc-card ugc-card--skeleton"></div>').join('')}
             </div>
           ` : `
-            <div class="glass-panel empty-state-panel">
+            <div class="glass-panel empty-state-panel" data-empty>
               <h2 class="player-section-subhead">${escapeHtml(pt('mg_none_title'))}</h2>
               <p class="player-sheet-body">${escapeHtml(pt('mg_none_body'))}</p>
             </div>
           `}
         </div>
+
+        <section class="mygames-saved hidden" id="mygames-saved" aria-labelledby="mygames-saved-title">
+          <h2 class="player-section-heading" id="mygames-saved-title">${escapeHtml(pt('mg_saved_title'))}</h2>
+          <p class="player-sheet-body">${escapeHtml(pt('mg_saved_body'))}</p>
+          <div class="ugc-grid" id="mygames-saved-grid"></div>
+          <button type="button" class="btn-cyber-outline" id="mygames-saved-manage">${escapeHtml(pt('mg_saved_manage'))}</button>
+        </section>
 
         <section class="glass-panel creator-key-panel">
           <h2 class="player-section-subhead">${escapeHtml(pt('key_title'))}</h2>
@@ -87,7 +95,37 @@ export class MyGamesView {
       if (this.router?.navigateTo) this.router.navigateTo('/me', { replace: true });
     });
 
+    document.getElementById('mygames-saved-manage')?.addEventListener('click', () => window.openCartridgeStudio?.());
+    this._onVault = () => this._loadSaved();
+    window.addEventListener('nexora:cartridges_updated', this._onVault);
+    this._published = null;
     if (peekCreatorKey()) await this._load();
+    await this._loadSaved();
+  }
+
+  /** Games kept in this browser that have no public page yet. */
+  async _loadSaved() {
+    const carts = await listCartridges().catch(() => []);
+    const section = document.getElementById('mygames-saved');
+    const grid = document.getElementById('mygames-saved-grid');
+    if (!section || !grid) return;
+    // The list of published games may not have loaded: then trust the mark the game carries.
+    const online = this._published;
+    const rows = carts.filter(c => !c.publishedId || (online && !online.has(c.publishedId)));
+    grid.innerHTML = rows.map(renderSavedGameCard).join('');
+    section.classList.toggle('hidden', rows.length === 0);
+    // "Nothing published yet" reads as "nothing here" above a row of the player's own games
+    const empty = document.querySelector('#mygames-results .empty-state-panel[data-empty]');
+    if (empty) empty.classList.toggle('hidden', rows.length > 0);
+  }
+
+  unmount() {
+    if (this._onVault) window.removeEventListener('nexora:cartridges_updated', this._onVault);
+    this._onVault = null;
+  }
+
+  destroy() {
+    this.unmount();
   }
 
   async _load() {
@@ -103,9 +141,10 @@ export class MyGamesView {
       return;
     }
     const games = Array.isArray(res.games) ? res.games : [];
+    this._published = new Set(games.map(g => g.id));
     if (games.length === 0) {
       target.innerHTML = `
-        <div class="glass-panel empty-state-panel">
+        <div class="glass-panel empty-state-panel" data-empty>
           <h2 class="player-section-subhead">${escapeHtml(pt('mg_empty_title'))}</h2>
           <p class="player-sheet-body">${escapeHtml(pt('mg_empty_body'))}</p>
         </div>`;

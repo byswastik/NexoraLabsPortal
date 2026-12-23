@@ -79,19 +79,6 @@
     color: var(--accent-primary);
   }
 
-  .mobile-toggle {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: var(--radius-pill);
-    border: var(--border-subtle);
-    background: var(--bg-surface);
-    color: var(--text-high);
-    flex-shrink: 0;
-  }
-
   .header-nav-links {
     display: flex;
     align-items: center;
@@ -1021,9 +1008,6 @@
   @media (max-width: 1080px) {
     .header-nav-links {
       display: none;
-    }
-    .mobile-toggle {
-      display: inline-flex;
     }
   }
 

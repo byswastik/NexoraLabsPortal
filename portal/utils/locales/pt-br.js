@@ -741,6 +741,9 @@ export default {
     "mg_title": "Meus jogos",
     "mg_intro": "Jogos publicados deste navegador. Abra um e toque em Editar para mudar, trocar o arquivo ou excluir.",
     "mg_add": "Adicionar um jogo",
+    "mg_saved_title": "Ainda não publicados",
+    "mg_saved_body": "Só você vê estes jogos. Abra um e toque em Publicar para ter um link que qualquer pessoa pode jogar.",
+    "mg_saved_manage": "Fazer backup ou remover",
     "mg_none_title": "Nada publicado deste navegador ainda",
     "mg_none_body": "Solte um jogo na página inicial, jogue e toque em Publicar. Se você publicou de outro navegador, restaure sua chave abaixo.",
     "key_title": "Sua chave de criador",
@@ -826,6 +829,7 @@ export default {
     "picked_by": "Escolhido pela Nexora:"
   },
   "studio": {
+    "full": "Este navegador guarda {max} jogos e todos estão só aqui. Publique ou remova um primeiro.",
     "eyebrow": "Jogue um jogo de qualquer ferramenta de IA",
     "title": "Seus jogos neste navegador",
     "close": "Fechar",

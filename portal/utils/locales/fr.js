@@ -741,6 +741,9 @@ export default {
     "mg_title": "Mes jeux",
     "mg_intro": "Jeux publiés depuis ce navigateur. Ouvre-en un et appuie sur Modifier pour le changer, remplacer le fichier ou le supprimer.",
     "mg_add": "Ajouter un jeu",
+    "mg_saved_title": "Pas encore publiés",
+    "mg_saved_body": "Toi seul les vois. Ouvres-en un et appuie sur Publier pour avoir un lien que tout le monde peut jouer.",
+    "mg_saved_manage": "Sauvegarder ou retirer",
     "mg_none_title": "Rien de publié depuis ce navigateur pour l'instant",
     "mg_none_body": "Dépose un jeu sur l'accueil, joue-y, puis appuie sur Publier. Si tu as publié depuis un autre navigateur, restaure ta clé ci-dessous.",
     "key_title": "Ta clé de créateur",
@@ -826,6 +829,7 @@ export default {
     "picked_by": "Sélectionné par Nexora :"
   },
   "studio": {
+    "full": "Ce navigateur garde {max} jeux et ils ne sont tous qu'ici. Publie ou retire-en un d'abord.",
     "eyebrow": "Joue à un jeu fait avec n'importe quelle IA",
     "title": "Tes jeux dans ce navigateur",
     "close": "Fermer",

@@ -35,6 +35,7 @@ import {
   getCartridge,
   saveCartridge,
   updateCartridgeThumbnail,
+  markCartridgePublished,
   exportCartridgeFile
 } from '../cartridge/cartridgeVault.js';
 import {
@@ -896,8 +897,6 @@ export class CartridgePlayView {
         const text = formatCount(res.likes);
         const count = document.getElementById('cartridge-like-count');
         if (count) count.textContent = text;
-        const stat = document.getElementById('creator-stat-likes');
-        if (stat) stat.textContent = text;
       });
     }
 
@@ -1036,6 +1035,7 @@ export class CartridgePlayView {
         cover: this._latestCover || ''
       });
       if (!result || result.action !== 'published' || !result.game) return;
+      if (this.isSavedLocally) await markCartridgePublished(this.cartridge.id, result.game.id).catch(() => false);
       const link = `${window.location.origin}/g/${encodeURIComponent(result.game.id)}`;
       // A clipboard write can stay pending (a permission prompt, or focus inside the game
       // frame), so it never holds up the move to the game's public page.

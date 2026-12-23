@@ -81,6 +81,27 @@ export function renderCreatorGameCard(game, { showState = false, pickNote = fals
   `;
 }
 
+/** A game that is only saved in this browser: its own picture, its name, and a way in. */
+export function renderSavedGameCard(cart) {
+  const { hue, pattern } = coverSeed(cart.id);
+  const shot = /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(String(cart.thumbnail || '')) ? cart.thumbnail : '';
+  return `
+    <article class="ugc-card" data-cart-id="${escapeAttribute(cart.id)}">
+      <a class="ugc-card-link" href="/cartridge/${encodeURIComponent(cart.id)}" data-link>
+        <div class="ugc-cover${shot ? ' ugc-cover--picture' : ''}" data-hue="${hue}" data-pattern="${pattern}" aria-hidden="true">
+          ${shot
+            ? `<img class="ugc-cover-img" src="${escapeAttribute(shot)}" alt="" loading="lazy" decoding="async" width="480" height="300">`
+            : `<span class="ugc-cover-name">${escapeHtml(cart.title)}</span>`}
+        </div>
+        <div class="ugc-card-body">
+          <h3 class="ugc-card-title"><bdi>${escapeHtml(cart.title)}</bdi></h3>
+          <span class="ugc-card-states"><span class="ugc-card-state">${escapeHtml(i18n.t('cplay.private_chip'))}</span></span>
+        </div>
+      </a>
+    </article>
+  `;
+}
+
 export function renderCreatorGrid(games, opts) {
   return `<div class="ugc-grid">${games.map(g => renderCreatorGameCard(g, opts)).join('')}</div>`;
 }

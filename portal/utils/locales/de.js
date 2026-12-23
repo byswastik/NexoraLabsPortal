@@ -741,6 +741,9 @@ export default {
     "mg_title": "Meine Spiele",
     "mg_intro": "Spiele, die aus diesem Browser veröffentlicht wurden. Öffne eins und tippe auf Bearbeiten, um es zu ändern, die Datei zu ersetzen oder es zu löschen.",
     "mg_add": "Spiel hinzufügen",
+    "mg_saved_title": "Noch nicht veröffentlicht",
+    "mg_saved_body": "Nur du siehst sie. Öffne eins und tippe auf Veröffentlichen, dann bekommst du einen Link zum Spielen für alle.",
+    "mg_saved_manage": "Sichern oder entfernen",
     "mg_none_title": "Aus diesem Browser ist noch nichts veröffentlicht",
     "mg_none_body": "Zieh ein Spiel auf die Startseite, spiel es und tippe auf Veröffentlichen. Wenn du aus einem anderen Browser veröffentlicht hast, stell unten deinen Schlüssel wieder her.",
     "key_title": "Dein Ersteller-Schlüssel",
@@ -826,6 +829,7 @@ export default {
     "picked_by": "Von Nexora ausgewählt:"
   },
   "studio": {
+    "full": "Dieser Browser behält {max} Spiele, und alle gibt es nur hier. Veröffentliche oder entferne zuerst eins.",
     "eyebrow": "Spiel ein Spiel aus jedem KI-Tool",
     "title": "Deine Spiele in diesem Browser",
     "close": "Schließen",

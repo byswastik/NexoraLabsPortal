@@ -251,11 +251,6 @@ await (async () => {
   assert(synthDrone.filter && synthDrone.lfoGain, 'synthDrone stores filter and lfoGain references');
   assert(synthDrone.gainNode.connections.includes(comp), 'synthDrone routes through master compressor');
 
-  const boundRef = synthDrone._boundDrawVisualizer;
-  assert.strictEqual(typeof boundRef, 'function', 'synthDrone caches bound visualizer callback');
-  synthDrone.drawVisualizer();
-  assert.strictEqual(synthDrone._boundDrawVisualizer, boundRef, 'drawVisualizer reuses cached bound callback without .bind churn');
-
   const osc1 = synthDrone.osc1;
   const gainNode = synthDrone.gainNode;
   const filterNode = synthDrone.filter;

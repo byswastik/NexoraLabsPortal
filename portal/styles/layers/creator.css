@@ -1269,6 +1269,19 @@
     }
   }
 
+  .mygames-saved {
+    margin: 28px 0;
+  }
+
+  .mygames-saved .player-sheet-body {
+    max-width: 62ch;
+    margin: 6px 0 14px;
+  }
+
+  .mygames-saved .btn-cyber-outline {
+    margin-top: 14px;
+  }
+
   .creator-key-panel {
     display: flex;
     flex-direction: column;

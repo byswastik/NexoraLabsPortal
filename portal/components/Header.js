@@ -199,7 +199,6 @@ export function initHeader(routerInstance) {
   initWindowControlsOverlay();
   const searchForm = document.getElementById('global-search-form');
   const searchInput = document.getElementById('global-search-input');
-  const mobileToggle = document.getElementById('mobile-toggle-btn');
   const vaultBtn = document.getElementById('header-vault-btn');
   const sidebar = document.getElementById('sidebar-node');
 

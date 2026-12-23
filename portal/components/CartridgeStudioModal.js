@@ -252,6 +252,7 @@ export class CartridgeStudioModal {
           </div>
         </section>
 
+        ${hasCheckoutUrl || this._supporter.active ? `
         <section class="byog-section byog-supporter-section">
           <div class="byog-section-head">
             <h3>${escapeHtml(st('supporter_title'))}</h3>
@@ -279,7 +280,7 @@ export class CartridgeStudioModal {
               ? `<a href="${escapeAttribute(supporterCheckoutUrl)}" target="_blank" rel="noopener noreferrer" class="byog-mini-btn">${escapeHtml(st('supporter_get'))}</a>`
               : (!this._supporter.active ? escapeHtml(st('supporter_note')) : '')}
           </div>
-        </section>
+        </section>` : ''}
 
         <section class="byog-section">
           <div class="byog-section-head">

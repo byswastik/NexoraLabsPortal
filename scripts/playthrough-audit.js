@@ -408,6 +408,9 @@ async function run() {
       await shot(page, 'my-games');
       const body = await page.locator('body').innerText();
       expect(['Sky Hopper', 'Nova Dash', 'Star Catcher'].every(t => body.includes(t)), 'My games is missing a game');
+      // Private copies of the published three stay out; a game saved and never published gets its own row
+      const privateRow = await page.locator('#mygames-saved').evaluate((s) => (s.classList.contains('hidden') ? [] : [...s.querySelectorAll('.ugc-card-title')].map((t) => t.textContent)));
+      expect(!privateRow.some((t) => ['Sky Hopper', 'Nova Dash', 'Star Catcher'].includes(t)), `published games show again as private: ${privateRow.join(', ')}`);
       const note = await textOf(page, '.mygames-prompt-note');
       expect(note.startsWith('2 of your games don’t show how they were made'), `prompt note wrong: ${note}`);
       // My games lists the games; Edit sits on each game's own page.
@@ -420,6 +423,25 @@ async function run() {
       await page.click('#creator-sheet-submit');
       await page.waitForTimeout(1500);
       return 'edit saved';
+    });
+
+    await step('A game saved here and never published shows under My games, once', async () => {
+      const html = '<!doctype html><html><head><title>Quiet Draft</title></head><body><canvas id="c" width="320" height="200"></canvas><script>const x=document.getElementById("c").getContext("2d");let t=0;(function f(){t++;x.fillStyle="#123";x.fillRect(0,0,320,200);x.fillStyle="#fc3";for(let i=0;i<9;i++)x.fillRect((t+i*37)%320,20*i,14,14);requestAnimationFrame(f)})()</script></body></html>';
+      for (let i = 0; i < 2; i += 1) {
+        await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await page.setInputFiles('#byog-hero-file', { name: 'quiet-draft.html', mimeType: 'text/html', buffer: Buffer.from(html) });
+        await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
+        await page.waitForTimeout(3200);
+      }
+      await page.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(1200);
+      await shot(page, 'my-games-draft', { fullPage: true });
+      const row = await page.locator('#mygames-saved .ugc-card-title').allInnerTexts();
+      expect(row.filter((t) => t.trim() === 'Quiet Draft').length === 1, `saved games listed: ${row.join(', ') || 'none'}`);
+      await page.locator('#mygames-saved .ugc-card-link').filter({ hasText: 'Quiet Draft' }).click();
+      await page.waitForSelector('#cartridge-publish-btn', { timeout: 10000 });
+      await page.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });
+      return row.join(', ');
     });
 
     await step('Creator page shows the creator\'s public games', async () => {

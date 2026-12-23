@@ -739,6 +739,9 @@ export default {
     "mg_title": "Oyunlarım",
     "mg_intro": "Bu tarayıcıdan yayınlanan oyunlar. Birini aç ve değiştirmek, dosyayı değiştirmek ya da silmek için Düzenle'ye bas.",
     "mg_add": "Oyun ekle",
+    "mg_saved_title": "Henüz yayınlanmadı",
+    "mg_saved_body": "Bunları yalnızca sen görürsün. Birini açıp Yayınla'ya bas, herkesin oynayabileceği bir bağlantı al.",
+    "mg_saved_manage": "Yedekle veya kaldır",
     "mg_none_title": "Bu tarayıcıdan henüz bir şey yayınlanmadı",
     "mg_none_body": "Ana sayfaya bir oyun bırak, oyna, sonra Yayınla'ya bas. Başka bir tarayıcıdan yayınladıysan anahtarını aşağıdan geri yükle.",
     "key_title": "Yapımcı anahtarın",
@@ -824,6 +827,7 @@ export default {
     "picked_by": "Nexora seçti:"
   },
   "studio": {
+    "full": "Bu tarayıcı {max} oyun saklar ve hepsi yalnızca burada. Önce birini yayınla ya da kaldır.",
     "eyebrow": "Herhangi bir yapay zekâ aracından bir oyun oyna",
     "title": "Bu tarayıcıdaki oyunların",
     "close": "Kapat",

@@ -677,9 +677,7 @@ export class HomeView {
     document.addEventListener('click', this._shelfNavHandler);
 
     this._onFavoritesUpdated = () => this._refreshFavoritesShelf();
-    this._onRecentGamesUpdated = () => this._refreshRecentShelf();
     window.addEventListener('nexora_favorites_updated', this._onFavoritesUpdated);
-    window.addEventListener('nexora_recent_games_updated', this._onRecentGamesUpdated);
 
     this._bindLoadMore();
 
@@ -718,10 +716,6 @@ export class HomeView {
         else if (typeof window.openCartridgeStudio === 'function') window.openCartridgeStudio();
       }, 60);
     }
-
-    this._onCartridgesUpdated = () => this._refreshByogSavedStrip();
-    window.addEventListener('nexora:cartridges_updated', this._onCartridgesUpdated);
-    this._refreshByogSavedStrip();
 
     const pills = document.querySelectorAll('.filter-pills .category-pill-tab[data-cat]');
     const applyCategoryFilter = (cat, { persist = true } = {}) => {
@@ -907,52 +901,6 @@ export class HomeView {
     }
   }
 
-  _refreshRecentShelf() {
-    const track = document.getElementById('shelf-recent-track');
-    const badge = document.getElementById('shelf-recent-badge');
-    const titleEl = document.getElementById('shelf-recent-title');
-    const shelf = document.getElementById('shelf-recent');
-    if (!track) return;
-
-    let recentIds = [];
-    try { recentIds = JSON.parse(localStorage.getItem('nexora_recent_games') || '[]'); } catch (_) {}
-    const recentGames = recentIds.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
-
-    if (recentGames.length === 0) {
-      if (shelf) shelf.classList.add('hidden');
-      track.innerHTML = '';
-    } else {
-      if (shelf) shelf.classList.remove('hidden');
-      if (badge) badge.textContent = recentGames.length;
-      if (titleEl) titleEl.textContent = i18n.t('home.jump_back_in');
-      track.innerHTML = recentGames.map(g => renderResumeTile(g)).join('');
-    }
-  }
-
-  _refreshByogSavedStrip() {
-    const listEl = document.getElementById('home-byog-saved-list');
-    if (!listEl) return;
-    import('../cartridge/cartridgeVault.js')
-      .then(({ listCartridges }) => listCartridges())
-      .then((items) => {
-        const target = document.getElementById('home-byog-saved-list');
-        if (!target) return;
-        if (!Array.isArray(items) || items.length === 0) {
-          target.classList.add('hidden');
-          target.innerHTML = '';
-          return;
-        }
-        target.innerHTML = items.slice(0, 6).map(cart => `
-          <a href="/cartridge/${encodeURIComponent(cart.id)}" data-link class="byog-home-chip" role="listitem">
-            <span class="byog-home-chip-badge">AI</span>
-            <span class="byog-home-chip-title">${escapeHtml(cart.title || 'AI Cartridge')}</span>
-          </a>
-        `).join('');
-        target.classList.remove('hidden');
-      })
-      .catch(() => {});
-  }
-
   unmount() {
     if (typeof this._stageCleanup === 'function') {
       this._stageCleanup();
@@ -974,14 +922,6 @@ export class HomeView {
     if (this._onFavoritesUpdated) {
       window.removeEventListener('nexora_favorites_updated', this._onFavoritesUpdated);
       this._onFavoritesUpdated = null;
-    }
-    if (this._onRecentGamesUpdated) {
-      window.removeEventListener('nexora_recent_games_updated', this._onRecentGamesUpdated);
-      this._onRecentGamesUpdated = null;
-    }
-    if (this._onCartridgesUpdated) {
-      window.removeEventListener('nexora:cartridges_updated', this._onCartridgesUpdated);
-      this._onCartridgesUpdated = null;
     }
     thumbnailDecoder.clear();
   }

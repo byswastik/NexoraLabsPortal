@@ -924,35 +924,6 @@
     }
   }
 
-  .byog-home-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 6px 12px;
-    border-radius: var(--radius-pill);
-    background: var(--bg-surface-alt);
-    border: var(--border-subtle);
-    color: var(--text-high);
-    font-size: 0.8rem;
-    font-weight: 700;
-    text-decoration: none;
-    transition: border-color 140ms ease, background-color 140ms ease;
-  }
-
-  .byog-home-chip:hover {
-    border-color: var(--accent-primary);
-    background: var(--accent-primary-soft);
-  }
-
-  .byog-home-chip-badge {
-    font-variant-numeric: tabular-nums;
-    font-size: 0.66rem;
-    padding: 1px 6px;
-    border-radius: var(--radius-pill);
-    background: var(--accent-primary);
-    color: #ffffff;
-  }
-
   .card-sponsored-surface {
     background: linear-gradient(145deg, color-mix(in srgb, var(--accent-primary) 16%, var(--bg-surface)) 0%, var(--bg-surface-alt) 100%);
     width: 100%;

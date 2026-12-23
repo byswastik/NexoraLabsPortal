@@ -9,6 +9,7 @@
  */
 
 import { validateCartridgeHtml, sanitizeCartridgeTitle } from './cartridgeValidator.js';
+import { i18n } from '../utils/i18n.js';
 
 export const VAULT_DB_NAME = 'nexora_cartridge_vault';
 export const VAULT_DB_VERSION = 1;
@@ -181,8 +182,19 @@ export async function getCartridge(id) {
 }
 
 /**
- * Validates and saves a cartridge into IndexedDB (or in-memory fallback),
- * automatically enforcing the 50-cartridge vault cap and requesting Safari persistent storage.
+ * Which saved game makes room for a new one when the vault is full: the oldest one that is also
+ * published, because its page keeps the game. A game that exists nowhere else is never thrown out.
+ */
+function makeRoom(all) {
+  if (all.length < MAX_VAULT_CARTRIDGES) return '';
+  const spare = all.filter((c) => c.publishedId).sort((a, b) => (a.updatedAt || a.createdAt || 0) - (b.updatedAt || b.createdAt || 0))[0];
+  if (!spare) throw new Error(i18n.t('studio.full', { max: MAX_VAULT_CARTRIDGES }));
+  return spare.id;
+}
+
+/**
+ * Validates and saves a cartridge into IndexedDB (or in-memory fallback). The same file dropped
+ * twice stays one saved game.
  */
 export async function saveCartridge(input) {
   const validation = validateCartridgeHtml(input?.html || '', { fallbackTitle: input?.title });
@@ -195,11 +207,13 @@ export async function saveCartridge(input) {
   const now = Date.now();
   const title = sanitizeCartridgeTitle(input?.title || validation.title);
   const author = sanitizeCartridgeTitle(input?.author || 'Local Creator', 'Local Creator');
+  const all = await listCartridges();
   const id = (input?.id && typeof input.id === 'string' && /^[a-zA-Z0-9_-]{3,64}$/.test(input.id))
     ? input.id
-    : generateCartridgeId(title);
+    : (all.find((c) => c.title === title && c.html === validation.sanitizedHtml)?.id || generateCartridgeId(title));
 
-  const existing = await getCartridge(id);
+  const existing = all.find((c) => c.id === id) || null;
+  const spare = existing ? '' : makeRoom(all);
   const record = {
     id,
     title,
@@ -210,34 +224,37 @@ export async function saveCartridge(input) {
       ? input.thumbnail
       : (existing?.thumbnail || ''),
     source: input?.source || existing?.source || 'local',
+    publishedId: String(input?.publishedId || existing?.publishedId || ''),
     createdAt: existing?.createdAt || input?.createdAt || now,
     updatedAt: now
   };
 
   const db = await openVaultDb();
   if (db) {
-    const all = await idbGetAll(db);
-    const hasExisting = all.some(item => item.id === id);
-    if (!hasExisting && all.length >= MAX_VAULT_CARTRIDGES) {
-      // Evict oldest updated cartridge to stay strictly within 50-game budget
-      const oldest = all.sort((a, b) => (a.updatedAt || a.createdAt || 0) - (b.updatedAt || b.createdAt || 0))[0];
-      if (oldest) await idbDelete(db, oldest.id);
-    }
+    if (spare) await idbDelete(db, spare);
     const ok = await idbPut(db, record);
     if (!ok) {
       memoryVault.set(id, record);
     }
   } else {
-    if (!memoryVault.has(id) && memoryVault.size >= MAX_VAULT_CARTRIDGES) {
-      const oldest = Array.from(memoryVault.values())
-        .sort((a, b) => (a.updatedAt || a.createdAt || 0) - (b.updatedAt || b.createdAt || 0))[0];
-      if (oldest) memoryVault.delete(oldest.id);
-    }
+    if (spare) memoryVault.delete(spare);
     memoryVault.set(id, record);
   }
 
   emitVaultUpdated({ action: 'save', id });
   return record;
+}
+
+/** Remembers that a saved game now has a public page, so My games lists it once. */
+export async function markCartridgePublished(id, publishedId) {
+  const existing = await getCartridge(id);
+  if (!existing || !publishedId) return false;
+  const updated = { ...existing, publishedId: String(publishedId) };
+  const db = await openVaultDb();
+  if (db) await idbPut(db, updated);
+  else memoryVault.set(id, updated);
+  emitVaultUpdated({ action: 'published', id });
+  return true;
 }
 
 /**
@@ -411,6 +428,7 @@ export async function restoreVaultBackup(rawText) {
         html: entry.html,
         thumbnail: entry.thumbnail,
         createdAt: entry.createdAt,
+        publishedId: /^[A-Za-z0-9_-]{4,64}$/.test(String(entry.publishedId || '')) ? entry.publishedId : '',
         source: 'vault-restore'
       });
       restoredCount++;
