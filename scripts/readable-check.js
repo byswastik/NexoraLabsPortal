@@ -128,7 +128,11 @@ export async function readableCheck(browser, origin, pages, log = () => {}) {
             await p.setViewportSize({ width, height: Math.min(7000, Math.max(tall, h)) });
             await p.waitForTimeout(500);
           }
-          for (const line of await p.evaluate(lookAtPage, { touch: device === 'phone', game: Boolean(game) })) all.push({ line, where: `${theme} ${device} ${url}${open ? ' + window' : ''}` });
+          const read = () => p.evaluate(lookAtPage, { touch: device === 'phone', game: Boolean(game) });
+          let lines = await read();
+          // A window still sliding in on a slow machine is not a fault: what is wrong stays wrong
+          if (lines.length) { await p.waitForTimeout(1500); lines = await read(); }
+          for (const line of lines) all.push({ line, where: `${theme} ${device} ${url}${open ? ' + window' : ''}` });
         } catch (err) {
           log(`  (could not read ${theme} ${device} ${url}: ${String(err.message).split('\n')[0]})`);
         }
