@@ -7,6 +7,7 @@ import { escapeHtml } from '../utils/escapeHtml.js';
 import { getCreator } from '../creator/gamesApi.js';
 import { renderCreatorGameCard } from '../creator/creatorCards.js';
 import { formatCount } from '../creator/creatorGamePanel.js';
+import { followButton } from '../creator/following.js';
 import { getCreatorId } from '../creator/creatorIdentity.js';
 import { i18n } from '../utils/i18n.js';
 import { renderMoreToPlay, initMoreToPlay } from '../components/MoreToPlay.js';
@@ -58,7 +59,7 @@ export class CreatorProfileView {
             ...(pickCount ? [i18n.t('creator.profile_picks', { n: pickCount })] : [])
           ].join(' · '))}</p>
           ${this._themesMarkup(d.games)}
-          ${isMe ? `<a class="btn-cyber-outline" href="/me" data-link>${escapeHtml(i18n.t('creator.manage_games'))}</a>` : ''}
+          ${isMe ? `<a class="btn-cyber-outline" href="/me" data-link>${escapeHtml(i18n.t('creator.manage_games'))}</a>` : followButton(d.creatorId, d.name, 'btn-cyber')}
         </header>
         <div class="ugc-grid">${d.games.map(g => renderCreatorGameCard(g, { pickNote: true })).join('')}</div>
         ${renderMoreToPlay()}

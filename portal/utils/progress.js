@@ -10,7 +10,7 @@ import { StorageVault } from './storageEngine.js';
 const NOT_PROGRESS = [
   'nexora_creator_', 'nexora_maker_', 'nexora_device_id', 'nexora_admin_token', 'nexora_gold_supporter_key',
   'nexora_consent', 'nexora_locale', 'nexora_theme', 'nexora_ui_sound', 'nexora_ambient_on', 'nexora_game_muted', 'nexora_sharpness',
-  'nexora_favorites', 'nexora_saved_ugc', 'nexora_played_ugc', 'nexora_liked_games', 'nexora_reported_games',
+  'nexora_favorites', 'nexora_following_', 'nexora_saved_ugc', 'nexora_played_ugc', 'nexora_liked_games', 'nexora_reported_games',
   'nexora_telemetry', 'nexora_pwa_', 'nexora_ios_sheet_shown', 'nexora_session_', 'nexora_cached_', 'nexora_offline_', 'nexora_client_salt', 'nexora_dev_ledger'
 ];
 /** Proof that a score was made in this very browser: worthless in another one, so a backup leaves it out. */

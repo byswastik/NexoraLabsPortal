@@ -343,6 +343,8 @@ async function handleGallery(context) {
   const withPrompt = url.searchParams.get('prompts') === '1';
   const picked = url.searchParams.get('picked') === '1';
   const remixable = url.searchParams.get('remix') === '1';
+  // The makers a player follows. The list is the player's own, so the answer is kept in their browser only.
+  const makers = [...new Set((url.searchParams.get('makers') || '').split(',').filter((id) => /^[A-Za-z0-9_-]{12}$/.test(id)))].slice(0, 30);
   const jamRaw = url.searchParams.get('jam');
   const jam = jamRaw ? jamById(jamRaw) : null;
   if (jamRaw && !jam) return jsonResponse({ error: 'No such weekly theme.' }, 404);
@@ -351,7 +353,7 @@ async function handleGallery(context) {
   // Theme pages and the shared-prompt filter are not edge cached: entries change while a week runs and the
   // purge list would grow every week. They are cheap indexed reads capped at one page. A search reads every
   // listed game, so the same words are answered from the cache for a few minutes.
-  const uncached = Boolean(jam || (!q && (withPrompt || remixable)));
+  const uncached = Boolean(jam || makers.length || (!q && (withPrompt || remixable)));
   const cached = uncached ? null : await matchEdgeCache(env, cacheKey);
   if (cached) {
     return forBrowser(cached, { 'X-Cache': 'HIT' });
@@ -374,6 +376,10 @@ async function handleGallery(context) {
   if (jam) {
     clauses.push('jam = ?');
     filterBinds.push(jam.id);
+  }
+  if (makers.length) {
+    clauses.push(`creator_id IN (${makers.map(() => '?').join(', ')})`);
+    filterBinds.push(...makers);
   }
   if (withPrompt) clauses.push("COALESCE(prompt, '') <> ''");
   if (picked) clauses.push('picked_at IS NOT NULL');
@@ -411,7 +417,7 @@ async function handleGallery(context) {
     hasMore: rows.length > PAGE_SIZE && page < MAX_PAGE,
     games: rows.slice(0, PAGE_SIZE).map(publicGame)
   };
-  if (uncached) return jsonResponse(body, 200, { 'Cache-Control': 'public, max-age=30' });
+  if (uncached) return jsonResponse(body, 200, { 'Cache-Control': makers.length ? 'private, max-age=300' : 'public, max-age=30' });
   const keep = q ? searchCacheSeconds(rows.length) : GALLERY_CACHE_SECONDS;
   const cacheControl = `public, max-age=${keep}, s-maxage=${keep}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cacheControl }));

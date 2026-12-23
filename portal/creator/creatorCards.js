@@ -33,7 +33,7 @@ function countLabel(n, key) {
 
 const PICK_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>';
 
-export function renderCreatorGameCard(game, { showState = false, pickNote = false, gained = null } = {}) {
+export function renderCreatorGameCard(game, { showState = false, pickNote = false, gained = null, followed = false } = {}) {
   const { hue, pattern } = coverSeed(game.id);
   const coverUrl = safeCoverUrl(game.cover);
   const stateLabel = {
@@ -69,6 +69,7 @@ export function renderCreatorGameCard(game, { showState = false, pickNote = fals
           <span class="ugc-cover-tool">${escapeHtml(toolLabel(game.tool))}</span>
           ${game.hasScores ? `<span class="ugc-cover-board">${escapeHtml(i18n.t('creator.daily_board'))}</span>` : ''}
           ${openTo ? `<span class="ugc-cover-prompt">${escapeHtml(openTo)}</span>` : ''}
+          ${followed ? `<span class="ugc-cover-follow">${escapeHtml(i18n.t('creator.following'))}</span>` : ''}
         </div>
         <div class="ugc-card-body">
           <h3 class="ugc-card-title"><bdi>${escapeHtml(game.title)}</bdi></h3>

@@ -17,11 +17,13 @@ import { STARTER_PROMPT } from './starterPrompt.js';
 import { GAME_TOOLS, listGames } from './gamesApi.js';
 import { readPlayedGames, clearPlayedGames } from './playedGames.js';
 import { renderCreatorGameCard } from './creatorCards.js';
+import { followed } from './following.js';
 import { renderCreatorResumeTile } from '../components/ResumeTile.js';
 import { renderStarters } from './starters.js';
 import { offerTools } from './toolLinks.js';
 import { i18n } from '../utils/i18n.js';
 
+const FOLLOWED_FOR_MS = 21 * 86400000;
 const TOOL_NAMES = GAME_TOOLS.filter(t => t.id !== 'other').map(t => t.label);
 const ct = (key, params) => i18n.t(`creator.${key}`, params);
 
@@ -248,17 +250,20 @@ export function initPlayedStrip() {
 }
 
 /**
- * Fills the home row of games people made with AI: Picks first (with the line on why), then
- * the newest gallery games, eight at most. Stays hidden when the gallery is empty.
+ * Fills the home row of games people made with AI: what makers the player follows brought out in the
+ * last weeks, then Picks (with the line on why), then the newest gallery games, eight at most. Stays hidden when the gallery is empty.
  */
 export async function loadFreshStrip() {
   if (typeof document === 'undefined') return;
   let picks;
   let fresh;
+  let theirs;
+  const makers = followed().map((m) => m.id);
   try {
-    [picks, fresh] = await Promise.all([
+    [picks, fresh, theirs] = await Promise.all([
       listGames({ sort: 'new', picked: true }).catch(() => null),
-      listGames({ sort: 'new' }).catch(() => null)
+      listGames({ sort: 'new' }).catch(() => null),
+      makers.length ? listGames({ makers }).catch(() => null) : null
     ]);
   } catch (_) {
     return;
@@ -269,9 +274,9 @@ export async function loadFreshStrip() {
   if (!strip || !track) return;
   const picked = picks && picks.ok && Array.isArray(picks.games) ? picks.games : [];
   const newest = fresh && fresh.ok && Array.isArray(fresh.games) ? fresh.games : [];
-  const seen = new Set(picked.map(g => g.id));
-  const games = [...picked, ...newest.filter(g => !seen.has(g.id))].slice(0, 8);
+  const first = (theirs?.ok && Array.isArray(theirs.games) ? theirs.games : []).filter(g => Date.now() - (g.listedAt || 0) < FOLLOWED_FOR_MS).slice(0, 4);
+  const games = [...new Map([...first, ...picked, ...newest].map(g => [g.id, g])).values()].slice(0, 8);
   if (!games.length) return;
-  track.innerHTML = games.map(g => renderCreatorGameCard(g, { pickNote: true })).join('');
+  track.innerHTML = games.map(g => renderCreatorGameCard(g, { pickNote: true, followed: makers.includes(g.creatorId) })).join('');
   strip.classList.remove('hidden');
 }

@@ -155,7 +155,7 @@ const enc = encodeURIComponent;
 
 /* ---------------------------------------------------------------- reading */
 
-export function listGames({ sort = 'new', tool = '', page = 1, q: search = '', prompts = false, picked = false, remixable = false } = {}) {
+export function listGames({ sort = 'new', tool = '', page = 1, q: search = '', prompts = false, picked = false, remixable = false, makers = [] } = {}) {
   const q = new URLSearchParams();
   q.set('sort', sort === 'popular' ? 'popular' : 'new');
   if (tool) q.set('tool', tool);
@@ -163,6 +163,7 @@ export function listGames({ sort = 'new', tool = '', page = 1, q: search = '', p
   if (prompts) q.set('prompts', '1');
   if (picked) q.set('picked', '1');
   if (remixable) q.set('remix', '1');
+  if (makers.length) q.set('makers', makers.join(','));
   // The server counts pages from 0
   if (page > 1) q.set('page', String(page - 1));
   return askForList(`/api/games?${q.toString()}`);

@@ -56,6 +56,7 @@ import { jamById } from '../../shared/jams.js';
 import { jt, themeTitle } from '../creator/jamText.js';
 import { ownPlay } from '../creator/makerNews.js';
 import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported } from '../creator/creatorIdentity.js';
+import { followButton } from '../creator/following.js';
 import { bestIn } from '../creator/savedBest.js';
 import { ScoreTracker } from '../creator/scoreTracker.js';
 import { QuestManager } from '../utils/questManager.js';
@@ -349,7 +350,7 @@ export class CartridgePlayView {
                 ${!game || isOwner ? `<span class="player-category-chip">${kb} KB</span>` : ''}
               </div>
               ${game
-                ? `<a class="cartridge-author-label creator-maker-link" href="/u/${escapeAttribute(encodeURIComponent(game.creatorId))}" data-link>${escapeHtml(authorLine)}</a>`
+                ? `<a class="cartridge-author-label creator-maker-link" href="/u/${escapeAttribute(encodeURIComponent(game.creatorId))}" data-link>${escapeHtml(authorLine)}</a>${followButton(game.creatorId, game.author, 'follow-chip')}`
                 : `<span class="cartridge-author-label">${escapeHtml(authorLine)}</span>`}
             </div>
 

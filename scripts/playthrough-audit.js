@@ -3112,6 +3112,43 @@ document.addEventListener('fullscreenchange', tell); tell();
       return 'home, game, explore, my games, profile, quests and menu at 150%';
     });
 
+    await step('Follow a maker: their new games come first at home, and the gallery shows just theirs', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      try {
+        const p = await ctx.newPage();
+        await p.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
+        const maker = await p.locator('.creator-maker-link').getAttribute('href');
+        await p.click('.follow-chip');
+        await p.waitForSelector('.follow-chip[aria-pressed="true"]', { timeout: 6000 });
+        await shot(p, 'follow-game-page');
+        await p.goto(`${ORIGIN}${maker}`, { waitUntil: 'networkidle' });
+        expect(await p.locator('[data-follow]').getAttribute('aria-pressed') === 'true', 'the maker page does not know that the player follows');
+        await shot(p, 'follow-maker-page');
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        const first = p.locator('#home-fresh-track .ugc-card').first();
+        await first.waitFor({ timeout: 10000 });
+        await first.scrollIntoViewIfNeeded();
+        await p.waitForTimeout(600);
+        await shot(p, 'follow-home');
+        expect(await first.locator('.ugc-cover-follow').count() === 1, 'the first game in the home row is not from the maker followed');
+        await p.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
+        await p.click('#explore-following');
+        await p.waitForURL(/following=1/, { timeout: 6000 });
+        await p.waitForTimeout(1200);
+        await shot(p, 'follow-gallery');
+        const authors = [...new Set(await p.locator('#explore-results .ugc-card-author').allTextContents())];
+        expect(authors.length === 1, `the gallery shows games by ${authors.join(', ') || 'nobody'}`);
+        await p.goto(`${ORIGIN}${maker}`, { waitUntil: 'networkidle' });
+        await p.click('[data-follow]');
+        await p.waitForSelector('[data-follow][aria-pressed="false"]', { timeout: 6000 });
+        await p.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
+        expect(await p.locator('#explore-following').count() === 0, 'the filter stays with nobody to follow');
+        return `${authors[0]} followed and let go`;
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
     await step('Awkward names: one long word, Arabic beside English, emoji and stacked letters fit every page', async () => {
       const names = [
         ['Donaudampfschifffahrtselektrizitaetenhauptbetriebswerkbauunterbeamtengesellschaft', 'WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW'],

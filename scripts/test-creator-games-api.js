@@ -1158,6 +1158,16 @@ await check('weekly themes: a week nobody entered is not listed among the earlie
   } finally { Date.now = now; }
 });
 
+await check('following: only the makers asked for, newest first, and nothing for a stranger address', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const { creatorId } = (await publish({ title: 'Mine One', requestListing: true })).json.game;
+  await db.prepare('UPDATE games SET listed_at = listed_at - 5000').run();
+  await publish({ title: 'Mine Two', requestListing: true });
+  const { json } = await call('GET', [], undefined, { query: `?makers=${creatorId},nobody_here1,'%20OR%201=1` });
+  assert.deepEqual(json.games.map((g) => g.title), ['Mine Two', 'Mine One']);
+  assert.equal((await call('GET', [], undefined, { query: '?makers=nobody_here1' })).json.games.length, 0);
+});
+
 await check('names: nothing unseen, no towers of marks, no emoji cut in half', async () => {
   freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
   const named = async (title, author = 'Ana') => (await publish({ title, author })).json.game;

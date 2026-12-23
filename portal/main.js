@@ -767,6 +767,8 @@ function boot() {
   // "Try again" where something did not load (portal/components/FailedPanel.js)
   document.addEventListener('click', (e) => {
     if (e.target.closest?.('[data-try-again]')) window.location.reload();
+    const follow = e.target.closest?.('[data-follow]');
+    if (follow) import('./creator/following.js').then((m) => showToast(m.pressFollow(follow)));
   });
 
   // Performance Prefetching: Pre-warm GamePlayer view & shared engine assets on card hover (120ms) or pointerdown (DEF-BOOT-09, DEF-39-07)

@@ -14,6 +14,7 @@ import { liveNetworkUnit, renderNetworkBanner } from '../components/NetworkBanne
 
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { GAME_TOOLS, listGames, listTools } from '../creator/gamesApi.js';
+import { followed } from '../creator/following.js';
 import { renderCreatorGameCard } from '../creator/creatorCards.js';
 import { toolPage } from '../../shared/tool-pages.js';
 
@@ -70,6 +71,7 @@ export class ExploreView {
     this.tool = GAME_TOOLS.some(t => t.id === tool) ? tool : '';
     this.prompts = q.get('prompts') === '1';
     this.remixable = q.get('remix') === '1';
+    this.following = q.get('following') === '1' && followed().length > 0;
     this.page = 1;
     this.games = [];
     this.hasMore = false;
@@ -105,6 +107,7 @@ export class ExploreView {
             </div>
             <button type="button" class="creator-filter-chip creator-prompt-filter" id="explore-prompts" aria-pressed="${this.prompts ? 'true' : 'false'}">${escapeHtml(ct('filter_prompts'))}</button>
             <button type="button" class="creator-filter-chip creator-prompt-filter" id="explore-remix" aria-pressed="${this.remixable ? 'true' : 'false'}">${escapeHtml(i18n.t('remix.filter'))}</button>
+            ${followed().length ? `<button type="button" class="creator-filter-chip creator-prompt-filter" id="explore-following" aria-pressed="${this.following}">${escapeHtml(ct('following'))}</button>` : ''}
           </div>
           <div class="creator-tool-filter" role="radiogroup" aria-label="${escapeAttribute(ct('made_with'))}">
             <button type="button" class="creator-filter-chip" role="radio" data-tool="" aria-checked="${this.tool ? 'false' : 'true'}">${escapeHtml(ct('all_tools'))}</button>
@@ -165,6 +168,13 @@ export class ExploreView {
         this.remixable = !this.remixable;
         this._syncControls();
         this._reload();
+      } else if (e.target.closest('#explore-following')) {
+        this.following = !this.following;
+        // A maker's newest game is what one follows for, picked or not
+        if (this.following && this.sort === 'picks') this.sort = 'new';
+        this._syncHeading();
+        this._syncControls();
+        this._reload();
       } else if (sortBtn) {
         this.sort = sortBtn.dataset.sort;
         this.sortChosen = true;
@@ -193,10 +203,12 @@ export class ExploreView {
     document.querySelectorAll('.creator-filter-chip[data-tool]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.tool === this.tool)));
     document.getElementById('explore-prompts')?.setAttribute('aria-pressed', String(this.prompts));
     document.getElementById('explore-remix')?.setAttribute('aria-pressed', String(this.remixable));
+    document.getElementById('explore-following')?.setAttribute('aria-pressed', String(this.following));
     const q = new URLSearchParams();
     if (this.sort !== 'picks') q.set('sort', this.sort);
     if (this.prompts) q.set('prompts', '1');
     if (this.remixable) q.set('remix', '1');
+    if (this.following) q.set('following', '1');
     const qs = q.toString();
     const path = this.tool ? `/made-with/${this.tool}` : '/explore';
     try {
@@ -217,6 +229,10 @@ export class ExploreView {
     });
   }
 
+  _makers() {
+    return this.following ? followed().map((m) => m.id) : [];
+  }
+
   _reload() {
     this.games = [];
     this._loadPage(1);
@@ -232,14 +248,14 @@ export class ExploreView {
       this._tools = new Set((r.tools || []).map((t) => t.id));
       if (this.page) this._showTools();
     }).catch(() => {});
-    let res = await listGames({ sort: this.sort === 'picks' ? 'new' : this.sort, tool: this.tool, page, prompts: this.prompts, remixable: this.remixable, picked: this.sort === 'picks' });
+    let res = await listGames({ sort: this.sort === 'picks' ? 'new' : this.sort, tool: this.tool, page, prompts: this.prompts, remixable: this.remixable, picked: this.sort === 'picks', makers: this._makers() });
     if (token !== this._loadToken) return;
     if (this.sort === 'picks' && !this.sortChosen && page === 1 && res.ok && !(res.games || []).length) {
       // Nothing picked yet (here, or for this tool): show the newest games rather than an empty page.
       this.sort = 'new';
       this._syncControls();
       this._syncHeading();
-      res = await listGames({ sort: 'new', tool: this.tool, page, prompts: this.prompts, remixable: this.remixable });
+      res = await listGames({ sort: 'new', tool: this.tool, page, prompts: this.prompts, remixable: this.remixable, makers: this._makers() });
     }
     if (tools) await Promise.race([tools, new Promise((go) => setTimeout(go, 300))]);
     if (token !== this._loadToken) return;
@@ -263,12 +279,12 @@ export class ExploreView {
     this.hasMore = Boolean(res.hasMore);
     this._showTools();
     // With no game at all there is nothing to sort, filter or rank: only the way to make the first
-    const bare = this.games.length === 0 && this.sort === 'new' && !this.tool && !this.prompts && !this.remixable;
+    const bare = this.games.length === 0 && this.sort === 'new' && !this.tool && !this.prompts && !this.remixable && !this.following;
     document.querySelector('.explore-page')?.classList.toggle('is-bare', bare);
     if (this.games.length === 0) {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel">
-          <h2 class="player-section-subhead">${escapeHtml(this.remixable ? i18n.t('remix.filter_empty') : ct(this.sort === 'picks' ? 'picks_empty' : (this.prompts ? 'prompts_empty' : (this.tool ? 'tool_empty' : 'gallery_empty'))))}</h2>
+          <h2 class="player-section-subhead">${escapeHtml(this.following ? ct('following_empty') : this.remixable ? i18n.t('remix.filter_empty') : ct(this.sort === 'picks' ? 'picks_empty' : (this.prompts ? 'prompts_empty' : (this.tool ? 'tool_empty' : 'gallery_empty'))))}</h2>
           <p class="player-sheet-body">${escapeHtml(ct('gallery_empty_desc'))}</p>
           ${bare ? '' : `<a href="/" data-link class="btn-cyber">${escapeHtml(ct('add_your_game'))}</a>`}
         </div>

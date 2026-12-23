@@ -14,7 +14,7 @@ globalThis.localStorage = {
 
 const { isProgressKey, buildProgressBackup, readProgressBackup, restoreProgress, clearProgress } = await import('../portal/utils/progress.js');
 
-for (const key of ['nexora_creator_key_v1', 'nexora_creator_id_v1', 'nexora_device_id', 'nexora_admin_token', 'nexora_consent_v1', 'nexora_locale', 'nexora_favorites', 'nexora_saved_ugc', 'someone_else']) {
+for (const key of ['nexora_creator_key_v1', 'nexora_creator_id_v1', 'nexora_device_id', 'nexora_admin_token', 'nexora_consent_v1', 'nexora_locale', 'nexora_favorites', 'nexora_following_v1', 'nexora_saved_ugc', 'someone_else']) {
   assert.equal(isProgressKey(key), false, `${key} is not progress`);
 }
 for (const key of ['nexora_player_xp', 'nexora_progression_ledger', 'nexora_badges', 'nexora_daily_quests', 'nexora_star_road_v1', 'nexora_highscore_neon-knight', 'nexora_savestate_glitch-dungeon']) {
