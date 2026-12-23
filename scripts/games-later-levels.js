@@ -39,6 +39,7 @@ export const SCENES = {
     ['stage-1', 'window.startGame();', 2200],
     ...range([1, 2, 3, 4], (s) => [`stage-${s + 1}`, `window.startGame(); ${wait(500)} stagesCleared = ${s}; position = (${s} * STAGE_SEGMENTS + 260) * SEGMENT_LENGTH; speed = 280;`, 1400]),
     ['finish', `window.startGame(); ${wait(500)} stagesCleared = STAGES - 1; distanceTraveled = 48200; position = (NUM_SEGMENTS - 90) * SEGMENT_LENGTH; speed = 340;`, 6500],
+    ['builder', `document.getElementById('track-builder-btn').click(); ${wait(500)} document.querySelectorAll('.tb-seq-pill')[3]?.click();`, 900],
     // a track from the builder with a steep drop and no finish piece: it still needs a gate and a road beyond it
     ['own-track', `builderPieces = [1, 4, 7, 5, 8, 3]; window.raceCustomTrack(); ${wait(500)} position = 660 * SEGMENT_LENGTH; speed = 240;`, 1400],
     ['own-finish', `builderPieces = [1, 4, 7, 5, 8, 3]; window.raceCustomTrack(); ${wait(3400)} position = (NUM_SEGMENTS - RUN_OUT - 70) * SEGMENT_LENGTH; speed = 200;`, 900]

@@ -66,14 +66,18 @@
   }
   .tb-sequence-strip { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 34px; margin: 4px 0 12px; }
   .tb-seq-pill {
-    min-height: 34px; padding: 0 10px; border-radius: 6px; cursor: pointer; touch-action: manipulation;
-    background: rgba(255, 243, 220, 0.08); border: 1px solid rgba(255, 181, 71, 0.4);
-    border-left: 4px solid var(--piece-color, var(--amber));
-    color: var(--cream); font-size: 13px; font-weight: 700;
+    width: 38px; height: 38px; padding: 5px; border-radius: 8px; cursor: pointer; touch-action: manipulation;
+    background: rgba(255, 243, 220, 0.07); border: 1px solid rgba(255, 243, 220, 0.18);
+    color: var(--piece-color, var(--amber));
     transition: border-color 0.15s ease-out, background 0.15s ease-out, transform 0.1s ease-out;
   }
-  .tb-seq-pill:hover { border-color: var(--rose); background: rgba(251, 113, 133, 0.16); }
+  .tb-seq-pill:hover { border-color: var(--piece-color, var(--amber)); }
   .tb-seq-pill:active { transform: scale(0.94); }
+  .tb-seq-pill.picked { border: 2px solid var(--amber); background: rgba(255, 181, 71, 0.24); }
+  .tb-seq-pill svg, .tb-piece-btn svg {
+    display: block; width: 100%; height: 100%; pointer-events: none;
+    fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round;
+  }
   .tb-palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
   .tb-piece-btn {
     min-height: 52px; padding: 8px 6px; border-radius: 10px; cursor: pointer; touch-action: manipulation;
@@ -84,7 +88,8 @@
   }
   .tb-piece-btn:hover { border-color: var(--amber); background: rgba(255, 181, 71, 0.12); }
   .tb-piece-btn:active { transform: scale(0.95); }
-  .tb-piece-code { width: 22px; height: 4px; border-radius: 2px; background: var(--piece-color, var(--amber)); }
+  .tb-piece-btn svg { width: 26px; height: 26px; color: var(--piece-color, var(--amber)); }
+  .tb-piece-btn:disabled, .tb-util-btn:disabled { opacity: 0.4; cursor: default; }
   .tb-toolbar { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
   .tb-util-btn {
     min-height: 44px; padding: 0 16px; border-radius: 8px; cursor: pointer; touch-action: manipulation;
@@ -95,7 +100,11 @@
   .tb-util-btn:hover { border-color: var(--amber); }
   .tb-util-btn:active { transform: scale(0.95); }
   @media (max-width: 600px) {
-    .tb-palette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tb-palette { gap: 6px; }
+    .tb-piece-btn { font-size: 11px; line-height: 1.15; padding: 6px 2px; min-height: 62px; justify-content: flex-start; }
+    .tb-util-btn { padding: 0 12px; }
+    .tb-seq-pill { width: 34px; height: 34px; padding: 4px; }
+    #track-builder-svg { height: 118px; }
   }
 
   /* ── HUD (no backdrop-filter, keeps fill-rate low) ── */
@@ -754,7 +763,7 @@
   <div id="track-builder-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tb-modal-title">
     <div class="menu-card tb-card">
       <h2 class="menu-title" id="tb-modal-title">Track builder</h2>
-      <p class="menu-sub">Pick 4 to 16 pieces, then race your own road.</p>
+      <p class="menu-sub">Pick 4 to 16 pieces. Tap a placed one to delete it or to add after it.</p>
 
       <div class="tb-preview-wrap">
         <div class="tb-preview-header">
@@ -769,6 +778,7 @@
       <div class="tb-palette" id="tb-palette"></div>
 
       <div class="tb-toolbar">
+        <button type="button" class="tb-util-btn" id="tb-delete-btn">Delete</button>
         <button type="button" class="tb-util-btn" id="tb-undo-btn">Undo</button>
         <button type="button" class="tb-util-btn" id="tb-reset-btn">Reset</button>
         <button type="button" class="tb-util-btn" id="tb-clear-btn">Clear</button>
@@ -2824,52 +2834,74 @@
     }
 
     // ── 10-Piece Snap Track Builder UI Controller ─────────────────────
+    const PIECE_ICONS = {
+      STR: '<path d="M13 23V4M7 10l6-6 6 6"/>',
+      SWL: '<path d="M19 23v-4c0-6-4-9-13-9M11 5l-5 5 5 5"/>',
+      SWR: '<path d="M7 23v-4c0-6 4-9 13-9M15 5l5 5-5 5"/>',
+      HPL: '<path d="M20 23V11a6 6 0 0 0-12 0v9M3 15l5 5 5-5"/>',
+      HPR: '<path d="M6 23V11a6 6 0 0 1 12 0v9M13 15l5 5 5-5"/>',
+      SCH: '<path d="M8 23c0-7 10-5 10-11 0-3-3-4-6-4M16 3l-5 5 5 5"/>',
+      TNL: '<path d="M3 22V13a10 10 0 0 1 20 0v9M9 22v-7a4 4 0 0 1 8 0v7"/>',
+      DRP: '<path d="M3 5h6l11 15M11 21h9v-9"/>',
+      BST: '<path d="M5 14l8-8 8 8M5 22l8-8 8 8"/>',
+      FIN: '<path d="M6 23V4M6 5h14v10H6M13 5v10M6 10h14"/>'
+    };
+    const pieceIcon = (def) => `<svg viewBox="0 0 26 26" aria-hidden="true">${PIECE_ICONS[def.code]}</svg>`;
+
+    // The road from above: tarmac with its edge lines, each piece in its own color down the middle
     function renderTrackBuilderSvg() {
       const svg = document.getElementById('track-builder-svg');
       if (!svg) return;
-      const pieces = builderPieces.length > 0 ? builderPieces : DEFAULT_BUILDER_PIECES;
-      const pts = [{ x: 0, y: 0, color: '#34d399', id: -1 }];
+      const STEPS = 12;
+      const pts = [{ x: 0, y: 0 }];
       let x = 0, y = 0, heading = -Math.PI * 0.5;
-      for (let i = 0; i < pieces.length; i++) {
-        const def = TRACK_PIECES[pieces[i]] || TRACK_PIECES[0];
-        const steps = 4;
-        for (let s = 0; s < steps; s++) {
-          const turn = def.chicane
-            ? (s < 2 ? -0.24 : 0.24)
-            : (def.curve * 0.065);
-          heading += turn;
-          x += Math.cos(heading) * 14;
-          y += Math.sin(heading) * 14;
-          pts.push({ x, y, color: def.color, id: def.id });
+      for (const id of builderPieces) {
+        const def = TRACK_PIECES[id] || TRACK_PIECES[0];
+        for (let s = 0; s < STEPS; s++) {
+          heading += (def.chicane ? (s < STEPS / 2 ? -0.96 : 0.96) : def.curve * 0.26) / STEPS;
+          x += Math.cos(heading) * 56 / STEPS;
+          y += Math.sin(heading) * 56 / STEPS;
+          pts.push({ x, y });
         }
       }
-
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (let i = 0; i < pts.length; i++) {
-        if (pts[i].x < minX) minX = pts[i].x;
-        if (pts[i].x > maxX) maxX = pts[i].x;
-        if (pts[i].y < minY) minY = pts[i].y;
-        if (pts[i].y > maxY) maxY = pts[i].y;
+      const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      // A tall road lies on its side, so it fills the map
+      const turn = maxY - minY > maxX - minX;
+      const scale = Math.min(1.5, 330 / Math.max(40, turn ? maxY - minY : maxX - minX), 112 / Math.max(40, turn ? maxX - minX : maxY - minY));
+      const at = pts.map((p) => {
+        const dx = (p.x - (minX + maxX) / 2) * scale, dy = (p.y - (minY + maxY) / 2) * scale;
+        return turn ? [(180 - dy).toFixed(1), (70 + dx).toFixed(1)] : [(180 + dx).toFixed(1), (70 + dy).toFixed(1)];
+      });
+      const line = (from, to) => 'M' + at.slice(from, to + 1).map((p) => p.join(' ')).join('L');
+      const all = line(0, at.length - 1);
+      const wide = Math.max(6, Math.min(12, 13 * scale));
+      const road = (d, color, w, extra = '') => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w.toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"${extra}/>`;
+      let out = '';
+      if (builderPieces.length) {
+        if (pickedPiece >= 0) out += road(line(pickedPiece * STEPS, (pickedPiece + 1) * STEPS), 'rgba(255,181,71,0.45)', wide + 9);
+        out += road(all, '#fff3dc', wide + 2.4) + road(all, '#3a3044', wide);
+        builderPieces.forEach((id, k) => {
+          const def = TRACK_PIECES[id] || TRACK_PIECES[0];
+          out += road(line(k * STEPS + 1, (k + 1) * STEPS - 1), def.color, def.tunnel ? wide * 0.8 : 2.2, def.tunnel ? ' opacity="0.7"' : ' stroke-dasharray="5 5"');
+        });
       }
-      const spanX = Math.max(40, maxX - minX);
-      const spanY = Math.max(40, maxY - minY);
-      const scale = Math.min(310 / spanX, 106 / spanY);
-      const ox = 180 - ((minX + maxX) * 0.5) * scale;
-      const oy = 70 - ((minY + maxY) * 0.5) * scale;
-
-      const mapped = pts.map(p => ({ x: +(p.x * scale + ox).toFixed(1), y: +(p.y * scale + oy).toFixed(1), color: p.color }));
-      let segMarkup = '';
-      for (let i = 1; i < mapped.length; i++) {
-        const a = mapped[i - 1];
-        const b = mapped[i];
-        segMarkup += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${b.color}" stroke-width="4.5" stroke-linecap="round"/>`;
+      const [sx, sy] = at[0], [ex, ey] = at[at.length - 1];
+      out += `<circle cx="${sx}" cy="${sy}" r="6" fill="#34d399" stroke="#fff" stroke-width="1.8"/>`;
+      if (builderPieces.length) {
+        out += `<g transform="translate(${ex} ${ey})"><rect x="-7" y="-7" width="14" height="14" rx="2" fill="#fff"/><path d="M-7-7H0V0H-7ZM0 0H7V7H0Z" fill="#17101f"/></g>`;
       }
-      const start = mapped[0];
-      const end = mapped[mapped.length - 1];
-      svg.innerHTML =
-        segMarkup +
-        `<circle cx="${start.x}" cy="${start.y}" r="5.5" fill="#34d399" stroke="#ffffff" stroke-width="1.5"/>` +
-        `<circle cx="${end.x}" cy="${end.y}" r="5.5" fill="#fde047" stroke="#111827" stroke-width="1.5"/>`;
+      svg.innerHTML = out;
+    }
+
+    let pickedPiece = -1;       // a placed piece you tapped: the next one goes after it
+    let trackPast = [];
+    function changeTrack(next, picked) {
+      trackPast.push(builderPieces.slice());
+      if (trackPast.length > 60) trackPast.shift();
+      builderPieces = next;
+      pickedPiece = picked;
+      renderTrackBuilder();
     }
 
     function renderTrackBuilder() {
@@ -2882,12 +2914,16 @@
         builderPieces.forEach((pid, idx) => {
           const def = TRACK_PIECES[pid] || TRACK_PIECES[0];
           const pill = document.createElement('button');
-          pill.className = 'tb-seq-pill';
+          pill.className = idx === pickedPiece ? 'tb-seq-pill picked' : 'tb-seq-pill';
           pill.type = 'button';
-          pill.title = 'Remove this piece';
-          pill.innerText = `${idx + 1}. ${def.name}`;
+          pill.title = def.name;
+          if (pill.setAttribute) {
+            pill.setAttribute('aria-label', def.name);
+            pill.setAttribute('aria-pressed', String(idx === pickedPiece));
+          }
+          pill.innerHTML = pieceIcon(def);
           if (pill.style && typeof pill.style.setProperty === 'function') pill.style.setProperty('--piece-color', def.color);
-          pill.onclick = () => removeTrackPiece(idx);
+          pill.onclick = () => { pickedPiece = idx === pickedPiece ? -1 : idx; renderTrackBuilder(); strip.children[idx]?.focus?.({ preventScroll: true }); };
           strip.appendChild(pill);
         });
       }
@@ -2900,15 +2936,21 @@
           btn.className = 'tb-piece-btn';
           btn.type = 'button';
           btn.dataset.pieceId = String(def.id);
-          btn.innerHTML = `<span class="tb-piece-code" aria-hidden="true"></span><span>${def.name}</span>`;
+          btn.innerHTML = `${pieceIcon(def)}<span>${def.name}</span>`;
           if (btn.style && typeof btn.style.setProperty === 'function') btn.style.setProperty('--piece-color', def.color);
           btn.onclick = () => { playUiClick(1.1); addTrackPiece(def.id); };
           palette.appendChild(btn);
         });
       }
+      const full = builderPieces.length >= 16;
+      document.querySelectorAll('#tb-palette .tb-piece-btn').forEach((b) => { b.disabled = full; });
 
-      const raceBtn = document.getElementById('tb-race-btn');
-      if (raceBtn) raceBtn.disabled = builderPieces.length < 4;
+      const off = (id, v) => { const b = document.getElementById(id); if (b) b.disabled = v; };
+      off('tb-race-btn', builderPieces.length < 4);
+      off('tb-share-btn', builderPieces.length < 4);
+      off('tb-undo-btn', !trackPast.length);
+      off('tb-delete-btn', pickedPiece < 0);
+      off('tb-clear-btn', !builderPieces.length);
 
       renderTrackBuilderSvg();
     }
@@ -2916,6 +2958,7 @@
     window.openTrackBuilder = function() {
       const status = document.getElementById('tb-share-status');
       if (status) status.innerText = '';
+      pickedPiece = -1;
       renderTrackBuilder();
       document.getElementById('track-builder-modal').classList.add('show');
       focusSoon('tb-race-btn');
@@ -2930,34 +2973,26 @@
 
     window.addTrackPiece = function(pieceId) {
       if (builderPieces.length >= 16) return;
-      const clamped = Math.max(0, Math.min(9, Math.floor(Number(pieceId) || 0)));
-      builderPieces.push(clamped);
-      renderTrackBuilder();
+      const id = Math.max(0, Math.min(9, Math.floor(Number(pieceId) || 0)));
+      const next = builderPieces.slice();
+      if (pickedPiece >= 0) next.splice(pickedPiece + 1, 0, id); else next.push(id);
+      changeTrack(next, pickedPiece >= 0 ? pickedPiece + 1 : -1);
     };
 
     window.removeTrackPiece = function(index) {
-      if (index >= 0 && index < builderPieces.length) {
-        builderPieces.splice(index, 1);
-        renderTrackBuilder();
-      }
+      if (index < 0 || index >= builderPieces.length) return;
+      changeTrack(builderPieces.filter((_, k) => k !== index), Math.min(index, builderPieces.length - 2));
     };
 
     window.undoTrackPiece = function() {
-      if (builderPieces.length > 0) {
-        builderPieces.pop();
-        renderTrackBuilder();
-      }
-    };
-
-    window.resetTrackBuilder = function() {
-      builderPieces = DEFAULT_BUILDER_PIECES.slice();
+      if (!trackPast.length) return;
+      builderPieces = trackPast.pop();
+      pickedPiece = -1;
       renderTrackBuilder();
     };
 
-    window.clearTrackBuilder = function() {
-      builderPieces = [];
-      renderTrackBuilder();
-    };
+    window.resetTrackBuilder = function() { changeTrack(DEFAULT_BUILDER_PIECES.slice(), -1); };
+    window.clearTrackBuilder = function() { changeTrack([], -1); };
 
     window.raceCustomTrack = function() {
       if (builderPieces.length < 4) {
@@ -3387,6 +3422,7 @@
     bindButton('btn-open-garage', () => { window.openShop(); });
     bindButton('track-builder-btn', () => { window.openTrackBuilder(); });
     bindButton('shop-close-btn', () => { window.closeShop(); });
+    bindButton('tb-delete-btn', () => { window.removeTrackPiece(pickedPiece); });
     bindButton('tb-undo-btn', () => { window.undoTrackPiece(); });
     bindButton('tb-reset-btn', () => { window.resetTrackBuilder(); });
     bindButton('tb-clear-btn', () => { window.clearTrackBuilder(); });
