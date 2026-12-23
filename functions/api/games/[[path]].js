@@ -51,8 +51,8 @@ import {
   DEVICE_ID_RE,
   EXACT_PLAY_COUNT_LIMIT,
   GALLERY_CACHE_SECONDS,
-  RANKING_CACHE_SECONDS,
-  SEARCH_CACHE_SECONDS,
+  rankingCacheSeconds,
+  searchCacheSeconds,
   BROWSER_NO_STORE_COPY,
   forBrowser,
   GAME_ID_LENGTH,
@@ -411,7 +411,7 @@ async function handleGallery(context) {
     games: rows.slice(0, PAGE_SIZE).map(publicGame)
   };
   if (uncached) return jsonResponse(body, 200, { 'Cache-Control': 'public, max-age=30' });
-  const keep = q ? SEARCH_CACHE_SECONDS : GALLERY_CACHE_SECONDS;
+  const keep = q ? searchCacheSeconds(rows.length) : GALLERY_CACHE_SECONDS;
   const cacheControl = `public, max-age=${keep}, s-maxage=${keep}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cacheControl }));
   return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY, 'X-Cache': 'MISS' });
@@ -428,7 +428,8 @@ async function handleTools(context) {
   const res = await db.prepare(RANKING_SQL).all().catch(() => null);
   if (!res) return jsonResponse({ error: 'Unable to read the game list.' }, 503);
   const body = { ok: true, tools: rankTools(res.results, publicGame) };
-  await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': `public, max-age=${RANKING_CACHE_SECONDS}, s-maxage=${RANKING_CACHE_SECONDS}` }));
+  const keep = rankingCacheSeconds(body.tools);
+  await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': `public, max-age=${keep}, s-maxage=${keep}` }));
   return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY, 'X-Cache': 'MISS' });
 }
 

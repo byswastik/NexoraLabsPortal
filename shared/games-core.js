@@ -98,9 +98,10 @@ export const EXACT_PLAY_COUNT_LIMIT = 1000;
 export const PLAY_SAMPLE_RATE = 10;
 
 export const GALLERY_CACHE_SECONDS = 60;
-// These two read every listed game, and the free database answers 5 million rows a day
-export const RANKING_CACHE_SECONDS = 900;
-export const SEARCH_CACHE_SECONDS = 300;
+// These two read every listed game, and the free database answers 5 million rows a day: with many
+// games the answers are kept longer, with few a new game shows up at once.
+export const rankingCacheSeconds = (tools) => (tools.reduce((n, t) => n + (Number(t.games) || 0), 0) < 500 ? GALLERY_CACHE_SECONDS : 900);
+export const searchCacheSeconds = (found) => (found ? 300 : GALLERY_CACHE_SECONDS);
 export const GAME_META_CACHE_SECONDS = 60;
 export const GAME_PAYLOAD_CACHE_SECONDS = 86400;
 export const BOARD_CACHE_SECONDS = 20;

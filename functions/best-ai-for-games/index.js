@@ -2,7 +2,7 @@
  * Cloudflare Pages Function: `/best-ai-for-games` — the AI tools in the order of how much the games
  * made with them are played, with its own title, words and a plain-HTML list for search engines.
  */
-import { RANKING_CACHE_SECONDS, coverUrlFor } from '../../shared/games-core.js';
+import { coverUrlFor, rankingCacheSeconds } from '../../shared/games-core.js';
 import { countOf, escapeHtmlAttr, serveShell } from '../../shared/page-shell.js';
 import { RANKING_INTRO, RANKING_PATH, RANKING_SQL, RANKING_TITLE, rankTools } from '../../shared/tool-ranking.js';
 import { toolPage, toolPageHeading } from '../../shared/tool-pages.js';
@@ -11,6 +11,7 @@ export async function onRequestGet(context) {
   const origin = new URL(context.request.url).origin;
   const rows = await context?.env?.DB?.prepare(RANKING_SQL).all().then((r) => r?.results || []).catch(() => []) || [];
   const tools = rankTools(rows, (row) => row).filter((t) => toolPage(t.id));
+  const keep = rankingCacheSeconds(tools);
   const e = escapeHtmlAttr;
   const first = tools[0];
   const description = first?.plays
@@ -19,7 +20,7 @@ export async function onRequestGet(context) {
   const cover = tools.map((t) => coverUrlFor(t.top)).find(Boolean);
   return serveShell(context, {
     cacheKey: `${origin}${RANKING_PATH}`,
-    cacheControl: `public, max-age=${RANKING_CACHE_SECONDS}, s-maxage=${RANKING_CACHE_SECONDS}`,
+    cacheControl: `public, max-age=${keep}, s-maxage=${keep}`,
     title: `${RANKING_TITLE} | NexoraPlay`,
     description,
     robots: tools.length > 1 ? 'index, follow, max-image-preview:large' : 'noindex, follow',
