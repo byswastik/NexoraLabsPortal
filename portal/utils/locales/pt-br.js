@@ -1186,7 +1186,7 @@ export default {
     "cyber-rogue": "Desça dez andares de masmorra hexagonal até o chefe. Dica: empurre monstros na lava.",
     "glitch-dungeon": "Chegue vivo à saída de 25 salas cheias de truques. Cuidado com pontes que desabam, gravidade que inverte e portas que se mexem. Seu progresso fica salvo. Travou numa sala? Depois de oito quedas, dá para pular por cinco mortes extras.",
     "grid-overload": "Sobreviva a enxames cada vez maiores no fundo do mar. As armas atiram sozinhas e cada nível deixa você escolher uma melhoria.",
-    "synthwave-tennis": "Tênis arcade rápido, sozinho ou com um amigo. Corra para onde a bola vai cair, segure W para topspin, S para slice e Q para o lob.",
+    "synthwave-tennis": "Tênis arcade rápido, sozinho ou com um amigo. Corra para onde a bola vai cair, segure W para topspin, S para slice e Q para o lob. Em dupla, a segunda pessoa usa as setas. Corra para a esquerda ou a direita ao bater e a bola vai para esse lado.",
     "cyber-drifter-2099": "Dispute cinco voltas com os rivais em seis pistas no litoral. Dica: passe pelas placas de impulso e faça drifts abertos sem tocar no cascalho.",
     "quantum-pinball": "Lance a bola e mantenha-a em jogo nos bumpers. Empurre com cuidado: empurrões demais travam a mesa.",
     "stickman-rope": "Balance entre arcos do cânion e dê piruetas no ar. Passe por anéis de vento seguidos para ganhar velocidade e desbloqueie capas.",

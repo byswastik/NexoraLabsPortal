@@ -1184,7 +1184,7 @@ export default {
     "cyber-rogue": "Altıgen zindanın on katını inerek boss'a ulaş. İpucu: Canavarları lavlara it.",
     "glitch-dungeon": "Hilelerle dolu 25 odada çıkışa sağ ulaş. Çöken köprülere, ters dönen yerçekimine ve hareket eden kapılara dikkat et. Oyunun kaydedilir. Bir odada takıldın mı? Sekiz düşüşten sonra beş ek ölüm karşılığında geçebilirsin.",
     "grid-overload": "Deniz altında büyüyen sürülere karşı hayatta kal. Silahlar kendi ateş eder, her seviyede yeni bir geliştirme seçersin.",
-    "synthwave-tennis": "Tek başına ya da arkadaşınla hızlı arcade tenisi. Topun düşeceği yere koş, topspin için W, slice için S, aşırtma için Q tuşunu basılı tut.",
+    "synthwave-tennis": "Tek başına ya da arkadaşınla hızlı arcade tenisi. Topun düşeceği yere koş, topspin için W, slice için S, aşırtma için Q tuşunu basılı tut. İki kişilik oyunda ikinci oyuncu ok tuşlarını kullanır. Vururken sağa ya da sola koşarsan top o yöne gider.",
     "cyber-drifter-2099": "Altı sahil pistinde beş tur boyunca rakiplerinle yarış. İpucu: hız şeritlerinden geç ve çakıla değmeden geniş drift yap.",
     "quantum-pinball": "Topu fırlat ve tamponlarla oyunda tut. Masayı nazikçe it: fazla itersen masa kilitlenir.",
     "stickman-rope": "Kanyon kemerleri arasında sallan ve havada takla at. Hız için art arda rüzgâr halkalarından geç ve pelerinlerin kilidini aç.",

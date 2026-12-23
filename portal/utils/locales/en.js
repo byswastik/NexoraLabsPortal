@@ -1190,7 +1190,7 @@ export default {
     "cyber-rogue": "Fight down ten floors of hex dungeon to the boss. Tip: knock monsters into lava.",
     "glitch-dungeon": "Reach the exit alive through 25 trick rooms. Watch for crumbling bridges, flipping gravity and doors that move. Your run is saved. Stuck in a room? After eight falls you can skip it for five extra deaths.",
     "grid-overload": "Survive growing swarms under the sea. Weapons fire by themselves, and each level up lets you pick a new upgrade.",
-    "synthwave-tennis": "Play quick arcade tennis on your own or with a friend. Run to where the ball will land, hold W for topspin, S for slice and Q for a lob.",
+    "synthwave-tennis": "Play quick arcade tennis on your own or with a friend. Run to where the ball will land, hold W for topspin, S for slice and Q for a lob. With two players, the second one uses the arrows. Run left or right as you hit to send the ball that way.",
     "cyber-drifter-2099": "Race rivals for five laps around six coastal tracks. Tip: hit the boost pads and keep drifts wide without touching the gravel.",
     "quantum-pinball": "Launch the ball and keep it in play off the bumpers. Nudge gently: too many nudges tilt the table.",
     "stickman-rope": "Swing across canyon arches and flip through the air. Fly through wind rings in a row for extra speed, and unlock new cloaks.",

@@ -1186,7 +1186,7 @@ export default {
     "cyber-rogue": "Descends dix étages d'un donjon hexagonal jusqu'au boss. Astuce : pousse les monstres dans la lave.",
     "glitch-dungeon": "Atteins la sortie en vie dans 25 salles piégées. Attention aux ponts qui s'écroulent, à la gravité qui s'inverse et aux portes qui bougent. Ta partie est sauvegardée. Bloqué dans une salle ? Après huit chutes, tu peux la passer contre cinq morts de plus.",
     "grid-overload": "Survis à des essaims toujours plus grands sous la mer. Les armes tirent seules et chaque niveau te laisse choisir une amélioration.",
-    "synthwave-tennis": "Du tennis arcade rapide, seul ou avec un ami. Cours là où la balle va tomber, maintiens W pour le lift, S pour le slice et Q pour le lob.",
+    "synthwave-tennis": "Du tennis arcade rapide, seul ou avec un ami. Cours là où la balle va tomber, maintiens W pour le lift, S pour le slice et Q pour le lob. À deux, la deuxième personne joue avec les flèches. Cours à gauche ou à droite au moment de frapper pour envoyer la balle de ce côté.",
     "cyber-drifter-2099": "Affronte tes rivaux sur cinq tours et six circuits en bord de mer. Astuce : passe sur les plaques de turbo et dérape large sans toucher le gravier.",
     "quantum-pinball": "Lance la bille et garde-la en jeu grâce aux bumpers. Secoue doucement : trop de secousses bloquent la table.",
     "stickman-rope": "Balance-toi entre les arches du canyon et fais des saltos. Traverse plusieurs anneaux de vent d'affilée pour accélérer et débloque des capes.",

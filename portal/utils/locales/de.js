@@ -1186,7 +1186,7 @@ export default {
     "cyber-rogue": "Kämpfe dich zehn Ebenen eines Hex-Dungeons hinab bis zum Boss. Tipp: Stoße Monster in die Lava.",
     "glitch-dungeon": "Erreiche in 25 Räumen voller Tricks lebend den Ausgang. Achte auf bröckelnde Brücken, kippende Schwerkraft und wandernde Türen. Dein Lauf wird gespeichert. Hängst du fest? Nach acht Stürzen kannst du den Raum für fünf Tode extra überspringen.",
     "grid-overload": "Überlebe immer größere Schwärme in der Tiefsee. Die Waffen feuern selbst, und jedes Level-up bringt ein neues Upgrade.",
-    "synthwave-tennis": "Schnelles Arcade-Tennis allein oder zu zweit. Lauf dorthin, wo der Ball landet, halte W für Topspin, S für Slice und Q für einen Lob.",
+    "synthwave-tennis": "Schnelles Arcade-Tennis allein oder zu zweit. Lauf dorthin, wo der Ball landet, halte W für Topspin, S für Slice und Q für einen Lob. Zu zweit spielt die zweite Person mit den Pfeiltasten. Lauf beim Schlag nach links oder rechts, dann fliegt der Ball dorthin.",
     "cyber-drifter-2099": "Fahre fünf Runden gegen Rivalen auf sechs Küstenstrecken. Tipp: Nimm die Boost-Felder mit und drifte weit, ohne den Kies zu berühren.",
     "quantum-pinball": "Schieße die Kugel ab und halte sie an den Bumpern im Spiel. Stoße sanft an: zu oft, und der Tisch sperrt.",
     "stickman-rope": "Schwinge über Canyonbögen und schlage Saltos in der Luft. Fliege durch mehrere Windringe hintereinander für mehr Tempo und schalte Umhänge frei.",

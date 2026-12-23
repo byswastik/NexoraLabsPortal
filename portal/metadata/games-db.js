@@ -688,7 +688,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "NexoraPlay",
     "description": "Arcade tennis on hard, clay or grass. Win a five-round tour against sharper and sharper rivals, or play a friend on the same keyboard.",
-    "howToPlay": "Get to the ball and your player swings by itself, so timing is about where you stand. Run with A and D, the mouse or your finger, hold W for topspin or S for slice, and hold Q to lob. With two players, the second one runs with the left and right arrows and adds spin with up and down.",
+    "howToPlay": "Get to the ball and your player swings by itself, so timing is about where you stand. Run with A and D, the mouse or your finger, hold W for topspin or S for slice, and hold Q to lob. With two players, the second one runs with the left and right arrows and adds spin with up and down. Between two people, run left or right as you hit and the ball goes that way.",
     "thumbnail": "/thumbs/synthwave-tennis.webp",
     "screenshots": [
       "/thumbs/synthwave-tennis.webp"

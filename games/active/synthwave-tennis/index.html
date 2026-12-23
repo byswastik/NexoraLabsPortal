@@ -1315,7 +1315,7 @@ function aimShot(hitter, pace, depth, sideX, netExtra = 0) {
   const recvZ = hitter === player1 ? player2.z : player1.z;
   const landZ = NET_Z + dir * depth;
   const g = GRAVITY + ball.spin * 320;
-  const vz = Math.max(300, Math.min(MAX_BALL_VZ, pace));
+  const vz = Math.max(300, Math.min(MAX_BALL_VZ * versusPace(), pace));
   const t = Math.max(0.35, Math.abs(landZ - ball.z) / vz);
   let vy = (g * t * t / 2 - ball.y) / t;
   const tNet = Math.abs(NET_Z - ball.z) / vz;
@@ -1328,6 +1328,16 @@ function aimShot(hitter, pace, depth, sideX, netExtra = 0) {
   ball.vy = vy;
   ball.vx = Math.max(-MAX_BALL_VX, Math.min(MAX_BALL_VX, (sideX - ball.x) / tRecv));
 }
+// Two players: whoever is on the move sends the ball that way, and a long rally gets quicker, so
+// a point is won by placing the ball instead of by waiting for a slip
+const VS_AIM = 250, VS_SPEED = 0.72; // legs a little slower than against the computer, so corners count
+function versusAim(pl, left, right) {
+  if (gameMode !== '2p') return 0;
+  if (keys[left] !== keys[right]) return keys[left] ? -VS_AIM : keys[right] ? VS_AIM : 0;
+  return pl.goalX === null ? 0 : Math.max(-1, Math.min(1, (pl.goalX - pl.x) / 60)) * VS_AIM;
+}
+function versusLegs() { return gameMode === '2p' ? VS_SPEED : 1; }
+function versusPace() { return gameMode === '2p' ? 1 + Math.min(1, rallyCount * 0.05) : 1; }
 const MAX_PARTICLES = 420;
 
 let trails = [];
@@ -1666,7 +1676,8 @@ function awardPoint(p1Won, reason) {
   if ((p1Score >= 7 || p2Score >= 7) && Math.abs(p1Score - p2Score) >= 2) {
     triggerMatchOver(p1Score > p2Score);
   } else {
-    nextServeTowardsP2 = !p1Won;
+    // Two people take turns to serve; against the computer the loser of the point serves
+    nextServeTowardsP2 = gameMode === '2p' ? (p1Score + p2Score) % 2 === 0 : !p1Won;
     serveDelayTimer = 1.15;
     updateScoreboard();
   }
@@ -1895,11 +1906,9 @@ function resolveCourtSide(clientX, clientY) {
   if (gameMode !== '2p') return 'p1';
   const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width, height };
   const relY = clientY - (rect.top || 0);
-  const relX = clientX - (rect.left || 0);
   const h = rect.height || height || 1;
-  const w = rect.width || width || 1;
-  // In 2P mode: top half (or upper-right court zone) belongs to P2 (Far), bottom half belongs to P1 (Near)
-  if (relY < h * 0.48 || (relY < h * 0.62 && relX > w * 0.55)) return 'p2';
+  // Two players: the top half moves the far one, the bottom half the near one
+  if (relY < h * 0.5) return 'p2';
   return 'p1';
 }
 
@@ -2074,8 +2083,8 @@ function updatePlayers(dt, attract) {
     const right = keys['KeyD'] || (solo && keys['ArrowRight']);
     const before = player1.x;
     if (left || right) player1.goalX = null;
-    if (left) player1.x -= player1.speed * dt;
-    if (right) player1.x += player1.speed * dt;
+    if (left) player1.x -= player1.speed * dt * versusLegs();
+    if (right) player1.x += player1.speed * dt * versusLegs();
     runToGoal(player1, dt);
     hint.moved += Math.abs(player1.x - before);
 
@@ -2093,8 +2102,8 @@ function updatePlayers(dt, attract) {
 
   // 2. Player 2 Movement (Human-curve AI or Local Player 2)
   if (gameMode === '2p' && !attract) {
-    if (keys['ArrowLeft']) player2.x -= player2.speed * dt;
-    if (keys['ArrowRight']) player2.x += player2.speed * dt;
+    if (keys['ArrowLeft']) player2.x -= player2.speed * dt * versusLegs();
+    if (keys['ArrowRight']) player2.x += player2.speed * dt * versusLegs();
     if (keys['ArrowLeft'] || keys['ArrowRight']) player2.goalX = null;
     runToGoal(player2, dt);
     player2.x = Math.max(-TRAMLINE_X - 40, Math.min(TRAMLINE_X + 40, player2.x));
@@ -2286,7 +2295,7 @@ function updatePhysics(dt) {
       player1.hitFlash = 1;
       lastPointWinner = 'p1';
       aiAimOffset = (cosmeticRand() - 0.5) * 85;
-      const isSmash = ball.isSmashEligible;
+      const isSmash = ball.isSmashEligible && (gameMode !== '2p' || attract);
       const timingAngle = Math.max(-1.2, Math.min(1.2, (ball.z - player1.z) / 52));
       const cp = project(ball.x, ball.y, ball.z);
       if (isSmash) {
@@ -2310,11 +2319,13 @@ function updatePhysics(dt) {
       } else {
         // Where on the racket and how early decide the angle; topspin drives deeper, slice floats short
         ball.spin = player1.spin;
-        const pace = Math.max(RALLY_PACE, Math.abs(ball.vz) * 1.04 * (0.95 + surf.pace * 0.05)) * (player1.spin > 0 ? 1.06 : 1);
-        const side = Math.max(-TRAMLINE_X - 30, Math.min(TRAMLINE_X + 30, dx * 2.6 + timingAngle * 110));
+        const pace = Math.max(RALLY_PACE, Math.abs(ball.vz) * 1.04 * (0.95 + surf.pace * 0.05)) * (player1.spin > 0 ? 1.06 : 1) * (attract ? 1 : versusPace());
+        // Between two people both rackets follow the same simple rule: where you hit it and which way you run
+        const versus = gameMode === '2p' && !attract;
+        const side = Math.max(-TRAMLINE_X - 30, Math.min(TRAMLINE_X + 30, versus ? dx * 2 + versusAim(player1, 'KeyA', 'KeyD') : dx * 2.6 + timingAngle * 110));
         // Reaching for it on the racket's edge gives a weak, short ball, and sometimes a miss
         const stretch = Math.abs(dx) / (player1.width / 2 + ball.radius);
-        const strain = Math.max(0, stretch - 0.64) / 0.36 + Math.max(0, Math.abs(timingAngle) - 1) * 2;
+        const strain = versus ? 0 : Math.max(0, stretch - 0.64) / 0.36 + Math.max(0, Math.abs(timingAngle) - 1) * 2;
         ball.weak = strain > 0;
         if (isLob) aimShot(player1, pace * 0.62, 880, side, 260);
         else if (strain > 0 && cosmeticRand() < strain * 0.4) {
@@ -2353,7 +2364,7 @@ function updatePhysics(dt) {
   }
 
   // Player 2 Return (Far Court: $Z \approx player2.z$, $0 \le ball.y \le 240$)
-  if (ball.vz > 0 && ball.z >= player2.z - 44 && ball.z <= player2.z + 64 && ball.y <= 240) {
+  if (ball.vz > 0 && ball.z >= player2.z - 44 && ball.z <= player2.z + 64 && ball.y <= 255) {
     const dx = ball.x - player2.x;
     if (Math.abs(dx) <= player2.width / 2 + ball.radius) {
       player2.swingTimer = 0.24;
@@ -2364,7 +2375,7 @@ function updatePhysics(dt) {
       ball.spin = player2.spin;
       const pace = Math.max(RALLY_PACE, Math.abs(ball.vz) * 1.04) * (player2.spin > 0 ? 1.05 : 1);
       if (gameMode === '2p' && !attract) {
-        aimShot(player2, pace, 700 + player2.spin * 110, Math.max(-TRAMLINE_X - 30, Math.min(TRAMLINE_X + 30, -dx * 2.6)));
+        aimShot(player2, pace * versusPace(), 700 + player2.spin * 110, Math.max(-TRAMLINE_X - 30, Math.min(TRAMLINE_X + 30, dx * 2 + versusAim(player2, 'ArrowLeft', 'ArrowRight'))));
       } else {
         aiShot(pace, Math.abs(ball.vz), Math.abs(ball.x));
       }
