@@ -719,7 +719,17 @@ export default {
     "allow_title": "Dejar que otros lo remezclen",
     "allow_sub": "Podrán tomar el código del juego, cambiarlo con su IA y publicar su propia versión, que nombrará la tuya.",
     "filter": "Se puede remezclar",
-    "filter_empty": "Aún no hay juegos para remezclar aquí"
+    "filter_empty": "Aún no hay juegos para remezclar aquí",
+    "starters_title": "Empieza con un juego que ya funciona",
+    "starters_body": "Juega uno, di qué quieres cambiar y cualquier IA lo convierte en el tuyo. Sin programar.",
+    "starter_body": "Un juego pequeño de NexoraPlay para empezar. Cámbialo con cualquier IA y publica el resultado como tuyo.",
+    "kind_one": "Un solo botón",
+    "kind_run": "Correr y saltar",
+    "kind_ball": "Bola y paleta",
+    "kind_cards": "Cartas de memoria",
+    "own_btn": "Cambiar con IA",
+    "own_title": "Cambiar {title}",
+    "own_lede": "Lo que vuelva será un borrador aparte. Este se queda como está."
   },
   "phone": {
     "title": "Juega en tu móvil",

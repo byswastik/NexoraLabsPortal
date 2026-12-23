@@ -719,7 +719,17 @@ export default {
     "allow_title": "Deixar outras pessoas remixarem",
     "allow_sub": "Elas podem pegar o código do jogo, mudar com a IA delas e publicar a própria versão, que cita a sua.",
     "filter": "Dá para remixar",
-    "filter_empty": "Ainda não há jogos para remixar aqui"
+    "filter_empty": "Ainda não há jogos para remixar aqui",
+    "starters_title": "Comece com um jogo que já funciona",
+    "starters_body": "Jogue um, diga o que deve mudar e qualquer IA transforma no seu. Sem programar.",
+    "starter_body": "Um jogo pequeno do NexoraPlay para começar. Mude com qualquer IA e publique o resultado como seu.",
+    "kind_one": "Um botão só",
+    "kind_run": "Correr e pular",
+    "kind_ball": "Bola e raquete",
+    "kind_cards": "Jogo da memória",
+    "own_btn": "Mudar com IA",
+    "own_title": "Mudar {title}",
+    "own_lede": "O que voltar vira um rascunho à parte. Este fica como está."
   },
   "phone": {
     "title": "Jogue no celular",

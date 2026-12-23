@@ -719,7 +719,17 @@ export default {
     "allow_title": "Autoriser les remix",
     "allow_sub": "Les autres peuvent prendre le code du jeu, le modifier avec leur IA et publier leur propre version, qui cite la tienne.",
     "filter": "À remixer",
-    "filter_empty": "Pas encore de jeu à remixer ici"
+    "filter_empty": "Pas encore de jeu à remixer ici",
+    "starters_title": "Pars d’un jeu qui marche",
+    "starters_body": "Joues-en un, dis ce qui doit changer, et n’importe quelle IA en fait le tien. Sans coder.",
+    "starter_body": "Un petit jeu de NexoraPlay pour commencer. Modifie-le avec une IA et publie le résultat comme ton propre jeu.",
+    "kind_one": "Un seul bouton",
+    "kind_run": "Course et sauts",
+    "kind_ball": "Balle et raquette",
+    "kind_cards": "Cartes mémoire",
+    "own_btn": "Modifier avec l’IA",
+    "own_title": "Modifier {title}",
+    "own_lede": "Le résultat devient un nouveau brouillon. Celui-ci reste tel quel."
   },
   "phone": {
     "title": "Joue sur ton téléphone",

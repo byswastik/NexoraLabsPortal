@@ -17,6 +17,7 @@ import { GAME_TOOLS, listGames } from './gamesApi.js';
 import { readPlayedGames, clearPlayedGames } from './playedGames.js';
 import { renderCreatorGameCard } from './creatorCards.js';
 import { renderCreatorResumeTile } from '../components/ResumeTile.js';
+import { renderStarters } from './starters.js';
 import { i18n } from '../utils/i18n.js';
 
 const TOOL_NAMES = GAME_TOOLS.filter(t => t.id !== 'other').map(t => t.label);
@@ -52,6 +53,8 @@ export function renderHomeHero() {
       </form>
 
       <p class="byog-hero-status" id="byog-hero-status" role="status" aria-live="polite"></p>
+
+      ${renderStarters()}
     </section>
   `;
 }

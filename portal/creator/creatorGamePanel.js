@@ -44,7 +44,7 @@ export function buildChallengeUrl(origin, gameId, score, name) {
   return url.toString();
 }
 
-export function renderCreatorPanel(game, { challenge = null } = {}) {
+export function renderCreatorPanel(game, { challenge = null, isOwner = false } = {}) {
   const published = game.createdAt ? new Date(game.createdAt) : null;
   const dateText = published ? published.toLocaleDateString(i18n.currentLocale || undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
   return `
@@ -69,7 +69,7 @@ export function renderCreatorPanel(game, { challenge = null } = {}) {
           ` : ''}
           ${game.description ? `<p class="creator-panel-desc" dir="auto">${escapeHtml(game.description)}</p>` : ''}
           ${game.prompt ? renderPromptBlock(game) : ''}
-          ${game.remixable ? `
+          ${game.remixable && !isOwner ? `
             <div class="creator-remix">
               <strong class="creator-remix-title">${escapeHtml(i18n.t('remix.make_title'))}</strong>
               <p class="creator-remix-body">${escapeHtml(i18n.t('remix.make_body', { name: game.author }))}</p>

@@ -717,7 +717,17 @@ export default {
     "allow_title": "Başkaları remiksleyebilsin",
     "allow_sub": "Oyunun kodunu alıp kendi yapay zekâ araçlarıyla değiştirebilir ve seninkini belirten kendi sürümlerini yayınlayabilirler.",
     "filter": "Remikslenebilir",
-    "filter_empty": "Burada henüz remikslenecek oyun yok"
+    "filter_empty": "Burada henüz remikslenecek oyun yok",
+    "starters_title": "Çalışan bir oyunla başla",
+    "starters_body": "Birini oyna, neyin değişeceğini söyle, yapay zekâ aracın onu senin oyununa çevirsin. Kod yazmadan.",
+    "starter_body": "NexoraPlay’den başlangıç için küçük bir oyun. Bir yapay zekâ aracıyla değiştir ve çıkanı kendi oyunun olarak yayınla.",
+    "kind_one": "Tek tuş",
+    "kind_run": "Koş ve zıpla",
+    "kind_ball": "Top ve raket",
+    "kind_cards": "Hafıza kartları",
+    "own_btn": "Yapay zekâyla değiştir",
+    "own_title": "{title} oyununu değiştir",
+    "own_lede": "Gelen sonuç ayrı bir taslak olur. Bu taslak olduğu gibi kalır."
   },
   "phone": {
     "title": "Telefonunda oyna",

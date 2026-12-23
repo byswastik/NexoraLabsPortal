@@ -723,7 +723,17 @@ export default {
     "allow_title": "Let others remix it",
     "allow_sub": "They can take the game's code, change it with their AI tool and publish their own version, which names yours.",
     "filter": "Can be remixed",
-    "filter_empty": "No games to remix here yet"
+    "filter_empty": "No games to remix here yet",
+    "starters_title": "Start with a game that works",
+    "starters_body": "Play one, say what should change, and any AI tool turns it into yours. No coding needed.",
+    "starter_body": "A small game by NexoraPlay to begin from. Change it with any AI tool and publish what comes out as your own.",
+    "kind_one": "One button",
+    "kind_run": "Jump and run",
+    "kind_ball": "Ball and paddle",
+    "kind_cards": "Memory cards",
+    "own_btn": "Change with AI",
+    "own_title": "Change {title}",
+    "own_lede": "What comes back is a draft of its own. This one stays as it is."
   },
   "phone": {
     "title": "Play on your phone",

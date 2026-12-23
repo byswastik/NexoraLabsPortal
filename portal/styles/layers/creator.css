@@ -6,7 +6,8 @@
     grid-template-areas:
       "copy drop"
       "paste paste"
-      "status status";
+      "status status"
+      "starters starters";
     gap: 0 28px;
     align-items: center;
     padding: 26px 28px;
@@ -164,6 +165,72 @@
     margin-top: 12px;
   }
 
+  /* Finished little games to begin from */
+  .starters {
+    grid-area: starters;
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: var(--border-subtle);
+  }
+
+  .starters-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text-high);
+  }
+
+  .starters-body {
+    margin: 4px 0 14px;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+
+  .starters-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .starter-card {
+    display: grid;
+    gap: 2px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .starter-card img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    margin-bottom: 8px;
+    border-radius: var(--radius-md);
+    object-fit: cover;
+    transition: transform 160ms ease;
+  }
+
+  .starter-card:hover img {
+    transform: translateY(-3px);
+  }
+
+  .starter-card:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 4px;
+    border-radius: var(--radius-md);
+  }
+
+  .starter-name {
+    font-weight: 700;
+    color: var(--text-high);
+  }
+
+  .starter-kind {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+  }
+
   .byog-hero-status[data-kind="error"] {
     color: var(--bad-ink);
   }
@@ -175,9 +242,14 @@
         "copy"
         "drop"
         "paste"
-        "status";
+        "status"
+        "starters";
       padding: 20px 16px;
       margin-top: 26px;
+    }
+
+    .starters-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .byog-hero-drop {
@@ -1156,6 +1228,12 @@
     gap: 14px;
     margin-top: 16px;
     padding: 18px 22px;
+  }
+
+  .creator-nudge-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
   }
 
   /* The game stopped: first thing under it, and not to be taken for the panel about publishing */

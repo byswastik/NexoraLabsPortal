@@ -21,6 +21,8 @@ import { fingerFor, fitFor, growFor, keysInGame, paceFor, readsTouch, shareOf } 
 import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
+import { STARTERS, starterFor } from '../portal/creator/starters.js';
+import { remixRequest } from '../portal/creator/RemixSheet.js';
 import { qrMatrix } from '../portal/utils/qr.js';
 import { GAME_MODULES, moduleForUrl } from '../shared/game-modules.js';
 
@@ -700,6 +702,27 @@ await check('a file started as a thread comes along inside the game', async () =
   ]);
   assert.equal(vite.html.match(/new Worker\(URL\.createObjectURL/g).length, 2);
   assert.ok(!/MessageEvent<number>|new URL\(/.test(vite.html) && vite.html.includes('n + 41'));
+});
+
+await check('the four starters are whole games that fit into a chat and pass the check', async () => {
+  assert.equal(STARTERS.length, 4);
+  for (const { id, title } of STARTERS) {
+    const html = fs.readFileSync(path.join(root, `public/starters/${id}.txt`), 'utf8');
+    const checked = validateCartridgeHtml(html);
+    assert.ok(checked.valid, `${id}: ${checked.error}`);
+    assert.ok(html.includes(`<title>${title}</title>`) && /reportScore\(/.test(html) && html.includes('const SETTINGS = {'), id);
+    assert.ok(!/https?:\/\//.test(html), `${id} asks for something from outside`);
+    assert.ok(remixRequest({ title, author: 'NexoraPlay', wish: 'x'.repeat(1000), html }).length < 14_000, `${id} is long for a chat`);
+    assert.ok(fs.statSync(path.join(root, `public/starters/${id}.webp`)).size < 15_000, `${id} has a heavy picture`);
+    assert.equal(starterFor(`starter-${id}`).title, title);
+  }
+  assert.equal(starterFor('starter-none'), null);
+  assert.equal(starterFor('cart-cave-bat-1'), null);
+});
+
+await check('a change to my own draft keeps its name and names nobody', () => {
+  const mine = remixRequest({ title: 'My Game', author: 'Local Creator', wish: 'Faster', html: '<p>', own: true });
+  assert.ok(!mine.includes('Local Creator') && !mine.includes('new name') && mine.includes('"My Game"'));
 });
 
 await check('the code for the phone is still the one a reader read right', () => {

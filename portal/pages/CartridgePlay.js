@@ -49,6 +49,7 @@ import { StorageVault } from '../utils/storageEngine.js';
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
 import { getGame, getGameHtml, getCreator, countPlay, likeGame, listGames, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
 import { renderCreatorGrid } from '../creator/creatorCards.js';
+import { starterFor, loadStarter } from '../creator/starters.js';
 import { jamById } from '../../shared/jams.js';
 import { jt, themeTitle } from '../creator/jamText.js';
 import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported } from '../creator/creatorIdentity.js';
@@ -146,6 +147,7 @@ export class CartridgePlayView {
 
   async _resolveCartridge() {
     this.creatorGame = null;
+    this.starter = null;
     const gameId = String(this.params.gameId || '').trim();
     if (gameId) {
       if (!/^[A-Za-z0-9_-]{10}$/.test(gameId)) return { error: cp('bad_link') };
@@ -174,6 +176,13 @@ export class CartridgePlayView {
         };
       }
       return { error: decoded.error ? friendlyError(decoded.error) : cp('share_broken') };
+    }
+
+    const starter = starterFor(id);
+    if (starter) {
+      this.starter = starter;
+      const cartridge = await loadStarter(starter).catch(() => null);
+      return cartridge ? { cartridge, savedLocally: false } : { error: cp('load_body') };
     }
 
     // 2. Local IndexedDB vault lookup
@@ -344,8 +353,8 @@ export class CartridgePlayView {
                   <span class="control-btn-count" id="cartridge-like-count">${Number(game.likes) > 0 ? escapeHtml(formatCount(game.likes)) : ''}</span>
                 </button>
               ` : ''}
-              ${game?.remixable ? `
-                <button type="button" id="cartridge-remix-btn" class="control-btn" data-remix>
+              ${game?.remixable || this.starter ? `
+                <button type="button" id="cartridge-remix-btn" class="control-btn${this.starter ? ' control-btn--primary' : ''}" data-remix>
                   ${ICONS.remix}<span>${escapeHtml(i18n.t('remix.btn'))}</span>
                 </button>
               ` : ''}
@@ -354,7 +363,7 @@ export class CartridgePlayView {
                   ${ICONS.star}<span class="sr-only">${escapeHtml(cp('keep'))}</span>
                 </button>
               ` : ''}
-              ${!this.isSavedLocally && !game ? `
+              ${!this.isSavedLocally && !game && !this.starter ? `
                 <button type="button" id="cartridge-save-btn" class="control-btn control-btn--primary">
                   ${escapeHtml(cp('save_here'))}
                 </button>
@@ -400,7 +409,7 @@ export class CartridgePlayView {
         </div>
 
         ${this._keysLine()}
-        ${game ? renderCreatorPanel(game, { challenge: this.challenge }) : ''}
+        ${game ? renderCreatorPanel(game, { challenge: this.challenge, isOwner }) : ''}
         ${!game || isOwner ? `
           <section class="glass-panel creator-publish-nudge creator-game-problem hidden" id="cartridge-problem" role="status">
             <div>
@@ -414,19 +423,33 @@ export class CartridgePlayView {
         <div class="player-ad-wrap">
           <div id="cartridge-sponsor-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" role="region" aria-label="${escapeAttribute(cp('sponsor'))}"></div>
         </div>` : ''}
+        ${this.starter ? `
+          <section class="glass-panel creator-publish-nudge">
+            <div>
+              <h2 class="player-section-subhead">${escapeHtml(i18n.t('remix.make_title'))}</h2>
+              <p class="player-sheet-body">${escapeHtml(i18n.t('remix.starter_body'))}</p>
+            </div>
+            <button type="button" class="btn-cyber" data-remix>${escapeHtml(i18n.t('remix.btn'))}</button>
+          </section>
+        ` : ''}
         ${canPublish ? `
           <section class="glass-panel creator-publish-nudge">
             <div>
               <h2 class="player-section-subhead">${escapeHtml(cp('nudge_title'))}</h2>
               <p class="player-sheet-body">${escapeHtml(cp('nudge_body'))}</p>
             </div>
-            <button type="button" class="btn-cyber" id="cartridge-publish-nudge-btn">${escapeHtml(cp('nudge_btn'))}</button>
+            <div class="creator-nudge-actions">
+              <button type="button" class="btn-cyber-outline" data-remix>${escapeHtml(i18n.t('remix.own_btn'))}</button>
+              <button type="button" class="btn-cyber" id="cartridge-publish-nudge-btn">${escapeHtml(cp('nudge_btn'))}</button>
+            </div>
           </section>
         ` : ''}
 
         ${game?.remixes?.length ? `
           <section class="glass-panel related-section-card" aria-labelledby="cartridge-remixes-heading">
-            <h2 class="player-section-heading" id="cartridge-remixes-heading">${escapeHtml(i18n.t('remix.list'))}</h2>
+            <div class="controls-card-header">
+              <h2 class="player-section-heading" id="cartridge-remixes-heading">${escapeHtml(i18n.t('remix.list'))}</h2>
+            </div>
             <div class="cartridge-more-grid" id="cartridge-remixes-grid">${renderCreatorGrid(game.remixes)}</div>
           </section>
         ` : ''}
@@ -646,6 +669,24 @@ export class CartridgePlayView {
     window.addEventListener('message', this._messageHandler);
 
     if (game) this._initCreatorGame(game);
+    document.querySelectorAll('[data-remix]').forEach((btn) => btn.addEventListener('click', async () => {
+      const { RemixSheet } = await import('../creator/RemixSheet.js');
+      new RemixSheet().open({
+        game: game || {
+          id: '',
+          title: this.cartridge.title,
+          author: this.cartridge.author,
+          own: !this.starter,
+          remixOf: this.cartridge.remixOf || null
+        },
+        html: this.cartridge.html,
+        onReady: (id) => {
+          const to = `/cartridge/${encodeURIComponent(id)}`;
+          if (this.router?.navigateTo) this.router.navigateTo(to);
+          else window.location.href = to;
+        }
+      });
+    }));
     this._initPublishButtons();
     document.getElementById('cartridge-problem-btn')?.addEventListener('click', async () => {
       const copied = await copyText(cp(`${this._outside || 'problem'}_prompt`, { error: this._problem || '' }));
@@ -688,6 +729,11 @@ export class CartridgePlayView {
           }
           const copied = await copyText(link);
           showToast(copied ? cp('link_copied') : link);
+          return;
+        }
+        if (this.starter) {
+          const link = `${window.location.origin}${window.location.pathname}`;
+          showToast(await copyText(link) ? cp('link_copied') : link);
           return;
         }
         const res = await buildCartridgeShareLink(this.cartridge, {
@@ -1036,18 +1082,6 @@ export class CartridgePlayView {
     if (!(getCreatorId() && getCreatorId() === game.creatorId)) rememberPlayedGame(game);
     mountSponsorSlot(document.getElementById('cartridge-sponsor-slot'), 'game-below');
     this._loadMoreFromMaker(game).then(skip => this._loadMoreFromTool(game, skip));
-    document.querySelectorAll('[data-remix]').forEach((btn) => btn.addEventListener('click', async () => {
-      const { RemixSheet } = await import('../creator/RemixSheet.js');
-      new RemixSheet().open({
-        game,
-        html: this.cartridge.html,
-        onReady: (id) => {
-          const to = `/cartridge/${encodeURIComponent(id)}`;
-          if (this.router?.navigateTo) this.router.navigateTo(to);
-          else window.location.href = to;
-        }
-      });
-    }));
     const promptCopy = document.getElementById('creator-prompt-copy');
     if (promptCopy && game.prompt) {
       promptCopy.addEventListener('click', async () => {

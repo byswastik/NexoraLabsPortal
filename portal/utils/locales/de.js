@@ -719,7 +719,17 @@ export default {
     "allow_title": "Andere dürfen es remixen",
     "allow_sub": "Sie können den Code des Spiels nehmen, ihn mit ihrem KI-Tool ändern und ihre eigene Version veröffentlichen, die deine nennt.",
     "filter": "Zum Remixen",
-    "filter_empty": "Hier gibt es noch keine Spiele zum Remixen"
+    "filter_empty": "Hier gibt es noch keine Spiele zum Remixen",
+    "starters_title": "Fang mit einem Spiel an, das läuft",
+    "starters_body": "Spiel eins, sag, was sich ändern soll, und jedes KI-Tool macht deins daraus. Ohne Programmieren.",
+    "starter_body": "Ein kleines Spiel von NexoraPlay zum Anfangen. Ändere es mit einem KI-Tool und veröffentliche das Ergebnis als dein eigenes.",
+    "kind_one": "Eine Taste",
+    "kind_run": "Laufen und springen",
+    "kind_ball": "Ball und Schläger",
+    "kind_cards": "Memo-Karten",
+    "own_btn": "Mit KI ändern",
+    "own_title": "{title} ändern",
+    "own_lede": "Was zurückkommt, wird ein eigener Entwurf. Dieser bleibt, wie er ist."
   },
   "phone": {
     "title": "Auf dem Handy spielen",

@@ -1457,6 +1457,44 @@ async function run() {
       return from;
     });
 
+    await step('A newcomer starts from a finished little game and changes it twice', async () => {
+      await p2.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await p2.locator('.starters').scrollIntoViewIfNeeded();
+      await p2.waitForTimeout(700);
+      expect((await p2.locator('.starter-card').count()) === 4, 'the home page does not show four starters');
+      await shot(p2, 'starters');
+      for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['cave-bat', 1]]) {
+        await p2.goto(`${ORIGIN}/cartridge/starter-${id}`, { waitUntil: 'domcontentloaded' });
+        await p2.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
+        await p2.waitForTimeout(1500);
+        const box = await p2.locator('#nexora-cartridge-frame').boundingBox();
+        if (press) await p2.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await p2.waitForTimeout(900);
+        await shot(p2, `starter-${id}`);
+        expect(!(await p2.locator('#cartridge-problem').isVisible()), `${id} stopped: ${await textOf(p2, '#cartridge-problem-text')}`);
+      }
+      const change = async (button, title) => {
+        await p2.locator(button).first().click();
+        await p2.waitForSelector('#remix-sheet #remix-wish', { timeout: 8000 });
+        const code = fs.readFileSync(path.resolve('public/starters/cave-bat.txt'), 'utf8')
+          .replace('<title>Cave Bat</title>', `<title>${title}</title>`).replace("name: 'Cave Bat'", `name: '${title}'`);
+        const from = p2.url();
+        await p2.fill('#remix-code', code);
+        await p2.click('#remix-back button[type="submit"]');
+        await p2.waitForURL((url) => String(url) !== from, { timeout: 15000 });
+        await p2.waitForFunction((t) => document.querySelector('.cartridge-player-wrapper')?.innerText.includes(t), title, { timeout: 15000 });
+      };
+      await change('#cartridge-remix-btn', 'Night Owl');
+      await p2.waitForTimeout(600);
+      await shot(p2, 'starter-draft');
+      await change('.creator-nudge-actions [data-remix]', 'Night Owl 2');
+      await p2.click('#cartridge-publish-nudge-btn');
+      await p2.waitForSelector('.creator-sheet', { timeout: 8000 });
+      expect(!(await p2.locator('.creator-sheet').innerText()).includes('Remix of'), 'a game made from a starter names a first game');
+      await p2.keyboard.press('Escape');
+      return 'Cave Bat, Night Owl, Night Owl 2';
+    });
+
     // ---------- Delete ----------
     await step('Creator deletes the Phaser game and its link stops working', async () => {
       await page.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });

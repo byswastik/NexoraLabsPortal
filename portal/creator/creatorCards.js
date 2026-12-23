@@ -53,17 +53,19 @@ export function renderCreatorGameCard(game, { showState = false, pickNote = fals
   ].filter(Boolean).join(' · ');
   // In the Picks view the card carries the line on why it was picked, not just the chip.
   const note = pickNote && game.pickedAt && game.pickNote ? String(game.pickNote) : '';
+  // What the maker shares with others: the whole game to change, or how it was made
+  const openTo = game.remixable ? i18n.t('remix.filter') : (game.hasPrompt ? i18n.t('creator.prompt_shared') : '');
   const pickAria = game.pickedAt ? `. ${i18n.t('creator.picked')}${note ? `: ${note}` : ''}` : '';
   return `
     <article class="ugc-card" data-game-id="${escapeAttribute(game.id)}">
-      <a class="ugc-card-link" href="/g/${encodeURIComponent(game.id)}" data-link aria-label="${escapeAttribute(i18n.t('creator.card_aria', { title: game.title, author: game.author, tool: toolLabel(game.tool) }) + pickAria + (game.hasPrompt ? `. ${i18n.t('creator.prompt_shared')}` : ''))}">
+      <a class="ugc-card-link" href="/g/${encodeURIComponent(game.id)}" data-link aria-label="${escapeAttribute(i18n.t('creator.card_aria', { title: game.title, author: game.author, tool: toolLabel(game.tool) }) + pickAria + (openTo ? `. ${openTo}` : ''))}">
         <div class="ugc-cover${coverUrl ? ' ugc-cover--picture' : ''}" data-hue="${hue}" data-pattern="${pattern}" aria-hidden="true">
           ${coverUrl
             ? `<img class="ugc-cover-img" src="${escapeAttribute(coverUrl)}" alt="" loading="lazy" decoding="async" width="480" height="300">`
             : `<span class="ugc-cover-name">${escapeHtml(game.title)}</span>`}
           <span class="ugc-cover-tool">${escapeHtml(toolLabel(game.tool))}</span>
           ${game.hasScores ? `<span class="ugc-cover-board">${escapeHtml(i18n.t('creator.daily_board'))}</span>` : ''}
-          ${game.hasPrompt ? `<span class="ugc-cover-prompt">${escapeHtml(i18n.t('creator.prompt_shared'))}</span>` : ''}
+          ${openTo ? `<span class="ugc-cover-prompt">${escapeHtml(openTo)}</span>` : ''}
         </div>
         <div class="ugc-card-body">
           <h3 class="ugc-card-title"><bdi>${escapeHtml(game.title)}</bdi></h3>

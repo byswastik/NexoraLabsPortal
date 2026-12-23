@@ -1,7 +1,8 @@
 /**
  * "Remix this game": say what should change, take the request with the game's code to any AI tool,
  * bring its answer back here. What comes back is a private game of the player's own, which knows the
- * game it began from and names it when it is published. Only for games whose maker allows it.
+ * game it began from and names it when it is published. Only for games whose maker allows it, for our
+ * starters, and for the player's own drafts, where each change becomes the next draft.
  */
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
@@ -17,12 +18,12 @@ const rt = (key, params) => i18n.t(`remix.${key}`, params);
 export const PASTE_MAX = 60_000;
 
 /** The request for the AI tool. English like the starter prompt, with the player's wish as typed. */
-export function remixRequest({ title, author, wish, html = '', file = '' }) {
-  return `Here is a finished browser game called "${title}" by ${author}. Change it like this:
+export function remixRequest({ title, author, wish, html = '', file = '', own = false }) {
+  return `Here is a finished browser game called "${title}"${own ? '' : ` by ${author}`}. Change it like this:
 
 ${wish}
 
-Keep everything else as it is. The result must still be ONE self-contained file that runs without a network: no fetch, no pictures, fonts or sounds from other sites, and no libraries besides the ones it uses now. Keep its calls to window.NexoraCartridge?.reportScore(score), if it has any. Give it a new name in <title>. Answer with the complete changed file, not only the parts you changed.
+Keep everything else as it is. The result must still be ONE self-contained file that runs without a network: no fetch, no pictures, fonts or sounds from other sites, and no libraries besides the ones it uses now. Keep its calls to window.NexoraCartridge?.reportScore(score), if it has any.${own ? '' : ' Give it a new name in <title>.'} Answer with the complete changed file, not only the parts you changed.
 
 ${file ? `The game is in the file I attached: ${file}` : `The game:\n\n\`\`\`html\n${html}\n\`\`\``}
 `;
@@ -46,10 +47,10 @@ export class RemixSheet {
     el.innerHTML = `
       <div class="creator-sheet">
         <div class="creator-sheet-head">
-          <h2 id="remix-title">${escapeHtml(rt('title', { title: game.title }))}</h2>
+          <h2 id="remix-title">${escapeHtml(rt(game.own ? 'own_title' : 'title', { title: game.title }))}</h2>
           <button type="button" class="close-btn" data-remix-close aria-label="${escapeAttribute(i18n.t('common.close'))}">&times;</button>
         </div>
-        <p class="creator-sheet-lede">${escapeHtml(rt('lede'))}</p>
+        <p class="creator-sheet-lede">${escapeHtml(rt(game.own ? 'own_lede' : game.id ? 'lede' : 'starter_body'))}</p>
         <section class="remix-step">
           <label class="creator-field">
             <span class="creator-field-label"><span class="remix-number" aria-hidden="true">1</span>${escapeHtml(rt('wish'))}</span>
@@ -112,7 +113,7 @@ export class RemixSheet {
       }
       const long = this.html.length > PASTE_MAX;
       const file = long ? `${slug(this.game.title)}.html` : '';
-      const copied = await copyText(remixRequest({ title: this.game.title, author: this.game.author, wish: wish.value.trim(), html: this.html, file }));
+      const copied = await copyText(remixRequest({ title: this.game.title, author: this.game.author, wish: wish.value.trim(), html: this.html, file, own: this.game.own }));
       if (long) downloadText(file, this.html, 'text/html');
       this._status(copied ? rt(long ? 'copied_file' : 'copied') : i18n.t('cpub.prompt_copy_failed'), copied ? 'info' : 'error', '#remix-copied');
     });
@@ -133,7 +134,8 @@ export class RemixSheet {
     this._status(i18n.t('creator.checking'));
     try {
       const { takeGame } = await import('./takeGame.js');
-      const made = await takeGame(input, rt('name', { title: this.game.title }));
+      const { own, title } = this.game;
+      const made = await takeGame(input, own ? title : rt('name', { title }));
       if (!this.element) return;
       if (!made.ok) {
         this._status(made.message, 'error');
@@ -145,12 +147,13 @@ export class RemixSheet {
         return;
       }
       const saved = await saveCartridge({
-        title: made.title === this.game.title ? rt('name', { title: this.game.title }) : made.title,
+        title: made.title === title && !own ? rt('name', { title }) : made.title,
         author: 'Local Creator',
         html: made.html,
         tool: made.tool,
         source: 'remix',
-        remixOf: { id: this.game.id, title: this.game.title, author: this.game.author }
+        // One of our starters is nobody's game: what comes of it needs no mention
+        remixOf: own ? this.game.remixOf : this.game.id ? { id: this.game.id, title, author: this.game.author } : null
       });
       this.close();
       this.onReady(saved.id);
