@@ -205,6 +205,7 @@ async function pasteGame(page, html) {
   await page.click('#byog-hero-paste button[type="submit"]');
   await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
   await page.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
+  await page.waitForTimeout(500); // the page is still gliding in, and takes no press until it stands
 }
 
 async function uploadGame(page, file) {
@@ -212,6 +213,7 @@ async function uploadGame(page, file) {
   await page.setInputFiles('#byog-hero-file', path.join(fixtures, file));
   await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
   await page.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
+  await page.waitForTimeout(500); // the page is still gliding in, and takes no press until it stands
 }
 
 async function publish(page, { title, author, tool, description, listed, jam = false, prompt = '' }) {
@@ -1567,8 +1569,9 @@ setInterval(() => { document.getElementById('say').textContent = ctx ? ctx.state
 </script></body></html>`);
       const game = page.frameLocator('#nexora-cartridge-frame');
       const says = async (want, when) => {
-        await page.waitForTimeout(600);
-        const text = await game.locator('#say').innerText();
+        let text = '';
+        // A computer without a sound card, as the test ones are, takes its time to start the sound clock
+        for (let i = 0; i < 25 && text !== want; i += 1) { await page.waitForTimeout(300); text = await game.locator('#say').innerText(); }
         expect(text === want, `${when}: the game says "${text}", not "${want}"`);
       };
       await game.locator('#go').click();
