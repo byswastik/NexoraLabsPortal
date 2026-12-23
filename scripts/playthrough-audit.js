@@ -817,7 +817,7 @@ async function run() {
       });
       const p = await ctx.newPage();
       await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
-      await p.locator('#header-quests-badge').first().click();
+      await p.locator('#mobile-bottom-nav [data-action="daily"]').click();
       await p.click('.claim-btn[data-id="earn_star"]', { timeout: 6000 });
       await p.waitForSelector('#nexora-level-up-overlay.visible', { timeout: 6000 });
       await p.waitForTimeout(2600);
