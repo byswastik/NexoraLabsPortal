@@ -628,6 +628,7 @@ export default {
     "not_playable": "Aucun jeu là-dedans. Colle tout le code que ton IA t'a donné ou dépose son fichier.",
     "save_failed": "Ce navigateur n'a pas pu enregistrer le jeu. Réessaie ou utilise un autre navigateur.",
     "needs_library": "Ce jeu utilise {name}, qui ne fonctionne pas ici. Demande à ton IA : « Fais-le sans {name}. »",
+    "other_language": "C'est un jeu pour {name}, qu'un navigateur ne peut pas lancer. Demande à ton IA : « Fais ce jeu en un seul fichier HTML. »",
     "needs_file": "Il manque {name} au jeu. Dépose tous ses fichiers d'un coup, ou son .zip.",
     "code_broken": "Le code ne tient plus à la ligne {line}. Il a peut-être été coupé : redemande le fichier complet à ton IA.",
     "bad_zip": "Impossible d'ouvrir ce .zip. Décompresse-le et dépose les fichiers.",

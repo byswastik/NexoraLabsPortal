@@ -175,6 +175,12 @@ const kit=new Proxy(function(){},{get:(t,k)=>k==="prototype"||typeof k==="symbol
 const own={__esModule:true,default:kit};
 module.exports=new Proxy(own,{get:(t,k)=>k in t?t[k]:kit,has:()=>true});
 ` },
+  // Table lists and server parts a page shares with its maker's server: any word is allowed and leads
+  // nowhere, only a check of a value hands that value back.
+  'nexora/server': { code: `
+const any=()=>new Proxy(function(){},{get:(t,k)=>k==="then"||typeof k==="symbol"?undefined:k==="prototype"?t[k]:k==="parse"?(v)=>v:k==="safeParse"?(v)=>({success:true,data:v}):any(),apply:()=>any(),construct:()=>any()});
+const all=any();module.exports=new Proxy({__esModule:true,default:all},{get:(t,k)=>k in t?t[k]:all,has:()=>true});
+` },
   uuid: { code: `
 const v4=()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;return[...b].map((x,i)=>([4,6,8,10].includes(i)?"-":"")+x.toString(16).padStart(2,"0")).join("");};
 module.exports={v4,v1:v4,v7:v4};

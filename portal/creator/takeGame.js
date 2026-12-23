@@ -16,9 +16,9 @@ export function nameFromFile(name) {
   return NO_NAME.test(plain) ? '' : plain.replace(/[-_]+/g, ' ').trim();
 }
 
-const AI_SERVICE = /generativelanguage\.googleapis|api\.(?:openai|anthropic|groq|mistral|elevenlabs|replicate|x)\.(?:com|ai|io)|openrouter\.ai\/api|["']@google\/gen(?:ai|erative-ai)|This game has no AI service here/;
+const AI_SERVICE = /window\.claude\.complete|generativelanguage\.googleapis|api\.(?:openai|anthropic|groq|mistral|elevenlabs|replicate|x)\.(?:com|ai|io)|openrouter\.ai\/api|["']@google\/gen(?:ai|erative-ai)|This game has no AI service here/;
 const ONLINE_SAVES = /["']firebase\/(?:firestore|database)|own\/firebase-compat\.js/;
-const GAME_SERVER = /own\/online-play\.js|["'](?:socket\.io-client|peerjs)["']|\bnew WebSocket\(/;
+const GAME_SERVER = /own\/online-play\.js|["'](?:socket\.io-client|peerjs)["']|\bnew WebSocket\(|["'`]\/api\/\w/;
 const SECRET_KEY = /(["'`])(?:AIza[\w-]{35}|sk-(?:proj|ant|or|svcacct|admin)-[\w-]{20,}|sk-[A-Za-z0-9]{40,}|gsk_[A-Za-z0-9]{40,}|xai-[A-Za-z0-9]{60,}|hf_[A-Za-z0-9]{30,}|gh[pousr]_[A-Za-z0-9]{36,}|sk_live_[A-Za-z0-9]{20,})\1/g;
 
 function sentence(err) {

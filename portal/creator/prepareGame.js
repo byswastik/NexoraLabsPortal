@@ -28,6 +28,24 @@ const extension = (name) => (/\.([a-z0-9]+)$/i.exec(name)?.[1] || '').toLowerCas
 
 export const looksLikeHtml = (code) => /^\s*(?:<\?xml[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*<(?:!doctype\b|[a-z][a-z0-9-]*[\s/>])/i.test(code);
 
+/** Games for something other than a browser: the maker hears which, and what to ask for instead. */
+const OTHER_FILES = [[/\.(?:py|pyw|ipynb)$/i, 'Python'], [/\.(?:cs|unity|unitypackage)$/i, 'Unity'], [/\.(?:gd|tscn|godot)$/i, 'Godot'], [/\.(?:java|kt|jar)$/i, 'Java'], [/\.(?:lua|love)$/i, 'Lua'],
+  [/\.(?:cpp|cc|c|hpp)$/i, 'C++'], [/\.swift$/i, 'Swift'], [/\.rs$/i, 'Rust'], [/\.sb[23]?$/i, 'Scratch'], [/\.vue$/i, 'Vue'], [/\.svelte$/i, 'Svelte']];
+const OTHER_CODE = [
+  [/^(?:from [\w.]+ import [\w*(]|import \w+(?:, ?\w+)*[ \t]*(?:#.*)?$|def \w+\([^)]*\)[^{}\n]*:[ \t]*$)/m, 'Python'],
+  [/^\s*using (?:UnityEngine|System|Godot|Microsoft)\b[\w.]*;/m, 'C#'],
+  [/^extends \w+[ \t]*$[\s\S]*^func \w+\(/m, 'Godot'],
+  [/^\s*import java|^\s*public (?:final )?class \w+[^;\n]*\{[\s\S]*\bvoid \w+\(/m, 'Java'],
+  [/^\s*(?:local )?function [\w.:]+\([^)]*\)[ \t]*$[\s\S]*^\s*end[ \t]*$/m, 'Lua'],
+  [/^\s*#include\s*[<"]/m, 'C++'],
+  [/^import (?:SwiftUI|SpriteKit|UIKit|Foundation)\b/m, 'Swift'],
+  [/^\s*(?:pub )?fn \w+\([^)]*\)[^;\n]*\{[\s\S]*\blet mut\b/m, 'Rust'],
+  [/^\s*<(?:template|script setup)[\s>][\s\S]*<\/template>/, 'Vue'],
+  [/\son:\w+(?:\|\w+)*=\{|\{#(?:if|each|await)\s|=\s*\$state\(/, 'Svelte']
+];
+const otherCode = (code) => (/<!doctype|<html[\s>]/i.test(code) ? '' : OTHER_CODE.find(([re]) => re.test(code))?.[1] || '');
+const otherFile = (names) => OTHER_FILES.find(([re]) => names.some((n) => re.test(n)))?.[1] || '';
+
 /** The code blocks of a chat answer, each with its language and, when the answer gives one, a file name. */
 function codeBlocks(text) {
   const out = [];
@@ -46,6 +64,7 @@ function codeBlocks(text) {
 const LANG_EXT = { html: 'html', htm: 'html', xml: 'html', jsx: 'jsx', tsx: 'tsx', javascript: 'js', js: 'js', typescript: 'ts', ts: 'ts', css: 'css', react: 'jsx' };
 
 const kindOf = (block) => {
+  if (otherCode(block.code)) return '';
   if (looksLikeHtml(block.code)) return 'html';
   return LANG_EXT[block.lang] || extension(block.name) || (/^\s*(?:import|export|const|let|var|function|class|\/\/|\/\*|['"]use)/.test(block.code) ? 'js' : '');
 };
@@ -53,7 +72,9 @@ const kindOf = (block) => {
 /** Files out of a pasted text: usually one, several when the answer spells out several. */
 function filesFromText(text) {
   const clean = text.replace(/^\uFEFF/, '').trim();
-  if (looksLikeHtml(clean)) return [{ name: 'index.html', text: clean.replace(/(<\/html>)\s*(?:`{3}[\s\S]*)?$/i, '$1') }];
+  const notFor = otherCode(clean);
+  if (looksLikeHtml(clean) && !notFor) return [{ name: 'index.html', text: clean.replace(/(<\/html>)\s*(?:`{3}[\s\S]*)?$/i, '$1') }];
+  if (notFor && !/(?:`{3}|~{3})/.test(clean)) throw new GameProblem('other_language', { name: notFor });
   const blocks = /(?:`{3}|~{3})/.test(clean) ? codeBlocks(clean).map((b) => ({ ...b, ext: kindOf(b) })).filter((b) => b.ext) : [];
   if (blocks.length) {
     const pages = blocks.filter((b) => b.ext === 'html');
@@ -77,6 +98,7 @@ function filesFromText(text) {
     }
     return files;
   }
+  if (notFor) throw new GameProblem('other_language', { name: notFor });
   // Some chat tools copy an answer without the fences: the page then starts somewhere in the text.
   const at = clean.search(/<!doctype html|<html[\s>]/i);
   if (at > 0) {
@@ -90,7 +112,7 @@ function filesFromText(text) {
   return [{ name: `game.${typed ? 'tsx' : jsx ? 'jsx' : 'js'}`, text: clean }];
 }
 
-async function unzip(buffer) {
+async function unzip(buffer, seen = []) {
   const view = new DataView(buffer);
   const bytes = new Uint8Array(buffer);
   let end = buffer.byteLength - 22;
@@ -108,6 +130,7 @@ async function unzip(buffer) {
     const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
     const local = view.getUint32(at + 42, true);
     at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+    seen.push(name);
     if (name.endsWith('/') || IGNORED.test(name) || !wanted(name)) continue;
     total += size;
     if (total > MAX_TOTAL) throw new GameProblem('too_big');
@@ -166,14 +189,16 @@ async function lighter(blob, type) {
 export async function readFiles(list) {
   let raw = [];
   let total = 0;
+  const seen = [];
   for (const file of list) {
     const name = String(file.path || file.webkitRelativePath || file.name || '').replace(/^\/+/, '');
     total += file.size || 0;
+    seen.push(name);
     if (total > MAX_TOTAL) throw new GameProblem('too_big');
     if (/\.zip$/i.test(name) || /zip/.test(file.type || '')) {
       let inside;
       try {
-        inside = await unzip(await file.arrayBuffer());
+        inside = await unzip(await file.arrayBuffer(), seen);
       } catch (err) {
         throw err instanceof GameProblem ? err : new GameProblem('bad_zip');
       }
@@ -182,6 +207,8 @@ export async function readFiles(list) {
       raw.push({ name, blob: file });
     }
   }
+  const notFor = otherFile(seen);
+  if (notFor && !raw.some((f) => /\.(?:html?|jsx?|mjs|tsx?)$/i.test(f.name))) throw new GameProblem('other_language', { name: notFor });
   if (!raw.length) throw new GameProblem('not_playable');
   const source = raw.filter((f) => !BUILT.test(f.name));
   if (source.some((f) => CODE_FILE.test(f.name))) raw = source;

@@ -628,6 +628,7 @@ export default {
     "not_playable": "Darin steckt kein Spiel. Füge den ganzen Code deiner KI ein oder zieh die Datei herein.",
     "save_failed": "Dieser Browser konnte das Spiel nicht speichern. Versuch es noch einmal oder nutze einen anderen Browser.",
     "needs_library": "Dieses Spiel nutzt {name}, das hier nicht läuft. Sag deiner KI: „Mach es ohne {name}.“",
+    "other_language": "Das ist ein Spiel für {name}, das ein Browser nicht ausführen kann. Bitte dein KI-Tool: „Mach dieses Spiel als eine einzige HTML-Datei.“",
     "needs_file": "Dem Spiel fehlt {name}. Zieh alle Dateien auf einmal herein oder die .zip.",
     "code_broken": "Der Code geht in Zeile {line} nicht auf. Vielleicht wurde er abgeschnitten: Lass dir von deiner KI die ganze Datei noch einmal geben.",
     "bad_zip": "Diese .zip lässt sich nicht öffnen. Entpacke sie und zieh die Dateien herein.",

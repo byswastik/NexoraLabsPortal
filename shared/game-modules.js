@@ -6,7 +6,15 @@
  */
 import { THREE_ADDONS } from './three-addons.js';
 
+// Small things around a React project, packed by scripts/vendor-bundles.js, one file each
+const PACKED = `zod date-fns react-hook-form immer jotai valtio @emotion/react @emotion/styled styled-components @react-spring/web @react-spring/three @use-gesture/react react-dnd react-dnd-html5-backend
+  react-dnd-touch-backend @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities @dnd-kit/modifiers react-hot-toast react-toastify use-sound react-confetti react-use cmdk vaul embla-carousel-react input-otp
+  react-resizable-panels react-konva mitt eventemitter3 bezier-easing chroma-js tinycolor2 xstate @xstate/react axios react-day-picker maath/random maath/easing maath/misc @hookform/resolvers/zod wouter`.split(/\s+/);
+
 export const GAME_MODULES = {
+  ...Object.fromEntries(PACKED.map((name) => [name, { name, esm: `/vendor/esm/${name.replace(/^@/, '').replace(/\//g, '-')}.mjs` }])),
+  'jotai/utils': { name: 'jotai', same: 'jotai', needs: ['jotai'] },
+  'valtio/utils': { name: 'valtio', same: 'valtio', needs: ['valtio'] },
   three: { name: 'three.js', esm: '/vendor/three.module.min.js' },
   'three/addons/loaders/GLTFLoader.js': { name: 'three.js GLTFLoader', esm: '/vendor/GLTFLoader.js' },
   'three/addons/controls/OrbitControls.js': { name: 'three.js OrbitControls', esm: '/vendor/OrbitControls.js' },
@@ -35,6 +43,7 @@ export const GAME_MODULES = {
   'react-router-dom': { name: 'React Router', esm: '/vendor/esm/react-router-dom.mjs' },
   '@tanstack/react-query': { name: 'TanStack Query', esm: '/vendor/esm/react-query.mjs' },
   'radix-ui': { name: 'Radix', esm: '/vendor/esm/radix-ui.mjs' },
+  recharts: { name: 'Recharts', esm: '/vendor/esm/recharts.mjs' },
   sonner: { name: 'Sonner', esm: '/vendor/esm/sonner.mjs' },
   'next-themes': { name: 'next-themes', esm: '/vendor/esm/next-themes.mjs' },
   'react-router': { name: 'React Router', same: 'react-router-dom', needs: ['react-router-dom'] },

@@ -17,7 +17,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const from = path.resolve(process.argv[2] || '.');
 const esbuild = createRequire(path.join(from, 'package.json'))('esbuild');
 
-const OUTSIDE = ['react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
+const fileFor = (name) => name.replace(/^@/, '').replace(/\//g, '-');
+const OUTSIDE = ['@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
 
 // Drei fetches skies, clouds and fonts from other sites, which a game here may not. These do without:
 // the sky of an Environment is painted, and Text is drawn on a small canvas.
@@ -143,14 +144,34 @@ const BUNDLES = {
     export const createBrowserRouter = (routes) => createMemoryRouter(routes); export const createHashRouter = createBrowserRouter; export default {};`,
   'react-query': `export * from '@tanstack/react-query';`,
   'radix-ui': `export * from 'radix-ui';`,
+  recharts: `export * from 'recharts';`,
   sonner: `export * from 'sonner';`,
   'next-themes': `export * from 'next-themes';`
 };
 const JOBS = { postprocessing: ['postprocessing'], 'react-three-fiber': ['@react-three/fiber'] };
+// Small things around a React project, each as its own file. `+` when the package has a default export,
+// `=` when it has nothing else.
+for (const one of `zod+ date-fns react-hook-form immer @emotion/react @emotion/styled+ styled-components+ @react-spring/web @react-spring/three @use-gesture/react react-dnd react-dnd-html5-backend
+  react-dnd-touch-backend @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities @dnd-kit/modifiers react-hot-toast+ use-sound+ react-confetti= react-use cmdk vaul embla-carousel-react= input-otp
+  react-resizable-panels react-konva mitt= eventemitter3+ bezier-easing= chroma-js= tinycolor2= xstate @xstate/react axios+ react-day-picker maath/random maath/easing maath/misc @hookform/resolvers/zod`.split(/\s+/)) {
+  const name = one.replace(/[+=]$/, '');
+  BUNDLES[fileFor(name)] = `${one.endsWith('=') ? '' : `export * from '${name}';`}${/[+=]$/.test(one) ? `export { default } from '${name}';` : ''}`;
+  JOBS[fileFor(name)] = [name];
+}
+Object.assign(BUNDLES, {
+  jotai: `export * from 'jotai'; export * from 'jotai/utils'; export default {};`,
+  valtio: `export * from 'valtio'; export * from 'valtio/utils'; export default {};`,
+  'react-toastify': `export * from 'react-toastify'; import css from 'react-toastify/dist/ReactToastify.css'; const s = document.createElement('style'); s.textContent = css; document.head.append(s);`,
+  // As with React Router: a made game has no address of its own
+  wouter: `export * from 'wouter';`
+});
+
 
 const outside = (own) => ({
   name: 'outside',
   setup(build) {
+    build.onResolve({ filter: /use-browser-location(?:\.js)?$/ }, () => ({ path: 'address', namespace: 'address' }));
+    build.onLoad({ filter: /.*/, namespace: 'address' }, () => ({ resolveDir: from, contents: `import { memoryLocation } from 'wouter/memory-location'; const m = memoryLocation({ path: '/' }); export const useBrowserLocation = m.hook; export const navigate = m.navigate; export const useSearch = m.searchHook; export const usePathname = () => m.hook()[0]; export const useHistoryState = () => undefined; export const useLocationProperty = (f) => f();` }));
     const all = OUTSIDE.filter((n) => !own.includes(n));
     build.onResolve({ filter: /.*/ }, (a) => {
       if (a.pluginData === 'real') return { path: a.path, external: true };
@@ -165,7 +186,7 @@ const outside = (own) => ({
 
 await Promise.all(Object.entries(BUNDLES).map(async ([name, contents]) => {
   const built = await esbuild.build({
-    stdin: { contents, resolveDir: from, loader: 'jsx' }, bundle: true, format: 'esm', minify: true, target: 'es2020', jsx: 'automatic', legalComments: 'none',
+    stdin: { contents, resolveDir: from, loader: 'jsx' }, bundle: true, format: 'esm', minify: true, target: 'es2020', jsx: 'automatic', legalComments: 'none', loader: { '.css': 'text' },
     define: { 'process.env.NODE_ENV': '"production"' }, plugins: [outside(JOBS[name] || [])], logLevel: 'warning', metafile: true,
     outfile: path.join(root, 'public/vendor/esm', `${name}.mjs`)
   });

@@ -10,7 +10,7 @@ export const ICON_SHEET = '/vendor/fonts/icons.css';
 const GOOGLE_FONTS = /^(?:https?:)?\/\/fonts\.(?:googleapis|bunny)\.(?:com|net)\/css2?\?([^"'\s)]+)/i;
 const AWESOME = /font-?awesome|\/all(?:\.min)?\.css/i;
 /** Visitor counters and ad scripts: a game loses nothing without them. */
-const WATCHERS = /googletagmanager|google-analytics|googlesyndication|doubleclick|hotjar|clarity\.ms|plausible|posthog|sentry|cloudflareinsights|\/analytics|fundingchoices|connect\.facebook/i;
+const WATCHERS = /googletagmanager|google-analytics|googlesyndication|doubleclick|hotjar|clarity\.ms|plausible|posthog|sentry|cloudflareinsights|\/analytics|fundingchoices|connect\.facebook|gpteng|gptengineer|replit\.com\/public|vercel-(?:scripts|insights)|va\.vercel/i;
 
 const FIREBASE_PARTS = /\/firebasejs\/[0-9.]+\/firebase-(?!app\b)[a-z-]+\.js/i;
 

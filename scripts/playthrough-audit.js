@@ -62,7 +62,7 @@ async function step(name, fn) {
   const heard = noise.length;
   try {
     // A browser that never answers would eat the whole hour, and with it every later step's result
-    const limit = ENGINE === 'chromium' ? 10 : 3;
+    const limit = ENGINE === 'chromium' ? 10 : name.startsWith('Every game') ? 8 : 3;
     let bell;
     const note = await Promise.race([fn(), new Promise((_, no) => { bell = setTimeout(() => no(new Error(`no end after ${limit} minutes`)), limit * 60_000); })]).finally(() => clearTimeout(bell));
     results.push({ name, ok: true, note: note || '' });
@@ -435,12 +435,12 @@ async function run() {
       expect(host.length === 1 && !host[0].includes(', default-src') && /'unsafe-eval'/.test(host[0]) && /sandbox allow-scripts allow-pointer-lock$/.test(host[0]), `the frame's policy: ${host.join(' || ')}`);
       expect(await inFrame().locator('body').evaluate(() => new Function('return 2 + 3')()) === 5, 'code written at run time is blocked in the frame');
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
-      await page.setInputFiles('#byog-hero-file', { name: 'chart.jsx', mimeType: 'text/jsx', buffer: Buffer.from("import { LineChart } from 'recharts';\nexport default function Game() { return <LineChart />; }") });
+      await page.setInputFiles('#byog-hero-file', { name: 'chart.jsx', mimeType: 'text/jsx', buffer: Buffer.from("import { DataGrid } from 'ag-grid-react';\nexport default function Game() { return <DataGrid />; }") });
       const status = page.locator('#byog-hero-status[data-kind="error"]');
       await status.waitFor({ timeout: 12000 });
       const words = await status.innerText();
       await shot(page, 'made-needs-library');
-      expect(words.includes('recharts'), words);
+      expect(words.includes('ag-grid-react'), words);
       await page.goto(`${ORIGIN}/cartridge/${games.phaserLocal}`, { waitUntil: 'networkidle' });
       return words;
     });

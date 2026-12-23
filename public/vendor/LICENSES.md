@@ -39,6 +39,49 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | esm/react-router-dom.mjs | React Router | 6.30.6 | MIT, Copyright React Training LLC and Remix Software Inc. |
 | esm/react-query.mjs | TanStack Query | 5.108.9 | MIT, Copyright Tanner Linsley |
 | esm/radix-ui.mjs | Radix Primitives | 1.9.1 | MIT, Copyright WorkOS |
+| esm/zod.mjs | zod | 3.25.76 | MIT, Copyright Colin McDonnell |
+| esm/date-fns.mjs | date-fns | 3.6.0 | MIT, Copyright its authors |
+| esm/react-hook-form.mjs | react-hook-form | 7.94.0 | MIT, Copyright Beier |
+| esm/immer.mjs | immer | 10.2.0 | MIT, Copyright Michel Weststrate |
+| esm/jotai.mjs | jotai | 2.20.3 | MIT, Copyright Daishi Kato |
+| esm/valtio.mjs | valtio | 1.13.2 | MIT, Copyright Daishi Kato |
+| esm/emotion-react.mjs | @emotion/react | 11.14.0 | MIT, Copyright Emotion Contributors |
+| esm/emotion-styled.mjs | @emotion/styled | 11.14.1 | MIT, Copyright its authors |
+| esm/styled-components.mjs | styled-components | 6.7.0 | MIT, Copyright Glen Maddern |
+| esm/react-spring-web.mjs | @react-spring/web | 9.7.5 | MIT, Copyright Paul Henschel |
+| esm/react-spring-three.mjs | @react-spring/three | 9.7.5 | MIT, Copyright Paul Henschel |
+| esm/use-gesture-react.mjs | @use-gesture/react | 10.3.1 | MIT, Copyright Paul Henschel |
+| esm/react-dnd.mjs | react-dnd | 16.0.1 | MIT, Copyright its authors |
+| esm/react-dnd-html5-backend.mjs | react-dnd-html5-backend | 16.0.1 | MIT, Copyright its authors |
+| esm/react-dnd-touch-backend.mjs | react-dnd-touch-backend | 16.0.1 | MIT, Copyright Long Ho |
+| esm/dnd-kit-core.mjs | @dnd-kit/core | 6.3.1 | MIT, Copyright Claudéric Demers |
+| esm/dnd-kit-sortable.mjs | @dnd-kit/sortable | 8.0.0 | MIT, Copyright Claudéric Demers |
+| esm/dnd-kit-utilities.mjs | @dnd-kit/utilities | 3.2.2 | MIT, Copyright Claudéric Demers |
+| esm/dnd-kit-modifiers.mjs | @dnd-kit/modifiers | 7.0.0 | MIT, Copyright Claudéric Demers |
+| esm/react-hot-toast.mjs | react-hot-toast | 2.6.1 | MIT, Copyright Timo Lins |
+| esm/react-toastify.mjs | react-toastify | 10.0.6 | MIT, Copyright Fadi Khadra |
+| esm/use-sound.mjs | use-sound | 4.0.4 | MIT, Copyright Josh Comeau |
+| esm/react-confetti.mjs | react-confetti | 6.4.0 | MIT, Copyright Aaron Lampros |
+| esm/react-use.mjs | react-use | 17.6.1 | Unlicense, Copyright @streamich |
+| esm/cmdk.mjs | cmdk | 1.1.1 | MIT, Copyright Paco |
+| esm/vaul.mjs | vaul | 1.1.2 | MIT, Copyright Emil Kowalski |
+| esm/embla-carousel-react.mjs | embla-carousel-react | 8.6.0 | MIT, Copyright David Jerleke |
+| esm/input-otp.mjs | input-otp | 1.5.0 | MIT, Copyright Guilherme Rodz |
+| esm/react-resizable-panels.mjs | react-resizable-panels | 2.1.9 | MIT, Copyright Brian Vaughn |
+| esm/react-konva.mjs | react-konva | 18.2.16 | MIT, Copyright its authors |
+| esm/mitt.mjs | mitt | 3.0.1 | MIT, Copyright its authors |
+| esm/eventemitter3.mjs | eventemitter3 | 5.0.4 | MIT, Copyright Arnout Kazemier |
+| esm/bezier-easing.mjs | bezier-easing | 2.1.0 | MIT, Copyright Gaëtan Renaudeau |
+| esm/chroma-js.mjs | chroma-js | 3.3.0 | BSD-3-Clause AND Apache-2.0, Copyright Gregor Aisch |
+| esm/tinycolor2.mjs | tinycolor2 | 1.6.0 | MIT, Copyright Brian Grinstead |
+| esm/xstate.mjs | xstate | 5.33.5 | MIT, Copyright David Khourshid |
+| esm/xstate-react.mjs | @xstate/react | 4.1.3 | MIT, Copyright David Khourshid |
+| esm/axios.mjs | axios | 1.23.0 | MIT, Copyright Matt Zabriskie |
+| esm/react-day-picker.mjs | react-day-picker | 8.10.2 | MIT, Copyright Giampaolo Bellavite |
+| esm/maath-random.mjs, esm/maath-easing.mjs, esm/maath-misc.mjs | maath | 0.10.8 | MIT, Copyright its authors |
+| esm/hookform-resolvers-zod.mjs | @hookform/resolvers | 3.10.0 | MIT, Copyright bluebill1049 |
+| esm/wouter.mjs | wouter | 3.13.0 | Unlicense, Copyright Alexey Taktarov |
+| esm/recharts.mjs | Recharts | 2.15.4 | MIT, Copyright Recharts Group |
 | esm/sonner.mjs, esm/next-themes.mjs | Sonner, next-themes | 2.0.8, 0.4.6 | MIT, Copyright Emil Kowalski; Copyright Paco Coursey |
 | classic/babylon.min.js | Babylon.js | 6.49.0 | Apache-2.0, Copyright Babylon.js contributors |
 | classic/tween.min.js | tween.js | 25.0.0 | MIT, Copyright Tween.js authors |

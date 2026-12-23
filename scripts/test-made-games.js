@@ -202,7 +202,7 @@ await check('a script without a page gets one, with its canvas and its library',
 });
 
 await check('what cannot work is said, with the name of the thing', async () => {
-  assert.deepEqual({ ...await fails({ text: "import { LineChart } from 'recharts';\nexport default () => <LineChart />;" }) }, { code: 'needs_library', params: { name: 'recharts' } });
+  assert.deepEqual({ ...await fails({ text: "import { DataGrid } from 'ag-grid-react';\nexport default () => <DataGrid />;" }) }, { code: 'needs_library', params: { name: 'ag-grid-react' } });
   assert.deepEqual({ ...await fails({ text: '<!DOCTYPE html><html><body><script src="game.js"></script></body></html>' }) }, { code: 'needs_file', params: { name: 'game.js' } });
   const cut = await fails({ text: "import React from 'react';\nexport default function A() {\n  return <div>\n    <b>" });
   assert.equal(cut.code, 'code_broken');
@@ -421,6 +421,46 @@ await check('the older Firebase, as one script, talks to the same documents', as
 
 await check('Supabase says the same as a script and in a built project', () => {
   assert.ok(fs.readFileSync(path.join(root, 'public/vendor/own/supabase.js'), 'utf8').includes(SHIMS['@supabase/supabase-js'].code), 'run scripts/vendor-bundles.js again');
+});
+
+await check('a game for something else than a browser is named, and the maker told what to ask', async () => {
+  const says = async (input) => { try { await prepareGame(input); } catch (err) { return `${err.code} ${err.params.name}`; } return 'took it'; };
+  const cases = {
+    Python: 'import pygame\nimport random\n\npygame.init()\n\ndef main():\n    while True:\n        pass\n',
+    'C#': 'using UnityEngine;\npublic class Player : MonoBehaviour {\n  void Update() { }\n}',
+    Godot: 'extends CharacterBody2D\nfunc _physics_process(delta):\n\tmove_and_slide()',
+    Lua: 'local x = 1\nfunction love.update(dt)\n  x = x + dt\nend',
+    'C++': '#include <SFML/Graphics.hpp>\nint main() { return 0; }',
+    Vue: "<template><b>{{ n }}</b></template>\n<script setup>\nimport { ref } from 'vue'\nconst n = ref(0)\n</script>",
+    Svelte: '<script>\n  let n = 0;\n</script>\n<button on:click={() => n++}>{n}</button>'
+  };
+  for (const [name, text] of Object.entries(cases)) assert.equal(await says({ text }), `other_language ${name}`);
+  assert.equal(await says({ text: `Here it is:\n\n\`\`\`python\n${cases.Python}\`\`\`\nRun it.` }), 'other_language Python');
+  assert.equal(await says({ text: `Python first:\n\`\`\`python\n${cases.Python}\`\`\`\nand for the web:\n\`\`\`html\n${PAGE}\n\`\`\`` }), 'took it');
+  assert.equal(await says({ text: '// a game\nimport kaplay from "kaplay";\nkaplay();\nfunction end() {}\n' }), 'took it');
+  const zip = new File([zipped([['snake/main.py', cases.Python], ['snake/apple.png', 'x']])], 'snake.zip', { type: 'application/zip' });
+  await assert.rejects(readFiles([zip]), (err) => err.code === 'other_language' && err.params.name === 'Python');
+});
+
+await check('a project with a server half: its page in client/, lists shared with the server, its own addresses', async () => {
+  const { html } = await prepareGame({ files: [
+    { name: 'client/index.html', text: '<!DOCTYPE html><html><head><title>Orbit Dash</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script><script src="https://replit.com/public/js/replit-dev-banner.js"></script></body></html>' },
+    { name: 'client/src/main.tsx', text: "import { createRoot } from 'react-dom/client';\nimport App from './App';\ncreateRoot(document.getElementById('root')!).render(<App />);" },
+    { name: 'client/src/App.tsx', text: "import { Switch, Route } from 'wouter';\nimport Game from '@/pages/game';\nimport { LEVELS, insertScore } from '@shared/schema';\nimport hero from '@assets/hero.png';\nimport debounce from 'lodash/debounce';\nexport default () => <Switch><Route path='/' component={Game} /><Route>{LEVELS}{String(insertScore)}<img src={hero} onClick={debounce(() => {}, 9)} /></Route></Switch>;" },
+    { name: 'client/src/pages/game.tsx', text: 'export default function Game() { return <h1>Orbit</h1>; }' },
+    { name: 'shared/schema.ts', text: "import { pgTable, text } from 'drizzle-orm/pg-core';\nimport { createInsertSchema } from 'drizzle-zod';\nexport const scores = pgTable('scores', { name: text('name').notNull() });\nexport const insertScore = createInsertSchema(scores);\nexport const LEVELS = 12;" },
+    { name: 'server/index.ts', text: "import express from 'express';\nexpress().listen(5000);" },
+    { name: 'attached_assets/hero.png', dataUrl: 'data:image/png;base64,HERO' }
+  ] });
+  for (const piece of ['Orbit', 'LEVELS = 12', 'base64,HERO', 'from "wouter"', 'require("lodash").debounce']) assert.ok(html.includes(piece), piece);
+  assert.ok(!html.includes('listen(5000)'), 'the server half stays out');
+});
+
+await check('every library the table names is there', () => {
+  for (const [name, m] of Object.entries(GAME_MODULES)) {
+    if (m.same) assert.ok(GAME_MODULES[m.same], `${name} is ${m.same}`);
+    else assert.ok(fs.statSync(path.join(root, 'public', m.esm || m.umd)).size > 200, name);
+  }
 });
 
 console.log(`\n${passed} made-game checks passed.`);

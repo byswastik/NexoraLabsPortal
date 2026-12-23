@@ -63,12 +63,17 @@ class Project {
     this.config = '';
     this.placed = new Set();
     this.imported = new Set();
+    this.home = ''; // the folder the page stands in: client/ in a project with a server half
   }
 
   find(ref, dir = '') {
     let name = ref.replace(/[?#].*$/, '');
     try { name = decodeURIComponent(name); } catch (_) { /* a plain % in a name */ }
-    const tries = /^[@~]\//.test(name) ? [`src/${name.slice(2)}`, name.slice(2)] : [join(dir, name), join('', name), join('public', name), join('src', name)];
+    const tops = this.home ? [this.home, ''] : [''];
+    const own = /^@(\w+)\/(.+)$/.exec(name); // @shared/schema, @components/Tile, @assets/hero.png
+    const tries = /^[@~]\//.test(name) ? tops.flatMap((t) => [join(t, `src/${name.slice(2)}`), join(t, name.slice(2))])
+      : own ? [...tops.flatMap((t) => [join(t, `${own[1]}/${own[2]}`), join(t, `src/${own[1]}/${own[2]}`)]), `attached_${own[1]}/${own[2]}`]
+        : [join(dir, name), ...tops.flatMap((t) => [join(t, `./${name}`), join(t, `public/${name}`), join(t, `src/${name}`)])];
     for (const base of tries) {
       for (const end of ['', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.json', '/index.tsx', '/index.ts', '/index.jsx', '/index.js']) {
         if (this.files.has(base + end)) return this.files.get(base + end);
@@ -116,7 +121,7 @@ class Project {
       const text = !f.dataUrl && f.text && /^(?:json|txt|glsl|vert|frag|fnt|xml|csv|tmx|tmj|tsj|atlas|obj|mtl)$/i.test(end || '');
       if (f.dataUrl ? (this.placed.has(f.name) || this.imported.has(f.name)) && !asked : !text || (!asked && (this.imported.has(f.name) || !new RegExp(`\\.${end}["'\`]`).test(code)))) continue;
       const type = /^(?:json|tmj|tsj)$/i.test(end) ? 'application/json' : /^(?:xml|tmx)$/i.test(end) ? 'text/xml' : 'text/plain';
-      list[f.name.replace(/^public\//, '')] = f.dataUrl || `data:${type};base64,${toBase64(f.text)}`;
+      list[(this.home && f.name.startsWith(`${this.home}/`) ? f.name.slice(this.home.length + 1) : f.name).replace(/^public\//, '')] = f.dataUrl || `data:${type};base64,${toBase64(f.text)}`;
     }
     return Object.keys(list).length ? `<script>\n${inScript(FILES_SCRIPT.replace('__FILES__', () => JSON.stringify(list)))}\n</script>` : '';
   }
@@ -161,6 +166,8 @@ function completeComponent(code, single) {
 const mountsItself = (code) => /\b(?:createRoot|hydrateRoot)\s*\(|ReactDOM\.render\s*\(/.test(code);
 
 /** The name of a library an import asks for, without a version: `lucide-react@0.263` or a CDN address. */
+/** The half of a project that runs on its maker's server, and the table lists it shares with the page. */
+const SERVER_KITS = /^(?:drizzle-(?:orm|zod)|express|pg|@neondatabase\/serverless|@prisma\/client|mongoose|next\/(?:server|headers)|server-only|dotenv|node:\w+|fs|path|http|crypto|@vercel\/(?:postgres|kv|blob)|@trpc\/(?:client|react-query|server)|superjson|@clerk\/\w+|next-auth|stripe|@stripe\/[\w-]+)(?:\/|$)/;
 const AI_KITS = /^(?:@google\/(?:genai|generative-ai)|openai|@anthropic-ai\/sdk|groq-sdk|@mistralai\/mistralai|@huggingface\/inference|replicate|@fal-ai\/client|ai|@ai-sdk\/[\w-]+|@openrouter\/[\w-]+|@elevenlabs\/[\w-]+)(?:\/|$)/;
 
 function library(ref) {
@@ -212,7 +219,7 @@ async function bundle(project, entry, { mount = false } = {}) {
 
   const need = async (ref, from) => {
     const dir = dirOf(from);
-    const local = /^(?:\.|\/|[@~]\/|src\/)/.test(ref) ? project.find(ref, dir) : null;
+    const local = /^(?:\.|\/|[@~]\/|src\/|@\w+\/)/.test(ref) ? project.find(ref, dir) : null;
     if (local) {
       if (/\.css$/i.test(local.name)) {
         if (!project.styles.some((s) => s.name === local.name)) project.styles.push({ name: local.name, text: project.withAssets(local.text, dirOf(local.name)) });
@@ -235,6 +242,16 @@ async function bundle(project, entry, { mount = false } = {}) {
     if (/^react-icons(?:\/\w+)?$/.test(name)) return shim('react-icons');
     if (name === 'lucide-react') return shim('lucide-react');
     if (AI_KITS.test(name)) return shim('nexora/ai');
+    if (SERVER_KITS.test(name)) return shim('nexora/server');
+    if (name === 'classnames') return shim('clsx');
+    // One function out of a larger library, by its own address: lodash/debounce, date-fns/format, d3-scale
+    const [, whole, part] = /^(lodash|lodash-es|date-fns|react-use|gsap)[/.](?:lib\/|dist\/|esm\/)?([A-Za-z]\w*)(?:\.js)?$/.exec(name) || [];
+    if (whole && !GAME_MODULES[name]) {
+      const from = whole === 'gsap' ? null : await need(whole, '');
+      done.set(name, from ? `module.exports={default:require("${from}").${part},${part}:require("${from}").${part},__esModule:true};` : `module.exports={__esModule:true,default:{},${part}:{create(){return{kill(){},revert(){}}},refresh(){}}};`);
+      return name;
+    }
+    if (/^d3-[a-z]/.test(name)) return need('d3', '');
     if (SHIMS[name]) return shim(name);
     const radix = /^@radix-ui\/react-([a-z-]+)$/.exec(name)?.[1];
     if (radix && radix !== 'icons') {
@@ -512,6 +529,7 @@ export async function buildGame(files) {
   const project = new Project(older ? files.map((f) => (f.text && /-opacity-\d/.test(f.text) ? { ...f, text: modernOpacity(f.text) } : f)) : files);
   const pages = files.filter((f) => /\.html?$/i.test(f.name)).sort((a, b) => a.name.split('/').length - b.name.split('/').length || (/(^|\/)index\.html?$/i.test(b.name) ? 1 : 0) - (/(^|\/)index\.html?$/i.test(a.name) ? 1 : 0));
   if (pages.length) {
+    project.home = dirOf(pages[0].name);
     const made = await fromPage(project, pages[0]);
     const list = project.filesScript();
     if (list) made.html = /<head\b[^>]*>/i.test(made.html) ? made.html.replace(/<head\b[^>]*>/i, (all) => `${all}\n${list}`) : made.html.replace(/^(\s*(?:<!doctype[^>]*>)?\s*(?:<html\b[^>]*>)?)/i, (all) => `${all}\n${list}\n`);

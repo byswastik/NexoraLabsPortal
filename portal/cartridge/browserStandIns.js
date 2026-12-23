@@ -100,6 +100,9 @@ export const STAND_INS_SCRIPT = `<script>
     }
   });
 
+  // And the way such games ask Claude: turned down, which they answer with words of their own.
+  put(window, 'claude', { complete: async function () { throw new Error('This game has no AI service here'); } });
+
   // Code in its own thread is not available in this frame. Saying so at once lets libraries such as
   // Tone.js go on without it; a thread that silently never answers would leave the music waiting.
   put(window, 'Worker', function Worker() { throw new Error('Worker is not available here'); });
