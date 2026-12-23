@@ -1474,6 +1474,8 @@ async function run() {
     });
 
     // ---------- Second player: reports ----------
+    // The first player's game would go on drawing beside this one; Safari's engine without a graphics card then crawls
+    await page.goto('about:blank');
     const other = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const p2 = await other.newPage();
     watchPage(p2, 'player2', problems);
