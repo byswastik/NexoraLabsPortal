@@ -601,17 +601,17 @@
       <span class="tool-count" id="count-prism">1</span>
     </button>
     <button class="tool-item" id="tool-filter-red" type="button" data-type="filter" data-color="red" aria-label="Red filter">
-      <svg class="tool-icon" viewBox="0 0 32 32"><rect x="11" y="4" width="10" height="24" rx="2.5" fill="#ff5a4e" opacity=".85"/><rect x="12.5" y="6" width="3" height="20" rx="1" fill="#fff" opacity=".45"/><rect x="10" y="3" width="12" height="3" rx="1" fill="#d6ad62"/><rect x="10" y="26" width="12" height="3" rx="1" fill="#d6ad62"/></svg>
+      <svg class="tool-icon" viewBox="0 0 32 32"><rect x="11" y="4" width="10" height="24" rx="2.5" fill="#ff5a4e" opacity=".85"/><rect x="12.5" y="6" width="3" height="20" rx="1" fill="#fff" opacity=".45"/><rect x="10" y="3" width="12" height="3" rx="1" fill="#d6ad62"/><rect x="10" y="26" width="12" height="3" rx="1" fill="#d6ad62"/><polygon points="16,9.5 22.4,20.5 9.6,20.5" fill="#ff5a4e" stroke="#180a20" stroke-width="2" stroke-linejoin="round"/></svg>
       <span class="tool-name">Red</span>
       <span class="tool-count" id="count-filter-red">0</span>
     </button>
     <button class="tool-item" id="tool-filter-green" type="button" data-type="filter" data-color="green" aria-label="Green filter">
-      <svg class="tool-icon" viewBox="0 0 32 32"><rect x="11" y="4" width="10" height="24" rx="2.5" fill="#6ee77a" opacity=".85"/><rect x="12.5" y="6" width="3" height="20" rx="1" fill="#fff" opacity=".45"/><rect x="10" y="3" width="12" height="3" rx="1" fill="#d6ad62"/><rect x="10" y="26" width="12" height="3" rx="1" fill="#d6ad62"/></svg>
+      <svg class="tool-icon" viewBox="0 0 32 32"><rect x="11" y="4" width="10" height="24" rx="2.5" fill="#6ee77a" opacity=".85"/><rect x="12.5" y="6" width="3" height="20" rx="1" fill="#fff" opacity=".45"/><rect x="10" y="3" width="12" height="3" rx="1" fill="#d6ad62"/><rect x="10" y="26" width="12" height="3" rx="1" fill="#d6ad62"/><polygon points="16,8.5 23.5,16 16,23.5 8.5,16" fill="#6ee77a" stroke="#180a20" stroke-width="2" stroke-linejoin="round"/></svg>
       <span class="tool-name">Green</span>
       <span class="tool-count" id="count-filter-green">0</span>
     </button>
     <button class="tool-item" id="tool-filter-blue" type="button" data-type="filter" data-color="blue" aria-label="Blue filter">
-      <svg class="tool-icon" viewBox="0 0 32 32"><rect x="11" y="4" width="10" height="24" rx="2.5" fill="#5ab4ff" opacity=".85"/><rect x="12.5" y="6" width="3" height="20" rx="1" fill="#fff" opacity=".45"/><rect x="10" y="3" width="12" height="3" rx="1" fill="#d6ad62"/><rect x="10" y="26" width="12" height="3" rx="1" fill="#d6ad62"/></svg>
+      <svg class="tool-icon" viewBox="0 0 32 32"><rect x="11" y="4" width="10" height="24" rx="2.5" fill="#5ab4ff" opacity=".85"/><rect x="12.5" y="6" width="3" height="20" rx="1" fill="#fff" opacity=".45"/><rect x="10" y="3" width="12" height="3" rx="1" fill="#d6ad62"/><rect x="10" y="26" width="12" height="3" rx="1" fill="#d6ad62"/><polygon points="16,8.8 22.2,12.4 22.2,19.6 16,23.2 9.8,19.6 9.8,12.4" fill="#5ab4ff" stroke="#180a20" stroke-width="2" stroke-linejoin="round"/></svg>
       <span class="tool-name">Blue</span>
       <span class="tool-count" id="count-filter-blue">0</span>
     </button>
@@ -1263,6 +1263,20 @@ const COLOR_MAP = {
   cyan: { hex: '#5ae6ff', glow: 'rgba(90,230,255,0.75)', rgb: [90, 230, 255], soft: 'rgba(90,230,255,' },
   magenta: { hex: '#ff6bd0', glow: 'rgba(255,107,208,0.75)', rgb: [255, 107, 208], soft: 'rgba(255,107,208,' }
 };
+
+// Every color has a cut of its own, for eyes that cannot tell red from green: a red crystal is a
+// triangle, a green one a diamond, a blue one a hexagon. Beams and filters carry the same shape.
+const CUTS = { red: 3, green: 4, blue: 6 };
+function cutPath(c, color, r) {
+  const n = CUTS[color] || 8;
+  const R = n === 3 ? r * 1.16 : n === 4 ? r * 1.08 : r;
+  c.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + i * Math.PI * 2 / n;
+    c.lineTo(Math.cos(a) * R, Math.sin(a) * R + (n === 3 ? r * 0.16 : 0));
+  }
+  c.closePath();
+}
 
 // --- Game State & Level Progression ---
 let currentLevelIdx = 0;
@@ -3732,13 +3746,16 @@ function drawTargets() {
       ctx.globalCompositeOperation = 'source-over';
     }
 
-    // Faceted gem: six facets lit from the top left
-    const r = R * 0.82;
+    // Faceted gem, cut in the shape of its color and lit from the top left
+    const n = CUTS[tgt.color] || 8;
+    const low = n === 3 ? R * 0.14 : 0;
+    const r = R * (n === 3 ? 0.98 : n === 4 ? 0.92 : 0.82);
     const [cr, cg2, cb] = cData.rgb;
     const lit = 0.42 + pct * 0.58;
-    for (let i = 0; i < 6; i++) {
-      const a1 = -Math.PI / 2 + i * Math.PI / 3;
-      const a2 = a1 + Math.PI / 3;
+    ctx.translate(0, low);
+    for (let i = 0; i < n; i++) {
+      const a1 = -Math.PI / 2 + i * Math.PI * 2 / n;
+      const a2 = a1 + Math.PI * 2 / n;
       const mid = (a1 + a2) / 2;
       const light = 0.55 + 0.45 * Math.cos(mid - (-Math.PI * 0.75));
       const k = lit * (0.45 + light * 0.75);
@@ -3753,8 +3770,8 @@ function drawTargets() {
     // Table facet on top
     ctx.fillStyle = `rgba(255, 255, 255, ${0.12 + pct * 0.3})`;
     ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = -Math.PI / 2 + i * Math.PI / 3;
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + i * Math.PI * 2 / n;
       const px = Math.cos(a) * r * 0.45, py = Math.sin(a) * r * 0.45;
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
@@ -3763,6 +3780,7 @@ function drawTargets() {
     ctx.strokeStyle = `rgba(255, 255, 255, ${0.25 + pct * 0.4})`;
     ctx.lineWidth = 1;
     ctx.stroke();
+    ctx.translate(0, -low);
     // Glint
     ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
     ctx.beginPath(); ctx.arc(-r * 0.32, -r * 0.4, 2.2, 0, Math.PI * 2); ctx.fill();
@@ -3893,6 +3911,15 @@ function drawPieceBody(comp, isSelected) {
     ctx.fillStyle = clamp;
     roundRectPath(ctx, -8, -halfL - 3, 16, 6, 2); ctx.fill();
     roundRectPath(ctx, -8, halfL - 3, 16, 6, 2); ctx.fill();
+    ctx.save();
+    ctx.rotate(-(comp.dispAngle ?? comp.angle ?? 0)); // the shape stays upright on a turned filter
+    cutPath(ctx, comp.filterColor, 8);
+    ctx.fillStyle = cData.hex;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(24, 10, 32, 0.85)';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.restore();
   } else if (comp.type === 'portal') {
     const pColor = comp.portalId === 1 ? '201, 168, 255' : '255, 209, 90';
     const ringR = S * 0.46;
@@ -4071,6 +4098,27 @@ function drawRays() {
         ctx.fillStyle = `rgba(255, 255, 255, ${0.5 * tw})`;
         ctx.beginPath(); ctx.arc(px, py, 1.1 + tw * 0.9, 0, Math.PI * 2); ctx.fill();
       }
+    }
+
+    // The shape of its color rides along a colored beam
+    if (CUTS[ray.color] && shown > 50) {
+      const gap = 110;
+      const run = REDUCE_MOTION ? gap / 2 : (renderTime * 60) % gap;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = cData.hex;
+      ctx.strokeStyle = 'rgba(24, 10, 32, 0.85)';
+      ctx.lineWidth = 1.6;
+      for (let at = run; at < shown - 12; at += gap) {
+        if (at < 14) continue;
+        const p = beamPoint(ray, at);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        cutPath(ctx, ray.color, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.globalCompositeOperation = 'lighter';
     }
 
     // Light pooling where the beam lands, and the leading tip while it travels
