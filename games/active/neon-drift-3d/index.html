@@ -1332,15 +1332,18 @@
       { id: 'kers', name: 'Nitro refill', desc: 'Nitro refills 30% faster', baseCost: 25, maxLvl: 5 }
     ];
 
-    let upgrades = JSON.parse(store.get('nexora_drift_upgrades') || '{}');
-    UPGRADES_DEF.forEach(u => { if (typeof upgrades[u.id] !== 'number') upgrades[u.id] = 0; });
+    // A damaged save must never keep the game from starting: read what is sound, drop the rest.
+    const readSaved = (key) => { try { return JSON.parse(store.get(key) || 'null'); } catch (_) { return null; } };
+    const savedUpgrades = readSaved('nexora_drift_upgrades') || {};
+    const upgrades = {};
+    UPGRADES_DEF.forEach(u => { upgrades[u.id] = Math.max(0, Math.min(u.maxLvl, Math.floor(Number(savedUpgrades[u.id])) || 0)); });
 
-    let unlockedCars = JSON.parse(store.get('nexora_drift_cars') || '["retro"]');
-    if (!Array.isArray(unlockedCars)) unlockedCars = ['retro'];
+    const savedCars = readSaved('nexora_drift_cars');
+    const unlockedCars = CAR_MODELS.map(c => c.id).filter(id => id === 'retro' || (Array.isArray(savedCars) && savedCars.includes(id)));
     let selectedCarId = store.get('nexora_drift_selected_car') || 'retro';
-    if (!CAR_MODELS.find(c => c.id === selectedCarId)) selectedCarId = 'retro';
+    if (!unlockedCars.includes(selectedCarId)) selectedCarId = 'retro';
 
-    let driftCredits = parseInt(store.get('nexora_drift_credits') || '0', 10);
+    let driftCredits = Math.max(0, parseInt(store.get('nexora_drift_credits') || '0', 10) || 0);
     let runCredits = 0;
 
     function getSelectedCar() {
