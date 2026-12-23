@@ -423,6 +423,16 @@ button {
   .nx-actions { margin-top: 14px; }
   .nx-btn--primary { min-height: 48px; }
 }
+/* A phone held sideways: the star count and the way back share the last row of a level list */
+@media (max-height: 520px) and (min-width: 521px) {
+  .nx-screen--levels .nx-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr) auto; width: min(640px, 100%); }
+  .nx-screen--levels .nx-card > * { grid-column: 1 / -1; }
+  .nx-screen--levels .nx-title { grid-row: 1; }
+  .nx-screen--levels .nx-line { grid-row: 2; max-width: none; }
+  .nx-screen--levels .nx-card > .nx-level-grid { grid-row: 3; }
+  .nx-screen--levels .nx-level-total { grid-row: 4; grid-column: 1; margin: 0; align-self: center; justify-self: start; }
+  .nx-screen--levels .nx-actions { grid-row: 4; grid-column: 2; margin-top: 8px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .nx-screen, .nx-card, .nx-btn, .nx-level { transition: none; }
   .nx-star.is-on, .nx-star.is-on::after { animation: none; }

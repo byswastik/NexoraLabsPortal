@@ -224,7 +224,7 @@ try {
   );
 
   const bannerText = await page.locator('#shared-challenge-banner').innerText();
-  assert(/12-piece/i.test(bannerText) && /rival ghost/i.test(bannerText), `Shared URL banner must acknowledge track & ghost (got: "${bannerText}")`);
+  assert(/12-piece/i.test(bannerText) && /friend's ghost car/i.test(bannerText), `Shared URL banner must acknowledge track & ghost (got: "${bannerText}")`);
 
   await page.click('#btn-start');
   await page.keyboard.down('w');

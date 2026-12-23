@@ -461,7 +461,7 @@
   .tb-share-status { min-height: 20px; margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--mint); word-break: break-word; }
 
   /* Garage */
-  .garage-card { max-width: 700px; padding-bottom: 0; }
+  .menu-card.garage-card { max-width: 700px; padding-bottom: 0; }
   .garage-card .garage-section-title { margin: 10px 0 8px; }
   .garage-foot { position: sticky; bottom: 0; margin: 0 -28px; padding: 10px 28px 16px; background: linear-gradient(180deg, transparent 0%, #1a0f27 34%); }
   .garage-head { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
@@ -633,6 +633,16 @@
     .tb-share-status { margin-top: 6px; }
   }
   @media (max-height: 520px) and (min-width: 601px) {
+    /* The garage on a phone held sideways: name, credits and Done share one bar, the rest scrolls */
+    .menu-card.garage-card { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-content: start; padding: 0 16px 16px; }
+    .garage-card > * { grid-column: 1 / -1; }
+    .garage-card .menu-title, .garage-card .garage-head, .garage-card .garage-foot {
+      grid-row: 1; grid-column: auto; position: sticky; top: 0; bottom: auto; z-index: 2;
+      display: flex; align-items: center; height: 62px; margin: 0; padding: 0 0 0 14px; background: #24142e;
+    }
+    .garage-card .menu-title { margin-left: -16px; padding-left: 20px; }
+    .garage-card .garage-foot { margin-right: -16px; padding-right: 20px; }
+    .garage-foot .btn-main { min-height: 44px; min-width: 0; padding: 0 20px; font-size: 18px; }
     .tb-card { max-width: 900px; padding: 10px 14px; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); column-gap: 14px; align-content: start; }
     .tb-card > * { grid-column: 2; }
     .tb-card .menu-title { grid-column: 1; grid-row: 1; font-size: 20px; }
@@ -3168,7 +3178,12 @@
           rivalGhostFrames = decoded.frames;
           rivalIsFriend = true;
           ghostTrackKey = trackKey();
-          bannerParts.push(`Rival ghost car ready (${decoded.frames[decoded.frames.length - 1].t.toFixed(1)} s)`);
+const ghostEnd = decoded.frames[decoded.frames.length - 1];
+          const pieces = decoded.pieces && decoded.pieces.length;
+          bannerParts.length = 0;
+          bannerParts.push(ghostEnd.end
+            ? `Your friend drove ${pieces ? `this ${pieces}-piece track` : 'the whole pass'} in ${ghostEnd.t.toFixed(1)} s. Can you beat them?`
+            : `Your friend's ghost car is waiting on ${pieces ? `this ${pieces}-piece track` : 'the pass'}.`);
         }
         const banner = document.getElementById('shared-challenge-banner');
         if (banner && bannerParts.length) {

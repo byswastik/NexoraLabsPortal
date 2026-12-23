@@ -64,7 +64,7 @@ export const SCENES = {
     // the built-in solution of the blast level, drawn for real: both eggs should be gone
     ['solved', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(8); ${wait(700)} for (const s of LEVEL_DEFS[8].how(W, H)) { currentPath = s.map(([x, y]) => ({ x, y })); currentStrokeLen = 160; finalizeStroke(); }`, 3200]
   ],
-  'pixel-gridiron': range([1, 3, 5], (w) => [`week-${w + 1}`, `startGame(); seasonWeek = ${w}; restartGame(); ballYardline = 62;`, 1600, ['Space']]),
+  'pixel-gridiron': range([1, 3, 5], (w) => [`week-${w + 1}`, `startGame(); seasonWeek = ${w}; restartGame(); ballYardline = 62;`, 1600, ['Space']]).concat([['champion', `startGame(); seasonWeek = SEASON.length - 1; restartGame(); ${wait(500)} score = foe().target + 7; totalTouchdowns = 6; totalPassYards = 412; endGame();`, 3600]]),
   'neon-chess': [
     ['puzzle', `startGame('puzzle'); ${wait(300)} loadChessPuzzle(4);`, 1200],
     ['promotion', `startGame('2p'); ${wait(700)} board = new Array(64).fill(0); board[60] = WHITE | KING; board[4] = BLACK | KING; board[8] = WHITE | PAWN; castlingRights = { white: { k: false, q: false }, black: { k: false, q: false } }; onSquareInteracted(8); ${wait(250)} onSquareInteracted(0);`, 900],
@@ -87,11 +87,12 @@ export const SCENES = {
   ],
   'glitch-dungeon': [...range([4, 7, 12, 16, 20, 24], (n) => [`room-${n + 1}`, `startGame(); ${wait(300)} currentRoom = ${n}; loadRoom(${n});`, 1500, ['ArrowRight']]), ['stuck', `startGame(); ${wait(300)} currentRoom = 12; loadRoom(12); roomDeaths = 8; showSkip();`, 1500]],
   'grid-overload': [
+    ['levelup', `startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); ${wait(600)} player.level = 7; player.weapons.wand.level = 5; player.passives.magnet = 1; player.weapons.lightning.level = 2; showLevelUpScreen();`, 1200],
     ...range([1, 2, 3, 4], (d) => [`dive-${d + 1}`, `depthOpen = 4; depthPick = ${d}; startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); player.maxHp = player.hp = 900;`, 4200, ['ArrowRight']]),
     ['boss', `depthOpen = 4; depthPick = 0; startGame(); player.maxHp = player.hp = 900; player.survivalTime = 95; ${wait(900)} spawnMiniBossEvent(95);`, 3600]
   ],
-  'synthwave-tennis': range([1, 3, 5], (k) => [`tour-${k + 1}`, `setMode('tour'); tourStep = ${k}; startMatch();`, 2600]),
-  'cyber-drifter-2099': range(['alpine', 'harbor', 'vineyard', 'salt', 'docks'], (id) => [id, `selectCircuit('${id}'); startGame({ countdown: true });`, 6200, ['ArrowUp']]),
+  'synthwave-tennis': range([1, 3, 5], (k) => [`tour-${k + 1}`, `setMode('tour'); tourStep = ${k}; startMatch();`, 2600]).concat([['champion', `setMode('tour'); tourStep = TOUR.length - 1; startMatch(); ${wait(900)} p1Score = 7; p2Score = 5; triggerMatchOver(true);`, 3800]]),
+  'cyber-drifter-2099': range(['alpine', 'harbor', 'vineyard', 'salt', 'docks'], (id) => [id, `selectCircuit('${id}'); startGame({ countdown: true });`, 6200, ['ArrowUp']]).concat([['finish', `selectCircuit('alpine'); startGame({ countdown: false }); ${wait(900)} lapTimes = [21.4, 20.9, 20.2]; driftScore = 1840; playerPosRank = 1; finishRace();`, 4200]]),
   'quantum-pinball': [['multiball', `startGame(); ${wait(3800)} score = 184300; spawnMultiball();`, 900]],
   'stickman-rope': [['outfits', `document.getElementById('btn-wardrobe').click();`, 900], ...range([2, 4, 6, 8], (n) => [`stage-${n}`, `startRun(); ${wait(300)} stage = ${n}; const at = player.x; for (let x = at; x < ${(n - 1) * 2500 + 700}; x += 1200) streamWorldAhead(x + 3500); player.x = ${(n - 1) * 2500 + 700}; player.y = 260; player.vx = 420; player.vy = -160;`, 420])],
   'water-sort': [['levels', `maxUnlockedLevel = 23; openLevelSelect();`, 900], ...range([14, 45, 90, 120], (n) => [`level-${n}`, `startLevel(${n}); setBodyState(false); document.querySelectorAll('.title-screen, #startScreen').forEach((e) => e.classList.remove('active'));`, 1700])],
@@ -140,7 +141,7 @@ const VIEWS = [
 ];
 // Busy screens are also seen on a phone held sideways, where height is scarce
 const VIEW_SIDE = ['side', { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }];
-const SIDEWAYS = new Set(['builder', 'garage', 'duel', 'outfits', 'levels', 'promotion']);
+const SIDEWAYS = new Set(['builder', 'garage', 'duel', 'outfits', 'levels', 'promotion', 'levelup', 'champion', 'finish', 'shrine', 'menu', 'mate', 'cleared']);
 // Touge has a second, 3D renderer that machines without a graphics card skip: film it once per stage, small
 const VIEW_3D = ['desk-3d', { viewport: { width: 640, height: 360 } }];
 

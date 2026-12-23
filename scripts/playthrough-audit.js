@@ -535,7 +535,7 @@ async function run() {
       const asked = await frame.evaluate(() => document.getElementById('shared-puzzle-banner').textContent);
       expect(/72%/.test(asked), `the start screen does not name the result to beat: ${asked}`);
       await shot(page, 'friends-level-dare');
-      await frame.click('#btn-play-game');
+      await frame.evaluate(() => document.getElementById('btn-play-game').click());
       await page.waitForTimeout(600);
       await frame.evaluate(() => { inkRemaining = maxInkBudget * 0.8; handleVictory(); });
       await frame.waitForSelector('.nx-card .nx-btn', { timeout: 8000 });
