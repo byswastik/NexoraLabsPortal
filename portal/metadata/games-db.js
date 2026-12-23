@@ -19,7 +19,8 @@ export const GAMES_DATABASE = [
     "tags": [
       "racing",
       "arcade",
-      "action"
+      "action",
+      "builder"
     ],
     "src": "/games/active/neon-drift-3d/index.html",
     "mobile": true,
@@ -91,7 +92,7 @@ export const GAMES_DATABASE = [
     "tags": [
       "action",
       "arcade",
-      "runner"
+      "boss"
     ],
     "src": "/games/active/neon-knight/index.html",
     "mobile": true,
@@ -175,7 +176,8 @@ export const GAMES_DATABASE = [
     "tags": [
       "physics",
       "puzzle",
-      "casual"
+      "casual",
+      "builder"
     ],
     "src": "/games/active/draw-to-smash/index.html",
     "mobile": true,
@@ -542,7 +544,8 @@ export const GAMES_DATABASE = [
     "tags": [
       "action",
       "strategy",
-      "arcade"
+      "arcade",
+      "boss"
     ],
     "src": "/games/active/cyber-rogue/index.html",
     "mobile": true,
@@ -610,7 +613,7 @@ export const GAMES_DATABASE = [
     "tags": [
       "action",
       "arcade",
-      "runner"
+      "platformer"
     ],
     "src": "/games/active/glitch-dungeon/index.html",
     "mobile": true,
@@ -675,7 +678,8 @@ export const GAMES_DATABASE = [
     "tags": [
       "shooter",
       "action",
-      "arcade"
+      "arcade",
+      "boss"
     ],
     "src": "/games/active/grid-overload/index.html",
     "mobile": true,
@@ -803,7 +807,7 @@ export const GAMES_DATABASE = [
     "tags": [
       "racing",
       "arcade",
-      "runner"
+      "sports"
     ],
     "src": "/games/active/cyber-drifter-2099/index.html",
     "mobile": true,
@@ -1110,86 +1114,5 @@ export const GAMES_DATABASE = [
   }
 ];
 
-export function getCategoryDetails(id) {
-  const cats = {
-    'action': { title: 'Action & Adventure', description: 'Hold the wall, clear the swarm and outfight the hex grid. Short rounds that get harder every level.' },
-    'racing': { title: 'Racing & Driving', description: 'Drift mountain passes and tight city corners. Every track has its own lines to learn.' },
-    'puzzle': { title: 'Puzzle & Strategy', description: 'Chess, falling blocks, light beams, color sorting and word grids. Think it through at your own pace.' },
-    'arcade': { title: 'Classic Arcade', description: 'Pinball, tennis, football, rope swings and dungeon runs. Easy to start, hard to put down.' },
-    '2-player': { title: '2 Player', description: 'Games you can play against a friend on the same screen, like chess and tennis.' },
-    'offline-ready': { title: 'Offline Ready (No WiFi Needed)', description: 'Play studio-crafted games 100% offline with zero lag and zero data usage.' },
-    'Offline Ready': { title: 'Offline Ready (No WiFi Needed)', description: 'Play studio-crafted games 100% offline with zero lag and zero data usage.' }
-  };
-  return cats[id] || { title: id.toUpperCase(), description: 'Explore ' + id + ' games.' };
-}
-
-export const TAGS_METADATA = {
-  "2-player": {
-    "title": "2 Player Games",
-    "description": "Play head-to-head with friends on one device! Challenge your rivals in local multiplayer board, sports, and reflex duels with no downloads needed."
-  },
-  "arcade": {
-    "title": "Arcade Games",
-    "description": "High-score chasing, coin-op nostalgia, and instant pick-up-and-play thrills. Test your lightning reflexes in classic arcade challenges."
-  },
-  "runner": {
-    "title": "Endless Runner Games",
-    "description": "Dash, jump, and weave through fast-paced obstacle courses. Survive as long as you can in intense 3D and side-scrolling endless runners."
-  },
-  "shooter": {
-    "title": "Shooter Games",
-    "description": "Lock and load! Blast through incoming alien swarms, dodge bullet storms, and unleash smart bombs in high-octane space and arena shooters."
-  },
-  "strategy": {
-    "title": "Strategy & Tower Defense Games",
-    "description": "Deploy defensive turrets, manage resources, and outwit smart opponents in tactical tower defense and grid conquest games."
-  },
-  "board": {
-    "title": "Board Games",
-    "description": "Timeless strategy favorites reimagined with sleek modern visuals. Play classic chess, four-in-a-row, and grid tactics online."
-  },
-  "puzzle": {
-    "title": "Brain & Puzzle Games",
-    "description": "Exercise your mind with spatial logic puzzles, beam reflection, liquid sorting, and chain reactions designed to test your problem-solving skills."
-  },
-  "merge": {
-    "title": "Merge Games",
-    "description": "Drop, combine, and match matching energy spheres and number tiles to create larger combos. Relaxing physics-based merge puzzles."
-  },
-  "physics": {
-    "title": "Physics Games",
-    "description": "Experiment with momentum, gravity, ragdoll swings, and bouncing trajectories in interactive physics sandbox games."
-  },
-  "racing": {
-    "title": "Racing & Drifting Games",
-    "description": "Burn rubber and hit top speeds! Master hairpin drifts, boost past rival cars, and set record lap times across bespoke tracks."
-  },
-  "rhythm": {
-    "title": "Rhythm & Music Games",
-    "description": "Feel the beat! Tap and groove along with synthwave soundtracks to land perfect tempo streaks and master melodic flow."
-  },
-  "word": {
-    "title": "Word & Typing Games",
-    "description": "Expand your vocabulary and speed up your typing speed with fast-action cipher blocks and keyboard typing challenges."
-  },
-  "casual": {
-    "title": "Casual & Relaxing Games",
-    "description": "Easy to pick up, satisfying to play, and stress-free. Enjoy quick gaming sessions anytime with soothing mechanics and smooth controls."
-  },
-  "sports": {
-    "title": "Sports Games",
-    "description": "Compete in high-energy retro football, arcade tennis, and motor sports showdowns with fast physics and quick matches."
-  },
-  "action": {
-    "title": "Action & Adventure Games",
-    "description": "Engage in fast-paced sword battles, stealth chases, and dynamic survival encounters where quick thinking keeps you alive."
-  }
-};
-
-export function getTagDetails(tagSlug) {
-  const normalized = (tagSlug || '').toLowerCase().trim();
-  return TAGS_METADATA[normalized] || {
-    title: `${tagSlug.charAt(0).toUpperCase() + tagSlug.slice(1)} Games`,
-    description: `Play free ${tagSlug} games online instantly at NexoraPlay. No downloads, zero pop-ups, and smooth performance on all devices.`
-  };
-}
+/** Every tag that has at least one game, so no tag page is ever empty. Names and texts: locales, tag_names and tag_about. */
+export const GAME_TAGS = [...new Set(GAMES_DATABASE.flatMap(game => game.tags || []))].sort();

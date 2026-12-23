@@ -9,7 +9,8 @@ import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { minifyGamesUnlessReadable } from './minify-games.js';
-import { GAMES_DATABASE, TAGS_METADATA, getTagDetails } from '../portal/metadata/games-db.js';
+import { GAMES_DATABASE, GAME_TAGS } from '../portal/metadata/games-db.js';
+import { CATEGORY_IDS, listingOf, listingSchema } from '../portal/metadata/listing.js';
 import { SITE_CONFIG } from '../site.config.js';
 import { generateGameSchema, linkPicture, normalizeCanonical } from '../portal/metadata/seo-manager.js';
 import { HomeView } from '../portal/pages/Home.js';
@@ -48,15 +49,6 @@ function gameLineNow(game) {
 }
 
 // Same rule as portal/pages/Category.js: the 2-player page also takes any game for two.
-function gamesForCategory(cat) {
-  if (cat === '2-player') {
-    return GAMES_DATABASE.filter(g => String(g.category || '').toLowerCase() === '2-player' ||
-      (Array.isArray(g.tags) && g.tags.some(t => String(t).toLowerCase() === '2-player')) ||
-      Number(g.players) >= 2);
-  }
-  return GAMES_DATABASE.filter(g => String(g.category || '').toLowerCase() === cat.toLowerCase());
-}
-
 function generateSitemap() {
   console.log('Generating production sitemap.xml maps...');
 
@@ -99,7 +91,7 @@ ${buildHreflangLinks(`/${page}`)}  </url>\n`;
 
   // Render static category portals with granular latest updatedAt
   categories.forEach(cat => {
-    const catGames = gamesForCategory(cat);
+    const catGames = listingOf('category', cat).games;
     const latestCatMod = catGames.reduce((latest, g) => {
       const d = g.updatedAt || g.releaseDate || '2025-02-15';
       return d > latest ? d : latest;
@@ -114,8 +106,8 @@ ${buildHreflangLinks(`/category/${cat}`)}  </url>\n`;
   });
 
   // Render controlled tag landing pages (P2-26) with granular latest updatedAt
-  Object.keys(TAGS_METADATA).forEach(tag => {
-    const tagGames = GAMES_DATABASE.filter(g => Array.isArray(g.tags) && g.tags.some(t => t.toLowerCase() === tag.toLowerCase()));
+  GAME_TAGS.forEach(tag => {
+    const tagGames = listingOf('tag', tag).games;
     const latestTagMod = tagGames.reduce((latest, g) => {
       const d = g.updatedAt || g.releaseDate || '2025-02-15';
       return d > latest ? d : latest;
@@ -694,78 +686,28 @@ async function generatePreRenderedRoutes() {
     });
   });
 
-  // 2. Generate for Categories across all 8 locales
-  const categories = ['arcade', 'action', 'puzzle', 'racing', '2-player'];
-  categories.forEach(cat => {
-    const catGames = gamesForCategory(cat);
-
-    LOCALES.forEach(loc => {
+  // 2. Categories and tags across all 8 locales, from the same words the pages themselves use
+  const categories = CATEGORY_IDS;
+  for (const [kind, id] of [...CATEGORY_IDS.map(c => ['category', c]), ...GAME_TAGS.map(t => ['tag', t])]) {
+    for (const loc of LOCALES) {
       i18n.setLocale(loc);
       const isEn = loc === 'en';
-      const catName = cat === '2-player' ? i18n.t('navigation.two_player') : i18n.t(`seo.cat_${cat}`);
-      const canonical = isEn ? `${domain}/category/${cat}` : `${domain}/${loc}/category/${cat}`;
-      const routePath = isEn ? `/category/${cat}` : `/${loc}/category/${cat}`;
-      const title = i18n.t('seo.category_title', { cat: catName, site: SITE_CONFIG.name });
-      const desc = i18n.t('seo.category_desc', { cat: catName, site: SITE_CONFIG.name });
-      const homeLabel = i18n.t('seo.breadcrumb_home');
-      const homeUrl = isEn ? `${domain}/` : `${domain}/${loc}`;
-      const freeOnlineCatHeading = i18n.t('seo.free_online_games', { cat: catName });
-      const gamesSuffixLabel = i18n.t('seo.games_suffix', { cat: catName });
-
-      const categorySchema = {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "CollectionPage",
-            "@id": `${canonical}#category`,
-            "name": freeOnlineCatHeading,
-            "description": desc,
-            "url": canonical,
-            "inLanguage": loc,
-            "numberOfItems": catGames.length,
-            "isPartOf": {
-              "@type": "WebSite",
-              "name": SITE_CONFIG.name,
-              "url": domain
-            }
-          },
-          {
-            "@type": "ItemList",
-            "@id": `${canonical}#itemlist`,
-            "name": gamesSuffixLabel,
-            "itemListElement": catGames.slice(0, 24).map((g, idx) => ({
-              "@type": "ListItem",
-              "position": idx + 1,
-              "name": g.title,
-              "url": isEn ? `${domain}/game/${g.id}` : `${domain}/${loc}/game/${g.id}`
-            }))
-          },
-          {
-            "@type": "BreadcrumbList",
-            "@id": `${canonical}#breadcrumb`,
-            "itemListElement": [
-              { "@type": "ListItem", "position": 1, "name": homeLabel, "item": homeUrl },
-              { "@type": "ListItem", "position": 2, "name": gamesSuffixLabel, "item": canonical }
-            ]
-          }
-        ]
-      };
-
+      const listing = listingOf(kind, id);
+      const routePath = isEn ? `/${kind}/${id}` : `/${loc}/${kind}/${id}`;
       const gameLinkPrefix = isEn ? '/game' : `/${loc}/game`;
-      const homeLink = isEn ? '/' : `/${loc}`;
-      const categoryHtml = `
-        <main class="category-prerender-layout prerender-shell">
+      const listingHtml = `
+        <main class="${kind}-prerender-layout prerender-shell">
           <nav aria-label="Breadcrumb" class="prerender-breadcrumb">
-            <a href="${homeLink}">${escapeHtml(homeLabel)}</a> &gt; 
-            <span class="prerender-breadcrumb-current">${escapeHtml(gamesSuffixLabel)}</span>
+            <a href="${isEn ? '/' : `/${loc}`}">${escapeHtml(i18n.t('seo.breadcrumb_home'))}</a> &gt; 
+            <span class="prerender-breadcrumb-current">${escapeHtml(listing.title)}</span>
           </nav>
           <header class="prerender-header">
-            <h1 class="prerender-title">${escapeHtml(freeOnlineCatHeading)}</h1>
-            <p class="prerender-lead">${escapeHtml(desc)}</p>
+            <h1 class="prerender-title">${escapeHtml(listing.title)}</h1>
+            <p class="prerender-lead">${escapeHtml(listing.seoDesc)}</p>
           </header>
-          <section aria-label="${escapeHtml(gamesSuffixLabel)}">
+          <section aria-label="${escapeHtml(listing.title)}">
             <div class="prerender-card-grid">
-              ${catGames.map(g => `
+              ${listing.games.map(g => `
                 <a href="${gameLinkPrefix}/${g.id}" class="prerender-game-card">
                   <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="240" height="150" loading="lazy" class="prerender-card-thumb" />
                   <div class="prerender-card-body">
@@ -780,118 +722,20 @@ async function generatePreRenderedRoutes() {
       `;
 
       let html = applyMetaReplacements(template, {
-        title,
-        desc,
-        canonical,
-        image: catGames[0]?.thumbnail || null,
-        pageChunk: 'Category'
+        title: listing.seoTitle,
+        desc: listing.seoDesc,
+        canonical: `${domain}${routePath}`,
+        image: listing.games[0]?.thumbnail || null,
+        pageChunk: kind === 'category' ? 'Category' : 'Tag'
       }, loc);
-      html = injectDynamicSchema(html, categorySchema);
-      html = replaceAppMount(html, wrapInPortalShell(categoryHtml, routePath, loc));
+      html = injectDynamicSchema(html, listingSchema(listing, loc));
+      html = replaceAppMount(html, wrapInPortalShell(listingHtml, routePath, loc));
 
-      const catDir = isEn ? path.join(distDir, 'category', cat) : path.join(distDir, loc, 'category', cat);
-      if (!fs.existsSync(catDir)) fs.mkdirSync(catDir, { recursive: true });
-      writePage(catDir, html);
-    });
-  });
-
-  // 2b. Generate for Controlled Tags across all 8 locales
-  Object.keys(TAGS_METADATA).forEach(tag => {
-    const details = getTagDetails(tag);
-    const tagGames = GAMES_DATABASE.filter(g => Array.isArray(g.tags) && g.tags.some(t => t.toLowerCase() === tag.toLowerCase()));
-
-    LOCALES.forEach(loc => {
-      i18n.setLocale(loc);
-      const isEn = loc === 'en';
-      const canonical = isEn ? `${domain}/tag/${tag}` : `${domain}/${loc}/tag/${tag}`;
-      const routePath = isEn ? `/tag/${tag}` : `/${loc}/tag/${tag}`;
-      const title = i18n.t('seo.tag_title', { tag: details.title, site: SITE_CONFIG.name });
-      const desc = i18n.t('seo.tag_desc', { tag: details.title, site: SITE_CONFIG.name });
-      const homeLabel = i18n.t('seo.breadcrumb_home');
-      const homeUrl = isEn ? `${domain}/` : `${domain}/${loc}`;
-
-      const tagSchema = {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "CollectionPage",
-            "@id": `${canonical}#tag`,
-            "name": title,
-            "description": desc,
-            "url": canonical,
-            "inLanguage": loc,
-            "numberOfItems": tagGames.length,
-            "isPartOf": {
-              "@type": "WebSite",
-              "name": SITE_CONFIG.name,
-              "url": domain
-            }
-          },
-          {
-            "@type": "ItemList",
-            "@id": `${canonical}#itemlist`,
-            "name": details.title,
-            "itemListElement": tagGames.slice(0, 24).map((g, idx) => ({
-              "@type": "ListItem",
-              "position": idx + 1,
-              "name": g.title,
-              "url": isEn ? `${domain}/game/${g.id}` : `${domain}/${loc}/game/${g.id}`
-            }))
-          },
-          {
-            "@type": "BreadcrumbList",
-            "@id": `${canonical}#breadcrumb`,
-            "itemListElement": [
-              { "@type": "ListItem", "position": 1, "name": homeLabel, "item": homeUrl },
-              { "@type": "ListItem", "position": 2, "name": details.title, "item": canonical }
-            ]
-          }
-        ]
-      };
-
-      const gameLinkPrefix = isEn ? '/game' : `/${loc}/game`;
-      const homeLink = isEn ? '/' : `/${loc}`;
-      const tagHtml = `
-        <main class="tag-prerender-layout prerender-shell">
-          <nav aria-label="Breadcrumb" class="prerender-breadcrumb">
-            <a href="${homeLink}">${escapeHtml(homeLabel)}</a> &gt; 
-            <span class="prerender-breadcrumb-current">${escapeHtml(details.title)}</span>
-          </nav>
-          <header class="prerender-header">
-            <h1 class="prerender-title">${escapeHtml(i18n.t('seo.free_online_games', { cat: details.title }))}</h1>
-            <p class="prerender-lead">${escapeHtml(desc)}</p>
-          </header>
-          <section aria-label="${escapeHtml(details.title)}">
-            <div class="prerender-card-grid">
-              ${tagGames.map(g => `
-                <a href="${gameLinkPrefix}/${g.id}" class="prerender-game-card">
-                  <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="240" height="150" loading="lazy" class="prerender-card-thumb" />
-                  <div class="prerender-card-body">
-                    <h2 class="prerender-card-title">${escapeHtml(g.title)}</h2>
-                    <p class="prerender-card-desc">${escapeHtml(gameLineNow(g))}</p>
-                  </div>
-                </a>
-              `).join('')}
-            </div>
-          </section>
-        </main>
-      `;
-
-      let html = applyMetaReplacements(template, {
-        title,
-        desc,
-        canonical,
-        image: tagGames[0]?.thumbnail || null,
-        pageChunk: 'Tag'
-      }, loc);
-      html = injectDynamicSchema(html, tagSchema);
-      html = replaceAppMount(html, wrapInPortalShell(tagHtml, routePath, loc));
-
-      const tagDir = isEn ? path.join(distDir, 'tag', tag) : path.join(distDir, loc, 'tag', tag);
-      if (!fs.existsSync(tagDir)) fs.mkdirSync(tagDir, { recursive: true });
-      writePage(tagDir, html);
-    });
-  });
+      const dir = path.join(distDir, routePath);
+      fs.mkdirSync(dir, { recursive: true });
+      writePage(dir, html);
+    }
+  }
 
   // 3. Generate for Games across all 8 locales (with visible FAQ section matching schema DEF-12-02)
   GAMES_DATABASE.forEach(game => {
@@ -1124,7 +968,7 @@ async function generatePreRenderedRoutes() {
 
   const totalGames = GAMES_DATABASE.length;
   const locCount = LOCALES.length;
-  console.log(`[ Pre-render ] ${totalGames * locCount} game routes (${totalGames}x${locCount}), ${categories.length * locCount} category routes (${categories.length}x${locCount}), ${Object.keys(TAGS_METADATA).length * locCount} tag routes (${Object.keys(TAGS_METADATA).length}x${locCount}), ${legalPages.length * locCount} legal pages (${legalPages.length}x${locCount}), search, favorites, and ${locCount} homepages pre-rendered successfully across all ${locCount} locales.`);
+  console.log(`[ Pre-render ] ${totalGames * locCount} game routes (${totalGames}x${locCount}), ${categories.length * locCount} category routes (${categories.length}x${locCount}), ${GAME_TAGS.length * locCount} tag routes (${GAME_TAGS.length}x${locCount}), ${legalPages.length * locCount} legal pages (${legalPages.length}x${locCount}), search, favorites, and ${locCount} homepages pre-rendered successfully across all ${locCount} locales.`);
 }
 
 // Fire automation triggers

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
+import { GAMES_DATABASE, GAME_TAGS } from '../portal/metadata/games-db.js';
+import { CATEGORY_IDS, listingOf } from '../portal/metadata/listing.js';
+import { i18n } from '../portal/utils/i18n.js';
 import { SEARCH_WORDS } from '../portal/metadata/search-words.js';
 import { fuzzySearch, scoreField } from '../portal/utils/fuzzySearch.js';
 
@@ -54,5 +56,17 @@ for (const [query, id] of Object.entries({
 });
 for (const id of Object.keys(SEARCH_WORDS)) assert.ok(GAMES_DATABASE.some(g => g.id === id), `search words for a game that is gone: ${id}`);
 assert.equal(Object.keys(SEARCH_WORDS).length, GAMES_DATABASE.length, 'every game has search words');
+
+console.log('\nEvery tag and category page has games and its own words:');
+for (const locale of ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja']) {
+  await i18n.setLocale(locale);
+  for (const [kind, id] of [...CATEGORY_IDS.map(c => ['category', c]), ...GAME_TAGS.map(t => ['tag', t])]) {
+    const page = listingOf(kind, id);
+    assert.ok(page.games.length > 0, `/${kind}/${id} has no games`);
+    assert.ok(page.about.length > 8, `/${kind}/${id} says nothing about itself in ${locale}`);
+    assert.ok(kind === 'category' || i18n.t(`tag_names.${id}`) !== `tag_names.${id}`, `the tag ${id} has no name in ${locale}`);
+  }
+}
+await i18n.setLocale('en');
 
 console.log('\n✔ Production fuzzySearch module verified cleanly!');

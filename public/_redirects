@@ -51,6 +51,32 @@
 /game/tower-defense-neon         /game/neon-knight                  301
 /game/void-ping                  /game/synthwave-tennis             301
 
+# Tags without games of their own any more
+/tag/runner                      /tag/platformer                      301
+/es/tag/runner                   /es/tag/platformer                   301
+/pt-br/tag/runner                /pt-br/tag/platformer                301
+/de/tag/runner                   /de/tag/platformer                   301
+/fr/tag/runner                   /fr/tag/platformer                   301
+/tr/tag/runner                   /tr/tag/platformer                   301
+/ar/tag/runner                   /ar/tag/platformer                   301
+/ja/tag/runner                   /ja/tag/platformer                   301
+/tag/merge                       /tag/puzzle                          301
+/es/tag/merge                    /es/tag/puzzle                       301
+/pt-br/tag/merge                 /pt-br/tag/puzzle                    301
+/de/tag/merge                    /de/tag/puzzle                       301
+/fr/tag/merge                    /fr/tag/puzzle                       301
+/tr/tag/merge                    /tr/tag/puzzle                       301
+/ar/tag/merge                    /ar/tag/puzzle                       301
+/ja/tag/merge                    /ja/tag/puzzle                       301
+/tag/rhythm                      /tag/arcade                          301
+/es/tag/rhythm                   /es/tag/arcade                       301
+/pt-br/tag/rhythm                /pt-br/tag/arcade                    301
+/de/tag/rhythm                   /de/tag/arcade                       301
+/fr/tag/rhythm                   /fr/tag/arcade                       301
+/tr/tag/rhythm                   /tr/tag/arcade                       301
+/ar/tag/rhythm                   /ar/tag/arcade                       301
+/ja/tag/rhythm                   /ja/tag/arcade                       301
+
 # Unified Web App Manifest canonical redirect
 /manifest.json                   /manifest.webmanifest              301
 

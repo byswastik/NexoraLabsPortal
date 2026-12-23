@@ -219,7 +219,7 @@ export class RecommendationEngine {
    * @returns {Array<{ game: Object, score: number }>}
    */
   static _scoreCandidateList(currentGame, allGames, recentIds = [], dislikedIds = new Set()) {
-    const MECHANIC_TAGS = new Set(['2-player', 'physics', 'runner', 'strategy', 'shooter', 'rhythm', 'merge', 'word', 'sports', 'board']);
+    const MECHANIC_TAGS = new Set(['2-player', 'physics', 'platformer', 'boss', 'builder', 'strategy', 'shooter', 'word', 'sports', 'board']);
     const currentId = String(currentGame.id || '').trim();
     const { idf: idfMap, freq: tagFreq } = this._computeTagFreqAndIdf(allGames);
     const currentTags = new Set((currentGame.tags || []).map(t => String(t).toLowerCase().trim()));
