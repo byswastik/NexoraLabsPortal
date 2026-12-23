@@ -134,6 +134,9 @@ const VIEWS = [
   ['desk', { viewport: { width: 1280, height: 720 } }],
   ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true }]
 ];
+// Busy screens are also seen on a phone held sideways, where height is scarce
+const VIEW_SIDE = ['side', { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }];
+const SIDEWAYS = new Set(['builder', 'garage', 'outfits', 'levels', 'promotion']);
 // Touge has a second, 3D renderer that machines without a graphics card skip: film it once per stage, small
 const VIEW_3D = ['desk-3d', { viewport: { width: 640, height: 360 } }];
 
@@ -169,7 +172,8 @@ async function main() {
   for (const [id, scenes] of Object.entries(SCENES)) {
     if (ONLY.length && !ONLY.includes(id)) continue;
     for (const scene of scenes) {
-      for (const view of id === 'neon-drift-3d' ? [...VIEWS, VIEW_3D] : VIEWS) {
+      const views = SIDEWAYS.has(scene[0]) ? [...VIEWS, VIEW_SIDE] : id === 'neon-drift-3d' ? [...VIEWS, VIEW_3D] : VIEWS;
+      for (const view of views) {
         const problems = await visit(browser, id, scene, view);
         if (problems.length) bad += 1;
         log(`${problems.length ? 'BAD ' : 'OK  '} ${id}  ${scene[0]}  ${view[0]}${problems.length ? `  ${problems.slice(0, 3).join(' | ')}` : ''}`);
