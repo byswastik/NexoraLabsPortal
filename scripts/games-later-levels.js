@@ -170,6 +170,47 @@ async function visit(browser, id, [name, code, ms, keys], [view, options]) {
   return problems;
 }
 
+// A phone turned in the middle of a run, and turned back: one busy scene of every game
+const TURN = { 'neon-drift-3d': 'stage-2', 'neon-knight': 'boss-1', 'draw-to-smash': 'level-6', 'pixel-gridiron': 'week-2', 'neon-chess': 'puzzle', 'laser-path': 'level-12', 'cyber-rogue': 'floor-3', 'glitch-dungeon': 'room-13', 'grid-overload': 'dive-2', 'synthwave-tennis': 'tour-2', 'cyber-drifter-2099': 'alpine', 'stickman-rope': 'stage-4', 'water-sort': 'level-45' };
+
+async function turn(browser, id) {
+  const problems = [];
+  const context = await browser.newContext(VIEWS[1][1]);
+  await context.addInitScript(() => { window.__NEXORA_FIXED_SHARPNESS = true; });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => problems.push(String(e.message || e).slice(0, 200)));
+  const [, code, ms] = SCENES[id].find((x) => x[0] === TURN[id]) || SCENES[id][0];
+  const fits = async (how) => {
+    const wrong = await page.evaluate(() => {
+      const W = window.innerWidth, H = window.innerHeight;
+      const main = [...document.querySelectorAll('canvas')].map((c) => c.getBoundingClientRect()).sort((p, q) => q.width * q.height - p.width * p.height)[0];
+      if (!main) return 'no canvas';
+      if (main.right > W + 2 || main.bottom > H + 2 || main.left < -2 || main.top < -2) return `the canvas is ${Math.round(main.width)} x ${Math.round(main.height)} in a window of ${W} x ${H}`;
+      if (document.documentElement.scrollWidth > W + 2) return 'the page scrolls sideways';
+      return '';
+    });
+    if (wrong) problems.push(`${how}: ${wrong}`);
+  };
+  try {
+    await page.goto(`${ORIGIN}/games/active/${id}/index.html`, { waitUntil: 'load' });
+    await page.waitForTimeout(900);
+    await page.evaluate((c) => window.__at(c), code);
+    await page.waitForTimeout(Math.min(ms, 1800));
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(700);
+    await fits('turned');
+    await shot(page, `${id}-turned`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(700);
+    await fits('turned back');
+    await shot(page, `${id}-turned-back`);
+  } catch (err) {
+    problems.push(String(err.message || err).split('\n')[0].slice(0, 200));
+  }
+  await context.close();
+  return problems;
+}
+
 async function main() {
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
@@ -186,6 +227,9 @@ async function main() {
         log(`${problems.length ? 'BAD ' : 'OK  '} ${id}  ${scene[0]}  ${view[0]}${problems.length ? `  ${problems.slice(0, 3).join(' | ')}` : ''}`);
       }
     }
+    const problems = await turn(browser, id);
+    if (problems.length) bad += 1;
+    log(`${problems.length ? 'BAD ' : 'OK  '} ${id}  phone turned in play${problems.length ? `  ${problems.slice(0, 3).join(' | ')}` : ''}`);
   }
   await browser.close();
   server.close();
