@@ -284,8 +284,8 @@ export class CartridgePlayView {
             <p class="player-sheet-body">${escapeHtml(this.loadError || cp('load_body'))}</p>
             <div class="cartridge-error-actions">
               ${resolved.again ? retryButton() : ''}
-              <button type="button" id="cartridge-open-studio-btn" class="${resolved.again ? 'btn-cyber-outline' : 'btn-cyber'}">${escapeHtml(cp('open_studio'))}</button>
-              <a href="/cartridge/${escapeAttribute(DEMO_CARTRIDGE_ID)}" data-link class="btn-cyber-outline">${escapeHtml(cp('play_demo'))}</a>
+              <button type="button" id="cartridge-open-studio-btn" class="${resolved.again ? 'btn-cyber-outline' : 'btn-cyber'}">${escapeHtml(i18n.t('creator.add_your_game'))}</button>
+              <a href="/explore" data-link class="btn-cyber-outline">${escapeHtml(i18n.t('creator.browse_gallery'))}</a>
             </div>
           </section>
 
@@ -424,8 +424,8 @@ export class CartridgePlayView {
                 </button>
               ` : ''}
               ${!game || isOwner ? `
-                <button type="button" id="cartridge-studio-switch-btn" class="control-btn control-btn--icon" title="${escapeAttribute(cp('open_studio'))}">
-                  ${ICONS.plus}<span class="sr-only">${escapeHtml(cp('open_studio'))}</span>
+                <button type="button" id="cartridge-studio-switch-btn" class="control-btn control-btn--icon" title="${escapeAttribute(i18n.t('navigation.ai_lab'))}">
+                  ${ICONS.plus}<span class="sr-only">${escapeHtml(i18n.t('navigation.ai_lab'))}</span>
                 </button>
               ` : ''}
               <button type="button" id="cartridge-fullscreen-btn" class="control-btn control-btn--icon control-btn--fs" title="${escapeAttribute(cp('fullscreen'))}">
