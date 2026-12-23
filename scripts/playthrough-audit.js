@@ -1275,6 +1275,7 @@ async function run() {
       await p.waitForTimeout(2500);
       await f.evaluate(() => window.NexoraSDK.gameOver({ score: 26000 }));
       const gold = await p.waitForFunction(() => (localStorage.getItem('nexora_badges') || '').includes('MEDAL_GOLD'), null, { timeout: 6000 }).then(() => true, () => false);
+      await p.waitForFunction(() => typeof window.openProfileModal === 'function');
       await p.evaluate(() => window.openProfileModal());
       await p.waitForTimeout(700);
       const done = await p.locator('.badge-card.unlocked .badge-title').allInnerTexts();
@@ -1992,7 +1993,8 @@ document.addEventListener('fullscreenchange', tell); tell();
       const cross = await m.locator(`${pad} .pad-cross`).boundingBox();
       const down = { pointerId: 8, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: cross.x + cross.width / 2, clientY: cross.y + cross.height * 0.88 };
       await m.dispatchEvent(`${pad} .pad-cross`, 'pointerdown', down);
-      await m.waitForTimeout(300);
+      // Held until the paddle moves: right after a picture a slow machine draws nothing for a while
+      await frame.waitForFunction(() => Number(document.title.split(' ')[1]) > 160, null, { timeout: 5000 }).catch(() => {});
       await m.dispatchEvent(`${pad} .pad-cross`, 'pointerup', down);
       await m.waitForTimeout(120);
       expect(Number((await now()).split(' ')[1]) > 160, `player two's arrows: ${await now()}`);
@@ -2146,6 +2148,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       const before = await held(p);
       expect(before.saves.includes('room twelve'), 'the game save never reached the vault');
       await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await p.waitForFunction(() => typeof window.openProfileModal === 'function');
       await p.evaluate(() => window.openProfileModal());
       await p.locator('.profile-backup').scrollIntoViewIfNeeded();
       await p.waitForTimeout(400);
@@ -2159,6 +2162,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       const q = await two.newPage();
       q.on('dialog', (d) => d.accept().catch(() => {}));
       await q.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await q.waitForFunction(() => typeof window.openProfileModal === 'function');
       await q.evaluate(() => window.openProfileModal());
       await Promise.all([q.waitForEvent('load', { timeout: 30000 }), q.setInputFiles('#profile-backup-file', { name: 'progress.json', mimeType: 'application/json', buffer: Buffer.from(text) })]);
       await q.waitForTimeout(800);
@@ -2182,6 +2186,7 @@ document.addEventListener('fullscreenchange', tell); tell();
 
     await step('Phone: profile, badges and a new rank', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await m.waitForFunction(() => typeof window.openProfileModal === 'function');
       await m.evaluate(() => window.openProfileModal());
       await m.waitForTimeout(500);
       await shot(m, 'phone-profile');
@@ -2192,6 +2197,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       await m.keyboard.press('Escape');
       // A bronze medal hands over that game's hero, and wearing it shows in the top bar.
       const before = await m.evaluate(() => localStorage.getItem('nexora_highscore_neon-chess'));
+      await m.waitForFunction(() => typeof window.openProfileModal === 'function');
       await m.evaluate(() => window.openProfileModal());
       await m.fill('#profile-modal-name', '  Zoë <b>Müller</b>  ');
       await m.press('#profile-modal-name', 'Enter');
