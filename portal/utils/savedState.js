@@ -1,0 +1,36 @@
+/**
+ * Runs before anything else in the portal. The lists and the profile a browser keeps for
+ * a player are read in many places; one damaged value must not blank a page, so whatever
+ * is not the right shape is dropped here, once, and the rest of the save stays.
+ */
+const LISTS = ['nexora_favorites', 'nexora_recent_games', 'nexora_badges'];
+const OBJECTS = ['nexora_user_profile', 'nexora_category_affinity', 'nexora_category_affinity_v2'];
+
+export function tidySavedState(storage) {
+  const dropped = [];
+  const check = (key, keep) => {
+    let raw = null;
+    try { raw = storage.getItem(key); } catch (_) { return; }
+    if (raw === null) return;
+    let value;
+    try { value = JSON.parse(raw); } catch (_) { value = undefined; }
+    const kept = keep(value);
+    try {
+      if (kept === undefined) { storage.removeItem(key); dropped.push(key); }
+      else if (kept !== value) { storage.setItem(key, JSON.stringify(kept)); dropped.push(key); }
+    } catch (_) { /* storage is closed or full: the readers have their own fallbacks */ }
+  };
+  for (const key of LISTS) {
+    check(key, (v) => {
+      if (!Array.isArray(v)) return undefined;
+      const sound = v.filter((x) => typeof x === 'string' || (x && typeof x === 'object'));
+      return sound.length === v.length ? v : sound;
+    });
+  }
+  for (const key of OBJECTS) {
+    check(key, (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : undefined));
+  }
+  return dropped;
+}
+
+try { if (typeof localStorage !== 'undefined') tidySavedState(localStorage); } catch (_) { /* no storage here */ }

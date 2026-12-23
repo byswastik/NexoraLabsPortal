@@ -2,7 +2,7 @@
  * The rules inside the games, checked without a browser:
  * chess counts exactly the legal moves it should, every chess puzzle has its mate,
  * every light puzzle and every fluid rack can be solved, Endless never repeats a
- * campaign level, and no game is kept from starting by a damaged save.
+ * campaign level, and neither a game nor the portal is stopped by a damaged save.
  */
 import assert from 'node:assert';
 import fs from 'node:fs';
@@ -142,6 +142,19 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
     }
   }
   console.log('✔ [PASS] Every game starts with a damaged save');
+}
+
+// 5. The portal's own lists and profile
+{
+  const { tidySavedState } = await import('../portal/utils/savedState.js');
+  const kept = new Map([
+    ['nexora_favorites', '["neon-chess",null,4]'], ['nexora_recent_games', '{"a":1}'], ['nexora_badges', '["first"]'],
+    ['nexora_user_profile', '{"username":"Sam"'], ['nexora_category_affinity', '[]'], ['nexora_other', 'left alone']
+  ]);
+  const dropped = tidySavedState({ getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) });
+  assert.deepStrictEqual([...kept], [['nexora_favorites', '["neon-chess"]'], ['nexora_badges', '["first"]'], ['nexora_other', 'left alone']]);
+  assert.strictEqual(dropped.length, 4);
+  console.log('✔ [PASS] The portal drops a damaged list or profile and keeps the rest');
 }
 console.log('\n--- GAME RULES CHECKS PASSED ---');
 process.exit(0);

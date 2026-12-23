@@ -4,6 +4,7 @@
  * Upgraded with global synthesized click SFX wrappers, neural profile modals, achievements registries, and theme Matrix loads.
  */
 
+import './utils/savedState.js';
 import { Router } from './router/router.js';
 import { renderSidebar, initSidebar, updateSidebarActive, AVATAR_SVGS } from './components/Sidebar.js';
 import { renderHeader, initHeader, updateHeaderActive, initWindowControlsOverlay } from './components/Header.js';
