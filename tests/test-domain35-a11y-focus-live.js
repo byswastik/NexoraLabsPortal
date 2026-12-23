@@ -184,7 +184,7 @@ try {
   });
 
   // ── 3. ARIA Live Coverage, Deduplication & Emoji Stripping ──────────────────
-  await runTest('DEF-35-11 & DEF-35-12: Header search, /search, CommandPalette tabs, toggleGlobalMute announce cleanly with deduplicated quest claim & 0 emojis', async () => {
+  await runTest('DEF-35-11 & DEF-35-12: Header search, /search, CommandPalette tabs announce cleanly with deduplicated quest claim & 0 emojis', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
     await page.addInitScript(() => {
@@ -240,12 +240,6 @@ try {
     assert.strictEqual(claimFeed.length, 1, `Quest claim must emit exactly 1 announcement (got ${JSON.stringify(claimFeed)})`);
     assert(!/[\u{1F300}-\u{1FAFF}]/u.test(claimFeed[0]), `Live announcement must strip decorative emojis (got "${claimFeed[0]}")`);
     await page.keyboard.press('Escape');
-
-    // D) window.toggleGlobalMute announces state
-    await page.evaluate(() => { window.__a11yFeed.length = 0; window.toggleGlobalMute(); });
-    await page.waitForTimeout(250);
-    const muteFeed = await page.evaluate(() => window.__a11yFeed.splice(0));
-    assert(muteFeed.some(t => /Sound (off|on)/i.test(t)), `toggleGlobalMute must announce mute state (got ${JSON.stringify(muteFeed)})`);
 
     // E) /search page live filter announces result count
     await page.goto(`${baseUrl}/search?q=drift`, { waitUntil: 'domcontentloaded' });

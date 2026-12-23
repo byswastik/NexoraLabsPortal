@@ -2906,6 +2906,59 @@ document.addEventListener('fullscreenchange', tell); tell();
       return 'all pages, two themes, phone and desktop';
     });
 
+    await step('Tab stays inside every open window, Escape closes it, and the focus goes back', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+      const wrong = [];
+      let seen = 0;
+      try {
+        const p = await ctx.newPage();
+        const windows = [
+          ['profile', '/', '#header-vault-btn', () => window.openProfileModal()],
+          ['quests', '/', '#header-quests-badge'],
+          ['add a game', '/', '#header-byog-btn'],
+          ['quick search', '/', '#home-cmd-palette-btn'],
+          ['crew', '/', '#home-today [data-crew-open]'],
+          ['privacy', '/', '[data-action="open-consent"]'],
+          ['remix', '/cartridge/starter-pairs', '#cartridge-remix-btn'],
+          ['report', `/g/${games.nova}`, '#cartridge-report-btn'],
+          ['share card', '/game/word-block', '#ctrl-share-btn'],
+          ['phone code', '/game/word-block', '#ctrl-phone-btn']
+        ];
+        const inside = () => p.evaluate(() => {
+          const open = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].filter((d) => d.getClientRects().length && getComputedStyle(d).visibility !== 'hidden' && !d.classList.contains('hidden')).pop();
+          if (!open) return 'no window';
+          const at = document.activeElement;
+          return open.contains(at) ? '' : `${at?.tagName}#${at?.id || at?.className}`;
+        });
+        for (const [name, where, button, call] of windows) {
+          await p.goto(`${ORIGIN}${where}`, { waitUntil: 'networkidle' });
+          const opener = p.locator(button).first();
+          if (!(await opener.count())) { wrong.push(`${name}: no button to open it`); continue; }
+          await opener.scrollIntoViewIfNeeded().catch(() => {});
+          await opener.focus();
+          if (call) await p.evaluate(call); else await p.keyboard.press('Enter');
+          for (let i = 0; i < 30 && await inside() !== ''; i += 1) await p.waitForTimeout(150);
+          const first = await inside();
+          if (first) { wrong.push(`${name}: the keyboard is not in it (${first})`); continue; }
+          seen += 1;
+          for (const key of [...Array(30).fill('Tab'), ...Array(30).fill('Shift+Tab')]) {
+            await p.keyboard.press(key);
+            const out = await inside();
+            if (out) { wrong.push(`${name}: ${key} leaves for ${out}`); break; }
+          }
+          await p.keyboard.press('Escape');
+          await p.waitForTimeout(500);
+          if (await inside() !== 'no window') { wrong.push(`${name}: Escape does not close it`); continue; }
+          const back = await p.evaluate((sel) => Boolean(document.activeElement?.matches(sel)) || `${document.activeElement?.tagName}#${document.activeElement?.id}`, button);
+          if (back !== true) wrong.push(`${name}: the focus goes to ${back}`);
+        }
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+      expect(!wrong.length, wrong.join(' | '));
+      return `${seen} windows`;
+    });
+
     // The free plan answers 100,000 questions a day, pictures of made games included. Pages, games and
     // everything else in files cost nothing.
     await step('What a visit asks of the server: few questions, and every cover is seen', async () => {
