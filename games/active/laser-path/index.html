@@ -1451,11 +1451,15 @@ function generateEndlessOpticsLevel(round) {
   const between = (a, b) => a + rnd() * (b - a);
   const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
   const kinds = round <= 2 ? ['bounce'] : round <= 5 ? ['bounce', 'mix', 'split'] : ['bounce', 'mix', 'split', 'splitmix', 'pair', 'portal'];
-  const kind = round === 3 ? 'split' : round === 4 ? 'mix' : pick(kinds);
+  let kind = round === 3 ? 'split' : round === 4 ? 'mix' : pick(kinds);
   const extra = round < 6 ? 0 : round < 14 ? 1 : 2;   // longer paths later on
   let fallback = null;
 
-  for (let attempt = 0; attempt < 150; attempt++) {
+  for (let attempt = 0; attempt < 400; attempt++) {
+    if (attempt === 150) {          // this kind will not fit: use the best one so far, or a run of mirrors
+      if (fallback) return fallback.level;
+      kind = 'bounce';
+    }
     const ems = [], tgts = [], pieces = [], legs = [], first = [];
     let ok = true;
     const farFromAll = (x, y, d) => ems.concat(tgts, pieces).every(o => Math.hypot(o.x - x, o.y - y) >= d);
@@ -1605,7 +1609,7 @@ function generateEndlessOpticsLevel(round) {
         if (goals.every(t => !walls.some(w => segGap([x, y, t.x, t.y], w) === 0))) gaps++;
       }
     }
-    if (gaps > 0 && attempt < 130) {
+    if (gaps > 0 && (attempt < 130 || (attempt >= 150 && attempt < 380))) {
       if (!fallback || gaps < fallback.gaps) fallback = { gaps, level };
       continue;
     }
