@@ -144,6 +144,9 @@ export async function request(path, { method = 'GET', body, keepalive = false, h
         error: (data && typeof data.error === 'string' && data.error) ? friendlyError(data.error) : friendlyStatusError(res.status)
       };
     }
+    // Half an answer is none: a list without its list would leave the page standing empty
+    const list = path.startsWith('/api/games?') ? 'games' : path === '/api/games/tools' ? 'tools' : '';
+    if ((method === 'GET' && !data) || (list && !Array.isArray(data[list]))) return { ok: false, status: 502, error: friendlyStatusError(502) };
     return { ok: true, status: res.status, ...(data || {}) };
   } catch (_) {
     return { ok: false, status: 0, error: friendlyError('', globalThis.navigator?.onLine === false ? 'offline' : 'no_answer') };
