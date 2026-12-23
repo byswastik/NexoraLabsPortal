@@ -736,6 +736,7 @@ export default {
     "share": "Share",
     "download_file": "Download a backup file",
     "touch_pad": "Touch pad",
+    "keys": "Keys",
     "sound": "Sound",
     "mute": "Mute",
     "unmute": "Unmute",

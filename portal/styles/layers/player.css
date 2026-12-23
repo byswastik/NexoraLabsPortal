@@ -1541,6 +1541,30 @@
     transform-origin: 0 0;
   }
 
+  .cartridge-keys {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 12px 4px 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-dim);
+  }
+
+  .cartridge-keys bdi {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  /* On a phone the same keys are the buttons under the game */
+  @media (pointer: coarse) {
+    .cartridge-keys {
+      display: none;
+    }
+  }
+
   .cartridge-touch-overlay {
     position: absolute;
     inset-inline: 0;

@@ -732,6 +732,7 @@ export default {
     "share": "Compartilhar",
     "download_file": "Baixar uma cópia",
     "touch_pad": "Controle de toque",
+    "keys": "Teclas",
     "sound": "Som",
     "mute": "Silenciar",
     "unmute": "Ativar som",

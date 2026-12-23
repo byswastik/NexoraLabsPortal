@@ -42,7 +42,7 @@ import {
   DEMO_CARTRIDGE_ID,
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
-import { fitFor, followsMouse, keysInGame, PLAIN_KEYS, readsTouch } from '../cartridge/gameControls.js';
+import { fitFor, followsMouse, keysInGame, labelFor, PLAIN_KEYS, readsTouch } from '../cartridge/gameControls.js';
 import { mountTouchPad } from '../cartridge/touchPad.js';
 import { brokenLine, withSavedState, tidySave, saveSlotFor } from '../cartridge/browserStandIns.js';
 import { StorageVault } from '../utils/storageEngine.js';
@@ -381,6 +381,7 @@ export class CartridgePlayView {
           </div>
         </div>
 
+        ${this._keysLine()}
         ${game ? renderCreatorPanel(game, { challenge: this.challenge }) : ''}
         ${!game || isOwner ? `
           <section class="glass-panel creator-publish-nudge creator-game-problem hidden" id="cartridge-problem" role="status">
@@ -836,6 +837,16 @@ export class CartridgePlayView {
       window.addEventListener('gamepaddisconnected', this._onGamepadDisconnected);
       startPadLoop();
     }
+  }
+
+  /** For people with a keyboard: which keys do something in this game. */
+  _keysLine() {
+    const keys = keysInGame(this.cartridge?.html);
+    if (!keys) return '';
+    const { left, up, down, right } = keys.move;
+    const groups = [[left, up, down, right].filter(Boolean), ...keys.act.map((c) => [c]), ...keys.aside.map((c) => [c])].filter((g) => g.length);
+    const caps = (g) => `<span class="controls-keycap-cluster">${g.map((c) => `<kbd class="cyber-keycap cyber-keycap--sm">${escapeHtml(labelFor(c))}</kbd>`).join('')}</span>`;
+    return `<p class="cartridge-keys">${escapeHtml(cp('keys'))} <bdi dir="ltr">${groups.map(caps).join('')}</bdi></p>`;
   }
 
   /** Buttons for the keys this game reads: shown on a phone when the game knows no fingers, and on request. */

@@ -730,6 +730,7 @@ export default {
     "share": "شارك",
     "download_file": "نزّل ملفًا احتياطيًا",
     "touch_pad": "لوحة اللمس",
+    "keys": "المفاتيح",
     "sound": "الصوت",
     "mute": "كتم الصوت",
     "unmute": "تشغيل الصوت",

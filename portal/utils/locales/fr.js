@@ -732,6 +732,7 @@ export default {
     "share": "Partager",
     "download_file": "Télécharger une copie",
     "touch_pad": "Manette tactile",
+    "keys": "Touches",
     "sound": "Son",
     "mute": "Couper le son",
     "unmute": "Remettre le son",

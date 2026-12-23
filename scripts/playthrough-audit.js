@@ -1572,6 +1572,7 @@ async function run() {
       const pad = '#cartridge-touch-overlay:not(.hidden)';
       const labels = (await m.locator(`${pad} .pad-key`).allInnerTexts()).join(' ');
       expect(labels === 'Enter R Space', `the buttons are: ${labels}`);
+      expect(!(await m.locator('.cartridge-keys').isVisible()), 'the line for keyboards shows on a phone');
       const press = async (sel, at, ms) => {
         const box = await m.locator(sel).boundingBox();
         const init = (x) => ({ pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: box.x + box.width * x, clientY: box.y + box.height / 2 });

@@ -730,6 +730,7 @@ export default {
     "share": "共有",
     "download_file": "バックアップをダウンロード",
     "touch_pad": "タッチパッド",
+    "keys": "キー",
     "sound": "サウンド",
     "mute": "ミュート",
     "unmute": "ミュート解除",
