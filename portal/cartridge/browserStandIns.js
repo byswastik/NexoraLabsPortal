@@ -4,11 +4,15 @@
  * nothing, so "Play again?" was always answered with no. The frame gets stand-ins before the game
  * runs: storage that the page around it keeps per game, and small messages in place of the dialogs.
  *
- * SAVE_SLOT and NOTE_SLOT are filled in by withSavedState() each time the game starts.
+ * A finger also gets to be a mouse for games that know nothing else, and the page around the frame
+ * hears how much room the game takes, so it can show it whole.
+ *
+ * SAVE_SLOT, NOTE_SLOT and FINGER_SLOT are filled in by withSavedState() each time the game starts.
  */
 export const MAX_SAVE_CHARS = 200_000;
 const SAVE_SLOT = '/*nexora-save*/{}';
 const NOTE_SLOT = '/*nexora-note*/""';
+const FINGER_SLOT = '/*nexora-finger*/false';
 
 export const STAND_INS_SCRIPT = `<script>
 (function () {
@@ -164,6 +168,83 @@ export const STAND_INS_SCRIPT = `<script>
   put(window, 'confirm', function () { return true; });
   put(window, 'prompt', function (_text, preset) { return preset === undefined || preset === null || preset === '' ? 'Player' : String(preset); });
   showNote(${NOTE_SLOT});
+
+  // How much room the game needs, told to the page around it when that changes. A page of text may be
+  // scrolled; a canvas, or a page that cannot be scrolled, has to be seen whole.
+  var lastSize = '', sizeTimer = 0;
+  function measure() {
+    sizeTimer = 0;
+    var d = document.documentElement, b = document.body;
+    if (!d || !b || !innerWidth || !innerHeight) return;
+    var wide = Math.max(d.scrollWidth, b.scrollWidth), all = Math.max(d.scrollHeight, b.scrollHeight), high = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('canvas'), function (c) {
+      var r = c.getBoundingClientRect();
+      if (r.width < 120 || r.height < 120) return;
+      wide = Math.max(wide, r.width);
+      high = Math.max(high, r.height);
+    });
+    var stuck = /hidden|clip/.test(getComputedStyle(b).overflowY + getComputedStyle(d).overflowY);
+    if (stuck || (high && all < innerHeight * 1.7)) high = Math.max(high, all);
+    var size = { wide: Math.ceil(wide), high: Math.ceil(high), innerWide: innerWidth, innerHigh: innerHeight };
+    var text = JSON.stringify(size);
+    if (text !== lastSize) { lastSize = text; tell('NEXORA_CARTRIDGE_SIZE', size); }
+  }
+  function measureSoon(ms) { if (!sizeTimer) sizeTimer = setTimeout(measure, ms); }
+  window.addEventListener('load', function () {
+    [60, 500, 1500, 4000].forEach(function (ms) { setTimeout(measure, ms); });
+    if (window.ResizeObserver && document.body) new ResizeObserver(function () { measureSoon(200); }).observe(document.body);
+  });
+  window.addEventListener('resize', function () { measureSoon(120); });
+  // The board often comes only after the press on Start
+  window.addEventListener('click', function () { setTimeout(measure, 300); setTimeout(measure, 1200); }, true);
+
+  // A finger as a mouse: down, move, up and click, at the same places a mouse would give them.
+  if (${FINGER_SLOT}) (function () {
+    var id = null, on = null, x = 0, y = 0;
+    var LEAVE = 'a,button,input,select,textarea,label,summary,audio,video,[role=button],[contenteditable]';
+    function scrolls() {
+      var d = document.documentElement;
+      return d.scrollHeight > innerHeight + 4 && !/hidden|clip/.test(getComputedStyle(document.body).overflowY + getComputedStyle(d).overflowY);
+    }
+    function mouse(type, t, target, down) {
+      target.dispatchEvent(new MouseEvent(type, {
+        bubbles: true, cancelable: true, view: window, detail: type === 'mousemove' ? 0 : 1, button: 0, buttons: down ? 1 : 0,
+        clientX: t.clientX, clientY: t.clientY, screenX: t.screenX, screenY: t.screenY, movementX: t.clientX - x, movementY: t.clientY - y
+      }));
+      x = t.clientX; y = t.clientY;
+    }
+    function mine(e) {
+      return Array.prototype.find.call(e.changedTouches, function (t) { return t.identifier === id; });
+    }
+    var opt = { capture: true, passive: false };
+    window.addEventListener('touchstart', function (e) {
+      if (id !== null || !e.target || !e.target.closest || e.target.closest(LEAVE)) return;
+      if (e.target.tagName !== 'CANVAS' && scrolls()) return;
+      e.preventDefault();
+      var t = e.changedTouches[0];
+      id = t.identifier; on = e.target; x = t.clientX; y = t.clientY;
+      if (window.focus) window.focus();
+      mouse('mousemove', t, on, false);
+      mouse('mousedown', t, on, true);
+    }, opt);
+    window.addEventListener('touchmove', function (e) {
+      var t = mine(e);
+      if (!t) return;
+      e.preventDefault();
+      mouse('mousemove', t, document.elementFromPoint(t.clientX, t.clientY) || on, true);
+    }, opt);
+    function end(e) {
+      var t = mine(e);
+      if (!t) return;
+      e.preventDefault();
+      var under = document.elementFromPoint(t.clientX, t.clientY) || on;
+      id = null;
+      mouse('mouseup', t, under, false);
+      if (e.type === 'touchend' && under === on) mouse('click', t, on, false);
+    }
+    window.addEventListener('touchend', end, opt);
+    window.addEventListener('touchcancel', end, opt);
+  })();
 })();
 </script>`;
 
@@ -205,7 +286,10 @@ export function tidySave(data) {
   return out;
 }
 
-/** The compiled document with the player's save, and a message that outlived a reload, written in. */
-export function withSavedState(html, save, note = '') {
-  return html.replace(SAVE_SLOT, () => literal(tidySave(save))).replace(NOTE_SLOT, () => literal(String(note)));
+/**
+ * The compiled document with the player's save and a message that outlived a reload written in, and
+ * whether a finger has to pass for a mouse.
+ */
+export function withSavedState(html, save, note = '', finger = false) {
+  return html.replace(SAVE_SLOT, () => literal(tidySave(save))).replace(NOTE_SLOT, () => literal(String(note))).replace(FINGER_SLOT, () => String(Boolean(finger)));
 }

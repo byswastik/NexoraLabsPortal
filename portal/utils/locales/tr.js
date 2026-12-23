@@ -719,8 +719,6 @@ export default {
     "move_right": "Sağa git",
     "move_up": "Yukarı git",
     "move_down": "Aşağı git",
-    "action_b": "İkinci eylem ya da atılma",
-    "action_a": "Zıpla ya da eylem",
     "made_with": "{tool} ile yapıldı",
     "private_chip": "Özel",
     "by": "yapan: {author}",

@@ -15,6 +15,7 @@ import { SHIMS } from '../portal/creator/buildShims.js';
 import { loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
 import { nameFromFile, toolOf } from '../portal/creator/takeGame.js';
 import { LINE_MARK, brokenLine, STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
+import { fitFor, followsMouse, keysInGame, readsTouch } from '../portal/cartridge/gameControls.js';
 import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
@@ -513,6 +514,43 @@ await check('Create React App: a page without a script, folders counted from src
   ] });
   for (const piece of [' tile', 'margin: 5px', 'TE9HTw==', '<script type="module">']) assert.ok(html.includes(piece), piece);
   assert.ok(!/%PUBLIC_URL%|src="\/src/.test(html));
+});
+
+console.log('Games for a computer, on a phone');
+
+await check('the buttons are the keys the code reads, however it reads them', () => {
+  const keys = (code) => {
+    const k = keysInGame(`<script>${code}</script>`);
+    return k && [Object.values(k.move).join(' '), k.act.join(' '), k.aside.join(' ')].join(' | ');
+  };
+  const arrows = 'ArrowLeft ArrowRight ArrowUp ArrowDown';
+  assert.equal(keys("switch(e.key){case 'ArrowUp':a;break;case 'ArrowDown':b;break;case 'ArrowLeft':c;break;case 'ArrowRight':d} if(e.code==='Space')start()"), `${arrows} | Space | `);
+  assert.equal(keys('keys[e.keyCode]=true; if(keys[37])x--; if(keys[39])x++; if(keys[32])shoot(); if(e.keyCode==82)reset()'), 'ArrowLeft ArrowRight | Space | KeyR');
+  assert.equal(keys("if(keys['w'])a;if(keys['s'])b;if(keys.a)c;if(keys['d'])f;if(keys['e'])g;if(keys['ArrowUp'])q"), 'KeyA KeyD KeyW KeyS | KeyE | ');
+  assert.equal(keys("this.cursors=this.input.keyboard.createCursorKeys();if(this.cursors.space.isDown)j;this.input.keyboard.addKey('R')"), `${arrows} | Space | KeyR`);
+  assert.equal(keys("if(keyIsDown(LEFT_ARROW))x-=5;if(keyIsDown(RIGHT_ARROW))x+=5;function keyPressed(){if(key===' ')j()}"), 'ArrowLeft ArrowRight | Space | ');
+  assert.equal(keys('onKeyDown("left",()=>{});onKeyDown("right",()=>{});onKeyPress("space",jump)'), 'ArrowLeft ArrowRight | Space | ');
+  assert.equal(keys("const KEYS = ['d','f','j','k'];onkeydown=(e)=>KEYS.indexOf(e.key)"), ' | KeyD KeyF KeyJ KeyK | ');
+  assert.equal(keys("if(['ArrowLeft','a'].includes(e.key))m(-1);if(['ArrowRight','d'].includes(e.key))m(1)"), 'ArrowLeft ArrowRight |  | ');
+  assert.equal(keys('const KEY={LEFT:37,RIGHT:39,DOWN:40,UP:38,SPACE:32};switch(event.keyCode){case KEY.LEFT:break}'), `${arrows} | Space | `);
+  assert.equal(keys("const marks=['x','o'];cell.addEventListener('click',go)"), null, 'letters that are no keys');
+});
+
+await check('a game that answers fingers is left alone, one that knows a mouse gets a finger for it', () => {
+  const page = (code) => `<script>${code}</script>`;
+  assert.equal(readsTouch(page("addEventListener('touchstart',a);if(e.key==='ArrowLeft'||e.key==='ArrowRight')q")), true);
+  assert.equal(readsTouch(page("start.addEventListener('pointerdown',go);if(e.key==='ArrowLeft'||e.key==='ArrowRight')q")), false, 'one press on Start does not steer');
+  assert.equal(followsMouse(page("c.addEventListener('mousemove',m)")), true);
+  assert.equal(followsMouse(page("c.addEventListener('mousemove',m);c.addEventListener('touchmove',m)")), false);
+  assert.match(withSavedState(STAND_INS_SCRIPT, {}, '', true), /if \(true\) \(function/);
+  assert.match(withSavedState(STAND_INS_SCRIPT, {}), /if \(false\) \(function/);
+});
+
+await check('a game too big for its window is made just small enough, and a few pixels change nothing', () => {
+  assert.equal(fitFor({ wide: 800, high: 600, innerWide: 400, innerHigh: 560 }), 0.5);
+  assert.equal(fitFor({ wide: 800, high: 1200, innerWide: 1100, innerHigh: 600 }), 0.5);
+  assert.equal(fitFor({ wide: 1100, high: 606, innerWide: 1100, innerHigh: 600 }), 1);
+  assert.equal(fitFor({ wide: 9000, high: 100, innerWide: 400, innerHigh: 560 }), 0.3);
 });
 
 console.log(`\n${passed} made-game checks passed.`);

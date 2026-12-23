@@ -83,7 +83,10 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       if (self.registration && self.registration.navigationPreload) {
-        await self.registration.navigationPreload.enable();
+        // Firefox ends a page's opening when the early request for it fails, before the offline page can
+        // stand in; so there the worker asks for the page itself.
+        const early = self.registration.navigationPreload;
+        await (/Firefox\//.test(self.navigator?.userAgent || '') && early.disable ? early.disable() : early.enable());
       }
       const activeClients = (self.clients && typeof self.clients.matchAll === 'function')
         ? await self.clients.matchAll({ type: 'window', includeUncontrolled: true })

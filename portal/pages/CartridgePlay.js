@@ -42,6 +42,8 @@ import {
   DEMO_CARTRIDGE_ID,
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
+import { fitFor, followsMouse, keysInGame, PLAIN_KEYS, readsTouch } from '../cartridge/gameControls.js';
+import { mountTouchPad } from '../cartridge/touchPad.js';
 import { brokenLine, withSavedState, tidySave, saveSlotFor } from '../cartridge/browserStandIns.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
@@ -101,7 +103,7 @@ export class CartridgePlayView {
     this.loadError = null;
     this.isSavedLocally = false;
     this.isMuted = false;
-    this.touchPadVisible = false;
+    this._pad = null;
     this._messageHandler = null;
     this._problem = '';
     this._gamepadRaf = null;
@@ -295,20 +297,7 @@ export class CartridgePlayView {
               title="${escapeAttribute(cp('frame_title', { title: this.cartridge.title }))}"
             ></iframe>
 
-            <div class="cartridge-touch-overlay hidden" id="cartridge-touch-overlay" aria-label="${escapeAttribute(cp('touch_controls'))}">
-              <div class="cartridge-dpad-cluster">
-                <button type="button" class="cartridge-pad-btn" data-key="ArrowLeft" data-code="ArrowLeft" aria-label="${escapeAttribute(cp('move_left'))}">◀</button>
-                <div class="cartridge-dpad-vertical">
-                  <button type="button" class="cartridge-pad-btn" data-key="ArrowUp" data-code="ArrowUp" aria-label="${escapeAttribute(cp('move_up'))}">▲</button>
-                  <button type="button" class="cartridge-pad-btn" data-key="ArrowDown" data-code="ArrowDown" aria-label="${escapeAttribute(cp('move_down'))}">▼</button>
-                </div>
-                <button type="button" class="cartridge-pad-btn" data-key="ArrowRight" data-code="ArrowRight" aria-label="${escapeAttribute(cp('move_right'))}">▶</button>
-              </div>
-              <div class="cartridge-action-cluster">
-                <button type="button" class="cartridge-pad-btn cartridge-pad-btn--secondary" data-key="Shift" data-code="ShiftLeft" aria-label="${escapeAttribute(cp('action_b'))}">B</button>
-                <button type="button" class="cartridge-pad-btn cartridge-pad-btn--action" data-key=" " data-code="Space" aria-label="${escapeAttribute(cp('action_a'))}">A</button>
-              </div>
-            </div>
+            <div class="cartridge-touch-overlay hidden" id="cartridge-touch-overlay" aria-label="${escapeAttribute(cp('touch_controls'))}"></div>
           </div>
 
           <div class="control-bar cartridge-control-bar">
@@ -539,7 +528,7 @@ export class CartridgePlayView {
           this._reloads.push(now);
           const note = this._note && now - this._note.at < 3000 ? this._note.text : '';
           this._note = null;
-          this._sentHtml = withSavedState(this._pendingCartridgeHtml, this._save, note);
+          this._sentHtml = withSavedState(this._pendingCartridgeHtml, this._save, note, followsMouse(this.cartridge?.html));
           postToCartridge({ type: 'NEXORA_CARTRIDGE_HOST_LOAD', html: this._sentHtml });
         }
         return;
@@ -551,6 +540,10 @@ export class CartridgePlayView {
       }
       if (data.type === 'NEXORA_CARTRIDGE_PROBLEM') {
         this._showProblem(data.payload);
+        return;
+      }
+      if (data.type === 'NEXORA_CARTRIDGE_SIZE') {
+        this._fitGame(stageContainer, data.payload);
         return;
       }
       if (data.type === 'NEXORA_CARTRIDGE_NO_3D') {
@@ -778,34 +771,7 @@ export class CartridgePlayView {
       });
     }
 
-    // Virtual touch pad relay -> PostMessage bridge
-    const touchBtn = document.getElementById('cartridge-touch-btn');
-    const touchOverlay = document.getElementById('cartridge-touch-overlay');
-    const isCoarsePointer = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
-    // Most AI games already read taps and drags; only lay the pad over games that don't.
-    const gameHandlesTouch = /touchstart|pointerdown|ontouch|pointermove|touchmove/i.test(String(this.cartridge?.html || ''));
-    if (isCoarsePointer && !gameHandlesTouch && touchOverlay && touchBtn) {
-      this.touchPadVisible = true;
-      touchOverlay.classList.remove('hidden');
-      touchBtn.setAttribute('aria-pressed', 'true');
-    }
-    if (touchBtn && touchOverlay) {
-      touchBtn.addEventListener('click', () => {
-        this.touchPadVisible = !this.touchPadVisible;
-        touchOverlay.classList.toggle('hidden', !this.touchPadVisible);
-        touchBtn.setAttribute('aria-pressed', String(this.touchPadVisible));
-      });
-
-      touchOverlay.querySelectorAll('.cartridge-pad-btn').forEach(btn => {
-        const key = btn.dataset.key;
-        const code = btn.dataset.code;
-        const send = (pressed) => postToCartridge({ type: 'NEXORA_CARTRIDGE_KEY', payload: { key, code, pressed } });
-        btn.addEventListener('pointerdown', (e) => { e.preventDefault(); send(true); });
-        btn.addEventListener('pointerup', (e) => { e.preventDefault(); send(false); });
-        btn.addEventListener('pointercancel', () => send(false));
-        btn.addEventListener('pointerleave', () => send(false));
-      });
-    }
+    this._initTouchPad(postToCartridge, stageContainer);
 
     // Standard Gamepad relay -> PostMessage bridge (zero idle CPU burn when disconnected)
     if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
@@ -870,6 +836,64 @@ export class CartridgePlayView {
       window.addEventListener('gamepaddisconnected', this._onGamepadDisconnected);
       startPadLoop();
     }
+  }
+
+  /** Buttons for the keys this game reads: shown on a phone when the game knows no fingers, and on request. */
+  _initTouchPad(postToCartridge, stage) {
+    const btn = document.getElementById('cartridge-touch-btn');
+    const overlay = document.getElementById('cartridge-touch-overlay');
+    if (!btn || !overlay || !stage) return;
+    const html = String(this.cartridge?.html || '');
+    const keys = keysInGame(html);
+    const show = (on) => {
+      if (on && !this._pad) {
+        this._pad = mountTouchPad(overlay, keys || PLAIN_KEYS, (payload) => postToCartridge({ type: 'NEXORA_CARTRIDGE_KEY', payload }), {
+          left: cp('move_left'), right: cp('move_right'), up: cp('move_up'), down: cp('move_down')
+        });
+      }
+      if (!on) this._pad?.release();
+      overlay.classList.toggle('hidden', !on);
+      stage.classList.toggle('has-pad', on);
+      btn.setAttribute('aria-pressed', String(on));
+    };
+    btn.addEventListener('click', () => show(overlay.classList.contains('hidden')));
+    const isPhone = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    const useful = keys && (Object.keys(keys.move).length || keys.act.length);
+    if (isPhone && useful && !readsTouch(html, keys)) show(true);
+  }
+
+  /**
+   * A game drawn for a window of its own size is shown whole: its frame gets the room it asks for and
+   * is then made smaller. A layout that grows with its window can never fit that way, so when the
+   * first steps do not help, it keeps its natural size and can be scrolled.
+   */
+  _fitGame(stage, size) {
+    const need = Object.fromEntries(['wide', 'high', 'innerWide', 'innerHigh'].map((k) => [k, Number(size?.[k]) || 0]));
+    if (!stage || !(need.innerWide > 0) || !(need.innerHigh > 0)) return;
+    const fit = this._fit || (this._fit = { scale: 1, tries: 0, was: 1, room: 0, done: false });
+    const apply = (scale) => {
+      fit.scale = scale;
+      if (scale === 1) stage.style.removeProperty('--game-fit');
+      else stage.style.setProperty('--game-fit', scale.toFixed(4));
+    };
+    // The window itself changed (turned, full screen, buttons shown): measure again from the start
+    const room = Math.round(need.innerWide * fit.scale) + Math.round(need.innerHigh * fit.scale);
+    if (Math.abs(room - fit.room) > 6) {
+      Object.assign(fit, { room, tries: 0, was: 1, done: false });
+      if (fit.scale !== 1) { apply(1); return; }
+    }
+    if (fit.done) return;
+    const ratio = fitFor(need);
+    if (ratio > 0.985) return;
+    if (fit.tries && ratio < fit.was + (1 - fit.was) * 0.5) {
+      fit.done = true;
+      apply(1);
+      return;
+    }
+    if (fit.tries >= 4) { fit.done = true; return; }
+    fit.tries += 1;
+    fit.was = ratio;
+    apply(Math.max(0.3, fit.scale * ratio));
   }
 
   /** Swaps the starter-game row for games made with the same AI tool, when there are enough. */
@@ -1113,6 +1137,8 @@ export class CartridgePlayView {
   }
 
   unmount() {
+    this._pad?.release();
+    this._pad = null;
     if (this.scoreTracker) {
       this.scoreTracker.destroy();
       this.scoreTracker = null;

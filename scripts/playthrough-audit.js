@@ -1553,6 +1553,59 @@ async function run() {
       await shot(m, 'phone-studio-playing');
       return await m.title();
     });
+    await step('Phone: a keyboard game gets the buttons it needs, a mouse game a finger, and both are seen whole', async () => {
+      const bring = async (name) => {
+        await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await m.evaluate(() => window.openCartridgeStudio());
+        await m.click('#byog-paste-btn');
+        await m.fill('#byog-paste-text', fs.readFileSync(path.join(fixtures, name), 'utf8'));
+        await m.click('#byog-paste-form button[type="submit"]');
+        await m.waitForURL(/\/cartridge\//, { timeout: 15000 });
+        await m.frameLocator('#nexora-cartridge-frame').locator('canvas').first().waitFor({ timeout: 12000 });
+        await m.waitForTimeout(2200);
+        const frame = await (await m.$('#nexora-cartridge-frame')).contentFrame();
+        const seen = await frame.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), wide: innerWidth, high: innerHeight }; });
+        expect(seen.left >= -2 && seen.right <= seen.wide + 2 && seen.bottom <= seen.high + 2, `${name} is cut off: ${JSON.stringify(seen)}`);
+        return frame;
+      };
+      let frame = await bring('cave-runner.html');
+      const pad = '#cartridge-touch-overlay:not(.hidden)';
+      const labels = (await m.locator(`${pad} .pad-key`).allInnerTexts()).join(' ');
+      expect(labels === 'Enter R Space', `the buttons are: ${labels}`);
+      const press = async (sel, at, ms) => {
+        const box = await m.locator(sel).boundingBox();
+        const init = (x) => ({ pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: box.x + box.width * x, clientY: box.y + box.height / 2 });
+        await m.dispatchEvent(sel, 'pointerdown', init(at[0]));
+        await m.waitForTimeout(ms);
+        for (const x of at.slice(1)) { await m.dispatchEvent(sel, 'pointermove', init(x)); await m.waitForTimeout(ms); }
+        await m.dispatchEvent(sel, 'pointerup', init(at[at.length - 1]));
+        await m.waitForTimeout(120);
+      };
+      const now = () => frame.evaluate(() => document.title);
+      await press(`${pad} [data-code="Enter"]`, [0.5], 80);
+      expect((await now()).startsWith('play '), `Enter did not start it: ${await now()}`);
+      await press(`${pad} .pad-cross`, [0.12], 500);
+      const left = Number((await now()).split(' ')[1]);
+      expect(left < 370, `left did not run left: ${await now()}`);
+      await shot(m, 'phone-keys-game');
+      await press(`${pad} .pad-cross`, [0.12, 0.88], 700);
+      const right = Number((await now()).split(' ')[1]);
+      expect(right !== left, 'a thumb that slides from left to right does nothing');
+      const before = await now();
+      await m.waitForTimeout(300);
+      expect(await now() === before, `it runs on after the thumb is lifted: ${before} -> ${await now()}`);
+      frame = await bring('brick-wall.html');
+      expect(await m.locator(pad).count() === 0, 'a mouse game got key buttons');
+      const area = await m.locator('#nexora-cartridge-frame').boundingBox();
+      await m.touchscreen.tap(area.x + area.width * 0.3, area.y + area.height * 0.6);
+      await m.waitForTimeout(300);
+      expect(/ flying$/.test(await now()), `the tap did not send the ball off: ${await now()}`);
+      await m.touchscreen.tap(area.x + area.width * 0.7, area.y + area.height * 0.6);
+      await m.waitForTimeout(200);
+      expect(Number.parseInt(await now(), 10) > 330, `the paddle did not follow the finger: ${await now()}`);
+      await shot(m, 'phone-mouse-game');
+      return `buttons ${labels}; ran to ${left} and ${right}`;
+    });
     await step('Phone: gallery', async () => {
       await m.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
       await m.waitForTimeout(1000);

@@ -719,8 +719,6 @@ export default {
     "move_right": "تحرك يمينًا",
     "move_up": "تحرك لأعلى",
     "move_down": "تحرك لأسفل",
-    "action_b": "إجراء ثانٍ أو اندفاع",
-    "action_a": "قفز أو إجراء",
     "made_with": "صُنعت بـ {tool}",
     "private_chip": "خاصة",
     "by": "بواسطة {author}",

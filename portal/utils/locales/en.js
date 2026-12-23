@@ -725,8 +725,6 @@ export default {
     "move_right": "Move right",
     "move_up": "Move up",
     "move_down": "Move down",
-    "action_b": "Second action or dash",
-    "action_a": "Jump or action",
     "made_with": "Made with {tool}",
     "private_chip": "Private",
     "by": "by {author}",

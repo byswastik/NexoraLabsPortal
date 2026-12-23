@@ -461,16 +461,38 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     }
   }
 
-  function dispatchSyntheticKey(eventType, key, code) {
+  // The numbers older code and libraries such as p5.js and Phaser read
+  var KEY_NUMBERS = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Space: 32, Enter: 13, ShiftLeft: 16, ControlLeft: 17, Escape: 27 };
+  function numberOf(code) {
+    var m = /^(?:Key([A-Z])|Digit([0-9]))$/.exec(code || '');
+    return m ? (m[1] || m[2]).charCodeAt(0) : KEY_NUMBERS[code] || 0;
+  }
+
+  // Where a real key press would arrive: what has the focus, or the one part of the game that wants it
+  function keyTarget() {
+    var at = document.activeElement;
+    if (at && at !== document.body && at !== document.documentElement) return at;
+    return document.querySelector('canvas[tabindex], [tabindex]:not([tabindex="-1"]):not(button):not(a):not(input)') || document.body || document;
+  }
+
+  function dispatchSyntheticKey(eventType, key, code, repeat) {
     try {
+      var number = numberOf(code);
       var evt = new KeyboardEvent(eventType, {
         key: key || ' ',
         code: code || key || 'Space',
+        keyCode: number,
+        which: number,
+        repeat: Boolean(repeat),
         bubbles: true,
         cancelable: true
       });
-      // Dispatch once on document with bubbles:true so listeners on both document and window fire exactly once
-      document.dispatchEvent(evt);
+      if (number && evt.keyCode !== number) {
+        Object.defineProperty(evt, 'keyCode', { value: number });
+        Object.defineProperty(evt, 'which', { value: number });
+      }
+      // One event that bubbles, so a listener on any level hears it once
+      keyTarget().dispatchEvent(evt);
     } catch (_) {}
   }
 
@@ -510,7 +532,7 @@ function buildPostMessageBridgeScript(safeTitleJson) {
       applyMuteState(Boolean(payload.isMuted));
     } else if (type === 'NEXORA_CARTRIDGE_KEY') {
       var et = payload.pressed ? 'keydown' : 'keyup';
-      dispatchSyntheticKey(et, payload.key, payload.code);
+      dispatchSyntheticKey(et, payload.key, payload.code, payload.repeat);
     } else if (type === 'NEXORA_CARTRIDGE_INPUT') {
       if (typeof payload.dx === 'number') inputState.dx = payload.dx;
       if (typeof payload.dy === 'number') inputState.dy = payload.dy;

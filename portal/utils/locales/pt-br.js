@@ -721,8 +721,6 @@ export default {
     "move_right": "Mover para a direita",
     "move_up": "Mover para cima",
     "move_down": "Mover para baixo",
-    "action_b": "Segunda ação ou impulso",
-    "action_a": "Pular ou ação",
     "made_with": "Feito com {tool}",
     "private_chip": "Privado",
     "by": "por {author}",

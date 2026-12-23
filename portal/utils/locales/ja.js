@@ -719,8 +719,6 @@ export default {
     "move_right": "右へ移動",
     "move_up": "上へ移動",
     "move_down": "下へ移動",
-    "action_b": "サブアクションまたはダッシュ",
-    "action_a": "ジャンプまたはアクション",
     "made_with": "{tool} で作成",
     "private_chip": "非公開",
     "by": "作者: {author}",
