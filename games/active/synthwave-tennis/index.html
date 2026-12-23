@@ -1775,7 +1775,7 @@ function triggerMatchOver(p1Won) {
       title: winnerEl ? winnerEl.textContent.replace(/!$/, '') : (humanWon ? 'You win' : 'Computer wins'),
       line: tourChampion ? `You beat ${tourMatch.name} in the final.` : '',
       cup: tourChampion,
-      stars: solo && humanWon ? (margin >= 5 ? 3 : margin >= 3 ? 2 : 1) : (solo ? 0 : undefined),
+      stars: solo && humanWon ? (tourChampion || margin >= 5 ? 3 : margin >= 3 ? 2 : 1) : (solo ? 0 : undefined),
       goal: tour ? 'round-' + (TOUR.indexOf(tourMatch) + 1) : solo ? 'exhibition' : undefined, goalCount: TOUR.length + 1,
       score: solo ? finalScore : undefined, best: solo ? prevBest : undefined, newBest: solo && isNewBest,
       stats: [['Longest rally', String(maxRally)], ['Smashes', String(smashCount)]],
@@ -3009,28 +3009,39 @@ function drawBallShadow() {
   }
 }
 
+const ribbon = [];
 function drawBall() {
   if (gameState === 'GAMEOVER') return;
   const hot = ball.isSmashEligible;
-  // Ribbon trail
-  if (trails.length >= 2) {
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.lineCap = 'round';
-    for (let i = 1; i < trails.length; i++) {
-      const t0 = project(trails[i - 1].x, trails[i - 1].y, trails[i - 1].z);
-      const t1 = project(trails[i].x, trails[i].y, trails[i].z);
-      if (t0.visible && t1.visible) {
-        const frac = i / trails.length;
-        ctx.strokeStyle = hot ? `rgba(251, 146, 60, ${frac * 0.5})` : `rgba(217, 249, 59, ${frac * 0.38})`;
-        ctx.lineWidth = Math.max(1.5, ball.radius * t1.scale * view.sprite * 1.7 * frac);
-        ctx.beginPath();
-        ctx.moveTo(t0.x, t0.y);
-        ctx.lineTo(t1.x, t1.y);
-        ctx.stroke();
+  // Ribbon trail: one tapering shape, so nothing doubles up where its pieces meet
+  const widest = Math.min(width, height) * 0.022; // a ball passing the camera leaves no smear
+  ribbon.length = 0;
+  for (let i = 0; i < trails.length; i++) {
+    const q = project(trails[i].x, trails[i].y, trails[i].z);
+    const last = ribbon[ribbon.length - 1];
+    if (!q.visible || (last && Math.hypot(q.x - last.x, q.y - last.y) < 1.5)) continue;
+    const half = Math.min(widest, ball.radius * q.scale * view.sprite * 0.85) * ((i + 1) / trails.length);
+    ribbon.push({ x: q.x, y: q.y, half });
+  }
+  if (ribbon.length >= 3) {
+    const tail = ribbon[0], head = ribbon[ribbon.length - 1];
+    const tint = hot ? '251, 146, 60' : '217, 249, 59';
+    const fade = ctx.createLinearGradient(tail.x, tail.y, head.x + 0.01, head.y + 0.01);
+    fade.addColorStop(0, `rgba(${tint}, 0)`);
+    fade.addColorStop(1, `rgba(${tint}, ${hot ? 0.9 : 0.8})`);
+    ctx.fillStyle = fade;
+    ctx.beginPath();
+    for (let side = 1; side >= -1; side -= 2) {
+      for (let k = 0; k < ribbon.length; k++) {
+        const i = side > 0 ? k : ribbon.length - 1 - k;
+        const a = ribbon[Math.max(0, i - 1)], b = ribbon[Math.min(ribbon.length - 1, i + 1)], q = ribbon[i];
+        const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        const nx = -(b.y - a.y) / len * q.half * side, ny = (b.x - a.x) / len * q.half * side;
+        if (side > 0 && k === 0) ctx.moveTo(q.x + nx, q.y + ny); else ctx.lineTo(q.x + nx, q.y + ny);
       }
     }
-    ctx.restore();
+    ctx.closePath();
+    ctx.fill();
   }
 
   const bp = project(ball.x, ball.y, ball.z);
@@ -3038,11 +3049,10 @@ function drawBall() {
   const r = Math.max(3.5, ball.radius * bp.scale * view.sprite);
   // Glow
   ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = hot ? 0.5 : 0.28;
+  ctx.globalAlpha = hot ? 0.45 : 0.3;
   ctx.fillStyle = hot ? '#fb923c' : '#d9f93b';
   ctx.beginPath();
-  ctx.arc(bp.x, bp.y, r * 2.1, 0, Math.PI * 2);
+  ctx.arc(bp.x, bp.y, r * 1.8, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
   // Felt body with light from above

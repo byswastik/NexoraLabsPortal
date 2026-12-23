@@ -726,9 +726,35 @@ function getCamScale() {
 let skyCacheCanvas = null;
 let landsReady = false;   // set once the lands below exist, since the first resize runs before them
 let vignetteCache = null;
+let updraftCache = null;
+/** Pale rising air, dense low in the middle and gone at every edge. */
+function updraftSprite() {
+  if (updraftCache && updraftCache.width) return updraftCache;
+  const c = document.createElement('canvas');
+  c.width = 48; c.height = 96;
+  const g = c.getContext('2d');
+  if (g) {
+    const up = g.createLinearGradient(0, 0, 0, 96);
+    up.addColorStop(0, 'rgba(222, 244, 255, 0)');
+    up.addColorStop(0.75, 'rgba(222, 244, 255, 0.26)');
+    up.addColorStop(1, 'rgba(222, 244, 255, 0)');
+    g.fillStyle = up;
+    g.fillRect(0, 0, 48, 96);
+    const across = g.createLinearGradient(0, 0, 48, 0);
+    across.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    across.addColorStop(0.5, 'rgba(0, 0, 0, 1)');
+    across.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.globalCompositeOperation = 'destination-in';
+    g.fillStyle = across;
+    g.fillRect(0, 0, 48, 96);
+  }
+  updraftCache = c;
+  return c;
+}
 function releaseRenderCaches() {
   if (skyCacheCanvas) { skyCacheCanvas.width = 0; skyCacheCanvas.height = 0; skyCacheCanvas = null; }
   for (const k of [...landArt.keys()]) releaseLand(k);
+  if (updraftCache) { updraftCache.width = 0; updraftCache.height = 0; updraftCache = null; }
   if (vignetteCache) { vignetteCache.width = 0; vignetteCache.height = 0; vignetteCache = null; }
 }
 
@@ -1476,7 +1502,10 @@ function streamWorldAhead(targetX) {
     });
 
     // Bounce pad on the lower floor
-    if (Math.random() < (here === 1 ? 0.58 : 0.38 - ramp * 0.18)) {
+    // (never one that would stand inside the wide pads of the start)
+    const before = trampolines[trampolines.length - 1];
+    const padFree = !before || streamExtX - (before.x + before.w / 2) > 20;
+    if (Math.random() < (here === 1 ? 0.58 : 0.38 - ramp * 0.18) && padFree) {
       trampolines.push({
         x: streamExtX + 60,
         y: VH * 0.82,
@@ -1498,7 +1527,8 @@ function streamWorldAhead(targetX) {
     }
 
     // Speed rings
-    if (Math.random() < 0.28) {
+    const ring = Math.random() < 0.28;
+    if (ring) {
       boostRings.push({
         x: streamExtX + 110,
         y: ny + 70 + Math.random() * 60,
@@ -1508,8 +1538,8 @@ function streamWorldAhead(targetX) {
       });
     }
 
-    // Spinning saws (stage 4+), few at first
-    if (here >= 4 && Math.random() < Math.min(0.38, 0.09 + (here - 4) * 0.05)) {
+    // Spinning saws (stage 4+), few at first, and never behind a ring: a prize must not be a trap
+    if (here >= 4 && !ring && Math.random() < Math.min(0.53, 0.125 + (here - 4) * 0.07)) {
       saws.push({
         x: streamExtX + 90,
         y: ny + 125,
@@ -3781,11 +3811,8 @@ function drawGame() {
   // Updraft columns with rising dust
   for (const ud of updrafts) {
     if (ud.x + ud.w < viewL || ud.x - ud.w > viewR) continue;
-    const uGrad = ctx.createLinearGradient(0, ud.yBot, 0, ud.yTop);
-    uGrad.addColorStop(0, 'rgba(214, 241, 255, 0.2)');
-    uGrad.addColorStop(1, 'rgba(214, 241, 255, 0)');
-    ctx.fillStyle = uGrad;
-    ctx.fillRect(ud.x - ud.w / 2, ud.yTop, ud.w, ud.yBot - ud.yTop);
+    // Soft on every side, so it reads as rising air and not as a pane of glass
+    ctx.drawImage(updraftSprite(), ud.x - ud.w * 0.8, ud.yTop, ud.w * 1.6, ud.yBot - ud.yTop);
     const range = ud.yBot - ud.yTop;
     ctx.fillStyle = 'rgba(240, 250, 255, 0.55)';
     for (let k = 0; k < 9; k++) {
