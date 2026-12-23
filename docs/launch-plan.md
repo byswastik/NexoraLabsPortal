@@ -17,7 +17,8 @@ promise is "your AI made a game, give it a home in ten seconds."
 ## What is true today, and what is not
 
 - True: upload, play offline, publish without an account, edit and delete later from the same
-  browser, gallery, creator pages, likes, daily boards, challenge links, remixes, weekly themes, a
+  browser, gallery, creator pages, likes, daily boards, challenge links, chess and
+  any turn-based AI game played with a friend by link (no account, no server), remixes, weekly themes, a
   ranking of the AI tools by real plays, news for makers since their last visit, common game libraries
   working without a network, game sandboxing, moderation with reports and blocking.
 - Not there yet: accounts that move between devices (the creator key is per browser, with a
@@ -41,7 +42,9 @@ The only goal for the first month is 100 games published by people who are not y
    - itch.io: run or join a small "made with AI in an hour" jam and point entries at NexoraPlay
      for the leaderboard.
 3. Every new creator gets a personal thank-you and a challenge link to their own game.
-4. Watch what breaks. Fix the top problem each week before adding anything new.
+4. Start a chess game by link with ten friends. Every move they send back is a link to the site, so
+   the game itself brings people in.
+5. Watch what breaks. Fix the top problem each week before adding anything new.
 
 ## Signals that it is working (check weekly)
 
