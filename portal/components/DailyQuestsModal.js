@@ -112,18 +112,20 @@ export class DailyQuestsModal {
 
       return `
         <div class="quest-card quest-card--full ${q.claimed ? 'claimed' : ''} ${isComplete && !q.claimed ? 'completed' : ''}" role="listitem">
-          <h3 class="quest-title">${escapeHtml(qTitle)}</h3>
-          <span class="quest-status-pill">${escapeHtml(q.claimed ? qm('claimed') : qm('reward', { reward }))}</span>
+          <div class="quest-head">
+            <h3 class="quest-title">${escapeHtml(qTitle)}</h3>
+            <span class="quest-status-pill">${escapeHtml(q.claimed ? qm('claimed') : qm('reward', { reward }))}</span>
+          </div>
           <p class="quest-desc">${escapeHtml(questText(q, 'desc'))}</p>
-          <div class="quest-reach">
+          <div class="quest-foot">
             <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeAttribute(qm('progress_aria', { title: qTitle }))}">
               <div class="progress-bar" data-pct="${pct}"></div>
             </div>
             <span class="quest-count-text">${q.progress} / ${q.target}</span>
+            ${q.claimed ? '' : (isComplete
+              ? `<button type="button" class="claim-btn" data-id="${escapeAttribute(String(q.id))}" aria-label="${escapeAttribute(qm('claim_aria', { reward, title: qTitle }))}">${escapeHtml(qm('claim_reward', { reward }))}</button>`
+              : door(q, i))}
           </div>
-          ${q.claimed ? '' : (isComplete
-            ? `<button type="button" class="claim-btn" data-id="${escapeAttribute(String(q.id))}" aria-label="${escapeAttribute(qm('claim_aria', { reward, title: qTitle }))}">${escapeHtml(qm('claim_reward', { reward }))}</button>`
-            : door(q, i))}
         </div>
       `;
     }).join('');

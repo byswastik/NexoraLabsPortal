@@ -979,11 +979,15 @@
 
   /* ── Daily Quests Extensions & Particles ─────────────────────────────── */
   .quest-card--full {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 2px 14px;
+    display: block;
     padding: 12px 14px;
+  }
+
+  .quest-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
   }
 
   .quest-title {
@@ -993,36 +997,31 @@
     color: var(--text-high);
   }
 
-  .quest-card--full .quest-status-pill {
-    text-align: end;
+  .quest-head .quest-status-pill {
+    flex: none;
   }
 
   .quest-desc {
-    grid-column: 1 / -1;
-    margin-bottom: 8px;
+    margin: 2px 0 8px;
     font-size: 0.84rem;
     line-height: 1.4;
     color: var(--text-dim);
   }
 
-  .quest-reach {
+  .quest-foot {
     display: flex;
     align-items: center;
     gap: 10px;
-    min-width: 0;
   }
 
-  .quest-reach .quest-progress {
+  .quest-foot .quest-progress {
     flex: 1;
+    min-width: 40px;
   }
 
-  .quest-reach .quest-count-text {
-    margin: 0;
+  .quest-foot .quest-count-text {
+    margin: 0 4px 0 0;
     white-space: nowrap;
-  }
-
-  .quest-card--full.claimed .quest-reach {
-    grid-column: 1 / -1;
   }
 
   /* The day's game leads the window */

@@ -501,6 +501,7 @@ export class GamePlayerView {
             <p class="player-not-found-desc">${escapeHtml(i18n.t(saved.length ? 'player.unsaved_desc' : 'player.unsaved_none'))}</p>
           </div>
           <div class="game-grid">${saved.map((g, i) => renderGameCard(g, { staggerIndex: i })).join('')}</div>
+          <div class="load-more-wrapper"><a href="/" data-link class="btn-cyber">${escapeHtml(i18n.t('player.missing_back'))}</a></div>
         </div>
       `;
     }
