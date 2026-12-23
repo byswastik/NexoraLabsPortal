@@ -3334,6 +3334,7 @@ function revealResult() {
       outcome: snd === 'win' ? 'win' : snd === 'lose' ? 'lose' : 'over',
       kicker: r.kind === 'time' ? 'Puzzle rush' : vsAI ? `Against the computer, ${LEVEL_NAMES[aiDifficulty] || 'Hard'}` : linkMode ? 'Chess by link' : 'Two players',
       stars: r.kind === 'time' ? (puzzlesSolved > 0 ? (puzzlesSolved >= 6 ? 3 : puzzlesSolved >= 3 ? 2 : 1) : 0) : youWon ? diffStars : null,
+      easier: snd === 'lose' && vsAI && !puzzleMode ? { Master: 'Intermediate', Intermediate: 'Novice' }[aiDifficulty] || '' : '',
       goal: r.kind === 'time' ? 'puzzle-rush' : youWon ? 'computer' : undefined,
       tip: youWon && diffStars < 3 ? 'Beat the Hard computer for three stars' : r.kind === 'time' && puzzlesSolved < 6 ? 'Solve 6 puzzles for three stars' : ''
     };
@@ -3376,7 +3377,11 @@ function openResultModal() {
       primary: linkMode && otherToMove() && !linkSent
         ? { label: 'Send the link', run: () => { hideResult(); sendLink(); } }
         : { label: 'Play again', run: () => $('goPlayAgainBtn')?.click() },
-      secondary: [{ label: 'See the board', key: 'Escape', run: () => $('goViewBtn')?.click() }],
+      secondary: [...(resultView.easier ? [{ label: 'Try an easier level', run: () => {
+        aiDifficulty = resultView.easier;
+        store.set('neon_chess_level', aiDifficulty);
+        $('goPlayAgainBtn')?.click();
+      } }] : []), { label: 'See the board', key: 'Escape', run: () => $('goViewBtn')?.click() }],
       escape: () => $('goViewBtn')?.click()
     });
     return;
@@ -4065,7 +4070,7 @@ function resetGame() {
 
 // --- Boot ---
 {
-  const lv = store.get('neon_chess_level', 'Master');
+  const lv = store.get('neon_chess_level', 'Intermediate');
   if (LEVEL_NAMES[lv]) aiDifficulty = lv;
   flipBoard = store.get('neon_chess_flip', false) === true;
 }
