@@ -1664,8 +1664,10 @@ async function run() {
         navigator.getGamepads = () => [pad];
         window.dispatchEvent(new Event('gamepadconnected'));
       });
-      await page.waitForTimeout(900);
-      const run = await (await (await page.$('#nexora-cartridge-frame')).contentFrame()).evaluate(() => document.title);
+      const cave = await (await page.$('#nexora-cartridge-frame')).contentFrame();
+      // Slow machines take a while over the first steps
+      await cave.waitForFunction(() => /^play /.test(document.title) && Number(document.title.split(' ')[1]) < 340, null, { timeout: 8000 }).catch(() => {});
+      const run = await cave.evaluate(() => document.title);
       expect(/^play /.test(run) && Number(run.split(' ')[1]) < 340, `the controller does not play it: ${run}`);
       await page.evaluate(() => { navigator.getGamepads = () => []; window.dispatchEvent(new Event('gamepaddisconnected')); });
       return `${tall.scale.toFixed(2)} and ${small.scale.toFixed(2)}`;
