@@ -1839,7 +1839,12 @@ draw();
       await page.keyboard.press('Escape');
       await page.waitForTimeout(400);
       const id = await publish(page, { title: 'Tap Ten', author: 'Playthrough', tool: 'chatgpt', description: 'Tap five times.', listed: false });
-      await page.waitForTimeout(2500);
+      // The page fits the frame to the game once the game has told how much room it takes
+      await page.waitForFunction(() => {
+        const wide = (sel) => document.querySelector(sel)?.getBoundingClientRect().width || 0;
+        return wide('#nexora-cartridge-frame') > 0 && wide('#nexora-cartridge-frame') < wide('#cartridge-viewport-frame') * 0.9;
+      }, null, { timeout: 10000 }).catch(() => {});
+      await page.waitForTimeout(500);
       const box = await page.locator('#nexora-cartridge-frame').boundingBox();
       const stage = await page.locator('#cartridge-viewport-frame').boundingBox();
       expect(Math.abs((box.x + box.width / 2) - (stage.x + stage.width / 2)) < 4 && box.width < stage.width * 0.9, `the board stands in the corner: ${JSON.stringify([box, stage])}`);
