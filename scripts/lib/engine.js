@@ -10,7 +10,10 @@ export const ENGINE = ENGINES[process.env.BROWSER] ? process.env.BROWSER : 'chro
 
 export async function launchBrowser() {
   if (ENGINE === 'chromium') return chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-  const browser = await ENGINES[ENGINE].launch();
+  // Playwright's Firefox loses track of a page now and then when it sends a Cross-Origin-Opener-Policy, as
+  // ours do (microsoft/playwright#42731), and has no 3D graphics on a machine without a graphics card.
+  const firefoxUserPrefs = { 'browser.tabs.remote.useCrossOriginOpenerPolicy': false, 'webgl.force-enabled': true };
+  const browser = await ENGINES[ENGINE].launch(ENGINE === 'firefox' ? { firefoxUserPrefs } : {});
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async (options = {}) => {
     const { permissions, isMobile, serviceWorkers, ...rest } = options;

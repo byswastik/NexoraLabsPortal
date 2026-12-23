@@ -238,42 +238,6 @@ async function run() {
     const page = await desk.newPage();
     watchPage(page, 'desktop', problems);
 
-    // Firefox now and then stopped answering after a reload. When it does, the same with one part of the
-    // browser taken away says which part it waits for.
-    if (ENGINE === 'firefox') await step('Reloading a page ten times keeps it alive', async () => {
-      const reload = async (options, init, path) => {
-        const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...options });
-        if (init) await ctx.addInitScript(init);
-        const p = await ctx.newPage();
-        const answers = () => Promise.race([p.evaluate(() => document.readyState), new Promise((_, no) => { setTimeout(no, 6000, new Error('no answer')); })]);
-        await p.goto(`${ORIGIN}${path}`, { waitUntil: 'load' });
-        let said = 'ten of ten';
-        for (let i = 1; i <= 10; i += 1) {
-          await p.waitForTimeout(i % 3 ? 300 : 1500);
-          const from = Date.now();
-          try {
-            await p.reload({ waitUntil: 'load', timeout: 9000 });
-            await answers();
-          } catch (e) { said = `stopped at ${i}, ${Date.now() - from} ms: ${String(e.message).split('\n')[0]}`; break; }
-        }
-        await Promise.race([ctx.close(), new Promise((done) => { setTimeout(done, 3000); })]).catch(() => {});
-        return said;
-      };
-      const plain = [await reload({}, null, '/'), await reload({}, null, '/game/water-sort')];
-      if (plain.every((x) => x === 'ten of ten')) return plain.join(', ');
-      const without = {
-        'a page of text': [{}, null, '/legal/terms'],
-        'no worker': [{ serviceWorkers: 'block' }, null, '/'],
-        'no localStorage': [{}, () => { const m = new Map(); const st = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), clear: () => m.clear(), key: (n) => [...m.keys()][n] ?? null, get length() { return m.size; } }; Object.defineProperty(window, 'localStorage', { value: st }); Object.defineProperty(window, 'sessionStorage', { value: st }); }, '/'],
-        'no IndexedDB': [{}, () => Object.defineProperty(window, 'indexedDB', { value: undefined }), '/'],
-        'no sound or film': [{}, () => { Object.defineProperty(window, 'AudioContext', { value: undefined }); HTMLMediaElement.prototype.play = async () => {}; HTMLMediaElement.prototype.load = () => {}; }, '/'],
-        'no scripts': [{ javaScriptEnabled: false }, null, '/'],
-        'as it is, again': [{}, null, '/']
-      };
-      const found = await Promise.all(Object.entries(without).map(async ([name, args]) => `${name}: ${await reload(...args).catch((e) => String(e.message).split('\n')[0])}`));
-      throw new Error(`${plain.join(', ')} || ${found.join(' || ')}`);
-    });
-
     await step('Home page loads and shows the upload hero', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       expect(await page.locator('#byog-hero').isVisible(), 'hero not visible');
@@ -486,7 +450,7 @@ async function run() {
       await page.setInputFiles('#byog-hero-file', { name: 'orb-garden-main.zip', mimeType: 'application/zip', buffer: zipped(files.map((f) => [`orb-garden-main/${f}`, fs.readFileSync(path.join(dir, f), 'utf8')])) });
       await page.waitForURL(/\/cartridge\//, { timeout: 30000 });
       const inGame = inFrame();
-      if (ENGINE === 'firefox') { await page.waitForTimeout(4000); return 'this test browser has no 3D graphics'; }
+      if (no3d) { await page.waitForTimeout(4000); return 'this test browser has no 3D graphics'; }
       await inGame.locator('#score').waitFor({ timeout: 20000 });
       expect(await inGame.locator('#board').innerText({ timeout: 5000 }) === 'Top list is offline', 'the maker\'s own database does not say it is away');
       await page.waitForTimeout(1500);
