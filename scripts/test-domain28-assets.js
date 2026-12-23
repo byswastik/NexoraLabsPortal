@@ -433,6 +433,8 @@ await runCheck('cyber-drifter-2099 boots in VM, zeroes 18.36MB trackCanvas & ski
     assert(html.includes('car.subScore'), 'Must preserve Domain 22 subScore accumulator');
     assert(html.includes('NexoraEngine.drag'), 'Must preserve Domain 22 NexoraEngine.drag');
 
+    // The track is painted a frame after the game says it is ready
+    sandbox.stepFrames(2, 16.6667);
     // Expect 2 1700x1350 offscreen buffers (trackCanvas & skidCanvas)
     const bigBuffers = createdCanvases.filter(c => c.width === 1700 && c.height === 1350);
     assert.strictEqual(bigBuffers.length, 2, 'Expected trackCanvas and skidCanvas at 1700x1350');

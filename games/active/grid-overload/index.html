@@ -4898,7 +4898,7 @@
     levelBurst.t = 0;
   }
 
-  function startAttract() {
+  function startAttract(warm = true) {
     resetWorld();
     spawnTimer = 0.2;
     hitStopTimer = 0;
@@ -4907,6 +4907,10 @@
     player.weapons.lightning.level = 1;
     player.weapons.garlic.level = 1;
     // Warm the demo up so the title opens on a busy sea
+    if (warm) warmUpDemo();
+  }
+
+  function warmUpDemo() {
     for (let i = 0; i < 150; i++) update(1 / 60);
   }
 
@@ -5042,6 +5046,13 @@
     if (isGraphicsLost || __nexoraDestroyed) return;
     if (gameState === 'DESTROYED') return;
 
+    if (!gameReadySent && !IS_PREVIEW) {
+      // The menu is up: say so now, and wake the sea a frame later
+      notifyGameReadyOnce();
+      gameLoopId = requestAnimationFrame((t) => { if (gameState === 'START') warmUpDemo(); lastTime = t; loop(t); });
+      return;
+    }
+
     // Clamped frame delta prevents physics spikes
     const dt = Math.min(Math.max((currentTime - lastTime) / 1000, 0), 0.05);
     lastTime = currentTime;
@@ -5073,7 +5084,7 @@
   _hydrateHighScore();
   updateTitleBest();
   if (IS_PREVIEW) document.body.classList.add('preview-mode');
-  startAttract();
+  startAttract(IS_PREVIEW);
   if (IS_PREVIEW) {
     const demoTypes = ['swarmer', 'crawler', 'goliath', 'swarmer', 'crawler', 'swarmer'];
     for (let i = 0; i < demoTypes.length; i++) {

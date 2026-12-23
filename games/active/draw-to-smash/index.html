@@ -1116,7 +1116,6 @@ let lastStarSum = -1;
 let rafId = null;
 let framePacer = null;
 let levelGraceTimer = 0;
-let rapierBootSettled = !!window.__NEXORA_DISABLE_RAPIER;
 let readyEmitted = false;
 const gameEventsAc = new AbortController();
 let pendingTimeouts = [];
@@ -1131,7 +1130,7 @@ function scheduleTimeout(fn, ms) {
 }
 
 function emitGameReadyOnce() {
-  if (readyEmitted || !rapierBootSettled || isDestroyed) return;
+  if (readyEmitted || isDestroyed) return;
   readyEmitted = true;
   if (window.NexoraSDK && typeof window.NexoraSDK.gameReady === 'function') {
     window.NexoraSDK.gameReady();
@@ -2039,8 +2038,10 @@ function assignRapierId(body, prefix = 'b') {
   return body.__rapierId;
 }
 
+// The physics engine arrives a moment after the menu. A drop that started without it finishes without it.
+let rapierHeld = true;
 function getActiveRapier() {
-  return (window.__smashRapier2D && window.__smashRapier2D.ready && window.__smashRapier2D.worldActive)
+  return (!rapierHeld && window.__smashRapier2D && window.__smashRapier2D.ready && window.__smashRapier2D.worldActive)
     ? window.__smashRapier2D
     : null;
 }
@@ -2077,6 +2078,7 @@ function restCustomPuzzle(rapier) {
 }
 
 function syncCurrentSceneToRapier() {
+  rapierHeld = !(window.__smashRapier2D && window.__smashRapier2D.ready);
   const rapier = getActiveRapier();
   if (!rapier || !W || !H) return;
   rapierBodyMap.clear();
@@ -5094,6 +5096,8 @@ framePacer = new NexoraEngine({
     // Desk tone under the camera so a shaken frame never shows stale pixels at the edges
     ctx.fillStyle = '#b48d5f';
     ctx.fillRect(0, 0, W, H);
+    // The menu is up: say so now, and paint the paper a frame later
+    if (!readyEmitted && !isPreviewMode) { emitGameReadyOnce(); return; }
 
     // Unified single-source Screen Trauma camera shake (zero double translation)
     let usedSdkCamera = false;
@@ -6902,21 +6906,18 @@ if (!window.__NEXORA_DISABLE_RAPIER) {
   import('./smash-rapier2d.mjs')
     .then((mod) => (mod && typeof mod.initSmashRapier2D === 'function' ? mod.initSmashRapier2D() : null))
     .then((api) => {
-      if (api && api.ready && api.worldActive && !isDestroyed) {
+      if (api && api.ready && api.worldActive && !isDestroyed && !drawnBodies.length && gameState !== 'SIMULATING') {
         syncCurrentSceneToRapier();
       }
     })
     .catch(() => {})
     .finally(() => {
-      rapierBootSettled = true;
-      emitGameReadyOnce();
       if (isPreviewMode && !isDestroyed) {
         document.getElementById('modal-start')?.classList.add('hidden');
         createLevel(0, false);
       }
     });
 } else {
-  rapierBootSettled = true;
   if (isPreviewMode && !isDestroyed) {
     document.getElementById('modal-start')?.classList.add('hidden');
     createLevel(0, false);

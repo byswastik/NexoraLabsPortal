@@ -1651,7 +1651,6 @@ function buildTrackBuffer() {
     tCtx.fill();
   }
 }
-buildTrackBuffer();
 
 function selectCircuit(id) {
   if (!CIRCUITS[id]) return;
@@ -3337,6 +3336,14 @@ function drawKeyHint(px, py, dt) {
 
 function render(alpha = 1, frameDt = 1/60) {
   if (gameState === 'DESTROYED' || isGraphicsLost) return;
+  if (!gameReadySent && !IS_PREVIEW) {
+    // The menu is up: say so now, and paint the circuit a frame later
+    ctx.fillStyle = (CIRCUITS[selectedCircuitId] || CIRCUITS.canyon).groundC;
+    ctx.fillRect(0, 0, width, height);
+    notifyGameReadyOnce();
+    return;
+  }
+  if (!trackCanvas) buildTrackBuffer();
   const dt = Math.min(Math.max(frameDt || 0, 0), 0.1);
   renderTime += dt;
   const visualX = NexoraEngine.lerp(car.prevX ?? car.x, car.x, alpha);
