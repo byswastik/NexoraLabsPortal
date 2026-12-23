@@ -5,6 +5,7 @@
  */
 
 const LOOK_AHEAD = { fine: 6, coarse: 3 };
+const PATIENCE_MS = 12000;
 
 export class Prefetcher {
   static init() {
@@ -86,11 +87,15 @@ export class Prefetcher {
       const url = this.queue.shift();
       this.activeFetches = (this.activeFetches || 0) + 1;
       
-      // Read to the end: a browser may stop a download nobody reads, and keep its line busy
-      fetch(url, { priority: 'low' })
+      // Read to the end: a browser may stop a download nobody reads, and keep its line busy.
+      // One that gets nowhere is given up, or it would hold that line when the player opens the game.
+      const stop = typeof AbortController === 'function' ? new AbortController() : null;
+      const patience = stop ? setTimeout(() => stop.abort(), PATIENCE_MS) : 0;
+      fetch(url, { priority: 'low', ...(stop ? { signal: stop.signal } : {}) })
         .then((res) => res?.arrayBuffer?.())
         .catch(() => {})
         .finally(() => {
+          clearTimeout(patience);
           this.activeFetches = Math.max(0, (this.activeFetches || 1) - 1);
           this.processQueue();
         });
