@@ -195,7 +195,6 @@ export function updateHeaderActive(path = '/') {
 }
 
 export function initHeader(routerInstance) {
-  initWindowControlsOverlay();
   const searchForm = document.getElementById('global-search-form');
   const searchInput = document.getElementById('global-search-input');
   const vaultBtn = document.getElementById('header-vault-btn');
@@ -771,39 +770,4 @@ export function initHeader(routerInstance) {
   if (window._nexoraLocaleChangeHandler) window.removeEventListener('nexora:locale_change', window._nexoraLocaleChangeHandler);
   window._nexoraLocaleChangeHandler = handleLocaleChange;
   window.addEventListener('nexora:locale_change', window._nexoraLocaleChangeHandler);
-}
-
-export function initWindowControlsOverlay() {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  const rootStyle = document.documentElement.style;
-  const clearProps = () => {
-    document.body.classList.remove('wco-active');
-    ['--wco-h', '--wco-x', '--wco-width', '--wco-pad-left', '--wco-pad-right'].forEach(p => rootStyle.removeProperty(p));
-  };
-  if (typeof navigator === 'undefined' || !('windowControlsOverlay' in navigator)) {
-    document.body.classList.remove('wco-hidden');
-    clearProps();
-    return;
-  }
-  const wco = navigator.windowControlsOverlay;
-  const updateGeometry = () => {
-    const isVisible = Boolean(wco && wco.visible);
-    document.body.classList.toggle('wco-active', isVisible);
-    document.body.classList.toggle('wco-hidden', !isVisible);
-    if (!isVisible) { clearProps(); return; }
-    const rect = wco.getTitlebarAreaRect();
-    const rh = Math.max(40, Math.round(rect.height || 40));
-    rootStyle.setProperty('--wco-h', `${rh}px`);
-  };
-  if (window._nexoraWcoGeometryHandler) {
-    try { wco.removeEventListener('geometrychange', window._nexoraWcoGeometryHandler); } catch (_) {}
-  }
-  if (window._nexoraWcoResizeHandler) {
-    window.removeEventListener('resize', window._nexoraWcoResizeHandler);
-  }
-  window._nexoraWcoGeometryHandler = updateGeometry;
-  window._nexoraWcoResizeHandler = updateGeometry;
-  wco.addEventListener('geometrychange', window._nexoraWcoGeometryHandler);
-  window.addEventListener('resize', window._nexoraWcoResizeHandler, { passive: true });
-  updateGeometry();
 }

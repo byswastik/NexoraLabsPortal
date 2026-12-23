@@ -8,7 +8,7 @@ import './utils/savedState.js';
 import { watchCovers } from './creator/coverPack.js';
 import { Router } from './router/router.js';
 import { renderSidebar, initSidebar, updateSidebarActive } from './components/Sidebar.js';
-import { renderHeader, initHeader, updateHeaderActive, initWindowControlsOverlay } from './components/Header.js';
+import { renderHeader, initHeader, updateHeaderActive } from './components/Header.js';
 import { renderMobileNav, initMobileNav, updateMobileNavActive } from './components/MobileNav.js';
 import { initPwaPrompt } from './components/PwaPrompt.js';
 import { XPManager } from './utils/xpManager.js';
@@ -657,7 +657,6 @@ function boot() {
     initHeader(router);
   }
 
-  initWindowControlsOverlay();
 
   if (mobileNavMount) {
     mobileNavMount.innerHTML = renderMobileNav(window.location.pathname);

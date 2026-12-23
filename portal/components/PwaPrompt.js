@@ -38,11 +38,10 @@ export function isIosSafari() {
 export function isStandaloneMode() {
   if (typeof window === 'undefined') return false;
   const matchMode = (mode) => typeof window.matchMedia === 'function' && window.matchMedia(`(display-mode: ${mode})`).matches;
-  return matchMode('window-controls-overlay') ||
-         matchMode('standalone') ||
+  return matchMode('standalone') ||
          matchMode('minimal-ui') ||
          matchMode('fullscreen') ||
-         (typeof navigator !== 'undefined' && (navigator.standalone === true || Boolean(navigator.windowControlsOverlay?.visible)));
+         (typeof navigator !== 'undefined' && navigator.standalone === true);
 }
 
 export function canInstallPwa() {
