@@ -147,12 +147,39 @@ function library(ref) {
   return tidySpecifier(plain);
 }
 
+const SAME_ICON = { Redo: 'RotateCw', Undo: 'RotateCcw', Replay: 'RotateCcw', Refresh: 'RefreshCw', Sync: 'RefreshCw', Reload: 'RotateCw', Times: 'X', Close: 'X', Cog: 'Settings', Gear: 'Settings', Bars: 'Menu', Hamburger: 'Menu',
+  Bolt: 'Zap', Flash: 'Zap', Thunder: 'Zap', Lightning: 'Zap', Fire: 'Flame', Question: 'CircleQuestionMark', Help: 'CircleQuestionMark', Exclamation: 'TriangleAlert', Warning: 'TriangleAlert', Mute: 'VolumeX', Sound: 'Volume2', Volume: 'Volume2',
+  Coins: 'Coins', Coin: 'Coins', Medal: 'Medal', Bullseye: 'Target', Crosshairs: 'Crosshair', Clock: 'Clock', Stopwatch: 'Timer', Hourglass: 'Hourglass', Money: 'Coins', Person: 'User', Controller: 'Gamepad2', Running: 'PersonStanding', Tick: 'Check',
+  Checkmark: 'Check', Arrows: 'Move', Sword: 'Sword', Blade: 'Sword', Backpack: 'Backpack', Potion: 'FlaskRound', Spaceship: 'Rocket', Robot: 'Bot', Tree: 'TreePine', Smile: 'Smile', Stop: 'Square', Brain: 'Brain', Dice: 'Dices', VolumeMute: 'VolumeX', VolumeOff: 'VolumeX', VolumeXmark: 'VolumeX', Restart: 'RotateCcw', Reset: 'RotateCcw', Leaderboard: 'Trophy', Ranking: 'Trophy', Broadsword: 'Sword', React: 'Atom', Crossed: 'Swords', Explosion: 'Bomb', Castle: 'Castle', Expand: 'Maximize', Compress: 'Minimize', Remove: 'Trash2', Add: 'Plus', Pointer: 'MousePointer2', Home: 'House', Share: 'Share2', Edit: 'Pencil', Delete: 'Trash2' };
+
+/** Older names point at the newer ones. */
+function drawingOf(name, all) {
+  let hit = all[name];
+  for (let i = 0; typeof hit === 'string' && i < 4; i += 1) hit = all[hit];
+  return Array.isArray(hit) ? hit : null;
+}
+
+/** The Lucide drawing nearest to an icon of another set: `FaVolumeMute`, `GiBroadsword`, `MdPlayArrow`. */
+export function iconFor(name, all) {
+  const parts = name.replace(/^(?:Vsc|Lia|[A-Z][a-z]\d?)(?=[A-Z\d])/, '').match(/[A-Z][a-z]*|\d+/g) || [];
+  const plain = parts.filter((w) => !/^(?:Outline|Outlined|Fill|Filled|Line|Alt|Solid|Regular|Sharp|Rounded|Round|Two|Tone|Sign|Icon|Circle)$/.test(w));
+  const tries = [parts.join('')];
+  for (let n = plain.length; n > 0; n -= 1) tries.push(plain.slice(0, n).join(''));
+  tries.push(...[...plain].reverse());
+  for (const t of tries) {
+    const hit = drawingOf(SAME_ICON[t], all) || drawingOf(t, all) || drawingOf(`${t}2`, all);
+    if (hit) return hit;
+  }
+  return [['circle', { cx: '12', cy: '12', r: '9' }]];
+}
+
 /** Bundles the module `entry` and all it imports into the text of one module script. */
 async function bundle(project, entry, { mount = false } = {}) {
   const Babel = await loadBabel();
   const done = new Map();
   const outside = new Map();
   let icons = null;
+  const others = new Set();
 
   const need = async (ref, from) => {
     const dir = dirOf(from);
@@ -167,13 +194,16 @@ async function bundle(project, entry, { mount = false } = {}) {
     }
     if (/\.(?:css|scss|less)$/i.test(ref)) return '';
     const shadcn = /^(?:[@~]|\.{1,2}(?:\/\.\.)*)\/(?:src\/)?components\/ui\/([\w-]+)$/.exec(ref);
-    if (shadcn && SHIMS['nexora/ui']) {
-      if (!SHIMS['nexora/ui'].parts.includes(shadcn[1])) throw new GameProblem('needs_library', { name: `shadcn/ui ${shadcn[1]}` });
-      return shim('nexora/ui');
+    if (shadcn) {
+      const set = ['nexora/ui', 'nexora/ui-more', 'nexora/toast'].find((n) => SHIMS[n].parts.includes(shadcn[1]));
+      if (!set) throw new GameProblem('needs_library', { name: `shadcn/ui ${shadcn[1]}` });
+      return shim(set);
     }
+    if (/^(?:[@~]|\.{1,2}(?:\/\.\.)*)\/(?:src\/)?hooks\/use-toast$/.test(ref)) return shim('nexora/toast');
     if (/^[@~]\/(?:src\/)?lib\/utils$/.test(ref)) return shim('clsx');
     if (/^(?:\.|\/|[@~]\/)/.test(ref)) throw new GameProblem('needs_file', { name: ref.replace(/^[@~.]*\/(?:\.\.\/)*/, '') });
     const name = library(ref);
+    if (/^react-icons(?:\/\w+)?$/.test(name)) return shim('react-icons');
     if (name === 'lucide-react') return shim('lucide-react');
     if (SHIMS[name]) return shim(name);
     const radix = /^@radix-ui\/react-([a-z-]+)$/.exec(name)?.[1];
@@ -215,6 +245,7 @@ async function bundle(project, entry, { mount = false } = {}) {
       const whole = /import\s*\*\s*as\s+(\w+)\s+from\s*['"]lucide-react/.exec(source)?.[1];
       if (whole) wanted.push(...[...source.matchAll(new RegExp(`\\b${whole}\\.([A-Z]\\w*)`, 'g'))].map((m) => m[1]));
       if (wanted.length) icons = new Set([...(icons || []), ...wanted]);
+      for (const m of source.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]react-icons(?:\/\w+)?['"]/g)) for (const n of m[1].split(',')) if (n.trim()) others.add(n.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]);
       code = compile(Babel, source, file.name, { sourceType: 'module', plugins: ['transform-modules-commonjs'] });
       // Everything is in this one file: a part that was to be fetched later is simply there
       code = code.replace(/\bimport\(\s*(["'`])([^"'`\n$]+)\1\s*\)/g, (all, q, ref) => `Promise.resolve().then(()=>require(${JSON.stringify(ref)}))`);
@@ -232,11 +263,17 @@ async function bundle(project, entry, { mount = false } = {}) {
     const used = {};
     for (const n of icons) {
       const plain = n.replace(/^Lucide(?=[A-Z])/, '').replace(/Icon$/, '');
-      const drawing = all[n] || all[plain];
+      const drawing = drawingOf(n, all) || drawingOf(plain, all);
       // A drawing Lucide has dropped (brand marks mostly) becomes a ring: without any, React stops.
       used[n] = drawing || [['circle', { cx: '12', cy: '12', r: '9' }]];
     }
     done.set('lucide-react', done.get('lucide-react').replace('__ICONS__', () => JSON.stringify(used)));
+  }
+
+  if (done.has('react-icons')) {
+    const all = await loadIcons();
+    const used = Object.fromEntries([...others].filter((n) => n !== 'IconContext').map((n) => [n, iconFor(n, all)]));
+    done.set('react-icons', done.get('react-icons').replace('__REACT_ICONS__', () => JSON.stringify(used)));
   }
 
   return [
@@ -408,7 +445,7 @@ async function fromPage(project, file) {
     const byName = new Map(Object.keys(icons).map((n) => [n.toLowerCase(), n]));
     for (const m of html.matchAll(/["'`]([a-z][a-z0-9-]{1,40})["'`]/g)) {
       const hit = byName.get(m[1].replace(/-/g, ''));
-      if (hit) used[m[1]] = icons[hit];
+      if (hit) used[m[1]] = drawingOf(hit, icons);
     }
     html = html.replace('<!--nexora-icons-->', () => `<script>\n${inScript(SHIMS['lucide-page'].code.replace('__ICONS__', () => JSON.stringify(used)))}\n</script>`).replace(/<!--nexora-icons-->/g, '');
   }

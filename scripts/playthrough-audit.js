@@ -483,7 +483,7 @@ async function run() {
       // Safari keeps the words of an error in such a frame to itself; only that there was one is known
       if (ENGINE === 'chromium') {
         const copied = await page.evaluate(() => navigator.clipboard.readText());
-        expect(copied.includes('null') && copied.includes(code), `the copied words: ${copied}`);
+        expect(copied.includes('null') && copied.includes(code), `the copied words: ${JSON.stringify(copied)}`);
       }
       await page.goto(`${ORIGIN}/cartridge/${games.phaserLocal}`, { waitUntil: 'networkidle' });
       return await page.title();

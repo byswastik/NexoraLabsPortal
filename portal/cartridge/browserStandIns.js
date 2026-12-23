@@ -123,13 +123,13 @@ export const STAND_INS_SCRIPT = `<script>
   var problems = 0;
   // Browsers count lines in a page like this one from different places: this line says from where.
   var here = Number((/:(\\d+):\\d+\\)?\\s*$/m.exec(String(new Error('line').stack)) || [])[1]) || 0; /*nexora-line*/
-  function problem(message, line) {
+  function problem(message, line, col) {
     message = String(message || '').slice(0, 300);
     if (!message || problems >= 3 || /ResizeObserver loop/.test(message)) return;
     problems += 1;
-    tell('NEXORA_CARTRIDGE_PROBLEM', { message: message, line: Number(line) || 0, here: here });
+    tell('NEXORA_CARTRIDGE_PROBLEM', { message: message, line: Number(line) || 0, col: Number(col) || 0, here: here });
   }
-  window.addEventListener('error', function (e) { if (e.message) problem(e.message, e.lineno); });
+  window.addEventListener('error', function (e) { if (e.message) problem(e.message, e.lineno, e.colno); });
   window.addEventListener('unhandledrejection', function (e) {
     var why = e.reason;
     // Sound that waits for the first press is not a mistake of the game
@@ -164,8 +164,24 @@ export const STAND_INS_SCRIPT = `<script>
 })();
 </script>`;
 
-/** The line of the frame's first script that knows its own number, see _showProblem() in CartridgePlay.js */
+/** The line of the frame's first script that knows its own number. */
 export const LINE_MARK = '/*nexora-line*/';
+
+/**
+ * The line of code an error came from, out of the document the frame got, or ''. Some browsers count
+ * from the top of that document; Chrome starts at one again with every script.
+ */
+export function brokenLine(html, { message = '', line = 0, col = 0, here = 0 } = {}) {
+  const lines = String(html || '').split('\n');
+  const mark = lines.findIndex((l) => l.includes(LINE_MARK)) + 1;
+  if (!(line > 0) || !(here > 0) || !mark) return '';
+  const start = html.lastIndexOf('<script', html.indexOf(LINE_MARK));
+  if (here !== mark - html.slice(0, html.indexOf('>', start)).split('\n').length + 1) return lines[line - here + mark - 1]?.trim() || '';
+  const fits = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script/gi)].map((m) => m[1].split('\n')[line - 1] || '').filter((l) => l.trim() && l.length >= col - 1);
+  const words = message.match(/[A-Za-z_$][\w$]{2,}/g) || [];
+  const named = fits.filter((l) => words.some((w) => !/^(?:Uncaught|TypeError|ReferenceError|Error|Cannot|read|properties|null|undefined|reading|not|defined|function|the|set)$/.test(w) && l.includes(w)));
+  return (named.length === 1 ? named[0] : fits.length === 1 ? fits[0] : '').trim();
+}
 
 /** Where a made game's save is kept: with the saves of the built-in games, so backup and reset know it. */
 export const saveSlotFor = (id) => `made-${String(id).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`.slice(0, 64);

@@ -9,11 +9,11 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { zipped } from './lib/zip.js';
 import { prepareGame, readFiles } from '../portal/creator/prepareGame.js';
-import { loadBabel, loadIcons } from '../portal/creator/buildGame.js';
+import { iconFor, loadBabel, loadIcons } from '../portal/creator/buildGame.js';
 import { SHIMS } from '../portal/creator/buildShims.js';
 import { loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
 import { nameFromFile } from '../portal/creator/takeGame.js';
-import { LINE_MARK, STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
+import { LINE_MARK, brokenLine, STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
 import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
@@ -160,6 +160,22 @@ await check('a Next.js page: parts fetched later, its picture, font and link', a
   for (const piece of ['color: tomato', '.p-6 {', '"next/dynamic"(module', 'id: "maze"']) assert.ok(html.includes(piece), piece);
 });
 
+await check('icons of other sets, shadcn parts that open, messages', async () => {
+  const { html } = await prepareGame({ text: `import { useState } from "react"
+import { HelpCircle } from "lucide-react"
+import { FaVolumeMute, FaRedo as Again } from "react-icons/fa"
+import { GiJewelCrown } from "react-icons/gi"
+import { Dialog, DialogContent } from "@/components/ui/dialog"
+import { useToast } from "@/hooks/use-toast"
+export default function TileGame() { const { toast } = useToast(); const [n] = useState(0); return <div className="p-4" onClick={() => toast({ title: "Hi" })}><HelpCircle/><FaVolumeMute/><Again/><GiJewelCrown/><Dialog><DialogContent>{n}</DialogContent></Dialog></div> }` });
+  for (const name of ['HelpCircle', 'FaVolumeMute', 'FaRedo', 'GiJewelCrown']) assert.ok(html.includes(`"${name}":[[`), `${name} has a drawing`);
+  const icons = JSON.parse(text('lucide-icons.json'));
+  assert.deepEqual(iconFor('FaVolumeMute', icons), icons.VolumeX);
+  assert.deepEqual(iconFor('GiJewelCrown', icons), icons.Crown);
+  assert.equal(iconFor('SiNothingLikeThis', icons)[0][0], 'circle');
+  assert.match(html, /\.max-w-lg \{/, 'the window brings its own look');
+});
+
 await check('a script without a page gets one, with its canvas and its library', async () => {
   const one = (await prepareGame({ text: "const canvas = document.getElementById('gameCanvas');\nconst ctx = canvas.getContext('2d');" })).html;
   assert.match(one, /<canvas id="gameCanvas"/);
@@ -282,6 +298,19 @@ await check('an error in the game is passed on, noise is not', () => {
   const at = STAND_INS_SCRIPT.split('\n').findIndex((l) => l.includes(LINE_MARK)) + 1;
   assert.equal(f.sent[0].payload.here, at, 'the frame knows on which line it stands');
   assert.deepEqual(f.sent.map((m) => [m.payload.message, m.payload.line]), [['Uncaught TypeError: x is null', 12], ['Error: no level 3', 0]]);
+});
+
+await check('the line an error came from, however the browser counts', () => {
+  const code = "const board = document.getElementById('gameBoard').getContext('2d');";
+  const html = withSavedState(compileSandboxedCartridge(`<!DOCTYPE html>\n<html>\n<head><title>B</title>\n<script>\nlet lives = 3;\n</script></head>\n<body>\n<canvas id="board"></canvas>\n<script>\n${code}\n</script>\n</body>\n</html>`, { portalOrigin: 'https://nexoraplay.example' }).compiledHtml, {});
+  const lines = html.split('\n');
+  const message = "Uncaught TypeError: Cannot read properties of null (reading 'getContext')";
+  const mark = lines.findIndex((l) => l.includes(LINE_MARK)) + 1;
+  const own = /<script\b[^>]*>([\s\S]*)/.exec(html.slice(html.lastIndexOf('<script', html.indexOf(LINE_MARK))))[1].split('\n').findIndex((l) => l.includes(LINE_MARK)) + 1;
+  assert.equal(brokenLine(html, { message, line: lines.indexOf(code) + 1, col: 52, here: mark }), code, 'counted from the top');
+  assert.equal(brokenLine(html, { message, line: lines.indexOf(code) + 11, col: 52, here: mark + 10 }), code, 'counted from the top of something above');
+  assert.equal(brokenLine(html, { message, line: 2, col: 52, here: own }), code, 'counted anew in every script');
+  assert.equal(brokenLine(html, { message, line: 0, here: 0 }), '');
 });
 
 await check('Claude\'s own storage, cookies and dialogs', async () => {

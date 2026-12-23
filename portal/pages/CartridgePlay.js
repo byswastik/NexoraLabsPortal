@@ -42,7 +42,7 @@ import {
   DEMO_CARTRIDGE_ID,
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
-import { LINE_MARK, withSavedState, tidySave, saveSlotFor } from '../cartridge/browserStandIns.js';
+import { brokenLine, withSavedState, tidySave, saveSlotFor } from '../cartridge/browserStandIns.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
 import { getGame, getGameHtml, getCreator, countPlay, likeGame, listGames, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
@@ -1152,12 +1152,11 @@ export class CartridgePlayView {
   }
 
   /** An error in a game goes to the person who made it, in words their AI tool can work with. */
-  _showProblem({ message, line, here } = {}) {
+  _showProblem({ message, line, col, here } = {}) {
     const panel = document.getElementById('cartridge-problem');
     if (!panel || this._problem || typeof message !== 'string') return;
     // The line as the game has it, when it is one of its own and short enough to help
-    const lines = (this._sentHtml || '').split('\n');
-    const code = line > 0 && here > 0 ? lines[line - here + lines.findIndex((l) => l.includes(LINE_MARK))]?.trim() || '' : '';
+    const code = brokenLine(this._sentHtml, { message, line, col, here });
     const known = code && code.length <= 300 && String(this.cartridge?.html || '').includes(code);
     const text = message.slice(0, 300) + (known ? `\n${code}` : '');
     // A browser without 3D graphics makes the same noise, and there the game is not to blame
