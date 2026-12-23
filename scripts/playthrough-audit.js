@@ -1516,9 +1516,9 @@ async function run() {
       await p2.locator('.creator-panel-from').scrollIntoViewIfNeeded();
       await shot(p2, 'remix-page');
       // Firefox's test browser loses a press on a page that still scrolls, once in many runs
-      const original = p2.waitForURL((u) => u.pathname.endsWith(`/g/${games.hopper}`), { timeout: 4000 }).then(() => true, () => false);
+      const arrived = () => p2.waitForFunction((there) => location.pathname.endsWith(there), `/g/${games.hopper}`, { timeout: 4000 }).then(() => true, () => false);
       await p2.locator('.creator-panel-from a').click();
-      if (!(await original)) {
+      if (!(await arrived())) {
         log('  the press on the first game\'s name was lost, pressed again');
         await p2.locator('.creator-panel-from a').click();
       }
