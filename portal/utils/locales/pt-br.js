@@ -129,6 +129,7 @@ export default {
       "copy_failed": "Não deu para copiar o link. Copie da barra de endereço."
     },
     "quests_modal": {
+      "reset_in": "Novas missões em {time}",
       "title": "Missões diárias",
       "claimed": "Resgatado",
       "claim_reward": "Resgatar +{reward} XP",
@@ -969,7 +970,7 @@ export default {
       "play_puzzle": "Hora do quebra-cabeça",
       "play_action": "Hora da ação",
       "beat_pb": "Bata seu recorde",
-      "daily_challenge": "Desafio diário"
+      "earn_star": "Ganhe uma estrela"
     },
     "desc": {
       "play_3_games": "Jogue hoje três jogos diferentes por pelo menos 15 segundos cada",
@@ -978,7 +979,7 @@ export default {
       "play_puzzle": "Jogue qualquer quebra-cabeça por pelo menos 15 segundos",
       "play_action": "Jogue qualquer jogo de ação ou arcade por pelo menos 15 segundos",
       "beat_pb": "Faça um novo recorde em qualquer jogo",
-      "daily_challenge": "Jogue uma partida do desafio diário de hoje"
+      "earn_star": "Ganhe uma estrela nova em qualquer jogo"
     }
   },
   "pwa": {

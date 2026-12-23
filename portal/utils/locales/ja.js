@@ -129,6 +129,7 @@ export default {
       "copy_failed": "リンクをコピーできませんでした。アドレスバーからコピーしてください。"
     },
     "quests_modal": {
+      "reset_in": "{time}後に新しいクエスト",
       "title": "デイリークエスト",
       "claimed": "獲得済み",
       "claim_reward": "+{reward} XPを獲得",
@@ -967,7 +968,7 @@ export default {
       "play_puzzle": "パズルの時間",
       "play_action": "アクションの時間",
       "beat_pb": "自己ベストを更新",
-      "daily_challenge": "今日のチャレンジ"
+      "earn_star": "星を獲得"
     },
     "desc": {
       "play_3_games": "今日、違うゲームを3つ、それぞれ15秒以上遊ぼう",
@@ -976,7 +977,7 @@ export default {
       "play_puzzle": "パズルゲームを15秒以上遊ぼう",
       "play_action": "アクションかアーケードのゲームを15秒以上遊ぼう",
       "beat_pb": "どれかのゲームで自己ベストを更新しよう",
-      "daily_challenge": "今日のチャレンジを1回遊ぼう"
+      "earn_star": "どれかのゲームで新しい星を獲得しよう"
     }
   },
   "pwa": {

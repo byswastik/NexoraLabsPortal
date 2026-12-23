@@ -315,9 +315,6 @@ export function initHeader(routerInstance) {
     if (moveFocus) dot.focus();
     const themeLabel = dot.getAttribute('title') || selectedTheme.toUpperCase();
     showToast(i18n.t('header.theme_toast', { name: themeLabel }));
-    try {
-      QuestManager.recordThemeSwitch();
-    } catch (_) {}
   };
 
   themeDots.forEach((dot, idx) => {

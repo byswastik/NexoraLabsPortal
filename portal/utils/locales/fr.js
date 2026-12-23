@@ -129,6 +129,7 @@ export default {
       "copy_failed": "Impossible de copier le lien. Copie-le depuis la barre d'adresse."
     },
     "quests_modal": {
+      "reset_in": "Nouvelles quêtes dans {time}",
       "title": "Quêtes du jour",
       "claimed": "Réclamé",
       "claim_reward": "Réclamer +{reward} XP",
@@ -969,7 +970,7 @@ export default {
       "play_puzzle": "Moment puzzle",
       "play_action": "Moment action",
       "beat_pb": "Battre son record",
-      "daily_challenge": "Défi du jour"
+      "earn_star": "Gagner une étoile"
     },
     "desc": {
       "play_3_games": "Joue aujourd'hui à trois jeux différents, au moins 15 secondes chacun",
@@ -978,7 +979,7 @@ export default {
       "play_puzzle": "Joue à un jeu de puzzle pendant au moins 15 secondes",
       "play_action": "Joue à un jeu d'action ou d'arcade pendant au moins 15 secondes",
       "beat_pb": "Établis un nouveau record dans un jeu",
-      "daily_challenge": "Joue une partie du défi du jour"
+      "earn_star": "Gagne une nouvelle étoile dans un jeu"
     }
   },
   "pwa": {

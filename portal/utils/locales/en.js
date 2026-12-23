@@ -129,6 +129,7 @@ export default {
       "copy_failed": "Couldn't copy the link. You can copy it from the address bar."
     },
     "quests_modal": {
+      "reset_in": "New quests in {time}",
       "title": "Daily quests",
       "claimed": "Claimed",
       "claim_reward": "Claim +{reward} XP",
@@ -973,7 +974,7 @@ export default {
       "play_puzzle": "Puzzle time",
       "play_action": "Action time",
       "beat_pb": "Beat your best",
-      "daily_challenge": "Daily challenge"
+      "earn_star": "Earn a star"
     },
     "desc": {
       "play_3_games": "Play three different games for at least 15 seconds each today",
@@ -982,7 +983,7 @@ export default {
       "play_puzzle": "Play any puzzle game for at least 15 seconds",
       "play_action": "Play any action or arcade game for at least 15 seconds",
       "beat_pb": "Set a new best score in any game",
-      "daily_challenge": "Play a run of today's daily challenge"
+      "earn_star": "Earn a new star in any game"
     }
   },
   "pwa": {

@@ -29,7 +29,7 @@ const QUEST_POOL = [
   { id: 'play_puzzle',     title: 'Mind Bender',            desc: 'Actively play any puzzle game for 15s+ today',           type: 'play_genre',      genres: ['puzzle'], target: 1, reward: 150 },
   { id: 'play_action',     title: 'Action Hero',            desc: 'Actively play any action or arcade game for 15s+ today', type: 'play_genre',      genres: ['action', 'arcade'], target: 1, reward: 150 },
   { id: 'beat_pb',         title: 'Record Breaker',         desc: 'Set a new personal high score in any game',              type: 'new_pb',          target: 1, reward: 300 },
-  { id: 'daily_challenge', title: 'Daily Seed Challenger',  desc: 'Play a run on today\'s Daily Seeded Challenge',         type: 'daily_challenge', target: 1, reward: 200 }
+  { id: 'earn_star',       title: 'Earn a star',            desc: 'Earn a new star in any game',                            type: 'earn_star',       target: 1, reward: 200 }
 ];
 
 export class QuestManager {
@@ -215,26 +215,15 @@ export class QuestManager {
     if (changed) this.saveQuests(quests);
   }
 
-  /**
-   * Records completion of an active run on today's Daily Seeded Challenge.
-   */
-  static recordDailyChallengePlay() {
+  /** A new star on the Star Road, in any game. */
+  static recordStar() {
     const quests = this.getQuests();
-    let changed = false;
-    quests.forEach(q => {
-      if (q.type === 'daily_challenge' && !q.claimed && q.progress < q.target) {
-        q.progress = 1;
-        changed = true;
-        showToast(i18n.t('quests.done', { title: questText(q) }));
-      }
-    });
-    if (changed) this.saveQuests(quests);
+    const q = quests.find((x) => x.type === 'earn_star' && !x.claimed && x.progress < x.target);
+    if (!q) return;
+    q.progress = 1;
+    showToast(i18n.t('quests.done', { title: questText(q) }));
+    this.saveQuests(quests);
   }
-
-  /**
-   * Legacy no-op retained for backwards compatibility (switch_theme quest removed)
-   */
-  static recordThemeSwitch() {}
 
   /**
    * Records playtime progress in minutes

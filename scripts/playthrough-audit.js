@@ -713,7 +713,10 @@ async function run() {
       const mine = await board(page);
       expect(posts.join(', ') === '1200: 200, 5400: 200', `sent: ${posts.join(', ')}`);
       expect(mine.some((t) => /5,?400/.test(t)), `my board: ${mine.join(' | ')}`);
-      // A stage finished, then the player walks off to another page
+      // A stage finished, then the player walks off to another page. Reading the board scrolled the
+      // game away, which pauses it: back to the game first.
+      await page.evaluate(() => document.getElementById('nexora-game-frame').scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await page.waitForTimeout(700);
       await frame.evaluate(() => window.NexoraSDK.gameplayStart());
       await page.waitForTimeout(2200);
       await frame.evaluate(() => window.NexoraSDK.levelComplete({ level: 3, score: 7100 }));
@@ -742,6 +745,43 @@ async function run() {
       expect(theirs.some((t) => /7,?100/.test(t)), `the other player's board: ${theirs.join(' | ')}`);
       expect(/2,?101/.test(gap), `the way to the top 10: ${gap}`);
       return `sent ${posts.join(', ')}; another player reads ${theirs[0]}`;
+    });
+
+    await step('Daily quests: each one opens a game that fits, finishes by playing and pays out', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      // Four quests that cover every kind, whatever today's draw is
+      await page.evaluate(() => {
+        const q = (id, type, target, reward, more = {}) => ({ id, type, target, reward, title: id, desc: id, progress: 0, claimed: false, history: [], ...more });
+        localStorage.setItem('nexora_daily_quests', JSON.stringify({ date: new Date().toISOString().slice(0, 10), lastUpdated: Date.now(), quests: [
+          q('play_3_games', 'play_games', 3, 150), q('earn_star', 'earn_star', 1, 200), q('play_puzzle', 'play_genre', 1, 150, { genres: ['puzzle'] }), q('beat_pb', 'new_pb', 1, 300)] }));
+      });
+      await page.reload({ waitUntil: 'networkidle' });
+      const sheet = async () => { await page.locator('#header-quests-badge').first().click(); await page.waitForTimeout(700); };
+      await sheet();
+      const doors = await page.locator('#daily-quests-modal .quest-go').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+      expect(doors.length === 4 && doors[2] === '/category/puzzle' && [0, 1, 3].every((i) => doors[i].startsWith('/game/')), `the quests lead to ${doors.join(', ')}`);
+      expect(/\d/.test(await page.locator('.quests-reset').innerText()), 'no word on when new quests come');
+      await shot(page, 'quests-open');
+      await page.locator('#daily-quests-modal .quest-go').nth(1).click();
+      await page.waitForTimeout(1500);
+      expect(new URL(page.url()).pathname === doors[1], `the star quest opened ${page.url()}`);
+      expect(await page.locator('#daily-quests-modal').evaluate((m) => m.classList.contains('hidden')), 'the quest window stayed open over the game');
+      const id = doors[1].split('/').pop();
+      const frame = await gameFrame(id);
+      await page.waitForTimeout(1200);
+      await frame.evaluate(() => { window.NexoraSDK.gameplayStart(); window.NexoraSDK.reportStars('quest-check', 2, 30); });
+      await page.waitForTimeout(900);
+      const xp = () => page.evaluate(() => Number(localStorage.getItem('nexora_player_xp')) || 0);
+      await sheet();
+      const before = await xp();
+      await shot(page, 'quests-ready');
+      await page.click('.claim-btn[data-id="earn_star"]');
+      await page.waitForTimeout(900);
+      const paid = (await xp()) - before;
+      expect(paid === 200, `the star quest paid ${paid} XP`);
+      expect(await page.locator('.claim-btn[data-id="earn_star"]').count() === 0, 'the quest can be claimed twice');
+      await page.keyboard.press('Escape');
+      return `doors ${doors.join(', ')}; the star quest paid ${paid} XP`;
     });
 
     await step('Score board panel on a built-in game page', async () => {

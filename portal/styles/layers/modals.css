@@ -868,15 +868,40 @@
 
   /* ── Daily Quests Extensions & Particles ─────────────────────────────── */
   .quest-action {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
     flex-shrink: 0;
   }
 
-  .quest-status-pill,
-  .quest-action .status {
-    font-variant-numeric: tabular-nums;
+  .quest-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 10px 7px 13px;
+    border-radius: var(--radius-pill);
+    border: var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-high);
     font-size: 0.78rem;
     font-weight: 700;
-    color: var(--accent-primary);
+    text-decoration: none;
+    transition: border-color 160ms ease;
+  }
+
+  .quest-go:hover {
+    border-color: var(--accent-primary);
+  }
+
+  [dir="rtl"] .quest-go svg {
+    transform: scaleX(-1);
+  }
+
+  .quests-reset {
+    margin: 12px 0 0;
+    font-size: 0.78rem;
+    color: var(--text-dim);
   }
 
   .xp-particle {

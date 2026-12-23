@@ -173,7 +173,6 @@ export class GamePlayerView {
     if (this.challenge && this._challengeAlreadyConsumed) {
       this.challenge.alreadyClaimed = true;
     }
-    this._isDefaultDailySeedRun = !(this.challenge?.seed || sanitizedParamSeed);
     this.currentSessionSeed = this.challenge?.seed ||
                               sanitizedParamSeed ||
                               computeDailySeed4(this.game?.id);
@@ -2900,6 +2899,7 @@ export class GamePlayerView {
           // a finished stage or level is real play: count it as played (recents, quests) now
           if (added > 0 || Number(p.stars) > 0) this._commitActivePlayRewards();
           if (added > 0) {
+            QuestManager.recordStar();
             const total = before + added;
             const xp = clampGameXp(added * XP_AWARDS.STAR_EARNED);
             if (xp > 0 && typeof window.addPlayerXp === 'function') window.addPlayerXp(xp);
@@ -3606,9 +3606,6 @@ export class GamePlayerView {
       this._safeStorageSet('nexora_recent_games', JSON.stringify(recentGames));
 
       QuestManager.recordGamePlay(this.game.id, this.game.category || '');
-      if (this.challenge || this.params?.queryMap?.daily === '1' || this._isDefaultDailySeedRun) {
-        QuestManager.recordDailyChallengePlay();
-      }
     } catch (err) {
       console.warn('Storage parsing error in active play handler:', err);
     }
@@ -3735,7 +3732,7 @@ export class GamePlayerView {
       this.shareCardModal = null;
     }
 
-    this._flushBoardScore(true);
+    this._flushBoardScore();
     if (this.leaderboard && typeof this.leaderboard.destroy === 'function') {
       this.leaderboard.destroy();
       this.leaderboard = null;

@@ -48,6 +48,7 @@ import { jamById } from '../../shared/jams.js';
 import { jt, themeTitle } from '../creator/jamText.js';
 import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported } from '../creator/creatorIdentity.js';
 import { ScoreTracker } from '../creator/scoreTracker.js';
+import { QuestManager } from '../utils/questManager.js';
 import { mountSponsorSlot, hasLiveBanner } from '../components/SponsorSlot.js';
 import {
   renderCreatorPanel,
@@ -955,6 +956,7 @@ export class CartridgePlayView {
         const el = runBestEl();
         if (el) el.textContent = formatScore(score);
         if (challengeBtn) challengeBtn.disabled = false;
+        if (score >= 25 && !this._questScored) { this._questScored = true; QuestManager.recordScore(score); }
         if (this.challenge && score > this.challenge.beat && !this._beatAnnounced) {
           this._beatAnnounced = true;
           showToast(cp('beat', { name: this.challenge.by }));
@@ -990,6 +992,15 @@ export class CartridgePlayView {
       if (document.visibilityState === 'hidden') this.scoreTracker?.flush({ keepalive: true });
     };
     document.addEventListener('visibilitychange', this._onVisibility);
+
+    // Daily quests count these games too: only time spent with the game itself, not reading the page
+    let played = 0;
+    this._questClock = setInterval(() => {
+      if (document.hidden || document.activeElement?.id !== 'nexora-cartridge-frame') return;
+      played += 5;
+      if (played === 15) QuestManager.recordGamePlay(game.id);
+      if (played % 60 === 0) QuestManager.recordPlayTime(1);
+    }, 5000);
   }
 
   /** The sentence that goes with a shared game link. A maker sharing an entry names the theme. */
@@ -1060,6 +1071,7 @@ export class CartridgePlayView {
       document.removeEventListener('visibilitychange', this._onVisibility);
       this._onVisibility = null;
     }
+    clearInterval(this._questClock);
     (this._thumbTimers || []).forEach(clearTimeout);
     this._thumbTimers = [];
     if (Array.isArray(this._blobImportUrls)) {

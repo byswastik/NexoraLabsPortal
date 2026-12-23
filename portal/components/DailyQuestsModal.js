@@ -15,6 +15,40 @@ import { XPManager } from '../utils/xpManager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer, FOCUSABLE_SELECTOR } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
+import { GAMES_DATABASE } from '../metadata/games-db.js';
+import { StarRoad } from '../utils/starRoad.js';
+
+/** Where an open quest is done: the genre it asks for, or one game that fits this player today. */
+export function questDoor(q, place = 0) {
+  if (q.type === 'play_genre') {
+    const genre = q.genres?.[0] || q.genre || 'puzzle';
+    return { href: `/category/${genre}`, label: i18n.t(`common.categories.${genre}`) };
+  }
+  let recent = [];
+  try { recent = JSON.parse(localStorage.getItem('nexora_recent_games') || '[]'); } catch (_) { /* damaged or blocked storage */ }
+  recent = (Array.isArray(recent) ? recent : []).map((id) => GAMES_DATABASE.find((g) => g.id === id)).filter(Boolean);
+  const start = (Math.floor(Date.now() / 86400000) + place * 3) % GAMES_DATABASE.length; // a newcomer's quests open different games
+  const today = [...GAMES_DATABASE.slice(start), ...GAMES_DATABASE.slice(0, start)];
+  const starsLeft = (g) => { const r = StarRoad.forGame(g.id); return r.max === 0 || r.stars < r.max; };
+  let game;
+  if (q.type === 'play_games') {
+    const fresh = today.filter((g) => !(q.history || []).includes(g.id));
+    game = fresh.find((g) => !recent.includes(g)) || fresh[0]; // one they have not tried yet
+  } else if (q.type === 'earn_star') {
+    game = recent.find(starsLeft) || today.find(starsLeft);
+  } else {
+    game = recent[0];
+  }
+  game = game || today[0];
+  return { href: `/game/${game.id}`, label: game.title };
+}
+
+/** "5 hours", or minutes in the last hour before the new quests at midnight UTC. */
+function timeToNewQuests() {
+  const min = Math.max(1, Math.ceil((86400000 - (Date.now() % 86400000)) / 60000));
+  const [n, unit] = min >= 60 ? [Math.round(min / 60), 'hour'] : [min, 'minute'];
+  return i18n.formatNumber(n, { style: 'unit', unit, unitDisplay: 'long' });
+}
 
 const qm = (key, params) => i18n.t(`quests_modal.${key}`, params);
 
@@ -61,7 +95,11 @@ export class DailyQuestsModal {
     const hadModalFocus = activeEl && this.element.contains(activeEl);
     const targetClaimId = claimedQuestId || (activeEl?.dataset?.id) || null;
 
-    const questHtml = quests.map(q => {
+    const door = (q, i) => {
+      const { href, label } = questDoor(q, i);
+      return `<a href="${escapeAttribute(href)}" data-link class="quest-go">${escapeHtml(label)}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>`;
+    };
+    const questHtml = quests.map((q, i) => {
       const isComplete = q.progress >= q.target;
       const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
       const qTitle = questText(q);
@@ -83,7 +121,7 @@ export class DailyQuestsModal {
               ? `<span class="status quest-status-pill">${escapeHtml(qm('claimed'))}</span>` 
               : (isComplete 
                   ? `<button type="button" class="claim-btn" data-id="${escapeAttribute(String(q.id))}" aria-label="${escapeAttribute(qm('claim_aria', { reward: q.reward, title: qTitle }))}">${escapeHtml(qm('claim_reward', { reward: q.reward }))}</button>` 
-                  : `<span class="status quest-status-pill">${escapeHtml(qm('reward', { reward: q.reward }))}</span>`)}
+                  : `<span class="status quest-status-pill">${escapeHtml(qm('reward', { reward: q.reward }))}</span>${door(q, i)}`)}
           </div>
         </div>
       `;
@@ -98,6 +136,7 @@ export class DailyQuestsModal {
         <div class="quests-list" role="list">
           ${questHtml}
         </div>
+        <p class="quests-reset">${escapeHtml(qm('reset_in', { time: timeToNewQuests() }))}</p>
         <div class="streak-panel">
           <div class="streak-panel-head">
             <h3>${escapeHtml(qm('active_streak', { count: currentStreak }))}</h3>
@@ -153,7 +192,7 @@ export class DailyQuestsModal {
 
   bindEvents() {
     this.element.addEventListener('click', (e) => {
-      if (e.target === this.element || e.target.closest('.close-btn')) {
+      if (e.target === this.element || e.target.closest('.close-btn') || e.target.closest('.quest-go')) {
         this.close();
         return;
       }

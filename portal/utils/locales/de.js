@@ -129,6 +129,7 @@ export default {
       "copy_failed": "Der Link ließ sich nicht kopieren. Kopiere ihn aus der Adressleiste."
     },
     "quests_modal": {
+      "reset_in": "Neue Aufgaben in {time}",
       "title": "Tägliche Aufgaben",
       "claimed": "Eingelöst",
       "claim_reward": "+{reward} XP abholen",
@@ -969,7 +970,7 @@ export default {
       "play_puzzle": "Rätselzeit",
       "play_action": "Actionzeit",
       "beat_pb": "Bestleistung schlagen",
-      "daily_challenge": "Tägliche Challenge"
+      "earn_star": "Einen Stern holen"
     },
     "desc": {
       "play_3_games": "Spiele heute drei verschiedene Spiele je mindestens 15 Sekunden",
@@ -978,7 +979,7 @@ export default {
       "play_puzzle": "Spiele ein Rätselspiel mindestens 15 Sekunden",
       "play_action": "Spiele ein Action- oder Arcadespiel mindestens 15 Sekunden",
       "beat_pb": "Stell in einem Spiel eine neue Bestleistung auf",
-      "daily_challenge": "Spiel eine Runde der heutigen Challenge"
+      "earn_star": "Hol dir in einem Spiel einen neuen Stern"
     }
   },
   "pwa": {

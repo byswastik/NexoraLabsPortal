@@ -129,6 +129,7 @@ export default {
       "copy_failed": "Bağlantı kopyalanamadı. Adres çubuğundan kopyalayabilirsin."
     },
     "quests_modal": {
+      "reset_in": "{time} sonra yeni görevler",
       "title": "Günlük görevler",
       "claimed": "Alındı",
       "claim_reward": "+{reward} XP Al",
@@ -967,7 +968,7 @@ export default {
       "play_puzzle": "Bulmaca zamanı",
       "play_action": "Aksiyon zamanı",
       "beat_pb": "Rekorunu kır",
-      "daily_challenge": "Günlük meydan okuma"
+      "earn_star": "Yıldız kazan"
     },
     "desc": {
       "play_3_games": "Bugün üç farklı oyunu en az 15 saniye oyna",
@@ -976,7 +977,7 @@ export default {
       "play_puzzle": "Herhangi bir bulmaca oyununu en az 15 saniye oyna",
       "play_action": "Herhangi bir aksiyon ya da arcade oyununu en az 15 saniye oyna",
       "beat_pb": "Herhangi bir oyunda yeni rekor kır",
-      "daily_challenge": "Bugünkü meydan okumada bir el oyna"
+      "earn_star": "Herhangi bir oyunda yeni bir yıldız kazan"
     }
   },
   "pwa": {
