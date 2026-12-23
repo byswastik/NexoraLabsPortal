@@ -297,6 +297,12 @@ export function coverUrlFor(row) {
   return v > 0 ? `/api/games/${encodeURIComponent(row.id)}/cover?v=${v}` : null;
 }
 
+/** What a shared link shows: the game's picture, or the card drawn from its name. */
+export function previewUrlFor(row) {
+  const v = Number(row?.cover_version) || 0;
+  return v ? `/api/games/${encodeURIComponent(row.id)}/cover?v=${v}` : null;
+}
+
 export function publicGame(row) {
   if (!row) return null;
   return {
@@ -338,7 +344,8 @@ export function gameCacheUrls(origin, id) {
   const e = encodeURIComponent(id);
   return {
     meta: `${origin}/api/games/${e}`,
-    board: `${origin}/api/games/${e}/board`
+    board: `${origin}/api/games/${e}/board`,
+    page: `${origin}/g/${e}`
   };
 }
 

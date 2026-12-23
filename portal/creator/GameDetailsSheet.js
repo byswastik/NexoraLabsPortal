@@ -9,6 +9,7 @@
  * scores in user games are self-reported and only for fun.
  */
 
+import { drawnCard } from './drawnCard.js';
 import { friendlyError } from '../utils/friendlyErrors.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
@@ -322,7 +323,9 @@ export class GameDetailsSheet {
     if (this.mode === 'edit') {
       this._setBusy(true, pt('saving'));
       const cover = this._coverToSend();
-      const res = await updateGame(this.game.id, { ...fields, ...(html ? { html } : {}), ...(cover ? { cover } : {}) });
+      const renamed = ['title', 'author', 'tool'].some((k) => fields[k] !== this.game[k]);
+      const card = renamed && !cover && !this.game.cover ? await this._card(fields) : '';
+      const res = await updateGame(this.game.id, { ...fields, ...(html ? { html } : {}), ...(cover ? { cover } : {}), ...(card ? { card } : {}) });
       this._setBusy(false, pt('save_changes'));
       if (!res.ok) {
         this._status(res.error, 'error');
@@ -333,7 +336,8 @@ export class GameDetailsSheet {
     }
 
     this._setBusy(true, pt('publishing'));
-    const res = await publishGame({ html, ...fields, cover: this._coverToSend() });
+    const cover = this._coverToSend();
+    const res = await publishGame({ html, ...fields, cover, card: cover ? '' : await this._card(fields) });
     this._setBusy(false, pt('publish'));
     if (!res.ok) {
       this._status(res.error, 'error');
@@ -341,6 +345,12 @@ export class GameDetailsSheet {
     }
     window.dispatchEvent(new CustomEvent('nexora:feat', { detail: 'MAKER' }));
     this.close({ action: 'published', game: res.game });
+  }
+
+  /** A game without a telling picture still gets one for its link in a chat: its name, drawn large. */
+  _card({ title, author, tool }) {
+    const label = GAME_TOOLS.find((t) => t.id === tool && t.id !== 'other')?.label;
+    return drawnCard({ title, author, madeWith: label || '', seed: this.game?.id || title });
   }
 
   /** The captured cover, sent on publish, and on edit only when the game has none yet. */

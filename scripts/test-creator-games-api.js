@@ -606,6 +606,25 @@ await check('a cover picture is checked, stored, served and used for link previe
   assert.equal(gone.status, 404);
 });
 
+await check('a card drawn from the name shows in link previews only, until a real picture comes', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  env.ASSETS = ASSETS;
+  const picture = `data:image/webp;base64,${WEBP.toString('base64')}`;
+  const { json: { game } } = await publish({ requestListing: true, card: picture });
+  assert.equal(game.cover, null, 'the gallery draws its own');
+  const preview = async () => /og:image" content="([^"]+)"/.exec(await (await gamePageGet({ request: new Request(`${ORIGIN}/g/${game.id}`), env, params: { id: game.id }, waitUntil() {} })).text())[1];
+  assert.equal(await preview(), `${ORIGIN}/api/games/${game.id}/cover?v=-1`);
+  assert.equal((await gamesRoute(ctx('GET', [game.id, 'cover'], undefined, { query: '?v=-1' }))).status, 200);
+  const renamed = await call('PUT', [game.id], { creatorKey: KEY_A, title: 'New Name', card: picture }, { ip: nextIp() });
+  assert.equal(renamed.res.status, 200, JSON.stringify(renamed.json));
+  assert.equal(renamed.json.game.cover, null);
+  assert.match(await preview(), /v=-2$/);
+  const real = await call('PUT', [game.id], { creatorKey: KEY_A, cover: picture, card: picture }, { ip: nextIp() });
+  assert.match(real.json.game.cover, /\?v=3$/);
+  const late = await call('PUT', [game.id], { creatorKey: KEY_A, card: picture }, { ip: nextIp() });
+  assert.match(late.json.game.cover, /\?v=3$/, 'a card never takes the place of a real picture');
+});
+
 await check('the gallery searches names and makers, and ignores LIKE wildcards', async () => {
   freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
   await publish({ title: 'Comet Hop', requestListing: true });

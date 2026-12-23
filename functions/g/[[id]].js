@@ -6,7 +6,7 @@
  * Gallery games are indexable; unlisted games are not.
  */
 
-import { GAME_ID_RE, GAME_META_CACHE_SECONDS, coverUrlFor } from '../../shared/games-core.js';
+import { GAME_ID_RE, GAME_META_CACHE_SECONDS, coverUrlFor, previewUrlFor } from '../../shared/games-core.js';
 import { countOf, escapeHtmlAttr, gameStageMarkup, notFoundShell, serveShell, splitLanguage } from '../../shared/page-shell.js';
 
 /** Cuts `text` to at most `max` characters at a word break, with an ellipsis when cut. */
@@ -49,7 +49,8 @@ export async function onRequestGet(context) {
   const origin = new URL(context.request.url).origin;
   const pageUrl = `${origin}/g/${id}`;
   const cover = coverUrlFor(row);
-  const image = cover ? `${origin}${cover}` : undefined;
+  const preview = previewUrlFor(row);
+  const image = preview ? `${origin}${preview}` : undefined;
 
   let more = [];
   if (listed) {

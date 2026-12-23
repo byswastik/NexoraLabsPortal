@@ -210,8 +210,11 @@ async function prepareGameFile(parsed) {
   return { ok: true, html: check.html, byteSize: utf8.byteLength, stored, buildHash };
 }
 
-/** Saves a cover from the request if it is a real small picture; returns true when one was saved. */
-async function saveCoverIfValid(db, id, rawCover, now) {
+/**
+ * Saves a cover from the request if it is a real small picture; returns true when one was saved. A card
+ * drawn from the name counts its versions below zero: only link previews show it (previewUrlFor).
+ */
+async function saveCoverIfValid(db, id, rawCover, now, drawn = false) {
   const cover = parseCoverDataUrl(rawCover);
   if (!cover) return false;
   try {
@@ -222,7 +225,7 @@ async function saveCoverIfValid(db, id, rawCover, now) {
       )
       .bind(id, cover.mime, cover.bytes, now)
       .run();
-    await db.prepare('UPDATE games SET cover_version = cover_version + 1 WHERE id = ?').bind(id).run();
+    await db.prepare(`UPDATE games SET cover_version = ${drawn ? '-' : ''}(ABS(cover_version) + 1) WHERE id = ?`).bind(id).run();
     return true;
   } catch (_) {
     return false;
@@ -430,7 +433,7 @@ async function handlePublish(context) {
     }
   }
   if (!id) return jsonResponse({ error: 'Unable to save the game. Please try again.' }, 503);
-  await saveCoverIfValid(db, id, parsed.cover, now);
+  if (!(await saveCoverIfValid(db, id, parsed.cover, now))) await saveCoverIfValid(db, id, parsed.card, now, true);
 
   if (visibility === 'listed') {
     const origin = new URL(req.url).origin;
@@ -611,7 +614,8 @@ async function handleUpdate(context, id) {
   } catch (_) {
     return jsonResponse({ error: 'Unable to save the game.' }, 503);
   }
-  const newCover = await saveCoverIfValid(db, id, parsed.cover, now);
+  const newCover = await saveCoverIfValid(db, id, parsed.cover, now)
+    || (!(Number(row.cover_version) > 0) && await saveCoverIfValid(db, id, parsed.card, now, true));
 
   await purgeGame(env, new URL(req.url).origin, id, { gallery: true, creatorId: owned.identity.creatorId });
   const fresh = await db.prepare(`SELECT ${SINGLE_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();

@@ -163,7 +163,7 @@ export function getCreator(creatorId) {
 
 /* ---------------------------------------------------------------- creator actions */
 
-export async function publishGame({ html, title, author, tool, description, prompt, hasScores, requestListing, enterJam, cover }) {
+export async function publishGame({ html, title, author, tool, description, prompt, hasScores, requestListing, enterJam, cover, card }) {
   const { payload } = await compressHtml(html);
   const res = await request('/api/games', {
     method: 'POST',
@@ -178,7 +178,8 @@ export async function publishGame({ html, title, author, tool, description, prom
       hasScores: Boolean(hasScores),
       requestListing: Boolean(requestListing),
       enterJam: Boolean(enterJam),
-      ...(typeof cover === 'string' && cover ? { cover } : {})
+      ...(typeof cover === 'string' && cover ? { cover } : {}),
+      ...(typeof card === 'string' && card ? { card } : {})
     }
   });
   if (res.ok && res.creatorId) rememberCreatorId(res.creatorId);
@@ -193,6 +194,7 @@ export async function updateGame(id, changes = {}) {
     if (changes[field] !== undefined) body[field] = changes[field];
   }
   if (typeof changes.cover === 'string' && changes.cover) body.cover = changes.cover;
+  if (typeof changes.card === 'string' && changes.card) body.card = changes.card;
   if (typeof changes.html === 'string') body.payload = (await compressHtml(changes.html)).payload;
   return request(`/api/games/${enc(id)}`, { method: 'PUT', body });
 }
