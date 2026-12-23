@@ -73,7 +73,9 @@ export async function drawnCard({ title, author, madeWith, seed = title }) {
     for (; size >= 44; size -= 6) {
       g.font = `800 ${size}px ${font}`;
       lines = linesFor(title, room, (t) => g.measureText(t).width);
-      if (lines.length <= 3 && lines.length * size * 1.12 <= H * 0.6) break;
+      // Smaller letters before a word is cut in two; Japanese has no words to cut
+      const whole = size < 60 || /[\u3040-\u9fff]/.test(title) || title.split(/\s+/).every((w) => g.measureText(w).width <= room);
+      if (whole && lines.length <= 3 && lines.length * size * 1.12 <= H * 0.6) break;
     }
     g.fillStyle = `hsl(${h}, 90%, 92%)`;
     g.shadowColor = `hsla(${h}, 90%, 50%, 0.6)`;
@@ -86,19 +88,19 @@ export async function drawnCard({ title, author, madeWith, seed = title }) {
     g.font = `700 30px ${font}`;
     g.textAlign = 'left';
     g.fillStyle = 'rgba(255, 255, 255, 0.86)';
-    g.fillText([author, madeWith].filter(Boolean).join(' · '), 44, H - 56, W - 330);
+    g.fillText([author, madeWith].filter(Boolean).join(' · '), 44, H - 56, W - 380);
     g.fillStyle = '#ffd166';
     g.beginPath();
-    g.roundRect(W - 238, H - 90, 194, 66, 33);
+    g.roundRect(W - 292, H - 90, 248, 66, 33);
     g.fill();
     g.fillStyle = '#11131a';
     g.beginPath();
-    g.moveTo(W - 204, H - 71);
-    g.lineTo(W - 204, H - 43);
-    g.lineTo(W - 180, H - 57);
+    g.moveTo(W - 260, H - 71);
+    g.lineTo(W - 260, H - 43);
+    g.lineTo(W - 236, H - 57);
     g.fill();
     g.font = `800 25px ${font}`;
-    g.fillText('Nexora', W - 164, H - 56, 110);
+    g.fillText('NexoraPlay', W - 222, H - 56, 164);
     return canvas.toDataURL('image/jpeg', 0.84);
   } catch (_) {
     return '';
