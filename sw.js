@@ -15,6 +15,7 @@ const SHELL_CACHE = `nexora-shell-${SHELL_VERSION}`;
 const SHARED_CACHE = 'nexora-shared-v2';
 const GAMES_CACHE = 'nexora-games-v1';
 const THUMBS_CACHE = 'nexora-thumbs-v1';
+const SHARE_CACHE = 'nexora-share-v1';
 
 const PRECACHE_SHELL = [
   '/',
@@ -159,6 +160,24 @@ async function keepCopy(event, cacheName, key, response) {
   return again();
 }
 
+// Kept until the page that opens next has read it (portal/creator/sharedGame.js)
+async function keepShared(req) {
+  try {
+    // A phone's share names no page it came from; another website may not put games in here
+    if (/^https?:/.test(req.referrer) && new URL(req.referrer).origin !== self.location.origin) return Response.redirect('/', 303);
+    const form = await req.formData();
+    await caches.delete(SHARE_CACHE);
+    const cache = await caches.open(SHARE_CACHE);
+    const files = form.getAll('files').filter((f) => typeof f !== 'string' && f.size > 0 && f.size < 30_000_000).slice(0, 40);
+    for (const [i, file] of files.entries()) {
+      await cache.put(`/share-game/${i}`, new Response(file, { headers: { 'x-file-name': encodeURIComponent(file.name || 'game.html') } }));
+    }
+    const text = String(form.get('text') || form.get('url') || '');
+    if (!files.length) await cache.put('/share-game/text', new Response(text.slice(0, 5_000_000)));
+  } catch (_) { /* nothing usable came in: the page opens as for any new game */ }
+  return Response.redirect('/create?shared=1', 303);
+}
+
 async function trimThumbnails(maxItems = 100) {
   try {
     const cache = await caches.open(THUMBS_CACHE);
@@ -287,6 +306,11 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
+  // "Share" in another app, sent to the installed app (share_target in the manifest)
+  if (req.method === 'POST' && url.origin === self.location.origin && url.pathname === '/share-game') {
+    event.respondWith(keepShared(req));
+    return;
+  }
   if (req.method !== 'GET' || !url.protocol.startsWith('http')) return;
   if (url.origin !== self.location.origin) return;
 

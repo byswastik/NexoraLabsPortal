@@ -234,6 +234,7 @@ export class CartridgeStudioModal {
           <div class="byog-dropzone-title">${escapeHtml(window.matchMedia?.('(pointer: coarse)').matches ? i18n.t('creator.choose_file') : st('drop_title'))}</div>
           <div class="byog-dropzone-sub">${escapeHtml(st('drop_sub'))}</div>
         </div>
+        ${/Android/.test(navigator.userAgent) ? `<p class="creator-sheet-fineprint">${escapeHtml(st(window.matchMedia?.('(display-mode: standalone)').matches ? 'share_here' : 'share_once_installed'))}</p>` : ''}
         `}
         <input type="file" id="byog-file-input" class="sr-only" accept="${GAME_FILE_TYPES},.nxcart,.nxvault,application/json" multiple>
 
@@ -362,14 +363,14 @@ export class CartridgeStudioModal {
         return;
       }
 
-      await this._bringGame({ files });
+      await this.bring({ files });
     } catch (err) {
       this._setStatus(err?.message || st('add_failed'), 'error');
     }
   }
 
   /** Files or pasted code, the same way as on the home page. */
-  async _bringGame(input) {
+  async bring(input) {
     try {
       this._setStatus(i18n.t('creator.checking'));
       const { takeGame } = await import('../creator/takeGame.js');
@@ -532,7 +533,7 @@ export class CartridgeStudioModal {
       if (e.target.id !== 'byog-paste-form') return;
       e.preventDefault();
       const text = e.target.querySelector('textarea').value;
-      if (text.trim()) this._bringGame({ text });
+      if (text.trim()) this.bring({ text });
       else this._setStatus(i18n.t('creator.paste_first'), 'error');
     });
     this.element.addEventListener('paste', (e) => {

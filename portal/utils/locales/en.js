@@ -953,6 +953,8 @@ export default {
     "picked_by": "Picked by Nexora:"
   },
   "studio": {
+    "share_here": "Or share a game file to NexoraPlay from any app.",
+    "share_once_installed": "Install NexoraPlay and you can send it a game file from any app's Share menu.",
     "full": "This browser keeps {max} games and all of them are only here. Publish or remove one first.",
     "eyebrow": "Play a game from any AI tool",
     "title": "Your games in this browser",

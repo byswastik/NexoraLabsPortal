@@ -24,6 +24,53 @@
   "launch_handler": {
     "client_mode": "focus-existing"
   },
+  "share_target": {
+    "action": "/share-game",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "files",
+          "accept": [
+            "text/html",
+            "text/plain",
+            "text/markdown",
+            "text/javascript",
+            "application/zip",
+            ".html",
+            ".htm",
+            ".jsx",
+            ".tsx",
+            ".js",
+            ".vue",
+            ".svelte",
+            ".txt",
+            ".md",
+            ".zip"
+          ]
+        }
+      ]
+    }
+  },
+  "file_handlers": [
+    {
+      "action": "/create",
+      "accept": {
+        "text/html": [
+          ".html",
+          ".htm"
+        ],
+        "text/jsx": [
+          ".jsx",
+          ".tsx"
+        ]
+      }
+    }
+  ],
   "icons": [
     {
       "src": "/assets/logos/icon-192.png",

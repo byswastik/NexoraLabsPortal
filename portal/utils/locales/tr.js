@@ -947,6 +947,8 @@ export default {
     "picked_by": "Nexora seçti:"
   },
   "studio": {
+    "share_here": "Ya da herhangi bir uygulamadan bir oyun dosyasını NexoraPlay ile paylaş.",
+    "share_once_installed": "NexoraPlay'i yükle, herhangi bir uygulamanın Paylaş menüsünden ona oyun gönder.",
     "full": "Bu tarayıcı {max} oyun saklar ve hepsi yalnızca burada. Önce birini yayınla ya da kaldır.",
     "eyebrow": "Herhangi bir yapay zekâ aracından bir oyun oyna",
     "title": "Bu tarayıcıdaki oyunların",

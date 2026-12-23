@@ -949,6 +949,8 @@ export default {
     "picked_by": "Escolhido pela Nexora:"
   },
   "studio": {
+    "share_here": "Ou compartilhe um arquivo de jogo com o NexoraPlay a partir de qualquer app.",
+    "share_once_installed": "Instale o NexoraPlay e envie um jogo pelo menu Compartilhar de qualquer app.",
     "full": "Este navegador guarda {max} jogos e todos estão só aqui. Publique ou remova um primeiro.",
     "eyebrow": "Jogue um jogo de qualquer ferramenta de IA",
     "title": "Seus jogos neste navegador",

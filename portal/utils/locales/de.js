@@ -949,6 +949,8 @@ export default {
     "picked_by": "Von Nexora ausgewählt:"
   },
   "studio": {
+    "share_here": "Oder teile eine Spieldatei aus jeder App mit NexoraPlay.",
+    "share_once_installed": "Installiere NexoraPlay, dann kannst du ihm ein Spiel über „Teilen“ aus jeder App schicken.",
     "full": "Dieser Browser behält {max} Spiele, und alle gibt es nur hier. Veröffentliche oder entferne zuerst eins.",
     "eyebrow": "Spiel ein Spiel aus jedem KI-Tool",
     "title": "Deine Spiele in diesem Browser",

@@ -2874,6 +2874,61 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
     });
 
+    // Android hands what is shared to the installed app over as a form; only Chrome does that
+    if (ENGINE === 'chromium') await step('The installed app: a game shared to it plays, and a shortcut works while it is open', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
+      try {
+        await ctx.addInitScript(() => {
+          Object.defineProperty(window, 'launchQueue', { configurable: true, value: { setConsumer: (fn) => { window.__launched = fn; } } });
+        });
+        const p = await ctx.newPage();
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'domcontentloaded' });
+        await p.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 20000 });
+        const share = (what) => p.evaluate((given) => {
+          const form = document.createElement('form');
+          form.method = 'POST';
+          form.action = '/share-game';
+          form.enctype = 'multipart/form-data';
+          const field = document.createElement('input');
+          if (given.file) {
+            const box = new DataTransfer();
+            box.items.add(new File([given.file], 'moon hop.html', { type: 'text/html' }));
+            field.type = 'file';
+            field.name = 'files';
+            field.files = box.files;
+          } else {
+            field.type = 'hidden';
+            field.name = 'text';
+            field.value = given.text;
+          }
+          form.append(field);
+          document.body.append(form);
+          form.submit();
+        }, what);
+        const game = (word) => `<!DOCTYPE html><html><body><h1 id="hi">${word}</h1><canvas></canvas><script>document.getElementById('hi').textContent += ' runs';</script></body></html>`;
+        for (const [name, what] of [['file', { file: game('Moon') }], ['text', { text: `Here is your game:\n\`\`\`html\n${game('Sun')}\n\`\`\`\nHave fun!` }]]) {
+          await share(what);
+          await p.waitForURL(/\/cartridge\//, { timeout: 20000 }).catch(async () => { throw new Error(`the shared ${name} did not open: ${p.url()} "${(await p.locator('.byog-status-banner').textContent().catch(() => '')) || ''}"`); });
+          await p.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
+          await p.waitForTimeout(800);
+          await shot(p, `shared-${name}`);
+        }
+        const title = await p.locator('.player-game-title').textContent();
+        // Started again from its own icon the page stays; from a shortcut it goes there
+        await p.waitForFunction(() => Boolean(window.__launched), null, { timeout: 10000 });
+        await p.waitForTimeout(5200);
+        const before = p.url();
+        await p.evaluate(() => window.__launched({ targetURL: `${location.origin}/?source=pwa`, files: [] }));
+        await p.waitForTimeout(600);
+        expect(p.url() === before, 'the icon of the open app closed the game in it');
+        await p.evaluate(() => window.__launched({ targetURL: `${location.origin}/?action=favorites`, files: [] }));
+        await p.waitForURL((u) => !u.pathname.startsWith('/cartridge/'), { timeout: 10000 });
+        return `a file and a chat answer; ${title.trim()}`;
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
     // More visitors than the free plan serves in a day: Cloudflare then runs no Function and hands out files only
     await step('A day with too many visitors: the pages open and say so, our own games play on', async () => {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });

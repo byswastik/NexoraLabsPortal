@@ -947,6 +947,8 @@ export default {
     "picked_by": "Nexora のおすすめ:"
   },
   "studio": {
+    "share_here": "他のアプリの共有からゲームファイルを NexoraPlay に送ることもできます。",
+    "share_once_installed": "NexoraPlay をインストールすると、他のアプリの共有メニューからゲームを送れます。",
     "full": "このブラウザに保存できるのは{max}本までで、すべてここにしかありません。先に1本を公開するか削除してください。",
     "eyebrow": "どのAIツールで作ったゲームでも遊べます",
     "title": "このブラウザのゲーム",

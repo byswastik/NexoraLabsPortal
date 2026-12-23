@@ -725,7 +725,13 @@ export class HomeView {
     }
 
     if (typeof window !== 'undefined' && window.location && window.location.pathname.endsWith('/create')) {
-      setTimeout(() => {
+      const shared = new URLSearchParams(window.location.search).has('shared');
+      setTimeout(async () => {
+        if (shared) {
+          window.history.replaceState(window.history.state, '', window.location.pathname);
+          const input = await import('../creator/sharedGame.js').then((m) => m.takeShared()).catch(() => null);
+          if (input && window.bringGame) return window.bringGame(input);
+        }
         if (window.cartridgeStudioModal) window.cartridgeStudioModal.open();
         else if (typeof window.openCartridgeStudio === 'function') window.openCartridgeStudio();
       }, 60);

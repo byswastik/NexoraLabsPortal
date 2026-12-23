@@ -664,6 +664,13 @@ function boot() {
   window.openCommandPalette = () => initCommandPalette().then(cp => cp && cp.open());
   window.openDailyQuests = () => initDailyQuests().then(dq => dq && dq.open());
   window.openCartridgeStudio = () => initCartridgeStudio().then(cs => cs && cs.open());
+  /** A game that came from outside the page: shared to the app, or opened with it. */
+  window.bringGame = (input) => initCartridgeStudio().then(cs => {
+    if (!cs) return;
+    if (!cs.isOpen()) cs.open();
+    return cs.bring(input);
+  });
+  if ('launchQueue' in window) import('./creator/sharedGame.js').then((m) => m.followLaunches(window.bringGame)).catch(() => {});
 
   const initIdleComponents = () => {
     initCommandPalette();
