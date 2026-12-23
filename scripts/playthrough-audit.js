@@ -2884,7 +2884,8 @@ document.addEventListener('fullscreenchange', tell); tell();
         ['/', () => window.openCartridgeStudio?.()],
         ['/', () => window.openCommandPalette?.()],
         ['/', () => document.getElementById('header-vault-btn')?.click()],
-        ['/', () => document.querySelector('#home-today [data-crew-open]')?.click()]
+        ['/', () => document.querySelector('#home-today [data-crew-open]')?.click()],
+        ['/', () => window.NexoraConsent?.openPreferences()]
       ], log);
       found.forEach((l) => log(`  read: ${l}`));
       expect(found.length === 0, `${found.length} things to fix (listed above): ${found.slice(0, 3).join(' | ')}`);
@@ -3360,6 +3361,12 @@ document.addEventListener('fullscreenchange', tell); tell();
         await p.waitForFunction(() => document.querySelectorAll('#explore-results .ugc-card:not(.ugc-card--skeleton)').length > 1, null, { timeout: 8000 });
         await p.click('.creator-filter-chip[data-tool="gemini"]');
         await p.waitForFunction(() => /Gemini/.test(document.getElementById('explore-heading').textContent), null, { timeout: 8000 });
+
+        await p.locator('[data-action="open-consent"]').first().click();
+        await p.waitForSelector('#nexora-consent-modal', { timeout: 5000 });
+        await p.locator('#nexora-consent-modal .consent-switch').first().click();
+        await p.click('#modal-btn-save');
+        await p.waitForFunction(() => !document.getElementById('nexora-consent-modal') && JSON.parse(localStorage.getItem('nexora_consent_v1') || '{}').analytics === true, null, { timeout: 5000 });
 
         await p.goto(`${ORIGIN}/best-ai-for-games`, { waitUntil: 'networkidle' });
         await p.click('#ranking-share');
