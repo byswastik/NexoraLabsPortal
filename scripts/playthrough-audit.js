@@ -19,7 +19,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { launchBrowser } from './lib/engine.js';
+import { ENGINE, launchBrowser } from './lib/engine.js';
+import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -1674,6 +1675,49 @@ async function run() {
       found.forEach((l) => log(`  read: ${l}`));
       expect(found.length === 0, `${found.length} things to fix (listed above): ${found.slice(0, 3).join(' | ')}`);
       return 'all pages, two themes, phone and desktop';
+    });
+
+    // An evening of play: from game to game without ever loading the page again. What a game leaves
+    // behind when it is closed adds up, and a phone with little memory then drops the whole tab.
+    if (ENGINE === 'chromium') await step('Sixteen games one after another leave nothing behind', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+      try {
+        const p = await ctx.newPage();
+        const cdp = await ctx.newCDPSession(p);
+        await cdp.send('Performance.enable');
+        const measure = async () => {
+          for (let i = 0; i < 3; i++) { await cdp.send('HeapProfiler.collectGarbage'); await p.waitForTimeout(250); }
+          const { metrics } = await cdp.send('Performance.getMetrics');
+          const m = Object.fromEntries(metrics.map((x) => [x.name, x.value]));
+          return { mb: Math.round(m.JSHeapUsedSize / 1e5) / 10, documents: m.Documents, frames: m.Frames, nodes: m.Nodes, listeners: m.JSEventListeners };
+        };
+        const go = async (href) => {
+          await p.evaluate((h) => { const a = Object.assign(document.createElement('a'), { href: h }); a.setAttribute('data-link', ''); document.body.append(a); a.click(); a.remove(); }, href);
+        };
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        const ids = GAMES_DATABASE.map((g) => g.id);
+        const round = async () => {
+          for (const id of ids) {
+            await go(`/game/${id}`);
+            await p.waitForFunction((g) => location.pathname.endsWith(g) && document.getElementById('player-loading-overlay')?.classList.contains('hidden'), id, { timeout: 15000 }).catch(() => {});
+            const frame = p.frames().find((x) => x.url().includes(`/games/active/${id}/`));
+            await frame?.evaluate(() => [...document.querySelectorAll('button')].find((b) => /^play$/i.test(b.textContent.trim()) && b.getClientRects().length)?.click()).catch(() => {});
+            await p.waitForTimeout(700);
+          }
+          await go('/');
+          await p.waitForSelector('#home-game-grid', { timeout: 10000 });
+          await p.waitForTimeout(1500);
+          return measure();
+        };
+        const first = await round(); // everything the site itself keeps is loaded after this
+        const second = await round();
+        const say = (m) => `${m.mb} MB, ${m.documents} documents, ${m.frames} frames, ${m.nodes} nodes, ${m.listeners} listeners`;
+        log(`  memory: after 16 games ${say(first)}; after 32 games ${say(second)}`);
+        expect(second.mb < first.mb + 8 && second.documents <= first.documents + 2, `after 16 games ${say(first)}; after 32 games ${say(second)}`);
+        return `after 16 games ${say(first)}; after 32 games ${say(second)}`;
+      } finally {
+        await ctx.close().catch(() => {});
+      }
     });
 
     // Many people set their phone to larger letters. At one and a half times the size nothing may be
