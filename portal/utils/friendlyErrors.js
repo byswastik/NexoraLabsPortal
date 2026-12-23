@@ -11,6 +11,7 @@ const RULES = [
   [/form ?action|formaction/i, 'external_form'],
   [/<base>|http-equiv/i, 'blocked_tag'],
   [/keep up to (\d+) games/i, 'limit_games', (m) => ({ max: m[1] })],
+  [/crew has room for (\d+)/i, 'crew_full', (m) => ({ max: m[1] })],
   [/quarantined/i, 'quarantined'],
   [/url|short-link|64 kb/i, 'share_too_big'],
   [/exceeds|larger than allowed|too large|512 kb/i, 'too_big'],

@@ -12,7 +12,8 @@ import { renderResumeTile } from '../components/ResumeTile.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { isSaved } from '../utils/offlineGames.js';
 import { showOfflineShelf } from '../components/OfflineShelf.js';
-import { renderTodayGame, loadTodayBoard } from '../components/TodayGame.js';
+import { isCrewCode } from '../creator/crew.js';
+import { renderTodayGame, loadTodayBoard, initCrew } from '../components/TodayGame.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 import { StarRoad } from '../utils/starRoad.js';
@@ -699,6 +700,12 @@ export class HomeView {
     loadFreshStrip();
     refreshMakerNews();
     loadTodayBoard();
+    // An invite link to a crew; the address is clean again before anything else reads it
+    const invited = new URLSearchParams(window.location.search).get('crew') || '';
+    if (invited) {
+      try { window.history.replaceState({ ...(window.history.state || {}) }, '', window.location.pathname); } catch (_) {}
+    }
+    this._crewCleanup = initCrew(isCrewCode(invited) ? invited : '');
 
     updatePageSEO(
       'NexoraPlay | Free browser games, and a home for games you made with AI',
@@ -934,6 +941,8 @@ export class HomeView {
       this._heroCleanup();
       this._heroCleanup = null;
     }
+    this._crewCleanup?.();
+    this._crewCleanup = null;
     if (typeof this._playedCleanup === 'function') {
       this._playedCleanup();
       this._playedCleanup = null;

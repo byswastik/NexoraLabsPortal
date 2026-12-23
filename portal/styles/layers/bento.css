@@ -1715,8 +1715,41 @@
     color: var(--text-medium);
   }
 
-  .today-play {
+  .today-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-top: 14px;
+  }
+
+  /* How the player's crew stands, across the foot of the card. */
+  .today-crew {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 18px;
+    padding: 11px 22px;
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-align: start;
+    color: var(--text-high);
+    background: transparent;
+    border: 0;
+    border-top: var(--border-subtle);
+    cursor: pointer;
+  }
+
+  .today-crew.hidden {
+    display: none;
+  }
+
+  .today-crew span + span {
+    color: var(--text-medium);
+  }
+
+  .today-crew:hover {
+    background: var(--bg-surface-glass);
   }
 
   .today-board {
@@ -1827,8 +1860,12 @@
       padding: 14px 16px;
     }
 
-    .today-play {
+    .today-actions {
       margin-top: 10px;
+    }
+
+    .today-crew {
+      padding: 10px 16px;
     }
 
     .today-places {

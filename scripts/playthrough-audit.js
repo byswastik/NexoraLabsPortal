@@ -3154,6 +3154,82 @@ document.addEventListener('fullscreenchange', tell); tell();
       return 'home, game, explore, my games, profile, quests and menu at 150%';
     });
 
+    await step('Crews: one friend starts one, another joins by its link, and both see how the day stands', async () => {
+      const open = async (phone) => {
+        const ctx = await browser.newContext(phone
+          ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: ENGINE !== 'firefox', hasTouch: true, serviceWorkers: 'block' }
+          : { viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+        const p = await ctx.newPage();
+        // A run of today's game on this device, sent the way the game page sends it
+        const play = (score) => p.evaluate(async (points) => {
+          const { StorageVault } = window;
+          const deviceId = JSON.parse(localStorage.getItem('nexora_audit_device') || 'null') || await StorageVault?.getOrCreateDeviceId?.();
+          const gameId = document.getElementById('home-today').dataset.game;
+          const send = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+          const run = await send('/api/run/start', { gameId, deviceId });
+          await new Promise((go) => setTimeout(go, 2200));
+          return send('/api/scores', { gameId, deviceId, playerName: 'Audit', score: points, durationMs: 2000, runToken: run.runToken });
+        }, score);
+        return { ctx, p, play };
+      };
+      const ana = await open(false);
+      const ben = await open(true);
+      try {
+        for (const { p } of [ana, ben]) {
+          p.on('request', (req) => {
+            if (!req.url().endsWith('/api/crew')) return;
+            const id = JSON.parse(req.postData() || '{}').deviceId;
+            if (id) p.evaluate((d) => localStorage.setItem('nexora_audit_device', JSON.stringify(d)), id).catch(() => {});
+          });
+        }
+        await ana.p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await ana.p.locator('#home-today .today-actions [data-crew-open]').click();
+        await ana.p.waitForSelector('#crew-name', { timeout: 8000 });
+        await shot(ana.p, 'crew-start');
+        await ana.p.fill('#crew-name', 'Ana');
+        await ana.p.click('.crew-form button');
+        await ana.p.waitForSelector('[data-crew-invite]', { timeout: 8000 });
+        const { code } = await ana.p.evaluate(() => JSON.parse(localStorage.getItem('nexora_crew_v1')));
+        const sent = await ana.play(300);
+        expect(sent.ok, `Ana's score was refused: ${JSON.stringify(sent).slice(0, 160)}`);
+
+        await ben.p.goto(`${ORIGIN}/?crew=${code}`, { waitUntil: 'networkidle' });
+        await ben.p.waitForSelector('#crew-name', { timeout: 10000 });
+        expect(/Ana/.test(await ben.p.locator('#crew-title').innerText()), 'the invite does not say whose crew it is');
+        expect(!ben.p.url().includes('crew='), 'the code stays in the address');
+        await shot(ben.p, 'crew-invite-phone');
+        await ben.p.fill('#crew-name', 'Ben');
+        await ben.p.click('.crew-form button');
+        await ben.p.waitForSelector('[data-crew-invite]', { timeout: 8000 });
+        const second = await ben.play(200);
+        expect(second.ok, `Ben's score was refused: ${JSON.stringify(second).slice(0, 160)}`);
+        await ben.p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await ben.p.waitForSelector('.today-crew:not(.hidden)', { timeout: 8000 });
+        const line = await ben.p.locator('.today-crew').innerText();
+        expect(/Ana.*300/.test(line.replace(/\s+/g, ' ')) && /place 2 of 2/.test(line), `the card says: ${line}`);
+        await ben.p.locator('.today-crew').scrollIntoViewIfNeeded();
+        await shot(ben.p, 'crew-line-phone');
+        await ben.p.locator('.today-crew').click();
+        await ben.p.waitForSelector('.crew-row.is-you', { timeout: 8000 });
+        const rows = await ben.p.locator('.crew-row').allInnerTexts();
+        await shot(ben.p, 'crew-table-phone');
+        expect(rows.length === 4 && /Ana/.test(rows[0]) && /Ben/.test(rows[1]), `the tables read ${rows.join(' | ')}`);
+        await ana.p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await ana.p.waitForSelector('.today-crew:not(.hidden)', { timeout: 8000 });
+        await ana.p.locator('#home-today').scrollIntoViewIfNeeded();
+        await shot(ana.p, 'crew-line');
+        await ana.p.locator('.today-crew').click();
+        await ana.p.waitForSelector('.crew-row.is-you', { timeout: 8000 });
+        await shot(ana.p, 'crew-table');
+        await ben.p.click('[data-crew-leave]');
+        await ben.p.waitForFunction(() => !localStorage.getItem('nexora_crew_v1'), null, { timeout: 8000 });
+        return line.replace(/\s+/g, ' ');
+      } finally {
+        await ana.ctx.close().catch(() => {});
+        await ben.ctx.close().catch(() => {});
+      }
+    });
+
     await step('Follow a maker: their new games come first at home, and the gallery shows just theirs', async () => {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
       try {

@@ -4,19 +4,13 @@
  */
 
 import { GAMES_DATABASE } from '../metadata/games-db.js';
+import { DAY, TODAY_ORDER, todaysGameId } from '../../shared/today-order.js';
 
-const DAY = 86400000;
-
-// Only games where every run starts from zero: a total over many days, or a run picked up
-// from yesterday, would settle the board before it opens. The order alternates between kinds, so two days in a row never feel alike.
-export const TODAY_ORDER = [
-  'quantum-pinball', 'neon-drift-3d', 'word-block', 'neon-knight', 'synthwave-tennis', 'retro-blocks',
-  'stickman-rope', 'pixel-gridiron', 'cyber-rogue', 'cyber-drifter-2099', 'grid-overload'
-];
+export { TODAY_ORDER };
 
 /** @param {number} [now] */
 export function todaysGame(now = Date.now()) {
-  const id = TODAY_ORDER[Math.floor(now / DAY) % TODAY_ORDER.length];
+  const id = todaysGameId(now);
   return GAMES_DATABASE.find((g) => g.id === id) || GAMES_DATABASE[0];
 }
 

@@ -6,6 +6,7 @@
 import { todaysGame, untilNextGame, myBestToday } from '../utils/todayGame.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
+import { myCrew, readCrew } from '../creator/crew.js';
 
 const tt = (key, params) => i18n.t(`today.${key}`, params);
 const PLACES = 3;
@@ -28,6 +29,8 @@ function places(entries) {
   }).join('');
 }
 
+const crewLabel = () => { const crew = myCrew(); return crew ? i18n.t('crew.of', { name: crew.name }) : i18n.t('crew.open'); };
+
 export function renderTodayGame() {
   const game = todaysGame();
   const mine = myBestToday(game.id);
@@ -40,12 +43,16 @@ export function renderTodayGame() {
         <p class="today-kicker"><b>${escapeHtml(tt('kicker'))}</b> <span>${escapeHtml(tt('next', { time: timeLeft() }))}</span></p>
         <h2 class="today-title" id="today-title">${escapeHtml(game.title)}</h2>
         <p class="today-line">${escapeHtml(mine > 0 ? tt('mine', { score: i18n.formatNumber(mine) }) : tt('line'))}</p>
-        <a class="btn-cyber today-play" href="/game/${escapeAttribute(game.id)}" data-link>${escapeHtml(tt(mine > 0 ? 'again' : 'play'))}</a>
+        <div class="today-actions">
+          <a class="btn-cyber today-play" href="/game/${escapeAttribute(game.id)}" data-link>${escapeHtml(tt(mine > 0 ? 'again' : 'play'))}</a>
+          <button type="button" class="btn-cyber-outline" data-crew-open>${escapeHtml(crewLabel())}</button>
+        </div>
       </div>
       <div class="today-board hidden">
         <h3 class="today-board-title">${escapeHtml(tt('board'))}</h3>
         <ol class="today-places"></ol>
       </div>
+      <button type="button" class="today-crew hidden" data-crew-open></button>
     </section>`;
 }
 
@@ -61,4 +68,42 @@ export async function loadTodayBoard() {
     root.querySelector('.today-places').innerHTML = places(data.entries);
     root.querySelector('.today-board').classList.remove('hidden');
   } catch (_) { /* no connection: the game is still there to play */ }
+}
+
+/** The line under the card for somebody with a crew: today's leader among friends, and how the week stands. */
+async function loadCrewLine() {
+  const line = document.querySelector('#home-today .today-crew');
+  if (!line) return;
+  document.querySelector('#home-today .today-actions [data-crew-open]').textContent = crewLabel();
+  const res = myCrew() ? await readCrew().catch(() => null) : null;
+  line.classList.toggle('hidden', !res?.ok);
+  if (!res?.ok || !line.isConnected) return;
+  const lead = res.today.places[0];
+  const at = res.week.places.findIndex((p) => p.you);
+  const isolate = (name) => `\u2068${name}\u2069`;
+  line.innerHTML = [
+    lead ? i18n.t(lead.you ? 'crew.lead_you' : 'crew.lead', { name: isolate(lead.name), score: i18n.formatNumber(lead.score) }) : i18n.t('crew.nobody'),
+    at >= 0 ? i18n.t('crew.standing', { place: at + 1, size: res.crew.size, points: res.week.places[at].points }) : ''
+  ].filter(Boolean).map((t) => `<span>${escapeHtml(t)}</span>`).join('');
+}
+
+/** Opens the crew window from the card, and from an invite link (?crew=). Returns what undoes it. */
+export function initCrew(invited = '') {
+  let sheet = null;
+  const open = async (code = '') => {
+    const { CrewSheet } = await import('./CrewSheet.js');
+    sheet = sheet || new CrewSheet();
+    sheet.open(code);
+  };
+  const onClick = (e) => { if (e.target.closest?.('#home-today [data-crew-open]')) open(); };
+  const onCrew = () => loadCrewLine();
+  document.addEventListener('click', onClick);
+  window.addEventListener('nexora:crew', onCrew);
+  loadCrewLine();
+  if (invited) open(invited);
+  return () => {
+    document.removeEventListener('click', onClick);
+    window.removeEventListener('nexora:crew', onCrew);
+    sheet?.close();
+  };
 }

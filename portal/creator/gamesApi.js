@@ -117,8 +117,8 @@ function askForList(path) {
   return answer;
 }
 
-async function request(path, { method = 'GET', body, keepalive = false, headers = {} } = {}) {
-  if (method !== 'GET' && !path.endsWith('/play')) lists.clear();
+export async function request(path, { method = 'GET', body, keepalive = false, headers = {} } = {}) {
+  if (method !== 'GET' && !/\/play$|^\/api\/crew/.test(path)) lists.clear();
   try {
     const read = method === 'GET' ? await readSurely(path, { headers }) : null;
     const res = read?.res || await fetch(path, {

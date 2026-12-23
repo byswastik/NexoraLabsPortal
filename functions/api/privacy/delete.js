@@ -128,6 +128,8 @@ export async function onRequestPost(context) {
         }
       }
 
+      await db.prepare('DELETE FROM crew_members WHERE device_id = ?').bind(deviceId).run().catch(() => {});
+
       const deleted = {
         bestScores: Number(results[0]?.meta?.changes || 0),
         bestDailyScores: Number(results[1]?.meta?.changes || 0)
