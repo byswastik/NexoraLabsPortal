@@ -108,6 +108,16 @@
       border-color: Highlight;
     }
 
+    :is(.streak-day.active, .cp-item.selected, .search-dropdown-item.selected) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    :is(.cp-item.selected, .search-dropdown-item.selected) * {
+      color: HighlightText;
+    }
+
     button,
     .btn-cyber,
     .btn-filter,
