@@ -104,11 +104,11 @@ function deal() {
 /** As many columns as make the cards largest, and rather full rows than a little more size. */
 function fit() {
   const n = board.children.length, wide = innerWidth - 32, high = innerHeight - 160;
-  let size = 0, columns = 4, best = 0;
+  let size = 0, columns = 4, most = 0;
   for (let c = 2; c <= n; c += 1) {
     const s = Math.min((wide - (c - 1) * 10) / c, (high - (Math.ceil(n / c) - 1) * 10) / Math.ceil(n / c));
     const worth = n % c ? s * 0.8 : s;
-    if (worth > best) { best = worth; size = s; columns = c; }
+    if (worth > most) { most = worth; size = s; columns = c; }
   }
   document.documentElement.style.setProperty('--size', `${Math.floor(Math.min(150, size))}px`);
   board.style.gridTemplateColumns = `repeat(${columns}, var(--size))`;
