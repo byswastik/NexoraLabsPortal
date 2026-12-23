@@ -169,21 +169,31 @@ async function toDataUrl(blob, type) {
  * A game has 512 KB, and one picture out of an image tool is often larger than that. As WebP it is a
  * tenth of it and looks the same. The size in pixels stays, because sprite sheets are cut by pixels.
  */
-async function lighter(blob, type) {
-  if (!/png|jpeg/.test(type) || blob.size < 24_000 || typeof createImageBitmap !== 'function' || typeof document === 'undefined') return { blob, type };
+async function lighter(blob, type, quality) {
+  if (!/png|jpeg|webp/.test(type) || (quality === FINE && (type === 'image/webp' || blob.size < 24_000)) || blob.size < 6_000 || typeof createImageBitmap !== 'function' || typeof document === 'undefined') return { blob, type };
   try {
     const picture = await createImageBitmap(blob);
     const canvas = document.createElement('canvas');
     canvas.width = picture.width;
     canvas.height = picture.height;
-    canvas.getContext('2d').drawImage(picture, 0, 0);
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    g.drawImage(picture, 0, 0);
     picture.close();
-    const small = await new Promise((done) => { canvas.toBlob(done, 'image/webp', 0.86); });
-    // A browser that cannot write WebP hands back a PNG.
-    if (small?.type === 'image/webp' && small.size < blob.size * 0.9) return { blob: small, type: 'image/webp' };
+    const as = (kind) => new Promise((done) => { canvas.toBlob(done, kind, quality); });
+    let small = await as('image/webp');
+    // A browser that cannot write WebP, Safari for one, hands back a PNG. JPEG does if nothing shines through.
+    if (small?.type !== 'image/webp') {
+      const px = g.getImageData(0, 0, canvas.width, canvas.height).data;
+      let solid = true;
+      for (let i = 3; i < px.length && solid; i += 4) solid = px[i] === 255;
+      small = solid ? await as('image/jpeg') : null;
+    }
+    if (small && small.size < blob.size * 0.9) return { blob: small, type: small.type };
   } catch (_) { /* not a picture this browser reads: it goes in as it is */ }
   return { blob, type };
 }
+const FINE = 0.86;
+const ROOM = 470 * 1024; // of the 512 KB, the rest for the page around the game
 
 /** Everything a drop or a file box holds, folders and archives opened. */
 export async function readFiles(list) {
@@ -215,12 +225,22 @@ export async function readFiles(list) {
   // A zipped or dropped folder puts its own name in front of every file.
   const root = /^[^/]+\//.exec(raw[0].name)?.[0];
   if (root && raw.every((f) => f.name.startsWith(root))) raw = raw.map((f) => ({ ...f, name: f.name.slice(root.length) }));
-  return Promise.all(raw.map(async ({ name, blob }) => {
+  const pack = (quality) => Promise.all(raw.map(async ({ name, blob }) => {
     const type = ASSET_TYPES[extension(name)];
     if (!type) return { name, text: await blob.text() };
-    const kept = await lighter(blob, type);
+    const kept = await lighter(blob, type, quality);
     return { name, dataUrl: await toDataUrl(kept.blob, kept.type) };
   }));
+  const files = await pack(FINE);
+  const weight = (all) => all.reduce((sum, f) => sum + (f.dataUrl || f.text).length, 0);
+  // Many pictures together can still be too much. Coarser ones beat a game that is turned away.
+  if (weight(files) > ROOM && files.some((f) => /^data:image\/(?:webp|png|jpeg)/.test(f.dataUrl || ''))) {
+    for (const quality of [0.7, 0.5, 0.32]) {
+      const coarser = await pack(quality);
+      if (weight(coarser) <= ROOM) return coarser;
+    }
+  }
+  return files;
 }
 
 const NEEDS_BUILD = /type\s*=\s*["']?text\/(?:babel|jsx|typescript|tailwindcss)|cdn\.tailwindcss\.com|@tailwindcss\/browser|\/lucide(?:@[^"'/]*)?(?:\/|["'])/i;

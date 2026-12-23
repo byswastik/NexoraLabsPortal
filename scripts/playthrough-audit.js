@@ -445,6 +445,39 @@ async function run() {
       return words;
     });
 
+    await step('A game with heavy pictures is made light enough to publish', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      // Six painted pictures with grain, as an image tool hands them out: far over the limit as they are
+      const pictures = await page.evaluate(() => Array.from({ length: 6 }, (_, n) => {
+        const c = document.createElement('canvas');
+        c.width = 640;
+        c.height = 640;
+        const g = c.getContext('2d');
+        const sky = g.createLinearGradient(0, 0, 640, 640);
+        sky.addColorStop(0, `hsl(${n * 60} 70% 60%)`);
+        sky.addColorStop(1, `hsl(${n * 60 + 80} 60% 25%)`);
+        g.fillStyle = sky;
+        g.fillRect(0, 0, 640, 640);
+        for (let i = 0; i < 160; i += 1) { g.fillStyle = `hsl(${(i * 37) % 360} 60% 50% / .35)`; g.beginPath(); g.arc((i * 91) % 640, (i * 57) % 640, 10 + (i % 7) * 9, 0, 7); g.fill(); }
+        const px = g.getImageData(0, 0, 640, 640);
+        for (let i = 0; i < px.data.length; i += 4) { const d = ((i * 2654435761) >>> 24) / 16 - 8; px.data[i] += d; px.data[i + 1] += d; px.data[i + 2] += d; }
+        g.putImageData(px, 0, 0);
+        return c.toDataURL('image/png').split(',')[1];
+      }));
+      const heavy = pictures.reduce((sum, p) => sum + p.length, 0);
+      expect(heavy > 700_000, `the pictures are only ${heavy} letters`);
+      await page.setInputFiles('#byog-hero-file', [{ name: 'index.html', mimeType: 'text/html', buffer: Buffer.from(`<!DOCTYPE html><html><head><title>Six Skies</title><style>body{margin:0;display:grid;grid-template-columns:repeat(3,1fr);background:#111}img{width:100%}</style></head><body>${pictures.map((_, n) => `<img src="sky${n}.png">`).join('')}</body></html>`) },
+        ...pictures.map((p, n) => ({ name: `sky${n}.png`, mimeType: 'image/png', buffer: Buffer.from(p, 'base64') }))]);
+      await page.waitForURL(/\/cartridge\//, { timeout: 40000 });
+      await page.waitForTimeout(1500);
+      const seen = await inFrame().locator('img').evaluateAll((all) => all.map((i) => i.naturalWidth));
+      await shot(page, 'made-heavy-pictures');
+      expect(seen.length === 6 && seen.every((w) => w === 640), `pictures: ${seen.join()}`);
+      const size = Number(/(\d+) KB/.exec(await page.locator('body').innerText())?.[1]);
+      expect(size > 0 && size <= 512, `${size} KB`);
+      return `${Math.round(heavy / 1024)} KB of pictures in a game of ${size} KB`;
+    });
+
     await step('A Google AI Studio export plays: no AI service, scores kept on the device, its key taken out', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       const dir = path.join(fixtures, 'ai-studio');
