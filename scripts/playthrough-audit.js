@@ -1624,6 +1624,8 @@ draw();
         expect(seen.left >= -2 && seen.right <= seen.wide + 2 && seen.bottom <= seen.high + 2, `${name} is cut off: ${JSON.stringify(seen)}`);
         return frame;
       };
+      // The test Chromium answers touches but says it has no fingers; a real phone says how many
+      if (ENGINE === 'chromium') await (await phone.newCDPSession(m)).send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
       let frame = await bring('cave-runner.html');
       const pad = '#cartridge-touch-overlay:not(.hidden)';
       const labels = (await m.locator(`${pad} .pad-key`).allInnerTexts()).join(' ');
