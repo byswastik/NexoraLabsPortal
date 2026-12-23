@@ -294,9 +294,11 @@ async function run() {
       return JSON.stringify(info.canvases?.[0]);
     });
 
+    let no3d = false;
     await step('A three.js game with modules from a CDN plays', async () => {
       const from = problems.length;
       await uploadGame(page, 'three-cube.html');
+      const notice = page.locator('.toast-message').filter({ hasText: '3D' }).first().innerText({ timeout: 6000 }).catch(() => '');
       await page.waitForTimeout(3500);
       const frames = await page.frameLocator('#nexora-cartridge-frame').locator('body').evaluate(() => Number(document.body.dataset.frames || 0), null, { timeout: 8000 });
       await shot(page, 'private-play-three');
@@ -307,6 +309,13 @@ async function run() {
           maps: document.querySelectorAll('script[type="importmap"]').length,
           three: await import('three').then((m) => Object.keys(m).length, (e) => String(e).slice(0, 200))
         })).catch((e) => String(e).slice(0, 200));
+        // Firefox's test build has no 3D graphics at all: then the player has to be told
+        if (why.webgl === false && why.three > 400) {
+          expect(await notice, 'no 3D graphics here, and the player is not told');
+          no3d = true;
+          await page.goto(`${ORIGIN}/cartridge/${games.phaserLocal}`, { waitUntil: 'networkidle' });
+          return 'no 3D graphics in this browser, and the page says so';
+        }
         throw new Error(`the scene drew ${frames} times; ${JSON.stringify(why)}; ${problems.slice(from).join(' | ').slice(0, 600)}`);
       }
       await page.goto(`${ORIGIN}/cartridge/${games.phaserLocal}`, { waitUntil: 'networkidle' });
@@ -331,13 +340,18 @@ async function run() {
       expect(best.trim() === '5', `best after winning: ${best}`);
       await page.waitForTimeout(700);
       await page.reload({ waitUntil: 'networkidle' });
-      await inFrame().locator('#best').waitFor({ timeout: 12000 });
+      await inFrame().locator('#best').waitFor({ timeout: 12000 }).catch(async () => {
+        await shot(page, 'private-play-react-reloaded');
+        const state = await page.evaluate(() => { const f = document.getElementById('nexora-cartridge-frame'); return f ? { src: f.getAttribute('src'), attrs: f.outerHTML.slice(0, 200) } : 'no frame'; }).catch((e) => String(e));
+        const inside = await inFrame().locator('html').evaluate((h) => `${document.readyState} ${h.outerHTML.length} letters, ${document.scripts.length} scripts: ${document.body?.innerText.slice(0, 120)}`, null, { timeout: 3000 }).catch((e) => String(e).slice(0, 160));
+        throw new Error(`empty after a reload of the page: ${JSON.stringify(state)}; inside: ${inside}; ${said(from)}`);
+      });
       const kept = (await inFrame().locator('#best').innerText()).trim();
       expect(kept === '5', `best after a reload of the page: ${kept}`);
       return `styles and icons in place, best score ${kept} kept`;
     });
 
-    await step('An older three.js game that saves, says "Game over" and reloads itself', async () => {
+    if (!no3d) await step('An older three.js game that saves, says "Game over" and reloads itself', async () => {
       const from = problems.length;
       await uploadGame(page, 'classic-three.html');
       const frames = () => inFrame().locator('body').evaluate(() => Number(document.body.dataset.frames || 0));

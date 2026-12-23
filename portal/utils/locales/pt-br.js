@@ -687,6 +687,7 @@ export default {
     "sort_aria": "Ordenar"
   },
   "cplay": {
+    "no_3d": "Este jogo precisa de gráficos 3D, e este navegador está com eles desligados. Tente outro navegador.",
     "all_games": "Todos os jogos",
     "load_title": "Não foi possível carregar este jogo",
     "load_body": "Não foi possível carregar este jogo.",

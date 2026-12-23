@@ -105,6 +105,20 @@ export const STAND_INS_SCRIPT = `<script>
   put(window, 'Worker', function Worker() { throw new Error('Worker is not available here'); });
   put(window, 'SharedWorker', undefined);
 
+  // A browser can have its 3D graphics switched off. The game then stays empty without a word, so the
+  // page around it says why.
+  var has3d = false, told = false;
+  var canvasType = window.HTMLCanvasElement && window.HTMLCanvasElement.prototype;
+  var askFor = canvasType && canvasType.getContext;
+  if (askFor) canvasType.getContext = function (kind) {
+    var ctx = askFor.apply(this, arguments);
+    if (/webgl/.test(kind)) {
+      if (ctx) has3d = true;
+      else if (!told) setTimeout(function () { if (!has3d && !told) { told = true; tell('NEXORA_CARTRIDGE_NO_3D', {}); } }, 600);
+    }
+    return ctx;
+  };
+
   var noteTimer = 0;
   function showNote(text) {
     text = String(text === undefined ? '' : text).trim().slice(0, 240);

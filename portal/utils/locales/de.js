@@ -687,6 +687,7 @@ export default {
     "sort_aria": "Sortieren"
   },
   "cplay": {
+    "no_3d": "Dieses Spiel braucht 3D-Grafik, und die ist in diesem Browser ausgeschaltet. Versuch es in einem anderen Browser.",
     "all_games": "Alle Spiele",
     "load_title": "Dieses Spiel konnte nicht geladen werden",
     "load_body": "Dieses Spiel konnte nicht geladen werden.",

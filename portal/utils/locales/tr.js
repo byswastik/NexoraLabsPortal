@@ -685,6 +685,7 @@ export default {
     "sort_aria": "Sırala"
   },
   "cplay": {
+    "no_3d": "Bu oyun 3D grafik istiyor, ama bu tarayıcıda kapalı. Başka bir tarayıcı dene.",
     "all_games": "Tüm oyunlar",
     "load_title": "Bu oyun yüklenemedi",
     "load_body": "Bu oyun yüklenemedi.",

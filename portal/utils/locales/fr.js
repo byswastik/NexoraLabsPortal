@@ -687,6 +687,7 @@ export default {
     "sort_aria": "Trier"
   },
   "cplay": {
+    "no_3d": "Ce jeu a besoin de la 3D, et elle est désactivée dans ce navigateur. Essaie avec un autre navigateur.",
     "all_games": "Tous les jeux",
     "load_title": "Ce jeu n'a pas pu se charger",
     "load_body": "Ce jeu n'a pas pu se charger.",

@@ -490,7 +490,12 @@ export class CartridgePlayView {
         html = this.compiled.compiledHtml;
       }
       if (this._save === undefined) {
-        const kept = saveKey ? await StorageVault.get('game_saves', saveKey).catch(() => null) : null;
+        // A store that does not answer must not keep the game from starting. It then plays without
+        // its save, and writes none, because that would wipe the one we could not read.
+        const kept = saveKey
+          ? await Promise.race([StorageVault.get('game_saves', saveKey).catch(() => null), new Promise((late) => { setTimeout(late, 4000, 'no answer'); })])
+          : null;
+        this._saveUnread = kept === 'no answer';
         this._save = tidySave(kept?.data);
       }
       if (!iframe.isConnected) return;
@@ -530,7 +535,11 @@ export class CartridgePlayView {
       }
       if (data.type === 'NEXORA_CARTRIDGE_SAVE') {
         this._save = tidySave(data.payload?.data);
-        if (saveKey) StorageVault.set('game_saves', saveKey, { data: this._save }).catch(() => {});
+        if (saveKey && !this._saveUnread) StorageVault.set('game_saves', saveKey, { data: this._save }).catch(() => {});
+        return;
+      }
+      if (data.type === 'NEXORA_CARTRIDGE_NO_3D') {
+        showToast(cp('no_3d'));
         return;
       }
       if (data.type === 'NEXORA_CARTRIDGE_NOTE') {
