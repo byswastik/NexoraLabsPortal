@@ -1544,6 +1544,43 @@
     font-weight: 700;
   }
 
+  /* On a phone both fit one line, and the line saved goes to the game */
+  @media (max-width: 640px) {
+    .cartridge-top-bar {
+      flex-wrap: nowrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .cartridge-top-bar .player-back-link {
+      flex: none;
+      justify-content: center;
+      width: 44px;
+      min-height: 40px;
+      padding: 0;
+    }
+
+    .cartridge-top-bar .player-back-link span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .cartridge-sandbox-pill {
+      min-width: 0;
+      padding: 6px 11px;
+      font-size: 0.74rem;
+      line-height: 1.25;
+    }
+
+    .cartridge-sandbox-pill svg {
+      flex: none;
+    }
+  }
+
   .cartridge-stage-shell {
     display: flex;
     flex-direction: column;
@@ -1557,7 +1594,7 @@
   @media (max-width: 640px) and (orientation: portrait) {
     .iframe-container.cartridge-iframe-container {
       aspect-ratio: auto;
-      height: min(68svh, 600px);
+      height: min(73svh, 640px);
       max-height: none;
     }
   }
