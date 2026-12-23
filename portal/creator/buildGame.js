@@ -170,7 +170,7 @@ const mountsItself = (code) => /\b(?:createRoot|hydrateRoot)\s*\(|ReactDOM\.rend
 
 /** The name of a library an import asks for, without a version: `lucide-react@0.263` or a CDN address. */
 /** The half of a project that runs on its maker's server, and the table lists it shares with the page. */
-const SERVER_KITS = /^(?:drizzle-(?:orm|zod)|express|pg|@neondatabase\/serverless|@prisma\/client|mongoose|next\/(?:server|headers)|server-only|dotenv|node:\w+|fs|path|http|crypto|@vercel\/(?:postgres|kv|blob)|@trpc\/(?:client|react-query|server)|superjson|@clerk\/\w+|next-auth|stripe|@stripe\/[\w-]+)(?:\/|$)/;
+const SERVER_KITS = /^(?:web-vitals|react-ga4?|react-gtm-module|@sentry\/[\w-]+|posthog-js|mixpanel-browser|drizzle-(?:orm|zod)|express|pg|@neondatabase\/serverless|@prisma\/client|mongoose|next\/(?:server|headers)|server-only|dotenv|node:\w+|fs|path|http|crypto|@vercel\/(?:postgres|kv|blob)|@trpc\/(?:client|react-query|server)|superjson|@clerk\/\w+|next-auth|stripe|@stripe\/[\w-]+)(?:\/|$)/;
 const AI_KITS = /^(?:@google\/(?:genai|generative-ai)|openai|@anthropic-ai\/sdk|groq-sdk|@mistralai\/mistralai|@huggingface\/inference|replicate|@fal-ai\/client|ai|@ai-sdk\/[\w-]+|@openrouter\/[\w-]+|@elevenlabs\/[\w-]+)(?:\/|$)/;
 
 function library(ref) {
@@ -268,6 +268,9 @@ async function bundle(project, entry, { mount = false } = {}) {
       done.set(name, `module.exports=require("radix-ui").${radix.replace(/(?:^|-)([a-z])/g, (all, c) => c.toUpperCase())}||{};`);
       return name;
     }
+    // `components/Tile`, from a project that counts its folders from src
+    const loose = GAME_MODULES[name] ? null : project.find(ref.replace(/^#/, ''), '');
+    if (loose) { await add(loose); return loose.name; }
     if (!GAME_MODULES[name]) throw new GameProblem('needs_library', { name: name.replace(/^https?:\/\//, '').slice(0, 60) });
     if (!outside.has(name)) outside.set(name, `lib${outside.size}`);
     return name;
@@ -432,8 +435,13 @@ const attr = (attrs, name) => new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, 
 
 /** A page that needs building: other files, Babel, Tailwind or Lucide. */
 async function fromPage(project, file) {
-  let html = file.text;
+  let html = file.text.replace(/%PUBLIC_URL%/g, '');
   const dir = dirOf(file.name);
+  // Create React App and webpack add the first script themselves, so their page names none
+  if (!/<script\b/i.test(html)) {
+    const first = [...project.files.keys()].filter((n) => /(?:^|\/)(?:index|main)\.[jt]sx?$/i.test(n) && !/server|test/i.test(n)).sort((a, b) => a.split('/').length - b.split('/').length)[0];
+    if (first) html = /<\/body\s*>/i.test(html) ? html.replace(/<\/body\s*>/i, (end) => `<script type="module" src="/${first}"></script>\n${end}`) : `${html}\n<script type="module" src="/${first}"></script>`;
+  }
   // Google AI Studio and others name a style sheet they never made; a page styled by Tailwind does without
   const loose = /cdn\.tailwindcss\.com|@tailwindcss\/browser|["']importmap["']/i.test(html);
   for (const link of localLinks(html)) {

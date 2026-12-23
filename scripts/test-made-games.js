@@ -497,4 +497,18 @@ await check('a start page that opens a second page is said to be one too many', 
   assert.match(html, /<canvas>/);
 });
 
+await check('Create React App: a page without a script, folders counted from src', async () => {
+  const { html } = await prepareGame({ files: [
+    { name: 'public/index.html', text: '<!DOCTYPE html><html><head><link rel="icon" href="%PUBLIC_URL%/favicon.ico"><title>Old Style</title></head><body><noscript>no</noscript><div id="root"></div></body></html>' },
+    { name: 'src/index.js', text: "import React from 'react';\nimport ReactDOM from 'react-dom/client';\nimport './index.css';\nimport App from './App';\nimport reportWebVitals from './reportWebVitals';\nReactDOM.createRoot(document.getElementById('root')).render(<App />);\nreportWebVitals();" },
+    { name: 'src/reportWebVitals.js', text: "export default (f) => { if (f instanceof Function) import('web-vitals').then((m) => m.getCLS(f)); };" },
+    { name: 'src/App.js', text: "import Tile from 'components/Tile';\nimport logo from './logo.svg';\nexport default function App() { return <Tile name='CRA' logo={logo} />; }" },
+    { name: 'src/logo.svg', dataUrl: 'data:image/svg+xml;base64,TE9HTw==' },
+    { name: 'src/components/Tile.js', text: 'export default ({ name }) => <b>{name} tile</b>;' },
+    { name: 'src/index.css', text: 'body { margin: 5px; }' }
+  ] });
+  for (const piece of [' tile', 'margin: 5px', 'TE9HTw==', '<script type="module">']) assert.ok(html.includes(piece), piece);
+  assert.ok(!/%PUBLIC_URL%|src="\/src/.test(html));
+});
+
 console.log(`\n${passed} made-game checks passed.`);
