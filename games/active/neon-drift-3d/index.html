@@ -461,6 +461,9 @@
   .tb-share-status { min-height: 20px; margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--mint); word-break: break-word; }
 
   /* Garage */
+  .garage-card { max-width: 700px; padding-bottom: 0; }
+  .garage-card .garage-section-title { margin: 10px 0 8px; }
+  .garage-foot { position: sticky; bottom: 0; margin: 0 -28px; padding: 10px 28px 16px; background: linear-gradient(180deg, transparent 0%, #1a0f27 34%); }
   .garage-head { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
   .credit-badge {
     display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 14px; border-radius: 8px;
@@ -473,7 +476,7 @@
     margin: 18px 0 10px; text-align: left; font-size: 16px; font-weight: 800; color: var(--amber);
   }
   .garage-section-title .selected-name { font-size: 14px; color: var(--cream-dim); font-weight: 700; }
-  .cars-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; text-align: left; }
+  .cars-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; text-align: left; }
   .car-card {
     position: relative; padding: 12px 14px; border-radius: 12px; cursor: pointer; touch-action: manipulation;
     background: rgba(255, 243, 220, 0.05); border: 1px solid rgba(255, 243, 220, 0.14);
@@ -483,19 +486,17 @@
   .car-card:active { transform: scale(0.98); }
   .car-card.selected { border-color: var(--amber); background: rgba(255, 181, 71, 0.12); }
   .car-card.locked { opacity: 0.8; }
-  .car-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .car-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
   .car-card-name { font-size: 16px; font-weight: 800; color: var(--cream); }
-  .car-swatch { width: 16px; height: 16px; border-radius: 4px; border: 2px solid var(--cream); flex: none; }
-  .car-swatch.car-retro { background: #f8f9fa; border-color: #e11d48; }
-  .car-swatch.car-wedge { background: #ff007f; border-color: #7dd3fc; }
-  .car-swatch.car-gt { background: #ffd700; border-color: #ff3b30; }
-  .car-swatch.car-midnight { background: #1e1b4b; border-color: #a855f7; }
+  .car-photo { width: 116px; height: 84px; margin: -4px -6px 0 0; flex: none; }
+  .car-card.locked .car-photo { filter: brightness(0.55) saturate(0.6); }
   .car-card-desc { font-size: 13px; color: var(--cream-dim); line-height: 1.35; margin-bottom: 8px; }
-  .car-card-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; font-size: 13px; color: var(--cream); }
+  .car-card-stats { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--cream); }
   .stat-badge { padding: 2px 7px; border-radius: 5px; background: rgba(0, 0, 0, 0.35); }
-  .car-action { text-align: right; }
+  .car-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; min-height: 44px; }
+  .car-action { text-align: right; flex: none; }
   .car-state { font-size: 14px; font-weight: 800; color: var(--amber); }
-  .shop-grid { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 18px; text-align: left; }
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px; margin: 4px 0 6px; text-align: left; }
   .shop-item {
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
     padding: 10px 14px; border-radius: 12px; background: rgba(255, 243, 220, 0.05);
@@ -778,7 +779,7 @@
 
   <!-- Garage -->
   <div id="shop-modal" class="modal-overlay" role="dialog" aria-labelledby="shop-title">
-    <div class="menu-card">
+    <div class="menu-card garage-card">
       <h2 class="menu-title" id="shop-title">Garage</h2>
       <div class="garage-head">
         <span class="credit-badge">Credits <span class="credit-val" id="shop-credit-val">0</span></span>
@@ -790,7 +791,7 @@
       <div class="cars-grid" id="cars-container"></div>
       <div class="garage-section-title"><span>Upgrades</span></div>
       <div class="shop-grid" id="shop-items-container"></div>
-      <button type="button" class="btn-main" id="shop-close-btn">Done</button>
+      <div class="garage-foot"><button type="button" class="btn-main" id="shop-close-btn">Done</button></div>
     </div>
   </div>
 
@@ -865,7 +866,7 @@
 
   <script>
     const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
+    let ctx = canvas.getContext('2d');   // the garage borrows it for a moment to draw a car
     let W, H, dpr = 1;
     let idleBackdropDirty = true;
 
@@ -1447,6 +1448,25 @@
       renderCars();
     }
 
+    // The car itself on its card, drawn by the same code that draws it on the road
+    function paintGarageCar(cv, car) {
+      const g = cv && cv.getContext ? cv.getContext('2d') : null;
+      if (!g) return;
+      const k = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+      cv.width = 116 * k;
+      cv.height = 84 * k;
+      const road = ctx;
+      try {
+        ctx = g;
+        g.setTransform(k, 0, 0, k, 58 * k, 78 * k);
+        g.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        g.beginPath();
+        g.ellipse(0, -2, 55, 5.5, 0, 0, Math.PI * 2);
+        g.fill();
+        drawCarBody(car.color, car.accent, car.id === 'wedge' || car.id === 'gt' ? car.id : 'coupe', false);
+      } finally { ctx = road; }
+    }
+
     function renderCars() {
       const container = document.getElementById('cars-container');
       container.innerHTML = '';
@@ -1473,18 +1493,23 @@
 
         card.innerHTML = `
           <div class="car-row">
-            <div class="car-card-name">${car.name}</div>
-            <span class="car-swatch car-${car.id}"></span>
+            <div>
+              <div class="car-card-name">${car.name}</div>
+              <div class="car-card-desc">${car.desc}</div>
+            </div>
+            <canvas class="car-photo"></canvas>
           </div>
-          <div class="car-card-desc">${car.desc}</div>
-          <div class="car-card-stats">
-            <span class="stat-badge">+${car.speedBonus} km/h</span>
-            <span class="stat-badge">Grip ${car.steerBonus.toFixed(2)}</span>
-            <span class="stat-badge">Nitro x${car.nitroBonus.toFixed(2)}</span>
+          <div class="car-foot">
+            <div class="car-card-stats">
+              <span class="stat-badge">+${car.speedBonus} km/h</span>
+              <span class="stat-badge">Grip ${car.steerBonus.toFixed(2)}</span>
+              <span class="stat-badge">Nitro x${car.nitroBonus.toFixed(2)}</span>
+            </div>
+            <div class="car-action">${actionHtml}</div>
           </div>
-          <div class="car-action">${actionHtml}</div>
         `;
         container.appendChild(card);
+        if (card.querySelector) paintGarageCar(card.querySelector('.car-photo'), car);
       });
     }
 

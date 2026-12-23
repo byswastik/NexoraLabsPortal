@@ -532,7 +532,7 @@
     align-items: center;
     gap: 12px;
     min-height: 66px;
-    padding: 10px 12px;
+    padding: 8px 10px 8px 8px;
     text-align: left;
     color: var(--cream);
     background: rgba(255, 244, 220, 0.05);
@@ -547,12 +547,12 @@
   .skin-card:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
   .skin-card.selected { border-color: var(--sun); background: rgba(255, 201, 74, 0.14); }
   .skin-card.locked { cursor: default; opacity: 0.62; }
-  .skin-swatch {
+  .skin-portrait {
     flex: 0 0 auto;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    border: 2px solid var(--ink-2);
+    width: 58px;
+    height: 65px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #ffd98a 0%, #f08a4b 70%, #b5523c 100%);
   }
   .skin-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .skin-card-name { font-size: 15px; font-weight: 800; }
@@ -562,7 +562,7 @@
   @media (max-width: 520px) {
     .skins-grid { grid-template-columns: 1fr 1fr; }
     .skin-card { gap: 8px; padding: 8px; }
-    .skin-swatch { width: 26px; height: 26px; }
+    .skin-portrait { width: 46px; height: 52px; }
     .sheet { padding: 18px 14px 14px; }
     .sheet h2 { font-size: 28px; }
   }
@@ -697,7 +697,7 @@
     let isGraphicsLost = false;
     let __nexoraDestroyed = false;
 const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
+let ctx = canvas.getContext('2d');   // the outfit cards borrow it for a moment to draw the climber
 const VH = 720;
 let W = 0, H = 0, dpr = 1;
 const gameEventsAc = new AbortController();
@@ -1215,6 +1215,27 @@ function selectSkin(id) {
   focusEl(sel);
 }
 
+// The climber mid-stride in this outfit, drawn by the same code that draws the run
+function paintPortrait(cv, skin) {
+  const g = cv.getContext ? cv.getContext('2d') : null;
+  if (!g) return;
+  const k = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+  cv.width = 64 * k;
+  cv.height = 72 * k;
+  const was = [ctx, grounded, runPhase, landNow, clock];
+  const body = { vx: player.vx, vy: player.vy, angVel: player.angVel, scaleX: player.scaleX, scaleY: player.scaleY };
+  try {
+    ctx = g;
+    grounded = true; runPhase = 0.95; landNow = 0; clock = 0.2;
+    Object.assign(player, { vx: 420, vy: 40, angVel: 0, scaleX: 1, scaleY: 1 });
+    g.setTransform(k * 1.06, 0, 0, k * 1.06, 0, 0);
+    drawStickman(skin, 37, 47, 0, false);
+  } finally {
+    [ctx, grounded, runPhase, landNow, clock] = was;
+    Object.assign(player, body);
+  }
+}
+
 function renderSkins() {
   const container = document.getElementById('skins-container');
   if (!container) return;
@@ -1228,9 +1249,9 @@ function renderSkins() {
     card.className = 'skin-card' + (isSelected ? ' selected' : '') + (isUnlocked ? '' : ' locked');
     if (typeof card.setAttribute === 'function') card.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
 
-    const swatch = document.createElement('span');
-    swatch.className = 'skin-swatch';
-    if (swatch.style) swatch.style.background = 'linear-gradient(135deg, ' + skin.color + ' 0 55%, ' + skin.cloak + ' 55% 100%)';
+    const portrait = document.createElement('canvas');
+    portrait.className = 'skin-portrait';
+    paintPortrait(portrait, skin);
 
     const text = document.createElement('span');
     text.className = 'skin-text';
@@ -1242,7 +1263,7 @@ function renderSkins() {
     badge.textContent = isUnlocked ? (isSelected ? 'Wearing' : 'Tap to wear') : skinGoalText(skin);
     text.appendChild(name);
     text.appendChild(badge);
-    card.appendChild(swatch);
+    card.appendChild(portrait);
     card.appendChild(text);
     if (card.dataset) card.dataset.skin = skin.id;
     container.appendChild(card);
@@ -2789,7 +2810,40 @@ function drawStickman(skin, x, y, angle, isSwinging) {
     ctx.moveTo(-5, -torsoLen - headR * 1.6); ctx.lineTo(-8, -torsoLen - headR * 2.5); ctx.lineTo(-2, -torsoLen - headR * 1.8);
     ctx.moveTo(5, -torsoLen - headR * 1.6); ctx.lineTo(8, -torsoLen - headR * 2.5); ctx.lineTo(2, -torsoLen - headR * 1.8);
     ctx.fill();
+  } else if (skin.id === 'hero') {
+    // A mask over the eyes and a badge on the chest
+    ctx.fillStyle = cloakColor;
+    ctx.fillRect(-headR + 1, -torsoLen - headR - 2.5, headR * 2 - 2, 5);
+    ctx.fillStyle = '#fff7df';
+    ctx.fillRect(1.5, -torsoLen - headR - 1, 4.5, 2.2);
+    ctx.beginPath();
+    ctx.moveTo(0, -torsoLen + 3); ctx.lineTo(3.6, -torsoLen + 6.5); ctx.lineTo(0, -torsoLen + 11); ctx.lineTo(-3.6, -torsoLen + 6.5);
+    ctx.closePath();
+    ctx.fill();
+  } else if (skin.id === 'robot') {
+    // Square visor, an aerial and a lit chest panel
+    ctx.fillStyle = bodyColor;
+    ctx.fillRect(-0.9, -torsoLen - headR * 2 - 6, 1.8, 7);
+    ctx.beginPath();
+    ctx.arc(0, -torsoLen - headR * 2 - 7, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(-1, -torsoLen - headR - 3, 9, 6);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-3.5, -torsoLen + 4, 7, 5);
   } else if (skin.id === 'golden' || skin.id === 'skeleton') {
+    if (skin.id === 'golden') {
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath();
+      ctx.moveTo(-7, -torsoLen - headR * 1.55); ctx.lineTo(-8, -torsoLen - headR * 2.6); ctx.lineTo(-3.4, -torsoLen - headR * 2);
+      ctx.lineTo(0, -torsoLen - headR * 2.8); ctx.lineTo(3.4, -torsoLen - headR * 2); ctx.lineTo(8, -torsoLen - headR * 2.6);
+      ctx.lineTo(7, -torsoLen - headR * 1.55);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#ecfdf5';
+      for (let rib = 0; rib < 3; rib++) ctx.fillRect(-4.5, -torsoLen + 4 + rib * 3, 9, 1.4);
+      ctx.fillRect(-0.7, -torsoLen + 3, 1.4, 10);
+    }
     ctx.fillStyle = skin.id === 'golden' ? 'rgba(255, 250, 220, 0.9)' : 'rgba(167, 243, 208, 0.9)';
     const tw = Math.sin(clock * 6) * 0.5 + 0.5;
     ctx.fillRect(-9 + tw * 2, -torsoLen - 4, 2, 2);
