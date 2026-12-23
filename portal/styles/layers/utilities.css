@@ -40,6 +40,12 @@
     outline-offset: 2px;
   }
 
+  /* A heading that only takes the focus so a screen reader starts there is no button: no ring. */
+  :is(h1, h2, main, #app-viewport-mount)[tabindex="-1"]:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
   /* The quick search box always holds the caret, so its whole row shows the focus instead of a box in a box */
   .cp-header input:focus-visible {
     outline: none;
