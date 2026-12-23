@@ -734,7 +734,8 @@ export default {
     "next_title": "La prochaine version de {title}",
     "next_body": "Mets-la sur la page du jeu : le lien, les parties et les j’aime restent.",
     "update": "Mettre à jour {title}",
-    "as_new": "Publier comme nouveau jeu"
+    "as_new": "Publier comme nouveau jeu",
+    "fix_lede": "Le jeu réparé remplace celui qui plante."
   },
   "phone": {
     "title": "Joue sur ton téléphone",

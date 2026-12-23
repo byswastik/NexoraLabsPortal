@@ -734,7 +734,8 @@ export default {
     "next_title": "A próxima versão de {title}",
     "next_body": "Coloque na página do jogo: o link, as partidas e as curtidas continuam.",
     "update": "Atualizar {title}",
-    "as_new": "Publicar como jogo novo"
+    "as_new": "Publicar como jogo novo",
+    "fix_lede": "O jogo consertado fica no lugar do que falha."
   },
   "phone": {
     "title": "Jogue no celular",

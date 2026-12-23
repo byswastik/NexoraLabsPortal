@@ -688,6 +688,7 @@ export class CartridgePlayView {
           title: this.cartridge.title,
           author: this.cartridge.author,
           own: !this.starter,
+          draft: this.isSavedLocally ? this.cartridge.id : '',
           updates: game?.id || this.cartridge.updates || '',
           remixOf: this.cartridge.remixOf || null
         },
@@ -695,7 +696,8 @@ export class CartridgePlayView {
         wish,
         onReady: (id) => {
           const to = `/cartridge/${encodeURIComponent(id)}`;
-          if (this.router?.navigateTo) this.router.navigateTo(to);
+          if (id === this.cartridge.id) window.location.reload();
+          else if (this.router?.navigateTo) this.router.navigateTo(to);
           else window.location.href = to;
         }
       });

@@ -732,7 +732,8 @@ export default {
     "next_title": "{title} için yeni sürüm",
     "next_body": "Oyunun sayfasına koy: bağlantı, oynanma sayısı ve beğeniler kalır.",
     "update": "{title} oyununu güncelle",
-    "as_new": "Yeni oyun olarak yayınla"
+    "as_new": "Yeni oyun olarak yayınla",
+    "fix_lede": "Onarılan oyun bozuk olanın yerine geçer."
   },
   "phone": {
     "title": "Telefonunda oyna",

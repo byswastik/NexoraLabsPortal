@@ -734,7 +734,8 @@ export default {
     "next_title": "Die nächste Version von {title}",
     "next_body": "Stell sie auf die Seite des Spiels: Link, Spielzahl und Likes bleiben.",
     "update": "{title} aktualisieren",
-    "as_new": "Als neues Spiel veröffentlichen"
+    "as_new": "Als neues Spiel veröffentlichen",
+    "fix_lede": "Das reparierte Spiel tritt an die Stelle des kaputten."
   },
   "phone": {
     "title": "Auf dem Handy spielen",

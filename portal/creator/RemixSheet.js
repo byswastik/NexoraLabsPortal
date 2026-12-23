@@ -35,12 +35,14 @@ const slug = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 export class RemixSheet {
   /**
    * @param {{ game: object, html: string, wish?: string, onReady: (id: string) => void }} what
-   * `wish` is what the player has just copied for the tool: the sheet then waits for the answer.
+   * `wish` is what the player has just copied for the tool to repair their draft: the sheet then waits
+   * for the answer, which takes the draft's place.
    */
   open({ game, html, wish = '', onReady }) {
     this.game = game;
     this.html = html;
     this.onReady = onReady;
+    this.replaces = wish ? game.draft : '';
     const long = html.length > PASTE_MAX;
     const el = document.createElement('div');
     el.className = 'cartridge-modal-overlay creator-sheet-overlay';
@@ -54,15 +56,15 @@ export class RemixSheet {
           <h2 id="remix-title">${escapeHtml(rt(game.own ? 'own_title' : 'title', { title: game.title }))}</h2>
           <button type="button" class="close-btn" data-remix-close aria-label="${escapeAttribute(i18n.t('common.close'))}">&times;</button>
         </div>
-        <p class="creator-sheet-lede">${escapeHtml(rt(game.own ? 'own_lede' : game.id ? 'lede' : 'starter_body'))}</p>
+        <p class="creator-sheet-lede">${escapeHtml(rt(wish ? 'fix_lede' : game.own ? 'own_lede' : game.id ? 'lede' : 'starter_body'))}</p>
         <section class="remix-step">
           <label class="creator-field">
             <span class="creator-field-label"><span class="remix-number" aria-hidden="true">1</span>${escapeHtml(rt('wish'))}</span>
             <textarea id="remix-wish" rows="3" maxlength="2000" dir="auto" placeholder="${escapeAttribute(rt('wish_ph'))}">${escapeHtml(wish)}</textarea>
           </label>
-          <div class="creator-tool-chips remix-ideas" role="group" aria-label="${escapeAttribute(rt('ideas'))}">
+          ${wish ? '' : `<div class="creator-tool-chips remix-ideas" role="group" aria-label="${escapeAttribute(rt('ideas'))}">
             ${['idea_space', 'idea_hard', 'idea_boss', 'idea_two'].map((k) => `<button type="button" class="creator-filter-chip" data-idea="${escapeAttribute(rt(k))}">${escapeHtml(rt(k))}</button>`).join('')}
-          </div>
+          </div>`}
           <button type="button" class="btn-cyber" id="remix-copy">${escapeHtml(rt(long ? 'copy_file' : 'copy'))}</button>
           <p class="creator-sheet-status" id="remix-copied" role="status" aria-live="polite" data-kind="hint">${long ? escapeHtml(rt('copy_file_sub')) : ''}</p>
         </section>
@@ -152,11 +154,12 @@ export class RemixSheet {
         return;
       }
       const saved = await saveCartridge({
+        id: this.replaces || undefined,
         title: made.title === title && !own ? rt('name', { title }) : made.title,
         author: 'Local Creator',
         html: made.html,
         tool: made.tool,
-        source: 'remix',
+        source: this.replaces ? undefined : 'remix',
         // One of our starters is nobody's game: what comes of it needs no mention
         updates: this.game.updates,
         remixOf: own ? this.game.remixOf : this.game.id ? { id: this.game.id, title, author: this.game.author } : null

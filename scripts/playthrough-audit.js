@@ -636,9 +636,7 @@ async function run() {
       expect((await page.inputValue('#remix-wish')).includes('error'), 'the sheet does not know what was wrong');
       await shot(page, 'made-problem-back');
       await page.fill('#remix-code', `Fixed!\n\`\`\`html\n<!DOCTYPE html>\n<html>\n<head><title>Broken Board</title></head>\n<body>\n<canvas id="board"></canvas>\n<script>\n${code.replace('gameBoard', 'board')}\nboard.fillRect(0, 0, 50, 50);\n</script>\n</body>\n</html>\n\`\`\``);
-      const broken = page.url();
-      await page.click('#remix-back button[type="submit"]');
-      await page.waitForURL((url) => String(url) !== broken, { timeout: 15000 });
+      await Promise.all([page.waitForNavigation({ timeout: 15000 }), page.click('#remix-back button[type="submit"]')]);
       await page.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
       await page.waitForTimeout(2500);
       expect(!(await page.locator('#cartridge-problem').isVisible()), 'the repaired game still reports an error');
@@ -2561,6 +2559,8 @@ document.addEventListener('fullscreenchange', tell); tell();
       const found = await readableCheck(browser, ORIGIN, [
         ['/'], ['/explore'], ['/category/puzzle'], ['/jam'], ['/me'], ['/favorites'], ['/search?q=dash'], ['/game/neon-knight'], [`/g/${games.nova}`],
         ...(maker ? [[`/u/${maker}`]] : []), ['/advertise'], ['/about'], ['/privacy'], ['/made-with/claude'], ['/no-such-page'],
+        ['/cartridge/starter-pairs'],
+        ['/cartridge/starter-pairs', () => document.getElementById('cartridge-remix-btn')?.click()],
         ['/', () => window.openProfileModal()],
         ['/', () => (window.dailyQuestsModal ? window.dailyQuestsModal.open() : window.openDailyQuests?.())],
         ['/', () => window.openCartridgeStudio?.()],

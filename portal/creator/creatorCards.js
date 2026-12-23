@@ -83,6 +83,14 @@ export function renderCreatorGameCard(game, { showState = false, pickNote = fals
   `;
 }
 
+/** "5 minutes ago", in the player's language: tells apart the drafts of one game. */
+function ago(at) {
+  const min = Math.round((Date.now() - Number(at || 0)) / 60000);
+  if (!at || min < 0) return '';
+  const [n, unit] = min < 60 ? [min, 'minute'] : min < 1440 ? [Math.round(min / 60), 'hour'] : [Math.round(min / 1440), 'day'];
+  return new Intl.RelativeTimeFormat(i18n.getLocale() || 'en', { numeric: 'auto' }).format(-n, unit);
+}
+
 /** A game that is only saved in this browser: its own picture, its name, and a way in. */
 export function renderSavedGameCard(cart) {
   const { hue, pattern } = coverSeed(cart.id);
@@ -97,6 +105,7 @@ export function renderSavedGameCard(cart) {
         </div>
         <div class="ugc-card-body">
           <h3 class="ugc-card-title"><bdi>${escapeHtml(cart.title)}</bdi></h3>
+          <div class="ugc-card-meta"><span class="ugc-card-stats">${escapeHtml(ago(cart.updatedAt))}</span></div>
           <span class="ugc-card-states"><span class="ugc-card-state">${escapeHtml(i18n.t('cplay.private_chip'))}</span></span>
         </div>
       </a>
