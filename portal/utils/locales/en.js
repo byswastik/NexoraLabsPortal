@@ -620,7 +620,7 @@ export default {
   "creator": {
     "hero_eyebrow": "For games made with {tools} and other AI tools",
     "hero_title": "Made a game with AI? Give it a home.",
-    "hero_sub": "Drop what your AI gave you and play it in a locked-down sandbox, then publish it for a link with plays, likes and a daily score board. Free, no account.",
+    "hero_sub": "Drop what your AI gave you and play it in a locked-down sandbox, then publish it for a link with plays, likes and a daily score board. On a phone, keyboard games get buttons. Free, no account.",
     "choose_file": "Choose a file",
     "paste_code": "Paste code",
     "copy_prompt": "Copy a starter prompt",

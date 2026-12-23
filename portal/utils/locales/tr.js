@@ -614,7 +614,7 @@ export default {
   "creator": {
     "hero_eyebrow": "{tools} ve diğer yapay zekâ araçlarıyla yapılan oyunlar için",
     "hero_title": "Yapay zekâyla oyun mu yaptın? Ona bir yuva ver.",
-    "hero_sub": "Yapay zekânın verdiğini bırak, korumalı bir alanda oyna, sonra yayınla: oynanma sayısı, beğeniler ve günlük skor tablosu olan bir bağlantın olur. Ücretsiz, hesap gerekmez.",
+    "hero_sub": "Yapay zekânın verdiğini bırak, korumalı bir alanda oyna, sonra yayınla: oynanma sayısı, beğeniler ve günlük skor tablosu olan bir bağlantın olur. Telefonda klavye oyunlarına düğmeler eklenir. Ücretsiz, hesap gerekmez.",
     "choose_file": "Dosya seç",
     "paste_code": "Kodu yapıştır",
     "copy_prompt": "Başlangıç komutunu kopyala",

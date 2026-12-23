@@ -616,7 +616,7 @@ export default {
   "creator": {
     "hero_eyebrow": "Para jogos feitos com {tools} e outras ferramentas de IA",
     "hero_title": "Fez um jogo com IA? Dê uma casa a ele.",
-    "hero_sub": "Solte o que sua IA entregou e jogue em um espaço protegido; depois publique e ganhe um link com partidas, curtidas e um placar diário. Grátis e sem conta.",
+    "hero_sub": "Solte o que sua IA entregou e jogue em um espaço protegido; depois publique e ganhe um link com partidas, curtidas e um placar diário. No celular, jogos de teclado ganham botões. Grátis e sem conta.",
     "choose_file": "Escolher arquivo",
     "paste_code": "Colar código",
     "copy_prompt": "Copiar um prompt inicial",
