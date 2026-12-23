@@ -24,6 +24,7 @@ function toolText(id, field) {
   const key = id === 'other' ? `toolpage.${field}_other` : `toolpage.${field}`;
   return i18n.t(key, { name: page.name });
 }
+import { renderStarters } from '../creator/starters.js';
 import { i18n } from '../utils/i18n.js';
 import { renderMoreToPlay, initMoreToPlay } from '../components/MoreToPlay.js';
 import { currentJam } from '../../shared/jams.js';
@@ -241,7 +242,8 @@ export class ExploreView {
           <h2 class="player-section-subhead">${escapeHtml(this.remixable ? i18n.t('remix.filter_empty') : ct(this.sort === 'picks' ? 'picks_empty' : (this.prompts ? 'prompts_empty' : (this.tool ? 'tool_empty' : 'gallery_empty'))))}</h2>
           <p class="player-sheet-body">${escapeHtml(ct('gallery_empty_desc'))}</p>
           <a href="/" data-link class="btn-cyber">${escapeHtml(ct('add_your_game'))}</a>
-        </div>`;
+        </div>
+        ${renderStarters({ panel: true })}`;
     } else {
       const picks = this.sort === 'picks';
       // One labelled sponsor tile after the sixth game, only once the gallery has enough games

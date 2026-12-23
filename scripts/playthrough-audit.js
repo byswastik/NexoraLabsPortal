@@ -278,6 +278,16 @@ async function run() {
       return `h1="${h1.trim()}"`;
     });
 
+    await step('Pages with nothing to list yet offer a game to start from', async () => {
+      for (const [to, name] of [['/explore', 'explore-empty'], ['/jam', 'jam-empty'], ['/me', 'me-empty']]) {
+        await page.goto(`${ORIGIN}${to}`, { waitUntil: 'networkidle' });
+        await page.waitForSelector('.starters-panel .starter-card', { timeout: 8000 });
+        await page.waitForTimeout(500);
+        await shot(page, name);
+      }
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+    });
+
     await step('Starter prompt copies to the clipboard', async () => {
       await page.click('#byog-hero-prompt');
       await page.waitForTimeout(400);

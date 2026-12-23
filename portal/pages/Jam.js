@@ -8,6 +8,7 @@
 
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
+import { renderStarters } from '../creator/starters.js';
 import { i18n } from '../utils/i18n.js';
 import { currentJam, jamById, pastJams, JAM_THEME_WORDS_EN } from '../../shared/jams.js';
 import { STARTER_PROMPT } from '../creator/starterPrompt.js';
@@ -152,7 +153,8 @@ export class JamView {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel jam-empty">
           <h3 class="player-section-subhead">${escapeHtml(this.isCurrent ? jt('empty_now', undefined, 'No entries yet. Yours can be the first.') : jt('empty_past', undefined, 'Nobody entered a game that week.'))}</h3>
-        </div>`;
+        </div>
+        ${this.isCurrent ? renderStarters({ panel: true }) : ''}`;
       const more = document.getElementById('jam-more-games');
       if (more && !more.childElementCount) {
         more.innerHTML = renderMoreToPlay();

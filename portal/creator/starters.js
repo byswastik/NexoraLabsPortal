@@ -29,8 +29,9 @@ export async function loadStarter(starter) {
   return { id: PATH + starter.id, title: starter.title, author: 'NexoraPlay', html, byteSize: html.length, source: 'starter' };
 }
 
-export function renderStarters() {
-  return `
+/** @param {{ panel?: boolean }} [how] on a panel of its own, for pages with nothing to list yet */
+export function renderStarters({ panel = false } = {}) {
+  const row = `
     <section class="starters" aria-labelledby="starters-title">
       <h3 class="starters-title" id="starters-title">${escapeHtml(rt('starters_title'))}</h3>
       <p class="starters-body">${escapeHtml(rt('starters_body'))}</p>
@@ -43,4 +44,5 @@ export function renderStarters() {
           </a>`).join('')}
       </div>
     </section>`;
+  return panel ? `<div class="glass-panel starters-panel">${row.replaceAll('h3', 'h2')}</div>` : row;
 }

@@ -173,6 +173,17 @@
     border-top: var(--border-subtle);
   }
 
+  .starters-panel {
+    margin-top: 16px;
+    padding: 22px;
+  }
+
+  .starters-panel .starters {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
   .starters-title {
     margin: 0;
     font-family: var(--font-display);

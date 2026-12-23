@@ -10,6 +10,7 @@ import { listMyGames } from '../creator/gamesApi.js';
 import { renderCreatorGameCard, renderSavedGameCard } from '../creator/creatorCards.js';
 import { listCartridges } from '../cartridge/cartridgeVault.js';
 import { peekCreatorKey, restoreKeyBackup, getCreatorId } from '../creator/creatorIdentity.js';
+import { renderStarters } from '../creator/starters.js';
 import { i18n } from '../utils/i18n.js';
 
 const pt = (key, params) => i18n.t(`cpub.${key}`, params);
@@ -44,6 +45,7 @@ export class MyGamesView {
               <h2 class="player-section-subhead">${escapeHtml(pt('mg_none_title'))}</h2>
               <p class="player-sheet-body">${escapeHtml(pt('mg_none_body'))}</p>
             </div>
+            ${renderStarters({ panel: true })}
           `}
         </div>
 
@@ -115,8 +117,8 @@ export class MyGamesView {
     grid.innerHTML = rows.map(renderSavedGameCard).join('');
     section.classList.toggle('hidden', rows.length === 0);
     // "Nothing published yet" reads as "nothing here" above a row of the player's own games
-    const empty = document.querySelector('#mygames-results .empty-state-panel[data-empty]');
-    if (empty) empty.classList.toggle('hidden', rows.length > 0);
+    document.querySelectorAll('#mygames-results [data-empty], #mygames-results .starters-panel')
+      .forEach((el) => el.classList.toggle('hidden', rows.length > 0));
   }
 
   unmount() {
@@ -147,7 +149,8 @@ export class MyGamesView {
         <div class="glass-panel empty-state-panel" data-empty>
           <h2 class="player-section-subhead">${escapeHtml(pt('mg_empty_title'))}</h2>
           <p class="player-sheet-body">${escapeHtml(pt('mg_empty_body'))}</p>
-        </div>`;
+        </div>
+        ${renderStarters({ panel: true })}`;
       return;
     }
     // A quiet nudge, never a badge or a count on the card: sharing a prompt is optional.
