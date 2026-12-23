@@ -735,12 +735,8 @@
   .sw-stone { width: 12px; height: 22px; background: #8b8170; }
   .sw-hazard { width: 16px; height: 20px; background: var(--red); }
   .pb-canvas-wrap {
-    position: relative;
     margin-bottom: 10px;
-    background: #f6eedb;
-    border: 2px solid var(--graphite);
-    border-radius: 10px;
-    overflow: hidden;
+    padding: 2px;
   }
   #pb-canvas {
     display: block;
@@ -748,8 +744,10 @@
     width: auto;
     height: auto;
     max-width: 100%;
-    max-height: max(190px, calc(100vh - 372px));
+    max-height: max(190px, calc(100vh - 322px));
     margin: 0 auto;
+    border-radius: 9px;
+    box-shadow: 0 0 0 2px var(--graphite);
     cursor: crosshair;
     touch-action: none;
   }
@@ -780,8 +778,10 @@
   }
   .pb-util-btn:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
   .pb-util-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 0 0 var(--graphite); }
-  .pb-action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; }
-  .pb-action-row .btn-primary, .pb-action-row .btn-secondary { margin: 0; min-height: 52px; font-size: 17px; }
+  .pb-action-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
+  .pb-action-row .btn-primary { flex: 2 1 auto; }
+  .pb-action-row .btn-secondary { flex: 1 1 auto; }
+  .pb-action-row .btn-primary, .pb-action-row .btn-secondary { width: auto; margin: 0; min-height: 52px; font-size: 17px; }
   .pb-share-status {
     min-height: 18px;
     margin-top: 4px;
@@ -790,13 +790,13 @@
     color: var(--green);
     word-break: break-all;
   }
-  .pb-close { margin-top: 6px; }
   @media (max-width: 560px) {
     .pb-card { padding: 12px 12px 10px; }
     .pb-tool-btn { font-size: 12px; padding: 5px 2px; }
     .pb-toolbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .pb-util-btn { min-height: 40px; padding: 4px 6px; }
-    #pb-canvas { max-height: max(190px, calc(100vh - 398px)); }
+    .pb-action-row .btn-primary, .pb-action-row .btn-secondary { font-size: 15px; padding-left: 6px; padding-right: 6px; }
+    #pb-canvas { max-height: max(190px, calc(100vh - 356px)); }
   }
   /* Phones held sideways: the sheet on one side, everything to press on the other */
   @media (max-height: 520px) and (min-width: 600px) {
@@ -811,7 +811,7 @@
     .pb-card > * { grid-column: 2; }
     .pb-card .modal-title { grid-column: 1; grid-row: 1; font-size: 20px; }
     .pb-card .modal-subtitle { grid-column: 1; grid-row: 2; font-size: 12px; margin-bottom: 4px; }
-    .pb-card .pb-canvas-wrap { grid-column: 1; grid-row: 3 / 8; align-self: start; margin: 0; }
+    .pb-card .pb-canvas-wrap { grid-column: 1; grid-row: 3 / 7; align-self: start; margin: 0; }
     #pb-canvas { max-height: calc(100vh - 96px); }
     .pb-card .pb-palette { grid-row: 1 / 3; margin-bottom: 4px; }
     .pb-card .pb-tool-btn { min-height: 44px; font-size: 11px; padding: 3px 1px; }
@@ -819,9 +819,8 @@
     .pb-card .pb-toolbar { grid-row: 4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 6px; }
     .pb-card .pb-util-btn { min-height: 38px; padding: 2px 4px; font-size: 13px; }
     .pb-card .pb-action-row { grid-row: 5; gap: 6px; margin-bottom: 4px; }
-    .pb-card .pb-action-row .btn-primary, .pb-card .pb-action-row .btn-secondary { min-height: 44px; font-size: 15px; }
+    .pb-card .pb-action-row .btn-primary, .pb-card .pb-action-row .btn-secondary { min-height: 44px; font-size: 14px; padding: 4px; }
     .pb-card .pb-share-status { grid-row: 6; min-height: 0; margin: 0; font-size: 12px; }
-    .pb-card .pb-close { grid-row: 7; min-height: 38px; margin: 0; }
   }
   @media (max-height: 520px) {
     .modal-card { padding: 18px 20px 16px; }
@@ -1036,9 +1035,9 @@
     <div class="pb-action-row">
       <button class="btn-primary" id="pb-test-btn">Play it</button>
       <button class="btn-secondary" id="pb-share-btn">Copy link</button>
+      <button class="btn-secondary" id="pb-close-btn">Close</button>
     </div>
     <div class="pb-share-status" id="pb-share-status"></div>
-    <button class="btn-secondary pb-close" id="pb-close-btn">Close</button>
   </div>
 </div>
 

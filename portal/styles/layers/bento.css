@@ -1741,6 +1741,10 @@
     object-position: right center;
   }
 
+  .home-build-card[data-game="draw-to-smash"] .home-build-art {
+    object-position: right bottom;
+  }
+
   [dir="rtl"] .home-build-art {
     transform: scaleX(-1);
   }
