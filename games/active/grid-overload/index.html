@@ -630,7 +630,7 @@
           comp.threshold.setValueAtTime(-14, audioCtx.currentTime);
           comp.ratio.setValueAtTime(5, audioCtx.currentTime);
           masterGain.connect(comp);
-          comp.connect(audioCtx.destination);
+          comp.connect(window.NexoraSDK?.speakers?.(audioCtx, 8) || audioCtx.destination);
         } else {
           masterGain.connect(audioCtx.destination);
         }

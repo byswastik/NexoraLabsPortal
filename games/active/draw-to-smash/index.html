@@ -1267,7 +1267,7 @@ function getAudioCtx() {
       masterGain.gain.setValueAtTime(userMuted ? 0.0001 : 0.85, audioCtx.currentTime);
       (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain]);
       audioDest.connect(masterGain);
-      masterGain.connect(audioCtx.destination);
+      masterGain.connect(window.NexoraSDK?.speakers?.(audioCtx, 8) || audioCtx.destination);
       // One shared second of white noise, reused by every paper / shell / blast texture.
       const len = Math.max(1, Math.floor(audioCtx.sampleRate));
       noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);

@@ -894,7 +894,7 @@ function getAudioBus(ctx) {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.setValueAtTime(-12, ctx.currentTime);
     comp.ratio.setValueAtTime(4, ctx.currentTime);
-    comp.connect(ctx.destination);
+    comp.connect(window.NexoraSDK?.speakers?.(ctx, 8) || ctx.destination);
     out = comp;
   }
   masterGain = ctx.createGain();

@@ -587,7 +587,7 @@ function getAudioBus(ctx) {
     comp.threshold.setValueAtTime(-12, ctx.currentTime);
     comp.ratio.setValueAtTime(4, ctx.currentTime);
     _masterGain.connect(comp);
-    comp.connect(ctx.destination);
+    comp.connect(window.NexoraSDK?.speakers?.(ctx, 8) || ctx.destination);
   } else {
     _masterGain.connect(ctx.destination);
   }

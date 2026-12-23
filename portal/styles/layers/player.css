@@ -890,6 +890,7 @@
     height: 62%;
     pointer-events: auto;
     touch-action: none;
+    -webkit-user-select: none;
     user-select: none;
   }
 
@@ -940,6 +941,7 @@
     align-items: flex-end;
     pointer-events: auto;
     touch-action: none;
+    -webkit-user-select: none;
     user-select: none;
   }
 
@@ -961,6 +963,7 @@
     justify-content: center;
     font-weight: 800;
     touch-action: none;
+    -webkit-user-select: none;
     user-select: none;
   }
 
@@ -1123,6 +1126,7 @@
     border-radius: var(--radius-sm);
     box-sizing: border-box;
     cursor: pointer;
+    -webkit-user-select: none;
     user-select: none;
     overflow: hidden;
     transition: background 0.18s ease, border-color 0.18s ease;
@@ -1562,6 +1566,7 @@
     align-items: center;
     justify-content: center;
     touch-action: none;
+    -webkit-user-select: none;
     user-select: none;
   }
 

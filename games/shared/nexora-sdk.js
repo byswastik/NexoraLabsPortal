@@ -5728,6 +5728,31 @@
       }
     }
 
+    /**
+     * Where a game sends its finished sound: raised by `louder` decibels, so all games come out about
+     * equally loud, then held just under the point where a speaker starts to crackle.
+     * The numbers come from recordings of real play (SOUND_ONLY=1 node scripts/feel-clips.js).
+     */
+    speakers(ctx, louder = 8) {
+      if (!ctx || typeof ctx.createGain !== 'function' || typeof ctx.createDynamicsCompressor !== 'function') return ctx ? ctx.destination : null;
+      if (!ctx.__nexoraSpeakers) {
+        try {
+          const level = ctx.createGain();
+          const limit = ctx.createDynamicsCompressor();
+          level.gain.value = Math.pow(10, louder / 20);
+          limit.threshold.value = -6;
+          limit.knee.value = 3;
+          limit.ratio.value = 20;
+          limit.attack.value = 0.002;
+          limit.release.value = 0.12;
+          level.connect(limit);
+          limit.connect(ctx.destination);
+          ctx.__nexoraSpeakers = level;
+        } catch (_) { return ctx.destination; }
+      }
+      return ctx.__nexoraSpeakers;
+    }
+
     registerAudioContext(ctx) {
       if (ctx) {
         this.audioContexts.add(ctx);

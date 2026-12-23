@@ -806,7 +806,7 @@ function getAudioContext() {
         audioDest.attack.setValueAtTime(0.004, audioCtx.currentTime);
         audioDest.release.setValueAtTime(0.12, audioCtx.currentTime);
         _lpMaster.connect(audioDest);
-        audioDest.connect(audioCtx.destination);
+        audioDest.connect(window.NexoraSDK?.speakers?.(audioCtx, 8) || audioCtx.destination);
         if (window.NexoraSDK && typeof NexoraSDK.registerAudioContext === 'function') {
           NexoraSDK.registerAudioContext(audioCtx);
         }
