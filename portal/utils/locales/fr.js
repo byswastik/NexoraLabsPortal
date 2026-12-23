@@ -1300,7 +1300,7 @@ export default {
     "word-block": "Forme des mots anglais avec des lettres qui se touchent. Joue avec un nombre de coups limité ou contre un chrono de 60 secondes. Les mots longs et les séries rapportent plus ; mélanger coûte un coup."
   },
   "tag_about": {
-    "2-player": "Deux joueurs, un écran : échanges au tennis et échecs avec un ami à côté de toi.",
+    "2-player": "Tennis et échecs avec un ami sur un même écran, ou échecs par lien avec un ami au loin.",
     "action": "Combats, essaims et virages serrés : des manches qui commencent faciles et ne le restent pas.",
     "arcade": "Vite appris, durs à lâcher : flipper, tennis, course et encore un essai.",
     "board": "Les échecs sur un plateau en bois : contre l’ordinateur, un ami, ou un mat à la fois.",

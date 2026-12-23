@@ -1300,7 +1300,7 @@ export default {
     "word-block": "Forma palabras en inglés con letras que se toquen. Juega con un límite de movimientos o contra un reloj de 60 segundos. Las palabras largas y seguidas dan más; mezclar cuesta un movimiento."
   },
   "tag_about": {
-    "2-player": "Dos jugadores, una pantalla: peloteos de tenis y ajedrez con un amigo al lado.",
+    "2-player": "Peloteos de tenis y ajedrez con un amigo en una pantalla, o ajedrez por enlace con uno que está lejos.",
     "action": "Peleas, enjambres y curvas cerradas: rondas que empiezan fáciles y dejan de serlo.",
     "arcade": "Se aprenden rápido y cuesta soltarlos: pinball, tenis, carreras y un intento más.",
     "board": "Ajedrez en un tablero de madera: contra el ordenador, un amigo o un jaque mate cada vez.",

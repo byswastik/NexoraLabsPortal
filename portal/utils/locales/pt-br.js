@@ -1300,7 +1300,7 @@ export default {
     "word-block": "Forme palavras em inglês com letras que se tocam. Jogue com limite de jogadas ou contra um relógio de 60 segundos. Palavras longas e em sequência valem mais; embaralhar custa uma jogada."
   },
   "tag_about": {
-    "2-player": "Dois jogadores, uma tela: trocas de bola no tênis e xadrez com um amigo ao lado.",
+    "2-player": "Tênis e xadrez com um amigo na mesma tela, ou xadrez por link com quem está longe.",
     "action": "Lutas, enxames e curvas fechadas: rodadas que começam fáceis e deixam de ser.",
     "arcade": "Rápidos de aprender e difíceis de largar: pinball, tênis, corrida e só mais uma.",
     "board": "Xadrez em um tabuleiro de madeira: contra o computador, um amigo ou um xeque-mate por vez.",

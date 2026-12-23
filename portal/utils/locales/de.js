@@ -1300,7 +1300,7 @@ export default {
     "word-block": "Bilde englische Wörter aus Buchstaben, die sich berühren. Spiele mit begrenzten Zügen oder gegen eine 60-Sekunden-Uhr. Lange Wörter und Serien zählen mehr; Mischen kostet einen Zug."
   },
   "tag_about": {
-    "2-player": "Zwei Spieler, ein Bildschirm: Ballwechsel beim Tennis und Schach mit jemandem neben dir.",
+    "2-player": "Tennis und Schach zu zweit an einem Bildschirm, oder Schach per Link mit einem Freund weit weg.",
     "action": "Kämpfe, Schwärme und enge Kurven: Runden, die leicht anfangen und es nicht bleiben.",
     "arcade": "Schnell gelernt, schwer wegzulegen: Flipper, Tennis, Rennen und noch ein Versuch.",
     "board": "Schach auf einem Holzbrett: gegen den Computer, gegen Freunde oder ein Matt nach dem anderen.",

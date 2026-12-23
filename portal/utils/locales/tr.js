@@ -1298,7 +1298,7 @@ export default {
     "word-block": "Birbirine değen harflerden İngilizce kelimeler kur. Hamle sınırıyla ya da 60 saniyelik saate karşı oyna. Uzun ve art arda kelimeler daha çok puan verir; karıştırmak bir hamleye mal olur."
   },
   "tag_about": {
-    "2-player": "İki oyuncu, tek ekran: yanındaki arkadaşınla tenis ve satranç.",
+    "2-player": "Aynı ekranda arkadaşınla tenis ve satranç, ya da uzaktaki arkadaşınla bağlantıyla satranç.",
     "action": "Dövüşler, sürüler ve keskin virajlar: kolay başlayıp kolay kalmayan turlar.",
     "arcade": "Çabuk öğrenilir, zor bırakılır: tilt, tenis, yarış ve bir deneme daha.",
     "board": "Ahşap tahtada satranç: bilgisayara karşı, arkadaşına karşı ya da tek hamlede mat.",

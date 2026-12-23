@@ -1304,7 +1304,7 @@ export default {
     "word-block": "Spell words from letters that touch. Play against a move limit or a 60-second clock. Long words and words in a row score more; shuffling costs one move."
   },
   "tag_about": {
-    "2-player": "Two players, one screen: tennis rallies and chess with a friend next to you.",
+    "2-player": "Tennis rallies and chess with a friend on one screen, or chess by link with a friend far away.",
     "action": "Fights, swarms and tight corners: rounds that start easy and stop being easy.",
     "arcade": "Quick to learn and hard to put down: pinball, tennis, racing and one more try.",
     "board": "Chess on a wooden board: against the computer, a friend, or one checkmate at a time.",
