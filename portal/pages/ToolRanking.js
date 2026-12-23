@@ -18,6 +18,7 @@ const EARLY = 500;
 const kt = (key, params) => i18n.t(`ranking.${key}`, params);
 const count = (n, key) => i18n.t(`creator.${key}`, { count: n, n: formatCount(n) });
 
+/** Tools with equally many plays share a place. */
 function row(tool, place, most) {
   const name = toolLabel(tool.id);
   const { top } = tool;
@@ -83,7 +84,7 @@ export class ToolRankingView {
     const all = res.tools.reduce((n, t) => n + t.plays, 0);
     target.innerHTML = `
       ${all < EARLY ? `<p class="tool-ranking-early">${escapeHtml(kt('early', { count: all, n: formatCount(all) }))}</p>` : ''}
-      <ol class="tool-ranking">${res.tools.map((t, i) => row(t, i + 1, most)).join('')}</ol>
+      <ol class="tool-ranking">${res.tools.map((t) => row(t, 1 + res.tools.filter((o) => o.plays > t.plays).length, most)).join('')}</ol>
       ${res.tools.length < 5 ? renderStarters({ panel: true }) : ''}`;
     target.querySelectorAll('[data-share]').forEach((bar) => bar.style.setProperty('--share', `${bar.dataset.share}%`));
   }
