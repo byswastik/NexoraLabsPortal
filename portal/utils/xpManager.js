@@ -11,7 +11,6 @@ import { rankLabel } from './rankLabel.js';
 import { i18n } from './i18n.js';
 import { LevelUpModal } from '../components/LevelUpModal.js';
 import {
-  getCumulativeXpForLevel,
   getLevelFromCumulativeXp,
   getRankForLevel,
   RANK_TIERS,

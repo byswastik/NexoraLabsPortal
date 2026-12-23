@@ -13,8 +13,6 @@
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import {
   signChallenge,
-  verifyChallenge,
-  verifyChallengeStatus,
   computeBitPackHmacSync,
   computeBitPackHmacAsync,
   timingSafeEqualBuffers,
@@ -29,8 +27,7 @@ import {
   utf8ToBytes,
   bytesToHex,
   MIN_NONZERO_SCORE_DURATION_MS,
-  DEFAULT_MAX_POINTS_PER_SECOND,
-  EMPTY_INPUT_TRACE_DIGEST
+  DEFAULT_MAX_POINTS_PER_SECOND
 } from './cryptoVerify.js';
 
 export const GAME_ID_LOOKUP = [

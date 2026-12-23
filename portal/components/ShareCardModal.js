@@ -1,10 +1,6 @@
 import { showToast } from './Toast.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import {
-  signChallenge,
-  verifyChallenge,
-  verifyChallengeStatus,
-  verifyScore,
   sanitizeNickname,
   sanitizeSeed,
   sanitizeGameId,

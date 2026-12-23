@@ -11,7 +11,6 @@
 
 import { showToast } from '../components/Toast.js';
 import { drawnCard } from './drawnCard.js';
-import { friendlyError } from '../utils/friendlyErrors.js';
 import { newsFrom } from './makerNews.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';

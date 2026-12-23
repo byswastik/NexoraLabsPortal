@@ -39,7 +39,6 @@ export function renderHeader(searchValue = '', activePath = '/') {
   const questsText = (typeof i18n !== 'undefined' && i18n.t('header.quests')) || 'Quests';
   const installText = (typeof i18n !== 'undefined' && i18n.t('header.install')) || 'Install';
   const selectLangTitle = (typeof i18n !== 'undefined' && i18n.t('header.select_language')) || 'Select Language';
-  const byogText = (typeof i18n !== 'undefined' && i18n.t('header.byog')) || 'AI Game';
   const byogTitle = (typeof i18n !== 'undefined' && i18n.t('header.byog_title')) || 'Drop & Play AI HTML Games';
   const themeAria = (typeof i18n !== 'undefined' && i18n.t('header.theme_aria')) || 'Color Theme';
   const sunlitText = (typeof i18n !== 'undefined' && i18n.t('header.theme_sunlit')) || 'Sunlit';
@@ -50,7 +49,6 @@ export function renderHeader(searchValue = '', activePath = '/') {
   const offText = (typeof i18n !== 'undefined' && i18n.t('header.off')) || 'OFF';
   const face = currentAvatar();
   const lvlText = (typeof i18n !== 'undefined' && i18n.t('header.lvl')) || 'LVL';
-  const menuAria = (typeof i18n !== 'undefined' && i18n.t('header.menu_aria')) || 'Open Vault & Menu';
   const quickCatsAria = (typeof i18n !== 'undefined' && i18n.t('header.quick_categories_aria')) || 'Quick Categories';
   const searchAria = (typeof i18n !== 'undefined' && i18n.t('header.search_aria')) || 'Search Games';
   const searchSuggestionsAria = (typeof i18n !== 'undefined' && i18n.t('header.search_suggestions_aria')) || 'Search Suggestions';
@@ -65,7 +63,6 @@ export function renderHeader(searchValue = '', activePath = '/') {
   ];
 
   const rank = typeof XPManager !== 'undefined' ? XPManager.getCurrentRank() : { level: 1 };
-  const prefsText = (typeof i18n !== 'undefined' && i18n.t('header.prefs')) || 'Preferences';
   const prefsAria = (typeof i18n !== 'undefined' && i18n.t('header.prefs_aria')) || 'Theme, Language & Audio Preferences';
   const cmdPaletteAria = (typeof i18n !== 'undefined' && i18n.t('header.command_palette_aria')) || 'Quick search and commands';
   const dailyText = (typeof i18n !== 'undefined' && i18n.t('header.daily')) || questsText;

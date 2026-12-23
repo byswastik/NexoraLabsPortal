@@ -4,7 +4,6 @@
  * Ensures maximum search index crawl efficiency and rich search snippet renders.
  */
 
-import { GAMES_DATABASE } from './games-db.js';
 import { SITE_CONFIG } from '../../site.config.js';
 
 /**

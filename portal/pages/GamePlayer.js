@@ -39,7 +39,7 @@ import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';
 import { analytics } from '../utils/analytics.js';
 import { GAME_TO_PORTAL, PORTAL_TO_GAME } from '../../games/shared/protocol.js';
-import { announcer, isModalOpen } from '../utils/a11y.js';
+import { isModalOpen } from '../utils/a11y.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { icon } from '../utils/icons.js';
 import { StarRoad } from '../utils/starRoad.js';

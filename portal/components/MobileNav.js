@@ -8,7 +8,6 @@
  * - Profile modal integration
  */
 
-import { XPManager } from '../utils/xpManager.js';
 import { i18n } from '../utils/i18n.js';
 
 // ── Nav Item Definitions ──────────────────────────────────────────────

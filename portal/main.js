@@ -18,7 +18,7 @@ import { renderFooter } from './components/Footer.js';
 import { initConsentManager } from './components/ConsentBanner.js';
 import { i18n } from './utils/i18n.js';
 import { GamepadNavigation } from './components/GamepadNavigation.js';
-import { getPortalHostAudioContext, synthDrone, playConsoleBeep, isUiSoundActive } from './utils/audioSynth.js';
+import { getPortalHostAudioContext, synthDrone, playConsoleBeep } from './utils/audioSynth.js';
 import { analytics } from './utils/analytics.js';
 import { FocusTrap, announcer } from './utils/a11y.js';
 import { icon } from './utils/icons.js';
@@ -545,11 +545,6 @@ function syncGamePageBodyClass(pathname = typeof window !== 'undefined' ? window
   const isGameRoute = /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:game|cartridge|c|g)\/[^/]+/i.test(pathname || '/');
   document.body.classList.toggle('on-game-page', isGameRoute);
 }
-
-/**
- * Studio font self-hosting helper (no external Google Fonts network dependency)
- */
-function activateAsyncFonts() {}
 
 /**
  * Platform Bootstrapper Entry Point
