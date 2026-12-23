@@ -27,7 +27,14 @@ export function watchCode(browser) {
     const newPage = context.newPage.bind(context);
     context.newPage = async () => {
       const page = await newPage();
-      await page.coverage.startJSCoverage({ resetOnNavigation: false }).then(() => { page.__counting = true; }).catch(() => {});
+      if (context.uncounted) return page;
+      const start = () => page.coverage.startJSCoverage({ resetOnNavigation: false }).then(() => { page.__counting = true; }).catch(() => {});
+      await start();
+      // A new document can come in a new process, which knows nothing of the count so far
+      for (const move of ['goto', 'reload']) {
+        const go = page[move].bind(page);
+        page[move] = async (...a) => { await take(page); await start(); return go(...a); };
+      }
       pages.push(page);
       const close = page.close.bind(page);
       page.close = async (...a) => { await take(page); return close(...a); };

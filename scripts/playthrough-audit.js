@@ -3071,6 +3071,7 @@ document.addEventListener('fullscreenchange', tell); tell();
     if (ENGINE === 'chromium') await step('Sixteen games one after another leave nothing behind', async () => {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
       try {
+        ctx.uncounted = true; // counting which code ran keeps every page it saw in memory
         const p = await ctx.newPage();
         const cdp = await ctx.newCDPSession(p);
         await cdp.send('Performance.enable');
