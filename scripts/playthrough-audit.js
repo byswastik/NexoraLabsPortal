@@ -1659,6 +1659,54 @@ async function run() {
       return 'all pages, two themes, phone and desktop';
     });
 
+    // Many people set their phone to larger letters. At one and a half times the size nothing may be
+    // cut off, lie on top of something else or push the page wide.
+    await step('Large letters on a phone: nothing cut, nothing pushed out', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
+      const cut = [];
+      try {
+        const p = await ctx.newPage();
+        const places = [['home', '/'], ['game', '/game/word-block'], ['explore', '/explore'], ['mygames', '/me'], ['profile', '/', () => window.openProfileModal()], ['quests', '/', () => window.openDailyQuests?.()], ['menu', '/', () => document.getElementById('header-vault-btn')?.click()]];
+        for (const [name, url, open] of places) {
+          await p.goto(`${ORIGIN}${url}`, { waitUntil: 'networkidle' });
+          await p.addStyleTag({ content: 'html { font-size: 150%; }' });
+          if (open) await p.evaluate(open);
+          await p.waitForTimeout(700);
+          await shot(p, `large-letters-${name}`);
+          for (const line of await p.evaluate(() => {
+            const out = [];
+            const wide = document.documentElement.scrollWidth - window.innerWidth;
+            if (wide > 1) out.push(`the page is ${wide}px too wide`);
+            const own = (n) => [...n.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim());
+            for (const el of document.querySelectorAll('body *')) {
+              if (!own(el) || el.closest('[aria-hidden="true"], .sr-only, iframe, svg')) continue;
+              const r = el.getBoundingClientRect();
+              const st = getComputedStyle(el);
+              if (r.width < 2 || r.height < 2 || st.visibility === 'hidden' || Number(st.opacity) < 0.1) continue;
+              const words = el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40);
+              const range = document.createRange();
+              range.selectNodeContents(el);
+              const t = range.getBoundingClientRect();
+              for (let box = el; box && box !== document.body; box = box.parentElement) {
+                const bs = getComputedStyle(box);
+                if (!/hidden|clip/.test(`${bs.overflowX} ${bs.overflowY}`)) continue;
+                if (bs.textOverflow === 'ellipsis' || bs.webkitLineClamp !== 'none') break; // cut on purpose, with dots
+                const b = box.getBoundingClientRect();
+                if (/hidden|clip/.test(bs.overflowY) && t.bottom > b.bottom + 3 && t.top < b.bottom) { out.push(`"${words}" is cut at the bottom of .${String(box.className).split(' ')[0]}`); break; }
+                if (/hidden|clip/.test(bs.overflowX) && t.right > b.right + 3 && t.left < b.right) { out.push(`"${words}" is cut at the side of .${String(box.className).split(' ')[0]}`); break; }
+              }
+            }
+            return [...new Set(out)];
+          })) cut.push(`${name}: ${line}`);
+        }
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+      cut.forEach((l) => log(`  large: ${l}`));
+      expect(cut.length === 0, `${cut.length} things to fix (listed above): ${cut.slice(0, 3).join(' | ')}`);
+      return 'home, game, explore, my games, profile, quests and menu at 150%';
+    });
+
     await step('Every game: title, end card and buttons can be read and pressed', async () => {
       const ids = fs.readdirSync(path.join(rootDir, 'games/active')).filter((d) => fs.existsSync(path.join(rootDir, 'games/active', d, 'index.html')));
       const card = () => window.NexoraScreens?.end({ outcome: 'win', kicker: 'Stage 3', title: 'Level complete', line: 'Cleared with time to spare', stars: 2, score: 12480, best: 9020, newBest: true, stats: [['Time', '1:42']], primary: { label: 'Next level', run: () => {} }, secondary: [{ label: 'Replay', run: () => {} }] });
