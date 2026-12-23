@@ -1515,7 +1515,13 @@ async function run() {
       expect(from.includes('Remix of Sky Hopper'), `the remix says: ${from}`);
       await p2.locator('.creator-panel-from').scrollIntoViewIfNeeded();
       await shot(p2, 'remix-page');
+      // Firefox's test browser loses a press on a page that still scrolls, once in many runs
+      const original = p2.waitForURL((u) => u.pathname.endsWith(`/g/${games.hopper}`), { timeout: 4000 }).then(() => true, () => false);
       await p2.locator('.creator-panel-from a').click();
+      if (!(await original)) {
+        log('  the press on the first game\'s name was lost, pressed again');
+        await p2.locator('.creator-panel-from a').click();
+      }
       await p2.waitForSelector('#cartridge-remixes-grid .ugc-card', { timeout: 10000 });
       const made = await p2.locator('#cartridge-remixes-grid').innerText();
       expect(made.includes('Star Hopper'), `the first game lists: ${made}`);
