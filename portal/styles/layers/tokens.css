@@ -127,6 +127,11 @@
 
     --accent-primary: #2563eb;
     --accent-primary-hover: #1d4ed8;
+    --accent-ink: #1d4ed8; /* accent words on an accent tint */
+    --good-ink: #047857;
+    --bad-ink: #be123c;
+    --accent-fill: #2563eb; /* behind white words: 4.5 to 1 or better */
+    --accent-fill-hover: #1d4ed8;
     --accent-primary-soft: rgba(37, 99, 235, 0.12);
     --accent-coral: #f43f5e;
     --accent-amber: #d97706;
@@ -182,6 +187,11 @@
 
     --accent-primary: #8b7bff;
     --accent-primary-hover: #a597ff;
+    --accent-ink: #b1a5ff;
+    --good-ink: #3ee0a1;
+    --bad-ink: #ff6b8b;
+    --accent-fill: #6652ea;
+    --accent-fill-hover: #705ef2;
     --accent-primary-soft: rgba(139, 123, 255, 0.18);
     --accent-coral: #ff6b8b;
     --accent-amber: #ffc53d;

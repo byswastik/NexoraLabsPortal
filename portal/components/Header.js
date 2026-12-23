@@ -72,7 +72,7 @@ export function renderHeader(searchValue = '', activePath = '/') {
   return `
     <header class="top-header">
       <div class="header-left-group">
-        <a href="/" data-link class="brand-logo-link" dir="ltr">
+        <a href="/" data-link class="brand-logo-link" dir="ltr" aria-label="NexoraPlay">
           <img src="/assets/logo-sm.webp" alt="" width="28" height="28" class="brand-logo-img" decoding="async">
           <span class="brand-wordmark">Nexora<span class="brand-wordmark-accent">Play</span></span>
         </a>

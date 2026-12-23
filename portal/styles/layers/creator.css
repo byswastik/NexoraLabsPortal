@@ -111,7 +111,7 @@
     height: 44px;
     border-radius: var(--radius-pill);
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
   }
 
   .byog-hero-drop-title {
@@ -165,7 +165,7 @@
   }
 
   .byog-hero-status[data-kind="error"] {
-    color: var(--accent-coral);
+    color: var(--bad-ink);
   }
 
   @media (max-width: 860px) {
@@ -425,7 +425,7 @@
     align-self: flex-start;
     font-size: 0.74rem;
     font-weight: 800;
-    color: var(--accent-amber);
+    color: var(--star-ink);
   }
 
   .ugc-card-pick-note {
@@ -443,7 +443,7 @@
     display: inline-block;
     vertical-align: -2px;
     margin-inline-end: 4px;
-    color: var(--accent-amber);
+    color: var(--star-ink);
   }
 
   .explore-week + .explore-week {
@@ -484,7 +484,7 @@
   }
 
   .ugc-card-state[data-state="listed"] {
-    color: var(--accent-emerald);
+    color: var(--good-ink);
   }
 
   .ugc-card-states {
@@ -500,7 +500,7 @@
   }
 
   .ugc-card-state[data-state="pending"] {
-    color: var(--accent-amber);
+    color: var(--star-ink);
   }
 
   .ugc-card--skeleton {
@@ -778,7 +778,7 @@
     margin: 0;
     min-height: 1.2em;
     font-size: 0.85rem;
-    color: var(--accent-coral);
+    color: var(--bad-ink);
   }
 
   .creator-danger-btn {
@@ -786,7 +786,7 @@
     font: inherit;
     font-size: 0.88rem;
     font-weight: 700;
-    color: var(--accent-coral);
+    color: var(--bad-ink);
     background: transparent;
     border: 1px solid currentColor;
     border-radius: var(--radius-pill);
@@ -843,6 +843,8 @@
   }
 
   .creator-maker-link {
+    display: inline-block;
+    padding: 4px 0;
     font-weight: 700;
     color: var(--text-high);
     text-decoration: none;
@@ -1026,7 +1028,7 @@
   }
 
   .creator-board-row:first-child .creator-board-rank {
-    color: var(--accent-amber);
+    color: var(--star-ink);
   }
 
   .creator-board-name-cell {
@@ -1547,7 +1549,7 @@
     font-size: 0.78rem;
     font-weight: 700;
     border-radius: var(--radius-xs);
-    background: var(--accent-primary);
+    background: var(--accent-fill);
     color: #ffffff;
   }
 
@@ -1768,9 +1770,12 @@
     display: none;
   }
   .player-jam-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 26px;
     text-transform: none;
     text-decoration: none;
-    color: var(--accent-primary);
+    color: var(--accent-ink);
     background: var(--accent-primary-soft);
   }
   .player-jam-chip:hover,

@@ -223,7 +223,7 @@
   }
 
   .cp-cat-btn.active {
-    background: var(--accent-primary);
+    background: var(--accent-fill);
     color: #ffffff;
     border-color: transparent;
   }
@@ -329,7 +329,7 @@
     padding: 8px 14px;
     border-radius: var(--radius-pill);
     border: none;
-    background: var(--accent-primary);
+    background: var(--accent-fill);
     color: #ffffff;
     font-weight: 700;
     font-size: 0.8rem;
@@ -362,7 +362,7 @@
     padding: 3px 10px;
     border-radius: var(--radius-pill);
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
   }
 
   /* One row of seven, so the week reads as a week, even on a phone. */
@@ -387,7 +387,7 @@
   }
 
   .streak-day.active {
-    background: var(--accent-primary);
+    background: var(--accent-fill);
     color: #ffffff;
   }
 
@@ -439,7 +439,7 @@
   .avatar-card.active {
     border-color: var(--accent-primary);
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
   }
 
   .achievements-grid {
@@ -626,7 +626,7 @@
   }
 
   .consent-btn-accept {
-    background: var(--accent-primary);
+    background: var(--accent-fill);
     color: #ffffff;
     border: none;
     padding: 8px 18px;
@@ -776,7 +776,7 @@
   .btn-cyber-outline:hover {
     background: var(--accent-primary-soft);
     border-color: var(--accent-primary);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
   }
 
   .btn-cyber-outline:active {
@@ -855,7 +855,7 @@
     padding: 2px 8px;
     border-radius: var(--radius-pill);
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
     font-size: 0.7rem;
     font-weight: 700;
     text-transform: capitalize;
@@ -1036,7 +1036,7 @@
   .consent-always-active {
     font-size: 0.74rem;
     font-weight: 700;
-    color: var(--accent-primary);
+    color: var(--accent-ink);
     background: var(--accent-primary-soft);
     padding: 4px 10px;
     border-radius: var(--radius-pill);
@@ -1114,7 +1114,7 @@
   }
 
   .consent-modal-btn-save {
-    background: var(--accent-primary);
+    background: var(--accent-fill);
     color: #ffffff;
     border: none;
     padding: 9px 20px;
@@ -1283,7 +1283,7 @@
 
   .lb-tab.active {
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
     border-color: var(--accent-primary);
   }
 
@@ -1515,7 +1515,7 @@
   }
 
   .star.filled {
-    color: var(--accent-amber);
+    color: var(--star-ink);
   }
 
   /* ── Legal View Extensions ───────────────────────────────────────────── */
@@ -1537,6 +1537,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    min-height: 28px;
     margin-bottom: 12px;
   }
 
@@ -1586,7 +1587,7 @@
 
   .legal-tab.active {
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
     border-color: var(--accent-primary);
   }
 
@@ -1764,7 +1765,7 @@
     padding: 3px 10px;
     border-radius: var(--radius-pill);
     background: rgba(16, 185, 129, 0.14);
-    color: var(--accent-emerald);
+    color: var(--good-ink);
     font-weight: 700;
     font-size: 0.74rem;
   }
@@ -1880,7 +1881,7 @@
     padding: 3px 10px;
     border-radius: var(--radius-pill);
     background: rgba(245, 158, 11, 0.18);
-    color: var(--accent-amber);
+    color: var(--star-ink);
   }
 
   .byog-vault-list {
@@ -1932,7 +1933,7 @@
     height: 42px;
     border-radius: 8px;
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
     font-family: var(--font-display);
     font-weight: 800;
     font-size: 0.85rem;
@@ -1986,18 +1987,18 @@
   }
 
   .byog-mini-btn--primary {
-    background: var(--accent-primary);
+    background: var(--accent-fill);
     color: #ffffff;
     border-color: transparent;
   }
 
   .byog-mini-btn--primary:hover {
-    background: var(--accent-primary-hover);
+    background: var(--accent-fill-hover);
     color: #ffffff;
   }
 
   .byog-mini-btn--danger {
-    color: var(--accent-coral);
+    color: var(--bad-ink);
   }
 
   .byog-gold-row {
@@ -2076,7 +2077,7 @@
     padding: 2px 7px;
     border-radius: var(--radius-pill);
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
     white-space: nowrap;
   }
 
@@ -2131,7 +2132,7 @@
   .share-theme-chip.active {
     background: var(--accent-primary-soft);
     border-color: var(--accent-primary);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
   }
 
   .share-theme-chip.locked {

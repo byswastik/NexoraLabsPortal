@@ -7,7 +7,7 @@
  */
 
 /** Runs inside the page. */
-export function lookAtPage({ touch }) {
+export function lookAtPage({ touch, game }) {
   const pen = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
   const seenColour = new Map();
   const rgba = (css) => {
@@ -92,7 +92,7 @@ export function lookAtPage({ touch }) {
   // 3. Pictures and headings
   for (const img of document.querySelectorAll('img:not([alt])')) if (shown(img)) say('no alt', name(img), img.src.slice(-50));
   const mains = [...document.querySelectorAll('h1')].filter(shown).length;
-  if (mains !== 1) say('headings', 'h1', `${mains} main headings`);
+  if (!game && mains !== 1) say('headings', 'h1', `${mains} main headings`);
   const ids = [...document.querySelectorAll('[id]')].map((n) => n.id);
   const twice = ids.filter((id, i) => id && ids.indexOf(id) !== i);
   if (twice.length) say('same id', twice[0], [...new Set(twice)].slice(0, 4).join(', '));
@@ -111,20 +111,21 @@ export async function readableCheck(browser, origin, pages, log = () => {}) {
         } catch (_) { /* a frame without storage */ }
       }, theme);
       const p = await ctx.newPage();
-      for (const [url, open] of pages) {
+      for (const [url, open, game] of pages) {
+        if (game && theme === 'sunlit') continue; // a game looks the same in both
         try {
           await p.setViewportSize({ width, height: tall });
           await p.goto(`${origin}${url}`, { waitUntil: 'load' });
           await p.waitForTimeout(900);
-          if (open) {
-            await p.evaluate(open);
-            await p.waitForTimeout(600);
+          if (open || game) {
+            if (open) await p.evaluate(open);
+            await p.waitForTimeout(game ? 2200 : 600);
           } else {
             const h = await p.evaluate(() => document.documentElement.scrollHeight);
             await p.setViewportSize({ width, height: Math.min(7000, Math.max(tall, h)) });
             await p.waitForTimeout(500);
           }
-          for (const line of await p.evaluate(lookAtPage, { touch: device === 'phone' })) all.push({ line, where: `${theme} ${device} ${url}${open ? ' + window' : ''}` });
+          for (const line of await p.evaluate(lookAtPage, { touch: device === 'phone', game: Boolean(game) })) all.push({ line, where: `${theme} ${device} ${url}${open ? ' + window' : ''}` });
         } catch (err) {
           log(`  (could not read ${theme} ${device} ${url}: ${String(err.message).split('\n')[0]})`);
         }

@@ -1540,6 +1540,16 @@ async function run() {
       return 'all pages, two themes, phone and desktop';
     });
 
+    await step('Every game: title, end card and buttons can be read and pressed', async () => {
+      const ids = fs.readdirSync(path.join(rootDir, 'games/active')).filter((d) => fs.existsSync(path.join(rootDir, 'games/active', d, 'index.html')));
+      const card = () => window.NexoraScreens?.end({ outcome: 'win', kicker: 'Stage 3', title: 'Level complete', line: 'Cleared with time to spare', stars: 2, score: 12480, best: 9020, newBest: true, stats: [['Time', '1:42']], primary: { label: 'Next level', run: () => {} }, secondary: [{ label: 'Replay', run: () => {} }] });
+      const levels = () => { if (typeof window.openLevelSelect === 'function') window.openLevelSelect(); };
+      const found = await readableCheck(browser, ORIGIN, ids.flatMap((id) => [[`/games/active/${id}/index.html`, null, true], [`/games/active/${id}/index.html`, card, true], [`/games/active/${id}/index.html`, levels, true]]), log);
+      found.forEach((l) => log(`  read: ${l}`));
+      expect(found.length === 0, `${found.length} things to fix (listed above): ${found.slice(0, 3).join(' | ')}`);
+      return `${ids.length} games`;
+    });
+
     await step('Every language: no cut words, no page wider than the screen', async () => {
       const cut = [];
       for (const lang of ['de', 'fr', 'es', 'pt-br', 'tr', 'ja', 'ar']) {

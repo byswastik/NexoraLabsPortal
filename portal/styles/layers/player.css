@@ -114,17 +114,17 @@
 
   .challenge-status-badge.status-consumed {
     border-color: var(--accent-emerald);
-    color: var(--accent-emerald);
+    color: var(--good-ink);
   }
 
   .challenge-status-badge.status-tampered {
     border-color: var(--accent-coral);
-    color: var(--accent-coral);
+    color: var(--bad-ink);
   }
 
   .challenge-status-badge.status-expired {
     border-color: var(--accent-amber);
-    color: var(--accent-amber);
+    color: var(--star-ink);
   }
 
   /* ── Stage Grid & Iframe Container ───────────────────────────────────── */
@@ -387,7 +387,7 @@
 
   .player-rating-btn.active {
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
     border-color: var(--accent-primary);
   }
 
@@ -450,17 +450,17 @@
   }
 
   .control-bar .control-btn--keep[aria-pressed="true"] {
-    color: var(--accent-amber);
+    color: var(--star-ink);
     border-color: currentColor;
   }
 
   .control-bar .control-btn--like[aria-pressed="true"] {
-    color: var(--accent-coral);
+    color: var(--bad-ink);
     border-color: var(--accent-coral);
   }
 
   html[data-theme="oled"] .control-bar .control-btn--primary {
-    background: var(--accent-primary);
+    background: var(--accent-fill);
     border-color: transparent;
     color: #ffffff;
   }
@@ -554,7 +554,7 @@
   .quick-play-rating {
     font-variant-numeric: tabular-nums;
     font-weight: 700;
-    color: var(--accent-amber);
+    color: var(--star-ink);
   }
 
   /* ── Theater, Cinema & Pseudo-Fullscreen Modes ───────────────────────── */
@@ -607,7 +607,7 @@
   }
 
   body.cinema-lights-active .control-bar .control-btn.active {
-    background: var(--accent-primary);
+    background: var(--accent-fill);
     border-color: var(--accent-primary);
     color: #ffffff;
   }
@@ -812,7 +812,7 @@
     padding: 2px 8px;
     border-radius: var(--radius-pill);
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
     font-size: 0.7rem;
     font-weight: 700;
   }
@@ -1185,7 +1185,7 @@
     padding: 7px 14px;
     font-size: 0.75rem;
     font-weight: 700;
-    background: var(--accent-primary);
+    background: var(--accent-fill);
     color: #ffffff;
     border-radius: var(--radius-xs);
     white-space: nowrap;
@@ -1262,7 +1262,7 @@
   }
 
   .challenge-banner-title.is-victory {
-    color: var(--accent-emerald);
+    color: var(--good-ink);
   }
 
   .challenge-target-val {
@@ -1272,7 +1272,7 @@
   .challenge-status-badge.status-crushed {
     background: rgba(5, 150, 105, 0.14);
     border-color: var(--accent-emerald);
-    color: var(--accent-emerald);
+    color: var(--good-ink);
   }
 
   .challenge-status-badge.status-verifying {
@@ -1289,7 +1289,7 @@
 
   #ctrl-favorite-btn.active,
   #ctrl-dislike-btn.active {
-    color: var(--accent-coral);
+    color: var(--bad-ink);
     border-color: var(--accent-coral);
     background: rgba(244, 63, 94, 0.12);
   }
@@ -1336,12 +1336,12 @@
 
   .controls-platform-badge--desktop {
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
   }
 
   .controls-platform-badge--touch {
     background: rgba(5, 150, 105, 0.12);
-    color: var(--accent-emerald);
+    color: var(--good-ink);
   }
 
   .controls-fallback-note {
@@ -1471,7 +1471,7 @@
     border-radius: var(--radius-pill);
     background: rgba(16, 185, 129, 0.14);
     border: 1px solid rgba(16, 185, 129, 0.45);
-    color: var(--accent-emerald);
+    color: var(--good-ink);
     font-size: 0.78rem;
     font-weight: 700;
   }
