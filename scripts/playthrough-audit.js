@@ -3708,6 +3708,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await p.keyboard.press('ArrowRight');
         await p.waitForTimeout(400);
         if (await p.locator('.lb-tab[data-tab="global"]').getAttribute('aria-selected') !== 'true') await p.keyboard.press('ArrowRight');
+        await p.locator('.lb-scope-btn[aria-pressed="false"]').first().click(); // the first list came with the page
         await p.waitForSelector('.lb-error-state [data-action="retry-lb"]', { timeout: 8000 });
         await shot(p, 'board-down');
         await p.unroute('**/api/leaderboard?*');
