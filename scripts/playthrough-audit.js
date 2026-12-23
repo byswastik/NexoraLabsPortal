@@ -859,6 +859,7 @@ async function run() {
         };
         await frame.evaluate(note);
         await page.evaluate(note);
+        const from = await page.evaluate(() => Math.round(document.querySelector('.main-viewport')?.scrollTop || window.scrollY));
         await frame.click('#btn-start');
         await page.keyboard.down('ArrowUp');
         await page.waitForTimeout(1600);
@@ -872,7 +873,7 @@ async function run() {
           const now = await frame.evaluate(() => `${gamePhase}, over ${isGameOver}, screen ${window.NexoraScreens && window.NexoraScreens.isOpen()}`);
           const inGame = await frame.evaluate(() => { const r = document.getElementById('btn-start').getBoundingClientRect(); return `${window.__presses.join(', ') || 'no press'}; Play at ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`; });
           const onPage = await page.evaluate(() => `${window.__presses.join(', ') || 'no press'}; scrolled ${Math.round(document.querySelector('.main-viewport')?.scrollTop || window.scrollY)}`);
-          throw new Error(`no end card at ${metres} m: before the crash ${before}; now ${now}; in the game: ${inGame}; on the page: ${onPage}`);
+          throw new Error(`no end card at ${metres} m: before the crash ${before}; now ${now}; in the game: ${inGame}; on the page: ${onPage} from ${from}`);
         });
         await page.waitForTimeout(1500);
         if (name) await shot(page, name);
