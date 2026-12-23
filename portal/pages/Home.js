@@ -300,7 +300,10 @@ function createStageFilm(stage, slides) {
       v.setAttribute('muted', '');
       v.setAttribute('playsinline', '');
       v.setAttribute('aria-hidden', 'true');
-      v.addEventListener('playing', () => v.classList.add('is-playing'), { once: true });
+      // Shown once a picture has really been drawn: "playing" can come a moment before the first one
+      const reveal = () => v.classList.add('is-playing');
+      v.requestVideoFrameCallback?.(reveal);
+      v.addEventListener('timeupdate', reveal, { once: true });
       v.addEventListener('error', () => v.remove(), { once: true });
       v.src = `/trailers/${encodeURIComponent(id)}.webm`;
       img.after(v);

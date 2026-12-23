@@ -1184,9 +1184,10 @@
     opacity: 1;
   }
 
-  /* The drawn hero steps back while the film runs, so no car shows through another */
+  /* The drawn hero goes once the film covers it, so no car shows through another and nothing turns dark in between */
   .home-stage-slide:has(.home-stage-film.is-playing) .home-stage-img {
     opacity: 0;
+    transition: opacity 500ms ease 700ms;
   }
 
   .home-stage-scrim {
