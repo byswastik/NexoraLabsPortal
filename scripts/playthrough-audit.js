@@ -378,8 +378,8 @@ async function run() {
         data.setData('text/plain', text);
         if (box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))) box.value = text;
       }, answer);
-      // Only Chromium lets a script make a paste with something in it
-      if (ENGINE !== 'chromium') await page.click('#byog-hero-paste button[type="submit"]');
+      // Firefox does not let a script make a paste with something in it: there the button does it
+      if (ENGINE === 'firefox') await page.click('#byog-hero-paste button[type="submit"]');
       await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
       await inFrame().locator('canvas').first().waitFor({ timeout: 12000 }).catch(() => { throw new Error(`no canvas: ${said(from)}`); });
       const look = await inFrame().locator('#score').evaluate((e) => ({ pos: getComputedStyle(e).position, size: getComputedStyle(e).fontSize, body: getComputedStyle(document.body).backgroundColor, font: document.fonts.check("24px 'Press Start 2P'") && [...document.fonts].some((f) => f.family.includes('Press Start') && f.status === 'loaded'), icon: getComputedStyle(e.querySelector('i'), '::before').content.length }));
