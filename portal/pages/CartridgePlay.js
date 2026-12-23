@@ -42,7 +42,7 @@ import {
   DEMO_CARTRIDGE_ID,
   DEMO_THREEJS_CARTRIDGE
 } from '../cartridge/antigravityPrompt.js';
-import { fingerFor, fitFor, keysInGame, labelFor, PLAIN_KEYS, readsTouch } from '../cartridge/gameControls.js';
+import { fingerFor, fitFor, growFor, keysInGame, labelFor, PLAIN_KEYS, readsTouch } from '../cartridge/gameControls.js';
 import { mountTouchPad } from '../cartridge/touchPad.js';
 import { brokenLine, withSavedState, tidySave, saveSlotFor } from '../cartridge/browserStandIns.js';
 import { StorageVault } from '../utils/storageEngine.js';
@@ -876,12 +876,13 @@ export class CartridgePlayView {
   /**
    * A game drawn for a window of its own size is shown whole: its frame gets the room it asks for and
    * is then made smaller. A layout that grows with its window can never fit that way, so when the
-   * first steps do not help, it keeps its natural size and can be scrolled.
+   * first steps do not help, it keeps its natural size and can be scrolled. A small board of a fixed
+   * size gets larger the same way, which full screen is for.
    */
   _fitGame(stage, size) {
-    const need = Object.fromEntries(['wide', 'high', 'innerWide', 'innerHigh'].map((k) => [k, Number(size?.[k]) || 0]));
+    const need = Object.fromEntries(['wide', 'high', 'innerWide', 'innerHigh', 'boardWide', 'boardHigh'].map((k) => [k, Number(size?.[k]) || 0]));
     if (!stage || !(need.innerWide > 0) || !(need.innerHigh > 0)) return;
-    const fit = this._fit || (this._fit = { scale: 1, tries: 0, was: 1, room: 0, done: false });
+    const fit = this._fit || (this._fit = { scale: 1, tries: 0, was: 1, room: 0, grown: 0, done: false });
     const apply = (scale) => {
       fit.scale = scale;
       if (scale === 1) stage.style.removeProperty('--game-fit');
@@ -890,18 +891,31 @@ export class CartridgePlayView {
     // The window itself changed (turned, full screen, buttons shown): measure again from the start
     const room = Math.round(need.innerWide * fit.scale) + Math.round(need.innerHigh * fit.scale);
     if (Math.abs(room - fit.room) > 6) {
-      Object.assign(fit, { room, tries: 0, was: 1, done: false });
+      Object.assign(fit, { room, tries: 0, was: 1, grown: 0, done: false });
       if (fit.scale !== 1) { apply(1); return; }
     }
     if (fit.done) return;
+    // A board that shrank with its smaller window is one that sizes itself: hands off
+    if (fit.grown && Math.abs(need.boardWide - fit.grown) > 3) {
+      fit.done = true;
+      apply(1);
+      return;
+    }
     const ratio = fitFor(need);
-    if (ratio > 0.985) return;
+    if (ratio > 0.985) {
+      const grow = fit.tries || fit.grown ? 1 : growFor(need);
+      if (grow > 1) {
+        fit.grown = need.boardWide;
+        apply(grow);
+      }
+      return;
+    }
     if (fit.tries && ratio < fit.was + (1 - fit.was) * 0.5) {
       fit.done = true;
       apply(1);
       return;
     }
-    if (fit.tries >= 4) { fit.done = true; return; }
+    if (fit.tries >= 6) { fit.done = true; return; }
     fit.tries += 1;
     fit.was = ratio;
     apply(Math.max(0.3, fit.scale * ratio));

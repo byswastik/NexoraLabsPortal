@@ -175,3 +175,10 @@ export function fitFor({ wide, high, innerWide, innerHigh }) {
   const byHeight = over(high, innerHigh / byWidth) ? innerHigh / high : 1;
   return Math.max(least, Math.min(byWidth, byHeight));
 }
+
+/** How much larger a small board can be drawn: 1 when it fills its window well enough already. */
+export function growFor({ innerWide, innerHigh, boardWide, boardHigh }) {
+  if (!(boardWide >= 160) || !(boardHigh >= 120)) return 1;
+  const room = Math.min(innerWide / boardWide, innerHigh / boardHigh) * 0.98;
+  return room >= 1.2 ? Math.min(3, room) : 1;
+}

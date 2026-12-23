@@ -15,7 +15,7 @@ import { SHIMS } from '../portal/creator/buildShims.js';
 import { loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
 import { nameFromFile, toolOf } from '../portal/creator/takeGame.js';
 import { LINE_MARK, brokenLine, STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
-import { fingerFor, fitFor, keysInGame, readsTouch } from '../portal/cartridge/gameControls.js';
+import { fingerFor, fitFor, growFor, keysInGame, readsTouch } from '../portal/cartridge/gameControls.js';
 import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
@@ -553,6 +553,9 @@ await check('a game too big for its window is made just small enough, and a few 
   assert.equal(fitFor({ wide: 800, high: 600, innerWide: 400, innerHigh: 560 }), 0.5);
   assert.equal(fitFor({ wide: 800, high: 1200, innerWide: 1100, innerHigh: 600 }), 0.5);
   assert.equal(fitFor({ wide: 1100, high: 606, innerWide: 1100, innerHigh: 600 }), 1);
+  assert.equal(growFor({ innerWide: 1920, innerHigh: 1080, boardWide: 800, boardHigh: 600 }).toFixed(2), '1.76');
+  assert.equal(growFor({ innerWide: 1100, innerHigh: 620, boardWide: 800, boardHigh: 600 }), 1, 'large enough');
+  assert.equal(growFor({ innerWide: 1100, innerHigh: 620, boardWide: 60, boardHigh: 60 }), 1, 'a picture, not a board');
   assert.equal(fitFor({ wide: 9000, high: 100, innerWide: 400, innerHigh: 560 }), 0.3);
 });
 

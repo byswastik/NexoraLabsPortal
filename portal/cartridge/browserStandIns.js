@@ -176,16 +176,17 @@ export const STAND_INS_SCRIPT = `<script>
     sizeTimer = 0;
     var d = document.documentElement, b = document.body;
     if (!d || !b || !innerWidth || !innerHeight) return;
-    var wide = Math.max(d.scrollWidth, b.scrollWidth), all = Math.max(d.scrollHeight, b.scrollHeight), high = 0;
+    var wide = Math.max(d.scrollWidth, b.scrollWidth), all = Math.max(d.scrollHeight, b.scrollHeight), high = 0, board = { width: 0, height: 0 };
     Array.prototype.forEach.call(document.querySelectorAll('canvas'), function (c) {
       var r = c.getBoundingClientRect();
       if (r.width < 120 || r.height < 120) return;
       wide = Math.max(wide, r.width);
       high = Math.max(high, r.height);
+      if (r.width * r.height > board.width * board.height) board = r;
     });
     var stuck = /hidden|clip/.test(getComputedStyle(b).overflowY + getComputedStyle(d).overflowY);
     if (stuck || (high && all < innerHeight * 1.7)) high = Math.max(high, all);
-    var size = { wide: Math.ceil(wide), high: Math.ceil(high), innerWide: innerWidth, innerHigh: innerHeight };
+    var size = { wide: Math.ceil(wide), high: Math.ceil(high), innerWide: innerWidth, innerHigh: innerHeight, boardWide: Math.round(board.width), boardHigh: Math.round(board.height) };
     var text = JSON.stringify(size);
     if (text !== lastSize) { lastSize = text; tell('NEXORA_CARTRIDGE_SIZE', size); }
   }

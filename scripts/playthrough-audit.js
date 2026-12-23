@@ -1479,6 +1479,25 @@ async function run() {
       return `${before} scores, one taken off`;
     });
 
+    await step('A game drawn at one size is shown whole on a computer, and a small one larger', async () => {
+      const size = async () => {
+        await page.waitForTimeout(2500);
+        const frame = await (await page.$('#nexora-cartridge-frame')).contentFrame();
+        const inner = await frame.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return { top: r.top, bottom: r.bottom, high: innerHeight, wide: r.width }; });
+        const scale = await page.locator('#nexora-cartridge-frame').evaluate((f) => f.getBoundingClientRect().height / f.offsetHeight);
+        return { ...inner, scale };
+      };
+      await pasteGame(page, fs.readFileSync(path.join(fixtures, 'brick-wall.html'), 'utf8'));
+      const tall = await size();
+      expect(tall.top > -3 && tall.bottom < tall.high + 3 && tall.scale < 0.9, `the tall game is cut off: ${JSON.stringify(tall)}`);
+      await shot(page, 'made-tall-game');
+      await pasteGame(page, fs.readFileSync(path.join(fixtures, 'brick-wall.html'), 'utf8').replace('width="720" height="960"', 'width="300" height="240"').replace('Brick Wall', 'Tiny Wall'));
+      const small = await size();
+      expect(small.scale > 1.5 && small.top > -3 && small.bottom < small.high + 3, `the small game stays small: ${JSON.stringify(small)}`);
+      await shot(page, 'made-small-game');
+      return `${tall.scale.toFixed(2)} and ${small.scale.toFixed(2)}`;
+    });
+
     // ---------- Phone ----------
     const phone = await browser.newContext({
       viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
