@@ -811,9 +811,11 @@ function sfxNewBest() { if (window.NexoraFeel) NexoraFeel.cue('sfxNewBest'); [88
 // ── Nexora SDK Protocol Handshake ─────────────────────────────────────
 const IS_PREVIEW = typeof URLSearchParams === 'function' ? new URLSearchParams(window?.location?.search || '').get('preview') === '1' : /(?:^|[?&])preview=1(?:&|$)/.test(window?.location?.search || '');
 let gameReadySent = false;
+let plainFrames = IS_PREVIEW ? 0 : 2;
 function notifyGameReadyOnce() {
   if (gameReadySent) return;
   gameReadySent = true;
+  if (!IS_PREVIEW) setTimeout(() => { if (gameState === 'START') focusEl(startBtn); }, 0);
   window.NexoraSDK?.gameReady?.();
 }
 let gameOverAt = 0;
@@ -3336,8 +3338,9 @@ function drawKeyHint(px, py, dt) {
 
 function render(alpha = 1, frameDt = 1/60) {
   if (gameState === 'DESTROYED' || isGraphicsLost) return;
-  if (!gameReadySent && !IS_PREVIEW) {
-    // The menu is up: say so now, and paint the circuit a frame later
+  if (plainFrames > 0) {
+    plainFrames--;
+    // The menu is up: say so now, and paint the circuit once the portal has heard it
     ctx.fillStyle = (CIRCUITS[selectedCircuitId] || CIRCUITS.canyon).groundC;
     ctx.fillRect(0, 0, width, height);
     notifyGameReadyOnce();
@@ -3446,7 +3449,6 @@ if (IS_PREVIEW) {
   resetAttract();
   ensureEngine();
   render(1, 1 / 60);
-  focusEl(startBtn);
 }
 </script>
 </body>
