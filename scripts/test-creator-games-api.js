@@ -21,6 +21,7 @@ import { onRequestGet as picksFeedGet } from '../functions/picks.xml.js';
 import { bytesToBase64Url } from '../shared/edge-security.js';
 import { deriveCreatorIdentity, MAX_GAME_HTML_BYTES, EXACT_PLAY_COUNT_LIMIT, signRunTicket } from '../shared/games-core.js';
 import { createEdgeCache, createSqliteD1 } from './lib/edge-test-harness.js';
+import { readPack } from '../portal/creator/coverPack.js';
 import { currentJam, jamById, jamByIndex, pastJams, weekIndexAt, JAM_THEMES, JAM_THEME_WORDS_EN, JAM_EPOCH, WEEK_MS } from '../shared/jams.js';
 
 const ORIGIN = 'https://nexoraplay.pages.dev';
@@ -653,6 +654,21 @@ await check('a cover picture is checked, stored, served and used for link previe
   const pub2 = await publish({ cover: fake });
   assert.equal(pub2.res.status, 201);
   assert.equal(pub2.json.game.cover, null);
+
+  // Many covers in one answer, cut apart again however the pieces arrive
+  const third = (await publish({ requestListing: true, cover, title: 'Third' }, { creatorKey: KEY_B })).json.game;
+  const pack = await gamesRoute(ctx('GET', ['covers'], undefined, { query: `?g=${game.id}.1,${third.id}.1,${pub2.json.game.id}.1,nonsense` }));
+  assert.equal(pack.status, 200);
+  assert.match(pack.headers.get('Cache-Control'), /s-maxage=600/);
+  const packed = new Uint8Array(await pack.arrayBuffer());
+  for (const step of [1, 7, 4096]) {
+    const got = new Map();
+    const body = new ReadableStream({ start(c) { for (let i = 0; i < packed.length; i += step) c.enqueue(packed.slice(i, i + step)); c.close(); } });
+    await readPack(body, (id, type, bytes) => got.set(id, [type, Buffer.from(bytes)]));
+    assert.deepEqual([...got.keys()].sort(), [game.id, third.id].sort(), 'a game without a picture is left out');
+    assert.deepEqual(got.get(game.id), ['image/webp', WEBP]);
+  }
+  assert.equal((await gamesRoute(ctx('GET', ['covers'], undefined, { query: '?g=' }))).status, 400);
 
   // Replacing the cover bumps its version; deleting the game removes the picture.
   const upd = await call('PUT', [game.id], { creatorKey: KEY_A, cover }, { ip: nextIp() });

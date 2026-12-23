@@ -64,7 +64,7 @@ export function renderCreatorGameCard(game, { showState = false, pickNote = fals
       <a class="ugc-card-link" href="/g/${encodeURIComponent(game.id)}" data-link aria-label="${escapeAttribute(i18n.t('creator.card_aria', { title: game.title, author: game.author, tool: toolLabel(game.tool) }) + pickAria + (openTo ? `. ${openTo}` : ''))}">
         <div class="ugc-cover${coverUrl ? ' ugc-cover--picture' : ''}" data-hue="${hue}" data-pattern="${pattern}" aria-hidden="true">
           ${coverUrl
-            ? `<img class="ugc-cover-img" src="${escapeAttribute(coverUrl)}" alt="" loading="lazy" decoding="async" width="480" height="300">`
+            ? `<img class="ugc-cover-img" data-cover="${escapeAttribute(coverUrl)}" alt="" decoding="async" width="480" height="300">`
             : `<span class="ugc-cover-name">${escapeHtml(game.title)}</span>`}
           <span class="ugc-cover-tool">${escapeHtml(toolLabel(game.tool))}</span>
           ${game.hasScores ? `<span class="ugc-cover-board">${escapeHtml(i18n.t('creator.daily_board'))}</span>` : ''}

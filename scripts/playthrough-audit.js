@@ -2688,6 +2688,36 @@ document.addEventListener('fullscreenchange', tell); tell();
       return 'all pages, two themes, phone and desktop';
     });
 
+    // The free plan answers 100,000 questions a day, pictures of made games included. Pages, games and
+    // everything else in files cost nothing.
+    await step('What a visit asks of the server: few questions, and every cover is seen', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+      try {
+        const p = await ctx.newPage();
+        let asked = [];
+        p.on('request', (r) => {
+          const { pathname, search } = new URL(r.url());
+          if (/^\/(?:api|g|u|c|made-with|jam|explore|best-ai-for-games|advertise)(?:\/|$)/.test(pathname)) asked.push(`${r.method()} ${pathname}${search.slice(0, 60)}`);
+        });
+        const visit = async (name, href, most) => {
+          asked = [];
+          await p.goto(`${ORIGIN}${href}`, { waitUntil: 'networkidle' });
+          await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+          await p.waitForTimeout(1500);
+          log(`  ${name}: ${asked.length} questions (${asked.join(', ')})`);
+          expect(asked.length <= most, `${name} asks ${asked.length} times: ${asked.join(', ')}`);
+          return `${name} ${asked.length}`;
+        };
+        const said = [await visit('home', '/', 5), await visit('gallery', '/explore', 6)];
+        const covers = await p.locator('.ugc-cover-img').evaluateAll((all) => all.map((i) => i.naturalWidth));
+        expect(covers.length > 1 && covers.every((w) => w > 0), `widths of the covers: ${covers.join(', ')}`);
+        said.push(await visit('built-in game', '/game/word-block', 8), await visit('made game', `/g/${games.nova}`, 9));
+        return `${said.join(', ')}; ${covers.length} covers`;
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
     // An iPhone 6s or 7 stops at iOS 15, and many are still in use. No such browser runs here, so this
     // one is made to forget what it does not know: the page, our games and the made games' frame alike.
     await step('An iPhone that stopped at iOS 15 plays our games and published ones, and can publish', async () => {

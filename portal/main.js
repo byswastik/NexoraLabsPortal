@@ -5,6 +5,7 @@
  */
 
 import './utils/savedState.js';
+import { watchCovers } from './creator/coverPack.js';
 import { Router } from './router/router.js';
 import { renderSidebar, initSidebar, updateSidebarActive } from './components/Sidebar.js';
 import { renderHeader, initHeader, updateHeaderActive, initWindowControlsOverlay } from './components/Header.js';
@@ -617,6 +618,7 @@ function boot() {
   }
 
   // 3. Initialize Router and bind matching routes
+  watchCovers(document.body);
   const router = new Router(ROUTES, appViewport);
   // Marks the moment SPA links are handled by the router, for tests and tooling that click links.
   document.documentElement.dataset.router = 'ready';

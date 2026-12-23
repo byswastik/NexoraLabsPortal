@@ -6,6 +6,7 @@
  *  POST   /api/games                                publish a game (creator key required)
  *  POST   /api/games/mine                           list the caller's own games (creator key)
  *  GET    /api/games/:id                            game details
+ *  GET    /api/games/covers?g=<id>.<version>,…      up to 24 cover pictures in one answer
  *  GET    /api/games/:id/payload?b=<build>          compressed game file (NXZ1), immutable per build
  *  PUT    /api/games/:id                            update details and/or the game file (creator key)
  *  DELETE /api/games/:id                            delete the game (creator key)
@@ -98,6 +99,8 @@ import { RANKING_SQL, rankTools } from '../../../shared/tool-ranking.js';
 const PAGE_SIZE = 24;
 const MAX_PAGE = 100;
 const SMALL_BODY_BYTES = 4096;
+const COVERS_AT_ONCE = 24;
+const COVER_TYPES = ['image/webp', 'image/jpeg', 'image/png'];
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -618,7 +621,7 @@ async function handleCover(context, id) {
   const res = new Response(toUint8(row.bytes), {
     status: 200,
     headers: {
-      'Content-Type': ['image/webp', 'image/jpeg', 'image/png'].includes(row.mime) ? row.mime : 'application/octet-stream',
+      'Content-Type': COVER_TYPES.includes(row.mime) ? row.mime : 'application/octet-stream',
       'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': "default-src 'none'; sandbox",
       'Cache-Control': versioned
@@ -628,6 +631,49 @@ async function handleCover(context, id) {
   });
   if (versioned) await putEdgeCache(context, cacheKey, res.clone());
   return res;
+}
+
+/**
+ * The covers of up to 24 games in one answer, `?g=ID.VERSION,ID.VERSION`: for each its id, one byte for
+ * its kind, its length in four, then the picture. A gallery page costs one request that way, not 25.
+ */
+async function handleCovers(context) {
+  const { request: req, env } = context;
+  const { db, error } = dbOrError(env);
+  if (error) return error;
+  const url = new URL(req.url);
+  const asked = [...new Set((url.searchParams.get('g') || '').split(',').filter((g) => /^[A-Za-z0-9_-]{10}\.\d{1,9}$/.test(g)))].slice(0, COVERS_AT_ONCE).sort();
+  if (!asked.length) return jsonResponse({ error: 'Name the games, like ?g=ID.VERSION.' }, 400);
+  const cacheKey = `${url.origin}/api/games/covers?g=${asked.join(',')}`;
+  const cached = await matchEdgeCache(env, cacheKey);
+  if (cached) return cached;
+  const ids = asked.map((g) => g.slice(0, GAME_ID_LENGTH));
+  const res = await db
+    .prepare(`SELECT c.game_id, c.mime, c.bytes FROM game_covers c JOIN games g ON g.id = c.game_id WHERE c.game_id IN (${ids.map(() => '?').join(', ')}) AND g.status = 'active' AND g.cover_version > 0`)
+    .bind(...ids)
+    .all();
+  const covers = (res?.results || []).map((r) => ({ id: r.game_id, kind: Math.max(0, COVER_TYPES.indexOf(r.mime)), bytes: toUint8(r.bytes) }));
+  const pack = new Uint8Array(covers.reduce((n, c) => n + GAME_ID_LENGTH + 5 + c.bytes.byteLength, 0));
+  const view = new DataView(pack.buffer);
+  let at = 0;
+  for (const { id, kind, bytes } of covers) {
+    for (let i = 0; i < GAME_ID_LENGTH; i++) pack[at++] = id.charCodeAt(i);
+    pack[at++] = kind;
+    view.setUint32(at, bytes.byteLength);
+    pack.set(bytes, at + 4);
+    at += 4 + bytes.byteLength;
+  }
+  const answer = new Response(pack, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/octet-stream',
+      'X-Content-Type-Options': 'nosniff',
+      // Short at the edge, since a game taken down cannot be cleared out of every pack it was in
+      'Cache-Control': 'public, max-age=86400, s-maxage=600'
+    }
+  });
+  await putEdgeCache(context, cacheKey, answer.clone());
+  return answer;
 }
 
 async function handleUpdate(context, id) {
@@ -990,6 +1036,10 @@ export async function onRequest(context) {
 
     if (parts.length === 1 && parts[0] === 'tools') {
       return method === 'GET' ? await handleTools(context) : jsonResponse({ error: 'Method not allowed.' }, 405);
+    }
+
+    if (parts.length === 1 && parts[0] === 'covers') {
+      return method === 'GET' ? await handleCovers(context) : jsonResponse({ error: 'Method not allowed.' }, 405);
     }
 
     if (parts.length === 1 && parts[0] === 'mine') {
