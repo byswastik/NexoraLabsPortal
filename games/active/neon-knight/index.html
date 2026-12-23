@@ -1260,7 +1260,10 @@ function emitGameReadyOnce() {
     window.NexoraSDK.gameReady();
   }
   // Let the portal hear that first: painting the scenery takes a frame, and it waited behind it
-  setTimeout(() => { mayBake = true; }, 0);
+  setTimeout(() => {
+    mayBake = true;
+    if (!isPreviewMode && gameState === 'START') focusEl(document.getElementById('startBtn'));
+  }, 0);
 }
 
 function teardownGame() {
@@ -5772,7 +5775,6 @@ engine = new NexoraEngine({
   }
 });
 engine.start();
-if (!isPreviewMode) focusEl(document.getElementById('startBtn'));
 function _rebaseEngineClock() {
   if (engine) {
     engine.lastTimestamp = performance.now();

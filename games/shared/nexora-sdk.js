@@ -5788,7 +5788,9 @@
       const dpr = Math.max(1, Math.min(rawDpr, maxDpr));
 
       // Exact CSS bounds from explicit options, bounding box, or viewport dimensions
-      const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
+      // (a size given outright spares the browser laying out the page right here, 30 ms on a slow computer)
+      const sizeGiven = Number(options.width) > 0 && Number(options.height) > 0;
+      const rect = !sizeGiven && canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
       const hasLayoutRect = Boolean(rect && rect.width > 0 && rect.height > 0);
       const hasExplicitWidth = Number(options.width) > 0;
       const hasExplicitHeight = Number(options.height) > 0;
