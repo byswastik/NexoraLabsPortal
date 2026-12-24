@@ -373,6 +373,84 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | sheets/props.css | open-props | 1.7.23 | MIT, Copyright Adam Argyle |
 | classic/ammo.min.js | ammo.js (from ammojs-typed) | 1.1.0 | zlib, Copyright ammo.js contributors; Bullet Physics, zlib, Copyright Erwin Coumans |
 | maker/tailwind/daisyui.json | daisyui | 5.8.3 | MIT, Copyright Pouya Saadeghi |
+| esm/pixi-react.mjs | @pixi/react | 8.0.5 | MIT, Copyright 2018 Patrick Brouwer |
+| esm/pixi-viewport.mjs | pixi-viewport | 7.1.0 | MIT, Copyright 2017 YOPEY YOPEY LLC |
+| esm/pixi-ui.mjs | @pixi/ui | 2.4.1 | MIT, Copyright 2022 PixiJS |
+| esm/boardgame.io-client.mjs | boardgame.io | 0.50.2 | MIT, Copyright 2017 The boardgame.io Authors |
+| esm/boardgame.io-react.mjs | boardgame.io | 0.50.2 | MIT, Copyright 2017 The boardgame.io Authors |
+| esm/boardgame.io-core.mjs | boardgame.io | 0.50.2 | MIT, Copyright 2017 The boardgame.io Authors |
+| esm/boardgame.io-ai.mjs | boardgame.io | 0.50.2 | MIT, Copyright 2017 The boardgame.io Authors |
+| esm/boardgame.io-multiplayer.mjs | boardgame.io | 0.50.2 | MIT, Copyright 2017 The boardgame.io Authors |
+| esm/honeycomb-grid.mjs | honeycomb-grid | 4.1.5 | MIT, Copyright 2017 Abbe Keultjes |
+| esm/detect-collisions.mjs | detect-collisions | 10.10.2025 | MIT, Copyright Jacek Pietal |
+| esm/flatbush.mjs | flatbush | 4.10.0 | ISC, Copyright 2022, Vladimir Agafonkin |
+| esm/heap-js.mjs | heap-js | 4.0.2 | BSD-3-Clause, Copyright 2017, Ignacio Lago |
+| esm/tinyqueue.mjs | tinyqueue | 3.0.0 | ISC, Copyright 2017, Vladimir Agafonkin |
+| esm/priorityqueuejs.mjs | priorityqueuejs | 2.0.0 | MIT, Copyright Jano González |
+| esm/poisson-disk-sampling.mjs | poisson-disk-sampling | 2.3.1 | MIT, Copyright 2015 Kevin Chapelier |
+| esm/timohausmann-quadtree-js.mjs | @timohausmann/quadtree-js | 1.2.6 | MIT, Copyright 2012-2022 Timo Hausmann |
+| esm/break_infinity.js.mjs | break_infinity.js | 2.2.0 | MIT, Copyright 2019 Timothy Stiles |
+| esm/break_eternity.js.mjs | break_eternity.js | 2.2.2 | MIT, Copyright 2019 Timothy Stiles |
+| esm/three.quarks.mjs | three.quarks | 0.18.0 | MIT, Copyright 2019 Forrest Sun |
+| esm/three-csg-ts.mjs | three-csg-ts | 3.2.0 | MIT, Copyright 2020 Jiro Digital Ltd |
+| esm/three-nebula.mjs | three-nebula | 13.3.0 | MIT, Copyright 2018 a-jie & rohan-deshpande |
+| esm/usehooks-ts.mjs | usehooks-ts | 3.1.1 | MIT, Copyright 2020 Julien CARON |
+| esm/ahooks.mjs | ahooks | 3.11.0 | MIT, Copyright ahooks contributors |
+| esm/react-window.mjs | react-window | 1.8.11 | MIT, Copyright 2018 Brian Vaughn |
+| esm/react-typed.mjs | react-typed | 2.0.12 | MIT, Copyright 2017 Mike |
+| esm/typewriter-effect.mjs | typewriter-effect | 3.3.0 | MIT, Copyright 2016-2017 Tameem Safi |
+| esm/lenis.mjs | lenis | 1.3.32 | MIT, Copyright 2024 darkroom.engineering |
+| esm/lenis-react.mjs | lenis | 1.3.32 | MIT, Copyright 2024 darkroom.engineering |
+| esm/an-array-of-english-words.mjs | an-array-of-english-words | 2.0.0 | MIT, Copyright 2014 Zeke Sikelianos |
+| esm/unique-names-generator.mjs | unique-names-generator | 4.7.1 | MIT, Copyright 2018-2022 AndreaSonny |
+| esm/react-countdown.mjs | react-countdown | 2.3.6 | MIT, Copyright 2019 Martin Veith |
+| esm/react-intl.mjs | react-intl | 13.0.0 | BSD-3-Clause, Copyright 2019 Oath Inc |
+| esm/use-local-storage-state.mjs | use-local-storage-state | 20.0.0 | MIT, Copyright Antonio Stoilkov |
+| esm/redux-persist.mjs | redux-persist | 6.0.0 | MIT, Copyright 2017 Zack Story |
+| esm/redux-persist-integration-react.mjs | redux-persist | 6.0.0 | MIT, Copyright 2017 Zack Story |
+| esm/redux-persist-lib-storage.mjs | redux-persist | 6.0.0 | MIT, Copyright 2017 Zack Story |
+| esm/kbar.mjs | kbar | 1.1.0 | MIT, Copyright 2021 Tim |
+| esm/prismjs.mjs | prismjs | 1.30.0 | MIT, Copyright 2012 Lea Verou |
+| esm/perfect-freehand.mjs | perfect-freehand | 1.2.3 | MIT, Copyright 2021 Stephen Ruiz Ltd |
+| esm/signature_pad.mjs | signature_pad | 5.1.10 | MIT, Copyright 2018 Szymon Nowak |
+| esm/react-sketch-canvas.mjs | react-sketch-canvas | 8.0.0 | MIT, Copyright 2018 Vinoth Pandian |
+| esm/react-canvas-draw.mjs | react-canvas-draw | 1.2.1 | MIT, Copyright 2018 Martin Beierling |
+| esm/dagre.mjs | dagre | 0.8.5 | MIT, Copyright 2012-2014 Chris Pettitt |
+| esm/fflate.mjs | fflate | 0.8.4 | MIT, Copyright 2026 Arjun Barrett |
+| esm/nanoevents.mjs | nanoevents | 10.0.0 | MIT, Copyright 2016 Andrey Sitnik |
+| esm/invariant.mjs | invariant | 2.2.4 | MIT, Copyright 2013-present, Facebook, Inc |
+| esm/tiny-invariant.mjs | tiny-invariant | 1.3.3 | MIT, Copyright 2019 Alexander Reardon |
+| esm/fast-deep-equal.mjs | fast-deep-equal | 3.1.3 | MIT, Copyright 2017 Evgeny Poberezkin |
+| esm/remeda.mjs | remeda | 2.62.4 | MIT, Copyright Łukasz Sentkiewicz |
+| esm/ml-matrix.mjs | ml-matrix | 6.15.1 | MIT, Copyright 2014 Michaël Zasso |
+| esm/stitches-react.mjs | @stitches/react | 1.2.8 | MIT, Copyright @stitches/react contributors |
+| esm/comlink.mjs | comlink | 4.4.2 | Apache-2.0, Copyright Google LLC |
+| esm/mantine-hooks.mjs | @mantine/hooks | 7.17.8 | MIT, Copyright Vitaly Rtishchev |
+| esm/antd.mjs | antd | 5.29.3 | MIT, Copyright 2015-present Ant UED |
+| esm/vanilla-tilt.mjs | vanilla-tilt | 1.8.1 | MIT, Copyright 2017 Șandor Sergiu |
+| esm/split-type.mjs | split-type | 0.3.4 | ISC, Copyright Luke Peavey |
+| esm/js-chess-engine.mjs | js-chess-engine | 1.0.2 | MIT, Copyright 2020 Josef Jadrny |
+| esm/pokersolver.mjs | pokersolver | 2.1.4 | MIT, Copyright 2016 James Simpson and GoldFire Studios, Inc |
+| esm/sat.mjs | sat | 0.9.0 | MIT, Copyright 2012 - 2015 by Jim Riecken |
+| esm/datastructures-js-priority-queue.mjs | @datastructures-js/priority-queue | 6.4.0 | MIT, Copyright 2020 Eyas Ranjous |
+| esm/datastructures-js-queue.mjs | @datastructures-js/queue | 4.3.0 | MIT, Copyright 2020 Eyas Ranjous |
+| esm/datastructures-js-heap.mjs | @datastructures-js/heap | 4.3.7 | MIT, Copyright 2020 Eyas Ranjous |
+| esm/datastructures-js-graph.mjs | @datastructures-js/graph | 5.3.1 | MIT, Copyright 2020 Eyas Ranjous |
+| esm/fast-simplex-noise.mjs | fast-simplex-noise | 4.0.0 | Unlicense |
+| esm/js-quadtree.mjs | js-quadtree | 3.3.6 | MIT, Copyright 2018 Corentin THOMASSET |
+| esm/react-timer-hook.mjs | react-timer-hook | 4.0.9 | ISC, Copyright 2018 Amr Labib |
+| esm/react-katex.mjs | react-katex | 3.1.0 | MIT, Copyright Talysson |
+| esm/prop-types.mjs | prop-types | 15.8.1 | MIT, Copyright 2013-present, Facebook, Inc |
+| esm/mantine-core.mjs | @mantine/core | 7.17.8 | MIT, Copyright Vitaly Rtishchev |
+| esm/mantine-notifications.mjs | @mantine/notifications | 7.17.8 | MIT, Copyright Vitaly Rtishchev |
+| esm/xyflow-react.mjs | @xyflow/react | 13.1.0 | MIT, Copyright 2019-2025 webkid GmbH |
+| esm/reactflow.mjs | reactflow | 11.11.4 | MIT, Copyright 2019-2023 webkid GmbH |
+| esm/chakra-ui-react.mjs | @chakra-ui/react | 3.38.0 | MIT, Copyright 2019 Chakra Systems Inc |
+| esm/chakra-ui-react-2.mjs | @chakra-ui/react | 2.10.10 | MIT, Copyright 2019 Segun Adebayo |
+| esm/faker-js-faker.mjs | @faker-js/faker | 10.6.0 | MIT, Copyright 2022-2025 Faker |
+| esm/highlight.js.mjs | highlight.js | 11.13.0 | BSD-3-Clause, Copyright 2006, Ivan Sagalaev |
+| esm/react-p5.mjs | NexoraPlay's own, the calls of react-p5 around p5.js | | |
+| esm/p5-wrapper-react.mjs | @p5-wrapper/react | 5.0.2 | MIT, Copyright 2016 P5 wrapper |
 | classic/phaser.min.js | Phaser | 3.90.0 | MIT, Copyright Phaser Studio Inc. |
 | classic/p5.min.js | p5.js | 1.11.13 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
 | classic/matter.min.js | Matter.js | 0.20.0 | MIT, Copyright Liam Brummitt and contributors |

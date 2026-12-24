@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Second Roll Call</title></head>
+<body>
+<h1>Second Roll Call</h1><p id="say">Calling</p>
+<script type="module">
+// Every small library AI projects lean on, each asked for by name: does it come, and does it start?
+const calls = {
+  '@pixi/react': () => import('@pixi/react'),
+  'pixi-viewport': () => import('pixi-viewport'),
+  '@pixi/ui': () => import('@pixi/ui'),
+  'boardgame.io/client': () => import('boardgame.io/client'),
+  'boardgame.io/react': () => import('boardgame.io/react'),
+  'boardgame.io/core': () => import('boardgame.io/core'),
+  'boardgame.io/ai': () => import('boardgame.io/ai'),
+  'boardgame.io/multiplayer': () => import('boardgame.io/multiplayer'),
+  'honeycomb-grid': () => import('honeycomb-grid'),
+  'detect-collisions': () => import('detect-collisions'),
+  'flatbush': () => import('flatbush'),
+  'heap-js': () => import('heap-js'),
+  'tinyqueue': () => import('tinyqueue'),
+  'priorityqueuejs': () => import('priorityqueuejs'),
+  'poisson-disk-sampling': () => import('poisson-disk-sampling'),
+  '@timohausmann/quadtree-js': () => import('@timohausmann/quadtree-js'),
+  'break_infinity.js': () => import('break_infinity.js'),
+  'break_eternity.js': () => import('break_eternity.js'),
+  'three.quarks': () => import('three.quarks'),
+  'three-csg-ts': () => import('three-csg-ts'),
+  'three-nebula': () => import('three-nebula'),
+  'usehooks-ts': () => import('usehooks-ts'),
+  'ahooks': () => import('ahooks'),
+  'react-window': () => import('react-window'),
+  'react-typed': () => import('react-typed'),
+  'typewriter-effect': () => import('typewriter-effect'),
+  'lenis': () => import('lenis'),
+  'lenis/react': () => import('lenis/react'),
+  'an-array-of-english-words': () => import('an-array-of-english-words'),
+  'unique-names-generator': () => import('unique-names-generator'),
+  'react-countdown': () => import('react-countdown'),
+  'react-intl': () => import('react-intl'),
+  'use-local-storage-state': () => import('use-local-storage-state'),
+  'redux-persist': () => import('redux-persist'),
+  'redux-persist/integration/react': () => import('redux-persist/integration/react'),
+  'redux-persist/lib/storage': () => import('redux-persist/lib/storage'),
+  'kbar': () => import('kbar'),
+  'prismjs': () => import('prismjs'),
+  'perfect-freehand': () => import('perfect-freehand'),
+  'signature_pad': () => import('signature_pad'),
+  'react-sketch-canvas': () => import('react-sketch-canvas'),
+  'react-canvas-draw': () => import('react-canvas-draw'),
+  'dagre': () => import('dagre'),
+  'fflate': () => import('fflate'),
+  'nanoevents': () => import('nanoevents'),
+  'invariant': () => import('invariant'),
+  'tiny-invariant': () => import('tiny-invariant'),
+  'fast-deep-equal': () => import('fast-deep-equal'),
+  'remeda': () => import('remeda'),
+  'ml-matrix': () => import('ml-matrix'),
+  '@stitches/react': () => import('@stitches/react'),
+  'comlink': () => import('comlink'),
+  'vanilla-tilt': () => import('vanilla-tilt'),
+  'split-type': () => import('split-type'),
+  'js-chess-engine': () => import('js-chess-engine'),
+  'pokersolver': () => import('pokersolver'),
+  'sat': () => import('sat'),
+  '@datastructures-js/priority-queue': () => import('@datastructures-js/priority-queue'),
+  '@datastructures-js/queue': () => import('@datastructures-js/queue'),
+  '@datastructures-js/heap': () => import('@datastructures-js/heap'),
+  '@datastructures-js/graph': () => import('@datastructures-js/graph'),
+  'fast-simplex-noise': () => import('fast-simplex-noise'),
+  'js-quadtree': () => import('js-quadtree'),
+  'react-timer-hook': () => import('react-timer-hook'),
+  'react-katex': () => import('react-katex'),
+  'prop-types': () => import('prop-types'),
+  '@mantine/core': () => import('@mantine/core'),
+  '@mantine/hooks': () => import('@mantine/hooks'),
+  '@mantine/notifications': () => import('@mantine/notifications'),
+  'antd': () => import('antd'),
+  '@chakra-ui/react': () => import('@chakra-ui/react'),
+  '@xyflow/react': () => import('@xyflow/react'),
+  'reactflow': () => import('reactflow'),
+  '@faker-js/faker': () => import('@faker-js/faker'),
+  'highlight.js': () => import('highlight.js'),
+  'react-p5': () => import('react-p5'),
+  '@p5-wrapper/react': () => import('@p5-wrapper/react'),
+  '@chakra-ui/react@2': () => import('@chakra-ui/react@2'),
+  'aos': () => import('aos'),
+  'feather-icons': () => import('feather-icons'),
+  'boardgame.io': () => import('boardgame.io'),
+  'phaser3-rex-plugins/virtualjoystick': () => import('phaser3-rex-plugins/virtualjoystick'),
+  'phaser3-rex-plugins/ui': () => import('phaser3-rex-plugins/ui'),
+  'phaser3-rex-plugins/bbcodetext': () => import('phaser3-rex-plugins/bbcodetext')
+};
+const missing = [];
+for (const [name, call] of Object.entries(calls)) {
+  try { if (!Object.keys(await call()).length) missing.push(name + ' is empty'); } catch (e) { missing.push(name + ': ' + (e && e.message || e)); }
+}
+document.getElementById('say').textContent = Object.keys(calls).length - missing.length + ' of ' + Object.keys(calls).length + ' are here';
+document.body.dataset.done = JSON.stringify({ all: Object.keys(calls).length, missing });
+</script>
+</body>
+</html>

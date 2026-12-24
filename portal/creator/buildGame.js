@@ -98,16 +98,17 @@ class Project {
 
   /**
    * `phaser` or `phaser@4`: some libraries come in two majors that do not get along. The address says
-   * which one, or the project's package.json, or for anime.js how the game imports it.
+   * which one, or the project's package.json, or for anime.js and Chakra how the game writes it.
    */
   major(name, ref, from) {
-    if (!/^(?:phaser|p5|animejs)$/.test(name)) return name;
-    let asked = /@\^?~?v?(\d+)/.exec(ref.replace(/^npm:/, ''))?.[1] || '';
+    if (!/^(?:phaser|p5|animejs|@chakra-ui\/react)$/.test(name)) return name;
+    let asked = /.@\^?~?v?(\d+)/.exec(ref.replace(/^npm:/, ''))?.[1] || '';
     for (const f of asked ? [] : this.files.values()) {
       if (!/(?:^|\/)package\.json$/.test(f.name)) continue;
       try { const all = JSON.parse(f.text); asked ||= /^\D*(\d+)/.exec({ ...all.devDependencies, ...all.dependencies }[name] || '')?.[1] || ''; } catch (_) { /* a broken one says nothing */ }
     }
     if (!asked && name === 'animejs' && /import\s*\{[^}]*\}\s*from\s*['"]animejs['"]/.test(this.files.get(from)?.text || '')) asked = '4';
+    if (!asked && name === '@chakra-ui/react' && [...this.files.values()].some((f) => /<ChakraProvider(?:>|\s+theme=)|\b(?:extendTheme|useToast|colorScheme|ModalOverlay)\b/.test(f.text || ''))) asked = '2';
     if (name === 'animejs' && Number(asked) > 4) asked = '4';
     return GAME_MODULES[`${name}@${asked}`] ? `${name}@${asked}` : name;
   }
@@ -249,7 +250,7 @@ function library(asked) {
 }
 
 /** Icon sets other than Lucide: their drawings are swapped for the nearest Lucide one, see iconFor(). */
-const ICON_SETS = '(?:react-icons|@heroicons\\/react|@tabler\\/icons-react|@phosphor-icons\\/react|phosphor-react|react-feather|@radix-ui\\/react-icons|@mui\\/icons-material)(?:\\/[\\w/]+)?';
+const ICON_SETS = '(?:react-icons|@heroicons\\/react|@tabler\\/icons-react|@phosphor-icons\\/react|phosphor-react|react-feather|@radix-ui\\/react-icons|@mui\\/icons-material|@ant-design\\/icons|@chakra-ui\\/icons)(?:\\/[\\w/]+)?';
 const ICON_SET = new RegExp(`^${ICON_SETS}$`);
 
 const SAME_ICON = {
@@ -335,6 +336,13 @@ async function bundle(project, entry, { mount = false } = {}) {
       return name;
     }
     if (/^@mui\/(?:material\/styles|system)$/.test(name)) return need('@mui/material', '');
+    // Rex's plugins for Phaser: `plugins/virtualjoystick-plugin.js` is the plugin, `plugins/virtualjoystick.js` the thing itself
+    const rex = /^phaser3-rex-plugins\/(?:plugins|templates\/ui)\/([\w-]+?)(-plugin)?(?:\.js)?$/.exec(name);
+    if (rex && GAME_MODULES[`phaser3-rex-plugins/${rex[1].replace(/-/g, '')}`]) {
+      const plugin = await need(`phaser3-rex-plugins/${rex[1].replace(/-/g, '')}`, '');
+      done.set(name, `const P=require("${plugin}").default;module.exports={__esModule:true,default:${rex[2] ? 'P' : 'class{constructor(scene,...rest){return new P(scene.plugins).add(scene,...rest)}}'}};`);
+      return name;
+    }
     if (/^swiper\/(?:css|scss)(?:\/|$)/.test(name)) { project.sheet('https://unpkg.com/swiper/swiper-bundle.css'); return ''; }
     if (/^figma:asset\//.test(ref)) {
       const drawn = [...project.files.values()].find((f) => f.name.endsWith(`/${ref.slice(12)}`) && f.dataUrl);

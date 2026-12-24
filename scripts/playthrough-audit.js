@@ -761,6 +761,38 @@ async function run() {
       return `Phaser ${version}, ${gems}, ${call.all} libraries, WebGPU cube: ${cube}`;
     });
 
+    await step('Pixi for React, Ant Design with a poker judge, and a second roll call', async () => {
+      const said = [];
+      if (!no3d) {
+        await bring('bubble-pond.tsx');
+        await inFrame().locator('body[data-first]').waitFor({ timeout: 20000 });
+        await page.waitForTimeout(900);
+        const where = async () => JSON.parse(await inFrame().locator('body').getAttribute('data-first'));
+        const before = await where();
+        const box = await inFrame().locator('canvas').boundingBox();
+        for (let i = 0; i < 4 && !Number(await inFrame().locator('body').getAttribute('data-popped')); i += 1) {
+          const [x, y] = (await where())[1];
+          await page.mouse.click(box.x + (x * box.width) / 360, box.y + (y * box.height) / 480);
+          await page.waitForTimeout(200);
+        }
+        const popped = Number(await inFrame().locator('body').getAttribute('data-popped'));
+        await shot(page, 'made-bubble-pond');
+        expect(popped > 0, 'no bubble could be popped');
+        expect(JSON.stringify(before) !== JSON.stringify(await where()), 'the bubbles stand still');
+        said.push(`${popped} bubble popped`);
+      }
+      await bring('card-room.tsx');
+      await inFrame().locator('#show').click({ timeout: 20000 });
+      await inFrame().getByText(' against ').waitFor({ timeout: 5000 });
+      await page.waitForTimeout(500);
+      await shot(page, 'made-card-room');
+      said.push(await inFrame().getByText(' against ').innerText());
+      await bring('roll-call-two.html');
+      const call = JSON.parse(await inFrame().locator('body[data-done]').getAttribute('data-done', { timeout: 60000 }));
+      expect(!call.missing.length, `not here: ${call.missing.join('; ')}`);
+      return `${said.join(', ')}, ${call.all} libraries`;
+    });
+
     await step('Projects of several pages: Lovable\'s newest kind, Next.js and a phone app made with Expo', async () => {
       const drop = async (name) => {
         const dir = path.join(fixtures, name);

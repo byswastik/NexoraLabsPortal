@@ -3,7 +3,7 @@
  * for the React games that app builders hand out. Run by hand when a version changes:
  *
  *   npm install --ignore-scripts esbuild react@18 three@0.187 @react-three/fiber@8 …   (in <dir>)
- *   node scripts/vendor-bundles.js <dir>
+ *   node scripts/vendor-bundles.js <dir> [file names, without .mjs, to pack only these]
  *
  * React, three.js and Rapier stay outside: a game must have only one of each, see shared/game-modules.js.
  */
@@ -15,10 +15,11 @@ import { SHIMS } from '../portal/creator/buildShims.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const from = path.resolve(process.argv[2] || '.');
+const only = process.argv.slice(3);
 const esbuild = createRequire(path.join(from, 'package.json'))('esbuild');
 
 const fileFor = (name) => name.replace(/^@/, '').replace(/\//g, '-');
-const OUTSIDE = ['chart.js', '@tsparticles/engine', '@emotion/react', 'swiper', 'i18next', 'pixi.js', '@react-three/drei', '@react-three/rapier', 'leva', 'preact', 'preact/hooks', 'mobx', 'immer', 'miniplex', 'cannon-es', 'three-mesh-bvh', 'vue', '@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
+const OUTSIDE = ['katex', '@mantine/core', '@mantine/hooks', 'framer-motion', 'p5', 'chart.js', '@tsparticles/engine', '@emotion/react', 'swiper', 'i18next', 'pixi.js', '@react-three/drei', '@react-three/rapier', 'leva', 'preact', 'preact/hooks', 'mobx', 'immer', 'miniplex', 'cannon-es', 'three-mesh-bvh', 'vue', '@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
 
 // Drei fetches skies, clouds and fonts from other sites, which a game here may not. These do without:
 // the sky of an Environment is painted, and Text is drawn on a small canvas.
@@ -179,13 +180,51 @@ for (const one of `zod+ date-fns react-hook-form immer @emotion/react @emotion/s
   its-fine @react-three/csg swiper swiper/react swiper/modules keen-slider= keen-slider/react i18next+ react-i18next js-cookie= dompurify= papaparse= crypto-js= md5= events+ buffer tiny-emitter= ts-pattern tslib
   random-seed= prando= randomcolor= polished color= fraction.js= mathjs katex= short-uuid recoil yup luxon wavesurfer.js= ngraph.path= ngraph.graph= behaviortree= sudoku-gen random-words notistack @mui/material
   popmotion oimo pizzicato= velocity-animate= @mojs/core= ky+ path-browserify= tailwind-variants react-bootstrap react-tsparticles+ tsparticles-slim @tsparticles/react+ @tsparticles/slim @tsparticles/engine html-to-image
-  dom-to-image= @tonejs/midi noisejs perlin-noise= maath`.split(/\s+/)) {
+  dom-to-image= @tonejs/midi noisejs perlin-noise= maath
+  pixi-viewport @pixi/ui boardgame.io/client boardgame.io/react boardgame.io/core boardgame.io/ai boardgame.io/multiplayer honeycomb-grid detect-collisions flatbush= heap-js+ tinyqueue= priorityqueuejs=
+  poisson-disk-sampling= @timohausmann/quadtree-js= break_infinity.js= break_eternity.js= three.quarks three-csg-ts three-nebula+ usehooks-ts ahooks react-window react-typed typewriter-effect= lenis= lenis/react+
+  an-array-of-english-words= unique-names-generator react-countdown+ react-intl use-local-storage-state= redux-persist redux-persist/integration/react redux-persist/lib/storage= kbar+ prismjs= perfect-freehand+
+  signature_pad= react-sketch-canvas react-canvas-draw= dagre= fflate nanoevents invariant= tiny-invariant= fast-deep-equal= remeda ml-matrix+ @stitches/react comlink @mantine/hooks antd vanilla-tilt= split-type=`.split(/\s+/)) {
   const name = one.replace(/[+=]$/, '');
   BUNDLES[fileFor(name)] = `${one.endsWith('=') ? '' : `export * from '${name}';`}${/[+=]$/.test(one) ? `export { default } from '${name}';` : ''}`;
   JOBS[fileFor(name)] = [name];
 }
 // Names that other packages go by here, which a second module hands on together with a default
 for (const name of ['@hello-pangea/dnd', '@react-spring/web', '@react-three/fiber']) BUNDLES[fileFor(name)] = `export * from '${name}'; export default {};`;
+// Older packages do not say which names they hold, so these are written out
+for (const [name, names] of Object.entries({
+  'js-chess-engine': 'Game moves status getFen move aiMove', pokersolver: 'Hand Game Card', sat: 'Vector V Circle Polygon Box Response isSeparatingAxis pointInCircle pointInPolygon testCircleCircle testPolygonCircle testCirclePolygon testPolygonPolygon',
+  '@datastructures-js/priority-queue': 'MinPriorityQueue MaxPriorityQueue PriorityQueue', '@datastructures-js/queue': 'Queue', '@datastructures-js/heap': 'Heap MinHeap MaxHeap', '@datastructures-js/graph': 'Graph DirectedGraph',
+  'fast-simplex-noise': 'makeNoise2D makeNoise3D makeNoise4D', 'js-quadtree': 'Box Circle Point QuadTree', 'react-timer-hook': 'useStopwatch useTime useTimer', 'react-katex': 'BlockMath InlineMath',
+  'prop-types': 'array bigint bool func number object string symbol any arrayOf element elementType instanceOf node objectOf oneOf oneOfType shape exact checkPropTypes resetWarningCache PropTypes'
+})) BUNDLES[fileFor(name)] = `import * as all from '${name}'; const whole = all.default || all; export default whole; ${names.split(' ').map((n) => `export const ${n} = whole.${n};`).join(' ')}`;
+// Parts with a look of their own bring it along
+const dressed = (name, css, more = '') => `export * from '${name}'; ${more} import css from '${css}'; const s = document.createElement('style'); s.textContent = css; document.head.prepend(s);`;
+Object.assign(BUNDLES, {
+  'mantine-core': dressed('@mantine/core', '@mantine/core/styles.css'),
+  'mantine-notifications': dressed('@mantine/notifications', '@mantine/notifications/styles.css'),
+  'xyflow-react': dressed('@xyflow/react', '@xyflow/react/dist/style.css'),
+  reactflow: dressed('reactflow', 'reactflow/dist/style.css', `export { default } from 'reactflow';`),
+  'chakra-ui-react': `export * from '@chakra-ui/react';`,
+  // The one before is another library altogether, and most AI tools still write it
+  'chakra-ui-react-2': `export * from 'chakra2';`,
+  'pixi-react': fs.readFileSync(path.join(root, 'scripts/vendor-src/pixi-react.jsx'), 'utf8'),
+  'faker-js-faker': `export { faker, faker as default } from '@faker-js/faker/locale/en';`,
+  'highlight.js': `export { default } from 'highlight.js/lib/common';`,
+  // Formulas in the browser's own letters: KaTeX's sheet and its sixty font files stay away
+  katex: `import all from 'katex'; const own = (o) => ({ output: 'mathml', ...o }); const katex = { ...all, render: (t, el, o) => all.render(t, el, own(o)), renderToString: (t, o) => all.renderToString(t, own(o)) };
+    export const { render, renderToString, ParseError, version } = katex; export default katex;`,
+  // react-p5 as its games use it, around the p5.js a game has anyway
+  'react-p5': `import p5 from 'p5'; import { createElement, useEffect, useRef } from 'react';
+    export default function Sketch({ setup, draw, preload, className = '', style = {}, ...rest }) {
+      const box = useRef(null), now = useRef({}); now.current = { setup, draw, preload, ...rest };
+      useEffect(() => { const one = new p5((p) => { if (preload) p.preload = () => now.current.preload(p); p.setup = () => now.current.setup?.(p, box.current); p.draw = () => now.current.draw?.(p);
+        for (const name of Object.keys(rest)) if (typeof rest[name] === 'function') p[name] = (...a) => now.current[name](p, ...a); }, box.current); return () => one.remove(); }, []);
+      return createElement('div', { ref: box, className: 'react-p5 ' + className, style }); }`,
+  'p5-wrapper-react': `export * from '@p5-wrapper/react'; export { P5Canvas as ReactP5Wrapper } from '@p5-wrapper/react';`
+});
+for (const part of ['client', 'react', 'core', 'ai', 'multiplayer']) JOBS[`boardgame.io-${part}`] = ['immer']; // an older one than ours
+Object.assign(JOBS, { katex: ['katex'], 'mantine-core': ['@mantine/core'], 'mantine-hooks': ['@mantine/hooks'] });
 Object.assign(BUNDLES, {
   'react-native-web': `export * from 'react-native-web';`,
   'chart.js': `export * from 'chart.js'; import { Chart, registerables } from 'chart.js'; Chart.register(...registerables); export default Chart;`,
@@ -225,16 +264,21 @@ const outside = (own) => ({
       if (!all.includes(name)) return undefined;
       return a.kind === 'require-call' ? { path: name, namespace: 'required' } : { path: name, external: true };
     });
+    // Pixi for React is made for React 19's inner engine. The one of React 18 asks a few things in the older way
+    build.onLoad({ filter: /@pixi[\\/]react[\\/]lib[\\/]helpers[\\/]createReconciler\.mjs$/ }, () => ({ resolveDir: path.join(from, 'node_modules/react-konva'), contents: `import Reconciler from 'react-reconciler';
+      export const createReconciler = (c) => Object.assign(Reconciler({ ...c, prepareUpdate: () => [], commitUpdate: (it, payload, type, before, after) => c.commitUpdate(it, type, before, after),
+        getCurrentEventPriority: c.resolveUpdatePriority }), { injectIntoDevTools() {} });` }));
+    build.onResolve({ filter: /^react-reconciler\/constants/ }, () => ({ path: path.join(from, 'node_modules/react-konva/node_modules/react-reconciler/constants.js') }));
     // three.js keeps its classes in one file and a few inner helpers beside them, which "three" does not hand out
     build.onResolve({ filter: /three\.core\.js$/ }, (a) => (a.namespace === 'core' ? undefined : { path: 'core', namespace: 'core' }));
     build.onLoad({ filter: /.*/, namespace: 'core' }, () => ({ resolveDir: from, contents: `export * from 'three'; export { generateUUID, floorPowerOfTwo, yieldToMain, RAD2DEG, ReversedDepthFuncs, getByteLength, isTypedArray } from ${JSON.stringify(path.join(from, 'node_modules/three/build/three.core.js'))};` }));
     if (!own.includes('three/tsl')) build.onResolve({ filter: /three\.tsl\.js$/ }, () => ({ path: 'three/tsl', external: true }));
     // Older packages say require('react'), which a module cannot
-    build.onLoad({ filter: /.*/, namespace: 'required' }, (a) => ({ contents: `export * from ${JSON.stringify(a.path)};${/^react(?:-dom)?$/.test(a.path) ? `export { default } from ${JSON.stringify(a.path)};` : ''}`, resolveDir: from, pluginData: 'real' }));
+    build.onLoad({ filter: /.*/, namespace: 'required' }, (a) => ({ contents: `export * from ${JSON.stringify(a.path)};${/^(?:react(?:-dom)?|katex)$/.test(a.path) ? `export { default } from ${JSON.stringify(a.path)};` : ''}`, resolveDir: from, pluginData: 'real' }));
   }
 });
 
-await Promise.all(Object.entries(BUNDLES).map(async ([name, contents]) => {
+await Promise.all(Object.entries(BUNDLES).filter(([name]) => !only.length || only.includes(name)).map(async ([name, contents]) => {
   const built = await esbuild.build({
     stdin: { contents, resolveDir: from, loader: 'jsx' }, bundle: true, format: 'esm', minify: true, target: 'es2020', jsx: 'automatic', legalComments: 'none', loader: { '.css': 'text' },
     define: { 'process.env.NODE_ENV': '"production"', __VUE_PROD_DEVTOOLS__: 'false' }, conditions: ['browser', 'production', 'module', 'import'], plugins: [outside(JOBS[name] || [])], logLevel: 'warning', metafile: true,
@@ -243,6 +287,8 @@ await Promise.all(Object.entries(BUNDLES).map(async ([name, contents]) => {
   const out = Object.values(built.metafile.outputs)[0];
   console.log(name, Math.round(out.bytes / 1024), 'KB, needs', [...new Set(out.imports.map((i) => i.path))].join(' ') || 'nothing');
 }));
+
+if (only.length) process.exit();
 
 // The compilers for .vue and .svelte files, for makers only, see portal/creator/buildComponents.js
 await Promise.all([['vue', `export { parse, compileScript, compileTemplate, compileStyle } from '@vue/compiler-sfc/dist/compiler-sfc.esm-browser.js';`], ['svelte', `export { compile, compileModule } from 'svelte/compiler';`]].map(([kind, contents]) => esbuild.build({

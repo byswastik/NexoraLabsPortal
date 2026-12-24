@@ -21,9 +21,20 @@ const PACKED = `zod date-fns react-hook-form immer jotai valtio @emotion/react @
   its-fine @react-three/csg swiper swiper/react swiper/modules keen-slider keen-slider/react i18next react-i18next js-cookie dompurify papaparse crypto-js md5 events buffer tiny-emitter ts-pattern tslib
   random-seed prando randomcolor polished color fraction.js mathjs katex short-uuid recoil yup luxon wavesurfer.js ngraph.path ngraph.graph behaviortree sudoku-gen random-words notistack @mui/material
   popmotion oimo pizzicato velocity-animate @mojs/core ky path-browserify tailwind-variants react-bootstrap react-tsparticles tsparticles-slim @tsparticles/react @tsparticles/slim @tsparticles/engine html-to-image
-  dom-to-image @tonejs/midi noisejs perlin-noise maath`.split(/\s+/);
+  dom-to-image @tonejs/midi noisejs perlin-noise maath
+  @pixi/react pixi-viewport @pixi/ui boardgame.io/client boardgame.io/react boardgame.io/core boardgame.io/ai boardgame.io/multiplayer honeycomb-grid detect-collisions flatbush heap-js tinyqueue priorityqueuejs
+  poisson-disk-sampling @timohausmann/quadtree-js break_infinity.js break_eternity.js three.quarks three-csg-ts three-nebula usehooks-ts ahooks react-window react-typed typewriter-effect lenis lenis/react
+  an-array-of-english-words unique-names-generator react-countdown react-intl use-local-storage-state redux-persist redux-persist/integration/react redux-persist/lib/storage kbar prismjs perfect-freehand
+  signature_pad react-sketch-canvas react-canvas-draw dagre fflate nanoevents invariant tiny-invariant fast-deep-equal remeda ml-matrix @stitches/react comlink vanilla-tilt split-type
+  js-chess-engine pokersolver sat @datastructures-js/priority-queue @datastructures-js/queue @datastructures-js/heap @datastructures-js/graph fast-simplex-noise js-quadtree react-timer-hook react-katex prop-types
+  @mantine/core @mantine/hooks @mantine/notifications antd @chakra-ui/react @xyflow/react reactflow @faker-js/faker highlight.js react-p5 @p5-wrapper/react`.split(/\s+/);
+
+// Phaser's best known plugins, by the letters their file has after "rex"
+const REX = `virtualjoystick ui bbcodetext roundrectangle outlinepipeline glowfilterpipeline gestures webfontloader slider button texttyping inputtext dropshadowpipeline shockwavepipeline dissolvepipeline moveto
+  flash shakeposition scaleouter tagtext ninepatch pinch board circularprogress soundfade fade perlin lifetime bullet eightdirection toonifypipeline crtpipeline pixelationpipeline swirlpipeline horrifipipeline kawaseblurpipeline`.split(/\s+/);
 
 export const GAME_MODULES = {
+  ...Object.fromEntries(REX.map((part) => [`phaser3-rex-plugins/${part}`, { name: 'Rex plugins', umd: `/vendor/classic/rex/rex${part}plugin.min.js`, needs: ['phaser'], gives: `rex${part}plugin` }])),
   ...Object.fromEntries(PACKED.map((name) => [name, { name, esm: `/vendor/esm/${name.replace(/^@/, '').replace(/\//g, '-')}.mjs` }])),
   'svelte/all': { name: 'Svelte', esm: '/vendor/esm/svelte.mjs' },
   'jotai/utils': { name: 'jotai', same: 'jotai', needs: ['jotai'] },
@@ -124,6 +135,15 @@ export const GAME_MODULES = {
   'mo-js': { name: 'mo.js', same: '@mojs/core', needs: ['@mojs/core'] },
   'react-three-fiber': { name: 'React Three Fiber', same: '@react-three/fiber', needs: ['@react-three/fiber'] },
   'chart.js/auto': { name: 'Chart.js', same: 'chart.js', needs: ['chart.js'] },
+  // Chakra 2 and 3 share a name and little else, see major() in portal/creator/buildGame.js
+  '@chakra-ui/react@2': { name: 'Chakra UI 2', esm: '/vendor/esm/chakra-ui-react-2.mjs' },
+  '@studio-freight/lenis': { name: 'Lenis', same: 'lenis', needs: ['lenis'] },
+  '@studio-freight/react-lenis': { name: 'Lenis', same: 'lenis/react', needs: ['lenis/react'] },
+  '@faker-js/faker/locale/en': { name: 'Faker', same: '@faker-js/faker', needs: ['@faker-js/faker'] },
+  'highlight.js/lib/common': { name: 'highlight.js', same: 'highlight.js', needs: ['highlight.js'] },
+  'boardgame.io': { name: 'boardgame.io', same: 'boardgame.io/core', needs: ['boardgame.io/core'] },
+  aos: { name: 'AOS', umd: '/vendor/classic/aos.min.js' },
+  'feather-icons': { name: 'Feather', umd: '/vendor/classic/feather.min.js' },
   konva: { name: 'Konva', umd: '/vendor/classic/konva.min.js' },
   pathfinding: { name: 'PathFinding.js', umd: '/vendor/classic/pathfinding.min.js' },
   easystarjs: { name: 'EasyStar.js', umd: '/vendor/classic/easystar.min.js', gives: 'EasyStar' },

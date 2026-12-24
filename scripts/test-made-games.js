@@ -750,8 +750,18 @@ await check('a project with a server half: its page in client/, lists shared wit
 await check('every library the table names is there', () => {
   for (const [name, m] of Object.entries(GAME_MODULES)) {
     if (m.same) assert.ok(GAME_MODULES[m.same], `${name} is ${m.same}`);
-    else assert.ok(fs.statSync(path.join(root, 'public', m.esm || m.umd)).size > 200, name);
+    else assert.match(fs.readFileSync(path.join(root, 'public', m.esm || m.umd), 'utf8'), /export|function|=>/, name); // tiny-invariant is 150 characters and whole
   }
+});
+
+await check('Chakra comes in the version the game is written for, and Rex\'s plugins for Phaser by their npm names', async () => {
+  const made = async (text) => (await prepareGame({ files: [{ name: 'index.html', text: '<!doctype html><html><head><title>T</title></head><body><div id="root"></div><script type="module" src="/main.jsx"></script></body></html>' }, { name: 'main.jsx', text }] })).html;
+  assert.ok((await made("import { ChakraProvider, useToast } from '@chakra-ui/react';\nconsole.log(ChakraProvider, useToast);")).includes('from "@chakra-ui/react@2"'));
+  assert.ok((await made("import { ChakraProvider, defaultSystem } from '@chakra-ui/react';\nconsole.log(ChakraProvider, defaultSystem);")).includes('from "@chakra-ui/react"'));
+  assert.ok((await made("import { PlayCircleOutlined } from '@ant-design/icons';\nconsole.log(PlayCircleOutlined);")).includes('PlayCircleOutlined'));
+  const stick = await made("import Phaser from 'phaser';\nimport Stick from 'phaser3-rex-plugins/plugins/virtualjoystick-plugin.js';\nimport Joy from 'phaser3-rex-plugins/plugins/virtualjoystick.js';\nconsole.log(Phaser, Stick, Joy);");
+  assert.ok(stick.includes('from "phaser3-rex-plugins/virtualjoystick"'));
+  assert.ok(stick.includes('new P(scene.plugins).add(scene,...rest)'));
 });
 
 await check('the letters of a three.js sign are written into the game', async () => {
