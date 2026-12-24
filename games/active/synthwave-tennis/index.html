@@ -895,7 +895,20 @@ const camera = {
   targetY: 0
 };
 const SIN_PITCH = Math.sin(camera.pitch);
-const bgCache = { key: '', sky: null, apron: null, court: null };
+const bgCache = { key: '', apron: null, court: null };
+// Every court has its hour, and the tour runs from a warm evening to a night of fireworks.
+// stand = [back, sides, facade, seats, seats], glow = how much the floodlights show
+const SKIES = {
+  dusk:   { sky: ['#060a22', '#151a4a', '#4a2566', '#b8456a', '#f08a5d'], stars: 1, glow: 1, vig: 0.55, stand: ['#121837', '#0f1532', '#0a0f28', '#2b3f8f', '#24387f'] },
+  sunset: { sky: ['#27477f', '#6a6ea6', '#d58a72', '#ffb45e', '#ffe6a8'], stars: 0, glow: 0.45, vig: 0.4, sun: true, cloud: '255, 214, 170', stand: ['#33264a', '#2b2042', '#221835', '#8a4a5c', '#7a3f56'] },
+  day:    { sky: ['#1c5fb4', '#3f8bd6', '#7fbbec', '#bfe0f6', '#eef6f2'], stars: 0, glow: 0, vig: 0.26, cloud: '255, 255, 255', stand: ['#33508a', '#2c4779', '#243b66', '#4a78c8', '#3f6ab8'] },
+  night:  { sky: ['#02040f', '#050a24', '#0a1440', '#15265f', '#2a417f'], stars: 1.5, glow: 1.15, vig: 0.6, moon: true, stand: ['#0f1633', '#0c122c', '#080d22', '#27408c', '#20357a'] },
+  storm:  { sky: ['#15111f', '#2a2138', '#4a3450', '#8f4c56', '#e08a5a'], stars: 0.15, glow: 1, vig: 0.58, cloud: '150, 104, 122', stand: ['#1b1630', '#161228', '#100c1e', '#5a3560', '#4c2c54'] },
+  gala:   { sky: ['#050720', '#0f1450', '#33206e', '#6d2f88', '#c0569a'], stars: 1, glow: 1, vig: 0.5, gala: true, stand: ['#1a1444', '#15103a', '#0e0a2a', '#5038a8', '#432e94'] }
+};
+const TOUR_SKIES = ['dusk', 'sunset', 'day', 'night', 'storm', 'gala'];
+let skyNow = SKIES.dusk;
+let skyArt = null;
 
 function project(x, y, z) {
   const relZ = z - camera.z;
@@ -2063,6 +2076,7 @@ function setSurface(surf) {
     const btn = document.getElementById(`btn-surface-${s}`);
     if (btn) btn.classList.toggle('active', surf === s);
   });
+  pickSky();
   bgCache.key = '';
   marks.length = 0;
 }
@@ -2559,18 +2573,80 @@ function fillQuad3D(a, b, c, d) {
   return true;
 }
 
+function pickSky() {
+  const id = gameMode === 'tour' ? TOUR_SKIES[Math.max(0, Math.min(TOUR_SKIES.length - 1, tourStep))] : { clay: 'sunset', grass: 'day' }[courtSurface] || 'dusk';
+  skyNow = SKIES[id] || SKIES.dusk;
+  bgCache.key = '';
+}
+// Sun, moon and clouds are painted once per size
+function paintSky(hy) {
+  if (!skyArt) skyArt = document.createElement('canvas');
+  const k = Math.min(1.5, Math.max(1, (canvas.width || width) / Math.max(1, width)));
+  const w = width + 60, h = hy + 34;
+  skyArt.width = Math.max(1, Math.round(w * k)); skyArt.height = Math.max(1, Math.round(h * k));
+  const g = skyArt.getContext('2d');
+  if (!g) return;
+  g.setTransform(k, 0, 0, k, 0, 0);
+  const sky = g.createLinearGradient(0, 30, 0, h);
+  [0, 0.4, 0.72, 0.9, 1].forEach((at, i) => sky.addColorStop(at, skyNow.sky[i]));
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  let seed = 4242;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const R = Math.max(16, Math.min(54, h * 0.11));
+  const orb = (x, y, body, halo) => {
+    const a = g.createRadialGradient(x, y, R * 0.6, x, y, R * 6);
+    a.addColorStop(0, `rgba(${halo}, 0.6)`); a.addColorStop(0.3, `rgba(${halo}, 0.18)`); a.addColorStop(1, `rgba(${halo}, 0)`);
+    g.fillStyle = a; g.fillRect(x - R * 6, y - R * 6, R * 12, R * 12);
+    g.fillStyle = body; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
+  };
+  if (skyNow.sun) orb(w * 0.24, h * 0.42, '#fff6d8', '255, 222, 150');
+  if (skyNow.moon) {
+    orb(w * 0.77, h * 0.26, '#f2f4ff', '170, 190, 255');
+    g.fillStyle = 'rgba(150, 160, 205, 0.4)';
+    for (const [x, y, q] of [[-0.3, -0.25, 0.22], [0.32, 0.1, 0.17], [-0.05, 0.45, 0.14]]) { g.beginPath(); g.arc(w * 0.77 + R * x, h * 0.26 + R * y, R * q, 0, Math.PI * 2); g.fill(); }
+  }
+  if (skyNow.cloud) {
+    const heavy = skyNow === SKIES.storm;
+    for (let i = 0; i < (heavy ? 13 : 7); i++) {
+      const cx = rnd() * w, cy = h * (heavy ? 0.04 + rnd() * 0.5 : 0.14 + rnd() * 0.5), len = Math.min(w * 0.4, 90 + rnd() * 190) * (heavy ? 1.5 : 1);
+      for (let k2 = 0; k2 < 9; k2++) {
+        const q = k2 / 8, x = cx + (q - 0.5) * len, rr = (0.35 + Math.sin(q * Math.PI) * 0.75) * len * 0.17 * (0.7 + rnd() * 0.6), y = cy - Math.sin(q * Math.PI) * rr * 0.4;
+        const c = g.createRadialGradient(x, y - rr * 0.2, 0, x, y, rr);
+        c.addColorStop(0, `rgba(${skyNow.cloud}, ${heavy ? 0.5 : 0.5})`); c.addColorStop(0.6, `rgba(${skyNow.cloud}, ${heavy ? 0.32 : 0.26})`); c.addColorStop(1, `rgba(${skyNow.cloud}, 0)`);
+        g.fillStyle = c; g.save(); g.translate(0, y * 0.45); g.scale(1, 0.55); g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill(); g.restore();
+      }
+    }
+  }
+}
+// The final: fireworks behind the stands, one after the other
+function drawFireworks(hy) {
+  const colours = ['255, 210, 120', '255, 120, 170', '130, 220, 255', '190, 160, 255'];
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 3; i++) {
+    const at = gameClock / 3.4 + i * 0.37, n = Math.floor(at), q = at - n;
+    if (q > 0.62) continue;
+    const f = (v) => { const s = Math.sin((n * 12.9898 + i * 78.233 + v) * 43758.5453); return s - Math.floor(s); };
+    const x = width * (0.12 + f(1) * 0.76), y = hy * (0.14 + f(2) * 0.34), k = q / 0.62, size = Math.min(150, hy * 0.3) * (0.6 + f(3) * 0.5) * (1 - Math.pow(1 - k, 3));
+    ctx.strokeStyle = `rgba(${colours[(n + i) % 4]}, ${(1 - k) * 0.85})`;
+    ctx.lineWidth = Math.max(1.2, 4 * (1 - k));
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let s = 0; s < 54; s++) {
+      const ring = s % 3, a = (s / 54) * Math.PI * 2, r0 = size * [0.72, 0.44, 0.2][ring], r1 = size * [1, 0.66, 0.36][ring], drop = k * k * size * 0.28;
+      ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0 + drop); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1 + drop);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function ensureBackgroundCache(surf) {
   const key = `${width}x${height}:${courtSurface}:${Math.round(view.fovY)}`;
   if (bgCache.key === key) return;
   bgCache.key = key;
   const hy = view.horizon;
-  const sky = ctx.createLinearGradient(0, 0, 0, hy + 4);
-  sky.addColorStop(0, '#060a22');
-  sky.addColorStop(0.4, '#151a4a');
-  sky.addColorStop(0.72, '#4a2566');
-  sky.addColorStop(0.9, '#b8456a');
-  sky.addColorStop(1, '#f08a5d');
-  bgCache.sky = sky;
+  paintSky(hy);
   const apron = ctx.createLinearGradient(0, hy, 0, height);
   apron.addColorStop(0, surf.apron[2]);
   apron.addColorStop(0.35, surf.apron[0]);
@@ -2585,19 +2661,20 @@ function ensureBackgroundCache(surf) {
   bgCache.court = court;
   const vig = ctx.createRadialGradient(width / 2, height * 0.55, Math.min(width, height) * 0.35, width / 2, height * 0.55, Math.max(width, height) * 0.8);
   vig.addColorStop(0, 'rgba(4, 6, 20, 0)');
-  vig.addColorStop(1, 'rgba(4, 6, 20, 0.55)');
+  vig.addColorStop(1, `rgba(4, 6, 20, ${skyNow.vig})`);
   bgCache.vignette = vig;
 }
 
 function drawSkyAndStars() {
   const hy = view.horizon;
-  ctx.fillStyle = bgCache.sky;
-  ctx.fillRect(-30, -30, width + 60, hy + 34);
+  if (skyArt) ctx.drawImage(skyArt, -30, -30, width + 60, hy + 34);
+  if (skyNow.gala && !REDUCED_MOTION) drawFireworks(hy);
+  if (!skyNow.stars) return;
   ctx.fillStyle = '#ffffff';
   for (let i = 0; i < STARS.length; i++) {
     const s = STARS[i];
     const a = 0.35 + 0.35 * Math.sin(gameClock * 1.3 + s.ph);
-    ctx.globalAlpha = a * (1 - s.fy);
+    ctx.globalAlpha = Math.min(1, a * (1 - s.fy) * skyNow.stars);
     ctx.fillRect(s.fx * width, s.fy * hy * 0.8, s.r, s.r);
   }
   ctx.globalAlpha = 1;
@@ -2638,8 +2715,10 @@ function drawTowers() {
 }
 
 function drawTowerGlow() {
+  if (!skyNow.glow) return;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = Math.min(1, skyNow.glow);
   for (let i = 0; i < TOWERS.length; i++) {
     const t = TOWERS[i];
     const top = project(t.x, TOWER_H - 60, t.z);
@@ -2674,14 +2753,15 @@ function drawStands(surf) {
   const backZ1 = BACK_WALL_Z + STAND_DEPTH + 60;
   const sideX1 = SIDE_WALL_X + STAND_DEPTH + 60;
   // Back stand slab
-  ctx.fillStyle = '#121837';
+  const [backTone, sideTone, topTone, seatA, seatB] = skyNow.stand;
+  ctx.fillStyle = backTone;
   if (fillQuad3D([-BACK_HALF_W, 0, BACK_WALL_Z], [BACK_HALF_W, 0, BACK_WALL_Z], [BACK_HALF_W, topY, backZ1], [-BACK_HALF_W, topY, backZ1])) ctx.fill();
   // Side stand slabs (left then right)
-  ctx.fillStyle = '#0f1532';
+  ctx.fillStyle = sideTone;
   if (fillQuad3D([-SIDE_WALL_X, 0, -150], [-SIDE_WALL_X, 0, BACK_WALL_Z], [-sideX1, topY, backZ1], [-sideX1, topY, -150])) ctx.fill();
   if (fillQuad3D([SIDE_WALL_X, 0, -150], [SIDE_WALL_X, 0, BACK_WALL_Z], [sideX1, topY, backZ1], [sideX1, topY, -150])) ctx.fill();
   // Upper facade band with a strip of rim lights
-  ctx.fillStyle = '#0a0f28';
+  ctx.fillStyle = topTone;
   if (fillQuad3D([-BACK_HALF_W, topY, backZ1], [BACK_HALF_W, topY, backZ1], [BACK_HALF_W, topY + 110, backZ1], [-BACK_HALF_W, topY + 110, backZ1])) ctx.fill();
   if (fillQuad3D([-sideX1, topY, backZ1], [-sideX1, topY, -150], [-sideX1, topY + 110, -150], [-sideX1, topY + 110, backZ1])) ctx.fill();
   if (fillQuad3D([sideX1, topY, backZ1], [sideX1, topY, -150], [sideX1, topY + 110, -150], [sideX1, topY + 110, backZ1])) ctx.fill();
@@ -2692,7 +2772,7 @@ function drawStands(surf) {
     const z = BACK_WALL_Z + 60 + t * STAND_DEPTH;
     const sx = SIDE_WALL_X + 60 + t * STAND_DEPTH;
     const k = rowShade(r);
-    ctx.fillStyle = shadeHex(r % 2 ? '#2b3f8f' : '#24387f', k);
+    ctx.fillStyle = shadeHex(r % 2 ? seatA : seatB, k);
     ctx.beginPath();
     if (fillQuad3D([-BACK_HALF_W, y - 6, z + 16], [BACK_HALF_W, y - 6, z + 16], [BACK_HALF_W, y + 22, z + 22], [-BACK_HALF_W, y + 22, z + 22])) ctx.fill();
     if (fillQuad3D([-sx - 16, y - 6, -150], [-sx - 16, y - 6, BACK_WALL_Z + 40], [-sx - 22, y + 22, BACK_WALL_Z + 40], [-sx - 22, y + 22, -150])) ctx.fill();
@@ -3744,6 +3824,7 @@ function mainLoop(timestamp) {
 
 // ── 9. Nexora SDK Integration & Teardown ───────────────────────────────
 function destroySynthwaveTennis() {
+  if (skyArt) { skyArt.width = 0; skyArt.height = 0; skyArt = null; }
   if (__nexoraDestroyed) return;
   __nexoraDestroyed = true;
   gameState = 'GAMEOVER';
