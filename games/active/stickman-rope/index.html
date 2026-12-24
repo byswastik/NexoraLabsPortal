@@ -24,6 +24,7 @@
     --nx-game-title: #ffc94a;
     --nx-game-title-style: italic;
     --nx-game-title-font: 'Alegreya', Georgia, 'Noto Serif', serif;
+    --nx-game-title-spacing: 0;
     --nx-game-muted: #d9bccb;
     --nx-game-card-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='90' viewBox='0 0 440 90'%3E%3Cpath fill='%23e2683c' fill-opacity='.16' d='M0 90V52h46l8-20h52l10 26h40l12-34h66l10 40h54l9-24h58l10 28h65v22z'/%3E%3Cpath fill='%23000' fill-opacity='.16' d='M0 90V72h80l8-12h70l9 14h104l8-18h60l9 16h92v18z'/%3E%3C/svg%3E") 50% 100% / 440px 90px repeat-x;
     --sun-deep: #c2601f;
@@ -267,6 +268,8 @@
     color: var(--cream);
     text-shadow: 0 2px 0 rgba(42, 20, 38, 0.6), 0 2px 12px rgba(30, 10, 30, 0.8);
   }
+  /* Upright the line lies on the sun */
+  @media (max-aspect-ratio: 1/1) { .tagline { padding: 6px 14px 7px; border-radius: 999px; background: rgba(42, 20, 38, 0.72); } }
   .cta-block { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-bottom: 2vh; }
   .btn-play {
     pointer-events: auto;
