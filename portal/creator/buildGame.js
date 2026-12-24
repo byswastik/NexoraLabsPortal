@@ -339,6 +339,14 @@ async function bundle(project, entry, { mount = false } = {}) {
       done.set(ref, `module.exports=${JSON.stringify(drawn ? drawn.dataUrl : 'data:image/gif;base64,R0lGODlhAQABAAAAACw=')};`);
       return ref;
     }
+    const letters = /^@expo-google-fonts\/([\w-]+)/.exec(name)?.[1];
+    if (letters) {
+      const family = letters.split('-').map((w) => (/^(?:\d\w|\w\d|vt323)$/.test(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1))).join(' ');
+      project.sheet(`https://fonts.googleapis.com/css2?family=${family.replace(/ /g, '+')}:wght@400;700`);
+      const fonts = await shim('expo-font');
+      done.set(name, `module.exports=new Proxy({__esModule:true,...require("${fonts}")},{get:(t,k)=>k in t?t[k]:{google:${JSON.stringify(family)},weight:parseInt((/_(\\d{3})/.exec(String(k))||[])[1])||400},has:()=>true});`);
+      return name;
+    }
     // Every icon set of a phone app under one roof; `@expo/vector-icons/Ionicons` is the same drawing
     if (/^(?:@expo\/vector-icons|react-native-vector-icons)(?:\/|$)/.test(name)) return shim('@expo/vector-icons');
     if (/^react-native-gesture-handler\/|^react-native-get-random-values$|^react-native-url-polyfill\//.test(name)) return '';

@@ -174,6 +174,11 @@ const guard=(name)=>new Proxy({},{get:(t,k)=>k==="then"?undefined:/^[A-Z]/.test(
 /** Colors from one end to the other, by the calls of expo-linear-gradient. */
 const LinearGradient=forwardRef(({colors=[],locations,start,end,style,...p},ref)=>{const at=(v,d)=>!v?d:Array.isArray(v)?{x:v[0],y:v[1]}:v,s=at(start,{x:.5,y:0}),e=at(end,{x:.5,y:1});const turn=Math.atan2(e.y-s.y,e.x-s.x)*180/Math.PI+90;
 return h(RN.View,{...p,ref,style:[style,{backgroundImage:"linear-gradient("+turn+"deg, "+colors.map((c,i)=>c+(locations?" "+locations[i]*100+"%":"")).join(", ")+")"}]});});
+/** Letters: a file of the project, or one of Google's fonts, which the page brings under its own name. */
+const known=new Set();const letters=async(map,file)=>{if(typeof map==="string")map={[map]:file};for(const[name,what]of Object.entries(map||{})){if(known.has(name)||!what)continue;known.add(name);try{
+if(what.google){const all=Array.from(document.querySelectorAll("style"),(s)=>s.textContent).join("").match(/@font-face\{[^}]*\}/g)||[];const own=all.filter((r)=>r.includes('font-family:"'+what.google+'"'));const near=own.map((r)=>[Math.abs((parseInt((/font-weight:(\d+)/.exec(r)||[])[1])||400)-what.weight),r]).sort((a,b)=>a[0]-b[0])[0];const src=near&&/src:url\(([^)]+)\)/.exec(near[1]);if(src){const f=new FontFace(name,"url("+src[1]+")");document.fonts.add(await f.load());}}
+else{const f=new FontFace(name,"url("+from(what)+")");document.fonts.add(await f.load());}}catch(e){}}};
+const useFonts=(map)=>{const[ok,set]=useState(false);useEffect(()=>{let live=true;letters(map).then(()=>live&&set(true));return()=>{live=false;};},[]);return[ok,null];};
 const buzz=(ms)=>async()=>{try{navigator.vibrate&&navigator.vibrate(ms);}catch(e){}};
 const none={top:0,bottom:0,left:0,right:0},frame=()=>({x:0,y:0,width:innerWidth,height:innerHeight});
 const kept=(space)=>({getItem:async(k)=>localStorage.getItem(space+k),setItem:async(k,v)=>localStorage.setItem(space+k,String(v)),removeItem:async(k)=>localStorage.removeItem(space+k)});
@@ -203,7 +208,7 @@ const SETS={
 "react-native-mmkv":{MMKV,createMMKV:(o)=>new MMKV(o)},
 "expo-secure-store":{getItemAsync:K.getItem,setItemAsync:K.setItem,deleteItemAsync:K.removeItem,getItem:(k)=>localStorage.getItem(k),setItem:(k,v)=>localStorage.setItem(k,v),isAvailableAsync:async()=>true},
 "expo-splash-screen":{default:ready,...ready},"expo-keep-awake":{useKeepAwake(){},activateKeepAwakeAsync:later,activateKeepAwake(){},deactivateKeepAwake(){}},
-"expo-font":{useFonts:()=>[true,null],loadAsync:later,isLoaded:()=>true},"expo-asset":{Asset:{fromModule:(m)=>({uri:from(m),localUri:from(m),downloadAsync:later}),loadAsync:later},useAssets:(l)=>[[].concat(l).map((m)=>({uri:from(m),localUri:from(m)})),undefined]},
+"expo-font":{useFonts,loadAsync:letters,isLoaded:(n)=>known.has(n)},"expo-asset":{Asset:{fromModule:(m)=>({uri:from(m),localUri:from(m),downloadAsync:later}),loadAsync:later},useAssets:(l)=>[[].concat(l).map((m)=>({uri:from(m),localUri:from(m)})),undefined]},
 "expo-constants":{default:{expoConfig:{name:"Game",version:"1.0.0",extra:{}},statusBarHeight:0,platform:{web:{}},manifest:{},isDevice:false,executionEnvironment:"standalone"}},
 "expo-blur":{BlurView:forwardRef(({intensity=50,tint,style,experimentalBlurMethod,...p},ref)=>h(RN.View,{...p,ref,style:[{backdropFilter:"blur("+intensity/6+"px)",backgroundColor:/dark/i.test(tint||"")?"rgba(20,20,24,.45)":"rgba(255,255,255,.2)"},style]}))},
 "expo-image":{Image:Object.assign(forwardRef(picture),{prefetch:async()=>true,clearMemoryCache:later,clearDiskCache:later}),ImageBackground:({children,style,...p})=>h(RN.View,{style},h(picture,{...p,style:RN.StyleSheet.absoluteFill}),children)},

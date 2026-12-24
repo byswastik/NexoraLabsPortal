@@ -36,7 +36,7 @@ export default function Home() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 22 },
-  title: { fontSize: 44, fontWeight: '800', color: '#eafff2' },
+  title: { fontSize: 44, fontFamily: 'Fredoka_700Bold', color: '#eafff2' },
   best: { fontSize: 18, color: '#c9f5dc' },
   button: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#ffd84d', paddingVertical: 14, paddingHorizontal: 34, borderRadius: 30 },
   buttonText: { fontSize: 22, fontWeight: '700', color: '#0b3d3a' }
