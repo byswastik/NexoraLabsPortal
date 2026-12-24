@@ -2042,9 +2042,15 @@ function drawTileGlyph(tile, x, y, s, depth, letterFont, ptsFont, isSel) {
   // Letterpress: pale lip under a deep ink letter
   ctx.font = letterFont;
   ctx.fillStyle = tile.frozen && !isSel ? 'rgba(255, 255, 255, 0.85)' : 'rgba(255, 250, 235, 0.75)';
-  ctx.fillText(tile.char, cx, cy + 1.5);
+  // and beside a second app it gets a little smaller too, so that it stands clear of the tag
+  const tight = tile.mult || tile.frozen ? 1 - 0.17 * small : 1;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(tight, tight);
+  ctx.fillText(tile.char, 0, 1.5 + s * 0.05 * (1 - tight) / 0.17);
   ctx.fillStyle = tile.frozen && !isSel ? '#173c55' : '#2a170c';
-  ctx.fillText(tile.char, cx, cy);
+  ctx.fillText(tile.char, 0, s * 0.05 * (1 - tight) / 0.17);
+  ctx.restore();
   ctx.font = ptsFont;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'alphabetic';

@@ -913,16 +913,17 @@ function playSound(type) { if (window.NexoraFeel) NexoraFeel.cue(type);
 
 // --- Game Setup ---
 const livePopups = [];
+let popupTop = 66; // messages float up, and stop short of the plates above the table
 function spawnPinballPopup(sx, sy, txt, col) {
     if (attractMode || IS_PREVIEW || !window.NexoraSDK || !NexoraSDK.juice) return;
     const minX = Math.min(width * 0.5, 108);
     const maxX = Math.max(width * 0.5, width - 108);
     const x = Math.max(minX, Math.min(maxX, sx));
-    const fromY = Math.max(66, Math.min(height - 70, sy));
+    const fromY = Math.max(popupTop, Math.min(height - 70, sy));
     for (let i = livePopups.length - 1; i >= 0; i--) if (!livePopups[i].active) livePopups.splice(i, 1);
     // Take the free row nearest the spot, below first: messages float up, so a new one goes under the last
     const half = (t) => String(t).length * 6 + 10;
-    const free = (y) => y >= 60 && y <= height - 40 && !livePopups.some((p) =>
+    const free = (y) => y >= popupTop - 6 && y <= height - 40 && !livePopups.some((p) =>
         Math.abs(p.y - y) < 32 && Math.abs(p.x - x) < half(p.text) + half(txt));
     let y = fromY;
     for (let i = 0; i < 14; i++) {
@@ -1013,6 +1014,7 @@ function resize() {
         s = Math.min((width - padSide * 2) / fullW, (height - topPad - padBottom) / fullH);
     }
     s = Math.max(0.05, s);
+    popupTop = topPad > 8 ? topPad + 58 : 66;
     pausedFrameDrawn = false;
     scaleX = scaleY = s;
     offsetX = (width - boardW * s) / 2;
