@@ -940,8 +940,9 @@ async function run() {
       await shot(page, 'made-marble-stairs');
       await inFrame().getByText('Marbles 5').waitFor({ timeout: 5000 });
       const low = async () => Number(await inFrame().locator('body').getAttribute('data-low'));
+      const frames = async () => Number(await inFrame().locator('body').getAttribute('data-frames')), first = await frames();
       for (let i = 0; i < 80 && await low() > 3; i += 1) await page.waitForTimeout(500);
-      expect(await low() <= 3, `no marble rolled down: ${await low()}`);
+      if (await low() > 3) { const then = await frames(); await page.waitForTimeout(2000); await shot(page, 'made-marble-stairs-still'); throw new Error(`no marble rolled down: ${await low()}, ${then - first} frames in 40 seconds, ${await frames() - then} in the two after`); }
       return `five marbles, the first at ${await low()}`;
     });
 

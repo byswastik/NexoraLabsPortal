@@ -41,7 +41,8 @@ const createScene = async () => {
   return scene;
 };
 createScene().then((scene) => {
-  engine.runRenderLoop(() => { scene.render(); document.body.dataset.low = Math.min(...marbles.map((m) => m.position.y)).toFixed(2); });
+  let frames = 0;
+  engine.runRenderLoop(() => { scene.render(); document.body.dataset.frames = ++frames; document.body.dataset.low = Math.min(...marbles.map((m) => m.position.y)).toFixed(2); });
   addEventListener('resize', () => engine.resize());
 });
 </script>
