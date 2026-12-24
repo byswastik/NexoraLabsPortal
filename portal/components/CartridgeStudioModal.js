@@ -141,6 +141,7 @@ export class CartridgeStudioModal {
       this._stats = stats;
       this._supporter = supporter;
     } catch (_) {}
+    await this._press; // the list arrives while a finger is on a button: drawing now would lose the press
     this.render();
   }
 
@@ -410,6 +411,13 @@ export class CartridgeStudioModal {
   }
 
   bindEvents() {
+    this.element.addEventListener('pointerdown', () => {
+      this._press = new Promise((done) => {
+        const over = () => setTimeout(done, 60);
+        for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, over, { once: true, capture: true });
+        setTimeout(done, 1500);
+      });
+    });
     this.element.addEventListener('click', async (e) => {
       if (e.target === this.element || e.target.closest('#byog-close-btn')) {
         this.close();
