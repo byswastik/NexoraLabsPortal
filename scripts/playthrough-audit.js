@@ -4995,7 +4995,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
     });
 
-    await step('Playing a friend on another device: a link, three games live, a pause, a rematch, and one who leaves', async () => {
+    await step('Playing a friend on another device: a link, four games live, a pause, a rematch, and one who leaves', async () => {
       const open = async (phone) => {
         const ctx = await browser.newContext(phone
           ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: ENGINE !== 'firefox', hasTouch: true, serviceWorkers: 'block' }
@@ -5080,6 +5080,22 @@ document.addEventListener('fullscreenchange', tell); tell();
         await inGame(ben.p, 'stickman-rope', () => window.__annAt > 300);
         await shot(ann.p, 'live-rope');
         await shot(ben.p, 'live-rope-phone');
+        await invite('neon-chess');
+        const board = () => gameState === 'PLAYING' && linkMode;
+        const whites = await inGame(ann.p, 'neon-chess', board), blacks = await inGame(ben.p, 'neon-chess', board);
+        expect(await whites.evaluate(() => mySide === WHITE) && await blacks.evaluate(() => mySide === BLACK), 'both have the same pieces');
+        const move = (from, to) => { const m = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare).find((x) => x.from === from && x.to === to); executePlayerMove(m); };
+        await whites.evaluate(`(${move})(52, 36)`);
+        await inGame(ben.p, 'neon-chess', () => currentTurn === mySide && moveHistory.length === 1);
+        await blacks.evaluate(`(${move})(12, 28)`);
+        await inGame(ann.p, 'neon-chess', () => currentTurn === mySide && moveHistory.length === 2);
+        await ann.p.waitForTimeout(1300);
+        await shot(ann.p, 'live-chess');
+        await shot(ben.p, 'live-chess-phone');
+        expect(await whites.evaluate(() => liveClock[0] < 600), 'the clock does not run');
+        await blacks.evaluate(() => { document.getElementById('menuBtn').click(); document.getElementById('restartBtn').click(); });
+        await inGame(ann.p, 'neon-chess', () => gameState === 'GAMEOVER' && isResultOpen() && liveWins[0] === 1);
+        await shot(ann.p, 'live-chess-won');
         await invite('cyber-drifter-2099');
         const road = () => gameState === 'PLAYING' && duel && raceCountdown <= 0;
         await inGame(ann.p, 'cyber-drifter-2099', road);
@@ -5094,7 +5110,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await ann.p.click('[data-live-alone]');
         await inGame(ann.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
         await inGame(ben.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
-        return 'blocks, wire and road';
+        return 'blocks, wire, chess and road';
       } finally {
         await ann.ctx.close().catch(() => {});
         await ben.ctx.close().catch(() => {});

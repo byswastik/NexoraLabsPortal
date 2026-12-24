@@ -136,3 +136,12 @@ At last, someone patient. | Por fin, alguien paciente. | Enfim, alguém paciente
 {0} is thinking | {0} está pensando | {0} está pensando | {0} denkt nach | {0} réfléchit | {0} düşünüyor | {0} يفكر | {0}が考え中
 Checkmate. {0} wins | Jaque mate. Gana {0} | Xeque-mate. {0} vence | Schachmatt. {0} gewinnt | Échec et mat. {0} gagne | Şah mat. {0} kazandı | كش مات. فاز {0} | チェックメイト。{0}の勝ち
 # of # | # de # | # de # | # von # | # sur # | # / # | # من # | #/#
+Live | En vivo | Ao vivo | Live | En direct | Canlı | مباشر | ライブ
+Rematch | Revancha | Revanche | Revanche | Revanche | Rövanş | مباراة إعادة | 再戦
+Give up | Rendirse | Desistir | Aufgeben | Abandonner | Pes et | استسلام | 降参する
+Gave up | Se rindió | Desistiu | Aufgegeben | Abandon | Pes etti | استسلم | 降参
+Out of time | Sin tiempo | Sem tempo | Zeit abgelaufen | Temps écoulé | Süre bitti | انتهى الوقت | 時間切れ
+{0} gave up. | {0} se ha rendido. | {0} desistiu. | {0} hat aufgegeben. | {0} abandonne. | {0} pes etti. | استسلم {0}. | {0}さんが降参しました。
+{0} ran out of time. | A {0} se le acabó el tiempo. | O tempo de {0} acabou. | Für {0} ist die Zeit abgelaufen. | {0} n'a plus de temps. | {0} süresini bitirdi. | انتهى وقت {0}. | {0}さんの時間が切れました。
+{0} wins this one. | Esta la gana {0}. | Desta vez {0} venceu. | Diesmal gewinnt {0}. | {0} gagne cette partie. | Bu kez {0} kazandı. | فاز {0} هذه المرة. | 今回は{0}さんの勝ちです。
+{0} wins | Gana {0} | {0} venceu | {0} gewinnt | {0} gagne | {0} kazandı | فاز {0} | {0}の勝ち

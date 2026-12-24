@@ -1057,6 +1057,13 @@ let mySide = WHITE;
 let linkMoves = '';        // the moves so far, as they stand in the link
 let linkSent = false;      // the last move has been handed over
 let linkSheet = '';        // '' | arrived | send | sent
+// A friend on another device, right now (NexoraSDK.live): a move goes over the moment it is made
+const LIVE = window.NexoraSDK?.live || null;
+const WHO = [...(window.NexoraNames || ['Player 1', 'Player 2'])]; // me first
+if (LIVE && LIVE.seat) WHO.reverse();
+const LIVE_TIME = 600;       // seconds each side has for the whole game
+let liveClock = [LIVE_TIME, LIVE_TIME]; // mine, theirs
+let liveGames = 0, liveWins = [0, 0];
 let puzzleIndex = 0;
 let puzzleTimer = 120;
 let puzzlesSolved = 0;
@@ -2644,6 +2651,8 @@ function updateWorld(dt, now) {
     }
   }
 
+  if (LIVE) tickLive();
+
   if (screenTrauma > 0) screenTrauma = Math.max(0, screenTrauma - dt * 2.2);
 
   for (let i = particles.length - 1; i >= 0; i--) {
@@ -3011,13 +3020,16 @@ function otherToMove() {
   return linkMode ? currentTurn !== mySide : (vsAI && currentTurn === BLACK);
 }
 function playerName(color) {
+  if (LIVE && linkMode) return WHO[color === mySide ? 0 : 1];
   if (linkMode) return color === mySide ? 'You' : 'Friend';
   if (puzzleMode) return color === WHITE ? 'You' : 'Puzzle';
   if (vsAI) return color === WHITE ? 'You' : foe().name;
   return color === WHITE ? 'White' : 'Black';
 }
 const puzzleGoal = () => (CHESS_PUZZLES[puzzleIndex].inTwo && !puzzleStep ? 'Mate in two' : 'Mate in one');
+const clockText = (t) => `${Math.floor(Math.ceil(t) / 60)}:${String(Math.ceil(t) % 60).padStart(2, '0')}`;
 function playerDetail(color) {
+  if (LIVE && linkMode) return clockText(liveClock[color === mySide ? 0 : 1]);
   if (linkMode) return color === WHITE ? 'White' : 'Black';
   if (puzzleMode) return color === BLACK ? (puzzleRush ? '' : `${puzzleIndex + 1} of ${CHESS_PUZZLES.length}`) : puzzleGoal();
   if (vsAI && color === BLACK) return `${masterAt() + 1} of ${MASTERS.length}`;
@@ -3026,7 +3038,7 @@ function playerDetail(color) {
 function playerStatus(color) {
   if (gameState === 'TITLE') return '';
   if (gameState === 'GAMEOVER' && gameResult) {
-    if (gameResult.kind === 'mate') return gameResult.loser === color ? 'Checkmated' : 'Winner';
+    if (gameResult.loser) return gameResult.loser !== color ? 'Winner' : { mate: 'Checkmated', resign: 'Gave up', flag: 'Out of time' }[gameResult.kind] || '';
     if (gameResult.kind === 'time') return '';
     return 'Draw';
   }
@@ -3101,6 +3113,7 @@ function drawCard(r, color, now) {
   const detail = playerDetail(color);
   const status = playerStatus(color);
   const statusColor = status === 'Check!' || status === 'Checkmated' ? '#f39a7e' : '#f3d38c';
+  const ticking = LIVE !== null && linkMode, late = ticking && liveClock[color === mySide ? 0 : 1] <= 30;
   c.textBaseline = 'middle';
   c.textAlign = 'left';
 
@@ -3111,8 +3124,8 @@ function drawCard(r, color, now) {
     c.fillText(name, tx, ny);
     let nx = tx + c.measureText(name).width;
     if (detail) {
-      c.font = `600 14px ${UI_FONT}`;
-      c.fillStyle = '#a68e72';
+      c.font = `${ticking ? 700 : 600} 14px ${UI_FONT}`;
+      c.fillStyle = late ? '#f39a7e' : ticking ? '#f5ead8' : '#a68e72';
       c.fillText(`  ${detail}`, nx, ny);
       nx += c.measureText(`  ${detail}`).width;
     }
@@ -3122,10 +3135,19 @@ function drawCard(r, color, now) {
   } else {
     c.font = `700 16px ${UI_FONT}`;
     c.fillStyle = '#f5ead8';
-    c.fillText(name, tx, r.y + 21);
+    if (ticking) {
+      c.textAlign = 'right';
+      if (late) c.fillStyle = '#f39a7e';
+      c.fillText(detail, right, r.y + 21);
+      c.textAlign = 'left';
+      c.fillStyle = '#f5ead8';
+      let short = name;
+      while (short.length > 2 && c.measureText(short).width > right - tx - 56) short = short.slice(0, -1);
+      c.fillText(short === name ? name : `${short.slice(0, -1)}…`, tx, r.y + 21);
+    } else c.fillText(name, tx, r.y + 21);
     if (status) {
       drawStatus(c, status, statusColor, tx, r.y + 42, 'left', now);
-    } else if (detail) {
+    } else if (detail && !ticking) {
       c.font = `600 14px ${UI_FONT}`;
       c.fillStyle = '#a68e72';
       c.fillText(detail, tx, r.y + 42);
@@ -3621,9 +3643,10 @@ function executePlayerMove(m) {
   const anim = applyMove(m);
   if (puzzleMode) { handlePuzzleAfterMove(anim); return; }
   if (linkMode) linkMoves += linkCode(m);
+  if (LIVE && linkMode) { undoStack = []; updateUndoBtn(); LIVE.send({ t: 'mv', n: moveHistory.length, c: linkCode(m), left: Math.round(liveClock[0] * 10) }); }
   checkGameEndState();
   updateTurnHud();
-  if (linkMode && gameState === 'PLAYING') openLinkSheetIn(Math.round((anim.delay + anim.dur) * 1000) + 500, 'send');
+  if (linkMode && !LIVE && gameState === 'PLAYING') openLinkSheetIn(Math.round((anim.delay + anim.dur) * 1000) + 500, 'send');
   if (gameState === 'PLAYING' && vsAI && currentTurn === BLACK) {
     scheduleAI(Math.round((anim.delay + anim.dur) * 1000) + 260);
   }
@@ -3838,6 +3861,7 @@ function endGame(result) {
   hasDeferredAIMove = false; deferredAIMove = null; deferredAI = false;
 
   const isWhiteWin = result.kind === 'mate' && result.loser === BLACK;
+  if (LIVE && linkMode && result.loser) liveWins[result.loser === mySide ? 1 : 0] += 1;
   // Beating a stronger computer is worth more, so the easy level cannot top the board
   if (isWhiteWin && vsAI && !puzzleMode) score += foe().worth;
   resultIsNewBest = (vsAI || puzzleMode) && score > 0 && score > highScore;
@@ -3884,7 +3908,10 @@ function revealResult() {
     const winner = r.loser === WHITE ? BLACK : WHITE;
     title = 'Checkmate';
     crest = { type: KING, color: winner };
-    if (linkMode) {
+    if (LIVE && linkMode) {
+      sub = winner === mySide ? 'You win' : `${WHO[1]} wins this one.`;
+      snd = winner === mySide ? 'win' : 'lose';
+    } else if (linkMode) {
       sub = winner === mySide ? 'You win' : 'Your friend wins this one.';
       snd = winner === mySide ? 'win' : 'lose';
     } else if (vsAI) {
@@ -3894,6 +3921,12 @@ function revealResult() {
       sub = winner === WHITE ? 'White wins.' : 'Black wins.';
       snd = 'win';
     }
+  } else if (r.kind === 'resign' || r.kind === 'flag') {
+    const won = r.loser !== mySide, who = WHO[won ? 1 : 0];
+    title = won ? 'You win' : `${WHO[1]} wins`;
+    sub = r.kind === 'resign' ? `${who} gave up.` : `${who} ran out of time.`;
+    crest = { type: KING, color: won ? mySide : mySide === WHITE ? BLACK : WHITE };
+    snd = won ? 'win' : 'lose';
   } else if (r.kind === 'time') {
     title = "Time's up";
     sub = puzzlesSolved === 1 ? 'You solved 1 puzzle.' : `You solved ${puzzlesSolved} puzzles.`;
@@ -3915,7 +3948,7 @@ function revealResult() {
     resultView = {
       title, sub,
       outcome: snd === 'win' ? 'win' : snd === 'lose' ? 'lose' : 'over',
-      kicker: r.kind === 'time' ? 'Puzzle rush' : vsAI ? `Against ${foe().name}` : linkMode ? 'Chess by link' : 'Two players',
+      kicker: r.kind === 'time' ? 'Puzzle rush' : vsAI ? `Against ${foe().name}` : LIVE && linkMode ? 'Live' : linkMode ? 'Chess by link' : 'Two players',
       stars: r.kind === 'time' ? (puzzlesSolved > 0 ? (puzzlesSolved >= 6 ? 3 : puzzlesSolved >= 3 ? 2 : 1) : 0) : youWon ? winStars : null,
       easier: snd === 'lose' && vsAI && !puzzleMode ? MASTERS[masterAt() - 1] : null,
       harder: youWon ? MASTERS[masterAt() + 1] : null,
@@ -3957,8 +3990,9 @@ function openResultModal() {
       // Two people on one board: the win is the result, there are no points to show
       score: vsAI || puzzleMode ? score : undefined, scoreLabel: 'Points', best: highScore, newBest: resultIsNewBest,
       tip: resultView.tip,
+      stats: LIVE && linkMode ? [[WHO[0], String(liveWins[0])], [WHO[1], String(liveWins[1])]] : undefined,
       // The last move was made here: the friend has not seen how it ended
-      primary: linkMode && otherToMove() && !linkSent
+      primary: LIVE && linkMode ? { label: 'Rematch', run: askRematch } : linkMode && otherToMove() && !linkSent
         ? { label: 'Send the link', run: () => { hideResult(); sendLink(); } }
         : resultView.harder ? { label: `Next: ${resultView.harder.name}`, run: () => sitDownWith(resultView.harder.id) }
           : { label: 'Play again', run: () => $('goPlayAgainBtn')?.click() },
@@ -3991,6 +4025,7 @@ function updateUndoBtn() {
 
 let undosUsed = 0; // moves taken back in this game: a clean win earns all three stars
 function undoMove() {
+  if (LIVE && linkMode) return;
   if (gameState !== 'PLAYING' || puzzleMode || isPaused || pendingPromoMove || undoStack.length === 0) return;
   if (linkMode) { closeLinkSheet(); linkMoves = linkMoves.slice(0, -linkCode(undoStack[undoStack.length - 1].move).length); }
   const undone = [];
@@ -4059,11 +4094,13 @@ function updateTurnHud() {
   } else if (gameState === 'GAMEOVER' && gameResult) {
     if (gameResult.kind === 'mate') {
       const winner = gameResult.loser === WHITE ? BLACK : WHITE;
-      label = linkMode ? (winner === mySide ? 'Checkmate. You win' : 'Checkmate. Your friend wins') : vsAI ? (winner === WHITE ? 'Checkmate. You win' : `Checkmate. ${foe().name} wins`) : `Checkmate. ${winner === WHITE ? 'White' : 'Black'} wins`;
+      label = linkMode ? (winner === mySide ? 'Checkmate. You win' : LIVE ? `Checkmate. ${WHO[1]} wins` : 'Checkmate. Your friend wins') : vsAI ? (winner === WHITE ? 'Checkmate. You win' : `Checkmate. ${foe().name} wins`) : `Checkmate. ${winner === WHITE ? 'White' : 'Black'} wins`;
+    } else if (gameResult.loser) {
+      label = gameResult.loser !== mySide ? 'You win' : `${WHO[1]} wins`;
     } else {
       label = gameResult.reason === 'stalemate' ? 'Stalemate' : 'Draw';
     }
-    subText = 'Game over';
+    subText = LIVE && LIVE.asked ? `Waiting for ${WHO[1]}` : 'Game over';
     alert = false;
   } else if (vsAI) {
     if (currentTurn === WHITE) label = inCheck ? 'Check! Your move' : 'Your move';
@@ -4071,8 +4108,8 @@ function updateTurnHud() {
     subText = `Against ${foe().name}`;
   } else if (linkMode) {
     if (currentTurn === mySide) label = inCheck ? 'Check! Your move' : 'Your move';
-    else label = linkSent ? 'Waiting for your friend' : 'Send your move';
-    subText = 'Chess by link';
+    else label = LIVE ? `Waiting for ${WHO[1]}` : linkSent ? 'Waiting for your friend' : 'Send your move';
+    subText = LIVE ? 'Live' : 'Chess by link';
   } else {
     label = `${currentTurn === WHITE ? 'White' : 'Black'} to move${inCheck ? ' · Check!' : ''}`;
     subText = 'Two players';
@@ -4203,6 +4240,7 @@ function openLinkSheetIn(ms, kind) {
   }, ms);
 }
 function openLinkSheet(kind, line) {
+  if (LIVE) return; // nothing to send by hand
   if (linkTimer) { clearTimeout(linkTimer); linkTimer = null; }
   linkSheet = kind;
   const words = {
@@ -4291,6 +4329,60 @@ function openLinkFromAddress() {
   updateTurnHud();
 }
 
+// --- Live, against a friend on another device ---
+// Both devices know the rules, so all that travels is the move and the time left. Each side counts its own
+// clock; only when a friend's device has fallen asleep past the end does the other one call the time.
+function startLive() {
+  startGame('link');
+  mySide = (liveGames + LIVE.seat) % 2 ? BLACK : WHITE; // whoever sent the link begins, then you take turns
+  liveGames += 1;
+  liveClock = [LIVE_TIME, LIVE_TIME];
+  cursorSquare = mySide === WHITE ? 52 : 12;
+  updateModeUI();
+  updateTurnHud();
+}
+function hearLive(m) {
+  tickLive(); // a device that slept counts what it missed before it listens
+  if (!linkMode || gameState !== 'PLAYING') return;
+  if (m.t === 'mv' && typeof m.c === 'string' && currentTurn !== mySide && m.n === moveHistory.length + 1) {
+    const move = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare).find((x) => linkCode(x) === m.c);
+    if (!move) return;
+    if (Number.isFinite(m.left)) liveClock[1] = Math.max(0, Math.min(LIVE_TIME, m.left / 10));
+    applyMove(move);
+    linkMoves += m.c;
+    undoStack = [];
+    score = 0;
+    updateUndoBtn();
+    checkGameEndState();
+    updateTurnHud();
+  } else if (m.t === 'end' && (m.why === 'resign' || m.why === 'flag')) endGame({ kind: m.why, loser: mySide === WHITE ? BLACK : WHITE });
+  else if (m.t === 'call' && currentTurn === mySide && liveClock[0] < 5) endGame({ kind: 'flag', loser: mySide });
+}
+let liveTickAt = 0;
+function tickLive() {
+  const now = performance.now(), dt = liveTickAt ? (now - liveTickAt) / 1000 : 0;
+  liveTickAt = now;
+  if (gameState !== 'PLAYING' || !linkMode || LIVE.over || moveHistory.length < 2) return; // the first two moves are free
+  const mine = currentTurn === mySide, i = mine ? 0 : 1, was = liveClock[i];
+  liveClock[i] = Math.max(mine ? 0 : -6, was - dt);
+  if (mine && liveClock[0] > 0 && liveClock[0] <= 10 && Math.ceil(was) !== Math.ceil(liveClock[0])) playChessSound('tick');
+  if (mine && liveClock[0] <= 0) { LIVE.send({ t: 'end', why: 'flag' }); endGame({ kind: 'flag', loser: mySide }); }
+  else if (!mine && liveClock[1] <= -6) { LIVE.send({ t: 'call' }); endGame({ kind: 'flag', loser: currentTurn }); }
+}
+/** A rematch begins when both want it. */
+function askRematch() {
+  if (LIVE.over || LIVE.asked) return;
+  hideResult();
+  LIVE.meet(startLive);
+  if (LIVE.asked) updateTurnHud();
+}
+if (LIVE) {
+  document.body.classList.add('live');
+  LIVE.onMessage(hearLive);
+  LIVE.onAsk(() => { if (gameState === 'GAMEOVER' && resultView && isResultOpen()) { resultView.tip = `${WHO[1]} wants a rematch`; openResultModal(); } });
+  LIVE.onEnd(() => { if (isPaused) hideMenu(); window.NexoraSDK?.gameplayStop?.(); });
+}
+
 // --- Promotion ---
 function openPromoModal() {
   const color = currentTurn;
@@ -4351,6 +4443,8 @@ function syncMenu() {
   const fb = $('flipBtn'); if (fb) { fb.textContent = flipBoard ? 'On' : 'Off'; setClass(fb, 'on', flipBoard); }
   const pb = $('puzzleBtn'); if (pb) pb.textContent = puzzleMode ? 'Back to a full game' : 'Puzzles';
   const rb = $('restartBtn'); if (rb) rb.textContent = puzzleMode ? (puzzleRush ? 'Restart puzzles' : 'Skip this puzzle') : 'New game';
+  if (rb && LIVE) { rb.textContent = 'Give up'; rb.hidden = gameState !== 'PLAYING'; }
+  if (LIVE) { if (pb) pb.hidden = true; if (rushRow) rushRow.hidden = true; }
   const rs = $('resumeBtn'); if (rs) rs.textContent = gameState === 'GAMEOVER' ? 'Back to the board' : 'Resume';
 }
 
@@ -4391,12 +4485,12 @@ function closeMenu() {
   if (gameState === 'PLAYING') {
     window.NexoraSDK?.gameplayStart?.();
     resumeAI();
-    if (linkMode && otherToMove() && !linkSheet) openLinkSheetIn(250, linkSent ? 'sent' : 'send');
+    if (linkMode && !LIVE && otherToMove() && !linkSheet) openLinkSheetIn(250, linkSent ? 'sent' : 'send');
   }
 }
 
 function externalPause() {
-  if (gameState === 'PLAYING' && !linkSheet) openMenu(true); // a sheet up is a pause already, and the player is off to a chat
+  if (gameState === 'PLAYING' && !linkSheet && !LIVE) openMenu(true); // a sheet up is a pause already, and the player is off to a chat
   window.NexoraSDK?.gameplayStop?.();
   if (audioCtx && audioCtx.state === 'running') { try { safePromise(audioCtx.suspend()); } catch (_) {} }
 }
@@ -4429,6 +4523,7 @@ on('menuBtn', () => { getAudioContext(); openMenu(false); });
 on('resumeBtn', () => { playChessSound('ui'); closeMenu(); });
 on('restartBtn', () => {
   hideMenu();
+  if (LIVE) { if (gameState === 'PLAYING') { LIVE.send({ t: 'end', why: 'resign' }); endGame({ kind: 'resign', loser: mySide }); } return; }
   playChessSound('start');
   if (puzzleMode && !puzzleRush && gameState === 'PLAYING') { if (puzzleNextTimer) { clearTimeout(puzzleNextTimer); puzzleNextTimer = null; } nextPuzzle(); return; }
   resetGame();
@@ -4506,6 +4601,7 @@ on('masterBtn', () => { playChessSound('ui'); openMasters(); });
 on('mastersClose', () => { playChessSound('ui'); closeMasters(); });
 
 on('goPlayAgainBtn', () => {
+  if (LIVE) { askRematch(); return; }
   hideResult();
   playChessSound('start');
   resetGame();
@@ -4514,6 +4610,7 @@ on('goViewBtn', () => { playChessSound('ui'); hideResult(); });
 
 // Keyboard M and the gamepad Y button switch between the computer and two players
 on('modeBtn', () => {
+  if (LIVE) return;
   puzzleMode = false;
   linkMode = false;
   vsAI = !vsAI;
@@ -4524,6 +4621,7 @@ on('modeBtn', () => {
 });
 
 on('puzzleBtn', () => {
+  if (LIVE) return;
   puzzleMode = !puzzleMode;
   linkMode = false;
   updateModeUI();
@@ -4534,6 +4632,7 @@ on('puzzleBtn', () => {
 
 // Leave the game for the start screen, where the board plays itself again
 on('mainMenuBtn', () => {
+  if (LIVE) { LIVE.leave(); return; }
   puzzleMode = false;
   linkMode = false;
   vsAI = true;
@@ -4766,7 +4865,8 @@ if (IS_PREVIEW) {
   gameState = 'TITLE';
   paintPlay();
   startDemo();
-  openLinkFromAddress();
+  if (LIVE) { setClass($('titleScreen'), 'active', false); setClass(document.body, 'on-title', false); LIVE.meet(startLive); }
+  else openLinkFromAddress();
 }
 updateTurnHud();
 updateScoreHud();
