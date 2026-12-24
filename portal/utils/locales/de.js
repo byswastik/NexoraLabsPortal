@@ -650,6 +650,17 @@ export default {
         "blurb": "An einem Bildschirm, oder Schach per Link"
       }
     },
+    "duo": {
+      "title": "Zu zweit an einem Bildschirm",
+      "sub": "Setzt euch nebeneinander an den Computer oder legt Handy oder Tablet zwischen euch.",
+      "all": "Alle Spiele für zwei",
+      "stickman-rope": "Wettrennen an zwei Seilen",
+      "grid-overload": "Tauchen im Team",
+      "cyber-drifter-2099": "Rennen über drei Runden",
+      "retro-blocks": "Blockduell",
+      "synthwave-tennis": "Ballwechsel im Flutlicht",
+      "neon-chess": "Schach von Angesicht zu Angesicht"
+    },
     "build": {
       "title": "Fordere einen Freund heraus",
       "sub": "Bau eine Straße oder eine Falle und schick den Link, oder spielt Schach Zug um Zug. Ohne Konto.",

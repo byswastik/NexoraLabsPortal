@@ -622,7 +622,7 @@
       <button class="play-btn" id="btn-play">Play</button>
       <div class="title-secondary">
         <button class="chip-btn" id="btn-title-new" hidden>New game</button>
-        <button class="chip-btn chip-duo" id="btn-title-duo"><i aria-hidden="true"></i>2 players</button>
+        <button class="chip-btn chip-duo" id="btn-title-duo" data-two="1"><i aria-hidden="true"></i>2 players</button>
         <button class="chip-btn" id="btn-title-city"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V11h6v10M9 21V4h7v17M16 21v-8h5v8M12 8h1M12 12h1M12 16h1M6 15v.1M18.500 17v.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Your city</span></button>
         <button class="chip-btn" id="btn-title-sound">Sound: On</button>
         <span class="title-best">Best <b id="title-best">0</b></span>
@@ -750,6 +750,7 @@ function resize() {
     }
     ctx.setTransform(tw / VW, 0, 0, th / VH, 0, 0);
   }
+  if (duel) duel.facing = inputMode === 'touch' && VH > VW * 1.05; // turned on its side, the two sit next to each other again
   computeLayout();
   if (duel) atSeat(1, computeLayout);
 }
@@ -3729,7 +3730,7 @@ function startDuel() {
   const blank = { keysDown: {}, touchId: null, layoutKey: '', topLabel: '' };
   duel = {
     other: blank, order: [], dealt: [0, 0], pending: [0, 0], sent: [0, 0], flights: [], pads: [{}, {}],
-    facing: inputMode === 'touch' && VH > VW * 1.05, wait: 1.7, time: 0, lost: -1, over: 0, round: 1
+    facing: false, wait: 1.7, time: 0, lost: -1, over: 0, round: 1
   };
   gameState = 'PLAYING';
   dropScene();
@@ -3882,7 +3883,7 @@ function showDuelEnd() {
   if (!shared) return;
   shared.end({
     outcome: 'win', kicker: 'Two players', title,
-    stats: [['Player 1', String(duelWins[0])], ['Player 2', String(duelWins[1])], ['Time', clock(duel.time)], ['Rows sent', `${duel.sent[0]} : ${duel.sent[1]}`]],
+    stats: [['Player 1', String(duelWins[0])], ['Player 2', String(duelWins[1])], ['Time', clock(duel.time)]],
     tip: 'Two rows or more at once send rows to the other side',
     primary: { label: 'Rematch', run: () => document.getElementById('btn-restart').click() },
     secondary: [{ label: 'Main menu', run: goToTitle }]

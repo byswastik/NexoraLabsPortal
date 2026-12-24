@@ -650,6 +650,17 @@ export default {
         "blurb": "Sur le même écran, ou les échecs par lien"
       }
     },
+    "duo": {
+      "title": "À deux sur un écran",
+      "sub": "Asseyez-vous côte à côte devant l'ordinateur, ou posez un téléphone ou une tablette entre vous.",
+      "all": "Tous les jeux à deux",
+      "stickman-rope": "Course sur deux câbles",
+      "grid-overload": "Plongée en équipe",
+      "cyber-drifter-2099": "Course en trois tours",
+      "retro-blocks": "Duel de blocs",
+      "synthwave-tennis": "Échanges sous les projecteurs",
+      "neon-chess": "Échecs face à face"
+    },
     "build": {
       "title": "Défie un ami",
       "sub": "Construis une route ou un piège et envoie le lien, ou jouez aux échecs coup par coup. Sans compte.",

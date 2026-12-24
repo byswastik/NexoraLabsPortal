@@ -671,7 +671,7 @@
     <div class="cta-block">
       <button type="button" id="btn-play" class="btn-play">Play</button>
       <div class="title-meta">
-        <button type="button" id="btn-duo" class="btn-ghost btn-duo"><i aria-hidden="true"></i>2 players</button>
+        <button type="button" id="btn-duo" class="btn-ghost btn-duo" data-two="1"><i aria-hidden="true"></i>2 players</button>
         <button type="button" id="btn-wardrobe" class="btn-ghost">Outfits</button>
         <span class="title-best empty" id="title-best">Best 0 m</span>
       </div>
@@ -741,6 +741,7 @@ let duelWins = [0, 0];
 let winner = -1;       // after the flag, until the next run
 let finishLedge = null;
 let downT = 0, safeT = 0; // down after a fall, and the moment of grace after it
+let fellAt = -99, fellTimes = 0; // how often at the same spot
 const gameEventsAc = new AbortController();
 let pendingSfxTimers = [];
 function scheduleSfxTimer(fn, ms) {
@@ -1640,6 +1641,13 @@ function streamWorldAhead(targetX) {
     }
   }
 
+  // One wire and a wide pad right before the ledge, so nobody is left short of the flag
+  if (duel && streamExtX >= DUEL_LEN - 560 && streamExtX < DUEL_LEN - 340) {
+    streamExtX = DUEL_LEN - 320;
+    nodes.push({ x: streamExtX, y: VH * 0.3, baseY: VH * 0.3, radius: 12, pulse: 0, moving: false, crumble: false, broken: false, shakeX: 0 });
+    trampolines.push({ x: DUEL_LEN - 390, y: VH * 0.85, w: 190, h: 18, compression: 0, cv: 0 });
+  }
+
   // Safe pruning: only prune far behind the camera
   while (nodes.length > 80 && nodes[0].x < back - 2200) nodes.shift();
   while (trampolines.length > 40 && trampolines[0].x < back - 2200) trampolines.shift();
@@ -2185,7 +2193,7 @@ function packSeat(s) {
   s.autoTetherAvailable = autoTetherAvailable; s.autoTethered = autoTethered; s.openingGraceTimer = openingGraceTimer;
   s.grounded = grounded; s.runPhase = runPhase; s.attachTime = attachTime; s.lastSwingSide = lastSwingSide;
   s.crumbleTickT = crumbleTickT; s.updraftPuffT = updraftPuffT; s.trailX = trailX; s.trailY = trailY; s.trailHead = trailHead;
-  s.trailCount = trailCount; s.landNow = landNow; s.landFrom = landFrom; s.landFade = landFade; s.downT = downT; s.safeT = safeT; s.deathCause = deathCause;
+  s.trailCount = trailCount; s.landNow = landNow; s.landFrom = landFrom; s.landFade = landFade; s.downT = downT; s.safeT = safeT; s.deathCause = deathCause; s.fellAt = fellAt; s.fellTimes = fellTimes;
   return s;
 }
 function useSeat(s) {
@@ -2195,7 +2203,7 @@ function useSeat(s) {
   autoTetherAvailable = s.autoTetherAvailable; autoTethered = s.autoTethered; openingGraceTimer = s.openingGraceTimer;
   grounded = s.grounded; runPhase = s.runPhase; attachTime = s.attachTime; lastSwingSide = s.lastSwingSide;
   crumbleTickT = s.crumbleTickT; updraftPuffT = s.updraftPuffT; trailX = s.trailX; trailY = s.trailY; trailHead = s.trailHead;
-  trailCount = s.trailCount; landNow = s.landNow; landFrom = s.landFrom; landFade = s.landFade; downT = s.downT; safeT = s.safeT; deathCause = s.deathCause;
+  trailCount = s.trailCount; landNow = s.landNow; landFrom = s.landFrom; landFade = s.landFade; downT = s.downT; safeT = s.safeT; deathCause = s.deathCause; fellAt = s.fellAt; fellTimes = s.fellTimes;
 }
 function swapSeats() {
   const mine = packSeat(duel.spare), next = duel.other;
@@ -2208,7 +2216,7 @@ function atSeat(i, fn) { const away = seat !== i; if (away) swapSeats(); fn(); i
 function startDuel() {
   score = 0;
   player.vx = 0; player.vy = 0; player.x = 112; grounded = true;
-  downT = 0; safeT = 0;
+  downT = 0; safeT = 0; fellAt = -99; fellTimes = 0;
   const other = packSeat({});
   other.player = Object.assign({}, player, { x: 76 });
   other.rope = Object.assign({}, rope);
@@ -2291,6 +2299,8 @@ window.NexoraSDK?.onGamepad?.((s, i) => {
 function goDown(cause) {
   deathCause = cause;
   downT = 0.8;
+  fellTimes = score < fellAt + 15 ? fellTimes + 1 : 1;
+  if (fellTimes === 1) fellAt = score;
   rope.attached = false; rope.node = null; sliding = null;
   ringCombo = 0;
   if (cause !== 'fall') {
@@ -2304,6 +2314,14 @@ function backOnWire() {
   let at = null;
   for (const n of nodes) if (!n.wheel && !n.bird && !n.moving && !n.broken && n.x < score * 10 - 30 && (!at || n.x > at.x)) at = n;
   if (!at) at = nodes[0];
+  if (fellTimes > 2) {
+    // The same gap for the third time: this time they go on from its far side
+    const past = Math.max(at.x + 60, score * 10 - 30);
+    let next = null;
+    for (const n of nodes) if (!n.wheel && !n.bird && !n.moving && !n.broken && n.x > past && (!next || n.x < next.x)) next = n;
+    if (next) { at = next; score = Math.max(score, Math.floor(at.x / 10)); }
+    fellTimes = 0;
+  }
   player.x = at.x - 72; player.y = at.y + 76; player.vx = 330; player.vy = 120;
   player.angVel = 0; player.rotationAccum = 0; player.scaleX = player.scaleY = 1;
   rope.attached = true; rope.node = at; rope.length = 105; rope.shoot = 0; rope.waveOffset = 1; rope.tension = 1;

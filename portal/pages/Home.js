@@ -174,6 +174,35 @@ function renderBuilders() {
       </ul>
     </section>`;
 }
+
+/** Six games for two people beside each other; each card opens its game with both already in it. */
+const DUO = ['stickman-rope', 'grid-overload', 'cyber-drifter-2099', 'retro-blocks', 'synthwave-tennis', 'neon-chess'];
+
+function renderDuo() {
+  const games = DUO.map(id => GAMES_DATABASE.find(g => g.id === id)).filter(Boolean);
+  if (!games.length) return '';
+  return `
+    <section class="home-duo" aria-labelledby="home-duo-title">
+      <div class="section-title">
+        <h2 class="section-title-group" id="home-duo-title"><span class="home-duo-dots" aria-hidden="true"></span>${escapeHtml(hp('duo.title'))}</h2>
+        <a class="home-duo-all" href="/category/2-player" data-link>${escapeHtml(hp('duo.all'))}</a>
+      </div>
+      <p class="home-build-sub">${escapeHtml(hp('duo.sub'))}</p>
+      <ul class="home-duo-row">
+        ${games.map(g => `
+          <li>
+            <a class="home-duo-card" href="/game/${escapeAttribute(g.id)}?two=1" data-link>
+              <img class="home-duo-art" src="/duo/${escapeAttribute(g.id)}.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
+              <span class="home-duo-copy">
+                <span class="home-duo-name">${escapeHtml(hp(`duo.${g.id}`))}</span>
+                <span class="home-duo-game">${escapeHtml(g.title)}</span>
+              </span>
+            </a>
+          </li>`).join('')}
+      </ul>
+    </section>`;
+}
+
 function renderKinds() {
   const tiles = KINDS.map(k => {
     const games = GAMES_DATABASE.filter(g => k.id === '2-player' ? isTwoPlayer(g) : String(g.category || '').toLowerCase() === k.id);
@@ -656,6 +685,8 @@ export class HomeView {
         </section>
 
         ${hasRecents ? '' : renderTodayGame()}
+
+        ${renderDuo()}
 
         ${renderBuilders()}
 

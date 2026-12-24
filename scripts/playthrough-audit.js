@@ -1539,6 +1539,27 @@ async function run() {
       return asked;
     });
 
+    await step('A card for two opens its game with both people already in it', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      const cards = page.locator('.home-duo-card');
+      expect(await cards.count() === 6, `the row for two holds ${await cards.count()} games`);
+      await comeTo(cards.nth(3));
+      await page.waitForFunction(() => [...document.querySelectorAll('.home-duo-art')].every((i) => i.complete && i.naturalWidth), null, { timeout: 8000 });
+      await shot(page, 'home-duo');
+      const said = [];
+      for (const [id, mark] of [['grid-overload', 'crew'], ['stickman-rope', 'duel'], ['retro-blocks', 'duel']]) {
+        if (id !== 'grid-overload') await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await comeTo(page.locator(`.home-duo-card[href*="${id}"]`));
+        await page.locator(`.home-duo-card[href*="${id}"]`).click();
+        const frame = await gameFrame(id);
+        await frame.waitForFunction((m) => document.body.classList.contains(m), mark, { timeout: 15000 });
+        await page.waitForTimeout(900);
+        await shot(page, `two-${id}`);
+        said.push(id);
+      }
+      return said.join(', ');
+    });
+
     await step('A car you buy is still yours after a reload', async () => {
       await page.goto(`${ORIGIN}/game/neon-drift-3d?build=1`, { waitUntil: 'networkidle' });
       let frame = await gameFrame('neon-drift-3d');

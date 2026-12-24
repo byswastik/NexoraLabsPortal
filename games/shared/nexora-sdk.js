@@ -6633,8 +6633,22 @@
         this._gameReadySent = true;
         SyndicateAdapter.onReady();
         this._postToParent('NEXORA_GAME_READY', { gameId: this.gameId, version: this.version, seed: this.seed });
+        this._startForTwo();
       }
       return this;
+    }
+
+    /** Opened from a card for two people: press what a game marks with data-two, in that order. Not again after its own reload. */
+    _startForTwo() {
+      try {
+        if (!/[?&]two=1(&|$)/.test(location.search)) return;
+        const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        if (nav && nav.type === 'reload') return;
+        setTimeout(() => {
+          if (this.isDestroyed) return;
+          [...document.querySelectorAll('[data-two]')].sort((a, b) => a.dataset.two - b.dataset.two).forEach((el) => el.click());
+        }, 450);
+      } catch (_) { /* the title is up either way */ }
     }
 
     shareGameUrl(queryOrParams, timeoutMs = 350, text = '') {

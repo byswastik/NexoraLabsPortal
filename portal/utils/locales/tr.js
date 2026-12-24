@@ -648,6 +648,17 @@ export default {
         "blurb": "Aynı ekranda, ya da bağlantıyla satranç"
       }
     },
+    "duo": {
+      "title": "Tek ekranda iki kişi",
+      "sub": "Bilgisayarın başına yan yana oturun ya da telefonu veya tableti aranıza koyun.",
+      "all": "İki kişilik tüm oyunlar",
+      "stickman-rope": "İki telde yarış",
+      "grid-overload": "Takım dalışı",
+      "cyber-drifter-2099": "Üç turluk yarış",
+      "retro-blocks": "Blok düellosu",
+      "synthwave-tennis": "Işıklar altında ralli",
+      "neon-chess": "Yüz yüze satranç"
+    },
     "build": {
       "title": "Arkadaşına meydan oku",
       "sub": "Bir yol ya da tuzak kur ve bağlantıyı gönder, ya da hamle hamle satranç oynayın. Hesap gerekmez.",

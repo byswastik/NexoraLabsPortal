@@ -653,6 +653,17 @@ export default {
         "blurb": "On one screen, or chess by link"
       }
     },
+    "duo": {
+      "title": "Two on one screen",
+      "sub": "Sit side by side at a computer, or put a phone or tablet between you.",
+      "all": "All games for two",
+      "stickman-rope": "Race on two wires",
+      "grid-overload": "Dive as a team",
+      "cyber-drifter-2099": "Race three laps",
+      "retro-blocks": "Battle with blocks",
+      "synthwave-tennis": "Rally under the lights",
+      "neon-chess": "Play chess face to face"
+    },
     "build": {
       "title": "Challenge a friend",
       "sub": "Build a road or a trap and send the link, or play chess move by move. No account needed.",

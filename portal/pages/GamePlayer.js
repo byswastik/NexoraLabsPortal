@@ -371,6 +371,7 @@ export class GamePlayerView {
           }
         }
         if (sp.get('build') === '1') forwardedShareParams += '&build=1';   // straight to the game's builder
+        if (sp.get('two') === '1') forwardedShareParams += '&two=1';       // straight to a game for two
       } catch (_) {}
     }
 

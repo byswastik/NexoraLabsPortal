@@ -650,6 +650,17 @@ export default {
         "blurb": "Na mesma tela, ou xadrez por link"
       }
     },
+    "duo": {
+      "title": "Dois na mesma tela",
+      "sub": "Sentem lado a lado no computador, ou deixem um celular ou tablet entre vocês.",
+      "all": "Todos os jogos para dois",
+      "stickman-rope": "Corrida em dois cabos",
+      "grid-overload": "Mergulho em equipe",
+      "cyber-drifter-2099": "Corrida de três voltas",
+      "retro-blocks": "Batalha de blocos",
+      "synthwave-tennis": "Rali sob os refletores",
+      "neon-chess": "Xadrez cara a cara"
+    },
     "build": {
       "title": "Desafie um amigo",
       "sub": "Crie uma estrada ou uma armadilha e mande o link, ou jogue xadrez lance a lance. Sem conta.",

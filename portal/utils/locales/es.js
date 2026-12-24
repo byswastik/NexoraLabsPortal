@@ -650,6 +650,17 @@ export default {
         "blurb": "En la misma pantalla, o ajedrez por enlace"
       }
     },
+    "duo": {
+      "title": "Dos en una pantalla",
+      "sub": "Sentaos juntos ante el ordenador, o poned un móvil o una tableta entre los dos.",
+      "all": "Todos los juegos para dos",
+      "stickman-rope": "Carrera en dos cables",
+      "grid-overload": "Inmersión en equipo",
+      "cyber-drifter-2099": "Carrera a tres vueltas",
+      "retro-blocks": "Batalla de bloques",
+      "synthwave-tennis": "Peloteo bajo los focos",
+      "neon-chess": "Ajedrez cara a cara"
+    },
     "build": {
       "title": "Reta a un amigo",
       "sub": "Crea una carretera o una trampa y manda el enlace, o jugad al ajedrez jugada a jugada. Sin cuenta.",
