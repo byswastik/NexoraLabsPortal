@@ -18,7 +18,7 @@ const from = path.resolve(process.argv[2] || '.');
 const esbuild = createRequire(path.join(from, 'package.json'))('esbuild');
 
 const fileFor = (name) => name.replace(/^@/, '').replace(/\//g, '-');
-const OUTSIDE = ['preact', 'preact/hooks', 'mobx', 'immer', 'miniplex', 'cannon-es', 'three-mesh-bvh', 'vue', '@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
+const OUTSIDE = ['pixi.js', '@react-three/drei', '@react-three/rapier', 'leva', 'preact', 'preact/hooks', 'mobx', 'immer', 'miniplex', 'cannon-es', 'three-mesh-bvh', 'vue', '@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
 
 // Drei fetches skies, clouds and fonts from other sites, which a game here may not. These do without:
 // the sky of an Environment is painted, and Text is drawn on a small canvas.
@@ -35,7 +35,13 @@ export { OrbitControls, MapControls, PointerLockControls, FirstPersonControls, K
   PerformanceMonitor, Detailed, Box, Circle, Cone, Cylinder, Sphere, Plane, Tube, Torus, TorusKnot, Tetrahedron, Ring, Polyhedron,
   Icosahedron, Octahedron, Dodecahedron, Extrude, Lathe, Capsule, Shape, MeshDistortMaterial, MeshWobbleMaterial, MeshReflectorMaterial,
   MeshTransmissionMaterial, Backdrop, Loader, useProgress, useCursor, Reflector, useTexture, useAnimations, Clone, SpotLight, Hud, View, Stats,
-  BakeShadows, ScrollControls, useScroll, Scroll, PresentationControls, Bounds, useBounds, Resize } from '@react-three/drei';
+  BakeShadows, ScrollControls, useScroll, Scroll, PresentationControls, Bounds, useBounds, Resize,
+  CycleRaycast, DragControls, Select, useSelect, ScreenSpace, ScreenSizer, PositionalAudio, Effects, isWebGL2Available, GradientType, Image, Sampler, useSurfaceSampler, ComputedAttribute,
+  MarchingCube, MarchingCubes, MarchingPlane, Decal, Svg, AsciiRenderer, CubeCamera, useCubeCamera, DeviceOrientationControls, FlyControls, TrackballControls, ArcballControls, CameraControls,
+  MotionPathControls, useMotion, CubeTexture, useCubeTexture, Texture, Fbx, useFBX, useSpriteLoader, SpriteAnimator, useSpriteAnimator, useDepthBuffer, useAspect, useCamera, Bvh, useBVH, useContextBridge,
+  useIntersect, BBAnchor, TrailTexture, useTrailTexture, CurveModifier, MeshRefractionMaterial, MeshDiscardMaterial, PointMaterial, PointMaterialImpl, ScreenQuad, Caustics, SpotLightShadow, ShadowAlpha,
+  PointsBuffer, PositionPoint, PositionMesh, InstancedAttribute, createInstances, meshBounds, usePerformanceMonitor, RenderTexture, RenderCubeTexture, Mask, useMask, Fisheye, MeshPortalMaterial, PivotControls,
+  TransformControls, useHelper, Helper, GizmoHelper, GizmoViewport, GizmoViewcube, useGizmoContext, Wireframe, useFBO, Fbo, Progress, IsObject } from '@react-three/drei';
 
 const SKIES = { sunset: ['#2b2d5b', '#f08a5d', '#3a2a3a'], dawn: ['#7a9cc6', '#f6c9b0', '#6b5a5e'], night: ['#05070f', '#1b2440', '#06070c'],
   city: ['#7fa3c7', '#dfe6ee', '#5a5f66'], park: ['#6db3f2', '#e4f1fb', '#4f7a3a'], forest: ['#5f8f7a', '#cfe0c8', '#2f4a2a'],
@@ -123,13 +129,22 @@ useGLTF.preload = (path) => useLoader.preload(GLTFLoader, path);
 useGLTF.clear = (path) => useLoader.clear(GLTFLoader, path);
 useGLTF.setDecoderPath = () => {};
 export const Gltf = forwardRef(({ src, ...props }, ref) => <primitive ref={ref} object={useGLTF(src).scene.clone()} {...props} />);
-export const useHelper = () => ({ current: null });
-export const GizmoHelper = () => null;
-export const GizmoViewport = () => null;
-export const TransformControls = ({ children }) => children || null;
-export const useFBO = (width, height, settings) => { const size = useThree((s) => s.size); const fbo = useMemo(() => new THREE.WebGLRenderTarget(typeof width === 'number' ? width : size.width, typeof height === 'number' ? height : size.height, typeof width === 'object' ? width : settings), []); useEffect(() => () => fbo.dispose(), []); return fbo; };
-export const useMask = () => ({});
-export const Wireframe = () => null;
+// What asks other sites for tables, matcaps, films or faces: a quiet answer each, so that the game goes on
+export const useDetectGPU = () => ({ tier: 2, isMobile: false, fps: 60, gpu: 'unknown', type: 'BENCHMARK' });
+export const DetectGPU = ({ children }) => (typeof children === 'function' ? children(useDetectGPU()) : children || null);
+const shine = () => { const canvas = document.createElement('canvas'); canvas.width = canvas.height = 128; const c = canvas.getContext('2d'); const g = c.createRadialGradient(48, 40, 4, 64, 64, 66);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, '#a9b1c4'); g.addColorStop(1, '#2b2f3d'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace; return map; };
+const flat = () => { const map = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); map.needsUpdate = true; return map; };
+export const useMatcapTexture = () => useMemo(() => [shine(), '', 1], []);
+export const useNormalTexture = () => useMemo(() => [flat(), '', 1], []);
+export const MatcapTexture = ({ children }) => children?.(useMatcapTexture()) || null;
+export const NormalTexture = ({ children }) => children?.(useNormalTexture()) || null;
+export const EnvironmentMap = Environment, EnvironmentCube = Environment, EnvironmentPortal = Environment;
+export const useVideoTexture = (src, { start = true, muted = true, loop = true, ...rest } = {}) => { const map = useMemo(() => { const film = Object.assign(document.createElement('video'), { muted, loop, playsInline: true, ...rest });
+  if (typeof src === 'string') film.src = src; else film.srcObject = src; const t = new THREE.VideoTexture(film); t.colorSpace = THREE.SRGBColorSpace; return t; }, [src]);
+  useEffect(() => { if (start) map.image.play().catch(() => {}); return () => map.image.pause(); }, [map, start]); return map; };
+export const VideoTexture = ({ children, src, ...props }) => children?.(useVideoTexture(src, props)) || null;
+export const StatsGl = () => null, Splat = () => null, FaceControls = () => null, FaceLandmarker = ({ children }) => children || null, Facemesh = () => null, WebcamVideoTexture = () => null, ScreenVideoTexture = () => null;
 `;
 
 const BUNDLES = {
@@ -148,7 +163,7 @@ const BUNDLES = {
   sonner: `export * from 'sonner';`,
   'next-themes': `export * from 'next-themes';`
 };
-const JOBS = { postprocessing: ['postprocessing'], 'react-three-fiber': ['@react-three/fiber'], 'three-tsl': ['three/tsl'] };
+const JOBS = { postprocessing: ['postprocessing'], 'react-three-fiber': ['@react-three/fiber'], 'three-tsl': ['three/tsl'], 'react-three-drei': ['@react-three/drei'], 'react-three-rapier': ['@react-three/rapier'] };
 // Small things around a React project, each as its own file. `+` when the package has a default export,
 // `=` when it has nothing else.
 for (const one of `zod+ date-fns react-hook-form immer @emotion/react @emotion/styled+ styled-components+ @react-spring/web @react-spring/three @use-gesture/react react-dnd react-dnd-html5-backend
@@ -158,7 +173,7 @@ for (const one of `zod+ date-fns react-hook-form immer @emotion/react @emotion/s
   react-draggable= react-rnd leva @formkit/auto-animate+ @formkit/auto-animate/react @react-three/cannon react-chessboard react-markdown+ miniplex miniplex-react= gl-matrix poly-decomp= earcut+ rbush=
   kdbush= quickselect= delaunator= fastnoise-lite= open-simplex-noise bitecs javascript-astar= p2-es ecsy tonal marked decimal.js+ big.js+ bignumber.js+ file-saver= jszip= qrcode= html2canvas=
   hotkeys-js= mousetrap= keyboardjs= screenfull= camera-controls= meshline three-spritetext= three-bvh-csg lit ogl littlejsengine excalibur melonjs twgl.js regl= rxjs
-  underscore+ ramda roughjs= preact/compat+ rxjs/operators`.split(/\s+/)) {
+  underscore+ ramda roughjs= preact/compat+ rxjs/operators ecctrl= pixi-filters @pixi/sound @pixi/tilemap tweakpane stats-gl= alea=`.split(/\s+/)) {
   const name = one.replace(/[+=]$/, '');
   BUNDLES[fileFor(name)] = `${one.endsWith('=') ? '' : `export * from '${name}';`}${/[+=]$/.test(one) ? `export { default } from '${name}';` : ''}`;
   JOBS[fileFor(name)] = [name];

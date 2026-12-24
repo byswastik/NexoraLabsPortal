@@ -324,11 +324,17 @@
     .hud-stars-block { font-size: 17px; }
     .hud-right { gap: 10px; }
   }
+  @media (max-width: 560px) and (min-aspect-ratio: 4/5) {
+    .hud-left { flex: none; }
+    .level-name { display: none; }
+    .ink-meter-box { flex: 1 1 80px; min-width: 0; }
+  }
   @media (max-height: 500px) and (min-aspect-ratio: 4/5) {
     .hud-header { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 6px; gap: 12px; }
     .hud-level { font-size: 19px; }
     .level-name { font-size: 13px; }
-    .ink-meter-box { flex-basis: 220px; min-width: 130px; gap: 3px; }
+    .ink-meter-box { gap: 3px; }
+    @media (min-width: 561px) { .ink-meter-box { flex-basis: 220px; min-width: 130px; } }
     .ink-bar-bg { height: 13px; }
     .hud-score-num { font-size: 22px; }
     .hud-stars-block { font-size: 16px; }

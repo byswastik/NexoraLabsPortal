@@ -80,7 +80,11 @@ const calls = {
   'paper': () => import('paper'),
   'fabric': () => import('fabric'),
   'typed.js': () => import('typed.js'),
-  'animejs@4': () => import('animejs@4')
+  'animejs@4': () => import('animejs@4'),
+  'pixi-filters': () => import('pixi-filters'),
+  '@pixi/sound': () => import('@pixi/sound'),
+  'tweakpane': () => import('tweakpane'),
+  'ecctrl': () => import('ecctrl')
 };
 const missing = [];
 for (const [name, call] of Object.entries(calls)) {

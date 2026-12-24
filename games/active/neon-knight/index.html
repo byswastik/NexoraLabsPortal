@@ -721,6 +721,7 @@ let viewScale = 1;
 let dprUsed = 1;
 let screenW = cw;
 let screenH = ch;
+let hudFoot = 0; // where the health and gate cards end, in screen pixels
 let layersReady = false;
 
 function measureControlsTop() {
@@ -782,6 +783,8 @@ function resize() {
     canvas.style.height = h + 'px';
     ctx.setTransform(tw / cw, 0, 0, th / ch, 0, 0);
   }
+  const cards = document.querySelector('.hud-left')?.getBoundingClientRect?.();
+  hudFoot = cards && cards.bottom > 0 ? cards.bottom : 0;
   const controlsTop = measureControlsTop();
   groundY = controlsTop > 0 ? Math.min(ch - 90, controlsTop / viewScale - 14) : ch - 90;
   groundY = Math.max(ch * 0.5, groundY);
@@ -5514,7 +5517,10 @@ function drawHints(dt) {
   ctx.scale(inv, inv);
   const cx = 0;
   // High enough that "Dodged" and other pop text rising off the knight pass underneath
-  const y = -78 - (1 - a) * 10 + bob;
+  let y = -78 - (1 - a) * 10 + bob;
+  // In a low window the hint stays under the health and gate cards
+  const from = ctx.getTransform ? ctx.getTransform().f / dprUsed : 999;
+  if (from + y < hudFoot + 24) y = Math.min(-48, hudFoot + 24 - from + bob);
   ctx.globalAlpha = a;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

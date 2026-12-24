@@ -519,6 +519,11 @@
     .fire-btn { min-width: 128px; min-height: 64px; flex-direction: column; gap: 4px; padding: 8px 14px; font-size: 16px; }
     #toast { bottom: calc(16px + var(--safe-b)); }
   }
+  /* An upright phone inside the page: tools and Fire share a row where they fit, and the bench gets the height */
+  @media (max-height: 520px) and (max-width: 600px) and (orientation: portrait) {
+    #bottom-bar { flex-flow: row wrap-reverse; justify-content: center; align-items: center; gap: 8px; }
+    .fire-btn { flex-direction: column; gap: 4px; min-width: 104px; min-height: 64px; padding: 8px 14px; font-size: 16px; }
+  }
   @media (max-width: 345px) {
     #hud, .hud-left, .hud-right { gap: 5px; }
     .hud-block { min-width: 0; padding: 5px 6px 6px; }
@@ -1106,7 +1111,7 @@ function refreshLayout() {
   const hudBottom = hud ? (Number(hud.offsetTop) || 0) + (Number(hud.offsetHeight) || 0) : 0;
   if (hudBottom > 30 && hudBottom < H * 0.3) {
     if (banner && banner.style) banner.style.top = `${Math.round(hudBottom + 2)}px`;
-    pad.top = hudBottom + (short ? 4 : 34);
+    pad.top = hudBottom + (short ? 4 : H <= 520 ? 8 : 34); // no line with the level's name on a low screen
   }
   if (short) {
     const dr = dock && dock.getBoundingClientRect ? dock.getBoundingClientRect() : null;

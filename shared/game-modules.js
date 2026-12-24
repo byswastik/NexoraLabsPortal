@@ -15,7 +15,7 @@ const PACKED = `zod date-fns react-hook-form immer jotai valtio @emotion/react @
   react-draggable react-rnd leva @formkit/auto-animate @formkit/auto-animate/react @react-three/cannon react-chessboard react-markdown miniplex miniplex-react bitecs ecsy p2-es ogl littlejsengine
   excalibur melonjs twgl.js regl lit rxjs rxjs/operators underscore ramda roughjs gl-matrix poly-decomp earcut rbush kdbush quickselect delaunator fastnoise-lite open-simplex-noise
   javascript-astar tonal pako marked decimal.js big.js bignumber.js file-saver jszip qrcode html2canvas jsfxr hotkeys-js mousetrap keyboardjs screenfull camera-controls meshline three-spritetext three-stdlib
-  three-bvh-csg`.split(/\s+/);
+  three-bvh-csg ecctrl pixi-filters @pixi/sound @pixi/tilemap tweakpane stats-gl alea`.split(/\s+/);
 
 export const GAME_MODULES = {
   ...Object.fromEntries(PACKED.map((name) => [name, { name, esm: `/vendor/esm/${name.replace(/^@/, '').replace(/\//g, '-')}.mjs` }])),
@@ -72,6 +72,7 @@ export const GAME_MODULES = {
   gsap: { name: 'GSAP', umd: '/vendor/classic/gsap.min.js' },
   animejs: { name: 'anime.js', umd: '/vendor/classic/anime.min.js' },
   seedrandom: { name: 'seedrandom', umd: '/vendor/classic/seedrandom.min.js' },
+  'seed-random': { name: 'seedrandom', same: 'seedrandom', needs: ['seedrandom'] },
   tone: { name: 'Tone.js', umd: '/vendor/classic/tone.min.js' },
   phaser: { name: 'Phaser 3', umd: '/vendor/classic/phaser.min.js' },
   // The next majors, under a name of their own: a game gets them when it asks for them by number

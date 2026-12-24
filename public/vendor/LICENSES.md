@@ -216,6 +216,13 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | classic/p2.min.js | p2.js | 0.7.1 | MIT, Copyright Stefan Hedman |
 | esm/three-webgpu.mjs, esm/three-tsl.mjs | three.js for WebGPU and its shading language | 0.187.0 | MIT, Copyright 2010-2026 Three.js Authors |
 | esm/preact-compat.mjs | Preact, its React look-alike | 10.29.8 | MIT, Copyright Jason Miller |
+| esm/ecctrl.mjs | ecctrl | 1.0.92 | MIT, Copyright Erdong Chen |
+| esm/pixi-filters.mjs | pixi-filters | 6.1.5 | MIT, Copyright PixiJS Team |
+| esm/pixi-sound.mjs | @pixi/sound | 6.2.0 | MIT, Copyright Matt Karl @bigtimebuddy |
+| esm/pixi-tilemap.mjs | @pixi/tilemap | 5.0.2 | MIT, Copyright Ivan Popelyshev |
+| esm/tweakpane.mjs | tweakpane | 4.0.5 | MIT, Copyright cocopon |
+| esm/stats-gl.mjs | stats-gl | 4.2.3 | MIT, Copyright Renaud ROHLINGER |
+| esm/alea.mjs | alea | 1.0.1 | MIT, Copyright Richard Hoffman |
 | classic/phaser.min.js | Phaser | 3.90.0 | MIT, Copyright Phaser Studio Inc. |
 | classic/p5.min.js | p5.js | 1.11.13 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
 | classic/matter.min.js | Matter.js | 0.20.0 | MIT, Copyright Liam Brummitt and contributors |
