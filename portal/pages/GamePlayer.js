@@ -44,6 +44,7 @@ import { icon } from '../utils/icons.js';
 import { padMake, padName, padWords, currentPadMake } from '../utils/padNames.js';
 import { backInView } from '../utils/backInView.js';
 import { roomForBar } from '../utils/barRoom.js';
+import { donePlaying, stillPlaying } from '../utils/keepAwake.js';
 import { capFor, keyLayout, withCaps } from '../utils/keyLayout.js';
 import { StarRoad } from '../utils/starRoad.js';
 
@@ -2762,6 +2763,7 @@ export class GamePlayerView {
       case GAME_TO_PORTAL.GAMEPLAY_STOP:
         {
           this.isGameRunning = false;
+          donePlaying();
         }
         break;
       case 'NEXORA_COMMERCIAL_BREAK':
@@ -2908,6 +2910,7 @@ export class GamePlayerView {
       case 'NEXORA_CANVAS_INTERACTION':
         this._sessionInteractionCount = (this._sessionInteractionCount || 0) + 1;
         this._lastInteractionTs = Date.now();
+        if (this.isGameRunning) stillPlaying();
         break;
       case 'NEXORA_GAME_OVER':
       case GAME_TO_PORTAL.GAME_OVER:
@@ -3709,6 +3712,7 @@ export class GamePlayerView {
       this.leaderboard = null;
     }
 
+    donePlaying();
     if (this.playtimeHeartbeat) {
       clearInterval(this.playtimeHeartbeat);
       this.playtimeHeartbeat = null;

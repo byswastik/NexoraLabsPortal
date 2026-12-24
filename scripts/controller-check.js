@@ -333,6 +333,7 @@ async function tilt(browser) {
         window.__NEXORA_FIXED_SHARPNESS = true;
         window.DeviceOrientationEvent = window.DeviceOrientationEvent || class extends Event {};
         window.DeviceOrientationEvent.requestPermission = async () => { window.__asked = (window.__asked || 0) + 1; return 'granted'; };
+        Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { window.__awake = true; return { release: async () => { window.__awake = false; } }; } } });
         try { Object.defineProperty(screen.orientation, 'angle', { configurable: true, get: () => turned }); } catch (_) { /* its own angle */ }
       }, [angle]);
       page = await context.newPage();
@@ -365,9 +366,11 @@ async function tilt(browser) {
       const then = await lean(false);
       const back = await at('playerX');
       if (!(first > 0.3 && then < -0.3 && back < x)) throw new Error(`${how}: leaning right gives ${first}, left ${then}, and the car goes from ${x} to ${back}`);
+      if (!(await page.evaluate(() => window.__awake))) throw new Error(`${how}: the screen may go dark while somebody steers by tilting`);
       await shot(page, `tilt-drive-${how}`);
       await frame.tap('#pause-btn');
       await page.waitForTimeout(500);
+      if (await page.evaluate(() => window.__awake)) throw new Error(`${how}: a paused game still keeps the screen on`);
       const cut = await frame.evaluate(() => [...document.querySelectorAll('#pause-menu button')].filter((b) => { const r = b.getBoundingClientRect(); return r.height && (r.top < 0 || r.bottom > innerHeight); }).map((b) => b.innerText));
       if (cut.length) throw new Error(`${how}: out of view on the pause card: ${cut.join(', ')}`);
       await shot(page, `tilt-pause-${how}`);

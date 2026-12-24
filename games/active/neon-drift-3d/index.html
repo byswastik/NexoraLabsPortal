@@ -2738,6 +2738,7 @@
     let tiltOn = false;       // the player wants it
     let tiltHeard = false;    // and this phone has the sensor for it
     let tiltSteer = 0;
+    let tiltToldAt = 0;       // how it leaned when the page last heard that somebody steers
     const canTilt = typeof window.DeviceOrientationEvent !== 'undefined';
     if (canTilt) document.body.classList.add('can-tilt');
     function leanOf(e, angle) {
@@ -2750,6 +2751,7 @@
       tiltHeard = true;
       const turned = window.screen?.orientation?.angle ?? window.orientation ?? 0;
       const lean = leanOf(e, (turned + 360) % 360);
+      if (Math.abs(lean - tiltToldAt) > 0.08) { tiltToldAt = lean; window.NexoraSDK?.stillPlaying?.(); }
       const size = Math.min(1, Math.max(0, Math.abs(lean) - 0.035) / 0.36); // full lock at about 23 degrees
       tiltSteer = Math.sign(lean) * Math.pow(size, 1.25);
     }

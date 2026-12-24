@@ -16,6 +16,7 @@
 import { retryButton } from '../components/FailedPanel.js';
 import { friendlyError } from '../utils/friendlyErrors.js';
 import { backInView } from '../utils/backInView.js';
+import { donePlaying, stillPlaying } from '../utils/keepAwake.js';
 import { roomForBar } from '../utils/barRoom.js';
 import { listenToTilt, usesTilt } from '../cartridge/tilt.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
@@ -1002,6 +1003,7 @@ export class CartridgePlayView {
               if (active) {
                 this._otherHands?.();
                 backInView(document.getElementById('nexora-cartridge-frame'));
+                stillPlaying();
               }
               postToCartridge({ type: 'NEXORA_CARTRIDGE_KEY', payload: { key: keyFor(c), code: c, pressed: active } });
             }
@@ -1072,8 +1074,16 @@ export class CartridgePlayView {
     if (!stage || !usesTilt(this.cartridge?.html)) return;
     let known = null; // what the player has said, once they have
     const answer = () => { if (known !== null) postToCartridge({ type: 'NEXORA_CARTRIDGE_TILT_ANSWER', payload: { on: known } }); };
+    let held = { beta: 0, gamma: 0 };
     this._tilt = listenToTilt({
-      send: (payload) => { if (!document.hidden) postToCartridge({ type: 'NEXORA_CARTRIDGE_TILT', payload }); }
+      send: (payload) => {
+        if (document.hidden) return;
+        postToCartridge({ type: 'NEXORA_CARTRIDGE_TILT', payload });
+        // A phone in a hand moves, one on a table does not
+        if (payload.type !== 'deviceorientation' || Math.hypot(payload.beta - held.beta, payload.gamma - held.gamma) < 6) return;
+        held = payload;
+        stillPlaying();
+      }
     });
     if (!this._tilt.needsYes) { known = true; this._answerTilt = answer; return; }
     this._answerTilt = answer;
@@ -1476,6 +1486,7 @@ export class CartridgePlayView {
   unmount() {
     this._barRoom?.();
     this._tilt?.stop();
+    donePlaying();
     this._tilt = null;
     this._pad?.release();
     this._pad = null;
