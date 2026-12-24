@@ -206,6 +206,16 @@
     box-shadow: var(--shadow-md);
   }
 
+  /* Our own upright games paint a whole room, city or library around the board, and two boards need the width */
+  @media (min-width: 900px) and (min-height: 520px) and (orientation: landscape) {
+    .iframe-container.portrait-mode.wide-on-computers > .game-iframe {
+      width: 100%;
+      aspect-ratio: auto;
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
+
   .pocket-console-hud {
     display: none;
   }

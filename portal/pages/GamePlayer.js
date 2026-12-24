@@ -704,7 +704,7 @@ export class GamePlayerView {
               </button>
             </div>
             <!-- Dynamic Game Player Iframe Container -->
-            <div class="iframe-container ${isPortraitViewport ? 'portrait-mode' : ''}" id="player-viewport-frame" style="--game-aspect: ${escapeAttribute(rawAspect)}; --game-thumb: ${safeThumbCss};">
+            <div class="iframe-container ${isPortraitViewport ? 'portrait-mode' : ''} ${this.game?.wideOnComputers === true ? 'wide-on-computers' : ''}" id="player-viewport-frame" style="--game-aspect: ${escapeAttribute(rawAspect)}; --game-thumb: ${safeThumbCss};">
               <!-- Clean loading overlay -->
               <div id="player-loading-overlay" class="player-loading-overlay">
                 <div class="player-loading-inner">

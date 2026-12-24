@@ -1565,6 +1565,24 @@ async function run() {
       return said.join(', ');
     });
 
+    await step('Our upright games show the room around their board on a computer', async () => {
+      const said = [];
+      for (const id of ['retro-blocks', 'word-block', 'water-sort']) {
+        await page.goto(`${ORIGIN}/game/${id}`, { waitUntil: 'networkidle' });
+        const frame = await gameFrame(id);
+        await frame.locator('canvas').first().waitFor({ state: 'attached' });
+        await page.waitForTimeout(700);
+        const share = await page.evaluate(() => {
+          const box = document.getElementById('player-viewport-frame').getBoundingClientRect();
+          return document.querySelector('#player-viewport-frame iframe').getBoundingClientRect().width / box.width;
+        });
+        await shot(page, `wide-${id}`);
+        if (share < 0.98) throw new Error(`${id} fills ${Math.round(share * 100)}% of the width`);
+        said.push(id);
+      }
+      return said.join(', ');
+    });
+
     await step('A game night: names, a round at the same time, a round in turns, and a winner', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await comeTo(page.locator('.night-band'));
