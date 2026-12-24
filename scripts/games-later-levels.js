@@ -97,7 +97,7 @@ export const SCENES = {
   ],
   'synthwave-tennis': range([1, 3, 5], (k) => [`tour-${k + 1}`, `setMode('tour'); tourStep = ${k}; startMatch();`, 2600]).concat([['champion', `setMode('tour'); tourStep = TOUR.length - 1; startMatch(); ${wait(900)} p1Score = 7; p2Score = 5; triggerMatchOver(true);`, 3800]]),
   'cyber-drifter-2099': range(['alpine', 'harbor', 'vineyard', 'salt', 'docks'], (id) => [id, `selectCircuit('${id}'); startGame({ countdown: true });`, 6200, ['ArrowUp']]).concat([['finish', `selectCircuit('alpine'); startGame({ countdown: false }); ${wait(900)} lapTimes = [21.4, 20.9, 20.2]; driftScore = 1840; playerPosRank = 1; finishRace();`, 4200]]),
-  'quantum-pinball': [['multiball', `startGame(); ${wait(3800)} score = 184300; spawnMultiball();`, 900]],
+  'quantum-pinball': [...[[3, 'carnival'], [6, 'jungle'], [8, 'royal']].map(([m, name]) => [`table-${name}`, `missionIdx = ${m}; startGame();`, 1800]), ['multiball', `startGame(); ${wait(3800)} score = 184300; spawnMultiball();`, 900]],
   'stickman-rope': [['outfits', `document.getElementById('btn-wardrobe').click();`, 900], ...range([2, 4, 6, 8], (n) => [`stage-${n}`, `startRun(); ${wait(300)} stage = ${n}; const at = player.x; for (let x = at; x < ${(n - 1) * 2500 + 700}; x += 1200) streamWorldAhead(x + 3500); player.x = ${(n - 1) * 2500 + 700}; player.y = 260; player.vx = 420; player.vy = -160;`, 420])],
   'water-sort': [['levels', `maxUnlockedLevel = 23; openLevelSelect();`, 900], ...range([14, 45, 90, 120], (n) => [`level-${n}`, `startLevel(${n}); setBodyState(false); document.querySelectorAll('.title-screen, #startScreen').forEach((e) => e.classList.remove('active'));`, 1700])],
   'word-block': [
