@@ -610,6 +610,31 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log('✔ [PASS] A browser that refuses storage still opens every page');
 }
 
+// Tennis for two: each has an own half with their own end of the court near, left is left on both, and the loser's side says who won
+{
+  const out = ask(boot('synthwave-tennis'), `let said = null; const over = NexoraSDK.gameOver.bind(NexoraSDK); NexoraSDK.gameOver = (o) => { said = o; over(o); };
+    const kept = () => JSON.stringify([highScore, tourStep, tourTitles]), before = kept();
+    setMode('tour'); startMatch(); const one = [split === null, width].join(); showTitle();
+    setMode('2p'); startMatch(); const two = [Boolean(split), width, height, split.stack].join();
+    const step = (n) => { for (let k = 0; k < n; k++) { gameClock += 1 / 60; updateEffects(1 / 60); updatePhysics(1 / 60); render(); } };
+    const seen = (i) => { let x; seeFrom(i, () => { const pl = i ? player2 : player1; x = project(pl.x, 0, pl.z).x; }); return x; };
+    const at = [seen(0), seen(1)]; keys.KeyA = keys.ArrowLeft = true; step(20); keys.KeyA = keys.ArrowLeft = false;
+    const left = [seen(0) < at[0] - 20, seen(1) < at[1] - 20].join();
+    const world = JSON.stringify([ball.x, player1.x, player2.x, player1.z]); seeFrom(1, () => {}); const same = world === JSON.stringify([ball.x, player1.x, player2.x, player1.z]);
+    inputMode = 'touch'; player1.goalX = player2.goalX = null;
+    const finger = [onHalf(200, 500).side, onHalf(1000, 500).side].join(); applyCourtTouchPos('p2', 1200, 500); const goal = player2.goalX < -100 && player1.goalX === null; player2.goalX = null;
+    p1Score = 3; p2Score = 7; triggerMatchOver(false); const end = [said.winner, said.score, kept() === before].join();
+    showTitle(); return { one, two, left, same, finger, goal, end, back: [split === null, width].join() };`);
+  assert.strictEqual(out.one, 'true,1280', 'one player has the whole screen');
+  assert.strictEqual(out.two, 'true,638,720,false', 'two have half of it each');
+  assert.strictEqual(out.left, 'true,true', 'left is left on both halves');
+  assert.ok(out.same, 'looking from the other end changes nothing on the court');
+  assert.ok(out.finger === 'p1,p2' && out.goal, 'a finger moves the player of its own half');
+  assert.strictEqual(out.end, '1,0,true', 'the end names the winner and touches no record');
+  assert.strictEqual(out.back, 'true,1280', 'and the title has the whole screen again');
+  console.log('✔ [PASS] Tennis for two shows each their own end of the court');
+}
+
 // 6. A weak phone gets a lighter picture, and a phone that is only locked to 30 frames keeps its own
 {
   const watch = (cost) => {

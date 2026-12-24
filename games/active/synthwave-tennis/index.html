@@ -31,6 +31,11 @@
     --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
     --ease-back: cubic-bezier(0.2, 1.5, 0.4, 1);
   }
+  /* Two people wear the colors they have in all our games: the first red, the second blue */
+  body.for-two {
+    --p1: #fb7185;
+    --p2: #38bdf8;
+  }
   *, *::before, *::after {
     margin: 0;
     padding: 0;
@@ -100,6 +105,14 @@
   body.on-over #ui-hud {
     opacity: 1;
     transform: none;
+  }
+  /* A phone between two people: the score stands in the sky where the two halves meet */
+  body.ends-stack #ui-hud {
+    top: 50%;
+    left: 8px;
+    right: 8px;
+    align-items: center;
+    transform: translateY(-50%);
   }
   .hud-scoreboard {
     display: flex;
@@ -861,7 +874,67 @@ function resize() {
     }
     ctx.setTransform(targetW / width, 0, 0, targetH / height, 0, 0);
   }
+  layoutEnds();
   computeView();
+}
+
+// ── Two people: each sees the court from their own end ──
+// `split` is null in every other mode. While it is there, width and height mean one half of the
+// screen, and the world stands as player 1 sees it. seeFrom(1, ...) turns it round for player 2:
+// the ball, both players and the marks change ends, so everything that draws the court for the
+// near player draws it for the second one too.
+let split = null;
+const wantsHalves = () => gameMode === '2p' && gameState !== 'START' && !IS_PREVIEW;
+function layoutEnds() {
+  if (!wantsHalves()) { split = null; return; }
+  if (!split) split = { particles: [], rings: [], popups: [] };
+  Object.assign(split, { full: { w: width, h: height }, stack: height > width * 1.05 });
+  split.facing = split.stack && inputMode === 'touch'; // a phone or tablet between the two
+  if (split.stack) height = Math.floor(height / 2) - 2; else width = Math.floor(width / 2) - 2;
+  document.body.classList.toggle('ends-stack', split.facing);
+}
+function turnWorld() {
+  ball.x = -ball.x; ball.z = COURT_LENGTH - ball.z; ball.vx = -ball.vx; ball.vz = -ball.vz;
+  for (const pl of [player1, player2]) { pl.x = -pl.x; pl.z = COURT_LENGTH - pl.z; pl.moveVel = -pl.moveVel; pl.swingSide = -pl.swingSide; }
+  for (const m of marks) { m.x = -m.x; m.z = COURT_LENGTH - m.z; }
+  for (const q of trails) { q.x = -q.x; q.z = COURT_LENGTH - q.z; }
+  netWobbleX = -netWobbleX;
+  camera.x = -camera.x;
+  [particles, split.particles] = [split.particles, particles];
+  [rings, split.rings] = [split.rings, rings];
+  [popups, split.popups] = [split.popups, popups];
+}
+let eye = 0;
+function seeFrom(i, fn) {
+  if (!i) { fn(); return; }
+  turnWorld(); eye = 1;
+  try { fn(); } finally { eye = 0; turnWorld(); }
+}
+// Sparks, rings and words are placed on the screen by the game's rules, for player 1. The same thing
+// happens for player 2 where that point of the court lies on the other half.
+const lately = [];
+let echoing = false;
+function forTheOther(x, y, fn) {
+  if (!split || eye || echoing) return;
+  const at = lately.find((q) => q.seen.x === x);
+  echoing = true;
+  seeFrom(1, () => {
+    if (!at) { fn(x, y, 1); return; }
+    const p = project(-at.x, at.y, COURT_LENGTH - at.z);
+    const k = p.scale / Math.max(0.0001, at.seen.scale);
+    if (p.visible) fn(p.x, p.y + (y - at.seen.y) * k, Math.max(0.45, Math.min(2.2, k)));
+  });
+  echoing = false;
+}
+/** Where a finger or the mouse is, on the half of one player. */
+function onHalf(clientX, clientY, side) {
+  const rect = canvas.getBoundingClientRect(), f = split.full;
+  let x = (clientX - rect.left) * (f.w / (rect.width || f.w)), y = (clientY - rect.top) * (f.h / (rect.height || f.h));
+  const p2 = side ? side === 'p2' : split.stack ? (y < f.h / 2) === split.facing : x > f.w / 2;
+  if (p2 && split.facing) { x = width - x; y = height - y; }
+  else if (split.stack) y -= p2 || split.facing ? f.h - height : 0;
+  else if (p2) x -= f.w - width;
+  return { side: p2 ? 'p2' : 'p1', x, y };
 }
 
 function computeView() {
@@ -929,12 +1002,14 @@ function project(x, y, z) {
   const scale = view.fovX / relZ;
   const screenX = width / 2 + (x - camera.x) * scale;
   const screenY = view.cy - ((y - camera.y) + relZ * SIN_PITCH) * (view.fovY / relZ);
-  return {
+  const seen = {
     x: screenX,
     y: screenY,
     scale,
     visible: screenZValid(screenX, screenY)
   };
+  if (split && !eye) { lately.unshift({ seen, x, y, z }); if (lately.length > 6) lately.length = 6; }
+  return seen;
 }
 
 // Allocation-free projection for hot loops (crowd, court lines). Returns false when behind the lens.
@@ -1392,6 +1467,7 @@ function addTrauma(amount) {
 }
 
 function spawnParticles(x, y, color, count = 16, speed = 180, gravity = 0, shape = 0) {
+  forTheOther(x, y, (ox, oy, k) => spawnParticles(ox, oy, color, count, speed * k, gravity * k, shape));
   for (let i = 0; i < count; i++) {
     if (particles.length >= MAX_PARTICLES) particles.shift();
     const angle = cosmeticRand() * Math.PI * 2;
@@ -1413,6 +1489,7 @@ function spawnParticles(x, y, color, count = 16, speed = 180, gravity = 0, shape
 }
 
 function spawnConfetti(count) {
+  forTheOther(NaN, 0, () => spawnConfetti(count));
   const colors = ['#d9f93b', '#38bdf8', '#fb7185', '#ffffff', '#facc15', '#a78bfa'];
   for (let i = 0; i < count; i++) {
     if (particles.length >= MAX_PARTICLES) particles.shift();
@@ -1434,11 +1511,13 @@ function spawnConfetti(count) {
 }
 
 function addRing(x, y, color, maxR, life) {
+  forTheOther(x, y, (ox, oy, k) => addRing(ox, oy, color, maxR * k, life));
   rings.push({ x, y, color, r: 4, maxR, life: life || 0.35, t: 0 });
   if (rings.length > 16) rings.shift();
 }
 
 function addPopup(text, x, y, color = '#d9f93b', size = 22) {
+  forTheOther(x, y, (ox, oy) => addPopup(text, ox, oy, color, size));
   // An older word still standing there makes room
   let top = y;
   for (let i = popups.length - 1; i >= 0; i--) {
@@ -1808,7 +1887,7 @@ const hintSeen = {
   move: !!store.get('hint_move', false),
   shots: !!store.get('hint_shots', false)
 };
-const hint = { move: 0, moveOn: false, moved: 0, shots: 0, shotsOn: false, shotsTimer: 0, p2: 0 };
+const hint = { move: 0, moveOn: false, moved: 0, moved2: 0, since: 0, shots: 0, shotsOn: false, shotsTimer: 0, p2: 0 };
 function markHint(name) {
   if (hintSeen[name]) return;
   hintSeen[name] = true;
@@ -1855,6 +1934,8 @@ function startMatch() {
   aiReactPos = 0;
   setHighView(gameMode === 'drill');
   gameState = 'PLAYING';
+  if (split) for (const list of [split.particles, split.rings, split.popups]) list.length = 0;
+  if (split || wantsHalves()) resize();
   if (gameMode === 'drill') { startDrill(); serveBall(false); } else serveBall(true);
 
   document.getElementById('modal-start').classList.remove('active');
@@ -1866,7 +1947,8 @@ function startMatch() {
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (_) {}
 
   hint.moveOn = !hintSeen.move || gameMode === '2p';
-  hint.moved = 0;
+  hint.moved = hint.moved2 = 0;
+  hint.since = gameClock;
   hint.shotsOn = false;
   hint.shotsTimer = 0;
 
@@ -1906,7 +1988,7 @@ function awardPoint(p1Won, reason) {
   playSound(humanWon ? 'cheer' : 'groan', humanWon ? 1 : 0);
   if (p1Won && gameMode !== '2p') playSound('point', p1Score);
   if (!REDUCED_MOTION && humanWon) flashAlpha = Math.max(flashAlpha, 0.12);
-  showBanner(pointTitle(p1Won), reason || '', p1Won ? '#38bdf8' : '#fb7185');
+  showBanner(pointTitle(p1Won), reason || '', p1Won !== (gameMode === '2p') ? '#38bdf8' : '#fb7185');
 
   // Burst at the winner's feet
   const w = p1Won ? player1 : player2;
@@ -2030,13 +2112,14 @@ function triggerMatchOver(p1Won) {
 
   if (window.NexoraSDK) {
     if (NexoraSDK.gameplayStop) NexoraSDK.gameplayStop();
-    if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score: solo ? finalScore : 0, gameId: 'synthwave-tennis' });
+    if (NexoraSDK.gameOver) NexoraSDK.gameOver({ score: solo ? finalScore : 0, gameId: 'synthwave-tennis', winner: solo ? undefined : p1Won ? 0 : 1 });
   }
 }
 
 function showTitle() {
   setHighView(false);
   gameState = 'START';
+  if (split) { resize(); document.body.classList.remove('ends-stack'); }
   isPaused = false;
   pausedBy = null;
   banner = null;
@@ -2158,7 +2241,7 @@ function readFlick(t, side) {
   if (Math.abs(dy) < 34 || Math.abs(dy) < Math.abs(t.clientX - from.x) * 1.2) return;
   flickFrom.set(t.identifier, { x: t.clientX, y: t.clientY, at: now + 260 }); // one flick, one stroke
   if (gameState !== 'PLAYING' || isPaused) return;
-  const spin = (side === 'p2' ? dy > 0 : dy < 0) ? 1 : -1;
+  const spin = (side === 'p2' && (!split || split.facing) ? dy > 0 : dy < 0) ? 1 : -1;
   // Two quick flicks down make a lob
   const lob = side === 'p1' && spin < 0 && flicked.p1 && flicked.p1.spin < 0 && gameClock < flicked.p1.until;
   flicked[side] = { spin, until: gameClock + 3, lob };
@@ -2174,6 +2257,7 @@ function flickSpin(side) {
 
 function resolveCourtSide(clientX, clientY) {
   if (gameMode !== '2p') return 'p1';
+  if (split) return onHalf(clientX, clientY).side;
   const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width, height };
   const relY = clientY - (rect.top || 0);
   const h = rect.height || height || 1;
@@ -2184,6 +2268,13 @@ function resolveCourtSide(clientX, clientY) {
 
 function applyCourtTouchPos(side, clientX, clientY = 0) {
   if (gameState !== 'PLAYING' || isPaused) return;
+  if (split) {
+    const p2 = side === 'p2', pl = p2 ? player2 : player1, from = p2 ? -1 : 1;
+    const lens = view.fovX / Math.max(40, player1.z - camera.z);
+    const across = from * camera.x + (onHalf(clientX, clientY, side).x - width / 2) / lens;
+    pl.goalX = Math.max(-TRAMLINE_X, Math.min(TRAMLINE_X, from * across));
+    return;
+  }
   const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width, height };
   const rawX = (clientX - (rect.left || 0)) * (width / (rect.width || width || 1));
   const rawY = (clientY - (rect.top || 0)) * (height / (rect.height || height || 1));
@@ -2261,6 +2352,7 @@ canvas.addEventListener('touchcancel', releaseCourtTouches, { passive: true });
 // Mode Selection Buttons
 function setMode(mode) {
   gameMode = mode;
+  document.body.classList.toggle('for-two', mode === '2p');
   ['tour', 'ai-novice', 'ai-pro', '2p', 'drill'].forEach(m => {
     const btn = document.getElementById(`btn-mode-${m}`);
     if (btn) btn.classList.toggle('active', mode === m.replace('-', '_'));
@@ -2379,10 +2471,13 @@ function updatePlayers(dt, attract) {
 
   // 2. Player 2 Movement (Human-curve AI or Local Player 2)
   if (gameMode === '2p' && !attract) {
-    if (keys['ArrowLeft']) player2.x -= player2.speed * dt * versusLegs();
-    if (keys['ArrowRight']) player2.x += player2.speed * dt * versusLegs();
+    // Left is left as player 2 sees it, from the far end
+    const before = player2.x;
+    if (keys['ArrowLeft']) player2.x += player2.speed * dt * versusLegs();
+    if (keys['ArrowRight']) player2.x -= player2.speed * dt * versusLegs();
     if (keys['ArrowLeft'] || keys['ArrowRight']) player2.goalX = null;
     runToGoal(player2, dt);
+    hint.moved2 += Math.abs(player2.x - before);
     player2.x = Math.max(-TRAMLINE_X - 40, Math.min(TRAMLINE_X + 40, player2.x));
 
     if (keys['ArrowUp']) player2.spin = 1.0;
@@ -2570,7 +2665,7 @@ function updatePhysics(dt) {
   }
 
   // Smash Opportunity Check (Ball high above 160 units in P1 smash window)
-  ball.isSmashEligible = (ball.y > 160 && ball.y <= 255 && Math.abs(ball.z - player1.z) < 320 && ball.vz < 0);
+  ball.isSmashEligible = (ball.y > 160 && ball.y <= 255 && Math.abs(ball.z - player1.z) < 320 && ball.vz < 0 && !split);
 
   // 4. 3D Racket Collisions (Enforce Altitude Y Window!)
   // Player 1 Return (Near Court: $Z \approx player1.z$, $0 \le ball.y \le 255$)
@@ -2664,7 +2759,7 @@ function updatePhysics(dt) {
       flicked.p2 = null;
       const pace = Math.max(RALLY_PACE, Math.abs(ball.vz) * 1.04) * (player2.spin > 0 ? 1.05 : 1);
       if (gameMode === '2p' && !attract) {
-        aimShot(player2, pace * versusPace(), 700 + player2.spin * 110, Math.max(-TRAMLINE_X - 30, Math.min(TRAMLINE_X + 30, dx * 2 + versusAim(player2, 'ArrowLeft', 'ArrowRight'))));
+        aimShot(player2, pace * versusPace(), 700 + player2.spin * 110, Math.max(-TRAMLINE_X - 30, Math.min(TRAMLINE_X + 30, dx * 2 + versusAim(player2, 'ArrowRight', 'ArrowLeft'))));
       } else {
         aiShot(pace, Math.abs(ball.vz), Math.abs(ball.x));
       }
@@ -3052,11 +3147,12 @@ function drawStands(surf) {
         ctx.fillStyle = '#d9f93b';
         ctx.fillText(String(drill.score), sTL.x + w / 2, sBR.y + h * 0.54);
       } else {
-        ctx.fillStyle = '#7dd3fc';
+        const two = gameMode === '2p';
+        ctx.fillStyle = two ? '#fda4af' : '#7dd3fc';
         ctx.fillText(String(p1Score), sTL.x + w * 0.3, sBR.y + h * 0.54);
         ctx.fillStyle = '#ffffff';
         ctx.fillText('-', sTL.x + w * 0.5, sBR.y + h * 0.5);
-        ctx.fillStyle = '#fda4af';
+        ctx.fillStyle = two ? '#7dd3fc' : '#fda4af';
         ctx.fillText(String(p2Score), sTL.x + w * 0.7, sBR.y + h * 0.54);
       }
       ctx.textBaseline = 'alphabetic';
@@ -3483,7 +3579,7 @@ function drawAthlete(pl, shirt, shirtDark, band, isFar) {
   ctx.fill();
 
   // Contact ring in the player's colour (helps read where you stand)
-  ctx.strokeStyle = isFar ? 'rgba(251, 113, 133, 0.45)' : 'rgba(56, 189, 248, 0.55)';
+  ctx.strokeStyle = shirt === '#e11d48' ? `rgba(251, 113, 133, ${isFar ? 0.45 : 0.6})` : `rgba(56, 189, 248, ${isFar ? 0.45 : 0.55})`;
   ctx.lineWidth = Math.max(1.2, 2.5 * u);
   ctx.beginPath();
   ctx.ellipse(g.x, g.y, (pl.width / 2) * g.scale, Math.max(3, (pl.width / 2) * g.scale * squash), 0, 0, Math.PI * 2);
@@ -3683,7 +3779,7 @@ function drawMoveHint(pl, alpha, keysLabel, isFar) {
   const bob = Math.sin(gameClock * 4) * 3;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const stick = window.NexoraSDK?.padLabel?.('Stick', isFar ? 1 : 0);
+  const stick = window.NexoraSDK?.padLabel?.('Stick', isFar || eye ? 1 : 0);
   if (inputMode === 'touch' && !stick) {
     // Finger sliding side to side under the player
     const y = isFar ? g.y - 150 * u - 18 : Math.min(height - 46, g.y + 34);
@@ -3730,7 +3826,8 @@ function drawMoveHint(pl, alpha, keysLabel, isFar) {
 }
 
 function drawShotHint(alpha) {
-  const g = project(player1.x, 0, player1.z);
+  const near = eye ? player2 : player1;
+  const g = project(near.x, 0, near.z);
   if (!g.scale) return;
   const u = g.scale * view.sprite;
   const y = g.y - 150 * u - 70;
@@ -3763,7 +3860,7 @@ function drawShotHint(alpha) {
     return;
   }
   const cap = (k) => window.NexoraSDK?.keyLabel?.(k) || k;
-  const parts = [[pad('A') || cap('W'), 'Topspin'], [pad('B') || 'S', 'Slice'], [pad('X') || cap('Q'), 'Lob']];
+  const parts = eye ? [['\u2191', 'Topspin'], ['\u2193', 'Slice']] : [[pad('A') || cap('W'), 'Topspin'], [pad('B') || 'S', 'Slice'], [pad('X') || cap('Q'), 'Lob']];
   const widths = parts.map(p => 34 + 6 + ctx.measureText(p[1]).width);
   const total = widths.reduce((a, b) => a + b, 0) + 14 * (parts.length - 1);
   let x = Math.max(8, Math.min(width - total - 8, g.x - total / 2));
@@ -3833,8 +3930,21 @@ function render() {
       if (isGraphicsLost || __nexoraDestroyed) return;
   const surf = COURT_SURFACES[courtSurface] || COURT_SURFACES.hard;
   ensureBackgroundCache(surf);
-  ctx.clearRect(0, 0, width, height);
+  if (!split) { ctx.clearRect(0, 0, width, height); drawCourtView(surf); return; }
+  const { full, stack, facing } = split;
+  ctx.fillStyle = '#0a1030';
+  ctx.fillRect(0, 0, full.w, full.h);
+  for (const i of [0, 1]) seeFrom(i, () => {
+    ctx.save();
+    if (stack) ctx.translate(0, (i === 0) === facing ? full.h - height : 0); else ctx.translate(i ? full.w - width : 0, 0);
+    if (i && facing) { ctx.translate(width, height); ctx.rotate(Math.PI); }
+    ctx.beginPath(); ctx.rect(0, 0, width, height); ctx.clip();
+    drawCourtView(surf);
+    ctx.restore();
+  });
+}
 
+function drawCourtView(surf) {
   ctx.save();
   // Camera Trauma (tracked for inverse pointer unprojection)
   if (cameraTrauma > 0 && !isPaused) {
@@ -3866,15 +3976,15 @@ function render() {
   drawBallShadow();
 
   // 3. Depth-sorted actors: far player, ball beyond the net, net, ball on the near side, near player
-  const p2Shirt = gameMode === '2p' ? '#f97316' : '#e11d48';
-  const p2Dark = gameMode === '2p' ? '#c2410c' : '#9f1239';
-  if (inDrill()) drawMachine(); else drawAthlete(player2, p2Shirt, p2Dark, '#fecdd3', true);
+  const two = gameMode === '2p', RED = ['#e11d48', '#9f1239', '#fecdd3'], BLUE = ['#0284c7', '#075985', '#d9f93b'];
+  const near = eye ? player2 : player1, far = eye ? player1 : player2, nearInRed = two && !eye;
+  if (inDrill()) drawMachine(); else drawAthlete(far, ...(nearInRed || (two && !split) ? BLUE : RED), true);
   const ballFar = ball.z > NET_Z;
   if (ballFar) drawBall();
   drawNet();
-  const ballBehindP1 = ball.z < player1.z - 20;
+  const ballBehindP1 = ball.z < near.z - 20;
   if (!ballFar && !ballBehindP1) drawBall();
-  drawAthlete(player1, '#0284c7', '#075985', '#d9f93b', false);
+  drawAthlete(near, ...(nearInRed ? RED : BLUE), false);
   if (!ballFar && ballBehindP1) drawBall();
 
   // 4. Effects
@@ -3926,8 +4036,8 @@ function render() {
   // 6. First-play hints in the world
   if (gameState === 'PLAYING' && !IS_PREVIEW) {
     if (hint.move > 0.01) {
-      drawMoveHint(player1, hint.move, gameMode === '2p' ? ['A', 'D'] : ['A', 'D'], false);
-      if (gameMode === '2p') drawMoveHint(player2, hint.move, ['←', '→'], true);
+      drawMoveHint(near, hint.move, eye ? ['←', '→'] : ['A', 'D'], false);
+      if (two && !split) drawMoveHint(player2, hint.move, ['←', '→'], true);
     }
     if (hint.shots > 0.01) drawShotHint(hint.shots);
   }
@@ -3954,7 +4064,8 @@ window.addEventListener('nexora:resume', () => {
   if (isPaused && pausedBy === 'system' && !document.hidden) resumeGame();
 });
 
-function updateEffects(dt) {
+/** Sparks, rings and words on the glass; two people have a set each. */
+function stepGlass(dt) {
   // Particles (gravity + spin for confetti)
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
@@ -3981,6 +4092,11 @@ function updateEffects(dt) {
     rings[i].t += dt;
     if (rings[i].t >= rings[i].life) rings.splice(i, 1);
   }
+}
+
+function updateEffects(dt) {
+  stepGlass(dt);
+  if (split) seeFrom(1, () => stepGlass(dt));
   for (let i = marks.length - 1; i >= 0; i--) {
     marks[i].life -= dt * (courtSurface === 'clay' ? 0.25 : 0.6);
     if (marks[i].life <= 0) marks.splice(i, 1);
@@ -4006,7 +4122,7 @@ function updateEffects(dt) {
 
   // First-play hints fade in, then out once the player has used the control
   if (gameState === 'PLAYING') {
-    if (hint.moveOn && hint.moved > 160) {
+    if (hint.moveOn && (split ? (hint.moved > 160 && hint.moved2 > 160) || gameClock - hint.since > 9 : hint.moved > 160)) {
       hint.moveOn = false;
       markHint('move');
     }

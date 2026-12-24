@@ -326,8 +326,8 @@ async function pair(browser) {
     };
     const one = await hold(0, 'right');
     if (!(one[0] > was[0]) || one[1] !== was[1]) throw new Error(`the first controller: ${was} to ${one}`);
-    const other = await hold(1, 'left');
-    if (!(other[1] < one[1])) throw new Error(`the second controller: ${one} to ${other}`);
+    const other = await hold(1, 'left'); // left on player 2's own half, seen from the far end
+    if (!(other[1] > one[1])) throw new Error(`the second controller: ${one} to ${other}`);
     await shot(court.page, 'pair-tennis');
     lines.push(`OK    two people: chess with one controller, tennis with one each (${was.map(Math.round)} to ${other.map(Math.round)})`);
     await court.context.close();
