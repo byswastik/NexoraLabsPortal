@@ -1573,9 +1573,11 @@ function buildTrackBuffer() {
 
   const traceSpline = () => {
     tCtx.beginPath();
-    tCtx.moveTo(TRACK_WAYPOINTS[0].x, TRACK_WAYPOINTS[0].y);
-    for (let i = 1; i < TRACK_WAYPOINTS.length; i++) {
-      tCtx.lineTo(TRACK_WAYPOINTS[i].x, TRACK_WAYPOINTS[i].y);
+    // Curves from middle to middle, so no edge shows the straight pieces the line is made of
+    for (let i = 0; i <= n; i++) {
+      const a = TRACK_WAYPOINTS[i % n], b = TRACK_WAYPOINTS[(i + 1) % n];
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      if (i === 0) tCtx.moveTo(mx, my); else tCtx.quadraticCurveTo(a.x, a.y, mx, my);
     }
     tCtx.closePath();
   };
