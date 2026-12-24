@@ -3843,10 +3843,12 @@
               ctx.lineWidth = Math.max(2, R * 0.07);
               drawHexPath(ctx, _p.x, _p.y, R * 0.8); ctx.stroke();
             } else {
-              ctx.fillStyle = hovered ? 'rgba(255, 226, 150, 0.4)' : 'rgba(255, 226, 150, 0.16)';
+              // Lit from within: a gold wash and a dark gold rim, readable on every stone
+              ctx.fillStyle = `rgba(255, 206, 84, ${hovered ? 0.62 : 0.3 + pulse * 0.12})`;
               drawHexPath(ctx, _p.x, _p.y, R * 0.8); ctx.fill();
-              ctx.fillStyle = `rgba(120, 80, 30, ${0.35 + pulse * 0.2})`;
-              circ(_p.x, _p.y, R * 0.1); ctx.fill();
+              ctx.strokeStyle = `rgba(190, 112, 18, ${hovered ? 0.95 : 0.55 + pulse * 0.2})`;
+              ctx.lineWidth = Math.max(1.5, R * (hovered ? 0.075 : 0.05));
+              drawHexPath(ctx, _p.x, _p.y, R * 0.78); ctx.stroke();
             }
           } else {
             const col = selectedAbility === 'throw' ? '120, 200, 255' : '255, 210, 110';
@@ -4128,7 +4130,10 @@
         }
         if (by > -Infinity) drawFinger(bx, by, t);
       }
-      drawPill(txt, pa.dx, aboveHero, hintA);
+      // Above the lit tiles it speaks of, never on them
+      let top = pa.dy;
+      for (const n of hexNeighbors(player.c, player.r)) { tileToPxInto(n.c, n.r, _p); if (_p.y < top) top = _p.y; }
+      drawPill(txt, pa.dx, Math.max(safeTop, Math.min(aboveHero, top - L.hexR - 20)), hintA);
       return;
     }
     if (!hintsSeen.attack) {
