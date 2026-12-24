@@ -1,5 +1,5 @@
 /** The games two people can play live, each on a device of their own (components/livePlay.js). */
-export const LIVE_GAMES = ['neon-chess', 'retro-blocks', 'synthwave-tennis', 'stickman-rope', 'cyber-drifter-2099', 'grid-overload'];
+export const LIVE_GAMES = ['neon-chess', 'retro-blocks', 'synthwave-tennis', 'stickman-rope', 'cyber-drifter-2099', 'grid-overload', 'neon-drift-3d'];
 export const isLiveGame = (id) => LIVE_GAMES.includes(id);
 export const canPlayLive = () => typeof window !== 'undefined' && typeof window.RTCPeerConnection === 'function';
 

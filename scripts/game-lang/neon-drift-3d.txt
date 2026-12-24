@@ -100,3 +100,10 @@ You passed {0} | Adelantaste a {0} | Você passou {0} | Du hast {0} überholt | 
 You beat {0} +# | Ganaste a {0} +# | Você venceu {0} +# | Du hast {0} geschlagen +# | Tu as battu {0} +# | {0} yenildi +# | هزمت {0} +# | {0}に勝った +#
 {0} was faster | {0} fue más rápido | {0} foi mais rápido | {0} war schneller | {0} a été plus rapide | {0} daha hızlıydı | {0} كان أسرع | {0}の方が速かった
 Rivals beaten | Rivales vencidos | Rivais vencidos | Rivalen geschlagen | Rivaux battus | Yenilen rakipler | المنافسون المهزومون | 倒したライバル
+Race time | Tiempo de carrera | Tempo da corrida | Rennzeit | Temps de course | Yarış süresi | زمن السباق | レースタイム
+Player 1 wins | Gana el jugador 1 | O jogador 1 venceu | Spieler 1 gewinnt | Le joueur 1 gagne | 1. oyuncu kazandı | فاز اللاعب 1 | プレイヤー1の勝ち
+Player 2 wins | Gana el jugador 2 | O jogador 2 venceu | Spieler 2 gewinnt | Le joueur 2 gagne | 2. oyuncu kazandı | فاز اللاعب 2 | プレイヤー2の勝ち
+Rematch | Revancha | Revanche | Revanche | Revanche | Rövanş | مباراة إعادة | 再戦
+Slipstream | Rebufo | Vácuo | Windschatten | Aspiration | Hava koridoru | السحب خلف السيارة | スリップストリーム
+# m ahead at the finish | # m por delante en la meta | # m à frente na chegada | # m Vorsprung im Ziel | # m d’avance à l’arrivée | Bitişte # m önde | متقدم بـ # م عند خط النهاية | ゴールで#m先行
+Drive close behind for a slipstream: it fills your nitro | Ve pegado detrás y coge rebufo: te llena el nitro | Ande colado atrás e pegue o vácuo: ele enche seu nitro | Fahr dicht dahinter im Windschatten: Das füllt dein Nitro | Reste juste derrière, dans l’aspiration : ton nitro se remplit | Hemen arkasından git: hava koridoru nitronu doldurur | قُد خلفه مباشرة: السحب يملأ النيترو لديك | すぐ後ろにつくとスリップストリームでニトロがたまる

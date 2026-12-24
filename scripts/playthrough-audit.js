@@ -5036,7 +5036,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
     });
 
-    await step('Playing a friend on another device: a link, six games live, a pause, a rematch, and one who leaves', async () => {
+    await step('Playing a friend on another device: a link, seven games live, a pause, a rematch, and one who leaves', async () => {
       const open = async (phone) => {
         const ctx = await browser.newContext(phone
           ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: ENGINE !== 'firefox', hasTouch: true, serviceWorkers: 'block' }
@@ -5167,6 +5167,18 @@ document.addEventListener('fullscreenchange', tell); tell();
         await inGame(ann.p, 'grid-overload', () => NexoraSDK.live.held);
         await seaToo.evaluate(() => document.getElementById('pause-resume').click());
         await inGame(ann.p, 'grid-overload', () => !NexoraSDK.live.held);
+        // The mountain: the same traffic on both, one friend a little ahead
+        await invite('neon-drift-3d');
+        const pass = () => gamePhase === 'play' && liveCount <= 0 && raceElapsedSec > 3 && liveFar;
+        const lane = await inGame(ann.p, 'neon-drift-3d', pass), laneToo = await inGame(ben.p, 'neon-drift-3d', pass);
+        await shot(ann.p, 'live-touge');
+        await shot(ben.p, 'live-touge-phone');
+        const cars = () => trafficCars.filter((c) => !c.rival).slice(0, 12).map((c) => Math.round(c.baseSpeed * 100));
+        expect(JSON.stringify(await lane.evaluate(cars)) === JSON.stringify(await laneToo.evaluate(cars)), 'the two roads hold different traffic');
+        await laneToo.evaluate(() => { position = (NUM_SEGMENTS - 60) * SEGMENT_LENGTH; stagesCleared = STAGES - 1; });
+        await inGame(ann.p, 'neon-drift-3d', () => gamePhase === 'over' && liveWins[1] === 1);
+        await inGame(ben.p, 'neon-drift-3d', () => gamePhase === 'over' && liveWins[0] === 1 && NexoraScreens.isOpen());
+        await shot(ben.p, 'live-touge-won');
         await invite('cyber-drifter-2099');
         const road = () => gameState === 'PLAYING' && duel && raceCountdown <= 0;
         await inGame(ann.p, 'cyber-drifter-2099', road);
@@ -5181,7 +5193,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await ann.p.click('[data-live-alone]');
         await inGame(ann.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
         await inGame(ben.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
-        return 'blocks, wire, chess, tennis, sea and road';
+        return 'blocks, wire, chess, tennis, sea, mountain and road';
       } finally {
         await ann.ctx.close().catch(() => {});
         await ben.ctx.close().catch(() => {});
