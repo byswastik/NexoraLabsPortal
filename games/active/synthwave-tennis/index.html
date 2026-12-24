@@ -1904,6 +1904,29 @@ window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; }
 const activePointers = new Map(); // pointerId -> 'p1' | 'p2'
 const activeTouches = new Map();  // touch.identifier -> 'p1' | 'p2'
 
+// A quick flick on the glass is a phone's W and S: towards the net the next stroke gets topspin, away from it slice
+const flicked = { p1: null, p2: null };
+const flickFrom = new Map(); // touch.identifier -> where and when the finger last started off
+function readFlick(t, side) {
+  const now = performance.now();
+  const from = flickFrom.get(t.identifier);
+  if (!from || now - from.at > 170) { flickFrom.set(t.identifier, { x: t.clientX, y: t.clientY, at: now }); return; }
+  const dy = t.clientY - from.y;
+  if (Math.abs(dy) < 34 || Math.abs(dy) < Math.abs(t.clientX - from.x) * 1.2) return;
+  flickFrom.set(t.identifier, { x: t.clientX, y: t.clientY, at: now + 260 }); // one flick, one stroke
+  if (gameState !== 'PLAYING' || isPaused) return;
+  const spin = (side === 'p2' ? dy > 0 : dy < 0) ? 1 : -1;
+  flicked[side] = { spin, until: gameClock + 3 };
+  const pl = side === 'p2' ? player2 : player1;
+  const at = project(pl.x, 0, pl.z);
+  if (at.visible) addPopup(spin > 0 ? 'Topspin' : 'Slice', at.x, at.y - 170 * at.scale * view.sprite, spin > 0 ? '#d9f93b' : '#bae6fd', 20);
+  if (hint.shotsOn) { hint.shotsOn = false; markHint('shots'); }
+}
+function flickSpin(side) {
+  const f = flicked[side];
+  return f && gameClock < f.until ? f.spin : 0;
+}
+
 function resolveCourtSide(clientX, clientY) {
   if (gameMode !== '2p') return 'p1';
   const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width, height };
@@ -1965,6 +1988,7 @@ canvas.addEventListener('touchstart', e => {
     const t = list[i];
     const side = resolveCourtSide(t.clientX, t.clientY);
     activeTouches.set(t.identifier, side);
+    flickFrom.set(t.identifier, { x: t.clientX, y: t.clientY, at: performance.now() });
     applyCourtTouchPos(side, t.clientX, t.clientY);
   }
   if (e.cancelable) e.preventDefault();
@@ -1974,6 +1998,7 @@ canvas.addEventListener('touchmove', e => {
   for (let i = 0; i < list.length; i++) {
     const t = list[i];
     const side = activeTouches.get(t.identifier) || resolveCourtSide(t.clientX, t.clientY);
+    readFlick(t, side);
     applyCourtTouchPos(side, t.clientX, t.clientY);
   }
   if (e.cancelable) e.preventDefault();
@@ -1982,6 +2007,7 @@ function releaseCourtTouches(e) {
   const list = e.changedTouches || [];
   for (let i = 0; i < list.length; i++) {
     activeTouches.delete(list[i].identifier);
+    flickFrom.delete(list[i].identifier);
   }
 }
 canvas.addEventListener('touchend', releaseCourtTouches, { passive: true });
@@ -2097,7 +2123,7 @@ function updatePlayers(dt, attract) {
     if (top) player1.spin = 1.0;       // Heavy Topspin
     else if (slice) player1.spin = -1.0; // Defensive Slice
     else if (isLobKey) player1.spin = -0.35; // High Clearing Lob
-    else player1.spin = 0;
+    else player1.spin = flickSpin('p1');
     if ((top || slice || isLobKey) && hint.shotsOn) { hint.shotsOn = false; markHint('shots'); }
   }
   player1.x = Math.max(-TRAMLINE_X - 40, Math.min(TRAMLINE_X + 40, player1.x));
@@ -2112,7 +2138,7 @@ function updatePlayers(dt, attract) {
 
     if (keys['ArrowUp']) player2.spin = 1.0;
     else if (keys['ArrowDown']) player2.spin = -1.0;
-    else player2.spin = 0;
+    else player2.spin = flickSpin('p2');
   } else {
     // Realistic human-reaction AI curve (finite speed + subtle misread offset)
     // skill 0 is the old Easy player, 1 the old Pro, in between for the tour
@@ -2350,6 +2376,7 @@ function updatePhysics(dt) {
         ball.vx = Math.max(-MAX_BALL_VX, Math.min(MAX_BALL_VX, (side - ball.x) / tRecv));
       }
       ball.spin = player1.spin;
+      flicked.p1 = null;
       ball.bounces = 0;
       rallyCount++;
       if (rallyCount > maxRally) maxRally = rallyCount;
@@ -2358,7 +2385,7 @@ function updatePhysics(dt) {
         crowdExcite = Math.max(crowdExcite, 0.6);
       }
       updateScoreboard();
-      if (!attract && !hintSeen.shots && inputMode === 'keys' && !IS_PREVIEW) { hint.shotsOn = true; hint.shotsTimer = 5.5; }
+      if (!attract && !hintSeen.shots && (inputMode === 'keys' || inputMode === 'touch') && !IS_PREVIEW) { hint.shotsOn = true; hint.shotsTimer = 5.5; }
 
       const pp = project(player1.x, player1.y, player1.z);
       spawnParticles(cp.visible ? cp.x : pp.x, cp.visible ? cp.y : pp.y, '#7dd3fc', 12, 170);
@@ -2375,6 +2402,7 @@ function updatePhysics(dt) {
       lastPointWinner = 'p2';
       p1AutoAim = (cosmeticRand() - 0.5) * 70;
       ball.spin = player2.spin;
+      flicked.p2 = null;
       const pace = Math.max(RALLY_PACE, Math.abs(ball.vz) * 1.04) * (player2.spin > 0 ? 1.05 : 1);
       if (gameMode === '2p' && !attract) {
         aimShot(player2, pace * versusPace(), 700 + player2.spin * 110, Math.max(-TRAMLINE_X - 30, Math.min(TRAMLINE_X + 30, dx * 2 + versusAim(player2, 'ArrowLeft', 'ArrowRight'))));
@@ -3382,6 +3410,30 @@ function drawShotHint(alpha) {
   ctx.textBaseline = 'middle';
   ctx.font = `800 15px 'Plus Jakarta Sans', system-ui, sans-serif`;
   const pad = (b) => window.NexoraSDK?.padLabel?.(b);
+  if (inputMode === 'touch' && !pad('A')) {
+    // An arrow each way, drawn as the finger should go
+    const beat = Math.sin(gameClock * 5) * 3;
+    [['Topspin', -1], ['Slice', 1]].forEach(([word, way], i) => {
+      const w = 40 + ctx.measureText(word).width;
+      const x = Math.max(8, Math.min(width - 260, g.x - 118)) + i * 130;
+      ctx.fillStyle = `rgba(10, 16, 48, ${0.85 * alpha})`;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y - 17, w + 14, 34, 17); else ctx.rect(x, y - 17, w + 14, 34);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(217, 249, 59, ${alpha})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const ax = x + 20, tip = y + way * 9 + way * beat * 0.6;
+      ctx.moveTo(ax, tip - way * 18); ctx.lineTo(ax, tip);
+      ctx.moveTo(ax - 6, tip - way * 7); ctx.lineTo(ax, tip); ctx.lineTo(ax + 6, tip - way * 7);
+      ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+      ctx.fillText(word, x + 34, y + 1);
+      ctx.textAlign = 'center';
+    });
+    return;
+  }
   const cap = (k) => window.NexoraSDK?.keyLabel?.(k) || k;
   const parts = [[pad('A') || cap('W'), 'Topspin'], [pad('B') || 'S', 'Slice'], [pad('X') || cap('Q'), 'Lob']];
   const widths = parts.map(p => 34 + 6 + ctx.measureText(p[1]).width);

@@ -397,9 +397,33 @@ async function tilt(browser) {
     const slow = await swipe(420);
     const quick = await swipe(40);
     if (slow[0] !== 0 || quick[0] !== 1 || quick[1]) throw new Error(`pinball: a slow finger gives ${slow}, a swipe ${quick}`);
+    // Tennis: a flick to the net is topspin, away from it slice, and running sideways is neither
+    await page.goto(`${ORIGIN}/game/synthwave-tennis`, { waitUntil: 'load' });
+    await page.waitForSelector('#nexora-game-frame', { timeout: 15000 });
+    const court = await (await page.$('#nexora-game-frame')).contentFrame();
+    await court.waitForFunction(() => window.NexoraSDK && window.NexoraSDK._gameReadySent && window.__at, null, { timeout: 20000 });
+    await page.waitForTimeout(800);
+    await court.tap('#btn-start');
+    await page.waitForTimeout(900);
+    const flick = (dx, dy) => court.evaluate(async ([right, down]) => {
+      const pad = window.__at('canvas');
+      window.__at('flicked.p1 = null');
+      const send = (type, k) => { const f = new Touch({ identifier: 7, target: pad, clientX: 180 + right * k, clientY: 330 + down * k }); pad.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [f], changedTouches: [f] })); };
+      send('touchstart', 0);
+      await new Promise((done) => { setTimeout(done, 20); });
+      send('touchmove', 0.5);
+      send('touchmove', 1);
+      send('touchend', 1);
+      return window.__at("flickSpin('p1')");
+    }, [dx, dy]);
+    const spins = [await flick(4, -70), await flick(4, 70), await flick(90, 12)];
+    await court.evaluate(() => window.__at('hint.shotsOn = true, hint.shotsTimer = 5'));
+    await page.waitForTimeout(700);
+    await shot(page, 'flick-tennis');
+    if (spins.join() !== '1,-1,0') throw new Error(`tennis: flicks up, down and sideways give ${spins}`);
     await context.close();
     page = null;
-    lines.push(`OK    phone in hand: Touge steered by tilting it, ${said.join(', ')}; a swipe nudges the pinball table`);
+    lines.push(`OK    phone in hand: Touge steered by tilting it, ${said.join(', ')}; a swipe nudges the pinball table; a flick spins the tennis ball`);
     return true;
   } catch (err) {
     if (page) { await shot(page, 'tilt-stuck').catch(() => {}); await page.context().close(); }

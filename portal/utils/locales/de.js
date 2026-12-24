@@ -1260,7 +1260,7 @@ export default {
       "bindings": [
         "Ein Feld gehen",
         "Eine Runde warten (+1 Energie)",
-        "Schildstoß, Speerstoß oder Sprung"
+        "Schildschlag, Sprung oder Speerwurf"
       ],
       "touch": "Tippe ein Nachbarfeld zum Gehen oder Angreifen; tippe eine Fähigkeit zum Nutzen",
       "summary": "Gehe Feld für Feld mit WASD, Pfeiltasten oder Tippen, triff die Monster, nutze Energie für Fähigkeiten 1 bis 3 und drücke Leertaste zum Warten."
@@ -1288,7 +1288,7 @@ export default {
         "Topspin oder Slice",
         "Spieler 2: nach links oder rechts"
       ],
-      "touch": "Ziehe seitlich, um den Schläger zu bewegen",
+      "touch": "Ziehe seitwärts zum Laufen, wische kurz hoch für Topspin oder runter für Slice",
       "summary": "Bewege dich mit A und D oder durch Ziehen, gib mit W und S Spin, Spieler 2 nutzt die Pfeiltasten."
     },
     "cyber-drifter-2099": {

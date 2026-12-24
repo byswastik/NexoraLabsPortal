@@ -1258,7 +1258,7 @@ export default {
       "bindings": [
         "Bir kare ilerle",
         "Bir tur bekle (+1 enerji)",
-        "Kalkan darbesi, mızrak hamlesi ya da sıçrama"
+        "Kalkan darbesi, sıçrama ya da mızrak fırlatma"
       ],
       "touch": "Yürümek ya da saldırmak için yakın kareye, kullanmak için yeteneğe dokun",
       "summary": "WASD, oklar ya da dokunarak kare kare ilerle, canavarlara vur, 1-3 yetenekleri için enerji harca, beklemek için Boşluk'a bas."
@@ -1286,7 +1286,7 @@ export default {
         "Topspin ya da slice",
         "2. oyuncu: sola ya da sağa git"
       ],
-      "touch": "Raketi oynatmak için yana sürükle",
+      "touch": "Hareket için yana sürükle, topspin için hızla yukarı, kesik için hızla aşağı kaydır",
       "summary": "A ve D ile ya da sürükleyerek git, W ve S ile falso ver, 2. oyuncu ok tuşlarını kullanır."
     },
     "cyber-drifter-2099": {

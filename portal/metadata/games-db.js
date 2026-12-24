@@ -529,7 +529,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "NexoraPlay",
     "description": "Turn-based battles on a hex grid. Lead a lone spear fighter down through sandstone halls, shove monsters into lava and beat the Overlord on floor ten.",
-    "howToPlay": "You move, then the monsters move. Step to a neighboring hex by tapping it or with WASD or the arrow keys, and walk into a monster to stab it. Skills cost energy: 1 or Q is a shield bash, 2 or E a spear lunge, 3 or R a leap. Space waits a turn and gives one energy back. Rest at the shrine on each floor, and use the lava: a shove is often better than a stab.",
+    "howToPlay": "You move, then the monsters move. Step to a neighboring hex by tapping it or with WASD or the arrow keys, and walk into a monster to stab it. Skills cost energy: 1 or Q is a shield bash, 2 or E a leap, 3 or R throws your spear, and you walk over it to pick it up again. Space waits a turn and gives one energy back. Rest at the shrine on each floor, and use the lava: a shove is often better than a stab.",
     "thumbnail": "/thumbs/cyber-rogue.webp",
     "screenshots": [
       "/thumbs/cyber-rogue.webp"
@@ -580,7 +580,7 @@ export const GAMES_DATABASE = [
             "2",
             "3"
           ],
-          "label": "Shield bash, spear lunge or leap"
+          "label": "Shield bash, leap or spear throw"
         }
       ],
       "pad": {
@@ -722,7 +722,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "NexoraPlay",
     "description": "Arcade tennis on hard, clay or grass. Win a five-round tour against sharper and sharper rivals, or play a friend on the same keyboard.",
-    "howToPlay": "Get to the ball and your player swings by itself, so timing is about where you stand. Run with A and D, the mouse or your finger, hold W for topspin or S for slice, and hold Q to lob. With two players, the second one runs with the left and right arrows and adds spin with up and down. Between two people, run left or right as you hit and the ball goes that way.",
+    "howToPlay": "Get to the ball and your player swings by itself, so timing is about where you stand. Run with A and D, the mouse or your finger, hold W for topspin or S for slice (on a phone, flick up or down), and hold Q to lob. With two players, the second one runs with the left and right arrows and adds spin with up and down. Between two people, run left or right as you hit and the ball goes that way.",
     "thumbnail": "/thumbs/synthwave-tennis.webp",
     "screenshots": [
       "/thumbs/synthwave-tennis.webp"
@@ -778,7 +778,7 @@ export const GAMES_DATABASE = [
         "keys": { "left": "KeyA", "right": "KeyD", "A": "KeyW", "B": "KeyS", "X": "KeyQ" },
         "rows": [["Stick", 0], ["A B", 1]]
       },
-      "touch": "Drag sideways to move your racket",
+      "touch": "Drag sideways to move, flick up for topspin or down for slice",
       "summary": "Move with A and D or by dragging, add spin with W and S, and player 2 uses the arrow keys."
     }
   },

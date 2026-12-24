@@ -1260,7 +1260,7 @@ export default {
       "bindings": [
         "Avancer d'une case",
         "Attendre un tour (+1 énergie)",
-        "Coup de bouclier, coup de lance ou bond"
+        "Coup de bouclier, bond ou lancer de lance"
       ],
       "touch": "Touche une case voisine pour bouger ou attaquer ; touche une compétence pour l'utiliser",
       "summary": "Avance case par case avec WASD, les flèches ou au toucher, frappe les monstres, dépense de l'énergie sur les compétences 1 à 3 et Espace pour attendre."
@@ -1288,7 +1288,7 @@ export default {
         "Lift ou slice",
         "Joueur 2 : aller à gauche ou à droite"
       ],
-      "touch": "Glisse sur le côté pour bouger la raquette",
+      "touch": "Glisse de côté pour bouger, un coup de doigt vers le haut pour le lift, vers le bas pour le slice",
       "summary": "Bouge avec A et D ou en glissant, donne de l'effet avec W et S, et le joueur 2 utilise les flèches."
     },
     "cyber-drifter-2099": {

@@ -1264,7 +1264,7 @@ export default {
       "bindings": [
         "Move one hex",
         "Wait a turn (+1 energy)",
-        "Shield bash, spear lunge or leap"
+        "Shield bash, leap or spear throw"
       ],
       "touch": "Tap a nearby hex to move or attack; tap a skill to use it",
       "summary": "Move hex by hex with WASD, the arrows or taps, hit the monsters, spend energy on skills 1 to 3, and press Space to wait."
@@ -1292,7 +1292,7 @@ export default {
         "Topspin or slice",
         "Player 2: move left or right"
       ],
-      "touch": "Drag sideways to move your racket",
+      "touch": "Drag sideways to move, flick up for topspin or down for slice",
       "summary": "Move with A and D or by dragging, add spin with W and S, and player 2 uses the arrow keys."
     },
     "cyber-drifter-2099": {

@@ -1260,7 +1260,7 @@ export default {
       "bindings": [
         "Andar uma casa",
         "Esperar um turno (+1 energia)",
-        "Golpe de escudo, estocada ou salto"
+        "Golpe de escudo, salto ou arremesso da lança"
       ],
       "touch": "Toque numa casa vizinha para andar ou atacar; toque numa habilidade para usar",
       "summary": "Ande casa a casa com WASD, as setas ou toques, ataque os monstros, gaste energia nas habilidades 1 a 3 e aperte Espaço para esperar."
@@ -1288,7 +1288,7 @@ export default {
         "Topspin ou slice",
         "Jogador 2: mover para a esquerda ou direita"
       ],
-      "touch": "Arraste para os lados para mover a raquete",
+      "touch": "Arraste para os lados para se mover, deslize rápido para cima para topspin ou para baixo para slice",
       "summary": "Mova com A e D ou arrastando, dê efeito com W e S, e o jogador 2 usa as setas."
     },
     "cyber-drifter-2099": {

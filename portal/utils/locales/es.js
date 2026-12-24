@@ -1260,7 +1260,7 @@ export default {
       "bindings": [
         "Moverse una casilla",
         "Esperar un turno (+1 energía)",
-        "Golpe de escudo, lanzada o salto"
+        "Golpe de escudo, salto o lanzar la lanza"
       ],
       "touch": "Toca una casilla vecina para moverte o atacar; toca una habilidad para usarla",
       "summary": "Muévete casilla a casilla con WASD, las flechas o toques, golpea a los monstruos, gasta energía en las habilidades 1 a 3 y pulsa Espacio para esperar."
@@ -1288,7 +1288,7 @@ export default {
         "Liftado o cortado",
         "Jugador 2: moverse a izquierda o derecha"
       ],
-      "touch": "Arrastra de lado para mover la raqueta",
+      "touch": "Arrastra a los lados para moverte, desliza rápido arriba para topspin o abajo para cortada",
       "summary": "Muévete con A y D o arrastrando, da efecto con W y S, y el jugador 2 usa las flechas."
     },
     "cyber-drifter-2099": {
