@@ -521,6 +521,10 @@
   .btn-icon:active { transform: scale(0.92); }
   .pause-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .pause-row > .btn-card { flex: 1 1 auto; padding: 0 7px; } /* the longest word gets the room it needs */
+  @media (max-width: 400px) and (min-height: 420px) { /* Restart, then sound and music side by side */
+    .pause-row:has(> #nx-music-btn) > .btn-card { flex: 1 1 40%; }
+    .pause-row:has(> #nx-music-btn) > #restartBtn { flex-basis: 100%; }
+  }
   .btn-card {
     flex: 1;
     min-height: 50px;

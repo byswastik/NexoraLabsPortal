@@ -431,7 +431,7 @@
   .pause-card .card-title { margin-bottom: 18px; }
   .card-row { display: flex; gap: 10px; margin-top: 14px; }
   /* Three switches in one narrow row squeeze their words: Restart takes a row, sound and music share the next */
-  @media (max-width: 480px) {
+  @media (min-height: 481px) {
     .card-row:has(> #nx-music-btn) { flex-wrap: wrap; }
     .card-row:has(> #nx-music-btn) > * { flex: 1 1 40%; }
     .card-row:has(> #nx-music-btn) > #pauseRestartBtn { flex-basis: 100%; }

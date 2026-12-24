@@ -337,6 +337,10 @@
   .btn-main:focus-visible { outline: 3px solid #e7a640; outline-offset: 3px; }
   .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .btn-row > .btn-alt { flex: 1 1 auto; padding: 0 7px; } /* the longest word gets the room it needs */
+  @media (max-width: 400px) and (min-height: 420px) { /* Restart, then sound and music side by side */
+    .btn-row:has(> #nx-music-btn) > .btn-alt { flex: 1 1 40%; }
+    .btn-row:has(> #nx-music-btn) > #btn-pause-restart { flex-basis: 100%; }
+  }
   .btn-title.btn-title { flex: none; width: 100%; margin-top: 10px; }
   .btn-alt {
     flex: 1; min-height: 50px; border-radius: 10px; cursor: pointer;

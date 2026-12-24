@@ -368,6 +368,10 @@
   .btn-secondary:active { transform: scale(0.97); background: #fff; }
   .btn-row { display: flex; gap: 10px; }
   .btn-row .btn-secondary { flex: 1; }
+  @media (max-width: 345px) { /* three switches in one row break their words in two */
+    .btn-row:has(> #nx-music-btn) { flex-wrap: wrap; }
+    .btn-row:has(> #nx-music-btn) > .btn-secondary { flex: 1 1 40%; }
+  }
 
   /* Title screen: the lab itself stays visible behind */
   .title-screen {
