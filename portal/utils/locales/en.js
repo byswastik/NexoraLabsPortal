@@ -624,7 +624,7 @@ export default {
       "retro-blocks": "Falling blocks that build a city: every row adds a floor. A marathon, a race to 40 lines and 36 stages.",
       "laser-path": "Bend light with mirrors, prisms and portals until every crystal glows. Each puzzle you solve lights a star in the night sky.",
       "cyber-rogue": "Turn-based battles on a hex grid. Stab, shield-bash and leap past monsters. A boss waits on every tenth floor.",
-      "cyber-drifter-2099": "Top-down races at sunset: slide through corners, fill your nitro, and take the Storm Cup through rain, ice, fog and night.",
+      "cyber-drifter-2099": "Top-down races at sunset: slide through corners, fill your nitro, and take the Storm Cup through rain, ice, fog and night. Or race a friend on one screen.",
       "quantum-pinball": "Pinball on four machines: spin the spinner, knock down ducks, feed the temple its gems and break into the castle.",
       "stickman-rope": "Swing across a canyon on a grapple line, ride the wind, dodge spinning saws and unlock new capes.",
       "water-sort": "Pour colored liquid between tubes until each holds one color. 120 calm puzzles, all of them solvable, and each one leaves a finished bottle on your shelf.",
@@ -1364,7 +1364,7 @@ export default {
         "Nitro boost"
       ],
       "touch": "Left and right buttons, plus drift and nitro",
-      "summary": "Steer with WASD or the arrow keys. Drift through bends with Space and boost with Shift."
+      "summary": "Steer with WASD or the arrow keys. Drift through bends with Space and boost with Shift. For two players on one screen, the first one uses A, D, S and W, the second one the arrows."
     },
     "quantum-pinball": {
       "bindings": [

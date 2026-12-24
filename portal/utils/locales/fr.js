@@ -621,7 +621,7 @@ export default {
       "retro-blocks": "Des blocs qui bâtissent une ville : chaque ligne ajoute un étage. Marathon, course aux 40 lignes et 36 étapes.",
       "laser-path": "Dévie la lumière avec des miroirs, des prismes et des portails jusqu'à ce que chaque cristal brille. Chaque énigme résolue allume une étoile.",
       "cyber-rogue": "Combats au tour par tour sur une grille hexagonale. Frappe, pousse au bouclier et saute. Un boss t'attend tous les dix étages.",
-      "cyber-drifter-2099": "Des courses vues de haut au soleil couchant : glisse dans les virages, remplis ton nitro et gagne la Coupe Tempête sous la pluie, sur la glace, dans le brouillard et la nuit.",
+      "cyber-drifter-2099": "Des courses vues de haut au soleil couchant : glisse dans les virages, remplis ton nitro et gagne la Coupe Tempête sous la pluie, sur la glace, dans le brouillard et la nuit. Ou affronte un ami sur le même écran.",
       "quantum-pinball": "Du flipper sur quatre tables : fais tourner le tourniquet, abats des canards, nourris le temple de gemmes et prends le château.",
       "stickman-rope": "Balance-toi dans un canyon au grappin, profite du vent, évite les scies et débloque des capes.",
       "water-sort": "Verse les liquides jusqu'à ce que chaque tube n'ait qu'une couleur. 120 énigmes tranquilles, toutes solubles, et chacune laisse un flacon fini sur ton étagère.",
@@ -1360,7 +1360,7 @@ export default {
         "Nitro"
       ],
       "touch": "Boutons gauche et droite, plus drift et nitro",
-      "summary": "Dirige avec WASD ou les flèches. Drifte dans les virages avec Espace et booste avec Shift."
+      "summary": "Dirige avec WASD ou les flèches. Drifte dans les virages avec Espace et booste avec Shift. À deux sur un écran, le premier joueur prend A, D, S et W, le second les flèches."
     },
     "quantum-pinball": {
       "bindings": [

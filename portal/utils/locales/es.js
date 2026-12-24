@@ -621,7 +621,7 @@ export default {
       "retro-blocks": "Bloques que caen y levantan una ciudad: cada fila suma un piso. Maratón, carrera a 40 líneas y 36 etapas.",
       "laser-path": "Desvía la luz con espejos, prismas y portales hasta que brillen todos los cristales. Cada puzle resuelto enciende una estrella.",
       "cyber-rogue": "Combates por turnos en una cuadrícula hexagonal. Ataca, empuja con el escudo y salta. Cada diez pisos espera un jefe.",
-      "cyber-drifter-2099": "Carreras vistas desde arriba al atardecer: derrapa en las curvas, llena el nitro y gana la Copa Tormenta con lluvia, hielo, niebla y noche.",
+      "cyber-drifter-2099": "Carreras vistas desde arriba al atardecer: derrapa en las curvas, llena el nitro y gana la Copa Tormenta con lluvia, hielo, niebla y noche. O compite con un amigo en la misma pantalla.",
       "quantum-pinball": "Pinball en cuatro máquinas: gira el molinete, derriba patos, lleva gemas al templo y asalta el castillo.",
       "stickman-rope": "Balancéate por un cañón con un gancho, aprovecha el viento, esquiva sierras y desbloquea capas.",
       "water-sort": "Vierte líquidos de colores hasta que cada tubo tenga uno solo. 120 puzles tranquilos, todos con solución, y cada uno deja un frasco terminado en tu estante.",
@@ -1360,7 +1360,7 @@ export default {
         "Nitro"
       ],
       "touch": "Botones de izquierda y derecha, más derrape y nitro",
-      "summary": "Gira con WASD o las flechas. Derrapa en las curvas con Espacio y acelera con Shift."
+      "summary": "Gira con WASD o las flechas. Derrapa en las curvas con Espacio y acelera con Shift. Con dos jugadores en una pantalla, el primero usa A, D, S y W, y el segundo las flechas."
     },
     "quantum-pinball": {
       "bindings": [

@@ -241,6 +241,22 @@
     0%, 100% { box-shadow: 0 6px 0 #b4452a, 0 18px 32px rgba(0, 0, 0, 0.35); }
     50% { box-shadow: 0 6px 0 #b4452a, 0 18px 40px rgba(255, 138, 61, 0.55); }
   }
+  .btn-duo {
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin-left: 14px; min-height: 58px; padding: 0 22px;
+    border-radius: 14px; cursor: pointer; pointer-events: auto; touch-action: manipulation; vertical-align: top;
+    background: rgba(29, 11, 26, 0.72); border: 2px solid rgba(255, 244, 224, 0.5); color: var(--cream); font-size: 18px; font-weight: 800;
+    transition: transform 0.1s var(--ease-out), border-color 0.15s, background 0.15s;
+  }
+  .btn-duo i { width: 13px; height: 13px; border-radius: 50%; background: #e11d48; box-shadow: 10px 0 0 #2563eb; margin-right: 10px; }
+  .btn-duo:hover { border-color: var(--gold); background: rgba(60, 22, 44, 0.86); }
+  .btn-duo:active { transform: scale(0.96); }
+  .btn-duo:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+  /* Two players: each half has its own readings, only Pause stays, on the line between them */
+  body.duel .hud-panel, body.duel .nitro-gauge, body.duel #touch-controls { display: none; }
+  body.duel .hud { display: block; }
+  body.duel .pause-btn { position: fixed; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 5; }
+  body.duel .pause-btn:active { transform: translateX(-50%) scale(0.9); }
+  body.duel.duel-stack .pause-btn { top: 50%; left: auto; right: 12px; transform: translateY(-50%); }
   .title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 22px; pointer-events: auto; }
   /* Six tracks as two even rows, not five and a leftover */
   @media (min-width: 600px) and (min-height: 501px) { #circuitPicker { max-width: 400px; } }
@@ -371,6 +387,7 @@
     .sun-disc { left: 50%; top: -48%; width: clamp(110px, 34vw, 160px); }
     .tagline { font-size: 16px; margin: 14px 0 18px; }
     .btn-play { width: 100%; }
+    .btn-duo { width: 100%; margin: 12px 0 0; min-height: 50px; }
     .title-row { margin-top: 16px; gap: 6px; }
     .circuit-btn { padding: 0 12px; font-size: 14px; }
     .glass-card { padding: 20px 18px; }
@@ -401,9 +418,10 @@
   @media (max-height: 500px) and (min-width: 640px) {
     .title-screen { justify-content: center; padding: calc(10px + var(--safe-t)) calc(18px + var(--safe-r)) calc(10px + var(--safe-b)) calc(22px + var(--safe-l)); }
     .title-block { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); column-gap: 26px; align-content: center; width: 100%; max-width: none; }
-    .title-block > .game-title, .title-block > .tagline, .title-block > .btn-play { grid-column: 1; justify-self: start; }
+    .title-block > .game-title, .title-block > .tagline, .title-block > .btn-play, .title-block > .btn-duo { grid-column: 1; justify-self: start; }
+    .btn-duo { margin: 10px 0 0; min-height: 46px; }
     .t-sunset { font-size: clamp(54px, 11vw, 88px); }
-    .title-side { grid-column: 2; grid-row: 1 / span 3; align-self: center; padding: 14px 16px; border-radius: 18px; background: rgba(29, 11, 26, 0.72); }
+    .title-side { grid-column: 2; grid-row: 1 / span 4; align-self: center; padding: 14px 16px; border-radius: 18px; background: rgba(29, 11, 26, 0.72); }
     .title-side .title-row { margin-top: 0; }
     .title-side .track-label { flex: 0 0 100%; }
   }
@@ -484,6 +502,7 @@
     <h1 class="game-title"><span class="sun-disc" aria-hidden="true"></span><span class="t-sunset">Sunset</span><span class="t-drift">Micro-Drift</span></h1>
     <p class="tagline">Five laps against three rivals. Slide through corners to charge your nitro.</p>
     <button type="button" class="btn-play" id="startBtn"><span>Play</span></button>
+    <button type="button" class="btn-duo" id="duoBtn"><i aria-hidden="true"></i>2 players</button>
     <div class="title-side">
     <div class="title-row" id="circuitPicker" role="group" aria-label="Track">
       <span class="track-label">Track</span>
@@ -923,6 +942,10 @@ window.addEventListener("message", (e) => {
 // ── Canvas Setup ──────────────────────────────────────────────────────
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
+let duelMode = false; // picked on the title, kept for a rematch
+let duel = null;      // only while two people race
+let seat = 0, driving = false;
+let duelWins = [0, 0];
 let width, height;
 let isGraphicsLost = false;
 let lightGrads = null;
@@ -972,6 +995,7 @@ function resize() {
     ctx.setTransform(tw / w, 0, 0, th / h, 0, 0);
   }
   buildLightGradients();
+  if (duel) layoutDuel();
   mapArtKey = '';
 }
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
@@ -1124,9 +1148,19 @@ const CARS = [
   { id: 'regent', name: 'Regent', body: '#1e3a8a', stripe: '#fbbf24', need: 11, top: 1.04, pull: 1.12, grip: 1.12, off: 0.8, fill: 1.2, tip: 'A champion in every way' }
 ];
 let carPick = 0;
+// ── Two players, one screen ───────────────────────────────────────────
+// Both cars are driven by the same code. Everything that belongs to one driver sits in the globals
+// that code reads, and swapSeats() puts the other driver's set in their place. Between two frames
+// it is always the first player who sits there.
+const DUEL_LAPS = 3;
+const DUEL_CARS = [Object.assign({}, CARS[0]), Object.assign({}, CARS[0], { body: '#2563eb', stripe: '#e0f2fe' })];
+const DUEL_KEYS = {
+  KeyA: [0, 'left'], KeyD: [0, 'right'], KeyS: [0, 'drift'], KeyW: [0, 'nitro'],
+  ArrowLeft: [1, 'left'], ArrowRight: [1, 'right'], ArrowDown: [1, 'drift'], ArrowUp: [1, 'nitro']
+};
 const podiumCount = () => CUP_ORDER.filter((id) => { const b = bestPlace(id); return b >= 1 && b <= 3; }).length;
 const carOpen = (i) => podiumCount() >= CARS[i].need;
-const myCar = () => CARS[carOpen(carPick) ? carPick : 0];
+const myCar = () => duel ? DUEL_CARS[seat] : CARS[carOpen(carPick) ? carPick : 0];
 
 const WORLD_W = 1700;
 const WORLD_H = 1350;
@@ -2205,7 +2239,7 @@ let car = {
 };
 
 let currentLap = 1;
-const TOTAL_LAPS = 5;
+let TOTAL_LAPS = 5; // three when two people race each other
 const TIME_KEY = 'time5'; // best race time over five laps (older saves hold three-lap times)
 let currentWaypointIdx = 0;
 let lapStartTime = 0;
@@ -2318,7 +2352,8 @@ function makeAiCar(def, slotIdx) {
 
 function spawnRivals() {
   const pace = CUP_PACE[selectedCircuitId] || 1;
-  rivals = RIVAL_DEFS.map((def) => makeAiCar(Object.assign({}, def, { baseSpeed: def.baseSpeed * pace }), def.slot));
+  const field = duel ? RIVAL_DEFS.slice(1) : RIVAL_DEFS; // two of them join a race for two
+  rivals = field.map((def, i) => makeAiCar(Object.assign({}, def, { baseSpeed: def.baseSpeed * pace }), duel ? i : def.slot));
 }
 
 function ordinal(rank) {
@@ -2426,7 +2461,7 @@ function markTyres(o, hx, hy, active, style) {
 }
 
 // ── Input State & Handlers ────────────────────────────────────────────
-const input = {
+let input = {
   left: false,
   right: false,
   drift: false,
@@ -2497,7 +2532,7 @@ window.addEventListener('keydown', (e) => {
     if (gameState === 'START') {
       prevent();
       pressFx(startBtn);
-      startGame({ countdown: true });
+      startGame({ countdown: true, duel: false });
       return;
     }
     if (endShown && performance.now() - gameOverAt > 700) {
@@ -2508,6 +2543,12 @@ window.addEventListener('keydown', (e) => {
     }
   }
   if (gameState === 'PLAYING' && GAME_KEYS.includes(k)) prevent();
+  if (duel) {
+    // Keys made up from a controller are left alone: each controller is read by itself
+    const d = DUEL_KEYS[code];
+    if (d && e.isTrusted !== false) duelInput(d[0])[d[1]] = true;
+    return;
+  }
   if (['arrowleft', 'a'].includes(k)) input.left = true;
   if (['arrowright', 'd'].includes(k)) input.right = true;
   if (['arrowup', 'w'].includes(k)) input.accel = true;
@@ -2519,6 +2560,11 @@ window.addEventListener('keyup', (e) => {
   if (!e) return;
   const k = String(e.key || '').toLowerCase();
   if (gameState === 'PLAYING' && GAME_KEYS.includes(k) && typeof e.preventDefault === 'function') e.preventDefault();
+  if (duel) {
+    const d = DUEL_KEYS[e.code || ''];
+    if (d && e.isTrusted !== false) duelInput(d[0])[d[1]] = false;
+    return;
+  }
   if (['arrowleft', 'a'].includes(k)) input.left = false;
   if (['arrowright', 'd'].includes(k)) input.right = false;
   if (['arrowup', 'w'].includes(k)) input.accel = false;
@@ -2566,7 +2612,8 @@ function bindTap(id, fn) {
     fn(ev);
   }, { signal: gameEventsAc.signal });
 }
-bindTap('startBtn', () => { if (gameState === 'START') startGame({ countdown: true }); });
+bindTap('startBtn', () => { if (gameState === 'START') startGame({ countdown: true, duel: false }); });
+bindTap('duoBtn', () => { if (gameState === 'START') { sfxClick(); startGame({ countdown: true, duel: true }); } });
 bindTap('restartBtn', () => { if (gameState === 'FINISHED') startGame({ countdown: true }); });
 bindTap('menuBtn', () => { if (gameState === 'FINISHED') { sfxClick(); goToTitle(); } });
 bindTap('pauseBtn', () => { if (gameState === 'PLAYING' && !isPaused) pauseGame('user'); });
@@ -2611,6 +2658,7 @@ document.querySelectorAll('.circuit-btn').forEach((btn) => {
 // ── Call-outs, HUD and first-race hints ───────────────────────────────
 function showCallout(main, sub, tone, extra) {
   if (!calloutEl || IS_PREVIEW) return;
+  if (duel && driving) { duelWord(main, sub, tone, extra); return; }
   if (calloutMain) calloutMain.textContent = main;
   if (calloutSub) calloutSub.textContent = sub || '';
   calloutEl.className = 'callout';
@@ -2686,7 +2734,7 @@ const KEY_HINTS = [
   { keys: ['Space'], pad: 'A', text: 'hold in corners to drift' },
   { keys: ['Shift'], pad: 'B', text: 'nitro boost' }
 ];
-function hintsActive() { return !hints.done && gameState === 'PLAYING' && raceCountdown <= 0 && raceClock > 0.4 && !IS_PREVIEW; }
+function hintsActive() { return !hints.done && !duel && gameState === 'PLAYING' && raceCountdown <= 0 && raceClock > 0.4 && !IS_PREVIEW; }
 function advanceHint() {
   hints.stage++;
   hints.progress = 0;
@@ -2743,7 +2791,7 @@ function showScreen(id, on) {
 }
 
 function placePlayerOnGrid() {
-  const slot = GRID_SLOTS[PLAYER_SLOT];
+  const slot = duel ? { back: 190, lane: seat ? 28 : -28 } : GRID_SLOTS[PLAYER_SLOT];
   const pose = poseBehindStart(slot.back, slot.lane);
   car.x = pose.x; car.y = pose.y;
   car.prevX = pose.x; car.prevY = pose.y;
@@ -2760,6 +2808,7 @@ function computeRank() {
     const rProg = r.lap * wpN + ((r.wpIdx - 1 + wpN) % wpN);
     if (rProg > playerProg) aheadCount++;
   }
+  if (duel && otherAhead(playerProg)) aheadCount++;
   return 1 + aheadCount;
 }
 
@@ -2774,6 +2823,10 @@ function ensureEngine() {
         car.prevY = car.y;
         car.prevAngle = car.angle;
         car.prevDriftAngle = car.driftAngle;
+        if (duel) {
+          const o = duel.other.car;
+          o.prevX = o.x; o.prevY = o.y; o.prevAngle = o.angle; o.prevDriftAngle = o.driftAngle;
+        }
         for (const r of rivals) {
           r.prevX = r.x;
           r.prevY = r.y;
@@ -2803,6 +2856,8 @@ function startGame(opts) {
   if (!IS_PREVIEW) initAudio();
   for (const tid of pendingFinishTimers) clearTimeout(tid);
   pendingFinishTimers = [];
+  if (opts && 'duel' in opts) { duelMode = !!opts.duel; duelWins = [0, 0]; }
+  endDuel();
   gameState = 'PLAYING';
   isPaused = false;
   pausedBy = null;
@@ -2817,6 +2872,7 @@ function startGame(opts) {
   blurActive();
   clearCallout();
 
+  TOTAL_LAPS = duelMode ? DUEL_LAPS : 5;
   placePlayerOnGrid();
   car.vx = 0;
   car.vy = 0;
@@ -2853,10 +2909,11 @@ function startGame(opts) {
   floatingScores.length = 0;
   padCooldown = 0;
   demoCar = null;
+  refreshBestLabels();
+  if (duelMode) { startDuel(); placePlayerOnGrid(); }
   spawnRivals();
   clearSkidMarks();
   playerPosRank = computeRank();
-  refreshBestLabels();
   refreshCup();
   resetHud();
   countdownLights = 0;
@@ -2886,7 +2943,10 @@ function goToTitle() {
   isPaused = false;
   pausedBy = null;
   endShown = false;
-  for (const k in input) input[k] = false;
+  letGoOfAll();
+  endDuel();
+  duelMode = false;
+  TOTAL_LAPS = 5;
   showScreen('pauseScreen', false);
   if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
   showScreen('gameOverScreen', false);
@@ -2907,7 +2967,7 @@ function pauseGame(by) {
   if (gameState !== 'PLAYING' || isPaused || IS_PREVIEW) return;
   isPaused = true;
   pausedBy = by || 'user';
-  for (const k in input) input[k] = false;
+  letGoOfAll();
   for (const el of touchButtons) if (el.classList) el.classList.remove('active');
   playDriftSqueal(false, 0);
   setEngineVolume(0.0001, 0.03);
@@ -2951,7 +3011,7 @@ document.addEventListener('visibilitychange', () => {
   else _rebaseEngineClock();
 }, { signal: gameEventsAc.signal });
 // Keys held when the window loses focus never send their key-up
-window.addEventListener('blur', () => { for (const k in input) input[k] = false; }, { signal: gameEventsAc.signal });
+window.addEventListener('blur', () => { letGoOfAll(); }, { signal: gameEventsAc.signal });
 window.addEventListener('nexora:pause', () => pauseGame('system'), { signal: gameEventsAc.signal });
 window.addEventListener('nexora:resume', () => {
   _rebaseEngineClock();
@@ -3023,7 +3083,8 @@ function stepAiCar(r, dt) {
 function stepRivals(dt) {
   // The pack stays close: rivals well behind you push harder, rivals far ahead ease off a little
   const wpN = TRACK_WAYPOINTS.length;
-  const mine = (crossedStart ? currentLap : 0) * wpN + ((currentWaypointIdx - 1 + wpN) % wpN);
+  let mine = (crossedStart ? currentLap : 0) * wpN + ((currentWaypointIdx - 1 + wpN) % wpN);
+  if (duel) mine = Math.max(mine, otherProgress());
   for (const r of rivals) {
     const gap = (mine - (r.lap * wpN + ((r.wpIdx - 1 + wpN) % wpN))) / wpN;
     r.catchUp = 1 + Math.max(-0.09, Math.min(0.07, gap * 0.35));
@@ -3077,7 +3138,7 @@ function onWallImpact(vn, cx, cy, nx, ny) {
     const along = (car.vx * tx + car.vy * ty) >= 0 ? 1 : -1;
     emitSparks(cx, cy, tx * along - nx * 0.6, ty * along - ny * 0.6, Math.min(24, 5 + Math.round(vn / 16)), 1.3, 260 + vn * 0.8);
     triggerTrauma(Math.min(0.6, 0.1 + power * 0.55));
-    if (vn > 150) hitStop = Math.min(0.08, 0.035 + power * 0.06);
+    if (vn > 150 && !duel) hitStop = Math.min(0.08, 0.035 + power * 0.06);
     sfxWallHit(power);
     for (let i = 0; i < 3; i++) spawnParticle(cx, cy, DUST_COL, 2.2, 4, 0.4);
   } else if (car.speed > 140) {
@@ -3116,6 +3177,13 @@ function fixedStepPhysics(dt) {
 
   raceClock += dt;
   totalRaceTime += dt;
+  driving = true;
+  if (duel) stepDuel(dt); else driveCar(dt);
+  driving = false;
+}
+
+// The car of whoever sits at the wheel
+function driveCar(dt) {
   lapElapsed += dt;
   car.boostTimer = Math.max(0, car.boostTimer - dt);
   padCooldown = Math.max(0, padCooldown - dt);
@@ -3126,6 +3194,8 @@ function fixedStepPhysics(dt) {
   const onRumbleCurb = minTrackDist >= TRACK_WIDTH * 0.48 && minTrackDist <= TRACK_WIDTH * 0.72;
   const offRoad = minTrackDist > TRACK_WIDTH * 0.74;
 
+  // Two players: whoever is behind the other fills their nitro faster
+  const tow = duel && raceProgress(currentLap, crossedStart, currentWaypointIdx) < otherProgress() ? 1.7 : 1;
   // Touch play uses assistive auto-throttle unless braking; keyboard uses real [W/↑] throttle
   const isTouchOnly = inputMode === 'touch';
   const wantsNitro = input.nitro && nitroCharge > 2;
@@ -3133,14 +3203,14 @@ function fixedStepPhysics(dt) {
   if (wantsNitro) {
     nitroCharge = Math.max(0, nitroCharge - 38 * dt);
   } else {
-    nitroCharge = Math.min(100, nitroCharge + 4 * dt);
+    nitroCharge = Math.min(100, nitroCharge + 4 * tow * dt);
   }
   if (wantsNitro && !car.wasNitro) {
     sfxNitroStart();
     triggerTrauma(0.12);
   }
   car.wasNitro = wantsNitro;
-  const wantsAccel = input.accel || wantsNitro || (isTouchOnly && !input.brake);
+  const wantsAccel = input.accel || wantsNitro || ((isTouchOnly || duel) && !input.brake);
   const wantsBrake = input.brake;
 
   const isBoostActive = car.boostTimer > 0 || wantsNitro;
@@ -3191,7 +3261,7 @@ function fixedStepPhysics(dt) {
     const slipBonus = Math.min(2.2, Math.max(0.45, Math.abs(slipAngle) * 3.2));
     // Drifts pay only while the car is getting round the track, so circles on the spot earn nothing
     const paying = car.sinceProgress < 0.8 ? 1 : 0;
-    nitroCharge = Math.min(100, nitroCharge + 18 * slipBonus * paying * mine.fill * dt);
+    nitroCharge = Math.min(100, nitroCharge + 18 * slipBonus * paying * mine.fill * tow * dt);
     car.subScore = (car.subScore || 0) + 185 * slipBonus * paying * dt;
     const earned = Math.floor(car.subScore);
     if (earned > 0) {
@@ -3200,14 +3270,15 @@ function fixedStepPhysics(dt) {
       car.subScore -= earned;
     }
     car.driftIdle = 0;
-    playDriftSqueal(true, Math.min(1.2, Math.abs(slipAngle) * 2.4));
+    if (duel) duel.squeal = Math.max(duel.squeal, Math.min(1.2, Math.abs(slipAngle) * 2.4));
+    else playDriftSqueal(true, Math.min(1.2, Math.abs(slipAngle) * 2.4));
 
     // Warm tyre smoke from both rear wheels
     const smokeAmt = Math.min(1, 0.35 + Math.abs(slipAngle) * 1.6);
     if (cosmeticRand() < smokeAmt) emitSmoke(car.x - nhx * 13 + nrx * 8, car.y - nhy * 13 + nry * 8, nhx, nhy, smokeAmt);
     if (cosmeticRand() < smokeAmt) emitSmoke(car.x - nhx * 13 - nrx * 8, car.y - nhy * 13 - nry * 8, nhx, nhy, smokeAmt);
   } else {
-    playDriftSqueal(false, 0);
+    if (!duel) playDriftSqueal(false, 0);
     car.driftIdle += dt;
     if (car.driftIdle > 0.3 && car.driftChain > 0) bankDriftChain();
   }
@@ -3218,11 +3289,11 @@ function fixedStepPhysics(dt) {
 
   if (sky.wind) {
     // Gusts blow across the road, one after another, with a word before each
-    gust.t -= dt;
+    if (!seat) gust.t -= dt;
     if (gust.t < 1 && !gust.near) { gust.near = true; gust.dir = cosmeticRand() < 0.5 ? -1 : 1; showCallout('Gust', gust.dir > 0 ? 'From the left' : 'From the right', 'tone-gold', 'quick'); playNoise(1.6, 0.1, 300, 900, 0.7, 'bandpass'); }
     if (gust.t < -2.2) { gust.t = 5 + cosmeticRand() * 4; gust.near = false; }
     const want = gust.t < 0 ? gust.dir * 74 : 0;
-    gust.push += (want - gust.push) * Math.min(1, dt * 3);
+    if (!seat) gust.push += (want - gust.push) * Math.min(1, dt * 3);
     car.x += gust.push * dt * Math.min(1, car.speed / 200);
   }
   car.x += car.vx * dt;
@@ -3281,7 +3352,7 @@ function fixedStepPhysics(dt) {
   }
 
   // AI Rivals update + Soft Bumper Contact
-  stepRivals(dt);
+  if (!seat) stepRivals(dt);
   for (const r of rivals) {
     const dx = car.x - r.x;
     const dy = car.y - r.y;
@@ -3328,18 +3399,19 @@ function fixedStepPhysics(dt) {
       const isBestLap = bestLapTime === 0 || lapTime < bestLapTime;
       if (isBestLap) {
         bestLapTime = lapTime;
-        store.set(bestKey('lap'), bestLapTime.toFixed(2));
+        if (!duel) store.set(bestKey('lap'), bestLapTime.toFixed(2));
         setHudText('best', bestLapTime.toFixed(2), 'pop-up');
       }
 
       currentLap++;
-      if (typeof window.NexoraSDK?.levelComplete === 'function') {
+      if (!duel && typeof window.NexoraSDK?.levelComplete === 'function') {
         window.NexoraSDK.levelComplete({
           level: currentLap - 1,
           score: Math.floor(driftScore + (1000 / Math.max(1, lapTime)))
         });
       }
       if (currentLap > TOTAL_LAPS) {
+        if (duel) { duel.won = seat; return; }
         finishRace();
         return;
       } else {
@@ -3369,7 +3441,7 @@ function fixedStepPhysics(dt) {
   }
 
   // Warm Lowpass Engine Pitch & Cutoff Modulation
-  if (engineOsc && engineFilter && audioCtx && !isMuted) {
+  if (!seat && engineOsc && engineFilter && audioCtx && !isMuted) {
     const speedRatio = Math.min(1.25, car.speed / 420);
     const pitch = 68 + speedRatio * 145 + (car.isDrifting ? 28 : 0) + (car.boostTimer > 0 || wantsNitro ? 45 : 0);
     const nowT = audioCtx.currentTime;
@@ -3379,6 +3451,313 @@ function fixedStepPhysics(dt) {
   }
 
   stepHints(dt);
+}
+
+function swapSeats() {
+  const o = duel.other; let t;
+  t = car; car = o.car; o.car = t;
+  t = input; input = o.input; o.input = t;
+  t = cam; cam = o.cam; o.cam = t;
+  t = nitroCharge; nitroCharge = o.nitroCharge; o.nitroCharge = t;
+  t = currentLap; currentLap = o.currentLap; o.currentLap = t;
+  t = crossedStart; crossedStart = o.crossedStart; o.crossedStart = t;
+  t = currentWaypointIdx; currentWaypointIdx = o.currentWaypointIdx; o.currentWaypointIdx = t;
+  t = lapElapsed; lapElapsed = o.lapElapsed; o.lapElapsed = t;
+  t = lapTimes; lapTimes = o.lapTimes; o.lapTimes = t;
+  t = driftScore; driftScore = o.driftScore; o.driftScore = t;
+  t = bestLapTime; bestLapTime = o.bestLapTime; o.bestLapTime = t;
+  t = padCooldown; padCooldown = o.padCooldown; o.padCooldown = t;
+  t = wallCooldown; wallCooldown = o.wallCooldown; o.wallCooldown = t;
+  t = playerPosRank; playerPosRank = o.playerPosRank; o.playerPosRank = t;
+  t = lastPosCallout; lastPosCallout = o.lastPosCallout; o.lastPosCallout = t;
+  t = screenTrauma; screenTrauma = o.screenTrauma; o.screenTrauma = t;
+  seat ^= 1;
+}
+
+function startDuel() {
+  duel = {
+    words: [null, null], pads: [false, false], touch: [false, false], burn: [false, false], held: new Map(),
+    won: -1, squeal: 0, views: null, grads: null, stack: false, mapAt: null,
+    other: {
+      car: Object.assign({}, car), input: { left: false, right: false, drift: false, nitro: false, accel: false, brake: false },
+      cam: { x: 0, y: 0, zoom: 1, ready: false },
+      nitroCharge: 100, currentLap: 1, crossedStart: false, currentWaypointIdx, lapElapsed: 0, lapTimes: [], driftScore: 0,
+      bestLapTime: 0, padCooldown: 0, wallCooldown: 0, playerPosRank: 4, lastPosCallout: -10, screenTrauma: 0
+    }
+  };
+  bestLapTime = 0;
+  swapSeats(); placePlayerOnGrid(); swapSeats();
+  layoutDuel();
+}
+
+function endDuel() {
+  if (seat) swapSeats();
+  duel = null;
+  setBodyClass('duel', false);
+  setBodyClass('duel-stack', false);
+}
+
+function duelInput(i) { return i === seat ? input : duel.other.input; }
+function letGoOfAll() {
+  for (const k in input) input[k] = false;
+  if (!duel) return;
+  for (const k in duel.other.input) duel.other.input[k] = false;
+  duel.held.clear();
+}
+
+// Side by side on a wide screen. Upright, one half above the other; on a tablet or phone lying
+// between two people the far half is turned round, so each of them has the road running away from them.
+function layoutDuel() {
+  if (!duel) return;
+  const W = width, H = height, stack = H > W * 1.05, half = stack ? H / 2 : W / 2;
+  duel.stack = stack;
+  duel.views = stack
+    ? [{ x: 0, y: half, w: W, h: half, flip: false }, { x: 0, y: 0, w: W, h: half, flip: inputMode === 'touch' }]
+    : [{ x: 0, y: 0, w: half, h: H, flip: false }, { x: half, y: 0, w: half, h: H, flip: false }];
+  const full = lightGrads;
+  width = duel.views[0].w; height = duel.views[0].h;
+  buildLightGradients();
+  duel.grads = lightGrads;
+  width = W; height = H; lightGrads = full;
+  cam.ready = false; duel.other.cam.ready = false;
+  setBodyClass('duel', true);
+  setBodyClass('duel-stack', stack);
+}
+
+function raceProgress(lap, crossed, idx) {
+  const n = TRACK_WAYPOINTS.length;
+  return (crossed ? lap : 0) * n + ((idx - 1 + n) % n);
+}
+const otherProgress = () => raceProgress(duel.other.currentLap, duel.other.crossedStart, duel.other.currentWaypointIdx);
+function otherAhead(mine) {
+  const o = duel.other, gap = otherProgress() - mine;
+  if (gap) return gap > 0;
+  const p = TRACK_WAYPOINTS[currentWaypointIdx]; // on the same stretch: whoever is nearer to its end
+  return Math.hypot(o.car.x - p.x, o.car.y - p.y) < Math.hypot(car.x - p.x, car.y - p.y);
+}
+
+// One step of the race for both drivers
+function stepDuel(dt) {
+  for (let i = 0; i < 2; i++) {
+    if (i) swapSeats();
+    if (duel.touch[i]) {
+      // Two thumbs are busy steering: a full tank lights by itself
+      if (nitroCharge >= 99) duel.burn[i] = true; else if (nitroCharge < 4) duel.burn[i] = false;
+      input.nitro = duel.burn[i];
+    }
+    driveCar(dt);
+    if (i) swapSeats();
+    if (duel.won >= 0) { finishDuel(duel.won); return; }
+  }
+  const a = car, b = duel.other.car, dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy);
+  if (d > 0.001 && d < 28) {
+    const nx = dx / d, ny = dy / d, push = (28 - d) * 0.5;
+    a.x += nx * push; a.y += ny * push; b.x -= nx * push; b.y -= ny * push;
+    const into = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+    if (into > 0) {
+      const k = into * 0.6;
+      a.vx += nx * k; a.vy += ny * k; b.vx -= nx * k; b.vy -= ny * k;
+      if (into > 40) { sfxRivalBump(); triggerTrauma(0.14); duel.other.screenTrauma = Math.min(1, duel.other.screenTrauma + 0.14); emitSparks((a.x + b.x) / 2, (a.y + b.y) / 2, nx, ny, 8, 2.4, 220); }
+    }
+  }
+  playDriftSqueal(duel.squeal > 0, duel.squeal);
+  duel.squeal = 0;
+}
+
+function finishDuel(won) {
+  gameState = 'FINISHED';
+  gameOverAt = performance.now();
+  endShown = false;
+  duelWins[won]++;
+  playDriftSqueal(false, 0);
+  setEngineVolume(0.0001, 0.6);
+  letGoOfAll();
+  const rolling = (c, idx, look, lane) => ({
+    name: '', cls: '', body: look.body, stripe: look.stripe, lane, baseSpeed: 260, x: c.x, y: c.y, prevX: c.x, prevY: c.y,
+    angle: c.angle, prevAngle: c.angle, speed: Math.min(c.speed, 380), wpIdx: idx % TRACK_WAYPOINTS.length, lap: TOTAL_LAPS, boostTimer: 0, diff: 0,
+    skOn: false, skLx: 0, skLy: 0, skRx: 0, skRy: 0
+  });
+  if (won) swapSeats(); // the winner's view takes the whole screen
+  demoCar = rolling(car, currentWaypointIdx, DUEL_CARS[won], 0);
+  rivals.push(rolling(duel.other.car, duel.other.currentWaypointIdx, DUEL_CARS[1 - won], 26));
+  const time = lapTimes.reduce((a, b) => a + b, 0);
+  seat = 0;
+  endDuel();
+  const title = won ? 'Player 2 wins' : 'Player 1 wins';
+  showCallout(title, '', 'tone-gold', 'big');
+  sfxFinish(1);
+  emitConfetti(car.x, car.y, reduceMotion ? 30 : 90);
+  triggerTrauma(0.2);
+  pendingFinishTimers.push(setTimeout(() => {
+    if (gameState !== 'FINISHED') return;
+    const place = (CIRCUITS[selectedCircuitId] || CIRCUITS.canyon).name;
+    const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+    setTxt('finishTitle', title); setTxt('finishBadge', place);
+    showScreen('gameOverScreen', true);
+    setBodyClass('on-play', false);
+    setBodyClass('on-over', true);
+    endShown = true;
+    const shared = window.NexoraScreens, end = document.getElementById('gameOverScreen');
+    if (end && end.classList) end.classList.toggle('nx-replaced', Boolean(shared));
+    if (!shared) { focusEl(restartBtn); return; }
+    shared.end({
+      outcome: 'win', kicker: place, title,
+      stats: [['Player 1', String(duelWins[0])], ['Player 2', String(duelWins[1])], ['Race time', time.toFixed(2) + 's']],
+      tip: 'Whoever is behind fills their nitro faster',
+      primary: { label: 'Rematch', run: () => restartBtn.click() },
+      secondary: [{ label: 'Change track', run: () => document.getElementById('menuBtn')?.click() }]
+    });
+  }, 1150));
+  window.NexoraSDK?.gameplayStop?.();
+  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'cyber-drifter-2099' });
+}
+
+// Fingers: hold the left or the right side of your own half to steer that way, both to drift
+function duelTouch(e) {
+  const v = duel.views;
+  const i = duel.stack ? (e.clientY < height / 2 ? 1 : 0) : (e.clientX < width / 2 ? 0 : 1);
+  let left = e.clientX - v[i].x < v[i].w / 2;
+  if (v[i].flip) left = !left;
+  duel.held.set(e.pointerId, { i, left });
+  duel.touch[i] = true;
+  readFingers();
+}
+function readFingers() {
+  for (let i = 0; i < 2; i++) {
+    if (!duel.touch[i]) continue;
+    const on = [...duel.held.values()].filter((f) => f.i === i), to = duelInput(i);
+    const both = on.some((f) => f.left) && on.some((f) => !f.left);
+    to.left = on.length > 0 && on[0].left; // the first finger down keeps the wheel
+    to.right = on.length > 0 && !on[0].left;
+    to.drift = both;
+  }
+}
+canvas.addEventListener('pointerdown', (e) => {
+  if (!duel || !e || e.pointerType === 'mouse' || gameState !== 'PLAYING' || isPaused) return;
+  if (e.preventDefault) e.preventDefault();
+  duelTouch(e);
+}, { signal: gameEventsAc.signal });
+for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, (e) => {
+  if (duel && e && duel.held.delete(e.pointerId)) readFingers();
+}, { signal: gameEventsAc.signal });
+window.NexoraSDK?.onGamepad?.((s, i) => {
+  if (!duel || !s || i > 1) return;
+  const to = duelInput(i);
+  duel.pads[i] = duel.pads[i] || s.left || s.right || s.actionA || s.actionB;
+  to.left = !!s.left; to.right = !!s.right;
+  to.drift = !!(s.actionA || s.bumperL || s.triggerL > 0.35);
+  to.nitro = !!(s.actionB || s.bumperR || s.btnX);
+});
+
+function duelWord(main, sub, tone, extra) { duel.words[seat] = { main, sub: sub || '', tone, at: renderTime, long: !/quick/.test(extra || '') }; }
+
+const WORD_COLS = { 'tone-gold': '#ffd166', 'tone-up': '#7dffb2', 'tone-down': '#ff9a7a', 'tone-go': '#7dffb2' };
+const duelFont = (px) => '800 ' + px + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+function duelBox(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+
+// What one driver sees over their half: place and lap, nitro, a word now and then, their keys at the start
+function drawSeatHud(v) {
+  const w = v.w, h = v.h, u = Math.max(0.78, Math.min(1.3, Math.min(w, h * 1.3) / 520)), look = DUEL_CARS[seat];
+  ctx.textBaseline = 'alphabetic';
+  const name = seat ? 'Player 2' : 'Player 1', lapText = 'Lap ' + Math.min(currentLap, TOTAL_LAPS) + ' / ' + TOTAL_LAPS, place = ordinal(playerPosRank);
+  ctx.font = duelFont(13 * u); const wName = ctx.measureText(name).width;
+  ctx.font = duelFont(15 * u); const wLap = ctx.measureText(lapText).width;
+  ctx.font = '900 ' + 34 * u + 'px "Plus Jakarta Sans", system-ui, sans-serif'; const wPlace = ctx.measureText(place).width;
+  const bw = Math.max(wName, wLap) + wPlace + 42 * u, bh = 54 * u, bx = seat ? w - bw - 12 : 12, by = 12;
+  ctx.fillStyle = 'rgba(29, 11, 26, 0.72)'; duelBox(bx, by, bw, bh, 14 * u); ctx.fill();
+  ctx.fillStyle = look.body; duelBox(bx + 9 * u, by + 9 * u, 5 * u, bh - 18 * u, 2.5 * u); ctx.fill();
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#fff4e0'; ctx.fillText(place, bx + 21 * u, by + 39 * u);
+  ctx.font = duelFont(13 * u); ctx.fillStyle = 'rgba(255, 244, 224, 0.78)'; ctx.fillText(name, bx + 30 * u + wPlace, by + 22 * u);
+  ctx.font = duelFont(15 * u); ctx.fillStyle = '#fff4e0'; ctx.fillText(lapText, bx + 30 * u + wPlace, by + 41 * u);
+
+  const nw = Math.min(230 * u, w * 0.46), nh = 13 * u, nx = (w - nw) / 2, ny = h - 20 * u - nh, full = nitroCharge >= 99;
+  ctx.fillStyle = 'rgba(29, 11, 26, 0.72)'; duelBox(nx - 5, ny - 5, nw + 10, nh + 10, nh); ctx.fill();
+  if (nitroCharge > 1) {
+    ctx.fillStyle = car.isNitro ? '#8ff0ff' : full ? (reduceMotion || Math.sin(renderTime * 8) > -0.3 ? '#ffd166' : '#fff4c2') : '#3ad1e8';
+    duelBox(nx, ny, Math.max(nh, nw * nitroCharge / 100), nh, nh / 2); ctx.fill();
+  }
+
+  const word = duel.words[seat], age = word ? renderTime - word.at : 9, stay = word && word.long ? 1.5 : 0.9;
+  if (word && age < stay) {
+    const pop = reduceMotion ? 1 : 1 + 0.35 * Math.exp(-age * 14);
+    ctx.save();
+    ctx.translate(w / 2, h * 0.3); ctx.scale(pop, pop);
+    ctx.globalAlpha = Math.min(1, (stay - age) * 5);
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(29, 11, 26, 0.9)';
+    let size = 44 * u;
+    ctx.font = '900 ' + size + 'px "Plus Jakarta Sans", system-ui, sans-serif';
+    const wide = ctx.measureText(word.main).width;
+    if (wide > w - 40) { size *= (w - 40) / wide; ctx.font = '900 ' + size + 'px "Plus Jakarta Sans", system-ui, sans-serif'; }
+    ctx.lineWidth = 8 * u; ctx.strokeText(word.main, 0, 0);
+    ctx.fillStyle = WORD_COLS[word.tone] || '#fff4e0'; ctx.fillText(word.main, 0, 0);
+    if (word.sub) { ctx.font = duelFont(17 * u); ctx.lineWidth = 5 * u; ctx.strokeText(word.sub, 0, 25 * u); ctx.fillStyle = '#fff4e0'; ctx.fillText(word.sub, 0, 25 * u); }
+    ctx.restore();
+  }
+
+  const touch = duel.touch[seat] || (inputMode === 'touch' && !duel.pads[seat]);
+  if (touch) {
+    const r = Math.min(34 * u, w * 0.11);
+    for (const side of [-1, 1]) {
+      const on = side < 0 ? input.left || input.drift : input.right || input.drift, x = w / 2 + side * (w / 2 - r - 14), y = h - r - 16;
+      ctx.fillStyle = on ? 'rgba(255, 209, 102, 0.85)' : 'rgba(29, 11, 26, 0.5)';
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = on ? '#fff4e0' : 'rgba(255, 244, 224, 0.5)'; ctx.stroke();
+      ctx.fillStyle = on ? '#1d0b1a' : '#fff4e0';
+      ctx.beginPath(); ctx.moveTo(x + side * r * 0.42, y); ctx.lineTo(x - side * r * 0.26, y - r * 0.44); ctx.lineTo(x - side * r * 0.26, y + r * 0.44); ctx.closePath(); ctx.fill();
+    }
+  }
+  const guide = raceCountdown > 0 ? 1 : Math.max(0, Math.min(1, 7 - raceClock));
+  if (guide <= 0) return;
+  const label = (b, key) => (duel.pads[seat] && window.NexoraSDK?.padLabel?.(b, seat)) || key;
+  const parts = touch ? [[[], 'Hold both sides to drift']]
+    : duel.pads[seat] ? [[[label('Stick', 'Stick')], 'steer'], [[label('A', 'A')], 'drift'], [[label('B', 'B')], 'nitro']]
+    : seat ? [[['←', '→'], 'steer'], [['↓'], 'drift'], [['↑'], 'nitro']] : [[['A', 'D'], 'steer'], [['S'], 'drift'], [['W'], 'nitro']];
+  const f = 15 * u, cap = 25 * u, gap = 6 * u, capF = duelFont(14 * u), capW = (c) => (ctx.font = capF, Math.max(cap, ctx.measureText(c).width + 12 * u)), txtW = (t) => (ctx.font = duelFont(f), ctx.measureText(t).width);
+  let total = -14 * u;
+  for (const [caps, text] of parts) { for (const c of caps) total += capW(c) + gap; total += txtW(text) + 14 * u; }
+  const k = Math.min(1, (w - 44) / total);
+  ctx.save();
+  ctx.globalAlpha = guide;
+  ctx.translate(w / 2, h - (touch ? 92 : 62) * u); ctx.scale(k, k);
+  ctx.fillStyle = 'rgba(29, 11, 26, 0.82)'; duelBox(-total / 2 - 12 * u, -20 * u, total + 24 * u, 40 * u, 13 * u); ctx.fill();
+  ctx.textBaseline = 'middle';
+  let x = -total / 2;
+  for (const [caps, text] of parts) {
+    for (const c of caps) {
+      const cw = capW(c);
+      ctx.fillStyle = '#fff4e0'; duelBox(x, -cap / 2, cw, cap, 6 * u); ctx.fill();
+      ctx.fillStyle = '#1d0b1a'; ctx.textAlign = 'center'; ctx.font = capF; ctx.fillText(c, x + cw / 2, 0.5);
+      x += cw + gap;
+    }
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff4e0';
+    const tw = txtW(text);
+    ctx.fillText(text, x, 0.5);
+    x += tw + 14 * u;
+  }
+  ctx.restore();
+  ctx.textBaseline = 'alphabetic';
+}
+
+function drawDuel(alpha, dt) {
+  const W = width, H = height, full = lightGrads;
+  for (let i = 0; i < 2; i++) {
+    if (i) swapSeats();
+    const v = duel.views[i];
+    ctx.save();
+    ctx.translate(v.x, v.y);
+    if (v.flip) { ctx.translate(v.w, v.h); ctx.rotate(Math.PI); }
+    ctx.beginPath(); ctx.rect(0, 0, v.w, v.h); ctx.clip();
+    width = v.w; height = v.h; lightGrads = duel.grads;
+    drawView(alpha, dt);
+    drawSeatHud(v);
+    ctx.restore();
+    if (i) swapSeats();
+  }
+  width = W; height = H; lightGrads = full;
+  ctx.fillStyle = '#1d0b1a';
+  if (duel.stack) ctx.fillRect(0, H / 2 - 3, W, 6); else ctx.fillRect(W / 2 - 3, 0, 6, H);
+  drawCircuitMap(car.x, car.y);
 }
 
 function finishRace() {
@@ -3523,7 +3902,7 @@ function goToNextTrack(id) {
 }
 
 // ── Camera & sunset top-down rendering ────────────────────────────────
-const cam = { x: 0, y: 0, zoom: 1, ready: false };
+let cam = { x: 0, y: 0, zoom: 1, ready: false };
 function baseZoom() {
   const m = Math.min(width || 800, height || 600);
   return Math.max(0.64, Math.min(1.12, m / 640));
@@ -3712,6 +4091,7 @@ function drawWeather(px, py, pa, dt) {
     };
     lamp(px, py, pa, 330);
     for (const o of rivals) lamp(o.x, o.y, o.angle, 210);
+    if (duel) lamp(duel.other.car.x, duel.other.car.y, duel.other.car.angle, 260);
     for (const pad of TURBO_PADS) spot(toX(pad.x), toY(pad.y), 95 * cam.zoom, 0.8);
     spot(toX(GANTRY.x), toY(GANTRY.y), 190 * cam.zoom, 0.85);
     ctx.imageSmoothingEnabled = true;
@@ -3992,7 +4372,7 @@ function drawCircuitMap(px, py) {
   if (IS_PREVIEW || !(racing || (gameState === 'START' && width >= 900 && height >= 480))) return;
   const w = racing ? Math.max(78, Math.min(150, width * 0.13)) : 190;
   const k = w / 1500, h = 1150 * k, pad = 7;
-  const key = `${selectedCircuitId}|${racing}|${width}x${height}`;
+  const key = `${selectedCircuitId}|${racing}|${!!duel}|${width}x${height}`;
   if (mapArtKey !== key) {
     // Offsets, not the rectangle on screen: the boxes slide in when a race begins
     const times = document.querySelector('.hud-time'), hud = document.getElementById('hud');
@@ -4001,7 +4381,7 @@ function drawCircuitMap(px, py) {
     const art = mapArt?.canvas || document.createElement('canvas');
     art.width = Math.ceil((w + pad * 2) * sharp);
     art.height = Math.ceil((h + pad * 2) * sharp);
-    mapArt = {
+    mapArt = duel ? { canvas: art, x: (width - w - pad * 2) / 2, y: duel.stack ? (height - h - pad * 2) / 2 : inputMode === 'touch' ? 76 : height - h - pad * 2 - 12 } : {
       canvas: art,
       x: racing ? hud.offsetLeft + hud.offsetWidth - w - pad * 2 : width - w - 40,
       y: racing ? hud.offsetTop + times.offsetTop + times.offsetHeight + 4 : height - h - 40
@@ -4041,6 +4421,7 @@ function drawCircuitMap(px, py) {
     ctx.lineWidth = ring ? 2 : 1.2; ctx.strokeStyle = ring || 'rgba(24, 8, 22, 0.85)'; ctx.stroke();
   };
   for (const r of rivals) dot(r.x, r.y, r.body, racing ? 3.2 : 4.2);
+  if (duel) dot(duel.other.car.x, duel.other.car.y, DUEL_CARS[1].body, 4.8, '#fff');
   dot(px, py, racing ? myCar().body : '#ff2d55', racing ? 4.8 : 5.4, '#fff');
 }
 
@@ -4057,6 +4438,14 @@ function render(alpha = 1, frameDt = 1/60) {
   if (!trackCanvas) buildTrackBuffer();
   const dt = Math.min(Math.max(frameDt || 0, 0), 0.1);
   renderTime += dt;
+  if (duel) drawDuel(alpha, dt); else drawView(alpha, dt);
+  updateHud(dt);
+  updateTouchHints();
+  notifyGameReadyOnce();
+}
+
+// The race as the driver at the wheel sees it, over the whole canvas or the half it is clipped to
+function drawView(alpha, dt) {
   const visualX = NexoraEngine.lerp(car.prevX ?? car.x, car.x, alpha);
   const visualY = NexoraEngine.lerp(car.prevY ?? car.y, car.y, alpha);
   const visualAngle = NexoraEngine.lerpAngle(car.prevAngle ?? car.angle, car.angle, alpha);
@@ -4106,6 +4495,11 @@ function render(alpha = 1, frameDt = 1/60) {
     drawCarShadow(NexoraEngine.lerp(r.prevX ?? r.x, r.x, alpha), NexoraEngine.lerp(r.prevY ?? r.y, r.y, alpha), NexoraEngine.lerpAngle(r.prevAngle ?? r.angle, r.angle, alpha));
   }
   drawCarShadow(px, py, pa);
+  if (duel) {
+    const o = duel.other, x = NexoraEngine.lerp(o.car.prevX, o.car.x, alpha), y = NexoraEngine.lerp(o.car.prevY, o.car.y, alpha), a = NexoraEngine.lerpAngle(o.car.prevAngle, o.car.angle, alpha), look = DUEL_CARS[seat ^ 1];
+    drawCarShadow(x, y, a);
+    drawRallyCar(x, y, a, (o.input.right ? 0.38 : (o.input.left ? -0.38 : 0)) - o.car.driftAngle * 0.45, look.body, look.stripe, o.car.isDrifting, o.car.isNitro ? 2 : o.car.boostTimer > 0 ? 1 : 0);
+  }
   for (const r of rivals) {
     const rx = NexoraEngine.lerp(r.prevX ?? r.x, r.x, alpha);
     const ry = NexoraEngine.lerp(r.prevY ?? r.y, r.y, alpha);
@@ -4130,16 +4524,12 @@ function render(alpha = 1, frameDt = 1/60) {
   // 5. Weather, or the low-sun colour wash, and vignette, then first-race key hints
   drawWeather(px, py, pa, dt);
   if (!weatherNow().night) { ctx.globalAlpha = weatherNow() === NO_WEATHER || weatherNow().wind ? 1 : 0.4; drawLighting(); ctx.globalAlpha = 1; }
-  drawCircuitMap(px, py);
+  if (!duel) drawCircuitMap(px, py);
   drawKeyHint(px, py, dt);
   if (IS_PREVIEW && width > 0 && height > 0) {
     // Lets the card-picture recorder frame the car up close
     window.__nexoraCardFocus = { nx: ((px - cam.x) * cam.zoom + width / 2) / width, ny: ((py - cam.y) * cam.zoom + height / 2) / height, frame: 0.38 };
   }
-
-  updateHud(dt);
-  updateTouchHints();
-  notifyGameReadyOnce();
 }
 
 document.body.style.background = (CIRCUITS[selectedCircuitId] || CIRCUITS.canyon).groundC;

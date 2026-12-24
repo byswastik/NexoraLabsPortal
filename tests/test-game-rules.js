@@ -368,6 +368,44 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log('✔ [PASS] Cipher Blocks: 40 levels with five kinds of jobs, jokers and a kept game');
 }
 
+// ── Sunset Micro-Drift: two people race on one screen, each with their own car, laps and nitro ──
+{
+  const out = ask(boot('cyber-drifter-2099'), `
+    const N = () => TRACK_WAYPOINTS.length;
+    const steer = (i, top) => {
+      const c = i ? duel.other.car : car, to = duelInput(i), at = i ? duel.other.currentWaypointIdx : currentWaypointIdx, p = TRACK_WAYPOINTS[(at + 3) % N()];
+      let d = Math.atan2(p.y - c.y, p.x - c.x) - c.angle; d = Math.atan2(Math.sin(d), Math.cos(d));
+      to.left = d < -0.06; to.right = d > 0.06; to.drift = Math.abs(d) > 0.5; to.nitro = top && Math.abs(d) < 0.15;
+    };
+    const race = (quick) => {
+      startGame({ duel: true });
+      const start = Math.hypot(car.x - duel.other.car.x, car.y - duel.other.car.y), level = [currentWaypointIdx, duel.other.currentWaypointIdx, rivals.length];
+      let ticks = 0, sat = true, ranks = true;
+      while (gameState === 'PLAYING' && ticks++ < 120 * 90) {
+        steer(quick, true); if (ticks % 3) steer(1 - quick, false); else { const o = duelInput(1 - quick); o.left = o.right = false; o.brake = true; }
+        if (ticks % 3) duelInput(1 - quick).brake = false;
+        fixedStepPhysics(1 / 120);
+        if (seat !== 0) sat = false;
+        if (duel && playerPosRank === duel.other.playerPosRank && ticks > 240 && raceClock % 1 > 0.5) ranks = ranks && Math.abs(otherProgress() - raceProgress(currentLap, crossedStart, currentWaypointIdx)) < 3;
+      }
+      return { start: Math.round(start), level, sat, ranks, over: gameState, clean: duel === null && seat === 0, wins: duelWins.join('-') };
+    };
+    const a = race(0), b = race(1);
+    const kept = [loadBest('lap'), loadBest('score'), loadBest(TIME_KEY), bestPlace('canyon')].join();
+    goToTitle(); startGame({ duel: false });
+    return { a, b, kept, solo: [TOTAL_LAPS, rivals.length, duel === null, myCar().name].join() };`);
+  for (const r of [out.a, out.b]) {
+    assert.ok(r.start < 70 && r.level[0] === r.level[1], 'both cars start side by side');
+    assert.strictEqual(r.level[2], 2, 'two rivals join them');
+    assert.ok(r.sat && r.ranks && r.clean, 'each step gives the wheel back, and the places tell them apart');
+    assert.strictEqual(r.over, 'FINISHED', 'the race ends');
+  }
+  assert.strictEqual(out.a.wins, '1-0', 'the quicker driver wins'); assert.strictEqual(out.b.wins, '0-1', 'on either half');
+  assert.strictEqual(out.kept, '0,0,0,0', 'a race for two sets no records and opens no tracks');
+  assert.strictEqual(out.solo, '5,3,true,Comet', 'and leaves the race for one as it was');
+  console.log('✔ [PASS] Sunset Micro-Drift: two people race on one screen');
+}
+
 // 2e. Master Blocks: iron cracks first, fire goes down, the floor comes up, and a kept stage comes back whole
 {
   const run = boot('retro-blocks');

@@ -788,8 +788,8 @@ export const GAMES_DATABASE = [
     "title": "Sunset Micro-Drift",
     "category": "racing",
     "creator": "NexoraPlay",
-    "description": "Drift a small rally car around six sunset tracks, five laps each. Long drifts fill your nitro, and nitro gets you past the rivals. The Storm Cup turns the six tracks round and sends sand, ice, rain, fog and night over them, and podiums win you four more cars.",
-    "howToPlay": "Steer with A and D or the arrow keys, drive with W or Up and brake with S or Down. Hold Space to slide through a bend: the longer the slide, the more nitro and points. Hold Shift to spend nitro. Boost pads sit on the racing line, and gravel slows you down.",
+    "description": "Drift a small rally car around six sunset tracks, five laps each. Long drifts fill your nitro, and nitro gets you past the rivals. The Storm Cup turns the six tracks round and sends sand, ice, rain, fog and night over them, and podiums win you four more cars. Two people can race each other on one screen, each with half of it.",
+    "howToPlay": "Steer with A and D or the arrow keys, drive with W or Up and brake with S or Down. Hold Space to slide through a bend: the longer the slide, the more nitro and points. Hold Shift to spend nitro. Boost pads sit on the racing line, and gravel slows you down. For two players, the first one uses A and D, S to drift and W for nitro, and the second one the arrows; on a phone or tablet each holds the sides of their own half.",
     "thumbnail": "/thumbs/cyber-drifter-2099.webp",
     "screenshots": [
       "/thumbs/cyber-drifter-2099.webp"
@@ -797,8 +797,10 @@ export const GAMES_DATABASE = [
     "tags": [
       "racing",
       "arcade",
-      "sports"
+      "sports",
+      "2-player"
     ],
+    "players": 2,
     "src": "/games/active/cyber-drifter-2099/index.html",
     "mobile": true,
     "orientation": "landscape",

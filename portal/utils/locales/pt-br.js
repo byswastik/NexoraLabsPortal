@@ -621,7 +621,7 @@ export default {
       "retro-blocks": "Blocos que caem e erguem uma cidade: cada linha soma um andar. Maratona, corrida até 40 linhas e 36 etapas.",
       "laser-path": "Desvie a luz com espelhos, prismas e portais até todos os cristais brilharem. Cada quebra-cabeça resolvido acende uma estrela.",
       "cyber-rogue": "Batalhas por turnos em grade hexagonal. Ataque, empurre com o escudo e salte. A cada dez andares espera um chefe.",
-      "cyber-drifter-2099": "Corridas vistas de cima ao pôr do sol: derrape nas curvas, encha o nitro e vença a Copa Tempestade na chuva, no gelo, na neblina e à noite.",
+      "cyber-drifter-2099": "Corridas vistas de cima ao pôr do sol: derrape nas curvas, encha o nitro e vença a Copa Tempestade na chuva, no gelo, na neblina e à noite. Ou corra contra um amigo na mesma tela.",
       "quantum-pinball": "Pinball em quatro máquinas: gire o molinete, derrube patos, leve gemas ao templo e invada o castelo.",
       "stickman-rope": "Balance pelo cânion num gancho, aproveite o vento, desvie das serras e libere novas capas.",
       "water-sort": "Passe líquidos coloridos até cada tubo ter uma cor só. 120 quebra-cabeças calmos, todos com solução, e cada um deixa um frasco pronto na sua prateleira.",
@@ -1360,7 +1360,7 @@ export default {
         "Nitro"
       ],
       "touch": "Botões de esquerda e direita, mais drift e nitro",
-      "summary": "Vire com WASD ou as setas. Faça drift nas curvas com Espaço e acelere com Shift."
+      "summary": "Vire com WASD ou as setas. Faça drift nas curvas com Espaço e acelere com Shift. Com dois jogadores na mesma tela, o primeiro usa A, D, S e W, e o segundo as setas."
     },
     "quantum-pinball": {
       "bindings": [

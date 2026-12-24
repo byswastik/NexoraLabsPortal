@@ -619,7 +619,7 @@ export default {
       "retro-blocks": "Düşen bloklar bir şehir kurar: her satır bir kat ekler. Maraton, 40 satır yarışı ve 36 etap.",
       "laser-path": "Her kristal parlayana kadar ışığı aynalar, prizmalar ve portallarla yönlendir. Çözdüğün her bulmaca gökyüzünde bir yıldız yakar.",
       "cyber-rogue": "Altıgen ızgarada sıra tabanlı savaşlar. Saldır, kalkanla it, üstlerinden atla. Her on katta bir boss bekler.",
-      "cyber-drifter-2099": "Gün batımında kuşbakışı yarışlar: virajlarda kay, nitronu doldur; yağmurda, buzda, siste ve gecede Fırtına Kupası'nı kazan.",
+      "cyber-drifter-2099": "Gün batımında kuşbakışı yarışlar: virajlarda kay, nitronu doldur; yağmurda, buzda, siste ve gecede Fırtına Kupası'nı kazan. Ya da aynı ekranda bir arkadaşınla yarış.",
       "quantum-pinball": "Dört ayrı masada tilt: çarkı döndür, ördekleri devir, tapınağa mücevher götür ve kaleyi ele geçir.",
       "stickman-rope": "Bir kanyonda kancalı iple sallan, rüzgârı kullan, testerelerden kaç ve yeni pelerinler aç.",
       "water-sort": "Her tüpte tek renk kalana kadar sıvıları aktar. Hepsi çözülebilen 120 sakin bulmaca, her biri rafına bitmiş bir şişe bırakır.",
@@ -1358,7 +1358,7 @@ export default {
         "Nitro"
       ],
       "touch": "Sol ve sağ düğmeleri, ayrıca drift ve nitro",
-      "summary": "WASD ya da ok tuşlarıyla yön ver. Virajlarda Boşluk ile drift yap, Shift ile hızlan."
+      "summary": "WASD ya da ok tuşlarıyla yön ver. Virajlarda Boşluk ile drift yap, Shift ile hızlan. Tek ekranda iki kişiyle birinci oyuncu A, D, S ve W, ikinci oyuncu ok tuşlarını kullanır."
     },
     "quantum-pinball": {
       "bindings": [

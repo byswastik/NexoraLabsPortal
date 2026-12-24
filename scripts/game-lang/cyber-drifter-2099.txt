@@ -82,3 +82,13 @@ A champion in every way | Un campeón en todo | Um campeão em tudo | Ein Meiste
 Gust | Ráfaga | Rajada | Windstoß | Rafale | Rüzgâr | هبة ريح | 突風
 From the left | Por la izquierda | Da esquerda | Von links | De la gauche | Soldan | من اليسار | 左から
 From the right | Por la derecha | Da direita | Von rechts | De la droite | Sağdan | من اليمين | 右から
+2 players | 2 jugadores | 2 jogadores | 2 Spieler | 2 joueurs | 2 oyuncu | لاعبان | 2人で対戦
+Player 1 | Jugador 1 | Jogador 1 | Spieler 1 | Joueur 1 | 1. oyuncu | اللاعب 1 | プレイヤー1
+Player 2 | Jugador 2 | Jogador 2 | Spieler 2 | Joueur 2 | 2. oyuncu | اللاعب 2 | プレイヤー2
+Player 1 wins | Gana el jugador 1 | O jogador 1 venceu | Spieler 1 gewinnt | Le joueur 1 gagne | 1. oyuncu kazandı | فاز اللاعب 1 | プレイヤー1の勝ち
+Player 2 wins | Gana el jugador 2 | O jogador 2 venceu | Spieler 2 gewinnt | Le joueur 2 gagne | 2. oyuncu kazandı | فاز اللاعب 2 | プレイヤー2の勝ち
+drift | derrapar | derrapar | driften | déraper | kay | انزلاق | ドリフト
+nitro | nitro | nitro | Nitro | nitro | nitro | نيترو | ニトロ
+Hold both sides to drift | Mantén ambos lados para derrapar | Segure os dois lados para derrapar | Beide Seiten halten zum Driften | Maintiens les deux côtés pour déraper | Kaymak için iki yanı basılı tut | اضغط على الجانبين معًا للانزلاق | 左右を同時に長押しでドリフト
+Whoever is behind fills their nitro faster | Quien va detrás llena antes su nitro | Quem está atrás enche o nitro mais rápido | Wer hinten liegt, füllt sein Nitro schneller | Celui qui est derrière remplit son nitro plus vite | Geride kalan nitrosunu daha hızlı doldurur | المتأخر يملأ النيترو أسرع | 後ろのプレイヤーはニトロが早くたまる
+Rematch | Revancha | Revanche | Revanche | Revanche | Rövanş | مباراة إعادة | 再戦
