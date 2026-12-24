@@ -61,3 +61,7 @@ Jungle Ruins | Ruinas de la selva | Ruínas da selva | Dschungelruinen | Ruines 
 Frozen Peaks | Picos helados | Picos gelados | Eisgipfel | Pics gelés | Buzlu Zirveler | القمم المتجمدة | 氷の峰
 Fire Mountain | Montaña de fuego | Montanha de fogo | Feuerberg | Montagne de feu | Ateş Dağı | جبل النار | 炎の山
 Hold {0} to grab | Mantén {0} para agarrar | Segure {0} para agarrar | {0} halten zum Greifen | Maintiens {0} pour saisir | Tutmak için {0} düğmesine basılı tut | اضغط {0} مطولًا للإمساك | {0}長押しでつかむ
+Free ride! | ¡Viaje gratis! | Carona grátis! | Freiflug! | Voyage gratuit ! | Bedava yolculuk! | رحلة مجانية! | ただ乗り！
+Let go now | Suéltate ya | Solte agora | Jetzt loslassen | Lâche maintenant | Şimdi bırak | اترك الآن | 今、離して
+Slide! | ¡A deslizarse! | Escorrega! | Rutschpartie! | Glissade ! | Kay! | انزلق! | すべれ！
+Burned by lava | Te quemó la lava | Queimado pela lava | Von Lava verbrannt | Brûlé par la lave | Lav seni yaktı | أحرقتك الحمم | 溶岩に焼かれた

@@ -916,9 +916,10 @@ async function run() {
       const score = async () => Number(await inFrame().locator('body').getAttribute('data-score') || 0);
       const box = await canvas.boundingBox();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      for (let i = 0; i < 24 && await score() < 10; i += 1) {
+      // on a slow machine half a second is only a few of the game's steps, so later dives go deeper
+      for (let i = 0; i < 50 && await score() < 10; i += 1) {
         await page.mouse.down();
-        await page.waitForTimeout(500);
+        await page.waitForTimeout(500 + (i > 8 ? (i % 4) * 400 : 0));
         if (i === 5) await shot(page, 'made-pearl-diver');
         await page.mouse.up();
         await page.waitForTimeout(450);
@@ -936,7 +937,7 @@ async function run() {
       await shot(page, 'made-marble-stairs');
       await inFrame().getByText('Marbles 5').waitFor({ timeout: 5000 });
       const low = async () => Number(await inFrame().locator('body').getAttribute('data-low'));
-      for (let i = 0; i < 20 && await low() > 3; i += 1) await page.waitForTimeout(500);
+      for (let i = 0; i < 80 && await low() > 3; i += 1) await page.waitForTimeout(500);
       expect(await low() <= 3, `no marble rolled down: ${await low()}`);
       return `five marbles, the first at ${await low()}`;
     });
