@@ -814,6 +814,17 @@ async function run() {
       return `${tower}; ${letters}; frog ${Math.round(x1 - x0)} and ${Math.round(x2 - x1)}`;
     });
 
+    await step('Libraries under other roofs, Tailwind 2, and sounds from another site played by ones of ours', async () => {
+      await bring('mirror-town.html');
+      const wrong = JSON.parse(await inFrame().locator('body[data-done]').getAttribute('data-done', { timeout: 40000 }));
+      expect(!wrong.length, `not there: ${wrong.join('; ')}`);
+      await page.waitForSelector('#cartridge-problem:not(.hidden)', { timeout: 8000 });
+      const panel = await page.locator('#cartridge-problem').innerText();
+      expect(panel.includes('sounds of ours') && panel.includes('sounds.example.com'), `the page says: ${panel}`);
+      await shot(page, 'made-mirror-town');
+      return 'three.js, jQuery UI, Tailwind, a tune, a coin and Howler';
+    });
+
     await step('Icons and letters by name, a chess board and a touch stick that games fetch elsewhere', async () => {
       await bring('icon-shelf.html');
       const icons = JSON.parse(await inFrame().locator('body[data-done]').getAttribute('data-done', { timeout: 30000 }));

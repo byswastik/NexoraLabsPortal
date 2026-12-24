@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>Mirror Town</title>
+<!-- The way tools from China link their libraries, and older answers their looks -->
+<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+<link href="https://fonts.loli.net/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+<script src="https://cdn.staticfile.net/three.js/r128/three.min.js"></script>
+<script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+<script src="https://lib.baomitu.com/howler/2.2.4/howler.min.js"></script>
+</head>
+<body class="bg-gray-900 text-white p-6">
+<h1 id="name" class="text-2xl mb-4" style="font-family:'Press Start 2P'">镜子小镇</h1>
+<div id="house" class="w-24 h-24 bg-yellow-500 rounded-lg shadow-lg">家</div>
+<audio id="tune" src="https://sounds.example.com/bgm/town.mp3" loop></audio>
+<script>
+const coinSound = new Audio('https://sounds.example.com/sfx/2013/2013-preview.mp3');
+const jump = new Howl({ src: ['https://sounds.example.com/sfx/jump.mp3'] });
+const wrong = [];
+const say = (ok, what) => { if (!ok) wrong.push(what); };
+const loaded = (a) => new Promise((done) => { if (a.duration > 0) done(true); a.addEventListener('loadedmetadata', () => done(true)); a.addEventListener('error', () => done(false)); setTimeout(() => done(a.duration > 0), 6000); });
+$('#house').draggable();
+window.addEventListener('load', async () => {
+  say(THREE.REVISION === '128', 'three ' + THREE.REVISION);
+  say($('#house').hasClass('ui-draggable'), 'jQuery UI');
+  say(getComputedStyle(document.getElementById('house')).backgroundColor === 'rgb(245, 158, 11)' || getComputedStyle(document.getElementById('house')).backgroundColor !== 'rgba(0, 0, 0, 0)', 'Tailwind');
+  say(document.getElementById('house').offsetWidth === 96, 'width ' + document.getElementById('house').offsetWidth);
+  say(await loaded(coinSound), 'coin sound');
+  say(await loaded(document.getElementById('tune')), 'tune');
+  say(await new Promise((done) => { if (jump.state() === 'loaded') done(true); jump.once('load', () => done(true)); jump.once('loaderror', () => done(false)); setTimeout(() => done(jump.state() === 'loaded'), 6000); }), 'Howler');
+  document.body.dataset.done = JSON.stringify(wrong);
+});
+</script>
+</body>
+</html>
