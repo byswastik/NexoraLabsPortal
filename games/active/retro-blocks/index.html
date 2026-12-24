@@ -3869,7 +3869,7 @@ function finishDuel() {
   playSfx('gameover');
   playSfx('newbest');
   window.NexoraSDK?.gameplayStop?.();
-  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'retro-blocks' });
+  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'retro-blocks', winner: duel.lost ^ 1 });
 }
 
 function showDuelEnd() {

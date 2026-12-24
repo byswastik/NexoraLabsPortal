@@ -125,6 +125,12 @@ export function renderSidebar(activePath = '/') {
             </a>
           </li>
           <li>
+            <a href="/night" data-link class="nav-link ${activePath === '/night' ? 'active' : ''}"${activePath === '/night' ? ' aria-current="page"' : ''}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4V2h10v2h4v4a5 5 0 0 1-4.6 5A5 5 0 0 1 13 15.9V19h4v2H7v-2h4v-3.1A5 5 0 0 1 7.6 13 5 5 0 0 1 3 8V4h4zm0 2H5v2a3 3 0 0 0 2 2.8V6zm10 0v4.8A3 3 0 0 0 19 8V6h-2z"/></svg>
+              <span>${escapeHtml(i18n.t('night.title'))}</span>
+            </a>
+          </li>
+          <li>
             <a href="/jam" data-link class="nav-link ${String(activePath).startsWith('/jam') ? 'active' : ''}"${String(activePath).startsWith('/jam') ? ' aria-current="page"' : ''}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
               <span>${escapeHtml(i18n.t('jams.this_week_link'))}</span>

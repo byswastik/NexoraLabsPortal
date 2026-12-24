@@ -1,0 +1,14 @@
+/** The way into a game night (pages/Night.js), shown with the games for two. */
+import { escapeHtml } from '../utils/escapeHtml.js';
+import { i18n } from '../utils/i18n.js';
+
+export function renderNightBand() {
+  const nt = (key) => escapeHtml(i18n.t(`night.${key}`));
+  const face = (id, p) => `<span class="night-face" data-p="${p}"><img src="/avatars/${id}.webp" alt="" width="64" height="64" class="avatar-hero" loading="lazy" decoding="async"></span>`;
+  return `
+    <a class="night-band" href="/night" data-link>
+      <span class="night-band-faces" aria-hidden="true">${face('stickman-rope', 0)}${face('neon-knight', 1)}</span>
+      <span class="night-band-copy"><b>${nt('title')}</b><span>${nt('band')}</span></span>
+      <span class="night-band-go">${nt('cta')}</span>
+    </a>`;
+}

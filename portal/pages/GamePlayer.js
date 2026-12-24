@@ -509,6 +509,12 @@ export class GamePlayerView {
       `;
     }
 
+    // A round of a game night (pages/Night.js): both play it with the seed of that round
+    if (new URLSearchParams(window.location?.search || '').get('night') === '1') {
+      this._nightPart = await part(() => import('../components/NightBar.js')).catch(() => null);
+      this.currentSessionSeed = this._nightPart?.nightSeed(this.game.id) || this.currentSessionSeed;
+    }
+
     // The six most alike stand under the game, all the others beside it: no cover shows twice
     const sameKind = (g) => (g.category === this.game.category ? 0 : 1);
     const relatedGames = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, 6).sort((a, b) => sameKind(a) - sameKind(b));
@@ -1014,6 +1020,7 @@ export class GamePlayerView {
 
     this.iframeElement = document.getElementById('nexora-game-frame');
     this._barRoom = roomForBar(document.querySelector('.player-wrapper'));
+    this._night = this._nightPart?.openNight(this) || null;
     const loadingOverlay = document.getElementById('player-loading-overlay');
 
     // P1-40: Track privacy-compliant game open event
@@ -2933,6 +2940,7 @@ export class GamePlayerView {
 
           this.isGameRunning = false;
           this._roundCompletedOnce = true;
+          this._night?.over({ score: data.payload?.score ?? data.score ?? 0, winner: data.payload?.winner });
           awardRoundCompleted(this.game.id, window.addPlayerXp);
           const finalScore = data.payload?.score ?? data.score ?? 0;
           const telemetry = this._extractIncomingTelemetry(data);
@@ -3340,6 +3348,7 @@ export class GamePlayerView {
       return false;
     }
     const scoreVal = scoreCheck.value;
+    if (this._night) return false; // two people take turns on this device: whose record would it be?
 
     const nowPerf = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     const maxHostElapsed = Math.max(0, Math.floor(nowPerf - (this._bootPerfNow ?? nowPerf)));
@@ -3635,6 +3644,7 @@ export class GamePlayerView {
     }
     
     clearTimeout(this._keepTimer);
+    this._night?.close();
     this._stopWaitingForLine();
     // Clear pending toast timeouts & mount watchdog timer (DEF-11-03, DEF-11-05)
     if (this.highScoreToastTimeout) {

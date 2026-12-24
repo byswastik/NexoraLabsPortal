@@ -6948,6 +6948,7 @@
         if (extra.wave !== undefined) payload.wave = extra.wave;
         if (extra.mode !== undefined) payload.mode = extra.mode;
         if (extra.seed !== undefined && extra.seed) payload.seed = extra.seed;
+        if (extra.winner === 0 || extra.winner === 1) payload.winner = extra.winner; // two people on one screen: who won
       }
       this._postToParent('NEXORA_GAME_OVER', payload);
     }

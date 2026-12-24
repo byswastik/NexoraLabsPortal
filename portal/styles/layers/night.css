@@ -1,0 +1,716 @@
+/* Game night (pages/Night.js, components/NightBar.js): the first player is red, the second blue, as in the games. */
+@layer creator {
+  .night-page {
+    --p1: #ff5a4a;
+    --p2: #2fa8ff;
+    max-width: 1120px;
+  }
+
+  .night-head {
+    margin: 18px 0 26px;
+    text-align: center;
+  }
+
+  .night-head h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2.1rem, 5.4vw, 3.6rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+
+  .night-head p {
+    max-width: 60ch;
+    margin: 12px auto 0;
+    color: var(--text-medium);
+    font-size: 1.02rem;
+    line-height: 1.5;
+  }
+
+  .night-head--won p {
+    margin: 0 auto 6px;
+    font-weight: 700;
+  }
+
+  .night-face {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    padding: 4px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--p1, #ff5a4a);
+    line-height: 0;
+  }
+
+  .night-face[data-p="1"] {
+    background: var(--p2, #2fa8ff);
+  }
+
+  .night-face .avatar-hero {
+    display: block;
+    border-radius: 50%;
+  }
+
+  /* The two at the table */
+  .night-players {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    border-radius: 28px;
+    overflow: hidden;
+    background: linear-gradient(105deg, #7c1f2b 0%, #a82f35 49.8%, #1267ad 50.2%, #0c3f73 100%);
+    box-shadow: var(--shadow-card);
+    color: #ffffff;
+  }
+
+  [dir="rtl"] .night-players {
+    background: linear-gradient(-105deg, #7c1f2b 0%, #a82f35 49.8%, #1267ad 50.2%, #0c3f73 100%);
+  }
+
+  .night-player {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    padding: 34px 20px 30px;
+  }
+
+  .night-player .night-face {
+    cursor: pointer;
+    transition: transform 180ms var(--ease-out-expo);
+  }
+
+  .night-player .night-face:hover {
+    transform: scale(1.05) rotate(-3deg);
+  }
+
+  .night-player .night-face:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 4px;
+  }
+
+  .night-player .avatar-hero {
+    width: clamp(92px, 13vw, 136px);
+    height: auto;
+  }
+
+  .night-face-turn {
+    position: absolute;
+    inset-block-end: 2px;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #1a1330;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  }
+
+  .night-name {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: min(260px, 100%);
+    text-align: center;
+  }
+
+  .night-name span {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .night-name input {
+    width: 100%;
+    min-height: 50px;
+    padding: 0 14px;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    border-radius: 14px;
+    background: rgba(10, 6, 20, 0.42);
+    color: #ffffff;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 800;
+    text-align: center;
+  }
+
+  .night-name input::placeholder {
+    color: rgba(255, 255, 255, 0.78);
+    font-weight: 600;
+  }
+
+  .night-name input:focus-visible {
+    border-color: #ffffff;
+    outline: 3px solid rgba(255, 255, 255, 0.5);
+    outline-offset: 2px;
+  }
+
+  .night-versus {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #1a1330;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+    font-style: italic;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.35);
+  }
+
+  /* How long the night is */
+  .night-lengths {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 26px 0 8px;
+    border: 0;
+  }
+
+  .night-lengths legend {
+    width: 100%;
+    margin-bottom: 10px;
+    text-align: center;
+    font-weight: 700;
+    color: var(--text-medium);
+  }
+
+  .night-lengths label {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .night-lengths input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .night-lengths span {
+    display: grid;
+    place-items: center;
+    min-width: 116px;
+    min-height: 46px;
+    padding: 0 18px;
+    border-radius: var(--radius-pill);
+    border: 2px solid rgba(128, 128, 160, 0.6);
+    font-weight: 700;
+    color: var(--text-high);
+  }
+
+  .night-lengths input:checked + span {
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+    color: #ffffff;
+  }
+
+  .night-lengths input:focus-visible + span {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  .night-lineup-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 26px 0 14px;
+  }
+
+  .night-lineup-head h2 {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 800;
+  }
+
+  .night-rounds {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px;
+  }
+
+  .night-round {
+    position: relative;
+    max-width: 320px;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #1d1830;
+    color: #ffffff;
+    box-shadow: var(--shadow-card);
+  }
+
+  .night-round > img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 13;
+    object-fit: cover;
+  }
+
+  .night-round-n {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-start: 10px;
+    display: grid;
+    place-items: center;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 16px;
+    background: rgba(12, 8, 24, 0.82);
+    font-weight: 800;
+    font-size: 0.92rem;
+  }
+
+  .night-round-copy {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 44px 14px 12px;
+    background: linear-gradient(to top, rgba(12, 8, 24, 0.94) 0%, rgba(12, 8, 24, 0.76) 50%, rgba(12, 8, 24, 0) 100%);
+  }
+
+  .night-round-copy b {
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    line-height: 1.2;
+  }
+
+  .night-round-copy small {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.86);
+  }
+
+  .night-round .night-face {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
+    padding: 3px;
+  }
+
+  .night-round .avatar-hero {
+    width: 40px;
+    height: 40px;
+  }
+
+  .night-round.is-played > img {
+    filter: saturate(0.55) brightness(0.8);
+  }
+
+  .night-round.is-now {
+    outline: 3px solid var(--accent-primary);
+    outline-offset: 3px;
+  }
+
+  .night-start {
+    min-height: 58px;
+    padding: 0 38px;
+    font-size: 1.1rem;
+  }
+
+  .night-form > .night-start {
+    display: flex;
+    margin: 28px auto 0;
+  }
+
+  .night-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin: 24px 0 34px;
+  }
+
+  .night-tally {
+    margin-top: 18px;
+    text-align: center;
+    font-weight: 700;
+    color: var(--text-medium);
+  }
+
+  /* The score between the two */
+  .night-board {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(14px, 4vw, 44px);
+  }
+
+  .night-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    max-width: 240px;
+    text-align: center;
+  }
+
+  .night-side b {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 800;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .night-side.is-winner .night-face {
+    box-shadow: 0 0 0 5px #ffd257, 0 10px 34px rgba(255, 210, 87, 0.45);
+  }
+
+  .night-page .night-side .avatar-hero {
+    width: clamp(84px, 14vw, 144px);
+    height: auto;
+  }
+
+  .night-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22em;
+    direction: ltr;
+    font-family: var(--font-display);
+    font-size: clamp(3.2rem, 10vw, 6rem);
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [dir="rtl"] .night-score {
+    direction: rtl;
+  }
+
+  .night-score i {
+    font-style: normal;
+    opacity: 0.5;
+  }
+
+  .night-dots {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 18px 0 4px;
+  }
+
+  .night-dots i {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    opacity: 0.4;
+  }
+
+  .night-dots i[data-won="0"],
+  .night-dots i[data-won="1"],
+  .night-dots i[data-won="2"],
+  .night-dots i[data-won="now"] {
+    opacity: 1;
+  }
+
+  .night-dots i[data-won="0"] {
+    border-color: #ff5a4a;
+    background: #ff5a4a;
+  }
+
+  .night-dots i[data-won="1"] {
+    border-color: #2fa8ff;
+    background: #2fa8ff;
+  }
+
+  .night-dots i[data-won="2"] {
+    border-color: #8b83a3;
+    background: #8b83a3;
+  }
+
+  /* On a game's page: the score beside the way back */
+  .back-btn-container:has(.night-strip) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .night-strip {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .night-strip .night-side {
+    flex-direction: row;
+    gap: 8px;
+    padding-inline-end: 10px;
+    border-radius: var(--radius-pill);
+  }
+
+  .night-strip .night-side.is-up {
+    background: var(--accent-primary-soft);
+    box-shadow: inset 0 0 0 2px var(--accent-primary);
+  }
+
+  .night-strip .night-side b {
+    font-size: 0.98rem;
+  }
+
+  .night-strip .night-face {
+    padding: 2px;
+  }
+
+  .night-strip .avatar-hero {
+    width: 28px;
+    height: 28px;
+  }
+
+  .night-strip .night-score {
+    font-size: 1.5rem;
+  }
+
+  .night-leave {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text-medium);
+  }
+
+  /* Over the game: whose turn it is, and who took the round */
+  .night-cover {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    padding: 14px;
+    overflow: auto;
+    background: radial-gradient(ellipse at 20% 20%, rgba(150, 36, 48, 0.72), transparent 60%), radial-gradient(ellipse at 80% 80%, rgba(18, 88, 154, 0.74), transparent 60%), rgba(13, 9, 24, 0.86);
+    color: #ffffff;
+    animation: nightIn 320ms ease-out both;
+  }
+
+  .night-cover.hidden {
+    display: none;
+  }
+
+  @keyframes nightIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .night-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    max-width: 620px;
+    text-align: center;
+  }
+
+  .night-kicker {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.86);
+  }
+
+  .night-line {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 4.6vw, 2.8rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  .night-card .night-side small {
+    font-size: 1.05rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .night-card .night-score {
+    font-size: clamp(2.6rem, 8vw, 4.4rem);
+  }
+
+  .night-card .night-dots {
+    margin: 4px 0 0;
+  }
+
+  .night-sub {
+    font-size: 1rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .night-go {
+    min-height: 54px;
+    padding: 0 34px;
+    font-size: 1.05rem;
+  }
+
+  .night-cover .night-leave {
+    min-height: 44px;
+    color: #ffffff;
+  }
+
+  .night-cover :is(.night-go, .night-leave):focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 3px;
+  }
+
+  /* The way in from the home page and from the games for two */
+  .night-band {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-top: 16px;
+    padding: 20px 26px;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(105deg, #7c1f2b 0%, #57204d 45%, #0f4c86 100%);
+    color: #ffffff;
+    text-decoration: none;
+    box-shadow: var(--shadow-card);
+    transition: transform 220ms var(--ease-out-expo);
+  }
+
+  .night-band:hover {
+    transform: translateY(-3px);
+  }
+
+  .night-band:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  .night-band-faces {
+    display: flex;
+    flex: none;
+  }
+
+  .night-band-faces .avatar-hero {
+    width: 64px;
+    height: 64px;
+  }
+
+  .night-band-faces .night-face + .night-face {
+    margin-inline-start: -16px;
+  }
+
+  .night-band-copy {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .night-band-copy b {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    line-height: 1.2;
+  }
+
+  .night-band-copy span {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.98rem;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .night-band-go {
+    flex: none;
+    padding: 13px 24px;
+    border-radius: var(--radius-pill);
+    background: #ffffff;
+    color: #1a1330;
+    font-family: var(--font-display);
+    font-weight: 800;
+  }
+
+  @media (max-width: 760px) {
+    .night-head {
+      margin: 8px 0 18px;
+    }
+
+    .night-player {
+      gap: 12px;
+      padding: 22px 10px 18px;
+    }
+
+    .night-versus {
+      width: 40px;
+      height: 40px;
+      margin-inline: -12px;
+      font-size: 0.9rem;
+      align-self: start;
+      margin-top: 56px;
+    }
+
+    .night-lengths span {
+      min-width: 92px;
+      padding: 0 14px;
+    }
+
+    .night-rounds {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .night-band {
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 18px;
+    }
+
+    .night-band-copy {
+      flex-basis: calc(100% - 130px);
+    }
+
+    .night-band-go {
+      width: 100%;
+      text-align: center;
+    }
+  }
+
+  /* A phone held sideways: the card has little height */
+  @media (max-height: 480px) {
+    .night-card {
+      gap: 7px;
+    }
+
+    .night-card .avatar-hero {
+      width: 54px;
+      height: 54px;
+    }
+
+    .night-card .night-side {
+      gap: 4px;
+    }
+
+    .night-go {
+      min-height: 46px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .night-cover {
+      animation: none;
+    }
+
+    .night-band,
+    .night-player .night-face {
+      transition: none;
+    }
+  }
+}

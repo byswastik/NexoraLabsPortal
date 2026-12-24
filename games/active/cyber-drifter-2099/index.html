@@ -3614,7 +3614,7 @@ function finishDuel(won) {
     });
   }, 1150));
   window.NexoraSDK?.gameplayStop?.();
-  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'cyber-drifter-2099' });
+  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'cyber-drifter-2099', winner: won });
 }
 
 // Fingers: hold the left or the right side of your own half to steer that way, both to drift

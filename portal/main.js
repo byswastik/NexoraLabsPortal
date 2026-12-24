@@ -113,6 +113,7 @@ const ROUTES = [
   { path: '/jam/:week', loader: () => import('./pages/Jam.js').then(m => m.JamView) },
   { path: '/made-with/:tool', loader: () => import('./pages/Explore.js').then(m => m.ExploreView) },
   { path: '/best-ai-for-games', loader: () => import('./pages/ToolRanking.js').then(m => m.ToolRankingView) },
+  { path: '/night', loader: () => import('./pages/Night.js').then(m => m.NightView) },
   { path: '/me', loader: () => import('./pages/MyGames.js').then(m => m.MyGamesView) },
   { path: '/u/:creatorId', loader: () => import('./pages/CreatorProfile.js').then(m => m.CreatorProfileView) },
   { path: '/admin', loader: () => import('./pages/Admin.js').then(m => m.AdminView) },

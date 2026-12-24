@@ -14,6 +14,7 @@ import { CATEGORY_IDS, listingOf, listingSchema } from '../portal/metadata/listi
 import { SITE_CONFIG } from '../site.config.js';
 import { gameShots, generateGameSchema, linkPicture, normalizeCanonical } from '../portal/metadata/seo-manager.js';
 import { HomeView } from '../portal/pages/Home.js';
+import { NightView } from '../portal/pages/Night.js';
 import { LegalView } from '../portal/pages/Legal.js';
 import { renderSidebar } from '../portal/components/Sidebar.js';
 import { renderHeader } from '../portal/components/Header.js';
@@ -88,6 +89,14 @@ ${buildHreflangLinks('/')}  </url>
     <priority>0.4</priority>
 ${buildHreflangLinks(`/${page}`)}  </url>\n`;
   });
+
+  // Game night for two
+  xml += `  <url>
+    <loc>${domain}/night</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+${buildHreflangLinks('/night')}  </url>\n`;
 
   // Render static category portals with granular latest updatedAt
   categories.forEach(cat => {
@@ -950,6 +959,18 @@ async function generatePreRenderedRoutes() {
     if (!fs.existsSync(favDir)) fs.mkdirSync(favDir, { recursive: true });
     writePage(favDir, favHtml);
   });
+
+  // Game night: its first screen, the way a newcomer finds it
+  for (const loc of LOCALES) {
+    i18n.setLocale(loc);
+    const base = loc === 'en' ? '' : `/${loc}`;
+    const nightDir = path.join(distDir, loc === 'en' ? '' : loc, 'night');
+    const nightHtml = replaceAppMount(applyMetaReplacements(template, {
+      title: i18n.t('night.seo_title'), desc: i18n.t('night.seo_desc'), canonical: `${domain}${base}/night`, pageChunk: 'Night'
+    }, loc), wrapInPortalShell(await new NightView().render(), `${base}/night`, loc));
+    if (!fs.existsSync(nightDir)) fs.mkdirSync(nightDir, { recursive: true });
+    writePage(nightDir, nightHtml);
+  }
 
   // 5. Pre-render Root Homepage Shell across all 8 locales (DEF-BOOT-03, DEF-01-01, DEF-01-02, DEF-26-01)
   console.log('[ Pre-render ] Compiling instant-boot root homepage shells into dist/ and localized subdirectories...');

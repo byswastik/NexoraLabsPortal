@@ -2408,7 +2408,7 @@ function finishDuel(won) {
   flashA = 0.3;
   spawnConfetti(player.x, player.y - 30, 90);
   window.NexoraSDK?.gameplayStop?.();
-  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'stickman-rope' });
+  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'stickman-rope', winner: won });
   scheduleSfxTimer(() => {
     if (gameState !== 'GAMEOVER' || winner < 0) return;
     setBodyState('over');

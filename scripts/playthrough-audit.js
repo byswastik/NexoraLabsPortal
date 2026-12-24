@@ -1560,6 +1560,64 @@ async function run() {
       return said.join(', ');
     });
 
+    await step('A game night: names, a round at the same time, a round in turns, and a winner', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await comeTo(page.locator('.night-band'));
+      await page.locator('.night-band').click();
+      await page.waitForSelector('#night-form');
+      await page.fill('[data-name="0"]', 'Ann');
+      await page.fill('[data-name="1"]', 'Ben');
+      await page.locator('.night-lengths label').first().click();
+      await page.locator('[data-next-face="1"]').click();
+      expect(await page.locator('.night-round').count() === 3, `best of three holds ${await page.locator('.night-round').count()} rounds`);
+      expect(await page.inputValue('[data-name="0"]') === 'Ann', 'the names are gone after picking the rounds');
+      await page.waitForFunction(() => [...document.querySelectorAll('.night-round > img')].every((i) => i.complete && i.naturalWidth), null, { timeout: 8000 });
+      await shot(page, 'night-setup', { fullPage: true });
+      await page.locator('.night-start').click();
+      await page.waitForSelector('[href*="night=1"]');
+      await shot(page, 'night-board', { fullPage: true });
+      const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('nexora_game_night')));
+      const before = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('nexora_highscore_')).map((k) => [k, localStorage.getItem(k)]).join());
+      let plan = await kept();
+      await page.locator('.night-start').click();
+      let frame = await gameFrame(plan.rounds[0].game);
+      await frame.waitForFunction(() => /\b(?:duel|for-two)\b/.test(document.body.className), null, { timeout: 15000 });
+      expect(/Ann/.test(await page.locator('.night-strip').innerText()), 'the score is not beside the way back');
+      await page.waitForTimeout(1200);
+      await shot(page, 'night-round-1');
+      await frame.evaluate((gameId) => window.NexoraSDK.gameOver({ score: 0, gameId, winner: 1 }), plan.rounds[0].game);
+      await page.waitForSelector('.night-cover .night-board', { timeout: 8000 });
+      expect(/Ben/.test(await page.locator('.night-line').innerText()), `the card says "${await page.locator('.night-line').innerText()}"`);
+      await page.waitForTimeout(500);
+      await shot(page, 'night-result');
+      await page.locator('[data-night-go]').click();
+      frame = await gameFrame(plan.rounds[1].game);
+      expect(/Ann/.test(await page.locator('.night-line').innerText()), 'the first to play is not named');
+      await page.locator('[data-night-go]').click();
+      await page.waitForTimeout(400);
+      await frame.evaluate((gameId) => window.NexoraSDK.gameOver({ score: 500, gameId }), plan.rounds[1].game);
+      await page.waitForFunction(() => /Ben/.test(document.querySelector('.night-cover:not(.hidden) .night-line')?.textContent || ''), null, { timeout: 12000 });
+      await page.waitForTimeout(700);
+      await shot(page, 'night-turn');
+      frame = await gameFrame(plan.rounds[1].game);
+      await page.locator('[data-night-go]').click();
+      await page.waitForTimeout(400);
+      await frame.evaluate((gameId) => window.NexoraSDK.gameOver({ score: 900, gameId }), plan.rounds[1].game);
+      await page.waitForSelector('.night-cover .night-board', { timeout: 8000 });
+      await page.locator('[data-night-go]').click();
+      await page.waitForSelector('.night-head--won', { timeout: 8000 });
+      await page.waitForTimeout(700);
+      await shot(page, 'night-winner', { fullPage: true });
+      plan = await kept();
+      expect(plan.done && plan.rounds.filter((r) => r.won === 1).length === 2, `the night was kept as ${JSON.stringify(plan).slice(0, 300)}`);
+      const after = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('nexora_highscore_')).map((k) => [k, localStorage.getItem(k)]).join());
+      expect(before === after, `a round for two changed this player's records: ${before} became ${after}`);
+      await page.locator('[data-new]').click();
+      await page.waitForSelector('#night-form');
+      expect(await page.inputValue('[data-name="1"]') === 'Ben', 'the next night does not know the two any more');
+      return plan.rounds.map((r) => r.game).join(', ');
+    });
+
     await step('A car you buy is still yours after a reload', async () => {
       await page.goto(`${ORIGIN}/game/neon-drift-3d?build=1`, { waitUntil: 'networkidle' });
       let frame = await gameFrame('neon-drift-3d');
@@ -3067,6 +3125,30 @@ document.addEventListener('fullscreenchange', tell); tell();
       const overflow = await m.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow <= 1, `category page is ${overflow}px wider than the screen`);
     });
+    await step('Phone: a game night asks whose turn it is and says who took the round', async () => {
+      const round = (game, scores = [null, null], won = null) => ({ game, seed: 'night-a', scores, won });
+      await m.goto(`${ORIGIN}/night`, { waitUntil: 'networkidle' });
+      await m.evaluate((night) => localStorage.setItem('nexora_game_night', JSON.stringify(night)), {
+        v: 1, names: ['Alexandrina W.', 'Ben'], faces: ['neon-knight', 'grid-overload'], length: 5, at: 1, done: false,
+        rounds: [round('stickman-rope', [null, null], 0), round('quantum-pinball', [4200, null]), round('retro-blocks'), round('neon-knight'), round('synthwave-tennis')]
+      });
+      await m.reload({ waitUntil: 'networkidle' });
+      await shot(m, 'phone-night-board', { fullPage: true });
+      await m.locator('.night-start').tap();
+      await m.waitForFunction(() => /Ben/.test(document.querySelector('.night-cover .night-line')?.textContent || ''), null, { timeout: 15000 });
+      await m.waitForTimeout(700);
+      await shot(m, 'phone-night-turn');
+      await m.waitForFunction(() => document.getElementById('player-loading-overlay')?.classList.contains('hidden'), null, { timeout: 20000 });
+      await m.locator('[data-night-go]').tap();
+      const frame = await builtInFrame(m, 'quantum-pinball');
+      await frame.evaluate(() => window.NexoraSDK.gameOver({ score: 5100, gameId: 'quantum-pinball' }));
+      await m.waitForSelector('.night-cover .night-board', { timeout: 8000 });
+      await m.waitForTimeout(500);
+      await shot(m, 'phone-night-result');
+      const go = await m.locator('[data-night-go]').boundingBox(), size = m.viewportSize();
+      expect(go && go.y + go.height <= size.height && go.x >= 0 && go.x + go.width <= size.width, `the way on lies at ${JSON.stringify(go)} on a screen of ${JSON.stringify(size)}`);
+      await m.evaluate(() => localStorage.removeItem('nexora_game_night'));
+    });
     await step("Phone: this week's theme", async () => {
       await m.goto(`${ORIGIN}/jam`, { waitUntil: 'networkidle' });
       await m.waitForSelector('.jam-entries-grid, .jam-empty', { timeout: 8000 });
@@ -3274,7 +3356,7 @@ document.addEventListener('fullscreenchange', tell); tell();
     await step('Phone: my games, maker page, search, advertise and 404 fit the screen', async () => {
       await m.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
       const maker = await m.locator('a[href^="/u/"]').first().getAttribute('href').catch(() => null);
-      const pages = [['/me', 'phone-mygames'], [maker || '/explore', 'phone-maker'], ['/search?q=dash', 'phone-search'], ['/best-ai-for-games', 'phone-ranking'], ['/advertise', 'phone-advertise'], ['/no-such-page', 'phone-404']];
+      const pages = [['/me', 'phone-mygames'], [maker || '/explore', 'phone-maker'], ['/search?q=dash', 'phone-search'], ['/best-ai-for-games', 'phone-ranking'], ['/night', 'phone-night'], ['/advertise', 'phone-advertise'], ['/no-such-page', 'phone-404']];
       const notes = [];
       for (const [url, name] of pages) {
         await m.goto(`${ORIGIN}${url}`, { waitUntil: 'networkidle' });
@@ -3356,7 +3438,7 @@ document.addEventListener('fullscreenchange', tell); tell();
     // Links inside a language keep its prefix, so every such address has to answer a reload too.
     await step('Every page of a language can be reloaded and shared', async () => {
       const bad = [];
-      const paths = ['/explore', '/jam', '/advertise', '/made-with/claude', '/me', '/create', '/search', '/favorites', '/privacy', '/game/neon-chess', '/category/puzzle', `/g/${games.nova}`];
+      const paths = ['/explore', '/jam', '/night', '/advertise', '/made-with/claude', '/me', '/create', '/search', '/favorites', '/privacy', '/game/neon-chess', '/category/puzzle', `/g/${games.nova}`];
       for (const lang of ['de', 'pt-br', 'ar']) {
         const answers = await Promise.all(paths.map(async path => [path, await fetch(`${ORIGIN}/${lang}${path}`, { redirect: 'manual' })]));
         for (const [path, res] of answers) {
@@ -3758,7 +3840,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         return res?.games?.[0]?.creatorId || '';
       }).catch(() => '');
       const found = await readableCheck(browser, ORIGIN, [
-        ['/'], ['/explore'], ['/category/puzzle'], ['/jam'], ['/me'], ['/favorites'], ['/search?q=dash'], ['/game/neon-knight'], [`/g/${games.nova}`],
+        ['/'], ['/explore'], ['/category/puzzle'], ['/jam'], ['/night'], ['/me'], ['/favorites'], ['/search?q=dash'], ['/game/neon-knight'], [`/g/${games.nova}`],
         ...(maker ? [[`/u/${maker}`]] : []), ['/advertise'], ['/about'], ['/privacy'], ['/made-with/claude'], ['/best-ai-for-games'], ['/no-such-page'],
         ['/cartridge/starter-pairs'],
         [`/g/${games.nova}`, () => document.getElementById('cartridge-report-btn')?.click()],
@@ -5128,7 +5210,7 @@ document.addEventListener('fullscreenchange', tell); tell();
             });
             if (found.length) { cut.push(`${lang} ${name}: ${found.join('; ')}`); await shot(p, `tiny-${lang}-${name}`); }
           };
-          for (const [name, href] of [['home', '/'], ['gallery', '/explore'], ['game', '/game/water-sort'], ['made-game', `/g/${games.nova}`], ['mine', '/me'], ['theme', '/jam'], ['ranking', '/best-ai-for-games'], ['category', '/category/racing'], ['saved', '/favorites'], ['search', '/search?q=zombie'], ['contact', '/contact'], ['missing', '/nowhere-at-all']]) {
+          for (const [name, href] of [['home', '/'], ['gallery', '/explore'], ['game', '/game/water-sort'], ['made-game', `/g/${games.nova}`], ['mine', '/me'], ['theme', '/jam'], ['night', '/night'], ['ranking', '/best-ai-for-games'], ['category', '/category/racing'], ['saved', '/favorites'], ['search', '/search?q=zombie'], ['contact', '/contact'], ['missing', '/nowhere-at-all']]) {
             await p.goto(`${ORIGIN}${href}`, { waitUntil: 'load' });
             await p.waitForTimeout(1000);
             await look(name);

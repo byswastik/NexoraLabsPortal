@@ -9,6 +9,7 @@ import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
+import { renderNightBand } from '../components/nightBand.js';
 import { SHOWCASE_LIMIT, renderShowcase } from '../components/GameShowcase.js';
 
 const MORE_GAMES_LIMIT = 6;
@@ -76,6 +77,8 @@ export class CategoryView {
         </header>
 
         <nav class="category-chips" aria-label="${escapeHtml(i18n.t('pages.category_browse'))}">${chips}</nav>
+
+        ${catKey === '2-player' ? renderNightBand() : ''}
 
         <div class="${showcase ? 'genre-shows' : 'game-grid'}" id="category-grid">
           ${cardsMarkup}

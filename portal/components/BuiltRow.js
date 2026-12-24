@@ -7,7 +7,7 @@
  */
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
-import { showToast } from './Toast.js';
+import { sharePicture } from './sharePicture.js';
 
 const W = 480, H = 270;
 
@@ -194,19 +194,7 @@ function shareBuilt(card, el) {
   c.fillStyle = '#ffcf5e'; c.font = '700 34px "Plus Jakarta Sans", system-ui, sans-serif'; c.fillText(line, rtl ? 1152 : 48, 808, 700);
   c.textAlign = 'end'; c.fillStyle = '#c9c2e6'; c.font = '700 30px "Plus Jakarta Sans", system-ui, sans-serif'; c.fillText('NexoraPlay', rtl ? 48 : 1152, 755, 380);
   c.direction = 'ltr'; c.textAlign = rtl ? 'left' : 'right'; c.font = '600 26px "Plus Jakarta Sans", system-ui, sans-serif'; c.fillText(location.host, rtl ? 48 : 1152, 806, 380);
-  picture.toBlob(async (blob) => {
-    picture.width = picture.height = 0;
-    if (!blob) return;
-    const file = typeof File === 'function' ? new File([blob], `NexoraPlay-${card.key}.png`, { type: 'image/png' }) : null;
-    try {
-      if (file && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: name, text: `${name}: ${line} ${link}` }); return; }
-    } catch (err) { if (err?.name === 'AbortError') return; }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = `NexoraPlay-${card.key}.png`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    showToast(i18n.t('built.saved'));
-  }, 'image/png');
+  sharePicture(picture, { file: `NexoraPlay-${card.key}.png`, title: name, text: `${name}: ${line} ${link}`, saved: i18n.t('built.saved') });
 }
 
 /** Fills the row, the player's furthest work first. A game not started yet shows its bare place and how to begin. */
