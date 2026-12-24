@@ -57,3 +57,41 @@ Click left | Clic a la izquierda | Clique à esquerda | Links klicken | Clique �
 Click right | Clic a la derecha | Clique à direita | Rechts klicken | Clique à droite | Sağa tıkla | انقر يمينًا | 右をクリック
 Left flipper | Flipper izquierdo | Palheta esquerda | Linker Flipper | Flipper gauche | Sol kanat | المضرب الأيسر | 左フリッパー
 Right flipper | Flipper derecho | Palheta direita | Rechter Flipper | Flipper droit | Sağ kanat | المضرب الأيمن | 右フリッパー
+Turn the spinner # times | Gira el molinete # veces | Gire o molinete # vezes | Dreh den Spinner #-mal | Fais tourner le tourniquet # fois | Çarkı # kez döndür | أدر الدوّار # مرة | スピナーを#回まわす
+Knock down # ducks | Derriba # patos | Derrube # patos | Triff # Enten | Abats # canards | # ördek devir | أسقط # بطة | アヒルを#羽倒す
+Bring # gems to the temple | Lleva # gemas al templo | Leve # gemas ao templo | Bring # Edelsteine zum Tempel | Apporte # gemmes au temple | Tapınağa # mücevher götür | أحضر # جواهر إلى المعبد | 神殿に宝石を#個届ける
+Break the castle gate # times | Rompe la puerta del castillo # veces | Quebre o portão do castelo # vezes | Durchbrich das Burgtor #-mal | Brise la porte du château # fois | Kale kapısını # kez kır | اكسر بوابة القلعة # مرات | 城門を#回破る
+Take the crown # times | Toma la corona # veces | Pegue a coroa # vezes | Hol dir die Krone #-mal | Prends la couronne # fois | Tacı # kez al | خذ التاج # مرات | 王冠を#回取る
+Shoot up the right lane and turn the spinner | Sube por el carril derecho y gira el molinete | Suba pela pista direita e gire o molinete | Schieß durch die rechte Bahn und dreh den Spinner | Tire dans le couloir de droite et fais tourner le tourniquet | Sağ şeritten vur ve çarkı döndür | سدد في الممر الأيمن وأدر الدوّار | 右のレーンを通してスピナーを回そう
+Knock down all four ducks | Derriba los cuatro patos | Derrube os quatro patos | Triff alle vier Enten | Abats les quatre canards | Dört ördeğin hepsini devir | أسقط البطات الأربع | 4羽のアヒルを全部倒そう
+Bring three gems to the temple | Lleva tres gemas al templo | Leve três gemas ao templo | Bring drei Edelsteine zum Tempel | Apporte trois gemmes au temple | Tapınağa üç mücevher götür | أحضر ثلاث جواهر إلى المعبد | 神殿に宝石を3つ届けよう
+Break the gate, then take the crown | Rompe la puerta y toma la corona | Quebre o portão e pegue a coroa | Durchbrich das Tor und hol dir die Krone | Brise la porte, puis prends la couronne | Kapıyı kır, sonra tacı al | اكسر البوابة ثم خذ التاج | 門を破って王冠を取ろう
+Midnight | Medianoche | Meia-noite | Mitternacht | Minuit | Gece yarısı | منتصف الليل | 真夜中
+Carnival | Feria | Parque | Jahrmarkt | Fête foraine | Lunapark | الملاهي | カーニバル
+Jungle | Selva | Selva | Dschungel | Jungle | Orman | الأدغال | ジャングル
+Royal | Real | Real | Königlich | Royal | Kraliyet | ملكي | ロイヤル
+Free play | Juego libre | Jogo livre | Freies Spiel | Jeu libre | Serbest oyun | لعب حر | フリープレイ
+New table | Mesa nueva | Mesa nova | Neuer Tisch | Nouvelle table | Yeni masa | طاولة جديدة | 新しい台
+A harder round is waiting | Te espera una ronda más difícil | Uma rodada mais difícil espera você | Eine schwerere Runde wartet | Une manche plus dure t'attend | Daha zor bir tur bekliyor | جولة أصعب بانتظارك | もっと難しい周回が待っている
+Choose a table | Elige una mesa | Escolha uma mesa | Wähle einen Tisch | Choisis une table | Bir masa seç | اختر طاولة | 台を選ぶ
+Locked table | Mesa bloqueada | Mesa bloqueada | Gesperrter Tisch | Table verrouillée | Kilitli masa | طاولة مقفلة | ロック中の台
+Table master ×# | Maestro de la mesa ×# | Mestre da mesa ×# | Tischmeister ×# | Maître de la table ×# | Masa ustası ×# | سيد الطاولة ×# | 台の達人×#
+You earned a new table! | ¡Ganaste una mesa nueva! | Você ganhou uma mesa nova! | Du hast einen neuen Tisch verdient! | Tu as gagné une nouvelle table ! | Yeni bir masa kazandın! | حصلت على طاولة جديدة! | 新しい台を手に入れた！
+Duck +# | Pato +# | Pato +# | Ente +# | Canard +# | Ördek +# | بطة +# | アヒル +#
+All ducks down! +# | ¡Todos los patos! +# | Todos os patos! +# | Alle Enten getroffen! +# | Tous les canards ! +# | Bütün ördekler! +# | سقط كل البط! +# | アヒル全滅！ +#
+Gem # +# | Gema # +# | Gema # +# | Edelstein # +# | Gemme # +# | Mücevher # +# | الجوهرة # +# | 宝石# +#
+The temple opens! +# | ¡Se abre el templo! +# | O templo se abre! +# | Der Tempel öffnet sich! +# | Le temple s'ouvre ! +# | Tapınak açılıyor! +# | المعبد ينفتح! +# | 神殿が開く！ +#
+The gate cracks +# | La puerta cruje +# | O portão racha +# | Das Tor bekommt Risse +# | La porte se fend +# | Kapı çatlıyor +# | البوابة تتشقق +# | 門にひびが！ +#
+One more +# | Una más +# | Mais uma +# | Noch einmal +# | Encore une +# | Bir tane daha +# | مرة أخرى +# | あと一撃 +#
+The gate is down! +# | ¡Cayó la puerta! +# | O portão caiu! +# | Das Tor ist gefallen! +# | La porte est tombée ! +# | Kapı yıkıldı! +# | سقطت البوابة! +# | 門を破った！ +#
+The crown is yours! +# | ¡La corona es tuya! +# | A coroa é sua! +# | Die Krone gehört dir! +# | La couronne est à toi ! +# | Taç senin! +# | التاج لك! +# | 王冠を手に入れた！ +#
+Spinner +# | Molinete +# | Molinete +# | Spinner +# | Tourniquet +# | Çark +# | الدوّار +# | スピナー +#
+Spinner | Molinete | Molinete | Spinner | Tourniquet | Çark | الدوّار | スピナー
+Ducks | Patos | Patos | Enten | Canards | Ördekler | البط | アヒル
+Gems | Gemas | Gemas | Edelsteine | Gemmes | Mücevherler | الجواهر | 宝石
+Castle gate | Puerta del castillo | Portão do castelo | Burgtor | Porte du château | Kale kapısı | بوابة القلعة | 城門
+Turn the spinner # times. | Gira el molinete # veces. | Gire o molinete # vezes. | Dreh den Spinner #-mal. | Fais tourner le tourniquet # fois. | Çarkı # kez döndür. | أدر الدوّار # مرة. | スピナーを#回まわす。
+Knock down # ducks. | Derriba # patos. | Derrube # patos. | Triff # Enten. | Abats # canards. | # ördek devir. | أسقط # بطة. | アヒルを#羽倒す。
+Bring # gems to the temple. | Lleva # gemas al templo. | Leve # gemas ao templo. | Bring # Edelsteine zum Tempel. | Apporte # gemmes au temple. | Tapınağa # mücevher götür. | أحضر # جواهر إلى المعبد. | 神殿に宝石を#個届ける。
+Break the castle gate # times. | Rompe la puerta del castillo # veces. | Quebre o portão do castelo # vezes. | Durchbrich das Burgtor #-mal. | Brise la porte du château # fois. | Kale kapısını # kez kır. | اكسر بوابة القلعة # مرات. | 城門を#回破る。
+Take the crown # times. | Toma la corona # veces. | Pegue a coroa # vezes. | Hol dir die Krone #-mal. | Prends la couronne # fois. | Tacı # kez al. | خذ التاج # مرات. | 王冠を#回取る。

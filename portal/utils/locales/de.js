@@ -582,7 +582,7 @@ export default {
       "laser-path": "Lenke Licht mit Spiegeln, Prismen und Portalen, bis jeder Kristall leuchtet. Neue Rätsel gehen nie aus.",
       "cyber-rogue": "Rundenkämpfe auf einem Sechseckfeld. Stich zu, stoß mit dem Schild und spring. Alle zehn Etagen wartet ein Boss.",
       "cyber-drifter-2099": "Drifte mit einem kleinen Rallyeauto über sechs Strecken im Abendlicht. Lange Drifts füllen dein Nitro, damit du Gegner überholst.",
-      "quantum-pinball": "Klassischer Flipper mit Bumpern, Fallzielen und Lichtern. Halte die Kugel im Spiel und jag den Rekord.",
+      "quantum-pinball": "Flipper an vier Tischen: dreh den Spinner, triff Enten, bring dem Tempel Edelsteine und stürm die Burg.",
       "stickman-rope": "Schwing dich mit einem Greifseil durch einen Canyon, nutze den Wind, weich Sägen aus und schalte Umhänge frei.",
       "water-sort": "Gieße um, bis jedes Röhrchen nur eine Farbe enthält. 120 ruhige Rätsel mit Wachssiegeln, Bändern und kleinen Flaschen, und jedes ist lösbar.",
       "word-block": "Ziehe einen Weg durch die Buchstaben oder tippe einfach, um Wörter zu bilden. Längere Wörter bringen mehr Punkte."

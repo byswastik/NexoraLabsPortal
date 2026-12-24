@@ -582,7 +582,7 @@ export default {
       "laser-path": "Dévie la lumière avec des miroirs, des prismes et des portails jusqu'à ce que chaque cristal brille. Il y a toujours de nouvelles énigmes.",
       "cyber-rogue": "Combats au tour par tour sur une grille hexagonale. Frappe, pousse au bouclier et saute. Un boss t'attend tous les dix étages.",
       "cyber-drifter-2099": "Fais déraper une petite voiture de rallye sur six circuits au coucher du soleil. Les longs dérapages remplissent la nitro pour doubler tes rivaux.",
-      "quantum-pinball": "Flipper classique avec bumpers, cibles et lumières. Garde la bille en jeu et bats le record.",
+      "quantum-pinball": "Du flipper sur quatre tables : fais tourner le tourniquet, abats des canards, nourris le temple de gemmes et prends le château.",
       "stickman-rope": "Balance-toi dans un canyon au grappin, profite du vent, évite les scies et débloque des capes.",
       "water-sort": "Verse les liquides jusqu'à ce que chaque tube n'ait qu'une couleur. 120 énigmes tranquilles avec sceaux de cire, rubans et petits flacons, toutes solubles.",
       "word-block": "Trace un chemin entre les lettres, ou tape-les, pour former des mots. Les mots longs rapportent plus."

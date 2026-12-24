@@ -585,7 +585,7 @@ export default {
       "laser-path": "Bend light with mirrors, prisms and portals until every crystal glows. New puzzles never run out.",
       "cyber-rogue": "Turn-based battles on a hex grid. Stab, shield-bash and leap past monsters. A boss waits on every tenth floor.",
       "cyber-drifter-2099": "Drift a small rally car around six sunset tracks. Long drifts fill your nitro so you can pass rivals.",
-      "quantum-pinball": "Classic pinball with bumpers, drop targets and rollover lights. Keep the ball alive and chase the high score.",
+      "quantum-pinball": "Pinball on four machines: spin the spinner, knock down ducks, feed the temple its gems and break into the castle.",
       "stickman-rope": "Swing across a canyon on a grapple line, ride the wind, dodge spinning saws and unlock new capes.",
       "water-sort": "Pour colored liquid between tubes until each holds one color. 120 calm puzzles with wax seals, ribbons and tiny flasks, and every one can be solved.",
       "word-block": "Trace a path through letter tiles, or just type, to spell words. Longer words score more points."

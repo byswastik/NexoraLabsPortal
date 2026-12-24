@@ -19,7 +19,7 @@ export const MEDAL_TARGETS = {
   'retro-blocks': [2000, 10000, 40000],
   'cyber-drifter-2099': [2000, 4500, 6500],
   'neon-drift-3d': [5000, 18000, 40000],
-  'quantum-pinball': [20000, 60000, 150000]
+  'quantum-pinball': [50000, 150000, 400000]
 };
 
 const FALLBACK = [25, 100, 300];

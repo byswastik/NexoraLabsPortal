@@ -852,7 +852,7 @@ export const GAMES_DATABASE = [
     "title": "Grand Pinball",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "One classic pinball table with bumpers, drop targets and rollover lights. Keep the ball alive, light the letters and chase the high score.",
+    "description": "Four pinball tables, each with something of its own: a spinner, a shooting gallery with ducks, a temple that swallows the ball and a castle with a gate to break. Sixteen missions open them one after the other.",
     "howToPlay": "Hold Space, S or Down (on a phone, the right side of the screen) and let go to launch. Flip with A or Left and D or Right, or tap the left and right side of the screen. Shift, N or a quick swipe nudges the table; the fourth nudge in a row tilts it. For the first seconds of each ball a lost ball comes back.",
     "thumbnail": "/thumbs/quantum-pinball.webp",
     "screenshots": [

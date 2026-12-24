@@ -666,7 +666,7 @@ const REACHED = {
   'neon-knight': ["Storage.set('aegis_rampart_open', 3); Storage.set('aegis_rampart_pick', 2)", '#startBtn', 'rampartPick', 2],
   'synthwave-tennis': ["store.set('tour_step', 3)", '#btn-start', 'tourStep', 3],
   'pixel-gridiron': ["Storage.set('pixel_gridiron_week', 3)", '#title-play', 'seasonWeek', 3],
-  'quantum-pinball': ["store.set('quantum_pinball_mission', 4)", '#startBtn', 'missionIdx', 4],
+  'quantum-pinball': ["store.set('quantum_pinball_step', 4)", '#startBtn', 'missionIdx', 4],
   'retro-blocks': ["store.set('mode', 'stages'); store.set('stage_open', 4); store.set('stage_sel', 3)", '#btn-play', 'stageIdx', 3]
 };
 

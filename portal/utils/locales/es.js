@@ -582,7 +582,7 @@ export default {
       "laser-path": "Desvía la luz con espejos, prismas y portales hasta que brillen todos los cristales. Siempre hay puzles nuevos.",
       "cyber-rogue": "Combates por turnos en una cuadrícula hexagonal. Ataca, empuja con el escudo y salta. Cada diez pisos espera un jefe.",
       "cyber-drifter-2099": "Derrapa con un pequeño coche de rally por seis circuitos al atardecer. Los derrapes largos llenan el nitro para adelantar a tus rivales.",
-      "quantum-pinball": "Pinball clásico con bumpers, dianas y luces. Mantén viva la bola y busca el récord.",
+      "quantum-pinball": "Pinball en cuatro máquinas: gira el molinete, derriba patos, lleva gemas al templo y asalta el castillo.",
       "stickman-rope": "Balancéate por un cañón con un gancho, aprovecha el viento, esquiva sierras y desbloquea capas.",
       "water-sort": "Vierte líquidos de colores hasta que cada tubo tenga uno solo. 120 puzles tranquilos con sellos de cera, cintas y frascos pequeños, y todos tienen solución.",
       "word-block": "Traza un camino entre las letras, o simplemente escribe, para formar palabras. Las palabras largas dan más puntos."

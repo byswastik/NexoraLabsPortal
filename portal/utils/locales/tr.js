@@ -580,7 +580,7 @@ export default {
       "laser-path": "Her kristal parlayana kadar ışığı aynalar, prizmalar ve portallarla yönlendir. Yeni bulmacalar hiç bitmez.",
       "cyber-rogue": "Altıgen ızgarada sıra tabanlı savaşlar. Saldır, kalkanla it, üstlerinden atla. Her on katta bir boss bekler.",
       "cyber-drifter-2099": "Küçük bir ralli arabasıyla gün batımındaki altı pistte drift yap. Uzun driftler nitronu doldurur, rakiplerini geçersin.",
-      "quantum-pinball": "Tamponlar, hedefler ve ışıklarla klasik langırt. Topu oyunda tut, rekoru kovala.",
+      "quantum-pinball": "Dört ayrı masada tilt: çarkı döndür, ördekleri devir, tapınağa mücevher götür ve kaleyi ele geçir.",
       "stickman-rope": "Bir kanyonda kancalı iple sallan, rüzgârı kullan, testerelerden kaç ve yeni pelerinler aç.",
       "water-sort": "Her tüpte tek renk kalana kadar sıvıları aktar. Mum mühürlü, kurdeleli ve küçük şişeli 120 sakin bulmaca, hepsi çözülebilir.",
       "word-block": "Harflerin arasında bir yol çiz ya da yaz, kelimeler kur. Uzun kelimeler daha çok puan verir."
