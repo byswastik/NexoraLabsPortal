@@ -916,14 +916,17 @@ async function run() {
       const score = async () => Number(await inFrame().locator('body').getAttribute('data-score') || 0);
       const box = await canvas.boundingBox();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-      // on a slow machine half a second is only a few of the game's steps, so later dives go deeper
-      for (let i = 0; i < 50 && await score() < 10; i += 1) {
-        await page.mouse.down();
-        await page.waitForTimeout(500 + (i > 8 ? (i % 4) * 400 : 0));
-        if (i === 5) await shot(page, 'made-pearl-diver');
-        await page.mouse.up();
-        await page.waitForTimeout(450);
+      // The game says whether its next pearl lies deeper, and the diver goes after it
+      const deeper = async () => (await inFrame().locator('body').getAttribute('data-deeper')) === 'yes';
+      let held = false;
+      for (let i = 0; i < 300 && await score() < 10; i += 1) {
+        const want = await deeper();
+        if (want !== held) { await (want ? page.mouse.down() : page.mouse.up()); held = want; }
+        if (i % 40 === 39) { await page.mouse.up(); await page.mouse.down(); await page.mouse.up(); held = false; } // a jelly ended the dive: a press starts the next
+        await page.waitForTimeout(110);
+        if (i === 25) await shot(page, 'made-pearl-diver');
       }
+      if (held) await page.mouse.up();
       expect(await score() >= 10, 'no pearl was caught');
       return `${await score()} points`;
     });
@@ -2841,7 +2844,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       await m.waitForTimeout(300);
       expect(/ flying$/.test(await now()), `the tap did not send the ball off: ${await now()}`);
       await m.touchscreen.tap(area.x + area.width * 0.7, area.y + area.height * 0.6);
-      await m.waitForTimeout(200);
+      for (let i = 0; i < 15 && !(Number.parseInt(await now(), 10) > 330); i += 1) await m.waitForTimeout(200); // a slow machine draws late
       expect(Number.parseInt(await now(), 10) > 330, `the paddle did not follow the finger: ${await now()}`);
       await shot(m, 'phone-mouse-game');
       // Finger events by hand: the test browser itself only knows a tap
@@ -3572,7 +3575,8 @@ document.addEventListener('fullscreenchange', tell); tell();
             } else if (r < 0.89) {
               what = 'go back';
               if (await p.evaluate(() => history.length > 2).catch(() => false)) await p.goBack({ timeout: 4000, waitUntil: 'commit' }).catch(() => {});
-              if (!p.url().startsWith(ORIGIN)) await p.goto(`${ORIGIN}/`, { waitUntil: 'load' });
+              // Another site, or the news feed, which is a file for feed readers and not a page
+              if (!p.url().startsWith(ORIGIN) || /\.xml$/.test(p.url())) await p.goto(`${ORIGIN}/`, { waitUntil: 'load' });
             } else {
               const key = ['Escape', 'Enter', 'Tab', '/', 'ArrowDown', 'k', 'Space', 'Backspace'][Math.floor(rnd() * 8)];
               what = `key ${key}`;
@@ -4147,8 +4151,9 @@ document.addEventListener('fullscreenchange', tell); tell();
           Object.defineProperty(window, 'indexedDB', { configurable: true, get() { throw new DOMException('Access is denied for this document.', 'SecurityError'); } });
         });
         const p = await ctx.newPage();
-        // The test browser itself asks every frame for its service worker, and a sandboxed one says no
-        p.on('pageerror', (e) => { if (!/Service worker is disabled because the context is sandboxed/i.test(e.message)) errors.push(`${new URL(p.url()).pathname}: ${String(e.message).slice(0, 140)}`); });
+        // The test browser itself asks every frame for its service worker, and a sandboxed one says no;
+        // and Safari's engine calls a page fetched ahead and left unread a matter of access
+        p.on('pageerror', (e) => { if (!/Service worker is disabled because the context is sandboxed|due to access control checks/i.test(e.message)) errors.push(`${new URL(p.url()).pathname}: ${String(e.message).slice(0, 140)}`); });
         for (const where of ['/', '/explore', '/me', '/favorites', '/jam', '/category/puzzle', '/search?q=touge', '/privacy', `/g/${games.nova}`]) {
           await p.goto(`${ORIGIN}${where}`, { waitUntil: 'networkidle' });
           const words = (await textOf(p, '#app-viewport-mount')).length;

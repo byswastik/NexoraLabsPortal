@@ -84,4 +84,6 @@ function update() {
     return j.pos.x < -6;
   });
   document.body.dataset.score = String(score);
+  const next = pearls.find((p) => p.pos.x > diver.pos.x - 2);
+  document.body.dataset.deeper = next && next.pos.y > diver.pos.y + diver.vy * 14 ? "yes" : "no";
 }

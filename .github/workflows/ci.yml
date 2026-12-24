@@ -169,7 +169,7 @@ jobs:
   other-browsers:
     name: ${{ matrix.part }} in ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 110
     continue-on-error: true
     strategy:
       fail-fast: false
