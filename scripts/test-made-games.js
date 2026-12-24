@@ -1412,6 +1412,20 @@ await check('a game for crisp-game-lib, pasted as nothing but its script', async
   assert.doesNotMatch(simple, /pixi/);
 });
 
+await check('packages by web address, in every spelling the AI tools use', async () => {
+  const left = async (script, head = '') => {
+    const { html } = await prepareGame({ text: `<!DOCTYPE html><html><head><title>Tap</title>${head}</head><body><div id="root"></div><script type="module">${script}</script></body></html>` });
+    const checked = validateCartridgeHtml(html, {});
+    assert.ok(checked.valid, checked.error);
+    assert.doesNotMatch(checked.sanitizedHtml, /https:\/\/[^"']*(?:esm\.|jspm|jsdelivr|skypack)/);
+    return [...checked.sanitizedHtml.matchAll(/\bfrom\s*["']([^"']+)["']/g)].map((m) => m[1]).join(' ');
+  };
+  assert.equal(await left("import a from 'https://esm.sh/*canvas-confetti'; import { createRoot } from 'https://cdn.jsdelivr.net/npm/react-dom@18/client/+esm'; import { trait } from 'https://jspm.dev/koota'; a(createRoot, trait);"), 'canvas-confetti react-dom/client koota');
+  // What the builder writes into the game itself has no address left at all
+  assert.equal(await left("import { nanoid } from 'https://esm.sh/nanoid@5'; import { v4 } from 'https://cdn.jsdelivr.net/npm/uuid@9/+esm'; document.title = nanoid() + v4();"), '');
+  assert.equal(await left("import { Heart } from 'lucide-react'; import React from 'react'; console.log(React.createElement(Heart));", '<script type="importmap">{"imports":{"react":"https://esm.sh/react@18","lucide-react":"https://esm.sh/lucide-react@0.263.1"}}</script>'), 'react');
+});
+
 await check('the code for the phone is still the one a reader read right', () => {
   // Every length from 1 to 213 bytes was read back with an outside reader; these stand for that drawing
   const print = (text) => createHash('sha256').update(qrMatrix(text).map((row) => row.join('')).join()).digest('hex').slice(0, 16);

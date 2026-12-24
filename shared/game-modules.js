@@ -184,7 +184,7 @@ export const GAME_MODULES = {
 // Majors we do not have: a game written for them would break in ways nobody can see from outside.
 const OTHER_MAJORS = { 'pixi.js': /^[1-7](\.|$)/, phaser: /^[24](\.|$)/, p5: /^2(\.|$)/, vue: /^2(\.|$)/, animejs: /^4(\.|$)/ };
 
-const CDN = /^(?:https?:)?\/\/(?:(?:cdn|fastly)\.jsdelivr\.net\/npm\/|unpkg\.com\/|esm\.sh\/(?:v\d+\/|stable\/)?|esm\.run\/|aistudiocdn\.com\/|cdn\.skypack\.dev\/|ga\.jspm\.io\/npm:)(@[\w.-]+\/[\w.-]+|[\w.-]+)(?:@([^/?]+))?(\/[^?]*)?(?:\?.*)?$/i;
+const CDN = /^(?:https?:)?\/\/(?:(?:cdn|fastly)\.jsdelivr\.net\/npm\/|unpkg\.com\/|(?:cdn\.)?esm\.sh\/(?:v\d+\/|stable\/)?\*?|jspm\.dev\/(?:npm:)?|esm\.run\/|aistudiocdn\.com\/|cdn\.skypack\.dev\/|ga\.jspm\.io\/npm:)(@[\w.-]+\/[\w.-]+|[\w.-]+)(?:@([^/?]+))?(\/[^?]*)?(?:\?.*)?$/i;
 const FIREBASE = /^(?:https?:)?\/\/www\.gstatic\.com\/firebasejs\/[^/]+\/firebase-([a-z-]+?)(-lite)?\.js$/i;
 const CDNJS_THREE = /^(?:https?:)?\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/[^/]+\/three\.module(?:\.min)?\.js$/i;
 
@@ -203,10 +203,10 @@ export function moduleForUrl(url) {
   if (pkg === 'three') {
     const kind = /^\/build\/three\.(webgpu|tsl)\b/.exec(rest);
     if (kind) return `three/${kind[1]}`;
-    const extra = /^\/(?:examples\/jsm|addons)\/(.+?)(?:\.js)?$/.exec(rest);
+    const extra = /^\/(?:examples\/jsm|addons)\/(.+?)(?:\.js)?(?:\/\+esm)?$/.exec(rest);
     if (extra) return GAME_MODULES[`three/addons/${extra[1]}.js`] ? `three/addons/${extra[1]}.js` : '';
   }
-  const inside = rest.replace(/^\//, '').replace(/\.m?js$/, '');
+  const inside = rest.replace(/\/\+esm$/, '').replace(/^\//, '').replace(/\.m?js$/, '');
   if (GAME_MODULES[`${pkg}/${inside}`]) return `${pkg}/${inside}`;
   return GAME_MODULES[pkg] && (inside === '' || inside === '+esm' || /(?:^|\/)(?:build|dist|esm|lib)\//.test(`/${inside}`)) ? pkg : '';
 }

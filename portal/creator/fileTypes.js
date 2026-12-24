@@ -35,4 +35,5 @@ export async function droppedFiles(dataTransfer) {
 }
 
 /** A page that asks for the app it was made to run in: buildPlatforms.js answers in its place. */
-export const ASKS_A_PLATFORM = /(?:\bfrom|\bimport)\s*\(?\s*["'][^"'\n]*(?:@farcaster\/|@telegram-apps\/|@tma\.js\/|@twa-dev\/|@discord\/embedded|@devvit\/|@instantdb\/|@clerk\/|@capacitor\/|\bconvex\/)/;
+// Also the small packages the builder writes into a game itself, by name or by address.
+export const ASKS_A_PLATFORM = /(?:\bfrom|\bimport)\s*\(?\s*["'](?:[^"'\n]*(?:@farcaster\/|@telegram-apps\/|@tma\.js\/|@twa-dev\/|@discord\/embedded|@devvit\/|@instantdb\/|@clerk\/|@capacitor\/|\bconvex\/)|(?:[^"'\n]*[/*])?(?:lucide-react|nanoid|uuid|clsx|react-icons|class-variance-authority|superjson|@gsap\/react)(?:@[^"'\n/?]*)?["'/?])/;
