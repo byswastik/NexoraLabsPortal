@@ -233,4 +233,40 @@
     --shadow-modal: 0 28px 72px rgba(0, 0, 0, 0.75);
     --glow-cyan-sm: none;
   }
+
+  /* "Increase contrast" on a phone or a computer: words nearly as bright as they get, edges that are lines */
+  @media (prefers-contrast: more) {
+    html[data-theme="oled"] {
+      --text-medium: #ffffff;
+      --text-secondary: #e6e2f6;
+      --text-dim: #dad5ee;
+      --accent-ink: #d6d0ff;
+      --border-subtle: 1px solid rgba(255, 255, 255, 0.42);
+      --border-strong: 1px solid rgba(255, 255, 255, 0.62);
+      --border-glass: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    html[data-theme="sunlit"] {
+      --text-medium: #0f172a;
+      --text-secondary: #1e293b;
+      --text-dim: #293548;
+      --accent-ink: #1e3a8a;
+      --border-subtle: 1px solid rgba(15, 23, 42, 0.5);
+      --border-strong: 1px solid rgba(15, 23, 42, 0.7);
+      --border-glass: 1px solid rgba(15, 23, 42, 0.55);
+    }
+  }
+
+  /* And nothing shines through bars and windows, there and with "Reduce transparency" */
+  @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+    html[data-theme="oled"] {
+      --bg-surface-glass: #14121f;
+      --bg-glass: #0e0c18;
+    }
+
+    html[data-theme="sunlit"] {
+      --bg-surface-glass: #ffffff;
+      --bg-glass: #ffffff;
+    }
+  }
 }

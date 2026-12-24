@@ -4288,6 +4288,29 @@ document.addEventListener('fullscreenchange', tell); tell();
       return seen.join(', ');
     });
 
+    await step('"Increase contrast" on a phone: brighter words, lines around cards, solid bars', async () => {
+      const look = async (contrast) => {
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, serviceWorkers: 'block', contrast });
+        try {
+          const p = await ctx.newPage();
+          await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+          if (contrast === 'more') {
+            await shot(p, 'more-contrast-home');
+            await p.goto(`${ORIGIN}/game/word-block`, { waitUntil: 'networkidle' });
+            await shot(p, 'more-contrast-game', { fullPage: true });
+          }
+          return await p.evaluate(() => {
+            const of = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+            return { asked: matchMedia('(prefers-contrast: more)').matches, words: of('--text-dim'), edge: of('--border-subtle'), bar: of('--bg-glass') };
+          });
+        } finally { await ctx.close().catch(() => {}); }
+      };
+      const [plain, more] = [await look('no-preference'), await look('more')];
+      if (!more.asked) return 'this test browser cannot ask for it';
+      for (const what of ['words', 'edge', 'bar']) expect(plain[what] && plain[what] !== more[what], `${what} stay ${plain[what]}`);
+      return `${more.words}, ${more.edge}`;
+    });
+
     if (ENGINE !== 'webkit') await step('A Windows contrast theme: choices, bars and card edges are still seen, games keep their colors', async () => {
       const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, serviceWorkers: 'block', forcedColors: 'active', colorScheme: 'dark' });
       try {
