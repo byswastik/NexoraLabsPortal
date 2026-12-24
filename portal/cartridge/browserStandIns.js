@@ -632,6 +632,7 @@ ${GAME_DATABASE_SCRIPT}
     var d = document.documentElement, b = document.body;
     if (!d || !b || !innerWidth || !innerHeight) return;
     paper();
+    holdStill();
     var wide = Math.max(d.scrollWidth, b.scrollWidth), all = Math.max(d.scrollHeight, b.scrollHeight), high = 0, board = { width: 0, height: 0 };
     // Where nothing can be scrolled, sparks and clouds that fly past the edge count for nothing
     var stuck = /hidden|clip/.test(getComputedStyle(b).overflowY + getComputedStyle(d).overflowY);
@@ -666,6 +667,17 @@ ${GAME_DATABASE_SCRIPT}
   function scrolls() {
     var d = document.documentElement;
     return d.scrollHeight > innerHeight + 4 && !/hidden|clip/.test(getComputedStyle(document.body).overflowY + getComputedStyle(d).overflowY);
+  }
+  // A game that follows the finger itself, and does not say that the page has to stand still for it: the
+  // browser would take the swipe for its own, move or reload the page, and break off the drag.
+  function holdStill() {
+    if (!finger || !finger.own) return;
+    var d = document.documentElement, moves = scrolls();
+    d.style.touchAction = moves ? '' : 'none';
+    d.style.overscrollBehavior = 'none';
+    if (moves) Array.prototype.forEach.call(document.querySelectorAll('canvas'), function (c) {
+      if (c.offsetWidth > 120 && getComputedStyle(c).touchAction === 'auto') c.style.touchAction = 'none';
+    });
   }
   // Arrows and Space that the game does not use up would move the page around it in the middle of a jump
   window.addEventListener('keydown', function (e) {

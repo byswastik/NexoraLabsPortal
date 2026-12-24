@@ -774,7 +774,9 @@ await check('a game that answers fingers is left alone, one that knows a mouse g
   assert.deepEqual(fingerFor(page("c.addEventListener('mousemove',m)")), { mouse: true, drag: false });
   assert.deepEqual(fingerFor(page('new PointerLockControls(camera, document.body)')), { mouse: true, drag: false });
   assert.deepEqual(fingerFor(page("card.addEventListener('dragstart',m)")), { mouse: false, drag: true });
-  assert.equal(fingerFor(page("c.addEventListener('mousemove',m);c.addEventListener('touchmove',m)")), null);
+  assert.deepEqual(fingerFor(page("c.addEventListener('mousemove',m);c.addEventListener('touchmove',m)")), { own: true });
+  assert.deepEqual(fingerFor(page("d.addEventListener('touchstart',a);d.addEventListener('touchend',b)")), { own: true }, 'a swipe');
+  assert.equal(fingerFor(page("c.addEventListener('pointerdown',shoot)")), null);
   assert.equal(fingerFor(page("c.addEventListener('click',m)")), null, 'a click comes from a finger anyway');
   assert.match(withSavedState(STAND_INS_SCRIPT, {}, '', { mouse: true, drag: false }), /var finger = \{"mouse":true,"drag":false\}, /);
   assert.match(withSavedState(STAND_INS_SCRIPT, {}), /var finger = null, /);

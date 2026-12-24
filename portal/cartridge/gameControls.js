@@ -188,13 +188,14 @@ function readsRightButton(html) {
 
 /**
  * What a finger has to stand in for in a game that has never heard of one: a mouse (also one the game
- * catches to look around), or the browser's own drag and drop. Null when the game reads touches itself.
- * `hold`: a finger held still is the right button.
- * @returns {{ mouse: boolean, drag: boolean, hold?: true } | null}
+ * catches to look around), or the browser's own drag and drop. `own`: the game follows the finger itself, and only the page has to
+ * be kept still under it. Null when nothing is to do. `hold`: a finger held still is the right button.
+ * @returns {{ mouse: boolean, drag: boolean, hold?: true } | { own: true } | null}
  */
 export function fingerFor(html) {
   const code = codeOf(html) + (/\sdraggable\s*=/i.test(String(html || '')) ? ' dragstart' : '');
-  if (/touchstart|touchmove|pointermove|pointerdown|ontouch|onPointer/i.test(code)) return null;
+  if (/touchmove|pointermove|touchMoved|nipplejs/i.test(code) || (/touchstart/i.test(code) && /touchend/i.test(code))) return { own: true };
+  if (/touchstart|pointerdown|ontouch|onPointer/i.test(code)) return null;
   const drag = /dragstart|["'`]drop["'`]|onDrop/i.test(code);
   const mouse = /mousemove|mousedown|mouseup|requestPointerLock|PointerLockControls/i.test(code);
   const hold = readsRightButton(html);

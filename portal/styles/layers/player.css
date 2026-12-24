@@ -1936,4 +1936,9 @@
       height: 44px;
     }
   }
+
+  /* A swipe down in a game must not pull the page into a reload and throw the run away */
+  html:has(body.on-game-page) {
+    overscroll-behavior-y: contain;
+  }
 }

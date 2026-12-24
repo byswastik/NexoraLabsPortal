@@ -2472,6 +2472,22 @@ document.addEventListener('fullscreenchange', tell); tell();
       await finger('.circle', [['.circle', 0.5, 0.5], ['.square', 0.5, 0.9], ['.bin', 0.5, 0.5], ['.bin', 0.6, 0.6]]);
       expect(await frame.locator('#left').innerText() === '1', 'a shape dragged into its box did not stay there');
       await shot(m, 'phone-drag-game');
+      if (ENGINE === 'chromium') {
+        // A real finger draws down the board: neither the browser nor the page may take the stroke for a scroll
+        frame = await bring('paint-line.html');
+        await m.waitForTimeout(900);
+        const board = await m.locator('#nexora-cartridge-frame').boundingBox();
+        const hand = await phone.newCDPSession(m);
+        const touch = (type, y) => hand.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: board.x + board.width / 2, y: board.y + y, id: 1 }] });
+        await touch('touchStart', 60);
+        for (let y = 70; y <= 260; y += 10) await touch('touchMove', y);
+        await touch('touchEnd');
+        await m.waitForTimeout(300);
+        const [moves, lost] = (await frame.locator('#say').innerText()).split(' ').map(Number);
+        expect(moves >= 15 && lost === 0, `a stroke of 20 steps: ${moves} heard, broken off ${lost} times`);
+        expect(await m.evaluate(() => window.scrollY) === 0, 'the page moved along with the finger');
+        await shot(m, 'phone-paint-game');
+      }
       frame = await bring('look-around.html');
       await finger('canvas', [['canvas', 0.5, 0.5]]);
       await finger('canvas', [['canvas', 0.3, 0.5], ['canvas', 0.5, 0.5], ['canvas', 0.7, 0.5]]);
