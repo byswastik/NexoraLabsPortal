@@ -210,6 +210,13 @@ async function turn(browser, id) {
     await page.waitForTimeout(700);
     await fits('full screen');
     await shot(page, `${id}-full-screen`);
+    // A very wide monitor, and a phone that shows two apps at once
+    for (const [name, width, height] of [['ultra-wide', 2560, 1080], ['two-apps', 390, 400]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(700);
+      await fits(name);
+      await shot(page, `${id}-${name}`);
+    }
   } catch (err) {
     problems.push(String(err.message || err).split('\n')[0].slice(0, 200));
   }
