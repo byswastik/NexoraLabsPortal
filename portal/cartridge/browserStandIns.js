@@ -745,15 +745,20 @@ ${GAME_DATABASE_SCRIPT}
       if (c.offsetWidth > 120 && getComputedStyle(c).touchAction === 'auto') c.style.touchAction = 'none';
     });
   }
-  // Arrows and Space that the game does not use up would move the page around it in the middle of a jump
-  window.addEventListener('keydown', function (e) {
+  // Arrows and Space that the game does not use up would move the page around it in the middle of a jump.
+  // Always the last to hear of a key: Phaser and others leave a key alone that somebody has already used up.
+  function still(e) {
     if (!/^(Arrow(Up|Down|Left|Right)|Space|PageUp|PageDown)$/.test(e.code) || !document.body) return;
     var t = e.target;
     if (t && t.closest && t.closest(e.code === 'Space' ? 'input,select,textarea,button,a,summary,audio,video,[role=button],[contenteditable]' : 'input,select,textarea,audio,video,[contenteditable]')) return;
     var d = document.documentElement, over = d.scrollHeight - innerHeight, up = /Up$/.test(e.code) || (e.code === 'Space' && e.shiftKey);
     // A text longer than its window can be scrolled to its end, and no further
     if (!scrolls() || over < 24 || /Left|Right/.test(e.code) || (up ? scrollY <= 1 : scrollY >= over - 1)) e.preventDefault();
-  });
+  }
+  window.addEventListener('keydown', function () {
+    window.removeEventListener('keydown', still);
+    window.addEventListener('keydown', still);
+  }, true);
 
   // A Mac never says that a key was let go while Cmd was down, so Cmd+S in the middle of a run kept the player
   // running for good. Letting go of Cmd lets go of all the others.
