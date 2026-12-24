@@ -87,6 +87,17 @@ async function loadCrewLine() {
   ].filter(Boolean).map((t) => `<span>${escapeHtml(t)}</span>`).join('');
 }
 
+/** A new day on a page that was left open: the card turns to today's game and its empty board. */
+export function turnTodayGame() {
+  const old = document.getElementById('home-today');
+  if (!old) return;
+  const held = old.contains(document.activeElement);
+  old.outerHTML = renderTodayGame();
+  if (held) document.querySelector('#home-today .today-play')?.focus({ preventScroll: true });
+  loadTodayBoard();
+  loadCrewLine();
+}
+
 /** Opens the crew window from the card, and from an invite link (/crew/CODE). Returns what undoes it. */
 export function initCrew(invited = '') {
   let sheet = null;

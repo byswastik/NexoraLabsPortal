@@ -161,14 +161,14 @@
     justify-content: center;
   }
 
-  /* The bar under the game is on the first screen too, also on a small laptop (header, way back and bar take 204px) */
+  /* The bar under the game is on the first screen too, also on a small laptop (header and way back take 138px, the bar tells its own height) */
   @media (min-width: 768px) {
     .iframe-container {
-      max-height: min(76vh, max(340px, calc(100dvh - 204px)));
+      max-height: min(76vh, max(340px, calc(100dvh - 146px - var(--bar-room, 58px))));
     }
 
     .iframe-container.portrait-mode {
-      max-height: min(78vh, max(340px, calc(100dvh - 204px)));
+      max-height: min(78vh, max(340px, calc(100dvh - 146px - var(--bar-room, 58px))));
     }
   }
 
@@ -258,6 +258,27 @@
     color: #ffffff;
     font-size: 0.78rem;
     font-weight: 700;
+  }
+
+  /* An iPhone hands out how it is held only after a press on the page itself */
+  .tilt-ask {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    z-index: 24;
+    max-width: calc(100% - 24px);
+    padding: 11px 20px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--accent-fill);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1.25;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    transform: translateX(-50%);
+    cursor: pointer;
   }
 
   .canvas-a11y-bar {
@@ -502,6 +523,13 @@
   .control-bar .control-btn--icon svg {
     width: 18px;
     height: 18px;
+  }
+
+  /* On a laptop the bar keeps to one line; who made our own games is said further down as well */
+  @media (min-width: 1121px) and (max-width: 1500px) {
+    .player-wrapper:not(.cartridge-player-wrapper) .control-bar .player-tool-chip {
+      display: none;
+    }
   }
 
   /* Wide screens: a hair less air keeps the name, the ratings and the tools on one line */

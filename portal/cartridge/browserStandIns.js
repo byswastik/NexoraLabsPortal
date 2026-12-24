@@ -652,6 +652,28 @@ ${GAME_DATABASE_SCRIPT}
     document.dispatchEvent(new Event('webkitfullscreenchange', { bubbles: true }));
   });
 
+  // How the phone is held: the page hears the sensors and passes it on, see tilt.js
+  function feel(data) {
+    var e = new Event(data.type);
+    for (var k in data) if (k !== 'type') answer(e, k, (function (v) { return function () { return v; }; })(data[k]));
+    window.dispatchEvent(e);
+  }
+  var yes = [];
+  window.addEventListener('message', function (e) {
+    if (e.source !== window.parent || !e.data) return;
+    if (e.data.type === 'NEXORA_CARTRIDGE_TILT' && e.data.payload && /^device(orientation|motion)$/.test(e.data.payload.type)) feel(e.data.payload);
+    if (e.data.type === 'NEXORA_CARTRIDGE_TILT_ANSWER') yes.splice(0).forEach(function (tell) { tell(e.data.payload && e.data.payload.on ? 'granted' : 'denied'); });
+  });
+  if (window.parent !== window) ['DeviceOrientationEvent', 'DeviceMotionEvent'].forEach(function (name) {
+    if (!window[name] || typeof window[name].requestPermission !== 'function') return;
+    put(window[name], 'requestPermission', function () {
+      return new Promise(function (done) {
+        yes.push(done);
+        window.parent.postMessage({ type: 'NEXORA_CARTRIDGE_TILT_ASK' }, '*');
+      });
+    });
+  });
+
   // More that a frame without an address answers with an error: turning the screen, an app of one's
   // own that works offline, and new addresses for every screen of the game.
   if (window.screen && screen.orientation) put(screen.orientation, 'lock', function () { return Promise.resolve(); });

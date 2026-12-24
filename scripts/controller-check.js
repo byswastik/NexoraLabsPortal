@@ -266,8 +266,18 @@ async function pair(browser) {
     await chess.page.evaluate(() => document.querySelector('.controls-diagram-card')?.scrollIntoView());
     const named = await chess.page.evaluate(() => [...document.querySelectorAll('.controls-diagram-card [data-pad-key]')].map((k) => k.textContent.trim()));
     if (!named.includes('✕') || named.includes('A')) throw new Error(`the page lists ${named.join(' ')} for a PlayStation pad`);
+    await chess.page.waitForTimeout(900); // the page glides there
     await chess.frame.click('#titleTwoBtn');
     await chess.page.waitForTimeout(1500);
+    // Someone who scrolled down to read the buttons gets the game back with the first press
+    await chess.page.evaluate(() => document.querySelector('.controls-diagram-card')?.scrollIntoView({ behavior: 'instant' }));
+    await chess.page.waitForTimeout(400);
+    const gameTop = () => chess.page.evaluate(() => Math.round(document.getElementById('nexora-game-frame').getBoundingClientRect().top));
+    const away = await gameTop();
+    await chess.tap('left', 200);
+    await chess.tap('right', 1100);
+    const back = await gameTop();
+    if (away > -200 || back < -20 || back > 400) throw new Error(`a press left the game out of view: ${away} to ${back}`);
     for (const [who, way] of [['White', 'up'], ['Black', 'down'], ['White', 'up']]) {
       step = `${who} moves with the one controller`;
       const before = await chess.at('moveHistory.length');
@@ -278,7 +288,7 @@ async function pair(browser) {
       await chess.tap(dir, 200);
       await chess.tap(dir, 200);
       await chess.tap('A', 1600);
-      if (await chess.at('moveHistory.length') !== before + 1) throw new Error(`no move from ${await chess.at('JSON.stringify([cursorSquare, p2CursorSquare, currentTurn, selectedSquare])')}`);
+      if (await chess.at('moveHistory.length') !== before + 1) throw new Error(`no move from ${await chess.at('JSON.stringify([gameState, isPaused, cursorSquare, p2CursorSquare, currentTurn, selectedSquare])')}`);
     }
     await shot(chess.page, 'pair-chess');
     await chess.context.close();
@@ -331,6 +341,10 @@ async function play(browser, id) {
 
     const pageSays = () => frame.evaluate(() => document.body.innerText.split('\n').map((t) => t.trim().replace(/\s+/g, ' ')).filter(Boolean));
     const read = await pageSays();
+    // Some first hints wait for the pieces to settle or a wave's name to go: read them before playing on
+    if (SAYS[id] && !read.some((t) => SAYS[id].test(t))) {
+      await frame.waitForFunction((src) => [...window.__said].some((t) => new RegExp(src).test(t)), SAYS[id].source, { timeout: 9000 }).catch(() => {});
+    }
 
     step = 'the buttons play';
     const was = await frame.evaluate((p) => window.__at(p), probe);

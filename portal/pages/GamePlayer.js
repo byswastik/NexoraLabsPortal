@@ -42,6 +42,8 @@ import { isModalOpen } from '../utils/a11y.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { icon } from '../utils/icons.js';
 import { padMake, padName, padWords, currentPadMake } from '../utils/padNames.js';
+import { backInView } from '../utils/backInView.js';
+import { roomForBar } from '../utils/barRoom.js';
 import { capFor, keyLayout, withCaps } from '../utils/keyLayout.js';
 import { StarRoad } from '../utils/starRoad.js';
 
@@ -1000,6 +1002,7 @@ export class GamePlayerView {
     );
 
     this.iframeElement = document.getElementById('nexora-game-frame');
+    this._barRoom = roomForBar(document.querySelector('.player-wrapper'));
     const loadingOverlay = document.getElementById('player-loading-overlay');
 
     // P1-40: Track privacy-compliant game open event
@@ -1902,6 +1905,7 @@ export class GamePlayerView {
 
           if (stateHash !== this.lastGamepadStateHashes[slot]) {
             this._onIframeInteraction(); // playing with a controller counts as playing
+            if (commands.up || commands.down || commands.left || commands.right || buttons.some((b) => b?.pressed)) backInView(this.iframeElement);
             try {
               this.iframeElement.contentWindow.postMessage({
                 type: 'NEXORA_GAMEPAD_INPUT',
@@ -3762,6 +3766,7 @@ export class GamePlayerView {
   }
 
   destroy() {
+    this._barRoom?.();
     if (this.mountWatchdogTimer) {
       clearTimeout(this.mountWatchdogTimer);
       this.mountWatchdogTimer = null;

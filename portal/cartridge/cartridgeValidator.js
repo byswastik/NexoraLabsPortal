@@ -437,6 +437,7 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     };
   } else outs = null;
 
+  var refused = [];
   // Sounds played as files: remembered when they first play, silenced and given back as they were
   var sounds = [];
   function hush(el) {
@@ -451,7 +452,13 @@ function buildPostMessageBridgeScript(safeTitleJson) {
       sounds.push(this);
     }
     if (isMuted) hush(this);
-    return realPlay.apply(this, arguments);
+    var el = this;
+    var started = realPlay.apply(this, arguments);
+    // Music that starts with the page is refused until the first press; most games never ask again
+    if (started && started.catch) started.catch(function (err) {
+      if (err && err.name === 'NotAllowedError' && (el.loop || el.duration > 10) && refused.indexOf(el) < 0) refused.push(el);
+    });
+    return started;
   };
   function allSounds() {
     Array.prototype.forEach.call(document.querySelectorAll('audio,video'), function (el) { if (sounds.indexOf(el) < 0) sounds.push(el); });
@@ -482,10 +489,27 @@ function buildPostMessageBridgeScript(safeTitleJson) {
   var waiting = [];
   function stayStopped(it) { waiting = waiting.filter(function (w) { return w.it !== it; }); }
   var realPause = media && media.pause;
-  if (realPause) media.pause = function () { stayStopped(this); return realPause.apply(this, arguments); };
+  if (realPause) media.pause = function () { stayStopped(this); refused = refused.filter(function (el) { return el !== this; }, this); return realPause.apply(this, arguments); };
   var clocks = typeof NativeAudioCtx === 'function' && NativeAudioCtx.prototype;
   var realSuspend = clocks && clocks.suspend;
-  if (realSuspend) clocks.suspend = function () { stayStopped(this); return realSuspend.apply(this, arguments); };
+  var realResume = clocks && clocks.resume;
+  var hushed = [];   // sound clocks the game itself has stopped, for a pause of its own
+  if (realSuspend) clocks.suspend = function () { stayStopped(this); if (hushed.indexOf(this) < 0) hushed.push(this); return realSuspend.apply(this, arguments); };
+  if (realResume) clocks.resume = function () { hushed = hushed.filter(function (c) { return c !== this; }, this); return realResume.apply(this, arguments); };
+
+  // A sound clock made before the first press stands still, and on an iPhone it also stops for good
+  // after a call or a locked screen. The next press starts it, unless the game stopped it on purpose.
+  function wakeSound() {
+    if (document.hidden) return;
+    trackedAudioContexts.forEach(function (ctx) {
+      if (ctx.state === 'running' || ctx.state === 'closed' || hushed.indexOf(ctx) >= 0 || (isMuted && !outs)) return;
+      try { realResume.call(ctx).catch(function () {}); } catch (_) {}
+    });
+    if (refused.length) refused.splice(0).forEach(function (el) { if (el.paused) el.play().catch(function () {}); });
+  }
+  if (realResume) ['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach(function (type) {
+    window.addEventListener(type, function (e) { if (e.isTrusted) wakeSound(); }, true);
+  });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) {
       var back = waiting;
@@ -496,7 +520,7 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     trackedAudioContexts.forEach(function (ctx) {
       if (ctx.state !== 'running') return;
       realSuspend.call(ctx).catch(function () {});
-      waiting.push({ it: ctx, goOn: function () { return ctx.resume(); } });
+      waiting.push({ it: ctx, goOn: function () { return realResume.call(ctx); } });
     });
     allSounds().forEach(function (el) {
       if (el.paused || el.ended) return;
@@ -576,6 +600,7 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     } else if (type === 'NEXORA_CARTRIDGE_KEY') {
       var et = payload.pressed ? 'keydown' : 'keyup';
       dispatchSyntheticKey(et, payload.key, payload.code, payload.repeat);
+      if (realResume && !payload.repeat) wakeSound(); // a press on the page's own buttons counts too
     } else if (type === 'NEXORA_CARTRIDGE_INPUT') {
       if (typeof payload.dx === 'number') inputState.dx = payload.dx;
       if (typeof payload.dy === 'number') inputState.dy = payload.dy;

@@ -50,6 +50,7 @@ try {
 
     // Confirm no auto-popped #nexora-consent-banner blocks homepage, open modal via footer button -> Escape restores opener
     assert.strictEqual(await page.locator('#nexora-consent-banner').count(), 0, 'Homepage must not auto-pop #nexora-consent-banner');
+    await page.evaluate(() => { window.__NEXORA_TELEMETRY_URL__ = `${location.origin}/api/none`; }); // something to choose
     await page.focus('button[data-action="open-consent"]');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#nexora-consent-modal');

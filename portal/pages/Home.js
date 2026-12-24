@@ -13,7 +13,8 @@ import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { isSaved } from '../utils/offlineGames.js';
 import { showOfflineShelf } from '../components/OfflineShelf.js';
 import { isCrewCode } from '../creator/crew.js';
-import { renderTodayGame, loadTodayBoard, initCrew } from '../components/TodayGame.js';
+import { loadTodayBoard, initCrew, renderTodayGame, turnTodayGame } from '../components/TodayGame.js';
+import { NEW_DAY } from '../utils/newDay.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 import { StarRoad } from '../utils/starRoad.js';
@@ -702,6 +703,8 @@ export class HomeView {
     loadFreshStrip();
     refreshMakerNews();
     loadTodayBoard();
+    this._onNewDay = () => turnTodayGame();
+    window.addEventListener(NEW_DAY, this._onNewDay);
     // An invite link to a crew (/crew/CODE); it opens once, and the page behind it is the home page
     const [, invited] = window.location.pathname.match(/\/crew\/([^/]+)\/?$/) || [];
     if (invited) {
@@ -962,6 +965,7 @@ export class HomeView {
       this._heroCleanup();
       this._heroCleanup = null;
     }
+    window.removeEventListener(NEW_DAY, this._onNewDay);
     this._crewCleanup?.();
     this._crewCleanup = null;
     if (typeof this._playedCleanup === 'function') {

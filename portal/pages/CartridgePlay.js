@@ -15,6 +15,9 @@
 
 import { retryButton } from '../components/FailedPanel.js';
 import { friendlyError } from '../utils/friendlyErrors.js';
+import { backInView } from '../utils/backInView.js';
+import { roomForBar } from '../utils/barRoom.js';
+import { listenToTilt, usesTilt } from '../cartridge/tilt.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
@@ -687,6 +690,10 @@ export class CartridgePlayView {
         this._otherHands?.();
         return;
       }
+      if (data.type === 'NEXORA_CARTRIDGE_TILT_ASK') {
+        this._answerTilt?.();
+        return;
+      }
       if (data.type === 'NEXORA_CARTRIDGE_NO_3D') {
         this._no3d = true;
         showToast(cp('no_3d'));
@@ -935,6 +942,8 @@ export class CartridgePlayView {
     }
 
     this._initTouchPad(postToCartridge, stageContainer);
+    this._barRoom = roomForBar(stageContainer?.closest('.player-wrapper'));
+    this._initTilt(postToCartridge, stageContainer);
 
     // Standard Gamepad relay -> PostMessage bridge (zero idle CPU burn when disconnected)
     // A game that reads the controller itself gets it untouched, not every press twice
@@ -990,7 +999,10 @@ export class CartridgePlayView {
           for (const [c, active] of now) {
             if (Boolean(this._lastPadState[c]) !== active) {
               this._lastPadState[c] = active;
-              if (active) this._otherHands?.();
+              if (active) {
+                this._otherHands?.();
+                backInView(document.getElementById('nexora-cartridge-frame'));
+              }
               postToCartridge({ type: 'NEXORA_CARTRIDGE_KEY', payload: { key: keyFor(c), code: c, pressed: active } });
             }
           }
@@ -1052,6 +1064,31 @@ export class CartridgePlayView {
     this._otherHands = () => { if (!asked && !overlay.classList.contains('hidden')) show(false); };
     const useful = keys && (Object.keys(keys.move).length || keys.act.length);
     if (useful && isTouchScreen() && !readsTouch(html, keys)) show(true);
+  }
+
+  /** A game steered by tilting the phone: the page hears the sensors for it, on an iPhone after a yes. */
+  _initTilt(postToCartridge, stage) {
+    this._answerTilt = null;
+    if (!stage || !usesTilt(this.cartridge?.html)) return;
+    let known = null; // what the player has said, once they have
+    const answer = () => { if (known !== null) postToCartridge({ type: 'NEXORA_CARTRIDGE_TILT_ANSWER', payload: { on: known } }); };
+    this._tilt = listenToTilt({
+      send: (payload) => { if (!document.hidden) postToCartridge({ type: 'NEXORA_CARTRIDGE_TILT', payload }); }
+    });
+    if (!this._tilt.needsYes) { known = true; this._answerTilt = answer; return; }
+    this._answerTilt = answer;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tilt-ask';
+    btn.id = 'cartridge-tilt-btn';
+    btn.textContent = cp('tilt_ask');
+    btn.addEventListener('click', async () => {
+      known = Boolean(await this._tilt?.ask());
+      btn.remove();
+      if (!known) showToast(cp('tilt_no'));
+      answer();
+    });
+    stage.append(btn);
   }
 
   /**
@@ -1437,6 +1474,9 @@ export class CartridgePlayView {
   }
 
   unmount() {
+    this._barRoom?.();
+    this._tilt?.stop();
+    this._tilt = null;
     this._pad?.release();
     this._pad = null;
     if (this.scoreTracker) {

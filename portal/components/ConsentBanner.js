@@ -100,13 +100,8 @@ export class ConsentManager {
 
     // Strictly essential local storage (saves, high scores, preferences) requires no cookie pop-up.
     // Only auto-show consent banner when non-essential analytics or ad networks are configured.
-    const hasNonEssentialTelemetry = Boolean(analytics && typeof analytics.getTelemetryEndpoint === 'function' && analytics.getTelemetryEndpoint());
-    const hasAdPartners = Boolean(
-      MONETIZATION_CONFIG?.partnerSlot?.enabled ||
-      MONETIZATION_CONFIG?.sponsoredTile?.enabled ||
-      hasBannerNetwork()
-    );
-    if (!this.consent && (hasNonEssentialTelemetry || hasAdPartners)) {
+    const { analyticsOn, adsOn } = this._choices();
+    if (!this.consent && (analyticsOn || adsOn)) {
       this.showBanner();
     }
 
@@ -118,6 +113,14 @@ export class ConsentManager {
         this.showModal();
       }
     });
+  }
+
+  /** What there is to choose at all: a switch for something the site does not do would be a lie. */
+  _choices() {
+    return {
+      analyticsOn: Boolean(typeof analytics?.getTelemetryEndpoint === 'function' && analytics.getTelemetryEndpoint()),
+      adsOn: Boolean(MONETIZATION_CONFIG?.partnerSlot?.enabled || MONETIZATION_CONFIG?.sponsoredTile?.enabled || hasBannerNetwork())
+    };
   }
 
   acceptAll() {
@@ -176,6 +179,8 @@ export class ConsentManager {
 
   showModal() {
     this.closeModal();
+    const { analyticsOn, adsOn } = this._choices();
+    const anyChoice = analyticsOn || adsOn;
 
     const currentAnalytics = this.consent ? Boolean(this.consent.analytics) : false;
     const currentAds = this.consent ? Boolean(this.consent.advertising) : false;
@@ -196,7 +201,7 @@ export class ConsentManager {
           </div>
 
           <p class="consent-modal-intro">
-            ${escapeHtml(i18n.t('consent.modal_intro'))}
+            ${escapeHtml(i18n.t(anyChoice ? 'consent.modal_intro' : 'consent.nothing_to_switch'))}
           </p>
 
           <div class="consent-categories-list">
@@ -209,8 +214,7 @@ export class ConsentManager {
               <span class="consent-always-active">${escapeHtml(i18n.t('consent.always_active'))}</span>
             </div>
 
-            <!-- Analytics -->
-            <div class="consent-category-row">
+            ${analyticsOn ? `<div class="consent-category-row">
               <div>
                 <div class="consent-category-title">${escapeHtml(i18n.t('consent.analytics_title'))}</div>
                 <div class="consent-category-desc">${escapeHtml(i18n.t('consent.analytics_desc'))}</div>
@@ -219,10 +223,8 @@ export class ConsentManager {
                 <input type="checkbox" class="consent-toggle-input" id="consent-toggle-analytics" aria-label="${escapeAttribute(i18n.t('consent.analytics_title'))}" ${currentAnalytics ? 'checked' : ''}>
                 <span class="toggle-slider"></span>
               </label>
-            </div>
-
-            <!-- Partner & Supporter Slots -->
-            <div class="consent-category-row">
+            </div>` : ''}
+            ${adsOn ? `<div class="consent-category-row">
               <div>
                 <div class="consent-category-title">${escapeHtml(i18n.t('consent.ads_title'))}</div>
                 <div class="consent-category-desc">${escapeHtml(i18n.t('consent.ads_desc'))}</div>
@@ -231,13 +233,14 @@ export class ConsentManager {
                 <input type="checkbox" class="consent-toggle-input" id="consent-toggle-ads" aria-label="${escapeAttribute(i18n.t('consent.ads_title'))}" ${currentAds ? 'checked' : ''}>
                 <span class="toggle-slider"></span>
               </label>
-            </div>
+            </div>` : ''}
           </div>
 
           <div class="consent-modal-actions">
-            <button id="modal-btn-reject-all" class="consent-modal-btn-reject">${escapeHtml(i18n.t('consent.reject_all'))}</button>
-
-            <button id="modal-btn-save" class="consent-modal-btn-save">${escapeHtml(i18n.t('consent.save_choices'))}</button>
+            ${anyChoice
+              ? `<button id="modal-btn-reject-all" class="consent-modal-btn-reject">${escapeHtml(i18n.t('consent.reject_all'))}</button>
+            <button id="modal-btn-save" class="consent-modal-btn-save">${escapeHtml(i18n.t('consent.save_choices'))}</button>`
+              : `<button id="modal-btn-done" class="consent-modal-btn-save">${escapeHtml(i18n.t('consent.close'))}</button>`}
           </div>
       </div>
     `;
@@ -249,11 +252,12 @@ export class ConsentManager {
 
     // Buttons
     document.getElementById('modal-close-x').addEventListener('click', () => this.closeModal());
-    document.getElementById('modal-btn-reject-all').addEventListener('click', () => this.rejectNonEssential());
-    document.getElementById('modal-btn-save').addEventListener('click', () => {
+    document.getElementById('modal-btn-done')?.addEventListener('click', () => this.closeModal());
+    document.getElementById('modal-btn-reject-all')?.addEventListener('click', () => this.rejectNonEssential());
+    document.getElementById('modal-btn-save')?.addEventListener('click', () => {
       this.saveConsent({
-        analytics: analyticsBox.checked,
-        advertising: adsBox.checked
+        analytics: Boolean(analyticsBox?.checked),
+        advertising: Boolean(adsBox?.checked)
       });
     });
 

@@ -20,6 +20,7 @@ import { i18n } from './utils/i18n.js';
 import { GamepadNavigation } from './components/GamepadNavigation.js';
 import { learnKeyLayout } from './utils/keyLayout.js';
 import { listenToOtherTabs } from './utils/otherTabs.js';
+import { watchTheDay, NEW_DAY } from './utils/newDay.js';
 import { getPortalHostAudioContext, synthDrone, playConsoleBeep } from './utils/audioSynth.js';
 import { analytics } from './utils/analytics.js';
 import { FocusTrap, announcer, isWriting } from './utils/a11y.js';
@@ -577,6 +578,12 @@ function boot() {
   window.gamepadNav = new GamepadNavigation(router);
   learnKeyLayout();
   listenToOtherTabs();
+  window.addEventListener(NEW_DAY, (e) => {
+    if (!e.detail?.turned) return;
+    XPManager.checkStreak();
+    window.dispatchEvent(new CustomEvent('nexora_quests_updated', { detail: { elsewhere: true } }));
+  });
+  watchTheDay();
   window.gamepadNav.init();
 
   // Defer heavy non-critical overlays to idle callback (DEF-BOOT-04)

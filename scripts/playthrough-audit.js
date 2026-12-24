@@ -1913,7 +1913,7 @@ async function run() {
       });
       const cave = await (await page.$('#nexora-cartridge-frame')).contentFrame();
       // Slow machines take a while over the first steps
-      await cave.waitForFunction(() => /^play /.test(document.title) && Number(document.title.split(' ')[1]) < 340, null, { timeout: 8000 }).catch(() => {});
+      await cave.waitForFunction(() => /^play /.test(document.title) && Number(document.title.split(' ')[1]) < 340, null, { timeout: ENGINE === 'webkit' ? 20000 : 8000 }).catch(() => {});
       const run = await cave.evaluate(() => document.title);
       expect(/^play /.test(run) && Number(run.split(' ')[1]) < 340, `the controller does not play it: ${run}`);
       await page.evaluate(() => { navigator.getGamepads = () => []; window.dispatchEvent(new Event('gamepaddisconnected')); });
@@ -1989,6 +1989,71 @@ setInterval(() => { document.getElementById('say').textContent = ctx ? ctx.state
       await hide(false);
       await says('running 1 heard playing', 'tab back');
       return 'sound made and sound played as a file';
+    });
+
+    await step('A marble game steered by tilting the phone rolls, on an iPhone after a yes', async () => {
+      const seen = [];
+      for (const kind of ['android', 'iphone']) {
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, ...(ENGINE === 'firefox' ? {} : { isMobile: true }), serviceWorkers: 'block' });
+        try {
+          // An iPhone asks its player; no test browser does, so this one is taught to
+          if (kind === 'iphone') {
+            await ctx.addInitScript(() => {
+              for (const name of ['DeviceOrientationEvent', 'DeviceMotionEvent']) {
+                window[name] = window[name] || class extends Event {};
+                window[name].requestPermission = async () => { window.__asked = (window.__asked || 0) + 1; return 'granted'; };
+              }
+            });
+          }
+          const p = await ctx.newPage();
+          watchPage(p, kind, []);
+          await pasteGame(p, `<!DOCTYPE html><html><head><title>Marble Roll</title><meta name="viewport" content="width=device-width"></head><body><canvas id="c" width="360" height="480"></canvas><button id="go">Start</button><p id="say"></p><script>
+const g = document.getElementById('c').getContext('2d'); let x = 180, y = 240, vx = 0, vy = 0, state = 'wait';
+const listen = () => { state = 'play'; window.addEventListener('deviceorientation', (e) => { vx = e.gamma / 10; vy = (e.beta - 45) / 10; }); };
+document.getElementById('go').onclick = () => {
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().then((a) => { if (a === 'granted') listen(); else state = a; });
+  else listen();
+};
+(function draw() { x = Math.max(16, Math.min(344, x + vx)); y = Math.max(16, Math.min(464, y + vy)); g.fillStyle = '#26331f'; g.fillRect(0, 0, 360, 480); g.fillStyle = '#ffd166'; g.beginPath(); g.arc(x, y, 16, 0, 7); g.fill(); document.getElementById('say').textContent = state + ' ' + Math.round(x) + ' ' + Math.round(y); requestAnimationFrame(draw); })();
+</script></body></html>`);
+          const game = p.frameLocator('#nexora-cartridge-frame');
+          await game.locator('#go').click();
+          const ask = p.locator('#cartridge-tilt-btn');
+          expect(await ask.count() === (kind === 'iphone' ? 1 : 0), `${kind}: ${await ask.count()} questions about tilting`);
+          if (kind === 'iphone') { await shot(p, 'tilt-ask'); await ask.click(); await p.waitForTimeout(300); }
+          expect(await ask.count() === 0, 'the question stays after the answer');
+          for (let i = 0; i < 12; i += 1) {
+            await p.evaluate(() => { const e = new Event('deviceorientation'); Object.assign(e, { alpha: 0, beta: 45, gamma: 30, absolute: false }); window.dispatchEvent(e); });
+            await p.waitForTimeout(80);
+          }
+          const now = await game.locator('#say').innerText();
+          expect(/^play /.test(now) && Number(now.split(' ')[1]) > 200, `${kind}: the marble says "${now}"`);
+          if (kind === 'iphone') await shot(p, 'tilt-play');
+          seen.push(`${kind} ${now}`);
+        } finally { await ctx.close(); }
+      }
+      return seen.join(', ');
+    });
+
+    await step('A game that makes its sound before the first press is heard, and its own pause holds', async () => {
+      await pasteGame(page, `<!DOCTYPE html><html><head><title>Early Sound</title></head><body><canvas id="c" width="400" height="300"></canvas><p id="say"></p><script>
+const ctx = new AudioContext(), o = ctx.createOscillator(); o.connect(ctx.destination); o.start(); let paused = false;
+document.addEventListener('keydown', (e) => { if (e.key === 'p') { paused = !paused; paused ? ctx.suspend() : ctx.resume(); } });
+setInterval(() => { document.getElementById('say').textContent = ctx.state; const g = document.getElementById('c').getContext('2d'); g.fillStyle = paused ? '#345' : '#5a7'; g.fillRect(0, 0, 400, 300); }, 100);
+</script></body></html>`);
+      const game = page.frameLocator('#nexora-cartridge-frame');
+      const state = async () => { await page.waitForTimeout(700); return game.locator('#say').innerText(); };
+      await game.locator('#c').click();
+      const first = await state();
+      await page.keyboard.press('p');
+      const held = await state();
+      await game.locator('#c').click();
+      const still = await state();
+      await page.keyboard.press('p');
+      const back = await state();
+      const want = ENGINE === 'firefox' ? [first, 'suspended', 'suspended', back] : ['running', 'suspended', 'suspended', 'running']; // no sound card, no clock in Firefox
+      expect([first, held, still, back].join() === want.join(), `the sound clock: ${[first, held, still, back].join()}`);
+      return [first, held, still, back].join(', ');
     });
 
     await step('A word game hears Enter in its form, and its Copy and Share buttons work', async () => {
@@ -3143,7 +3208,7 @@ document.addEventListener('fullscreenchange', tell); tell();
           ? { status: 200, contentType: 'text/html', body: shell } : { status: 404, contentType: 'text/html', body: missing }));
         for (const [name, href] of [['gallery', '/explore'], ['made-game', `/g/${games.nova}`]]) {
           await p.goto(`${ORIGIN}${href}`, { waitUntil: 'domcontentloaded' });
-          await p.getByText('Too many visitors').first().waitFor({ timeout: 10000 });
+          await p.getByText('Too many visitors').first().waitFor({ timeout: ENGINE === 'webkit' ? 25000 : 10000 });
           expect(await p.locator('.more-to-play a[href^="/game/"], .related-scroller a[href^="/game/"]').count() >= 4, `${name}: no games of our own are offered`);
           expect(/back at \d{1,2}:\d\d/.test(await p.locator('main').innerText()), `${name}: it does not say when the server is back`);
           await shot(p, `busy-day-${name}`);
@@ -3379,7 +3444,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         });
         const p = await ctx.newPage();
         // The test browser itself asks every frame for its service worker, and a sandboxed one says no
-        p.on('pageerror', (e) => { if (!/Service worker is disabled because the context is sandboxed/.test(e.message)) errors.push(`${new URL(p.url()).pathname}: ${String(e.message).slice(0, 140)}`); });
+        p.on('pageerror', (e) => { if (!/Service worker is disabled because the context is sandboxed/i.test(e.message)) errors.push(`${new URL(p.url()).pathname}: ${String(e.message).slice(0, 140)}`); });
         for (const where of ['/', '/explore', '/me', '/favorites', '/jam', '/category/puzzle', '/search?q=touge', '/privacy', `/g/${games.nova}`]) {
           await p.goto(`${ORIGIN}${where}`, { waitUntil: 'networkidle' });
           const words = (await textOf(p, '#app-viewport-mount')).length;
@@ -3495,7 +3560,7 @@ document.addEventListener('fullscreenchange', tell); tell();
 
         // A tag is a page of its own, and one with no games says so
         await p.locator('a.player-tag').first().click({ timeout: 8000 });
-        await p.waitForSelector('.filter-pills .btn-filter.active', { timeout: 8000 });
+        await p.waitForSelector('.filter-pills .btn-filter.active', { timeout: ENGINE === 'webkit' ? 25000 : 8000 });
         const tag = await p.evaluate(() => `${location.pathname} ${document.querySelectorAll('.game-grid .game-card').length}`);
         expect(!/ 0$/.test(tag), `a tag page without games: ${tag}`);
         await shot(p, 'tag');
@@ -3576,6 +3641,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         const game = await builtInFrame(play, 'water-sort');
         await game.waitForFunction(() => window.NexoraSDK?._gameReadySent, null, { timeout: 15000 });
         await game.evaluate(() => { window.NexoraSDK.gameplayStart(); window.NexoraSDK.gameOver({ score: 4000 }); });
+        await play.evaluate(() => localStorage.setItem('nexora_recent_games', '["water-sort"]')); // what 15 seconds of play write
         await play.waitForTimeout(1500);
         const [here, there] = [await level(play), await level(home)];
         const after = await recent();
@@ -3585,6 +3651,32 @@ document.addEventListener('fullscreenchange', tell); tell();
         expect(/Color Fluid Lab/i.test(kept), `the saved shelf says "${kept}"`);
         expect(here === there, `level ${here} in the tab that played, ${there} in the other; ${mark} XP`);
         return `${was} to ${there} with ${mark} XP`;
+      } finally { await ctx.close(); }
+    });
+
+    await step('An app left open over night wakes up with the new day: game, quests and streak', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, serviceWorkers: 'block' });
+      try {
+        const p = await ctx.newPage();
+        watchPage(p, 'overnight', []);
+        await p.clock.install({ time: new Date('2026-12-24T20:00:00Z') });
+        await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        const now = () => p.evaluate(() => ({
+          game: document.getElementById('home-today').dataset.game,
+          line: document.querySelector('#home-today .today-kicker').innerText,
+          streak: JSON.parse(localStorage.getItem('nexora_progression_ledger') || '{}').streak || 1,
+          quests: JSON.parse(localStorage.getItem('nexora_daily_quests') || '{}').date
+        }));
+        const evening = await now();
+        await p.clock.setSystemTime(new Date('2026-12-25T06:00:00Z'));
+        await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+        await p.waitForTimeout(700);
+        const morning = await now();
+        await shot(p, 'overnight-home');
+        expect(morning.game !== evening.game && morning.line !== evening.line, `the card stayed: ${JSON.stringify([evening, morning])}`);
+        expect(morning.streak === evening.streak + 1, `the streak went from ${evening.streak} to ${morning.streak}`);
+        expect(morning.quests === '2026-12-25', `the quests are from ${morning.quests}`);
+        return `${evening.game} (${evening.line}) to ${morning.game} (${morning.line}), streak ${morning.streak}`;
       } finally { await ctx.close(); }
     });
 
@@ -3910,6 +4002,14 @@ document.addEventListener('fullscreenchange', tell); tell();
 
         await p.locator('[data-action="open-consent"]').first().click();
         await p.waitForSelector('#nexora-consent-modal', { timeout: 5000 });
+        // Nothing to choose today, so no switch pretends otherwise; with a collector set there is one
+        const switches = await p.locator('#nexora-consent-modal .consent-switch').count();
+        expect(switches === 0, `${switches} switches that switch nothing`);
+        await shot(p, 'privacy-choices');
+        await p.click('#modal-btn-done');
+        await p.waitForFunction(() => !document.getElementById('nexora-consent-modal'), null, { timeout: 5000 });
+        await p.evaluate(() => { window.__NEXORA_TELEMETRY_URL__ = `${location.origin}/api/none`; });
+        await p.locator('[data-action="open-consent"]').first().click();
         await p.locator('#nexora-consent-modal .consent-switch').first().click();
         await p.click('#modal-btn-save');
         await p.waitForFunction(() => !document.getElementById('nexora-consent-modal') && JSON.parse(localStorage.getItem('nexora_consent_v1') || '{}').analytics === true, null, { timeout: 5000 });

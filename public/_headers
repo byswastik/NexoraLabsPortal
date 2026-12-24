@@ -7,7 +7,7 @@
   X-Frame-Options: SAMEORIGIN
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Cross-Origin-Opener-Policy: same-origin-allow-popups
-  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), microphone=(), payment=(), unload=()
+  Permissions-Policy: accelerometer=(self), gyroscope=(self), camera=(), geolocation=(), microphone=(), payment=(), unload=()
   Timing-Allow-Origin: *
 
 # "Play on NexoraPlay" badge that makers put on their own sites: a plain picture, no scripts.
