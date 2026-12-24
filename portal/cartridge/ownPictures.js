@@ -74,6 +74,15 @@ export function drawPicture(url, hint, sheet) {
   if ((/\/textures?\//.test(path) && /tile|ground|glow|sky/.test(kind) && !/sprite|sky|particle|spark|flare/.test(from.join(''))) || (planet && /\.jpe?g$/.test(path))) [kind, w, h] = ['pattern', planet ? 512 : 256, 256];
   if (emoji === '🚀' && /enem|alien|foe/.test(from[0])) turn += 180;
 
+  // One square of a map: streets run on from one to the next, what lies between them differs
+  const map = /(?:\/|^)\d{1,2}\/(\d+)\/(\d+)(?:@2x)?\.(?:png|jpe?g|webp)$/.exec(path);
+  if (map) {
+    seed = (Number(map[1]) * 7919 + Number(map[2]) * 104729) % 233280;
+    const lots = [[0, 0, 56, 148], [72, 0, 108, 70], [72, 82, 108, 66], [192, 0, 64, 148], [0, 172, 56, 84], [72, 172, 108, 84], [192, 172, 64, 84]];
+    const colors = ['#e9e4d8', '#e9e4d8', '#ded8ca', '#c5e3b4', '#e4ddd0', '#a9d3ea'];
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#fff"/><path d="M64 0V256M186 0V256M0 160H256" stroke="#fbd98a" stroke-width="7"/>${lots.map(([x, y, a, b]) => `<rect x="${x}" y="${y}" width="${a}" height="${b}" fill="${colors[Math.floor(r() * colors.length)]}"/>`).join('')}</svg>`)}`;
+  }
+
   // The size, where the address or the game says it
   const asked = sheet || /[?&]w(?:idth)?=(\d+)(?:.*?[?&]h(?:eight)?=(\d+))?/.exec(url) || /\/(\d{2,4})(?:[x/](\d{2,4}))?(?=[/.?#]|$)/.exec(photo || /kitten|bear|pravatar/.test(path) ? `/${path.replace(/^[^/]*\//, '')}` : '');
   if (sheet) [w, h] = sheet;

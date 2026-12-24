@@ -794,6 +794,13 @@ await check('Vue and Svelte files become plain modules', async () => {
   assert.equal((await prepareGame({ text: PAGE })).html, PAGE);
 });
 
+await check('a map from outside is drawn square by square', async () => {
+  const { drawPicture } = await import('../portal/cartridge/ownPictures.js');
+  const square = (x, y) => decodeURIComponent(drawPicture(`https://a.tile.openstreetmap.org/12/${x}/${y}.png`));
+  assert.ok(square(1, 2).includes('M64 0V256') && square(1, 2) !== square(2, 2) && square(1, 2) === square(1, 2));
+  assert.ok(!decodeURIComponent(drawPicture('https://x.test/2024/05/12/ship.png')).includes('M64 0V256'));
+});
+
 await check('older libraries hand out their parts by name too, as bundlers let games ask for them', async () => {
   const asked = {
     buffer: 'Buffer', noisejs: 'Noise', events: 'EventEmitter', 'file-saver': 'saveAs', 'crypto-js': 'enc AES SHA256', papaparse: 'parse unparse', qrcode: 'toCanvas toDataURL', 'react-countup': 'useCountUp',
