@@ -48,22 +48,22 @@ const paint=(c)=>"rgba("+c.slice(0,3).map(Math.round).join(",")+","+Math.round(c
 const between=(a,b)=>{if(typeof b==="number"){const s=typeof a==="number"?a:parseFloat(a)||0;return(t)=>s+(b-s)*t;}
 const m=/^(-?[\d.]+)([a-z%]*)$/i.exec(b);if(m){const s=parseFloat(a)||0,e=Number(m[1]);return(t)=>s+(e-s)*t+m[2];}
 const x=rgb(a),y=rgb(b);return(t)=>paint(x.map((v,i)=>v+(y[i]-v)*t));};
-const move=(begin)=>({__move:true,begin});
+const move=(begin,sign,to)=>({__move:true,begin,sign,to});
 const withTiming=(to,o={},end)=>move((from,at)=>{const go=between(from,to),ms=o.duration===undefined?300:o.duration,ease=(o.easing&&(o.easing.factory?o.easing.factory():o.easing))||E.inOut(E.quad);
-return(t)=>{const p=ms>0?clamp((t-at)/ms,0,1):1;const done=p>=1;if(done&&end)end(true,to);return{value:done?to:go(ease(p)),done};};});
+return(t)=>{const p=ms>0?clamp((t-at)/ms,0,1):1;const done=p>=1;if(done&&end)end(true,to);return{value:done?to:go(ease(p)),done};};},"t"+to,to);
 const withSpring=(to,o={},end)=>move((from,at)=>{const go=between(from,to),far=typeof to==="number"&&typeof from==="number"?Math.abs(to-from)||1:100;const mass=o.mass||1;let k=o.stiffness||100,c=o.damping||10;
 if(o.duration||o.dampingRatio){const ratio=o.dampingRatio===undefined?.5:o.dampingRatio,w=2*Math.PI/((o.duration||550)/1000);k=w*w*mass;c=2*ratio*w*mass;}
 let x=1,v=-(o.velocity||0)/far*(typeof to==="number"&&to<from?-1:1),last=at;const start=at;
 return(t)=>{let dt=Math.min(.064,(t-last)/1000);last=t;while(dt>0){const s=Math.min(dt,.004);v+=(-k*x-c*v)/mass*s;x+=v*s;dt-=s;if(o.overshootClamping&&x<0){x=0;v=0;}}
-const done=(Math.abs(x)*far<.01+far*.0005&&Math.abs(v)*far<.5+far*.001)||t-start>12000;if(done&&end)end(true,to);return{value:done?to:go(1-x),done};};});
-const withDecay=(o={},end)=>move((from,at)=>{let v=o.velocity||0,x=from,last=at;return(t)=>{const dt=Math.min(64,t-last);last=t;x+=v*dt/1000;v*=Math.pow(o.deceleration||.998,dt);let done=Math.abs(v)<1;if(o.clamp){const c=clamp(x,o.clamp[0],o.clamp[1]);if(c!==x){x=c;done=true;}}if(done&&end)end(true,x);return{value:x,done};};});
+const done=(Math.abs(x)*far<.01+far*.0005&&Math.abs(v)*far<.5+far*.001)||t-start>12000;if(done&&end)end(true,to);return{value:done?to:go(1-x),done};};},"s"+to,to);
+const withDecay=(o={},end)=>move((from,at)=>{let v=o.velocity||0,x=from,last=at;return(t)=>{const dt=Math.min(64,t-last);last=t;x+=v*dt/1000;v*=Math.pow(o.deceleration||.998,dt);let done=Math.abs(v)<1;if(o.clamp){const c=clamp(x,o.clamp[0],o.clamp[1]);if(c!==x){x=c;done=true;}}if(done&&end)end(true,x);return{value:x,done};};},"d"+o.velocity);
 const steady=(to)=>isMove(to)?to:withTiming(to,{duration:0});
-const withDelay=(ms,a)=>move((from,at)=>{let run=null;return(t)=>{if(t-at<ms)return{value:from,done:false};run=run||steady(a).begin(from,t);return run(t);};});
-const withSequence=(...a)=>{const list=a.filter(isMove);return move((from,at)=>{let i=0,run=null,value=from;return(t)=>{if(!list.length)return{value,done:true};run=run||list[i].begin(value,t);const s=run(t);value=s.value;if(s.done){i+=1;run=null;return{value,done:i>=list.length};}return s;};});};
+const withDelay=(ms,a)=>move((from,at)=>{let run=null;return(t)=>{if(t-at<ms)return{value:from,done:false};run=run||steady(a).begin(from,t);return run(t);};},"w"+ms+(a&&a.sign));
+const withSequence=(...a)=>{const list=a.filter(isMove);return move((from,at)=>{let i=0,run=null,value=from;return(t)=>{if(!list.length)return{value,done:true};run=run||list[i].begin(value,t);const s=run(t);value=s.value;if(s.done){i+=1;run=null;return{value,done:i>=list.length};}return s;};},"q"+list.map((x)=>x.sign).join());};
 const withRepeat=(a,times=2,reverse=false,end)=>move((from,at)=>{let n=0,run=null,first=from,last=from,back=null;return(t)=>{
 if(back){const p=clamp((t-back.at)/back.ms,0,1);const v=back.go(1-p);if(p<1)return{value:v,done:false};back=null;n+=1;run=null;if(times>0&&n>=times){if(end)end(true);return{value:v,done:true};}return{value:v,done:false};}
 if(!run){run=steady(a).begin(first,t);run.at=t;}const s=run(t);if(!s.done)return s;last=s.value;const ms=Math.max(16,t-run.at);n+=1;run=null;
-if(times>0&&n>=times){if(end)end(true);return{value:last,done:true};}if(reverse)back={at:t,ms,go:between(first,last)};return{value:s.value,done:false};};});
+if(times>0&&n>=times){if(end)end(true);return{value:last,done:true};}if(reverse)back={at:t,ms,go:between(first,last)};return{value:s.value,done:false};};},"r"+times+reverse+(a&&a.sign));
 const useTurn=()=>{};
 const makeMutable=(first)=>{let value=first,run=null;const heard=new Map();
 const set=(v)=>{if(v===value)return;value=v;for(const f of heard.values())f(v);changed();};
@@ -80,21 +80,20 @@ const interpolate=(x,from,to,how)=>{const mode=(side)=>{const m=how&&typeof how=
 if(x<from[0]){if(mode("extrapolateLeft")==="clamp")return to[0];if(mode("extrapolateLeft")==="identity")return x;}if(x>from[from.length-1]){if(mode("extrapolateRight")==="clamp")return to[to.length-1];if(mode("extrapolateRight")==="identity")return x;}return to[i-1]+(to[i]-to[i-1])*t;};
 const interpolateColor=(x,from,to)=>{let i=1;while(i<from.length-1&&x>from[i])i+=1;return between(to[i-1],to[i])(clamp((x-from[i-1])/((from[i]-from[i-1])||1),0,1));};
 /** A style that holds moves of its own ({ opacity: withTiming(1) }): each place keeps its own running value. */
-const settle=(v,path,own)=>{if(isMove(v)){const m=own.get(path)||{};own.set(path,m);const key=own.stamp;if(m.key!==key){m.key=key;m.value=m.value===undefined?(/opacity|scale/.test(path)?1:0):m.value;m.run=v.begin(m.value,now());}if(m.run){const s=m.run(now());m.value=s.value;if(s.done)m.run=null;else own.busy=true;}return m.value;}
+const settle=(v,path,own)=>{if(isMove(v)){const m=own.get(path)||{};own.set(path,m);if(m.key!==v.sign){const fresh=m.value===undefined;m.key=v.sign;/* a plain way to a value starts there */if(fresh&&v.to!==undefined)m.value=v.to;else{if(fresh)m.value=/opacity|scale/i.test(path)?1:0;m.run=v.begin(m.value,now());}}if(m.run){const s=m.run(now());m.value=s.value;if(s.done)m.run=null;else own.busy=true;}return m.value;}
 if(Array.isArray(v))return v.map((x,i)=>settle(x,path+"/"+i,own));if(v&&typeof v==="object"&&!v.__shared){const o={};for(const k in v)o[k]=settle(v[k],path+"/"+k,own);return o;}
-if(own.has(path))own.get(path).value=v;return v&&v.__shared?v.value:v;};
+if(own.has(path)){const m=own.get(path);m.value=v;m.run=null;m.key=null;}return v&&v.__shared?v.value:v;};
 const flat=(s)=>Array.isArray(s)?s.flatMap(flat):s?[s]:[];
 const enter=(el,o,out)=>{if(!el||!el.animate||!o)return;const f=/^Fade/.test(o.kind)?{opacity:0}:{opacity:0};const far=/(Down|Up|Left|Right)$/.exec(o.kind);const size=/^(?:Slide|Bounce|Light)/.test(o.kind)?120:26;
 if(far)f.transform={Down:"translateY("+size+"px)",Up:"translateY(-"+size+"px)",Left:"translateX(-"+size+"px)",Right:"translateX("+size+"px)"}[far[1]];else if(/^(?:Zoom|Bounce|Stretch|Pinwheel)/.test(o.kind))f.transform="scale(0)";else if(/^Flip/.test(o.kind))f.transform="rotateY(90deg)";
 el.animate([f,{}],{duration:o.ms||(o.spring?500:350),delay:o.wait||0,easing:o.spring||/^Bounce/.test(o.kind)?"cubic-bezier(.3,1.5,.5,1)":"ease-out",fill:"backwards"});};
 const createAnimatedComponent=(C)=>{const A=forwardRef(({style,animatedProps,entering,exiting,layout,...p},ref)=>{const[,again]=useReducer((n)=>n+1,0);const el=useRef(null),own=useRef(null),shown=useRef("");if(!own.current)own.current=new Map();
 const live=flat(style).filter((s)=>s.__live),plain=flat(style).filter((s)=>!s.__live);
-const read=()=>{own.current.busy=false;const raw=live.map((s)=>s.__live());own.current.stamp=JSON.stringify(raw,(k,v)=>v&&v.__move?"move":v)+turns.current;const made=raw.map((r,i)=>settle(r,String(i),own.current));const more=animatedProps&&animatedProps.__live?settle(animatedProps.__live(),"p",own.current):null;return{made,more,text:JSON.stringify([made,more])};};
-const turns=useRef(0);const mounted=useRef(false);if(mounted.current&&!own.current.quiet)turns.current+=1;own.current.quiet=false;
+const read=()=>{own.current.busy=false;const raw=live.map((s)=>s.__live());const made=raw.map((r,i)=>settle(r,String(i),own.current));const more=animatedProps&&animatedProps.__live?settle(animatedProps.__live(),"p",own.current):null;return{made,more,text:JSON.stringify([made,more])};};
 const seen=read();shown.current=seen.text;
-useWatch(()=>{if(!live.length&&!animatedProps)return;turns.current+=1;const s=read();if(s.text!==shown.current||own.current.busy){own.current.quiet=true;again();}});
-useEffect(()=>{if(!own.current.busy)return undefined;const id=tick(()=>{own.current.quiet=true;again();});return()=>cancelAnimationFrame(id);});
-useEffect(()=>{mounted.current=true;enter(el.current&&(el.current.animate?el.current:null),entering);},[]);
+useWatch(()=>{if(!live.length&&!animatedProps)return;const s=read();if(s.text!==shown.current||own.current.busy)again();});
+useEffect(()=>{if(!own.current.busy)return undefined;const id=tick(again);return()=>cancelAnimationFrame(id);});
+useEffect(()=>{enter(el.current&&(el.current.animate?el.current:null),entering);},[]);
 return h(C,{...p,...(seen.more||{}),ref:(n)=>{el.current=n;if(typeof ref==="function")ref(n);else if(ref)ref.current=n;},style:[...plain,...seen.made]});});A.displayName="Animated";return A;};
 const step=(kind,o={})=>new Proxy(function(){},{get:(t,k)=>k==="kind"?kind:k==="ms"?o.ms:k==="wait"?o.wait:k==="spring"?o.spring:k==="then"||typeof k==="symbol"||k==="$$typeof"||k==="toJSON"?undefined:(v)=>step(kind,k==="duration"?{...o,ms:v}:k==="delay"?{...o,wait:v}:/^springify$/.test(k)?{...o,spring:true}:o),construct:()=>step(kind,o)});
 const Animated={View:createAnimatedComponent(RN.View),Text:createAnimatedComponent(RN.Text),Image:createAnimatedComponent(RN.Image),ScrollView:createAnimatedComponent(RN.ScrollView),FlatList:createAnimatedComponent(RN.FlatList),createAnimatedComponent};
