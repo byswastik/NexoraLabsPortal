@@ -2722,6 +2722,12 @@ document.addEventListener('fullscreenchange', tell); tell();
       expect(Number((await now()).split(' ')[1]) > 160, `player two's cross: ${await now()}`);
       expect(one.x + one.width < two.x, `the crosses stand at ${one.x} and ${two.x}`);
 
+      // Phaser listens in its own way, and leaves alone any key that somebody else has used up
+      frame = await bring('star-catcher.html');
+      await press(`${pad} .pad-cross`, [0.88], 2200);
+      await frame.waitForFunction(() => Number(document.body.dataset.got) > 0, null, { timeout: 6000 }).catch(() => { throw new Error('the cross does not steer a Phaser game'); });
+      await shot(m, 'phone-phaser');
+
       frame = await bring('tank-duel.html');
       const tanks = async () => (await now()).split(' ');
       await thumb(1, 0.88, 0.5, () => Number(document.title.split(' ')[0]) > 130);
