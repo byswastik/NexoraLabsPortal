@@ -17,6 +17,7 @@ import { normalizeCdnLibraries } from '../../shared/cdn-libraries.js';
 import { cutLine } from '../../shared/plain-line.js';
 import { packDeflate, unpackDeflate } from '../utils/deflate.js';
 import { STAND_INS_SCRIPT } from './browserStandIns.js';
+import { makerKits } from './makerKits.js';
 import { inlineClassicLibraries, inlineFonts, inlineModules, moduleAddresses } from './libraryLoader.js';
 
 export const MAX_CARTRIDGE_BYTES = 512 * 1024;
@@ -794,6 +795,7 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
     '<style>:where(html){touch-action:manipulation;-webkit-tap-highlight-color:transparent}:where(canvas,button,img,svg,[onclick],[role=button]){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}</style>',
     `<script type="importmap">\n${importMapJson}\n</script>`,
     STAND_INS_SCRIPT,
+    makerKits(validation.sanitizedHtml),
     buildPostMessageBridgeScript(safeTitleJson)
   ].join('\n');
 

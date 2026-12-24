@@ -127,6 +127,10 @@ export const SERVICE_SHIMS = {
   playroomkit: { code: PLAYROOM },
   'colyseus.js': { code: ROOMS },
   'stats-js': { code: 'module.exports=require("stats.js");' },
+  // GitHub Spark: values that outlive the visit
+  '@github/spark/hooks': { code: 'const{useState,useEffect,useCallback}=require("react");const heard=new Map();const read=(k,first)=>{try{const v=localStorage.getItem("spark:"+k);return v===null?typeof first==="function"?first():first:JSON.parse(v);}catch(e){return first;}};exports.useKV=(k,first)=>{const[v,set]=useState(()=>read(k,first));useEffect(()=>{const all=heard.get(k)||new Set();heard.set(k,all);all.add(set);return()=>{all.delete(set);};},[k]);const put=useCallback((n)=>{const next=typeof n==="function"?n(read(k,first)):n;localStorage.setItem("spark:"+k,JSON.stringify(next));(heard.get(k)||[]).forEach((f)=>f(()=>next));},[k]);const drop=useCallback(()=>{localStorage.removeItem("spark:"+k);(heard.get(k)||[]).forEach((f)=>f(()=>undefined));},[k]);return[v,put,drop];};' },
+  '@github/spark/spark': { code: '' },
+  '@github/spark': { code: 'module.exports=require("@github/spark/hooks");' },
   process: { code: 'module.exports={env:{NODE_ENV:"production"},browser:true,nextTick:(f,...a)=>queueMicrotask(()=>f(...a)),cwd:()=>"/",argv:[],version:"",on(){}};' },
   // The title and tags of a page: a game's page has its own
   'react-helmet-async': part('Helmet:()=>null,HelmetProvider:({children})=>children,HelmetData:class{}'),

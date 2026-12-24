@@ -20,7 +20,7 @@ export class GameProblem extends Error {
 const CODE_FILE = /\.(?:html?|jsx?|mjs|tsx?|css|json|txt|md|glsl|vert|frag|fnt|xml|csv|tmx|tmj|tsj|atlas|obj|mtl|vue|svelte)$/i;
 const ASSET_TYPES = {
   svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp',
-  mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf',
+  mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav', m4a: 'audio/mp4', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf',
   glb: 'model/gltf-binary', gltf: 'model/gltf+json', bin: 'application/octet-stream'
 };
 const MAX_TOTAL = 12 * 1024 * 1024;

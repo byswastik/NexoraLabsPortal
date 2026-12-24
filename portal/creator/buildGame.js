@@ -126,7 +126,7 @@ class Project {
    */
   withAssets(code, dir, script = false) {
     if (![...this.files.values()].some((f) => f.dataUrl)) return code;
-    const known = /(["'`(])([^"'`()\s<>]+\.(?:svg|png|jpe?g|gif|webp|mp3|ogg|wav|m4a|woff2?|ttf))(?=["'`)])/gi;
+    const known = /(["'`(])([^"'`()\s<>]+\.(?:svg|png|jpe?g|gif|webp|mp3|ogg|wav|m4a|woff2?|ttf|otf))(?=["'`)])/gi;
     return code.replace(known, (all, open, ref, at) => {
       // `import hero from './hero.png'` is a file of its own, see bundle()
       if ((script && open !== '(' && !/url\(\s*$/.test(code.slice(Math.max(0, at - 6), at))) || /^(?:data:|https?:|\/\/)/i.test(ref) || /\b(?:from|import)\s*\(?\s*$/.test(code.slice(Math.max(0, at - 12), at))) return all;

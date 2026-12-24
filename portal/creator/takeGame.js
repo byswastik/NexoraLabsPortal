@@ -16,8 +16,8 @@ export function nameFromFile(name) {
   return NO_NAME.test(plain) ? '' : plain.replace(/[-_]+/g, ' ').trim();
 }
 
-const AI_SERVICE = /window\.claude\.complete|generativelanguage\.googleapis|api\.(?:openai|anthropic|groq|mistral|elevenlabs|replicate|x)\.(?:com|ai|io)|openrouter\.ai\/api|["']@google\/gen(?:ai|erative-ai)|This game has no AI service here/;
-const ONLINE_SAVES = /base44:|supabase:|own\/supabase\.js|["']firebase\/(?:firestore|database)|own\/firebase-compat\.js/;
+const AI_SERVICE = /window\.claude\.complete|\bspark\.llm\(|websim\.chat\.|window\.Poe\.send|generativelanguage\.googleapis|api\.(?:openai|anthropic|groq|mistral|elevenlabs|replicate|x)\.(?:com|ai|io)|openrouter\.ai\/api|["']@google\/gen(?:ai|erative-ai)|This game has no AI service here/;
+const ONLINE_SAVES = /window\.storage\.set\([^)]*,\s*true|WebsimSocket|base44:|supabase:|own\/supabase\.js|["']firebase\/(?:firestore|database)|own\/firebase-compat\.js/;
 const GAME_SERVER = /own\/online-play\.js|This game has no game server here|["'](?:socket\.io-client|peerjs)["']|\bnew WebSocket\(|["'`]\/api\/\w/;
 const SECRET_KEY = /(["'`])(?:AIza[\w-]{35}|sk-(?:proj|ant|or|svcacct|admin)-[\w-]{20,}|sk-[A-Za-z0-9]{40,}|gsk_[A-Za-z0-9]{40,}|xai-[A-Za-z0-9]{60,}|hf_[A-Za-z0-9]{30,}|gh[pousr]_[A-Za-z0-9]{36,}|sk_live_[A-Za-z0-9]{20,})\1/g;
 
@@ -27,8 +27,8 @@ const SIGNS = [
   ['v0', /generator["']?\s*[:=]\s*["']v0\.(?:dev|app)|\bv0\.(?:dev|app)\/|vusercontent\.net/],
   ['replit', /@replit\/|replit-dev-banner|replit\.com\/public/],
   ['bolt', /\bbolt\.new\b/],
-  ['gemini', /aistudiocdn\.com|ai\.studio\/apps/],
-  ['claude', /\bwindow\.claude\./]
+  ['gemini', /\b__firebase_config\b|aistudiocdn\.com|ai\.studio\/apps/],
+  ['claude', /\bwindow\.(?:claude|storage)\./]
 ];
 
 /** The AI tool the code itself names, or '' when it does not say. */

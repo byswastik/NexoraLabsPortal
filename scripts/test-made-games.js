@@ -18,6 +18,7 @@ import { bestIn, keepsBest } from '../portal/creator/savedBest.js';
 import { nameFromFile, toolOf } from '../portal/creator/takeGame.js';
 import { LINE_MARK, brokenLine, STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
 import { fingerFor, fitFor, growFor, keysInGame, paceFor, readsTouch, shareOf } from '../portal/cartridge/gameControls.js';
+import { makerKits } from '../portal/cartridge/makerKits.js';
 import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
@@ -1086,6 +1087,29 @@ await check('scores and profiles that a project keeps online stay in the browser
   for (const [player, points] of [['Mia', 5], ['Bo', 9]]) await base44.entities.Score.create({ player, points });
   assert.deepEqual([(await base44.entities.Score.list('-points', 1))[0].player, (await base44.entities.Score.filter({ player: 'Mia' })).length, (await base44.auth.me()).full_name], ['Bo', 1, 'Player']);
   await assert.rejects(base44.integrations.Core.InvokeLLM({ prompt: 'hi' }), /no server/);
+});
+
+await check('the calls of Claude, Websim, Spark and Gemini that their own pages offer come with the game, only when it names them', async () => {
+  assert.equal(makerKits('<script>const storage = { get() {} }; storage.get("x");</script>'), '');
+  const kits = makerKits("window.storage.get('a'); new WebsimSocket(); spark.kv.get('x'); __firebase_config");
+  const kept = new Map();
+  const window = { document: { title: 'x' } };
+  const shelf = { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k), key: (i) => [...kept.keys()][i] ?? null, get length() { return kept.size; } };
+  new Function('window', 'localStorage', kits.replace(/<\/?script>/g, ''))(window, shelf);
+  await window.storage.set('best', '12');
+  await window.storage.set('top:mia', { points: 4 }, true);
+  assert.deepEqual([(await window.storage.get('best')).value, await window.storage.get('best', true), (await window.storage.get('top:mia', true)).value, (await window.storage.list('top:', true)).keys], ['12', null, '{"points":4}', ['top:mia']]);
+  const room = new window.WebsimSocket();
+  await room.initialize();
+  const seen = [];
+  room.subscribeRoomState((s) => seen.push(s.turn));
+  room.updateRoomState({ turn: 2, old: null });
+  await room.collection('score').create({ points: 3 });
+  await room.collection('score').create({ points: 8 });
+  assert.deepEqual([room.roomState, room.collection('score').getList().map((r) => r.points), room.collection('score').filter({ points: 3 }).getList().length, seen], [{ turn: 2 }, [8, 3], 1, [2]]);
+  await window.spark.kv.set('n', [1]);
+  assert.deepEqual([await window.spark.kv.get('n'), await window.spark.kv.keys(), window.__firebase_config], [[1], ['n'], '{}']);
+  await assert.rejects(window.spark.llm('hi'), /no AI/);
 });
 
 await check('icons by path and by name, looks by package, pictures from Figma', async () => {
