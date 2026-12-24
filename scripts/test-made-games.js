@@ -1146,6 +1146,37 @@ await check('phone apps made with Expo and React Native become a game: pages, mo
   assert.ok(plain.html.includes('GameEngine') && plain.html.includes('createTabs') && plain.html.includes('family=Press+Start+2P'));
 });
 
+await check('games made for Farcaster, Telegram, Discord or a phone shell hear what a plain browser would say', async () => {
+  const kept = {};
+  const shelf = Object.create({ getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = String(v); }, removeItem: (k) => { delete kept[k]; } });
+  const react = { useSyncExternalStore: (listen, now) => now(), useEffect() {}, useRef: () => ({}) };
+  const start = (name) => { const module = { exports: {} }; new Function('module', 'exports', 'require', 'localStorage', SHIMS[name].code)(module, module.exports, () => react, shelf); return module.exports; };
+  const { sdk } = start('@farcaster/frame-sdk');
+  await sdk.actions.ready();
+  assert.deepEqual([await sdk.isInMiniApp(), (await sdk.context).user.username], [false, 'player']);
+  const app = start('@twa-dev/sdk').default;
+  app.MainButton.setText('Play').show().onClick(() => {});
+  assert.deepEqual([app.colorScheme, app.initDataUnsafe.user], ['dark', undefined]);
+  const discord = new (start('@discord/embedded-app-sdk').DiscordSDK)('1');
+  await discord.ready();
+  assert.equal(start('@capacitor/core').Capacitor.isNativePlatform(), false);
+  const { Preferences } = start('@capacitor/preferences');
+  await Preferences.set({ key: 'best', value: '7' });
+  assert.equal((await start('@capacitor/preferences').Preferences.get({ key: 'best' })).value, '7');
+  const { init, id, lookup } = start('@instantdb/react');
+  const db = init({ appId: 'x' });
+  await db.transact([5, 9, 7].map((points) => db.tx.scores[id()].update({ points })));
+  await db.transact(db.tx.scores[id()].update({ points: 1 }));
+  assert.deepEqual(db.useQuery({ scores: { $: { where: { points: { $gt: 1 } }, order: { points: 'desc' }, limit: 2 } } }).data.scores.map((r) => r.points), [9, 7]);
+  assert.equal(start('@instantdb/core').init({}).useQuery({ scores: {} }).data.scores.length, 4, 'still there after a reload');
+  assert.equal(lookup('name', 'Mia'), 'name:Mia');
+  assert.deepEqual([start('@clerk/nextjs').useUser().user.fullName, start('convex/react').useQuery('top').length], ['Player', 0]);
+
+  const page = (code) => `<!DOCTYPE html><html><head><title>T</title></head><body><canvas></canvas><script type="module">${code}</script></body></html>`;
+  const { html } = await prepareGame({ text: page("import { sdk } from 'https://esm.sh/@farcaster/miniapp-sdk@0.2';\nimport * as THREE from 'https://esm.sh/three';\nawait sdk.actions.ready();\nnew THREE.Scene();") });
+  assert.ok(html.includes('displayName:"Player"') && /from\s*"three"/.test(html) && !html.includes('esm.sh'));
+});
+
 await check('scores and profiles that a project keeps online stay in the browser: Supabase and Base44', async () => {
   const kept = new Map();
   const shelf = { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) };

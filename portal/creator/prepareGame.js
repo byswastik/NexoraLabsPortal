@@ -6,7 +6,7 @@
  */
 
 import { unpackDeflate } from '../utils/deflate.js';
-import { BUILT, IGNORED, SHOPPING_LIST } from './fileTypes.js';
+import { ASKS_A_PLATFORM, BUILT, IGNORED, SHOPPING_LIST } from './fileTypes.js';
 
 /** Something the maker can act on. `code` names a sentence in the `creator` texts. */
 export class GameProblem extends Error {
@@ -328,7 +328,7 @@ export async function prepareGame({ text, files }) {
   all = all.map((f) => (/\.html?$/i.test(f.name) && TAILWIND_SHEET.test(f.text || '') ? { ...f, text: f.text.replace(TAILWIND_SHEETS, '<script src="https://cdn.tailwindcss.com"></script>') } : f));
   if (all.some((f) => /\.html?$/i.test(f.name) && typeof f.text === 'string' && stopsHalfway(f.text))) throw new GameProblem('cut_off');
   const page = all.length === 1 && /\.html?$/i.test(all[0].name) ? all[0].text : null;
-  if (page !== null && !NEEDS_BUILD.test(page) && !localLinks(page).some((l) => /\.(?:m?js|jsx|tsx?|css)$/i.test(l))) {
+  if (page !== null && !NEEDS_BUILD.test(page) && !ASKS_A_PLATFORM.test(page) && !localLinks(page).some((l) => /\.(?:m?js|jsx|tsx?|css)$/i.test(l))) {
     return { html: page, title: '' };
   }
   const { buildGame } = await import('./buildGame.js');

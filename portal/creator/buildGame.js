@@ -4,6 +4,7 @@
  * finished code, so players download neither a compiler nor a style generator.
  * Loaded only when a game needs it, see prepareGame.js.
  */
+import { ASKS_A_PLATFORM } from './fileTypes.js';
 import { amongPages, joinPages } from '../cartridge/morePages.js';
 import { withoutMirrors } from '../../shared/mirrors.js';
 import { GameProblem, localLinks } from './prepareGame.js';
@@ -230,7 +231,7 @@ const mountsItself = (code) => /\b(?:createRoot|hydrateRoot)\s*\(|ReactDOM\.rend
 
 /** The name of a library an import asks for, without a version: `lucide-react@0.263` or a CDN address. */
 /** The half of a project that runs on its maker's server, and the table lists it shares with the page. */
-const SERVER_KITS = /^(?:web-vitals|react-ga4?|react-gtm-module|@sentry\/[\w-]+|posthog-js|mixpanel-browser|drizzle-(?:orm|zod)|express|pg|@neondatabase\/serverless|@prisma\/client|mongoose|next\/(?:server|headers)|server-only|dotenv|node:\w+|fs|path|http|crypto|@vercel\/(?:postgres|kv|blob)|@trpc\/(?:client|react-query|server)|superjson|@clerk\/\w+|next-auth|stripe|@stripe\/[\w-]+)(?:\/|$)/;
+const SERVER_KITS = /^(?:web-vitals|react-ga4?|react-gtm-module|@sentry\/[\w-]+|posthog-js|mixpanel-browser|@amplitude\/[\w-]+|drizzle-(?:orm|zod)|express|pg|@neondatabase\/serverless|@prisma\/client|mongoose|next\/(?:server|headers)|server-only|dotenv|node:\w+|fs|path|http|crypto|@vercel\/(?:postgres|kv|blob)|@trpc\/(?:client|react-query|server)|superjson|next-auth|stripe|@stripe\/[\w-]+)(?:\/|$)/;
 const AI_KITS = /^(?:@google\/(?:genai|generative-ai)|openai|@anthropic-ai\/sdk|groq-sdk|@mistralai\/mistralai|@huggingface\/inference|replicate|@fal-ai\/client|ai|@ai-sdk\/[\w-]+|@openrouter\/[\w-]+|@elevenlabs\/[\w-]+)(?:\/|$)/;
 
 function library(asked) {
@@ -239,7 +240,8 @@ function library(asked) {
     const ours = moduleForUrl(ref);
     if (ours) return ours;
     const pkg = /(?:npm\/|aistudiocdn\.com\/|esm\.sh\/(?:v\d+\/|stable\/)?|unpkg\.com\/|skypack\.dev\/|npm:)((?:@[\w.-]+\/)?[\w.-]+)(?:@[^/?]+)?(\/[^?]*)?/.exec(ref);
-    return pkg ? pkg[1] : ref;
+    const whole = pkg && pkg[1] + (pkg[2] || '').replace(/\/$/, '');
+    return pkg ? (SHIMS[whole] ? whole : pkg[1]) : ref;
   }
   // Babylon's parts by their own address: all of them are in one file
   const babylon = /^@babylonjs\/(core|gui|loaders)(?:\/|$)/.exec(ref)?.[1];
@@ -367,6 +369,7 @@ async function bundle(project, entry, { mount = false } = {}) {
     if (name === 'lucide-react') return shim('lucide-react');
     if (name === 'lucide-react-native') { await shim('lucide-react'); return shim('lucide-react-native'); }
     if (/^@react-three\/(?:fiber|drei)\/native$/.test(name)) return need(name.slice(0, -7), '');
+    if (name === 'react-query') return need('@tanstack/react-query', '');
     if (AI_KITS.test(name)) return shim('nexora/ai');
     if (SERVER_KITS.test(name)) return shim('nexora/server');
     if (name === 'classnames') return shim('clsx');
@@ -620,7 +623,7 @@ async function fromPage(project, file) {
       if (code !== null && (local || type.startsWith('text/babel') || type === 'text/jsx' || type === 'text/typescript' || type === 'module')) {
         const babel = type.startsWith('text/') || /\.(?:jsx|tsx|ts)$/i.test(name) && Boolean(local);
         const linked = /^\s*(?:import\b(?!\s*\()|export\b)/m.test(code);
-        const near = /(?:from|import)\s*\(?\s*['"][./@~]/.test(code);
+        const near = /(?:from|import)\s*\(?\s*['"][./@~]/.test(code) || ASKS_A_PLATFORM.test(code);
         project.sources.push(code);
         if (local && type === 'module' && !babel && !linked && !/\bimport\s*\(/.test(code)) {
           // One finished file, as a project's own build step makes it: no need to take it apart

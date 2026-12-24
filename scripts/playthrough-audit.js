@@ -883,6 +883,23 @@ async function run() {
       return `${got}; ${stars} stars`;
     });
 
+    await step('A game made for a social app, with accounts and an online table of its own', async () => {
+      await bring('raft-club.tsx');
+      for (let i = 0; i < 4; i += 1) await inFrame().locator('#paddle').click({ timeout: 20000 });
+      await page.waitForTimeout(300);
+      await shot(page, 'made-raft-club');
+      await inFrame().locator('#land').click();
+      await inFrame().locator('#paddle').click();
+      await inFrame().locator('#land').click();
+      const runs = async () => (await inFrame().locator('#runs li').allInnerTexts()).join(', ');
+      await inFrame().getByText('player 10 m').waitFor({ timeout: 5000 });
+      expect(await runs() === 'player 40 m, player 10 m', `the table says ${await runs()}`);
+      await page.locator('#cartridge-restart-btn').click();
+      await inFrame().getByText('Captain Player, best 40').waitFor({ timeout: 15000 });
+      await inFrame().getByText('player 40 m').waitFor({ timeout: 5000 });
+      return `${await runs()}, and still there after Restart`;
+    });
+
     await step('A game of three pages: menu, walk and list, with what it keeps on the way', async () => {
       const dir = path.join(fixtures, 'lantern-lane');
       const files = fs.readdirSync(dir, { recursive: true }).filter((f) => fs.statSync(path.join(dir, f)).isFile());

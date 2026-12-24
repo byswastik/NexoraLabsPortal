@@ -33,3 +33,6 @@ export async function droppedFiles(dataTransfer) {
   for (const entry of entries) await walk(entry, '');
   return out;
 }
+
+/** A page that asks for the app it was made to run in: buildPlatforms.js answers in its place. */
+export const ASKS_A_PLATFORM = /(?:\bfrom|\bimport)\s*\(?\s*["'][^"'\n]*(?:@farcaster\/|@telegram-apps\/|@tma\.js\/|@twa-dev\/|@discord\/embedded|@devvit\/|@instantdb\/|@clerk\/|@capacitor\/|\bconvex\/)/;

@@ -452,6 +452,7 @@ export const PORTAL_SDK_SHIMS = [
   kit('GameMonetize SDK', 'gamemonetize', '(?:\\w+\\.)?gamemonetize\\.com\\/(?:sdk|cms)\\.js'),
   kit('Kongregate', 'kongregate', '(?:cdn1|www)\\.kongregate\\.com\\/javascripts\\/kongregate_api\\.js'),
   kit('Puter', 'puter', 'js\\.puter\\.com\\/v2\\/?'),
+  kit('Farcaster', 'farcaster', '(?:cdn\\.jsdelivr\\.net\\/npm|unpkg\\.com)\\/@farcaster\\/(?:miniapp|frame)-sdk(?:@[\\w.^~-]+)?(?:\\/dist\\/index(?:\\.min)?\\.js)?'),
   {
     name: 'Poki SDK',
     file: '/vendor/classic/poki-sdk-shim.js',

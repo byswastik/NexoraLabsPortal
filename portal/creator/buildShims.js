@@ -6,6 +6,7 @@
 import { ROUTE_SHIMS } from './buildRoutes.js';
 import { SERVICE_SHIMS } from './buildServices.js';
 import { PHONE_SHIMS } from './buildPhone.js';
+import { PLATFORM_SHIMS } from './buildPlatforms.js';
 
 /**
  * The files of a game, for code that asks for them while it runs: `'cards/' + i + '.png'`, Phaser's
@@ -242,6 +243,6 @@ exports.IconContext={Provider:({children})=>children};
 for (const same of ['classnames', 'tailwind-merge']) SHIMS[same] = SHIMS.clsx;
 for (const same of ['next/script', '@vercel/analytics/react', '@vercel/analytics/next', '@vercel/analytics', '@vercel/speed-insights', '@vercel/speed-insights/react', '@vercel/speed-insights/next']) SHIMS[same] = { code: 'exports.default=exports.Analytics=exports.SpeedInsights=()=>null;' };
 SHIMS['next/font/local'] = { code: 'exports.default=()=>({className:"",variable:"",style:{}});' };
-Object.assign(SHIMS, ROUTE_SHIMS, SERVICE_SHIMS, PHONE_SHIMS);
+Object.assign(SHIMS, ROUTE_SHIMS, SERVICE_SHIMS, PHONE_SHIMS, PLATFORM_SHIMS);
 SHIMS['nanoid/non-secure'] = SHIMS.nanoid;
 

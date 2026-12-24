@@ -160,6 +160,7 @@ export const GAME_MODULES = {
   '@dimforge/rapier3d': { name: 'Rapier', esm: '/vendor/own/rapier3d-ready.mjs', needs: ['@dimforge/rapier3d-compat'] },
   '@dimforge/rapier2d': { name: 'Rapier', esm: '/vendor/own/rapier2d-ready.mjs', needs: ['@dimforge/rapier2d-compat'] },
   'socket.io-client': { name: 'Socket.IO', umd: '/vendor/own/online-play.js', gives: 'io' },
+  '@heyputer/puter.js': { name: 'Puter', umd: '/vendor/own/puter.js', gives: 'puter' },
   peerjs: { name: 'PeerJS', umd: '/vendor/own/online-play.js', gives: 'Peer' },
   // Online services a game cannot reach from here. These are NexoraPlay's own files with the same calls:
   // what a game saves stays on the player's device, and an AI service says no.
