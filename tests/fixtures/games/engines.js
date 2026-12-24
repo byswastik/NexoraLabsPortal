@@ -22,7 +22,7 @@ say();
 </body>
 </html>`;
 
-export const NEEDS_3D = ['Babylon.js', 'PlayCanvas', 'PixiJS 8', 'three.js'];
+export const NEEDS_3D = ['Babylon.js', 'PlayCanvas', 'PixiJS 7', 'PixiJS 8', 'three.js', 'KAPLAY', 'Kaboom'];
 
 export const ENGINE_GAMES = {
   'Phaser 3': page('Phaser 3', ['https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js'], `
