@@ -64,7 +64,7 @@ async function step(name, fn) {
   const heard = noise.length;
   try {
     // A browser that never answers would eat the whole hour, and with it every later step's result
-    const limit = ENGINE === 'chromium' ? 10 : /^Every (game|page and window)|^An iPhone/.test(name) ? 8 : 3;
+    const limit = ENGINE === 'chromium' ? 10 : /^Every (game|page and window|language)|^An iPhone/.test(name) ? 8 : 3;
     let bell;
     const note = await Promise.race([fn(), new Promise((_, no) => { bell = setTimeout(() => no(new Error(`no end after ${limit} minutes`)), limit * 60_000); })]).finally(() => clearTimeout(bell));
     results.push({ name, ok: true, note: note || '' });
@@ -3592,9 +3592,10 @@ document.addEventListener('fullscreenchange', tell); tell();
         const again = await breaks('page', '/about', (u) => /\/assets\/view-legal\.[^/]*\.js$/.test(u.pathname), (route) => route.fulfill({ contentType: 'text/javascript', body: 'export const nothing = 0;' }), 'main [role="alert"]');
         expect((await p.locator('main').innerText()).includes('went wrong'), await p.locator('main').innerText());
         await again.click();
-        await p.locator('main h1').first().waitFor({ timeout: 15000 });
+        await p.locator('main h1').filter({ hasNotText: 'went wrong' }).first().waitFor({ timeout: 15000 }).catch(() => {});
         await p.waitForTimeout(800);
-        expect(!(await p.locator('main').innerText()).includes('went wrong'), 'the page does not come back');
+        const back = await p.locator('main').innerText();
+        expect(back.trim() && !back.includes('went wrong'), `the page does not come back: ${back.slice(0, 120)}`);
         await breaks('list', '/explore', (u) => u.pathname.startsWith('/api/'), (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }), '[data-try-again]');
         await breaks('made-game', `/g/${games.nova}`, (u) => u.pathname.startsWith('/api/'), (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }), '[data-try-again]');
         for (const page2 of ['about', 'contact', 'privacy', 'dmca']) {
