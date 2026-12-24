@@ -1448,6 +1448,44 @@ async function run() {
       return `"${said}", link of ${link.length} characters opens the friend's level`;
     });
 
+    await step('Time trial: a lap becomes a ghost, and a friend races it from a link', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: ENGINE !== 'firefox', hasTouch: true, serviceWorkers: 'block' });
+      try {
+        const ready = async (p) => { for (let i = 0; i < 120; i++) { const f = await builtInFrame(p, 'cyber-drifter-2099'); if (f && await f.evaluate(() => gameState === 'START' && !document.getElementById('startScreen').classList.contains('hidden')).catch(() => false)) return f; await p.waitForTimeout(200); } throw new Error('no title'); };
+        // Somebody who knows the road takes the wheel
+        const wheel = () => { setInterval(() => { if (gameState !== 'PLAYING') return; const n = TRACK_WAYPOINTS.length, q = TRACK_WAYPOINTS[(currentWaypointIdx + 3) % n], d = turnTo(Math.atan2(q.y - car.y, q.x - car.x) - car.angle); input.left = d < -0.05; input.right = d > 0.05; input.accel = true; }, 16); };
+        await page.goto(`${ORIGIN}/game/cyber-drifter-2099`, { waitUntil: 'load' });
+        const mine = await ready(page);
+        await page.waitForTimeout(700);
+        await mine.click('#trialBtn');
+        await page.waitForTimeout(400);
+        await shot(page, 'trial-title');
+        await mine.click('#startBtn');
+        await mine.evaluate(wheel);
+        await mine.waitForFunction(() => trial && currentLap === 2 && lapElapsed > 2.5, null, { timeout: 60_000 });
+        expect(await mine.evaluate(() => Boolean(ghostNow())), 'the second lap has no ghost');
+        await shot(page, 'trial-ghost');
+        await mine.evaluate(() => { currentLap = TOTAL_LAPS; });
+        await mine.waitForSelector('.nx-card .nx-btn', { timeout: 60_000 });
+        await page.waitForTimeout(700);
+        await shot(page, 'trial-end');
+        await mine.locator('.nx-card .nx-btn', { hasText: 'Send my ghost' }).click();
+        await page.waitForFunction(() => /[?&]g=1\./.test(location.search), null, { timeout: 8000 });
+        const friend = await ctx.newPage();
+        await friend.goto(page.url(), { waitUntil: 'load' });
+        const theirs = await ready(friend);
+        const says = await theirs.locator('#tagline').innerText();
+        expect(/beat their ghost/.test(says), `the friend reads: ${says}`);
+        await friend.waitForTimeout(700);
+        await shot(friend, 'trial-friend');
+        await theirs.click('#startBtn');
+        await theirs.evaluate(wheel);
+        await theirs.waitForFunction(() => trial && crossedStart && lapElapsed > 1.6, null, { timeout: 60_000 });
+        await shot(friend, 'trial-friend-race');
+        return `${says} Link of ${page.url().length} characters`;
+      } finally { await ctx.close().catch(() => {}); }
+    });
+
     await step('Chess by link: a move goes to a friend and one comes back', async () => {
       const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
       try {

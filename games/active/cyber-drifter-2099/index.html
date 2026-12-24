@@ -258,6 +258,9 @@
   body.duel-over .hud, body.duel-over .nitro-gauge, body.duel-over.duel-over #touch-controls { display: none; }
   body.duel .hud { display: block; }
   body.live #pauseRestartBtn { display: none; }
+  body.trial .pos-of, body.trial .hud-drift { display: none; }
+  body.trial .pos-num.behind { color: #ff9a7a; }
+  body.trial .pos-num.ahead { color: #7dffb2; }
   body.duel .pause-btn { position: fixed; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 5; }
   body.duel .pause-btn:active { transform: translateX(-50%) scale(0.9); }
   body.duel.duel-stack .pause-btn { top: 50%; left: auto; right: 12px; transform: translateY(-50%); }
@@ -504,7 +507,7 @@
 <div id="startScreen" class="screen title-screen">
   <div class="title-block">
     <h1 class="game-title"><span class="sun-disc" aria-hidden="true"></span><span class="t-sunset">Sunset</span><span class="t-drift">Micro-Drift</span></h1>
-    <p class="tagline">Five laps against three rivals. Slide through corners to charge your nitro.</p>
+    <p class="tagline" id="tagline">Five laps against three rivals. Slide through corners to charge your nitro.</p>
     <button type="button" class="btn-play" id="startBtn"><span>Play</span></button>
     <button type="button" class="btn-duo" id="duoBtn" data-two="1"><i aria-hidden="true"></i>2 players</button>
     <div class="title-side">
@@ -521,6 +524,7 @@
     <div class="title-meta">
       <span id="titleBest" class="title-best"></span>
       <button type="button" id="cupBtn" class="chip-btn" aria-pressed="false" hidden>Storm Cup</button>
+      <button type="button" id="trialBtn" class="chip-btn" aria-pressed="false">Time trial</button>
       <button type="button" id="carBtn" class="chip-btn">Car: Comet</button>
       <button type="button" id="titleSoundBtn" class="chip-btn">Sound: On</button>
     </div>
@@ -948,6 +952,9 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 let duelMode = false; // picked on the title, kept for a rematch
 let duel = null;      // only while two people race
+let trialMode = false; // picked on the title too
+let trial = null;     // only while somebody drives against a ghost
+let friendLap = null; // { track, time, frames, … } out of a friend's link
 let seat = 0, driving = false;
 let duelWins = [0, 0];
 // A friend on another device (NexoraSDK.live): you drive here, and see them where their device says they are.
@@ -2177,6 +2184,7 @@ function selectCircuit(id) {
     btn.classList.toggle('selected', btn.dataset.circuit === id);
   });
   if (typeof refreshBestLabels === 'function') refreshBestLabels();
+  if (friendLap && friendLap.track !== id) { friendLap = null; toggleTrial(trialMode); }
   if (gameState === 'START' && typeof resetAttract === 'function') resetAttract();
 }
 
@@ -2361,7 +2369,7 @@ function makeAiCar(def, slotIdx) {
 
 function spawnRivals() {
   const pace = CUP_PACE[selectedCircuitId] || 1;
-  const field = LIVE ? [] : duel ? RIVAL_DEFS.slice(1) : RIVAL_DEFS; // two of them join a race for two on one screen
+  const field = LIVE || (trial && gameState === 'PLAYING') ? [] : duel ? RIVAL_DEFS.slice(1) : RIVAL_DEFS; // two of them join a race for two on one screen
   rivals = field.map((def, i) => makeAiCar(Object.assign({}, def, { baseSpeed: def.baseSpeed * pace }), duel ? i : def.slot));
 }
 
@@ -2641,6 +2649,12 @@ bindTap('cupBtn', () => {
   selectCircuit(trackOpen(id) ? id : 'canyon2');
   refreshCup();
 });
+bindTap('trialBtn', () => {
+  if (gameState !== 'START') return;
+  initAudio(); sfxClick();
+  if (trialMode) friendLap = null;
+  toggleTrial(!trialMode);
+});
 bindTap('carBtn', () => {
   if (gameState !== 'START') return;
   initAudio(); sfxClick();
@@ -2747,7 +2761,7 @@ const KEY_HINTS = [
   { keys: ['Space'], pad: 'A', text: 'hold in corners to drift' },
   { keys: ['Shift'], pad: 'B', text: 'nitro boost' }
 ];
-function hintsActive() { return !hints.done && !duel && gameState === 'PLAYING' && raceCountdown <= 0 && raceClock > 0.4 && !IS_PREVIEW; }
+function hintsActive() { return !hints.done && !duel && !trial && gameState === 'PLAYING' && raceCountdown <= 0 && raceClock > 0.4 && !IS_PREVIEW; }
 function advanceHint() {
   hints.stage++;
   hints.progress = 0;
@@ -2804,7 +2818,7 @@ function showScreen(id, on) {
 }
 
 function placePlayerOnGrid() {
-  const slot = duel ? { back: 190, lane: (seat === 1) === MIRRORED ? -28 : 28 } : GRID_SLOTS[PLAYER_SLOT];
+  const slot = trial ? { back: 330, lane: 0 } : duel ? { back: 190, lane: (seat === 1) === MIRRORED ? -28 : 28 } : GRID_SLOTS[PLAYER_SLOT];
   const pose = poseBehindStart(slot.back, slot.lane);
   car.x = pose.x; car.y = pose.y;
   car.prevX = pose.x; car.prevY = pose.y;
@@ -2871,6 +2885,8 @@ function startGame(opts) {
   pendingFinishTimers = [];
   if (opts && 'duel' in opts) { duelMode = !!opts.duel; duelWins = [0, 0]; }
   endDuel();
+  trial = trialMode && !duelMode && !IS_PREVIEW ? newTrial() : null;
+  setBodyClass('trial', Boolean(trial));
   gameState = 'PLAYING';
   isPaused = false;
   pausedBy = null;
@@ -2929,6 +2945,7 @@ function startGame(opts) {
   playerPosRank = computeRank();
   refreshCup();
   resetHud();
+  if (trial) trialHud();
   countdownLights = 0;
   greenTimer = 0;
   countdownShown = 0;
@@ -2960,6 +2977,8 @@ function goToTitle() {
   letGoOfAll();
   endDuel();
   duelMode = false;
+  trial = null;
+  setBodyClass('trial', false);
   TOTAL_LAPS = 5;
   showScreen('pauseScreen', false);
   if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
@@ -3201,6 +3220,7 @@ function fixedStepPhysics(dt) {
 // The car of whoever sits at the wheel
 function driveCar(dt) {
   lapElapsed += dt;
+  if (trial && crossedStart) recordLap();
   car.boostTimer = Math.max(0, car.boostTimer - dt);
   padCooldown = Math.max(0, padCooldown - dt);
   wallCooldown = Math.max(0, wallCooldown - dt);
@@ -3407,11 +3427,14 @@ function driveCar(dt) {
     car.sinceProgress = 0;
     currentWaypointIdx = (currentWaypointIdx + 1) % wpN;
     // Lap Completion Check (the first pass over the line only leaves the grid)
+    if (trial) trialGate();
     if (currentWaypointIdx === 1 && !crossedStart) {
       crossedStart = true;
+      if (trial) { lapElapsed = 0; trial.rec = []; } // the clock runs from line to line
     } else if (currentWaypointIdx === 1) {
       const lapTime = lapElapsed;
       lapTimes.push(lapTime);
+      if (trial) { trialLap(lapTime); return; }
       const isBestLap = bestLapTime === 0 || lapTime < bestLapTime;
       if (isBestLap) {
         bestLapTime = lapTime;
@@ -3444,7 +3467,7 @@ function driveCar(dt) {
   }
 
   // Live race position with call-outs when it changes
-  const nextRank = computeRank();
+  const nextRank = trial ? playerPosRank : computeRank();
   if (nextRank !== playerPosRank) {
     const up = nextRank < playerPosRank;
     playerPosRank = nextRank;
@@ -3998,6 +4021,207 @@ function finishRace() {
   }
 }
 
+// ── Time trial: five laps alone against a ghost ───────────────────────
+// The ghost is your own best lap here, or the lap a friend sent in a link (?t=track&g=lap).
+const GHOST_HZ = 15, GHOST_MOST = 1600;
+const PAR = { canyon: 7.9, alpine: 10, harbor: 8.7, vineyard: 8.6, salt: 7.4, docks: 8.6 }; // a gold lap
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const parOf = (id) => PAR[id.replace('2', '')] + (id.endsWith('2') ? 0.15 : 0);
+const ghostKey = () => 'cyber_drifter_ghost_' + selectedCircuitId;
+const turnTo = (d) => Math.atan2(Math.sin(d), Math.cos(d));
+/** Small numbers as letters: five bits a letter, the sixth says that more follow. */
+function putNumbers(list) {
+  let out = '';
+  for (const v of list) {
+    let n = v < 0 ? -v * 2 - 1 : v * 2;
+    do { const low = n & 31; n >>= 5; out += LETTERS[low | (n ? 32 : 0)]; } while (n);
+  }
+  return out;
+}
+function getNumbers(text) {
+  const list = [];
+  let n = 0, shift = 0;
+  for (const c of text) {
+    const v = LETTERS.indexOf(c);
+    if (v < 0 || shift > 20) return [];
+    n |= (v & 31) << shift; shift += 5;
+    if (v & 32) continue;
+    list.push(n & 1 ? -(n + 1) / 2 : n / 2);
+    n = 0; shift = 0;
+  }
+  return list;
+}
+/** A lap as a short text: where the car went, told as how much each step differs from the one before. */
+function packLap(lap) {
+  for (let every = 1; every < 5; every++) {
+    const list = [];
+    let px = 0, py = 0, pa = 0, dx = 0, dy = 0;
+    for (let i = 0; i < lap.frames.length; i += every) {
+      const f = lap.frames[i], x = Math.round(f.x), y = Math.round(f.y);
+      const da = Math.round(turnTo(f.a - pa * Math.PI / 64) / Math.PI * 64);
+      list.push(x - px - dx, y - py - dy, da);
+      dx = x - px; dy = y - py; px = x; py = y; pa += da;
+    }
+    const text = [1, Math.round(lap.time * 1000).toString(36), Math.max(0, CARS.indexOf(myCar())), every, putNumbers(list)].join('.');
+    if (text.length <= GHOST_MOST) return text;
+  }
+  return '';
+}
+function unpackLap(text) {
+  const [v, time, look, every, data] = String(text || '').slice(0, GHOST_MOST + 40).split('.');
+  const t = parseInt(time, 36) / 1000, step = Number(every);
+  if (v !== '1' || !(t > 3 && t < 120) || !(step >= 1 && step < 5) || !data) return null;
+  const list = getNumbers(data), frames = [];
+  let x = 0, y = 0, a = 0, dx = 0, dy = 0;
+  for (let i = 0; i + 2 < list.length; i += 3) {
+    dx += list[i]; dy += list[i + 1]; x += dx; y += dy; a += list[i + 2];
+    if (Math.abs(x) > 4000 || Math.abs(y) > 4000) return null;
+    frames.push({ x, y, a: a * Math.PI / 64 });
+  }
+  if (frames.length < 10) return null;
+  return { time: t, frames, hz: GHOST_HZ / step, look: CARS[Number(look)] || CARS[0] };
+}
+/** When the ghost passed each gate of the track, for the gap in the corner of the screen. */
+function gatesOf(ghost) {
+  const at = [], n = TRACK_WAYPOINTS.length;
+  let i = 1;
+  for (let f = 0; f < ghost.frames.length && at.length < n; f++) {
+    const p = ghost.frames[f];
+    while (at.length < n && Math.hypot(p.x - TRACK_WAYPOINTS[i % n].x, p.y - TRACK_WAYPOINTS[i % n].y) < TRACK_WIDTH * 1.15) { at[i % n] = f / ghost.hz; i++; if (i > n) break; }
+    if (i > n) break;
+  }
+  return at;
+}
+function newTrial() {
+  const own = unpackLap(store.get(ghostKey(), ''));
+  const theirs = friendLap && friendLap.track === selectedCircuitId ? friendLap : null;
+  const ghost = theirs || own;
+  return { rec: [], own, theirs, ghost, gates: ghost ? gatesOf(ghost) : [], best: null, before: own ? own.time : 0 };
+}
+function trialHud() {
+  setHudText('pos', trial.ghost ? '±0.00' : '--');
+  setHudText('best', trial.ghost ? trial.ghost.time.toFixed(2) : '--.--');
+  if (hudEls.pos && hudEls.pos.classList) hudEls.pos.classList.remove('ahead', 'behind');
+}
+function recordLap() {
+  if (trial.rec.length <= lapElapsed * GHOST_HZ) trial.rec.push({ x: car.x, y: car.y, a: car.angle });
+}
+/** At every gate: how far in front of the ghost, or behind it. */
+function trialGate() {
+  const at = trial.gates[(currentWaypointIdx - 1 + TRACK_WAYPOINTS.length) % TRACK_WAYPOINTS.length];
+  if (!crossedStart || !(at > 0) || currentWaypointIdx % 3) return;
+  const gap = lapElapsed - at;
+  setHudText('pos', (gap < 0 ? '-' : '+') + Math.abs(gap).toFixed(2));
+  if (hudEls.pos && hudEls.pos.classList) { hudEls.pos.classList.toggle('ahead', gap < 0); hudEls.pos.classList.toggle('behind', gap >= 0); }
+}
+function trialLap(time) {
+  const lap = { time, frames: trial.rec, hz: GHOST_HZ, look: myCar() }, was = trial.ghost;
+  const better = !trial.own || time < trial.own.time, beaten = Boolean(was) && time < was.time;
+  if (!trial.best || time < trial.best.time) trial.best = lap;
+  if (better) {
+    trial.own = lap;
+    store.set(ghostKey(), packLap(lap));
+    if (!trial.theirs) { trial.ghost = lap; trial.gates = gatesOf(lap); setHudText('best', time.toFixed(2), 'pop-up'); }
+  }
+  if (bestLapTime === 0 || time < bestLapTime) { bestLapTime = time; store.set(bestKey('lap'), time.toFixed(2)); }
+  trial.rec = [];
+  lapElapsed = 0;
+  currentLap++;
+  sfxLap(currentLap === TOTAL_LAPS);
+  if (beaten) { sfxNewBest(); emitConfetti(car.x, car.y, reduceMotion ? 10 : 34); }
+  if (currentLap > TOTAL_LAPS) { finishTrial(); return; }
+  setHudText('lap', currentLap + ' / ' + TOTAL_LAPS, 'pop');
+  lastPosCallout = raceClock;
+  showCallout(time.toFixed(2) + 's', beaten ? 'You beat the ghost' : better ? 'Your best lap here' : 'Lap ' + currentLap, beaten || better ? 'tone-gold' : '', '');
+}
+function finishTrial() {
+  gameState = 'FINISHED';
+  gameOverAt = performance.now();
+  endShown = false;
+  playDriftSqueal(false, 0);
+  setEngineVolume(0.0001, 0.6);
+  letGoOfAll();
+  updateTouchHints();
+  const t = trial, best = t.best.time, par = parOf(selectedCircuitId), place = (CIRCUITS[selectedCircuitId] || CIRCUITS.canyon).name;
+  const won = t.theirs ? best < t.theirs.time : !t.before || best < t.before;
+  const title = t.theirs ? (won ? 'You beat the ghost' : 'The ghost was faster') : won ? 'Your best lap here' : 'Time trial';
+  const medal = best <= par ? 'Gold lap: under ' + par.toFixed(2) + 's' : best <= par * 1.08 ? 'Silver lap. Gold is under ' + par.toFixed(2) + 's' : best <= par * 1.2 ? 'Bronze lap. Silver is under ' + (par * 1.08).toFixed(2) + 's' : 'Bronze is under ' + (par * 1.2).toFixed(2) + 's';
+  demoCar = {
+    name: 'You', cls: 'car-red', body: myCar().body, stripe: myCar().stripe, lane: 0, baseSpeed: 260,
+    x: car.x, y: car.y, prevX: car.x, prevY: car.y, angle: car.angle, prevAngle: car.angle,
+    speed: Math.min(car.speed, 380), wpIdx: currentWaypointIdx % TRACK_WAYPOINTS.length, lap: TOTAL_LAPS, boostTimer: 0, diff: 0,
+    skOn: false, skLx: 0, skLy: 0, skRx: 0, skRy: 0
+  };
+  showCallout(best.toFixed(2) + 's', 'Best lap', won ? 'tone-gold' : '', 'big');
+  sfxFinish(won ? 1 : 3);
+  endCard = (note = '') => {
+    if (gameState !== 'FINISHED') return;
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setTxt('finishTitle', title); setTxt('finishBadge', place);
+    showScreen('gameOverScreen', true);
+    setBodyClass('on-play', false);
+    setBodyClass('on-over', true);
+    endShown = true;
+    const shared = window.NexoraScreens, end = document.getElementById('gameOverScreen');
+    if (end && end.classList) end.classList.toggle('nx-replaced', Boolean(shared));
+    if (!shared) { focusEl(restartBtn); return; }
+    shared.end({
+      outcome: won ? 'win' : 'over', kicker: place, title, line: medal,
+      stats: [['Best lap', best.toFixed(2) + 's'], [t.theirs ? "Friend's lap" : 'Before', t.theirs ? t.theirs.time.toFixed(2) + 's' : t.before ? t.before.toFixed(2) + 's' : '--'], ['Laps', lapTimes.map((v) => v.toFixed(1)).join('  ')]],
+      tip: note || 'Send your ghost: a friend races it on their own screen',
+      primary: { label: 'Drive again', run: () => restartBtn.click() },
+      secondary: [{ label: 'Send my ghost', run: sendGhost }, { label: 'Change track', run: () => document.getElementById('menuBtn')?.click() }]
+    });
+  };
+  pendingFinishTimers.push(setTimeout(() => endCard(), 1150));
+  window.NexoraSDK?.gameplayStop?.();
+  window.NexoraSDK?.gameOver?.({ score: 0, xp: won ? 40 : 20, gameId: 'cyber-drifter-2099' });
+}
+async function sendGhost() {
+  const lap = trial && trial.best, text = lap ? packLap(lap) : '';
+  if (!text) return;
+  const words = (window.NexoraLang?.t || String)('Can you beat my ghost?');
+  const res = typeof window.NexoraSDK?.shareGameUrl === 'function' ? await window.NexoraSDK.shareGameUrl({ t: selectedCircuitId, g: text }, 1500, words) : null;
+  if (gameState !== 'FINISHED') return;
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
+  endCard(res && res.ok ? 'Link copied. Send it to a friend.' : 'The link could not be copied');
+}
+/** Where the ghost is now: between two of its steps. */
+function ghostNow() {
+  const g = trial && trial.ghost;
+  if (!g || !crossedStart || gameState !== 'PLAYING') return null;
+  const at = lapElapsed * g.hz, i = Math.floor(at), k = at - i, a = g.frames[i], b = g.frames[i + 1];
+  if (!a || !b) return null;
+  // through four of its places, so that it swings round a bend and does not cut corners
+  const o = g.frames[i - 1] || a, c = g.frames[i + 2] || b, k2 = k * k, k3 = k2 * k;
+  const mix = (n) => 0.5 * (2 * a[n] + (b[n] - o[n]) * k + (2 * o[n] - 5 * a[n] + 4 * b[n] - c[n]) * k2 + (3 * a[n] - o[n] - 3 * b[n] + c[n]) * k3);
+  return { x: mix('x'), y: mix('y'), a: a.a + turnTo(b.a - a.a) * k };
+}
+function drawGhost() {
+  const g = ghostNow();
+  if (!g) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(0.62, 0.2 + Math.hypot(g.x - car.x, g.y - car.y) / 160); // lighter when it is right where you are
+  drawRallyCar(g.x, g.y, g.a, 0, '#cfefff', trial.ghost.look.body, false, 0);
+  ctx.restore();
+}
+function toggleTrial(on) {
+  trialMode = on;
+  const chip = document.getElementById('trialBtn');
+  if (chip && chip.classList) { chip.classList.toggle('on', on); chip.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  const line = document.getElementById('tagline');
+  if (line) line.textContent = friendLap && on ? `A friend drove a lap in ${friendLap.time.toFixed(2)}s. Can you beat their ghost?` : on ? 'Five laps alone against the ghost of your best lap.' : 'Five laps against three rivals. Slide through corners to charge your nitro.';
+}
+function openGhostLink() {
+  if (IS_PREVIEW || LIVE) return;
+  const q = new URLSearchParams(window.location.search), track = q.get('t') || '', lap = CIRCUITS[track] ? unpackLap(q.get('g')) : null;
+  if (!lap) return;
+  friendLap = Object.assign(lap, { track });
+  selectCircuit(track);
+  toggleTrial(true);
+  refreshCup(CIRCUITS[track].name);
+}
+
 function goToNextTrack(id) {
   if (gameState !== 'FINISHED' || !trackOpen(id)) return;
   sfxClick();
@@ -4527,6 +4751,8 @@ function drawCircuitMap(px, py) {
     ctx.lineWidth = ring ? 2 : 1.2; ctx.strokeStyle = ring || 'rgba(24, 8, 22, 0.85)'; ctx.stroke();
   };
   for (const r of rivals) dot(r.x, r.y, r.body, racing ? 3.2 : 4.2);
+  const g = trial && ghostNow();
+  if (g) dot(g.x, g.y, '#cfefff', 3.8);
   if (duel) dot(duel.other.car.x, duel.other.car.y, DUEL_CARS[1].body, 4.8, '#fff');
   dot(px, py, racing ? myCar().body : '#ff2d55', racing ? 4.8 : 5.4, '#fff');
 }
@@ -4612,6 +4838,7 @@ function drawView(alpha, dt) {
     const ra = NexoraEngine.lerpAngle(r.prevAngle ?? r.angle, r.angle, alpha);
     drawRallyCar(rx, ry, ra, Math.max(-0.4, Math.min(0.4, r.diff * 0.8)), r.body, r.stripe, Math.abs(r.diff) > 0.35, r.boostTimer > 0 ? 1 : 0);
   }
+  if (trial) drawGhost();
   if (showPlayer) {
     const steerVisual = (input.right ? 0.38 : (input.left ? -0.38 : 0)) - car.driftAngle * 0.45;
     drawRallyCar(px, py, pa, steerVisual, myCar().body, myCar().stripe, input.brake || car.isDrifting, playerBoost);
@@ -4656,6 +4883,7 @@ if (IS_PREVIEW) {
 } else {
   resetAttract();
   ensureEngine();
+  openGhostLink();
   render(1, 1 / 60);
   if (LIVE) { document.body.classList.add('live'); showScreen('startScreen', false); LIVE.meet((seed) => { liveSeed = seed; startLive(seed); }); }
 }
