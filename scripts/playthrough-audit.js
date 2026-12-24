@@ -360,7 +360,7 @@ async function run() {
         await early.waitForFunction(() => document.documentElement.dataset.router === 'ready', null, { timeout: 15_000 });
         const at = await early.evaluate(() => {
           const button = document.getElementById('byog-hero-paste-toggle');
-          button.scrollIntoView({ block: 'center' });
+          button.scrollIntoView({ block: 'center', behavior: 'instant' });
           button.click();
           return window.scrollY;
         });

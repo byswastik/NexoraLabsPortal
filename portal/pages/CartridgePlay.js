@@ -1502,6 +1502,7 @@ export class CartridgePlayView {
   /** The game speaks of playing with a friend on another device (`NexoraCartridge.live`). */
   async _fromLive(said) {
     const link = this._gameLink();
+    if (said.uses) this._liveKnown = true;
     if (said.uses && link && canPlayLive()) {
       const button = document.getElementById('cartridge-live-btn');
       if (button?.hidden) {
@@ -1524,6 +1525,8 @@ export class CartridgePlayView {
       post: (payload) => document.getElementById('nexora-cartridge-frame')?.contentWindow?.postMessage({ type: 'NEXORA_CARTRIDGE_LIVE', payload }, '*'),
       focus: () => document.getElementById('nexora-cartridge-frame')?.focus({ preventScroll: true })
     });
+    // The game said that it listens before anybody asked for a friend, and says it only once
+    if (this._liveKnown) this._live.heard = true;
     this._live.fromGame(said);
     if (invited) { this._invited = false; this._live.open(invited); }
   }
