@@ -574,6 +574,7 @@ ${GAME_DATABASE_SCRIPT}
     if (/google-analytics|googletag|doubleclick|googlesyndication|plausible|posthog|sentry|clarity\.ms|hotjar|vercel-(insights|scripts)/.test(url)) return;
     // The browser asks for these by itself, or nobody misses them
     if (/\\/favicon|\\.ico$|\\/vite\\.svg|manifest|\\.map$/.test(url)) return;
+    if (window.__nexoraSound && window.__nexoraSound(url)) return; // one of ours plays instead
     if (outside.indexOf(url) < 0 && outside.length < 8) outside.push(url.slice(0, 200));
     clearTimeout(outsideTimer);
     outsideTimer = setTimeout(function () { tell('NEXORA_CARTRIDGE_OUTSIDE', { urls: outside }); }, 700);

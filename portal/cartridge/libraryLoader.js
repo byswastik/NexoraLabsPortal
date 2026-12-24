@@ -6,6 +6,7 @@
 import { GAME_MODULES } from '../../shared/game-modules.js';
 import { UMD_EXPORTS } from '../../shared/umd-exports.js';
 import { GAME_FONTS } from '../../shared/game-fonts.js';
+import { apartFromData } from '../../shared/apart.js';
 import { FONT_SHEET, ICON_SHEET } from '../../shared/page-links.js';
 
 const inScript = (text) => text.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
@@ -216,7 +217,12 @@ async function inlineSheets(html, origin) {
 }
 
 /** Puts the fonts and icons a page asked for into it, see shared/page-links.js for how it asks. */
-export async function inlineFonts(html, origin) {
+export async function inlineFonts(page, origin) {
+  const { thin, whole } = apartFromData(page);
+  return whole(await lookOf(thin, origin));
+}
+
+async function lookOf(html, origin) {
   html = await inlineIconSets(await inlineSheets(await inlineLetters(await inlineChessmen(drawPlates(html), origin), origin), origin), origin);
   const sheet = `(?:${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})?(${FONT_SHEET.replace('.', '\\.')}\\?family=([^"')\\s>]*)|${ICON_SHEET.replace('.', '\\.')})`;
   const tags = new RegExp(`<link\\b[^>]*href="${sheet}"[^>]*>`, 'g');

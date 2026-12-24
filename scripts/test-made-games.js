@@ -18,8 +18,10 @@ import { bestIn, keepsBest } from '../portal/creator/savedBest.js';
 import { nameFromFile, toolOf } from '../portal/creator/takeGame.js';
 import { LINE_MARK, brokenLine, STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
 import { fingerFor, fitFor, growFor, keysInGame, paceFor, readsTouch, shareOf } from '../portal/cartridge/gameControls.js';
+import { ownSounds } from '../portal/cartridge/ownSounds.js';
 import { makerKits } from '../portal/cartridge/makerKits.js';
 import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
+import { normalizeCdnLibraries } from '../shared/cdn-libraries.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
 import { STARTERS, starterFor } from '../portal/creator/starters.js';
@@ -1139,6 +1141,37 @@ await check('projects from Emergent, Manus and Trickle become a game', async () 
 await check('Tailwind 2 as one finished sheet becomes the classes the game uses', async () => {
   const made = await prepareGame({ text: '<!DOCTYPE html><html><head><title>Wind</title><link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet"></head><body class="bg-gray-900"><button class="px-4 bg-blue-500">Go</button><script>let a = 1;</script></body></html>' });
   assert.ok(/\.bg-blue-500/.test(made.html) && !/cdn\.tailwind|tailwind\.min/.test(made.html));
+});
+
+await check('sounds linked on other sites are played by ones of ours, by what their names and the code say', async () => {
+  assert.equal(ownSounds('<audio src="coin.mp3"></audio> https://example.com'), '');
+  const script = ownSounds("const jumpSound = new Audio('https://a.example/sfx/2013-preview.mp3'); play('https://a.example/laserShoot.wav')").replace(/<\/?script>/g, '');
+  class Media { set src(v) { this.at = v; } get src() { return this.at; } }
+  const window = { HTMLMediaElement: Media, Audio: class extends Media { constructor(u) { super(); if (u) this.at = u; } }, fetch: async (u) => u };
+  class Xhr { open(...a) { this.asked = a; } }
+  new Function('window', 'document', 'XMLHttpRequest', 'Element', 'parent', script)(window, { addEventListener() {} }, Xhr, { prototype: { setAttribute() {} } }, { postMessage() {} });
+  const wav = (u) => Buffer.from(window.__nexoraSound(u).split(',')[1], 'base64');
+  const long = (u) => (wav(u).length - 44) / 2 / 22050;
+  assert.equal(wav('https://a.example/coin.mp3').toString('latin1', 0, 4), 'RIFF');
+  assert.deepEqual(['coin', 'explosion', 'buttonClick', 'music/a', 'window', 'levelUp'].map((n) => Math.round(long(`https://a.example/${n}.mp3`) * 100)), [38, 90, 6, 960, 12, 90]);
+  assert.equal(window.__nexoraSound('https://a.example/sfx/2013-preview.mp3'), window.__nexoraSound('https://a.example/jump.wav'), 'the code says it is a jump');
+  assert.equal(window.__nexoraSound('sounds/coin.mp3'), null);
+  assert.match(new window.Audio('https://a.example/coin.mp3').src, /^data:audio\/wav/);
+  const x = new Xhr();
+  x.open('GET', 'https://a.example/coin.mp3', true);
+  assert.match(x.asked[1], /^data:audio/);
+});
+
+await check('a game with megabytes of pictures opens at once: nobody searches the pictures for links', async () => {
+  let seed = 7;
+  const run = Array.from({ length: 1_500_000 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'[(seed = (seed * 16807) % 2147483647) & 63]).join('');
+  const page = `<!DOCTYPE html><html><head><title>Heavy</title></head><body><img src="data:image/png;base64,${run}"><script>let a = 1;</script></body></html>`;
+  const start = performance.now();
+  const linked = normalizeCdnLibraries(page, { drop: true }).html;
+  assert.equal(await inlineFonts(linked, 'https://x.example'), page);
+  assert.equal(ownSounds(page), '');
+  const took = performance.now() - start;
+  assert.ok(took < 600, `took ${Math.round(took)} ms`);
 });
 
 await check('icons by path and by name, looks by package, pictures from Figma', async () => {

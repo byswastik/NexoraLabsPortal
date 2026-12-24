@@ -18,6 +18,7 @@ import { cutLine } from '../../shared/plain-line.js';
 import { packDeflate, unpackDeflate } from '../utils/deflate.js';
 import { STAND_INS_SCRIPT } from './browserStandIns.js';
 import { makerKits } from './makerKits.js';
+import { ownSounds } from './ownSounds.js';
 import { inlineClassicLibraries, inlineFonts, inlineModules, moduleAddresses } from './libraryLoader.js';
 
 export const MAX_CARTRIDGE_BYTES = 512 * 1024;
@@ -796,6 +797,7 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
     `<script type="importmap">\n${importMapJson}\n</script>`,
     STAND_INS_SCRIPT,
     makerKits(validation.sanitizedHtml),
+    ownSounds(validation.sanitizedHtml),
     buildPostMessageBridgeScript(safeTitleJson)
   ].join('\n');
 

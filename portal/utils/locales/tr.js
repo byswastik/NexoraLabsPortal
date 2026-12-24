@@ -828,6 +828,7 @@ export default {
   "cplay": {
     "result_copied": "Kopyalandı. İstediğin yere yapıştır.",
     "outside_title": "Oyun başka bir siteden dosya yüklüyor",
+    "outside_sounds": "{host} adresindeki sesler burada yüklenemiyor, onların yerine bizimkiler çalıyor. Kendi seslerini duymak için dosyaları oyunun klasörüne koyup klasörün tamamını ekle.",
     "outside_body": "{host} adresindeki resimler veya sesler dışarıda kalır: Buradaki bir oyun yalnızca yanında getirdiğini kullanabilir. Dosyaları oyunun klasörüne koyup klasörün tamamını ekle ya da yapay zekândan bunları kodla çizmesini iste.",
     "outside_prompt": "Oyunum başka sitelerden dosya yüklüyor ve çalıştığı yerde bu engelli:\n\n{error}\n\nOyunu internetten hiçbir şeye ihtiyaç duymayacak şekilde değiştir: resimleri canvas veya SVG ile çiz, sesleri Web Audio API ile üret ve bana düzeltilmiş dosyanın tamamını ver.",
     "lacking_title": "Oyunun dosyaları eksik",
