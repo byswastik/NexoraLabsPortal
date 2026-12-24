@@ -11,6 +11,7 @@ import { copyText } from '../utils/clipboard.js';
 import { downloadText } from '../utils/download.js';
 import { saveCartridge } from '../cartridge/cartridgeVault.js';
 import { GAME_FILE_TYPES } from './fileTypes.js';
+import { LIVE_PROMPT, wantsLive } from './livePrompt.js';
 import { offerTools } from './toolLinks.js';
 import { i18n } from '../utils/i18n.js';
 import { part } from '../utils/part.js';
@@ -26,7 +27,7 @@ export function remixRequest({ title, author, wish, html = '', file = '', own = 
 
 ${wish}
 
-Keep everything else as it is. The result must still be ONE self-contained file that runs without a network: no fetch, no pictures, fonts or sounds from other sites, no camera or microphone, and no libraries besides the ones it uses now. Keep its calls to window.NexoraCartridge?.reportScore(score), if it has any. Links work as on any page: what the game puts behind its own address with ? or # comes back in location.search and location.hash, so a turn-based match can travel from one player to the other in a link.${own ? '' : ' Give it a new name in <title>.'} Answer with the complete changed file, not only the parts you changed.
+Keep everything else as it is. The result must still be ONE self-contained file that runs without a network: no fetch, no pictures, fonts or sounds from other sites, no camera or microphone, and no libraries besides the ones it uses now. Keep what it does with window.NexoraCartridge (scores, live play), if anything. Links work as on any page: what the game puts behind its own address with ? or # comes back in location.search and location.hash, so a turn-based match can travel from one player to the other in a link.${own ? '' : ' Give it a new name in <title>.'} Answer with the complete changed file, not only the parts you changed.${wantsLive(wish) ? `\n\nHow live play works here:\n${LIVE_PROMPT}` : ''}
 
 ${file ? `The game is in the file I attached: ${file}` : `The game:\n\n\`\`\`html\n${html}\n\`\`\``}
 `;
@@ -65,7 +66,7 @@ export class RemixSheet {
             <textarea id="remix-wish" rows="3" maxlength="2000" dir="auto" placeholder="${escapeAttribute(rt('wish_ph'))}">${escapeHtml(wish)}</textarea>
           </label>
           ${wish ? '' : `<div class="creator-tool-chips remix-ideas" role="group" aria-label="${escapeAttribute(rt('ideas'))}">
-            ${['idea_space', 'idea_hard', 'idea_boss', 'idea_two', 'idea_link', 'idea_tilt'].map((k) => `<button type="button" class="creator-filter-chip" data-idea="${escapeAttribute(rt(k))}">${escapeHtml(rt(k))}</button>`).join('')}
+            ${['idea_space', 'idea_hard', 'idea_boss', 'idea_live', 'idea_two', 'idea_link', 'idea_tilt'].map((k) => `<button type="button" class="creator-filter-chip" data-idea="${escapeAttribute(rt(k))}">${escapeHtml(rt(k))}</button>`).join('')}
           </div>`}
           <button type="button" class="btn-cyber" id="remix-copy">${escapeHtml(rt(long ? 'copy_file' : 'copy'))}</button>
           <p class="creator-sheet-status" id="remix-copied" role="status" aria-live="polite" data-kind="hint">${long ? escapeHtml(rt('copy_file_sub')) : ''}</p>

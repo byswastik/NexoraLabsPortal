@@ -599,7 +599,53 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     } catch (_) {}
   }
 
+  // Two people, two devices: the page finds the friend and carries the words, the game only says and hears them
+  var liveAsked = false, liveNow = null, liveOn = { start: [], message: [], end: [] }, liveEarly = [];
+  function toPage(payload) { try { window.parent.postMessage({ type: 'NEXORA_CARTRIDGE_LIVE', payload: payload }, '*'); } catch (_) {} }
+  function tellLive(what, value) {
+    liveOn[what].slice().forEach(function (fn) { try { fn(value); } catch (e) { setTimeout(function () { throw e; }); } });
+  }
+  function sayLive(data, fast) {
+    if (!liveNow || data === undefined) return false;
+    var text;
+    try { text = JSON.stringify(data); } catch (_) { return false; }
+    if (text.length > 3500) { console.warn('live.send: at most 3500 characters in one message, this one has ' + text.length); return false; }
+    toPage({ say: text, fast: fast, round: liveNow.round });
+    return true;
+  }
+  function hearLive(p) {
+    if (p.start) {
+      liveNow = p.start;
+      liveEarly = [];
+      tellLive('start', liveNow.told = Object.freeze({ player: p.start.player, seed: p.start.seed, names: Object.freeze([String(p.start.names[0]), String(p.start.names[1])]) }));
+    } else if (p.end) {
+      if (liveNow) { liveNow = null; tellLive('end', undefined); }
+    } else if (typeof p.say === 'string' && liveNow && p.round === liveNow.round) {
+      var data;
+      try { data = JSON.parse(p.say); } catch (_) { return; }
+      if (liveOn.message.length) tellLive('message', data); else if (liveEarly.length < 200) liveEarly.push(data);
+    }
+  }
+  var live = Object.freeze({
+    on: function (what, fn) {
+      if (!liveOn[what] || typeof fn !== 'function') return;
+      liveOn[what].push(fn);
+      if (what === 'start' && liveNow && liveNow.told) setTimeout(function () { if (liveNow) fn(liveNow.told); });
+      if (what === 'message') liveEarly.splice(0).forEach(function (data) { setTimeout(function () { fn(data); }); });
+    },
+    invite: function () { toPage({ invite: true }); },
+    send: function (data) { return sayLive(data, false); },
+    sendFast: function (data) { return sayLive(data, true); },
+    rematch: function () { if (liveNow) toPage({ rematch: true, round: liveNow.round }); },
+    leave: function () { if (liveNow) toPage({ leave: true }); },
+    get connected() { return Boolean(liveNow); }
+  });
+
   window.NexoraCartridge = Object.freeze({
+    get live() {
+      if (!liveAsked) { liveAsked = true; toPage({ uses: true }); }
+      return live;
+    },
     isMuted: function () { return isMuted; },
     getInput: function () { return inputState; },
     onMute: function (fn) {
@@ -632,6 +678,8 @@ function buildPostMessageBridgeScript(safeTitleJson) {
 
     if (type === 'NEXORA_SDK_MUTE_TOGGLE') {
       applyMuteState(Boolean(payload.isMuted));
+    } else if (type === 'NEXORA_CARTRIDGE_LIVE') {
+      hearLive(payload);
     } else if (type === 'NEXORA_CARTRIDGE_KEY') {
       var et = payload.pressed ? 'keydown' : 'keyup';
       dispatchSyntheticKey(et, payload.key, payload.code, payload.repeat);

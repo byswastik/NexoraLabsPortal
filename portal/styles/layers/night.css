@@ -789,7 +789,9 @@
   }
 
   .is-live #ctrl-reload-btn,
-  .is-live #ctrl-live-btn {
+  .is-live #ctrl-live-btn,
+  .is-live #cartridge-restart-btn,
+  .is-live #cartridge-live-btn {
     display: none;
   }
 

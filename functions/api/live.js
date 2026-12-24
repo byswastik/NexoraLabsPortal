@@ -32,7 +32,7 @@ export const MAX_JOINS_PER_HOUR = 60;
 const MAX_SDP = 6000;
 const CODE_RE = /^[A-Za-z0-9_-]{10}$/;
 const KEY_RE = /^[A-Za-z0-9_-]{20}$/;
-const GAME_RE = /^[a-z0-9-]{3,40}$/;
+const GAME_RE = /^[A-Za-z0-9_-]{3,40}$/;
 const sdp = (text) => (typeof text === 'string' && text.length <= MAX_SDP && text.startsWith('v=0') && !/[^\r\n\x20-\x7e]/.test(text) ? text : '');
 
 export async function onRequestOptions(context) {

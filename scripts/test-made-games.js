@@ -1089,8 +1089,8 @@ await check('a file started as a thread comes along inside the game', async () =
   assert.ok(!/MessageEvent<number>|new URL\(/.test(vite.html) && vite.html.includes('n + 41'));
 });
 
-await check('the five starters are whole games that fit into a chat and pass the check', async () => {
-  assert.equal(STARTERS.length, 6);
+await check('the eight starters are whole games that fit into a chat and pass the check', async () => {
+  assert.equal(STARTERS.length, 8);
   for (const { id, title } of STARTERS) {
     const html = fs.readFileSync(path.join(root, `public/starters/${id}.txt`), 'utf8');
     const checked = validateCartridgeHtml(html);

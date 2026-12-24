@@ -2173,9 +2173,9 @@ async function run() {
       await p2.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await comeTo(p2.locator('.starters'));
       await p2.waitForTimeout(700);
-      expect((await p2.locator('.starter-card').count()) === 6, 'the home page does not show six starters');
+      expect((await p2.locator('.starter-card').count()) === 8, 'the home page does not show eight starters');
       await shot(p2, 'starters');
-      for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['marble-tray', 1], ['four-in-line', 0], ['cave-bat', 1]]) {
+      for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['marble-tray', 1], ['four-in-line', 0], ['puck-duel', 0], ['paper-plane', 0], ['cave-bat', 1]]) {
         await p2.goto(`${ORIGIN}/cartridge/starter-${id}`, { waitUntil: 'domcontentloaded' });
         await p2.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
         await p2.waitForTimeout(1500);
@@ -5069,6 +5069,83 @@ document.addEventListener('fullscreenchange', tell); tell();
         await inGame(ann.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
         await inGame(ben.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
         return 'blocks, wire and road';
+      } finally {
+        await ann.ctx.close().catch(() => {});
+        await ben.ctx.close().catch(() => {});
+      }
+    });
+
+    await step('Playing a friend live in a game somebody made: the link, a goal, a rematch, a restart, and one who leaves', async () => {
+      const open = async (phone) => {
+        const ctx = await browser.newContext(phone
+          ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: ENGINE !== 'firefox', hasTouch: true, serviceWorkers: 'block' }
+          : { viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+        const p = await ctx.newPage();
+        p.on('pageerror', (err) => log(`   made live ${phone ? 'guest' : 'host'}: ${err.message}`));
+        return { ctx, p };
+      };
+      const ann = await open(false), ben = await open(true);
+      const until = async ({ p }, wanted, arg) => {
+        const end = Date.now() + 30_000;
+        let last = '';
+        while (Date.now() < end) {
+          const frame = await (await p.$('#nexora-cartridge-frame'))?.contentFrame().catch(() => null);
+          if (frame && await frame.evaluate(wanted, arg).catch((err) => { last = err.message; return false; })) return frame;
+          await p.waitForTimeout(150);
+        }
+        throw new Error(`${String(wanted).slice(0, 90)} never came true ${last.slice(0, 120)}`);
+      };
+      try {
+        await ann.p.goto(`${ORIGIN}/cartridge/starter-puck-duel`, { waitUntil: 'networkidle' });
+        await until(ann, () => mode === 'menu' && document.getElementById('one').textContent);
+        const button = ann.p.locator('#cartridge-live-btn');
+        if (!await ann.p.evaluate(() => typeof RTCPeerConnection === 'function')) {
+          expect(!await button.isVisible(), 'a browser that cannot connect two devices offers it all the same');
+          return 'this browser engine cannot connect two devices, and the page does not offer it';
+        }
+        await button.waitFor({ state: 'visible', timeout: 8000 });
+        // The game's own button opens the same window as the page's
+        await ann.p.frameLocator('#nexora-cartridge-frame').locator('#two').click();
+        await ann.p.fill('#live-name', 'Ann');
+        await ann.p.click('#live-sheet button[type="submit"]');
+        const url = await ann.p.locator('.live-link input').inputValue({ timeout: 10_000 });
+        expect(url.startsWith(`${ORIGIN}/cartridge/starter-puck-duel?live=`), `the link leads to ${url}`);
+        await ben.p.goto(url, { waitUntil: 'networkidle' });
+        await ben.p.fill('#live-name', 'Ben', { timeout: 15_000 });
+        await shot(ben.p, 'made-live-invited');
+        await ben.p.click('#live-sheet button[type="submit"]');
+        const on = () => friend && mode === 'play';
+        const a = await until(ann, on), b = await until(ben, on);
+        expect(await a.evaluate(() => names.join()) === 'Ann,Ben' && await b.evaluate(() => names.join()) === 'Ben,Ann', 'the names are not where they belong');
+        expect(!(await b.evaluate(() => location.search)).includes('live='), 'the invitation reached the game');
+        await b.evaluate(() => { me.aimX = 420; me.aimY = 560; });
+        await until(ann, () => Math.abs(other.x - 180) < 3 && Math.abs(other.y - 340) < 3);
+        await shot(ann.p, 'made-live');
+        await shot(ben.p, 'made-live-phone');
+        const shoot = () => { me.aimX = 60; waitFor = 0; puck = { x: 300, y: 860, vx: 0, vy: 900 }; };
+        await until(ann, () => mine || puck.y < 450);
+        await a.evaluate(() => { mine = true; });
+        await a.evaluate(shoot);
+        await until(ben, () => score.join() === '1,0');
+        await until(ann, () => score.join() === '0,1');
+        await b.evaluate(() => NexoraCartridge.live.rematch());
+        await until(ann, () => score.join() === '0,0' && mode === 'play');
+        await until(ben, () => score.join() === '0,0' && mode === 'play');
+        // A game that loads itself again begins again, for both
+        await a.evaluate(() => { score = [3, 3]; });
+        await b.evaluate(() => { score = [3, 3]; });
+        await ann.p.waitForTimeout(1600);
+        await b.evaluate(() => { setTimeout(() => location.reload(), 0); });
+        await until(ann, () => score.join() === '0,0' && friend);
+        await until(ben, () => score.join() === '0,0' && friend);
+        await ben.p.evaluate(() => document.querySelector('.live-strip .night-leave').click());
+        await ann.p.waitForSelector('.live-cover', { timeout: 15_000 });
+        await ann.p.waitForTimeout(300);
+        await shot(ann.p, 'made-live-left');
+        await ann.p.click('[data-live-alone]');
+        await until(ann, () => !friend && mode === 'menu');
+        await until(ben, () => !friend && mode === 'menu');
+        return url.split('?')[0].split('/').pop();
       } finally {
         await ann.ctx.close().catch(() => {});
         await ben.ctx.close().catch(() => {});

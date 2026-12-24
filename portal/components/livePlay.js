@@ -18,6 +18,7 @@ const tidy = (name) => String(name || '').replace(/[\u0000-\u001f<>]/g, '').trim
 
 /** What a game page holds on to while a friend is invited or playing. One per page. */
 export class LivePlay {
+  /** view: a game's page, or a stand-in for the page of a game somebody made (creator/liveMade.js). */
   constructor(view) {
     this.view = view;
     this.room = null;
@@ -101,7 +102,7 @@ export class LivePlay {
 
   get link() {
     const lang = i18n.getLocale();
-    return `${location.origin}${lang === 'en' ? '' : `/${lang}`}/game/${this.view.game.id}?live=${this.room.code}`;
+    return `${this.view.livePath || `${location.origin}${lang === 'en' ? '' : `/${lang}`}/game/${this.view.game.id}`}?live=${this.room.code}`;
   }
 
   _invite() {
@@ -170,7 +171,7 @@ export class LivePlay {
     this.line = line; this.seat = seat; this.names = names;
     this._ready = false; this._queue = [];
     line.onend = (why) => this._end(why);
-    line.listen((word) => { if (word.m) this._ready ? this._toGame({ m: word.m }) : this._queue.push(word.m); });
+    line.listen((word) => { if (!word.m) return; if (this.view.hearLive) this.view.hearLive(word.m); else this._ready ? this._toGame({ m: word.m }) : this._queue.push(word.m); });
     this._cover?.remove();
     this._strip();
     this.view.currentSessionSeed = this.room?.code || this.code || this.view.currentSessionSeed;
@@ -182,6 +183,7 @@ export class LivePlay {
   /** The game starts anew at its live address. A page that is still opening it gets the address a moment later. */
   async _restart() {
     const v = this.view;
+    if (v.beginLive) { v.beginLive(); return; }
     for (let i = 0; i < 50 && (v.isMounting || v.isReloading || v._isTearingDown); i++) await new Promise((r) => setTimeout(r, 100));
     this.starting = true;
     v.reloadGame();
@@ -202,6 +204,8 @@ export class LivePlay {
     this.line.say({ m: payload.m }, payload.fast === true);
   }
 
+  say(m, fast = false) { this.line?.say({ m }, fast); }
+
   _strip() {
     this._bar?.remove();
     const bar = this._bar = document.createElement('div');
@@ -217,7 +221,7 @@ export class LivePlay {
   _end(why) {
     if (!this.line) return;
     this.line = null;
-    this._toGame({ end: true });
+    if (this.view.endLive) this.view.endLive(); else this._toGame({ end: true });
     this._bar?.remove(); this._bar = null;
     document.body.classList.remove('is-live');
     if (this.view._isDisposed || why === 'left') return;
@@ -241,7 +245,7 @@ export class LivePlay {
     cover.addEventListener('click', (e) => {
       if (e.target.closest('[data-live-back]')) { this.open(this.code); this._go(); } else if (e.target.closest('[data-live-alone]')) this.leave();
     });
-    document.getElementById('player-viewport-frame')?.append(cover);
+    document.getElementById(this.view.livePath ? 'cartridge-viewport-frame' : 'player-viewport-frame')?.append(cover);
     cover.querySelector('button')?.focus({ preventScroll: true });
     announcer.announce(head, 'assertive');
   }
@@ -258,7 +262,8 @@ export class LivePlay {
     this._cover?.remove(); this._cover = null;
     if (invitedTo()) try { history.replaceState(history.state, '', location.pathname); } catch (_) { /* the link stays in the bar */ }
     this.code = '';
-    if (!this.view._isDisposed) this.view.reloadGame();
+    if (this.view.endLive) this.view.endLive();
+    else if (!this.view._isDisposed) this.view.reloadGame();
   }
 
   dispose() {

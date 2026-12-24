@@ -66,6 +66,7 @@ import { starterFor, loadStarter } from '../creator/starters.js';
 import { jamById } from '../../shared/jams.js';
 import { jt, themeTitle } from '../creator/jamText.js';
 import { ownPlay } from '../creator/makerNews.js';
+import { canPlayLive, invitedTo } from '../components/liveGames.js';
 import { askReport } from '../components/AskSheet.js';
 import { getCreatorId, getPlayerName, setPlayerName, hasLiked, markLiked, hasReported, markReported, keyIsKept, markKeyKept } from '../creator/creatorIdentity.js';
 import { followButton } from '../creator/following.js';
@@ -126,6 +127,7 @@ const ICONS = {
   sound: ICON('M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z'),
   restart: ICON('M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z'),
   flag: ICON('M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z'),
+  pair: ICON('M8 4.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 1 0 0-7zM16.500 4.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 1 0 0-7zM1.5 19c0-3.6 2.9-6 6.500-6 1.700 0 3.200.5 4.300 1.500C13.400 13.500 14.900 13 16.500 13c3.400 0 6 2.400 6 6v1h-21z'),
   plus: ICON('M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'),
   remix: ICON('M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z'),
   star: ICON('M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'),
@@ -411,6 +413,9 @@ export class CartridgePlayView {
                   ${escapeHtml(cp('save_here'))}
                 </button>
               ` : ''}
+              <button type="button" id="cartridge-live-btn" class="control-btn control-btn--live" title="${escapeAttribute(i18n.t('live.title'))}" hidden>
+                ${ICONS.pair}<span>${escapeHtml(i18n.t('live.button'))}</span>
+              </button>
               <button type="button" id="cartridge-share-btn" class="control-btn">
                 ${ICONS.share}<span>${escapeHtml(cp('share'))}</span>
               </button>
@@ -610,7 +615,9 @@ export class CartridgePlayView {
       this._note = null;
       // A new query each time makes Restart load a fresh host document.
       this._hostLoadCount += 1;
-      const { search, hash } = linkPart(this._at || window.location);
+      // An invitation is for the page. A game that never heard of live play may mean something else by it.
+      if (this._liveLink === undefined) this._liveLink = this._invited = Boolean(invitedTo()) && /NexoraCartridge/.test(wholeCode(this.cartridge?.html));
+      const { search, hash } = linkPart(this._at || (this._liveLink ? { search: window.location.search.replace(/([?&])live=[^&]*&?/, '$1'), hash: window.location.hash } : window.location));
       iframe.src = `${CARTRIDGE_HOST_URL}?${search}run=${this._hostLoadCount}${hash}`;
     };
     loadIntoFrame();
@@ -766,6 +773,10 @@ export class CartridgePlayView {
       }
       if (data.type === 'NEXORA_CARTRIDGE_NOTE') {
         this._note = { text: String(data.payload?.text || '').slice(0, 240), at: Date.now() };
+        return;
+      }
+      if (data.type === 'NEXORA_CARTRIDGE_LIVE') {
+        this._fromLive(data.payload || {});
         return;
       }
       if (data.type === 'NEXORA_CARTRIDGE_SCORE') {
@@ -1488,6 +1499,35 @@ export class CartridgePlayView {
     document.getElementById('nexora-cartridge-frame')?.focus({ preventScroll: true });
   }
 
+  /** The game speaks of playing with a friend on another device (`NexoraCartridge.live`). */
+  async _fromLive(said) {
+    const link = this._gameLink();
+    if (said.uses && link && canPlayLive()) {
+      const button = document.getElementById('cartridge-live-btn');
+      if (button?.hidden) {
+        button.hidden = false;
+        button.addEventListener('click', () => this._fromLive({ invite: true }));
+      }
+    }
+    if (said.invite) {
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // nobody pressed anything yet
+      if (!link) { showToast(cp('live_publish')); return; }
+    }
+    const invited = said.uses && this._invited ? invitedTo() : '';
+    if (!this._live && !said.invite && !invited) return;
+    const { MadeLive } = await part(() => import('../creator/liveMade.js'));
+    if (this._isGone || !document.getElementById('nexora-cartridge-frame')) return;
+    this._live = this._live || new MadeLive({
+      id: String(this.creatorGame?.id || this.cartridge.id),
+      title: this.creatorGame?.title || this.cartridge.title,
+      link,
+      post: (payload) => document.getElementById('nexora-cartridge-frame')?.contentWindow?.postMessage({ type: 'NEXORA_CARTRIDGE_LIVE', payload }, '*'),
+      focus: () => document.getElementById('nexora-cartridge-frame')?.focus({ preventScroll: true })
+    });
+    this._live.fromGame(said);
+    if (invited) { this._invited = false; this._live.open(invited); }
+  }
+
   /** Where others open this game, or '' for a draft nobody else can open. */
   _gameLink() {
     if (this.creatorGame) return `${window.location.origin}/g/${encodeURIComponent(this.creatorGame.id)}`;
@@ -1615,6 +1655,9 @@ export class CartridgePlayView {
   }
 
   unmount() {
+    this._isGone = true;
+    this._live?.dispose();
+    this._live = null;
     this._barRoom?.();
     this._tilt?.stop();
     donePlaying();

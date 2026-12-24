@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Plane</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #9fd4ea; touch-action: none; user-select: none; -webkit-user-select: none; font: 17px system-ui, sans-serif; color: #fff; }
+  canvas { display: block; }
+  #top { position: absolute; inset: 16px 18px auto; display: flex; justify-content: space-between; font-size: 34px; font-weight: 800; text-shadow: 0 2px 8px #0b3a5599; pointer-events: none; }
+  #time.low { color: #ffd24a; }
+  #menu { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 20px; text-align: center; background: #0b3a5580; }
+  #menu[hidden] { display: none; }
+  h1 { margin: 0; font-size: clamp(40px, 9vw, 64px); }
+  p { max-width: 340px; margin: 0 0 8px; line-height: 1.4; }
+  button { min-width: 200px; padding: 15px 26px; border: 0; border-radius: 999px; background: #ffd24a; color: #16384a; font: inherit; font-weight: 800; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="top"><span id="score"></span><span id="time"></span></div>
+<div id="menu"><h1 id="title"></h1><p id="say" aria-live="polite"></p><button id="go"></button></div>
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Paper Plane',
+  hint: 'Fly through the rings: each one gives you more time. Steer with a finger, the mouse or the arrow keys.',
+  speed: 30,             // how fast the world comes at you
+  fasterPerRing: 0.45,
+  seconds: 15,           // the time you begin with
+  perRing: 3,            // what a ring adds in the beginning; later ones add a little less
+  ringSize: 2.7,
+  rocks: 0.55            // how many rocks stand in the way: 0 is none, 1 is many
+};
+const COLORS = { sky: 0x9fd4ea, sea: 0x2c8fb5, rock: 0xd98f6a, grass: 0x7fbf5a, ring: 0xffd24a, plane: 0xffffff, cloud: 0xffffff };
+const WIDE = 9, LOW = 1.5, HIGH = 11, FAR = 150; // the room to fly in, and how far one can see
+
+// ---------- The scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.shadowMap.enabled = true;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(COLORS.sky);
+scene.fog = new THREE.Fog(COLORS.sky, 50, FAR);
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, FAR + 40);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x4a8fa8, 1.7));
+const sun = new THREE.DirectionalLight(0xfff0d0, 2.6);
+sun.position.set(14, 30, 12);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 40, bottom: -40, far: 100 });
+scene.add(sun);
+function resize() {
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.fov = camera.aspect < 1 ? 78 : 60; // a phone held upright sees as much to the sides
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+const paint = (color) => new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.9 });
+const mesh = (shape, color, shadow = true) => {
+  const m = new THREE.Mesh(shape, typeof color === 'number' ? paint(color) : color);
+  m.castShadow = shadow;
+  m.receiveShadow = true;
+  return m;
+};
+const sea = mesh(new THREE.PlaneGeometry(400, 400, 60, 60).rotateX(-Math.PI / 2), COLORS.sea, false);
+scene.add(sea);
+
+// A folded sheet: two wings and the keel below them
+const plane = new THREE.Group();
+const fold = new THREE.BufferGeometry();
+fold.setAttribute('position', new THREE.Float32BufferAttribute([
+  0, 0, -1.5, -1.25, 0.22, 1, -0.14, 0, 1,   0, 0, -1.5, 0.14, 0, 1, 1.25, 0.22, 1,
+  0, 0, -1.5, -0.14, 0, 1, 0, -0.5, 1,       0, 0, -1.5, 0, -0.5, 1, 0.14, 0, 1
+], 3));
+fold.computeVertexNormals();
+const paper = paint(COLORS.plane);
+paper.side = THREE.DoubleSide;
+plane.add(mesh(fold, paper));
+scene.add(plane);
+
+// ---------- What comes along: rings, rocks, clouds ----------
+const ringShape = new THREE.TorusGeometry(SETTINGS.ringSize, 0.22, 8, 28);
+const cloudShape = new THREE.IcosahedronGeometry(1, 1), rockPaint = paint(COLORS.rock), grassPaint = paint(COLORS.grass);
+const between = (low, high) => low + Math.random() * (high - low);
+let things = [], way = 0, nextRing = 0, nextRock = 0, last = { x: 0, y: 5 };
+
+function put(kind, object, x, y, extra) {
+  object.position.set(x, y, -FAR);
+  scene.add(object);
+  things.push({ kind, object, ...extra });
+}
+function addRing() {
+  last = { x: THREE.MathUtils.clamp(last.x + between(-7, 7), -WIDE + 1, WIDE - 1), y: THREE.MathUtils.clamp(last.y + between(-4, 4), 3.6, HIGH - 1) };
+  const glow = new THREE.MeshStandardMaterial({ color: COLORS.ring, emissive: COLORS.ring, emissiveIntensity: 0.45 });
+  put('ring', mesh(ringShape, glow), last.x, last.y);
+}
+function addRock(x, tall, wide) {
+  const rock = new THREE.Group();
+  const stone = mesh(new THREE.CylinderGeometry(wide * 0.55, wide, tall, 7), rockPaint);
+  const top = mesh(new THREE.CylinderGeometry(wide * 0.5, wide * 0.62, 0.7, 7), grassPaint);
+  top.position.y = tall / 2 + 0.2;
+  rock.add(stone, top);
+  rock.rotation.y = between(0, 6);
+  put('rock', rock, x, tall / 2 - 0.4, { tall, wide });
+}
+function addCloud() {
+  const cloud = new THREE.Group();
+  for (let i = 0; i < 4; i += 1) {
+    const puff = mesh(cloudShape, COLORS.cloud, false);
+    puff.position.set(i * 2.2, between(-0.4, 0.4), between(-1, 1));
+    puff.scale.setScalar(between(1.4, 2.6));
+    cloud.add(puff);
+  }
+  put('cloud', cloud, between(-60, 60), between(17, 28));
+}
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, seconds, later = 0) {
+  if (!audio) return;
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + later;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + seconds);
+  v.gain.setValueAtTime(0.0001, t);
+  v.gain.linearRampToValueAtTime(0.14, t + 0.01);
+  v.gain.exponentialRampToValueAtTime(0.001, t + seconds);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + seconds);
+}
+
+// ---------- The flight ----------
+const $ = (id) => document.getElementById(id);
+const keys = new Set(), aim = { x: 0, y: 5 };
+let flying = false, score = 0, time = 0, best = 0, shake = 0;
+try { best = Number(localStorage.getItem('paperPlaneBest')) || 0; } catch (e) { /* no storage */ }
+
+function begin() {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  things.filter((t) => t.kind !== 'cloud').forEach((t) => scene.remove(t.object));
+  things = things.filter((t) => t.kind === 'cloud');
+  score = 0;
+  time = SETTINGS.seconds;
+  last = { x: 0, y: 5 };
+  Object.assign(aim, last);
+  plane.position.set(0, 5, 0);
+  nextRing = nextRock = way;
+  flying = true;
+  $('menu').hidden = true;
+}
+function end(title) {
+  flying = false;
+  best = Math.max(best, score);
+  try { localStorage.setItem('paperPlaneBest', best); } catch (e) { /* no storage */ }
+  beep(420, 90, 0.5);
+  show(title, `${score} ${score === 1 ? 'ring' : 'rings'}. Your best: ${best}`, 'Fly again');
+}
+function show(title, words, button) {
+  $('title').textContent = title;
+  $('say').textContent = words;
+  $('go').textContent = button;
+  $('menu').hidden = false;
+  $('go').focus({ preventScroll: true });
+}
+
+function fly(dt) {
+  const x = (keys.has('ArrowRight') || keys.has('KeyD')) - (keys.has('ArrowLeft') || keys.has('KeyA'));
+  const y = (keys.has('ArrowUp') || keys.has('KeyW')) - (keys.has('ArrowDown') || keys.has('KeyS'));
+  aim.x = THREE.MathUtils.clamp(aim.x + x * 17 * dt, -WIDE, WIDE);
+  aim.y = THREE.MathUtils.clamp(aim.y + y * 13 * dt, LOW, HIGH);
+  const p = plane.position, soft = 1 - Math.exp(-7 * dt), dx = (aim.x - p.x) * soft, dy = (aim.y - p.y) * soft;
+  p.x += dx;
+  p.y += dy;
+  plane.rotation.z += (-dx / dt * 0.07 - plane.rotation.z) * soft;
+  plane.rotation.x += (dy / dt * 0.05 - plane.rotation.x) * soft;
+  time -= dt;
+  if (time <= 0) end('Out of time');
+}
+
+function world(dt) {
+  const speed = flying ? Math.min(75, SETTINGS.speed + score * SETTINGS.fasterPerRing) : 14;
+  way += speed * dt;
+  if (flying && way > nextRing) { addRing(); nextRing = way + 24; }
+  if (way > nextRock) {
+    nextRock = way + between(4, 10);
+    const side = Math.random() < 0.5 ? -1 : 1;
+    addRock(side * between(16, 45), between(5, 24), between(4, 9));                      // beside the way
+    if (flying && Math.random() < SETTINGS.rocks * 0.6) {
+      const x0 = between(-WIDE, WIDE);
+      if (Math.abs(x0 - last.x) > 5.5) addRock(x0, between(4, 13), between(1.4, 2.3));   // in the way, never in front of a ring
+    }
+    if (Math.random() < 0.3) addCloud();
+  }
+  const p = plane.position;
+  for (const t of things) {
+    const o = t.object, before = o.position.z;
+    o.position.z += speed * dt * (t.kind === 'cloud' ? 0.6 : 1);
+    if (t.kind === 'ring') {
+      o.rotation.z += dt;
+      if (t.got) { o.scale.multiplyScalar(1 + 5 * dt); o.material.opacity -= 3 * dt; }
+      else if (flying && before < 0 && o.position.z >= 0 && Math.hypot(o.position.x - p.x, o.position.y - p.y) < SETTINGS.ringSize + 0.3) {
+        t.got = o.material.transparent = true;
+        score += 1;
+        time = Math.min(SETTINGS.seconds + 5, time + Math.max(1.1, SETTINGS.perRing - score * 0.05));
+        window.NexoraCartridge?.reportScore(score);
+        beep(620 + (score % 8) * 60, 940 + (score % 8) * 60, 0.12);
+        beep(930 + (score % 8) * 60, 1240 + (score % 8) * 60, 0.16, 0.08);
+      }
+    } else if (t.kind === 'rock' && flying && Math.abs(o.position.z) < t.wide * 0.7 + 0.6) {
+      const thick = t.wide * (1 - 0.45 * p.y / t.tall) * 0.85 + 0.7;
+      if (p.y < t.tall - 0.2 && Math.abs(o.position.x - p.x) < thick) { shake = 1; end('Bump!'); }
+    }
+  }
+  things.filter((t) => t.object.position.z >= 20).forEach((t) => {
+    scene.remove(t.object);
+    t.object.traverse((part) => part.geometry?.dispose());
+  });
+  things = things.filter((t) => t.object.position.z < 20);
+}
+
+// ---------- Every picture ----------
+const waves = sea.geometry.attributes.position;
+let before = 0;
+renderer.setAnimationLoop((now) => {
+  const dt = Math.min(0.05, (now - before) / 1000 || 0.016);
+  before = now;
+  if (flying) fly(dt);
+  else { plane.position.y += (5 + Math.sin(now / 700) * 0.5 - plane.position.y) * 0.05; plane.rotation.z = Math.sin(now / 900) * 0.2; }
+  world(dt);
+  for (let i = 0; i < waves.count; i += 1) waves.setY(i, Math.sin(waves.getX(i) * 0.35 + now / 600) * 0.25 + Math.sin((waves.getZ(i) - way) * 0.3) * 0.3 - 0.3);
+  waves.needsUpdate = true;
+  shake *= Math.pow(0.02, dt);
+  const p = plane.position;
+  camera.position.set(p.x * 0.6 + between(-shake, shake) * 0.4, p.y * 0.7 + 3.4, 8.5);
+  camera.lookAt(p.x * 0.75, p.y * 0.8 + 0.6, -12);
+  $('score').textContent = score;
+  $('time').textContent = flying ? Math.ceil(time) : '';
+  $('time').className = time < 5 ? 'low' : '';
+  renderer.render(scene, camera);
+});
+
+// ---------- Hands ----------
+$('go').onclick = begin;
+addEventListener('pointermove', steer);
+addEventListener('pointerdown', steer);
+function steer(e) {
+  aim.x = THREE.MathUtils.clamp((e.clientX / innerWidth - 0.5) * 2.4, -1, 1) * WIDE;
+  aim.y = LOW + THREE.MathUtils.clamp(1.1 - e.clientY / innerHeight * 1.25, 0, 1) * (HIGH - LOW);
+}
+addEventListener('keydown', (e) => { if (/^Arrow/.test(e.code) && flying) e.preventDefault(); keys.add(e.code); });
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+show(SETTINGS.name, SETTINGS.hint, 'Take off');
+</script>
+</body>
+</html>

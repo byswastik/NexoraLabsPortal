@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puck Duel</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: radial-gradient(#35506b, #131f2e); touch-action: none; user-select: none; -webkit-user-select: none; font: 17px system-ui, sans-serif; }
+  canvas { position: absolute; inset: 0; margin: auto; }
+  #menu { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; color: #fff; background: #0e1a28a8; }
+  #menu[hidden] { display: none; }
+  h1 { margin: 0; font-size: 46px; }
+  p { max-width: 320px; margin: 0 0 8px; line-height: 1.4; }
+  button { min-width: 230px; padding: 15px 26px; border: 0; border-radius: 14px; background: #48607a; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button.main { background: #ffd24a; color: #1c2733; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="menu"><h1 id="title"></h1><p id="say" aria-live="polite"></p><button id="one" class="main"></button><button id="two"></button></div>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Puck Duel',
+  hint: 'Hit the puck into the other goal, with a finger, the mouse or the arrow keys.',
+  goals: 7, // who has this many wins
+  topSpeed: 1500, // the fastest the puck can fly
+  goalWidth: 230,
+  computer: 360, // how fast the computer moves, and how much faster after every win of yours
+  computerFaster: 55
+};
+const COLORS = ['#f0503c', '#2f86e8']; // the one who invites, and the friend (or the computer)
+
+// ---------- The table: 600 wide, 900 long, and my own goal is always at the bottom ----------
+const W = 600, H = 900, PUCK = 27, BAT = 44, RAIL = 22;
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+const menu = document.getElementById('menu'), one = document.getElementById('one'), two = document.getElementById('two');
+let scale = 1;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  scale = sharp * Math.min(innerWidth / (W + RAIL * 2), innerHeight / (H + RAIL * 2));
+  canvas.width = Math.round((W + RAIL * 2) * scale);
+  canvas.height = Math.round((H + RAIL * 2) * scale);
+  canvas.style.width = `${canvas.width / sharp}px`;
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, seconds, volume) {
+  if (!audio) return;
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + seconds);
+  v.gain.setValueAtTime(volume, t);
+  v.gain.exponentialRampToValueAtTime(0.001, t + seconds);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + seconds);
+}
+
+// ---------- The match ----------
+let mode = 'menu'; // or 'play'
+let friend = false; // is there a person on the other side?
+let seat = 0; // 0: I invited, 1: I am the friend. It only decides my color
+let names = ['You', 'Computer'];
+let puck, me, other, mine, score, waitFor, sparks = [], wins = 0, sentAt = 0;
+const newBat = (y) => ({ x: W / 2, y, vx: 0, vy: 0, aimX: W / 2, aimY: y });
+/** The one with the puck in their half moves it and tells the other. */
+function serve(toMe) {
+  puck = { x: W / 2, y: H / 2 + (toMe ? 90 : -90), vx: 0, vy: 0 };
+  mine = toMe || !friend;
+  waitFor = 0.8;
+}
+function begin(toMe) {
+  me = newBat(H - 170);
+  other = newBat(170);
+  score = [0, 0]; // mine, theirs
+  serve(toMe);
+  mode = 'play';
+  menu.hidden = true;
+}
+
+// ---------- A friend on another device ----------
+// NexoraPlay finds the friend and carries the messages. Elsewhere `live` is not there and the game is for one.
+const live = window.NexoraCartridge?.live;
+if (live) {
+  live.on('start', (match) => {
+    friend = true;
+    seat = match.player;
+    names = [match.names[seat], match.names[1 - seat]];
+    begin(match.seed % 2 === seat); // both know the same seed, so both know who begins
+  });
+  live.on('message', (m) => {
+    if (m.bat) { other.aimX = W - m.bat[0]; other.aimY = H - m.bat[1]; } // they sit across the table
+    if (m.puck && !mine) follow(m.puck);
+    if (m.yours) { follow(m.yours); mine = true; } // it came into my half
+    if (m.goal) goalFor(0); // it went into theirs
+  });
+  live.on('end', () => { friend = false; if (mode !== 'menu') show(SETTINGS.name, 'Your friend is gone.'); });
+}
+const follow = ([x, y, vx, vy]) => { puck = { x: W - x, y: H - y, vx: -vx, vy: -vy }; };
+const tell = () => [puck.x, puck.y, puck.vx, puck.vy].map(Math.round);
+
+function goalFor(who) {
+  score[who] += 1;
+  spray(W / 2, who ? H : 0, COLORS[who ? 1 - seat : seat], 40);
+  beep(300, who ? 100 : 900, 0.4, 0.16);
+  if (score[who] >= SETTINGS.goals) return over(who === 0);
+  serve(who === 1);
+}
+function over(won) {
+  if (!friend) {
+    wins = won ? wins + 1 : 0;
+    window.NexoraCartridge?.reportScore(wins);
+  }
+  show(won ? 'You win!' : `${names[1]} wins`, `${score[0]} : ${score[1]}${!friend && won ? `. ${wins} in a row! The computer gets faster.` : ''}`);
+}
+
+// ---------- Moving ----------
+const keys = new Set();
+const down = (...codes) => codes.some((c) => keys.has(c));
+const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
+
+/** A bat goes where it is wanted, but no faster than it may and never past the middle. */
+function moveBat(bat, dt, speed, low, high) {
+  const toX = clamp(bat.aimX, BAT, W - BAT) - bat.x, toY = clamp(bat.aimY, low, high) - bat.y;
+  const part = Math.min(1 / dt, speed / (Math.hypot(toX, toY) || 1));
+  bat.vx = toX * part;
+  bat.vy = toY * part;
+  bat.x += bat.vx * dt;
+  bat.y += bat.vy * dt;
+}
+function hit(bat) {
+  const dx = puck.x - bat.x, dy = puck.y - bat.y, far = Math.hypot(dx, dy) || 1, over = PUCK + BAT - far;
+  if (over <= 0) return;
+  const nx = dx / far, ny = dy / far;
+  puck.x += nx * over;
+  puck.y += ny * over;
+  const into = (puck.vx - bat.vx) * nx + (puck.vy - bat.vy) * ny;
+  if (into >= 0) return;
+  puck.vx -= 1.75 * into * nx;
+  puck.vy -= 1.75 * into * ny;
+  if (into < -90) {
+    spray(puck.x - nx * PUCK, puck.y - ny * PUCK, '#7fa6c4', 5);
+    beep(700, 260, 0.08, clamp(-into / 6000, 0.03, 0.16));
+  }
+}
+function movePuck(dt) {
+  const speed = Math.hypot(puck.vx, puck.vy), most = Math.min(1, SETTINGS.topSpeed / (speed || 1)) * Math.pow(0.78, dt);
+  puck.vx *= most;
+  puck.vy *= most;
+  puck.x += puck.vx * dt;
+  puck.y += puck.vy * dt;
+  hit(me);
+  hit(other);
+  const inGoal = Math.abs(puck.x - W / 2) < SETTINGS.goalWidth / 2 - PUCK * 0.6;
+  if (puck.x < PUCK || puck.x > W - PUCK) wall('x', W);
+  if (!inGoal && (puck.y < PUCK || puck.y > H - PUCK)) wall('y', H);
+}
+function wall(axis, size) {
+  const v = `v${axis}`;
+  if (Math.abs(puck[v]) > 60) beep(240, 170, 0.06, 0.06);
+  puck[v] = Math.abs(puck[v]) * (puck[axis] < PUCK ? 0.9 : -0.9);
+  puck[axis] = clamp(puck[axis], PUCK, size - PUCK);
+}
+function think() {
+  const near = puck.y < H / 2 + 40, behind = puck.y < other.y; // behind: get around it, not into the own goal
+  other.aimX = !near ? (W + puck.x) / 3 : behind ? puck.x + (puck.x > W / 2 ? -90 : 90) : puck.x;
+  other.aimY = !near ? 170 : puck.y - (behind ? 90 : 10);
+}
+
+function step(dt) {
+  const x = down('ArrowRight', 'KeyD') - down('ArrowLeft', 'KeyA');
+  const y = down('ArrowDown', 'KeyS') - down('ArrowUp', 'KeyW');
+  if (x || y) { me.aimX = me.x + x * 60; me.aimY = me.y + y * 60; }
+  if (!friend) think();
+  dt /= 4; // small steps, so that nothing flies through a bat
+  for (let i = 0; i < 4 && mode === 'play'; i += 1) {
+    moveBat(me, dt, x || y ? 760 : 2600, H / 2 + BAT, H - BAT);
+    moveBat(other, dt, friend ? 3200 : SETTINGS.computer + wins * SETTINGS.computerFaster, BAT, H / 2 - BAT);
+    if (waitFor > 0) { waitFor -= dt; continue; }
+    movePuck(dt);
+    if (puck.y > H + PUCK && mine) { if (friend) live.send({ goal: 1 }); goalFor(1); }
+    else if (puck.y < -PUCK && !friend) goalFor(0);
+    else if (!mine) puck.y = clamp(puck.y, -PUCK, H - PUCK);
+  }
+  if (!friend || mode !== 'play') return;
+  if (mine && puck.y < H / 2) { mine = false; live.send({ yours: tell() }); }
+  if (performance.now() - sentAt > 33) {
+    sentAt = performance.now();
+    live.sendFast({ bat: [me.x | 0, me.y | 0], puck: mine ? tell() : 0 });
+  }
+}
+
+// ---------- Drawing ----------
+function spray(x, y, color, many) {
+  for (let i = 0; i < many; i += 1) {
+    const a = Math.random() * 7, v = 60 + Math.random() * 340;
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, left: 0.5, color });
+  }
+}
+/** A disc, or with a width a ring */
+function round(x, y, r, color, wide) {
+  g.fillStyle = g.strokeStyle = color;
+  g.lineWidth = wide;
+  g.beginPath();
+  g.arc(x, y, r, 0, 7);
+  if (wide) g.stroke(); else g.fill();
+}
+function drawBat(bat, color) {
+  round(bat.x + 4, bat.y + 9, BAT, '#14305033');
+  round(bat.x, bat.y, BAT, color);
+  round(bat.x, bat.y + 4, 21, '#0005');
+  round(bat.x, bat.y - 2, 20, color);
+  round(bat.x - 6, bat.y - 9, 7, '#fff9');
+}
+function draw() {
+  g.setTransform(scale, 0, 0, scale, RAIL * scale, RAIL * scale);
+  const ice = g.createLinearGradient(0, 0, 0, H), goal = SETTINGS.goalWidth;
+  ['#d5e8f5', '#f5fbfe', '#d5e8f5'].forEach((c, i) => ice.addColorStop(i / 2, c));
+  g.fillStyle = ice;
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#9db9cf';
+  g.fillRect(0, H / 2 - 3, W, 6);
+  round(W / 2, H / 2, 92, '#9db9cf', 6);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  for (const who of [0, 1]) { // my half, then theirs
+    const color = COLORS[who ? 1 - seat : seat], y = who ? 0 : H, side = who ? 1 : -1;
+    round(W / 2, y, 142, `${color}66`, 6);
+    g.fillStyle = `${color}40`;
+    g.font = '800 150px system-ui, sans-serif';
+    g.fillText(score[who], W / 2, y + side * 252);
+    g.fillStyle = color;
+    g.font = '700 26px system-ui, sans-serif';
+    g.fillText(names[who], W / 2, y + side * 76);
+  }
+  round(puck.x, puck.y, PUCK, '#1b2736');
+  round(puck.x, puck.y, PUCK - 6, '#46586d', 3);
+  drawBat(other, COLORS[1 - seat]);
+  drawBat(me, COLORS[seat]);
+  for (const s of sparks) {
+    g.globalAlpha = Math.max(0, s.left * 2);
+    round(s.x, s.y, 5, s.color);
+  }
+  g.globalAlpha = 1;
+  g.strokeStyle = '#20364d';
+  g.lineWidth = RAIL;
+  g.strokeRect(-RAIL / 2, -RAIL / 2, W + RAIL, H + RAIL);
+  g.fillStyle = COLORS[1 - seat];
+  g.fillRect((W - goal) / 2, -RAIL, goal, RAIL);
+  g.fillStyle = COLORS[seat];
+  g.fillRect((W - goal) / 2, H, goal, RAIL);
+}
+
+// ---------- Start, end and the keys ----------
+function show(title, words) {
+  mode = 'menu';
+  menu.hidden = false;
+  document.getElementById('title').textContent = title;
+  document.getElementById('say').textContent = words;
+  one.textContent = friend ? 'Play again' : 'Play the computer';
+  two.textContent = friend ? 'Leave' : 'Play a friend online';
+  two.hidden = !live;
+  one.focus({ preventScroll: true });
+}
+one.onclick = () => {
+  if (friend) return live.rematch();
+  names = ['You', 'Computer'];
+  seat = 0;
+  begin(true);
+};
+two.onclick = () => (friend ? live.leave() : live.invite());
+addEventListener('pointerdown', (e) => {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  aim(e);
+});
+addEventListener('pointermove', aim);
+function aim(e) {
+  const box = canvas.getBoundingClientRect(), size = (W + RAIL * 2) / box.width;
+  me.aimX = (e.clientX - box.left) * size - RAIL;
+  me.aimY = (e.clientY - box.top) * size - RAIL - (e.pointerType === 'touch' ? 50 : 0); // the finger does not cover the bat
+}
+addEventListener('keydown', (e) => { if (/^Arrow/.test(e.code) && mode === 'play') e.preventDefault(); keys.add(e.code); });
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000 || 0.016);
+  last = now;
+  if (mode === 'play') step(dt);
+  for (const s of sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.left -= dt; }
+  sparks = sparks.filter((s) => s.left > 0);
+  draw();
+  requestAnimationFrame(frame);
+}
+begin(true);
+show(SETTINGS.name, SETTINGS.hint);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

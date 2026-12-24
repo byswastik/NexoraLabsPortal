@@ -8,7 +8,7 @@
 import { request } from '../creator/gamesApi.js';
 
 const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }]; // tells a device how it is seen from outside; free, and carries nothing of the game
-const MOST = 4096; // characters in one message
+const MOST = 9000; // characters in one message
 const ask = (body) => request('/api/live', { method: 'POST', body });
 const wait = (ms, over) => new Promise((done) => {
   const wake = () => { if (!document.hidden) go(); };
