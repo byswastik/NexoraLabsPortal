@@ -1634,6 +1634,26 @@ function generateEndlessOpticsLevel(round) {
   return fallback ? fallback.level : { ...LEVELS[(round * 7) % LEVELS.length], name: `Puzzle ${round}` };
 }
 
+// ── A bench left half built, by a call or a closed tab, is still half built afterwards ──
+const benchName = () => (isEndlessMode ? `e${endlessSave.seed}-${endlessRound}` : `l${currentLevelIdx}`);
+function keepBench() {
+  if (IS_PREVIEW || challengeRun || (gameState !== 'playing' && gameState !== 'solving')) return;
+  store.set('laser_path_bench', gameState !== 'playing' || !components.length ? null : {
+    of: benchName(), hints: hintsUsed, pieces: components.map((c) => [c.type, c.filterColor, Math.round(c.x * 10) / 10, Math.round(c.y * 10) / 10, c.angle, c.portalId])
+  });
+}
+function layBench() {
+  const r = IS_PREVIEW || challengeRun ? null : store.get('laser_path_bench', null);
+  if (!r || r.of !== benchName() || !Array.isArray(r.pieces)) return;
+  for (const [type, filterColor, x, y, angle, portalId] of r.pieces) {
+    const invKey = filterColor ? `filter-${filterColor}` : type;
+    if (!(inventory[invKey] > 0) || !(x >= 0 && x <= VW && y >= 0 && y <= VH) || !Number.isFinite(angle)) continue;
+    inventory[invKey]--;
+    components.push({ type, filterColor: filterColor || null, x, y, angle, dispAngle: angle, pop: 0, lift: 0, size: 56, portalId: Number(portalId) || 1 });
+  }
+  if (components.length) hintsUsed = Number(r.hints) || 0;
+}
+
 let endlessLevel = null;   // the puzzle on the bench, kept so a restart gives the same one
 function loadLevel(idx, endless = isEndlessMode) {
   isEndlessMode = !!endless;
@@ -1706,6 +1726,7 @@ function loadLevel(idx, endless = isEndlessMode) {
   // Reset inventory; pieces this level never uses are hidden
   levelInventory = { ...lvl.inventory };
   inventory = { ...lvl.inventory };
+  layBench();
   updateInventoryUI();
 
   // Update HUD
@@ -2358,6 +2379,7 @@ window.addEventListener('pointermove', (e) => {
   }
 }, _lpSigOpts);
 
+for (const type of ['pointerup', 'keyup']) window.addEventListener(type, () => { if (gameState === 'playing') setTimeout(keepBench, 0); }, _lpSigOpts);
 window.addEventListener('pointerup', (e) => {
   if (!e) return;
   const pt = unprojectPointer(e.clientX || 0, e.clientY || 0);
@@ -2495,6 +2517,7 @@ function restartLevel() {
   setClass($('winModal'), 'active', false);
   score = levelStartScore;
   gameState = 'playing';
+  store.set('laser_path_bench', null);
   loadLevel(currentLevelIdx);
   playSound('remove');
   window.NexoraSDK?.gameplayStart?.();
@@ -2688,6 +2711,7 @@ function checkLevelComplete() {
   if (!allCharged) return;
   levelCompleteTriggered = true;
   gameState = 'solving';
+  keepBench();
   solveTimer = 0;
   selectedComponent = null;
   draggedComponent = null;

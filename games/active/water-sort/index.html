@@ -1408,6 +1408,19 @@ function startLevel(lvl) {
   autoPaused = false;
   gameState = 'PLAYING';
 
+  const left = IS_PREVIEW ? null : openLevel(currentLevel);
+  if (left) {
+    tubes = left.tubes.map((t) => [...t]);
+    hiddenMasks = left.masks.map((m) => m.map(Boolean));
+    tubeFx = tubes.map((_, i) => newFx(i * 0.045));
+    moveHistory = left.moves.map((m) => ({ ...m }));
+    levelMoves = left.count;
+    hasUsedExtraTube = Boolean(left.extra);
+    hintsUsed = Number(left.hints) || 0;
+    isDeadlocked = !hasAnyValidPour();
+    updateLiveScore();
+  }
+
   hideAllModals();
   hideToast();
   setBodyState(false);
@@ -1417,6 +1430,25 @@ function startLevel(lvl) {
   if (!IS_PREVIEW && window.NexoraSDK && NexoraSDK.gameplayStart) {
     NexoraSDK.gameplayStart();
   }
+}
+
+// ── A level left half sorted, by a call or a closed tab, is still half sorted afterwards ──
+function keepLevel() {
+  if (IS_PREVIEW || challengeRun) return;
+  const open = gameState === 'PLAYING' && moveHistory.length > 0;
+  store.set('open_level', open ? { level: currentLevel, tubes, masks: hiddenMasks, moves: moveHistory, count: levelMoves, extra: hasUsedExtraTube, hints: hintsUsed } : null);
+}
+/** What is left of this level from last time: the same drops as at its start, only poured around. */
+function openLevel(lvl) {
+  const r = challengeRun ? null : store.get('open_level', null);
+  try {
+    if (!r || r.level !== lvl || !(r.moves.length > 0) || !(r.count >= 1)) return null;
+    const start = createSolvableLevel(lvl);
+    const all = (list) => list.flat().slice().sort().join();
+    if (r.tubes.length !== start.length + (r.extra ? 1 : 0) || all(r.tubes) !== all(start) || r.tubes.some((t) => t.length > TUBE_CAPACITY)) return null;
+    if (r.masks.length !== r.tubes.length || r.masks.some((m, i) => m.length !== r.tubes[i].length)) return null;
+    return r.moves.every((m) => r.tubes[m.src] && r.tubes[m.dst] && m.count >= 1) ? r : null;
+  } catch (_) { return null; }
 }
 
 // A challenge starts both players from level 1 with an empty score
@@ -1452,7 +1484,7 @@ function goToTitle() {
 
 function updateTitleButton() {
   const b = $('btn-start');
-  if (b) b.textContent = maxUnlockedLevel > 1 ? `Play level ${maxUnlockedLevel}` : 'Play';
+  if (b) b.textContent = openLevel(maxUnlockedLevel) ? `Continue level ${maxUnlockedLevel}` : maxUnlockedLevel > 1 ? `Play level ${maxUnlockedLevel}` : 'Play';
 }
 
 /** Hint: the next pour of a real solution from where you are now. */
@@ -1497,6 +1529,7 @@ function resetCurrentLevel() {
   pendingTap = -1;
   hideToast();
   updateHud();
+  keepLevel();
   playSound('reset');
 }
 
@@ -1522,6 +1555,7 @@ function undoLastMove() {
   playSound('undo');
   hideToast();
   updateHud();
+  keepLevel();
 }
 
 function addExtraTubePowerup() {
@@ -1539,6 +1573,7 @@ function addExtraTubePowerup() {
   const m = L.homeMouth(tubes.length - 1);
   spawnParticles(m.x, m.y + L.tubeH * 0.5, '#ffffff', 18, 160, 1);
   updateHud();
+  keepLevel();
 }
 
 function checkLevelWin() {
@@ -2752,6 +2787,7 @@ function finishPour() {
   const won = checkLevelWin();
   isDeadlocked = !won && !hasAnyValidPour();
   updateHud();
+  if (!won) keepLevel();
 
   if (!won && isDeadlocked) {
     showToast(!hasUsedExtraTube ? 'No moves left. Undo or add a tube.' : 'No moves left. Undo or restart.', 4);
@@ -2779,6 +2815,7 @@ function burstTube(i, color, L, power) {
 
 function handleWin() {
   gameState = 'WIN';
+  keepLevel();
   pendingTap = -1;
   hitStopTimer = 0.09;
   triggerTrauma(0.4);
@@ -3344,7 +3381,7 @@ if (window.NexoraSDK) {
   NexoraSDK.onMute(m => { setMute(m); });
   NexoraSDK.onPause?.(() => { externalPause(); });
   NexoraSDK.onResume?.(() => { externalResume(); });
-  NexoraSDK.onRestart?.(() => { resetChallengeSeedIfPresent(); if (hasChallenge()) startChallenge(); else startLevel(currentLevel); });
+  NexoraSDK.onRestart?.(() => { store.set('open_level', null); resetChallengeSeedIfPresent(); if (hasChallenge()) startChallenge(); else startLevel(currentLevel); });
   NexoraSDK.onChallenge?.(() => { startChallenge(); });
   NexoraSDK.onDestroy(() => { destroyGame(); });
 }

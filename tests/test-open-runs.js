@@ -102,5 +102,39 @@ function visit(id, saved = new Map()) {
   assert.equal(visit('word-block', after.saved).ask('return openRun()'), null);
 }
 
+// Color Fluid Lab: four pours into level 9, one of them taken back
+{
+  const state = 'return [currentLevel, tubes, hiddenMasks, levelMoves, moveHistory.length, hasUsedExtraTube, score];';
+  const first = visit('water-sort');
+  first.ask(`maxUnlockedLevel = 9; store.set('max_level', 9); startLevel(9);
+    for (let i = 0; i < 4; i++) { const [src, dst] = Object.values(solveTubes(tubes)[0]); const color = tubes[src].at(-1); let count = 0; while (count < tubes[src].length && tubes[src].at(-1 - count) === color && !hiddenMasks[src].at(-1 - count) && tubes[dst].length + count < TUBE_CAPACITY) count++; activePour = { src, dst, count, color }; finishPour(); }
+    undoLastMove();`);
+  const was = first.ask(state);
+  assert.equal(was[3], 3);
+  const next = visit('water-sort', first.saved);
+  assert.equal(next.ask("updateTitleButton(); return document.getElementById('btn-start').textContent"), 'Continue level 9');
+  next.ask('startLevel(9)');
+  assert.deepEqual(next.ask(state), was, 'the same tubes and undo');
+  next.ask('undoLastMove(); undoLastMove(); undoLastMove();');
+  assert.deepEqual(next.ask('return [JSON.stringify(tubes) === JSON.stringify(initialTubes), openLevel(9)]'), [true, null], 'undone to the start, nothing is left open');
+}
+
+// Prism Logic: two mirrors on the bench of the first level that has them
+{
+  const state = 'return [currentLevelIdx, components.map((c) => [c.type, c.x, c.y, c.angle]), inventory, hintsUsed];';
+  const first = visit('laser-path');
+  const lvl = first.ask('return LEVELS.findIndex((l) => l.inventory.mirror >= 2)');
+  first.ask(`startRun(${lvl}, false); placeComponentAt('mirror', null, 300, 200); placeComponentAt('mirror', null, 520, 340); components[0].x = 300; components[0].angle = 0.75; hintsUsed = 1; keepBench();`);
+  const was = first.ask(state);
+  assert.equal(was[1].length, 2);
+  const next = visit('laser-path', first.saved);
+  next.ask(`startRun(${lvl + 1}, false)`);
+  assert.equal(next.ask('return components.length'), 0, 'another level starts empty');
+  next.ask(`startRun(${lvl}, false)`);
+  assert.deepEqual(next.ask(state), was, 'the same bench');
+  next.ask('restartLevel()');
+  assert.equal(next.ask('return components.length'), 0, 'a restart clears it');
+}
+
 console.log('open runs: all good');
 process.exit(0); // the games' own timers would keep it waiting
