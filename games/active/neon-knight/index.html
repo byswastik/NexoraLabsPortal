@@ -1585,6 +1585,8 @@ const RAMPARTS = [
   { name: 'Keep Gate', mix: [0.58, 0.8], speed: 1.15, hp: 1.35, hurt: 1, note: 'Heavy shield walls' },
   { name: 'Crown Hall', mix: [0.36, 0.68], speed: 1.25, hp: 1.5, hurt: 1.1, note: 'Everything, faster' }
 ];
+// Who waits at the end of each: the names fit the armour drawBossBack and drawBossCrest put on them
+const BOSS_NAMES = ['The Gatekeeper', 'The Bell Ringer', 'The Moss Knight', 'The Frost Giant', 'The Fallen King'];
 function rampartOf(w) { return Math.min(RAMPARTS.length - 1, Math.floor((w - 1) / 5)); }
 let rampartOpen = Math.max(0, Math.min(RAMPARTS.length - 1, parseInt(Storage.get('aegis_rampart_open', 0), 10) || 0));
 let rampartPick = Math.max(0, Math.min(rampartOpen, parseInt(Storage.get('aegis_rampart_pick', 0), 10) || 0));
@@ -2035,10 +2037,11 @@ function triggerAttack() {
 function spawnWaveEnemies() {
   // Wave 5 / Wave 10 Boss Encounter: Armored Gatekeeper
   if (wave % 5 === 0 && !activeBoss) {
+    const bossTitle = BOSS_NAMES[rampartOf(wave)];
     activeBoss = {
       id: ++entityId,
       type: 'gatekeeper',
-      name: 'The Gatekeeper',
+      name: bossTitle,
       x: cw + 120,
       y: groundY - 154,
       width: 90,
@@ -2053,10 +2056,11 @@ function spawnWaveEnemies() {
       staggerTimer: 0
     };
     enemies.push(activeBoss);
+    document.getElementById('bossName').textContent = bossTitle;
     bossBarContainer.style.display = 'flex';
     bossFoot = bossBarContainer.getBoundingClientRect().bottom;
     bossBarFill.style.width = '100%';
-    showBanner('The Gatekeeper', 'Wait for the hammer, then strike', '#e98a5c');
+    showBanner(bossTitle, 'Wait for the hammer, then strike', '#e98a5c');
     playSound('roar');
     triggerScreenShake(0.4);
     return;
@@ -2452,7 +2456,7 @@ function killEnemy(en, i) {
       const nextName = held < RAMPARTS.length ? RAMPARTS[held].name : '';
       showBanner(RAMPARTS[held - 1].name + ' held', nextName ? `+${pts} points. Next: ${nextName}` : `+${pts} points. Every rampart held`, '#f6c75b');
       playSound('newBest');
-    } else showBanner('Gatekeeper defeated', '+' + pts + ' points', '#f6c75b');
+    } else showBanner('The king falls again', '+' + pts + ' points', '#f6c75b');
     waveBreak = 2.4;
   }
   enemies.splice(i, 1);

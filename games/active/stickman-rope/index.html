@@ -3161,11 +3161,12 @@ function paintLandSky(land) {
     g.fillStyle = body;
     g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
   };
-  const R = Math.min(56, H * 0.085);
+  // Every light hangs where the canyon's sun does, so in a fade the sun turns into the moon
+  const R = Math.min(56, H * 0.085), OX = W * 0.78, OY = H * 0.3;
   if (land.id === 'city') {
-    orb(W * 0.2, H * 0.24, R * 1.1, '190, 200, 255', '#eef0ff', 5);
+    orb(OX, OY, R, '190, 200, 255', '#eef0ff', 5);
     g.fillStyle = 'rgba(150, 158, 214, 0.35)';
-    for (const [a, b, q] of [[-0.3, -0.2, 0.24], [0.34, 0.2, 0.18], [0.05, 0.5, 0.13]]) { g.beginPath(); g.arc(W * 0.2 + R * a, H * 0.24 + R * b, R * q, 0, Math.PI * 2); g.fill(); }
+    for (const [a, b, q] of [[-0.3, -0.2, 0.24], [0.34, 0.2, 0.18], [0.05, 0.5, 0.13]]) { g.beginPath(); g.arc(OX + R * a, OY + R * b, R * q, 0, Math.PI * 2); g.fill(); }
     // searchlights sweeping up from the streets
     for (const [bx, a, w] of [[0.46, -0.32, 0.05], [0.72, 0.22, 0.045], [0.9, -0.12, 0.04]]) {
       const lg = g.createLinearGradient(0, H * 0.75, 0, H * 0.05);
@@ -3174,8 +3175,8 @@ function paintLandSky(land) {
       g.beginPath(); g.moveTo(W * bx, H * 0.78); g.lineTo(W * bx + H * Math.tan(a - w), 0); g.lineTo(W * bx + H * Math.tan(a + w), 0); g.closePath(); g.fill();
     }
   } else if (land.id === 'jungle') {
-    orb(W * 0.7, H * 0.4, R * 1.25, '255, 250, 200', '#fffce0', 6);
-    g.save(); g.translate(W * 0.7, H * 0.4);
+    orb(OX, OY, R * 1.1, '255, 250, 200', '#fffce0', 6);
+    g.save(); g.translate(OX, OY);
     for (let i = 0; i < 10; i++) {
       const a = Math.PI * (0.05 + i * 0.1), w = 0.03 + rnd() * 0.03, L = Math.max(W, H);
       g.fillStyle = `rgba(255, 252, 214, ${(0.05 + rnd() * 0.05).toFixed(3)})`;
@@ -3236,7 +3237,7 @@ const LAND_STRIPS = {
           }
           // the side that faces the moon
           g.fillStyle = 'rgba(196, 206, 255, 0.12)';
-          g.fillRect(l, y, w * 0.2, bh);
+          g.fillRect(l + w * 0.8, y, w * 0.2, bh);
           g.fillStyle = 'rgba(214, 222, 255, 0.35)';
           g.fillRect(l, y, w, 1.4);
           const cw = win[0], ch = win[1], gx = win[2], gy = win[3];

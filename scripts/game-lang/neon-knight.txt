@@ -4,6 +4,10 @@ Wave # | Oleada # | Onda # | Welle # | Vague # | #. dalga | الموجة # | ウ
 Wave # · Best # | Oleada # · Récord # | Onda # · Recorde # | Welle # · Rekord # | Vague # · Record # | Dalga # · Rekor # | الموجة # · الأفضل # | ウェーブ#・ベスト#
 Daily challenge | Desafío diario | Desafio diário | Tägliche Herausforderung | Défi du jour | Günün görevi | تحدي اليوم | デイリーチャレンジ
 The Gatekeeper | El Guardián | O Guardião | Der Torwächter | Le Gardien | Kapı Bekçisi | حارس البوابة | 門番
+The Bell Ringer | El Campanero | O Sineiro | Der Glöckner | Le Sonneur | Zangoç | قارع الجرس | 鐘つき番
+The Moss Knight | El Caballero de Musgo | O Cavaleiro de Musgo | Der Moosritter | Le Chevalier de mousse | Yosunlu Şövalye | فارس الطحالب | 苔の騎士
+The Frost Giant | El Gigante de Hielo | O Gigante de Gelo | Der Frostriese | Le Géant de givre | Buz Devi | عملاق الصقيع | 霜の巨人
+The Fallen King | El Rey Caído | O Rei Caído | Der gefallene König | Le Roi déchu | Düşmüş Kral | الملك الساقط | 堕ちた王
 Hold the castle gate against the night. | Defiende la puerta del castillo contra la noche. | Defenda o portão do castelo contra a noite. | Halte das Burgtor gegen die Nacht. | Défends la porte du château contre la nuit. | Kale kapısını geceye karşı savun. | دافع عن بوابة القلعة في وجه الليل. | 夜の軍勢から城門を守れ。
 Start at the Outer Wall | Empezar en la Muralla exterior | Começar na Muralha externa | Start an der Außenmauer | Commencer au Mur extérieur | Dış Sur'dan başla | ابدأ من السور الخارجي | 外壁から始める
 The rampart waits for you. | La muralla te espera. | A muralha espera por você. | Der Wall wartet auf dich. | Le rempart t'attend. | Sur seni bekliyor. | السور في انتظارك. | 城壁が君を待っている。
@@ -39,7 +43,7 @@ Ramparts open | Murallas abiertas | Muralhas abertas | Offene Wälle | Remparts 
 Block just before a hit lands to parry and stun | Bloquea justo antes del golpe para parar y aturdir | Bloqueie logo antes do golpe para aparar e atordoar | Blocke kurz vor dem Treffer, um zu parieren und zu betäuben | Bloque juste avant le coup pour parer et étourdir | Savuşturup sersemletmek için darbeden hemen önce blokla | صدّ قبل الضربة مباشرة لتصعق العدو | 攻撃の直前にガードするとパリィで気絶させる
 +# points. Next: {0} | +# puntos. Siguiente: {0} | +# pontos. Próxima: {0} | +# Punkte. Als Nächstes: {0} | +# points. Ensuite : {0} | +# puan. Sırada: {0} | +# نقطة. التالي: {0} | +#点。次：{0}
 +# points. Every rampart held | +# puntos. Todas las murallas defendidas | +# pontos. Todas as muralhas defendidas | +# Punkte. Alle Wälle gehalten | +# points. Tous les remparts tenus | +# puan. Bütün surlar savunuldu | +# نقطة. صمدت كل الأسوار | +#点。すべての城壁を守った
-Gatekeeper defeated | Guardián vencido | Guardião derrotado | Torwächter besiegt | Gardien vaincu | Bekçi yenildi | هُزم الحارس | 門番を撃破
+The king falls again | El rey cae de nuevo | O rei cai de novo | Der König fällt erneut | Le roi tombe à nouveau | Kral yine düştü | سقط الملك من جديد | 王、再び倒れる
 Shield broken | Escudo roto | Escudo quebrado | Schild zerbrochen | Bouclier brisé | Kalkan kırıldı | تحطم الدرع | 盾を破壊
 Blocked | Bloqueado | Bloqueado | Geblockt | Bloqué | Bloklandı | صُدّت | ガード
 Enraged | Enfurecido | Furioso | Rasend | Enragé | Öfkeli | هائج | 激怒
