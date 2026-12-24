@@ -4449,6 +4449,21 @@ document.addEventListener('fullscreenchange', tell); tell();
           await p.waitForTimeout(700);
           await look('add-a-game');
           if (lang === 'de') await shot(p, 'tiny-de-add-a-game');
+          // An Android phone that shows a second app below: half the height is gone
+          if (lang === 'fr') {
+            await p.keyboard.press('Escape');
+            await p.setViewportSize({ width: 390, height: 400 });
+            for (const [name, href] of [['home', '/'], ['game', '/game/water-sort'], ['touge', '/game/neon-drift-3d'], ['made-game', `/g/${games.nova}`]]) {
+              await p.goto(`${ORIGIN}${href}`, { waitUntil: 'load' });
+              await p.waitForTimeout(1500);
+              await look(`half-${name}`);
+              await shot(p, `half-${name}`);
+              const stage = p.locator('#nexora-game-frame, #nexora-cartridge-frame').first();
+              if (name === 'home' || !(await stage.count())) continue;
+              const box = await stage.boundingBox();
+              if (box.height > 400 || box.height < 200) cut.push(`half ${name}: the game is ${Math.round(box.height)} px tall in a window of 400`);
+            }
+          }
         } finally {
           await ctx.close().catch(() => {});
         }
