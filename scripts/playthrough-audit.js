@@ -3522,6 +3522,8 @@ document.addEventListener('fullscreenchange', tell); tell();
           const p = await ctx.newPage();
           const asked = [];
           p.on('request', (r) => { if (r.url().includes('/hero/')) asked.push(r.url().split('/').pop()); });
+          // Firefox can still be shrinking its window to the phone's size when the first page opens
+          await p.waitForFunction((w) => innerWidth === w, viewport.width, { timeout: 5000 }).catch(() => {});
           await p.goto(`${ORIGIN}/`, { waitUntil: 'load' });
           await p.waitForFunction(() => { const i = document.querySelector('.home-stage-slide.is-active .home-stage-img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 10000 });
           await p.waitForTimeout(1800);

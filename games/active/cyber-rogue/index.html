@@ -238,8 +238,8 @@
   .title-screen {
     justify-content: space-between;
     background:
-      linear-gradient(180deg, rgba(12, 8, 4, 0.78) 0%, rgba(12, 8, 4, 0.0) 34%),
-      linear-gradient(0deg, rgba(12, 8, 4, 0.82) 0%, rgba(12, 8, 4, 0.0) 36%);
+      linear-gradient(180deg, rgba(8, 20, 40, 0.62) 0%, rgba(8, 20, 40, 0.0) 38%),
+      linear-gradient(0deg, rgba(8, 20, 40, 0.6) 0%, rgba(8, 20, 40, 0.0) 36%);
   }
   .title-top { text-align: center; margin-top: 2vh; }
   .game-title {
@@ -3393,7 +3393,7 @@
     if (!IS_PREVIEW) window.NexoraSDK?.gameplayStart?.();
   };
 
-  // ── Art: a walnut table under a lamp, a carved board, painted miniatures ──
+  // ── Art: a board of old stones on a cliff, painted miniatures ──
   // Deterministic noise so the cached table and tiles look the same every redraw.
   function makeRng(seed) {
     let a = seed >>> 0;
@@ -3426,6 +3426,115 @@
   const stoneNow = () => Math.min(STONES.length - 1, Math.floor(((floorNumber - 1) % 10) / 3));
   let arenaCacheStone = -1;
 
+  // ── Where the stones lie: an island in the sea, a drowned garden, a peak above the clouds, the forge below ──
+  // The board is the top of a cliff. rock = its foot, side and rim.
+  const PLACES = [
+    { rock: ['#5b4630', '#a58457', '#d3b683'], shore: ['rgba(255, 255, 255, 0.5)', 'rgba(236, 222, 170, 0.85)', 'rgba(140, 236, 220, 0.4)'] },
+    { rock: ['#2e3a22', '#5f7044', '#8d9c66'], shore: ['rgba(214, 240, 170, 0.28)', 'rgba(74, 106, 52, 0.9)', 'rgba(24, 52, 30, 0.55)'] },
+    { rock: ['#44566f', '#8397b1', '#dfeaf5'], shore: ['rgba(255, 255, 255, 0.75)', 'rgba(255, 255, 255, 0.5)', 'rgba(255, 255, 255, 0.3)'] },
+    { rock: ['#1d1012', '#4a2a26', '#7a4a3c'], shore: ['rgba(255, 190, 90, 0.5)', 'rgba(255, 96, 24, 0.55)', 'rgba(140, 24, 8, 0.6)'] }
+  ];
+  const offBoard = (x, y, m) => x < L.ox - m || x > L.ox + L.boardW + m || y < L.oy - m || y > L.oy + L.boardH + m;
+  function dot(x, px, py, r, color) { x.fillStyle = color; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); }
+  function paintCypress(x, px, py, s, dark, light) {
+    x.fillStyle = 'rgba(0, 0, 0, 0.22)'; x.beginPath(); x.ellipse(px + s * 0.22, py, s * 0.34, s * 0.12, 0, 0, 7); x.fill();
+    x.fillStyle = dark; x.beginPath(); x.moveTo(px, py - s * 1.5); x.quadraticCurveTo(px + s * 0.42, py - s * 0.3, px, py); x.quadraticCurveTo(px - s * 0.42, py - s * 0.3, px, py - s * 1.5); x.fill();
+    x.fillStyle = light; x.beginPath(); x.moveTo(px - s * 0.03, py - s * 1.35); x.quadraticCurveTo(px + s * 0.08, py - s * 0.4, px - s * 0.06, py - s * 0.1); x.quadraticCurveTo(px - s * 0.34, py - s * 0.4, px - s * 0.03, py - s * 1.35); x.fill();
+  }
+  function paintTemple(x, px, py, s, stone, roof) {
+    x.fillStyle = 'rgba(0, 0, 0, 0.25)'; x.fillRect(px - s * 0.9, py - s * 0.08, s * 2.1, s * 0.2);
+    x.fillStyle = mixTone(stone, -40); x.fillRect(px - s, py - s * 0.16, s * 2, s * 0.2);
+    x.fillStyle = mixTone(stone, -70); x.fillRect(px - s * 0.78, py - s * 0.9, s * 1.56, s * 0.76);
+    x.fillStyle = `rgb(${stone})`; for (let i = 0; i < 5; i++) x.fillRect(px - s * 0.86 + i * s * 0.39, py - s * 0.92, s * 0.16, s * 0.78);
+    x.fillRect(px - s, py - s * 1.06, s * 2, s * 0.16);
+    x.fillStyle = roof; x.beginPath(); x.moveTo(px - s * 1.06, py - s * 1.06); x.lineTo(px, py - s * 1.6); x.lineTo(px + s * 1.06, py - s * 1.06); x.fill();
+    x.fillStyle = `rgb(${stone})`; x.beginPath(); x.moveTo(px - s * 0.62, py - s * 1.12); x.lineTo(px, py - s * 1.42); x.lineTo(px + s * 0.62, py - s * 1.12); x.fill();
+  }
+  function mixTone(rgb, by) { return `rgb(${rgb.split(', ').map((v) => Math.max(0, Math.min(255, Number(v) + by))).join(', ')})`; }
+
+  function paintPlace(oc, kind, R, rnd) {
+    const far = Math.max(GW, GH), cx = L.cx, cy = L.cy, around = Math.max(L.boardW, L.boardH) * 0.5;
+    const spot = (m) => { for (let k = 0; k < 24; k++) { const x = rnd() * GW, y = rnd() * GH; if (offBoard(x, y, m)) return [x, y]; } return null; };
+    if (kind === 0) {   // turquoise shallows, then deep water
+      const sea = oc.createRadialGradient(cx, cy, around * 0.5, cx, cy, far * 0.8);
+      sea.addColorStop(0, '#74dccf'); sea.addColorStop(0.3, '#35b6c6'); sea.addColorStop(0.62, '#1879a8'); sea.addColorStop(1, '#0b4673');
+      oc.fillStyle = sea; oc.fillRect(0, 0, GW, GH);
+      for (let i = 0; i < 26; i++) { const x = rnd() * GW, y = rnd() * GH, r = R * (1.5 + rnd() * 3), g = oc.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, i % 2 ? 'rgba(120, 240, 220, 0.12)' : 'rgba(4, 50, 90, 0.16)'); g.addColorStop(1, i % 2 ? 'rgba(120, 240, 220, 0)' : 'rgba(4, 50, 90, 0)'); oc.fillStyle = g; oc.fillRect(x - r, y - r, r * 2, r * 2); }
+      oc.lineCap = 'round';
+      for (let i = 0; i < GW * GH / 5200; i++) { const x = rnd() * GW, y = rnd() * GH, w = 5 + rnd() * 12; oc.strokeStyle = `rgba(255, 255, 255, ${0.08 + rnd() * 0.18})`; oc.lineWidth = 1.3; oc.beginPath(); oc.moveTo(x, y); oc.quadraticCurveTo(x + w * 0.5, y - 3, x + w, y); oc.quadraticCurveTo(x + w * 1.5, y - 3, x + w * 2, y); oc.stroke(); }
+      const room = [[L.ox * 0.42, GH * 0.7], [L.ox + L.boardW + (GW - L.ox - L.boardW) * 0.6, GH * 0.3], [GW * 0.2, GH - (GH - L.oy - L.boardH) * 0.42], [GW * 0.84, GH - (GH - L.oy - L.boardH) * 0.3]];
+      room.forEach(([x, y], i) => {
+        const s = Math.min(R * 1.25, 46); if (!offBoard(x, y, s * 1.5)) return;
+        for (const [k, c] of [[1.75, 'rgba(255, 255, 255, 0.28)'], [1.5, 'rgba(160, 240, 224, 0.6)'], [1.24, '#efe0ae'], [1, '#8fae5a']]) { oc.fillStyle = c; oc.beginPath(); for (let a = 0; a <= 12; a++) { const q = a / 12 * Math.PI * 2, r = s * k * (1 + 0.13 * Math.sin(q * 3 + i * 2)); oc.lineTo(x + Math.cos(q) * r * 1.25, y + Math.sin(q) * r * 0.72); } oc.fill(); }
+        if (i % 2 === 0) { paintCypress(oc, x - s * 0.8, y - s * 0.05, s * 0.6, '#2f6b45', '#57a062'); paintTemple(oc, x + s * 0.1, y + s * 0.12, s * 0.5, '250, 244, 228', '#d2694a'); paintCypress(oc, x + s * 0.85, y + s * 0.25, s * 0.7, '#2f6b45', '#57a062'); }
+        else { paintCypress(oc, x - s * 0.4, y, s * 0.8, '#2f6b45', '#57a062'); paintCypress(oc, x + s * 0.35, y + s * 0.2, s * 0.62, '#3a7a4c', '#6bb070'); dot(oc, x + s * 0.8, y + s * 0.2, s * 0.16, '#a9a08e'); }
+      });
+    } else if (kind === 1) {   // tree tops seen from above, and a river through them
+      oc.fillStyle = '#1f4530'; oc.fillRect(0, 0, GW, GH);
+      const flow = (w, c) => { oc.strokeStyle = c; oc.lineWidth = w; oc.lineCap = 'round'; oc.beginPath(); oc.moveTo(-40, GH * 0.24); oc.bezierCurveTo(GW * 0.3, GH * 0.02, GW * 0.5, GH * 1.05, GW + 40, GH * 0.72); oc.stroke(); };
+      const crowns = Math.min(460, Math.round(GW * GH / 2300));
+      for (let i = 0; i < crowns; i++) {
+        const x = rnd() * GW, y = rnd() * GH, r = R * (0.34 + rnd() * 0.5), k = rnd();
+        dot(oc, x + r * 0.2, y + r * 0.34, r, 'rgba(8, 26, 16, 0.5)');
+        dot(oc, x, y, r, k < 0.34 ? '#2f6a3a' : k < 0.7 ? '#3d7f42' : k < 0.93 ? '#568f46' : '#a4a04a');
+        dot(oc, x - r * 0.25, y - r * 0.28, r * 0.58, 'rgba(190, 226, 120, 0.2)');
+      }
+      flow(R * 2.5, 'rgba(12, 34, 24, 0.5)'); flow(R * 2.1, '#6d7f4c'); flow(R * 1.75, '#2c7f86'); flow(R * 1.1, '#46a7a4');
+      for (let i = 0; i < 7; i++) { const at = spot(R * 1.6); if (!at) break; const [x, y] = at; if (i < 2) paintTemple(oc, x, y, R * 0.62, '206, 208, 184', '#7d8f5e'); else { for (let k = 0; k < 3; k++) { oc.fillStyle = 'rgba(8, 20, 12, 0.35)'; oc.fillRect(x + k * R * 0.34 + 3, y - R * (0.3 + k * 0.12) + 4, R * 0.2, R * (0.42 + k * 0.12)); oc.fillStyle = '#c6c9ae'; oc.fillRect(x + k * R * 0.34, y - R * (0.3 + k * 0.12), R * 0.2, R * (0.42 + k * 0.12)); } } }
+    } else if (kind === 2) {   // snowy ridges under a sea of cloud
+      const air = oc.createLinearGradient(0, 0, 0, GH); air.addColorStop(0, '#5a86bd'); air.addColorStop(0.55, '#8fb6dd'); air.addColorStop(1, '#cfe2f3');
+      oc.fillStyle = air; oc.fillRect(0, 0, GW, GH);
+      for (let row = 0; row < 5; row++) for (let i = 0; i < GW / (R * 3.4) + 2; i++) {
+        const w = R * (2.4 + rnd() * 2.2), x = i * R * 3.4 + (rnd() - 0.5) * R * 2 - R, y = GH * (0.26 + row * 0.2) + rnd() * R, h = w * (0.75 + rnd() * 0.5);
+        oc.fillStyle = ['#7f9cc4', '#7390ba', '#6885b0', '#5f7ba6', '#56719c'][row]; oc.beginPath(); oc.moveTo(x - w, y); oc.lineTo(x, y - h); oc.lineTo(x + w, y); oc.fill();
+        oc.fillStyle = 'rgba(30, 52, 92, 0.28)'; oc.beginPath(); oc.moveTo(x, y - h); oc.lineTo(x + w, y); oc.lineTo(x + w * 0.2, y); oc.lineTo(x + w * 0.08, y - h * 0.5); oc.fill();
+        oc.fillStyle = '#f7fbff'; oc.beginPath(); oc.moveTo(x, y - h); oc.lineTo(x + w * 0.42, y - h * 0.58); oc.lineTo(x + w * 0.2, y - h * 0.62); oc.lineTo(x + w * 0.06, y - h * 0.46); oc.lineTo(x - w * 0.12, y - h * 0.62); oc.lineTo(x - w * 0.4, y - h * 0.6); oc.fill();
+        if (i % 2) for (let k = 0; k < 4; k++) dot(oc, x + (k - 1.5) * w * 0.55, y + R * 0.1, w * (0.28 + rnd() * 0.2), 'rgba(255, 255, 255, 0.55)');
+      }
+    } else {   // black rock with fire running through it
+      oc.fillStyle = '#170c0d'; oc.fillRect(0, 0, GW, GH);
+      const step = R * 1.7;
+      const crack = [];
+      for (let y = -step; y < GH + step; y += step) for (let x = -step; x < GW + step; x += step) crack.push([x + rnd() * step * 0.7, y + rnd() * step * 0.7]);
+      const across = Math.ceil((GW + step * 2) / step);
+      for (const [w, c] of [[R * 0.62, 'rgba(255, 70, 14, 0.13)'], [R * 0.3, 'rgba(255, 96, 20, 0.34)'], [R * 0.11, '#ff8a2a'], [R * 0.045, '#ffe08a']]) {
+        oc.strokeStyle = c; oc.lineWidth = w; oc.lineCap = 'round'; oc.lineJoin = 'round'; oc.beginPath();
+        crack.forEach(([x, y], i) => { if (i % 3 !== 1 && (i + 1) % across && crack[i + 1]) { oc.moveTo(x, y); oc.lineTo(...crack[i + 1]); } if (i % 4 < 2 && crack[i + across]) { oc.moveTo(x, y); oc.lineTo(...crack[i + across]); } });
+        oc.stroke();
+      }
+      crack.forEach(([x, y], i) => { const r = step * (0.28 + (i * 7 % 5) * 0.03), px = x + step * 0.5, py = y + step * 0.5; oc.fillStyle = i % 2 ? '#2a1717' : '#231314'; oc.beginPath(); for (let a = 0; a < 6; a++) oc.lineTo(px + Math.cos(a * 1.05 + i) * r * (0.9 + (i * a % 3) * 0.12), py + Math.sin(a * 1.05 + i) * r * (0.9 + (i + a) % 3 * 0.1)); oc.fill(); oc.fillStyle = 'rgba(255, 190, 150, 0.05)'; oc.fillRect(px - r * 0.5, py - r * 0.6, r * 0.8, r * 0.3); });
+    }
+    // The corners fall away a little, so the board stays the brightest thing
+    const vig = oc.createRadialGradient(cx, cy, around * 1.1, cx, cy, far * 0.86);
+    vig.addColorStop(0, 'rgba(6, 10, 24, 0)'); vig.addColorStop(1, `rgba(6, 10, 24, ${kind === 2 ? 0.28 : 0.46})`);
+    oc.fillStyle = vig; oc.fillRect(0, 0, GW, GH);
+  }
+
+  /** What moves around the board: sails and glitter, leaves, clouds, embers. */
+  function drawPlaceLife(t, R) {
+    const kind = arenaCacheStone, still = REDUCE_MOTION || window.NexoraSDK?.prefersReducedMotion, at = still ? 3 : t;
+    if (kind === 0) {
+      for (let i = 0; i < 26; i++) { const x = (i * 0.618 % 1) * GW, y = (i * 0.377 % 1) * GH, a = Math.sin(at * 1.6 + i * 2.1); if (a > 0.2 && offBoard(x, y, R * 1.5)) { ctx.fillStyle = `rgba(255, 255, 255, ${a * 0.6})`; ctx.fillRect(x, y, 5 + a * 7, 1.6); } }
+      for (let i = 0; i < 2; i++) {
+        const span = GH + R * 8, x = i ? GW - (GW - L.ox - L.boardW) * 0.36 : L.ox * 0.4, y = ((at * (7 + i * 3) + i * span * 0.55) % span) - R * 4, s = Math.min(R * 0.72, 26);
+        if (!offBoard(x, y, s * 1.6)) continue;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)'; ctx.beginPath(); ctx.moveTo(x, y - s * 0.3); ctx.lineTo(x + s * 0.7, y - s * 2.4); ctx.lineTo(x - s * 0.7, y - s * 2.4); ctx.fill();
+        ctx.fillStyle = '#5c3a20'; ctx.beginPath(); ctx.ellipse(x, y, s * 0.42, s * 1.05, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#a5743f'; ctx.beginPath(); ctx.ellipse(x, y - s * 0.04, s * 0.27, s * 0.82, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fbf3df'; ctx.beginPath(); ctx.ellipse(x, y - s * 0.1, s * 0.86, s * 0.3, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = i ? '#3f7fb5' : '#c9462f'; ctx.fillRect(x - s * 0.16, y - s * 0.38, s * 0.32, s * 0.56);
+      }
+    } else if (kind === 1) {
+      for (let i = 0; i < 16; i++) { const x = ((i * 0.618 % 1) * GW + at * (9 + i % 5) + Math.sin(at + i) * 14) % GW, y = ((i * 0.377 % 1) * GH + at * (6 + i % 4)) % GH; if (!offBoard(x, y, R)) continue; ctx.save(); ctx.translate(x, y); ctx.rotate(at * 0.8 + i); ctx.fillStyle = i % 3 ? '#b9cf6a' : '#e2b455'; ctx.fillRect(-4, -1.8, 8, 3.6); ctx.restore(); }
+    } else if (kind === 2) {
+      for (let i = 0; i < 6; i++) { const s = R * (0.8 + (i * 0.37 % 1)), x = ((i * 0.618 % 1) * (GW + s * 8) + at * (7 + i * 2)) % (GW + s * 8) - s * 4, y = i % 2 ? L.oy + L.boardH + R * (1.5 + i * 0.2) : Math.max(R, L.oy - R * (1.2 + i * 0.2)); ctx.fillStyle = 'rgba(255, 255, 255, 0.34)'; ctx.beginPath(); ctx.arc(x, y, s * 0.6, 0, 7); ctx.arc(x + s, y - s * 0.2, s * 0.85, 0, 7); ctx.arc(x + s * 2, y, s * 0.6, 0, 7); ctx.fill('nonzero'); }
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)'; for (let i = 0; i < 34; i++) { const x = ((i * 0.618 % 1) * GW + Math.sin(at * 0.7 + i) * 16 + GW) % GW, y = ((i * 0.377 % 1) * GH + at * (16 + i % 7 * 4)) % GH; if (offBoard(x, y, 0)) ctx.fillRect(x, y, 2.2, 2.2); }
+    } else for (let i = 0; i < 30; i++) {
+      const x = (i * 0.618 % 1) * GW + Math.sin(at * 1.1 + i) * 9, y = GH - ((i * 0.377 % 1) * GH + at * (18 + i % 6 * 7)) % GH;
+      if (offBoard(x, y, 0)) { ctx.fillStyle = `rgba(255, ${150 + i % 4 * 25}, 70, ${0.4 + 0.4 * Math.sin(at * 5 + i)})`; ctx.fillRect(x, y, 2.4, 2.4); }
+    }
+  }
+
   function getArenaCache() {
     if (arenaCacheCanvas && arenaCacheStone === stoneNow()) return arenaCacheCanvas;
     if (arenaCacheCanvas) { arenaCacheCanvas.width = 0; arenaCacheCanvas.height = 0; }
@@ -3439,127 +3548,32 @@
     const R = L.hexR;
     const rnd = makeRng(9127);
 
-    // 1. Walnut table: planks running across the screen with wavy grain
-    oc.fillStyle = '#2b1a0e';
-    oc.fillRect(0, 0, GW, GH);
-    const plankH = Math.max(70, Math.min(150, GH / 5.5));
-    for (let py = -rnd() * plankH, k = 0; py < GH; py += plankH, k++) {
-      const tone = 0.85 + rnd() * 0.3;
-      oc.fillStyle = `rgb(${Math.round(58 * tone)}, ${Math.round(36 * tone)}, ${Math.round(20 * tone)})`;
-      oc.fillRect(0, py, GW, plankH);
-      const lines = Math.round(plankH / 4);
-      for (let i = 0; i < lines; i++) {
-        const y0 = py + rnd() * plankH;
-        const amp = 1 + rnd() * 3.5;
-        const freq = 0.004 + rnd() * 0.01;
-        const ph = rnd() * 6.28;
-        oc.strokeStyle = rnd() < 0.5 ? `rgba(20, 10, 4, ${0.08 + rnd() * 0.14})` : `rgba(140, 92, 52, ${0.05 + rnd() * 0.08})`;
-        oc.lineWidth = 0.6 + rnd() * 1.4;
-        oc.beginPath();
-        for (let x = 0; x <= GW; x += 24) {
-          const y = y0 + Math.sin(x * freq + ph) * amp + Math.sin(x * freq * 3.1 + ph) * amp * 0.3;
-          if (x === 0) oc.moveTo(x, y); else oc.lineTo(x, y);
-        }
-        oc.stroke();
-      }
-      // a knot now and then
-      if (rnd() < 0.55) {
-        const kx = rnd() * GW, ky = py + plankH * (0.3 + rnd() * 0.4);
-        for (let j = 0; j < 5; j++) {
-          oc.strokeStyle = `rgba(18, 9, 3, ${0.18 - j * 0.03})`;
-          oc.lineWidth = 1.2;
-          oc.beginPath(); oc.ellipse(kx, ky, 5 + j * 5, 2 + j * 2, 0, 0, Math.PI * 2); oc.stroke();
-        }
-      }
-      // plank seam
-      oc.fillStyle = 'rgba(8, 4, 1, 0.7)';
-      oc.fillRect(0, py + plankH - 2, GW, 2);
-      oc.fillStyle = 'rgba(160, 110, 60, 0.12)';
-      oc.fillRect(0, py + plankH, GW, 1);
-    }
+    // 1. The place around the board
+    const place = PLACES[arenaCacheStone];
+    paintPlace(oc, arenaCacheStone, R, rnd);
 
-    // 2. A pool of warm lamp light around the board, dark corners
-    const lightR = Math.max(L.boardW, L.boardH) * 0.95 + R * 3;
-    const lamp = oc.createRadialGradient(L.cx - R * 0.6, L.cy - R * 1.2, R, L.cx, L.cy, lightR);
-    lamp.addColorStop(0, 'rgba(255, 196, 120, 0.30)');
-    lamp.addColorStop(0.5, 'rgba(255, 170, 90, 0.12)');
-    lamp.addColorStop(1, 'rgba(255, 160, 80, 0)');
-    oc.fillStyle = lamp;
-    oc.fillRect(0, 0, GW, GH);
-    const vig = oc.createRadialGradient(L.cx, L.cy, lightR * 0.45, L.cx, L.cy, Math.max(GW, GH) * 0.85);
-    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vig.addColorStop(1, 'rgba(6, 3, 1, 0.72)');
-    oc.fillStyle = vig;
-    oc.fillRect(0, 0, GW, GH);
-
-    // 3. Table clutter beside the board: two dice and a stack of coins
-    const drawDie = (x, y, size, rot, face) => {
-      oc.save();
-      oc.translate(x, y); oc.rotate(rot);
-      oc.fillStyle = 'rgba(0, 0, 0, 0.4)';
-      oc.beginPath(); oc.ellipse(size * 0.25, size * 0.35, size * 0.75, size * 0.55, 0, 0, Math.PI * 2); oc.fill();
-      oc.fillStyle = '#d9cdb4';
-      roundRectPath(oc, -size / 2, -size / 2, size, size, size * 0.2); oc.fill();
-      oc.fillStyle = '#efe6d2';
-      roundRectPath(oc, -size / 2, -size / 2, size, size * 0.82, size * 0.2); oc.fill();
-      oc.fillStyle = '#5a2418';
-      const pip = size * 0.09, o = size * 0.24;
-      const spots = face === 5 ? [[-o, -o], [o, -o], [0, 0], [-o, o * 0.7], [o, o * 0.7]] : [[-o, -o], [0, -o * 0.05], [o, o * 0.7]];
-      for (const [dx, dy] of spots) { oc.beginPath(); oc.arc(dx, dy - size * 0.05, pip, 0, Math.PI * 2); oc.fill(); }
-      oc.restore();
-    };
-    const sideRoom = L.ox - R * 1.4;
-    if (sideRoom > R * 1.6) {
-      drawDie(L.ox - R * 2.2, L.oy + L.boardH * 0.78, R * 0.75, 0.35, 5);
-      drawDie(L.ox - R * 1.5, L.oy + L.boardH * 0.98, R * 0.62, -0.25, 3);
-    }
-    const rightRoom = GW - (L.ox + L.boardW) - R * 1.4;
-    if (rightRoom > R * 1.6) {
-      const cx0 = L.ox + L.boardW + R * 2.3, cy0 = L.oy + L.boardH * 0.12;
-      oc.fillStyle = 'rgba(0, 0, 0, 0.38)';
-      oc.beginPath(); oc.ellipse(cx0 + R * 0.2, cy0 + R * 0.35, R * 0.7, R * 0.32, 0, 0, Math.PI * 2); oc.fill();
-      for (let i = 0; i < 5; i++) {
-        const yy = cy0 - i * R * 0.1;
-        oc.fillStyle = '#8a5a1c';
-        oc.beginPath(); oc.ellipse(cx0 + (i % 2) * 2, yy + R * 0.06, R * 0.5, R * 0.2, 0, 0, Math.PI * 2); oc.fill();
-        oc.fillStyle = i === 4 ? '#f0c05a' : '#d9a443';
-        oc.beginPath(); oc.ellipse(cx0 + (i % 2) * 2, yy, R * 0.5, R * 0.2, 0, 0, Math.PI * 2); oc.fill();
-      }
-      oc.strokeStyle = 'rgba(120, 76, 20, 0.8)'; oc.lineWidth = 1;
-      oc.beginPath(); oc.ellipse(cx0, cy0 - R * 0.4, R * 0.32, R * 0.12, 0, 0, Math.PI * 2); oc.stroke();
-    }
-
-    // 4. The board: a thick slab following the hex outline, with a soft shadow
+    // 2. The cliff the stones lie on: surf, sand or snow at its foot, then rock
     const pt = { x: 0, y: 0 };
     const slabR = R * 1.12;
-    const depth = R * 0.34;
-    for (let pass = 0; pass < 4; pass++) {
-      oc.fillStyle = `rgba(0, 0, 0, ${0.16 - pass * 0.03})`;
-      const grow = pass * R * 0.12;
-      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-        tileToPxInto(c, r, pt);
-        hexPathOn(oc, pt.x + R * 0.22, pt.y + depth + R * 0.3, slabR + grow);
-        oc.fill();
+    const depth = R * 0.5;
+    const everyTile = (dx, dy, r, color) => {
+      oc.fillStyle = color;
+      oc.beginPath();
+      for (let row = 0; row < ROWS; row++) for (let c = 0; c < COLS; c++) {
+        tileToPxInto(c, row, pt);
+        for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k + (L.rot ? 0 : Math.PI / 6), x = pt.x + dx + Math.cos(a) * r, y = pt.y + dy + Math.sin(a) * r; if (k) oc.lineTo(x, y); else oc.moveTo(x, y); }
+        oc.closePath();
       }
-    }
-    oc.fillStyle = '#24150a';
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      tileToPxInto(c, r, pt);
-      hexPathOn(oc, pt.x, pt.y + depth, slabR);
-      oc.fill();
-    }
-    oc.fillStyle = '#5b3c20';
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      tileToPxInto(c, r, pt);
-      hexPathOn(oc, pt.x, pt.y, slabR);
-      oc.fill();
-    }
-    oc.fillStyle = '#3b2513';
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      tileToPxInto(c, r, pt);
-      hexPathOn(oc, pt.x, pt.y + R * 0.04, R * 1.0);
-      oc.fill();
-    }
+      oc.fill('nonzero');
+    };
+    everyTile(0, depth, slabR + R * 0.62, place.shore[2]);
+    everyTile(0, depth, slabR + R * 0.4, place.shore[0]);
+    everyTile(0, depth, slabR + R * 0.24, place.shore[1]);
+    everyTile(R * 0.1, depth + R * 0.14, slabR, 'rgba(0, 0, 0, 0.3)');
+    everyTile(0, depth, slabR, place.rock[0]);
+    everyTile(0, depth * 0.5, slabR, place.rock[1]);
+    everyTile(0, 0, slabR, place.rock[2]);
+    everyTile(0, R * 0.04, R, place.rock[0]);
 
     // 5. Stone tiles: each a thick slab with a lit top face and worn speckles
     const tones = stone.tones;
@@ -3618,19 +3632,6 @@
         hexPathOn(oc, x, y, tileTop);
         oc.stroke();
       }
-    }
-    // Brass studs on the board corners
-    const corner = (c, r, dx, dy) => {
-      tileToPxInto(c, r, pt);
-      const x = pt.x + dx * R * 0.95, y = pt.y + dy * R * 0.95;
-      oc.fillStyle = '#6b4210'; oc.beginPath(); oc.arc(x, y + 1.5, R * 0.16, 0, Math.PI * 2); oc.fill();
-      oc.fillStyle = '#e0a848'; oc.beginPath(); oc.arc(x, y, R * 0.14, 0, Math.PI * 2); oc.fill();
-      oc.fillStyle = 'rgba(255, 240, 200, 0.7)'; oc.beginPath(); oc.arc(x - R * 0.04, y - R * 0.04, R * 0.05, 0, Math.PI * 2); oc.fill();
-    };
-    if (L.rot) {
-      corner(0, 0, -0.9, 0.9); corner(COLS - 1, 0, -0.9, -0.9); corner(0, ROWS - 1, 0.9, 0.9); corner(COLS - 1, ROWS - 1, 0.9, -0.9);
-    } else {
-      corner(0, 0, -0.9, -0.9); corner(COLS - 1, 0, 0.9, -0.9); corner(0, ROWS - 1, -0.9, 0.9); corner(COLS - 1, ROWS - 1, 0.9, 0.9);
     }
     return arenaCacheCanvas;
   }
@@ -4388,6 +4389,7 @@
 
     // 1. Cached table, board and stone tiles
     ctx.drawImage(getArenaCache(), 0, 0, GW, GH);
+    drawPlaceLife(t, R);
     if (!grid.length) { ctx.restore(); return; }
     const sp = getSprites();
 
