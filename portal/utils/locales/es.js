@@ -1373,7 +1373,7 @@ export default {
     "quantum-pinball": "Empuja con cuidado: demasiados empujones bloquean la mesa.",
     "stickman-rope": "Pasa por anillos de viento seguidos para ir más rápido y desbloquea capas.",
     "water-sort": "¿Atascado? El botón de pista muestra un vertido que funciona.",
-    "word-block": "Forma palabras en inglés con letras que se toquen. Juega con un límite de movimientos o contra un reloj de 60 segundos. Las palabras largas y seguidas dan más; mezclar cuesta un movimiento."
+    "word-block": "Forma palabras en inglés con letras que se toquen. Juega con un límite de movimientos o contra un reloj de 60 segundos. Las palabras largas y seguidas dan más; mezclar cuesta un movimiento. Más adelante hay que derretir hielo, romper piedras o usar letras con estrella."
   },
   "tag_about": {
     "2-player": "Peloteos de tenis y ajedrez con un amigo en una pantalla, o ajedrez por enlace con uno que está lejos.",

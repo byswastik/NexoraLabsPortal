@@ -264,6 +264,37 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log(`✔ [PASS] Hex Phalanx: ${out.plans} wide attacks, each with a way out; three bosses take turns`);
 }
 
+// 2d. Cipher Blocks: each job is laid out as promised, a joker finds its letter, and a kept game comes back whole
+{
+  const run = boot('word-block');
+  const out = ask(run, `
+    gameMode = 'PUZZLE';
+    startNewGame();
+    const wrong = [], seen = new Set();
+    for (let level = 1; level <= 40; level++) {
+      puzzleLevel = level; gameState = 'PLAYING'; mission = missionFor(level); initializeGrid();
+      seen.add(mission.kind);
+      const n = { ice: countTiles('frozen'), stars: countTiles('star'), stones: countTiles('stone') }[mission.kind];
+      if (n !== undefined && n !== mission.need) wrong.push(level + ': ' + n + ' of ' + mission.need);
+      if (goalMet()) wrong.push(level + ' is won at once');
+    }
+    const put = (word) => { for (let c = 0; c < word.length; c++) { const x = grid[0][c]; x.stone = x.frozen = x.star = x.joker = false; x.mult = null; x.fuse = 0; x.char = word[c]; if (word[c] === '*') x.joker = true; } return [...word].map((_, c) => ({ r: 0, c })); };
+    const joker = calculateWordScore(put('QU*EN')).word, none = calculateWordScore(put('ZX*QJ')).word;
+    puzzleLevel = 7; mission = missionFor(7); initializeGrid(); mission.done = 2; score = 700; movesRemaining = 6; wordsFoundCount = 5;
+    grid.flat().find((x) => !x.stone).fuse = 3; put('A*C');
+    keepRun();
+    const before = JSON.stringify([mission, grid.map((row) => row.map((x) => [x.char, !!x.stone, !!x.joker, x.fuse || 0]))]);
+    goOn();
+    const after = JSON.stringify([mission, grid.map((row) => row.map((x) => [x.char, !!x.stone, !!x.joker, x.fuse || 0]))]);
+    return { wrong, seen: [...seen].sort(), joker, none, same: before === after };`);
+  assert.deepStrictEqual([...out.wrong], [], 'levels whose job does not match the board');
+  assert.deepStrictEqual([...out.seen], ['ice', 'long', 'points', 'stars', 'stones'], 'every job turns up');
+  assert.strictEqual(out.joker, 'QUEEN', 'a joker becomes the letter that makes a word');
+  assert.strictEqual(out.none, 'ZX?QJ', 'and stays open where no word is possible');
+  assert.ok(out.same, 'a kept game comes back with its job, stones, fire and jokers');
+  console.log('✔ [PASS] Cipher Blocks: 40 levels with five kinds of jobs, jokers and a kept game');
+}
+
 // 3. Color Fluid Lab: every rack can be sorted
 {
   const run = boot('water-sort');

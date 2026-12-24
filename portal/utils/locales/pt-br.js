@@ -1373,7 +1373,7 @@ export default {
     "quantum-pinball": "Empurre com cuidado: empurrões demais travam a mesa.",
     "stickman-rope": "Passe por anéis de vento seguidos para ganhar velocidade e desbloqueie capas.",
     "water-sort": "Travou? O botão de dica mostra um movimento que funciona.",
-    "word-block": "Forme palavras em inglês com letras que se tocam. Jogue com limite de jogadas ou contra um relógio de 60 segundos. Palavras longas e em sequência valem mais; embaralhar custa uma jogada."
+    "word-block": "Forme palavras em inglês com letras que se tocam. Jogue com limite de jogadas ou contra um relógio de 60 segundos. Palavras longas e em sequência valem mais; embaralhar custa uma jogada. Mais adiante é preciso derreter gelo, quebrar pedras ou usar letras com estrela."
   },
   "tag_about": {
     "2-player": "Tênis e xadrez com um amigo na mesma tela, ou xadrez por link com quem está longe.",

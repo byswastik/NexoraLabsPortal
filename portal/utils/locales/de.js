@@ -1373,7 +1373,7 @@ export default {
     "quantum-pinball": "Stoße sanft an: zu oft, und der Tisch sperrt.",
     "stickman-rope": "Fliege durch mehrere Windringe hintereinander für mehr Tempo und schalte Umhänge frei.",
     "water-sort": "Festgefahren? Der Tipp-Knopf zeigt einen Zug, der funktioniert.",
-    "word-block": "Bilde englische Wörter aus Buchstaben, die sich berühren. Spiele mit begrenzten Zügen oder gegen eine 60-Sekunden-Uhr. Lange Wörter und Serien zählen mehr; Mischen kostet einen Zug."
+    "word-block": "Bilde englische Wörter aus Buchstaben, die sich berühren. Spiele mit begrenzten Zügen oder gegen eine 60-Sekunden-Uhr. Lange Wörter und Serien zählen mehr; Mischen kostet einen Zug. Spätere Level lassen dich Eis schmelzen, Steine zerbrechen oder Sternbuchstaben benutzen."
   },
   "tag_about": {
     "2-player": "Tennis und Schach zu zweit an einem Bildschirm, oder Schach per Link mit einem Freund weit weg.",

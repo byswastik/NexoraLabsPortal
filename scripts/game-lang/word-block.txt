@@ -50,3 +50,18 @@ to spell a word | para formar una palabra | para formar uma palavra | um ein Wor
 {0} picks letters, {1} plays the word | {0} elige letras, {1} juega la palabra | {0} escolhe letras, {1} joga a palavra | {0} wählt Buchstaben, {1} spielt das Wort | {0} choisit les lettres, {1} joue le mot | {0} harf seçer, {1} kelimeyi oynar | {0} لاختيار الحروف و{1} للعب الكلمة | {0}で文字を選び、{1}で決定
 {0} picks a letter | {0} elige una letra | {0} escolhe uma letra | {0} wählt Buchstaben | {0} choisit une lettre | {0} harf seçer | {0} لاختيار حرف | {0}で文字を選ぶ
 {0} plays the word | {0} juega la palabra | {0} joga a palavra | {0} spielt das Wort | {0} joue le mot | {0} kelimeyi oynar | {0} للعب الكلمة | {0}で決定
+Melt all the ice | Derrite todo el hielo | Derreta todo o gelo | Schmilz alles Eis | Fais fondre toute la glace | Tüm buzu erit | أذب كل الجليد | 氷を全部とかそう
+Use all the starred letters | Usa todas las letras con estrella | Use todas as letras com estrela | Benutze alle Sternbuchstaben | Utilise toutes les lettres étoilées | Tüm yıldızlı harfleri kullan | استخدم كل الحروف ذات النجوم | 星つきの文字を全部使おう
+Break all the stones | Rompe todas las piedras | Quebre todas as pedras | Zerbrich alle Steine | Casse toutes les pierres | Tüm taşları kır | حطّم كل الأحجار | 石を全部こわそう
+Spell # words of 5 letters or more | Forma # palabras de 5 letras o más | Forme # palavras de 5 letras ou mais | Bilde # Wörter mit 5 oder mehr Buchstaben | Forme # mots de 5 lettres ou plus | 5 veya daha çok harfli # kelime yaz | كوّن # كلمات من 5 أحرف أو أكثر | 5文字以上の単語を#個作ろう
+Ice #/# | Hielo #/# | Gelo #/# | Eis #/# | Glace #/# | Buz #/# | جليد #/# | 氷 #/#
+Stars #/# | Estrellas #/# | Estrelas #/# | Sterne #/# | Étoiles #/# | Yıldız #/# | نجوم #/# | 星 #/#
+Stones #/# | Piedras #/# | Pedras #/# | Steine #/# | Pierres #/# | Taş #/# | أحجار #/# | 石 #/#
+Long words #/# | Largas #/# | Longas #/# | Lange #/# | Longs #/# | Uzun #/# | طويلة #/# | 長い単語 #/#
+Fire put out +# | Fuego apagado +# | Fogo apagado +# | Feuer gelöscht +# | Feu éteint +# | Ateş söndü +# | أُطفئت النار +# | 消火 +#
+Burned to stone | Quemada: ahora es piedra | Queimou e virou pedra | Zu Stein verbrannt | Brûlée, changée en pierre | Yandı, taş oldu | احترق وصار حجرًا | 燃えて石になった
+A joker! It is any letter | ¡Un comodín! Vale por cualquier letra | Um curinga! Vale qualquer letra | Ein Joker! Er ist jeder Buchstabe | Un joker ! Il vaut n'importe quelle lettre | Joker! Her harfin yerine geçer | جوكر! يحل محل أي حرف | ジョーカー！どの文字にもなる
+The job was: Melt all the ice. | La tarea era: derretir todo el hielo. | A tarefa era: derreter todo o gelo. | Die Aufgabe war: alles Eis schmelzen. | Il fallait faire fondre toute la glace. | Görev: tüm buzu eritmek. | كانت المهمة: إذابة كل الجليد. | 目標：氷を全部とかすこと。
+The job was: Use all the starred letters. | La tarea era: usar todas las letras con estrella. | A tarefa era: usar todas as letras com estrela. | Die Aufgabe war: alle Sternbuchstaben benutzen. | Il fallait utiliser toutes les lettres étoilées. | Görev: tüm yıldızlı harfleri kullanmak. | كانت المهمة: استخدام كل الحروف ذات النجوم. | 目標：星つきの文字を全部使うこと。
+The job was: Break all the stones. | La tarea era: romper todas las piedras. | A tarefa era: quebrar todas as pedras. | Die Aufgabe war: alle Steine zerbrechen. | Il fallait casser toutes les pierres. | Görev: tüm taşları kırmak. | كانت المهمة: تحطيم كل الأحجار. | 目標：石を全部こわすこと。
+The job was: Spell # words of 5 letters or more. | La tarea era: formar # palabras de 5 letras o más. | A tarefa era: formar # palavras de 5 letras ou mais. | Die Aufgabe war: # Wörter mit 5 oder mehr Buchstaben. | Il fallait former # mots de 5 lettres ou plus. | Görev: 5 veya daha çok harfli # kelime. | كانت المهمة: # كلمات من 5 أحرف أو أكثر. | 目標：5文字以上の単語を#個。

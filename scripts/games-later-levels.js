@@ -122,7 +122,10 @@ export const SCENES = {
   ]),
   'water-sort': [['levels', `maxUnlockedLevel = 23; openLevelSelect();`, 900], ...range([14, 45, 90, 120], (n) => [`level-${n}`, `startLevel(${n}); setBodyState(false); document.querySelectorAll('.title-screen, #startScreen').forEach((e) => e.classList.remove('active'));`, 1700])],
   'word-block': [
-    ['level-8', `startNewGame(); ${wait(500)} score = 5200; puzzleLevel = 7; gameState = 'LEVEL_CLEAR'; nextLevel();`, 1800]
+    ['level-8', `startNewGame(); ${wait(500)} score = 5200; puzzleLevel = 7; gameState = 'LEVEL_CLEAR'; nextLevel();`, 1800],
+    // the four jobs, one of them with a burning letter and a joker on the board, and a job not finished
+    ...[['ice', 3], ['stars', 5], ['stones', 7], ['long-words', 9]].map(([name, n]) => [name, `startNewGame(); ${wait(500)} score = 1400; puzzleLevel = ${n - 1}; gameState = 'LEVEL_CLEAR'; nextLevel(); ${name === 'long-words' ? "grid[2][2].fuse = 2; grid[2][2].mult = null; grid[4][4].fuse = 5; grid[4][4].mult = null; grid[3][1].joker = true; grid[3][1].char = '*'; grid[3][1].mult = null;" : ''}`, 1500]),
+    ['job-failed', `startNewGame(); ${wait(500)} score = 1400; puzzleLevel = 6; gameState = 'LEVEL_CLEAR'; nextLevel(); mission.done = 4; bestWordFound = 'PLANET'; movesRemaining = 0; handlePuzzleGameOver();`, 2600]
   ]
 };
 

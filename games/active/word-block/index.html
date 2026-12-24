@@ -747,6 +747,10 @@ function playWordSound(type, step = 0) { if (window.NexoraFeel) NexoraFeel.cue(t
     _lastLandSound = t;
     sfxNoise(ctx, bus, now, 0.045, 0.06, 'lowpass', 700, 0.9);
     sfxTone(ctx, bus, 'sine', 150, 95, now, 0.07, 0.06);
+  } else if (type === 'stone') {
+    // a dry crack and pebbles
+    sfxNoise(ctx, bus, now, 0.12, 0.16, 'lowpass', 900, 0.8);
+    [0.05, 0.09, 0.14].forEach((at, i) => sfxNoise(ctx, bus, now + at, 0.05, 0.07, 'bandpass', 700 + i * 350, 2.4));
   } else if (type === 'thaw') {
     // Crystalline ice crack and chime
     sfxNoise(ctx, bus, now, 0.09, 0.06, 'highpass', 3800, 0.7);
@@ -839,6 +843,8 @@ let puzzleLevel = 1;
 let movesRemaining = 15;
 let targetScore = 135;
 let levelStartScore = 0;
+let mission = { kind: 'points', need: 0, done: 0 };
+let jokersDue = 0;
 let timeRemaining = 60;
 let timerInterval = null;
 let gameState = 'START';
@@ -903,6 +909,55 @@ function makeTile(char, mult, frozen, row, startY) {
   };
 }
 
+// ── What a level asks for: points, or one of four jobs that take turns ──
+const JOBS = ['ice', 'points', 'stars', 'points', 'stones', 'points', 'long', 'points'];
+function missionFor(level) {
+  if (level < 3) return { kind: 'points', need: 0, done: 0 };
+  const kind = JOBS[(level - 3) % JOBS.length], round = Math.floor((level - 3) / JOBS.length);
+  const need = { points: 0, ice: Math.min(12, 6 + round * 2), stars: Math.min(9, 4 + round), stones: Math.min(11, 6 + round * 2), long: Math.min(6, 3 + round) }[kind];
+  return { kind, need, done: 0 };
+}
+function missionWords(m = mission) {
+  if (m.kind === 'ice') return 'Melt all the ice';
+  if (m.kind === 'stars') return 'Use all the starred letters';
+  if (m.kind === 'stones') return 'Break all the stones';
+  if (m.kind === 'long') return `Spell ${m.need} words of 5 letters or more`;
+  return '';
+}
+function goalWords() {
+  const m = mission, at = Math.min(m.done, m.need) + '/' + m.need;
+  if (m.kind === 'ice') return 'Ice ' + at;
+  if (m.kind === 'stars') return 'Stars ' + at;
+  if (m.kind === 'stones') return 'Stones ' + at;
+  if (m.kind === 'long') return 'Long words ' + at;
+  return 'Goal ' + fmt(targetScore);
+}
+function goalMet() { return mission.kind === 'points' ? score >= targetScore : mission.done >= mission.need; }
+function announceMission() {
+  const text = missionWords();
+  if (!text) return;
+  const size = Math.max(15, Math.min(26, Math.floor((width - 40) / (text.length * 0.62))));
+  spawnFloatingText(width / 2, boardM.offsetY + boardM.boardH * 0.5, text, '#f8ead0', size);
+  floatingScores[floatingScores.length - 1].life = 2.6;
+  floatingScores[floatingScores.length - 1].vy = -8;
+  floatingScores[floatingScores.length - 1].pill = true;
+}
+/** Lays the level's ice, stars or stones on random places. */
+function layMission(rand) {
+  if (gameMode !== 'PUZZLE' || mission.kind === 'points' || mission.kind === 'long') return;
+  const spots = [];
+  for (const row of grid) for (const x of row) spots.push(x);
+  for (const x of spots) x.frozen = false;
+  for (let k = 0; k < mission.need; k++) {
+    const x = spots.splice(Math.floor(rand() * spots.length), 1)[0];
+    x.mult = null;
+    if (mission.kind === 'ice') x.frozen = true;
+    else if (mission.kind === 'stars') { x.star = true; if ('QZXJKVWY'.includes(x.char)) x.char = 'STRNLD'[k % 6]; } // no star on a letter that hardly fits anywhere
+    else { x.stone = true; x.char = '#'; }
+  }
+}
+const isLetter = (x) => Boolean(x) && !x.stone;
+
 function ensureVowelBalance(targetTiles = null, rand = rng) {
   let vowelCount = 0;
   const candidates = [];
@@ -912,7 +967,7 @@ function ensureVowelBalance(targetTiles = null, rand = rng) {
       if (!t) continue;
       if (VOWEL_SET.has(t.char)) {
         vowelCount++;
-      } else if (!targetTiles || targetTiles.includes(t)) {
+      } else if (!t.stone && !t.joker && (!targetTiles || targetTiles.includes(t))) {
         candidates.push(t);
       }
     }
@@ -941,6 +996,7 @@ function initializeGrid(rand = rng) {
     }
     grid.push(row);
   }
+  layMission(rand);
   ensureVowelBalance(null, rand);
   hintPath = null;
 }
@@ -1541,6 +1597,8 @@ const TILE_MATERIALS = {
   maple: { top: ['#fff4da', '#f4dcaa', '#e7c085'], side: ['#c58e52', '#9a6430'], edge: 'rgba(120, 70, 25, 0.45)', grain: 'rgba(150, 95, 40, 0.16)' },
   gold: { top: ['#fff3c4', '#ffd45e', '#f2a92a'], side: ['#c97f14', '#94560a'], edge: 'rgba(140, 80, 0, 0.55)', grain: 'rgba(170, 100, 0, 0.12)' },
   ice: { top: ['#f3fbff', '#c6ecfb', '#8fd0ee'], side: ['#5aa6cc', '#3b7ea3'], edge: 'rgba(40, 110, 150, 0.6)', grain: null },
+  stone: { top: ['#b9b2a8', '#968f86', '#746d66'], side: ['#5c564f', '#3b3732'], edge: 'rgba(30, 26, 22, 0.7)', grain: null },
+  joker: { top: ['#f0dcff', '#c79af0', '#8f5cd0'], side: ['#6b3fa8', '#45256f'], edge: 'rgba(60, 20, 110, 0.6)', grain: null },
   bad: { top: ['#ffe1d6', '#f7a58f', '#e06a4f'], side: ['#b4472e', '#7e2a17'], edge: 'rgba(120, 30, 10, 0.55)', grain: null }
 };
 
@@ -1579,6 +1637,18 @@ function buildTileSprite(material, variant) {
     o.beginPath();
     o.ellipse(s * (0.2 + rand() * 0.6), s * (0.2 + rand() * 0.6), s * 0.05, s * 0.025, rand() * 3, 0, Math.PI * 2);
     o.fill();
+  } else if (material === 'stone') {
+    // a rough block with a crack through it
+    const rand = seeded(11);
+    for (let i = 0; i < 9; i++) {
+      o.fillStyle = i % 2 ? 'rgba(40, 34, 30, 0.16)' : 'rgba(255, 250, 240, 0.16)';
+      const x = rand() * s, y = rand() * s, q = s * (0.08 + rand() * 0.14);
+      o.beginPath(); o.moveTo(x - q, y); o.lineTo(x - q * 0.2, y - q * 0.7); o.lineTo(x + q, y - q * 0.1); o.lineTo(x + q * 0.4, y + q * 0.7); o.closePath(); o.fill();
+    }
+    o.lineJoin = 'round'; o.strokeStyle = 'rgba(28, 23, 20, 0.7)'; o.lineWidth = 2.6;
+    o.beginPath(); o.moveTo(s * 0.28, 0); o.lineTo(s * 0.42, s * 0.26); o.lineTo(s * 0.34, s * 0.46); o.lineTo(s * 0.58, s * 0.66); o.lineTo(s * 0.52, s); o.moveTo(s * 0.34, s * 0.46); o.lineTo(s * 0.1, s * 0.58); o.moveTo(s * 0.58, s * 0.66); o.lineTo(s * 0.86, s * 0.6); o.stroke();
+    o.strokeStyle = 'rgba(255, 250, 240, 0.25)'; o.lineWidth = 1.2;
+    o.beginPath(); o.moveTo(s * 0.31, 0); o.lineTo(s * 0.45, s * 0.26); o.lineTo(s * 0.37, s * 0.46); o.lineTo(s * 0.61, s * 0.66); o.stroke();
   } else if (material === 'ice') {
     // Frost streaks and a glassy highlight
     const rand = seeded(5);
@@ -1968,6 +2038,12 @@ function render() {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
+    if (fs.pill) {
+      const pw = Math.min(width - 8, ctx.measureText(fs.text).width + fs.size * 1.8), ph = fs.size * 2.1;
+      ctx.fillStyle = 'rgba(42, 20, 9, 0.93)';
+      rr(ctx, -pw / 2, -ph / 2, pw, ph, ph / 2); ctx.fill();
+      ctx.strokeStyle = '#f2b632'; ctx.lineWidth = 2; ctx.stroke();
+    }
     ctx.strokeStyle = 'rgba(42, 23, 12, 0.92)';
     ctx.lineWidth = 5;
     ctx.strokeText(fs.text, 0, 0);
@@ -2009,12 +2085,14 @@ function drawTileBody(tile, x, y, s, depth, isSel, shadow, isBad) {
     ctx.drawImage(shadow, left - m + s * 0.03, y + depth * 0.9 - m + s * 0.05, (TILE_REF + shadow.__m * 2) * k, (TILE_REF + shadow.__m * 2) * k);
     ctx.globalAlpha = 1;
   }
-  const material = isBad ? 'bad' : (isSel ? 'gold' : (tile.frozen ? 'ice' : 'maple'));
+  const material = isBad ? 'bad' : (isSel ? 'gold' : (tile.stone ? 'stone' : tile.joker ? 'joker' : tile.frozen ? 'ice' : 'maple'));
   // Side band (the block's thickness), shrinks as the tile is pressed in
   ctx.drawImage(getSprite('side-' + material), left, y + sink + lift, s, s);
   // Top face
   ctx.drawImage(getSprite(material + '-' + (material === 'maple' ? tile.grain : 0)), left, y + sink, s, s);
 
+  if (tile.star) drawTileStar(left + s * 0.21, y + sink + s * 0.79, s * 0.19);
+  if (tile.fuse) drawTileFire(left, y + sink, s, tile.fuse);
   // Bonus tag (2L / 2W / 3W) or ice tag
   if (tile.mult || tile.frozen) {
     const label = tile.frozen ? '2W' : MULT_TAGS[tile.mult];
@@ -2033,7 +2111,36 @@ function drawTileBody(tile, x, y, s, depth, isSel, shadow, isBad) {
   ctx.restore();
 }
 
+function drawTileStar(x, y, q) {
+  ctx.beginPath();
+  for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, d = k % 2 ? q * 0.46 : q; ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
+  ctx.closePath();
+  ctx.fillStyle = '#f2a51d'; ctx.fill();
+  ctx.strokeStyle = '#7a4a0a'; ctx.lineWidth = Math.max(1, q * 0.14); ctx.lineJoin = 'round'; ctx.stroke();
+}
+/** Flames along the top edge, and how many words are left before it burns out. */
+function drawTileFire(x, y, s, fuse) {
+  const calm = prefersReducedMotion();
+  for (const [col, h] of [['#d8371f', 0.4], ['#ff8a1f', 0.29], ['#ffd84d', 0.16]]) {
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(x + s * 0.05, y + s * 0.09);
+    for (let k = 0; k < 5; k++) {
+      const w = s * 0.18, l = x + s * 0.05 + k * w, up = s * h * (0.6 + 0.4 * Math.sin((calm ? 0 : animPulse * 3) + k * 2.1));
+      ctx.quadraticCurveTo(l + w * 0.15, y - up * 0.4, l + w * 0.5, y - up);
+      ctx.quadraticCurveTo(l + w * 0.85, y - up * 0.4, l + w, y + s * 0.09);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  const fs = Math.max(13, Math.round(s * 0.22)), q = fs * 0.72, cx = x + s - q - s * 0.04, cy = y + q + s * 0.05;
+  ctx.fillStyle = fuse <= 2 ? '#b8230f' : '#7a2f14';
+  ctx.beginPath(); ctx.arc(cx, cy, q, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff8ea'; ctx.font = '800 ' + fs + 'px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(String(fuse), cx, cy + 0.5);
+}
+
 function drawTileGlyph(tile, x, y, s, depth, letterFont, ptsFont, isSel) {
+  if (tile.stone) return;
   const sink = depth * 0.62 * tile.press;
   let sc = 1;
   if (tile.pop > 0) sc = 1 + 0.1 * Math.sin(tile.pop * Math.PI);
@@ -2060,15 +2167,16 @@ function drawTileGlyph(tile, x, y, s, depth, letterFont, ptsFont, isSel) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(tight, tight);
-  ctx.fillText(tile.char, 0, 1.5 + s * 0.05 * (1 - tight) / 0.17);
+  const glyph = tile.joker ? '?' : tile.char;
+  ctx.fillText(glyph, 0, 1.5 + s * 0.05 * (1 - tight) / 0.17);
   ctx.fillStyle = tile.frozen && !isSel ? '#173c55' : '#2a170c';
-  ctx.fillText(tile.char, 0, s * 0.05 * (1 - tight) / 0.17);
+  ctx.fillText(glyph, 0, s * 0.05 * (1 - tight) / 0.17);
   ctx.restore();
   ctx.font = ptsFont;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = tile.frozen && !isSel ? '#2c6386' : (isSel ? '#7a4a0a' : '#8a5a35');
-  ctx.fillText(String(LETTER_POINTS[tile.char] || 1), x + s * 0.92 + wob, y + sink + s * 0.92);
+  if (!tile.joker) ctx.fillText(String(LETTER_POINTS[tile.char] || 1), x + s * 0.92 + wob, y + sink + s * 0.92);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.restore();
@@ -2186,7 +2294,7 @@ function popTile(pos) {
 }
 
 function appendOrSelectTile(pos, { fromTap = false } = {}) {
-  if (!pos || !grid[pos.r]?.[pos.c]) return;
+  if (!pos || !isLetter(grid[pos.r]?.[pos.c])) return;
   clearInvalidFlash();
   if (selectedPath.length === 0) {
     selectedPath = [pos];
@@ -2237,9 +2345,10 @@ function pathForText(text) {
   const path = [];
   const walk = (r, c, i) => {
     if (budget-- <= 0) return;
-    if (grid[r]?.[c]?.char !== text[i] || used[r * COLS + c]) return;
+    const x = grid[r]?.[c];
+    if (!x || x.stone || (!x.joker && x.char !== text[i]) || used[r * COLS + c]) return;
     used[r * COLS + c] = 1;
-    path.push({ r, c });
+    path.push(x.joker ? { r, c, as: text[i] } : { r, c });
     if (i === text.length - 1) {
       const sc = calculateWordScore(path).score;
       if (sc > bestScore) { bestScore = sc; best = path.slice(); }
@@ -2252,7 +2361,7 @@ function pathForText(text) {
 }
 function typeLetter(ch) {
   clearInvalidFlash();
-  const text = selectedPath.map(p => grid[p.r][p.c].char).join('') + ch;
+  const text = calculateWordScore(selectedPath).word + ch;
   const path = pathForText(text);
   if (inputMode !== 'keyboard') inputMode = 'keyboard';
   showCursor = false;
@@ -2284,7 +2393,7 @@ canvas.addEventListener('pointerdown', e => {
   showCursor = false;
   const pt = unprojectPointer(e.clientX, e.clientY);
   const pos = getGridPosFromCoords(pt.x, pt.y);
-  if (pos && grid[pos.r][pos.c]) {
+  if (pos && isLetter(grid[pos.r][pos.c])) {
     isDragging = true;
     pointerDownX = e.clientX;
     pointerDownY = e.clientY;
@@ -2305,7 +2414,7 @@ canvas.addEventListener('pointermove', e => {
   if (dist > 10) draggedMulti = true;
   const pt = unprojectPointer(e.clientX, e.clientY);
   const pos = getGridPosFromCoords(pt.x, pt.y, true);
-  if (!pos || !grid[pos.r][pos.c]) return;
+  if (!pos || !isLetter(grid[pos.r][pos.c])) return;
 
   const lastPos = selectedPath[selectedPath.length - 1];
   if (!lastPos || (pos.r === lastPos.r && pos.c === lastPos.c)) return;
@@ -2356,6 +2465,19 @@ const MOVE_BONUS = 15;       // each move left over at the end of a level
 function levelGoal(level) { return Math.round((105 + level * 30) / 10) * 10; }
 function levelMoves(level) { return Math.max(10, 15 - Math.floor((level - 1) / 4)); }
 
+/** Letters for the jokers in a word: the first ones that make it a real word. */
+function fillJokers(chars) {
+  if (!chars.includes('*')) return chars;
+  const known = dictionary();
+  const fill = (s) => {
+    const at = s.indexOf('*');
+    if (at < 0) return known.has(s) ? s : '';
+    for (const ch of 'ESTARINOLDCUPMHGBYFWKVXZJQ') { const w = fill(s.slice(0, at) + ch + s.slice(at + 1)); if (w) return w; }
+    return '';
+  };
+  return (chars.length >= 3 && fill(chars)) || chars.replace(/\*/g, '?');
+}
+
 function calculateWordScore(path) {
   let wordScore = 0;
   let wordMultiplier = 1;
@@ -2364,8 +2486,8 @@ function calculateWordScore(path) {
   for (const p of path) {
     const tile = grid[p.r]?.[p.c];
     if (!tile) continue;
-    wordChars += tile.char;
-    let letterScore = LETTER_POINTS[tile.char] || 1;
+    wordChars += tile.joker ? p.as || '*' : tile.char;
+    let letterScore = tile.joker ? 0 : LETTER_POINTS[tile.char] || 1;
     if (tile.mult === 'DL') letterScore *= 2;
     if (tile.mult === 'DW') wordMultiplier *= 2;
     if (tile.mult === 'TW') wordMultiplier *= 3;
@@ -2373,6 +2495,7 @@ function calculateWordScore(path) {
     wordScore += letterScore;
   }
 
+  wordChars = fillJokers(wordChars);
   const total = Math.round(wordScore * wordMultiplier * lengthBonus(wordChars.length) * streakBonus(comboStreak));
   return { word: wordChars, score: total, wordMultiplier };
 }
@@ -2463,11 +2586,12 @@ function submitSelectedWord() {
     playWordSound('valid', comboStreak);
     addHitStop(0.06);
     addTrauma(Math.min(0.55, 0.12 + selectedPath.length * 0.04 + (info.wordMultiplier > 1 ? 0.1 : 0)));
-    if (selectedPath.length >= 6) flashAlpha = 0.6;
+    if (selectedPath.length >= 6) { flashAlpha = 0.6; jokersDue = 1; }
+    if (mission.kind === 'long' && info.word.length >= 5) mission.done++;
 
     const target = scoreTarget();
     let avgX = 0, avgY = 0;
-    let thawAt = null;
+    let thawAt = null, broke = false;
     selectedPath.forEach((p, i) => {
       const tile = grid[p.r][p.c];
       const cx = offsetX + p.c * cellSize + cellSize / 2;
@@ -2475,14 +2599,16 @@ function submitSelectedWord() {
       avgX += cx; avgY += cy;
       if (tile) {
         ghosts.push({
-          char: tile.char, s: tSize,
+          char: info.word[i], s: tSize,
           x0: cx, y0: cy,
           cx: cx + (target.x - cx) * 0.25, cy: Math.min(cy, target.y) - cellSize * 1.6,
           tx: target.x, ty: target.y,
           t: 0, dur: 0.5 + i * 0.02, delay: 0.06 + i * 0.045,
           endScale: 0.28, spin: (cosmeticRand() - 0.5) * 1.6, flash: 1, toScore: true
         });
-        if (tile.frozen) spawnShards(cx, cy, 10);
+        if (tile.frozen) { spawnShards(cx, cy, 10); if (mission.kind === 'ice') mission.done++; }
+        if (tile.star) { mission.done++; spawnSparks(cx, cy, '#ffe9a8', 14); }
+        if (tile.fuse) { score += FIRE_BONUS; spawnFloatingText(cx, cy - cellSize * 0.6, 'Fire put out +' + FIRE_BONUS, '#ffb45e', 17); }
       }
       spawnChips(cx, cy, 6, ['#f4dcaa', '#e7c085', '#c58e52']);
       spawnSparks(cx, cy, '#f2b632', 6);
@@ -2493,14 +2619,25 @@ function submitSelectedWord() {
         const nr = p.r + dr, nc = p.c + dc;
         if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && grid[nr][nc]?.frozen) {
           grid[nr][nc].frozen = false;
+          if (mission.kind === 'ice') mission.done++;
           grid[nr][nc].pop = 1;
           const fx = offsetX + nc * cellSize + cellSize / 2;
           const fy = offsetY + nr * cellSize + cellSize / 2;
           spawnShards(fx, fy, 12);
           if (!thawAt) thawAt = { x: fx, y: fy };
         }
+        // and stones there break
+        if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && grid[nr][nc]?.stone) {
+          const fx = offsetX + nc * cellSize + cellSize / 2, fy = offsetY + nr * cellSize + cellSize / 2;
+          if (!grid[nr][nc].burnt && mission.kind === 'stones') mission.done++;
+          grid[nr][nc] = null;
+          spawnChips(fx, fy, 16, ['#b9b2a8', '#968f86', '#5c564f']);
+          spawnDust(fx, fy, 6);
+          broke = true;
+        }
       }
     });
+    if (broke) playWordSound('stone');
     if (thawAt) {
       playWordSound('thaw');
       spawnFloatingText(thawAt.x, thawAt.y - cellSize * 0.4, 'Ice melted', '#c6ecfb', 17);
@@ -2520,12 +2657,13 @@ function submitSelectedWord() {
 
     selectedPath = [];
     lastInvalid = null;
+    if (gameMode === 'PUZZLE') burnDown();
     applyFallingGravityAndRefill();
 
     if (gameMode === 'PUZZLE') {
       movesRemaining--;
       updateHud();
-      if (score >= targetScore) {
+      if (goalMet()) {
         handlePuzzleLevelWon();
       } else if (movesRemaining <= 0) {
         handlePuzzleGameOver();
@@ -2551,8 +2689,26 @@ function submitSelectedWord() {
   updatePreviewWord();
 }
 
+// From level 6 on a letter may catch fire. Spell with it in time, or it turns to stone.
+const FIRE_BONUS = 25, FIRE_TURNS = 5;
+function burnDown() {
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const x = grid[r][c];
+    if (!x || !x.fuse) continue;
+    x.fuse--;
+    if (x.fuse > 0) continue;
+    x.stone = true; x.burnt = true; x.char = '#'; x.mult = null; x.frozen = false; x.pop = 1;
+    const fx = boardM.offsetX + c * boardM.cellSize + boardM.cellSize / 2, fy = boardM.offsetY + r * boardM.cellSize + boardM.cellSize / 2;
+    spawnDust(fx, fy, 12);
+    spawnFloatingText(fx, fy - boardM.cellSize * 0.4, 'Burned to stone', '#ff9a80', 17);
+    playWordSound('stone');
+  }
+}
+function countTiles(what) { let n = 0; for (const row of grid) for (const x of row) if (x && x[what]) n++; return n; }
+
 function applyFallingGravityAndRefill(rand = rng) {
   const newTiles = [];
+  let jokerFell = false;
   for (let c = 0; c < COLS; c++) {
     let emptyCount = 0;
     for (let r = ROWS - 1; r >= 0; r--) {
@@ -2568,12 +2724,21 @@ function applyFallingGravityAndRefill(rand = rng) {
     for (let i = 0; i < emptyCount; i++) {
       const r = emptyCount - 1 - i;
       const mult = randomMultiplier(rand);
-      const fresh = makeTile(randomLetter(rand), mult, !mult && rand() < 0.08, r, -1 - i * 1.05 - c * 0.05);
+      const icy = !mult && rand() < 0.08 && !(gameMode === 'PUZZLE' && mission.kind === 'ice');
+      const fresh = makeTile(randomLetter(rand), mult, icy, r, -1 - i * 1.05 - c * 0.05);
+      const live = gameState === 'PLAYING';
+      if (live && jokersDue > 0 && countTiles('joker') < 2) {
+        jokersDue--;
+        fresh.joker = true; fresh.char = '*'; fresh.mult = null; fresh.frozen = false;
+        jokerFell = true;
+      } else if (live && gameMode === 'PUZZLE' && puzzleLevel >= 6 && !mult && !icy && mission.kind !== 'stones' && rand() < 0.07 && !countTiles('fuse')) fresh.fuse = FIRE_TURNS;
       grid[r][c] = fresh;
       newTiles.push(fresh);
     }
   }
   ensureVowelBalance(newTiles.length ? newTiles : null, rand);
+  jokersDue = 0;
+  if (jokerFell) { spawnFloatingText(width / 2, boardM.offsetY + boardM.boardH * 0.32, 'A joker! It is any letter', '#d9b8ff', 20); floatingScores[floatingScores.length - 1].life = 2; }
   hintPath = null;
 }
 
@@ -2720,7 +2885,7 @@ function showGameOverSheet(kind) {
     setText('goRibbon', 'Level ' + puzzleLevel);
     setText('goTitle', 'Out of moves');
     const short = Math.max(0, targetScore - score);
-    let desc = short > 0 ? fmt(short) + ' points short of the goal.' : 'So close.';
+    let desc = mission.kind !== 'points' ? 'The job was: ' + missionWords() + '.' : short > 0 ? fmt(short) + ' points short of the goal.' : 'So close.';
     if (bestWordFound) desc += ' Longest word: ' + bestWordFound + '.';
     setText('goDesc', desc);
   }
@@ -2768,10 +2933,10 @@ function updateHud() {
   const card = document.getElementById('movesCard');
   if (gameMode === 'PUZZLE') {
     setText('subStatEl', 'Level ' + puzzleLevel);
-    setText('goalEl', 'Goal ' + fmt(targetScore));
+    setText('goalEl', goalWords());
     setText('statGoalLabel', 'Moves');
     const span = Math.max(1, targetScore - levelStartScore);
-    setMeter((displayScore - levelStartScore) / span, false, false);
+    setMeter(mission.kind === 'points' ? (displayScore - levelStartScore) / span : mission.done / mission.need, false, false);
     if (movesEl) movesEl.textContent = String(movesRemaining);
     if (card) card.classList.toggle('is-low', movesRemaining <= 3 && gameState === 'PLAYING');
     if (lastMovesShown !== null && lastMovesShown !== movesRemaining) popEl(movesEl);
@@ -2884,8 +3049,10 @@ function shuffleBoard() {
     for (let c = 0; c < COLS; c++) {
       const t = grid[r][c];
       if (t) {
-        t.char = randomLetter();
-        t.mult = randomMultiplier();
+        if (!t.stone && !t.joker) {
+          t.char = randomLetter();
+          t.mult = t.star || t.fuse || t.frozen ? null : randomMultiplier();
+        }
         // Tiles hop out of their slots and drop back in
         t.currentY = t.targetY - 0.35 - cosmeticRand() * 0.35;
         t.vy = -2 - cosmeticRand() * 2;
@@ -2916,9 +3083,11 @@ function nextLevel() {
   playWordSound('ui');
   document.getElementById('levelCompleteModal').classList.remove('active');
   puzzleLevel++;
-  movesRemaining = levelMoves(puzzleLevel);
+  movesRemaining = levelMoves(puzzleLevel) + (missionFor(puzzleLevel).kind === 'stars' ? 2 : 0);
   levelStartScore = score;
   targetScore = score + levelGoal(puzzleLevel);
+  mission = missionFor(puzzleLevel);
+  jokersDue = 0;
   comboStreak = 0;
   selectedPath = [];
   lastInvalid = null;
@@ -2926,6 +3095,7 @@ function nextLevel() {
   sheetCount = null;
   initializeGrid();
   gameState = 'PLAYING';
+  announceMission();
   keepRun();
   blurActive();
   updateHud();
@@ -2978,6 +3148,8 @@ function startNewGame() {
   puzzleLevel = 1;
   movesRemaining = levelMoves(1);
   targetScore = levelGoal(1);
+  mission = missionFor(1);
+  jokersDue = 0;
   levelStartScore = 0;
   timeRemaining = 60;
   isPaused = false;
@@ -3020,15 +3192,15 @@ function keepRun() {
   const going = (gameState === 'PLAYING' && wordsFoundCount > 0) || gameState === 'LEVEL_CLEAR';
   store.set('word_block_run', !going ? null : {
     level: puzzleLevel, cleared: gameState === 'LEVEL_CLEAR', score, target: targetScore, from: levelStartScore, moves: movesRemaining,
-    streak: comboStreak, words: wordsFoundCount, longest: bestWordFound, best: bestAtRunStart,
-    tiles: grid.map((row) => row.map((t) => [t.char, t.mult, t.frozen ? 1 : 0]))
+    streak: comboStreak, mission, words: wordsFoundCount, longest: bestWordFound, best: bestAtRunStart,
+    tiles: grid.map((row) => row.map((t) => [t.char, t.mult, t.frozen ? 1 : 0, t.star ? 1 : 0, t.fuse || 0, t.burnt ? 1 : 0]))
   });
 }
 function openRun() {
   const r = gameMode === 'TIMED' ? null : store.get('word_block_run', null);
   try {
     if (!r || !(r.level >= 1) || !(r.score > 0) || !(r.target > 0) || !(r.moves >= (r.cleared ? 0 : 1)) || r.tiles.length !== ROWS) return null;
-    return r.tiles.every((row) => row.length === COLS && row.every((x) => /^[A-Z]$/.test(x[0]) && [null, 'DL', 'DW', 'TW'].includes(x[1]))) ? r : null;
+    return r.tiles.every((row) => row.length === COLS && row.every((x) => /^[A-Z*#]$/.test(x[0]) && [null, 'DL', 'DW', 'TW'].includes(x[1]))) ? r : null;
   } catch (_) { return null; }
 }
 function goOn() {
@@ -3039,7 +3211,17 @@ function goOn() {
   score = r.score; displayScore = r.score; targetScore = r.target; levelStartScore = Number(r.from) || 0; movesRemaining = r.moves;
   comboStreak = Number(r.streak) || 0; wordsFoundCount = Number(r.words) || 0; bestWordFound = String(r.longest || ''); bestAtRunStart = Number(r.best) || 0;
   if (r.cleared) { gameState = 'LEVEL_CLEAR'; nextLevel(); setText('scoreEl', fmt(score)); return; }
-  grid = r.tiles.map((row, y) => row.map(([char, mult, frozen], c) => makeTile(char, mult, Boolean(frozen), y, y - ROWS - 0.6 - c * 0.35 - (ROWS - y) * 0.12)));
+  // a run saved before there were jobs simply goes on for points
+  const m = r.mission;
+  mission = m && JOBS.includes(m.kind) && (m.kind === 'points' || m.need > 0 && m.done >= 0 && m.done < m.need) ? { kind: m.kind, need: Number(m.need) || 0, done: Number(m.done) || 0 } : { kind: 'points', need: 0, done: 0 };
+  grid = r.tiles.map((row, y) => row.map(([char, mult, frozen, star, fuse, burnt], c) => {
+    const x = makeTile(char, mult, Boolean(frozen), y, y - ROWS - 0.6 - c * 0.35 - (ROWS - y) * 0.12);
+    if (char === '#') { x.stone = true; x.burnt = Boolean(burnt); }
+    if (char === '*') x.joker = true;
+    if (star) x.star = true;
+    if (fuse > 0) x.fuse = Math.min(FIRE_TURNS, Number(fuse));
+    return x;
+  }));
   hintPath = null;
   setText('scoreEl', fmt(score));
   updateHud();
@@ -3049,6 +3231,7 @@ function enterTitle() {
   if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
   if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStop?.();
   gameState = 'START';
+  mission = { kind: 'points', need: 0, done: 0 };
   isPaused = false;
   autoPaused = false;
   pendingEnd = null;

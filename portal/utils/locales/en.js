@@ -1377,7 +1377,7 @@ export default {
     "quantum-pinball": "Nudge gently: too many nudges tilt the table.",
     "stickman-rope": "Fly through wind rings in a row for extra speed, and unlock new cloaks.",
     "water-sort": "Stuck? The hint button shows a pour that works.",
-    "word-block": "Spell words from letters that touch. Play against a move limit or a 60-second clock. Long words and words in a row score more; shuffling costs one move."
+    "word-block": "Spell words from letters that touch. Play against a move limit or a 60-second clock. Long words and words in a row score more; shuffling costs one move. Later levels ask you to melt ice, break stones or use starred letters."
   },
   "tag_about": {
     "2-player": "Tennis rallies and chess with a friend on one screen, or chess by link with a friend far away.",

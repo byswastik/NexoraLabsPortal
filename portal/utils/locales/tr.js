@@ -1371,7 +1371,7 @@ export default {
     "quantum-pinball": "Masayı nazikçe it: fazla itersen masa kilitlenir.",
     "stickman-rope": "Hız için art arda rüzgâr halkalarından geç ve pelerinlerin kilidini aç.",
     "water-sort": "Takıldın mı? İpucu düğmesi işe yarayan bir hamle gösterir.",
-    "word-block": "Birbirine değen harflerden İngilizce kelimeler kur. Hamle sınırıyla ya da 60 saniyelik saate karşı oyna. Uzun ve art arda kelimeler daha çok puan verir; karıştırmak bir hamleye mal olur."
+    "word-block": "Birbirine değen harflerden İngilizce kelimeler kur. Hamle sınırıyla ya da 60 saniyelik saate karşı oyna. Uzun ve art arda kelimeler daha çok puan verir; karıştırmak bir hamleye mal olur. İleride buz eritmen, taş kırman ya da yıldızlı harfleri kullanman istenir."
   },
   "tag_about": {
     "2-player": "Aynı ekranda arkadaşınla tenis ve satranç, ya da uzaktaki arkadaşınla bağlantıyla satranç.",

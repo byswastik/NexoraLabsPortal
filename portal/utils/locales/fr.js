@@ -1373,7 +1373,7 @@ export default {
     "quantum-pinball": "Secoue doucement : trop de secousses bloquent la table.",
     "stickman-rope": "Traverse plusieurs anneaux de vent d'affilée pour accélérer et débloque des capes.",
     "water-sort": "Bloqué ? Le bouton indice montre un coup qui marche.",
-    "word-block": "Forme des mots anglais avec des lettres qui se touchent. Joue avec un nombre de coups limité ou contre un chrono de 60 secondes. Les mots longs et les séries rapportent plus ; mélanger coûte un coup."
+    "word-block": "Forme des mots anglais avec des lettres qui se touchent. Joue avec un nombre de coups limité ou contre un chrono de 60 secondes. Les mots longs et les séries rapportent plus ; mélanger coûte un coup. Plus loin, il faut faire fondre la glace, casser des pierres ou utiliser des lettres étoilées."
   },
   "tag_about": {
     "2-player": "Tennis et échecs avec un ami sur un même écran, ou échecs par lien avec un ami au loin.",
