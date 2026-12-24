@@ -8,6 +8,7 @@
  * Every call resolves to { ok:true, ...data } or { ok:false, status, error } and never throws.
  */
 
+import { speaksLive } from '../components/liveGames.js';
 import { friendlyError, friendlyStatusError } from '../utils/friendlyErrors.js';
 import { i18n } from '../utils/i18n.js';
 import { turnTime } from '../utils/todayGame.js';
@@ -178,7 +179,7 @@ const enc = encodeURIComponent;
 
 /* ---------------------------------------------------------------- reading */
 
-export function listGames({ sort = 'new', tool = '', page = 1, q: search = '', prompts = false, picked = false, remixable = false, makers = [] } = {}) {
+export function listGames({ sort = 'new', tool = '', page = 1, q: search = '', prompts = false, picked = false, remixable = false, live = false, makers = [] } = {}) {
   const q = new URLSearchParams();
   q.set('sort', sort === 'popular' ? 'popular' : 'new');
   if (tool) q.set('tool', tool);
@@ -186,6 +187,7 @@ export function listGames({ sort = 'new', tool = '', page = 1, q: search = '', p
   if (prompts) q.set('prompts', '1');
   if (picked) q.set('picked', '1');
   if (remixable) q.set('remix', '1');
+  if (live) q.set('live', '1');
   if (makers.length) q.set('makers', makers.join(','));
   // The server counts pages from 0
   if (page > 1) q.set('page', String(page - 1));
@@ -265,6 +267,7 @@ export async function publishGame({ html, title, author, tool, description, prom
       requestListing: Boolean(requestListing),
       enterJam: Boolean(enterJam),
       remixable: Boolean(remixable),
+      live: speaksLive(html),
       ...(remixOf ? { remixOf } : {}),
       ...(typeof cover === 'string' && cover ? { cover } : {}),
       ...(typeof card === 'string' && card ? { card } : {})
@@ -283,7 +286,7 @@ export async function updateGame(id, changes = {}) {
   }
   if (typeof changes.cover === 'string' && changes.cover) body.cover = changes.cover;
   if (typeof changes.card === 'string' && changes.card) body.card = changes.card;
-  if (typeof changes.html === 'string') body.payload = (await compressHtml(changes.html)).payload;
+  if (typeof changes.html === 'string') Object.assign(body, { payload: (await compressHtml(changes.html)).payload, live: speaksLive(changes.html) });
   return request(`/api/games/${enc(id)}`, { method: 'PUT', body });
 }
 

@@ -1061,6 +1061,19 @@ await check('picks: a moderator picks listed games with a reason; a new file or 
   assert.equal(back.json.game.pickedAt, null);
 });
 
+await check('games that two people play live are marked, found by a filter, and lose the mark with a file that does not', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const duel = (await publish({ title: 'Duel', requestListing: true, live: true })).json.game;
+  const solo = (await publish({ title: 'Solo', html: GAME_HTML.replace('</body>', '<p>Alone</p></body>'), requestListing: true })).json.game;
+  assert.deepEqual([duel.live, solo.live], [true, false]);
+  const titles = async () => (await call('GET', [], undefined, { query: '?live=1' })).json.games.map((g) => g.title);
+  assert.deepEqual(await titles(), ['Duel']);
+  await call('PUT', [duel.id], { creatorKey: KEY_A, title: 'Duel 2' }, { ip: nextIp() });
+  assert.deepEqual(await titles(), ['Duel 2']);
+  await call('PUT', [duel.id], { creatorKey: KEY_A, live: false }, { ip: nextIp() });
+  assert.deepEqual(await titles(), []);
+});
+
 await check('remixes: only where the maker allows it, named on both games, and never one that is link only', async () => {
   freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
   const open = (await publish({ title: 'Cave Run', author: 'Ada', requestListing: true, remixable: true })).json.game;

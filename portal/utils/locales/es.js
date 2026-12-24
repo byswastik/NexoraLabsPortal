@@ -558,6 +558,8 @@ export default {
     "card_dare": "¿Puedes superarlo?"
   },
   "live": {
+    "tag": "En vivo para dos",
+    "filter_empty": "Aún no hay juegos en vivo para dos",
     "button": "Jugar con un amigo",
     "title": "Juega online con un amigo",
     "lede": "Envía un enlace. Tu amigo lo abre en su móvil o su ordenador y jugáis en directo a {game}. Sin cuenta.",

@@ -39,7 +39,7 @@ const LAST_TOOL_STORAGE = 'nexora_creator_last_tool_v1';
 
 /** Guesses whether a game reports scores, so the box starts ticked for those that do. */
 export function detectScoreBridge(html) {
-  return /NexoraCartridge\s*\.\s*reportScore\s*\(/.test(String(html || '')) || keepsBest(html);
+  return /NexoraCartridge\s*(?:\?\.|\.)\s*reportScore\s*(?:\?\.)?\(/.test(String(html || '')) || keepsBest(html);
 }
 
 function lastTool() {

@@ -561,6 +561,8 @@ export default {
     "card_dare": "Can you beat it?"
   },
   "live": {
+    "tag": "Live for two",
+    "filter_empty": "No live games for two here yet",
     "button": "Play a friend",
     "title": "Play a friend online",
     "lede": "Send a link. Your friend opens it on their own phone or computer, and you two play {game} live. No account needed.",

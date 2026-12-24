@@ -333,6 +333,7 @@ export function publicGame(row) {
     byteSize: Number(row.byte_size) || 0,
     build: row.build_hash,
     hasScores: Number(row.has_scores) === 1,
+    live: Number(row.live) === 1,
     visibility: row.visibility,
     plays: Number(row.plays) || 0,
     likes: Number(row.likes) || 0,
@@ -353,7 +354,7 @@ export function publicGame(row) {
 }
 
 export const PUBLIC_GAME_COLUMNS =
-  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version, jam, picked_at, pick_note, remixable, '
+  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, live, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version, jam, picked_at, pick_note, remixable, '
   + "(COALESCE(prompt, '') <> '') AS has_prompt";
 
 /** Columns for reading one game: the public ones plus the maker's shared prompt. */

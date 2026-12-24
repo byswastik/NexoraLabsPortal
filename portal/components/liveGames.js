@@ -4,6 +4,9 @@ export const isLiveGame = (id) => LIVE_GAMES.includes(id);
 export const canPlayLive = () => typeof window !== 'undefined' && typeof window.RTCPeerConnection === 'function';
 
 const CODE = /^[A-Za-z0-9_-]{10}$/;
+/** Does the code of a made game speak of live play (creator/livePrompt.js)? */
+export const speaksLive = (html) => /NexoraCartridge\s*(?:\?\.|\.)\s*live\b/.test(String(html || ''));
+
 /** The room of an invite link (`/game/retro-blocks?live=…`), or ''. */
 export function invitedTo(search = window.location?.search || '') {
   const code = new URLSearchParams(search).get('live') || '';

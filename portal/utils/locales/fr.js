@@ -558,6 +558,8 @@ export default {
     "card_dare": "Tu peux faire mieux ?"
   },
   "live": {
+    "tag": "En direct à deux",
+    "filter_empty": "Pas encore de jeux en direct à deux",
     "button": "Défier un ami",
     "title": "Joue en ligne avec un ami",
     "lede": "Envoie un lien. Ton ami l'ouvre sur son téléphone ou son ordinateur, et vous jouez à {game} en direct. Sans compte.",

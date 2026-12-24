@@ -14,6 +14,7 @@ export function toCard(game) {
     tool: text(game.tool, 20),
     cover: typeof game.cover === 'string' && game.cover.startsWith('/api/games/') ? game.cover : null,
     hasScores: Boolean(game.hasScores),
+    live: Boolean(game.live),
     hasPrompt: Boolean(game.hasPrompt || game.prompt)
   };
 }

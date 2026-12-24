@@ -72,6 +72,7 @@ export function renderCreatorGameCard(game, { showState = false, pickNote = fals
             ${game.hasScores ? `<span class="ugc-cover-board">${escapeHtml(i18n.t('creator.daily_board'))}</span>` : ''}
           </span>
           <span class="ugc-cover-row ugc-cover-row--foot">
+            ${game.live ? `<span class="ugc-cover-live">${escapeHtml(i18n.t('live.tag'))}</span>` : ''}
             ${openTo ? `<span class="ugc-cover-prompt">${escapeHtml(openTo)}</span>` : ''}
             ${followed ? `<span class="ugc-cover-follow">${escapeHtml(i18n.t('creator.following'))}</span>` : ''}
           </span>

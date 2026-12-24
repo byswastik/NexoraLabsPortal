@@ -558,6 +558,8 @@ export default {
     "card_dare": "Schaffst du mehr?"
   },
   "live": {
+    "tag": "Live zu zweit",
+    "filter_empty": "Hier gibt es noch keine Spiele live zu zweit",
     "button": "Gegen einen Freund",
     "title": "Online gegen einen Freund",
     "lede": "Schick einen Link. Dein Freund öffnet ihn auf dem eigenen Handy oder Computer, und ihr spielt {game} live gegeneinander. Ohne Konto.",

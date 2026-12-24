@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS live_rooms (
 -- Old rooms are cleared out without reading the whole table
 CREATE INDEX IF NOT EXISTS idx_live_rooms_made ON live_rooms (made_at);
 
+-- Made games that two people can play live, each on a device of their own
+ALTER TABLE games ADD COLUMN live INTEGER NOT NULL DEFAULT 0;
+
 -- Rollback:
+-- ALTER TABLE games DROP COLUMN live;
 -- DROP INDEX IF EXISTS idx_live_rooms_made;
 -- DROP TABLE IF EXISTS live_rooms;

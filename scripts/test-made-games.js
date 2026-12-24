@@ -1089,6 +1089,13 @@ await check('a file started as a thread comes along inside the game', async () =
   assert.ok(!/MessageEvent<number>|new URL\(/.test(vite.html) && vite.html.includes('n + 41'));
 });
 
+await check('score calls and live play are heard in every spelling', async () => {
+  const { detectScoreBridge } = await import('../portal/creator/GameDetailsSheet.js');
+  const { speaksLive } = await import('../portal/components/liveGames.js');
+  for (const call of ['window.NexoraCartridge?.reportScore(n)', 'NexoraCartridge.reportScore(n)', 'NexoraCartridge ?. reportScore?.(n)']) assert.ok(detectScoreBridge(`<script>${call}</script>`), call);
+  assert.deepEqual(['const live = window.NexoraCartridge?.live;', 'NexoraCartridge.live.invite()', 'NexoraCartridge.lively', 'live.send(1)'].map(speaksLive), [true, true, false, false]);
+});
+
 await check('the eight starters are whole games that fit into a chat and pass the check', async () => {
   assert.equal(STARTERS.length, 8);
   for (const { id, title } of STARTERS) {

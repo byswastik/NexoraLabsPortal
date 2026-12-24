@@ -556,6 +556,8 @@ export default {
     "card_dare": "Geçebilir misin?"
   },
   "live": {
+    "tag": "İki kişi canlı",
+    "filter_empty": "Henüz iki kişilik canlı oyun yok",
     "button": "Arkadaşınla oyna",
     "title": "Arkadaşınla çevrim içi oyna",
     "lede": "Bir bağlantı gönder. Arkadaşın onu kendi telefonunda ya da bilgisayarında açsın, {game} oyununu canlı oynayın. Hesap gerekmez.",

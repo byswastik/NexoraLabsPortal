@@ -262,6 +262,7 @@ function readMeta(parsed, existing = null) {
       ? cleanText(parsed.description, 280, '')
       : (existing?.description || ''),
     hasScores: parsed.hasScores !== undefined ? (parsed.hasScores === true ? 1 : 0) : Number(existing?.has_scores || 0),
+    live: parsed.live !== undefined ? (parsed.live === true ? 1 : 0) : Number(existing?.live || 0),
     prompt: parsed.prompt !== undefined ? cleanPrompt(parsed.prompt) : (existing?.prompt || ''),
     remixable: parsed.remixable !== undefined ? (parsed.remixable === true ? 1 : 0) : Number(existing?.remixable || 0)
   };
@@ -338,17 +339,18 @@ async function handleGallery(context) {
   const withPrompt = url.searchParams.get('prompts') === '1';
   const picked = url.searchParams.get('picked') === '1';
   const remixable = url.searchParams.get('remix') === '1';
+  const live = url.searchParams.get('live') === '1';
   // The makers a player follows. The list is the player's own, so the answer is kept in their browser only.
   const makers = [...new Set((url.searchParams.get('makers') || '').split(',').filter((id) => /^[A-Za-z0-9_-]{12}$/.test(id)))].slice(0, 30);
   const jamRaw = url.searchParams.get('jam');
   const jam = jamRaw ? jamById(jamRaw) : null;
   if (jamRaw && !jam) return jsonResponse({ error: 'No such weekly theme.' }, 404);
-  const cacheKey = `${url.origin}/api/games?sort=${picked ? 'new' : sort}${tool ? `&tool=${tool}` : ''}${picked ? '&picked=1' : ''}${q ? `&q=${encodeURIComponent(q.toLowerCase())}${withPrompt ? '&prompts=1' : ''}${remixable ? '&remix=1' : ''}` : ''}${page ? `&page=${page}` : ''}`;
+  const cacheKey = `${url.origin}/api/games?sort=${picked ? 'new' : sort}${tool ? `&tool=${tool}` : ''}${picked ? '&picked=1' : ''}${q ? `&q=${encodeURIComponent(q.toLowerCase())}${withPrompt ? '&prompts=1' : ''}${remixable ? '&remix=1' : ''}${live ? '&live=1' : ''}` : ''}${page ? `&page=${page}` : ''}`;
 
   // Theme pages and the shared-prompt filter are not edge cached: entries change while a week runs and the
   // purge list would grow every week. They are cheap indexed reads capped at one page. A search reads every
   // listed game, so the same words are answered from the cache for a few minutes.
-  const uncached = Boolean(jam || makers.length || (!q && (withPrompt || remixable)));
+  const uncached = Boolean(jam || makers.length || (!q && (withPrompt || remixable || live)));
   const cached = uncached ? null : await matchEdgeCache(env, cacheKey);
   if (cached) {
     return forBrowser(cached, { 'X-Cache': 'HIT' });
@@ -379,6 +381,7 @@ async function handleGallery(context) {
   if (withPrompt) clauses.push("COALESCE(prompt, '') <> ''");
   if (picked) clauses.push('picked_at IS NOT NULL');
   if (remixable) clauses.push('remixable = 1');
+  if (live) clauses.push('live = 1');
   if (q) {
     clauses.push('(title LIKE ? OR author LIKE ? OR description LIKE ? OR prompt LIKE ?)');
     filterBinds.push(`%${q}%`, `%${q}%`, `%${q}%`, `%${q}%`);
@@ -407,6 +410,7 @@ async function handleGallery(context) {
     ...(jam ? { total, weeks: (await pastJamsWithEntries(db).catch(() => [])).map((w) => w.id) } : {}),
     prompts: withPrompt,
     remixable,
+    live,
     picked,
     page,
     hasMore: rows.length > PAGE_SIZE && page < MAX_PAGE,
@@ -500,13 +504,13 @@ async function handlePublish(context) {
     try {
       const insert = db
         .prepare(
-          'INSERT OR IGNORE INTO games (id, title, author, tool, description, creator_id, creator_key_hash, byte_size, stored_bytes, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, jam, prompt, remixable, remix_of) ' +
-          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, 0, 1, ?, ?, ?, ?, ?, ?, ?)"
+          'INSERT OR IGNORE INTO games (id, title, author, tool, description, creator_id, creator_key_hash, byte_size, stored_bytes, build_hash, has_scores, live, visibility, status, plays, likes, version, created_at, updated_at, listed_at, jam, prompt, remixable, remix_of) ' +
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, 0, 1, ?, ?, ?, ?, ?, ?, ?)"
         )
         .bind(
           candidate, meta.title, meta.author, meta.tool, meta.description,
           identity.creatorId, identity.keyHash, file.byteSize, file.stored.byteLength,
-          file.buildHash, meta.hasScores, visibility, now, now, visibility === 'listed' ? now : null, jamId,
+          file.buildHash, meta.hasScores, meta.live, visibility, now, now, visibility === 'listed' ? now : null, jamId,
           meta.prompt || null, meta.remixable, remixOf
         );
       // The file lives beside the game, not in its row, so lists never read past it
@@ -739,23 +743,23 @@ async function handleUpdate(context, id) {
       if (refused) return refused;
       const update = db
         .prepare(
-          'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, remixable = ?, ' +
+          'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, live = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, remixable = ?, ' +
           'byte_size = ?, stored_bytes = ?, build_hash = ?, ' +
           'version = CASE WHEN build_hash = ? THEN version ELSE version + 1 END, ' +
           // A pick was for the game a moderator played: a new file needs a new look.
           'picked_at = CASE WHEN build_hash = ? AND ? = 1 THEN picked_at ELSE NULL END, ' +
           'pick_note = CASE WHEN build_hash = ? AND ? = 1 THEN pick_note ELSE NULL END, updated_at = ? WHERE id = ?'
         )
-        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, meta.prompt || null, meta.remixable,
+        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, meta.live, visibility, listedAt, jamId, meta.prompt || null, meta.remixable,
           file.byteSize, file.stored.byteLength, file.buildHash, file.buildHash, file.buildHash, keepPick, file.buildHash, keepPick, now, id);
       await db.batch([update, db.prepare('INSERT OR REPLACE INTO game_files (game_id, payload) VALUES (?, ?)').bind(id, file.stored)]);
     } else {
       await db
         .prepare(
-          'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, remixable = ?, ' +
+          'UPDATE games SET title = ?, author = ?, tool = ?, description = ?, has_scores = ?, live = ?, visibility = ?, listed_at = ?, jam = ?, prompt = ?, remixable = ?, ' +
           'picked_at = CASE WHEN ? = 1 THEN picked_at ELSE NULL END, pick_note = CASE WHEN ? = 1 THEN pick_note ELSE NULL END, updated_at = ? WHERE id = ?'
         )
-        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, visibility, listedAt, jamId, meta.prompt || null, meta.remixable, keepPick, keepPick, now, id)
+        .bind(meta.title, meta.author, meta.tool, meta.description, meta.hasScores, meta.live, visibility, listedAt, jamId, meta.prompt || null, meta.remixable, keepPick, keepPick, now, id)
         .run();
     }
   } catch (_) {
