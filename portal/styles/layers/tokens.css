@@ -27,6 +27,15 @@
     text-wrap: balance;
   }
 
+  /* Large letters stand closer than running text; Arabic needs room for its marks */
+  h1, h2 {
+    line-height: 1.2;
+  }
+
+  :is(h1, h2):lang(ar) {
+    line-height: 1.4;
+  }
+
   p {
     text-wrap: pretty;
   }
