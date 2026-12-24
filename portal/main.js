@@ -206,7 +206,7 @@ function applySavedTheme() {
 
 // Global click capturer listener to trigger interact SFX (defer cold AudioContext off sub-150ms game-launch path)
 document.addEventListener('click', (e) => {
-  const interactive = e.target.closest('a, button, .theme-dot, .avatar-card, .profile-card');
+  const interactive = e.target?.closest?.('a, button, .theme-dot, .avatar-card, .profile-card');
   if (interactive) {
     const sfxType = interactive.classList.contains('profile-card') ? 'modal' : 'click';
     const isGameLaunch = !window._nexoraUIAudioCtx && interactive.matches('a[href^="/game/"]');
@@ -381,7 +381,7 @@ window.openProfileModal = function(options = {}) {
       window.closeProfileModal({ restoreFocus: true });
       return;
     }
-    const card = e.target.closest('.avatar-card');
+    const card = e.target?.closest?.('.avatar-card');
     if (!card) return;
     if (card.dataset.locked) {
       const hero = heroList.find(h => h.id === card.dataset.locked);
@@ -784,19 +784,19 @@ function boot() {
 
   document.addEventListener('mouseover', (e) => {
     if (navigator.connection && navigator.connection.saveData) return;
-    const card = e.target.closest('a[href^="/game/"]');
+    const card = e.target?.closest?.('a[href^="/game/"]');
     if (!card) return;
     clearTimeout(prefetchTimer);
     prefetchTimer = setTimeout(() => warmGameAssets(card), 120);
   }, { capture: true, passive: true });
 
   document.addEventListener('pointerdown', (e) => {
-    const card = e.target.closest('a[href^="/game/"]');
+    const card = e.target?.closest?.('a[href^="/game/"]');
     if (card) warmGameAssets(card);
   }, { capture: true, passive: true });
 
   document.addEventListener('mouseout', (e) => {
-    const card = e.target.closest('a[href^="/game/"]');
+    const card = e.target?.closest?.('a[href^="/game/"]');
     if (card && (!e.relatedTarget || !card.contains(e.relatedTarget))) {
       clearTimeout(prefetchTimer);
     }
