@@ -345,6 +345,7 @@ async function tilt(browser) {
       const at = (code) => frame.evaluate((c) => window.__at(c), code);
       await frame.tap('#title-steer');
       await page.waitForTimeout(200);
+      await frame.evaluate(() => window.dispatchEvent(Object.assign(new Event('deviceorientation'), { alpha: 0, beta: 0.1, gamma: 0.1 }))); // a real sensor speaks at once
       const label = await frame.locator('#title-steer').innerText();
       if (label !== 'Steer: Tilt' || !(await frame.evaluate(() => window.__asked === 1))) throw new Error(`${how}: the button says "${label}"`);
       await shot(page, `tilt-title-${how}`);
@@ -441,7 +442,7 @@ const ARROWS = {
   'glitch-dungeon': ['#btnPlay', '#tbL', '#tbR', '[tL, tR]'],
   'cyber-drifter-2099': ['#startBtn', '#btn-left', '#btn-right', '[input.left, input.right]'],
   'retro-blocks': ['#btn-play', '#m-left', '#m-right', '[Boolean(keysDown.left), Boolean(keysDown.right)]'],
-  'pixel-gridiron': ['#title-play', '#mbLeft', '#mbRight', '[mobileSteer < 0, mobileSteer > 0]', 'showEl(mobileInPlay, true)']
+  'pixel-gridiron': ['#title-play', '#mbLeft', '#mbRight', '[mobileSteer < 0, mobileSteer > 0]', 'mobileInPlay.style.setProperty("display", "flex", "important")']
 };
 
 /** A real finger slides from the left arrow to the right one and up again; Aegis Rampart also dives from a jump. */
@@ -531,6 +532,8 @@ async function play(browser, id) {
     let items = await menu();
     if (!items.length) { await tap('start', 900); items = await menu(); } // a busy test machine can sleep through one short press
     if (items.length < 2) throw new Error(`no menu after Start (${items.join(', ') || 'nothing to press'})`);
+    const counts = () => frame.evaluate(() => Boolean(window.NexoraSDK._isGameplayRunning));
+    if (await counts()) throw new Error('the page is not told of the pause and goes on counting the time');
     await tap('down', 200);
     await tap('down', 300);
     const on = await frame.evaluate(() => { const m = document.querySelector('.nx-pad-on'); return m ? (m.innerText || m.getAttribute('aria-label') || '').trim().slice(0, 24) : ''; });
@@ -543,6 +546,7 @@ async function play(browser, id) {
     step = 'B goes back to the game';
     await tap('B', 700);
     if ((await menu()).length) throw new Error('the menu is still open');
+    if (!(await counts())) throw new Error('the page is not told that the game goes on');
 
     step = 'the keyboard: Esc pauses, Esc goes on, Esc and Enter go on';
     const esc = async (key) => { await page.keyboard.press(key); await page.waitForTimeout(600); return (await menu()).length > 0; };

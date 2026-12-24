@@ -5571,6 +5571,7 @@
      */
     slidePad(ids, kind = 'touch') {
       const keys = ids.map((id) => document.getElementById(id)).filter(Boolean);
+      if (keys.length < 2 || typeof Event !== 'function') return;
       const say = (el, type) => { const e = new Event(type, { cancelable: true }); e.pointerType = 'touch'; el.dispatchEvent(e); };
       const [down, up] = kind === 'touch' ? ['touchstart', 'touchend'] : ['pointerdown', 'pointerup'];
       const on = new Map(); // finger -> the button it holds now

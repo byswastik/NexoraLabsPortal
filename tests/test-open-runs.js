@@ -83,5 +83,24 @@ function visit(id, saved = new Map()) {
   assert.equal(visit('retro-blocks', next.saved).ask('return openRun()'), null);
 }
 
+// Cipher Blocks: level 3, five moves left; then the same level just cleared
+{
+  const state = 'return [puzzleLevel, score, targetScore, movesRemaining, wordsFoundCount, bestWordFound, comboStreak, grid.map((row) => row.map((t) => [t.char, t.mult, t.frozen]))];';
+  const first = visit('word-block');
+  first.ask(`startNewGame(); puzzleLevel = 3; score = 410; targetScore = 560; movesRemaining = 6; wordsFoundCount = 7; bestWordFound = 'STONE';
+    grid.forEach((row) => row.forEach((x, c) => { x.char = 'CATSCATS'[c % 8]; })); selectedPath = [0, 1, 2].map((c) => ({ r: 0, c })); submitSelectedWord();`);
+  const was = first.ask(state);
+  assert.equal(was[4], 8);
+  const next = visit('word-block', first.saved);
+  assert.deepEqual(next.ask("updateTitle(); return [document.getElementById('startGameBtn').textContent, document.getElementById('newGameBtn').hidden]"), ['Continue', false]);
+  next.ask('goOn()');
+  assert.deepEqual(next.ask(state), was, 'the same tiles, goal and moves');
+  next.ask('score = targetScore; handlePuzzleLevelWon();');
+  const after = visit('word-block', next.saved);
+  assert.deepEqual(after.ask('goOn(); return [puzzleLevel, gameState, score > 560]'), [4, 'PLAYING', true]);
+  after.ask('handlePuzzleGameOver()');
+  assert.equal(visit('word-block', after.saved).ask('return openRun()'), null);
+}
+
 console.log('open runs: all good');
 process.exit(0); // the games' own timers would keep it waiting

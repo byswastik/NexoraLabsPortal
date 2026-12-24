@@ -2455,6 +2455,7 @@
       if (tireScreechGain && audioCtx) tireScreechGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.03);
       const showMenu = gamePhase === 'play' && !isPreviewMode;
       if (showMenu) {
+        window.NexoraSDK?.gameplayStop?.();
         const menu = document.getElementById('pause-menu');
         if (menu) menu.classList.add('show');
         const ph = document.getElementById('pause-hint');
@@ -2479,6 +2480,7 @@
       if (menu) menu.classList.remove('show');
       if (audioCtx && audioCtx.state === 'suspended' && !isMuted) audioCtx.resume().catch(() => {});
       if (wasOpen) {
+        if (gamePhase === 'play') window.NexoraSDK?.gameplayStart?.();
         playPauseBlip(false);
         if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
       }

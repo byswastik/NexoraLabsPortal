@@ -443,6 +443,7 @@
   <div class="title-actions" id="titleActions">
     <button class="btn-primary btn-play" id="startGameBtn">Play</button>
     <div class="title-sub">
+      <button class="btn-ghost" id="newGameBtn" hidden>New game</button>
       <button class="btn-ghost" id="modeBtn" aria-label="Switch game mode">Mode: Moves</button>
       <button class="icon-btn" id="muteBtn" aria-label="Sound on or off">
         <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
@@ -2505,7 +2506,7 @@ function submitSelectedWord() {
         handlePuzzleLevelWon();
       } else if (movesRemaining <= 0) {
         handlePuzzleGameOver();
-      }
+      } else keepRun();
     } else {
       updateHud();
     }
@@ -2609,6 +2610,7 @@ function handlePuzzleLevelWon() {
   gameState = 'LEVEL_CLEAR';
   isDragging = false;
   score += movesRemaining * MOVE_BONUS;
+  keepRun();
   saveBestIfBeaten();
   playWordSound('levelWin');
   addTrauma(0.35);
@@ -2653,6 +2655,7 @@ function showLevelSheet() {
 
 function handlePuzzleGameOver() {
   gameState = 'GAMEOVER';
+  keepRun();
   gameOverAt = performance.now();
   isDragging = false;
   playWordSound('gameOver');
@@ -2813,6 +2816,10 @@ function updateTitle() {
   setText('modeBtn', gameMode === 'TIMED' ? 'Mode: Timed' : 'Mode: Moves');
   const best = bestForMode();
   setText('titleBest', best > 0 ? 'Best ' + fmt(best) : '');
+  const run = openRun();
+  setText('startGameBtn', run ? 'Continue' : 'Play');
+  const fresh = document.getElementById('newGameBtn');
+  if (fresh) fresh.hidden = !run;
 }
 
 onTap('modeBtn', () => {
@@ -2868,6 +2875,7 @@ function shuffleBoard() {
   idleClock = 0;
   updateHud();
   updatePreviewWord();
+  keepRun();
   addTrauma(0.16);
   playWordSound('shuffle');
   spawnFloatingText(width / 2, boardM.offsetY + boardM.boardH * 0.5, gameMode === 'PUZZLE' ? 'Shuffled, 1 move used' : 'Shuffled', '#f8ead0', 20);
@@ -2895,6 +2903,7 @@ function nextLevel() {
   sheetCount = null;
   initializeGrid();
   gameState = 'PLAYING';
+  keepRun();
   blurActive();
   updateHud();
   updatePreviewWord();
@@ -2981,6 +2990,38 @@ function startNewGame() {
   startTimer();
 }
 
+// ── A game cut off by a call, a closed tab or an empty battery goes on at the last word ──
+// The timed game lasts a minute and starts over.
+function keepRun() {
+  if (IS_PREVIEW || gameMode === 'TIMED') return;
+  const going = (gameState === 'PLAYING' && wordsFoundCount > 0) || gameState === 'LEVEL_CLEAR';
+  store.set('word_block_run', !going ? null : {
+    level: puzzleLevel, cleared: gameState === 'LEVEL_CLEAR', score, target: targetScore, from: levelStartScore, moves: movesRemaining,
+    streak: comboStreak, words: wordsFoundCount, longest: bestWordFound, best: bestAtRunStart,
+    tiles: grid.map((row) => row.map((t) => [t.char, t.mult, t.frozen ? 1 : 0]))
+  });
+}
+function openRun() {
+  const r = gameMode === 'TIMED' ? null : store.get('word_block_run', null);
+  try {
+    if (!r || !(r.level >= 1) || !(r.score > 0) || !(r.target > 0) || !(r.moves >= (r.cleared ? 0 : 1)) || r.tiles.length !== ROWS) return null;
+    return r.tiles.every((row) => row.length === COLS && row.every((x) => /^[A-Z]$/.test(x[0]) && [null, 'DL', 'DW', 'TW'].includes(x[1]))) ? r : null;
+  } catch (_) { return null; }
+}
+function goOn() {
+  const r = openRun();
+  startNewGame();
+  if (!r) return;
+  puzzleLevel = r.level;
+  score = r.score; displayScore = r.score; targetScore = r.target; levelStartScore = Number(r.from) || 0; movesRemaining = r.moves;
+  comboStreak = Number(r.streak) || 0; wordsFoundCount = Number(r.words) || 0; bestWordFound = String(r.longest || ''); bestAtRunStart = Number(r.best) || 0;
+  if (r.cleared) { gameState = 'LEVEL_CLEAR'; nextLevel(); setText('scoreEl', fmt(score)); return; }
+  grid = r.tiles.map((row, y) => row.map(([char, mult, frozen], c) => makeTile(char, mult, Boolean(frozen), y, y - ROWS - 0.6 - c * 0.35 - (ROWS - y) * 0.12)));
+  hintPath = null;
+  setText('scoreEl', fmt(score));
+  updateHud();
+}
+
 function enterTitle() {
   if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
   if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStop?.();
@@ -3006,6 +3047,11 @@ function enterTitle() {
 }
 
 onTap('startGameBtn', () => {
+  getAudioContext();
+  playWordSound('ui');
+  goOn();
+});
+onTap('newGameBtn', () => {
   getAudioContext();
   playWordSound('ui');
   startNewGame();
