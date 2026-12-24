@@ -176,6 +176,7 @@ const FILES = {
   'esm/kaplay.mjs': pkg('kaplay-3001.0.19', 'dist/kaplay.mjs'),
   'esm/kaboom.mjs': pkg('kaboom-3000.1.17', 'dist/kaboom.mjs'),
   'esm/simplex-noise.mjs': pkg('simplex-noise-4.0.3', 'dist/esm/simplex-noise.js'),
+  'maker/tailwind/animate.css': pkg('tw-animate-css', 'dist/tw-animate.css'),
   // For makers only: turns React code and Tailwind classes into plain files when a game is added
   'maker/babel.min.js': pkg('babel-standalone-8.1.9', 'babel.min.js'),
   ...Object.fromEntries(['dist/lib.mjs', 'dist/chunk-3IIMCCN4.mjs', 'dist/chunk-DCG7AFIE.mjs', 'dist/chunk-JYLR5UAN.mjs', 'theme.css', 'preflight.css']

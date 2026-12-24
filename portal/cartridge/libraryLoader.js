@@ -173,6 +173,26 @@ async function inlineLetters(html, origin) {
   return html.replace(/(?:https?:\/\/[\w.:-]+)?\/vendor\/three-fonts\/(\w+\.typeface\.json)/g, (all, f) => data.get(f) || all);
 }
 
+/** Stand-in pictures AI tools write, https://placehold.co/64x64/ff0055/fff?text=Hero: the same plate, drawn here. */
+function drawPlates(html) {
+  return html.replace(/(?:https?:)?\/\/(?:placehold\.co|via\.placeholder\.com|dummyimage\.com|fakeimg\.pl|placehold\.it)\/(\d{1,4})(?:x(\d{1,4}))?((?:\/[\w.,-]+)*)\/?(\?[^"'`\s)<>]*)?(?=["'`\s)])/g, (all, w, h, path, query) => {
+    const width = Number(w);
+    const height = Number(h || w);
+    if (!width || !height) return all;
+    const colors = path.split('/').map((p) => p.replace(/\.(?:png|jpe?g|gif|svg|webp)$/i, '').split(',')[0]).filter((p) => p && !/^(?:png|jpe?g|gif|svg|webp|avif)$/i.test(p));
+    const color = (c, other) => (!c ? other : /^(?:[\da-f]{3}|[\da-f]{6})$/i.test(c) ? `#${c}` : /^[a-z]+$/i.test(c) ? c : other);
+    let text = `${width} × ${height}`;
+    const asked = /[?&]text=([^&]*)/.exec((query || '').replace(/&amp;/g, '&'));
+    if (asked) try { text = decodeURIComponent(asked[1].replace(/\+/g, ' ')); } catch (_) { text = ''; }
+    const lines = text.slice(0, 80).split(/\\n|\n/);
+    const size = Math.max(6, Math.min(height * 0.4 / lines.length, (width * 1.5) / Math.max(...lines.map((l) => l.length), 1)));
+    const plain = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+    const words = lines.map((l, i) => `<text x="50%" y="${(50 + ((i - (lines.length - 1) / 2) * size * 120) / height).toFixed(1)}%" dominant-baseline="central">${plain(l)}</text>`).join('');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="${color(colors[0], '#dddddd')}"/><g fill="${color(colors[1], colors[0] ? '#ffffff' : '#888888')}" font-family="Arial,sans-serif" font-weight="700" font-size="${size.toFixed(1)}" text-anchor="middle">${words}</g></svg>`;
+    return `data:image/svg+xml,${encodeURIComponent(svg).replace(/['()]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}`;
+  });
+}
+
 const CHESSMEN = { k: 'K', q: 'Q', r: 'R', b: 'B', n: 'N', p: 'P' };
 /** Chess men that a game takes from Wikipedia or a chess site by their full address: drawn here instead. */
 async function inlineChessmen(html, origin) {
@@ -196,7 +216,7 @@ async function inlineSheets(html, origin) {
 
 /** Puts the fonts and icons a page asked for into it, see shared/page-links.js for how it asks. */
 export async function inlineFonts(html, origin) {
-  html = await inlineIconSets(await inlineSheets(await inlineLetters(await inlineChessmen(html, origin), origin), origin), origin);
+  html = await inlineIconSets(await inlineSheets(await inlineLetters(await inlineChessmen(drawPlates(html), origin), origin), origin), origin);
   const sheet = `(?:${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})?(${FONT_SHEET.replace('.', '\\.')}\\?family=([^"')\\s>]*)|${ICON_SHEET.replace('.', '\\.')})`;
   const tags = new RegExp(`<link\\b[^>]*href="${sheet}"[^>]*>`, 'g');
   const imports = new RegExp(`@import url\\("${sheet}"\\);`, 'g');

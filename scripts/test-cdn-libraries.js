@@ -16,7 +16,7 @@ import {
   resolveCartridgeLibraries,
   gameAsFile
 } from '../portal/cartridge/cartridgeValidator.js';
-import { inlineClassicLibraries } from '../portal/cartridge/libraryLoader.js';
+import { inlineFonts, inlineClassicLibraries } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -244,6 +244,7 @@ check('starter prompt only promises libraries the sandbox serves', () => {
       const taken = validateCartridgeHtml(fs.readFileSync(path.join(rootDir, 'tests/fixtures/games', `${name}.html`), 'utf8'));
       return [name, [taken, await resolveCartridgeLibraries(compileSandboxedCartridge(taken.sanitizedHtml, { portalOrigin: origin }).compiledHtml, origin)]];
     })));
+    const plates = await inlineFonts('<img src="https://placehold.co/64x32/ff0055/fff?text=Big+Boss"><div style="background:url(https://via.placeholder.com/150)"></div>', origin);
     check('icon fonts, letters asked for from code, chess men and Phaser plugins come along', () => {
       for (const [taken, ready] of Object.values(shelf)) {
         assert.ok(taken.valid && validateEdgeCartridgeHtml(taken.sanitizedHtml).valid !== false);
@@ -253,6 +254,7 @@ check('starter prompt only promises libraries the sandbox serves', () => {
       const icons = shelf['icon-shelf'][1];
       for (const word of ['.bi-play-fill::before', '.ri-trophy-line::before', '.bxs-heart::before', '.ph-trophy::before', '.mdi-heart::before', 'font-family:"icons-ph-fill"', 'font-family:"Material Symbols Outlined"', 'font-family:"Pacifico"', '"heart-sharp":"<svg', 'YaGames', 'Telegram']) assert.ok(icons.includes(word), word);
       assert.ok(/<img id="next"[^>]*src="data:image\/svg/.test(shelf['chess-club'][1]));
+      assert.ok(plates.includes('width%3D%2264%22%20height%3D%2232%22') && plates.includes('%23ff0055') && plates.includes('Big%20Boss') && !/placehold/.test(plates));
       assert.ok(/load\.plugin\('rexvirtualjoystickplugin', 'data:text\/javascript;base64,/.test(shelf['stick-walk'][1]));
     });
     globalThis.fetch = async (url) => {

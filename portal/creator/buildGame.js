@@ -6,6 +6,7 @@
  */
 import { GameProblem, localLinks } from './prepareGame.js';
 import { GAME_MODULES, moduleForUrl, tidySpecifier } from '../../shared/game-modules.js';
+import { pagesEntry } from './buildRoutes.js';
 import { buildTailwind, modernOpacity, usesTailwindSource } from './buildStyles.js';
 import { FILES_SCRIPT, SHIMS } from './buildShims.js';
 import { svelteComponent, vueComponent } from './buildComponents.js';
@@ -463,8 +464,11 @@ ${body}
 function titleOf(code) {
   const named = /<title>\s*([^<>{}\n]{3,48}?)\s*<\/title>/i.exec(code)?.[1];
   if (named) return named;
+  const metas = [...code.matchAll(/(?:createFileRoute\(|\bmetadata\b[^=\n]*=|\bmeta\s*:\s*\[)[\s\S]{0,500}?\btitle\s*:\s*(?:\{[^}]*?default\s*:\s*)?["'`]([^"'`$\n]{3,80})["'`]/g)].map((m) => m[1].split(/\s+[|–—-]\s+/)[0].trim());
+  const meta = metas.find((m) => !/^(?:lovable|v0|vite|my app|create next)|tanstack|not found/i.test(m));
+  if (meta) return meta;
   const heading = /<h1\b[^>]*>\s*([^<>{}\n]{3,48}?)\s*<\/h1>/.exec(code)?.[1];
-  if (heading && /[\p{L}\d]/u.test(heading)) return heading.replace(/&\w+;/g, ' ').replace(/^[^\p{L}\d]+|\s+$/gu, '').trim();
+  if (heading && /\p{L}/u.test(heading)) return heading.replace(/&\w+;/g, ' ').replace(/^[^\p{L}\d]+|\s+$/gu, '').trim();
   const name = /export\s+default\s+(?:async\s+)?(?:function\s+|class\s+)?([A-Z]\w+)/.exec(code)?.[1] || '';
   return /^(?:App|Game|Main|Index|Page|Home|Component)$/.test(name) ? '' : words(name);
 }
@@ -481,10 +485,10 @@ function pickEntry(project) {
 }
 
 /** A script file without a page around it. */
-async function fromScript(project) {
-  let entry = pickEntry(project);
+async function fromScript(project, first) {
+  let entry = first || pickEntry(project);
   // Next.js brings its styles in through the frame around the page, which a game does without
-  if (/^(?:src\/)?app\/page\./.test(entry.name)) for (const f of project.files.values()) if (/(?:^|\/)globals\.css$/i.test(f.name) && !project.styles.length) project.styles.push({ name: f.name, text: project.withAssets(f.text, dirOf(f.name)) });
+  if (/^(?:src\/)?app\/(?:page|nexora-start)\./.test(entry.name)) for (const f of project.files.values()) if (/(?:^|\/)globals\.css$/i.test(f.name) && !project.styles.length) project.styles.push({ name: f.name, text: project.withAssets(f.text, dirOf(f.name)) });
   const code = entry.text;
   const all = [...project.files.values()].filter((f) => CODE.test(f.name)).map((f) => f.text).join('\n');
   const react = /from\s*['"]react(?:\/|['"])|<\/[A-Za-z][\w.]*>|\/>|\buseState\s*\(/.test(code);
@@ -631,6 +635,23 @@ async function finishStyles(project, code, { hasTailwind, v4 = false }) {
   return `${sheets}<style>\n${css.replace(/<\/style/gi, '<\\/style')}\n</style>`;
 }
 
+/** Next.js fetches a page's letters from Google while it is built: here the page asks for ours. */
+function nextFonts(project) {
+  for (const f of project.files.values()) {
+    const names = /import\s*\{([^}]*)\}\s*from\s*['"]next\/font\/google['"]/.exec(f.text || '')?.[1];
+    if (!names) continue;
+    for (const one of names.split(',').map((n) => n.trim()).filter(Boolean)) {
+      const [name, own = name] = one.split(/\s+as\s+/);
+      const family = name.replace(/_/g, ' ');
+      project.sheet(`https://fonts.googleapis.com/css2?family=${name.replace(/_/g, '+')}`);
+      const call = new RegExp(`(\\w+)\\s*=\\s*${own}\\(\\{([^}]*)\\}`).exec(f.text);
+      const variable = /variable\s*:\s*['"`](--[\w-]+)/.exec(call?.[2] || '')?.[1];
+      const rules = [variable && `:root{${variable}:"${family}",sans-serif}`, call && new RegExp(`<body[^>]*${call[1]}\\.className`).test(f.text) && `body{font-family:"${family}",sans-serif}`].filter(Boolean).join('');
+      if (rules) project.sheets.add(`<style>${rules}</style>\n`);
+    }
+  }
+}
+
 /** See prepareGame(): several files, or one that is not a plain page. */
 export async function buildGame(files) {
   const older = !files.some((f) => /@tailwindcss\/browser|@import\s+["']tailwindcss/.test(f.text || ''));
@@ -639,6 +660,8 @@ export async function buildGame(files) {
   files = [...project.files.values()];
   const parts = files.filter((f) => /\.(?:vue|svelte)$/i.test(f.name));
   const pages = files.filter((f) => /\.html?$/i.test(f.name) && !/%sveltekit\./.test(f.text || '')).sort((a, b) => a.name.split('/').length - b.name.split('/').length || (/(^|\/)index\.html?$/i.test(b.name) ? 1 : 0) - (/(^|\/)index\.html?$/i.test(a.name) ? 1 : 0));
+  const first = pagesEntry(project, { hasPage: pages.length > 0 });
+  nextFonts(project);
   if (pages.length) {
     project.home = dirOf(pages[0].name);
     // A start page that hands over to game.html would leave its frame empty: one game is one page here
@@ -657,7 +680,7 @@ export async function buildGame(files) {
     const from = JSON.stringify(`./${top.name}`);
     project.files.set('main.js', { name: 'main.js', text: `${styles}${/\.vue$/i.test(top.name) ? `import { createApp } from 'vue';\nimport App from ${from};\ncreateApp(App).mount('#app');` : `import { mount } from 'svelte';\nimport App from ${from};\nmount(App, { target: document.getElementById('app') });`}` });
   }
-  const made = await fromScript(project);
+  const made = await fromScript(project, first);
   if (!made.title && parts.length) made.title = titleOf(parts.map((f) => f.text).join('\n'));
   const code = [...project.files.values()].filter((f) => CODE.test(f.name)).map((f) => f.text).join('\n');
   // Class names in a component mean Tailwind nearly always; its own style sheet says otherwise.

@@ -75,6 +75,7 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | fonts/*.woff2 (Orbitron, Press Start 2P and 120 more, names in shared/game-fonts.js) | Google Fonts families, from the @fontsource packages | 5.3 | SIL Open Font License 1.1; Luckiest Guy, Permanent Marker, Chewy, Special Elite and Ultra Apache 2.0; Copyright their authors |
 | fonts/fa-*.woff2, fonts/fa-icons.json | Font Awesome Free | 7.3.1 | Icons CC BY 4.0, fonts SIL OFL 1.1, code MIT, Copyright Fonticons, Inc. |
 | maker/babel.min.js | Babel (standalone) | 8.1.9 | MIT, Copyright Sebastian McKenzie and contributors |
+| maker/tailwind/animate.css | tw-animate-css | 1.5.0 | MIT license, Copyright 2025 Wombosvideo |
 | maker/tailwind/… | Tailwind CSS | 4.3.5 | MIT, Copyright Tailwind Labs, Inc. |
 | maker/lucide-icons.json | Lucide icons (drawings only) | 1.96.0 | ISC, Copyright Lucide Contributors; some from Feather, MIT, Copyright Cole Bemis |
 | esm/react-three-fiber.mjs, esm/react-three-drei.mjs, esm/react-three-rapier.mjs, esm/react-three-postprocessing.mjs | React Three Fiber, parts of Drei (packed by scripts/vendor-bundles.js; its text, skies and clouds are NexoraPlay's own), React Three Rapier, React Three Postprocessing | 8.18.0, 9.122.0, 1.5.0, 2.19.1 | MIT, Copyright Poimandres and contributors |

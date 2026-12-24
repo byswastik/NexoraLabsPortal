@@ -3,6 +3,8 @@
  * name helpers, and the plain parts of shadcn/ui. Written into the game only when it asks for them.
  */
 
+import { ROUTE_SHIMS } from './buildRoutes.js';
+
 /**
  * The files of a game, for code that asks for them while it runs: `'cards/' + i + '.png'`, Phaser's
  * loader, a model with its parts. A game's frame can fetch nothing, so every such question is answered
@@ -208,17 +210,9 @@ module.exports={useGSAP};
 const{createElement:h,forwardRef}=require("react");
 exports.default=forwardRef(({src,fill,priority,quality,placeholder,blurDataURL,loader,unoptimized,style,...p},ref)=>h("img",{ref,src:src&&src.src||src,style:fill?{position:"absolute",inset:0,width:"100%",height:"100%",...style}:style,...p}));
 ` },
-  'next/link': { code: `
-const{createElement:h}=require("react");
-exports.default=({href,prefetch,replace,scroll,...p})=>h("a",{href:"#",...p,onClick:(e)=>{e.preventDefault();p.onClick&&p.onClick(e);}});
-` },
   'next/dynamic': { code: `
 const{createElement:h,lazy,Suspense}=require("react");
 exports.default=(load,{loading}={})=>{const Part=lazy(async()=>{const m=await(typeof load==="function"?load():load.loader());return{default:m.default||m};});return(p)=>h(Suspense,{fallback:loading?h(loading,{}):null},h(Part,p));};
-` },
-  'next/navigation': { code: `
-const go={push(){},replace(){},back(){},forward(){},refresh(){},prefetch(){}};
-module.exports={useRouter:()=>go,usePathname:()=>"/",useSearchParams:()=>new URLSearchParams(),useParams:()=>({}),redirect(){},notFound(){}};
 ` },
   'next/font/google': { code: `
 module.exports=new Proxy({__esModule:true},{get:(t,name)=>name in t?t[name]:()=>({className:"",variable:"",style:{fontFamily:String(name).replace(/_/g," ")+", sans-serif"}})});
@@ -246,5 +240,5 @@ exports.IconContext={Provider:({children})=>children};
 for (const same of ['classnames', 'tailwind-merge']) SHIMS[same] = SHIMS.clsx;
 for (const same of ['next/script', '@vercel/analytics/react', '@vercel/analytics/next', '@vercel/analytics']) SHIMS[same] = { code: 'exports.default=exports.Analytics=exports.SpeedInsights=()=>null;' };
 SHIMS['next/font/local'] = { code: 'exports.default=()=>({className:"",variable:"",style:{}});' };
-SHIMS['next/router'] = SHIMS['next/navigation'];
+Object.assign(SHIMS, ROUTE_SHIMS);
 

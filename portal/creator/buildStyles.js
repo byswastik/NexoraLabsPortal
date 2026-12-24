@@ -22,6 +22,14 @@ export function loadTailwind(given) {
   return toolsReady;
 }
 
+/** The moves of `animate-in fade-in`, which every shadcn/ui project brings as a package of its own. */
+let movesReady = null;
+export function loadMoves(given) {
+  if (given) movesReady = Promise.resolve(given);
+  movesReady ||= fetch(`${DIR}animate.css`).then((r) => (r.ok ? r.text() : '')).catch(() => { movesReady = null; return ''; });
+  return movesReady;
+}
+
 export const usesTailwindSource = (css = '') => /@tailwind\b|@import\s+["']tailwindcss|@apply\b|@theme\b/.test(css);
 
 /** What version 3 had and 4 changed: sizes that moved by one step, the ring, the grey border. */
@@ -142,7 +150,8 @@ export async function buildTailwind({ code, styles, config, v4, loadBabel }) {
     .replace(/@import\s+(?:url\(\s*)?["']?(?:[^"'();]|;[\d.])+["']?\s*\)?[^;]*;/g, (line) => { if (/\/\//.test(line)) fetched.push(line); return ''; })
     .replace(/@tailwind\s+[\w-]+\s*;/g, '')
     .replace(/@(?:config|plugin|source)\s+[^;]+;/g, '');
-  const extra = config ? themeFrom(await readConfig(config, loadBabel)) : '';
+  const moves = /\banimate-(?:in|out|accordion|collapsible)\b/.test(code) ? await loadMoves() : '';
+  const extra = `${moves}\n${config ? themeFrom(await readConfig(config, loadBabel)) : ''}`;
   // Version 3 put no layers around its styles. With them, a game's own `* { padding: 0 }`, which
   // half of all pages start with, would win over every p-4.
   const base = v4

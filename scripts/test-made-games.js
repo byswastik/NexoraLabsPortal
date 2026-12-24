@@ -13,7 +13,7 @@ import { leftOut, prepareGame, readFiles } from '../portal/creator/prepareGame.j
 import { loadCompiler } from '../portal/creator/buildComponents.js';
 import { buildGame, iconFor, loadBabel, loadIcons } from '../portal/creator/buildGame.js';
 import { SHIMS } from '../portal/creator/buildShims.js';
-import { loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
+import { loadMoves, loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
 import { bestIn, keepsBest } from '../portal/creator/savedBest.js';
 import { nameFromFile, toolOf } from '../portal/creator/takeGame.js';
 import { LINE_MARK, brokenLine, STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
@@ -39,6 +39,7 @@ for (const kind of ['vue', 'svelte']) loadCompiler(kind, await import(path.join(
 loadIcons(JSON.parse(text('lucide-icons.json')));
 const { compile } = await import(path.join(maker, 'tailwind/lib.mjs'));
 loadTailwind({ compile, theme: text('tailwind/theme.css'), preflight: text('tailwind/preflight.css') });
+loadMoves(text('tailwind/animate.css'));
 
 let passed = 0;
 async function check(name, fn) {
@@ -1030,6 +1031,26 @@ await check('a request the network swallowed is asked again, and a slow one is l
     server.closeAllConnections();
     server.close();
   }
+});
+
+await check('projects of several pages become one game: TanStack Start as Lovable writes it, and Next.js', async () => {
+  const folder = (dir) => {
+    const at = path.join(root, 'tests/fixtures/games', dir);
+    return fs.readdirSync(at, { recursive: true }).filter((f) => fs.statSync(path.join(at, f)).isFile()).map((f) => ({ name: f.split(path.sep).join('/'), text: fs.readFileSync(path.join(at, f), 'utf8') }));
+  };
+  const tower = await buildGame(folder('tile-tower'));
+  assert.equal(tower.title, 'Tile Tower');
+  for (const part of ['r0.update({ id: "/"', 'path: "play"', '.bg-primary {', 'animate-in', '--background: oklch(0.2 0.05 280)']) assert.ok(tower.html.replace(/_\w+\.Route\.update\(\{\s*id:/g, 'r0.update({ id:').includes(part), part);
+  assert.ok(!/<urlset|error-capture/.test(tower.html), 'the half for the server stays out');
+  // The same pages in a project that starts itself, from a page and a main file
+  const own = await buildGame([...folder('tile-tower').filter((f) => !/router\.tsx|routeTree/.test(f.name)),
+    { name: 'index.html', text: '<!doctype html><html><head><title>Tower</title></head><body><div id="app"></div><script type="module" src="/src/main.tsx"></script></body></html>' },
+    { name: 'src/main.tsx', text: "import { createRoot } from 'react-dom/client';\nimport { RouterProvider, createRouter } from '@tanstack/react-router';\nimport { routeTree } from './routeTree.gen';\nconst router = createRouter({ routeTree, context: {} });\ncreateRoot(document.getElementById('app')).render(<RouterProvider router={router} />);" }]);
+  assert.ok(/id="app"/.test(own.html) && /Tile Tower/.test(own.html));
+  const mail = await buildGame(folder('moon-mail'));
+  assert.equal(mail.title, 'Moon Mail');
+  for (const part of ['path: "/play/[level]"', 'family=Press+Start+2P', ':root{--font-pixel:"Press Start 2P"']) assert.ok(mail.html.includes(part), part);
+  assert.ok(!/["']html["']|["']body["'], \{/.test(mail.html), 'the frame of the document became a plain part');
 });
 
 await check('letters, icon fonts and looks that a project takes from its packages become links to ours', async () => {

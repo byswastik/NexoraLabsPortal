@@ -759,6 +759,34 @@ async function run() {
       return `Phaser ${version}, ${gems}, ${call.all} libraries, WebGPU cube: ${cube}`;
     });
 
+    await step('Projects of several pages: Lovable\'s newest kind and Next.js', async () => {
+      const drop = async (name) => {
+        const dir = path.join(fixtures, name);
+        const files = fs.readdirSync(dir, { recursive: true }).filter((f) => fs.statSync(path.join(dir, f)).isFile());
+        await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await page.setInputFiles('#byog-hero-file', { name: `${name}.zip`, mimeType: 'application/zip', buffer: zipped(files.map((f) => [`${name}-main/${f}`, fs.readFileSync(path.join(dir, f), 'utf8')])) });
+        await page.waitForURL(/\/cartridge\//, { timeout: 30000 });
+      };
+      await drop('tile-tower');
+      await inFrame().getByRole('link', { name: 'Play' }).click({ timeout: 20000 });
+      for (let i = 0; i < 4; i += 1) await inFrame().locator('#add').click();
+      const tower = await inFrame().locator('#height').innerText();
+      expect(tower === '8 tiles, best 8', `the tower says ${tower}`);
+      await shot(page, 'made-tile-tower');
+      await inFrame().locator('#leave').click();
+      expect(await inFrame().locator('#best').innerText({ timeout: 5000 }) === '8', 'the start page does not know the best');
+      await drop('moon-mail');
+      await inFrame().locator('#start').click({ timeout: 20000 });
+      const where = await inFrame().locator('#where').innerText({ timeout: 5000 });
+      expect(where === 'Level 3 at /play/3 from home', `the level says ${where}`);
+      await inFrame().locator('#throw').click();
+      await inFrame().locator('#back').click();
+      const letters = await inFrame().locator('#letters').innerText({ timeout: 5000 });
+      await shot(page, 'made-moon-mail');
+      expect(letters.startsWith('1 letters'), `the start page says ${letters}`);
+      return `${tower}; ${letters}`;
+    });
+
     await step('Icons and letters by name, a chess board and a touch stick that games fetch elsewhere', async () => {
       await bring('icon-shelf.html');
       const icons = JSON.parse(await inFrame().locator('body[data-done]').getAttribute('data-done', { timeout: 30000 }));
