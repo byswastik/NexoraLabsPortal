@@ -1240,9 +1240,8 @@ function resetChallengeSeedIfPresent() {
   } catch (_) {}
 }
 function hasChallenge() {
-  try {
-    return Boolean((window.location && /[?&]seed=/.test(window.location.search || '')) || window.NexoraSDK?.challengeData);
-  } catch (_) { return false; }
+  // Only a friend's link: the page puts a seed into every address, so that alone says nothing
+  return Boolean(window.NexoraSDK?.challengeData);
 }
 
 // kind: 0 droplet (gravity), 1 sparkle (twinkle), 2 confetti (tumbling)

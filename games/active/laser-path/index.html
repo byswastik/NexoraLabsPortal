@@ -1013,9 +1013,8 @@ function resetChallengeSeedIfPresent() {
 }
 
 function hasChallenge() {
-  try {
-    return Boolean((window.location && /[?&]seed=/.test(window.location.search || '')) || window.NexoraSDK?.challengeData);
-  } catch (_) { return false; }
+  // Only a friend's link: the page puts a seed into every address, so that alone says nothing
+  return Boolean(window.NexoraSDK?.challengeData);
 }
 
 const IS_PREVIEW = typeof URLSearchParams === 'function' ? new URLSearchParams(window?.location?.search || '').get('preview') === '1' : /(?:^|[?&])preview=1(?:&|$)/.test(window?.location?.search || '');

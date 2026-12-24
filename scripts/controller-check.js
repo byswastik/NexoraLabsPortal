@@ -592,7 +592,8 @@ const LEFT_OPEN = {
   'cyber-rogue': ["startGame(); floorNumber = 3; score = 870; generateFloor(3); enemies.forEach((e) => { e.actionIntent = null; }); executeTurn()", '#btn-play', '#btn-title-new', '[floorNumber, score, turnCount, player.hp].join()'],
   'retro-blocks': ["setPlayMode('marathon'); resetGame(); for (let i = 0; i < 6; i += 1) hardDrop()", '#btn-play', '#btn-title-new', '[score, piecesUsed, grid.flat().filter(Boolean).length].join()'],
   'word-block': ["startNewGame(); grid.forEach((row) => row.forEach((x, c) => { x.char = 'CATSCATS'[c % 8]; })); selectedPath = [0, 1, 2].map((c) => ({ r: 0, c })); submitSelectedWord()", '#startGameBtn', '#newGameBtn', '[score, movesRemaining, wordsFoundCount].join()'],
-  'water-sort': ["startLevel(1); { const [src, dst] = Object.values(solveTubes(tubes)[0]); activePour = { src, dst, count: 1, color: tubes[src].at(-1) }; finishPour(); keepLevel(); }", '#btn-start', null, '[currentLevel, levelMoves].join()']
+  'laser-path': ["unlockedLevels = 3; levelStars[0] = levelStars[1] = 2; store.set('laser_path_unlocked', 3); store.set('laser_path_stars', levelStars.slice()); startRun(2, false)", '#startBtn', null, '[isEndlessMode, currentLevelIdx].join()'],
+  'water-sort': ["maxUnlockedLevel = 3; store.set('max_level', 3); startLevel(3); { const [src, dst] = Object.values(solveTubes(tubes)[0]); activePour = { src, dst, count: 1, color: tubes[src].at(-1) }; finishPour(); keepLevel(); }", '#btn-start', null, '[currentLevel, levelMoves].join()']
 };
 
 /** A game left in the middle offers to go on when it is opened again, in German on the narrowest phone, and does. */
@@ -619,7 +620,7 @@ async function goesOn(browser) {
       frame = await open();
       await shot(page, `goes-on-${id}`);
       const label = (await frame.textContent(goOn)).trim();
-      if (!/^Weiter|Level 1/.test(label)) wrong.push(`${id} offers "${label}"`);
+      if (!/^Weiter/.test(label)) wrong.push(`${id} offers "${label}"`);
       const out = await frame.evaluate((all) => all.filter(Boolean).filter((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return !r.width || r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight; }), [goOn, fresh]);
       if (out.length) wrong.push(`${id} has ${out.join(', ')} out of view`);
       const under = await frame.evaluate((sel) => { const q = document.querySelector(sel).getBoundingClientRect(); const e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return e ? `${e.tagName}#${e.id}.${e.className}` : 'nothing'; }, goOn);

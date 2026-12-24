@@ -861,7 +861,8 @@ const VOWEL_SET = new Set(['A', 'E', 'I', 'O', 'U']);
 const VOWEL_POOL = ['A', 'E', 'E', 'I', 'O', 'U', 'A', 'E', 'I', 'O'];
 
 function rng() {
-  return (window.NexoraSDK && typeof window.NexoraSDK.random === 'function')
+  // Two friends get the same letters; everybody else gets new ones with every game
+  return (window.NexoraSDK?.challengeData && typeof window.NexoraSDK.random === 'function')
     ? window.NexoraSDK.random()
     : Math.random();
 }

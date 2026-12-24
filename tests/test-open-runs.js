@@ -16,6 +16,7 @@ function visit(id, saved = new Map()) {
   const sandbox = new HeadlessSandbox({ width: 1280, height: 720, html, baseDir: dir });
   for (const [k, v] of saved) sandbox.localStorageStore.set(k, v);
   const ctx = sandbox.createContext();
+  ctx.location.search = '?seed=ZT92&nonce=abc&muted=0'; // as the page around a game opens it
   vm.runInContext('window.focus ??= () => {}; document.createElementNS ??= (n, t) => document.createElement(t);', ctx);
   for (const s of extractScriptsWithSources(stripHtmlComments(html), dir)) vm.runInContext(s.code, ctx, { filename: `${id}/${s.filename}`, timeout: 8000 });
   const run = (code) => (ctx.__inside ? ctx.__inside(code) : vm.runInContext(code, ctx, { timeout: 30000 }));
@@ -134,6 +135,23 @@ function visit(id, saved = new Map()) {
   assert.deepEqual(next.ask(state), was, 'the same bench');
   next.ask('restartLevel()');
   assert.equal(next.ask('return components.length'), 0, 'a restart clears it');
+}
+
+// Play goes on at the level the player has reached; only a friend's link starts from level 1. The page
+// puts a seed into every address, which once passed for such a link. (The press itself: controller-check.js)
+for (const id of ['laser-path', 'water-sort']) {
+  const game = visit(id);
+  assert.equal(game.ask('return hasChallenge()'), false, `${id}: a seed in the address is no dare`);
+  assert.equal(game.ask("NexoraSDK.challengeData = { seed: 'ABCD', targetScore: 900 }; return hasChallenge()"), true);
+}
+
+// Cipher Blocks deals new letters with every game, and two friends the same ones
+{
+  const game = visit('word-block');
+  const deal = "startNewGame(); return grid.map((row) => row.map((x) => x.char).join('')).join('/');";
+  assert.notEqual(game.ask(deal), game.ask(deal));
+  game.ask("NexoraSDK.setSeed('ABCD'); NexoraSDK.challengeData = { seed: 'ABCD' };");
+  assert.equal(game.ask(deal), game.ask(deal));
 }
 
 console.log('open runs: all good');
