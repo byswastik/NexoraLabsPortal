@@ -1,7 +1,7 @@
 /**
  * NexoraPlay Personal AI Cartridge Vault (IndexedDB + Safari ITP Triple-Shield)
  *
- * - IndexedDB database `nexora_cartridge_vault` (object store `cartridges`, max 50 games)
+ * - IndexedDB database `nexora_cartridge_vault` (object store `cartridges`, max 100 games)
  * - Automatic in-memory Map fallback when IndexedDB is unavailable or blocked
  * - Automatic `navigator.storage.persist()` Safari ITP persistence request
  * - 1-click `.nxvault` full-vault backup Export/Restore
@@ -14,7 +14,7 @@ import { i18n } from '../utils/i18n.js';
 export const VAULT_DB_NAME = 'nexora_cartridge_vault';
 export const VAULT_DB_VERSION = 1;
 export const VAULT_STORE_NAME = 'cartridges';
-export const MAX_VAULT_CARTRIDGES = 50;
+export const MAX_VAULT_CARTRIDGES = 100;
 
 const memoryVault = new Map();
 let dbPromise = null;
@@ -123,13 +123,24 @@ async function idbPut(db, record) {
   return new Promise((resolve) => {
     try {
       const tx = db.transaction(VAULT_STORE_NAME, 'readwrite');
-      const req = tx.objectStore(VAULT_STORE_NAME).put(record);
-      req.onsuccess = () => resolve(true);
-      req.onerror = () => resolve(false);
+      tx.objectStore(VAULT_STORE_NAME).put(record);
+      // A full disk is told when the whole change is written down, not when it is taken in
+      tx.oncomplete = () => resolve(true);
+      tx.onabort = () => resolve(false);
+      tx.onerror = () => resolve(false);
     } catch (_) {
       resolve(false);
     }
   });
+}
+
+/** Writes a game down. What the browser has no room for lives in memory until the tab closes. */
+async function keep(record) {
+  const db = await openVaultDb();
+  const kept = Boolean(db) && await idbPut(db, record);
+  if (kept) memoryVault.delete(record.id);
+  else memoryVault.set(record.id, record);
+  return kept;
 }
 
 async function idbDelete(db, id) {
@@ -167,13 +178,8 @@ export const isNobody = (name) => isOwnDraftName(name) || /^(?:anonymous|shared|
  */
 export async function listCartridges() {
   const db = await openVaultDb();
-  let items;
-  if (db) {
-    items = await idbGetAll(db);
-  } else {
-    items = Array.from(memoryVault.values());
-  }
-  return items.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+  const written = db ? (await idbGetAll(db)).filter((c) => !memoryVault.has(c.id)) : [];
+  return [...written, ...memoryVault.values()].sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
 }
 
 /**
@@ -181,12 +187,13 @@ export async function listCartridges() {
  */
 export async function getCartridge(id) {
   if (!id || typeof id !== 'string') return null;
+  if (memoryVault.has(id)) return memoryVault.get(id);
   const db = await openVaultDb();
-  if (db) {
-    return idbGet(db, id);
-  }
-  return memoryVault.get(id) || null;
+  return db ? idbGet(db, id) : null;
 }
+
+/** A game the browser had no room for: it is gone when the tab is closed. */
+export const goesWithTheTab = (id) => memoryVault.has(id);
 
 /**
  * Which saved game makes room for a new one when the vault is full: the oldest one that is also
@@ -195,7 +202,7 @@ export async function getCartridge(id) {
 function makeRoom(all) {
   if (all.length < MAX_VAULT_CARTRIDGES) return '';
   const spare = all.filter((c) => c.publishedId).sort((a, b) => (a.updatedAt || a.createdAt || 0) - (b.updatedAt || b.createdAt || 0))[0];
-  if (!spare) throw new Error(i18n.t('studio.full', { max: MAX_VAULT_CARTRIDGES }));
+  if (!spare) throw Object.assign(new Error(i18n.t('studio.full', { max: MAX_VAULT_CARTRIDGES })), { code: 'full' });
   return spare.id;
 }
 
@@ -241,17 +248,12 @@ async function putCartridge(input) {
     updatedAt: now
   };
 
-  const db = await openVaultDb();
-  if (db) {
-    if (spare) await idbDelete(db, spare);
-    const ok = await idbPut(db, record);
-    if (!ok) {
-      memoryVault.set(id, record);
-    }
-  } else {
-    if (spare) memoryVault.delete(spare);
-    memoryVault.set(id, record);
+  if (spare) {
+    const db = await openVaultDb();
+    if (db) await idbDelete(db, spare);
+    memoryVault.delete(spare);
   }
+  await keep(record);
 
   emitVaultUpdated({ action: 'save', id });
   return record;
@@ -271,10 +273,7 @@ export const markCartridgePublished = (id, publishedId) => inTurn(() => markPubl
 async function markPublished(id, publishedId) {
   const existing = await getCartridge(id);
   if (!existing || !publishedId) return false;
-  const updated = { ...existing, publishedId: String(publishedId) };
-  const db = await openVaultDb();
-  if (db) await idbPut(db, updated);
-  else memoryVault.set(id, updated);
+  await keep({ ...existing, publishedId: String(publishedId) });
   emitVaultUpdated({ action: 'published', id });
   return true;
 }
@@ -288,13 +287,7 @@ async function putThumbnail(id, dataUrl) {
   if (dataUrl.length > 160 * 1024) return false;
   const existing = await getCartridge(id);
   if (!existing) return false;
-  const updated = { ...existing, thumbnail: dataUrl, updatedAt: Date.now() };
-  const db = await openVaultDb();
-  if (db) {
-    await idbPut(db, updated);
-  } else {
-    memoryVault.set(id, updated);
-  }
+  await keep({ ...existing, thumbnail: dataUrl, updatedAt: Date.now() });
   emitVaultUpdated({ action: 'thumbnail', id });
   return true;
 }
@@ -415,6 +408,10 @@ export async function exportVaultBackup() {
       author: c.author,
       html: c.html,
       thumbnail: c.thumbnail || '',
+      tool: c.tool || '',
+      publishedId: c.publishedId || '',
+      remixOf: c.remixOf || null,
+      updates: c.updates || '',
       createdAt: c.createdAt || Date.now(),
       updatedAt: c.updatedAt || Date.now()
     }))
@@ -441,7 +438,9 @@ export async function restoreVaultBackup(rawText) {
 
   let restoredCount = 0;
   let skippedCount = 0;
-  const slice = parsed.cartridges.slice(0, MAX_VAULT_CARTRIDGES);
+  let full = '';
+  // The backup has the newest first; the one saved last is the newest here
+  const slice = parsed.cartridges.slice(0, MAX_VAULT_CARTRIDGES).reverse();
   for (const entry of slice) {
     try {
       await saveCartridge({
@@ -451,15 +450,19 @@ export async function restoreVaultBackup(rawText) {
         html: entry.html,
         thumbnail: entry.thumbnail,
         createdAt: entry.createdAt,
+        tool: entry.tool,
+        remixOf: entry.remixOf,
+        updates: entry.updates,
         publishedId: /^[A-Za-z0-9_-]{4,64}$/.test(String(entry.publishedId || '')) ? entry.publishedId : '',
         source: 'vault-restore'
       });
       restoredCount++;
-    } catch (_) {
+    } catch (err) {
+      if (err?.code === 'full') full = err.message;
       skippedCount++;
     }
   }
 
   const all = await listCartridges();
-  return { restoredCount, skippedCount, total: all.length };
+  return { restoredCount, skippedCount, full, total: all.length };
 }

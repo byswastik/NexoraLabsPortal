@@ -988,8 +988,31 @@ window.parent.postMessage({ type: 'LIB_PROBE', payload: { kind: 'module',
       await vault.saveCartridge({ title: 'One too many', html: html('extra') });
       const full = await vault.listCartridges();
       await vault.clearVault();
+
+      // A backup brings back which games are published, and the newest first
+      await vault.saveCartridge({ id: 'older-one', title: 'Older', html: html('older') });
+      await vault.markCartridgePublished('older-one', 'abcdefghij');
+      await new Promise((r) => setTimeout(r, 5));
+      await vault.saveCartridge({ id: 'newer-one', title: 'Newer', tool: 'claude', html: html('newer') });
+      const backup = await vault.exportVaultBackup();
+      await vault.clearVault();
+      await vault.restoreVaultBackup(backup);
+      const back = (await vault.listCartridges()).map((c) => [c.title, c.publishedId, c.tool].join('|')).join(' ');
+
+      // A full disk: the change is taken in and then thrown out. The game stays playable until the tab closes
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (...given) { const asked = put.apply(this, given); this.transaction.abort(); return asked; };
+      await vault.saveCartridge({ id: 'no-room', title: 'No Room', html: html('no room') });
+      IDBObjectStore.prototype.put = put;
+      const noRoom = [(await vault.getCartridge('no-room'))?.title, vault.goesWithTheTab('no-room'), vault.goesWithTheTab('newer-one'), (await vault.listCartridges()).length].join('|');
+      await vault.updateCartridgeThumbnail('no-room', 'data:image/png;base64,AAAA');
+      const roomAgain = [vault.goesWithTheTab('no-room'), (await vault.listCartridges()).length].join('|');
+      await vault.clearVault();
       return {
         sameId: once.id === twice.id,
+        back,
+        noRoom,
+        roomAgain,
         refused,
         madeRoom: full.length === vault.MAX_VAULT_CARTRIDGES && !full.some((c) => c.id === once.id) && full.some((c) => c.id === 'vault-game-a'),
         emptyCount,
@@ -998,7 +1021,10 @@ window.parent.postMessage({ type: 'LIB_PROBE', payload: { kind: 'module',
       };
     });
     assert.strictEqual(vaultRoundTrip.sameId, true, 'the same file dropped twice stays one saved game');
-    assert.match(vaultRoundTrip.refused, /50/, 'a full vault of drafts says so and throws nothing out');
+    assert.strictEqual(vaultRoundTrip.back, 'Newer||claude Older|abcdefghij|', 'a backup keeps what is published, by which tool, and the order');
+    assert.strictEqual(vaultRoundTrip.noRoom, 'No Room|true|false|3', 'a game the disk has no room for is still found');
+    assert.strictEqual(vaultRoundTrip.roomAgain, 'false|3', 'and is written down as soon as there is room');
+    assert.match(vaultRoundTrip.refused, /100/, 'a full vault of drafts says so and throws nothing out');
     assert.strictEqual(vaultRoundTrip.madeRoom, true, 'only the published copy makes room');
     assert.strictEqual(vaultRoundTrip.emptyCount, 0);
     assert.strictEqual(vaultRoundTrip.restoredCount, 2);

@@ -898,6 +898,7 @@ export default {
     "sponsor": "Sponsor",
     "nudge_title": "Nur du kannst dieses Spiel bisher sehen",
     "nudge_body": "Es ist in diesem Browser gespeichert. Veröffentliche es, um einen Link zu bekommen, den jeder spielen kann, auf Wunsch mit Tagesbestenliste.",
+    "nudge_body_now": "Dieser Browser kann es nicht speichern: Schließt du den Tab, ist es weg. Veröffentliche es, um einen Link zu bekommen, den jeder spielen kann, oder lade es herunter.",
     "nudge_btn": "Veröffentlichen und Link holen",
     "seo_missing_title": "Spiel nicht gefunden | NexoraPlay",
     "seo_missing_desc": "Spiele kostenlos im Browser Spiele, die Menschen mit KI gebaut haben.",

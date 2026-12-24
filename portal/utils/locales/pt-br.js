@@ -898,6 +898,7 @@ export default {
     "sponsor": "Patrocinador",
     "nudge_title": "Só você pode ver este jogo por enquanto",
     "nudge_body": "Ele está salvo neste navegador. Publique para ter um link que qualquer pessoa possa jogar, com placar diário opcional.",
+    "nudge_body_now": "Este navegador não consegue salvá-lo, então ele some quando você fechar esta aba. Publique para ter um link que qualquer pessoa possa jogar, ou baixe o jogo.",
     "nudge_btn": "Publicar e gerar link",
     "seo_missing_title": "Jogo não encontrado | NexoraPlay",
     "seo_missing_desc": "Jogue grátis no navegador jogos que as pessoas fizeram com IA.",

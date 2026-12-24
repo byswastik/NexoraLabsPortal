@@ -902,6 +902,7 @@ export default {
     "sponsor": "Sponsor",
     "nudge_title": "Only you can see this game right now",
     "nudge_body": "It lives in this browser. Publish it to get a link anyone can play, with an optional daily score board.",
+    "nudge_body_now": "This browser can't keep it, so it goes when you close this tab. Publish it for a link anyone can play, or download it.",
     "nudge_btn": "Publish and get a link",
     "seo_missing_title": "Game not found | NexoraPlay",
     "seo_missing_desc": "Play games people made with AI tools, free in your browser.",

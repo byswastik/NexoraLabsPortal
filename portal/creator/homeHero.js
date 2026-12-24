@@ -102,7 +102,7 @@ async function ingest(input, router, setStatus) {
     else window.location.href = path;
     return true;
   } catch (err) {
-    setStatus(err?.message || ct('save_failed'), 'error');
+    setStatus(err?.message || ct('save_failed'), 'error', err?.code === 'full');
     return false;
   }
 }
@@ -111,9 +111,11 @@ export function initHomeHero(router) {
   const hero = document.getElementById('byog-hero');
   if (!hero) return () => {};
   const statusEl = hero.querySelector('#byog-hero-status');
-  const setStatus = (text, kind = 'info') => {
+  const setStatus = (text, kind = 'info', toMyGames = false) => {
     if (!statusEl) return;
     statusEl.textContent = text;
+    // No room left: the way to make some stands beside the words
+    if (toMyGames) statusEl.insertAdjacentHTML('beforeend', ` <a href="/me">${escapeHtml(i18n.t('cpub.mg_title'))}</a>`);
     statusEl.dataset.kind = kind;
     if (text) announcer.announce(text, kind === 'error' ? 'assertive' : 'polite');
   };
@@ -222,6 +224,7 @@ export function initHomeHero(router) {
   hero.addEventListener('dragleave', onDragLeave);
   hero.addEventListener('drop', onDrop);
 
+  hero.dataset.ready = 'yes';
   return () => {
     hero.removeEventListener('pointerenter', warm);
     hero.removeEventListener('click', onClick);

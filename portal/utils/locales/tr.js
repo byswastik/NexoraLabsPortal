@@ -896,6 +896,7 @@ export default {
     "sponsor": "Sponsor",
     "nudge_title": "Bu oyunu şimdilik yalnızca sen görebilirsin",
     "nudge_body": "Bu tarayıcıda kayıtlı. Herkesin oynayabileceği bir bağlantı için yayınla; istersen günlük skor tablosu da ekle.",
+    "nudge_body_now": "Bu tarayıcı onu saklayamıyor; bu sekmeyi kapatınca kaybolur. Herkesin oynayabileceği bir bağlantı için yayınla ya da indir.",
     "nudge_btn": "Yayınla ve bağlantı al",
     "seo_missing_title": "Oyun bulunamadı | NexoraPlay",
     "seo_missing_desc": "İnsanların yapay zekâyla yaptığı oyunları tarayıcında ücretsiz oyna.",

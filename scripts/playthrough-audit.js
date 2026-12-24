@@ -730,6 +730,8 @@ async function run() {
 
     const bring = async (file) => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      // A slow machine is quiet for a while before the page's code has run
+      await page.waitForFunction(() => document.querySelector('#byog-hero')?.dataset.ready, null, { timeout: 20000 });
       await page.setInputFiles('#byog-hero-file', path.join(fixtures, file));
       await page.waitForURL(/\/cartridge\//, { timeout: 25000 });
     };
@@ -3604,6 +3606,8 @@ document.addEventListener('fullscreenchange', tell); tell();
           await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
           await p.waitForTimeout(1500);
           log(`  ${name}: ${asked.length} questions (${asked.join(', ')})`);
+          const files = await p.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('/payload')).map((e) => `${e.initiatorType} from ${Math.round(e.startTime)} to ${Math.round(e.responseEnd)} ms, ${e.transferSize} bytes`));
+          if (files.length > 1) log(`  its file: ${files.join('; ')}`);
           expect(asked.length <= most, `${name} asks ${asked.length} times: ${asked.join(', ')}`);
           return `${name} ${asked.length}`;
         };
@@ -3618,6 +3622,30 @@ document.addEventListener('fullscreenchange', tell); tell();
           return `${String.fromCharCode(...bytes.slice(0, 10)) === id} ${picture.width}`;
         });
         expect(pack === 'true 480', `the pack of covers: ${pack}`);
+        // Safari was seen fetching a game's file again although the page had asked for it early: which way of asking is it?
+        if (ENGINE === 'webkit') {
+          const file = `/api/games/${games.nova}/payload?b=`;
+          const build = await p.evaluate(async (u) => (await fetch(u)).headers.get('x-game-build'), file);
+          const ways = { plain: {}, signal: { signal: true }, late: { signal: true, wait: 1500 }, 'no crossorigin': { bare: true }, headers: { headers: {} } };
+          for (const [name, way] of Object.entries(ways)) {
+            const url = `${file}${build}&way=${name.replace(' ', '-')}`;
+            const seen = [];
+            const count = (r) => { if (r.url().endsWith(url)) seen.push(r.resourceType()); };
+            p.on('request', count);
+            const kept = await p.evaluate(async ([href, w]) => {
+              const link = Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', href });
+              if (!w.bare) link.crossOrigin = 'anonymous';
+              document.head.append(link);
+              await new Promise((done) => setTimeout(done, w.wait || 5));
+              const init = w.signal ? { signal: new AbortController().signal } : w.headers ? { headers: w.headers } : undefined;
+              await (await fetch(href, init)).arrayBuffer();
+              await new Promise((done) => setTimeout(done, 100));
+              return performance.getEntriesByType('resource').filter((e) => e.name.endsWith(href)).map((e) => `${e.initiatorType} ${e.transferSize}`).join(' + ');
+            }, [url, way]);
+            p.off('request', count);
+            log(`  asked early, ${name}: ${seen.join(', ')} (${kept})`);
+          }
+        }
         said.push(await visit('built-in game', '/game/word-block', 8), await visit('made game', `/g/${games.nova}`, 6));
         return `${said.join(', ')}; ${covers.length} covers`;
       } finally {

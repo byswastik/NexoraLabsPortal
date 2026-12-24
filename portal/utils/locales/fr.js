@@ -898,6 +898,7 @@ export default {
     "sponsor": "Sponsor",
     "nudge_title": "Toi seul vois ce jeu pour l'instant",
     "nudge_body": "Il est enregistré dans ce navigateur. Publie-le pour avoir un lien jouable par tous, avec classement du jour en option.",
+    "nudge_body_now": "Ce navigateur ne peut pas le garder : il disparaît quand tu fermes cet onglet. Publie-le pour avoir un lien jouable par tous, ou télécharge-le.",
     "nudge_btn": "Publier et obtenir un lien",
     "seo_missing_title": "Jeu introuvable | NexoraPlay",
     "seo_missing_desc": "Joue gratuitement dans ton navigateur à des jeux créés avec l'IA.",

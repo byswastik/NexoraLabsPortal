@@ -107,7 +107,7 @@ export class CartridgeStudioModal {
     this.focusTrap = null;
     this.previousActiveElement = null;
     this._cartridges = [];
-    this._stats = { count: 0, maxCount: 50, totalBytes: 0, persisted: false, persistSupported: false };
+    this._stats = { count: 0, maxCount: 0, totalBytes: 0, persisted: false, persistSupported: false };
     this._supporter = { active: false };
     this._pasting = false;
     this._pasted = '';
@@ -346,8 +346,8 @@ export class CartridgeStudioModal {
       if (backup || name.endsWith('.nxvault')) {
         const res = await restoreVaultBackup(text);
         await this.refreshData();
-        const restoredMsg = st('restored', { count: res.restoredCount });
-        this._setStatus(restoredMsg, 'success');
+        const restoredMsg = [st('restored', { count: res.restoredCount }), res.full].filter(Boolean).join('. ');
+        this._setStatus(restoredMsg, res.full ? 'error' : 'success');
         showToast(restoredMsg);
         return;
       }

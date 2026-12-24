@@ -46,7 +46,8 @@ import {
   updateCartridgeThumbnail,
   markCartridgePublished,
   isOwnDraftName,
-  isNobody
+  isNobody,
+  goesWithTheTab
 } from '../cartridge/cartridgeVault.js';
 import {
   DEMO_CARTRIDGE_ID,
@@ -492,7 +493,7 @@ export class CartridgePlayView {
           <section class="glass-panel creator-publish-nudge">
             <div>
               <h2 class="player-section-subhead">${escapeHtml(next ? i18n.t('remix.next_title', next) : cp('nudge_title'))}</h2>
-              <p class="player-sheet-body">${escapeHtml(next ? i18n.t('remix.next_body') : cp('nudge_body'))}</p>
+              <p class="player-sheet-body">${escapeHtml(next ? i18n.t('remix.next_body') : cp(goesWithTheTab(this.cartridge.id) ? 'nudge_body_now' : 'nudge_body'))}</p>
             </div>
             <div class="creator-nudge-actions">
               <button type="button" class="btn-cyber-outline" data-remix>${escapeHtml(i18n.t('remix.own_btn'))}</button>
