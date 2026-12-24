@@ -186,7 +186,7 @@ for (const one of `zod+ date-fns react-hook-form immer @emotion/react @emotion/s
   an-array-of-english-words= unique-names-generator react-countdown+ react-intl use-local-storage-state= redux-persist redux-persist/integration/react redux-persist/lib/storage= kbar+ prismjs= perfect-freehand+
   signature_pad= react-sketch-canvas react-canvas-draw= dagre= fflate nanoevents invariant= tiny-invariant= fast-deep-equal= remeda ml-matrix+ @stitches/react comlink @mantine/hooks antd vanilla-tilt= split-type=`.split(/\s+/)) {
   const name = one.replace(/[+=]$/, '');
-  BUNDLES[fileFor(name)] = `${one.endsWith('=') ? '' : `export * from '${name}';`}${/[+=]$/.test(one) ? `export { default } from '${name}';` : ''}`;
+  BUNDLES[fileFor(name)] = `export * from '${name}';${/[+=]$/.test(one) ? `export { default } from '${name}';` : ''}`;
   JOBS[fileFor(name)] = [name];
 }
 // Names that other packages go by here, which a second module hands on together with a default
@@ -278,15 +278,24 @@ const outside = (own) => ({
   }
 });
 
-await Promise.all(Object.entries(BUNDLES).filter(([name]) => !only.length || only.includes(name)).map(async ([name, contents]) => {
+const pack = async ([name, contents]) => {
   const built = await esbuild.build({
     stdin: { contents, resolveDir: from, loader: 'jsx' }, bundle: true, format: 'esm', minify: true, target: 'es2020', jsx: 'automatic', legalComments: 'none', loader: { '.css': 'text' },
     define: { 'process.env.NODE_ENV': '"production"', __VUE_PROD_DEVTOOLS__: 'false' }, conditions: ['browser', 'production', 'module', 'import'], plugins: [outside(JOBS[name] || [])], logLevel: 'warning', metafile: true,
     outfile: path.join(root, 'public/vendor/esm', `${name}.mjs`)
   });
   const out = Object.values(built.metafile.outputs)[0];
-  console.log(name, Math.round(out.bytes / 1024), 'KB, needs', [...new Set(out.imports.map((i) => i.path))].join(' ') || 'nothing');
-}));
+  // An older package has no names a module could pass on by itself, so they are asked for one by one
+  const passed = !contents.includes('NAMED') && !out.exports.some((n) => n !== 'default') && /^export \* from '([^']+)';/.exec(contents)?.[1];
+  if (passed) {
+    let named = {};
+    try { named = createRequire(path.join(from, 'package.json'))(passed === 'buffer' ? 'buffer/' : passed); } catch (e) { console.log(name, 'keeps its names to itself:', String(e.message).split('\n')[0]); }
+    const names = Object.keys(named).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n) && n !== 'default');
+    if (names.length) return pack([name, `/* NAMED */ import * as all from '${passed}'; ${names.map((n, i) => `const n${i} = all.${n}; export { n${i} as ${n} };`).join(' ')}${contents.includes('{ default }') ? '' : `export { default } from '${passed}';`}${contents.replace(/^export \* from '[^']+';/, '')}`]);
+  }
+  console.log(name, Math.round(out.bytes / 1024), 'KB, needs', [...new Set(out.imports.map((i) => i.path))].join(' ') || 'nothing', out.exports.length ? '' : 'AND HANDS OUT NOTHING');
+};
+await Promise.all(Object.entries(BUNDLES).filter(([name]) => !only.length || only.includes(name)).map(pack));
 
 if (only.length) process.exit();
 

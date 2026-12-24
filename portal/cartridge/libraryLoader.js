@@ -320,7 +320,7 @@ export async function inlineModules(html, origin) {
     const m = GAME_MODULES[name];
     let text;
     if (m.same) {
-      text = `export * from "${m.same}";export{default}from "${m.same}";`;
+      text = `import*as all from "${m.same}";export*from "${m.same}";export default all.default??all;`; // not all of them have a default
     } else {
       const file = await read(`${origin}${m.esm || m.umd}`);
       if (file === null) return;

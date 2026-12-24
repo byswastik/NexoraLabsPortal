@@ -794,6 +794,18 @@ await check('Vue and Svelte files become plain modules', async () => {
   assert.equal((await prepareGame({ text: PAGE })).html, PAGE);
 });
 
+await check('older libraries hand out their parts by name too, as bundlers let games ask for them', async () => {
+  const asked = {
+    buffer: 'Buffer', noisejs: 'Noise', events: 'EventEmitter', 'file-saver': 'saveAs', 'crypto-js': 'enc AES SHA256', papaparse: 'parse unparse', qrcode: 'toCanvas toDataURL', 'react-countup': 'useCountUp',
+    'keen-slider-react': 'useKeenSlider', 'react-joystick-component': 'Joystick', 'react-simple-typewriter': 'Typewriter useTypewriter', 'sudoku-gen': 'getSudoku', 'tonejs-midi': 'Midi', 'react-draggable': 'DraggableCore', dagre: 'layout graphlib'
+  };
+  for (const [name, wanted] of Object.entries(asked)) {
+    const code = fs.readFileSync(new URL(`../public/vendor/esm/${name}.mjs`, import.meta.url), 'utf8');
+    const given = [...code.matchAll(/export\s*\{([^}]*)\}/g)].flatMap((m) => m[1].split(',').map((n) => n.trim().split(' as ').pop()));
+    for (const one of wanted.split(' ')) assert.ok(given.includes(one), `${name} hands out no ${one}`);
+  }
+});
+
 await check('a pen from CodePen: the finished half counts, and the site leaves its name out of the title', async () => {
   const { html } = await prepareGame({ files: [
     { name: 'star-hop/dist/index.html', text: '<!DOCTYPE html><html><head><title>CodePen - Star Hop</title></head><body><div id="app"></div><script src="./script.js"></script></body></html>' },

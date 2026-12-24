@@ -669,7 +669,7 @@ async function run() {
       const inGame = inFrame();
       if (no3d) { await page.waitForTimeout(4000); return 'this test browser has no 3D graphics'; }
       await inGame.locator('#score').waitFor({ timeout: 20000 });
-      expect(await inGame.locator('#board').innerText({ timeout: 5000 }) === 'Top list is offline', 'the maker\'s own database does not say it is away');
+      expect(await inGame.locator('#board').innerText({ timeout: 5000 }) === '0 scores', 'the maker\'s own table does not start empty on this device');
       await page.waitForTimeout(1500);
       await shot(page, 'made-app-builder');
       await inGame.locator('button', { hasText: 'Start picking' }).click();
@@ -820,7 +820,8 @@ async function run() {
       expect(letters.startsWith('1 letters'), `the start page says ${letters}`);
       // A phone app, as Bolt and Rork write them with Expo
       await drop('pocket-frog');
-      const played = `${await page.title()}`;
+      await page.waitForFunction(() => document.title.includes('Pocket'), null, { timeout: 10000 }).catch(() => {});
+      const played = await page.title();
       expect(/Pocket Frog/.test(played), `the phone app is called ${played}`);
       await shot(page, 'made-pocket-frog');
       await inFrame().getByText('Play', { exact: true }).click({ timeout: 20000 });
@@ -839,6 +840,8 @@ async function run() {
       const x2 = (await frog.boundingBox()).x;
       expect(x1 - x2 > 60, `a swipe moved the frog ${x2 - x1}`);
       await shot(page, 'made-pocket-frog-play');
+      // The flies come down the middle: beside it, three get past
+      await inFrame().getByLabel('Left').click();
       await inFrame().getByRole('alertdialog').waitFor({ timeout: 25000 });
       await shot(page, 'made-pocket-frog-over');
       await inFrame().getByRole('button', { name: 'Pond' }).click();
