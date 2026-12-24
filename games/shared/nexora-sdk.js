@@ -4313,6 +4313,20 @@
         onContextRestored: []
       };
 
+      // When the page scrolls the game under a mouse that lies still, the browser reports a move all the same.
+      // It is not one: it would take the cursor away from someone who plays with keys or a controller.
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        const lay = {};
+        const still = (e) => {
+          if (e.pointerType && e.pointerType !== 'mouse') return;
+          const at = `${e.screenX} ${e.screenY}`;
+          if (e.isTrusted && lay[e.type] === at && !e.movementX && !e.movementY) { e.stopImmediatePropagation(); return; }
+          lay[e.type] = at;
+        };
+        window.addEventListener('pointermove', still, { capture: true, passive: true });
+        window.addEventListener('mousemove', still, { capture: true, passive: true });
+      }
+
       // Establish trusted origin and session nonce if present
       this._initOriginAndSecurity();
 
