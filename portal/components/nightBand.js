@@ -19,10 +19,9 @@ export function renderNightBand() {
 export function renderLiveBand() {
   if (!canPlayLive()) return '';
   const games = LIVE_GAMES.map((id) => GAMES_DATABASE.find((g) => g.id === id)).filter(Boolean);
-  const list = games.map((g) => g.title).join(', ');
   return `
     <section class="live-band" aria-labelledby="live-band-title">
-      <div class="live-band-copy"><b id="live-band-title">${escapeHtml(i18n.t('live.band'))}</b><span>${escapeHtml(i18n.t('live.band_sub', { games: list }))}</span></div>
+      <div class="live-band-copy"><b id="live-band-title">${escapeHtml(i18n.t('live.band'))}</b><span>${escapeHtml(i18n.t('live.band_sub'))}</span></div>
       <div class="live-band-games">${games.map((g) => `<a href="/game/${g.id}?online=1" data-link><img src="/avatars/${g.id}.webp" alt="" width="38" height="38" loading="lazy" decoding="async">${escapeHtml(g.title)}</a>`).join('')}</div>
     </section>`;
 }

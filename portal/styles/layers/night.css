@@ -463,6 +463,30 @@
 
   .night-strip .night-side b {
     font-size: 0.98rem;
+    white-space: nowrap;
+  }
+
+  .night-strip .night-leave {
+    white-space: nowrap;
+  }
+
+  /* On a phone the faces say who is who; the names stand in the bar right below */
+  @media (max-width: 640px) {
+    .night-strip {
+      gap: 8px;
+    }
+
+    .night-strip .night-side {
+      padding-inline-end: 0;
+    }
+
+    .night-strip .night-side b {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
 
   .night-strip .night-face {
@@ -831,15 +855,15 @@
   .live-band-games {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
   }
 
   .live-band-games a {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-height: 48px;
-    padding: 5px 18px 5px 6px;
+    padding: 5px 15px 5px 6px;
     border-radius: var(--radius-pill);
     background: #ffffff;
     color: #10233a;
@@ -849,7 +873,7 @@
   }
 
   [dir="rtl"] .live-band-games a {
-    padding: 5px 6px 5px 18px;
+    padding: 5px 6px 5px 15px;
   }
 
   .live-band-games a:hover {

@@ -595,7 +595,7 @@ export default {
     "friend": "Ton ami",
     "dare": "{name} te défie à {game}. Ouvre le lien et vous jouez en direct.",
     "band": "Pas dans la même pièce ?",
-    "band_sub": "Envoie un lien et jouez en direct, chacun sur son écran : {games}."
+    "band_sub": "Envoie un lien et jouez en direct, chacun sur son écran."
   },
   "night": {
     "title": "Soirée jeux",

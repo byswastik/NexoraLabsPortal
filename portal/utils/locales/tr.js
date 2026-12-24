@@ -593,7 +593,7 @@ export default {
     "friend": "Arkadaşın",
     "dare": "{name} sana {game} oyununda meydan okuyor. Bağlantıyı aç, canlı oynayın.",
     "band": "Aynı odada değil misiniz?",
-    "band_sub": "Bir bağlantı gönder, herkes kendi ekranında canlı oynasın: {games}."
+    "band_sub": "Bir bağlantı gönder, herkes kendi ekranında canlı oynasın."
   },
   "night": {
     "title": "Oyun gecesi",
