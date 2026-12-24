@@ -280,6 +280,13 @@
   }
   .seg button:active { transform: scale(0.95); }
   .seg button.on { background: rgba(236, 198, 121, 0.18); border-color: rgba(236, 198, 121, 0.45); color: var(--brass); }
+  /* Boards to choose from, shown as two squares of each */
+  .seg button.board-pick { width: 44px; padding: 0; display: grid; place-items: center; }
+  .board-pick i { width: 26px; height: 26px; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); background: conic-gradient(var(--b) 25%, var(--a) 0 50%, var(--b) 0 75%, var(--a) 0); }
+  .board-pick[data-board="walnut"] { --a: #ecd4a9; --b: #9a6a44; }
+  .board-pick[data-board="green"] { --a: #ebe7cc; --b: #628d57; }
+  .board-pick[data-board="blue"] { --a: #dde5ee; --b: #5e80a5; }
+  .board-pick[data-board="marble"] { --a: #eae7e2; --b: #6b6d77; }
   .toggle {
     min-height: 44px; min-width: 76px; padding: 0 16px; border-radius: 12px; cursor: pointer;
     background: rgba(255, 240, 220, 0.07); border: 1px solid var(--line);
@@ -389,6 +396,12 @@
     .sheet-title { font-size: 26px; }
     .result-crest { display: none; }
     .setting-row { min-height: 46px; }
+  }
+  /* A phone on its side: buttons left, settings right, nothing to scroll for */
+  @media (max-height: 560px) and (min-width: 600px) {
+    #menuModal .sheet { width: min(740px, 100%); display: grid; grid-template-columns: minmax(200px, 0.8fr) 1fr; grid-template-rows: repeat(3, auto) 1fr; column-gap: 16px; align-items: start; }
+    #menuModal .settings { grid-column: 2; grid-row: 1 / -1; align-self: center; padding: 6px 12px; gap: 4px; }
+    #menuModal .sheet > :not(.settings, .sr-only) { grid-column: 1; }
   }
 
   @media (max-width: 345px) {
@@ -507,6 +520,15 @@
           <button data-level="Novice">Easy</button>
           <button data-level="Intermediate" class="on">Medium</button>
           <button data-level="Master">Hard</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <span>Board</span>
+        <div class="seg" role="group" aria-label="Board">
+          <button class="board-pick" data-board="walnut" aria-label="Walnut"><i></i></button>
+          <button class="board-pick" data-board="green" aria-label="Green"><i></i></button>
+          <button class="board-pick" data-board="blue" aria-label="Blue"><i></i></button>
+          <button class="board-pick" data-board="marble" aria-label="Marble"><i></i></button>
         </div>
       </div>
       <div class="setting-row" id="flipRow" hidden>
@@ -1684,12 +1706,21 @@ function roundRectPath(c, x, y, w, h, r) {
   else c.rect(x, y, w, h);
 }
 
-// Cached room, walnut frame and maple/walnut squares (redrawn only on resize or flip)
+// Boards to choose from: the squares, their grain (or veins), and the letters along the edge
+const BOARDS = {
+  walnut: { light: ['#f1dfbd', '#e2c598'], dark: ['#a9774f', '#8b5c39'], lightGrain: '165, 115, 62', darkGrain: '48, 24, 8', grain: 1, onLight: 'rgba(120, 76, 42, 0.92)', onDark: 'rgba(245, 228, 198, 0.9)', frame: ['#6e462b', '#47291a', '#2b180f'] },
+  green: { light: ['#f2eed8', '#e2ddbf'], dark: ['#6f9a63', '#547e4b'], lightGrain: '140, 130, 80', darkGrain: '20, 48, 18', grain: 0.45, onLight: 'rgba(66, 102, 58, 0.95)', onDark: 'rgba(244, 242, 222, 0.92)', frame: ['#6e462b', '#47291a', '#2b180f'] },
+  blue: { light: ['#eaf0f6', '#cfdae6'], dark: ['#6c8db3', '#4d6d94'], lightGrain: '90, 116, 150', darkGrain: '16, 34, 66', grain: 0.45, onLight: 'rgba(56, 84, 122, 0.95)', onDark: 'rgba(238, 244, 250, 0.92)', frame: ['#4b4038', '#2f2723', '#1b1614'] },
+  marble: { light: ['#f6f4f0', '#dcd8d1'], dark: ['#7b7d87', '#585a64'], lightGrain: '120, 116, 124', darkGrain: '232, 232, 240', veins: true, onLight: 'rgba(84, 84, 96, 0.95)', onDark: 'rgba(246, 246, 250, 0.92)', frame: ['#44444e', '#2a2a32', '#17171c'] }
+};
+let boardStyle = 'walnut';
+
+// Cached room, frame and squares (redrawn only on resize, flip or another board)
 let _boardBgCache = null;
 let _boardBgKey = '';
 function getBoardBgCanvas(flip) {
   const L = layout;
-  const key = `${width}x${height}@${viewDpr}_${L.cellSize}_${L.offsetX}_${L.offsetY}_${flip ? 1 : 0}`;
+  const key = `${width}x${height}@${viewDpr}_${L.cellSize}_${L.offsetX}_${L.offsetY}_${flip ? 1 : 0}_${boardStyle}`;
   if (_boardBgCache && _boardBgKey === key) return _boardBgCache;
   const off = _boardBgCache || document.createElement('canvas');
   off.width = Math.max(1, Math.round(width * viewDpr));
@@ -1738,7 +1769,8 @@ function getBoardBgCanvas(flip) {
   c.fillStyle = vig;
   c.fillRect(0, 0, width, height);
 
-  // 2. Soft board shadow, then the walnut frame
+  // 2. Soft board shadow, then the frame
+  const look = BOARDS[boardStyle];
   const fx = ox - pad, fy = oy - pad, fw = bs + pad * 2, fr = Math.max(4, pad * 0.7);
   c.save();
   c.shadowColor = 'rgba(0, 0, 0, 0.62)';
@@ -1749,9 +1781,9 @@ function getBoardBgCanvas(flip) {
   c.fill();
   c.restore();
   const fg = c.createLinearGradient(fx, fy, fx + fw, fy + fw);
-  fg.addColorStop(0, '#6e462b');
-  fg.addColorStop(0.5, '#47291a');
-  fg.addColorStop(1, '#2b180f');
+  fg.addColorStop(0, look.frame[0]);
+  fg.addColorStop(0.5, look.frame[1]);
+  fg.addColorStop(1, look.frame[2]);
   c.fillStyle = fg;
   roundRectPath(c, fx, fy, fw, fw, fr);
   c.fill();
@@ -1775,7 +1807,7 @@ function getBoardBgCanvas(flip) {
   c.fillStyle = 'rgba(0, 0, 0, 0.5)';
   c.fillRect(ox - 3, oy - 3, bs + 6, bs + 6);
 
-  // 3. Maple and walnut squares with their own grain
+  // 3. Light and dark squares, each with its own grain or veins
   for (let r = 0; r < 8; r++) {
     for (let col = 0; col < 8; col++) {
       const displayR = flip ? (7 - r) : r;
@@ -1785,8 +1817,8 @@ function getBoardBgCanvas(flip) {
       const isLight = (displayR + displayC) % 2 === 0;
       const sr = _rng(1 + displayR * 8 + displayC);
       const g = c.createLinearGradient(sx, sy, sx + cs, sy + cs);
-      if (isLight) { g.addColorStop(0, '#f1dfbd'); g.addColorStop(1, '#e2c598'); }
-      else { g.addColorStop(0, '#a9774f'); g.addColorStop(1, '#8b5c39'); }
+      const tone = isLight ? look.light : look.dark;
+      g.addColorStop(0, tone[0]); g.addColorStop(1, tone[1]);
       c.fillStyle = g;
       c.fillRect(sx, sy, cs, cs);
       const tv = (sr() - 0.5) * 0.09;
@@ -1797,11 +1829,28 @@ function getBoardBgCanvas(flip) {
       c.rect(sx, sy, cs, cs);
       c.clip();
       const vertical = (displayR + displayC) % 4 === 1;
-      const lines = 7;
+      if (look.veins) {
+        // Marble: a few pale or grey veins wander from edge to edge
+        for (let k = 0; k < 4; k++) {
+          let x = sx + sr() * cs * 1.2 - cs * 0.1, y = sy - 2;
+          const lean = (sr() - 0.35) * cs * 0.3;
+          c.strokeStyle = `rgba(${isLight ? look.lightGrain : look.darkGrain}, ${(0.1 + sr() * 0.2).toFixed(3)})`;
+          c.lineWidth = 0.5 + sr() * sr() * 2.4;
+          c.beginPath();
+          c.moveTo(x, y);
+          while (y < sy + cs) {
+            x += lean + (sr() - 0.5) * cs * 0.26;
+            y += cs * (0.12 + sr() * 0.16);
+            c.lineTo(x, y);
+          }
+          c.stroke();
+        }
+      }
+      const lines = look.veins ? 0 : 7;
       for (let k = 0; k < lines; k++) {
         const t = (k + 0.5 + (sr() - 0.5) * 0.7) / lines;
         const wob = (sr() - 0.5) * cs * 0.12;
-        c.strokeStyle = isLight ? `rgba(165, 115, 62, ${(0.08 + sr() * 0.12).toFixed(3)})` : `rgba(48, 24, 8, ${(0.12 + sr() * 0.16).toFixed(3)})`;
+        c.strokeStyle = isLight ? `rgba(${look.lightGrain}, ${((0.08 + sr() * 0.12) * look.grain).toFixed(3)})` : `rgba(${look.darkGrain}, ${((0.12 + sr() * 0.16) * look.grain).toFixed(3)})`;
         c.lineWidth = 0.6 + sr() * 1.1;
         c.beginPath();
         if (vertical) {
@@ -1835,14 +1884,14 @@ function getBoardBgCanvas(flip) {
     const dr = flip ? 7 - i : i;
     const dc0 = flip ? 7 : 0;
     const lightRank = (dr + dc0) % 2 === 0;
-    c.fillStyle = lightRank ? 'rgba(120, 76, 42, 0.92)' : 'rgba(245, 228, 198, 0.9)';
+    c.fillStyle = lightRank ? look.onLight : look.onDark;
     c.textAlign = 'left';
     c.textBaseline = 'top';
     c.fillText(String(8 - dr), ox + 3, oy + i * cs + 2);
     const dc = flip ? 7 - i : i;
     const drBottom = flip ? 0 : 7;
     const lightFile = (drBottom + dc) % 2 === 0;
-    c.fillStyle = lightFile ? 'rgba(120, 76, 42, 0.92)' : 'rgba(245, 228, 198, 0.9)';
+    c.fillStyle = lightFile ? look.onLight : look.onDark;
     c.textAlign = 'right';
     c.textBaseline = 'bottom';
     c.fillText(String.fromCharCode(97 + dc), ox + (i + 1) * cs - 3, oy + bs - 1);
@@ -3830,6 +3879,11 @@ function syncMenu() {
   document.querySelectorAll('[data-level]').forEach((b) => {
     setClass(b, 'on', b.getAttribute('data-level') === aiDifficulty);
   });
+  document.querySelectorAll('[data-board]').forEach((b) => {
+    const on = b.getAttribute('data-board') === boardStyle;
+    setClass(b, 'on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
   const oppRow = $('oppRow'); if (oppRow) oppRow.hidden = linkMode;
   const levelRow = $('levelRow'); if (levelRow) levelRow.hidden = !vsAI || puzzleMode;
   const flipRow = $('flipRow'); if (flipRow) flipRow.hidden = vsAI || puzzleMode || linkMode;
@@ -3923,6 +3977,14 @@ function toggleFlip() {
   syncMenu();
 }
 on('flipBtn', toggleFlip);
+document.querySelectorAll('[data-board]').forEach((b) => {
+  bindClick(b, () => {
+    boardStyle = b.getAttribute('data-board');
+    store.set('neon_chess_board', boardStyle);
+    playChessSound('ui');
+    syncMenu();
+  });
+});
 document.querySelectorAll('[data-opp]').forEach((b) => {
   bindClick(b, () => {
     const wantAI = b.getAttribute('data-opp') === 'ai';
@@ -4155,6 +4217,8 @@ function resetGame() {
   const lv = store.get('neon_chess_level', 'Intermediate');
   if (LEVEL_NAMES[lv]) aiDifficulty = lv;
   flipBoard = store.get('neon_chess_flip', false) === true;
+  const board = store.get('neon_chess_board', 'walnut');
+  if (Object.keys(BOARDS).includes(board)) boardStyle = board;
 }
 updateSoundUI();
 updateModeUI();

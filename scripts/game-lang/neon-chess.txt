@@ -100,3 +100,8 @@ Your move! Open the link to play on. | ¡Te toca! Abre el enlace para seguir la 
 Try an easier level | Probar un nivel más fácil | Tentar um nível mais fácil | Leichtere Stufe probieren | Essayer un niveau plus facile | Daha kolay seviyeyi dene | جرّب مستوى أسهل | やさしい強さで遊ぶ
 Stick to aim, {0} to pick up | Stick para apuntar, {0} para coger | Analógico para mirar, {0} para pegar | Stick zielt, {0} nimmt auf | Stick pour viser, {0} pour prendre | Çubukla seç, {0} ile al | العصا للتصويب و{0} للالتقاط | スティックで選び、{0}で持つ
 Aim at a dot, then press {0} | Apunta a un punto y pulsa {0} | Mire num ponto e aperte {0} | Ziele auf einen Punkt, dann {0} | Vise un point, puis {0} | Bir noktaya gel, {0} düğmesine bas | صوّب نحو نقطة ثم اضغط {0} | 点を選んで{0}
+Board | Tablero | Tabuleiro | Brett | Échiquier | Tahta | الرقعة | 盤
+Walnut | Nogal | Nogueira | Nussbaum | Noyer | Ceviz | خشب الجوز | ウォールナット
+Marble | Mármol | Mármore | Marmor | Marbre | Mermer | رخام | 大理石
+Green | Verde | Verde | Grün | Vert | Yeşil | أخضر | 緑
+Blue | Azul | Azul | Blau | Bleu | Mavi | أزرق | 青
