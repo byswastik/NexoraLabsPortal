@@ -3016,8 +3016,22 @@
   }
   function hexPathOn(x, cx, cy, r) { drawHexPath(x, cx, cy, r); }
 
+  // The deeper the floor, the older the stone: sandstone, mossy stone, frosted slate, and scorched
+  // rock under the Overlord. Tones stay light enough for the pieces to stand out.
+  const STONES = [
+    { tones: [[222, 204, 168], [211, 192, 155], [229, 214, 182], [204, 184, 148]], worn: '90, 64, 36', shine: '255, 248, 230', cracks: 0.22 },
+    { tones: [[198, 203, 170], [184, 191, 156], [207, 209, 180], [176, 184, 150]], worn: '52, 74, 38', shine: '246, 255, 226', cracks: 0.22, patch: ['86, 118, 58', '108, 138, 70'], patches: 0.42 },
+    { tones: [[188, 199, 214], [175, 187, 204], [200, 209, 221], [166, 178, 197]], worn: '44, 58, 86', shine: '250, 253, 255', cracks: 0.3, patch: ['240, 248, 255', '224, 238, 252'], patches: 0.38 },
+    { tones: [[204, 172, 158], [190, 156, 143], [212, 182, 168], [180, 146, 135]], worn: '66, 26, 20', shine: '255, 232, 214', cracks: 0.5, patch: ['58, 30, 28', '84, 40, 32'], patches: 0.3 }
+  ];
+  const stoneNow = () => Math.min(STONES.length - 1, Math.floor(((floorNumber - 1) % 10) / 3));
+  let arenaCacheStone = -1;
+
   function getArenaCache() {
-    if (arenaCacheCanvas) return arenaCacheCanvas;
+    if (arenaCacheCanvas && arenaCacheStone === stoneNow()) return arenaCacheCanvas;
+    if (arenaCacheCanvas) { arenaCacheCanvas.width = 0; arenaCacheCanvas.height = 0; }
+    arenaCacheStone = stoneNow();
+    const stone = STONES[arenaCacheStone];
     getHexMetrics();
     const layer = makeLayer(GW, GH);
     const oc = layer.x;
@@ -3149,7 +3163,7 @@
     }
 
     // 5. Stone tiles: each a thick slab with a lit top face and worn speckles
-    const tones = [[222, 204, 168], [211, 192, 155], [229, 214, 182], [204, 184, 148]];
+    const tones = stone.tones;
     const tileTop = R * 0.9;
     const tileDepth = R * 0.13;
     for (let r = 0; r < ROWS; r++) {
@@ -3169,11 +3183,26 @@
         // worn speckles
         for (let i = 0; i < 9; i++) {
           const a = rnd() * 6.28, d = rnd() * tileTop * 0.7;
-          oc.fillStyle = rnd() < 0.6 ? 'rgba(90, 64, 36, 0.13)' : 'rgba(255, 248, 230, 0.2)';
+          oc.fillStyle = rnd() < 0.6 ? `rgba(${stone.worn}, 0.13)` : `rgba(${stone.shine}, 0.2)`;
           oc.beginPath(); oc.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 0.6 + rnd() * 1.4 * L.s, 0, Math.PI * 2); oc.fill();
         }
-        if (rnd() < 0.22) {
-          oc.strokeStyle = 'rgba(80, 56, 30, 0.28)'; oc.lineWidth = 1;
+        // Moss, frost or soot creeping in from an edge
+        if (stone.patch && rnd() < stone.patches) {
+          const a = rnd() * 6.28, ex = x + Math.cos(a) * tileTop * 0.72, ey = y + Math.sin(a) * tileTop * 0.72;
+          oc.save();
+          hexPathOn(oc, x, y, tileTop);
+          oc.clip();
+          for (let i = 0; i < 16; i++) {
+            const b = rnd() * 6.28, d = rnd() * rnd() * tileTop * 0.55;
+            oc.fillStyle = `rgba(${stone.patch[i % 2]}, 0.26)`;
+            oc.beginPath();
+            oc.arc(ex + Math.cos(b) * d, ey + Math.sin(b) * d, R * (0.05 + rnd() * 0.11), 0, Math.PI * 2);
+            oc.fill();
+          }
+          oc.restore();
+        }
+        if (rnd() < stone.cracks) {
+          oc.strokeStyle = `rgba(${stone.worn}, 0.3)`; oc.lineWidth = 1;
           const a = rnd() * 6.28;
           oc.beginPath();
           oc.moveTo(x + Math.cos(a) * tileTop * 0.85, y + Math.sin(a) * tileTop * 0.85);

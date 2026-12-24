@@ -3243,12 +3243,22 @@ function roundRectPath(c, x, y, w, h, r) {
   c.closePath();
 }
 
+// The velvet changes every six puzzles; the endless bench keeps black velvet of its own.
+const VELVETS = [
+  { deep: ['#4d2a66', '#311a42', '#180b22'], light: '196, 140, 236', dark: '6, 0, 14' },   // plum
+  { deep: ['#24447c', '#172c56', '#0a142c'], light: '130, 176, 246', dark: '0, 4, 18' },   // midnight blue
+  { deep: ['#1f5c4d', '#143d35', '#081e1a'], light: '120, 220, 186', dark: '0, 10, 8' },   // bottle green
+  { deep: ['#5a1f35', '#3a1523', '#1c0910'], light: '226, 124, 154', dark: '14, 0, 6' },   // burgundy
+  { deep: ['#3e3d4a', '#262631', '#111117'], light: '200, 200, 226', dark: '0, 0, 4' }     // black
+];
+const velvetNow = () => (isEndlessMode ? VELVETS.length - 1 : Math.min(VELVETS.length - 2, Math.floor(currentLevelIdx / 6)));
+
 function getBenchCache() {
   const w = Math.max(1, Math.round(cw));
   const h = Math.max(1, Math.round(ch));
   const v = getStageViewport();
   const dpr = Math.max(1, Math.min(2, (canvas.width || w) / w));
-  const key = `${w}x${h}@${dpr}:${Math.round(v.ox)},${Math.round(v.oy)},${Math.round(v.bw)},${Math.round(v.bh)},${v.rot}`;
+  const key = `${w}x${h}@${dpr}:${Math.round(v.ox)},${Math.round(v.oy)},${Math.round(v.bw)},${Math.round(v.bh)},${v.rot}:${velvetNow()}`;
   if (benchCacheCanvas && benchCacheKey === key) return benchCacheCanvas;
   benchCacheKey = key;
   const off = document.createElement('canvas');
@@ -3346,11 +3356,12 @@ function getBenchCache() {
     o.stroke();
   });
 
-  // Velvet plate: deep plum with a soft sheen and fine pile
+  // Velvet plate: a deep color with a soft sheen and fine pile
+  const velvet = VELVETS[velvetNow()];
   const pg = o.createRadialGradient(v.ox + v.bw * 0.45, v.oy + v.bh * 0.35, 10, v.ox + v.bw * 0.5, v.oy + v.bh * 0.5, Math.max(v.bw, v.bh) * 0.8);
-  pg.addColorStop(0, '#4d2a66');
-  pg.addColorStop(0.5, '#311a42');
-  pg.addColorStop(1, '#180b22');
+  pg.addColorStop(0, velvet.deep[0]);
+  pg.addColorStop(0.5, velvet.deep[1]);
+  pg.addColorStop(1, velvet.deep[2]);
   roundRectPath(o, v.ox, v.oy, v.bw, v.bh, 6);
   o.fillStyle = pg;
   o.fill();
@@ -3366,8 +3377,8 @@ function getBenchCache() {
       const pr = Math.min(v.bw, v.bh) * (0.08 + rnd() * 0.16);
       const lightPatch = rnd() > 0.45;
       const mg = o.createRadialGradient(px, py, 0, px, py, pr);
-      mg.addColorStop(0, lightPatch ? 'rgba(196, 140, 236, 0.11)' : 'rgba(6, 0, 14, 0.22)');
-      mg.addColorStop(1, lightPatch ? 'rgba(196, 140, 236, 0)' : 'rgba(6, 0, 14, 0)');
+      mg.addColorStop(0, `rgba(${lightPatch ? velvet.light : velvet.dark}, ${lightPatch ? 0.11 : 0.22})`);
+      mg.addColorStop(1, `rgba(${lightPatch ? velvet.light : velvet.dark}, 0)`);
       o.fillStyle = mg;
       o.save();
       o.translate(px, py); o.rotate(rnd() * Math.PI); o.scale(1.8, 0.7); o.translate(-px, -py);
@@ -3398,7 +3409,7 @@ function getBenchCache() {
   // Warm pool of lamp light on the velvet, brightest near the top
   const pool = o.createRadialGradient(v.ox + v.bw * 0.5, v.oy + v.bh * 0.18, 4, v.ox + v.bw * 0.5, v.oy + v.bh * 0.42, Math.max(v.bw, v.bh) * 0.62);
   pool.addColorStop(0, 'rgba(255, 196, 150, 0.16)');
-  pool.addColorStop(0.45, 'rgba(220, 140, 200, 0.06)');
+  pool.addColorStop(0.45, `rgba(${velvet.light}, 0.06)`);
   pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
   o.fillStyle = pool;
   o.fillRect(v.ox, v.oy, v.bw, v.bh);
