@@ -195,12 +195,16 @@
     white-space: nowrap;
   }
   #msg .msg-sub {
-    margin-top: 4px;
+    /* Hangs from the plate above, so that it can be read over players and lines */
+    padding: 2px 16px 5px;
+    border-radius: 0 0 10px 10px;
+    background: rgba(11, 29, 58, 0.88);
     font-size: 18px;
     font-weight: 800;
+    line-height: 1.25;
     color: var(--gold);
-    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7);
   }
+  #msg .msg-sub:empty { display: none; }
   #msg.tone-good .msg-title { color: #7dffb4; }
   #msg.tone-bad .msg-title { color: #ff8080; }
   #msg.tone-gold .msg-title {
