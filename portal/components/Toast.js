@@ -128,7 +128,7 @@ function triggerToastBeep() {
   try {
     const ctx = getPortalHostAudioContext();
     if (!ctx) return;
-    if (ctx.state === 'suspended') {
+    if (/^(?:suspended|interrupted)$/.test(ctx.state)) {
       ctx.resume().catch(() => {});
     }
 

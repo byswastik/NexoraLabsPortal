@@ -61,7 +61,7 @@ export class LevelUpModal {
       // Procedural Web Audio fanfare chime multiplexed via shared host singleton (DEF-20-03, DEF-04-03)
       const ctx = getPortalHostAudioContext();
       if (!ctx) return;
-      if (ctx.state === 'suspended') {
+      if (/^(?:suspended|interrupted)$/.test(ctx.state)) {
         ctx.resume().catch(() => {});
       }
 

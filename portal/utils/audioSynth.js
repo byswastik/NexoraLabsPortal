@@ -112,7 +112,7 @@ export const synthDrone = {
       this.isPlaying = true;
       this.isSuspended = false;
 
-      if (this.audioCtx.state === 'suspended') {
+      if (/^(?:suspended|interrupted)$/.test(this.audioCtx.state)) {
         await this.audioCtx.resume();
         if (!this.isPlaying || this.gainNode) return;
       }
@@ -331,7 +331,7 @@ export function playConsoleBeep(type = 'click') {
   try {
     const ctx = getPortalHostAudioContext();
     if (!ctx) return;
-    if (ctx.state === 'suspended') {
+    if (/^(?:suspended|interrupted)$/.test(ctx.state)) {
       ctx.resume().catch(() => {});
     }
 
