@@ -484,8 +484,14 @@
       display: none;
     }
 
-    .live-strip .live-cheers button {
-      min-width: 36px;
+    /* The bar right below has a way back too, so the faces and Leave get the whole line */
+    .back-btn-container:has(.live-strip) > a {
+      display: none;
+    }
+
+    .live-strip {
+      flex: 1;
+      justify-content: space-between;
     }
 
     .night-strip .night-side b {
