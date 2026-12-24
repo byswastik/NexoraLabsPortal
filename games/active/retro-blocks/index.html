@@ -4410,10 +4410,12 @@ function drawWell() {
         ctx.fillStyle = 'rgba(231, 183, 102, 0.12)';
         ctx.fillRect(st.x + 12, ry - st.rowH / 2, st.w - 24, 1);
       }
+      ctx.font = `800 ${Math.round(fs * 1.25)}px ${FONT_UI}`;
+      const taken = ctx.measureText(value).width; // the word gives way to the figure in a narrow panel
       ctx.font = `600 ${fs}px ${FONT_UI}`;
       ctx.textAlign = 'left';
       ctx.fillStyle = '#b3c1e8';
-      ctx.fillText(label, st.x + 12, ry);
+      ctx.fillText(label, st.x + 12, ry, Math.max(12, st.w - 30 - taken));
       ctx.font = `800 ${Math.round(fs * 1.25)}px ${FONT_UI}`;
       ctx.textAlign = 'right';
       ctx.fillStyle = value === '-' || value === '0' ? '#7484b6' : '#ffe2a1';

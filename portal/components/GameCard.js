@@ -240,8 +240,10 @@ export const VideoHoverController = {
     if (!card || !this.isDesktopEligible()) return;
     if (this.activeCard === card && this.video && this.video.parentNode) return;
 
+    // A card can name a clip of its own, as the games for two on the home page do
     const gameId = card.getAttribute('data-game-id');
-    if (!gameId) return;
+    const clip = card.getAttribute('data-clip') || (gameId && `/previews/${encodeURIComponent(gameId)}.webm`);
+    if (!clip) return;
 
     this.detach();
     this.activeCard = card;
@@ -255,10 +257,9 @@ export const VideoHoverController = {
       if (!vid) return;
 
       vid.classList.remove('is-playing');
-      const targetSrc = `/previews/${encodeURIComponent(gameId)}.webm`;
-      if (vid.getAttribute('data-preview-id') !== gameId) {
-        vid.setAttribute('data-preview-id', gameId);
-        vid.src = targetSrc;
+      if (vid.getAttribute('data-preview-id') !== clip) {
+        vid.setAttribute('data-preview-id', clip);
+        vid.src = clip;
       }
 
       if (vid.parentNode !== mediaBox) {
@@ -570,15 +571,19 @@ export function initGameCards(containerEl) {
 
   Prefetcher.observe(cards);
 
-  if (VideoHoverController.isDesktopEligible()) {
-    cards.forEach(card => {
-      if (card.dataset.cardInitialized === 'true') return;
-      card.dataset.cardInitialized = 'true';
+  playClipsOnHover(cards);
+}
 
-      card.addEventListener('pointerenter', () => VideoHoverController.activate(card));
-      card.addEventListener('pointerleave', () => VideoHoverController.detach(card));
-      card.addEventListener('click', () => VideoHoverController.detach(card));
-      card.addEventListener('contextmenu', () => VideoHoverController.detach(card));
-    });
-  }
+/** Cards show their game in motion while the mouse is on them. */
+export function playClipsOnHover(cards) {
+  if (!VideoHoverController.isDesktopEligible()) return;
+  cards.forEach(card => {
+    if (card.dataset.cardInitialized === 'true') return;
+    card.dataset.cardInitialized = 'true';
+
+    card.addEventListener('pointerenter', () => VideoHoverController.activate(card));
+    card.addEventListener('pointerleave', () => VideoHoverController.detach(card));
+    card.addEventListener('click', () => VideoHoverController.detach(card));
+    card.addEventListener('contextmenu', () => VideoHoverController.detach(card));
+  });
 }

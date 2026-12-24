@@ -1546,6 +1546,11 @@ async function run() {
       await comeTo(cards.nth(3));
       await page.waitForFunction(() => [...document.querySelectorAll('.home-duo-art')].every((i) => i.complete && i.naturalWidth), null, { timeout: 8000 });
       await shot(page, 'home-duo');
+      if (ENGINE === 'chromium') {
+        await cards.nth(0).hover();
+        await page.waitForFunction(() => { const v = document.querySelector('.home-duo-card video'); return v && v.classList.contains('is-playing') && v.currentTime > 0.3; }, null, { timeout: 8000 });
+        await shot(page, 'home-duo-moving');
+      }
       const said = [];
       for (const [id, mark] of [['grid-overload', 'crew'], ['stickman-rope', 'duel'], ['retro-blocks', 'duel']]) {
         if (id !== 'grid-overload') await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });

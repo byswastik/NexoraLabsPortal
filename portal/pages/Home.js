@@ -8,7 +8,7 @@ import { renderNightBand } from '../components/nightBand.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { showToast } from '../components/Toast.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
-import { renderGameCard, initGameCards, thumbnailDecoder, VideoHoverController, onFirstPicture } from '../components/GameCard.js';
+import { renderGameCard, initGameCards, playClipsOnHover, thumbnailDecoder, VideoHoverController, onFirstPicture } from '../components/GameCard.js';
 import { renderResumeTile } from '../components/ResumeTile.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { isSaved } from '../utils/offlineGames.js';
@@ -192,8 +192,8 @@ function renderDuo() {
       <ul class="home-duo-row">
         ${games.map(g => `
           <li>
-            <a class="home-duo-card" href="/game/${escapeAttribute(g.id)}?two=1" data-link>
-              <img class="home-duo-art" src="/duo/${escapeAttribute(g.id)}.webp" alt="" width="640" height="400" loading="lazy" decoding="async">
+            <a class="home-duo-card" href="/game/${escapeAttribute(g.id)}?two=1" data-link data-clip="/duo/${escapeAttribute(g.id)}.webm">
+              <span class="card-media-box"><img class="home-duo-art" src="/duo/${escapeAttribute(g.id)}.webp" alt="" width="640" height="400" loading="lazy" decoding="async"></span>
               <span class="home-duo-copy">
                 <span class="home-duo-name">${escapeHtml(hp(`duo.${g.id}`))}</span>
                 <span class="home-duo-game">${escapeHtml(g.title)}</span>
@@ -720,6 +720,7 @@ export class HomeView {
 
     const grid = document.querySelector('.game-grid');
     if (grid) initGameCards(grid);
+    playClipsOnHover(document.querySelectorAll('.home-duo-card'));
 
     const roadFill = document.querySelector('.star-road-bar-fill');
     if (roadFill) {

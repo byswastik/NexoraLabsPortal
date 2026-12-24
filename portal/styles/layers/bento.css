@@ -2457,8 +2457,13 @@
     object-fit: cover;
   }
 
+  .home-duo-card .card-media-box {
+    display: block;
+  }
+
   .home-duo-copy {
     position: absolute;
+    z-index: 3;
     inset: auto 0 0;
     display: flex;
     flex-direction: column;

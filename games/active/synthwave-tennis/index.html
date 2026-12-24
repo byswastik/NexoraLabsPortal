@@ -844,7 +844,7 @@ let highScore = store.get('highscore', 0);
 
 // ── 2. Canvas & 3D Camera Projection ──────────────────────────────────
 const canvas = document.getElementById('canvas');
-const ctx = canvas.getContext('2d');
+let ctx = canvas.getContext('2d'); // for a moment another one while the stands are painted, see drawBowl()
 let width = window.innerWidth;
 let height = window.innerHeight;
 let lastShakeX = 0, lastShakeY = 0;
@@ -3927,6 +3927,32 @@ function drawBanner() {
   ctx.restore();
 }
 
+// Hundreds of people cost more than the whole game in front of them, and nobody sees them bob sixty
+// times a second: the stands are painted on a sheet of their own, every second frame, or every third
+// where two views each need one.
+const bowls = [null, null];
+const BOWL_EDGE = 20; // the picture shakes, so the sheet reaches past the edges
+function drawBowl(surf) {
+  const sharp = canvas.width / Math.max(1, split ? split.full.w : width);
+  const w = Math.round((width + BOWL_EDGE * 2) * sharp), h = Math.round((height + BOWL_EDGE * 2) * sharp);
+  const key = `${w}x${h}:${bgCache.key}:${gameState === 'START'}`;
+  let bowl = bowls[eye];
+  if (!bowl) { bowl = bowls[eye] = { sheet: document.createElement('canvas'), key: '', wait: 0 }; bowl.ctx = bowl.sheet.getContext('2d'); }
+  if (!bowl.ctx) { drawStands(surf); drawCrowd(); drawWalls(surf); return; }
+  if (bowl.key !== key || --bowl.wait <= 0) {
+    if (bowl.sheet.width !== w || bowl.sheet.height !== h) { bowl.sheet.width = w; bowl.sheet.height = h; }
+    const screen = ctx;
+    ctx = bowl.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.setTransform(sharp, 0, 0, sharp, BOWL_EDGE * sharp, BOWL_EDGE * sharp);
+    try { drawStands(surf); drawCrowd(); drawWalls(surf); } finally { ctx = screen; }
+    bowl.wait = split ? (bowl.key ? 3 : 2 + eye) : 2;
+    bowl.key = key;
+  }
+  ctx.drawImage(bowl.sheet, -BOWL_EDGE, -BOWL_EDGE, width + BOWL_EDGE * 2, height + BOWL_EDGE * 2);
+}
+
 function render() {
       if (isGraphicsLost || __nexoraDestroyed) return;
   const surf = COURT_SURFACES[courtSurface] || COURT_SURFACES.hard;
@@ -3966,9 +3992,7 @@ function drawCourtView(surf) {
   ctx.fillStyle = bgCache.apron;
   ctx.fillRect(-30, view.horizon, width + 60, height - view.horizon + 30);
   drawTowers();
-  drawStands(surf);
-  drawCrowd();
-  drawWalls(surf);
+  drawBowl(surf);
   drawTowerGlow();
 
   // 2. Court, lines, marks
@@ -4175,6 +4199,7 @@ function mainLoop(timestamp) {
 // ── 9. Nexora SDK Integration & Teardown ───────────────────────────────
 function destroySynthwaveTennis() {
   if (skyArt) { skyArt.width = 0; skyArt.height = 0; skyArt = null; }
+  bowls.forEach((bowl, i) => { if (bowl) { bowl.sheet.width = 0; bowl.sheet.height = 0; bowls[i] = null; } });
   if (__nexoraDestroyed) return;
   __nexoraDestroyed = true;
   gameState = 'GAMEOVER';
