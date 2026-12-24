@@ -987,6 +987,9 @@ async function run() {
       await inFrame().locator('#long').click({ timeout: 20000 });
       await inFrame().locator('body[data-count="9"]').waitFor({ timeout: 15000 });
       await inFrame().getByRole('button', { name: 'Back' }).click();
+      // The frame fits itself to the new page in the first half second; a press in that moment can land beside the link
+      await inFrame().locator('#easy').waitFor({ timeout: 15000 });
+      await page.waitForTimeout(800);
       await inFrame().locator('#easy').click({ timeout: 15000 });
       await inFrame().locator('body[data-count="5"]').waitFor({ timeout: 15000 }).catch(async (err) => { log(`  said: ${(await page.evaluate(() => window.__said)).slice(-60).join(', ')}`); throw err; });
       const lane = await inFrame().locator('#lane').boundingBox();
