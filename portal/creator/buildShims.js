@@ -210,6 +210,15 @@ exports.default=(load,{loading}={})=>{const Part=lazy(async()=>{const m=await(ty
   'next/font/google': { code: `
 module.exports=new Proxy({__esModule:true},{get:(t,name)=>name in t?t[name]:()=>({className:"",variable:"",style:{fontFamily:String(name).replace(/_/g," ")+", sans-serif"}})});
 ` },
+  // Glasses cannot be reached from a frame of this kind: the scene is shown on the screen as it is
+  '@react-three/xr': { code: `
+const R=require("react");const quiet=()=>{};const state={session:null,mode:null,isPresenting:false,inputSourceStates:[],controllers:[],player:null};
+const part=({children})=>R.createElement(R.Fragment,null,children),none=()=>null;
+exports.createXRStore=()=>({getState:()=>state,subscribe:()=>quiet,setState:quiet,enterVR:quiet,enterAR:quiet,enterXR:quiet,destroy:quiet});
+for(const n of ["XR","XROrigin","XRSpace","Interactive","RayGrab"])exports[n]=part;for(const n of ["VRButton","ARButton","XRButton","Controllers","Hands","XRDomOverlay","TeleportTarget","XRControllerModel","XRHandModel"])exports[n]=none;
+exports.IfInSessionMode=({children,deny})=>deny?exports.XR({children}):null;exports.useXR=(pick)=>pick?pick(state):state;exports.useXRStore=()=>exports.createXRStore();
+for(const n of ["useController","useXRInputSourceState","useXRInputSourceStateContext","useHitTest","useXREvent","useXRInputSourceEvent","useXRControllerLocomotion","useInteraction"])exports[n]=quiet;
+exports.useXRSessionModeSupported=exports.useXRSessionSupported=()=>false;` },
   'next/head': { code: `exports.default=()=>null;` },
   'nexora/ui': {
     parts: ['button', 'card', 'badge', 'alert', 'input', 'label', 'separator', 'progress', 'slider', 'switch'],
