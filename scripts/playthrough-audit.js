@@ -3503,6 +3503,91 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
       return seen.join(', ');
     });
+    // Nobody walks a site the way its tests do. Six visitors press whatever they see, go back in the
+    // middle of things, scroll, type and hit keys; the page must stay whole after every move.
+    await step('Six restless visitors press whatever they see', async () => {
+      const visit = async (seed, phone) => {
+        let s = seed;
+        const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+        const viewport = phone ? { width: 390, height: 844 } : { width: 1280, height: 860 };
+        const ctx = await browser.newContext({ viewport, serviceWorkers: 'block', ...(phone ? { isMobile: true, hasTouch: true } : {}) });
+        const wrong = [], trail = [];
+        const who = `visitor ${seed}${phone ? ' (phone)' : ''}`;
+        try {
+          const p = await ctx.newPage();
+          ctx.on('page', (other) => { if (other !== p) other.close().catch(() => {}); });
+          p.on('dialog', (d) => { wrong.push(`a grey browser box: ${d.message().slice(0, 80)}`); d.dismiss().catch(() => {}); });
+          p.on('pageerror', (e) => { if (!/Service worker is disabled/i.test(e.message)) wrong.push(String(e.message).slice(0, 200)); });
+          await p.goto(`${ORIGIN}/`, { waitUntil: 'load' });
+          const until = Date.now() + (ENGINE === 'chromium' ? 45000 : 28000);
+          let moves = 0;
+          while (Date.now() < until && !wrong.length) {
+            const r = rnd();
+            let what;
+            if (r < 0.72) {
+              const target = await p.evaluate((pick) => {
+                const shows = (e) => {
+                  const b = e.getBoundingClientRect();
+                  if (b.width < 8 || b.height < 8 || b.bottom < 4 || b.top > innerHeight - 4 || b.right < 4 || b.left > innerWidth - 4) return null;
+                  const x = Math.min(innerWidth - 3, Math.max(3, b.left + b.width / 2)), y = Math.min(innerHeight - 3, Math.max(3, b.top + b.height / 2));
+                  const top = document.elementFromPoint(x, y);
+                  return top && (top === e || e.contains(top)) ? { x, y, name: (e.getAttribute('aria-label') || e.innerText || e.id || e.tagName).trim().replace(/\s+/g, ' ').slice(0, 40) } : null;
+                };
+                const all = [...document.querySelectorAll('button:not([disabled]), a[href], summary, [role="button"], [role="tab"], select, input:not([type="file"]), textarea')]
+                  .filter((e) => !(e.tagName === 'A' && (e.target === '_blank' || !e.href.startsWith(location.origin) || e.hasAttribute('download')))).map(shows).filter(Boolean);
+                return all.length ? all[Math.floor(pick * all.length)] : null;
+              }, rnd()).catch(() => null);
+              if (target) {
+                what = `press "${target.name}"`;
+                await (phone ? p.touchscreen.tap(target.x, target.y) : p.mouse.click(target.x, target.y)).catch(() => {});
+              } else what = 'nothing to press';
+            } else if (r < 0.82) {
+              what = 'scroll';
+              await p.evaluate((d) => { (document.querySelector('.main-viewport') || document.scrollingElement).scrollBy(0, d); window.scrollBy(0, d); }, (rnd() - 0.35) * 900).catch(() => {});
+            } else if (r < 0.89) {
+              what = 'go back';
+              if (await p.evaluate(() => history.length > 2).catch(() => false)) await p.goBack({ timeout: 4000, waitUntil: 'commit' }).catch(() => {});
+              if (!p.url().startsWith(ORIGIN)) await p.goto(`${ORIGIN}/`, { waitUntil: 'load' });
+            } else {
+              const key = ['Escape', 'Enter', 'Tab', '/', 'ArrowDown', 'k', 'Space', 'Backspace'][Math.floor(rnd() * 8)];
+              what = `key ${key}`;
+              await p.keyboard.press(key).catch(() => {});
+            }
+            trail.push(what);
+            moves++;
+            await p.waitForTimeout(60 + rnd() * 260);
+            if (moves % 6 === 0) {
+              await p.waitForTimeout(500);
+              const look = () => p.evaluate(() => {
+                const mount = document.getElementById('app-viewport-mount');
+                const open = [...document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open]')].some((d) => { const b = d.getBoundingClientRect(); return b.width > 40 && b.height > 40 && getComputedStyle(d).visibility !== 'hidden'; });
+                const words = (mount?.innerText || '').trim().length + (mount?.querySelector('iframe') ? 100 : 0);
+                if (/Something went wrong on this page/.test(document.body.innerText)) return 'the error page';
+                if (words < 40) return `an empty page (${words} letters)`;
+                if (!open && mount?.closest('[inert]')) return 'a page that takes no press, with no window open';
+                if (!open && document.body.classList.contains('modal-open')) return 'a page that thinks a window is open';
+                if (document.documentElement.scrollWidth > innerWidth + 2) return `a page wider than the screen (${document.documentElement.scrollWidth})`;
+                return '';
+              }).catch(() => '');
+              let state = await look();
+              // A page on its way may be empty for a moment; one that stays so is broken
+              for (let i = 0; i < 12 && state; i++) { await p.waitForTimeout(400); state = await look(); }
+              if (state) wrong.push(state);
+            }
+          }
+          if (wrong.length) await shot(p, `restless-${seed}`).catch(() => {});
+          expect(!wrong.length, `${who} at ${new URL(p.url()).pathname}: ${wrong[0]}; the last moves: ${trail.slice(-9).join(', ')}`);
+          return moves;
+        } finally { await ctx.close(); }
+      };
+      const counts = [];
+      const faults = [];
+      for (const pair of [[11, 12], [23, 24], [35, 36]]) {
+        for (const done of await Promise.allSettled([visit(pair[0], false), visit(pair[1], true)])) done.status === 'fulfilled' ? counts.push(done.value) : faults.push(done.reason.message);
+      }
+      expect(!faults.length, faults.join(' || '));
+      return `${counts.join(' + ')} moves, nothing broke`;
+    });
     // The picture players send to friends: cover art, their score and a dare, in their language.
     await step('Share card shows the game, the score and a dare', async () => {
       const seen = [];
