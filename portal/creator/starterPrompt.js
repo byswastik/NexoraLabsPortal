@@ -15,7 +15,7 @@ Rules so it runs on NexoraPlay:
   - three.js as an ES module: import * as THREE from 'three'; (add-ons like OrbitControls and GLTFLoader: 'three/addons/controls/OrbitControls.js', 'three/addons/loaders/GLTFLoader.js')
   - PixiJS: import * as PIXI from 'pixi.js';
   - Rapier physics: import RAPIER from '@dimforge/rapier3d-compat'; (or '@dimforge/rapier2d-compat')
-  - Phaser 3, p5.js, Matter.js, Howler.js, Tone.js or KAPLAY from cdn.jsdelivr.net (NexoraPlay swaps these for local copies)
+  - Phaser 3 or 4, p5.js, Matter.js, Howler.js, Tone.js or KAPLAY from cdn.jsdelivr.net (NexoraPlay swaps these for local copies)
 - A React component in one .jsx or .tsx file, with Tailwind classes, lucide-react icons, and @react-three/fiber with @react-three/drei for 3D, is fine too.
 - Fill the whole window and handle resizing. Support keyboard (arrows or WASD, space) and touch.
 - A turn-based game can be played by two people through a link, without a server: put the whole match behind the address (location.href.split('?')[0] + '?match=' + ..., at most 1500 characters), hand it over with navigator.share or the clipboard, and read it from location.search on start.

@@ -759,6 +759,30 @@ async function run() {
       return `Phaser ${version}, ${gems}, ${call.all} libraries, WebGPU cube: ${cube}`;
     });
 
+    await step('Icons and letters by name, a chess board and a touch stick that games fetch elsewhere', async () => {
+      await bring('icon-shelf.html');
+      const icons = JSON.parse(await inFrame().locator('body[data-done]').getAttribute('data-done', { timeout: 30000 }));
+      await shot(page, 'made-icon-shelf');
+      expect(!icons.length, `not drawn: ${icons.join('; ')}`);
+      await bring('chess-club.html');
+      const men = JSON.parse(await inFrame().locator('body[data-done]').getAttribute('data-done', { timeout: 30000 }));
+      await shot(page, 'made-chess-club');
+      expect(!men.length, `men without a picture: ${men.join('; ')}`);
+      await bring('stick-walk.html');
+      await inFrame().locator('body[data-ready]').waitFor({ timeout: 30000 });
+      const area = await inFrame().locator('canvas').boundingBox();
+      const at = (x, y) => [area.x + (x / 400) * area.width, area.y + (y / 600) * area.height];
+      await page.mouse.move(...at(200, 470));
+      await page.mouse.down();
+      await page.mouse.move(...at(262, 470), { steps: 4 });
+      await page.waitForTimeout(700);
+      await shot(page, 'made-stick-walk');
+      await page.mouse.up();
+      const x = Number(await inFrame().locator('body').getAttribute('data-x'));
+      expect(x > 230, `the hero went to ${x}`);
+      return `icons, men and a stick, hero at ${x}`;
+    });
+
     await step('A game that asks for the camera is told no, and its maker why', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await page.setInputFiles('#byog-hero-file', { name: 'wave.html', mimeType: 'text/html', buffer: Buffer.from('<!DOCTYPE html><html><head><title>Wave Hello</title></head><body><h1>Wave Hello</h1><p id="say">Allow the camera to play</p><script>navigator.mediaDevices.getUserMedia({ video: true }).then(() => { document.getElementById("say").textContent = "I see you"; }, (e) => { document.getElementById("say").textContent = "No camera: " + e.name; });</script></body></html>') });

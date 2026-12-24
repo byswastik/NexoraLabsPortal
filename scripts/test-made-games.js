@@ -1032,6 +1032,49 @@ await check('a request the network swallowed is asked again, and a slow one is l
   }
 });
 
+await check('letters, icon fonts and looks that a project takes from its packages become links to ours', async () => {
+  const made = await buildGame([
+    { name: 'index.html', text: '<!doctype html><html><head><title>T</title></head><body><script type="module" src="/main.js"></script></body></html>' },
+    { name: 'main.js', text: "import '@fontsource/press-start-2p';\nimport '@fontsource-variable/inter/wght.css';\nimport 'bootstrap-icons/font/bootstrap-icons.css';\nimport './style.css';\ndocument.body.className = 'bi bi-play';" },
+    { name: 'style.css', text: 'body{font-family:"Press Start 2P"}' }
+  ]);
+  const { sanitizedHtml } = validateCartridgeHtml(made.html);
+  for (const part of ['family=Press%20Start%202P', 'family=Inter%20Variable', '/vendor/icons/bi.css', 'body{font-family:"Press Start 2P"}']) assert.ok(sanitizedHtml.includes(part), part);
+});
+
+await check('a game made for Telegram, Yandex, Facebook, Kongregate, GameMonetize or Puter gets its answers', async () => {
+  const own = (name) => fs.readFileSync(path.join(root, `public/vendor/own/${name}.js`), 'utf8');
+  const kept = new Map();
+  const win = { navigator: { language: 'de-DE' }, console, setTimeout, Promise, localStorage: { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k), key: (i) => [...kept.keys()][i], get length() { return kept.size; } }, document: { documentElement: {} } };
+  const scores = [];
+  const heard = [];
+  Object.assign(win, { window: win, NexoraCartridge: { reportScore: (n) => scores.push(n) }, SDK_OPTIONS: { onEvent: (e) => heard.push(e.name) } });
+  const context = vm.createContext(win);
+  for (const name of ['telegram', 'yandex-games', 'fb-instant', 'kongregate', 'gamemonetize', 'puter']) vm.runInContext(own(name), context);
+  win.Telegram.WebApp.MainButton.setText('Go').show();
+  await new Promise((done) => win.Telegram.WebApp.CloudStorage.setItem('level', '4', done));
+  assert.equal(await new Promise((done) => win.Telegram.WebApp.CloudStorage.getItem('level', (err, v) => done(v))), '4');
+  const ya = await win.YaGames.init();
+  const steps = [];
+  await new Promise((done) => ya.adv.showRewardedVideo({ callbacks: { onOpen: () => steps.push('open'), onRewarded: () => steps.push('paid'), onClose: done } }));
+  const player = await ya.getPlayer();
+  await player.setData({ coins: 7 });
+  await (await ya.getLeaderboards()).setLeaderboardScore('main', 120);
+  await win.FBInstant.initializeAsync().then(() => win.FBInstant.startGameAsync());
+  await win.FBInstant.player.setDataAsync({ best: 9 });
+  await (await win.FBInstant.getLeaderboardAsync('main')).setScoreAsync(130.4);
+  await new Promise((done) => win.kongregateAPI.loadAPI(done));
+  win.kongregateAPI.getAPI().stats.submit('HighScore', 140);
+  await win.puter.kv.set('name', 'Mia');
+  await win.puter.kv.incr('runs');
+  win.sdk.showBanner();
+  await new Promise((done) => setTimeout(done, 5));
+  assert.deepEqual([steps.join(), JSON.stringify(await player.getData()), JSON.stringify(await win.FBInstant.player.getDataAsync(['best'])), await win.puter.kv.get('name'), (await win.puter.kv.list()).join()], ['open,paid', '{"coins":7}', '{"best":9}', 'Mia', 'name,runs']);
+  assert.deepEqual(scores, [120, 130, 140]);
+  assert.deepEqual([...heard].sort(), ['SDK_GAME_PAUSE', 'SDK_GAME_START', 'SDK_READY']);
+  await assert.rejects(win.puter.ai.chat('hi'), /no AI service/);
+});
+
 await check('the code for the phone is still the one a reader read right', () => {
   // Every length from 1 to 213 bytes was read back with an outside reader; these stand for that drawing
   const print = (text) => createHash('sha256').update(qrMatrix(text).map((row) => row.join('')).join()).digest('hex').slice(0, 16);

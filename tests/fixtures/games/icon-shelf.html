@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Icon Shelf</title>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.2.0/fonts/remixicon.css" rel="stylesheet">
+<link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css">
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+<script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+<script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/feather-icons/dist/feather.min.js"></script>
+<script src="https://ajax.googleapis.com/ajax/libs/webfont/1.6.26/webfont.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://yandex.ru/games/sdk/v2"></script>
+<style>
+  body { margin: 0; min-height: 100vh; background: #14213d; color: #fff; font: 16px sans-serif; display: grid; place-content: center; gap: 10px; }
+  h1 { font: 44px "Bebas Neue", serif; margin: 0; }
+  h2 { font: 26px "Pacifico", serif; margin: 0; color: #fca311; }
+  p { margin: 0; display: flex; gap: 16px; align-items: center; font-size: 30px; }
+  small { font-size: 13px; width: 120px; }
+</style>
+</head>
+<body>
+<h1>Icon shelf</h1><h2>Pick a toy</h2>
+<p><small>Material</small><span class="material-icons">play_arrow</span><span class="material-icons">volume_up</span><span class="material-symbols-outlined">settings</span></p>
+<p><small>Bootstrap</small><i class="bi bi-play-fill"></i><i class="bi bi-trophy"></i><i class="bi bi-heart-fill"></i></p>
+<p><small>Remix</small><i class="ri-play-fill"></i><i class="ri-trophy-line"></i><i class="ri-heart-fill"></i></p>
+<p><small>Boxicons</small><i class="bx bx-play"></i><i class="bx bxs-trophy"></i><i class="bx bxs-heart"></i></p>
+<p><small>Phosphor</small><i class="ph ph-play"></i><i class="ph-fill ph-trophy"></i><i class="ph-bold ph-heart"></i></p>
+<p><small>MDI</small><i class="mdi mdi-play"></i><i class="mdi mdi-trophy"></i><i class="mdi mdi-heart"></i></p>
+<p><small>Ionicons</small><ion-icon name="play"></ion-icon><ion-icon name="trophy-outline"></ion-icon><ion-icon name="heart-sharp"></ion-icon></p>
+<p><small>Lucide, Feather</small><i data-lucide="play"></i><i data-lucide="trophy"></i><i data-feather="heart"></i></p>
+<script>
+  lucide.createIcons();
+  feather.replace();
+  Telegram.WebApp.ready();
+  const letters = new Promise((done) => WebFont.load({ google: { families: ['Bebas Neue', 'Pacifico:400'] }, active: done }));
+  const shop = YaGames.init().then((sdk) => new Promise((done) => sdk.adv.showRewardedVideo({ callbacks: { onRewarded: done } })));
+  Promise.all([letters, shop, document.fonts.ready]).then(() => {
+    const bad = [];
+    for (const el of document.querySelectorAll('p > :not(small)')) {
+      const box = el.getBoundingClientRect();
+      if (box.width < 10 || box.width > 40) bad.push(`${el.className.baseVal || el.className || el.getAttribute('name')} ${Math.round(box.width)}`);
+      else if (el.tagName === 'I' && getComputedStyle(el, '::before').content === 'none') bad.push(`${el.className} is empty`);
+      else if (el.tagName === 'ION-ICON' && !el.shadowRoot.querySelector('svg')) bad.push(`${el.getAttribute('name')} is empty`);
+    }
+    const wide = (font) => { const c = document.createElement('canvas').getContext('2d'); c.font = `40px ${font}`; return c.measureText('Pick a toy, MiLa').width; };
+    for (const f of ['Bebas Neue', 'Pacifico']) if (Math.abs(wide(`"${f}", serif`) - wide('serif')) < 1) bad.push(`${f} is missing`);
+    document.body.dataset.done = JSON.stringify(bad);
+  });
+</script>
+</body>
+</html>

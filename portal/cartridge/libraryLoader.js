@@ -33,6 +33,7 @@ export async function inlineClassicLibraries(html, origin) {
   const tagRe = /<script\b[^>]*\ssrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi;
   const ours = (url) => /^\/(vendor\/(?:classic|own)|games\/shared)\/(?:[\w-]+\/)*[\w.-]+\.js$/.test(url.startsWith(origin) ? url.slice(origin.length) : url);
   const urls = new Set([...html.matchAll(tagRe)].map((m) => m[1]).filter(ours));
+  html = await inlineLoads(html, origin, ours);
   if (!urls.size) return html;
   const sources = new Map();
   await Promise.all([...urls].map(async (url) => {
@@ -40,6 +41,15 @@ export async function inlineClassicLibraries(html, origin) {
     if (text !== null) sources.set(url, inScript(text));
   }));
   return html.replace(tagRe, (tag, url) => (sources.has(url) ? `<script>${sources.get(url)}</script>` : tag));
+}
+
+/** Phaser fetches a plugin itself, `this.load.plugin(key, url)`: it gets the file handed in as an address. */
+async function inlineLoads(html, origin, ours) {
+  const re = /(\bload\.(?:script|plugin|scenePlugin)\([^)]{0,300}?["'`]|\burl\s*:\s*["'`])((?:https?:\/\/[\w.:-]+)?\/vendor\/(?:classic|own)\/[\w/.-]+\.js)(?=["'`])/g;
+  const urls = new Set([...html.matchAll(re)].map((m) => m[2]).filter(ours));
+  if (!urls.size) return html;
+  const data = new Map(await Promise.all([...urls].map(async (url) => [url, await readData(url.startsWith('/') ? `${origin}${url}` : url, 'text/javascript')])));
+  return html.replace(re, (all, before, url) => before + (data.get(url) || url));
 }
 
 async function readData(url, type) {
@@ -62,7 +72,9 @@ async function fontRules(query, origin) {
   const rules = await Promise.all(query.split('|').map(async (raw) => {
     let asked = raw;
     try { asked = decodeURIComponent(raw); } catch (_) { return ''; }
-    const ours = FONT_NAMES.get(asked.toLowerCase());
+    const material = /^material (?:icons|symbols)(?: (outlined|round(?:ed)?|sharp|two tone))?$/i.exec(asked);
+    if (material) return materialRules(asked, material[1], origin);
+    const ours = FONT_NAMES.get(asked.toLowerCase().replace(/ variable$/, ''));
     if (!ours) return '';
     return (await Promise.all(GAME_FONTS[ours].map(async ([weight, file]) => {
       const data = await readData(`${origin}/vendor/fonts/${file}`, 'font/woff2');
@@ -90,12 +102,85 @@ async function iconRules(html, origin) {
   return `${faces.join('')}\n${ICON_LOOK}\n${used.map((n) => `.fa-${n}::before{content:"\\${names[n]}"}`).join('')}`;
 }
 
+/** Google's own icon fonts: a word like play_arrow becomes the drawing. The newer Symbols are drawn with them too. */
+async function materialRules(name, look, origin) {
+  const file = !look || /two/i.test(look) ? (/symbols/i.test(name) ? 'material-outlined' : 'material') : /round/i.test(look) ? 'material-round' : 'material-outlined';
+  const data = await readData(`${origin}/vendor/icons/${file}.woff2`, 'font/woff2');
+  const family = name.replace(/["\\<]/g, '');
+  return data ? `@font-face{font-family:"${family}";src:url(${data}) format("woff2")}.${family.toLowerCase().replace(/ /g, '-')}{font-family:"${family}";font-weight:400;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;font-feature-settings:"liga";-webkit-font-feature-settings:"liga";-webkit-font-smoothing:antialiased}` : '';
+}
+
+const FONT_ICON = 'font-style:normal;font-weight:400;font-variant:normal;text-transform:none;line-height:1;display:inline-block;-webkit-font-smoothing:antialiased';
+const SET_LOOKS = {
+  bi: `[class^="bi-"]::before,[class*=" bi-"]::before,.bi::before{font-family:"icons-bi"!important;vertical-align:-.125em;${FONT_ICON}}`,
+  ri: `[class^="ri-"],[class*=" ri-"]{font-family:"icons-ri"!important;font-style:normal;-webkit-font-smoothing:antialiased}${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `.ri-${n}x{font-size:${n}em}`).join('')}.ri-lg{font-size:1.3333em;line-height:.75em;vertical-align:-.0667em}.ri-xl{font-size:1.5em;line-height:.6666em;vertical-align:-.075em}.ri-fw{text-align:center;width:1.25em}`,
+  bx: `.bx{font-family:"icons-bx"!important;${FONT_ICON}}.bx-xs{font-size:1rem!important}.bx-sm{font-size:1.55rem!important}.bx-md{font-size:2.25rem!important}.bx-lg{font-size:3rem!important}.bx-fw{font-size:1.2857142857em;line-height:.8em;width:1.2857142857em;height:.8em;margin-top:-.2em!important;vertical-align:middle}.bx-rotate-90{transform:rotate(90deg)}.bx-rotate-180{transform:rotate(180deg)}.bx-rotate-270{transform:rotate(270deg)}.bx-flip-horizontal{transform:scaleX(-1)}.bx-flip-vertical{transform:scaleY(-1)}@keyframes bx-turn{to{transform:rotate(359deg)}}@keyframes bx-flash{45%{opacity:0}}.bx-spin,.bx-spin-hover:hover{animation:bx-turn 2s linear infinite}.bx-flashing,.bx-flashing-hover:hover{animation:bx-flash 1.5s infinite linear}`,
+  ph: `.ph,.ph-light,.ph-thin,.ph-duotone{font-family:"icons-ph"!important;${FONT_ICON}}.ph-fill{font-family:"icons-ph-fill"!important;${FONT_ICON}}.ph-bold{font-family:"icons-ph-bold"!important;${FONT_ICON}}`,
+  mdi: `.mdi::before{font-family:"icons-mdi";font-size:inherit;${FONT_ICON};line-height:inherit}${[18, 24, 36, 48].map((n) => `.mdi-${n}px.mdi::before{font-size:${n}px}`).join('')}.mdi-rotate-90::before{transform:rotate(90deg)}.mdi-rotate-180::before{transform:rotate(180deg)}.mdi-rotate-270::before{transform:rotate(270deg)}@keyframes mdi-turn{to{transform:rotate(359deg)}}.mdi-spin::before{animation:mdi-turn 2s infinite linear}`
+};
+
+/** One of the other icon fonts: its look, with only the icons the page names. */
+async function iconSetRules(set, html, origin) {
+  if (set === 'material') return (await Promise.all(['Material Icons', 'Material Icons Outlined', 'Material Icons Round', 'Material Symbols Outlined', 'Material Symbols Rounded']
+    .filter((n, i) => (i === 0 ? /material-icons(?!-)/ : new RegExp(n.toLowerCase().replace(/ /g, '-'))).test(html)).map((n) => materialRules(n, n.split(' ')[2], origin)))).join('');
+  if (!SET_LOOKS[set]) return '';
+  const names = JSON.parse(await read(`${origin}/vendor/icons/${set}.json`) || '{}');
+  // Names are put together while the game runs too ("ri-" + kind), so every name whose end stands in the code counts
+  const words = new Set([...html.matchAll(/[a-z0-9]+(?:-[a-z0-9]+)*/g)].map((m) => m[0]));
+  const used = Object.keys(names).filter((n) => words.has(n) || (words.has(n.slice(n.indexOf('-') + 1)) && n.length > 5));
+  const files = set === 'ph' ? ['ph', ...['ph-fill', 'ph-bold'].filter((f) => words.has(f))] : [set];
+  const faces = await Promise.all(files.map(async (f) => `@font-face{font-family:"icons-${f}";src:url(${await readData(`${origin}/vendor/icons/${f}.woff2`, 'font/woff2')}) format("woff2")}`));
+  return `${faces.join('')}\n${SET_LOOKS[set]}\n${used.map((n) => `.${n}::before{content:"\\${names[n]}"}`).join('')}`;
+}
+
+/** Ionicons are a tag of their own, <ion-icon name="play">: here it draws itself from what the page names. */
+async function ionScript(html, origin) {
+  const all = JSON.parse(await read(`${origin}/vendor/icons/ion.json`) || '{}');
+  const words = new Set([...html.matchAll(/[a-z0-9]+(?:-[a-z0-9]+)*/g)].map((m) => m[0]));
+  const used = {};
+  for (const n of Object.keys(all)) if (words.has(n) || (/-(?:outline|sharp)$/.test(n) && words.has(n.replace(/-(?:outline|sharp)$/, '')))) used[n] = all[n];
+  return `<script>(function(all){
+if(customElements.get('ion-icon'))return;
+class Icon extends HTMLElement{
+static get observedAttributes(){return['name','ios','md','size']}
+connectedCallback(){this.draw()}
+attributeChangedCallback(){this.draw()}
+get name(){return this.getAttribute('name')}
+set name(v){this.setAttribute('name',v)}
+draw(){var r=this.shadowRoot||this.attachShadow({mode:'open'}),n=this.getAttribute('name')||this.getAttribute('ios')||this.getAttribute('md')||'';
+r.innerHTML='<style>:host{display:inline-block;width:1em;height:1em;contain:strict;fill:currentColor;box-sizing:content-box!important}:host([size=small]){font-size:18px!important}:host([size=large]){font-size:32px!important}svg{display:block;width:100%;height:100%}.ionicon{stroke:currentColor}.ionicon-fill-none{fill:none}.ionicon-stroke-width{stroke-width:32px}</style>'+(all[n]||all[n+'-outline']||'');}
+}
+customElements.define('ion-icon',Icon);
+})(${inScript(JSON.stringify(used))});</script>`;
+}
+
+/** The icon sets a page asked for, see ICON_SETS in shared/page-links.js. */
+async function inlineIconSets(html, origin) {
+  const at = `(?:${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})?/vendor/icons/(\\w+)\\.css`;
+  const tags = new RegExp(`<link\\b[^>]*href="${at}"[^>]*>`, 'g');
+  const imports = new RegExp(`@import url\\("${at}"\\);`, 'g');
+  const sets = new Set([tags, imports].flatMap((re) => [...html.matchAll(re)].map((m) => m[1])));
+  if (!sets.size) return html;
+  const text = new Map(await Promise.all([...sets].map(async (n) => [n, await (n === 'ion' ? ionScript(html, origin) : iconSetRules(n, html, origin))])));
+  return html.replace(tags, (all, n) => (n === 'ion' ? text.get(n) : text.get(n) ? `<style>${text.get(n)}</style>` : '')).replace(imports, (all, n) => (n === 'ion' ? '' : text.get(n)));
+}
+
 /** The letters a three.js game builds its signs from: written in, since its frame can fetch nothing. */
 async function inlineLetters(html, origin) {
   const files = new Set([...html.matchAll(/\/vendor\/three-fonts\/(\w+\.typeface\.json)/g)].map((m) => m[1]));
   if (!files.size) return html;
   const data = new Map(await Promise.all([...files].map(async (f) => [f, await readData(`${origin}/vendor/three-fonts/${f}`, 'application/json')])));
   return html.replace(/(?:https?:\/\/[\w.:-]+)?\/vendor\/three-fonts\/(\w+\.typeface\.json)/g, (all, f) => data.get(f) || all);
+}
+
+const CHESSMEN = { k: 'K', q: 'Q', r: 'R', b: 'B', n: 'N', p: 'P' };
+/** Chess men that a game takes from Wikipedia or a chess site by their full address: drawn here instead. */
+async function inlineChessmen(html, origin) {
+  const re = /(?:https?:)?\/\/[^"'`\s)<>]+\/(?:Chess_([kqrbnp])([ld])t\d+\.svg|(?:[^"'`\s)<>/]*\/)*([wb])([KQRBNP])\.(?:png|svg))(?:\/[^"'`\s)<>]*)?/g;
+  if (!re.test(html)) return html;
+  const men = JSON.parse(await read(`${origin}/vendor/icons/chess.json`) || '{}');
+  re.lastIndex = 0;
+  return html.replace(re, (all, kind, shade, side, man) => men[kind ? `${shade === 'l' ? 'w' : 'b'}${CHESSMEN[kind]}` : side + man] || all);
 }
 
 /** Whole looks a page is built on, like Bootstrap's: written in where the page asked for them. */
@@ -111,7 +196,7 @@ async function inlineSheets(html, origin) {
 
 /** Puts the fonts and icons a page asked for into it, see shared/page-links.js for how it asks. */
 export async function inlineFonts(html, origin) {
-  html = await inlineSheets(await inlineLetters(html, origin), origin);
+  html = await inlineIconSets(await inlineSheets(await inlineLetters(await inlineChessmen(html, origin), origin), origin), origin);
   const sheet = `(?:${origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})?(${FONT_SHEET.replace('.', '\\.')}\\?family=([^"')\\s>]*)|${ICON_SHEET.replace('.', '\\.')})`;
   const tags = new RegExp(`<link\\b[^>]*href="${sheet}"[^>]*>`, 'g');
   const imports = new RegExp(`@import url\\("${sheet}"\\);`, 'g');

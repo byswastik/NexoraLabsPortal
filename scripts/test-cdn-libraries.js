@@ -123,10 +123,10 @@ check('classic script links point at /vendor/classic/', () => {
 
 check('other majors and unknown files are left alone', () => {
   const untouched = [
-    'https://cdn.jsdelivr.net/npm/phaser@2.6.2/build/phaser.min.js',
+    'https://cdn.jsdelivr.net/npm/phaser@1.1.6/build/phaser.min.js',
     'https://cdn.jsdelivr.net/npm/p5@3.0.0/lib/p5.min.js',
     'https://example.com/phaser.min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js'
+    'https://cdnjs.cloudflare.com/ajax/libs/tensorflow/4.0.0/tf.min.js'
   ];
   for (const url of untouched) {
     const input = page(`<script src="${url}"></script>`);
@@ -195,7 +195,7 @@ check('every swapped file exists and carries a license notice', () => {
   for (const lib of VENDORED_CLASSIC_LIBRARIES) {
     const file = path.join(rootDir, 'public', lib.file);
     if (lib.file.includes('$1')) continue;
-    assert.ok(fs.statSync(file).size > (/decomp|filesaver|mousetrap|seedrandom|stats|zzfx|htm|hooks|idb|lz-string|dayjs|own\//.test(file) ? 40 : 9_000), `${lib.file} present`);
+    assert.ok(fs.statSync(file).size > (/decomp|filesaver|mousetrap|seedrandom|stats|zzfx|htm|hooks|idb|lz-string|dayjs|js-confetti|notyf|attractors|toastify|own\//.test(file) ? 40 : 9_000), `${lib.file} present`);
     assert.ok(licenses.includes(path.basename(lib.file)), `${lib.file} listed in LICENSES.md`);
   }
   const orbit = fs.readFileSync(path.join(rootDir, 'public/vendor/OrbitControls.js'), 'utf8');
@@ -235,6 +235,25 @@ check('starter prompt only promises libraries the sandbox serves', () => {
       assert.ok(styled.valid && look.includes('--bs-body-color') && look.includes('.nes-btn') && look.includes('animate__bounce'));
       assert.ok(!/<link[^>]*sheets|@import/.test(look));
       assert.ok(validateEdgeCartridgeHtml(styled.sanitizedHtml).valid !== false);
+    });
+    globalThis.fetch = async (url) => {
+      const bytes = fs.readFileSync(path.join(rootDir, 'public', new URL(url).pathname));
+      return { ok: true, text: async () => bytes.toString(), arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length) };
+    };
+    const shelf = Object.fromEntries(await Promise.all(['icon-shelf', 'chess-club', 'stick-walk'].map(async (name) => {
+      const taken = validateCartridgeHtml(fs.readFileSync(path.join(rootDir, 'tests/fixtures/games', `${name}.html`), 'utf8'));
+      return [name, [taken, await resolveCartridgeLibraries(compileSandboxedCartridge(taken.sanitizedHtml, { portalOrigin: origin }).compiledHtml, origin)]];
+    })));
+    check('icon fonts, letters asked for from code, chess men and Phaser plugins come along', () => {
+      for (const [taken, ready] of Object.values(shelf)) {
+        assert.ok(taken.valid && validateEdgeCartridgeHtml(taken.sanitizedHtml).valid !== false);
+        assert.ok(!/<(?:script|link)\b[^>]*(?:src|href)=["'](?:https?:)?\/\/(?!x\.)/.test(taken.sanitizedHtml), 'no link leads out');
+        assert.ok(!/<link[^>]*vendor\/icons/.test(ready));
+      }
+      const icons = shelf['icon-shelf'][1];
+      for (const word of ['.bi-play-fill::before', '.ri-trophy-line::before', '.bxs-heart::before', '.ph-trophy::before', '.mdi-heart::before', 'font-family:"icons-ph-fill"', 'font-family:"Material Symbols Outlined"', 'font-family:"Pacifico"', '"heart-sharp":"<svg', 'YaGames', 'Telegram']) assert.ok(icons.includes(word), word);
+      assert.ok(/<img id="next"[^>]*src="data:image\/svg/.test(shelf['chess-club'][1]));
+      assert.ok(/load\.plugin\('rexvirtualjoystickplugin', 'data:text\/javascript;base64,/.test(shelf['stick-walk'][1]));
     });
     globalThis.fetch = async (url) => {
       const file = path.join(rootDir, 'public', new URL(url, origin).pathname);

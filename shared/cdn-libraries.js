@@ -107,6 +107,55 @@ export const VENDORED_CLASSIC_LIBRARIES = [
   // Online services a game cannot reach: NexoraPlay's own files with the same calls, see public/vendor/own/
   plain('Socket.IO', 'own/online-play.js', 'socket\\.io-client|peerjs', { dir: 'socket\\.io|peerjs', extra: ['cdn\\.socket\\.io\\/[\\w./-]*socket\\.io[\\w.-]*\\.js'] }),
   { name: 'Socket.IO', file: '/vendor/own/online-play.js', patterns: [/\/socket\.io\/socket\.io(?:\.min)?\.js/gi] },
+  // Small helpers for buttons, codes to scan, confetti, letters and shapes
+  plain('Lucide', 'classic/lucide.min.js', 'lucide', { dir: 'lucide' }),
+  plain('Feather', 'classic/feather.min.js', 'feather-icons', { dir: 'feather-icons' }),
+  plain('QRCode.js', 'classic/qrcodejs.min.js', 'qrcodejs2?', { dir: 'qrcodejs', extra: ['cdn\\.jsdelivr\\.net\\/gh\\/davidshimjs\\/qrcodejs(?:@[\\w.-]+)?\\/qrcode(?:\\.min)?\\.js'] }),
+  plain('QR code generator', 'classic/qrcode-generator.js', 'qrcode-generator', { dir: 'qrcode-generator' }),
+  plain('node-qrcode', 'classic/qrcode.min.js', 'qrcode', { dir: 'qrcode' }),
+  plain('PixiJS Sound', 'classic/pixi-sound.min.js', 'pixi-sound|@pixi\\/sound', { dir: 'pixi-sound', major: '[1-5]' }),
+  plain('tsParticles', 'classic/tsparticles.min.js', 'tsparticles', { dir: 'tsparticles', major: '[12]' }),
+  plain('chessboard.js', 'classic/chessboard.min.js', '(?:@chrisoakman\\/)?chessboardjs', { dir: 'chessboard-js|chessboard\\.js', extra: ['(?:www\\.)?chessboardjs\\.com\\/js\\/chessboard[\\w.-]*\\.js'] }),
+  {
+    name: 'Rex plugins',
+    file: '/vendor/classic/rex/rex$1plugin.min.js',
+    patterns: [new RegExp(String.raw`(?:(?:https?:)?\/\/(?:raw\.githubusercontent\.com\/rexrainbow\/phaser3-rex-notes\/(?:refs\/heads\/)?[\w.-]+|cdn\.jsdelivr\.net\/gh\/rexrainbow\/phaser3-rex-notes(?:@[\w.-]+)?)|${CDN_HOSTS}phaser3-rex-plugins(?:@[\w.-]+)?)\/dist\/rex(virtualjoystick|ui|bbcodetext|roundrectangle|outlinepipeline|glowfilterpipeline|gestures|webfontloader|slider|button|texttyping|inputtext|dropshadowpipeline|shockwavepipeline|dissolvepipeline|moveto|flash|shakeposition|scaleouter|tagtext|ninepatch|pinch|board|circularprogress|soundfade|fade|perlin|lifetime|bullet|eightdirection|toonifypipeline|crtpipeline|pixelationpipeline|swirlpipeline|horrifipipeline|kawaseblurpipeline)plugin(?:\.min)?\.js`, 'gi')]
+  },
+  plain('Party.js', 'classic/party.min.js', 'party-js', { dir: 'party\\.js' }),
+  plain('JS Confetti', 'classic/js-confetti.min.js', 'js-confetti'),
+  plain('Fireworks.js', 'classic/fireworks.min.js', 'fireworks-js', { major: '2' }),
+  plain('Swiper', 'classic/swiper.min.js', 'swiper', { dir: 'Swiper', only: '(?:[\\w-]+\\/)*swiper(?:-bundle)?(?:\\.min)?' }),
+  plain('AOS', 'classic/aos.min.js', 'aos', { dir: 'aos' }),
+  {
+    name: 'Vanta',
+    file: '/vendor/classic/vanta/vanta.$1.min.js',
+    patterns: [new RegExp(String.raw`(?:${CDN_HOSTS}vanta(?:@[\w.-]+)?|${CDNJS}vanta\/[\w.-]+)\/(?:dist\/)?vanta\.(birds|cells|clouds2?|dots|fog|globe|halo|net|rings|ripple|topology|trunk|waves)(?:\.min)?\.js`, 'gi')]
+  },
+  plain('math.js', 'classic/math.min.js', 'mathjs', { dir: 'mathjs' }),
+  plain('SweetAlert', 'classic/sweetalert.min.js', 'sweetalert', { dir: 'sweetalert' }),
+  plain('Toastify', 'classic/toastify.min.js', 'toastify-js', { dir: 'toastify-js' }),
+  plain('Notyf', 'classic/notyf.min.js', 'notyf', { dir: 'notyf' }),
+  plain('Underscore', 'classic/underscore.min.js', 'underscore', { dir: 'underscore\\.js' }),
+  plain('Velocity.js', 'classic/velocity.min.js', 'velocity-animate', { dir: 'velocity', only: '(?:[\\w-]+\\/)*velocity(?:\\.min)?' }),
+  plain('mo.js', 'classic/mo.min.js', '@mojs\\/core|mo-js', { dir: 'mo-js' }),
+  plain('Snap.svg', 'classic/snap.svg.min.js', 'snapsvg', { dir: 'snap\\.svg' }),
+  plain('SVG.js', 'classic/svg.min.js', '@svgdotjs\\/svg\\.js', { dir: 'svg\\.js', major: '3' }),
+  plain('Raphaël', 'classic/raphael.min.js', 'raphael', { dir: 'raphael' }),
+  plain('Pizzicato', 'classic/pizzicato.min.js', 'pizzicato', { dir: 'pizzicato' }),
+  plain('abcjs', 'classic/abcjs.min.js', 'abcjs', { dir: 'abcjs' }),
+  plain('Crafty', 'classic/crafty.min.js', 'craftyjs', { dir: 'crafty' }),
+  plain('Oimo.js', 'classic/oimo.min.js', 'oimo', { dir: 'oimo' }),
+  plain('axios', 'classic/axios.min.js', 'axios', { dir: 'axios' }),
+  plain('Popmotion', 'classic/popmotion.min.js', 'popmotion', { dir: 'popmotion' }),
+  plain('Proton', 'classic/proton.min.js', 'proton-engine|proton-js', { dir: 'proton-engine' }),
+  plain('Cash', 'classic/cash.min.js', 'cash-dom', { dir: 'cash' }),
+  plain('Matter attractors', 'classic/matter-attractors.min.js', 'matter-attractors'),
+  plain('Pts', 'classic/pts.min.js', 'pts', { dir: 'pts' }),
+  plain('Phaser 2', 'classic/phaser2.min.js', 'phaser-ce', { dir: 'phaser-ce' }),
+  plain('Phaser 2', 'classic/phaser2.min.js', 'phaser', { dir: 'phaser', major: '2' }),
+  plain('Web Font Loader', 'own/web-fonts.js', 'webfontloader', { dir: 'webfont', extra: ['ajax\\.googleapis\\.com\\/ajax\\/libs\\/webfont\\/[\\d.]+\\/webfont(?:loader)?\\.js'] }),
+  // Tools for the maker's own eyes only
+  plain('Eruda', 'own/nothing.js', 'eruda|vconsole', { dir: 'eruda|vConsole' }),
   plain('Supabase', 'own/supabase.js', '@supabase\\/supabase-js', { major: '[12]' }),
   { name: 'Firebase', file: '/vendor/own/firebase-compat.js', patterns: [/(?:https?:)?\/\/www\.gstatic\.com\/firebasejs\/(?:[0-9.]+\/firebase-app-compat|[0-8][0-9.]*\/firebase(?:-app)?)\.js/gi] },
   {
@@ -379,7 +428,15 @@ export const VENDORED_CLASSIC_LIBRARIES = [
 // Ad and analytics SDKs that games written for web portals load. The stand-ins resolve every
 // promise straight away (an ad break ends at once, a rewarded break grants the reward) and send
 // nothing anywhere.
+const kit = (name, file, address) => ({ name, file: `/vendor/own/${file}.js`, patterns: [new RegExp(String.raw`(?:https?:)?\/\/${address}(?=["'])`, 'gi')] });
+
 export const PORTAL_SDK_SHIMS = [
+  kit('Telegram', 'telegram', 'telegram\\.org\\/js\\/telegram-web-app\\.js(?:\\?\\d+)?'),
+  kit('Yandex Games SDK', 'yandex-games', '(?:sdk\\.games\\.s3\\.yandex\\.net|yandex\\.(?:ru|com|net)\\/games)\\/sdk(?:\\/v2|\\.js)?'),
+  kit('Facebook Instant Games', 'fb-instant', 'connect\\.facebook\\.net\\/\\w+\\/fbinstant[\\w.]*\\.js'),
+  kit('GameMonetize SDK', 'gamemonetize', '(?:\\w+\\.)?gamemonetize\\.com\\/(?:sdk|cms)\\.js'),
+  kit('Kongregate', 'kongregate', '(?:cdn1|www)\\.kongregate\\.com\\/javascripts\\/kongregate_api\\.js'),
+  kit('Puter', 'puter', 'js\\.puter\\.com\\/v2\\/?'),
   {
     name: 'Poki SDK',
     file: '/vendor/classic/poki-sdk-shim.js',
@@ -398,7 +455,7 @@ export const PORTAL_SDK_SHIMS = [
 ];
 
 const ADDRESS = /(?:https?:)?\/\/[^"'`\s<>)\\]{6,}|\/socket\.io\/socket\.io(?:\.min)?\.js/g;
-const LIBRARY_HOSTS = /jsdelivr|unpkg|cdnjs|gstatic|esm\.sh|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|\.typeface\.json/i;
+const LIBRARY_HOSTS = /jsdelivr|unpkg|cdnjs|gstatic|esm\.sh|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|telegram\.org|yandex|kongregate|gamemonetize|puter\.com|fbinstant|chessboardjs\.com|rexrainbow|raphaeljs|snapsvg|\.typeface\.json/i;
 
 /** Our own address for a library's, given with the letter that follows it in the page; null when we have none. */
 function ourCopy(text) {
@@ -417,7 +474,7 @@ function ourCopy(text) {
  * and the names of the libraries that were swapped (empty when nothing changed).
  */
 export function normalizeCdnLibraries(html, { drop = false } = {}) {
-  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|\.typeface\.json|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
+  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|telegram\.org|yandex|kongregate|gamemonetize|puter\.com|fbinstant|chessboardjs\.com|rexrainbow|raphaeljs|snapsvg|\.typeface\.json|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
     return { html, swapped: [] };
   }
   const links = localizeLinks(html, { drop });

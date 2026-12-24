@@ -65,7 +65,12 @@ class Project {
     this.config = '';
     this.placed = new Set();
     this.imported = new Set();
+    this.sheets = new Set(); // icon fonts, letters and looks a project takes from its packages
     this.home = ''; // the folder the page stands in: client/ in a project with a server half
+  }
+
+  sheet(url) {
+    this.sheets.add(`<link rel="stylesheet" href="${url}">\n`);
   }
 
   find(ref, dir = '') {
@@ -298,7 +303,15 @@ async function bundle(project, entry, { mount = false } = {}) {
       await add(local);
       return local.name;
     }
-    if (/\.(?:css|scss|less)$/i.test(ref)) return '';
+    const face = /^@fontsource(?:-variable)?\/([a-z0-9-]+)/.exec(ref);
+    if (face) {
+      project.sheet(`https://fonts.googleapis.com/css2?family=${face[1].split('-').map((w) => w.length < 3 && !/^(?:up|in|of)$/.test(w) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)).join('+')}${/-variable/.test(ref) ? '+Variable' : ''}`);
+      return '';
+    }
+    if (/\.(?:css|scss|less)$/i.test(ref)) {
+      if (/^(?:bootstrap|bootstrap-icons|remixicon|boxicons|@phosphor-icons\/web|@mdi\/font|material-icons|material-symbols|animate\.css|nes\.css|swiper|aos|toastify-js|notyf|@fortawesome\/fontawesome-free)\//.test(ref)) project.sheet(`https://unpkg.com/${ref}`);
+      return '';
+    }
     const shadcn = /^(?:[@~]|\.{1,2}(?:\/\.\.)*)\/(?:src\/)?components\/ui\/([\w-]+)$/.exec(ref);
     if (shadcn) {
       const set = ['nexora/ui', 'nexora/ui-more', 'nexora/toast'].find((n) => SHIMS[n].parts.includes(shadcn[1]));
@@ -610,11 +623,12 @@ async function fromPage(project, file) {
 async function finishStyles(project, code, { hasTailwind, v4 = false }) {
   const tailwind = hasTailwind || project.styles.some((s) => usesTailwindSource(s.text));
   const own = project.styles.map((s) => s.text).join('\n');
-  if (!tailwind) return own.trim() ? `<style>\n${own.replace(/<\/style/gi, '<\\/style')}\n</style>` : '';
+  const sheets = [...project.sheets].join('');
+  if (!tailwind) return sheets + (own.trim() ? `<style>\n${own.replace(/<\/style/gi, '<\\/style')}\n</style>` : '');
   let config = project.config;
   for (const f of project.files.values()) if (/(?:^|\/)tailwind\.config\.\w+$/i.test(f.name)) config += `\n${f.text}`;
   const css = await buildTailwind({ code: [code, ...project.sources].join('\n'), styles: own, config, v4: v4 || /@import\s+["']tailwindcss/.test(own), loadBabel });
-  return `<style>\n${css.replace(/<\/style/gi, '<\\/style')}\n</style>`;
+  return `${sheets}<style>\n${css.replace(/<\/style/gi, '<\\/style')}\n</style>`;
 }
 
 /** See prepareGame(): several files, or one that is not a plain page. */

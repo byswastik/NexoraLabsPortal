@@ -10,6 +10,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { CHESS_PIECES, chessPiece } from './vendor-src/chess-pieces.mjs';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +26,16 @@ const FONTS = {
   Bungee: [400], Poppins: [400, 600, 800], 'Share Tech Mono': [400], Silkscreen: [400, 700], Creepster: [400], 'Permanent Marker': [400],
   Righteous: [400], 'Lilita One': [400], Orbitron: 'wght', Fredoka: 'wght', 'Exo 2': 'wght', Inter: 'wght', Roboto: 'wght', Montserrat: 'wght',
   Nunito: 'wght', 'Space Grotesk': 'wght', 'Pixelify Sans': 'wght', Cinzel: 'wght', 'Baloo 2': 'wght', 'JetBrains Mono': 'wght',
-  Oswald: 'wght', Outfit: 'wght', Quicksand: 'wght'
+  Oswald: 'wght', Outfit: 'wght', Quicksand: 'wght',
+  ...Object.fromEntries(('Rubik,Lora,Playfair Display,Open Sans,Raleway,DM Sans,Work Sans,Manrope,Plus Jakarta Sans,Sora,Oxanium,Syne,Unbounded,Bricolage Grotesque,Geist,Geist Mono,'
+    + 'Fira Code,Comfortaa,Caveat,Dancing Script,Merriweather,Saira,Teko,Handjet,Cormorant Garamond').split(',').map((n) => [n, 'wght'])),
+  ...Object.fromEntries(('Bebas Neue,Anton,Archivo Black,Black Ops One,Pacifico,Lobster,Michroma,Electrolize,Aldrich,Monoton,Racing Sans One,Faster One,Chewy,Boogaloo,Titan One,Patrick Hand,'
+    + 'Indie Flower,MedievalSharp,Uncial Antiqua,Pirata One,Metal Mania,Nosifer,Special Elite,IM Fell English,DotGothic16,Jersey 10,Jersey 15,Micro 5,Sixtyfour,Tiny5,Rubik Mono One,'
+    + 'Dela Gothic One,Fugaz One,Bungee Shade,DM Serif Display,Abril Fatface,Major Mono Display,Nova Square,Gochi Hand,Shadows Into Light,Carter One,Paytone One,Alfa Slab One,Sigmar One,'
+    + 'Changa One,Ultra,Bowlby One,Modak,Staatliches,Eater,Barriecito,New Rocker').split(',').map((n) => [n, [400]])),
+  'Chakra Petch': [400, 700], 'Space Mono': [400, 700], 'IBM Plex Mono': [400, 700], 'IBM Plex Sans': [400, 700], Lato: [400, 700, 900], 'DM Mono': [400, 500], 'Crimson Text': [400, 700],
+  Quantico: [400, 700], 'Cinzel Decorative': [400, 700, 900], Almendra: [400, 700], Kanit: [400, 700, 900], 'Courier Prime': [400, 700], 'Passion One': [400, 700], 'Londrina Solid': [400, 900],
+  UnifrakturCook: [700]
 };
 const slug = (name) => name.toLowerCase().replace(/ /g, '-');
 
@@ -119,6 +129,44 @@ const FILES = {
   'esm/kontra.mjs': pkg('kontra', 'kontra.min.mjs'),
   'esm/yuka.mjs': pkg('yuka', 'build/yuka.module.js'),
   'esm/three-mesh-bvh.mjs': pkg('three-mesh-bvh', 'build/index.module.js'),
+  'classic/lucide.min.js': pkg('lucide-1.96.0', 'dist/umd/lucide.min.js'),
+  'classic/feather.min.js': pkg('feather-icons', 'dist/feather.min.js'),
+  'classic/qrcodejs.min.js': pkg('qrcodejs2', 'qrcode.min.js'),
+  'classic/qrcode-generator.js': pkg('qrcode-generator', 'dist/qrcode.js'),
+  'classic/party.min.js': pkg('party-js', 'bundle/party.min.js'),
+  'classic/js-confetti.min.js': pkg('js-confetti', 'dist/js-confetti.browser.js'),
+  'classic/swiper.min.js': pkg('swiper', 'swiper-bundle.min.js'),
+  'classic/aos.min.js': pkg('aos', 'dist/aos.js'),
+  'classic/math.min.js': pkg('mathjs', 'lib/browser/math.js'),
+  'classic/sweetalert.min.js': pkg('sweetalert', 'dist/sweetalert.min.js'),
+  'classic/toastify.min.js': pkg('toastify-js', 'src/toastify.js'),
+  'classic/notyf.min.js': pkg('notyf', 'notyf.min.js'),
+  'classic/fireworks.min.js': pkg('fireworks-js', 'dist/index.umd.js'),
+  'classic/underscore.min.js': pkg('underscore', 'underscore-umd-min.js'),
+  'classic/velocity.min.js': pkg('velocity-animate', 'velocity.min.js'),
+  'classic/mo.min.js': pkg('_mojs_core', 'dist/mo.umd.js'),
+  'classic/snap.svg.min.js': pkg('snapsvg', 'dist/snap.svg-min.js'),
+  'classic/svg.min.js': pkg('_svgdotjs_svg.js', 'dist/svg.min.js'),
+  'classic/raphael.min.js': pkg('raphael', 'raphael.min.js'),
+  'classic/pizzicato.min.js': pkg('pizzicato', 'distr/Pizzicato.min.js'),
+  'classic/crafty.min.js': pkg('craftyjs', 'dist/crafty-min.js'),
+  'classic/phaser2.min.js': pkg('phaser-ce', 'build/phaser.min.js'),
+  'classic/oimo.min.js': pkg('oimo', 'build/oimo.min.js'),
+  'classic/axios.min.js': pkg('axios', 'dist/axios.min.js'),
+  'classic/popmotion.min.js': pkg('popmotion', 'dist/popmotion.min.js'),
+  'classic/proton.min.js': pkg('proton-engine', 'build/proton.min.js'),
+  'classic/cash.min.js': pkg('cash-dom', 'dist/cash.min.js'),
+  'classic/matter-attractors.min.js': pkg('matter-attractors', 'build/matter-attractors.min.js'),
+  'classic/pts.min.js': pkg('pts', 'dist/pts.min.js'),
+  'classic/abcjs.min.js': pkg('abcjs', 'dist/abcjs-basic-min.js'),
+  'classic/qrcode.min.js': pkg('qrcode', 'build/qrcode.min.js'),
+  'classic/pixi-sound.min.js': pkg('pixisound5', 'dist/pixi-sound.js'),
+  'classic/tsparticles.min.js': pkg('tsparticles-2.12.0', 'tsparticles.bundle.min.js'),
+  'sheets/chessboard.css': pkg('_chrisoakman_chessboardjs', 'dist/chessboard-1.0.0.min.css'),
+  'sheets/swiper.css': pkg('swiper', 'swiper-bundle.min.css'),
+  'sheets/aos.css': pkg('aos', 'dist/aos.css'),
+  'sheets/toastify.css': pkg('toastify-js', 'src/toastify.css'),
+  'sheets/notyf.css': pkg('notyf', 'notyf.min.css'),
   // Whole looks for a page, see KEPT_SHEETS in shared/page-links.js
   'sheets/bootstrap.css': pkg('bootstrap', 'dist/css/bootstrap.min.css'),
   'sheets/animate.css': pkg('animate.css', 'animate.min.css'),
@@ -137,6 +185,11 @@ const FILES = {
 for (const f of ['ScrollTrigger', 'Draggable', 'MotionPathPlugin', 'TextPlugin', 'Observer', 'EasePack', 'CustomEase', 'SplitText', 'Flip', 'Physics2DPlugin', 'InertiaPlugin']) {
   FILES[`classic/gsap/${f}.min.js`] = pkg('gsap-3.15.1', `dist/${f}.min.js`);
 }
+
+// Phaser plugins that games fetch from their maker's own store
+for (const f of 'virtualjoystick,ui,bbcodetext,roundrectangle,outlinepipeline,glowfilterpipeline,gestures,webfontloader,slider,button,texttyping,inputtext,dropshadowpipeline,shockwavepipeline,dissolvepipeline,moveto,flash,shakeposition,scaleouter,tagtext,ninepatch,pinch,board,circularprogress,soundfade,fade,perlin,lifetime,bullet,eightdirection,toonifypipeline,crtpipeline,pixelationpipeline,swirlpipeline,horrifipipeline,kawaseblurpipeline'.split(',')) FILES[`classic/rex/rex${f}plugin.min.js`] = pkg('phaser3-rex-plugins', `dist/rex${f}plugin.min.js`);
+
+for (const f of ['birds', 'cells', 'clouds', 'clouds2', 'dots', 'fog', 'globe', 'halo', 'net', 'rings', 'ripple', 'topology', 'trunk', 'waves']) FILES[`classic/vanta/vanta.${f}.min.js`] = pkg('vanta', `dist/vanta.${f}.min.js`);
 
 // Add-ons for the classic three.js that most AI tools still write (they set THREE.OrbitControls and so on)
 for (const f of ['controls/OrbitControls', 'controls/PointerLockControls', 'controls/FirstPersonControls', 'loaders/GLTFLoader',
@@ -184,6 +237,12 @@ for (const [to, source] of Object.entries(FILES)) {
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, [source].flat().map((f) => fs.readFileSync(f, 'utf8').replace(/\n?\/\/# sourceMappingURL=[^\s"'`]*\s*$/, '\n').replace(/\n?\/\*# sourceMappingURL=[^*]*\*\/\s*$/, '\n').replace(/\nmodule\.exports = Box2D\s*$/, "\nif (typeof module === 'object') module.exports = Box2D;\n")).join('\n'));
 }
+
+// chessboard.js with men of our own, which any other chess game gets too (see inlineChessmen in portal/cartridge/libraryLoader.js)
+const men = Object.fromEntries(Object.keys(CHESS_PIECES).map((n) => [n, chessPiece(n)]));
+fs.writeFileSync(path.join(vendor, 'classic/chessboard.min.js'), `${fs.readFileSync(pkg('_chrisoakman_chessboardjs', 'dist/chessboard-1.0.0.min.js'), 'utf8').trimEnd()}\n${fs.readFileSync(path.join(root, 'scripts/vendor-src/chessboard-pieces.js'), 'utf8').replace('__PIECES__', () => JSON.stringify(men))}`);
+fs.mkdirSync(path.join(vendor, 'icons'), { recursive: true });
+fs.writeFileSync(path.join(vendor, 'icons/chess.json'), JSON.stringify(men));
 
 // glMatrix 2 put mat4 and vec3 straight on the page, glMatrix 3 keeps them in one object: here both hold
 fs.writeFileSync(path.join(vendor, 'classic/gl-matrix.min.js'), `${fs.readFileSync(pkg('gl-matrix', 'gl-matrix-min.js'), 'utf8')}\n;(function(g){var m=g.glMatrix;for(var k in m)if(k!=='glMatrix'&&!(k in g))g[k]=m[k]})(self);\n`);
@@ -292,4 +351,26 @@ const glyphs = {};
 for (const m of fs.readFileSync(path.join(awesome, 'css/all.css'), 'utf8').matchAll(/((?:\.fa-[\w-]+,?\s*)+)\{\s*--fa:\s*"\\?([^"]+)"/g)) for (const c of m[1].matchAll(/\.fa-([\w-]+)/g)) glyphs[c[1]] = m[2];
 fs.writeFileSync(path.join(vendor, 'fonts/fa-icons.json'), JSON.stringify(glyphs));
 fs.writeFileSync(path.join(root, 'shared/game-fonts.js'), `/** Written by scripts/vendor-libraries.js: the fonts in public/vendor/fonts/, as [weights, file]. */\nexport const GAME_FONTS = ${JSON.stringify(fonts).replace(/\]\],/g, ']],\n  ')};\n`);
+
+// The other icon fonts AI tools like: the drawings, and a list of names, see iconSetRules in portal/cartridge/libraryLoader.js
+fs.mkdirSync(path.join(vendor, 'icons'), { recursive: true });
+const ICONS = {
+  bi: ['bootstrap-icons', 'font/bootstrap-icons.css', { bi: 'font/fonts/bootstrap-icons.woff2' }],
+  ri: ['remixicon', 'fonts/remixicon.css', { ri: 'fonts/remixicon.woff2' }],
+  bx: ['boxicons', 'css/boxicons.css', { bx: 'fonts/boxicons.woff2' }],
+  ph: ['_phosphor-icons_web', 'src/regular/style.css', { ph: 'src/regular/Phosphor.woff2', 'ph-fill': 'src/fill/Phosphor-Fill.woff2', 'ph-bold': 'src/bold/Phosphor-Bold.woff2' }],
+  mdi: ['_mdi_font', 'css/materialdesignicons.css', { mdi: 'fonts/materialdesignicons-webfont.woff2' }],
+  material: ['material-icons', null, { material: 'iconfont/material-icons.woff2', 'material-outlined': 'iconfont/material-icons-outlined.woff2', 'material-round': 'iconfont/material-icons-round.woff2' }]
+};
+for (const [set, [name, css, files]] of Object.entries(ICONS)) {
+  for (const [to, file] of Object.entries(files)) fs.copyFileSync(pkg(name, file), path.join(vendor, `icons/${to}.woff2`));
+  if (!css) continue;
+  const list = {};
+  for (const m of fs.readFileSync(pkg(name, css), 'utf8').matchAll(/\.((?:bi|ri|bx[sl]?|ph|mdi)-[a-z0-9-]+)::?before\s*\{\s*content:\s*"\\([0-9a-fA-F]+)"/g)) list[m[1]] = m[2].toLowerCase();
+  fs.writeFileSync(path.join(vendor, `icons/${set}.json`), JSON.stringify(list));
+}
+// Ionicons are drawings, not letters
+const ion = {};
+for (const f of fs.readdirSync(pkg('ionicons', 'dist/svg'))) if (f.endsWith('.svg')) ion[f.slice(0, -4)] = fs.readFileSync(pkg('ionicons', `dist/svg/${f}`), 'utf8').replace(/<\?xml[^>]*>|<title>.*?<\/title>|\s(?:xmlns|width|height|class="ionicon")(?:="[^"]*")?(?=[\s>])/g, '').trim();
+fs.writeFileSync(path.join(vendor, 'icons/ion.json'), JSON.stringify(ion));
 console.log(`${Object.keys(fonts).length} fonts, ${Object.keys(glyphs).length} icon names`);

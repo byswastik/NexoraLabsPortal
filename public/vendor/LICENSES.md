@@ -28,7 +28,51 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | classic/cannon.min.js | cannon.js | 0.6.2 | MIT, Copyright 2015 cannon.js Authors |
 | classic/jquery.min.js | jQuery | 3.7.1 | MIT, Copyright OpenJS Foundation and contributors |
 | classic/simplex-noise.js | simplex-noise | 2.4.0 | MIT, Copyright Jonas Wagner |
-| fonts/*.woff2 (Orbitron, Press Start 2P and 28 more, names in shared/game-fonts.js) | Google Fonts families, from the @fontsource packages | 5.3 | SIL Open Font License 1.1; Luckiest Guy and Permanent Marker Apache 2.0; Copyright their authors |
+| classic/lucide.min.js | lucide | 1.96.0 | ISC license, Copyright 2026 Lucide Icons and Contributors |
+| classic/feather.min.js | feather-icons | 4.29.2 | MIT license, Copyright 2013-2023 Cole Bemis |
+| classic/qrcodejs.min.js | qrcodejs2 | 0.0.2 | MIT license, Copyright 2012 davidshimjs |
+| classic/qrcode-generator.js | qrcode-generator | 2.0.4 | MIT license, Copyright Kazuhiko Arase |
+| classic/qrcode.min.js | qrcode | 1.4.4 | MIT license, Copyright 2012 Ryan Day |
+| classic/party.min.js | party-js | 2.2.0 | MIT license, Copyright 2021 Ian Hornik |
+| classic/js-confetti.min.js | js-confetti | 0.13.1 | MIT license, Copyright 2021 Vladimir Nikitin |
+| classic/fireworks.min.js | fireworks-js | 2.10.8 | MIT license, Copyright 2021-2023 Vitalij Ryndin |
+| classic/swiper.min.js, sheets/swiper.css | swiper | 14.5.0 | MIT license, Copyright 2019 Vladimir Kharlampidi |
+| classic/aos.min.js, sheets/aos.css | aos | 2.3.4 | MIT license, Copyright 2015 Michał Sajnóg |
+| classic/math.min.js | mathjs | 15.3.0 | Apache-2.0 license, Copyright Jos de Jong |
+| classic/sweetalert.min.js | sweetalert | 2.1.2 | MIT license, Copyright 2014-present Tristan Edwards |
+| classic/toastify.min.js, sheets/toastify.css | toastify-js | 1.12.0 | MIT license, Copyright 2018 apvarun |
+| classic/notyf.min.js, sheets/notyf.css | notyf | 3.10.0 | MIT license, Copyright 2016-2020 Carlos Roso |
+| classic/underscore.min.js | underscore | 1.13.9 | MIT license, Copyright 2009-2022 Jeremy Ashkenas, Julian Gonggrijp, and DocumentCloud and Investigative |
+| classic/velocity.min.js | velocity-animate | 1.5.2 | MIT license, Copyright 2014 Julian Shapiro |
+| classic/mo.min.js | @mojs/core | 1.7.1 | MIT license, Copyright 2023 Oleg Solomka, Xavier Foucrier, Jonas Sandstedt |
+| classic/snap.svg.min.js | snapsvg | 0.5.1 | Apache-2.0 license, Copyright 2013 Adobe Systems Incorporated |
+| classic/svg.min.js | @svgdotjs/svg.js | 3.2.12 | MIT license, Copyright 2012-2018 Wout Fierens |
+| classic/raphael.min.js | raphael | 2.3.0 | MIT license, Copyright 2008-2010 Dmitry Baranovskiy |
+| classic/pizzicato.min.js | pizzicato | 0.6.4 | MIT license, Copyright 2016 Alejandro Mantecon Guillen |
+| classic/crafty.min.js | craftyjs | 0.9.0 | MIT license, Copyright 2010 Louis Stowasser |
+| classic/phaser2.min.js | phaser-ce | 2.23.0 | MIT license, Copyright 2017 Richard Davey, Photon Storm Ltd. |
+| classic/oimo.min.js | oimo | 1.0.9 | MIT license, Copyright 2010-2017 three.js authors |
+| classic/axios.min.js | axios | 1.23.0 | MIT license, Copyright 2014-present Matt Zabriskie & Collaborators |
+| classic/popmotion.min.js | popmotion | 11.0.5 | MIT license, Copyright 2019 Framer BV |
+| classic/proton.min.js | proton-engine | 5.4.3 | MIT license, Copyright its authors |
+| classic/cash.min.js | cash-dom | 8.1.5 | MIT license, Copyright 2014-2020 Ken Wheeler, 2020-present Fabio Spampinato |
+| classic/matter-attractors.min.js | matter-attractors | 0.1.6 | MIT license, Copyright 2017 Liam Brummitt |
+| classic/pts.min.js | pts | 1.0.3 | Apache-2.0 license, Copyright William Ngan |
+| classic/abcjs.min.js | abcjs | 6.7.3 | MIT license, Copyright 2009-2026 Paul Rosen and Gregory Dyke |
+| classic/pixi-sound.min.js | @pixi/sound | 5.2.3 | MIT license, Copyright 2017 Matt Karl, LLC |
+| classic/tsparticles.min.js | tsparticles | 2.12.0 | MIT license, Copyright 2020 Matteo Bruni |
+| classic/chessboard.min.js, sheets/chessboard.css | @chrisoakman/chessboardjs | 1.0.0 | MIT license, Copyright 2019 Chris Oakman |
+| classic/rex/*.min.js | phaser3-rex-plugins | 1.80.20 | MIT license, Copyright 2018 Rex |
+| classic/vanta/*.min.js | vanta | 0.5.24 | MIT license, Copyright 2020 Teng Bao |
+| icons/bi.* | Bootstrap Icons | 1.13.2 | MIT license, Copyright 2019-2024 The Bootstrap Authors |
+| icons/ri.* | Remix Icon | 4.2.0 | Apache-2.0 license, Copyright its authors |
+| icons/bx.* | Boxicons | 2.1.4 | (CC-BY-4.0 OR OFL-1.1 OR MIT) license, Copyright 2015-2021 Aniket Suvarna |
+| icons/ph*.* | Phosphor Icons | 2.1.2 | MIT license, Copyright 2020-2021 Phosphor Icons |
+| icons/mdi.* | Material Design Icons (Pictogrammers) | 7.4.47 | Apache-2.0 license, Copyright Austin Andrews |
+| icons/material*.woff2 | Material Icons by Google | 1.13.14 | Apache-2.0 license, Copyright its authors |
+| icons/ion.json | Ionicons | 8.1.1 | MIT license, Copyright 2015-present Ionic |
+| icons/chess.json | Chess men | - | NexoraPlay's own drawings, scripts/vendor-src/chess-pieces.mjs |
+| fonts/*.woff2 (Orbitron, Press Start 2P and 120 more, names in shared/game-fonts.js) | Google Fonts families, from the @fontsource packages | 5.3 | SIL Open Font License 1.1; Luckiest Guy, Permanent Marker, Chewy, Special Elite and Ultra Apache 2.0; Copyright their authors |
 | fonts/fa-*.woff2, fonts/fa-icons.json | Font Awesome Free | 7.3.1 | Icons CC BY 4.0, fonts SIL OFL 1.1, code MIT, Copyright Fonticons, Inc. |
 | maker/babel.min.js | Babel (standalone) | 8.1.9 | MIT, Copyright Sebastian McKenzie and contributors |
 | maker/tailwind/… | Tailwind CSS | 4.3.5 | MIT, Copyright Tailwind Labs, Inc. |
@@ -140,7 +184,7 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | classic/htm.min.js | htm | 3.1.1 | Apache-2.0, Copyright Google Inc. |
 | classic/babylon-loaders.min.js, classic/babylon-gui.min.js | Babylon.js loaders and GUI | 6.49.0 | Apache-2.0, Copyright Babylon.js contributors |
 | classic/particles.min.js | particles.js | 2.0.0 | MIT, Copyright Vincent Garreau |
-| own/*.js, own/*.mjs (firebase-app, firebase-firestore, firebase-database, firebase-compat.js, supabase.js, online-play.js, nothing.js, ai-kit, htm-preact) | NexoraPlay's own stand-ins for online services a game cannot reach: the same calls, no code of theirs |  | NexoraPlay |
+| own/*.js, own/*.mjs (firebase-app, firebase-firestore, firebase-database, firebase-compat.js, supabase.js, online-play.js, web-fonts.js, telegram.js, yandex-games.js, fb-instant.js, gamemonetize.js, kongregate.js, puter.js, nothing.js, ai-kit, htm-preact) | NexoraPlay's own stand-ins for online services a game cannot reach: the same calls, no code of theirs |  | NexoraPlay |
 | esm/redux.mjs | redux | 5.0.1 | MIT, Copyright redux contributors |
 | esm/react-redux.mjs | react-redux | 9.3.2 | MIT, Copyright Dan Abramov |
 | esm/reduxjs-toolkit.mjs | @reduxjs/toolkit | 2.17.0 | MIT, Copyright Mark Erikson |

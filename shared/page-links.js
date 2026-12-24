@@ -11,14 +11,31 @@ export const ICON_SHEET = '/vendor/fonts/icons.css';
 const KEPT_SHEETS = [
   ['Bootstrap', 'bootstrap', /\/bootstrap(?:@[^/]+)?\/(?:[\w.-]+\/)*bootstrap(?:\.rtl)?(?:\.min)?\.css|bootswatch/i],
   ['Animate.css', 'animate', /\/animate(?:\.css)?(?:@[^/]+)?\/(?:[\w.-]+\/)*animate(?:\.compat)?(?:\.min)?\.css|\/animate\.css(?:@[^/]+)?$/i],
+  ['Swiper', 'swiper', /\/swiper(?:@[^/]+|\/[\d.]+)?\/(?:[\w-]+\/)*swiper(?:-bundle)?(?:\.min)?\.css/i],
+  ['AOS', 'aos', /\/aos(?:@[^/]+)?\/(?:[\w.-]+\/)*aos(?:\.min)?\.css/i],
+  ['Toastify', 'toastify', /\/toastify(?:\.min)?\.css/i],
+  ['Notyf', 'notyf', /\/notyf(?:\.min)?\.css/i],
+  ['chessboard.js', 'chessboard', /\/chessboard[\w.-]*\.css/i],
   ['NES.css', 'nes', /\/nes\.css(?:@[^/]+)?(?:\/|$)|\/nes(?:\.min)?\.css/i]
 ];
 const keptSheet = (href) => KEPT_SHEETS.find(([, , re]) => re.test(href.replace(/[?#].*$/, '')));
 
-const GOOGLE_FONTS = /^(?:https?:)?\/\/fonts\.(?:googleapis|bunny)\.(?:com|net)\/css2?\?([^"'\s)]+)/i;
+/** Icon fonts, kept in public/vendor/icons/; the page gets only the drawings it names. */
+const ICON_SETS = [
+  ['Bootstrap Icons', 'bi', /bootstrap-icons/i],
+  ['Remix Icon', 'ri', /remixicon/i],
+  ['Boxicons', 'bx', /boxicons/i],
+  ['Phosphor', 'ph', /phosphor-icons/i],
+  ['Material Design Icons', 'mdi', /@mdi\/font|materialdesignicons|MaterialDesign-Webfont/i],
+  ['Material Icons', 'material', /material-design-icons|material-(?:icons|symbols)/i],
+  ['Ionicons', 'ion', /ionicons/i]
+];
+const iconSet = (url) => ICON_SETS.find(([, , re]) => re.test(url));
+
+const GOOGLE_FONTS = /^(?:https?:)?\/\/fonts\.(?:googleapis|bunny)\.(?:com|net)\/(?:css2?|icon)\?([^"'\s)]+)/i;
 const AWESOME = /font-?awesome|\/all(?:\.min)?\.css/i;
 /** Visitor counters and ad scripts: a game loses nothing without them. */
-const WATCHERS = /googletagmanager|google-analytics|googlesyndication|doubleclick|hotjar|clarity\.ms|plausible|posthog|sentry|cloudflareinsights|\/analytics|fundingchoices|connect\.facebook|gpteng|gptengineer|replit\.com\/public|vercel-(?:scripts|insights)|va\.vercel/i;
+const WATCHERS = /googletagmanager|google-analytics|googlesyndication|doubleclick|hotjar|clarity\.ms|plausible|posthog|sentry|cloudflareinsights|\/analytics|fundingchoices|connect\.facebook\.net\/(?!\w+\/fbinstant)|gpteng|gptengineer|replit\.com\/public|vercel-(?:scripts|insights)|va\.vercel/i;
 
 const FIREBASE_PARTS = /\/firebasejs\/[0-9.]+\/firebase-(?!app\b)[a-z-]+\.js/i;
 
@@ -40,6 +57,13 @@ const attr = (tag, name) => new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)
 export function localizeLinks(html, { drop = false } = {}) {
   const swapped = new Set();
   let icons = false;
+  const sets = new Set();
+  const setLink = (set) => {
+    swapped.add(set[0]);
+    if (sets.has(set[1])) return '';
+    sets.add(set[1]);
+    return `<link rel="stylesheet" href="/vendor/icons/${set[1]}.css">`;
+  };
   let out = html.replace(/<link\b[^>]*>/gi, (tag) => {
     const href = attr(tag, 'href').trim();
     if (!/^(?:https?:)?\/\//i.test(href)) return tag;
@@ -50,6 +74,8 @@ export function localizeLinks(html, { drop = false } = {}) {
       swapped.add('Google Fonts');
       return names.length ? `<link rel="stylesheet" href="${fontSheet(names)}">` : '';
     }
+    const set = /\b(?:stylesheet|preload)\b/i.test(attr(tag, 'rel') || 'stylesheet') && iconSet(href);
+    if (set) return setLink(set);
     if (AWESOME.test(href) && /stylesheet/i.test(attr(tag, 'rel') || 'stylesheet')) {
       swapped.add('Font Awesome');
       if (icons) return '';
@@ -65,6 +91,11 @@ export function localizeLinks(html, { drop = false } = {}) {
   });
   out = out.replace(/@import\s+(?:url\(\s*)?["']?((?:https?:)?\/\/[^"'\s;)]+(?:;[\d.;]+)*[^"'\s;)]*)["']?\s*\)?[^;<]*;?/gi, (all, url) => {
     const google = GOOGLE_FONTS.exec(url);
+    const set = !google && iconSet(url);
+    if (set) {
+      swapped.add(set[0]);
+      return `@import url("/vendor/icons/${set[1]}.css");`;
+    }
     const kept = !google && !AWESOME.test(url) && keptSheet(url);
     if (kept) swapped.add(kept[0]);
     if (!google) return kept ? `@import url("/vendor/sheets/${kept[1]}.css");` : AWESOME.test(url) ? `@import url("${ICON_SHEET}");` : drop ? '' : all;
@@ -72,7 +103,17 @@ export function localizeLinks(html, { drop = false } = {}) {
     swapped.add('Google Fonts');
     return names.length ? `@import url("${fontSheet(names)}");` : '';
   });
+  // Yandex serves its kit beside the game
+  if (/\bYaGames\b/.test(out)) out = out.replace(/(<script\b[^>]*\bsrc\s*=\s*["'])\/sdk\.js(?=["'])/gi, '$1/vendor/own/yandex-games.js');
+  // Fonts asked for from the game's code: the page gets them written in, the code hears when they are there
+  if (/\bWebFont/.test(out)) {
+    const names = [];
+    for (const m of out.matchAll(/\bfamilies\s*:\s*\[([^\]]*)\]/g)) for (const n of m[1].matchAll(/["'`]([\w +-]+)/g)) if (!names.includes(n[1].replace(/\+/g, ' '))) names.push(n[1].replace(/\+/g, ' '));
+    if (names.length) out = out.replace(/<script\b/i, (tag) => `<link rel="stylesheet" href="${fontSheet(names)}">${tag}`);
+  }
   out = out.replace(/<script\b[^>]*\bsrc\s*=\s*["']((?:https?:)?\/\/[^"']+)["'][^>]*>\s*<\/script>/gi, (tag, src) => {
+    const set = !/lucide|feather/i.test(src) && iconSet(src);
+    if (set) return setLink(set);
     if (/font-?awesome/i.test(src)) {
       swapped.add('Font Awesome');
       if (icons) return '';
