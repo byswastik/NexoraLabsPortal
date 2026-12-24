@@ -5112,6 +5112,27 @@
         }
       };
 
+      // A Mac never says that a key was let go while Cmd was down, so Cmd+S in the middle of a run left the brake
+      // on for good. Keys pressed with Cmd are the browser's, and letting go of Cmd lets go of all the others.
+      const downNow = new Map();
+      const onMacKeys = (e) => {
+        if (e.isTrusted === false) return;
+        const cmd = e.key === 'Meta';
+        if (e.type === 'keydown') {
+          if (cmd) return;
+          if (e.metaKey && /^[a-z0-9]$/i.test(e.key || '') && !/^[kzy]$/i.test(e.key)) { e.stopImmediatePropagation(); return; }
+          downNow.set(e.code, e.key);
+        } else if (!cmd) downNow.delete(e.code);
+        else {
+          for (const [code, key] of downNow) document.dispatchEvent(new KeyboardEvent('keyup', { code, key, bubbles: true }));
+          downNow.clear();
+        }
+      };
+      for (const type of ['keydown', 'keyup']) {
+        window.addEventListener(type, onMacKeys, { capture: true });
+        this.eventListeners.push({ target: window, type, fn: onMacKeys, options: { capture: true } });
+      }
+
       window.addEventListener('keydown', onKeyDown, { capture: true, passive: false });
       this.eventListeners.push({ target: window, type: 'keydown', fn: onKeyDown, options: { capture: true } });
     }

@@ -618,6 +618,27 @@ ${GAME_DATABASE_SCRIPT}
     if (!scrolls() || over < 24 || /Left|Right/.test(e.code) || (up ? scrollY <= 1 : scrollY >= over - 1)) e.preventDefault();
   });
 
+  // A Mac never says that a key was let go while Cmd was down, so Cmd+S in the middle of a run kept the player
+  // running for good. Letting go of Cmd lets go of all the others.
+  var downNow = {};
+  function macKeys(e) {
+    if (e.isTrusted === false) return;
+    if (e.key !== 'Meta') {
+      if (e.type === 'keydown') downNow[e.code] = { key: e.key, keyCode: e.keyCode }; else delete downNow[e.code];
+      return;
+    }
+    if (e.type === 'keydown') return;
+    Object.keys(downNow).forEach(function (code) {
+      var up = new KeyboardEvent('keyup', { code: code, key: downNow[code].key, bubbles: true });
+      var number = downNow[code].keyCode;
+      ['keyCode', 'which'].forEach(function (name) { Object.defineProperty(up, name, { get: function () { return number; } }); });
+      delete downNow[code];
+      (document.activeElement || document.body || document).dispatchEvent(up);
+    });
+  }
+  window.addEventListener('keydown', macKeys, true);
+  window.addEventListener('keyup', macKeys, true);
+
   // A tablet with a keyboard: the first real key tells the page to clear its buttons off the game
   window.addEventListener('keydown', function first(e) {
     if (!e.isTrusted || !e.code || (e.target && (e.target.isContentEditable || /^(INPUT|TEXTAREA)$/.test(e.target.tagName || '')))) return;

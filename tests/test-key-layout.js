@@ -76,4 +76,28 @@ assert.ok(win.NexoraLang, String(api.err));
 win.NexoraLang.add({ 'W A S D to aim, Space to pick up': 'W A S D pour viser, Espace pour prendre', 'Steer with the arrow keys or A and D': 'Dirige avec les flèches ou A et D', 'A new best': 'À toi' });
 assert.equal(win.NexoraLang.t('W A S D to aim, Space to pick up'), 'Z Q S D pour viser, Espace pour prendre');
 assert.equal(win.NexoraLang.t('Steer with the arrow keys or A and D'), 'Dirige avec les flèches ou Q et D');
+// Cmd on a Mac swallows the keyup of every other key: letting go of Cmd must let go of them all
+class Key { constructor(type, more) { Object.assign(this, { type, isTrusted: false, stopImmediatePropagation() { this.stopped = true; } }, more); } }
+const sdk = read('games/shared/nexora-sdk.js');
+const cut = (text, from, to) => { const i = text.indexOf(from); assert.ok(i > 0, from); return text.slice(i, text.indexOf(to, i)); };
+for (const [where, code] of [
+  ['the games', `const self = { eventListeners: [] }; (function () {${cut(sdk, '      const downNow = new Map();', "      window.addEventListener('keydown', onKeyDown")}}).call(self);`],
+  ['made games', cut(STAND_INS_SCRIPT, 'var downNow = {};', '// A tablet with a keyboard')]
+]) {
+  const ears = [], ups = [];
+  const doc = { dispatchEvent: (e) => ups.push(e.code), activeElement: null, body: null };
+  vm.runInNewContext(code, { window: { addEventListener: (type, fn) => ears.push([type, fn]) }, document: doc, KeyboardEvent: Key });
+  const press2 = (type, c, key, more = {}) => { const e = new Key(type, { code: c, key, isTrusted: true, ...more }); ears.filter(([on]) => on === type).forEach(([, fn]) => fn(e)); return e; };
+  press2('keydown', 'KeyD', 'd');
+  press2('keydown', 'KeyA', 'a');
+  press2('keyup', 'KeyA', 'a');
+  press2('keydown', 'MetaLeft', 'Meta', { metaKey: true });
+  const save = press2('keydown', 'KeyS', 's', { metaKey: true });
+  assert.deepEqual(ups, []);
+  press2('keyup', 'MetaLeft', 'Meta');
+  assert.deepEqual(ups, where === 'the games' ? ['KeyD'] : ['KeyD', 'KeyS'], where);
+  assert.equal(Boolean(save.stopped), where === 'the games');
+  press2('keyup', 'MetaLeft', 'Meta');
+  assert.equal(ups.length, where === 'the games' ? 1 : 2, 'each key is let go once');
+}
 console.log('Keys reach the games from French, German, Arabic and Russian keyboards.');
