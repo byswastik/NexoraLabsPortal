@@ -577,7 +577,7 @@ export default {
       "glitch-dungeon": "Vingt-cinq salles éclairées aux torches où le sol, les ponts et même les portes peuvent te mentir. Trouve la vraie sortie.",
       "draw-to-smash": "Dessine une forme, laisse-la tomber et écrase les méchants œufs. Vingt-cinq puzzles physiques.",
       "pixel-gridiron": "Football américain rétro : lis la défense, lance au receveur démarqué et esquive jusqu'au touchdown.",
-      "neon-chess": "Les échecs contre l'ordinateur, un ami à côté de toi ou un ami au loin par lien, avec des mats en un coup.",
+      "neon-chess": "Les échecs contre l'ordinateur, un ami à côté de toi ou un ami au loin par lien, avec 200 problèmes de mat.",
       "retro-blocks": "Blocs qui tombent : tourne et pose les pièces pour faire des lignes, et enchaîne les gros combos.",
       "laser-path": "Dévie la lumière avec des miroirs, des prismes et des portails jusqu'à ce que chaque cristal brille. Il y a toujours de nouvelles énigmes.",
       "cyber-rogue": "Combats au tour par tour sur une grille hexagonale. Frappe, pousse au bouclier et saute jusqu'au boss.",

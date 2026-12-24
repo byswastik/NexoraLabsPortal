@@ -577,7 +577,7 @@ export default {
       "glitch-dungeon": "Fünfundzwanzig Räume im Fackelschein, in denen dich Boden, Brücken und sogar Türen täuschen. Finde den echten Ausgang.",
       "draw-to-smash": "Zeichne eine Form, lass sie fallen und zerschmettere damit die bösen Eier. Fünfundzwanzig Physik-Rätsel.",
       "pixel-gridiron": "Retro-Football: lies die Verteidigung, wirf zum freien Receiver und weiche bis zum Touchdown aus.",
-      "neon-chess": "Schach gegen den Computer, neben einem Freund oder per Link mit einem weit weg, dazu Matt-in-eins-Aufgaben.",
+      "neon-chess": "Schach gegen den Computer, neben einem Freund oder per Link mit einem weit weg, dazu 200 Mattaufgaben.",
       "retro-blocks": "Fallende Blöcke: drehe und setze die Teile, um Reihen zu leeren, und verkette große Abräumer.",
       "laser-path": "Lenke Licht mit Spiegeln, Prismen und Portalen, bis jeder Kristall leuchtet. Neue Rätsel gehen nie aus.",
       "cyber-rogue": "Rundenkämpfe auf einem Sechseckfeld. Stich zu, stoß mit dem Schild und spring bis zum Endgegner.",

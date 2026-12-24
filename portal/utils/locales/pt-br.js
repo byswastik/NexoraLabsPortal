@@ -577,7 +577,7 @@ export default {
       "glitch-dungeon": "Vinte e cinco salas à luz de tochas onde o chão, as pontes e até as portas podem mentir para você. Ache a saída de verdade.",
       "draw-to-smash": "Desenhe uma forma, deixe cair e use para esmagar os ovos malvados. Vinte e cinco quebra-cabeças de física.",
       "pixel-gridiron": "Futebol americano retrô: leia a defesa, lance para um recebedor livre e drible até o touchdown.",
-      "neon-chess": "Xadrez contra o computador, um amigo ao lado ou um amigo distante por link, e desafios de mate em um lance.",
+      "neon-chess": "Xadrez contra o computador, um amigo ao lado ou um amigo distante por link, e 200 desafios de xeque-mate.",
       "retro-blocks": "Quebra-cabeça de blocos que caem: gire e solte as peças para fechar linhas e emende jogadas grandes.",
       "laser-path": "Desvie a luz com espelhos, prismas e portais até todos os cristais brilharem. Sempre há quebra-cabeças novos.",
       "cyber-rogue": "Batalhas por turnos em grade hexagonal. Ataque, empurre com o escudo e salte até o chefe final.",

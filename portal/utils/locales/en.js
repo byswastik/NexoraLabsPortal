@@ -580,7 +580,7 @@ export default {
       "glitch-dungeon": "Twenty-five torchlit rooms where the floor, the bridges and even the doors can lie to you. Find the real way out.",
       "draw-to-smash": "Draw a shape, let it fall, and use it to smash the bad eggs. Twenty-five physics puzzles.",
       "pixel-gridiron": "Retro football: read the defense, throw to an open receiver and dodge your way to a touchdown.",
-      "neon-chess": "Chess against the computer, a friend beside you or a friend far away by link, plus checkmate-in-one puzzles.",
+      "neon-chess": "Chess against the computer, a friend beside you or a friend far away by link, plus 200 checkmate puzzles.",
       "retro-blocks": "Falling-block puzzle: turn and drop the pieces to clear lines, and chain big clears for more points.",
       "laser-path": "Bend light with mirrors, prisms and portals until every crystal glows. New puzzles never run out.",
       "cyber-rogue": "Turn-based battles on a hex grid. Stab, shield-bash and leap past monsters to reach the final boss.",
