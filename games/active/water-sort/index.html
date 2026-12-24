@@ -2200,10 +2200,20 @@ function drawShelfGlass(c, cx, by, w, h, kind, tint, fill) {
 }
 
 // Static backdrop: sunlit wall, window light, table, shelves. Cached per layout.
+// The lab is painted anew every eight levels
+const LAB_WALLS = [
+  ['#f1e6d1', '#e8d9bd', '#ddc9a6'],  // cream
+  ['#dcebdc', '#c8dfca', '#adcab2'],  // mint
+  ['#d9e8f1', '#c2d9e8', '#a3c0d6'],  // sky
+  ['#f5ddd6', '#ecc8bf', '#dcaa9f'],  // rose
+  ['#e3dcf0', '#d1c6e6', '#b5a7d2']   // lilac
+];
+const labWall = () => Math.floor((Math.max(1, currentLevel) - 1) / 8) % LAB_WALLS.length;
+
 function buildBackground(L) {
   const lastRack = L.rackY(L.rows - 1);
   const tableTop = Math.min(height - 24, lastRack + L.tubeW * 0.26);
-  const key = width + 'x' + height + '|' + Math.round(tableTop) + '|' + L.rows + '|' + Math.round(L.tubeW);
+  const key = width + 'x' + height + '|' + Math.round(tableTop) + '|' + L.rows + '|' + Math.round(L.tubeW) + '|' + labWall();
   if (bgCache && bgKey === key) return bgCache;
   bgKey = key;
   if (!bgCache) bgCache = document.createElement('canvas');
@@ -2216,9 +2226,7 @@ function buildBackground(L) {
 
   // Wall
   const wall = c.createLinearGradient(0, 0, 0, tableTop);
-  wall.addColorStop(0, '#f1e6d1');
-  wall.addColorStop(0.7, '#e8d9bd');
-  wall.addColorStop(1, '#ddc9a6');
+  LAB_WALLS[labWall()].forEach((tone, i) => wall.addColorStop([0, 0.7, 1][i], tone));
   c.fillStyle = wall;
   c.fillRect(0, 0, width, tableTop);
   // Painted wall panelling
