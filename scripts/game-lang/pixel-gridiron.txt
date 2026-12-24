@@ -7,7 +7,7 @@ Slant | Diagonal | Diagonal | Slant | Oblique | Çapraz | مائل | スラン�
 Quick cut inside | Corte rápido hacia dentro | Corte rápido para dentro | Schnell nach innen | Coupe rapide vers l'intérieur | İçeri hızlı kesme | انعطاف سريع للداخل | すばやく内へ
 Post | Poste | Poste | Post | Poteau | Post | العمق | ポスト
 Deep, to the middle | Largo, al centro | Longo, para o meio | Tief zur Mitte | Long, vers le centre | Derin, ortaya | بعيد نحو الوسط | 奥の中央へ
-Out | Fuera | Fora | Out | Extérieur | Dışa | للخارج | アウト
+Out | Fuera | Fora | Out | Dehors | Dışa | للخارج | アウト
 Break to the sideline | Corte hacia la banda | Corte para a lateral | Zur Seitenlinie | Vers la touche | Kenar çizgisine | نحو خط التماس | サイドラインへ
 Fly | Recto | Reto | Fly | Droit | Düz | مباشر | フライ
 Straight and deep | Recto y largo | Reto e longo | Gerade und tief | Tout droit et loin | Düz ve derin | مستقيم وبعيد | まっすぐ奥へ
@@ -98,3 +98,25 @@ Slippery | Escurridizo | Escorregadio | Glitschig | Insaisissable | Kaygan | ز�
 Spin again twice as soon | Vuelve a girar en la mitad de tiempo | Gire de novo na metade do tempo | Doppelt so schnell wieder drehen | Pirouette de nouveau deux fois plus vite | İki kat çabuk yeniden dön | دُر مجددًا في نصف الوقت | スピンが倍の早さで使える
 Long dive | Zambullida larga | Mergulho longo | Weiter Hechtsprung | Long plongeon | Uzun dalış | غطسة طويلة | ロングダイブ
 Dives gain more yards | Las zambullidas ganan más yardas | Mergulhos ganham mais jardas | Hechtsprünge bringen mehr Yards | Les plongeons gagnent plus de yards | Dalışlar daha çok yard kazandırır | تكسب الغطسات ياردات أكثر | ダイブで進む距離が伸びる
+Run | Carrera | Corrida | Lauf | Course | Koşu | ركض | ラン
+Follow your blockers | Sigue a tus bloqueadores | Siga seus bloqueadores | Folge deinen Blockern | Suis tes bloqueurs | Blokçularını takip et | اتبع من يفتح لك الطريق | ブロッカーの後を走る
+Two-minute drill | Dos minutos | Dois minutos | Zwei Minuten | Deux minutes | İki dakika | دقيقتان فقط | 2分間チャレンジ
+Every touchdown adds seconds. | Cada touchdown suma segundos. | Cada touchdown soma segundos. | Jeder Touchdown bringt Sekunden. | Chaque touchdown ajoute des secondes. | Her sayı saniye ekler. | كل هدف يضيف ثواني. | タッチダウンで時間が増える。
++# · +# seconds | +# · +# segundos | +# · +# segundos | +# · +# Sekunden | +# · +# secondes | +# · +# saniye | +# · +# ثوانٍ | +# · +#秒
+Last play | Última jugada | Última jogada | Letzter Spielzug | Dernier jeu | Son oyun | اللعبة الأخيرة | ラストプレー
+Time | Tiempo | Tempo | Zeit | Temps | Süre | الوقت | 時間
+Time is up | Se acabó el tiempo | O tempo acabou | Zeit abgelaufen | Temps écoulé | Süre doldu | انتهى الوقت | 時間切れ
+New best score | Nuevo récord | Novo recorde | Neuer Bestwert | Nouveau record | Yeni en iyi skor | أفضل نتيجة جديدة | ベストスコア更新
+Again | Otra vez | De novo | Nochmal | Encore | Tekrar | مرة أخرى | もう一度
+# points for two stars | # puntos para dos estrellas | # pontos para duas estrelas | # Punkte für zwei Sterne | # points pour deux étoiles | iki yıldız için # puan | # نقطة لنجمتين | #点で星2つ
+# points for three stars | # puntos para tres estrellas | # pontos para três estrelas | # Punkte für drei Sterne | # points pour trois étoiles | üç yıldız için # puan | # نقطة لثلاث نجوم | #点で星3つ
+Extra point | Punto extra | Ponto extra | Extrapunkt | Point bonus | Ekstra puan | نقطة إضافية | エクストラポイント
+Extra point! | ¡Punto extra! | Ponto extra! | Extrapunkt! | Point bonus ! | Ekstra puan! | نقطة إضافية! | エクストラポイント！
+Kick for #, or run one play from the # for #. | Patea por #, o juega una desde la yarda # por #. | Chute por #, ou faça uma jogada da jarda # por #. | Kicke für # oder spiel einen Zug von der # für #. | Tire pour #, ou joue une action depuis la ligne des # pour #. | # için vur ya da # yardadan # için bir oyun oyna. | اركل لـ #، أو العب مرة من ياردة # لـ #. | キックで#点。#ヤードから1プレーで#点。
+Go for # instead | Mejor ir por # | Tentar # pontos | Lieber # holen | Tenter # points | Bunun yerine # dene | حاول # بدلًا منها | #点を狙う
+For # | Por # | Por # | Für # | Pour # | # için | لـ # | #点狙い
+Two points! | ¡Dos puntos! | Dois pontos! | Zwei Punkte! | Deux points ! | İki puan! | نقطتان! | 2点追加！
+Stopped short | Te pararon antes | Parado antes | Vorher gestoppt | Arrêté avant la ligne | Çizgiden önce durduruldun | أوقفوك قبل الخط | 手前で止められた
+No extra points | Sin puntos extra | Sem pontos extras | Keine Extrapunkte | Pas de points en plus | Ekstra puan yok | لا نقاط إضافية | 追加点なし
+They saw it coming | Lo vieron venir | Eles já esperavam | Das haben sie geahnt | Ils l'ont vu venir | Bunu bekliyorlardı | توقّعوا ذلك | 読まれていた
+Mix in a pass | Alterna con un pase | Varie com um passe | Streu einen Pass ein | Glisse une passe | Araya bir pas kat | نوّع بتمريرة | パスも混ぜよう

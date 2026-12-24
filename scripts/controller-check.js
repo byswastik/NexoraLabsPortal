@@ -42,7 +42,7 @@ const SAYS = {
   'neon-chess': /^Stick to aim, ✕|^✕ to pick up$/, 'water-sort': /^Stick to choose, ✕ to pick up$/, 'neon-knight': /^Stick$/,
   'cyber-rogue': /^Move with the stick$/, 'grid-overload': /^Move with the stick$/, 'retro-blocks': /^Move with the stick$/,
   'word-block': /^A picks (letters|a letter)/, 'stickman-rope': /^Hold A to grab$/, 'glitch-dungeon': /^Stick$/,
-  'pixel-gridiron': /^Pick with X Y LB RB, then A$/, 'laser-path': /^Press B to place a mirror$/, 'synthwave-tennis': /^Stick$/
+  'pixel-gridiron': /^Pick with X Y LB RB RT, then A$/, 'laser-path': /^Press B to place a mirror$/, 'synthwave-tennis': /^Stick$/
 };
 const MADE_BY = { 'neon-chess': 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', 'water-sort': 'Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 09cc)', 'laser-path': 'Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)' };
 const KEY_NAMES = /\b(W A S D|WASD|Space|Enter|Esc|Shift|[Aa]rrow keys)\b|^[←→↑↓]$|← →/;

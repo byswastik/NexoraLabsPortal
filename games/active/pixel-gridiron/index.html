@@ -296,7 +296,7 @@
   }
   .play-options {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 6px;
   }
   .play-card {
@@ -330,6 +330,11 @@
     font-size: 15px;
     font-weight: 800;
     line-height: 1.1;
+  }
+  @media (max-width: 520px) {
+    .play-options { gap: 4px; }
+    .play-card { padding: 6px 1px; }
+    .play-name { font-size: 13px; letter-spacing: -0.02em; }
   }
   .play-key {
     display: none;
@@ -447,7 +452,18 @@
   }
   @media (max-height: 540px) {
     .layout-side .play-options {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 5px;
+    }
+    .layout-side .play-card {
+      grid-column: span 2;
+    }
+    .layout-side .play-card:nth-child(n + 4) {
+      grid-column: span 3;
+    }
+    .layout-side .play-name {
+      font-size: 13px;
+      letter-spacing: -0.01em;
     }
     .layout-side .play-card {
       flex-direction: column;
@@ -735,8 +751,13 @@
     transform: skewX(-8deg) translateY(5px);
     box-shadow: 0 1px 0 var(--gold-dk), 0 6px 14px rgba(0, 0, 0, 0.45);
   }
+  .hud-chip.low .hud-val {
+    color: #ff7b6b;
+  }
   .title-row {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 10px;
     align-items: center;
     animation: fadeUp 0.6s 0.45s ease-out both;
@@ -1127,7 +1148,7 @@
       <div class="hud-chip foe-chip" id="foe-chip"><span class="hud-label" id="foe-label">Gulls</span><span class="hud-val" id="foe-val">3</span></div>
     </div>
     <div class="hud-group">
-      <div class="hud-chip" id="drive-chip"><span class="hud-label">Drive</span><span class="hud-val" id="drive-val">1/4</span></div>
+      <div class="hud-chip" id="drive-chip"><span class="hud-label" id="drive-label">Drive</span><span class="hud-val" id="drive-val">1/4</span></div>
       <div class="hud-chip hide-narrow"><span class="hud-label">Best</span><span class="hud-val" id="high-val">0</span></div>
       <button type="button" id="pause-btn" aria-label="Pause"><span></span><span></span></button>
     </div>
@@ -1165,13 +1186,18 @@
         <span class="play-text"><span class="play-name">Fly</span><span class="play-desc">Straight and deep</span></span>
         <span class="play-key" data-pad-button="RB">4</span>
       </button>
+      <button type="button" class="play-card" id="opt-run" data-route="run">
+        <svg viewBox="0 0 40 34" aria-hidden="true"><path d="M20 31 V24 C20 17 28 18 28 11 V6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#route-arrow)"></path><path d="M9 17 H20 M31 17 H37" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" opacity="0.6"></path></svg>
+        <span class="play-text"><span class="play-name">Run</span><span class="play-desc">Follow your blockers</span></span>
+        <span class="play-key" data-pad-button="RT">5</span>
+      </button>
     </div>
     <button type="button" class="snap-btn" id="snap-btn">Snap<span class="key-cap" data-pad-button="A">Space</span></button>
   </div>
 
   <!-- Field goal -->
   <div id="fgOverlay">
-    <div class="fg-title">Field goal</div>
+    <div class="fg-title" id="fg-title">Field goal</div>
     <div class="fg-sub" id="fg-sub">Kick when the marker is in the green</div>
     <div class="meter-track">
       <div class="meter-sweet" id="fg-sweet"></div>
@@ -1209,6 +1235,7 @@
     </div>
     <button type="button" class="btn-play" id="title-play"><span>Play</span></button>
     <div class="title-row">
+      <button type="button" class="chip-btn" id="title-drill">Two-minute drill</button>
       <button type="button" class="chip-btn" id="title-sound">Sound: On</button>
       <span class="title-best" id="title-best"></span>
     </div>
@@ -2007,6 +2034,16 @@ const SEASON = [
   { week: 'Final', name: 'Summit Wolves',  short: 'Wolves',  style: 'any', target: 20, def: 1.15, pocket: 2.5,  kit: { jersey: '#c92020', dark: '#7c1414', trim: '#f4f7fb', helmet: '#c7cfdb', stripe: '#c92020', num: '#ffffff', pants: '#232c3b', sock: '#c92020' } }
 ];
 let seasonWeek = 0;
+// Beside the season: two minutes on the clock, where every touchdown buys time and brings on a better team
+let gameMode = 'season';
+const DRILL_TIME = 120, DRILL_STARS = [21, 49], DRILL_FROM = 35;
+const drillBonus = () => Math.max(3, 11 - totalTouchdowns); // each one buys a little less than the last
+let drillT = 0, drillOn = false, drillBeep = 0;
+let drillBest = Math.max(0, Number(Storage.get('pixel_gridiron_drill', 0)) || 0);
+const inDrill = () => gameMode === 'drill';
+const week = () => (inDrill() ? Math.min(5, totalTouchdowns) : seasonWeek);
+let pointTry = '';      // after a touchdown: 'kick' for one more point, 'two' for a play worth two
+let back = null, runSide = 1, handoff = false, runsInARow = 0; // the running back, which side the line opens, and how often they've seen it
 let seasonTitles = 0;
 let pocketMax = 2.8;
 seasonWeek = Math.max(0, Math.min(5, parseInt(Storage.get('pixel_gridiron_week', 0), 10) || 0));
@@ -2014,10 +2051,10 @@ seasonTitles = Math.max(0, parseInt(Storage.get('pixel_gridiron_titles', 0), 10)
 // Every rival defends in a way of its own, and the scout says how to beat it
 const STYLES = {
   young: { say: 'They are slow to read a throw.' },
-  deep: { say: 'Their safety stays deep. Throw short.', safety: 42 },
-  rush: { say: 'They rush hard. Throw early and deep.', safety: 15, pocket: -0.35 },
+  deep: { say: 'Their safety stays deep. Throw short.', safety: 42, bite: 1.2 },
+  rush: { say: 'They rush hard. Throw early and deep.', safety: 15, pocket: -0.35, bite: 1.4 },
   hawk: { say: 'They jump on slow throws, but fall for a spin.', read: 0.6, fooled: 1.7 },
-  heavy: { say: 'Big and slow. Run around them.', pace: 0.9, reach: 5 },
+  heavy: { say: 'Big and slow. Run around them.', pace: 0.9, reach: 5, bite: 0.8 },
   any: { say: 'They change their plan with every drive.' }
 };
 function style() {
@@ -2045,7 +2082,7 @@ let perks = [], perkDue = false, lossesInARow = 0;
 }
 const has = (k) => perks.includes(k);
 function keepTeam() { Storage.set('pixel_gridiron_team', { perks, due: perkDue, losses: lossesInARow }); }
-function foe() { return SEASON[Math.max(0, Math.min(SEASON.length - 1, seasonWeek))]; }
+function foe() { return SEASON[Math.max(0, Math.min(SEASON.length - 1, week()))]; }
 let runTime = 0;
 let previewTimer = 0;
 let endScoreShown = 0;
@@ -2186,6 +2223,7 @@ function resize() {
       const mapY = (y) => FB.fieldBottom - (oldFB.fieldBottom - y) / Math.max(1, oldFB.fieldLen) * FB.fieldLen;
       const sx = FB.fieldW / Math.max(1, oldFB.fieldW), sy = FB.fieldLen / Math.max(1, oldFB.fieldLen);
       if (qb) { qb.x = mapX(qb.x); qb.y = mapY(qb.y); }
+      if (back) { back.x = mapX(back.x); back.y = mapY(back.y); back.lx = undefined; }
       for (const list of [offensiveLine, defensiveLine, receivers, defenders]) {
         if (!Array.isArray(list)) continue;
         for (const p of list) { p.x = mapX(p.x); p.y = mapY(p.y); p.lx = undefined; }
@@ -2213,7 +2251,11 @@ function setupPlay() {
   const fxScale = Math.min(1, Math.max(0.56, bounds.fieldW / 400));
   const scrimmageY = yardToY(ballYardline);
   qb = mk(W / 2, Math.min(bounds.fieldBottom - 16, scrimmageY + 34 * bounds.ps), 'home', 12, { armAngle: 0, throwAnim: 0 });
+  back = mk(W / 2 + 30 * bounds.ps, qb.y + 3, 'home', 28);
+  runSide = Math.random() < 0.5 ? -1 : 1;
+  handoff = false;
   const f = foe();
+  if (inDrill()) Object.assign(TEAM.away, f.kit);
   // Every title won makes the next season's defenses a little faster
   const defPace = (f.def + 0.04 * Math.min(4, seasonTitles)) * (style().pace || 1);
   pocketMax = f.pocket + (style().pocket || 0) + (has('line') ? 0.45 : 0);
@@ -2252,7 +2294,7 @@ function setupPlay() {
     mk(wrLeftX, scrimmageY, 'home', 11, {
       vx: 0, vy: -170,
       hasBall: false,
-      routeType: chosenRoute,
+      routeType: chosenRoute === 'run' ? 'fly' : chosenRoute,
       phase: 0,
       diving: false
     }),
@@ -2291,17 +2333,20 @@ function popChip(el) {
 }
 
 let lastDriveShown = 0;
+const driveLabel = document.getElementById('drive-label');
+const clockText = () => { const n = Math.max(0, Math.ceil(drillT)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
 function updateHUD() {
   const goal = ballYardline + yardsToGo >= 100;
-  downVal.textContent = ordinal(currentDown) + ' & ' + (goal ? 'Goal' : yardsToGo);
+  downVal.textContent = pointTry ? 'For 2' : ordinal(currentDown) + ' & ' + (goal ? 'Goal' : yardsToGo);
   const yl = Math.round(ballYardline);
   ballonVal.textContent = yl === 50 ? 'Midfield' : (yl < 50 ? 'Own ' + yl : 'Opp ' + (100 - yl));
-  if (driveVal) driveVal.textContent = Math.min(driveNumber, MAX_DRIVES) + '/' + MAX_DRIVES;
+  if (driveLabel) driveLabel.textContent = inDrill() ? 'Time' : 'Drive';
+  if (driveVal) driveVal.textContent = inDrill() ? clockText() : Math.min(driveNumber, MAX_DRIVES) + '/' + MAX_DRIVES;
   if (lastDriveShown !== driveNumber) { lastDriveShown = driveNumber; popChip(driveChip); }
   highVal.textContent = highScore;
   const f = foe();
-  if (foeLabelEl) foeLabelEl.textContent = f.short;
-  if (foeValEl) foeValEl.textContent = f.target;
+  if (foeLabelEl) foeLabelEl.textContent = inDrill() ? 'Best' : f.short;
+  if (foeValEl) foeValEl.textContent = inDrill() ? drillBest : f.target;
 }
 
 function refreshSeason() {
@@ -2329,7 +2374,7 @@ function selectPlay(type) {
   const el = document.getElementById('opt-' + type);
   if (el) el.classList.add('selected');
   if (playState === 'presnap' && receivers.length >= 2) {
-    receivers[0].routeType = chosenRoute;
+    receivers[0].routeType = chosenRoute === 'run' ? 'fly' : chosenRoute;
     receivers[1].routeType = chosenRoute === 'slant' ? 'out' : 'slant';
   }
 }
@@ -2346,8 +2391,55 @@ function snapBall() {
   showEl(hintEl, false);
   playState = 'pocket';
   drivePlays++;
+  drillOn = true;
+  if (chosenRoute === 'run' && back) { handOff(); runsInARow += 1; } // the same call again and again gets read
+  else runsInARow = 0;
   addTrauma(0.06);
   emitTurf(W / 2, yardToY(ballYardline), 6, 90);
+}
+
+// The quarterback puts the ball in the back's hands and the line shoves a gap open on one side
+function handOff() {
+  handoff = true;
+  ballCarrier = back;
+  back.hasBall = true;
+  playState = 'running';
+  runTime = 0;
+  // Beaten blocks: a lineman gets free sooner every week, and a blitzer sooner still
+  defensiveLine.forEach((dl) => {
+    dl.shed = ((dl.isBlitz ? 0.5 : 0.85) + Math.random() * 0.5 - 0.04 * toughness() + (has('line') ? 0.3 : 0)) * [1, 0.88, 0.7, 0.55][Math.min(3, runsInARow)];
+  });
+  showEl(mobileInPlay, inputMode === 'touch');
+  playSound('catch');
+  emitTurf(back.x, back.y + 14 * FB.ps, 6, 120);
+}
+// Where the hole is: halfway between the two linemen on the open side
+function runGap() { return (offensiveLine[1].x + offensiveLine[runSide > 0 ? 2 : 0].x) / 2; }
+// How long the cover men and the safety take to see that it is a run
+function runRead() { return Math.max(0.16, 0.52 - 0.045 * toughness()) * (style().bite || 1) * [1, 0.75, 0.45, 0.25][Math.min(3, runsInARow)]; }
+function stepBlocks(dt, pace) {
+  const s = FB.ps;
+  for (let i = 0; i < defensiveLine.length; i++) {
+    const ol = offensiveLine[i], dl = defensiveLine[i];
+    if (runTime < dl.shed) {
+      // The two men beside the gap are driven apart, and all three back a little
+      const away = i === 1 ? -runSide : (i === 2) === (runSide > 0) ? runSide : 0;
+      const push = Math.max(0, 1 - runTime / 0.5);
+      ol.x += away * 118 * push * pace * dt;
+      ol.y -= 34 * push * pace * dt;
+      dl.x = ol.x + away * 3 * s;
+      dl.y = ol.y - 20 * s;
+      dl.engaged = true;
+    } else dl.engaged = false;
+  }
+  receivers.forEach((r, i) => {
+    // Receivers run at their men and get in the way for a moment
+    const d = defenders[i];
+    if (!d || r === ballCarrier) return;
+    const dx = d.x - r.x, dy = d.y + 12 * s - r.y, dist = Math.hypot(dx, dy) || 1;
+    if (runTime < 1.4 && dist > 9 * s) { const step = Math.min(dist, 150 * pace * dt); r.x += dx / dist * step; r.y += dy / dist * step; }
+    d.held = runTime < 1.4 && dist < 20 * s;
+  });
 }
 
 // ── Field Goal Mode ────────────────────────────────────────────────
@@ -2356,13 +2448,17 @@ function triggerFieldGoal() {
   fgLocked = false;
   fgNeedlePos = -1;
   // A long kick has a small green zone and a quick marker, a chip shot the opposite
-  const far = Math.max(0, Math.min(1, (100 - ballYardline - 5) / 50));
-  fgZone = (0.4 - 0.22 * far) * (has('boot') ? 1.4 : 1);
+  const extra = pointTry === 'kick';
+  const far = extra ? 0 : Math.max(0, Math.min(1, (100 - ballYardline - 5) / 50));
+  fgZone = (extra ? 0.46 : 0.4 - 0.22 * far) * (has('boot') ? 1.4 : 1);
   fgNeedleSpeed = 1.7 + 0.9 * far;
   const sweet = document.getElementById('fg-sweet');
   if (sweet && sweet.style) { sweet.style.left = `${50 - fgZone * 50}%`; sweet.style.width = `${fgZone * 100}%`; }
   const fgSub = document.getElementById('fg-sub');
-  if (fgSub) fgSub.textContent = `${Math.round(100 - ballYardline + 17)} yards out. Kick when the marker is in the green.`;
+  const fgTitle = document.getElementById('fg-title');
+  if (fgTitle) fgTitle.textContent = extra ? 'Extra point' : 'Field goal';
+  if (goForItBtn) goForItBtn.textContent = extra ? 'Go for 2 instead' : 'Go for it instead';
+  if (fgSub) fgSub.textContent = extra ? 'Kick for 1, or run one play from the 3 for 2.' : `${Math.round(100 - ballYardline + 17)} yards out. Kick when the marker is in the green.`;
   showEl(fgOverlay, true);
   showEl(playbookEl, false);
   playSound('whistle');
@@ -2375,8 +2471,9 @@ function lockKick() {
   playSound('boot');
 
   const isGood = Math.abs(fgNeedlePos) < fgZone;
+  const extra = pointTry === 'kick';
   if (isGood) {
-    score += 3;
+    score += extra ? 1 : 3;
     playSound('kickGood');
     playSound('whistle');
     crowdSwell(0.8, 1.2);
@@ -2385,7 +2482,7 @@ function lockKick() {
     addFlash(0.25);
     emitParticles(W / 2, FB.endzoneTop, '#ffc425', 30, 220);
     emitConfetti(W / 2, FB.endzoneTop + 10, 30, 0, 1.6);
-    showNotice('Field goal!', 'good', '+3');
+    showNotice(extra ? 'Extra point!' : 'Field goal!', 'good', extra ? '+1' : '+3');
   } else {
     playSound('kickMiss');
     crowdSwell(0.3, 0.6);
@@ -2395,14 +2492,20 @@ function lockKick() {
   scheduleTimeout(() => {
     showEl(fgOverlay, false);
     advanceDrive();
-  }, 1600);
+  }, inDrill() ? 900 : extra ? 1200 : 1600);
 }
 
 // Fourth down with points on the table is a choice: kick, or use the last down
 function goForIt() {
   if (playState !== 'fieldgoal' || fgLocked) return;
   playSound('select');
+  if (pointTry === 'kick') { pointTry = 'two'; ballYardline = 97; currentDown = 1; yardsToGo = 3; }
   setupPlay();
+}
+// Six points are in. The seventh is a kick, or one play for two
+function tryForPoint() {
+  pointTry = 'kick';
+  triggerFieldGoal();
 }
 
 // ── Pass Throw Logic ───────────────────────────────────────────────
@@ -2484,14 +2587,35 @@ function handlePlayEnded(success, gainedYards) {
   runnerTouchX = null;
   showEl(mobileInPlay, false);
 
+  if (pointTry === 'two') {
+    if (success && ballYardline + gainedYards >= 100) {
+      score += 2;
+      playSound('touchdown');
+      playSound('whistle');
+      crowdSwell(0.9, 1.6);
+      hype(0.8);
+      addTrauma(0.4);
+      addFlash(0.3);
+      emitConfetti(W / 2, FB.endzoneTop + FB.endzoneH / 2, 40, 0, 1.6);
+      showNotice('Two points!', 'gold', '+2');
+    } else {
+      playSound('whistle');
+      showNotice('Stopped short', 'bad', 'No extra points');
+    }
+    scheduleTimeout(advanceDrive, 1700);
+    return;
+  }
+
   if (success) {
     totalPassYards += Math.max(0, gainedYards);
     ballYardline += gainedYards;
 
     // Check Touchdown! (Reaching Yardline >= 100)
     if (ballYardline >= 100) {
-      score += 7;
+      const quick = inDrill() || IS_PREVIEW; // no kicks against the clock
+      score += quick ? 7 : 6;
       totalTouchdowns++;
+      if (inDrill()) { drillT += drillBonus(); drillBeep = 5; }
       quickBonus += Math.max(0, 9 - drivePlays) * 25;
       try { window.NexoraSDK?.levelComplete?.({ level: totalTouchdowns, score }); } catch(e){}
       playSound('touchdown');
@@ -2506,8 +2630,8 @@ function handlePlayEnded(success, gainedYards) {
       emitConfetti(FB.sideMargin, FB.endzoneTop + FB.endzoneH, 46, 1, 1.0);
       emitConfetti(W - FB.sideMargin, FB.endzoneTop + FB.endzoneH, 46, -1, 1.0);
       emitParticles(W / 2, FB.endzoneTop + FB.endzoneH / 2, '#ffc425', 40, 260);
-      showNotice('Touchdown!', 'gold', '+7', true);
-      scheduleTimeout(advanceDrive, 2400);
+      showNotice('Touchdown!', 'gold', inDrill() ? `+7  ·  +${drillBonus()} seconds` : quick ? '+7' : '+6', true);
+      scheduleTimeout(quick ? advanceDrive : tryForPoint, inDrill() ? 1300 : quick ? 2400 : 1900);
       return;
     }
 
@@ -2537,24 +2661,34 @@ function handlePlayEnded(success, gainedYards) {
   if (currentDown > 4) {
     showNotice('Turnover on downs', 'bad', 'Drive over');
     playSound('whistle');
-    scheduleTimeout(advanceDrive, 1900);
+    scheduleTimeout(advanceDrive, inDrill() ? 1000 : 1900);
     return;
   }
 
   // Prompt next play or field goal on 4th down
   scheduleTimeout(() => {
-    if (currentDown === 4 && ballYardline >= 45) {
+    if (inDrill() && drillT <= 0) endDrill();
+    else if (currentDown === 4 && ballYardline >= 45) {
       // Automatic Field Goal recommendation
       triggerFieldGoal();
     } else {
       setupPlay();
     }
-  }, 1400);
+  }, inDrill() ? 800 : 1400);
 }
 
 function advanceDrive() {
   driveNumber++;
   drivePlays = 0;
+  pointTry = '';
+  if (inDrill()) {
+    if (drillT <= 0) { endDrill(); return; }
+    ballYardline = DRILL_FROM;
+    currentDown = 1;
+    yardsToGo = 10;
+    setupPlay();
+    return;
+  }
   if (driveNumber > MAX_DRIVES) {
     endGame();
   } else {
@@ -2565,6 +2699,53 @@ function advanceDrive() {
     setupPlay();
     showNotice('Drive ' + driveNumber + ' of ' + MAX_DRIVES, 'plain', '');
   }
+}
+
+function endDrill() {
+  if (gamePhase !== 'play') return;
+  isGameOver = true;
+  gamePhase = 'over';
+  gameOverAt = performance.now();
+  playState = 'ended';
+  for (const el of [playbookEl, mobileInPlay, fgOverlay, hintEl]) showEl(el, false);
+  setBodyClass('on-play', false);
+  setBodyClass('on-over', true);
+  endScoreShown = 0;
+  endScoreTarget = score;
+  finalTdsEl.textContent = totalTouchdowns;
+  finalYardsEl.textContent = totalPassYards;
+  const before = drillBest, isBest = score > before;
+  if (isBest) { drillBest = score; Storage.set('pixel_gridiron_drill', drillBest); }
+  goBestEl.textContent = 'Best ' + drillBest;
+  showEl(goNewBestEl, isBest);
+  playSound('whistle');
+  if (isBest) {
+    playSound('newBest');
+    crowdSwell(0.9, 1.6);
+    emitConfetti(W * 0.2, H, 50, 0.6, 0.9);
+    emitConfetti(W * 0.8, H, 50, -0.6, 0.9);
+  }
+  showEl(gameoverModal, true);
+  const shared = window.NexoraScreens;
+  gameoverModal.classList.toggle('nx-replaced', Boolean(shared));
+  const [two, three] = DRILL_STARS;
+  if (shared) {
+    shared.end({
+      outcome: 'over', kicker: 'Two-minute drill', title: isBest ? 'New best score' : 'Time is up',
+      stars: score >= three ? 3 : score >= two ? 2 : score > 0 ? 1 : 0, goal: 'drill', goalCount: SEASON.length + 1,
+      score, best: before, newBest: isBest,
+      stats: [['Touchdowns', String(totalTouchdowns)], ['Yards gained', String(totalPassYards)]],
+      tip: score < two ? `${two} points for two stars` : score < three ? `${three} points for three stars` : '',
+      primary: { label: 'Again', run: () => goAgainBtn.click() },
+      secondary: [{ label: 'Main menu', run: shared.toTitle }]
+    });
+  } else {
+    try { goAgainBtn.focus({ preventScroll: true }); } catch (_) {}
+  }
+  try {
+    window.NexoraSDK?.gameplayStop?.();
+    window.NexoraSDK?.gameOver?.({ score: 0, gameId: GAME_ID }); // its own best, apart from the season
+  } catch (e) {}
 }
 
 function endGame() {
@@ -2630,9 +2811,9 @@ function endGame() {
       title: champion ? 'Season champions' : won ? `You beat the ${played.name}` : tied ? `Level with the ${played.name}` : `The ${played.name} win`,
       cup: champion,
       stars: totalTouchdowns >= 3 ? 3 : totalTouchdowns >= 2 ? 2 : totalTouchdowns >= 1 ? 1 : 0,
-      goal: 'week-' + (SEASON.indexOf(played) + 1), goalCount: SEASON.length,
+      goal: 'week-' + (SEASON.indexOf(played) + 1), goalCount: SEASON.length + 1,
       score: rating, scoreLabel: 'Rating', best: prevRating, newBest: isNewBest,
-      stats: [['Touchdowns', String(totalTouchdowns)], ['Pass yards', String(totalPassYards)]],
+      stats: [['Touchdowns', String(totalTouchdowns)], ['Yards gained', String(totalPassYards)]],
       tip: champion ? `Titles won: ${seasonTitles}. A new season starts in week 1.`
         : won ? `Next: ${next.week === 'Final' ? 'the final' : next.week} against the ${next.name}. Beat ${next.target}.`
           : tied ? `A tie does not move you on. One more score beats the ${played.short}.`
@@ -2701,7 +2882,7 @@ function pickPerk(i) {
 }
 
 function restartGame() {
-  if (perkDue && !IS_PREVIEW && openPerks()) return;
+  if (perkDue && !inDrill() && !IS_PREVIEW && openPerks()) return;
   showEl(perkModal, false);
   resetChallengeSeedIfPresent();
   refreshSeason();
@@ -2714,7 +2895,12 @@ function restartGame() {
   driveNumber = 1;
   drivePlays = 0;
   quickBonus = 0;
-  ballYardline = 20;
+  pointTry = '';
+  drillT = DRILL_TIME;
+  drillOn = false;
+  drillBeep = 5;
+  runsInARow = 0;
+  ballYardline = inDrill() ? DRILL_FROM : 20;
   currentDown = 1;
   yardsToGo = 10;
   isGameOver = false;
@@ -2734,7 +2920,8 @@ function restartGame() {
   setBodyClass('on-play', true);
   lastTime = null;
   setupPlay();
-  if (!IS_PREVIEW) showNotice(foe().name, 'plain', STYLES[foe().style].say, true);
+  if (inDrill()) showNotice('Two-minute drill', 'plain', 'Every touchdown adds seconds.', true);
+  else if (!IS_PREVIEW) showNotice(foe().name, 'plain', STYLES[foe().style].say, true);
 }
 
 function startGame() {
@@ -2789,8 +2976,8 @@ function padKey(b, who) { return window.NexoraSDK?.padLabel?.(b, who) || ''; } /
 function sayHint() {
   if (!hintEl) return;
   hintPad = padKey('A');
-  hintEl.textContent = hintPad ? `Pick with ${['X', 'Y', 'LB', 'RB'].map((b) => padKey(b)).join(' ')}, then ${hintPad}`
-    : inputMode === 'touch' ? 'Then tap Snap' : 'Keys 1-4, then Space';
+  hintEl.textContent = hintPad ? `Pick with ${['X', 'Y', 'LB', 'RB', 'RT'].map((b) => padKey(b)).join(' ')}, then ${hintPad}`
+    : inputMode === 'touch' ? 'Then tap Snap' : 'Keys 1-5, then Space';
 }
 var hintPad = '';
 function setInputMode(mode) {
@@ -2818,7 +3005,7 @@ window.addEventListener('keydown', (ev) => {
   const isGo = (k === 'Enter' || k === ' ');
   if (lower === 'm' && !ev.repeat) toggleMute();
   if (gamePhase === 'title') {
-    if (isGo) { ev.preventDefault(); if (!ev.repeat) startGame(); }
+    if (isGo) { ev.preventDefault(); if (!ev.repeat) activateFocused(titlePlayBtn); }
     if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
     return;
   }
@@ -2874,6 +3061,7 @@ window.addEventListener('keydown', e => {
     if (e.key === '2') selectPlay('post');
     if (e.key === '3') selectPlay('out');
     if (e.key === '4') selectPlay('fly');
+    if (e.key === '5') selectPlay('run');
   } else if (playState === 'pocket') {
     if ((e.key === '1' || e.key === '2') && receivers[Number(e.key) - 1]) {
       const to = leadPoint(Number(e.key) - 1, e.shiftKey);
@@ -2996,6 +3184,7 @@ const goForItBtn = document.getElementById('go-for-it');
 if (goForItBtn) goForItBtn.addEventListener('click', () => { if (gamePhase === 'play' && !isPaused) goForIt(); }, evOpts);
 if (kickBtn) kickBtn.addEventListener('click', () => { if (gamePhase === 'play' && !isPaused) lockKick(); }, evOpts);
 if (titlePlayBtn) titlePlayBtn.addEventListener('click', () => startGame(), evOpts);
+document.getElementById('title-drill')?.addEventListener('click', () => { if (gamePhase === 'title') { gameMode = 'drill'; startGame(); } }, evOpts);
 if (titleSoundBtn) titleSoundBtn.addEventListener('click', () => toggleMute(), evOpts);
 if (pauseBtn) pauseBtn.addEventListener('click', () => { initAudio(); pauseGame('user'); }, evOpts);
 if (pauseResumeBtn) pauseResumeBtn.addEventListener('click', () => resumeGame(), evOpts);
@@ -3026,6 +3215,17 @@ window.addEventListener('nexora:resume', () => {
 function update(dt) {
   if (isGameOver || gamePhase !== 'play') return;
   tickTimers(dt);
+  if (gamePhase !== 'play') return;
+
+  if (inDrill() && drillOn && drillT > 0) {
+    const was = clockText();
+    drillT = Math.max(0, drillT - dt);
+    if (drillT < drillBeep) { drillBeep -= 1; if (drillT > 0) playSound('click'); }
+    if (clockText() !== was && driveVal) driveVal.textContent = clockText();
+    if (driveChip?.classList) driveChip.classList.toggle('low', drillT < 11);
+    if (drillT <= 0) { playSound('whistle'); if (playState === 'pocket' || playState === 'passing' || playState === 'running') showNotice('Last play', 'plain', ''); }
+  }
+  if (inDrill() && drillT <= 0 && playState === 'presnap') { endDrill(); return; }
 
   // Field goal meter needle oscillation
   if (playState === 'fieldgoal' && !fgLocked) {
@@ -3218,6 +3418,11 @@ function update(dt) {
     if (ml) ballCarrier.x -= cut * dt;
     if (mr) ballCarrier.x += cut * dt;
     if (IS_PREVIEW && defenders[2]) ballCarrier.x += Math.sign(ballCarrier.x - defenders[2].x || 1) * 120 * dt;
+    // Left alone, the back follows the line to the gap it opens
+    if (handoff && !ml && !mr && runnerTouchX === null && ballCarrier.y > yardToY(ballYardline) - 14 * FB.ps) {
+      const dxGap = runGap() - ballCarrier.x;
+      ballCarrier.x += Math.sign(dxGap) * Math.min(Math.abs(dxGap), cut * 0.8 * dt);
+    }
     if (runnerTouchX !== null) {
       const dxThumb = runnerTouchX - ballCarrier.x;
       if (Math.abs(dxThumb) > 6) {
@@ -3231,9 +3436,15 @@ function update(dt) {
     const runBounds = getFieldBounds();
     ballCarrier.x = Math.max(runBounds.sideMargin + 16, Math.min(W - runBounds.sideMargin - 16, ballCarrier.x));
 
-    // Defenders pursue ball carrier
-    for (const d of defenders) {
+    // Defenders pursue ball carrier; on a run the front three join in, once they are off their blocks
+    if (handoff) stepBlocks(dt, pace);
+    for (const d of handoff ? defensiveLine.concat(defenders) : defenders) {
       if (playState !== 'running') break;
+      const front = handoff && d.shed !== undefined;
+      if (front && d.engaged) {
+        // A man still on his block only gets the runner who comes right past him
+        if (Math.hypot(ballCarrier.x - d.x, ballCarrier.y - d.y) >= 13 * FB.ps) continue;
+      } else if (handoff && !front && runTime < runRead() * (d.coverage === 'man' ? 1 : 0.6)) continue;
       const dx = ballCarrier.x - d.x;
       const dy = ballCarrier.y - d.y;
       const dist = Math.hypot(dx, dy);
@@ -3244,7 +3455,7 @@ function update(dt) {
         const ahead = Math.min(0.55, dist / (420 * pace)) * RUN_SPEED * pace;
         const px = dx, py = dy - ahead;
         const pd = Math.hypot(px, py) || 1;
-        const chase = d.speed * PURSUIT * pace * (d.stumble > 0 ? 0.25 : 1);
+        const chase = d.speed * PURSUIT * pace * (d.stumble > 0 ? 0.25 : d.held ? 0.35 : 1);
         d.x += (px / pd) * chase * dt;
         d.y += (py / pd) * chase * dt;
       }
@@ -3277,6 +3488,7 @@ function update(dt) {
           const finalYard = yToYard(ballCarrier.y);
           const gained = Math.round(finalYard - ballYardline);
           if (gained > 0) addFloatText(ballCarrier.x, ballCarrier.y - 30 * FB.ps, '+' + gained + ' yd', '#ffffff');
+          if (handoff && runsInARow >= 3 && gained < 3) showNotice('They saw it coming', 'plain', 'Mix in a pass');
           handlePlayEnded(gained >= 0, gained);
           break;
         }
@@ -3334,13 +3546,13 @@ function stepRoute(r, idx, speedScale, dt) {
 }
 
 // How long a cover man needs to see a throw: week 1 hardly sees it, the last weeks jump on it
-function toughness() { return Math.min(7, seasonWeek + 0.5 * Math.min(4, seasonTitles)); }
+function toughness() { return Math.min(7, week() + 0.5 * Math.min(4, seasonTitles)); }
 function breakDelay() { return Math.max(0.1, 0.62 - 0.05 * toughness()) * (style().read || 1); }
 
 function moveDefenders(dt, speedScale) {
   const pace = speedScale * fieldPace();
   // Cover men see a cut a moment late, less so with every week of the season
-  const lag = Math.max(0.12, 0.42 - 0.05 * seasonWeek - 0.03 * Math.min(4, seasonTitles));
+  const lag = Math.max(0.12, 0.42 - 0.05 * week() - 0.03 * Math.min(4, seasonTitles));
   defenders.forEach(d => {
     if (d.coverage === 'man') {
       const target = receivers[d.targetWR];
@@ -3971,7 +4183,20 @@ function drawLines(t) {
     ctx.setLineDash([7, 6]);
     ctx.lineDashOffset = -t * 30;
     const s = FB.ps;
-    receivers.forEach((wr, idx) => {
+    if (chosenRoute === 'run' && back) {
+      // One arrow for the back, through the side the line will open
+      const gap = runGap(), top = yardToY(ballYardline) - 74 * s;
+      ctx.strokeStyle = ctx.fillStyle = '#ffc425';
+      ctx.beginPath();
+      ctx.moveTo(back.x, back.y - 12 * s);
+      ctx.bezierCurveTo(back.x, yardToY(ballYardline) + 20 * s, gap, yardToY(ballYardline) + 24 * s, gap, yardToY(ballYardline) - 10 * s);
+      ctx.lineTo(gap, top);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(gap, top - 6); ctx.lineTo(gap - 7, top + 8); ctx.lineTo(gap + 7, top + 8);
+      ctx.closePath();
+      ctx.fill();
+    } else receivers.forEach((wr, idx) => {
       const col = idx === 0 ? '#ffc425' : '#7dd3fc';
       ctx.strokeStyle = col;
       ctx.fillStyle = col;
@@ -4387,7 +4612,8 @@ function draw(t) {
   for (let i = 0; i < defensiveLine.length; i++) drawList.push(defensiveLine[i]);
   for (let i = 0; i < receivers.length; i++) drawList.push(receivers[i]);
   for (let i = 0; i < defenders.length; i++) drawList.push(defenders[i]);
-  if (playState === 'pocket' || playState === 'presnap' || (qb.downed && playState === 'ended')) drawList.push(qb);
+  if (playState === 'pocket' || playState === 'presnap' || (qb.downed && playState === 'ended') || handoff) drawList.push(qb);
+  if (back && (playState === 'pocket' || playState === 'presnap' || back === ballCarrier)) drawList.push(back);
   drawList.sort((a, b) => a.y - b.y);
   for (let i = 0; i < drawList.length; i++) {
     const p = drawList[i];
@@ -4440,7 +4666,7 @@ if (window.NexoraSDK) {
     if (isPaused && pausedBy === 'system' && !document.hidden) resumeGame();
     else if (!isGameOver && gamePhase === 'play' && !isPaused) window.NexoraSDK?.gameplayStart?.();
   });
-  window.NexoraSDK.onChallenge?.(() => { restartGame(); });
+  window.NexoraSDK.onChallenge?.(() => { gameMode = 'season'; restartGame(); });
 }
 
 function loop(t) {

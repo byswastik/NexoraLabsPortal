@@ -1377,7 +1377,7 @@ export default {
     "neon-drift-3d": "Beş etapta dağ geçidinden aşağı yarış ya da kendi pistini kur. Tampon her etapta bir çarpmayı affeder, bu yüzden drifte virajdan önce başla.",
     "neon-knight": "İpucu: Oklardan kaçmak için içlerinden atıl ve ikinci dalgadan sonra bir yadigâr seç.",
     "draw-to-smash": "Tehlikeler mürekkebin düşene kadar bekler, mürekkep kaldıkça yeniden çizebilirsin. Az mürekkep daha çok yıldız getirir. 4. bölümden sonra kırmızı taralı alanlara çizemezsin. Takıldın mı? İki denemeden sonra ampul sana işe yarayan bir şekil gösterir.",
-    "pixel-gridiron": "Dört hücumda touchdown yap. Uzun sürükleme yüksek pas atar, dönüş de bir topu kapma girişimini kırar.",
+    "pixel-gridiron": "Kısa mesafe için koş, uzun mesafe için pas at, dönerek müdahaleden kurtul. Aynı oyunu tekrarlarsan okurlar.",
     "neon-chess": "Arkadaşın uzaktaysa Arkadaşınla düğmesine bas ve hamleni bağlantı olarak gönder. U hamleyi geri alır, F tahtayı çevirir.",
     "retro-blocks": "İpucu: T-spin puanı için T parçalarını boşluklara sok.",
     "laser-path": "İki renkli kristaller iki rengi aynı anda ister.",

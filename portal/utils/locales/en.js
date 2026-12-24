@@ -1383,7 +1383,7 @@ export default {
     "neon-drift-3d": "Race down a mountain pass in five stages, or build your own track. The bumper forgives one knock per stage, so start each drift before the corner.",
     "neon-knight": "Tip: dash through arrows to dodge them, and take a relic after the second wave.",
     "draw-to-smash": "Hazards stay frozen until your ink drops, and you can draw again while ink is left. Less ink earns more stars. From stage 4 on, red hatched areas are off limits for your pen. Stuck? After two misses a bulb shows you a shape that works.",
-    "pixel-gridiron": "Score touchdowns across four drives. Long drags throw a high lob, and a spin breaks a tackle.",
+    "pixel-gridiron": "Run for short yards, throw for long ones, and spin out of a tackle. The same play again and again gets read.",
     "neon-chess": "For a friend far away, press Play a friend and send your move as a link. Press U to undo and F to flip the board.",
     "retro-blocks": "Tip: tuck T pieces into gaps for T-spin bonus points.",
     "laser-path": "Two-color crystals need both of their colors at once.",

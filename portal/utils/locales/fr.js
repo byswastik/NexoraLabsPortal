@@ -1379,7 +1379,7 @@ export default {
     "neon-drift-3d": "Descends un col en cinq étapes, ou crée ta propre piste. Le pare-chocs pardonne un choc par étape, alors commence chaque dérapage avant le virage.",
     "neon-knight": "Astuce : fonce à travers les flèches pour les esquiver, et prends une relique après la deuxième vague.",
     "draw-to-smash": "Les dangers attendent que l'encre tombe, et tu peux redessiner tant qu'il en reste. Moins d'encre donne plus d'étoiles. À partir du niveau 4, on ne dessine pas dans les zones hachurées en rouge. Bloqué ? Après deux échecs, une ampoule te montre une forme qui marche.",
-    "pixel-gridiron": "Marque des touchdowns en quatre séries. Un long glisser lance une passe en cloche, une vrille casse un plaquage.",
+    "pixel-gridiron": "Cours pour gagner peu, lance pour gagner beaucoup et tourne pour casser un plaquage. Une action répétée se lit vite.",
     "neon-chess": "Si ton ami est loin, choisis Avec un ami et envoie ton coup sous forme de lien. U annule un coup, F retourne l'échiquier.",
     "retro-blocks": "Astuce : glisse les pièces T dans les trous pour des points de T-spin.",
     "laser-path": "Les cristaux de deux couleurs ont besoin des deux à la fois.",

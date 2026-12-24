@@ -1379,7 +1379,7 @@ export default {
     "neon-drift-3d": "Fahre in fünf Etappen einen Bergpass hinunter oder baue deine eigene Strecke. Die Stoßstange verzeiht einen Rempler pro Etappe, also beginne jeden Drift vor der Kurve.",
     "neon-knight": "Tipp: Spurte durch Pfeile hindurch, und nimm nach der zweiten Welle ein Relikt.",
     "draw-to-smash": "Gefahren warten, bis deine Tinte fällt, und solange Tinte da ist, darfst du weiterzeichnen. Weniger Tinte bringt mehr Sterne. Ab Stufe 4 ist Zeichnen in rot schraffierten Flächen tabu. Festgefahren? Nach zwei Fehlversuchen zeigt dir eine Glühbirne eine Form, die klappt.",
-    "pixel-gridiron": "Erziele Touchdowns in vier Angriffen. Langes Ziehen wirft einen hohen Pass, eine Drehung bricht einen Tackle.",
+    "pixel-gridiron": "Lauf für kurze Strecken, wirf für lange und dreh dich aus dem Tackle. Immer derselbe Spielzug wird durchschaut.",
     "neon-chess": "Ist dein Freund weit weg, drück Mit Freunden und schick deinen Zug als Link. U nimmt einen Zug zurück, F dreht das Brett.",
     "retro-blocks": "Tipp: Schiebe T-Teile in Lücken für T-Spin-Bonuspunkte.",
     "laser-path": "Zweifarbige Kristalle brauchen beide Farben gleichzeitig.",

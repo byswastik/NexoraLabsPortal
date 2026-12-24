@@ -230,7 +230,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "NexoraPlay",
     "description": "Retro football with four drives to win the game. Read the defense, throw to the open receiver and dodge your way to the end zone, week after week of a season.",
-    "howToPlay": "Pick a route with 1 to 4 and press Space to snap. Tap or drag downfield to throw: a long drag lobs the ball high, and 1 or 2 throws straight to a receiver. With the ball in hand, dodge with A and D or the arrow keys, press Space to spin out of a tackle, and Shift or F to dive for the last yards. Close to the posts you can kick a field goal with Space, or press G to go for the touchdown instead.",
+    "howToPlay": "Pick a pass route with 1 to 4, or a run with 5, and press Space to snap. On a run, follow the gap your line opens; call it too often and they see it coming. Tap or drag downfield to throw: a long drag lobs the ball high, and 1 or 2 throws straight to a receiver. With the ball in hand, dodge with A and D or the arrow keys, press Space to spin out of a tackle, and Shift or F to dive for the last yards. Close to the posts you can kick a field goal with Space, or press G to go for the touchdown instead. After a touchdown, kick for one more point or run one play for two. The two-minute drill is a race against the clock, where every touchdown adds seconds.",
     "thumbnail": "/thumbs/pixel-gridiron.webp",
     "screenshots": [
       "/thumbs/pixel-gridiron.webp"
@@ -257,7 +257,7 @@ export const GAMES_DATABASE = [
         "Arrows",
         "Space",
         "Shift",
-        "1-4"
+        "1-5"
       ],
       "keybindings": [
         {
@@ -285,14 +285,15 @@ export const GAMES_DATABASE = [
         {
           "keys": [
             "1-3",
-            "4"
+            "4",
+            "5"
           ],
           "label": "Pick a play or a quick pass"
         }
       ],
       "pad": {
-        "keys": { "up": "KeyW", "down": "KeyS", "left": "KeyA", "right": "KeyD", "A": "Space", "B": "ShiftLeft", "X": "Digit1", "Y": "Digit2", "LB": "Digit3", "RB": "Digit4" },
-        "rows": [["Stick", 0], ["A", 1], ["B", 2], ["X Y LB RB", 3]]
+        "keys": { "up": "KeyW", "down": "KeyS", "left": "KeyA", "right": "KeyD", "A": "Space", "B": "ShiftLeft", "X": "Digit1", "Y": "Digit2", "LB": "Digit3", "RB": "Digit4", "RT": "Digit5" },
+        "rows": [["Stick", 0], ["A", 1], ["B", 2], ["X Y LB RB RT", 3]]
       },
       "touch": "Tap or drag downfield to throw; use the buttons to spin, dive and dodge",
       "summary": "Tap or drag downfield to aim a pass, dodge with A and D or the buttons, press Space to snap, spin or kick, and Shift to dive."

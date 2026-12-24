@@ -1379,7 +1379,7 @@ export default {
     "neon-drift-3d": "Baja un puerto de montaña en cinco etapas o crea tu propia pista. El parachoques perdona un golpe por etapa, así que empieza cada derrape antes de la curva.",
     "neon-knight": "Consejo: embiste a través de las flechas para esquivarlas y elige una reliquia tras la segunda oleada.",
     "draw-to-smash": "Los peligros esperan hasta que cae tu tinta, y puedes volver a dibujar mientras quede. Menos tinta da más estrellas. Desde la fase 4 no se puede dibujar en las zonas rayadas en rojo. ¿Atascado? Tras dos fallos, una bombilla te enseña una forma que funciona.",
-    "pixel-gridiron": "Anota touchdowns en cuatro series. Arrastrar largo lanza un pase alto, y un giro rompe un placaje.",
+    "pixel-gridiron": "Corre para pocas yardas, lanza para muchas y gira para romper un placaje. Si repites la jugada, te la leen.",
     "neon-chess": "Si tu amigo está lejos, pulsa Con un amigo y envía tu jugada como enlace. Pulsa U para deshacer y F para girar el tablero.",
     "retro-blocks": "Consejo: mete las piezas T en huecos para ganar puntos de T-spin.",
     "laser-path": "Los cristales de dos colores necesitan ambos a la vez.",
