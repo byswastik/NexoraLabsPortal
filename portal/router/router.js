@@ -772,14 +772,14 @@ export class Router {
     const returnBtn = (typeof i18n !== 'undefined' && i18n.t('common.back_to_home')) || 'Return to Home';
     const returnHref = this.localizePath('/');
 
+    const again = (typeof i18n !== 'undefined' && i18n.t('labels.try_again')) || 'Try again';
     this.mountNode.innerHTML = `
       <div class="page-container legal-page-container">
-        <div class="glass-panel category-hero-card">
-          <div class="player-section-heading">${title}</div>
+        <div class="glass-panel empty-state-panel" role="alert">
+          <h1 class="player-section-heading">${title}</h1>
           <p class="player-sheet-body">${desc}</p>
-          <a href="${returnHref}" data-link class="btn-cyber">
-            ${returnBtn}
-          </a>
+          <button type="button" class="btn-cyber" data-try-again>${again}</button>
+          <a href="${returnHref}" data-link class="btn-cyber-outline">${returnBtn}</a>
         </div>
       </div>
     `;

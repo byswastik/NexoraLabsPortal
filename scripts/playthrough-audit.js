@@ -3274,6 +3274,43 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
     });
 
+    await step('What only shows when something breaks: a page, a list, a game, a made game; and the quiet pages', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
+      try {
+        const p = await ctx.newPage();
+        const breaks = async (name, href, when, how, sel) => {
+          await p.route(when, how);
+          await p.goto(`${ORIGIN}${href}`, { waitUntil: 'domcontentloaded' });
+          await p.locator(sel).first().waitFor({ timeout: 30000 });
+          await p.waitForTimeout(500);
+          await shot(p, `broken-${name}`);
+          await p.unrouteAll?.({ behavior: 'ignoreErrors' });
+          const button = p.locator('[data-try-again]:visible').first();
+          expect(await button.count(), `${name}: no button to try again`);
+          return button;
+        };
+        // The page's own code breaks: a card, and one press brings the page
+        const again = await breaks('page', '/about', (u) => /\/assets\/Legal-[^/]*\.js$/.test(u.pathname), (route) => route.fulfill({ contentType: 'text/javascript', body: 'export const nothing = 0;' }), 'main [role="alert"]');
+        expect((await p.locator('main').innerText()).includes('went wrong'), await p.locator('main').innerText());
+        await again.click();
+        await p.locator('main h1').first().waitFor({ timeout: 15000 });
+        await p.waitForTimeout(800);
+        expect(!(await p.locator('main').innerText()).includes('went wrong'), 'the page does not come back');
+        await breaks('list', '/explore', (u) => u.pathname.startsWith('/api/'), (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }), '[data-try-again]');
+        await breaks('made-game', `/g/${games.nova}`, (u) => u.pathname.startsWith('/api/'), (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }), '[data-try-again]');
+        for (const page2 of ['about', 'contact', 'privacy', 'dmca']) {
+          await p.goto(`${ORIGIN}/${page2}`, { waitUntil: 'networkidle' });
+          await shot(p, `quiet-${page2}`);
+        }
+        await p.route((u) => u.pathname.startsWith('/games/active/word-block/'), (route) => route.abort());
+        await p.goto(`${ORIGIN}/game/word-block`, { waitUntil: 'domcontentloaded' });
+        await p.waitForTimeout(14000);
+        await shot(p, 'broken-game');
+      } finally {
+        await ctx.close().catch(() => {});
+      }
+    });
+
     // An iPhone 6s or 7 stops at iOS 15, and many are still in use. No such browser runs here, so this
     // one is made to forget what it does not know: the page, our games and the made games' frame alike.
     await step('An iPhone that stopped at iOS 15 plays our games and published ones, and can publish', async () => {
