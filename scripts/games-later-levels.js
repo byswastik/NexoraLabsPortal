@@ -50,7 +50,11 @@ export const SCENES = {
   ],
   'neon-knight': [
     ...range([1, 2, 3, 4], (k) => [`rampart-${k + 1}`, `rampartPick = ${k}; startQuest();`, 2600, ['ArrowRight']]),
-    ...range([0, 2, 4], (k) => [`boss-${k + 1}`, `rampartPick = ${k}; startQuest(); wave = ${k * 5 + 5}; enemies = []; spawnWaveEnemies();`, 3600])
+    ...range([0, 2, 4], (k) => [`boss-${k + 1}`, `rampartPick = ${k}; startQuest(); wave = ${k * 5 + 5}; enemies = []; spawnWaveEnemies();`, 3600]),
+    // the three foes of the later ramparts side by side, what two masters do, and the choice of a relic
+    ['new-foes', `rampartOpen = 4; rampartPick = 3; startQuest(); enemies = []; for (const o of [{ type: 'hound', x: cw * 0.52, y: groundY - 52, width: 74, height: 52, vx: -190, hp: 45, maxHp: 45 }, { type: 'ram', x: cw * 0.66, y: groundY - 84, width: 138, height: 84, vx: -58, hp: 150, maxHp: 190 }, { type: 'mage', x: cw * 0.84, y: groundY - 168, baseY: groundY - 168, width: 50, height: 88, vx: 0, hp: 60, maxHp: 60, aimTimer: 0.2, shootCooldown: 0.2 }]) enemies.push({ id: ++entityId, staggerTimer: 0, vy: 0, ...o }); gameState = 'RELIC';`, 3400],
+    ['thorns', `rampartOpen = 4; rampartPick = 2; startQuest(); wave = 15; enemies = []; spawnWaveEnemies(); activeBoss.x = cw * 0.62; activeBoss.slams = 1; bossTrick(activeBoss); hazards.forEach((h, i) => { h.t = i ? 1.5 : 0.7; }); gameState = 'RELIC';`, 3400],
+    ['relics', `rampartPick = 0; startQuest(); wave = 2; enemies = []; openRelics();`, 1200]
   ],
   'draw-to-smash': [
     ...range([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], (i) => [`level-${i + 1}`, `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(${i});`, 1400]),

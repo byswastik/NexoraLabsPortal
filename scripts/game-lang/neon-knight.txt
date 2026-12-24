@@ -16,11 +16,8 @@ You held the wall until wave #. | Aguantaste la muralla hasta la oleada #. | Voc
 Outer Wall | Muralla exterior | Muralha externa | Außenmauer | Mur extérieur | Dış Sur | السور الخارجي | 外壁
 Skeletons, gargoyles and archers | Esqueletos, gárgolas y arqueros | Esqueletos, gárgulas e arqueiros | Skelette, Gargoyles und Bogenschützen | Squelettes, gargouilles et archers | İskeletler, gargoyleler ve okçular | هياكل عظمية وغرغول ورماة | ガイコツ、ガーゴイル、弓兵
 Bell Tower | Campanario | Torre do sino | Glockenturm | Clocher | Çan Kulesi | برج الجرس | 鐘楼
-Archers line the tower | Los arqueros llenan la torre | Arqueiros por toda a torre | Bogenschützen säumen den Turm | Des archers bordent la tour | Kule okçularla dolu | الرماة يملؤون البرج | 弓兵が塔に並ぶ
 Old Bridge | Puente viejo | Ponte velha | Alte Brücke | Vieux pont | Eski Köprü | الجسر القديم | 古い橋
-Gargoyles swoop low | Las gárgolas vuelan bajo | Gárgulas em voo baixo | Gargoyles stürzen herab | Les gargouilles piquent bas | Gargoyleler alçaktan dalar | الغرغول ينقض منخفضًا | ガーゴイルが低く襲う
 Keep Gate | Puerta del torreón | Portão da torre | Bergfriedtor | Porte du donjon | İç Kale Kapısı | بوابة الحصن | 本丸の門
-Heavy shield walls | Muros de escudos | Paredes de escudos | Schwere Schildwälle | Lourds murs de boucliers | Ağır kalkan duvarları | جدران دروع ثقيلة | 重い盾の壁
 Crown Hall | Salón de la corona | Salão da coroa | Kronsaal | Salle du trône | Taç Salonu | قاعة التاج | 王の間
 Everything, faster | Todo, más rápido | Tudo, mais rápido | Alles, nur schneller | Tout, en plus rapide | Hepsi, daha hızlı | كل شيء، لكن أسرع | すべてがより速く
 Deflected | Desviado | Desviado | Abgelenkt | Dévié | Saptırıldı | صُدّ | はじいた
@@ -28,9 +25,6 @@ Wait for the hammer, then strike | Espera el martillazo y ataca | Espere a marte
 Keep them away from the gate | Aléjalos de la puerta | Mantenha-os longe do portão | Halte sie vom Tor fern | Éloigne-les de la porte | Onları kapıdan uzak tut | أبعدهم عن البوابة | 城門に近づけるな
 Wave #: {0} | Oleada #: {0} | Onda #: {0} | Welle #: {0} | Vague # : {0} | #. dalga: {0} | الموجة #: {0} | ウェーブ#：{0}
 skeletons, gargoyles and archers | esqueletos, gárgolas y arqueros | esqueletos, gárgulas e arqueiros | Skelette, Gargoyles und Bogenschützen | squelettes, gargouilles et archers | iskeletler, gargoyleler ve okçular | هياكل عظمية وغرغول ورماة | ガイコツ、ガーゴイル、弓兵
-archers line the tower | los arqueros llenan la torre | arqueiros por toda a torre | Bogenschützen säumen den Turm | des archers bordent la tour | kule okçularla dolu | الرماة يملؤون البرج | 弓兵が塔に並ぶ
-gargoyles swoop low | las gárgolas vuelan bajo | gárgulas em voo baixo | Gargoyles stürzen herab | les gargouilles piquent bas | gargoyleler alçaktan dalar | الغرغول ينقض منخفضًا | ガーゴイルが低く襲う
-heavy shield walls | muros de escudos | paredes de escudos | schwere Schildwälle | lourds murs de boucliers | ağır kalkan duvarları | جدران دروع ثقيلة | 重い盾の壁
 everything, faster | todo, más rápido | tudo, mais rápido | alles, nur schneller | tout, en plus rapide | hepsi, daha hızlı | كل شيء، لكن أسرع | すべてがより速く
 The knight has fallen | El caballero ha caído | O cavaleiro caiu | Der Ritter ist gefallen | Le chevalier est tombé | Şövalye düştü | سقط الفارس | 騎士が倒れた
 They broke through on the first wave. | Entraron en la primera oleada. | Eles passaram na primeira onda. | Sie brachen in der ersten Welle durch. | Ils sont passés dès la première vague. | İlk dalgada içeri girdiler. | اخترقوا من الموجة الأولى. | 最初のウェーブで突破された。
@@ -70,3 +64,32 @@ Start at rampart | Empezar en la muralla | Começar na muralha | Start an Mauer 
 Dive from a jump | Cae en picado desde un salto | Mergulhe a partir de um pulo | Stürz dich aus dem Sprung herab | Plonge depuis un saut | Zıplayıp aşağı dal | انقضّ من القفزة | ジャンプから急降下
 Jump, then tap the down arrow | Salta y toca la flecha abajo | Pule e toque na seta para baixo | Spring, dann tippe auf den Pfeil nach unten | Saute, puis touche la flèche du bas | Zıpla, sonra aşağı oka dokun | اقفز ثم اضغط السهم السفلي | ジャンプして下矢印をタップ
 Dive or drop down | Caer en picado o bajar | Mergulhar ou descer | Herabstürzen oder durchfallen | Plonger ou descendre | Dal ya da aşağı in | انقضّ أو انزل | 急降下または降りる
+Archers and war hounds | Arqueros y perros de guerra | Arqueiros e cães de guerra | Bogenschützen und Kriegshunde | Archers et chiens de guerre | Okçular ve savaş köpekleri | رماة وكلاب حرب | 弓兵と軍用犬
+archers and war hounds | arqueros y perros de guerra | arqueiros e cães de guerra | Bogenschützen und Kriegshunde | archers et chiens de guerre | okçular ve savaş köpekleri | رماة وكلاب حرب | 弓兵と軍用犬
+A ram comes for the gate | Un ariete viene a por la puerta | Um aríete vem contra o portão | Ein Rammbock kommt aufs Tor zu | Un bélier vise la porte | Bir koçbaşı kapıya geliyor | كبش يتجه نحو البوابة | 破城槌が門に迫る
+a ram comes for the gate | un ariete viene a por la puerta | um aríete vem contra o portão | ein Rammbock kommt aufs Tor zu | un bélier vise la porte | bir koçbaşı kapıya geliyor | كبش يتجه نحو البوابة | 破城槌が門に迫る
+Shield walls and sorcerers | Muros de escudos y hechiceros | Paredes de escudos e feiticeiros | Schildwälle und Zauberer | Murs de boucliers et sorciers | Kalkan duvarları ve büyücüler | جدران دروع وسحرة | 盾の壁と魔術師
+shield walls and sorcerers | muros de escudos y hechiceros | paredes de escudos e feiticeiros | Schildwälle und Zauberer | murs de boucliers et sorciers | kalkan duvarları ve büyücüler | جدران دروع وسحرة | 盾の壁と魔術師
+Jump the low wave, stay down for the high one | Salta la onda baja, quédate abajo en la alta | Pule a onda baixa, fique no chão na alta | Spring über die tiefe Welle, bleib unten bei der hohen | Saute l'onde basse, reste au sol pour la haute | Alçak dalgada zıpla, yüksekte yerde kal | اقفز فوق الموجة المنخفضة وابقَ أرضًا للعالية | 低い波は跳び、高い波では跳ばないこと
+Leave the red marks: thorns grow there | Sal de las marcas rojas: ahí crecen espinas | Saia das marcas vermelhas: ali crescem espinhos | Weg von den roten Flecken: Dort wachsen Dornen | Quitte les marques rouges : des épines y poussent | Kırmızı işaretlerden çık: orada diken biter | ابتعد عن العلامات الحمراء: تنبت أشواك هناك | 赤い印から離れよう。とげが生える
+Look up and leave the red marks | Mira arriba y sal de las marcas rojas | Olhe para cima e saia das marcas vermelhas | Schau nach oben und geh weg von den roten Flecken | Lève les yeux et quitte les marques rouges | Yukarı bak ve kırmızı işaretlerden çık | انظر إلى الأعلى وابتعد عن العلامات الحمراء | 上に注意して赤い印から離れよう
+He knows every trick of the others | Conoce todos los trucos de los demás | Ele conhece todos os truques dos outros | Er kennt jeden Trick der anderen | Il connaît tous les tours des autres | Diğerlerinin her numarasını bilir | يعرف كل حيل الآخرين | ほかの敵の技をすべて使う
+Take one relic | Elige una reliquia | Escolha uma relíquia | Nimm ein Relikt | Prends une relique | Bir yadigâr seç | خذ أثرًا واحدًا | 秘宝を1つ選ぼう
+Keen edge | Filo agudo | Fio afiado | Scharfe Schneide | Fil aiguisé | Keskin ağız | حدّ قاطع | 鋭い刃
+Every blow hurts a quarter more | Cada golpe hace un cuarto más de daño | Cada golpe causa um quarto a mais de dano | Jeder Hieb schadet ein Viertel mehr | Chaque coup fait un quart de dégâts en plus | Her darbe dörtte bir daha çok acıtır | كل ضربة تؤذي أكثر بالربع | 攻撃力が4分の1増える
+Long blade | Hoja larga | Lâmina longa | Lange Klinge | Longue lame | Uzun kılıç | نصل طويل | 長い剣
+The sword reaches further | La espada llega más lejos | A espada alcança mais longe | Das Schwert reicht weiter | L'épée porte plus loin | Kılıç daha uzağa yetişir | يصل السيف إلى أبعد | 剣が遠くまで届く
+Swift boots | Botas veloces | Botas velozes | Flinke Stiefel | Bottes rapides | Çevik çizmeler | حذاء سريع | 俊足のブーツ
+Run faster and dash again sooner | Corre más y embiste antes otra vez | Corra mais e avance de novo mais cedo | Lauf schneller und spurte eher wieder | Cours plus vite et fonce plus souvent | Daha hızlı koş, daha çabuk yeniden atıl | اركض أسرع واندفع مجددًا أبكر | 速く走り、ダッシュもすぐ使える
+Lion heart | Corazón de león | Coração de leão | Löwenherz | Cœur de lion | Aslan yürek | قلب الأسد | 獅子の心
+More health, and it fills up now | Más vida, y se llena ahora | Mais vida, e ela enche agora | Mehr Leben, und jetzt ist es voll | Plus de vie, et elle se remplit | Daha çok can, hemen dolar | صحة أكثر وتمتلئ الآن | 体力が増えて全回復
+Thick mail | Malla gruesa | Malha grossa | Dickes Kettenhemd | Cotte épaisse | Kalın zırh | درع سميك | 厚い鎖かたびら
+Blows hurt a quarter less | Los golpes duelen un cuarto menos | Os golpes doem um quarto a menos | Hiebe schaden ein Viertel weniger | Les coups font un quart de dégâts en moins | Darbeler dörtte bir daha az acıtır | تؤذي الضربات أقل بالربع | 受けるダメージが4分の1減る
+Mirror shield | Escudo espejo | Escudo espelho | Spiegelschild | Bouclier miroir | Ayna kalkan | درع المرآة | 鏡の盾
+A parry also strikes everybody near | Una parada también golpea a todos los de cerca | Um bloqueio também atinge todos por perto | Eine Parade trifft auch alle in der Nähe | Une parade frappe aussi tous ceux qui sont près | Savuşturma yakındaki herkese vurur | الصدّ يضرب أيضًا كل من بجوارك | パリィで近くの敵全員に当たる
+Earth stone | Piedra de tierra | Pedra da terra | Erdstein | Pierre de terre | Toprak taşı | حجر الأرض | 大地の石
+The dive shakes the ground twice as wide | La caída sacude el doble de suelo | O mergulho sacode o dobro do chão | Der Sturz erschüttert doppelt so viel Boden | Le plongeon secoue deux fois plus de sol | Dalış iki kat geniş yeri sarsar | تهز الغطسة أرضًا أوسع بمرتين | 急降下の衝撃が2倍広がる
+Healing cup | Copa curativa | Cálice de cura | Heilender Kelch | Coupe de soin | Şifa kupası | كأس الشفاء | 癒しの杯
+Rest more between the waves | Descansa más entre oleadas | Descanse mais entre as ondas | Mehr Erholung zwischen den Wellen | Repose-toi mieux entre les vagues | Dalgalar arasında daha çok dinlen | استرح أكثر بين الموجات | ウェーブの間に多く回復
+Old mason | Viejo albañil | Velho pedreiro | Alter Maurer | Vieux maçon | Yaşlı duvarcı | البنّاء العجوز | 老いた石工
+The gate is mended after every wave | La puerta se repara tras cada oleada | O portão é consertado depois de cada onda | Das Tor wird nach jeder Welle geflickt | La porte est réparée après chaque vague | Kapı her dalgadan sonra onarılır | تُصلح البوابة بعد كل موجة | ウェーブごとに門が直る

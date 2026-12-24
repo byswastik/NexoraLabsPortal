@@ -571,7 +571,7 @@ export default {
     "resume_banner": "Banner fortsetzen",
     "lines": {
       "neon-drift-3d": "Drifte mit einem klassischen Coupé durch neblige Bergkehren. Beginne den Drift früh und spar dir das Nitro für die Geraden.",
-      "neon-knight": "Halte die Burgmauer gegen Wellen von Skeletten und Fledermäusen, Nacht für Nacht.",
+      "neon-knight": "Halte fünf Burgmauern gegen Skelette, Gargoyles und Kriegshunde. Am Ende jeder Mauer wartet ein Boss mit eigenen Tricks.",
       "synthwave-tennis": "Nachttennis unter Stadionlicht, gegen den Computer oder einen Freund an derselben Tastatur.",
       "grid-overload": "Steuere ein kleines U-Boot durch ein Riff voller Quallen. Deine Waffen feuern von selbst, also sammle Perlen und werde stärker.",
       "glitch-dungeon": "Fünfunddreißig Räume im Fackelschein, in denen dich Boden, Brücken und sogar Türen täuschen. Finde den echten Ausgang.",
@@ -1359,7 +1359,7 @@ export default {
   },
   "game_howto": {
     "neon-drift-3d": "Fahre in fünf Etappen einen Bergpass hinunter oder baue deine eigene Strecke. Die Stoßstange verzeiht einen Rempler pro Etappe, also beginne jeden Drift vor der Kurve.",
-    "neon-knight": "Tipp: Weiche Pfeilen mit einem Dash aus und heile dich zwischen den Wellen am Schrein.",
+    "neon-knight": "Tipp: Spurte durch Pfeile hindurch, und nimm nach der zweiten Welle ein Relikt.",
     "draw-to-smash": "Gefahren warten, bis deine Tinte fällt, und solange Tinte da ist, darfst du weiterzeichnen. Weniger Tinte bringt mehr Sterne. Ab Stufe 4 ist Zeichnen in rot schraffierten Flächen tabu. Festgefahren? Nach zwei Fehlversuchen zeigt dir eine Glühbirne eine Form, die klappt.",
     "pixel-gridiron": "Erziele Touchdowns in vier Angriffen. Langes Ziehen wirft einen hohen Pass, eine Drehung bricht einen Tackle.",
     "neon-chess": "Ist dein Freund weit weg, drück Mit Freunden und schick deinen Zug als Link. U nimmt einen Zug zurück, F dreht das Brett.",

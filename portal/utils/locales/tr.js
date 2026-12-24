@@ -569,7 +569,7 @@ export default {
     "resume_banner": "Afişi oynat",
     "lines": {
       "neon-drift-3d": "Klasik bir kupeyle sisli dağ virajlarında drift at. Kaymaya erken başla, nitroyu düzlüklere sakla.",
-      "neon-knight": "Kale surunu iskelet ve yarasa dalgalarına karşı her gece yeniden savun.",
+      "neon-knight": "Beş kale surunu iskeletlere, gargoylelere ve savaş köpeklerine karşı koru. Her surun sonunda kendi tarzıyla dövüşen bir boss var.",
       "synthwave-tennis": "Stadyum ışıkları altında gece tenisi; bilgisayara ya da aynı klavyedeki bir arkadaşına karşı.",
       "grid-overload": "Küçük bir denizaltıyı denizanalarıyla dolu bir resifte yönet. Silahların kendiliğinden ateş eder; inci topla ve güçlen.",
       "glitch-dungeon": "Zeminin, köprülerin ve hatta kapıların seni kandırabildiği, meşaleyle aydınlanan otuz beş oda. Gerçek çıkışı bul.",
@@ -1357,7 +1357,7 @@ export default {
   },
   "game_howto": {
     "neon-drift-3d": "Beş etapta dağ geçidinden aşağı yarış ya da kendi pistini kur. Tampon her etapta bir çarpmayı affeder, bu yüzden drifte virajdan önce başla.",
-    "neon-knight": "İpucu: Oklardan kaçmak için atıl ve dalgalar arasında tapınakta iyileş.",
+    "neon-knight": "İpucu: Oklardan kaçmak için içlerinden atıl ve ikinci dalgadan sonra bir yadigâr seç.",
     "draw-to-smash": "Tehlikeler mürekkebin düşene kadar bekler, mürekkep kaldıkça yeniden çizebilirsin. Az mürekkep daha çok yıldız getirir. 4. bölümden sonra kırmızı taralı alanlara çizemezsin. Takıldın mı? İki denemeden sonra ampul sana işe yarayan bir şekil gösterir.",
     "pixel-gridiron": "Dört hücumda touchdown yap. Uzun sürükleme yüksek pas atar, dönüş de bir topu kapma girişimini kırar.",
     "neon-chess": "Arkadaşın uzaktaysa Arkadaşınla düğmesine bas ve hamleni bağlantı olarak gönder. U hamleyi geri alır, F tahtayı çevirir.",

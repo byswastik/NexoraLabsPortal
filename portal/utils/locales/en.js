@@ -574,7 +574,7 @@ export default {
     "resume_banner": "Play the banner",
     "lines": {
       "neon-drift-3d": "Drift a classic coupe down misty mountain hairpins. Start the slide early and save nitro for the straights.",
-      "neon-knight": "Hold the castle wall against waves of skeletons and bats, one night at a time.",
+      "neon-knight": "Hold five castle walls against skeletons, gargoyles and war hounds. Each wall ends with a master who fights his own way.",
       "synthwave-tennis": "Night tennis under the stadium lights, against the computer or a friend on the same keyboard.",
       "grid-overload": "Steer a little submarine through a reef full of jellyfish. Your weapons fire on their own, so grab pearls and grow stronger.",
       "glitch-dungeon": "Thirty-five torchlit rooms where the floor, the bridges and even the doors can lie to you. Find the real way out.",
@@ -1363,7 +1363,7 @@ export default {
   },
   "game_howto": {
     "neon-drift-3d": "Race down a mountain pass in five stages, or build your own track. The bumper forgives one knock per stage, so start each drift before the corner.",
-    "neon-knight": "Tip: dash through arrows to dodge them, and heal at the shrine between waves.",
+    "neon-knight": "Tip: dash through arrows to dodge them, and take a relic after the second wave.",
     "draw-to-smash": "Hazards stay frozen until your ink drops, and you can draw again while ink is left. Less ink earns more stars. From stage 4 on, red hatched areas are off limits for your pen. Stuck? After two misses a bulb shows you a shape that works.",
     "pixel-gridiron": "Score touchdowns across four drives. Long drags throw a high lob, and a spin breaks a tackle.",
     "neon-chess": "For a friend far away, press Play a friend and send your move as a link. Press U to undo and F to flip the board.",

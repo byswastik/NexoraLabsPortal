@@ -571,7 +571,7 @@ export default {
     "resume_banner": "Reanudar el banner",
     "lines": {
       "neon-drift-3d": "Derrapa con un cupé clásico por curvas de montaña entre la niebla. Empieza el derrape pronto y guarda el nitro para las rectas.",
-      "neon-knight": "Defiende la muralla del castillo de oleadas de esqueletos y murciélagos, noche tras noche.",
+      "neon-knight": "Defiende cinco murallas de esqueletos, gárgolas y perros de guerra. Cada una termina con un jefe que lucha a su manera.",
       "synthwave-tennis": "Tenis nocturno bajo los focos del estadio, contra la máquina o contra un amigo en el mismo teclado.",
       "grid-overload": "Guía un pequeño submarino por un arrecife lleno de medusas. Tus armas disparan solas: recoge perlas y hazte más fuerte.",
       "glitch-dungeon": "Treinta y cinco salas a la luz de las antorchas donde el suelo, los puentes y hasta las puertas pueden mentirte. Encuentra la salida de verdad.",
@@ -1359,7 +1359,7 @@ export default {
   },
   "game_howto": {
     "neon-drift-3d": "Baja un puerto de montaña en cinco etapas o crea tu propia pista. El parachoques perdona un golpe por etapa, así que empieza cada derrape antes de la curva.",
-    "neon-knight": "Consejo: esquiva las flechas con un dash y cúrate en el santuario entre oleadas.",
+    "neon-knight": "Consejo: embiste a través de las flechas para esquivarlas y elige una reliquia tras la segunda oleada.",
     "draw-to-smash": "Los peligros esperan hasta que cae tu tinta, y puedes volver a dibujar mientras quede. Menos tinta da más estrellas. Desde la fase 4 no se puede dibujar en las zonas rayadas en rojo. ¿Atascado? Tras dos fallos, una bombilla te enseña una forma que funciona.",
     "pixel-gridiron": "Anota touchdowns en cuatro series. Arrastrar largo lanza un pase alto, y un giro rompe un placaje.",
     "neon-chess": "Si tu amigo está lejos, pulsa Con un amigo y envía tu jugada como enlace. Pulsa U para deshacer y F para girar el tablero.",

@@ -571,7 +571,7 @@ export default {
     "resume_banner": "Retomar o banner",
     "lines": {
       "neon-drift-3d": "Faça drift com um cupê clássico nas curvas de montanha cobertas de névoa. Comece a derrapagem cedo e guarde o nitro para as retas.",
-      "neon-knight": "Defenda a muralha do castelo contra ondas de esqueletos e morcegos, uma noite de cada vez.",
+      "neon-knight": "Defenda cinco muralhas de esqueletos, gárgulas e cães de guerra. Cada uma termina com um chefe que luta do seu jeito.",
       "synthwave-tennis": "Tênis noturno sob as luzes do estádio, contra o computador ou um amigo no mesmo teclado.",
       "grid-overload": "Guie um pequeno submarino por um recife cheio de águas-vivas. Suas armas atiram sozinhas: pegue pérolas e fique mais forte.",
       "glitch-dungeon": "Trinta e cinco salas à luz de tochas onde o chão, as pontes e até as portas podem mentir para você. Ache a saída de verdade.",
@@ -1359,7 +1359,7 @@ export default {
   },
   "game_howto": {
     "neon-drift-3d": "Desça a serra em cinco etapas ou monte sua própria pista. O para-choque perdoa uma batida por etapa, então comece cada drift antes da curva.",
-    "neon-knight": "Dica: use a esquiva para passar pelas flechas e cure-se no santuário entre as ondas.",
+    "neon-knight": "Dica: avance através das flechas para desviar e escolha uma relíquia depois da segunda onda.",
     "draw-to-smash": "Os perigos esperam sua tinta cair, e você pode desenhar de novo enquanto houver tinta. Menos tinta dá mais estrelas. A partir da fase 4, não dá para desenhar nas áreas riscadas de vermelho. Travou? Depois de dois erros, uma lâmpada mostra uma forma que funciona.",
     "pixel-gridiron": "Marque touchdowns em quatro campanhas. Arrastar longo lança um passe alto, e um giro escapa do tackle.",
     "neon-chess": "Se o amigo está longe, aperte Com um amigo e envie seu lance como link. Aperte U para desfazer e F para virar o tabuleiro.",

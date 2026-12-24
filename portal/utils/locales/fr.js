@@ -571,7 +571,7 @@ export default {
     "resume_banner": "Relancer la bannière",
     "lines": {
       "neon-drift-3d": "Fais déraper un coupé classique dans les lacets brumeux de la montagne. Lance la glisse tôt et garde la nitro pour les lignes droites.",
-      "neon-knight": "Tiens le rempart du château face aux vagues de squelettes et de chauves-souris, une nuit après l'autre.",
+      "neon-knight": "Tiens cinq remparts contre squelettes, gargouilles et chiens de guerre. Chacun finit par un boss qui se bat à sa façon.",
       "synthwave-tennis": "Du tennis de nuit sous les projecteurs, contre l'ordinateur ou un ami sur le même clavier.",
       "grid-overload": "Pilote un petit sous-marin dans un récif plein de méduses. Tes armes tirent toutes seules : ramasse des perles et deviens plus fort.",
       "glitch-dungeon": "Trente-cinq salles éclairées aux torches où le sol, les ponts et même les portes peuvent te mentir. Trouve la vraie sortie.",
@@ -1359,7 +1359,7 @@ export default {
   },
   "game_howto": {
     "neon-drift-3d": "Descends un col en cinq étapes, ou crée ta propre piste. Le pare-chocs pardonne un choc par étape, alors commence chaque dérapage avant le virage.",
-    "neon-knight": "Astuce : esquive les flèches d'un dash et soigne-toi au sanctuaire entre deux vagues.",
+    "neon-knight": "Astuce : fonce à travers les flèches pour les esquiver, et prends une relique après la deuxième vague.",
     "draw-to-smash": "Les dangers attendent que l'encre tombe, et tu peux redessiner tant qu'il en reste. Moins d'encre donne plus d'étoiles. À partir du niveau 4, on ne dessine pas dans les zones hachurées en rouge. Bloqué ? Après deux échecs, une ampoule te montre une forme qui marche.",
     "pixel-gridiron": "Marque des touchdowns en quatre séries. Un long glisser lance une passe en cloche, une vrille casse un plaquage.",
     "neon-chess": "Si ton ami est loin, choisis Avec un ami et envoie ton coup sous forme de lien. U annule un coup, F retourne l'échiquier.",

@@ -82,8 +82,8 @@ export const GAMES_DATABASE = [
     "title": "Aegis Rampart",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Hold a gothic castle gate through the night. Fight skeletons, bats and siege bosses along the battlements, and spend your rest at the shrine between waves.",
-    "howToPlay": "Stop the invaders before they reach the castle gate on the left. Move with A and D or the arrow keys, jump with W, Up or Space (twice for a double jump), and drop through a ledge with S. Press S in the air to dive: the landing hits everyone near you and breaks shields. Strike with J, Z or left click, dash with K, X or Shift, and raise the shield with L or C, or right click. A well-timed parry stuns the attacker, and a dash passes straight through arrows.",
+    "description": "Hold a gothic castle gate through the night. Fight skeletons, gargoyles, war hounds and sorcerers along five walls, take relics on the way, and beat the master who waits at the end of each.",
+    "howToPlay": "Stop the invaders before they reach the castle gate on the left. Move with A and D or the arrow keys, jump with W, Up or Space (twice for a double jump), and drop through a ledge with S. Press S in the air to dive: the landing hits everyone near you and breaks shields. Strike with J, Z or left click, dash with K, X or Shift, and raise the shield with L or C, or right click. A well-timed parry stuns the attacker, and a dash passes straight through arrows. A sorcerer's orb can be struck back at him. After the second wave of a wall, and after its master, you choose one of three relics for the rest of the run. Red marks on the ground show where thorns or ice are about to come.",
     "thumbnail": "/thumbs/neon-knight.webp",
     "screenshots": [
       "/thumbs/neon-knight.webp"
