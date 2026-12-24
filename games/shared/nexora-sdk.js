@@ -4966,7 +4966,13 @@
       if (p.trial) {
         if (p.trial.settle) { p.trial.settle = false; return; } // the redraw at the new size is slow once
         const helped = usual < p.trial.before * 0.88;
-        if (!helped) { this._setSharpness(p.trial.cap); p.off = true; return; }
+        if (!helped) {
+          this._setSharpness(p.trial.cap);
+          p.off = true;
+          // An iPhone saving power shows 30 pictures a second, whatever the game does: the next game need not try
+          if (Math.abs(usual - 33.3) < 1.2) { try { sessionStorage.setItem('nexora_thirty', '1'); } catch (_) {} }
+          return;
+        }
         p.trial = null;
       }
       p.slow = usual > 22 ? p.slow + 1 : 0; // under 45 frames a second
@@ -4981,6 +4987,7 @@
     }
 
     _paceUnwanted() {
+      try { if (sessionStorage.getItem('nexora_thirty') === '1') return true; } catch (_) {}
       return typeof window === 'undefined' || window.__NEXORA_FIXED_SHARPNESS === true
         || /[?&]preview=1(?:&|$)/.test((window.location && window.location.search) || '');
     }

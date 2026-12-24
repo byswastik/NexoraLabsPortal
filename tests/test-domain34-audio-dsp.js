@@ -437,6 +437,25 @@ check('NativeAudioEngine enforces 8-voice SFX cap, click-free onset ramps, and o
   sdk.destroy();
 });
 
+check('A phone that saves power is not taken for a slow one twice, a slow one keeps fewer pixels', () => {
+  const run = (gapAt) => {
+    const kept = new Map();
+    const { sandbox } = createSdkHarness();
+    sandbox.sessionStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) };
+    const sdk = sandbox.window.NexoraSDK;
+    sdk._pace = null;
+    sdk.canvases.add({ __nexoraDpr: 2 });
+    let at = 1000;
+    for (let i = 0; i < 900; i += 1) { at += gapAt(sdk._dprCap || 2, i); sdk._watchPace(at); }
+    const said = [sdk._dprCap || 0, kept.get('nexora_thirty') || '', sdk._paceUnwanted()];
+    sdk.destroy();
+    return said;
+  };
+  assert.deepStrictEqual(run((_, i) => (i % 2 ? 33 : 33.6)), [0, '1', true], 'thirty a second whatever the pixels');
+  assert.deepStrictEqual(run((cap) => (cap > 1.6 ? 40 : 17)), [1.5, '', false], 'fewer pixels helped');
+  assert.deepStrictEqual(run(() => 50), [0, '', false], 'slow for another reason: the next game may try');
+});
+
 check('registerAudioContext blocks ctx.resume() when muted or paused, and Ctrl+K forwards NEXORA_PORTAL_SHORTCUT', () => {
   const { sandbox, winListeners, postedMessages } = createSdkHarness();
   const sdk = sandbox.window.NexoraSDK;
