@@ -4379,6 +4379,66 @@ document.addEventListener('fullscreenchange', tell); tell();
       expect(!cut.some((c) => /too wide/.test(c)), cut.filter((c) => /too wide/.test(c)).join(' | '));
       return cut.length ? `${cut.length} places with shortened words (listed above)` : 'all fit';
     });
+
+    await step('The smallest phone in German and French: pages and windows fit, no button out of reach', async () => {
+      const cut = [];
+      await Promise.all(['de', 'fr'].map(async (lang) => {
+        const ctx = await browser.newContext({ viewport: { width: 320, height: 568 }, deviceScaleFactor: 1.5, ...(ENGINE === 'firefox' ? {} : { isMobile: true }), hasTouch: true });
+        try {
+          await ctx.addInitScript((l) => { try { localStorage.setItem('nexora_locale', l); } catch (_) {} }, lang);
+          const p = await ctx.newPage();
+          const look = async (name) => {
+            const found = await p.evaluate(() => {
+              const out = [];
+              const wide = document.documentElement.scrollWidth - innerWidth;
+              if (wide > 1) out.push(`${wide}px too wide`);
+              for (const b of document.querySelectorAll('button, a, input, textarea')) {
+                const r = b.getBoundingClientRect();
+                if (r.width < 3 || r.height < 3 || b.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false || (r.left >= -1 && r.right <= innerWidth + 1)) continue;
+                let slides = b.parentElement;
+                while (slides && !(slides.scrollWidth > slides.clientWidth + 1 && /auto|scroll|hidden|clip/.test(getComputedStyle(slides).overflowX))) slides = slides.parentElement;
+                if (slides && slides !== document.body && slides !== document.documentElement) continue;
+                if (r.right <= 0 || r.left >= innerWidth) continue; // a closed drawer waits beside the page
+                out.push(`"${(b.textContent || b.id || b.className).trim().slice(0, 24)}" ${Math.round(r.left)}..${Math.round(r.right)}`);
+              }
+              return out.slice(0, 5);
+            });
+            if (found.length) { cut.push(`${lang} ${name}: ${found.join('; ')}`); await shot(p, `tiny-${lang}-${name}`); }
+          };
+          for (const [name, href] of [['home', '/'], ['gallery', '/explore'], ['game', '/game/water-sort'], ['made-game', `/g/${games.nova}`], ['mine', '/me'], ['theme', '/jam'], ['ranking', '/best-ai-for-games'], ['category', '/category/racing'], ['saved', '/favorites'], ['search', '/search?q=zombie'], ['contact', '/contact'], ['missing', '/nowhere-at-all']]) {
+            await p.goto(`${ORIGIN}${href}`, { waitUntil: 'load' });
+            await p.waitForTimeout(1000);
+            await look(name);
+          }
+          await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+          await p.locator('[data-action="daily"]').first().click();
+          await p.waitForTimeout(700);
+          await look('quests');
+          if (lang === 'de') await shot(p, 'tiny-de-quests');
+          await p.keyboard.press('Escape');
+          await p.waitForTimeout(400);
+          await p.locator('#header-vault-btn').click();
+          await p.waitForTimeout(600);
+          await look('menu');
+          await p.keyboard.press('Escape');
+          await p.waitForTimeout(400);
+          await p.evaluate(() => window.openProfileModal());
+          await p.waitForTimeout(600);
+          await look('profile');
+          if (lang === 'de') await shot(p, 'tiny-de-profile');
+          await p.keyboard.press('Escape');
+          await p.waitForTimeout(400);
+          await p.evaluate(() => window.openCartridgeStudio());
+          await p.waitForTimeout(700);
+          await look('add-a-game');
+          if (lang === 'de') await shot(p, 'tiny-de-add-a-game');
+        } finally {
+          await ctx.close().catch(() => {});
+        }
+      }));
+      cut.forEach((c) => log(`  ${c}`));
+      expect(!cut.length, cut.join(' | '));
+    });
   } finally {
     await unused?.report(log).catch((err) => log(`unused code: ${err.message}`));
     if (browser) await browser.close().catch(() => {});
