@@ -584,7 +584,7 @@ export default {
       "retro-blocks": "Falling-block puzzle: a marathon, a race to 40 lines, and 36 stages of stone, iron, jewels and embers.",
       "laser-path": "Bend light with mirrors, prisms and portals until every crystal glows. New puzzles never run out.",
       "cyber-rogue": "Turn-based battles on a hex grid. Stab, shield-bash and leap past monsters. A boss waits on every tenth floor.",
-      "cyber-drifter-2099": "Drift a small rally car around six sunset tracks. Long drifts fill your nitro so you can pass rivals.",
+      "cyber-drifter-2099": "Top-down races at sunset: slide through corners, fill your nitro, and take the Storm Cup through rain, ice, fog and night.",
       "quantum-pinball": "Pinball on four machines: spin the spinner, knock down ducks, feed the temple its gems and break into the castle.",
       "stickman-rope": "Swing across a canyon on a grapple line, ride the wind, dodge spinning saws and unlock new capes.",
       "water-sort": "Pour colored liquid between tubes until each holds one color. 120 calm puzzles with wax seals, ribbons and tiny flasks, and every one can be solved.",

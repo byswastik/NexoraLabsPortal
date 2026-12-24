@@ -581,7 +581,7 @@ export default {
       "retro-blocks": "Fallende Blöcke: ein Marathon, ein Rennen zu 40 Reihen und 36 Etappen aus Stein, Eisen, Juwelen und Glut.",
       "laser-path": "Lenke Licht mit Spiegeln, Prismen und Portalen, bis jeder Kristall leuchtet. Neue Rätsel gehen nie aus.",
       "cyber-rogue": "Rundenkämpfe auf einem Sechseckfeld. Stich zu, stoß mit dem Schild und spring. Alle zehn Etagen wartet ein Boss.",
-      "cyber-drifter-2099": "Drifte mit einem kleinen Rallyeauto über sechs Strecken im Abendlicht. Lange Drifts füllen dein Nitro, damit du Gegner überholst.",
+      "cyber-drifter-2099": "Rennen von oben im Abendlicht: rutsch durch die Kurven, füll dein Nitro und hol den Sturm-Cup bei Regen, Eis, Nebel und Nacht.",
       "quantum-pinball": "Flipper an vier Tischen: dreh den Spinner, triff Enten, bring dem Tempel Edelsteine und stürm die Burg.",
       "stickman-rope": "Schwing dich mit einem Greifseil durch einen Canyon, nutze den Wind, weich Sägen aus und schalte Umhänge frei.",
       "water-sort": "Gieße um, bis jedes Röhrchen nur eine Farbe enthält. 120 ruhige Rätsel mit Wachssiegeln, Bändern und kleinen Flaschen, und jedes ist lösbar.",

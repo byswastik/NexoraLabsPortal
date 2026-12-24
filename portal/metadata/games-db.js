@@ -787,7 +787,7 @@ export const GAMES_DATABASE = [
     "title": "Sunset Micro-Drift",
     "category": "racing",
     "creator": "NexoraPlay",
-    "description": "Drift a small rally car around six sunset tracks, five laps each. Long drifts fill your nitro, and nitro gets you past the rivals.",
+    "description": "Drift a small rally car around six sunset tracks, five laps each. Long drifts fill your nitro, and nitro gets you past the rivals. The Storm Cup turns the six tracks round and sends sand, ice, rain, fog and night over them, and podiums win you four more cars.",
     "howToPlay": "Steer with A and D or the arrow keys, drive with W or Up and brake with S or Down. Hold Space to slide through a bend: the longer the slide, the more nitro and points. Hold Shift to spend nitro. Boost pads sit on the racing line, and gravel slows you down.",
     "thumbnail": "/thumbs/cyber-drifter-2099.webp",
     "screenshots": [

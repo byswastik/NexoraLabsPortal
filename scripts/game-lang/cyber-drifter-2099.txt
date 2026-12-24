@@ -63,3 +63,22 @@ New track open: | Nueva pista: | Nova pista: | Neue Strecke: | Nouvelle piste : 
 Finish top 3 to open | Queda entre los 3 primeros para abrir | Fique entre os 3 primeiros para abrir | Werde Top 3 für | Termine dans le top 3 pour ouvrir | İlk 3'e girerek aç: | أنهِ ضمن الثلاثة الأوائل لفتح | 3位以内で開く：
 Finish top 3 on {0} to open {1} | Queda entre los 3 primeros en {0} para abrir {1} | Fique entre os 3 primeiros em {0} para abrir {1} | Werde Top 3 auf {0}, um {1} zu öffnen | Termine dans le top 3 sur {0} pour ouvrir {1} | {1} için {0} pistinde ilk 3'e gir | أنهِ ضمن الثلاثة الأوائل في {0} لفتح {1} | {0}で3位以内に入ると{1}が開く
 {0} · lap # of # | {0} · vuelta # de # | {0} · volta # de # | {0} · Runde # von # | {0} · tour # sur # | {0} · tur #/# | {0} · اللفة # من # | {0}・ラップ#/#
+Canyon Sandstorm | Tormenta del Cañón | Tempestade do Cânion | Canyon-Sandsturm | Tempête du Canyon | Kanyon Fırtınası | عاصفة الوادي | キャニオン砂嵐
+Alpine Ice | Hielo Alpino | Gelo Alpino | Alpen-Eis | Glace Alpine | Alp Buzu | جليد الألب | アルプスの氷
+Harbor Rain | Lluvia del Puerto | Chuva do Porto | Hafen-Regen | Pluie du Port | Liman Yağmuru | مطر الميناء | 雨のハーバー
+Vineyard Fog | Niebla del Viñedo | Neblina do Vinhedo | Weinberg-Nebel | Brouillard du Vignoble | Bağ Sisi | ضباب الكروم | 霧のブドウ畑
+Salt Moonlight | Luna del Salar | Luar do Salar | Salzwüsten-Mondlicht | Clair de Lune du Sel | Tuz Çölü Mehtabı | قمر الملح | 月夜の塩湖
+Docks Downpour | Aguacero del Muelle | Temporal das Docas | Hafen-Wolkenbruch | Déluge des Quais | Rıhtım Sağanağı | سيول الأرصفة | 豪雨の埠頭
+Sunset Cup | Copa Ocaso | Copa Pôr do Sol | Sonnen-Cup | Coupe Crépuscule | Gün Batımı Kupası | كأس الغروب | サンセットカップ
+Storm Cup | Copa Tormenta | Copa Tempestade | Sturm-Cup | Coupe Tempête | Fırtına Kupası | كأس العاصفة | ストームカップ
+Car: {0} | Coche: {0} | Carro: {0} | Auto: {0} | Voiture : {0} | Araba: {0} | السيارة: {0} | 車：{0}
+You won a new car: {0} | Ganaste un coche nuevo: {0} | Você ganhou um carro novo: {0} | Du hast ein neues Auto gewonnen: {0} | Tu as gagné une nouvelle voiture : {0} | Yeni bir araba kazandın: {0} | ربحت سيارة جديدة: {0} | 新しい車を手に入れた：{0}
+Finish top 3 on two tracks to win a second car | Queda entre los 3 primeros en dos pistas para ganar otro coche | Fique entre os 3 primeiros em duas pistas para ganhar outro carro | Werde auf zwei Strecken Erster bis Dritter und gewinn ein zweites Auto | Finis dans les 3 premiers sur deux pistes pour gagner une deuxième voiture | İkinci arabayı kazanmak için iki pistte ilk 3'e gir | أنهِ ضمن الثلاثة الأوائل في حلبتين لتربح سيارة ثانية | 2つのコースで3位以内に入ると2台目がもらえる
+Good at everything | Buena en todo | Bom em tudo | In allem gut | Bonne partout | Her konuda iyi | جيدة في كل شيء | なんでもこなす
+Holds the road and does not mind gravel | Se agarra bien y no teme la grava | Agarra bem e não teme o cascalho | Liegt satt auf der Straße, auch im Kies | Tient la route et se moque du gravier | Yola tutunur, çakıldan çekinmez | تتشبث بالطريق ولا يضرها الحصى | 路面をつかみ、砂利も平気
+Drifting fills its nitro fastest | Derrapar llena su nitro más rápido | O drift enche o nitro mais rápido | Driften füllt sein Nitro am schnellsten | La glisse remplit son nitro le plus vite | Drift nitrosunu en hızlı doldurur | الانزلاق يملأ نيتروها أسرع | ドリフトでニトロが一番早くたまる
+The fastest, and it slides easily | El más rápido, y resbala con facilidad | O mais rápido, e derrapa fácil | Das schnellste, und es rutscht leicht | La plus rapide, et elle glisse facilement | En hızlısı ama kolay kayar | الأسرع، وتنزلق بسهولة | 一番速いが滑りやすい
+A champion in every way | Un campeón en todo | Um campeão em tudo | Ein Meister in allem | Une championne sur tous les plans | Her bakımdan şampiyon | بطلة في كل شيء | すべてが一流
+Gust | Ráfaga | Rajada | Windstoß | Rafale | Rüzgâr | هبة ريح | 突風
+From the left | Por la izquierda | Da esquerda | Von links | De la gauche | Soldan | من اليسار | 左から
+From the right | Por la derecha | Da direita | Von rechts | De la droite | Sağdan | من اليمين | 右から

@@ -268,7 +268,7 @@
   .circuit-btn:active, .chip-btn:active { transform: scale(0.94); }
   .circuit-btn.selected { background: var(--cream); color: var(--ink); border-color: var(--cream); }
   .circuit-btn:focus-visible, .chip-btn:focus-visible, .btn-secondary:focus-visible, .btn-text:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-  .title-meta { display: flex; align-items: center; gap: 12px; margin-top: 12px; pointer-events: auto; }
+  .title-meta { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px; margin-top: 12px; pointer-events: auto; }
   .title-best { font-size: 14px; font-weight: 700; color: rgba(255, 244, 224, 0.75); font-variant-numeric: tabular-nums; }
 
   .end-screen, .pause-screen {
@@ -496,6 +496,8 @@
     <div class="cup-line" id="cupLine" aria-live="polite"></div>
     <div class="title-meta">
       <span id="titleBest" class="title-best"></span>
+      <button type="button" id="cupBtn" class="chip-btn" hidden>Sunset Cup</button>
+      <button type="button" id="carBtn" class="chip-btn">Car: Comet</button>
       <button type="button" id="titleSoundBtn" class="chip-btn">Sound: On</button>
     </div>
     </div>
@@ -875,6 +877,7 @@ function teardownGame() {
     try { skidCanvas.width = 0; skidCanvas.height = 0; } catch (_) {}
     skidCanvas = null;
   }
+  if (nightCanvas) { nightCanvas.width = 0; nightCanvas.height = 0; nightCanvas = null; }
   if (mapArt) {
     try { mapArt.canvas.width = 0; mapArt.canvas.height = 0; } catch (_) {}
     mapArt = null;
@@ -923,6 +926,7 @@ let width, height;
 let isGraphicsLost = false;
 let lightGrads = null;
 
+let nightCanvas = null; // the dark of the night tracks, with holes where lamps shine
 // Screen-space sunset light: warm wash from the low sun (upper left) and a soft vignette
 function buildLightGradients() {
   const w = width || 800;
@@ -1089,6 +1093,39 @@ CIRCUITS.docks.pts = [
   [290, 640], [200, 830], [220, 1050], [440, 1150]
 ];
 
+// The storm cup: the same six circuits the other way round, each in weather of its own
+const STORM = {
+  canyon: { name: 'Canyon Sandstorm', weather: { wind: 1 }, seed: 111, pace: 1.03, groundA: '#8a5a34', groundB: '#73492c', groundC: '#4d2f1f', shoulder: '#b98a55', wallA: '#c2410c', wallB: '#fde8c8' },
+  alpine: { name: 'Alpine Ice', weather: { ice: 1 }, seed: 123, pace: 1.04, groundA: '#c3d4e2', groundB: '#afc3d4', groundC: '#8099ae', speck: '255, 255, 255', blobCol: '#dbe7f0', blobTop: '#f0f6fb', shrubA: '#3c5a5a', shrubB: '#e4eef5', shoulder: '#a9bac9', tarmac: '#39414f', wallA: '#38bdf8', wallB: '#f8fafc' },
+  harbor: { name: 'Harbor Rain', weather: { rain: 1 }, seed: 137, pace: 1.06, groundA: '#2b4354', groundB: '#223747', groundC: '#152634', tarmac: '#1d232e', wallA: '#0d9488', wallB: '#e2e8f0' },
+  vineyard: { name: 'Vineyard Fog', weather: { fog: 1 }, seed: 141, pace: 1.09, groundA: '#5f624a', groundB: '#515440', groundC: '#3a3d30', wallA: '#a21caf', wallB: '#f5f3ff' },
+  salt: { name: 'Salt Moonlight', weather: { night: 1 }, seed: 153, pace: 1.13, groundA: '#7b86a5', groundB: '#6c7795', groundC: '#48526e', speck: '225, 235, 255', blobCol: '#8b97b8', blobTop: '#a2aecd', shoulder: '#98a3c0', wallA: '#f97316', wallB: '#fff7ed' },
+  docks: { name: 'Docks Downpour', weather: { night: 1, rain: 1 }, seed: 167, pace: 1.12, wallA: '#ef4444', wallB: '#1f2937' }
+};
+for (const id of Object.keys(STORM)) {
+  const { pace, ...own } = STORM[id], from = CIRCUITS[id].pts;
+  CIRCUITS[id + '2'] = Object.assign({}, CIRCUITS[id], own, { pts: [from[0], ...from.slice(1).reverse()] });
+  CUP_ORDER.push(id + '2');
+  CUP_PACE[id + '2'] = pace;
+}
+const NO_WEATHER = {};
+const weatherNow = () => (CIRCUITS[selectedCircuitId] || CIRCUITS.canyon).weather || NO_WEATHER;
+let patches = []; // ice or puddles on the road
+const gust = { t: 5, push: 0, dir: 1, near: false };
+
+// Five cars; podiums bring the next one. top, grip, off the road, how fast drifting fills the nitro
+const CARS = [
+  { id: 'comet', name: 'Comet', body: '#e11d48', stripe: '#fef3c7', need: 0, top: 1, pull: 1, grip: 1, off: 0.72, fill: 1, tip: 'Good at everything' },
+  { id: 'pebble', name: 'Pebble', body: '#3f9b57', stripe: '#fef9c3', need: 2, top: 0.985, pull: 1.12, grip: 1.3, off: 0.9, fill: 0.85, tip: 'Holds the road and does not mind gravel' },
+  { id: 'magpie', name: 'Magpie', body: '#f1f5f9', stripe: '#0f172a', need: 4, top: 1, pull: 1, grip: 0.92, off: 0.72, fill: 1.6, tip: 'Drifting fills its nitro fastest' },
+  { id: 'hornet', name: 'Hornet', body: '#facc15', stripe: '#18181b', need: 6, top: 1.05, pull: 1.05, grip: 0.8, off: 0.66, fill: 1, tip: 'The fastest, and it slides easily' },
+  { id: 'regent', name: 'Regent', body: '#1e3a8a', stripe: '#fbbf24', need: 11, top: 1.04, pull: 1.12, grip: 1.12, off: 0.8, fill: 1.2, tip: 'A champion in every way' }
+];
+let carPick = 0;
+const podiumCount = () => CUP_ORDER.filter((id) => { const b = bestPlace(id); return b >= 1 && b <= 3; }).length;
+const carOpen = (i) => podiumCount() >= CARS[i].need;
+const myCar = () => CARS[carOpen(carPick) ? carPick : 0];
+
 const WORLD_W = 1700;
 const WORLD_H = 1350;
 const TRACK_WIDTH = 138;
@@ -1201,6 +1238,18 @@ function buildCircuitGeometry() {
     const pB = TRACK_WAYPOINTS[(idx + 1) % n];
     return { x: pA.x, y: pA.y, angle: Math.atan2(pB.y - pA.y, pB.x - pA.x), wpIdx: idx };
   });
+  // Ice and puddles lie on the road, away from the grid and the boosts
+  patches = [];
+  const wet = cfg.weather || NO_WEATHER;
+  if (wet.ice || wet.rain) {
+    const rnd = seededRng(cfg.seed);
+    for (let k = 0; k < 9; k++) {
+      const idx = Math.floor(n * (0.07 + 0.88 * (k + rnd() * 0.6) / 9)), off = (rnd() - 0.5) * 84;
+      if (TURBO_PADS.some((q) => Math.abs(q.wpIdx - idx) < 5)) continue;
+      const p = TRACK_WAYPOINTS[idx], q = TRACK_NORMALS[idx];
+      patches.push({ x: p.x + q.x * off, y: p.y + q.y * off, r: 34 + rnd() * 16, a: Math.atan2(-q.x, q.y), k: rnd() * 6 });
+    }
+  }
   const p0 = TRACK_WAYPOINTS[0];
   const nrm = TRACK_NORMALS[0];
   GANTRY = { x: p0.x, y: p0.y, nx: nrm.x, ny: nrm.y, half: TRACK_WIDTH / 2 + 26, h: 62 };
@@ -1929,7 +1978,7 @@ function trackOpen(id) {
 }
 function cupLineText() {
   const open = CUP_ORDER.filter(trackOpen).length;
-  const podiums = CUP_ORDER.filter((id) => { const b = bestPlace(id); return b >= 1 && b <= 3; }).length;
+  const podiums = podiumCount();
   const wins = CUP_ORDER.filter((id) => bestPlace(id) === 1).length;
   if (open < CUP_ORDER.length) {
     const next = CUP_ORDER[open];
@@ -1939,6 +1988,16 @@ function cupLineText() {
   return 'Cup: ' + wins + ' of ' + CUP_ORDER.length + ' tracks won, ' + podiums + ' podiums';
 }
 function refreshCup(hint) {
+  const storm = selectedCircuitId.endsWith('2'), stormOpen = trackOpen('canyon2');
+  const cupChip = document.getElementById('cupBtn');
+  if (cupChip) { cupChip.hidden = !stormOpen; cupChip.textContent = storm ? 'Storm Cup' : 'Sunset Cup'; }
+  const carChip = document.getElementById('carBtn');
+  if (carChip) carChip.textContent = 'Car: ' + myCar().name;
+  document.querySelectorAll('.circuit-btn').forEach((btn) => {
+    const base = btn.dataset.circuit.replace('2', '');
+    btn.dataset.circuit = base + (storm ? '2' : '');
+    btn.classList.toggle('selected', btn.dataset.circuit === selectedCircuitId);
+  });
   document.querySelectorAll('.circuit-btn').forEach((btn) => {
     const id = btn.dataset.circuit;
     const open = trackOpen(id);
@@ -1954,7 +2013,8 @@ function refreshCup(hint) {
     line.classList.toggle('nudge', !!hint);
   }
 }
-function _hydrateBestLap() { refreshBestLabels(); refreshCup(); }
+carPick = Math.max(0, Math.min(CARS.length - 1, Number(store.get('cyber_drifter_car', 0)) || 0));
+function _hydrateBestLap() { carPick = Math.max(0, Math.min(CARS.length - 1, Number(store.get('cyber_drifter_car', 0)) || 0)); refreshBestLabels(); refreshCup(); }
 if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
   NexoraSDK.storage.onStateLoaded(_hydrateBestLap);
 }
@@ -2250,6 +2310,23 @@ bindTap('resumeBtn', () => { if (isPaused) resumeGame(); });
 bindTap('pauseRestartBtn', () => { if (isPaused) startGame({ countdown: true }); });
 bindTap('pauseQuitBtn', () => { if (isPaused) { sfxClick(); goToTitle(); } });
 bindTap('titleSoundBtn', () => toggleMute());
+bindTap('cupBtn', () => {
+  if (gameState !== 'START' || !trackOpen('canyon2')) return;
+  initAudio(); sfxClick();
+  const id = selectedCircuitId.endsWith('2') ? selectedCircuitId.slice(0, -1) : selectedCircuitId + '2';
+  selectCircuit(trackOpen(id) ? id : 'canyon2');
+  refreshCup();
+});
+bindTap('carBtn', () => {
+  if (gameState !== 'START') return;
+  initAudio(); sfxClick();
+  const open = CARS.map((c, i) => i).filter(carOpen);
+  if (open.length < 2) { refreshCup('Finish top 3 on two tracks to win a second car'); return; }
+  carPick = open[(open.indexOf(CARS.indexOf(myCar())) + 1) % open.length];
+  store.set('cyber_drifter_car', carPick);
+  if (demoCar) Object.assign(demoCar, { body: myCar().body, stripe: myCar().stripe });
+  refreshCup(myCar().tip);
+});
 bindTap('pauseSoundBtn', () => toggleMute());
 document.querySelectorAll('.circuit-btn').forEach((btn) => {
   btn.addEventListener('click', (ev) => {
@@ -2505,6 +2582,8 @@ function startGame(opts) {
   hitStop = 0;
   wallCooldown = 0;
   raceClock = 0;
+  Object.assign(gust, { t: 6, push: 0, near: false });
+  car.wasSlick = false;
   lastPosCallout = -10;
   particles.length = 0;
   floatingScores.length = 0;
@@ -2618,7 +2697,7 @@ window.addEventListener('nexora:resume', () => {
 // Title screen: the field races on its own behind the title
 function resetAttract() {
   spawnRivals();
-  demoCar = makeAiCar({ name: 'You', cls: 'car-red', body: '#e11d48', stripe: '#fef3c7', lane: 6, baseSpeed: 402 }, PLAYER_SLOT);
+  demoCar = makeAiCar({ name: 'You', cls: 'car-red', body: myCar().body, stripe: myCar().stripe, lane: 6, baseSpeed: 402 }, PLAYER_SLOT);
   playerPosRank = 4;
   cam.ready = false;
 }
@@ -2747,6 +2826,13 @@ function onWallImpact(vn, cx, cy, nx, ny) {
   }
 }
 
+function hitPatch(sky) {
+  if (sky.rain) {
+    for (let i = 0; i < 16; i++) emit('dot', car.x, car.y, car.vx * 0.3 + (cosmeticRand() - 0.5) * 260, car.vy * 0.3 + (cosmeticRand() - 0.5) * 260, 2.5 + cosmeticRand() * 3, 0.4, '#bfe6ff', 0);
+    playNoise(0.3, 0.12, 1800, 500, 0.8);
+    triggerTrauma(0.08);
+  } else playNoise(0.25, 0.06, 5200, 3600, 3);
+}
 function bankDriftChain() {
   if (car.driftChain >= 120) {
     spawnScore('+' + car.driftChain, car.driftChain >= 800 ? '#7dffb2' : '#ffd166', car.x, car.y - 30);
@@ -2794,8 +2880,10 @@ function fixedStepPhysics(dt) {
   const wantsBrake = input.brake;
 
   const isBoostActive = car.boostTimer > 0 || wantsNitro;
-  const maxSpeed = (isBoostActive ? 560 : 420) * (offRoad ? 0.72 : 1.0);
-  const accelRate = isBoostActive ? 720 : 480;
+  const mine = myCar(), sky = weatherNow();
+  const slick = patches.length ? patches.find((q) => Math.hypot(car.x - q.x, car.y - q.y) < q.r) : null;
+  const maxSpeed = (isBoostActive ? 560 : 420) * mine.top * (offRoad ? mine.off : 1.0) * (slick && sky.rain ? 0.9 : 1);
+  const accelRate = (isBoostActive ? 720 : 480) * mine.pull;
 
   // Genuine velocity vs heading slip-angle drift mechanics
   const hx = Math.cos(car.angle), hy = Math.sin(car.angle);
@@ -2813,11 +2901,14 @@ function fixedStepPhysics(dt) {
   if (fwdVel > maxSpeed) fwdVel = NexoraEngine.expDamp(fwdVel, maxSpeed, 6.0, dt);
 
   const steerSpeed = (input.drift ? 4.3 : 3.4) * Math.min(1.0, Math.abs(fwdVel) / 140 + 0.35);
-  if (input.left) car.angle -= steerSpeed * dt;
-  if (input.right) car.angle += steerSpeed * dt;
+  const bite = slick && sky.ice ? 0.6 : 1;
+  if (input.left) car.angle -= steerSpeed * bite * dt;
+  if (input.right) car.angle += steerSpeed * bite * dt;
+  if (slick && !car.wasSlick && car.speed > 120) hitPatch(sky);
+  car.wasSlick = !!slick;
 
   // Slip relaxation: drift loosens lateral grip so tail genuinely swings wider than nose heading
-  const latGrip = input.drift ? 2.4 : 9.2;
+  const latGrip = (input.drift ? 2.4 : 9.2) * mine.grip * (sky.rain ? 0.78 : sky.ice ? 0.85 : 1) * (slick ? (sky.ice ? 0.12 : 0.3) : 1);
   latVel = NexoraEngine.expDamp(latVel, 0, latGrip, dt);
   const nhx = Math.cos(car.angle), nhy = Math.sin(car.angle);
   const nrx = -nhy, nry = nhx;
@@ -2836,7 +2927,7 @@ function fixedStepPhysics(dt) {
     const slipBonus = Math.min(2.2, Math.max(0.45, Math.abs(slipAngle) * 3.2));
     // Drifts pay only while the car is getting round the track, so circles on the spot earn nothing
     const paying = car.sinceProgress < 0.8 ? 1 : 0;
-    nitroCharge = Math.min(100, nitroCharge + 18 * slipBonus * paying * dt);
+    nitroCharge = Math.min(100, nitroCharge + 18 * slipBonus * paying * mine.fill * dt);
     car.subScore = (car.subScore || 0) + 185 * slipBonus * paying * dt;
     const earned = Math.floor(car.subScore);
     if (earned > 0) {
@@ -2861,6 +2952,15 @@ function fixedStepPhysics(dt) {
   const marking = car.isDrifting || (wantsBrake && car.speed > 170) || (offRoad && car.speed > 110);
   markTyres(car, nhx, nhy, marking, offRoad ? SKID_DIRT : SKID_TARMAC);
 
+  if (sky.wind) {
+    // Gusts blow across the road, one after another, with a word before each
+    gust.t -= dt;
+    if (gust.t < 1 && !gust.near) { gust.near = true; gust.dir = cosmeticRand() < 0.5 ? -1 : 1; showCallout('Gust', gust.dir > 0 ? 'From the left' : 'From the right', 'tone-gold', 'quick'); playNoise(1.6, 0.1, 300, 900, 0.7, 'bandpass'); }
+    if (gust.t < -2.2) { gust.t = 5 + cosmeticRand() * 4; gust.near = false; }
+    const want = gust.t < 0 ? gust.dir * 74 : 0;
+    gust.push += (want - gust.push) * Math.min(1, dt * 3);
+    car.x += gust.push * dt * Math.min(1, car.speed / 200);
+  }
   car.x += car.vx * dt;
   car.y += car.vy * dt;
 
@@ -3053,14 +3153,17 @@ function finishRace() {
   const nextId = cupIdx >= 0 ? CUP_ORDER[cupIdx + 1] : null;
   const nextWasOpen = nextId ? trackOpen(nextId) : true;
   const prevPlace = bestPlace(selectedCircuitId);
+  const carsBefore = CARS.filter((c, i) => carOpen(i)).length;
   if (!prevPlace || place < prevPlace) store.set(placeKey(selectedCircuitId), String(place));
   const opened = nextId && !nextWasOpen && trackOpen(nextId) ? nextId : null;
+  const wonCar = CARS.filter((c, i) => carOpen(i))[carsBefore] || null;
+  if (wonCar) { carPick = CARS.indexOf(wonCar); store.set('cyber_drifter_car', carPick); }
   const cupDone = !nextId && place === 1 && prevPlace !== 1;
 
   // The car rolls on under autopilot while the podium shows
   const n = TRACK_WAYPOINTS.length;
   demoCar = {
-    name: 'You', cls: 'car-red', body: '#e11d48', stripe: '#fef3c7', lane: 0, baseSpeed: 260,
+    name: 'You', cls: 'car-red', body: myCar().body, stripe: myCar().stripe, lane: 0, baseSpeed: 260,
     x: car.x, y: car.y, prevX: car.x, prevY: car.y, angle: car.angle, prevAngle: car.angle,
     speed: Math.min(car.speed, 380), wpIdx: currentWaypointIdx % n, lap: TOTAL_LAPS, boostTimer: 0, diff: 0,
     skOn: false, skLx: 0, skLy: 0, skRx: 0, skRy: 0
@@ -3123,7 +3226,7 @@ function finishRace() {
         goal: 'track-' + String(selectedCircuitId).toLowerCase(), goalCount: Object.keys(CIRCUITS).length,
         score: finalDistance, scoreLabel: 'Race score', best: prevBestScore, newBest: newBestScore,
         stats: [['Drift points', String(driftScore)], ['Race time', finalSum.toFixed(2) + 's'], ['Best time', bestTime > 0 ? bestTime.toFixed(2) + 's' : '--']],
-        tip: opened ? 'New track open: ' + CIRCUITS[opened].name
+        tip: wonCar ? 'You won a new car: ' + wonCar.name : opened ? 'New track open: ' + CIRCUITS[opened].name
           : (cupDone ? 'You won the last track of the cup'
           : (nextId && !trackOpen(nextId) ? 'Finish top 3 to open ' + CIRCUITS[nextId].name
           : (place > 1 ? 'Finish first for three stars' : (newBestTime ? 'New best time on this track' : '')))),
@@ -3273,6 +3376,116 @@ function drawRallyCar(vx, vy, vAngle, steerVisual, bodyCol, stripeCol, showBrake
   ctx.fillRect(-22, 4.5, 3, 5);
 
   ctx.restore();
+}
+
+// Ice shines, puddles mirror the sky
+function drawPatches() {
+  if (!patches.length) return;
+  const ice = weatherNow().ice, hw = width / cam.zoom / 2 + 60, hh = height / cam.zoom / 2 + 60;
+  for (const q of patches) {
+    if (Math.abs(q.x - cam.x) > hw || Math.abs(q.y - cam.y) > hh) continue;
+    ctx.save();
+    ctx.translate(q.x, q.y);
+    ctx.rotate(q.a);
+    ctx.fillStyle = ice ? 'rgba(186, 226, 246, 0.82)' : 'rgba(92, 138, 182, 0.5)';
+    ctx.strokeStyle = ice ? 'rgba(255, 255, 255, 0.85)' : 'rgba(190, 225, 250, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 32; i++) {
+      const a = i / 32 * Math.PI * 2, d = q.r * (0.94 + 0.12 * Math.sin(a * 3 + q.k));
+      if (i) ctx.lineTo(Math.cos(a) * d * 1.18, Math.sin(a) * d * 0.86); else ctx.moveTo(d * 1.18, 0);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-q.r * 0.6, -q.r * 0.1); ctx.lineTo(-q.r * 0.1, -q.r * 0.45);
+    ctx.moveTo(-q.r * 0.25, 0); ctx.lineTo(q.r * 0.05, -q.r * 0.22);
+    ctx.stroke();
+    if (!ice) {
+      const wave = (renderTime * 0.9 + q.k) % 1;
+      ctx.globalAlpha = 1 - wave; ctx.strokeStyle = '#dff2ff'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(q.r * 0.3, q.r * 0.25, 14 * wave + 2, 9 * wave + 1.5, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+}
+// Rain, snow, sand, fog and the dark, over everything but the panels
+const DROPS = (() => { const rnd = seededRng(5); return Array.from({ length: 130 }, () => ({ x: rnd(), y: rnd(), s: 0.6 + rnd() * 0.7 })); })();
+function drawWeather(px, py, pa, dt) {
+  const sky = weatherNow();
+  if (sky === NO_WEATHER) return;
+  const w = width, h = height, count = reduceMotion ? 30 : sky.rain ? DROPS.length : 90;
+  const toX = (x) => (x - cam.x) * cam.zoom + w / 2, toY = (y) => (y - cam.y) * cam.zoom + h / 2;
+  if (sky.night) {
+    if (!nightCanvas) nightCanvas = document.createElement('canvas');
+    const q = 0.25, nw = Math.ceil(w * q), nh = Math.ceil(h * q);
+    if (nightCanvas.width !== nw || nightCanvas.height !== nh) { nightCanvas.width = nw; nightCanvas.height = nh; }
+    const n = nightCanvas.getContext('2d');
+    n.setTransform(q, 0, 0, q, 0, 0);
+    n.globalCompositeOperation = 'source-over';
+    n.clearRect(0, 0, w, h);
+    n.fillStyle = 'rgba(7, 9, 34, 0.8)';
+    n.fillRect(0, 0, w, h);
+    n.globalCompositeOperation = 'destination-out';
+    const spot = (x, y, rad, a) => {
+      const g = n.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(0.55, `rgba(0,0,0,${a * 0.55})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      n.fillStyle = g; n.beginPath(); n.arc(x, y, rad, 0, Math.PI * 2); n.fill();
+    };
+    const lamp = (x, y, a, far) => {
+      const X = toX(x), Y = toY(y), z = cam.zoom;
+      if (X < -far * z || X > w + far * z || Y < -far * z || Y > h + far * z) return;
+      spot(X, Y, 78 * z, 0.75);
+      n.save(); n.translate(X, Y); n.rotate(a); n.scale(z, z);
+      const g = n.createRadialGradient(18, 0, 8, 18, 0, far);
+      g.addColorStop(0, 'rgba(0,0,0,0.98)'); g.addColorStop(0.6, 'rgba(0,0,0,0.7)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      n.fillStyle = g;
+      n.globalAlpha = 0.42; // four cones, one in the other, for a soft edge
+      for (const half of [0.62, 0.5, 0.38, 0.26]) { n.beginPath(); n.moveTo(8, 0); n.arc(8, 0, far, -half, half); n.closePath(); n.fill(); }
+      n.restore();
+    };
+    lamp(px, py, pa, 330);
+    for (const o of rivals) lamp(o.x, o.y, o.angle, 210);
+    for (const pad of TURBO_PADS) spot(toX(pad.x), toY(pad.y), 95 * cam.zoom, 0.8);
+    spot(toX(GANTRY.x), toY(GANTRY.y), 190 * cam.zoom, 0.85);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(nightCanvas, 0, 0, w, h);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.save(); ctx.translate(toX(px), toY(py)); ctx.rotate(pa); ctx.scale(cam.zoom, cam.zoom);
+    const beam = ctx.createRadialGradient(20, 0, 4, 20, 0, 260);
+    beam.addColorStop(0, 'rgba(255, 236, 180, 0.13)'); beam.addColorStop(1, 'rgba(255, 220, 150, 0)');
+    ctx.fillStyle = beam;
+    for (const half of [0.5, 0.36, 0.22]) { ctx.beginPath(); ctx.moveTo(12, 0); ctx.arc(12, 0, 260, -half, half); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  if (sky.fog) {
+    const x = toX(px + Math.cos(pa) * 70), y = toY(py + Math.sin(pa) * 70), rad = 390 * cam.zoom;
+    const g = ctx.createRadialGradient(x, y, rad * 0.42, x, y, rad);
+    g.addColorStop(0, 'rgba(214, 218, 206, 0.1)'); g.addColorStop(0.6, 'rgba(214, 218, 206, 0.66)'); g.addColorStop(1, 'rgba(214, 218, 206, 0.93)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }
+  if (!sky.rain && !sky.ice && !sky.wind) return;
+  ctx.lineCap = 'round';
+  const t = renderTime, gale = sky.wind ? gust.push / 74 : 0;
+  ctx.strokeStyle = sky.rain ? 'rgba(200, 226, 250, 0.42)' : 'rgba(255, 226, 176, 0.42)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.lineWidth = sky.rain ? 1.4 : 1.8;
+  ctx.beginPath();
+  for (let i = 0; i < count; i++) {
+    const d = DROPS[i];
+    // The drops stay in the air while the camera moves past them
+    const rate = sky.rain ? 1.5 : sky.ice ? 0.16 : 0.1;
+    let x = d.x * (w + 80) + (sky.wind ? t * 140 * d.s + t * 0 : sky.ice ? Math.sin(t * 0.9 + i) * 22 : -t * 90 * d.s) - cam.x * cam.zoom * 0.7, y = (d.y + t * rate * d.s) * (h + 80) - cam.y * cam.zoom * 0.7;
+    x = ((x % (w + 80)) + w + 80) % (w + 80) - 40; y = ((y % (h + 80)) + h + 80) % (h + 80) - 40;
+    if (sky.ice) { ctx.moveTo(x + 2 * d.s, y); ctx.arc(x, y, 2 * d.s, 0, Math.PI * 2); }
+    else if (sky.rain) { ctx.moveTo(x, y); ctx.lineTo(x - 5 * d.s, y + 24 * d.s); }
+    else { ctx.moveTo(x, y); ctx.lineTo(x + (12 + 74 * Math.abs(gale)) * d.s * (gale < 0 ? -1 : 1), y + 2); }
+  }
+  if (sky.ice) ctx.fill(); else ctx.stroke();
+  if (sky.wind) { ctx.fillStyle = `rgba(214, 160, 96, ${0.14 + 0.16 * Math.abs(gale)})`; ctx.fillRect(0, 0, w, h); }
 }
 
 function drawPadGlow() {
@@ -3602,6 +3815,7 @@ function render(alpha = 1, frameDt = 1/60) {
   drawFarGround();
   if (trackCanvas) ctx.drawImage(trackCanvas, -WORLD_RIM, -WORLD_RIM);
   if (skidCanvas) ctx.drawImage(skidCanvas, 0, 0);
+  drawPatches();
   drawPadGlow();
 
   // 2. Smoke and dust hug the ground
@@ -3620,9 +3834,9 @@ function render(alpha = 1, frameDt = 1/60) {
   }
   if (showPlayer) {
     const steerVisual = (input.right ? 0.38 : (input.left ? -0.38 : 0)) - car.driftAngle * 0.45;
-    drawRallyCar(px, py, pa, steerVisual, '#e11d48', '#fef3c7', input.brake || car.isDrifting, playerBoost);
+    drawRallyCar(px, py, pa, steerVisual, myCar().body, myCar().stripe, input.brake || car.isDrifting, playerBoost);
   } else {
-    drawRallyCar(px, py, pa, Math.max(-0.4, Math.min(0.4, demoCar.diff * 0.8)), '#e11d48', '#fef3c7', Math.abs(demoCar.diff) > 0.35, playerBoost);
+    drawRallyCar(px, py, pa, Math.max(-0.4, Math.min(0.4, demoCar.diff * 0.8)), demoCar.body, demoCar.stripe, Math.abs(demoCar.diff) > 0.35, playerBoost);
   }
 
   // 4. Sparks, embers and confetti, then everything tall
@@ -3633,8 +3847,9 @@ function render(alpha = 1, frameDt = 1/60) {
 
   ctx.restore();
 
-  // 5. Low-sun colour wash and vignette, then first-race key hints
-  drawLighting();
+  // 5. Weather, or the low-sun colour wash, and vignette, then first-race key hints
+  drawWeather(px, py, pa, dt);
+  if (!weatherNow().night) { ctx.globalAlpha = weatherNow() === NO_WEATHER || weatherNow().wind ? 1 : 0.4; drawLighting(); ctx.globalAlpha = 1; }
   drawCircuitMap(px, py);
   drawKeyHint(px, py, dt);
   if (IS_PREVIEW && width > 0 && height > 0) {

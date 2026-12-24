@@ -581,7 +581,7 @@ export default {
       "retro-blocks": "Puzle de bloques que caen: maratón, carrera a 40 líneas y 36 etapas de piedra, hierro, joyas y brasas.",
       "laser-path": "Desvía la luz con espejos, prismas y portales hasta que brillen todos los cristales. Siempre hay puzles nuevos.",
       "cyber-rogue": "Combates por turnos en una cuadrícula hexagonal. Ataca, empuja con el escudo y salta. Cada diez pisos espera un jefe.",
-      "cyber-drifter-2099": "Derrapa con un pequeño coche de rally por seis circuitos al atardecer. Los derrapes largos llenan el nitro para adelantar a tus rivales.",
+      "cyber-drifter-2099": "Carreras vistas desde arriba al atardecer: derrapa en las curvas, llena el nitro y gana la Copa Tormenta con lluvia, hielo, niebla y noche.",
       "quantum-pinball": "Pinball en cuatro máquinas: gira el molinete, derriba patos, lleva gemas al templo y asalta el castillo.",
       "stickman-rope": "Balancéate por un cañón con un gancho, aprovecha el viento, esquiva sierras y desbloquea capas.",
       "water-sort": "Vierte líquidos de colores hasta que cada tubo tenga uno solo. 120 puzles tranquilos con sellos de cera, cintas y frascos pequeños, y todos tienen solución.",

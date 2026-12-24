@@ -581,7 +581,7 @@ export default {
       "retro-blocks": "Quebra-cabeça de blocos que caem: maratona, corrida até 40 linhas e 36 etapas de pedra, ferro, joias e brasas.",
       "laser-path": "Desvie a luz com espelhos, prismas e portais até todos os cristais brilharem. Sempre há quebra-cabeças novos.",
       "cyber-rogue": "Batalhas por turnos em grade hexagonal. Ataque, empurre com o escudo e salte. A cada dez andares espera um chefe.",
-      "cyber-drifter-2099": "Faça drift com um carrinho de rali em seis pistas ao pôr do sol. Drifts longos enchem o nitro para passar os rivais.",
+      "cyber-drifter-2099": "Corridas vistas de cima ao pôr do sol: derrape nas curvas, encha o nitro e vença a Copa Tempestade na chuva, no gelo, na neblina e à noite.",
       "quantum-pinball": "Pinball em quatro máquinas: gire o molinete, derrube patos, leve gemas ao templo e invada o castelo.",
       "stickman-rope": "Balance pelo cânion num gancho, aproveite o vento, desvie das serras e libere novas capas.",
       "water-sort": "Passe líquidos coloridos até cada tubo ter uma cor só. 120 quebra-cabeças calmos com lacres de cera, fitas e frascos pequenos, e todos têm solução.",

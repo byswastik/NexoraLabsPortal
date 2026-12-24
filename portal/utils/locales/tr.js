@@ -579,7 +579,7 @@ export default {
       "retro-blocks": "Düşen bloklar: maraton, 40 satır yarışı ve taş, demir, mücevher ve kor dolu 36 etap.",
       "laser-path": "Her kristal parlayana kadar ışığı aynalar, prizmalar ve portallarla yönlendir. Yeni bulmacalar hiç bitmez.",
       "cyber-rogue": "Altıgen ızgarada sıra tabanlı savaşlar. Saldır, kalkanla it, üstlerinden atla. Her on katta bir boss bekler.",
-      "cyber-drifter-2099": "Küçük bir ralli arabasıyla gün batımındaki altı pistte drift yap. Uzun driftler nitronu doldurur, rakiplerini geçersin.",
+      "cyber-drifter-2099": "Gün batımında kuşbakışı yarışlar: virajlarda kay, nitronu doldur; yağmurda, buzda, siste ve gecede Fırtına Kupası'nı kazan.",
       "quantum-pinball": "Dört ayrı masada tilt: çarkı döndür, ördekleri devir, tapınağa mücevher götür ve kaleyi ele geçir.",
       "stickman-rope": "Bir kanyonda kancalı iple sallan, rüzgârı kullan, testerelerden kaç ve yeni pelerinler aç.",
       "water-sort": "Her tüpte tek renk kalana kadar sıvıları aktar. Mum mühürlü, kurdeleli ve küçük şişeli 120 sakin bulmaca, hepsi çözülebilir.",

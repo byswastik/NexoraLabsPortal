@@ -1624,7 +1624,7 @@ function endDrill() {
       stars: drill.score >= three ? 3 : drill.score >= two ? 2 : drill.hits > 0 ? 1 : 0, goal: 'targets', goalCount: TOUR.length + 2,
       score: drill.score, best: before, newBest: isBest,
       stats: [['Rings', String(drill.hits)], ['Best streak', String(drill.top)], ['Balls', String(drill.balls)]],
-      tip: drill.hits < 8 ? 'Topspin goes deep, slice stays short' : drill.score < two ? `${two} points for two stars` : drill.score < three ? `${three} points for three stars` : '',
+      tip: drill.hits < 8 ? 'Topspin goes deep, slice stays short' : drill.score < two ? `${two.toLocaleString("en-US")} points for two stars` : drill.score < three ? `${three.toLocaleString("en-US")} points for three stars` : '',
       primary: { label: 'Again', run: () => document.getElementById('btn-rematch').click() },
       secondary: [{ label: 'Menu', run: () => document.getElementById('btn-menu')?.click() }]
     });
@@ -3048,6 +3048,9 @@ function drawStands(surf) {
       if (gameState === 'START') {
         ctx.fillStyle = '#d9f93b';
         ctx.fillText('GRAND SLAM', sTL.x + w / 2, sBR.y + h * 0.52);
+      } else if (gameMode === 'drill') {
+        ctx.fillStyle = '#d9f93b';
+        ctx.fillText(String(drill.score), sTL.x + w / 2, sBR.y + h * 0.54);
       } else {
         ctx.fillStyle = '#7dd3fc';
         ctx.fillText(String(p1Score), sTL.x + w * 0.3, sBR.y + h * 0.54);
