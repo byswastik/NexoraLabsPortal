@@ -634,6 +634,12 @@
     .hint.at-button { right: calc(14px + var(--safe-r)); }
     .hint.at-drift, .hint.at-nitro { bottom: calc(104px + var(--safe-b)); }
   }
+  /* Low and narrow, as inside a page on a small phone or beside a second app: the dial goes under the score, not over it */
+  @media (max-height: 440px) and (max-width: 520px) and (hover: none) and (pointer: coarse) {
+    #dash, body.input-touch #dash { top: calc(76px + var(--safe-t)); padding: 3px 10px 7px; width: 168px; margin-left: -84px; }
+    .dash-num, body.input-touch .dash-num { font-size: 24px; }
+    .hud-center { margin-top: 0; }
+  }
 
   /* The track builder fits one screen: names beside their icons on a computer, two columns on a phone held sideways */
   @media (min-width: 601px) {

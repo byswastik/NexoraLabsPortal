@@ -740,6 +740,23 @@ async function narrow(browser) {
         });
         await page.waitForTimeout(1300);
         const running = await misfits();
+        // Words that lie on other words: a dial over the score
+        const atop = await frame.evaluate(() => {
+          const words = [...document.querySelectorAll('body *')].filter((x) => {
+            if (![...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || /^(SCRIPT|STYLE)$/.test(x.tagName) || x.classList.contains('sr-only')) return false;
+            const r = x.getBoundingClientRect();
+            return r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < innerHeight && x.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false;
+          }).map((x) => { const range = document.createRange(); range.selectNodeContents(x); return [x, range.getBoundingClientRect()]; });
+          const out = [];
+          words.forEach(([a, p], i) => words.slice(i + 1).forEach(([b, q]) => {
+            if (a.contains(b) || b.contains(a)) return;
+            const w = Math.min(p.right, q.right) - Math.max(p.left, q.left), h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+            if (w > 3 && h > 3) out.push(`"${a.textContent.trim().slice(0, 14)}" and "${b.textContent.trim().slice(0, 14)}"`);
+          }));
+          return out.slice(0, 4);
+        });
+        if (atop.length) wrong.push(`${id} ${lang} in play, words on words: ${atop.join(', ')}`);
+        if (atop.length || lang === 'de') await shot(page, `narrow-run-${lang}-${id}`);
         if (running.length) { wrong.push(`${id} ${lang} in play: ${running.join(', ')}`); await shot(page, `narrow-play-${lang}-${id}`); }
         // By the button on the screen: a key would call up the layout for keyboards
         const pressed = await frame.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /pause|menu/i.test(`${x.id} ${x.getAttribute('aria-label')}`) && x.getBoundingClientRect().width && getComputedStyle(x).visibility !== 'hidden'); b?.click(); return Boolean(b); });
