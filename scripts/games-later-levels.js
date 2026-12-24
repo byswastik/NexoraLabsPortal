@@ -33,6 +33,9 @@ const log = (line) => process.stdout.write(`${line}\n`);
 const wait = (ms) => `await new Promise((r) => setTimeout(r, ${ms}));`;
 const range = (list, make) => list.map(make);
 
+// Chess moves already made, as from-square and to-square, so the board is seen in the middle of a game
+const played = (moves) => `clearTimeout(aiTimeoutId); for (const m of '${moves}'.split(' ')) { const sq = (t) => (8 - t[1]) * 8 + 'abcdefgh'.indexOf(t[0]); applyMove(getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare).find((x) => x.from === sq(m.slice(0, 2)) && x.to === sq(m.slice(2))), true); } updateHistoryHud(); updateScoreHud(); updateTurnHud();`;
+
 // Somebody at the wheel, so a race is seen on the road and among its rivals
 const DRIVE = `hints.done = true; setInterval(() => {
   if (gameState !== 'PLAYING' || isPaused) return;
@@ -98,8 +101,9 @@ export const SCENES = {
     ['promotion', `startGame('2p'); ${wait(700)} board = new Array(64).fill(0); board[60] = WHITE | KING; board[4] = BLACK | KING; board[8] = WHITE | PAWN; castlingRights = { white: { k: false, q: false }, black: { k: false, q: false } }; onSquareInteracted(8); ${wait(250)} onSquareInteracted(0);`, 900],
     ['masters', `store.set('neon_chess_beaten', { pip: 3, momo: 2, gus: 1 }); openMasters();`, 900],
     ['against-kiko', `sitDownWith('kiko');`, 1300],
+    ['kiko-attacks', `sitDownWith('kiko'); ${played('e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d4 e5d4 c3d4 c5b4 b1c3 f6e4 e1g1 b4c3 d4d5 c3f6 f1e1 c6e7 e1e4 d7d6')}`, 1600],
     ['beaten', `sitDownWith('gus'); ${wait(500)} undosUsed = 1; endGame({ kind: 'mate', loser: BLACK });`, 4200],
-    ['marble', `startGame('ai'); ${wait(500)} openMenu(false); document.querySelector('[data-board="marble"]').click(); closeMenu();`, 900],
+    ['marble', `startGame('ai'); ${wait(500)} openMenu(false); document.querySelector('[data-board="marble"]').click(); closeMenu(); ${played('d2d4 d7d5 c2c4 e7e6 b1c3 g8f6 c1g5 f8e7 e2e3 e8g8 g1f3 h7h6 g5h4 b7b6 c4d5 f6d5 h4e7 d8e7 c3d5 e6d5 a1c1 c8e6')}`, 1600],
     ['menu', `startGame('ai'); ${wait(500)} openMenu(false);`, 900],
     ['mate', `startGame('2p'); ${wait(700)} for (const [a, b] of [[53, 45], [12, 28], [54, 38], [3, 39]]) { onSquareInteracted(a); ${wait(250)} onSquareInteracted(b); ${wait(900)} }`, 3200]
   ],
