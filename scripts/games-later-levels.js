@@ -44,6 +44,7 @@ export const SCENES = {
     ['duel', `rivalGhostFrames = Array.from({ length: 301 }, (_, i) => ({ t: i / 10, zProgress: i * 1700, xOffset: 0, yawAngle: 0, driftFlag: false, end: i === 300 })); rivalIsFriend = true; ghostTrackKey = trackKey(); document.getElementById('btn-start').click(); setTimeout(() => { rivalIsFriend = true; raceElapsedSec = 28; position = 510000; triggerFinishLap(); }, 700);`, 2600],
     ['builder', `document.getElementById('track-builder-btn').click(); ${wait(500)} document.querySelectorAll('.tb-seq-pill')[3]?.click();`, 900],
     // a track from the builder with a steep drop and no finish piece: it still needs a gate and a road beyond it
+    ...[['tunnel-mouth', 0, 596], ['tunnel', 0, 690], ['tunnel-end', 4, 779], ['bridge', 3, 1126]].map(([name, s, at]) => [name, `window.startGame(); ${wait(500)} stagesCleared = ${s}; trafficCars.length = 0; speed = 240; setInterval(() => { position = (${s} * STAGE_SEGMENTS + ${s % 2 ? 'STAGE_SEGMENTS - ' : ''}${at}) * SEGMENT_LENGTH; playerX = 0.1; }, 6);`, 1000]),
     ['own-track', `builderPieces = [1, 4, 7, 5, 8, 3]; window.raceCustomTrack(); ${wait(500)} position = 660 * SEGMENT_LENGTH; speed = 240;`, 1400],
     ['own-finish', `builderPieces = [1, 4, 7, 5, 8, 3]; window.raceCustomTrack(); ${wait(3400)} position = (NUM_SEGMENTS - RUN_OUT - 70) * SEGMENT_LENGTH; speed = 200;`, 900]
   ],

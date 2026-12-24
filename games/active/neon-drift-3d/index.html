@@ -2335,8 +2335,8 @@
             p1: { world: { y, z: k * SEGMENT_LENGTH }, screen: { scale: 0, x: 0, y: 0, w: 0 } },
             p2: { world: { y, z: (k + 1) * SEGMENT_LENGTH }, screen: { scale: 0, x: 0, y: 0, w: 0 } },
             curve,
-            tunnel: i > 640 && i < 710,
-            bridge: i > 1020 && i < 1090,
+            tunnel: i > 610 && i < 800, // close to four seconds at full speed
+            bridge: i > 990 && i < 1128, // four towers
             boost: i > 1030 && i < 1080,
             finish: k % STAGE_SEGMENTS === STAGE_SEGMENTS - 40,
             roadside,
