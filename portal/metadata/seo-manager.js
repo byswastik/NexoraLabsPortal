@@ -120,6 +120,9 @@ export function updatePageSEO(title, description, image = null, schemaData = nul
   }
 }
 
+/** Four pictures taken inside each of our games, public/shots/<id>-1.webp to -4.webp, 800 by 450. */
+export const gameShots = (id) => [1, 2, 3, 4].map((n) => `/shots/${id}-${n}.webp`);
+
 /**
  * Generates structured JSON-LD VideoGame/SoftwareApplication schema for active game pages.
  * No aggregateRating: there is no shared rating to report, and a made-up one is against the rules.
@@ -147,6 +150,7 @@ export function generateGameSchema(game, faq = []) {
     ...(game.updatedAt ? { "dateModified": game.updatedAt } : {}),
     "url": `${SITE_CONFIG.url}/game/${game.id}`,
     "image": game.thumbnail.startsWith('http') ? imageUrl : [pictureUrl, imageUrl],
+    "screenshot": gameShots(game.id).map((shot) => `${SITE_CONFIG.url}${shot}`),
     "offers": {
       "@type": "Offer",
       "price": "0.00",

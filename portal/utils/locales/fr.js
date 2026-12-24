@@ -109,6 +109,7 @@ export default {
       "share": "Partager",
       "more_games_like_this": "Jeux similaires",
       "about_game": "À propos de ce jeu",
+      "pictures": "Images du jeu",
       "personal_record": "Ton record"
     },
     "share": {

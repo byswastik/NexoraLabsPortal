@@ -109,6 +109,7 @@ export default {
       "share": "Share",
       "more_games_like_this": "More games like this",
       "about_game": "About this game",
+      "pictures": "Pictures from the game",
       "personal_record": "Your best"
     },
     "share": {

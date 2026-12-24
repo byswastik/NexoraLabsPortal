@@ -982,6 +982,44 @@
     }
   }
 
+  /* Four pictures from inside the game: one row on a computer, a strip to swipe on a phone */
+  .game-shots {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .game-shot {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    background: #0c0a16;
+  }
+
+  @media (max-width: 900px) {
+    .game-shots {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: min(78%, 420px);
+      gap: 10px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+    }
+
+    .game-shots::-webkit-scrollbar {
+      display: none;
+    }
+
+    .game-shot {
+      scroll-snap-align: start;
+    }
+  }
+
   @media (max-width: 1024px) {
     #ctrl-theater-btn,
     #ctrl-cinema-btn {

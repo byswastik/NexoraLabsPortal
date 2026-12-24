@@ -6,7 +6,7 @@
 
 import { isSaved, saveGames } from '../utils/offlineGames.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
-import { updatePageSEO, generateGameSchema, linkPicture } from '../metadata/seo-manager.js';
+import { updatePageSEO, gameShots, generateGameSchema, linkPicture } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { Leaderboard } from '../components/Leaderboard.js';
@@ -836,6 +836,14 @@ export class GamePlayerView {
           </div>
         </div>
         ` : ''}
+
+        <!-- Pictures taken inside the game, further in than its first screen -->
+        <section class="glass-panel related-section-card" aria-labelledby="game-shots-title">
+          <h2 class="player-section-heading" id="game-shots-title">${escapeHtml(i18n.t('common.player_controls.pictures'))}</h2>
+          <div class="game-shots">
+            ${gameShots(this.game.id).map((shot, i) => `<img class="game-shot" src="${shot}" alt="${escapeAttribute(this.game.title)} ${i + 1}" width="800" height="450" loading="lazy" decoding="async">`).join('')}
+          </div>
+        </section>
 
         <!-- Leaderboard -->
         <div id="player-leaderboard-mount" class="player-widget-mount"></div>

@@ -12,7 +12,7 @@ import { minifyGamesUnlessReadable } from './minify-games.js';
 import { GAMES_DATABASE, GAME_TAGS } from '../portal/metadata/games-db.js';
 import { CATEGORY_IDS, listingOf, listingSchema } from '../portal/metadata/listing.js';
 import { SITE_CONFIG } from '../site.config.js';
-import { generateGameSchema, linkPicture, normalizeCanonical } from '../portal/metadata/seo-manager.js';
+import { gameShots, generateGameSchema, linkPicture, normalizeCanonical } from '../portal/metadata/seo-manager.js';
 import { HomeView } from '../portal/pages/Home.js';
 import { LegalView } from '../portal/pages/Legal.js';
 import { renderSidebar } from '../portal/components/Sidebar.js';
@@ -135,7 +135,10 @@ ${buildHreflangLinks(`/game/${game.id}`)}    <image:image>
       <image:title>${escapeHtml(game.title)}</image:title>
       <image:caption>Play ${escapeHtml(game.title)} free online on ${SITE_CONFIG.name}</image:caption>
     </image:image>
-  </url>\n`;
+${gameShots(game.id).map((shot) => `    <image:image>
+      <image:loc>${domain}${shot}</image:loc>
+    </image:image>
+`).join('')}  </url>\n`;
   });
 
   xml += `</urlset>`;
@@ -858,6 +861,11 @@ async function generatePreRenderedRoutes() {
             
             <h2>${escapeHtml(i18n.t('seo.how_to_play'))}</h2>
             <p>${escapeHtml(localHowTo)}</p>
+
+            <h2>${escapeHtml(i18n.t('common.player_controls.pictures'))}</h2>
+            <div class="game-shots">
+              ${gameShots(game.id).map((shot, i) => `<img class="game-shot" src="${shot}" alt="${escapeHtml(game.title)} ${i + 1}" width="800" height="450" loading="lazy" decoding="async">`).join('')}
+            </div>
 
             <h2>${escapeHtml(i18n.t('seo.controls_keybindings'))}</h2>
             <p>${escapeHtml(localControlsText)}</p>
