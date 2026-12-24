@@ -604,7 +604,7 @@ export default {
       "quantum-pinball": "Flipper an vier Tischen: dreh den Spinner, triff Enten, bring dem Tempel Edelsteine und stürm die Burg.",
       "stickman-rope": "Schwing dich mit einem Greifseil durch einen Canyon, nutze den Wind, weich Sägen aus und schalte Umhänge frei.",
       "water-sort": "Gieße um, bis jedes Röhrchen nur eine Farbe enthält. 120 ruhige Rätsel mit Wachssiegeln, Bändern und kleinen Flaschen, und jedes ist lösbar.",
-      "word-block": "Ziehe einen Weg durch die Buchstaben oder tippe einfach, um Wörter zu bilden. Längere Wörter bringen mehr Punkte."
+      "word-block": "Ziehe einen Weg durch die Buchstaben oder tippe einfach, um Wörter zu bilden. Jedes neue Wort wird ein Buch in deiner Bibliothek und bleibt dort."
     },
     "kinds_title": "Finde deine Art von Spiel",
     "kinds": {

@@ -604,7 +604,7 @@ export default {
       "quantum-pinball": "Pinball en cuatro máquinas: gira el molinete, derriba patos, lleva gemas al templo y asalta el castillo.",
       "stickman-rope": "Balancéate por un cañón con un gancho, aprovecha el viento, esquiva sierras y desbloquea capas.",
       "water-sort": "Vierte líquidos de colores hasta que cada tubo tenga uno solo. 120 puzles tranquilos con sellos de cera, cintas y frascos pequeños, y todos tienen solución.",
-      "word-block": "Traza un camino entre las letras, o simplemente escribe, para formar palabras. Las palabras largas dan más puntos."
+      "word-block": "Traza un camino entre las letras, o simplemente escribe, para formar palabras. Cada palabra nueva se convierte en un libro de tu biblioteca, y ahí se queda."
     },
     "kinds_title": "Encuentra tu tipo de juego",
     "kinds": {

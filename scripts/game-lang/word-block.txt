@@ -1,7 +1,7 @@
 Goal # | Meta # | Meta # | Ziel # | Objectif # | Hedef # | الهدف # | 目標 #
 Shuffle | Mezclar | Embaralhar | Mischen | Mélanger | Karıştır | خلط | シャッフル
 Drag across letters to spell a word | Arrastra por las letras para formar una palabra | Arraste pelas letras para formar uma palavra | Zieh über Buchstaben, um ein Wort zu bilden | Glisse sur les lettres pour former un mot | Kelime yazmak için harflerin üzerinden sürükle | اسحب فوق الحروف لتكوين كلمة | 文字をなぞって単語を作ろう
-Link touching letters to spell words. | Une letras vecinas para formar palabras en inglés. | Ligue letras vizinhas para formar palavras em inglês. | Verbinde Nachbarbuchstaben zu englischen Wörtern. | Relie des lettres voisines pour former des mots anglais. | İngilizce kelimeler için komşu harfleri birleştir. | صل الحروف المتجاورة لتكوّن كلمات إنجليزية. | 隣り合う文字をつないで英単語を作ろう。
+Spell words. Every new one becomes a book in your library. | Forma palabras en inglés. Cada palabra nueva es un libro en tu biblioteca. | Forme palavras em inglês. Cada palavra nova vira um livro na sua biblioteca. | Bilde englische Wörter. Jedes neue wird ein Buch in deiner Bibliothek. | Forme des mots anglais. Chaque nouveau mot devient un livre de ta bibliothèque. | İngilizce kelimeler yaz. Her yeni kelime kitaplığında bir kitap olur. | كوّن كلمات إنجليزية. كل كلمة جديدة تصبح كتابًا في مكتبتك. | 英単語をつづろう。新しい単語は、きみの図書館の本になる。
 Mode: Moves | Modo: jugadas | Modo: jogadas | Modus: Züge | Mode : coups | Mod: hamle | الوضع: حركات | モード：手数
 Mode: Timed | Modo: contrarreloj | Modo: tempo | Modus: Zeit | Mode : chrono | Mod: süreli | الوضع: بالوقت | モード：タイム
 Level cleared | Nivel superado | Fase concluída | Level geschafft | Niveau réussi | Seviye geçildi | اكتمل المستوى | レベルクリア
@@ -65,3 +65,13 @@ The job was: Melt all the ice. | La tarea era: derretir todo el hielo. | A taref
 The job was: Use all the starred letters. | La tarea era: usar todas las letras con estrella. | A tarefa era: usar todas as letras com estrela. | Die Aufgabe war: alle Sternbuchstaben benutzen. | Il fallait utiliser toutes les lettres étoilées. | Görev: tüm yıldızlı harfleri kullanmak. | كانت المهمة: استخدام كل الحروف ذات النجوم. | 目標：星つきの文字を全部使うこと。
 The job was: Break all the stones. | La tarea era: romper todas las piedras. | A tarefa era: quebrar todas as pedras. | Die Aufgabe war: alle Steine zerbrechen. | Il fallait casser toutes les pierres. | Görev: tüm taşları kırmak. | كانت المهمة: تحطيم كل الأحجار. | 目標：石を全部こわすこと。
 The job was: Spell # words of 5 letters or more. | La tarea era: formar # palabras de 5 letras o más. | A tarefa era: formar # palavras de 5 letras ou mais. | Die Aufgabe war: # Wörter mit 5 oder mehr Buchstaben. | Il fallait former # mots de 5 lettres ou plus. | Görev: 5 veya daha çok harfli # kelime. | كانت المهمة: # كلمات من 5 أحرف أو أكثر. | 目標：5文字以上の単語を#個。
+Your library | Tu biblioteca | Sua biblioteca | Deine Bibliothek | Ta bibliothèque | Kitaplığın | مكتبتك | きみの図書館
+Your library: +# | Tu biblioteca: +# | Sua biblioteca: +# | Deine Bibliothek: +# | Ta bibliothèque : +# | Kitaplığın: +# | مكتبتك: +# | きみの図書館：+#
+New books | Libros nuevos | Livros novos | Neue Bücher | Nouveaux livres | Yeni kitaplar | كتب جديدة | 新しい本
+A new bookcase | Una estantería nueva | Uma estante nova | Ein neues Regal | Une nouvelle étagère | Yeni bir kitaplık | خزانة كتب جديدة | 新しい本棚
+# words | # palabras | # palavras | # Wörter | # mots | # kelime | # من الكلمات | #語
+# word | # palabra | # palavra | # Wort | # mot | # kelime | كلمة # | #語
+# words, # of 6 letters or more | # palabras, # de 6 letras o más | # palavras, # com 6 letras ou mais | # Wörter, davon # mit 6 oder mehr Buchstaben | # mots, dont # de 6 lettres ou plus | # kelime, # tanesi 6 harf ya da daha uzun | # من الكلمات، # منها من 6 أحرف أو أكثر | #語、そのうち#語は6文字以上
+Previous shelves | Estantes anteriores | Prateleiras anteriores | Vorige Regale | Étagères précédentes | Önceki raflar | الرفوف السابقة | 前の棚
+Next shelves | Estantes siguientes | Próximas prateleiras | Nächste Regale | Étagères suivantes | Sonraki raflar | الرفوف التالية | 次の棚
+Back | Volver | Voltar | Zurück | Retour | Geri | رجوع | もどる

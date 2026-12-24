@@ -607,7 +607,7 @@ export default {
       "quantum-pinball": "Pinball on four machines: spin the spinner, knock down ducks, feed the temple its gems and break into the castle.",
       "stickman-rope": "Swing across a canyon on a grapple line, ride the wind, dodge spinning saws and unlock new capes.",
       "water-sort": "Pour colored liquid between tubes until each holds one color. 120 calm puzzles with wax seals, ribbons and tiny flasks, and every one can be solved.",
-      "word-block": "Trace a path through letter tiles, or just type, to spell words. Longer words score more points."
+      "word-block": "Trace a path through letter tiles, or just type, to spell words. Every new word becomes a book on your own shelves, and it stays there."
     },
     "kinds_title": "Find your kind of game",
     "kinds": {

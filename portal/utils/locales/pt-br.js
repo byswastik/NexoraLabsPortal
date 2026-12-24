@@ -604,7 +604,7 @@ export default {
       "quantum-pinball": "Pinball em quatro máquinas: gire o molinete, derrube patos, leve gemas ao templo e invada o castelo.",
       "stickman-rope": "Balance pelo cânion num gancho, aproveite o vento, desvie das serras e libere novas capas.",
       "water-sort": "Passe líquidos coloridos até cada tubo ter uma cor só. 120 quebra-cabeças calmos com lacres de cera, fitas e frascos pequenos, e todos têm solução.",
-      "word-block": "Trace um caminho pelas letras, ou só digite, para formar palavras. Palavras longas valem mais pontos."
+      "word-block": "Trace um caminho pelas letras, ou só digite, para formar palavras. Cada palavra nova vira um livro na sua biblioteca, e fica lá."
     },
     "kinds_title": "Encontre o seu tipo de jogo",
     "kinds": {

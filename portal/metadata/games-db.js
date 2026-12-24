@@ -1045,7 +1045,7 @@ export const GAMES_DATABASE = [
     "title": "Cipher Blocks",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Trace a path through wooden letter tiles to spell words. Reach the goal before your moves run out, do the odd job with ice, stones and fire, or see how many words you find in 60 seconds.",
+    "description": "Trace a path through wooden letter tiles to spell words. Each word you find for the first time is bound as a book and flies to your shelves, thicker and finer the longer it is, and the library is still there next time. Reach the goal before your moves run out, do the odd job with ice, stones and fire, or see how many words you find in 60 seconds.",
     "howToPlay": "Drag across letters that touch, in any direction, to spell a word of three letters or more. On a keyboard, just type the word and press Enter. Long words, bonus tiles, frozen tiles and words in a row all score more. Shuffle costs one move. From level 3 on, every second level gives you a job instead of a score to reach: melt the ice, use the starred letters, break the stones by spelling next to them, or find long words. A burning letter turns to stone if you leave it too long, and a word of six letters brings a joker. If you get stuck for a while, a word lights up on the board.",
     "thumbnail": "/thumbs/word-block.webp",
     "screenshots": [

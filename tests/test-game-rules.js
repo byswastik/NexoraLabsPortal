@@ -350,7 +350,16 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
     const before = JSON.stringify([mission, grid.map((row) => row.map((x) => [x.char, !!x.stone, !!x.joker, x.fuse || 0]))]);
     goOn();
     const after = JSON.stringify([mission, grid.map((row) => row.map((x) => [x.char, !!x.stone, !!x.joker, x.fuse || 0]))]);
-    return { wrong, seen: [...seen].sort(), joker, none, same: before === after };`);
+    // the library: a word is bound once, the longer one is the thicker book, and no two books or bookcases share a place
+    score = 0; mission = { kind: 'points', need: 0, done: 0 }; targetScore = 1e9; movesRemaining = 50; gameState = 'PLAYING'; const had = library.length;
+    for (const w of ['CAT', 'QUEEN', 'CAT']) { selectedPath = put(w); submitSelectedWord(); }
+    const books = [library.length - had, library.slice(-2).join(), (store.get('word_block_library', []) || []).slice(-2).join()];
+    library = [...dictionary()].slice(0, 900); libOpen = true; width = 1280; height = 720;
+    const { spots, pages } = shelveBooks(shelfPlan());
+    const apart = spots.length === 900 && spots.every((b, i) => !i || b.page > spots[i - 1].page || b.y > spots[i - 1].y || b.x >= spots[i - 1].x + spots[i - 1].bw) && pages > 3;
+    return { wrong, seen: [...seen].sort(), joker, none, same: before === after, books, apart };`);
+  assert.deepStrictEqual([...out.books], [2, 'CAT,QUEEN', 'CAT,QUEEN'], 'each new word becomes one book, and is kept');
+  assert.ok(out.apart, 'every book has a place of its own');
   assert.deepStrictEqual([...out.wrong], [], 'levels whose job does not match the board');
   assert.deepStrictEqual([...out.seen], ['ice', 'long', 'points', 'stars', 'stones'], 'every job turns up');
   assert.strictEqual(out.joker, 'QUEEN', 'a joker becomes the letter that makes a word');

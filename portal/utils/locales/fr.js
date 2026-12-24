@@ -604,7 +604,7 @@ export default {
       "quantum-pinball": "Du flipper sur quatre tables : fais tourner le tourniquet, abats des canards, nourris le temple de gemmes et prends le château.",
       "stickman-rope": "Balance-toi dans un canyon au grappin, profite du vent, évite les scies et débloque des capes.",
       "water-sort": "Verse les liquides jusqu'à ce que chaque tube n'ait qu'une couleur. 120 énigmes tranquilles avec sceaux de cire, rubans et petits flacons, toutes solubles.",
-      "word-block": "Trace un chemin entre les lettres, ou tape-les, pour former des mots. Les mots longs rapportent plus."
+      "word-block": "Trace un chemin entre les lettres, ou tape-les, pour former des mots. Chaque nouveau mot devient un livre de ta bibliothèque, et il y reste."
     },
     "kinds_title": "Trouve ton genre de jeu",
     "kinds": {

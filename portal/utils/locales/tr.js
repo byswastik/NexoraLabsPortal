@@ -602,7 +602,7 @@ export default {
       "quantum-pinball": "Dört ayrı masada tilt: çarkı döndür, ördekleri devir, tapınağa mücevher götür ve kaleyi ele geçir.",
       "stickman-rope": "Bir kanyonda kancalı iple sallan, rüzgârı kullan, testerelerden kaç ve yeni pelerinler aç.",
       "water-sort": "Her tüpte tek renk kalana kadar sıvıları aktar. Mum mühürlü, kurdeleli ve küçük şişeli 120 sakin bulmaca, hepsi çözülebilir.",
-      "word-block": "Harflerin arasında bir yol çiz ya da yaz, kelimeler kur. Uzun kelimeler daha çok puan verir."
+      "word-block": "Harflerin arasında bir yol çiz ya da yaz, kelimeler kur. Her yeni kelime kitaplığında bir kitap olur ve orada kalır."
     },
     "kinds_title": "Sana uygun oyunu bul",
     "kinds": {

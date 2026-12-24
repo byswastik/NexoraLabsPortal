@@ -218,6 +218,18 @@
   .icon-btn.is-off .ico-on { display: none; }
   .icon-btn.is-off .ico-off { display: block; }
 
+  .library-view {
+    position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+    padding: calc(14px + var(--sat)) 16px calc(16px + var(--sab)); opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+  }
+  .library-view.active { opacity: 1; visibility: visible; transition: opacity 0.25s ease, visibility 0s linear 0s; }
+  .lib-top { text-align: center; pointer-events: none; }
+  .lib-title { font-size: 26px; font-weight: 800; color: #fff3dc; text-shadow: 0 2px 8px rgba(30, 6, 0, 0.7); }
+  .lib-count { font-size: 15px; font-weight: 600; color: #fbe9cf; text-shadow: 0 2px 6px rgba(30, 6, 0, 0.8); }
+  .lib-nav { display: flex; align-items: center; gap: 12px; }
+  .lib-nav .btn-ghost { min-width: 130px; background: rgba(42, 20, 9, 0.88); }
+  .lib-nav .icon-btn:disabled { opacity: 0.35; }
+
   /* ── Buttons ── */
   .btn-primary {
     min-height: 60px; padding: 0 34px; border-radius: 18px;
@@ -440,19 +452,30 @@
       <span class="logo-row" aria-hidden="true"><span class="logo-tile">C</span><span class="logo-tile">I</span><span class="logo-tile">P</span><span class="logo-tile">H</span><span class="logo-tile">E</span><span class="logo-tile">R</span></span>
       <span class="logo-row ink" aria-hidden="true"><span class="logo-tile">B</span><span class="logo-tile">L</span><span class="logo-tile">O</span><span class="logo-tile">C</span><span class="logo-tile">K</span><span class="logo-tile">S</span></span>
     </h1>
-    <p class="tagline">Link touching letters to spell words.</p>
+    <p class="tagline">Spell words. Every new one becomes a book in your library.</p>
   </div>
   <div class="title-actions" id="titleActions">
     <button class="btn-primary btn-play" id="startGameBtn">Play</button>
     <div class="title-sub">
       <button class="btn-ghost" id="newGameBtn" hidden>New game</button>
       <button class="btn-ghost" id="modeBtn" aria-label="Switch game mode">Mode: Moves</button>
+      <button class="btn-ghost" id="libraryBtn" hidden>Your library</button>
       <button class="icon-btn" id="muteBtn" aria-label="Sound on or off">
         <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
         <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="m17 9 5 6M22 9l-5 6"/></svg>
       </button>
       <span class="title-best" id="titleBest"></span>
     </div>
+  </div>
+</div>
+
+<!-- Your library: all the words found so far, as books -->
+<div class="library-view" id="libraryModal">
+  <div class="lib-top"><h2 class="lib-title">Your library</h2><p class="lib-count" id="libCount"></p></div>
+  <div class="lib-nav">
+    <button class="icon-btn" id="libPrev" aria-label="Previous shelves" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+    <button class="btn-ghost" id="libCloseBtn">Back</button>
+    <button class="icon-btn" id="libNext" aria-label="Next shelves" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
   </div>
 </div>
 
@@ -810,8 +833,8 @@ function destroyWordBlock() {
   if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
   try { _wbAbortController.abort(); } catch (_) {}
   if (typeof canvas !== 'undefined' && canvas) { canvas.width = 0; canvas.height = 0; }
-  for (const c of [bgCache, trayCache]) { if (c) { c.width = 0; c.height = 0; } }
-  bgCache = null; trayCache = null;
+  for (const c of [bgCache, trayCache, libCache]) { if (c) { c.width = 0; c.height = 0; } }
+  bgCache = null; trayCache = null; libCache = null;
   if (audioCtx && audioCtx.state !== 'closed') {
     try { audioCtx.close(); } catch (_) {}
   }
@@ -856,6 +879,7 @@ let tileSerial = 0;
 let highScore = Number(store.get('word_block_best', 0)) || 0;
 let timedBest = Number(store.get('word_block_best_timed', 0)) || 0;
 function bestForMode() { return gameMode === 'TIMED' ? timedBest : highScore; }
+function newBooks() { return library.length - libraryStart; }
 function saveBestIfBeaten() {
   if (gameMode === 'TIMED') {
     if (score > timedBest) { timedBest = score; store.set('word_block_best_timed', timedBest); }
@@ -1472,6 +1496,170 @@ function getBackdrop() {
   return bgCache;
 }
 
+// ── Your library: every new word you spell becomes a book, and the books stay ──
+// Length decides the binding: three letters are plain, eight are gold. The newest bookcase stands beside the board.
+const LIBRARY_MAX = 2000;
+let library = [], libraryHas = new Set(), libraryStart = 0;
+function loadLibrary() {
+  const kept = store.get('word_block_library', []);
+  for (const w of Array.isArray(kept) ? kept : []) if (typeof w === 'string' && /^[A-Z]{3,12}$/.test(w) && !libraryHas.has(w)) { libraryHas.add(w); library.push(w); }
+}
+const BINDINGS = { 3: ['#8d6b49', '#76583c', '#a07c55'], 4: ['#3f6f9c', '#356086', '#4b86a8'], 5: ['#3f8060', '#4c9068', '#34704f'], 6: ['#b1432f', '#c25a35', '#983a34'], 7: ['#7a4590', '#8d549f', '#67397f'], 8: ['#d9a432', '#e3b549', '#c99326'] };
+const wordSeed = (w) => { let s = 7; for (let i = 0; i < w.length; i++) s = (s * 31 + w.charCodeAt(i)) >>> 0; return seeded(s); };
+let libOpen = false, libPage = 0, libPick = null;
+let libCache = null, libBaked = { key: '', upto: 0, page: -1 };
+const flyingBooks = [];
+
+/** Where shelves fit now: beside the tray on a wide screen, over it on a tall one, all over when the library is open. y is the top of the plank. */
+function shelfPlan() {
+  const out = [], bx = boardTarget.offsetX - boardTarget.cellSize * 0.4, by = boardTarget.offsetY - boardTarget.cellSize * 0.4, bw = boardTarget.cellSize * (COLS + 0.8), deskY = height * 0.62;
+  if (libOpen) {
+    const pad = Math.max(12, width * 0.05), top = Math.max(84, height * 0.13), bottom = height - Math.max(84, height * 0.12), n = Math.max(1, Math.round((bottom - top) / Math.max(86, Math.min(150, height * 0.17)))), sh = (bottom - top) / n;
+    for (let i = 0; i < n; i++) out.push({ x: pad, w: width - pad * 2, y: top + sh * (i + 1), sh, left: i % 2 === 0 });
+    return out;
+  }
+  if (sideLayout || document.body.classList.contains('preview-mode')) return out;
+  if (bx > 150 && height > 480) {
+    const sh = Math.max(84, Math.min(150, height * 0.17)), w = Math.min(bx - 34, sh * 3.4), n = Math.min(4, Math.floor((deskY - 10) / sh));
+    for (let i = n - 1; i >= 0; i--) for (const left of [true, false]) out.push({ x: left ? bx - 18 - w : width - bx + 18, w, y: deskY - 12 - sh * i, sh, left });
+    return out;
+  }
+  if (gameState === 'START' || width > height) return out;
+  const room = by - _hudBottom - 8, n = Math.min(3, Math.floor(room / 68));
+  if (n < 1) return out;
+  const sh = Math.min(104, room / n);
+  for (let i = 0; i < n; i++) out.push({ x: 14, w: width - 28, y: by - 6 - sh * (n - 1 - i), sh, left: i % 2 === 0 });
+  return out;
+}
+/** Every book's place, in the order the words were found. A full bookcase makes room for the next one. */
+function shelveBooks(plan) {
+  const spots = []; let page = 0, i = 0, x = 0;
+  const start = (s, k) => s.x + 8 + (keepsake(k) !== null && s.left ? s.sh * 0.66 : 0), end = (s, k) => s.x + s.w - 8 - (keepsake(k) !== null && !s.left ? s.sh * 0.66 : 0);
+  if (!plan.length) return { spots, pages: 1 };
+  x = start(plan[0], 0);
+  for (const w of library) {
+    const r = wordSeed(w), n = Math.min(8, w.length); let s = plan[i];
+    const thick = s.sh * (0.13 + n * 0.022 + r() * 0.03);
+    if (x + thick > end(s, i)) { i++; if (i >= plan.length) { i = 0; page++; } s = plan[i]; x = start(s, i); }
+    spots.push({ w, page, x, y: s.y, bw: thick, bh: s.sh * (0.6 + r() * 0.14 + (n > 5 ? 0.06 : 0)), tone: BINDINGS[n][Math.floor(r() * 3)], n, band: r() });
+    x += thick + 1.5;
+  }
+  return { spots, pages: page + 1 };
+}
+const tint = (hex, k) => { const v = parseInt(hex.slice(1), 16), f = (c) => Math.max(0, Math.min(255, Math.round(k > 0 ? c + (255 - c) * k : c * (1 + k)))); return `rgb(${f(v >> 16)}, ${f((v >> 8) & 255)}, ${f(v & 255)})`; };
+function drawBook(c, b, x, y, turn = 0, k = 1) {
+  const w = b.bw * k, h = b.bh * k;
+  c.save(); c.translate(x + w / 2, y - h / 2); if (turn) c.rotate(turn);
+  c.fillStyle = 'rgba(16, 5, 0, 0.35)'; rr(c, -w / 2 + 2, -h / 2 + 2, w, h, 2.5); c.fill();
+  const g = c.createLinearGradient(-w / 2, 0, w / 2, 0);
+  g.addColorStop(0, tint(b.tone, -0.32)); g.addColorStop(0.28, tint(b.tone, 0.16)); g.addColorStop(0.6, b.tone); g.addColorStop(1, tint(b.tone, -0.4));
+  c.fillStyle = g; rr(c, -w / 2, -h / 2, w, h, 2.5); c.fill();
+  const line = b.n === 8 ? 'rgba(92, 48, 8, 0.75)' : b.n === 3 ? 'rgba(248, 230, 196, 0.35)' : 'rgba(247, 211, 122, 0.85)';
+  c.fillStyle = line; const t = Math.max(1, h * 0.016);
+  for (const q of b.n > 5 ? [0.06, 0.1, 0.9, 0.94] : b.band > 0.5 ? [0.09, 0.91] : [0.08, 0.13, 0.92]) c.fillRect(-w / 2 + 1, -h / 2 + h * q - t / 2, w - 2, t);
+  const fs = Math.min(w * 0.6, (h * 0.74) / (b.w.length * 0.7));
+  if (fs > 5) { c.rotate(-Math.PI / 2); c.fillStyle = b.n === 8 ? '#4a2404' : '#fbefd6'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 ${fs.toFixed(1)}px "Plus Jakarta Sans", system-ui, sans-serif`; c.fillText(b.w, 0, fs * 0.06); }
+  c.restore();
+}
+// Something of its own stands on some shelves: a globe, a plant, an hourglass, a sleeping cat
+const keepsake = (i) => [0, null, 1, 3, null, 2, null, 1][i % 8];
+function drawKeepsake(c, kind, x, y, s) {
+  c.save(); c.translate(x, y);
+  const el = (px, py, rx, ry, a, f) => { c.fillStyle = f; c.beginPath(); c.ellipse(px, py, rx, ry, a, 0, Math.PI * 2); c.fill(); };
+  if (kind === 0) {
+    c.strokeStyle = '#d9a53c'; c.lineWidth = s * 0.035; c.beginPath(); c.arc(0, -s * 0.36, s * 0.25, -1.2, 2.2); c.stroke();
+    el(0, -s * 0.36, s * 0.205, s * 0.205, 0, '#3f86a8'); el(-s * 0.06, -s * 0.42, s * 0.1, s * 0.07, 0.5, '#7fb069'); el(s * 0.07, -s * 0.29, s * 0.07, s * 0.09, 0.2, '#7fb069'); el(-s * 0.07, -s * 0.44, s * 0.05, s * 0.03, 0.6, 'rgba(255, 255, 255, 0.35)');
+    c.fillStyle = '#8a5a24'; c.fillRect(-s * 0.02, -s * 0.13, s * 0.04, s * 0.1); el(0, -s * 0.03, s * 0.13, s * 0.032, 0, '#a8712f');
+  } else if (kind === 1) {
+    for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * 0.36, l = s * (0.3 - Math.abs(i - 3) * 0.025); c.save(); c.translate(0, -s * 0.24); c.rotate(a); el(l * 0.6, 0, l * 0.6, s * 0.052, 0, i % 2 ? '#4f9a57' : '#3b7f48'); c.restore(); }
+    c.fillStyle = '#d06a43'; c.beginPath(); c.moveTo(-s * 0.15, -s * 0.25); c.lineTo(s * 0.15, -s * 0.25); c.lineTo(s * 0.11, 0); c.lineTo(-s * 0.11, 0); c.closePath(); c.fill(); c.fillStyle = '#e58358'; c.fillRect(-s * 0.17, -s * 0.28, s * 0.34, s * 0.065);
+  } else if (kind === 2) {
+    c.fillStyle = '#9a6229'; for (const q of [-0.56, -0.05]) c.fillRect(-s * 0.15, s * q, s * 0.3, s * 0.05); c.fillRect(-s * 0.14, -s * 0.54, s * 0.025, s * 0.5); c.fillRect(s * 0.115, -s * 0.54, s * 0.025, s * 0.5);
+    c.fillStyle = 'rgba(214, 240, 246, 0.5)'; c.beginPath(); c.moveTo(-s * 0.1, -s * 0.51); c.lineTo(s * 0.1, -s * 0.51); c.quadraticCurveTo(s * 0.09, -s * 0.34, 0, -s * 0.28); c.quadraticCurveTo(-s * 0.09, -s * 0.34, -s * 0.1, -s * 0.51); c.fill(); c.beginPath(); c.moveTo(-s * 0.1, -s * 0.05); c.lineTo(s * 0.1, -s * 0.05); c.quadraticCurveTo(s * 0.09, -s * 0.22, 0, -s * 0.28); c.quadraticCurveTo(-s * 0.09, -s * 0.22, -s * 0.1, -s * 0.05); c.fill();
+    el(0, -s * 0.07, s * 0.085, s * 0.045, 0, '#f0c25a'); c.fillStyle = '#f0c25a'; c.fillRect(-s * 0.006, -s * 0.3, s * 0.012, s * 0.2);
+  } else {
+    el(0, -s * 0.12, s * 0.27, s * 0.12, 0, '#e0913f'); el(-s * 0.19, -s * 0.16, s * 0.095, s * 0.085, 0, '#eba251');
+    c.fillStyle = '#e0913f'; for (const q of [-0.26, -0.15]) { c.beginPath(); c.moveTo(s * (q - 0.035), -s * 0.2); c.lineTo(s * q, -s * 0.29); c.lineTo(s * (q + 0.04), -s * 0.21); c.fill(); }
+    c.strokeStyle = '#a95f1d'; c.lineWidth = s * 0.022; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(s * (0 + i * 0.075), -s * 0.235 + i * s * 0.008); c.lineTo(s * (0.012 + i * 0.075), -s * 0.17); c.stroke(); }
+    c.lineWidth = s * 0.015; for (const q of [-0.235, -0.165]) { c.beginPath(); c.arc(s * q, -s * 0.165, s * 0.02, 0.2, Math.PI - 0.2); c.stroke(); }
+    c.strokeStyle = '#d28335'; c.lineWidth = s * 0.055; c.beginPath(); c.moveTo(s * 0.24, -s * 0.1); c.quadraticCurveTo(s * 0.2, -s * 0.005, -s * 0.05, -s * 0.03); c.stroke();
+  }
+  c.restore();
+}
+function drawShelves() {
+  const plan = shelfPlan();
+  if (!plan.length) return;
+  const { spots, pages } = shelveBooks(plan), page = libOpen ? Math.min(libPage, pages - 1) : pages - 1, last = library.length - flyingBooks.length;
+  const key = [width, height, dpr, libOpen, page, plan.length, Math.round(plan[0].x), Math.round(plan[0].y), Math.round(plan[0].sh)].join('_');
+  if (libBaked.key !== key || libBaked.upto > last) {
+    if (!libCache) libCache = makeCanvas(width * dpr, height * dpr);
+    else { libCache.width = Math.max(1, Math.round(width * dpr)); libCache.height = Math.max(1, Math.round(height * dpr)); }
+    const c = libCache.getContext('2d'); if (!c) return;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, width, height);
+    plan.forEach((s, i) => {
+      if (libOpen) { c.fillStyle = '#43200f'; c.fillRect(s.x, s.y - s.sh, s.w, s.sh); }
+      const g = c.createLinearGradient(0, s.y - s.sh, 0, s.y); g.addColorStop(0, 'rgba(20, 6, 0, 0.62)'); g.addColorStop(0.3, 'rgba(30, 11, 3, 0.42)'); g.addColorStop(1, 'rgba(44, 19, 7, 0.5)');
+      c.fillStyle = g; c.fillRect(s.x, s.y - s.sh, s.w, s.sh);
+      c.fillStyle = '#4c2812'; c.fillRect(s.x - 5, s.y - s.sh, 5, s.sh + 7); c.fillRect(s.x + s.w, s.y - s.sh, 5, s.sh + 7);
+      c.fillStyle = '#7a4522'; c.fillRect(s.x - 5, s.y, s.w + 10, 7); c.fillStyle = 'rgba(255, 214, 160, 0.4)'; c.fillRect(s.x - 5, s.y, s.w + 10, 1.4); c.fillStyle = 'rgba(16, 5, 0, 0.35)'; c.fillRect(s.x, s.y + 7, s.w, 5);
+      const k = keepsake(i); if (k !== null) drawKeepsake(c, k, s.left ? s.x + 8 + s.sh * 0.3 : s.x + s.w - 8 - s.sh * 0.3, s.y, s.sh);
+    });
+    libBaked = { key, upto: 0 };
+  }
+  if (libBaked.upto < last) { const c = libCache.getContext('2d'); for (let i = libBaked.upto; i < last; i++) if (spots[i].page === page) drawBook(c, spots[i], spots[i].x, spots[i].y); libBaked.upto = last; }
+  ctx.drawImage(libCache, 0, 0, width, height);
+  drawShelves.spots = spots; drawShelves.pages = pages; drawShelves.page = page;
+}
+/** A word found for the first time is bound and flies to its shelf. */
+function shelveWord(word, x, y) {
+  if (libraryHas.has(word) || library.length >= LIBRARY_MAX) return;
+  const before = shelveBooks(shelfPlan()).pages;
+  libraryHas.add(word); library.push(word);
+  store.set('word_block_library', library);
+  const plan = shelfPlan(), all = shelveBooks(plan);
+  if (!plan.length || prefersReducedMotion()) return;
+  flyingBooks.push({ b: all.spots[library.length - 1], x, y, t: -0.35, fresh: all.pages > before });
+}
+function updateBooks(dt) {
+  for (const f of flyingBooks) f.t += dt / 0.75;
+  while (flyingBooks.length && flyingBooks[0].t >= 1) { const f = flyingBooks.shift(); spawnDust(f.b.x + f.b.bw / 2, f.b.y, 4); playWordSound('land'); if (f.fresh) { spawnConfetti(24); spawnFloatingText(Math.max(110, Math.min(width - 110, f.b.x)), f.b.y - f.b.bh - 8, 'A new bookcase', '#f8ead0', 18); } }
+}
+function drawFlyingBooks() {
+  for (const f of flyingBooks) {
+    if (f.t < 0) continue;
+    const e = f.t * f.t * (3 - 2 * f.t), tx = f.b.x, ty = f.b.y, x = f.x + (tx - f.x) * e, y = f.y + (ty - f.y) * e - Math.sin(e * Math.PI) * boardM.cellSize * 0.9;
+    drawBook(ctx, f.b, x, y, (1 - e) * (tx < f.x ? 2.4 : -2.4), 1 + Math.sin(e * Math.PI) * 0.7);
+  }
+}
+function libraryLine() { const long = library.filter((w) => w.length >= 6).length; return library.length + (library.length === 1 ? ' word' : ' words') + (long ? ', ' + long + ' of 6 letters or more' : ''); }
+function openLibrary() {
+  if (gameState !== 'START' || libOpen) return;
+  libOpen = true; libPick = null; libPage = 1e6; flyingBooks.length = 0;
+  document.getElementById('startModal')?.classList.remove('active');
+  document.getElementById('libraryModal')?.classList.add('active');
+  turnLibrary(0);
+  setText('libCount', libraryLine());
+  focusEl('libCloseBtn');
+}
+function closeLibrary() {
+  if (!libOpen) return;
+  libOpen = false; libPick = null;
+  document.getElementById('libraryModal')?.classList.remove('active');
+  if (gameState === 'START') { document.getElementById('startModal')?.classList.add('active'); focusEl('libraryBtn'); }
+}
+function turnLibrary(by) {
+  const pages = shelveBooks(shelfPlan()).pages;
+  libPage = Math.max(0, Math.min(pages - 1, Math.min(libPage, pages - 1) + by)); libPick = null;
+  for (const [id, off] of [['libPrev', libPage === 0], ['libNext', libPage === pages - 1]]) { const el = document.getElementById(id); if (el) { el.hidden = pages < 2; el.disabled = off; } }
+}
+/** The open library: a book you press comes off the shelf, large enough to read. */
+function drawLibraryPick() {
+  if (!libPick) return;
+  const b = libPick, k = Math.max(1.7, 150 / b.bh), x = Math.max(8, Math.min(width - b.bw * k - 8, b.x + b.bw / 2 - b.bw * k / 2)), y = Math.max(b.bh * k + 84, b.y - b.bh * 0.12);
+  ctx.save(); ctx.shadowColor = 'rgba(0, 0, 0, 0.6)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10; ctx.fillStyle = b.tone; ctx.fillRect(x + 3, y - b.bh * k + 3, b.bw * k - 6, b.bh * k - 6); ctx.restore();
+  drawBook(ctx, b, x, y, 0, k);
+}
+
 // Printer's type case: walnut frame, brass corners, one recessed compartment per tile.
 // Rendered once at a reference cell size and scaled, so the board can glide smoothly.
 const REF_CELL = 84;
@@ -1888,7 +2076,8 @@ function gameLoop(now) {
 
   if (simDt > 0) {
     updateWorld(simDt);
-    if (gameState === 'START' && !IS_PREVIEW) updateDemo(simDt);
+    updateBooks(simDt);
+    if (gameState === 'START' && !IS_PREVIEW && !libOpen) updateDemo(simDt);
     updateHint(simDt);
   }
   if (!isPaused) updateScoreCounter(dt);
@@ -1903,6 +2092,8 @@ function render() {
   if (bg && bg.width > 1) ctx.drawImage(bg, 0, 0, width, height);
   else { ctx.fillStyle = '#97381d'; ctx.fillRect(0, 0, width, height); }
 
+  drawShelves();
+
   // Dust motes in the lamp light
   ctx.fillStyle = 'rgba(255, 232, 190, 0.5)';
   for (const m of motes) {
@@ -1912,6 +2103,7 @@ function render() {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+  if (libOpen) { drawLibraryPick(); ctx.restore(); return; }
 
   if (screenTrauma > 0.01) {
     const shake = screenTrauma * screenTrauma * 14;
@@ -2649,6 +2841,7 @@ function submitSelectedWord() {
     spawnFloatingText(avgX, avgY, '+' + fmt(info.score), '#f2b632', big);
     if (comboStreak > 1) spawnFloatingText(avgX, avgY + big * 0.95, 'Streak x' + streakBonus(comboStreak - 1), '#f8ead0', 16);
 
+    shelveWord(info.word, avgX, avgY);
     saveBestIfBeaten();
     if (!hintDone) {
       hintDone = true;
@@ -2834,7 +3027,7 @@ function showLevelSheet() {
       stars: spare >= 4 ? 3 : spare >= 1 ? 2 : 1,
       goal: puzzleLevel <= 30 ? 'level-' + puzzleLevel : undefined, goalCount: 30,
       score, best: bestForMode(), newBest: bestAtRunStart > 0 && score > bestAtRunStart,
-      stats: [['Moves left', String(spare)], ['Words', String(wordsFoundCount)]],
+      stats: [['Moves left', String(spare)], ['Words', String(wordsFoundCount)], ['New books', String(newBooks())]],
       tip: spare < 4 ? 'Finish with 4 moves to spare for three stars' : '',
       primary: { label: 'Next level', run: () => document.getElementById('nextLevelBtn').click() }
     });
@@ -2899,10 +3092,10 @@ function showGameOverSheet(kind) {
       title: kind === 'time' ? "Time's up" : 'Out of moves',
       line: document.getElementById('goDesc')?.textContent || '',
       score, best: bestForMode(), newBest: bestAtRunStart > 0 && score > bestAtRunStart,
-      stats: [['Words', String(wordsFoundCount)], ['Longest', bestWordFound || '-']],
+      stats: [['Words', String(wordsFoundCount)], ['New books', String(newBooks())], ['Longest', bestWordFound || '-']],
       tip: kind === 'time' ? 'Long words score far more than short ones' : 'Rare letters like Q and Z are worth the most',
       primary: { label: 'Play again', run: () => document.getElementById('playAgainBtn').click() },
-      secondary: [{ label: 'Menu', run: () => document.getElementById('goMenuBtn').click() }]
+      secondary: [...(newBooks() > 0 ? [{ label: 'Your library: +' + newBooks(), run: () => { document.getElementById('goMenuBtn').click(); openLibrary(); } }] : []), { label: 'Menu', run: () => document.getElementById('goMenuBtn').click() }]
     });
   }
 }
@@ -3008,7 +3201,20 @@ function updateTitle() {
   setText('startGameBtn', run ? 'Continue' : 'Play');
   const fresh = document.getElementById('newGameBtn');
   if (fresh) fresh.hidden = !run;
+  const books = document.getElementById('libraryBtn');
+  if (books) books.hidden = library.length === 0;
 }
+
+onTap('libraryBtn', () => { getAudioContext(); playWordSound('ui'); openLibrary(); });
+onTap('libCloseBtn', () => { playWordSound('undo'); closeLibrary(); });
+onTap('libPrev', () => { playWordSound('ui'); turnLibrary(-1); });
+onTap('libNext', () => { playWordSound('ui'); turnLibrary(1); });
+document.getElementById('libraryModal')?.addEventListener('pointerdown', (e) => {
+  if (e.target?.closest?.('button')) return;
+  const hit = (drawShelves.spots || []).find((b) => b.page === drawShelves.page && e.clientX >= b.x - 2 && e.clientX <= b.x + b.bw + 2 && e.clientY <= b.y && e.clientY >= b.y - b.bh);
+  libPick = hit && hit !== libPick && hit.w !== libPick?.w ? hit : null;
+  if (libPick) playWordSound('drag', hit.w.length);
+}, _wbListenerOpts);
 
 onTap('modeBtn', () => {
   gameMode = gameMode === 'PUZZLE' ? 'TIMED' : 'PUZZLE';
@@ -3136,6 +3342,7 @@ function closeAllSheets() {
 }
 
 function startNewGame() {
+  libraryStart = library.length;
   resetChallengeSeedIfPresent();
   if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
   score = 0;
@@ -3228,6 +3435,7 @@ function goOn() {
 }
 
 function enterTitle() {
+  flyingBooks.length = 0;
   if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
   if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStop?.();
   gameState = 'START';
@@ -3304,6 +3512,11 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
+  if (libOpen) {
+    if (code === 'ArrowLeft' || code === 'ArrowRight') { if (e.preventDefault) e.preventDefault(); turnLibrary(code === 'ArrowLeft' ? -1 : 1); }
+    else if (!e.repeat && (code === 'Escape' || (confirmKey && !onButton))) { if (e.preventDefault) e.preventDefault(); closeLibrary(); }
+    return;
+  }
   if (isOpen('startModal')) {
     if (confirmKey && (!onButton || active.id === 'startGameBtn')) {
       if (e.preventDefault) e.preventDefault();
@@ -3619,6 +3832,7 @@ function drawCard(lines, cx, cy, w) {
 
 // ── Nexora SDK integration, pause & teardown ──
 function hydrateSaved() {
+  loadLibrary();
   const hs = Number(store.get('word_block_best', 0)) || 0;
   if (hs > highScore) highScore = hs;
   const tb = Number(store.get('word_block_best_timed', 0)) || 0;

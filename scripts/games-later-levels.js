@@ -37,6 +37,8 @@ const range = (list, make) => list.map(make);
 const played = (moves) => `clearTimeout(aiTimeoutId); for (const m of '${moves}'.split(' ')) { const sq = (t) => (8 - t[1]) * 8 + 'abcdefgh'.indexOf(t[0]); applyMove(getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare).find((x) => x.from === sq(m.slice(0, 2)) && x.to === sq(m.slice(2))), true); } updateHistoryHud(); updateScoreHud(); updateTurnHud();`;
 
 // Somebody at the wheel, so a race is seen on the road and among its rivals
+// Words for the library of Cipher Blocks
+const shelf = (n) => `library = 'GARDEN RIVER LANTERN STORM APPLE VIOLET HARBOR MOON TIGER CANDLE BRAVE WINTER MAPLE THUNDER PEARL FOREST COMET SUGAR DRAGON ISLAND QUILT ROCKET LEMON SHADOW OCEAN MARBLE HONEY FALCON BREEZE TREASURE KITE PUZZLE SPARK MEADOW CRYSTAL FROST PLANET WHISPER CORAL TEAPOT MAGIC ORBIT COTTAGE SWAN GINGER ECHO MOUNTAIN VELVET RAIN SADDLE FLUTE NOBLE CACTUS DAWN BASKET PIRATE STAR WILLOW COOKIE ANCHOR JUNGLE TULIP CASTLE FOX SILVER ORCHARD BELL MIRROR PANDA CLOUD FEATHER TOAST ROBIN BUTTON GLACIER HAT PEPPER SUNRISE OTTER WAGON MELODY DESERT INK CIRCUS LILY NUTMEG PARADE SAIL EMBER POLAR TURTLE BLOSSOM TREE COMPASS HAZEL PICNIC RIDDLE SNOW ZEBRA CHERRY LAGOON OAK STARDUST MITTEN PRAIRIE GOLD KETTLE RAVEN SEASHELL'.split(' ').slice(0, ${n}); libraryHas = new Set(library);`;
 const DRIVE = `hints.done = true; setInterval(() => {
   if (gameState !== 'PLAYING' || isPaused) return;
   const n = TRACK_WAYPOINTS.length; let j = TRACK_WAYPOINTS.indexOf(findNearestTrackWaypoint(car.x, car.y).wp);
@@ -163,10 +165,14 @@ export const SCENES = {
   ]),
   'water-sort': [['levels', `maxUnlockedLevel = 23; openLevelSelect();`, 900], ...range([14, 17, 69, 111, 120], (n) => [`level-${n}`, `startLevel(${n}); setBodyState(false); document.querySelectorAll('.title-screen, #startScreen').forEach((e) => e.classList.remove('active'));`, 1700])],
   'word-block': [
+    // the library: a shelf with a few books beside the board, and all of them on the full wall
+    ['books', `${shelf(34)} startNewGame();`, 1800],
+    ['library', `${shelf(110)} enterTitle(); openLibrary(); libPick = shelveBooks(shelfPlan()).spots.filter((b) => b.page === libPage)[4];`, 1300],
+    ['title-books', `${shelf(34)} enterTitle();`, 1300],
     ['level-8', `startNewGame(); ${wait(500)} score = 5200; puzzleLevel = 7; gameState = 'LEVEL_CLEAR'; nextLevel();`, 1800],
     // the four jobs, one of them with a burning letter and a joker on the board, and a job not finished
     ...[['ice', 3], ['stars', 5], ['stones', 7], ['long-words', 9]].map(([name, n]) => [name, `startNewGame(); ${wait(500)} score = 1400; puzzleLevel = ${n - 1}; gameState = 'LEVEL_CLEAR'; nextLevel(); ${name === 'long-words' ? "grid[2][2].fuse = 2; grid[2][2].mult = null; grid[4][4].fuse = 5; grid[4][4].mult = null; grid[3][1].joker = true; grid[3][1].char = '*'; grid[3][1].mult = null;" : ''}`, 1500]),
-    ['job-failed', `startNewGame(); ${wait(500)} score = 1400; puzzleLevel = 6; gameState = 'LEVEL_CLEAR'; nextLevel(); mission.done = 4; bestWordFound = 'PLANET'; movesRemaining = 0; handlePuzzleGameOver();`, 2600]
+    ['job-failed', `startNewGame(); ${wait(500)} score = 1400; puzzleLevel = 6; gameState = 'LEVEL_CLEAR'; nextLevel(); mission.done = 4; ${shelf(30)} libraryStart = 21; wordsFoundCount = 9; bestWordFound = 'PLANET'; movesRemaining = 0; handlePuzzleGameOver();`, 2600]
   ]
 };
 
