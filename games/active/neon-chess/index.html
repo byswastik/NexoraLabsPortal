@@ -518,7 +518,7 @@
       <span class="logo-main" aria-hidden="true">Zen Chess</span>
       <span class="logo-sub" aria-hidden="true">Masters</span>
     </h1>
-    <p class="tagline">Calm, full-rules chess on a walnut board.</p>
+    <p class="tagline">Eight masters, each in a place of their own.</p>
   </div>
   <div class="title-actions">
     <button class="btn-play" id="playBtn">Play</button>
@@ -1851,12 +1851,218 @@ const BOARDS = {
 };
 let boardStyle = 'walnut';
 
-// Cached room, frame and squares (redrawn only on resize, flip or another board)
+// Every master sets the board down somewhere of their own: a kitchen, a meadow, a pond, a mountain, a wood, a burrow, a frozen lake, a raked garden.
+// Puzzles and games for two keep the walnut table, with a candle and tea on it.
+function seatNow() {
+  return !vsAI || puzzleMode || linkMode ? 'table' : SEATS[aiDifficulty] ? aiDifficulty : 'pepper';
+}
+const SEAT_TINT = { table: '#4d3424', pip: '#48697a', momo: '#4c8544', gus: '#1f6f6e', pepper: '#6f7885', kiko: '#5a3821', bodo: '#574f49', sora: '#7fa8c4', tama: '#b7a27c' };
+const TAU = Math.PI * 2;
+function blob(c, x, y, rx, ry, turn, fill) { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, rx, ry, turn, 0, TAU); c.fill(); }
+function shade(hex, k) {
+  const n = parseInt(hex.slice(1), 16), f = (v) => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k))));
+  return `rgb(${f(n >> 16)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
+}
+// A leaf seen from above: maple (five points) or a plain oval one
+function leafShape(c, x, y, r, turn, fill, plain) {
+  c.save(); c.translate(x, y); c.rotate(turn);
+  c.fillStyle = fill; c.beginPath();
+  if (plain) { c.moveTo(0, -r); c.quadraticCurveTo(r * 0.8, -r * 0.1, 0, r); c.quadraticCurveTo(-r * 0.8, -r * 0.1, 0, -r); }
+  else for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * TAU / 10, d = i % 2 ? r * 0.42 : r * (i === 0 ? 1 : i === 2 || i === 8 ? 0.92 : 0.66); if (i) c.lineTo(Math.cos(a) * d, Math.sin(a) * d); else c.moveTo(Math.cos(a) * d, Math.sin(a) * d); }
+  c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(60, 22, 6, 0.45)'; c.lineWidth = Math.max(0.7, r * 0.07);
+  c.beginPath(); c.moveTo(0, -r * 0.75); c.lineTo(0, r * 1.15); c.stroke();
+  c.restore();
+}
+function stone(c, x, y, r, tone, rand, moss) {
+  const pts = []; for (let i = 0; i < 9; i++) { const a = i * TAU / 9, d = r * (0.82 + rand() * 0.26); pts.push([x + Math.cos(a) * d * 1.18, y + Math.sin(a) * d * 0.86]); }
+  const path = (dx, dy, k) => { c.beginPath(); for (let i = 0; i <= 9; i++) { const p = pts[i % 9], q = pts[(i + 1) % 9], mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, X = (v) => x + (v - x) * k + dx, Y = (v) => y + (v - y) * k + dy; if (i) c.quadraticCurveTo(X(p[0]), Y(p[1]), X(mx), Y(my)); else c.moveTo(X(mx), Y(my)); } c.closePath(); };
+  c.fillStyle = 'rgba(0, 0, 0, 0.32)'; path(r * 0.12, r * 0.2, 1.04); c.fill();
+  c.fillStyle = shade(tone, -0.3); path(0, 0, 1); c.fill();
+  c.fillStyle = tone; path(-r * 0.05, -r * 0.09, 0.88); c.fill();
+  c.fillStyle = shade(tone, 0.18); path(-r * 0.16, -r * 0.24, 0.5); c.fill();
+  if (moss) { blob(c, x + r * 0.5, y + r * 0.28, r * 0.5, r * 0.3, -0.4, '#5f7d3c'); blob(c, x + r * 0.42, y + r * 0.2, r * 0.34, r * 0.18, -0.4, '#7c9a4c'); }
+}
+function flower(c, x, y, r, petals, tone, eye) {
+  for (let i = 0; i < petals; i++) { const a = i * TAU / petals; blob(c, x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, r * 0.48, r * 0.26, a, tone); }
+  blob(c, x, y, r * 0.3, r * 0.3, 0, eye);
+}
+function lilyPad(c, x, y, r, turn) {
+  blob(c, x + r * 0.08, y + r * 0.14, r, r * 0.96, 0, 'rgba(0, 20, 24, 0.32)');
+  c.fillStyle = '#3f8f4f'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r, turn + 0.22, turn + TAU - 0.22); c.closePath(); c.fill();
+  c.fillStyle = '#56a85e'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r * 0.86, turn + 0.3, turn + TAU - 0.3); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(28, 92, 52, 0.55)'; c.lineWidth = Math.max(0.8, r * 0.035);
+  for (let i = 1; i < 9; i++) { const a = turn + i * TAU / 9; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8); c.stroke(); }
+}
+function teaCup(c, x, y, r, tone, drink) {
+  blob(c, x + r * 0.14, y + r * 0.2, r * 1.5, r * 1.5, 0, 'rgba(0, 0, 0, 0.34)');
+  blob(c, x, y, r * 1.45, r * 1.45, 0, shade(tone, -0.16)); blob(c, x, y, r * 1.3, r * 1.3, 0, tone); blob(c, x, y, r * 1.02, r * 1.02, 0, shade(tone, -0.12));
+  c.strokeStyle = shade(tone, -0.06); c.lineWidth = r * 0.24; c.beginPath(); c.arc(x + r * 1.02, y - r * 0.1, r * 0.34, -1.9, 1.7); c.stroke();
+  blob(c, x, y, r * 0.86, r * 0.86, 0, shade(tone, 0.4)); blob(c, x, y, r * 0.72, r * 0.72, 0, drink); blob(c, x - r * 0.22, y - r * 0.26, r * 0.26, r * 0.12, -0.6, 'rgba(255, 255, 255, 0.28)');
+}
+// Spots around the board, never under it: [x, y] pairs that the seat fills with things
+function spotsAround(rand, n, keep) {
+  const L = layout, p = L.framePad + keep, x0 = L.offsetX - p, y0 = L.offsetY - p, x1 = L.offsetX + L.boardSize + p, y1 = L.offsetY + L.boardSize + p, out = [];
+  for (let i = 0; i < n * 6 && out.length < n; i++) { const x = rand() * width, y = rand() * height; if (x < x0 || x > x1 || y < y0 || y > y1) out.push([x, y]); }
+  return out;
+}
+// The four places with the most room: beside the board on a wide screen, above and under it on a tall one
+function seatCorners() {
+  const L = layout, l = L.offsetX - L.framePad, r = width - (L.offsetX + L.boardSize + L.framePad), t = L.offsetY - L.framePad, b = height - (L.offsetY + L.boardSize + L.framePad);
+  if (l + r > t + b) return { room: Math.min(l, r), at: [[l * 0.5, height * 0.46], [width - r * 0.42, height * 0.97], [l * 0.78, height * 0.3], [width - r * 0.93, height * 0.52], [l * 0.12, height * 0.72]] };
+  return { room: Math.min(t, b), at: [[width * 0.84, height - b * 0.22], [width * 0.14, height - b * 0.16], [width * 0.9, t * 0.55], [width * 0.5, height - b * 0.08], [width * 0.08, t * 0.62]] };
+}
+const SEATS = {
+  table(c, W, H, u, rand) {
+    for (let i = 0; i < 80; i++) {
+      const y = rand() * H, amp = 2 + rand() * 7;
+      c.strokeStyle = rand() > 0.55 ? `rgba(232, 192, 140, ${(0.02 + rand() * 0.04).toFixed(3)})` : `rgba(0, 0, 0, ${(0.05 + rand() * 0.09).toFixed(3)})`;
+      c.lineWidth = 0.6 + rand() * 1.8; c.beginPath(); c.moveTo(-10, y); c.bezierCurveTo(W * 0.3, y + amp, W * 0.62, y - amp, W + 10, y + amp * 0.5); c.stroke();
+    }
+    c.strokeStyle = 'rgba(0, 0, 0, 0.3)'; c.lineWidth = 1.5; const plank = Math.max(96, Math.round(H / 5.5));
+    for (let y = plank * 0.6; y < H; y += plank) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+    const at = seatCorners().at;
+    teaCup(c, at[0][0], at[0][1], u * 0.42, '#e8dcc6', '#a4632a');
+    const [x, y] = at[2];
+    blob(c, x + 3, y + 5, u * 0.3, u * 0.3, 0, 'rgba(0, 0, 0, 0.35)'); blob(c, x, y, u * 0.3, u * 0.3, 0, '#b98a3a'); blob(c, x, y, u * 0.2, u * 0.2, 0, '#f3e6cb'); blob(c, x, y, u * 0.06, u * 0.08, 0, '#ffcf5e');
+  },
+  pip(c, W, H, u, rand) {
+    const q = u * 0.62;
+    for (let x = 0; x < W; x += q * 2) { c.fillStyle = 'rgba(240, 246, 244, 0.13)'; c.fillRect(x, 0, q, H); }
+    for (let y = 0; y < H; y += q * 2) { c.fillStyle = 'rgba(240, 246, 244, 0.13)'; c.fillRect(0, y, W, q); }
+    for (const [x, y] of spotsAround(rand, 60, 0)) blob(c, x, y, 1 + rand() * 2.4, 1 + rand() * 1.8, rand() * 3, rand() > 0.5 ? '#e6bd72' : '#c99449');
+    const wedge = (x, y, r, turn) => {
+      c.save(); c.translate(x, y); c.rotate(turn);
+      c.fillStyle = 'rgba(0, 0, 0, 0.3)'; c.beginPath(); c.moveTo(-r + 4, r * 0.55 + 7); c.lineTo(r + 4, r * 0.55 + 7); c.lineTo(r * 0.1 + 4, -r * 0.75 + 7); c.closePath(); c.fill();
+      c.fillStyle = '#d99a2b'; c.beginPath(); c.moveTo(-r, r * 0.55); c.lineTo(r, r * 0.55); c.lineTo(r, r * 0.86); c.lineTo(-r, r * 0.86); c.closePath(); c.fill();
+      c.fillStyle = '#f6cb55'; c.beginPath(); c.moveTo(-r, r * 0.55); c.lineTo(r, r * 0.55); c.lineTo(r * 0.1, -r * 0.75); c.closePath(); c.fill();
+      for (const [a, b, d] of [[-0.35, 0.28, 0.13], [0.3, 0.3, 0.17], [0.1, -0.16, 0.12], [-0.02, 0.44, 0.07]]) { blob(c, a * r, b * r, d * r, d * r * 0.8, 0, '#d99a2b'); blob(c, a * r + d * r * 0.15, b * r + d * r * 0.2, d * r * 0.7, d * r * 0.5, 0, '#eeb940'); }
+      c.restore();
+    };
+    const at = seatCorners().at;
+    wedge(at[0][0], at[0][1], u * 0.72, -0.2); wedge(at[1][0], at[1][1] - u * 0.3, u * 0.5, 0.5); teaCup(c, at[2][0], at[2][1], u * 0.34, '#f2e9dc', '#f0e2c8'); wedge(at[4][0], at[4][1], u * 0.4, 0.9);
+  },
+  momo(c, W, H, u, rand) {
+    for (let i = 0; i < 26; i++) blob(c, rand() * W, rand() * H, u * (0.6 + rand() * 1.6), u * (0.4 + rand()), rand() * 3, rand() > 0.5 ? 'rgba(130, 190, 90, 0.16)' : 'rgba(20, 60, 24, 0.16)');
+    c.lineWidth = 1.4;
+    for (let i = 0, n = Math.min(1300, W * H / 700); i < n; i++) { const x = rand() * W, y = rand() * H, h = 4 + rand() * 7; c.strokeStyle = rand() > 0.5 ? 'rgba(160, 215, 110, 0.32)' : 'rgba(18, 58, 24, 0.34)'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 1, y - h * 0.6, x + (rand() - 0.5) * 7, y - h); c.stroke(); }
+    for (const [x, y] of spotsAround(rand, 46, 4)) { const k = rand(); if (k < 0.6) flower(c, x, y, u * (0.11 + rand() * 0.06), 9, '#f7f5ea', '#f3c13f'); else if (k < 0.8) flower(c, x, y, u * 0.12, 5, '#e89ac0', '#fbe6a0'); else for (let i = 0; i < 3; i++) blob(c, x + Math.cos(i * 2.1) * u * 0.08, y + Math.sin(i * 2.1) * u * 0.08, u * 0.08, u * 0.07, 0, '#7cc05c'); }
+    const carrot = (x, y, r, turn) => { c.save(); c.translate(x, y); c.rotate(turn); c.fillStyle = 'rgba(0, 20, 0, 0.3)'; c.beginPath(); c.ellipse(4, 6, r * 0.34, r, 0, 0, TAU); c.fill(); for (let i = -2; i < 3; i++) { c.save(); c.translate(0, -r * 0.75); c.rotate(i * 0.32); blob(c, 0, -r * 0.42, r * 0.09, r * 0.45, 0, i % 2 ? '#4f9a3c' : '#6dba4c'); c.restore(); } c.fillStyle = '#ec7f2d'; c.beginPath(); c.moveTo(-r * 0.3, -r * 0.65); c.quadraticCurveTo(0, -r * 0.98, r * 0.3, -r * 0.65); c.quadraticCurveTo(r * 0.22, r * 0.3, 0, r * 0.95); c.quadraticCurveTo(-r * 0.22, r * 0.3, -r * 0.3, -r * 0.65); c.fill(); c.strokeStyle = 'rgba(140, 56, 10, 0.5)'; c.lineWidth = 1.5; for (const d of [-0.4, -0.1, 0.25]) { c.beginPath(); c.moveTo(-r * 0.2, r * d); c.lineTo(r * 0.02, r * d + 2); c.stroke(); } c.restore(); };
+    const at = seatCorners().at;
+    carrot(at[0][0], at[0][1], u * 0.72, 0.9); carrot(at[0][0] - u * 0.3, at[0][1] + u * 0.6, u * 0.6, 1.4); carrot(at[1][0], at[1][1] - u * 0.4, u * 0.55, -0.7);
+  },
+  gus(c, W, H, u, rand) {
+    for (let i = 0; i < 40; i++) blob(c, rand() * W, rand() * H, u * (0.8 + rand() * 2), u * (0.2 + rand() * 0.4), 0, rand() > 0.5 ? 'rgba(130, 222, 205, 0.07)' : 'rgba(2, 30, 44, 0.12)');
+    const spots = spotsAround(rand, 26, u * 0.1);
+    for (const [x, y] of spots.slice(0, 20)) lilyPad(c, x, y, u * (0.24 + rand() * 0.42), rand() * TAU);
+    const at = seatCorners().at;
+    lilyPad(c, at[0][0], at[0][1], u * 0.8, 0.7); lilyPad(c, at[1][0], at[1][1] - u * 0.3, u * 0.7, 3.4); lilyPad(c, at[2][0], at[2][1], u * 0.5, 2.2);
+    const lotus = (x, y, r) => { for (const [k, tone] of [[1, '#e07ea6'], [0.72, '#f3a6c4'], [0.44, '#fbd3e1']]) for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + k * 2; blob(c, x + Math.cos(a) * r * 0.55 * k, y + Math.sin(a) * r * 0.55 * k, r * 0.5 * k, r * 0.24 * k, a, tone); } blob(c, x, y, r * 0.16, r * 0.16, 0, '#f7cf55'); };
+    lotus(at[0][0] + u * 0.1, at[0][1] - u * 0.05, u * 0.46); lotus(at[1][0], at[1][1] - u * 0.35, u * 0.4);
+  },
+  pepper(c, W, H, u, rand) {
+    for (let i = 0; i < 60; i++) { const x = rand() * W, y = rand() * H, r = u * (0.7 + rand() * 1.7); c.fillStyle = rand() > 0.5 ? 'rgba(170, 182, 196, 0.17)' : 'rgba(40, 48, 62, 0.2)'; c.beginPath(); for (let k = 0; k < 6; k++) { const a = k * TAU / 6 + rand() * 0.6, d = r * (0.6 + rand() * 0.5); if (k) c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d * 0.7); else c.moveTo(x + d, y); } c.closePath(); c.fill(); }
+    c.strokeStyle = 'rgba(28, 34, 46, 0.4)'; c.lineWidth = 1.6; c.lineJoin = 'round';
+    for (let i = 0; i < 22; i++) { let x = rand() * W, y = rand() * H, a = rand() * TAU; c.beginPath(); c.moveTo(x, y); for (let k = 0; k < 6; k++) { a += (rand() - 0.5) * 1.2; x += Math.cos(a) * u * 0.4; y += Math.sin(a) * u * 0.3; c.lineTo(x, y); } c.stroke(); }
+    const at = seatCorners().at;
+    for (const [x, y, r] of [[at[1][0], at[1][1], u * 1.5], [0, H * 0.02, u * 1.8], [W, H * 0.3, u * 1.1], [at[4][0] - u * 0.5, at[4][1], u]]) { blob(c, x + 3, y + 7, r * 1.2, r * 0.72, 0.2, 'rgba(24, 32, 48, 0.3)'); blob(c, x, y, r * 1.2, r * 0.7, 0.2, '#e3ebf4'); blob(c, x - r * 0.2, y - r * 0.12, r * 0.85, r * 0.42, 0.2, '#f7fafd'); }
+    for (const [x, y] of spotsAround(rand, 18, 6)) { for (let i = 0; i < 6; i++) { const a = -Math.PI * (0.15 + i * 0.14); c.strokeStyle = i % 2 ? '#6f9a52' : '#4e7a40'; c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + Math.cos(a) * u * 0.1, y + Math.sin(a) * u * 0.16, x + Math.cos(a) * u * 0.22, y + Math.sin(a) * u * 0.2); c.stroke(); } if (rand() > 0.35) flower(c, x + u * 0.04, y - u * 0.12, u * 0.13, 7, rand() > 0.5 ? '#f3f1ea' : '#8f8be0', '#f0c24a'); }
+    stone(c, at[0][0], at[0][1], u * 0.62, '#8d96a3', rand); stone(c, at[0][0] + u * 0.75, at[0][1] + u * 0.4, u * 0.34, '#7b8593', rand); stone(c, at[2][0], at[2][1], u * 0.36, '#98a1ad', rand);
+  },
+  kiko(c, W, H, u, rand) {
+    const tones = ['#c8502a', '#e07b2c', '#eda83a', '#a83a24', '#8c5a2a', '#d9642a'];
+    for (let i = 0; i < 90; i++) { c.strokeStyle = rand() > 0.5 ? 'rgba(20, 10, 4, 0.3)' : 'rgba(190, 130, 80, 0.14)'; c.lineWidth = 1 + rand() * 1.6; const x = rand() * W, y = rand() * H, a = rand() * 3, l = u * (0.1 + rand() * 0.4); c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); }
+    for (let i = 0, n = Math.min(420, W * H / 2600); i < n; i++) { const x = rand() * W, y = rand() * H, r = u * (0.13 + rand() * 0.16), turn = rand() * TAU, plain = rand() > 0.6, tone = tones[Math.floor(rand() * 6)]; leafShape(c, x + 2, y + 4, r, turn, 'rgba(20, 8, 2, 0.35)', plain); leafShape(c, x, y, r, turn, shade(tone, -0.1 - rand() * 0.34), plain); }
+    const cap = (x, y, r) => { blob(c, x + 3, y + 6, r, r * 0.94, 0, 'rgba(0, 0, 0, 0.35)'); blob(c, x, y, r, r * 0.94, 0, '#a8302a'); blob(c, x - r * 0.1, y - r * 0.12, r * 0.8, r * 0.72, 0, '#c94034'); for (const [a, d, k] of [[0.4, 0.5, 0.15], [2, 0.55, 0.12], [3.6, 0.45, 0.17], [5, 0.6, 0.11], [0, 0.02, 0.14]]) blob(c, x + Math.cos(a) * d * r, y + Math.sin(a) * d * r, k * r, k * r * 0.9, 0, '#f6eadb'); };
+    const at = seatCorners().at;
+    cap(at[0][0], at[0][1], u * 0.4); cap(at[0][0] + u * 0.6, at[0][1] + u * 0.35, u * 0.26); cap(at[1][0], at[1][1] - u * 0.3, u * 0.32);
+  },
+  bodo(c, W, H, u, rand) {
+    const q = u * 1.25;
+    for (let j = -1; j * q * 0.8 < H + q; j++) for (let i = -1; i * q < W + q; i++) { const x = i * q + (j & 1 ? q * 0.5 : 0) + (rand() - 0.5) * q * 0.14, y = j * q * 0.8, w = q * (0.88 + rand() * 0.06), h = q * 0.7, t = (rand() - 0.5) * 0.2; c.fillStyle = 'rgba(12, 9, 8, 0.45)'; roundRectPath(c, x + 2, y + 4, w, h, q * 0.16); c.fill(); c.fillStyle = shade('#6e645b', t); roundRectPath(c, x, y, w, h, q * 0.16); c.fill(); c.fillStyle = 'rgba(255, 236, 205, 0.06)'; roundRectPath(c, x + w * 0.06, y + h * 0.06, w * 0.8, h * 0.4, q * 0.12); c.fill(); }
+    for (const [x, y] of spotsAround(rand, 26, 0)) { blob(c, x, y, u * (0.1 + rand() * 0.2), u * (0.05 + rand() * 0.1), rand() * 3, 'rgba(104, 136, 70, 0.55)'); }
+    c.lineCap = 'round';
+    for (const [x, y, a] of [[0, 0, 0.7], [W, 0, 2.4], [0, H, -0.7], [W, H, -2.4]]) for (let k = 0; k < 4; k++) { let px = x, py = y, t = a + (k - 1.5) * 0.35; for (let i = 0; i < 9; i++) { const nx = px + Math.cos(t) * u * 0.42, ny = py + Math.sin(t) * u * 0.42; c.strokeStyle = '#3a271a'; c.lineWidth = u * 0.2 * (1 - i / 10); c.beginPath(); c.moveTo(px, py); c.lineTo(nx, ny); c.stroke(); px = nx; py = ny; t += (rand() - 0.5) * 0.7; } }
+    const at = seatCorners().at, [x, y] = at[0], r = u * 0.34;
+    blob(c, x + 4, y + 7, r * 1.25, r * 1.25, 0, 'rgba(0, 0, 0, 0.4)'); blob(c, x, y, r * 1.2, r * 1.2, 0, '#2b2a2c'); blob(c, x, y, r, r, 0, '#ffd27a'); blob(c, x, y, r * 0.55, r * 0.55, 0, '#fff3cf');
+    c.strokeStyle = '#2b2a2c'; c.lineWidth = r * 0.16; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; c.beginPath(); c.moveTo(x - Math.cos(a) * r, y - Math.sin(a) * r); c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.stroke(); }
+    for (const [a, b] of [[at[2][0], at[2][1]], [at[2][0] + u * 0.4, at[2][1] + u * 0.2], [at[1][0], at[1][1] - u * 0.3]]) { blob(c, a + 2, b + 4, u * 0.2, u * 0.18, 0, 'rgba(0, 0, 0, 0.4)'); blob(c, a, b, u * 0.2, u * 0.18, 0, '#c9a37a'); blob(c, a - u * 0.03, b - u * 0.03, u * 0.12, u * 0.1, 0, '#e4c9a2'); }
+  },
+  sora(c, W, H, u, rand) {
+    for (let i = 0; i < 30; i++) blob(c, rand() * W, rand() * H, u * (1 + rand() * 2.4), u * (0.4 + rand()), rand() * 3, rand() > 0.5 ? 'rgba(226, 244, 255, 0.1)' : 'rgba(30, 74, 110, 0.12)');
+    for (let i = 0; i < 18; i++) { let x = rand() * W, y = rand() * H, a = rand() * TAU; for (let k = 0; k < 7; k++) { const nx = x + Math.cos(a) * u * 0.55, ny = y + Math.sin(a) * u * 0.55; c.strokeStyle = `rgba(240, 250, 255, ${(0.42 - k * 0.05).toFixed(2)})`; c.lineWidth = 2 - k * 0.2; c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); if (k % 3 === 1) { c.moveTo(x, y); c.lineTo(x + Math.cos(a + 0.9) * u * 0.35, y + Math.sin(a + 0.9) * u * 0.35); } c.stroke(); x = nx; y = ny; a += (rand() - 0.5) * 0.9; } }
+    const bank = (x, y, rx, ry, turn) => { blob(c, x + 2, y + 8, rx, ry, turn, 'rgba(30, 66, 100, 0.28)'); blob(c, x, y, rx, ry, turn, '#d6e4f0'); blob(c, x - rx * 0.08, y - ry * 0.14, rx * 0.86, ry * 0.76, turn, '#f1f7fc'); };
+    const at = seatCorners().at;
+    bank(0, H * 1.0, u * 3, u * 1.2, 0.1); bank(W, H, u * 2.6, u * 1.5, -0.1); bank(0, 0, u * 2.4, u * 1.2, 0); bank(W * 1.01, 0, u * 2, u * 1.1, 0); bank(at[4][0] - u * 0.5, at[4][1], u * 0.9, u * 0.6, 0.3);
+    // A crane walked by
+    c.strokeStyle = 'rgba(52, 92, 128, 0.62)'; c.lineCap = 'round'; c.lineWidth = Math.max(1.6, u * 0.045);
+    const [fx, fy] = at[0]; for (let i = 0; i < 6; i++) { const x = fx - u * 0.9 + i * u * 0.36, y = fy + u * 0.8 - i * u * 0.34 + (i % 2 ? u * 0.14 : -u * 0.14), a = -0.76; for (const d of [-0.62, 0, 0.62, Math.PI]) { const l = d === Math.PI ? 0.1 : 0.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a + d) * u * l, y + Math.sin(a + d) * u * l); c.stroke(); } }
+    for (const [x, y] of [at[1], at[2]]) for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (i - 4) * 0.13, l = u * (0.7 + rand() * 0.5); c.strokeStyle = i % 2 ? '#a88f58' : '#7d6a40'; c.lineWidth = 2; c.beginPath(); c.moveTo(x + (i - 4) * 3, y); c.quadraticCurveTo(x + (i - 4) * 4, y - l * 0.6, x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); if (i % 3 === 0) blob(c, x + Math.cos(a) * l, y + Math.sin(a) * l, u * 0.035, u * 0.13, a + Math.PI / 2, '#5e4427'); }
+  },
+  tama(c, W, H, u, rand) {
+    const L = layout, p = L.framePad, step = Math.max(7, u * 0.17), rings = 7, at = seatCorners().at;
+    const line = (path) => { c.lineWidth = step * 0.3; c.strokeStyle = 'rgba(92, 72, 42, 0.4)'; path(1.2); c.stroke(); c.lineWidth = step * 0.22; c.strokeStyle = 'rgba(255, 246, 220, 0.34)'; path(-1); c.stroke(); };
+    for (let y = step * 0.5; y < H; y += step) line((d) => { c.beginPath(); c.moveTo(-4, y + d); c.bezierCurveTo(W * 0.25, y + d + u * 0.16, W * 0.75, y + d - u * 0.16, W + 4, y + d); });
+    // The rake goes round the board and round every stone
+    const far = p + rings * step; c.fillStyle = SEAT_TINT.tama; roundRectPath(c, L.offsetX - far, L.offsetY - far, L.boardSize + far * 2, L.boardSize + far * 2, far); c.fill();
+    for (let k = 1; k <= rings; k++) { const d0 = p + k * step - step * 0.5; line((d) => { const e = d0 - d * 0.5; c.beginPath(); if (c.roundRect) c.roundRect(L.offsetX - e, L.offsetY - e, L.boardSize + e * 2, L.boardSize + e * 2, e); else c.rect(L.offsetX - e, L.offsetY - e, L.boardSize + e * 2, L.boardSize + e * 2); }); }
+    const rock = (x, y, r) => { blob(c, x, y, r * 1.2 + step * 4, r + step * 4, 0, SEAT_TINT.tama); for (let k = 1; k <= 4; k++) line((d) => { c.beginPath(); c.ellipse(x, y, r * 1.2 + step * (k - 0.4) - d * 0.5, r + step * (k - 0.4) - d * 0.5, 0, 0, TAU); }); stone(c, x, y, r, '#7d7a78', rand, true); };
+    rock(at[0][0], at[0][1], u * 0.6); rock(at[1][0], at[1][1] - u * 0.2, u * 0.5); rock(at[2][0], at[2][1], u * 0.28);
+    for (const [x, y] of spotsAround(rand, 16, 6)) { const a = rand() * 3; blob(c, x + 1, y + 2, u * 0.075, u * 0.045, a, 'rgba(60, 40, 20, 0.35)'); blob(c, x, y, u * 0.075, u * 0.045, a, '#f0a9bb'); }
+  }
+};
+function paintSeat(c) {
+  const L = layout, id = seatNow(), W = width, H = height, u = Math.max(34, Math.min(92, L.cellSize)), cx = L.offsetX + L.boardSize / 2, cy = L.offsetY + L.boardSize / 2, bs = L.boardSize, tint = SEAT_TINT[id];
+  c.fillStyle = tint; c.fillRect(0, 0, W, H);
+  c.save(); SEATS[id](c, W, H, u, _rng(7331)); c.restore();
+  const warm = id === 'table' || id === 'bodo' || id === 'pip';
+  const lamp = c.createRadialGradient(cx, cy - bs * 0.2, 0, cx, cy, bs * 1.15);
+  lamp.addColorStop(0, warm ? 'rgba(255, 198, 132, 0.2)' : 'rgba(255, 244, 214, 0.14)'); lamp.addColorStop(1, 'rgba(255, 198, 132, 0)');
+  c.fillStyle = lamp; c.fillRect(0, 0, W, H);
+  // Calm at the edges, so the pieces stay the brightest thing on the screen
+  const vig = c.createRadialGradient(cx, cy, bs * 0.45, cx, cy, Math.max(W, H) * 0.78);
+  vig.addColorStop(0, 'rgba(8, 6, 10, 0.1)'); vig.addColorStop(1, `rgba(8, 6, 10, ${id === 'table' ? 0.6 : id === 'sora' || id === 'pepper' ? 0.36 : 0.5})`);
+  c.fillStyle = vig; c.fillRect(0, 0, W, H);
+}
+// What moves there: leaves, snow, petals, koi and ripples, seeds, a lamp that flickers. Never over the board
+const seatBits = [];
+function drawSeatLife(c, now) {
+  const id = seatNow(), kind = { kiko: 'leaf', sora: 'snow', tama: 'petal', momo: 'seed', gus: 'pond', bodo: 'lamp', table: 'candle' }[id];
+  if (!kind || REDUCE_MOTION) return;
+  const L = layout, t = now / 1000, u = Math.max(34, Math.min(92, L.cellSize)), p = L.framePad, W = width, H = height;
+  if (!seatBits.length) { const r = _rng(97); for (let i = 0; i < 26; i++) seatBits.push([r(), r(), r(), r()]); }
+  c.save(); c.beginPath(); c.rect(0, 0, W, H); c.rect(L.offsetX - p, L.offsetY - p, L.boardSize + p * 2, L.boardSize + p * 2); c.clip('evenodd');
+  if (kind === 'lamp' || kind === 'candle') {
+    const at = seatCorners().at[kind === 'lamp' ? 0 : 2], r = u * (kind === 'lamp' ? 3 : 1.7) * (1 + Math.sin(t * 7) * 0.02 + Math.sin(t * 11.3) * 0.02), g = c.createRadialGradient(at[0], at[1], 0, at[0], at[1], r);
+    g.addColorStop(0, 'rgba(255, 196, 96, 0.4)'); g.addColorStop(1, 'rgba(255, 170, 70, 0)'); c.fillStyle = g; c.fillRect(at[0] - r, at[1] - r, r * 2, r * 2);
+  } else if (kind === 'pond') {
+    for (let i = 0; i < 5; i++) {
+      const b = seatBits[i], s = 0.05 + b[2] * 0.05, a = t * s * (i % 2 ? 1 : -1) + b[0] * TAU, rx = W * (0.4 + b[1] * 0.08), ry = H * (0.4 + b[3] * 0.1), x = W / 2 + Math.cos(a) * rx, y = H / 2 + Math.sin(a) * ry, dir = Math.atan2(Math.cos(a) * ry, -Math.sin(a) * rx) + (i % 2 ? 0 : Math.PI), r = u * (0.3 + b[2] * 0.14);
+      c.save(); c.translate(x, y); c.rotate(dir); const w = Math.sin(t * 5 + i) * 0.28; blob(c, 2, 7, r, r * 0.34, 0, 'rgba(0, 24, 30, 0.25)');
+      c.fillStyle = i % 3 ? '#f28a45' : '#f6efe2'; c.beginPath(); c.moveTo(r, 0); c.quadraticCurveTo(r * 0.2, -r * 0.46, -r * 0.8, 0); c.quadraticCurveTo(r * 0.2, r * 0.46, r, 0); c.fill();
+      c.beginPath(); c.moveTo(-r * 0.7, 0); c.lineTo(-r * 1.35, -r * 0.3 + w * r); c.lineTo(-r * 1.12, w * r * 0.7); c.lineTo(-r * 1.35, r * 0.3 + w * r); c.closePath(); c.fill();
+      blob(c, r * 0.16, 0, r * 0.26, r * 0.16, 0, i % 3 ? '#fbe3cf' : '#ea6a3a'); c.restore();
+    }
+    for (let i = 5; i < 10; i++) { const b = seatBits[i], k = (t * 0.22 + b[2]) % 1, n = Math.floor(t * 0.22 + b[2]), x = ((b[0] + n * 0.37) % 1) * W, y = ((b[1] + n * 0.61) % 1) * H; c.strokeStyle = `rgba(214, 250, 240, ${(0.36 * (1 - k)).toFixed(3)})`; c.lineWidth = 1.4; for (const d of [1, 0.6]) { c.beginPath(); c.ellipse(x, y, u * k * d, u * k * d * 0.82, 0, 0, TAU); c.stroke(); } }
+  } else {
+    const n = kind === 'snow' ? 26 : kind === 'leaf' ? 11 : 9, tones = ['#e07b2c', '#eda83a', '#c8502a'];
+    for (let i = 0; i < n; i++) {
+      const b = seatBits[i], fall = kind === 'snow' ? 26 + b[2] * 26 : kind === 'leaf' ? 30 + b[2] * 24 : 12 + b[2] * 12, y = ((b[1] * (H + 60) + t * fall) % (H + 60)) - 30, x = ((b[0] * (W + 80) + t * (kind === 'seed' ? 16 : 7) + Math.sin(t * 0.8 + b[3] * 9) * u * 0.4) % (W + 80)) - 40, turn = t * (0.5 + b[3]) + b[0] * 6;
+      if (kind === 'snow') blob(c, x, y, 1.4 + b[2] * 2.2, 1.4 + b[2] * 2.2, 0, 'rgba(255, 255, 255, 0.85)');
+      else if (kind === 'leaf') { leafShape(c, x + 6, y + 12, u * 0.2, turn, 'rgba(10, 4, 0, 0.22)', b[2] > 0.6); leafShape(c, x, y, u * 0.21, turn, tones[i % 3], b[2] > 0.6); }
+      else if (kind === 'petal') { blob(c, x + 4, y + 8, u * 0.08, u * 0.05, turn, 'rgba(50, 34, 16, 0.24)'); blob(c, x, y, u * 0.085, u * 0.05, turn, '#f7b9c9'); }
+      else { c.strokeStyle = 'rgba(255, 255, 250, 0.75)'; c.lineWidth = 1; c.beginPath(); for (let k = 0; k < 7; k++) { const a = -Math.PI / 2 + (k - 3) * 0.34 + Math.sin(turn) * 0.3; c.moveTo(x, y); c.lineTo(x + Math.cos(a) * u * 0.13, y + Math.sin(a) * u * 0.13); } c.moveTo(x, y); c.lineTo(x, y + u * 0.09); c.stroke(); }
+    }
+  }
+  c.restore();
+}
+
+// Cached place, frame and squares (redrawn only on resize, flip, another board or another place)
 let _boardBgCache = null;
 let _boardBgKey = '';
 function getBoardBgCanvas(flip) {
   const L = layout;
-  const key = `${width}x${height}@${viewDpr}_${L.cellSize}_${L.offsetX}_${L.offsetY}_${flip ? 1 : 0}_${boardStyle}`;
+  const key = `${width}x${height}@${viewDpr}_${L.cellSize}_${L.offsetX}_${L.offsetY}_${flip ? 1 : 0}_${boardStyle}_${seatNow()}`;
   if (_boardBgCache && _boardBgKey === key) return _boardBgCache;
   const off = _boardBgCache || document.createElement('canvas');
   off.width = Math.max(1, Math.round(width * viewDpr));
@@ -1870,40 +2076,8 @@ function getBoardBgCanvas(flip) {
   const cx = ox + bs / 2, cy = oy + bs / 2;
   const rand = _rng(7331);
 
-  // 1. Dark walnut table under a warm lamp
-  const desk = c.createRadialGradient(cx, cy - bs * 0.1, bs * 0.15, cx, cy, Math.max(width, height) * 0.85);
-  desk.addColorStop(0, '#4d3424');
-  desk.addColorStop(0.45, '#2d1e14');
-  desk.addColorStop(1, '#110a06');
-  c.fillStyle = desk;
-  c.fillRect(0, 0, width, height);
-  for (let i = 0; i < 80; i++) {
-    const y = rand() * height;
-    const amp = 2 + rand() * 7;
-    const light = rand() > 0.55;
-    c.strokeStyle = light ? `rgba(232, 192, 140, ${(0.012 + rand() * 0.03).toFixed(3)})` : `rgba(0, 0, 0, ${(0.05 + rand() * 0.09).toFixed(3)})`;
-    c.lineWidth = 0.6 + rand() * 1.8;
-    c.beginPath();
-    c.moveTo(-10, y);
-    c.bezierCurveTo(width * 0.3, y + amp, width * 0.62, y - amp, width + 10, y + amp * 0.5);
-    c.stroke();
-  }
-  const plank = Math.max(96, Math.round(height / 5.5));
-  c.strokeStyle = 'rgba(0, 0, 0, 0.3)';
-  c.lineWidth = 1.5;
-  for (let y = plank * 0.6; y < height; y += plank) {
-    c.beginPath(); c.moveTo(0, y); c.lineTo(width, y); c.stroke();
-  }
-  const lamp = c.createRadialGradient(cx, cy - bs * 0.2, 0, cx, cy, bs * 1.15);
-  lamp.addColorStop(0, 'rgba(255, 198, 132, 0.17)');
-  lamp.addColorStop(1, 'rgba(255, 198, 132, 0)');
-  c.fillStyle = lamp;
-  c.fillRect(0, 0, width, height);
-  const vig = c.createRadialGradient(cx, cy, bs * 0.5, cx, cy, Math.max(width, height) * 0.82);
-  vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-  vig.addColorStop(1, 'rgba(0, 0, 0, 0.58)');
-  c.fillStyle = vig;
-  c.fillRect(0, 0, width, height);
+  // 1. The place this game is played in
+  paintSeat(c);
 
   // 2. Soft board shadow, then the frame
   const look = BOARDS[boardStyle];
@@ -2564,6 +2738,7 @@ function drawScene(now) {
   }
 
   c.drawImage(getBoardBgCanvas(flip), 0, 0, width, height);
+  drawSeatLife(c, now);
 
   // Marks for legal targets and squares hidden by moving pieces
   _legalMark.fill(0);

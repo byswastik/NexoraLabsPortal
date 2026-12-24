@@ -596,7 +596,7 @@ export default {
       "glitch-dungeon": "Trente-cinq salles éclairées aux torches où le sol, les ponts et même les portes peuvent te mentir. Trouve la vraie sortie.",
       "draw-to-smash": "Dessine une forme, laisse-la tomber et écrase les méchants œufs. Quarante puzzles physiques avec ventilateurs, ballons et canons.",
       "pixel-gridiron": "Football américain rétro : lis la défense, lance au receveur démarqué et esquive jusqu'au touchdown.",
-      "neon-chess": "Huit maîtres d'échecs à battre, chacun avec son style, un ami à côté ou au loin par lien, et 200 problèmes.",
+      "neon-chess": "Huit maîtres d'échecs à battre, chacun chez lui dans son décor, un ami à côté ou au loin par lien, et 200 problèmes.",
       "retro-blocks": "Des blocs qui bâtissent une ville : chaque ligne ajoute un étage. Marathon, course aux 40 lignes et 36 étapes.",
       "laser-path": "Dévie la lumière avec des miroirs, des prismes et des portails jusqu'à ce que chaque cristal brille. Chaque énigme résolue allume une étoile.",
       "cyber-rogue": "Combats au tour par tour sur une grille hexagonale. Frappe, pousse au bouclier et saute. Un boss t'attend tous les dix étages.",

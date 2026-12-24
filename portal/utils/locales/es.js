@@ -596,7 +596,7 @@ export default {
       "glitch-dungeon": "Treinta y cinco salas a la luz de las antorchas donde el suelo, los puentes y hasta las puertas pueden mentirte. Encuentra la salida de verdad.",
       "draw-to-smash": "Dibuja una forma, déjala caer y úsala para aplastar a los huevos malos. Cuarenta puzles de física con ventiladores, globos y cañones.",
       "pixel-gridiron": "Fútbol americano retro: lee la defensa, lanza a un receptor libre y esquiva hasta el touchdown.",
-      "neon-chess": "Ocho maestros de ajedrez por vencer, cada uno con su estilo, un amigo a tu lado o lejos por enlace, y 200 puzles.",
+      "neon-chess": "Ocho maestros de ajedrez por vencer, cada uno en su propio lugar, un amigo a tu lado o lejos por enlace, y 200 puzles.",
       "retro-blocks": "Bloques que caen y levantan una ciudad: cada fila suma un piso. Maratón, carrera a 40 líneas y 36 etapas.",
       "laser-path": "Desvía la luz con espejos, prismas y portales hasta que brillen todos los cristales. Cada puzle resuelto enciende una estrella.",
       "cyber-rogue": "Combates por turnos en una cuadrícula hexagonal. Ataca, empuja con el escudo y salta. Cada diez pisos espera un jefe.",

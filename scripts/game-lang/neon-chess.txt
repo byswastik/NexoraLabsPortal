@@ -1,7 +1,7 @@
 Your move | Tu turno | Sua vez | Du bist am Zug | À toi de jouer | Sıra sende | دورك | あなたの番
 Points | Puntos | Pontos | Punkte | Points | Puan | النقاط | ポイント
 No moves yet | Sin jugadas aún | Nenhum lance ainda | Noch keine Züge | Aucun coup | Henüz hamle yok | لا حركات بعد | まだ指し手なし
-Calm, full-rules chess on a walnut board. | Ajedrez tranquilo y completo en un tablero de nogal. | Xadrez calmo e completo num tabuleiro de nogueira. | Ruhiges Schach mit allen Regeln auf Walnussholz. | Des échecs complets et calmes sur un plateau en noyer. | Ceviz tahtada sakin, tam kurallı satranç. | شطرنج هادئ بكل القواعد على لوح من الجوز. | クルミの盤で楽しむ、落ち着いた本格チェス。
+Eight masters, each in a place of their own. | Ocho maestros, cada uno en su propio lugar. | Oito mestres, cada um no seu próprio lugar. | Acht Meister, jeder an einem eigenen Ort. | Huit maîtres, chacun dans son décor. | Sekiz usta, her biri kendi mekânında. | ثمانية أساتذة، لكل منهم مكانه الخاص. | 8人の名人が、それぞれの場所で待っています。
 Two players | Dos jugadores | Dois jogadores | Zwei Spieler | Deux joueurs | İki oyuncu | لاعبان | 2人で対戦
 Puzzles | Puzzles | Puzzles | Rätsel | Problèmes | Bulmacalar | ألغاز | パズル
 Opponent | Rival | Adversário | Gegner | Adversaire | Rakip | الخصم | 相手
