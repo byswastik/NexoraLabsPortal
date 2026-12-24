@@ -2336,7 +2336,8 @@ function updateHud(dt) {
 
 // First-race hints: shown in the world for keys, on the buttons for touch, gone once used
 const HINTS_KEY = 'sunset_drift_hints_done';
-const hints = { done: String(store.get(HINTS_KEY, '')) === '1', stage: 0, progress: 0, alpha: 0 };
+const hints = { done: String(store.get(HINTS_KEY, '')) === '1', stage: 0, progress: 0, alpha: 0, shown: 0 };
+const HINT_REST = 8; // seconds one hint stays up; unused, it comes back with the next lap
 const KEY_HINTS = [
   { keys: ['↑'], pad: 'RT', text: 'hold to drive' },
   { keys: ['←', '→'], pad: 'Stick', text: 'steer' },
@@ -2347,6 +2348,7 @@ function hintsActive() { return !hints.done && gameState === 'PLAYING' && raceCo
 function advanceHint() {
   hints.stage++;
   hints.progress = 0;
+  hints.shown = 0;
   if (hints.stage > 3) {
     hints.done = true;
     store.set(HINTS_KEY, '1');
@@ -2355,6 +2357,7 @@ function advanceHint() {
 }
 function stepHints(dt) {
   if (!hintsActive()) return;
+  hints.shown += dt;
   const touch = inputMode === 'touch';
   if (hints.stage === 0) {
     if (touch || input.accel) hints.progress += dt;
@@ -2374,7 +2377,7 @@ let touchHintShown = '';
 function updateTouchHints() {
   const steerHint = document.getElementById('steerHint');
   const actionHint = document.getElementById('actionHint');
-  const active = hintsActive() && inputMode === 'touch';
+  const active = hintsActive() && inputMode === 'touch' && hints.shown < HINT_REST;
   const stage = active ? hints.stage : -1;
   const sig = String(stage);
   if (sig === touchHintShown) return;
@@ -2518,6 +2521,7 @@ function startGame(opts) {
   raceCountdown = withCountdown ? COUNT_STEP * 3 + 0.45 : 0;
   hints.stage = 0;
   hints.progress = 0;
+  hints.shown = 0;
   touchHintShown = '';
   updateTouchHints();
   setEngineVolume(ENGINE_IDLE_VOL);
@@ -2976,6 +2980,7 @@ function fixedStepPhysics(dt) {
       } else {
         setHudText('lap', `${currentLap} / ${TOTAL_LAPS}`, 'pop');
         const finalLap = currentLap === TOTAL_LAPS;
+        hints.shown = 0;
         showCallout(finalLap ? 'Final lap' : `Lap ${currentLap}`, (isBestLap ? 'Best lap ' : 'Last lap ') + lapTime.toFixed(2) + 's', isBestLap ? 'tone-gold' : '', '');
         sfxLap(finalLap);
         lastPosCallout = raceClock;
@@ -3455,7 +3460,7 @@ function drawLighting() {
 // Keyboard players get key caps floating under their car the first time each control matters
 let hintStageDrawn = -1;
 function drawKeyHint(px, py, dt) {
-  const show = hintsActive() && (inputMode === 'keys' || window.NexoraSDK?.padLabel?.('A')) && hints.stage <= 3;
+  const show = hintsActive() && (inputMode === 'keys' || window.NexoraSDK?.padLabel?.('A')) && hints.stage <= 3 && hints.shown < HINT_REST;
   if (hints.stage !== hintStageDrawn) { hintStageDrawn = hints.stage; hints.alpha = 0; }
   hints.alpha += ((show ? 1 : 0) - hints.alpha) * (1 - Math.exp(-7 * dt));
   if (hints.alpha < 0.02 || hints.stage > 3) return;

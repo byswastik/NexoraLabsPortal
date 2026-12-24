@@ -15,6 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
+import { pilot } from './drift-pilot.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -251,6 +252,16 @@ async function triggerActiveGameplay(page) {
 
 async function simulateActiveGameplayAndCaptureMidFrame(page, durationScale = 1.0) {
   let midActionPng = null;
+  // Random keys only put a car in the tyres: Micro-Drift is driven, and pictured in its second bend.
+  if (/cyber-drifter-2099/.test(page.url())) {
+    await page.evaluate(pilot);
+    await page.waitForTimeout(3200);
+    const focus = await readCardFocus(page);
+    midActionPng = await page.screenshot({ type: 'png' });
+    midActionPng.cardFocus = focus;
+    await page.waitForTimeout(3600);
+    return midActionPng;
+  }
   const wait = (ms) => page.waitForTimeout(Math.max(40, Math.round(ms * durationScale)));
 
   // Hold forward/throttle gently during action phases
