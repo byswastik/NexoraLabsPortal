@@ -3667,6 +3667,7 @@ document.addEventListener('fullscreenchange', tell); tell();
           streak: JSON.parse(localStorage.getItem('nexora_progression_ledger') || '{}').streak || 1,
           quests: JSON.parse(localStorage.getItem('nexora_daily_quests') || '{}').date
         }));
+        await p.evaluate(() => window.addPlayerXp(10)); // a day counts once something was played
         const evening = await now();
         await p.clock.setSystemTime(new Date('2026-12-25T06:00:00Z'));
         await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
