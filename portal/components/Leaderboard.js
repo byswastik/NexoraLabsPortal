@@ -5,6 +5,7 @@ import { i18n } from '../utils/i18n.js';
 import { icon } from '../utils/icons.js';
 import { showToast } from './Toast.js';
 import { medalTargets } from '../utils/medalTargets.js';
+import { part } from '../utils/part.js';
 
 export function getParTargetsForGame(gameId) {
   return medalTargets(gameId);
@@ -296,7 +297,7 @@ export class Leaderboard {
 
     _onClick(e) {
         if (e.target.closest('[data-crew-window]')) {
-            import('./CrewSheet.js').then(({ CrewSheet }) => new CrewSheet().open()).catch(() => showToast(i18n.t('errs.generic')));
+            part(() => import('./CrewSheet.js')).then(({ CrewSheet }) => new CrewSheet().open()).catch(() => showToast(i18n.t('errs.generic')));
             return;
         }
         const tabBtn = e.target.closest('.lb-tab[data-tab]');

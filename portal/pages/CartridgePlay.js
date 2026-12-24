@@ -79,6 +79,7 @@ import {
   formatCount,
   formatScore
 } from '../creator/creatorGamePanel.js';
+import { part } from '../utils/part.js';
 
 /** What a game may put on the player's disk, and the ending it gets: nothing a computer would run. */
 const GAME_FILES = {
@@ -791,7 +792,7 @@ export class CartridgePlayView {
 
     if (game) this._initCreatorGame(game);
     const remix = async (wish = '') => {
-      const { RemixSheet } = await import('../creator/RemixSheet.js');
+      const { RemixSheet } = await part(() => import('../creator/RemixSheet.js'));
       new RemixSheet().open({
         game: game && getCreatorId() !== game.creatorId ? game : {
           id: '',
@@ -882,7 +883,7 @@ export class CartridgePlayView {
     }
 
     document.getElementById('cartridge-phone-btn')?.addEventListener('click', async () => {
-      const { openPhoneCode } = await import('../components/PhoneCode.js');
+      const { openPhoneCode } = await part(() => import('../components/PhoneCode.js'));
       openPhoneCode(game.title);
     });
 
@@ -1305,7 +1306,7 @@ export class CartridgePlayView {
       const save = e.target.closest('#cartridge-key-save');
       if (!save && !e.target.closest('#cartridge-key-later')) return;
       if (save) {
-        const { saveKeyBackupFile } = await import('../creator/GameDetailsSheet.js');
+        const { saveKeyBackupFile } = await part(() => import('../creator/GameDetailsSheet.js'));
         if (!saveKeyBackupFile()) return;
         showToast(i18n.t('cpub.key_downloaded'));
       } else markKeyKept();
@@ -1348,7 +1349,7 @@ export class CartridgePlayView {
     const editBtn = document.getElementById('cartridge-edit-btn');
     if (editBtn) {
       editBtn.addEventListener('click', async () => {
-        const { GameDetailsSheet } = await import('../creator/GameDetailsSheet.js');
+        const { GameDetailsSheet } = await part(() => import('../creator/GameDetailsSheet.js'));
         const result = await new GameDetailsSheet().open({ mode: 'edit', game, cover: this._latestCover || '' });
         if (!result) return;
         if (result.action === 'deleted') {
@@ -1529,7 +1530,7 @@ export class CartridgePlayView {
 
   _initPublishButtons() {
     const open = async () => {
-      const { GameDetailsSheet } = await import('../creator/GameDetailsSheet.js');
+      const { GameDetailsSheet } = await part(() => import('../creator/GameDetailsSheet.js'));
       const result = await new GameDetailsSheet().open({
         mode: 'publish',
         html: this.cartridge.html,
@@ -1556,7 +1557,7 @@ export class CartridgePlayView {
     };
     document.getElementById('cartridge-publish-btn')?.addEventListener('click', open);
     document.getElementById('cartridge-update-btn')?.addEventListener('click', async () => {
-      const { GameDetailsSheet } = await import('../creator/GameDetailsSheet.js');
+      const { GameDetailsSheet } = await part(() => import('../creator/GameDetailsSheet.js'));
       const game = this.updated;
       const result = await new GameDetailsSheet().open({ mode: 'edit', game, html: this.cartridge.html, cover: this._latestCover || '' });
       if (!result) return;

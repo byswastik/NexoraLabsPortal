@@ -47,6 +47,7 @@ import { roomForBar } from '../utils/barRoom.js';
 import { donePlaying, stillPlaying } from '../utils/keepAwake.js';
 import { capFor, keyLayout, withCaps } from '../utils/keyLayout.js';
 import { StarRoad } from '../utils/starRoad.js';
+import { part } from '../utils/part.js';
 
 /** The game opens in the player's language and names the keys on their keyboard (games/shared/nexora-lang.js). */
 const gameLangParam = () => {
@@ -1184,7 +1185,7 @@ export class GamePlayerView {
     }
 
     document.getElementById('ctrl-phone-btn')?.addEventListener('click', async () => {
-      const { openPhoneCode } = await import('../components/PhoneCode.js');
+      const { openPhoneCode } = await part(() => import('../components/PhoneCode.js'));
       openPhoneCode(this.game.title);
     });
 

@@ -22,6 +22,7 @@ import { GAME_FILE_TYPES } from './fileTypes.js';
 import { i18n } from '../utils/i18n.js';
 import { currentJam, jamById } from '../../shared/jams.js';
 import { jt, themeTitle, themeBrief } from './jamText.js';
+import { part } from '../utils/part.js';
 
 const pt = (key, params) => i18n.t(`cpub.${key}`, params);
 
@@ -254,7 +255,7 @@ export class GameDetailsSheet {
     el.querySelector('#creator-replace-input')?.addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       if (!files.length) return;
-      const { takeGame } = await import('./takeGame.js');
+      const { takeGame } = await part(() => import('./takeGame.js'));
       const made = await takeGame({ files }, this.game?.title || pt('my_game'));
       const nameEl = el.querySelector('#creator-replace-name');
       if (!made.ok) {
@@ -376,7 +377,7 @@ export class GameDetailsSheet {
 
   async _onDelete() {
     if (this._busy || !this.game) return;
-    const { askFirst } = await import('../components/AskSheet.js');
+    const { askFirst } = await part(() => import('../components/AskSheet.js'));
     if (!await askFirst({ title: i18n.t('ask.delete_title'), text: pt('delete_confirm', { title: this.game.title }), button: i18n.t('ask.delete'), danger: true })) return;
     this._setBusy(true);
     const res = await deleteGame(this.game.id);

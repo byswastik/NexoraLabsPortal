@@ -41,6 +41,7 @@ import {
   getSupporterStatus,
   clearSupporterKey
 } from '../cartridge/supporterKey.js';
+import { part } from '../utils/part.js';
 
 /** Studio copy in the visitor's language. */
 const st = (key, params) => i18n.t(`studio.${key}`, params);
@@ -374,7 +375,7 @@ export class CartridgeStudioModal {
   async bring(input) {
     try {
       this._setStatus(i18n.t('creator.checking'));
-      const { takeGame } = await import('../creator/takeGame.js');
+      const { takeGame } = await part(() => import('../creator/takeGame.js'));
       const game = await takeGame(input, st('default_title'));
       if (!game.ok) {
         this._setStatus(game.message, 'error');
@@ -503,7 +504,7 @@ export class CartridgeStudioModal {
         if (action === 'play') {
           this._launchCartridge(id);
         } else if (action === 'delete') {
-          const { askFirst } = await import('./AskSheet.js');
+          const { askFirst } = await part(() => import('./AskSheet.js'));
           if (!await askFirst({ title: i18n.t('ask.delete_title'), text: i18n.t('ask.draft_gone', { title: cart.title }), button: i18n.t('ask.delete'), danger: true })) return;
           await deleteCartridge(id);
           StorageVault.delete('game_saves', saveSlotFor(id)).catch(() => {});

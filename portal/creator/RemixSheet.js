@@ -13,6 +13,7 @@ import { saveCartridge } from '../cartridge/cartridgeVault.js';
 import { GAME_FILE_TYPES } from './fileTypes.js';
 import { offerTools } from './toolLinks.js';
 import { i18n } from '../utils/i18n.js';
+import { part } from '../utils/part.js';
 
 const rt = (key, params) => i18n.t(`remix.${key}`, params);
 
@@ -141,7 +142,7 @@ export class RemixSheet {
   async _bring(input) {
     this._status(i18n.t('creator.checking'));
     try {
-      const { takeGame } = await import('./takeGame.js');
+      const { takeGame } = await part(() => import('./takeGame.js'));
       const { own, title } = this.game;
       const made = await takeGame(input, own ? title : rt('name', { title }));
       if (!this.element) return;

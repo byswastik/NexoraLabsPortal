@@ -7,6 +7,7 @@ import { todaysGame, untilNextGame, myBestToday } from '../utils/todayGame.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 import { lastWeekLine, myCrew, readCrew } from '../creator/crew.js';
+import { part } from '../utils/part.js';
 
 const tt = (key, params) => i18n.t(`today.${key}`, params);
 const PLACES = 3;
@@ -102,7 +103,7 @@ export function turnTodayGame() {
 export function initCrew(invited = '') {
   let sheet = null;
   const open = async (code = '') => {
-    const { CrewSheet } = await import('./CrewSheet.js');
+    const { CrewSheet } = await part(() => import('./CrewSheet.js'));
     sheet = sheet || new CrewSheet();
     sheet.open(code);
   };

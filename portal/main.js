@@ -30,6 +30,7 @@ import { PLAIN_AVATARS, PERSON_ICON, heroes, heroPicture, currentAvatar, wearAva
 import { buildProgressBackup, readProgressBackup, restoreProgress } from './utils/progress.js';
 import { downloadText } from './utils/download.js';
 import { showToast } from './components/Toast.js';
+import { part, PART_MISSING } from './utils/part.js';
 
 /**
  * Global Portal Shell Crash & Unhandled Rejection Boundaries (Domain 18)
@@ -416,7 +417,7 @@ window.openProfileModal = function(options = {}) {
       return;
     }
     const when = backup.savedAt ? backup.savedAt.toLocaleDateString(document.documentElement.lang || undefined, { dateStyle: 'medium' }) : '';
-    const { askFirst } = await import('./components/AskSheet.js');
+    const { askFirst } = await part(() => import('./components/AskSheet.js'));
     if (!await askFirst({ title: i18n.t('profile.backup_open'), text: i18n.t('profile.backup_confirm', { date: when }), button: i18n.t('ask.replace') })) return;
     await restoreProgress(backup);
     showToast(i18n.t('profile.backup_done'));
@@ -590,7 +591,7 @@ function boot() {
   // Defer heavy non-critical overlays to idle callback (DEF-BOOT-04)
   const initCommandPalette = () => {
     if (window.commandPalette) return Promise.resolve(window.commandPalette);
-    return import('./components/CommandPalette.js').then(m => {
+    return part(() => import('./components/CommandPalette.js')).then(m => {
       if (!window.commandPalette) window.commandPalette = new m.CommandPalette(router);
       return window.commandPalette;
     }).catch(err => {
@@ -599,9 +600,17 @@ function boot() {
     });
   };
 
+  // Once a minute at most: several parts can go missing on the same bad line
+  let toldAt = 0;
+  window.addEventListener(PART_MISSING, () => {
+    if (Date.now() - toldAt < 60000 || navigator.userActivation?.isActive === false) return; // nobody pressed anything: a part fetched ahead
+    toldAt = Date.now();
+    showToast(i18n.t('errs.no_answer'));
+  });
+
   const initDailyQuests = () => {
     if (window.dailyQuestsModal) return Promise.resolve(window.dailyQuestsModal);
-    return import('./components/DailyQuestsModal.js').then(m => {
+    return part(() => import('./components/DailyQuestsModal.js')).then(m => {
       if (!window.dailyQuestsModal) window.dailyQuestsModal = new m.DailyQuestsModal();
       return window.dailyQuestsModal;
     }).catch(err => {
@@ -612,7 +621,7 @@ function boot() {
 
   const initCartridgeStudio = () => {
     if (window.cartridgeStudioModal) return Promise.resolve(window.cartridgeStudioModal);
-    return import('./components/CartridgeStudioModal.js').then(m => {
+    return part(() => import('./components/CartridgeStudioModal.js')).then(m => {
       if (!window.cartridgeStudioModal) window.cartridgeStudioModal = new m.CartridgeStudioModal(router);
       return window.cartridgeStudioModal;
     }).catch(err => {

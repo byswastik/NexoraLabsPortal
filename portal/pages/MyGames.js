@@ -14,6 +14,7 @@ import { peekCreatorKey, restoreKeyBackup, getCreatorId } from '../creator/creat
 import { newsText, takeNews } from '../creator/makerNews.js';
 import { renderStarters } from '../creator/starters.js';
 import { i18n } from '../utils/i18n.js';
+import { part } from '../utils/part.js';
 
 const pt = (key, params) => i18n.t(`cpub.${key}`, params);
 
@@ -75,7 +76,7 @@ export class MyGamesView {
   async init() {
     updatePageSEO(pt('mg_seo_title'), pt('mg_seo_desc'));
     document.getElementById('mygames-backup-btn')?.addEventListener('click', async () => {
-      const { saveKeyBackupFile } = await import('../creator/GameDetailsSheet.js');
+      const { saveKeyBackupFile } = await part(() => import('../creator/GameDetailsSheet.js'));
       if (saveKeyBackupFile()) showToast(pt('key_downloaded'));
     });
     const input = document.getElementById('mygames-restore-input');
@@ -86,7 +87,7 @@ export class MyGamesView {
       const text = await file.text().catch(() => '');
       input.value = '';
       if (peekCreatorKey()) {
-        const { askFirst } = await import('../components/AskSheet.js');
+        const { askFirst } = await part(() => import('../components/AskSheet.js'));
         if (!await askFirst({ title: pt('key_restore'), text: pt('key_replace_confirm'), button: i18n.t('ask.replace') })) return;
       }
       const res = restoreKeyBackup(text);

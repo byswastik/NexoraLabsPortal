@@ -21,6 +21,7 @@ import { renderCreatorResumeTile } from '../components/ResumeTile.js';
 import { renderStarters } from './starters.js';
 import { offerTools } from './toolLinks.js';
 import { i18n } from '../utils/i18n.js';
+import { part } from '../utils/part.js';
 
 const FOLLOWED_FOR_MS = 21 * 86400000;
 const TOOL_NAMES = GAME_TOOLS.filter(t => t.id !== 'other').map(t => t.label);
@@ -74,7 +75,7 @@ async function copyToClipboard(text) {
 // Reading, checking and keeping a game is a lot of code that most visitors never need, so it is fetched
 // when somebody comes near the band, not with the page.
 async function gameTools() {
-  const [{ takeGame }, { saveCartridge }] = await Promise.all([import('./takeGame.js'), import('../cartridge/cartridgeVault.js')]);
+  const [{ takeGame }, { saveCartridge }] = await Promise.all([part(() => import('./takeGame.js')), part(() => import('../cartridge/cartridgeVault.js'))]);
   return { takeGame, saveCartridge };
 }
 

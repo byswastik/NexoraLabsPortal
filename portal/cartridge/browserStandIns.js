@@ -163,15 +163,14 @@ ${GAME_DATABASE_SCRIPT}
   databases = makeDatabases(local.getItem(DATABASES), function (text) { local.setItem(DATABASES, text); });
   Object.keys(databases.names).forEach(function (name) { put(window, name, databases.names[name]); });
 
-  // There is no line to a server of the game's own. The real one throws here; a game hears "closed" instead.
-  function WebSocket(url) {
+  // There is no line to a server of the game's own. The real ones throw here; a game hears "closed" instead.
+  function deadLine(url, state, ending) {
     var me = new EventTarget();
-    me.url = String(url); me.readyState = 0; me.bufferedAmount = 0; me.binaryType = 'blob'; me.protocol = ''; me.extensions = '';
-    me.send = function () { if (me.readyState === 0) throw new DOMException('Still in CONNECTING state', 'InvalidStateError'); };
+    me.url = String(url); me.readyState = 0;
     me.close = function () {};
     setTimeout(function () {
-      me.readyState = 3;
-      ['error', 'close'].forEach(function (type) {
+      me.readyState = state;
+      ending.forEach(function (type) {
         var e = type === 'close' ? Object.assign(new Event(type), { code: 1006, reason: '', wasClean: false }) : new Event(type);
         if (typeof me['on' + type] === 'function') me['on' + type](e);
         me.dispatchEvent(e);
@@ -179,7 +178,16 @@ ${GAME_DATABASE_SCRIPT}
     }, 60);
     return me;
   }
+  function WebSocket(url) {
+    var me = deadLine(url, 3, ['error', 'close']);
+    me.bufferedAmount = 0; me.binaryType = 'blob'; me.protocol = ''; me.extensions = '';
+    me.send = function () { if (me.readyState === 0) throw new DOMException('Still in CONNECTING state', 'InvalidStateError'); };
+    return me;
+  }
   ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(function (n, i) { WebSocket[n] = i; });
+  function EventSource(url) { return Object.assign(deadLine(url, 2, ['error']), { withCredentials: false }); }
+  ['CONNECTING', 'OPEN', 'CLOSED'].forEach(function (n, i) { EventSource[n] = i; });
+  put(window, 'EventSource', EventSource);
   put(window, 'WebSocket', WebSocket);
 
   // Places for files that a page like this one does not have. Asked for by name, the first one throws.
