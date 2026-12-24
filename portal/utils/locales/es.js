@@ -597,7 +597,7 @@ export default {
       "draw-to-smash": "Dibuja una forma, déjala caer y úsala para aplastar a los huevos malos. Cuarenta puzles de física con ventiladores, globos y cañones.",
       "pixel-gridiron": "Fútbol americano retro: lee la defensa, lanza a un receptor libre y esquiva hasta el touchdown.",
       "neon-chess": "Ocho maestros de ajedrez por vencer, cada uno con su estilo, un amigo a tu lado o lejos por enlace, y 200 puzles.",
-      "retro-blocks": "Puzle de bloques que caen: maratón, carrera a 40 líneas y 36 etapas de piedra, hierro, joyas y brasas.",
+      "retro-blocks": "Bloques que caen y levantan una ciudad: cada fila suma un piso. Maratón, carrera a 40 líneas y 36 etapas.",
       "laser-path": "Desvía la luz con espejos, prismas y portales hasta que brillen todos los cristales. Siempre hay puzles nuevos.",
       "cyber-rogue": "Combates por turnos en una cuadrícula hexagonal. Ataca, empuja con el escudo y salta. Cada diez pisos espera un jefe.",
       "cyber-drifter-2099": "Carreras vistas desde arriba al atardecer: derrapa en las curvas, llena el nitro y gana la Copa Tormenta con lluvia, hielo, niebla y noche.",

@@ -376,8 +376,12 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
     grid[TOTAL_ROWS - 4][7] = 1; grid[TOTAL_ROWS - 4][0] = EMBER; grid[TOTAL_ROWS - 3][0] = EMBER; seen.burned = clear(); seen.left = goalLeft();
     stageIdx = 25; resetGame(); piecesUsed = STAGES[25].rise; const before = stoneRowsLeft(); spawnPiece(); spawnPiece(); seen.raised = stoneRowsLeft() - before;
     stageIdx = 30; resetGame(); piecesUsed = 1; keepRun(); const was = grid.map((r) => r.join()).join('|'); resetGame(); goOn(); seen.same = grid.map((r) => r.join()).join('|') === was;
+    // every cleared row is one floor of the city, a cracked iron row is none, and no floor belongs to two houses
+    const built = cityFloors; stageIdx = 0; playMode = 'marathon'; resetGame(); grid = grid.map(() => Array(COLS).fill(0)); grid[TOTAL_ROWS - 1] = row(1, -1); grid[TOTAL_ROWS - 2] = row(2, -1); clear();
+    seen.floors = [built, cityFloors - built, store.get('city_floors', 0) === cityFloors];
+    seen.street = Array.from({ length: 60 }, (_, i) => building(i)).every((b, i, all) => !i || (b.from === all[i - 1].from + all[i - 1].n && b.x > all[i - 1].x + all[i - 1].w)) && siteNow(building(7).from).id === 7 && siteNow(building(7).from - 1).id === 6;
     return seen;`);
-  assert.deepStrictEqual(out, { kinds: true, cracked: '8888088888', burned: 3, left: 1, raised: 1, same: true });
+  assert.deepStrictEqual(out, { kinds: true, cracked: '8888088888', burned: 3, left: 1, raised: 1, same: true, floors: [3, 2, true], street: true });
   console.log('✔ [PASS] Master Blocks: 36 stages, iron cracks, embers burn downward, the floor rises, a kept stage comes back');
 }
 

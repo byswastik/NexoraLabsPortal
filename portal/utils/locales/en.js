@@ -600,7 +600,7 @@ export default {
       "draw-to-smash": "Draw a shape, let it fall, and use it to smash the bad eggs. Forty physics puzzles with fans, balloons and cannons.",
       "pixel-gridiron": "Retro football: read the defense, throw to an open receiver and dodge your way to a touchdown.",
       "neon-chess": "Eight chess masters to beat, each with a style of their own, plus a friend beside you or far away by link, and 200 puzzles.",
-      "retro-blocks": "Falling-block puzzle: a marathon, a race to 40 lines, and 36 stages of stone, iron, jewels and embers.",
+      "retro-blocks": "Falling blocks that build a city: every row adds a floor. A marathon, a race to 40 lines and 36 stages.",
       "laser-path": "Bend light with mirrors, prisms and portals until every crystal glows. New puzzles never run out.",
       "cyber-rogue": "Turn-based battles on a hex grid. Stab, shield-bash and leap past monsters. A boss waits on every tenth floor.",
       "cyber-drifter-2099": "Top-down races at sunset: slide through corners, fill your nitro, and take the Storm Cup through rain, ice, fog and night.",

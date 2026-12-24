@@ -92,24 +92,33 @@ def chess():
     b+=f'<g fill="none" stroke="{O}" stroke-width="8" stroke-linecap="round"><path d="M352 184c44 26 72 72 78 124M330 222c40 20 62 54 68 98"/><path d="M176 356c10 2 20-2 26-8"/></g><path d="M250 232c14-12 34-12 44 2-12 12-32 12-44-2z" fill="{O}"/><circle cx="276" cy="230" r="5" fill="#fff"/><path d="M174 318c8-4 14 0 16 6" stroke="{O}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M230 500h236" stroke="{O}" stroke-width="8"/><path d="M196 298c18-26 36-52 50-86" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity=".8"/>'
     return svg(d,b)
 def blocks():
-    d=lg('bg',0,0,0,600,(0,'#54301a'),(1,'#1f0f08'))+rg('gl',400,210,380,(0,'#ffb04d',.6),(1,'#ffb04d',0))+blur('b',16)
+    # The stack is a town: every block a room with a window, trees and tanks on the roofs
+    d=lg('bg',0,0,0,600,(0,'#2f8be0'),(.55,'#8fd4f7'),(1,'#ffe9bd'))+rg('gl',630,190,330,(0,'#fff3c4',.95),(.35,'#ffe59a',.35),(1,'#ffe59a',0))+blur('b',16)
     C={'I':('#2fd3e8','#0f7fa0','#a8f6ff'),'O':('#ffc629','#c07a05','#fff0a0'),'T':('#a95cff','#5b20b8','#dcbcff'),'S':('#44d36a','#13823a','#b6ffc6'),'Z':('#ff5548','#a81a24','#ffc0b0'),'L':('#ff9430','#b34c05','#ffd9a4'),'J':('#4a78ff','#1a37b4','#b4c8ff')}
-    def bl(x,y,s,k):
-        c,dk,li=C[k];e=s*.16
-        return f'<path d="M{x} {y}h{s}v{s}h-{s}z" fill="{c}"/><path d="M{x} {y}h{s}l-{e} {e}h-{s-2*e}z" fill="{li}"/><path d="M{x} {y+s}h{s}l-{e}-{e}h-{s-2*e}z" fill="{dk}"/><path d="M{x+s} {y}v{s}l-{e}-{e}v-{s-2*e}z" fill="{dk}" opacity=".75"/><path d="M{x} {y}v{s}l{e}-{e}v-{s-2*e}z" fill="{li}" opacity=".55"/><path d="M{x} {y}h{s}v{s}h-{s}z" fill="none" stroke="#1d0d08" stroke-width="5"/>'
-    b='<rect width="800" height="600" fill="url(#bg)"/><g stroke="#fff" opacity=".05" stroke-width="3">'+''.join(f'<path d="M{x} 0v600"/>' for x in range(0,801,80))+''.join(f'<path d="M0 {y}h800"/>' for y in range(40,601,80))+'</g><rect width="800" height="600" fill="url(#gl)"/>'
-    rows=["ZZ.LLL.TTT","JZZL..SST"+"O","JJJII.ISSO"]
-    rows=["Z..L...T..","ZZ.LLOO.TT".replace(' ',''),"JZIIIOOSST"]
-    grid=[(0,'J.......OO'),(1,'JJJ.SS..OO'),(2,'ZZLSS.IIII'),(3,'LZZL.TTTLL')]
-    g2=['.........O','J.......OO','JJJ....LLL','ZZIIII.LSS','OZZTTT.SSJ']
-    g2=['J.......OO','JJJ.....OO','ZZLLL..SSI','TZZL..SSII']
-    for r,row in enumerate(['J.......OO','JJJL....OO','ZZ.LLL.SSI','TZZIIII.SS'.replace('.','.')]):
+    ink='#16204a'
+    def bl(x,y,s,k,room=''):
+        c,dk,li=C[k];e=s*.14
+        o=f'<path d="M{x} {y}h{s}v{s}h-{s}z" fill="{c}"/><path d="M{x} {y}h{s}l-{e} {e}h-{s-2*e}z" fill="{li}"/><path d="M{x} {y+s}h{s}l-{e}-{e}h-{s-2*e}z" fill="{dk}"/><path d="M{x+s} {y}v{s}l-{e}-{e}v-{s-2*e}z" fill="{dk}" opacity=".75"/><path d="M{x} {y}v{s}l{e}-{e}v-{s-2*e}z" fill="{li}" opacity=".55"/>'
+        if room:
+            w=s*.4;q=x+(s-w)/2;t=y+s*.27;h=s*.46;g='#ffe58a' if room=='on' else '#2b4a8f'
+            o+=f'<path d="M{q} {t}h{w}v{h}h-{w}z" fill="{g}" stroke="{ink}" stroke-width="5" stroke-linejoin="round"/><path d="M{q+w/2} {t}v{h}M{q} {t+h/2}h{w}" stroke="{ink}" stroke-width="4"/>'
+            if room!='on': o+=f'<path d="M{q+4} {t+4}h{w/2-6}v{h/2-6}h-{w/2-6}z" fill="#fff" opacity=".35"/>'
+        return o+f'<path d="M{x} {y}h{s}v{s}h-{s}z" fill="none" stroke="{ink}" stroke-width="6" stroke-linejoin="round"/>'
+    b='<rect width="800" height="600" fill="url(#bg)"/><rect width="800" height="600" fill="url(#gl)"/><circle cx="630" cy="190" r="62" fill="#fff6d6"/>'
+    for x,y,k in((90,120,1),(700,70,.8),(-10,250,.7)): b+=f'<g transform="translate({x} {y}) scale({k})" fill="#fff" opacity=".92"><circle cx="0" cy="0" r="34"/><circle cx="48" cy="-22" r="48"/><circle cx="102" cy="0" r="36"/><path d="M0 0h102v35H0z"/></g>'
+    b+='<path d="M0 470c120-90 260-90 400-30s270 40 400-40v200H0z" fill="#5fae9a"/><path d="M0 520c150-50 280-20 420 0s260 0 380-40v120H0z" fill="#4d9a63"/>'
+    rows=['J........O','JZ......OO','JZLL..SSOT','ZZLI.ISSTT']
+    for r,row in enumerate(rows):
         for c,k in enumerate(row):
-            if k!='.': b+=bl(c*80,280+r*80,80,k)
-    # falling T with trail, slightly turned
-    b+='<path d="M250 0h250v210H250z" fill="#ffe0a8" opacity=".25" filter="url(#b)"/><g transform="rotate(-8 390 190)">'+bl(270,120,86,'T')+bl(356,120,86,'T')+bl(442,120,86,'T')+bl(356,206,86,'T')+'</g>'
-    b+='<g stroke="#ffe9c4" stroke-width="6" stroke-linecap="round" opacity=".8"><path d="M290 20v60"/><path d="M400 0v70"/><path d="M500 10v70"/></g>'
-    b+=''.join(f'<path d="{star(x,y,r,.3)}" fill="#fff" opacity=".9"/>' for x,y,r in[(610,150,20),(170,210,16),(690,220,12),(90,120,12)])
+            if k!='.': b+=bl(c*80,280+r*80,80,k,'on' if (c*5+r*3)%4<2 else 'off')
+    tree=lambda x,y:f'<path d="M{x} {y}v-30" stroke="{ink}" stroke-width="9"/><circle cx="{x}" cy="{y-46}" r="25" fill="#3fae5a" stroke="{ink}" stroke-width="6"/><circle cx="{x-7}" cy="{y-54}" r="9" fill="#a5eda9"/>'
+    b+=tree(200,438)+tree(282,438)+tree(520,438)
+    b+=f'<path d="M40 278v-62M22 236h36" stroke="{ink}" stroke-width="8" stroke-linecap="round"/><circle cx="40" cy="212" r="9" fill="#ff5548" stroke="{ink}" stroke-width="5"/>'
+    b+=f'<path d="M100 358v-26M138 358v-26" stroke="{ink}" stroke-width="7"/><path d="M90 334v-36h58v36z" fill="#d98a4a" stroke="{ink}" stroke-width="6" stroke-linejoin="round"/><path d="M84 300 119 272l35 28z" fill="#a65a2c" stroke="{ink}" stroke-width="6" stroke-linejoin="round"/>'
+    b+=f'<path d="M760 278v-70" stroke="{ink}" stroke-width="8" stroke-linecap="round"/><path d="M757 210l-52 17 52 17z" fill="#ff5548" stroke="{ink}" stroke-width="6" stroke-linejoin="round"/>'
+    # the next rooms come down, slightly turned
+    b+='<path d="M262 0h262v240H262z" fill="#fff" opacity=".28" filter="url(#b)"/><g transform="rotate(-8 390 170)">'+bl(262,92,88,'T','on')+bl(350,92,88,'T','off')+bl(438,92,88,'T','on')+bl(350,180,88,'T','on')+'</g>'
+    b+='<g stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".85"><path d="M280 10v52"/><path d="M392 0v46"/><path d="M502 6v40"/></g>'
     return svg(d,b)
 def prism():
     d=lg('bg',0,0,800,600,(0,'#3b1a78'),(.5,'#5c2aa6'),(1,'#1c0c44'))+rg('gl',400,300,300,(0,'#d9a8ff',.75),(1,'#d9a8ff',0))+lg('gls',300,120,520,460,(0,'#ffffff',.95),(.5,'#c9e6ff',.55),(1,'#8ab4ff',.8))+lg('gd',0,0,0,600,(0,'#ffe7a0'),(.5,'#d99a2b'),(1,'#8a5210'))+blur('b',12)+blur('b2',5)

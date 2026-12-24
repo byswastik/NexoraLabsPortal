@@ -108,8 +108,14 @@ export const SCENES = {
     ['mate', `startGame('2p'); ${wait(700)} for (const [a, b] of [[53, 45], [12, 28], [54, 38], [3, 39]]) { onSquareInteracted(a); ${wait(250)} onSquareInteracted(b); ${wait(900)} }`, 3200]
   ],
   'retro-blocks': [
-    ['level-9', `resetGame(); level = 9; lines = 84; score = 48210; for (let r = TOTAL_ROWS - 11; r < TOTAL_ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = (c === (r * 3) % COLS || (r < TOTAL_ROWS - 7 && c > 2 && c < 7)) ? 0 : 1 + ((r * 7 + c * 3) % 7);`, 1500],
-    ...range([5, 11, 14], (n) => [`level-${n}`, `resetGame(); level = ${n}; for (let r = TOTAL_ROWS - 5; r < TOTAL_ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = c === (r * 3) % COLS ? 0 : 1 + ((r * 7 + c * 3) % 7);`, 1500]),
+    // the city: as a newcomer finds it, after some evenings, and with a floor on the hook
+    ['city', `cityFloors = cityShown = 214; openCity();`, 1200],
+    ['city-new', `openCity();`, 1000],
+    ['title-city', `cityFloors = cityShown = 64; cityCam = null;`, 1000],
+    ['level-1', `cityFloors = cityShown = 62; resetGame(); cityCam = null; for (let r = TOTAL_ROWS - 6; r < TOTAL_ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = c === (r * 3) % COLS ? 0 : 1 + ((r * 7 + c * 3) % 7); cityFloors += 9;`, 1300],
+    ['end', `cityFloors = cityShown = 118; resetGame(); cityFloors = cityShown = 137; lines = 31; level = 4; score = 18240; triggerGameOver();`, 3600],
+    ['level-9', `cityFloors = cityShown = 118; resetGame(); level = 9; lines = 84; score = 48210; for (let r = TOTAL_ROWS - 11; r < TOTAL_ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = (c === (r * 3) % COLS || (r < TOTAL_ROWS - 7 && c > 2 && c < 7)) ? 0 : 1 + ((r * 7 + c * 3) % 7);`, 1500],
+    ...range([5, 11, 14], (n) => [`level-${n}`, `cityFloors = cityShown = ${n * 17}; cityCam = null; resetGame(); level = ${n}; for (let r = TOTAL_ROWS - 5; r < TOTAL_ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = c === (r * 3) % COLS ? 0 : 1 + ((r * 7 + c * 3) % 7);`, 1500]),
     ['stage', `setPlayMode('stages'); resetGame();`, 1600],
     ['stages-title', `stageOpen = 35; stageIdx = 18; stageStars = [3, 3, 2, 3, 1, 2, 3, 3, 2, 1, 1, 2, 3, 2, 3, 1, 2, 2]; setPlayMode('stages'); turnChapter(0); chapterShown = 1; refreshStageUi();`, 900],
     ...range([19, 26, 31], (n) => [`stage-${n}`, `setPlayMode('stages'); stageOpen = 35; stageIdx = ${n - 1}; resetGame(); piecesUsed = ${n === 26 ? 4 : 0};`, 2600]),

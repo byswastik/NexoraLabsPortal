@@ -6,7 +6,7 @@ T-spin | T-spin | T-spin | T-Spin | T-spin | T-spin | T-spin | Tスピン
 T-spin mini | T-spin mini | T-spin mini | T-Spin Mini | T-spin mini | Mini T-spin | T-spin صغير | Tスピンミニ
 Hold | Guardar | Guardar | Halten | Garder | Sakla | احتفظ | ホールド
 Drop | Soltar | Soltar | Fallen | Lâcher | Bırak | إسقاط | 落とす
-Fill rows to clear them before the stack reaches the top. | Completa filas para borrarlas antes de que la pila llegue arriba. | Complete linhas para limpá-las antes que a pilha chegue ao topo. | Fülle Reihen, bevor der Stapel oben ankommt. | Remplis des lignes avant que la pile n'atteigne le haut. | Yığın tepeye varmadan satırları doldurup temizle. | املأ الصفوف لتمسحها قبل أن تصل الكومة إلى الأعلى. | 積み上がる前に、横一列をそろえて消そう。
+Fill rows to clear them. Every one adds a floor to your city. | Completa filas para borrarlas. Cada una suma un piso a tu ciudad. | Complete linhas para limpá-las. Cada uma soma um andar à sua cidade. | Fülle Reihen, um sie zu räumen. Jede baut deiner Stadt ein Stockwerk dazu. | Remplis des lignes pour les effacer. Chacune ajoute un étage à ta ville. | Satırları doldurup temizle. Her biri şehrine bir kat ekler. | املأ الصفوف لتمسحها. كل صف يضيف طابقًا إلى مدينتك. | 横一列をそろえて消そう。1列ごとに、きみの街が1階ぶん高くなる。
 Marathon | Maratón | Maratona | Marathon | Marathon | Maraton | ماراثون | マラソン
 Stages | Etapas | Etapas | Etappen | Étapes | Etaplar | المراحل | ステージ
 Stage | Etapa | Etapa | Etappe | Étape | Etap | المرحلة | ステージ
@@ -92,3 +92,9 @@ To go | Faltan | Faltam | Noch | Reste | Kalan | المتبقي | 残り
 New row | Fila nueva | Nova linha | Neue Reihe | Nouvelle ligne | Yeni satır | صف جديد | 新しい列
 # piece | # pieza | # peça | # Teil | # pièce | # parça | قطعة واحدة (#) | #ピース
 # pieces | # piezas | # peças | # Teile | # pièces | # parça | # قطع | #ピース
+Your city | Tu ciudad | Sua cidade | Deine Stadt | Ta ville | Şehrin | مدينتك | きみの街
+Your city: +# | Tu ciudad: +# | Sua cidade: +# | Deine Stadt: +# | Ta ville : +# | Şehrin: +# | مدينتك: +# | きみの街：+#
+# floor | # piso | # andar | # Stockwerk | # étage | # kat | طابق واحد (#) | #階
+# floors | # pisos | # andares | # Stockwerke | # étages | # kat | # من الطوابق | #階
+Every row you clear adds a floor | Cada fila que borras suma un piso | Cada linha limpa soma um andar | Jede geräumte Reihe baut ein Stockwerk | Chaque ligne effacée ajoute un étage | Temizlediğin her satır bir kat ekler | كل صف تمسحه يضيف طابقًا | 1列消すごとに1階ふえる
+Back | Volver | Voltar | Zurück | Retour | Geri | رجوع | 戻る
