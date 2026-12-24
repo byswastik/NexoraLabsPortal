@@ -1270,6 +1270,7 @@ function buildFarGround(cfg) {
     g.fillStyle = '#7c6a64'; g.beginPath(); g.ellipse(-3 * s, -3 * s, 8 * s, 6 * s, rot, 0, 6.29); g.fill();
   });
   farTile = ctx.createPattern(tile, 'repeat');
+  tile.width = tile.height = 0; // the pattern holds its own copy
 }
 function drawFarGround() {
   const hw = width / 2 / cam.zoom + 30, hh = height / 2 / cam.zoom + 30;

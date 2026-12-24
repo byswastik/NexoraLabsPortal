@@ -435,9 +435,10 @@ await runCheck('cyber-drifter-2099 boots in VM, zeroes 18.36MB trackCanvas & ski
 
     // The track is painted a frame after the game says it is ready
     sandbox.stepFrames(2, 16.6667);
-    // Expect 2 1700x1350 offscreen buffers (trackCanvas & skidCanvas)
-    const bigBuffers = createdCanvases.filter(c => c.width === 1700 && c.height === 1350);
-    assert.strictEqual(bigBuffers.length, 2, 'Expected trackCanvas and skidCanvas at 1700x1350');
+    // The track with its rim (70 all round), and the skid marks on the track's own bounds
+    const isBig = (c) => (c.width === 1840 && c.height === 1490) || (c.width === 1700 && c.height === 1350);
+    const bigBuffers = createdCanvases.filter(isBig);
+    assert.strictEqual(bigBuffers.length, 2, 'Expected trackCanvas at 1840x1490 and skidCanvas at 1700x1350');
 
     // Test contextlost + contextrestored rebuilds buffers & zeroes old ones
     let prevented = false;
@@ -446,9 +447,8 @@ await runCheck('cyber-drifter-2099 boots in VM, zeroes 18.36MB trackCanvas & ski
     sandbox.dispatchEvent({ type: 'contextrestored' });
     assert.strictEqual(bigBuffers[0].width, 0, 'Old trackCanvas must be zeroed when rebuilt');
     assert.strictEqual(bigBuffers[1].width, 0, 'Old skidCanvas must be zeroed when rebuilt');
-    const rebuiltBuffers = createdCanvases.slice(-2);
-    assert.strictEqual(rebuiltBuffers[0].width, 1700);
-    assert.strictEqual(rebuiltBuffers[1].width, 1700);
+    const rebuiltBuffers = createdCanvases.slice(-3).filter(isBig);
+    assert.deepStrictEqual(rebuiltBuffers.map((c) => c.width).sort(), [1700, 1840]);
 
     // Test NEXORA_DESTROY_GAME zeroes main canvas AND trackCanvas + skidCanvas
     sandbox.dispatchEvent({ type: 'message', data: { type: 'NEXORA_DESTROY_GAME' } });
