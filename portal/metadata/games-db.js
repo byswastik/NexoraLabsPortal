@@ -393,8 +393,8 @@ export const GAMES_DATABASE = [
     "title": "Master Blocks",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "A falling-block puzzle with weight to it. Play a marathon that speeds up as you go, or clear the stone rows of 12 set stages with as few pieces as you can.",
-    "howToPlay": "Fill a row from side to side to clear it. Move with A and D or the arrow keys, rotate with W, Up or X (Z turns the other way), lower with S or Down, drop with Space, and hold a piece for later with C or Shift. Four lines at once, clears in a row and T-spins score the most.",
+    "description": "A falling-block puzzle with weight to it. Play a marathon that speeds up as you go, race the clock to 40 lines, or dig through 36 stages of stone, iron, jewels and embers.",
+    "howToPlay": "Fill a row from side to side to clear it. Move with A and D or the arrow keys, rotate with W, Up or X (Z turns the other way), lower with S or Down, drop with Space, and hold a piece for later with C or Shift. Four lines at once, clears in a row and T-spins score the most. In the stages, an iron row cracks first and needs a second clear, an ember burns the row below as well, and on some the floor comes up by a row every few pieces. Fewer pieces earn more stars.",
     "thumbnail": "/thumbs/retro-blocks.webp",
     "screenshots": [
       "/thumbs/retro-blocks.webp"

@@ -240,6 +240,11 @@
   .stage-pips button:disabled { opacity: 0.35; cursor: default; }
   .stage-goal { margin: 0; font-size: 15px; font-weight: 600; color: var(--cream); text-align: center; }
   .stage-goal b { color: var(--brass-hi); }
+  .stage-goal span { display: block; font-size: 14px; color: var(--muted); min-height: 1.3em; }
+  .chapter-row { display: flex; align-items: center; justify-content: space-between; align-self: stretch; gap: 8px; }
+  .chapter-row span { font-size: 15px; font-weight: 800; color: var(--cream); }
+  .chapter-row button { width: 44px; height: 34px; border-radius: 9px; border: 1px solid rgba(231, 183, 102, 0.3); background: rgba(255, 240, 210, 0.07); color: var(--brass-hi); font-size: 20px; line-height: 1; font-weight: 800; cursor: pointer; }
+  .chapter-row button:disabled { opacity: 0.3; cursor: default; }
   .title-best b { font-family: 'JetBrains Mono', ui-monospace, monospace; color: var(--brass-hi); font-weight: 700; }
 
   /* ── Panels (end of run, pause) ── */
@@ -478,7 +483,7 @@
         <span class="stat-val" id="hud-lines">0</span>
       </div>
       <div class="stat-group">
-        <span class="stat-label">Level</span>
+        <span class="stat-label" id="hud-level-label">Level</span>
         <span class="stat-val" id="hud-level">1</span>
       </div>
       <div class="stat-group stat-best">
@@ -565,13 +570,19 @@
       <div class="mode-seg" role="group" aria-label="Mode">
         <button type="button" id="btn-mode-marathon" class="on">Marathon</button>
         <button type="button" id="btn-mode-stages">Stages</button>
+        <button type="button" id="btn-mode-sprint">40 lines</button>
       </div>
       <div class="stage-card" id="stageCard">
+        <div class="chapter-row">
+          <button type="button" id="chapter-prev" aria-label="Earlier stages">‹</button>
+          <span id="chapterName">Stone</span>
+          <button type="button" id="chapter-next" aria-label="Later stages">›</button>
+        </div>
         <div class="stage-pips" id="stagePips">
           <button type="button" data-stage="0">1</button><button type="button" data-stage="1">2</button><button type="button" data-stage="2">3</button><button type="button" data-stage="3">4</button><button type="button" data-stage="4">5</button><button type="button" data-stage="5">6</button>
           <button type="button" data-stage="6">7</button><button type="button" data-stage="7">8</button><button type="button" data-stage="8">9</button><button type="button" data-stage="9">10</button><button type="button" data-stage="10">11</button><button type="button" data-stage="11">12</button>
         </div>
-        <p class="stage-goal">Stage <span id="stageNum">1</span>: clear <b id="stageRows">3</b> stone rows <span id="stageSpeed"></span></p>
+        <p class="stage-goal"><b id="stageGoal">Clear 3 stone rows</b><span id="stageNote"></span></p>
       </div>
       <button class="play-btn" id="btn-play">Play</button>
       <div class="title-secondary">
@@ -1172,9 +1183,25 @@ const STAGES = [
   { rows: 3, holes: 1, level: 1 }, { rows: 4, holes: 1, level: 1 }, { rows: 5, holes: 1, level: 2 },
   { rows: 6, holes: 1, level: 2 }, { rows: 6, holes: 2, level: 3 }, { rows: 7, holes: 1, level: 4 },
   { rows: 8, holes: 2, level: 4 }, { rows: 8, holes: 1, level: 5 }, { rows: 9, holes: 2, level: 6 },
-  { rows: 10, holes: 1, level: 7 }, { rows: 11, holes: 2, level: 8 }, { rows: 12, holes: 2, level: 9 }
+  { rows: 10, holes: 1, level: 7 }, { rows: 11, holes: 2, level: 8 }, { rows: 12, holes: 2, level: 9 },
+  // Iron: a banded row cracks to plain stone at its first clear. Jewels: only they count, the rest may stay.
+  { rows: 4, holes: 1, level: 2, iron: 1 }, { rows: 5, holes: 1, level: 2, iron: 2 }, { rows: 6, holes: 1, level: 2, jewels: 3 },
+  { rows: 6, holes: 1, level: 3, iron: 3 }, { rows: 7, holes: 1, level: 3, jewels: 4 }, { rows: 7, holes: 2, level: 3, iron: 3 },
+  { rows: 8, holes: 1, level: 4, jewels: 5, iron: 1 }, { rows: 8, holes: 1, level: 4, iron: 4 }, { rows: 9, holes: 2, level: 5, jewels: 5 },
+  { rows: 9, holes: 1, level: 5, iron: 3 }, { rows: 10, holes: 1, level: 5, jewels: 6, iron: 2 }, { rows: 11, holes: 1, level: 6, iron: 5 },
+  // Embers burn the row below them as well. Rise: a new stone row comes up from below every so many pieces.
+  { rows: 6, holes: 1, level: 3, embers: 3 }, { rows: 3, holes: 1, level: 3, clear: 12, rise: 6 }, { rows: 8, holes: 1, level: 4, embers: 4 },
+  { rows: 4, holes: 1, level: 4, clear: 15, rise: 6 }, { rows: 9, holes: 1, level: 4, embers: 4, iron: 2 }, { rows: 4, holes: 1, level: 5, clear: 15, rise: 5 },
+  { rows: 10, holes: 1, level: 5, embers: 5, jewels: 5 }, { rows: 4, holes: 1, level: 5, clear: 20, rise: 5 }, { rows: 11, holes: 1, level: 6, embers: 5, iron: 3 },
+  { rows: 4, holes: 1, level: 6, clear: 20, rise: 4 }, { rows: 12, holes: 1, level: 7, embers: 6, jewels: 6, iron: 2 }, { rows: 5, holes: 1, level: 8, clear: 25, rise: 4 }
 ];
-let playMode = 'marathon'; // 'marathon' | 'stages'
+const CHAPTERS = ['Stone', 'Iron and jewels', 'Embers']; // twelve stages each
+const IRON = 9, JEWEL = 10, EMBER = 11;                 // cells beside the seven pieces and plain stone, 8
+const SPRINT_ROWS = 40;
+let playMode = 'marathon'; // 'marathon' | 'stages' | 'sprint'
+let chapterShown = 0;
+let raisedAt = 0;          // the piece count at which the floor last came up
+let runTime = 0;           // seconds played, for the forty rows
 let stageIdx = 0;          // the stage picked on the title
 let stageOpen = 0;         // highest stage that can be played
 let startLevel = 1;
@@ -1184,14 +1211,32 @@ let stageStars = [];
 
 stageOpen = Math.max(0, Math.min(STAGES.length - 1, parseInt(store.get('stage_open', 0), 10) || 0));
 stageIdx = Math.max(0, Math.min(stageOpen, parseInt(store.get('stage_sel', stageOpen), 10) || 0));
-playMode = store.get('mode', 'marathon') === 'stages' ? 'stages' : 'marathon';
+playMode = ['stages', 'sprint'].includes(store.get('mode', 'marathon')) ? store.get('mode', 'marathon') : 'marathon';
+let sprintBest = Math.max(0, Number(store.get('sprint_best', 0)) || 0);
+const clock = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 stageStars = Array.isArray(store.get('stage_stars', [])) ? store.get('stage_stars', []) : [];
 
 function stoneRowsLeft() {
   let n = 0;
-  for (let r = 0; r < TOTAL_ROWS; r++) if (grid[r].includes(8)) n++;
+  for (let r = 0; r < TOTAL_ROWS; r++) if (grid[r].some((id) => id >= 8)) n++;
   return n;
 }
+/** What still has to happen before the run is won: stone rows, jewels or rows to clear. */
+function goalLeft() {
+  if (playMode === 'sprint') return Math.max(0, SPRINT_ROWS - lines);
+  const st = STAGES[stageIdx];
+  if (st.clear) return Math.max(0, st.clear - lines);
+  if (st.jewels) return grid.reduce((n, row) => n + row.filter((id) => id === JEWEL).length, 0);
+  return stoneRowsLeft();
+}
+function stageGoal(st) {
+  if (st.clear) return `Clear ${st.clear} lines while the floor rises`;
+  if (st.jewels) return `Free ${st.jewels} jewels`;
+  return `Clear ${st.rows} stone rows`;
+}
+const stageNote = (st) => (st.iron ? 'Iron rows need two clears' : st.embers ? 'Embers burn the row below too' : st.rise ? `A new row every ${st.rise} pieces` : '');
+/** Pieces a neat player needs for the stage: three stars. */
+const neatPieces = (st) => Math.round(st.clear ? st.clear * 1.75 + 2 : st.rows * (2.5 + st.rows * 0.25 + (st.holes - 1) * 1.5) + (st.iron || 0) * 4 - (st.embers || 0) * 2);
 function layStones(idx) {
   const st = STAGES[idx];
   let seed = (idx + 1) * 7919;
@@ -1206,10 +1251,37 @@ function layStones(idx) {
     if (st.holes > 1) gaps.push((a + 2 + Math.floor(rnd() * (COLS - 3))) % COLS);
     for (let c = 0; c < COLS; c++) grid[r][c] = gaps.includes(c) ? 0 : 8;
   }
+  const rowsUp = (n, from = 0) => {
+    // spread over the stone, the lowest row always among them
+    const out = [];
+    for (let k = 0; k < n; k++) out.push(TOTAL_ROWS - 1 - Math.min(st.rows - 1, Math.floor((k * st.rows) / n + from)));
+    return out;
+  };
+  const place = (r, id) => {
+    const free = [];
+    for (let c = 0; c < COLS; c++) if (grid[r][c] === 8) free.push(c);
+    if (free.length) grid[r][free[Math.floor(rnd() * free.length)]] = id;
+  };
+  if (st.iron) for (const r of rowsUp(st.iron, 1)) grid[r] = grid[r].map((id) => (id ? IRON : 0));
+  if (st.jewels) for (const r of rowsUp(st.jewels)) { if (grid[r].includes(8)) place(r, JEWEL); else { const c = grid[r].indexOf(IRON); grid[r][c] = JEWEL; } }
+  if (st.embers) for (let r of rowsUp(st.embers, 1)) {
+    for (let k = 0; k < st.rows && (!grid[r].includes(8) || grid[r].includes(EMBER)); k++) r = r > TOTAL_ROWS - st.rows ? r - 1 : TOTAL_ROWS - 1;
+    place(r, EMBER);
+  }
+}
+/** The floor comes up by one stone row with a gap. */
+function raiseFloor() {
+  raisedAt = piecesUsed;
+  grid.shift();
+  const gap = (piecesUsed * 7 + stageIdx * 3 + 2) % COLS;
+  grid.push(Array.from({ length: COLS }, (_, c) => (c === gap ? 0 : 8)));
+  collapseAnim = { shift: new Array(TOTAL_ROWS).fill(-1), t: 0, dur: 0.18 };
+  addTrauma(0.14);
+  playSfx('hard_drop');
 }
 function starsForStage(idx, pieces) {
-  const rows = STAGES[idx].rows;
-  return pieces <= rows * 3 ? 3 : pieces <= rows * 4.5 ? 2 : 1;
+  const neat = neatPieces(STAGES[idx]);
+  return pieces <= neat ? 3 : pieces <= neat * 1.5 ? 2 : 1;
 }
 
 let bag = [];
@@ -1394,13 +1466,17 @@ function addScore(points, pop = true) {
 
 function updateHud() {
   if (isDemo()) return;
-  const linesShown = playMode === 'stages' ? stoneRowsLeft() : lines;
+  const linesShown = playMode === 'marathon' ? lines : goalLeft();
   if (linesShown !== shownLines) {
     if (shownLines >= 0 && linesShown !== shownLines) popEl(hudLinesEl);
     shownLines = linesShown;
     if (hudLinesEl) hudLinesEl.innerText = linesShown;
   }
-  if (level !== shownLevel) {
+  if (playMode === 'sprint') {
+    const now = clock(runTime);
+    if (now !== shownLevel && hudLevelEl) hudLevelEl.innerText = now;
+    shownLevel = now;
+  } else if (level !== shownLevel) {
     if (shownLevel >= 0 && level > shownLevel) popEl(hudLevelEl);
     shownLevel = level;
     if (hudLevelEl) hudLevelEl.innerText = level;
@@ -1699,6 +1775,12 @@ function clearLines(tspinResult) {
   }
 
   const numLines = clearedRows.length;
+  // Fire goes down from row to row as long as it finds another ember
+  const burned = [];
+  for (let k = 0; k < clearedRows.length + burned.length; k++) {
+    const at = k < clearedRows.length ? clearedRows[k] : burned[k - clearedRows.length];
+    if (grid[at].includes(EMBER) && at + 1 < TOTAL_ROWS && !clearedRows.includes(at + 1) && !burned.includes(at + 1)) burned.push(at + 1);
+  }
 
   if (numLines > 0 || tspinResult.isTSpin) {
     if (numLines > 0) combo++;
@@ -1754,7 +1836,7 @@ function clearLines(tspinResult) {
     const prevLevel = level;
     addScore(linePts);
     lines += numLines;
-    level = Math.floor(lines / 10) + startLevel;
+    if (playMode !== 'sprint') level = Math.floor(lines / 10) + startLevel; // forty rows keep one speed, the clock is the rival
     if (level > prevLevel && !isDemo() && window.NexoraSDK && typeof NexoraSDK.levelComplete === 'function') {
       NexoraSDK.levelComplete({ level: prevLevel, score });
     }
@@ -1791,6 +1873,7 @@ function clearLines(tspinResult) {
       addPopup(`+${formatNum(linePts)}`, bigWord ? '#ffd257' : '#fff3dc', CELL_SIZE * (bigWord ? 1.05 : 0.85), BOARD_X + BOARD_W / 2, BOARD_Y + rowsMid * CELL_SIZE);
     }
 
+    if (burned.length) { addCallout('Burned through!', { color: '#ffb36b', edge: '#5e2a08', size: 0.8, life: 1.2 }); addScore(100 * burned.length * level); }
     if (level > prevLevel && !isDemo()) {
       addCallout(`Level ${level}`, { sub: 'Faster now', color: '#ffe2a1', edge: '#6b3f12', size: 1.2, life: 1.8 });
       playSfx('levelup');
@@ -1803,7 +1886,7 @@ function clearLines(tspinResult) {
 
     // Line clear animation & juice
     if (numLines > 0) {
-      for (const row of clearedRows) {
+      for (const row of clearedRows.concat(burned)) {
         const py = BOARD_Y + (row - BUFFER_ROWS) * CELL_SIZE + CELL_SIZE / 2;
         for (let c = 0; c < COLS; c++) {
           const id = grid[row][c];
@@ -1813,7 +1896,7 @@ function clearLines(tspinResult) {
         }
         spawnParticles(BOARD_X + BOARD_W / 2, py, '#fff6dc', isTetris ? 14 : 8, CELL_SIZE * 12, { gravity: 60, spark: true });
       }
-      clearAnim = { rows: clearedRows.slice(), t: 0, isFour: isTetris };
+      clearAnim = { rows: clearedRows.concat(burned), t: 0, isFour: isTetris };
 
       addTrauma(isTetris ? 0.45 : 0.2 + numLines * 0.05);
       if (!isDemo()) hitstopTimer = isTetris ? 0.08 : 0.045;
@@ -1828,7 +1911,14 @@ function clearLines(tspinResult) {
 /** Removes the cleared rows once their flash has played, and lets the rows above settle. */
 function finishClear() {
   if (!clearAnim) return;
-  const removed = new Set(clearAnim.rows);
+  // An iron row only cracks: what was dropped into it is gone, the stone stays for a second clear
+  const removed = new Set(clearAnim.rows.filter((r) => !grid[r].includes(IRON)));
+  for (const r of clearAnim.rows) {
+    if (removed.has(r)) continue;
+    const half = CELL_SIZE / 2;
+    grid[r].forEach((id, c) => { if (id === IRON) spawnParticles(BOARD_X + c * CELL_SIZE + half, BOARD_Y + (r - BUFFER_ROWS) * CELL_SIZE + half, '#c9d6e2', 3, CELL_SIZE * 6, { gravity: CELL_SIZE * 14 }); });
+    grid[r] = grid[r].map((id) => (id === IRON ? 8 : id === JEWEL ? JEWEL : 0));
+  }
   const kept = [];
   const shiftOld = [];
   for (let r = 0; r < TOTAL_ROWS; r++) {
@@ -1847,7 +1937,7 @@ function finishClear() {
   lockFlash.length = 0;
   clearAnim = null;
   canHold = true;
-  if (playMode === 'stages' && gameState === 'PLAYING' && stoneRowsLeft() === 0) {
+  if (playMode !== 'marathon' && gameState === 'PLAYING' && goalLeft() === 0) {
     winStage();
     return;
   }
@@ -1859,8 +1949,8 @@ function finishClear() {
 function keepRun() {
   if (IS_PREVIEW || isDemo()) return;
   store.set('run', gameState !== 'PLAYING' || !currentPiece ? null : {
-    mode: playMode, stage: stageIdx, grid: grid.map((row) => row.join('')), now: currentPiece.type, next: nextQueue.join(''), bag: bag.join(''),
-    hold: holdPiece, canHold, score, lines, level, start: startLevel, combo, b2b: backToBack, fours: tetrisesCount, spins: tspinsCount, pieces: piecesUsed, best: runStartBest
+    mode: playMode, stage: stageIdx, grid: grid.map((row) => row.map((id) => id.toString(36)).join('')), now: currentPiece.type, next: nextQueue.join(''), bag: bag.join(''),
+    hold: holdPiece, canHold, score, lines, level, start: startLevel, combo, b2b: backToBack, fours: tetrisesCount, spins: tspinsCount, pieces: piecesUsed, best: runStartBest, time: runTime
   });
 }
 /** The run kept from last time, if it belongs to the mode and stage picked on the title. */
@@ -1869,7 +1959,7 @@ function openRun() {
   const pieces = (s, least) => typeof s === 'string' && s.length >= least && [...s].every((k) => PIECE_KEYS.includes(k));
   try {
     if (!r || r.mode !== playMode || (playMode === 'stages' && r.stage !== stageIdx) || !(r.pieces >= 1)) return null;
-    if (r.grid.length !== TOTAL_ROWS || !r.grid.every((row) => new RegExp(`^[0-8]{${COLS}}$`).test(row))) return null;
+    if (r.grid.length !== TOTAL_ROWS || !r.grid.every((row) => new RegExp(`^[0-9ab]{${COLS}}$`).test(row))) return null;
     if (!pieces(r.now, 1) || !pieces(r.next, 1) || !pieces(r.bag, 0) || !(r.hold === null || pieces(r.hold, 1))) return null;
     return ['score', 'lines', 'combo', 'fours', 'spins', 'best'].every((k) => r[k] >= 0) && r.level >= 1 && r.start >= 1 ? r : null;
   } catch (_) { return null; }
@@ -1878,7 +1968,9 @@ function goOn() {
   const r = openRun();
   resetGame();
   if (!r) return;
-  grid = r.grid.map((row) => Array.from(row, Number));
+  grid = r.grid.map((row) => Array.from(row, (id) => parseInt(id, 36)));
+  runTime = Math.max(0, Number(r.time) || 0);
+  raisedAt = r.pieces;
   nextQueue = [...r.next];
   bag = [...r.bag];
   holdPiece = r.hold;
@@ -1901,6 +1993,15 @@ function paintPlay() {
 
 function winStage() {
   stageWon = true;
+  if (playMode === 'sprint') {
+    wasNewBest = !sprintBest || runTime < sprintBest;
+    if (wasNewBest) { runStartBest = sprintBest; sprintBest = runTime; store.set('sprint_best', Math.round(runTime * 100) / 100); }
+    addCallout('Forty lines!', { color: '#ffd257', edge: '#7a4510', size: 1.3, life: 1.6 });
+    playSfx('levelup');
+    levelGlow = 1;
+    triggerGameOver();
+    return;
+  }
   const stars = starsForStage(stageIdx, piecesUsed);
   stageStars[stageIdx] = Math.max(stageStars[stageIdx] || 0, stars);
   store.set('stage_stars', stageStars);
@@ -1920,6 +2021,8 @@ function spawnPiece() {
       nextQueue.push(getNextPieceType());
     }
   }
+  const st = playMode === 'stages' && gameState === 'PLAYING' ? STAGES[stageIdx] : null;
+  if (st && st.rise && piecesUsed > raisedAt && piecesUsed % st.rise === 0) raiseFloor();
   const nextType = nextQueue.shift();
   currentPiece = createPiece(nextType);
   lockTimer = 0;
@@ -2162,19 +2265,39 @@ function showEndPanel() {
   }
   const shared = window.NexoraScreens;
   if (modal && modal.classList) modal.classList.toggle('nx-replaced', Boolean(shared));
+  if (shared && playMode === 'sprint') {
+    const again = { label: stageWon ? 'Play again' : 'Try again', run: () => document.getElementById('btn-restart').click() };
+    const time = clock(runTime);
+    shared.end(stageWon ? {
+      outcome: 'win', kicker: '40 lines', title: `Done in ${time}`,
+      line: wasNewBest ? 'Your fastest forty yet.' : `Your best is ${clock(sprintBest)}.`,
+      stars: runTime <= 100 ? 3 : runTime <= 170 ? 2 : 1, goal: 'sprint', goalCount: STAGES.length + 2,
+      score, best: score, newBest: false,
+      stats: [['Time', time], ['Pieces', String(piecesUsed)], ['Fours', String(tetrisesCount)], ['T-spins', String(tspinsCount)]],
+      tip: runTime > 170 ? 'Under 2:50 for two stars' : runTime > 100 ? 'Under 1:40 for three stars' : '',
+      primary: again, secondary: [{ label: 'Main menu', run: goToTitle }]
+    } : {
+      outcome: 'lose', kicker: '40 lines', title: 'The stack topped out', line: `${goalLeft()} lines short.`, stars: 0, score, best: score, newBest: false,
+      stats: [['Time', time], ['Pieces', String(piecesUsed)], ['Lines', String(lines)], ['Fours', String(tetrisesCount)]],
+      tip: 'Speed comes from neat stacks, not from hurry', primary: again, secondary: [{ label: 'Main menu', run: goToTitle }]
+    });
+    return;
+  }
   if (shared && playMode === 'stages') {
     const st = STAGES[stageIdx];
+    const goalStat = st.clear ? ['Lines', String(st.clear)] : st.jewels ? ['Jewels', String(st.jewels)] : ['Stone rows', String(st.rows)];
+    const left = goalLeft();
     const last = stageIdx + 1 >= STAGES.length;
     shared.end(stageWon ? {
       outcome: 'win',
       kicker: `Stage ${stageIdx + 1} of ${STAGES.length}`,
       title: last ? 'All stages cleared' : 'Stage cleared',
-      line: last ? 'Every stone row is gone. Marathon is waiting.' : `Stage ${stageIdx + 2} is open: ${STAGES[stageIdx + 1].rows} stone rows.`,
+      line: last ? 'Every stone row is gone. Marathon is waiting.' : `Stage ${stageIdx + 2}: ${stageGoal(STAGES[stageIdx + 1])}`,
       stars: starsForStage(stageIdx, piecesUsed),
-      goal: 'stage-' + (stageIdx + 1), goalCount: STAGES.length + 1,
+      goal: 'stage-' + (stageIdx + 1), goalCount: STAGES.length + 2,
       score, best: score, newBest: false,
-      stats: [['Pieces', String(piecesUsed)], ['Stone rows', String(st.rows)], ['Lines', String(lines)], ['Level', String(level)]],
-      tip: starsForStage(stageIdx, piecesUsed) < 3 ? `Use ${st.rows * 3} pieces or fewer for three stars` : '',
+      stats: [['Pieces', String(piecesUsed)], goalStat, ['Fours', String(tetrisesCount)], ['Level', String(level)]],
+      tip: starsForStage(stageIdx, piecesUsed) < 3 ? `Use ${neatPieces(st)} pieces or fewer for three stars` : '',
       primary: last
         ? { label: 'Play again', run: () => document.getElementById('btn-restart').click() }
         : { label: 'Next stage', run: () => { stageIdx += 1; store.set('stage_sel', stageIdx); document.getElementById('btn-restart').click(); } },
@@ -2183,11 +2306,11 @@ function showEndPanel() {
       outcome: 'lose',
       kicker: `Stage ${stageIdx + 1} of ${STAGES.length}`,
       title: 'The stack topped out',
-      line: `${stoneRowsLeft()} stone ${stoneRowsLeft() === 1 ? 'row' : 'rows'} left to clear.`,
+      line: st.clear ? `${left} lines short.` : st.jewels ? `Jewels still in the stone: ${left}` : `${left} stone ${left === 1 ? 'row' : 'rows'} left to clear.`,
       stars: 0,
       score, best: score, newBest: false,
-      stats: [['Pieces', String(piecesUsed)], ['Stone left', String(stoneRowsLeft())], ['Lines', String(lines)], ['Level', String(level)]],
-      tip: 'Drop pieces into the gaps to break the stone',
+      stats: [['Pieces', String(piecesUsed)], [st.clear ? 'Lines left' : st.jewels ? 'Jewels' : 'Stone left', String(left)], ['Lines', String(lines)], ['Level', String(level)]],
+      tip: st.clear ? 'Fill the single gap in the lowest rows first' : 'Drop pieces into the gaps to break the stone',
       primary: { label: 'Try again', run: () => document.getElementById('btn-restart').click() },
       secondary: [{ label: 'Main menu', run: goToTitle }]
     });
@@ -2200,7 +2323,7 @@ function showEndPanel() {
       title: isBest ? 'New best score' : 'Stack topped out',
       line: isBest ? 'Your best run yet.' : 'The stack reached the top.',
       stars: shared.starsFor(lines, 20, 50),
-      goal: 'marathon', goalCount: STAGES.length + 1,
+      goal: 'marathon', goalCount: STAGES.length + 2,
       score, best: highScore, newBest: isBest,
       stats: [['Lines', String(lines)], ['Level', String(level)], ['Fours', String(tetrisesCount)], ['T-spins', String(tspinsCount)]],
       tip: lines < 50 ? (lines < 20 ? 'Clear 20 lines for two stars' : 'Clear 50 lines for three stars') : '',
@@ -2242,6 +2365,8 @@ function resetGame() {
 
   startLevel = 1;
   piecesUsed = 0;
+  raisedAt = 0;
+  runTime = 0;
   stageWon = false;
   const linesLabel = document.getElementById('hud-lines-label');
   if (playMode === 'stages') {
@@ -2250,9 +2375,14 @@ function resetGame() {
     level = st.level;
     dropInterval = Math.max(70, Math.floor(1000 * Math.pow(0.85, level - 1)));
     layStones(stageIdx);
-    if (linesLabel) linesLabel.innerText = 'Stone';
-    addCallout(`Stage ${stageIdx + 1}`, { sub: `Clear ${st.rows} stone rows`, color: '#ffe2a1', edge: '#6b3f12', size: 1, life: 2 });
+    if (linesLabel) linesLabel.innerText = st.clear ? 'Lines left' : st.jewels ? 'Jewels' : 'Stone';
+    addCallout(`Stage ${stageIdx + 1}`, { sub: stageGoal(st), color: '#ffe2a1', edge: '#6b3f12', size: 1, life: 2.2 });
+    if (stageNote(st)) addCallout(stageNote(st), { color: '#ffd9a8', edge: '#5e2a08', size: 0.62, life: 3 });
+  } else if (playMode === 'sprint') {
+    if (linesLabel) linesLabel.innerText = 'Lines left';
+    addCallout('40 lines', { sub: 'As fast as you can', color: '#ffe2a1', edge: '#6b3f12', size: 1.1, life: 1.8 });
   } else if (linesLabel) linesLabel.innerText = 'Lines';
+  setText('hud-level-label', playMode === 'sprint' ? 'Time' : 'Level');
 
   gameState = 'PLAYING';
   updateHud();
@@ -2277,7 +2407,8 @@ function goToTitle() {
   startDemo();
   document.body.classList.add('on-title');
   document.getElementById('start-modal')?.classList.add('active');
-  showBest();
+  chapterShown = Math.floor(stageIdx / 12);
+  refreshStageUi();
   window.NexoraSDK?.gameplayStop?.();
 }
 
@@ -2654,16 +2785,23 @@ function refreshStageUi() {
   const sBtn = document.getElementById('btn-mode-stages');
   if (mBtn) mBtn.classList.toggle('on', playMode === 'marathon');
   if (sBtn) sBtn.classList.toggle('on', playMode === 'stages');
-  document.querySelectorAll('#stagePips button').forEach(b => {
-    const i = Number(b.dataset.stage);
+  document.getElementById('btn-mode-sprint')?.classList.toggle('on', playMode === 'sprint');
+  setText('chapterName', CHAPTERS[chapterShown]);
+  const back = document.getElementById('chapter-prev'), on = document.getElementById('chapter-next');
+  if (back) back.disabled = chapterShown === 0;
+  if (on) on.disabled = chapterShown === CHAPTERS.length - 1;
+  document.querySelectorAll('#stagePips button').forEach((b, k) => {
+    const i = chapterShown * 12 + k;
+    b.dataset.stage = String(i);
+    b.textContent = String(i + 1);
     b.disabled = i > stageOpen;
     b.classList.toggle('sel', i === stageIdx);
     b.classList.toggle('won', (stageStars[i] || 0) > 0);
     b.setAttribute('aria-label', `Stage ${i + 1}${i > stageOpen ? ', locked' : (stageStars[i] ? `, ${stageStars[i]} stars` : '')}`);
   });
-  setText('stageNum', stageIdx + 1);
-  setText('stageRows', STAGES[stageIdx].rows);
-  setText('stageSpeed', STAGES[stageIdx].level > 1 ? `at speed ${STAGES[stageIdx].level}` : '');
+  setText('stageGoal', stageGoal(STAGES[stageIdx]));
+  setText('stageNote', stageNote(STAGES[stageIdx]));
+  if (playMode === 'sprint') setText('title-best', sprintBest ? clock(sprintBest) : '-'); else showBest();
   paintPlay();
 }
 function setPlayMode(m) {
@@ -2674,6 +2812,10 @@ function setPlayMode(m) {
 }
 onTap('btn-mode-marathon', () => setPlayMode('marathon'));
 onTap('btn-mode-stages', () => setPlayMode('stages'));
+onTap('btn-mode-sprint', () => setPlayMode('sprint'));
+const turnChapter = (by) => { chapterShown = Math.max(0, Math.min(CHAPTERS.length - 1, chapterShown + by)); playSfx('ui'); refreshStageUi(); };
+onTap('chapter-prev', () => turnChapter(-1));
+onTap('chapter-next', () => turnChapter(1));
 document.querySelectorAll('#stagePips button').forEach(b => {
   b.addEventListener('click', () => {
     const i = Number(b.dataset.stage);
@@ -2684,6 +2826,7 @@ document.querySelectorAll('#stagePips button').forEach(b => {
     refreshStageUi();
   });
 });
+chapterShown = Math.floor(stageIdx / 12);
 refreshStageUi();
 onTap('btn-restart', () => {
   if (gameState !== 'GAMEOVER' || !endShown || elapsed - endShownAt < 0.25) return;
@@ -2705,6 +2848,30 @@ if (inputMode === 'touch' && document.body && document.body.classList) {
 
 // ── 7. Rendering Engine ───────────────────────────────────────────────
 const STONE = { color: '#6f5e4d', glow: '#a08b74', dark: '#3a2e24' };
+const SPECIALS = { 9: { color: '#5c6a78', glow: '#a3b5c4', dark: '#29313a' }, 10: STONE, 11: { color: '#4a3530', glow: '#7a5a4e', dark: '#201412' } };
+/** Bands and rivets, a jewel in its setting, or a glowing crack, over the plain block. */
+function paintSpecial(g, id, s) {
+  if (id === IRON) {
+    g.fillStyle = '#39434d'; g.fillRect(0, s * 0.36, s, s * 0.28); g.fillRect(s * 0.36, 0, s * 0.28, s);
+    g.fillStyle = 'rgba(255, 255, 255, 0.28)'; g.fillRect(0, s * 0.36, s, s * 0.05); g.fillRect(s * 0.36, 0, s * 0.05, s);
+    g.fillStyle = '#d5e0ea';
+    for (const [x, y] of [[0.14, 0.5], [0.86, 0.5], [0.5, 0.14], [0.5, 0.86], [0.5, 0.5]]) { g.beginPath(); g.arc(x * s, y * s, s * 0.065, 0, Math.PI * 2); g.fill(); }
+  } else if (id === JEWEL) {
+    g.fillStyle = 'rgba(14, 8, 4, 0.6)'; g.beginPath(); g.arc(s / 2, s / 2, s * 0.37, 0, Math.PI * 2); g.fill();
+    const cut = (k, color) => { g.fillStyle = color; g.beginPath(); for (let i = 0; i < 6; i++) g.lineTo(s / 2 + Math.cos(i * Math.PI / 3) * s * k, s / 2 + Math.sin(i * Math.PI / 3) * s * k); g.closePath(); g.fill(); };
+    cut(0.33, '#0d8f83'); cut(0.26, '#29d9bf'); cut(0.15, '#b7fff0');
+    g.fillStyle = '#ffffff'; g.fillRect(s * 0.33, s * 0.31, s * 0.1, s * 0.05);
+  } else if (id === EMBER) {
+    const glow = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s * 0.5);
+    glow.addColorStop(0, 'rgba(255, 150, 40, 0.75)'); glow.addColorStop(1, 'rgba(255, 90, 20, 0)');
+    g.fillStyle = glow; g.fillRect(0, 0, s, s);
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const [w, color] of [[0.15, '#ff7a1c'], [0.07, '#ffe59a']]) {
+      g.strokeStyle = color; g.lineWidth = s * w;
+      g.beginPath(); g.moveTo(s * 0.5, s * 0.16); g.lineTo(s * 0.4, s * 0.42); g.lineTo(s * 0.62, s * 0.54); g.lineTo(s * 0.47, s * 0.84); g.moveTo(s * 0.4, s * 0.42); g.lineTo(s * 0.18, s * 0.5); g.moveTo(s * 0.62, s * 0.54); g.lineTo(s * 0.82, s * 0.44); g.stroke();
+    }
+  }
+}
 const FONT_UI = '"Plus Jakarta Sans", "Inter", system-ui, sans-serif';
 const FONT_NUM = '"JetBrains Mono", ui-monospace, monospace';
 let topOutT = 0;
@@ -2722,7 +2889,7 @@ function pathRound(g, x, y, w, h, r) {
 }
 
 function pieceDefById(id) {
-  if (id === 8) return STONE;
+  if (id >= 8) return SPECIALS[id] || STONE;
   return TETROMINOES[PIECE_KEYS[id - 1]] || STONE;
 }
 
@@ -2788,6 +2955,7 @@ function getBlockSprite(id, size) {
     const g = c.getContext && c.getContext('2d');
     if (g) {
       paintBlock(g, 0, 0, px, pieceDefById(id));
+      if (id > 8) paintSpecial(g, id, px);
       spr = c;
     }
   } catch (_) { spr = null; }
@@ -2885,11 +3053,12 @@ const TOPS = [
   { bg: ['#332a4a', '#1b1629', '#0a0811'], lines: ['216, 190, 255', '0, 0, 0'], lamp: '220, 180, 255', metal: ['#ffe0d2', '#e2a18c', '#b06f62', '#7d4842', '#d8927e'], well: ['#1d1830', '#141022', '#0b0914'], panel: ['#251d38', '#151021'] }
 ];
 let topNow = 0;
+let topLabel = '';
 let topOld = null;   // the last top, fading out
 let topOldAt = 0;
 function topFor() {
   if (IS_PREVIEW || gameState === 'START') return 0;
-  return Math.min(TOPS.length - 1, Math.floor(playMode === 'stages' ? stageIdx / 3 : (level - 1) / 3));
+  return playMode === 'stages' ? Math.floor(stageIdx / 3) % TOPS.length : Math.min(TOPS.length - 1, Math.floor((playMode === 'sprint' ? lines / 8 : (level - 1) / 3)));
 }
 
 /** Static scene: table top, metal bezel, recessed well, panels. Cached per layout and top. */
@@ -3031,13 +3200,14 @@ function paintBackdrop(g) {
   drawPanel(g, getHoldRect(), 'Hold');
   drawPanel(g, getNextRect(), 'Next');
   const gr = getGaugeRect();
-  if (gr.h > CELL_SIZE * 4) drawPanel(g, gr, SIDE_W >= 70 ? 'Level up' : '');
+  if (gr.h > CELL_SIZE * 4) drawPanel(g, gr, SIDE_W >= 70 ? gauge().label : '');
   const st = getStatsRect();
   if (st.h > 0) drawPanel(g, st, 'This run');
 }
 
 function ensureBackdrop() {
-  const want = topFor();
+  const want = topFor(), label = gauge().label;
+  if (label !== topLabel) { topLabel = label; if (want === topNow) backdropCanvas = null; }
   if (want !== topNow) {
     topOld = backdropCanvas || null; topOldAt = performance.now();
     topNow = want;
@@ -3092,6 +3262,14 @@ function stackTopRow() {
   return ROWS;
 }
 
+/** What the lamps on the left count: lines to the next level, pieces to the next stone row, or the forty lines. */
+function gauge() {
+  if (playMode === 'sprint') return { label: 'To go', segs: 10, part: Math.min(1, lines / SPRINT_ROWS), left: goalLeft(), word: goalLeft() === 1 ? 'line' : 'lines' };
+  const st = playMode === 'stages' && gameState !== 'START' ? STAGES[stageIdx] : null;
+  if (st && st.rise) { const used = piecesUsed % st.rise, left = st.rise - used; return { label: 'New row', segs: st.rise, part: used / st.rise, left, word: left === 1 ? 'piece' : 'pieces' }; }
+  const left = 10 - (lines % 10);
+  return { label: 'Level up', segs: 10, part: (lines % 10) / 10, left, word: left === 1 ? 'line' : 'lines' };
+}
 function drawCallouts() {
   for (const co of callouts) {
     const p = co.t / co.life;
@@ -3102,7 +3280,7 @@ function drawCallouts() {
     ctx.font = `800 ${fs}px ${FONT_UI}`;
     const maxW = Math.min(VW - 24, BOARD_W * 1.45);
     const tw = ctx.measureText(co.text).width;
-    if (tw > maxW) { fs = Math.max(16, fs * maxW / tw); ctx.font = `800 ${fs}px ${FONT_UI}`; }
+    if (tw > maxW || (co.size < 0.7 && tw > BOARD_W * 0.94)) { fs = Math.max(13, fs * (co.size < 0.7 ? BOARD_W * 0.94 : maxW) / tw); ctx.font = `800 ${fs}px ${FONT_UI}`; }
     const cx = BOARD_X + BOARD_W / 2;
     const cy = BOARD_Y + BOARD_H * 0.34 - co.slot * fs * 1.25 - easeOutCubic(p) * CELL_SIZE * 0.6;
     ctx.save();
@@ -3487,9 +3665,10 @@ function render() {
       const segW = Math.max(barW * 1.9, Math.min(gr.w * 0.62, barW * 3.4));
       const sx = gr.x + gr.w / 2 - segW / 2;
       const gap = Math.max(2, bh * 0.012);
-      const segH = (bh - gap * 9) / 10;
-      const lit = gaugeShown * 10;
-      for (let i = 0; i < 10; i++) {
+      const now = gauge(), segs = now.segs;
+      const segH = (bh - gap * (segs - 1)) / segs;
+      const lit = gaugeShown * segs;
+      for (let i = 0; i < segs; i++) {
         const sy = by0 + bh - (i + 1) * segH - i * gap;
         const rr = Math.min(segH / 2, Math.max(2, c * 0.18));
         pathRound(ctx, sx, sy, segW, segH, rr);
@@ -3521,8 +3700,7 @@ function render() {
         ctx.font = `700 ${panelLabelSize()}px ${FONT_UI}`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
-        const left = 10 - (lines % 10);
-        ctx.fillText(`${left} ${left === 1 ? 'line' : 'lines'}`, gr.x + gr.w / 2, gr.y + gr.h - 12);
+        ctx.fillText(`${now.left} ${now.word}`, gr.x + gr.w / 2, gr.y + gr.h - 12);
       }
     }
   }
@@ -3619,7 +3797,7 @@ function updateEffects(dt) {
   wallBump *= Math.exp(-dt * 20);
   if (Math.abs(wallBump) < 0.1) wallBump = 0;
   spawnT += dt;
-  gaugeShown += ((lines % 10) / 10 - gaugeShown) * Math.min(1, dt * 6);
+  gaugeShown += (gauge().part - gaugeShown) * Math.min(1, dt * 6);
 
   for (let i = dropTrails.length - 1; i >= 0; i--) {
     dropTrails[i].life -= dt * 4.5;
@@ -3684,6 +3862,7 @@ function fixedStepUpdate(dt) {
   }
   tickHints(dt);
   if (!isLive()) return;
+  if (playMode === 'sprint' && gameState === 'PLAYING') { runTime += dt; updateHud(); }
 
   // Rows flash out, then the rows above settle and the next piece arrives
   if (clearAnim) {

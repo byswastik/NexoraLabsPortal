@@ -61,3 +61,34 @@ Next | Próxima | Próxima | Weiter | Suivant | Sıradaki | التالي | 次
 Press {0} to rotate | Pulsa {0} para girar | Aperte {0} para girar | {0} zum Drehen | {0} pour tourner | Döndürmek için {0} düğmesine bas | اضغط {0} للتدوير | {0}で回転
 Press {0} to drop | Pulsa {0} para soltar | Aperte {0} para soltar | {0} zum Fallenlassen | {0} pour lâcher | Bırakmak için {0} düğmesine bas | اضغط {0} للإسقاط | {0}で落とす
 Press {0} to hold a piece | Pulsa {0} para guardar pieza | Aperte {0} para guardar peça | {0} hält ein Teil | {0} pour garder une pièce | Parça saklamak için {0} düğmesine bas | اضغط {0} للاحتفاظ بقطعة | {0}でホールド
+Lines left | Filas restantes | Linhas restantes | Reihen übrig | Lignes restantes | Kalan satır | الصفوف المتبقية | 残りの列
+Jewels | Joyas | Joias | Juwelen | Joyaux | Mücevher | الجواهر | 宝石
+Iron and jewels | Hierro y joyas | Ferro e joias | Eisen und Juwelen | Fer et joyaux | Demir ve mücevher | الحديد والجواهر | 鉄と宝石
+Embers | Brasas | Brasas | Glut | Braises | Korlar | الجمر | 残り火
+Clear # lines while the floor rises | Borra # filas mientras sube el suelo | Limpe # linhas enquanto o chão sobe | Räume # Reihen, während der Boden steigt | Efface # lignes pendant que le sol monte | Zemin yükselirken # satır temizle | امسح # صفًا بينما ترتفع الأرضية | せり上がる床に負けず#列消そう
+Free # jewels | Libera # joyas | Liberte # joias | Befreie # Juwelen | Libère # joyaux | # mücevheri kurtar | حرر # جواهر | 宝石を#個取り出そう
+Iron rows need two clears | Las filas de hierro se borran dos veces | Linhas de ferro precisam de duas limpezas | Eisenreihen musst du zweimal räumen | Les lignes de fer s'effacent en deux fois | Demir satırlar iki kez temizlenmeli | صفوف الحديد تحتاج مسحتين | 鉄の列は2回消す
+Embers burn the row below too | Las brasas queman también la fila de abajo | As brasas queimam também a linha de baixo | Glut verbrennt auch die Reihe darunter | Les braises brûlent aussi la ligne du dessous | Korlar alttaki satırı da yakar | الجمر يحرق الصف الذي تحته أيضًا | 残り火は下の列も燃やす
+A new row every # pieces | Una fila nueva cada # piezas | Uma linha nova a cada # peças | Alle # Teile eine neue Reihe | Une nouvelle ligne toutes les # pièces | Her # parçada yeni bir satır | صف جديد كل # قطع | #ピースごとに新しい列
+Burned through! | ¡Quemado! | Queimou tudo! | Durchgebrannt! | Tout brûlé ! | Yanıp gitti! | احترق كله! | 燃え抜けた！
+Forty lines! | ¡Cuarenta filas! | Quarenta linhas! | Vierzig Reihen! | Quarante lignes ! | Kırk satır! | أربعون صفًا! | 40列達成！
+As fast as you can | Lo más rápido que puedas | O mais rápido que puder | So schnell du kannst | Le plus vite possible | Olabildiğince hızlı | بأسرع ما يمكنك | できるだけ速く
+Done in # | Hecho en # | Feito em # | Geschafft in # | Fini en # | # sürede bitti | أنجزت في # | #で達成
+Your fastest forty yet. | Tus cuarenta más rápidas. | Suas quarenta mais rápidas. | Deine schnellsten vierzig bisher. | Tes quarante les plus rapides. | Şimdiye kadarki en hızlı kırkın. | أسرع أربعين لك حتى الآن. | 自己最速の40列。
+Your best is #. | Tu mejor tiempo es #. | Seu melhor é #. | Deine Bestzeit ist #. | Ton record est #. | En iyi süren #. | أفضل وقت لك #. | ベストは#。
+Under # for two stars | Menos de # para dos estrellas | Menos de # para duas estrelas | Unter # für zwei Sterne | Moins de # pour deux étoiles | İki yıldız için # altında | أقل من # لنجمتين | #を切ると星2つ
+Under # for three stars | Menos de # para tres estrellas | Menos de # para três estrelas | Unter # für drei Sterne | Moins de # pour trois étoiles | Üç yıldız için # altında | أقل من # لثلاث نجوم | #を切ると星3つ
+# lines short. | Faltaron # filas. | Faltaram # linhas. | Es fehlten # Reihen. | Il manquait # lignes. | # satır kaldı. | تبقى # صفوف. | あと#列だった。
+Speed comes from neat stacks, not from hurry | La velocidad viene del orden, no de la prisa | A velocidade vem da ordem, não da pressa | Tempo kommt vom sauberen Stapeln, nicht vom Hetzen | La vitesse vient de l'ordre, pas de la hâte | Hız aceleden değil, düzenden gelir | السرعة من الترتيب لا من العجلة | 速さはきれいな積み方から
+Stage #: Clear # stone rows | Etapa #: borra # filas de piedra | Etapa #: limpe # linhas de pedra | Etappe #: Räume # Steinreihen | Étape # : efface # lignes de pierre | #. etap: # taş satır temizle | المرحلة #: امسح # صفوف حجرية | ステージ#：石の列を#消そう
+Stage #: Free # jewels | Etapa #: libera # joyas | Etapa #: liberte # joias | Etappe #: Befreie # Juwelen | Étape # : libère # joyaux | #. etap: # mücevheri kurtar | المرحلة #: حرر # جواهر | ステージ#：宝石を#個取り出そう
+Stage #: Clear # lines while the floor rises | Etapa #: borra # filas mientras sube el suelo | Etapa #: limpe # linhas enquanto o chão sobe | Etappe #: Räume # Reihen, während der Boden steigt | Étape # : efface # lignes pendant que le sol monte | #. etap: zemin yükselirken # satır temizle | المرحلة #: امسح # صفًا بينما ترتفع الأرضية | ステージ#：せり上がる床に負けず#列消そう
+Jewels still in the stone: # | Joyas aún en la piedra: # | Joias ainda na pedra: # | Juwelen noch im Stein: # | Joyaux encore dans la pierre : # | Taşta kalan mücevher: # | جواهر ما زالت في الحجر: # | 石に残った宝石：#
+Fill the single gap in the lowest rows first | Llena primero el hueco de las filas más bajas | Preencha primeiro o vão das linhas mais baixas | Fülle zuerst die Lücke in den untersten Reihen | Bouche d'abord le trou des lignes les plus basses | Önce en alt satırlardaki boşluğu doldur | املأ أولًا فجوة الصفوف السفلى | まず一番下の列のすき間を埋めよう
+Earlier stages | Etapas anteriores | Etapas anteriores | Frühere Etappen | Étapes précédentes | Önceki etaplar | المراحل السابقة | 前のステージ
+Later stages | Etapas siguientes | Próximas etapas | Spätere Etappen | Étapes suivantes | Sonraki etaplar | المراحل التالية | 次のステージ
+Stone | Piedra | Pedra | Stein | Pierre | Taş | الحجر | 石
+To go | Faltan | Faltam | Noch | Reste | Kalan | المتبقي | 残り
+New row | Fila nueva | Nova linha | Neue Reihe | Nouvelle ligne | Yeni satır | صف جديد | 新しい列
+# piece | # pieza | # peça | # Teil | # pièce | # parça | قطعة واحدة (#) | #ピース
+# pieces | # piezas | # peças | # Teile | # pièces | # parça | # قطع | #ピース

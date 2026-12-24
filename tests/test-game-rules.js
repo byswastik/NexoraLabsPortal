@@ -295,6 +295,28 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log('✔ [PASS] Cipher Blocks: 40 levels with five kinds of jobs, jokers and a kept game');
 }
 
+// 2e. Master Blocks: iron cracks first, fire goes down, the floor comes up, and a kept stage comes back whole
+{
+  const run = boot('retro-blocks');
+  const out = ask(run, `
+    const row = (id, gap) => Array.from({ length: COLS }, (_, c) => (c === gap ? 0 : id));
+    const clear = (rows) => { gameState = 'PLAYING'; clearLines({ isTSpin: false }); const n = clearAnim.rows.length; finishClear(); return n; };
+    const seen = {};
+    playMode = 'stages'; stageOpen = 35; stageIdx = 12; resetGame();
+    seen.kinds = STAGES.map((st, i) => { stageIdx = i; resetGame(); const cells = grid.flat(); return [cells.filter((id) => id === IRON).length > 0 === Boolean(st.iron), cells.filter((id) => id === JEWEL).length === (st.jewels || 0), cells.filter((id) => id === EMBER).length === (st.embers || 0), goalLeft() > 0].every(Boolean); }).every(Boolean);
+    stageIdx = 12; resetGame();
+    grid = grid.map(() => Array(COLS).fill(0)); grid[TOTAL_ROWS - 1] = row(IRON, 4); grid[TOTAL_ROWS - 1][4] = 1; clear();
+    seen.cracked = grid[TOTAL_ROWS - 1].join('');
+    stageIdx = 24; resetGame();
+    grid = grid.map(() => Array(COLS).fill(0)); grid[TOTAL_ROWS - 1] = row(8, 2); grid[TOTAL_ROWS - 2] = row(8, 3); grid[TOTAL_ROWS - 3] = row(8, 5); grid[TOTAL_ROWS - 4] = row(8, 7);
+    grid[TOTAL_ROWS - 4][7] = 1; grid[TOTAL_ROWS - 4][0] = EMBER; grid[TOTAL_ROWS - 3][0] = EMBER; seen.burned = clear(); seen.left = goalLeft();
+    stageIdx = 25; resetGame(); piecesUsed = STAGES[25].rise; const before = stoneRowsLeft(); spawnPiece(); spawnPiece(); seen.raised = stoneRowsLeft() - before;
+    stageIdx = 30; resetGame(); piecesUsed = 1; keepRun(); const was = grid.map((r) => r.join()).join('|'); resetGame(); goOn(); seen.same = grid.map((r) => r.join()).join('|') === was;
+    return seen;`);
+  assert.deepStrictEqual(out, { kinds: true, cracked: '8888088888', burned: 3, left: 1, raised: 1, same: true });
+  console.log('✔ [PASS] Master Blocks: 36 stages, iron cracks, embers burn downward, the floor rises, a kept stage comes back');
+}
+
 // 3. Color Fluid Lab: every rack can be sorted
 {
   const run = boot('water-sort');

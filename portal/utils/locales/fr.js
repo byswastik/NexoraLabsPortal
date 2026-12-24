@@ -578,7 +578,7 @@ export default {
       "draw-to-smash": "Dessine une forme, laisse-la tomber et écrase les méchants œufs. Vingt-cinq puzzles physiques.",
       "pixel-gridiron": "Football américain rétro : lis la défense, lance au receveur démarqué et esquive jusqu'au touchdown.",
       "neon-chess": "Les échecs contre l'ordinateur, un ami à côté de toi ou un ami au loin par lien, avec 200 problèmes de mat.",
-      "retro-blocks": "Blocs qui tombent : tourne et pose les pièces pour faire des lignes, et enchaîne les gros combos.",
+      "retro-blocks": "Blocs qui tombent : un marathon, une course aux 40 lignes et 36 étapes de pierre, de fer, de joyaux et de braises.",
       "laser-path": "Dévie la lumière avec des miroirs, des prismes et des portails jusqu'à ce que chaque cristal brille. Il y a toujours de nouvelles énigmes.",
       "cyber-rogue": "Combats au tour par tour sur une grille hexagonale. Frappe, pousse au bouclier et saute. Un boss t'attend tous les dix étages.",
       "cyber-drifter-2099": "Fais déraper une petite voiture de rallye sur six circuits au coucher du soleil. Les longs dérapages remplissent la nitro pour doubler tes rivaux.",

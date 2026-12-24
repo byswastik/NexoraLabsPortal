@@ -578,7 +578,7 @@ export default {
       "draw-to-smash": "Zeichne eine Form, lass sie fallen und zerschmettere damit die bösen Eier. Fünfundzwanzig Physik-Rätsel.",
       "pixel-gridiron": "Retro-Football: lies die Verteidigung, wirf zum freien Receiver und weiche bis zum Touchdown aus.",
       "neon-chess": "Schach gegen den Computer, neben einem Freund oder per Link mit einem weit weg, dazu 200 Mattaufgaben.",
-      "retro-blocks": "Fallende Blöcke: drehe und setze die Teile, um Reihen zu leeren, und verkette große Abräumer.",
+      "retro-blocks": "Fallende Blöcke: ein Marathon, ein Rennen zu 40 Reihen und 36 Etappen aus Stein, Eisen, Juwelen und Glut.",
       "laser-path": "Lenke Licht mit Spiegeln, Prismen und Portalen, bis jeder Kristall leuchtet. Neue Rätsel gehen nie aus.",
       "cyber-rogue": "Rundenkämpfe auf einem Sechseckfeld. Stich zu, stoß mit dem Schild und spring. Alle zehn Etagen wartet ein Boss.",
       "cyber-drifter-2099": "Drifte mit einem kleinen Rallyeauto über sechs Strecken im Abendlicht. Lange Drifts füllen dein Nitro, damit du Gegner überholst.",

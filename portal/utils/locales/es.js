@@ -578,7 +578,7 @@ export default {
       "draw-to-smash": "Dibuja una forma, déjala caer y úsala para aplastar a los huevos malos. Veinticinco puzles de física.",
       "pixel-gridiron": "Fútbol americano retro: lee la defensa, lanza a un receptor libre y esquiva hasta el touchdown.",
       "neon-chess": "Ajedrez contra el ordenador, un amigo a tu lado o uno lejano por enlace, y 200 puzles de jaque mate.",
-      "retro-blocks": "Puzle de bloques que caen: gira y suelta las piezas para hacer líneas y encadena grandes jugadas.",
+      "retro-blocks": "Puzle de bloques que caen: maratón, carrera a 40 líneas y 36 etapas de piedra, hierro, joyas y brasas.",
       "laser-path": "Desvía la luz con espejos, prismas y portales hasta que brillen todos los cristales. Siempre hay puzles nuevos.",
       "cyber-rogue": "Combates por turnos en una cuadrícula hexagonal. Ataca, empuja con el escudo y salta. Cada diez pisos espera un jefe.",
       "cyber-drifter-2099": "Derrapa con un pequeño coche de rally por seis circuitos al atardecer. Los derrapes largos llenan el nitro para adelantar a tus rivales.",

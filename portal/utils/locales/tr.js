@@ -576,7 +576,7 @@ export default {
       "draw-to-smash": "Bir şekil çiz, düşmesine izin ver ve kötü yumurtaları ez. Yirmi beş fizik bulmacası.",
       "pixel-gridiron": "Retro Amerikan futbolu: savunmayı oku, boştaki oyuncuya at ve touchdown'a kadar sıyrıl.",
       "neon-chess": "Bilgisayara, yanındaki ya da bağlantıyla uzaktaki bir arkadaşına karşı satranç ve 200 mat bulmacası.",
-      "retro-blocks": "Düşen bloklar: parçaları çevirip bırakarak sıraları temizle, büyük temizlemeleri peş peşe getir.",
+      "retro-blocks": "Düşen bloklar: maraton, 40 satır yarışı ve taş, demir, mücevher ve kor dolu 36 etap.",
       "laser-path": "Her kristal parlayana kadar ışığı aynalar, prizmalar ve portallarla yönlendir. Yeni bulmacalar hiç bitmez.",
       "cyber-rogue": "Altıgen ızgarada sıra tabanlı savaşlar. Saldır, kalkanla it, üstlerinden atla. Her on katta bir boss bekler.",
       "cyber-drifter-2099": "Küçük bir ralli arabasıyla gün batımındaki altı pistte drift yap. Uzun driftler nitronu doldurur, rakiplerini geçersin.",

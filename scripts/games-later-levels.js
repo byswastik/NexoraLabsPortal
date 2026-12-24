@@ -89,7 +89,11 @@ export const SCENES = {
   'retro-blocks': [
     ['level-9', `resetGame(); level = 9; lines = 84; score = 48210; for (let r = TOTAL_ROWS - 11; r < TOTAL_ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = (c === (r * 3) % COLS || (r < TOTAL_ROWS - 7 && c > 2 && c < 7)) ? 0 : 1 + ((r * 7 + c * 3) % 7);`, 1500],
     ...range([5, 11, 14], (n) => [`level-${n}`, `resetGame(); level = ${n}; for (let r = TOTAL_ROWS - 5; r < TOTAL_ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = c === (r * 3) % COLS ? 0 : 1 + ((r * 7 + c * 3) % 7);`, 1500]),
-    ['stage', `setPlayMode('stages'); resetGame();`, 1600]
+    ['stage', `setPlayMode('stages'); resetGame();`, 1600],
+    ['stages-title', `stageOpen = 35; stageIdx = 18; stageStars = [3, 3, 2, 3, 1, 2, 3, 3, 2, 1, 1, 2, 3, 2, 3, 1, 2, 2]; setPlayMode('stages'); turnChapter(0); chapterShown = 1; refreshStageUi();`, 900],
+    ...range([19, 26, 31], (n) => [`stage-${n}`, `setPlayMode('stages'); stageOpen = 35; stageIdx = ${n - 1}; resetGame(); piecesUsed = ${n === 26 ? 4 : 0};`, 2600]),
+    ['forty', `setPlayMode('sprint'); resetGame(); lines = 23; runTime = 71; for (let r = TOTAL_ROWS - 6; r < TOTAL_ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = c === (r * 3) % COLS ? 0 : 1 + ((r * 7 + c * 3) % 7);`, 1500],
+    ['forty-done', `setPlayMode('sprint'); resetGame(); lines = 40; runTime = 97.4; piecesUsed = 104; winStage();`, 3400]
   ],
   'laser-path': [
     ...range([5, 11, 17, 23], (i) => [`level-${i + 1}`, `startRun(${i}, false);`, 1300]),
