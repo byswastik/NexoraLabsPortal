@@ -2349,10 +2349,6 @@ function updateGame(dt) {
       showStunt(flipsThisAir > 1 ? `${flipsThisAir}x flip!` : 'Flip!', null, 1);
       spawnPopup(player.x, player.y - 34, flipsThisAir > 1 ? `Flip x${flipsThisAir}` : 'Flip', '#ffe08a');
       spawnSparks(player.x, player.y, '#ffd700', 10);
-      if (window.NexoraSDK && NexoraSDK.juice) {
-        NexoraSDK.juice.spawnScore(player.x, player.y - 25, `Flip x${flipsThisAir}`, '#ffd700');
-        NexoraSDK.juice.burst(player.x, player.y, '#ffd700', 10);
-      }
     }
   }
 
@@ -2400,7 +2396,6 @@ function updateGame(dt) {
     flashA = Math.max(flashA, 0.2);
     if (window.NexoraSDK && NexoraSDK.juice) {
       NexoraSDK.juice.addTrauma(0.25);
-      NexoraSDK.juice.spawnScore(player.x, player.y - 40, `STAGE ${stage}!`, '#00f3ff');
     }
     if (stage > highestStage) {
       highestStage = stage;
