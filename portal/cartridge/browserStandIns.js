@@ -72,6 +72,8 @@ export const STAND_INS_SCRIPT = `<script>
   }
 
   var last = 0, timer = 0, latest = null;
+  // A game that goes on in another page (morePages.js) hands over what it just kept first
+  window.__nexoraKeep = function () { if (databases) databases.write(); if (timer) { clearTimeout(timer); send(); } };
   function send() { timer = 0; last = Date.now(); tell('NEXORA_CARTRIDGE_SAVE', { data: Object.assign({}, latest) }); }
   function keep(data) {
     latest = data;
@@ -81,7 +83,7 @@ export const STAND_INS_SCRIPT = `<script>
     if (wait <= 0) send(); else timer = setTimeout(send, wait);
   }
   var databases = null;
-  window.addEventListener('pagehide', function () { if (databases) databases.write(); if (timer) { clearTimeout(timer); send(); } });
+  window.addEventListener('pagehide', function () { window.__nexoraKeep(); });
 
   function put(target, name, value) {
     try { Object.defineProperty(target, name, { value: value, configurable: true, writable: true }); } catch (_) {}

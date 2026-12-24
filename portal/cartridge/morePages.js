@@ -64,6 +64,7 @@ function wayfinder(names, here) {
     const file = m[2].split('/').pop();
     const name = m[2] ? (file ? names.find((n) => n === file || n === `${file}.html`) : names[0]) : here;
     if (!name) return false;
+    if (window.__nexoraKeep) window.__nexoraKeep();
     const trail = at.trail || [];
     const session = {};
     try { for (const k of Object.keys(sessionStorage)) session[k] = String(sessionStorage.getItem(k)); } catch (_) { /* a page without it */ }
