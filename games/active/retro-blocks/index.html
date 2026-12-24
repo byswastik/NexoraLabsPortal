@@ -2848,8 +2848,8 @@ function drawPanel(g, r, label) {
   g.shadowOffsetY = 5;
   pathRound(g, r.x, r.y, r.w, r.h, Math.max(8, CELL_SIZE * 0.35));
   const pg = g.createLinearGradient(0, r.y, 0, r.y + r.h);
-  pg.addColorStop(0, '#2c1d12');
-  pg.addColorStop(1, '#1a110a');
+  pg.addColorStop(0, TOPS[topNow].panel[0]);
+  pg.addColorStop(1, TOPS[topNow].panel[1]);
   g.fillStyle = pg;
   g.fill();
   g.restore();
@@ -2875,25 +2875,60 @@ function drawPanel(g, r, label) {
   g.restore();
 }
 
-/** Static scene: walnut tabletop, brass bezel, recessed well, panels. Cached per layout. */
+// Five table tops: a new one every three levels (or every three stages). vein = marble, else wood grain
+const TOPS = [
+  { bg: ['#3d2817', '#24170d', '#110a05'], lines: ['255, 214, 160', '0, 0, 0'], lamp: '255, 186, 110', metal: ['#f8d892', '#cf9a4c', '#a06a2c', '#7a4c1c', '#c48d45'], well: ['#1f1a26', '#16121c', '#0e0b12'], panel: ['#2c1d12', '#1a110a'] },
+  { bg: ['#1f3a4d', '#122533', '#070f17'], lines: ['190, 226, 255', '0, 6, 14'], lamp: '150, 210, 255', metal: ['#f4f8fb', '#aebccb', '#74869a', '#4c5b6d', '#9fb0c2'], well: ['#16222e', '#0f1822', '#090e15'], panel: ['#152a39', '#0c1822'], vein: true },
+  { bg: ['#5a1f1c', '#360f11', '#170506'], lines: ['255, 170, 130', '20, 0, 0'], lamp: '255, 160, 120', metal: ['#ffe2a6', '#e2a94f', '#b3762a', '#84501a', '#d79c45'], well: ['#261520', '#1a0e16', '#10080d'], panel: ['#3c1413', '#230b0b'] },
+  { bg: ['#1c4a39', '#0f2c23', '#05130f'], lines: ['190, 255, 214', '0, 14, 8'], lamp: '200, 255, 190', metal: ['#fbe7a4', '#d3ad52', '#9c7a2c', '#6e541b', '#c7a24a'], well: ['#142420', '#0e1916', '#08100e'], panel: ['#143427', '#0a1d16'], vein: true },
+  { bg: ['#332a4a', '#1b1629', '#0a0811'], lines: ['216, 190, 255', '0, 0, 0'], lamp: '220, 180, 255', metal: ['#ffe0d2', '#e2a18c', '#b06f62', '#7d4842', '#d8927e'], well: ['#1d1830', '#141022', '#0b0914'], panel: ['#251d38', '#151021'] }
+];
+let topNow = 0;
+let topOld = null;   // the last top, fading out
+let topOldAt = 0;
+function topFor() {
+  if (IS_PREVIEW || gameState === 'START') return 0;
+  return Math.min(TOPS.length - 1, Math.floor(playMode === 'stages' ? stageIdx / 3 : (level - 1) / 3));
+}
+
+/** Static scene: table top, metal bezel, recessed well, panels. Cached per layout and top. */
 function paintBackdrop(g) {
+  const T = TOPS[topNow];
   const bg = g.createRadialGradient(VW / 2, VH * 0.45, Math.min(VW, VH) * 0.1, VW / 2, VH * 0.5, Math.max(VW, VH) * 0.75);
-  bg.addColorStop(0, '#3d2817');
-  bg.addColorStop(0.55, '#24170d');
-  bg.addColorStop(1, '#110a05');
+  bg.addColorStop(0, T.bg[0]);
+  bg.addColorStop(0.55, T.bg[1]);
+  bg.addColorStop(1, T.bg[2]);
   g.fillStyle = bg;
   g.fillRect(0, 0, VW, VH);
 
   // Wood grain (seeded so it never shimmers between layouts)
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const lines = Math.ceil(VH / 9);
+  if (T.vein) {
+    // marble: branching veins and cloudy patches
+    for (let i = 0; i < 26; i++) {
+      const x = rnd() * VW, y = rnd() * VH, q = 60 + rnd() * Math.max(VW, VH) * 0.22;
+      const cloud = g.createRadialGradient(x, y, 0, x, y, q);
+      cloud.addColorStop(0, `rgba(${T.lines[i % 2]}, ${i % 2 ? 0.16 : 0.05})`); cloud.addColorStop(1, `rgba(${T.lines[i % 2]}, 0)`);
+      g.fillStyle = cloud; g.fillRect(x - q, y - q, q * 2, q * 2);
+    }
+    const vein = (x, y, a, len, w, depth) => {
+      g.strokeStyle = `rgba(${T.lines[0]}, ${0.05 + w * 0.05})`; g.lineWidth = w; g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < len; k++) {
+        a += (rnd() - 0.5) * 0.7; x += Math.cos(a) * 16; y += Math.sin(a) * 16; g.lineTo(x, y);
+        if (depth < 2 && rnd() < 0.1) { g.stroke(); vein(x, y, a + (rnd() < 0.5 ? 0.8 : -0.8), Math.ceil(len * 0.4), w * 0.6, depth + 1); g.strokeStyle = `rgba(${T.lines[0]}, ${0.05 + w * 0.05})`; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); }
+      }
+      g.stroke();
+    };
+    for (let i = 0; i < 9; i++) vein(rnd() * VW, rnd() < 0.5 ? -10 : rnd() * VH, 0.5 + rnd() * 1.2, Math.ceil(Math.max(VW, VH) / 13), 1 + rnd() * 1.8, 0);
+  }
+  const lines = T.vein ? 0 : Math.ceil(VH / 9);
   for (let i = 0; i < lines; i++) {
     const y0 = (i + rnd()) * (VH / lines);
     const amp = 2 + rnd() * 6;
     const freq = 0.004 + rnd() * 0.01;
     const ph = rnd() * 10;
-    g.strokeStyle = rnd() < 0.5 ? `rgba(255, 214, 160, ${0.02 + rnd() * 0.035})` : `rgba(0, 0, 0, ${0.08 + rnd() * 0.12})`;
+    g.strokeStyle = rnd() < 0.5 ? `rgba(${T.lines[0]}, ${0.02 + rnd() * 0.035})` : `rgba(${T.lines[1]}, ${0.08 + rnd() * 0.12})`;
     g.lineWidth = 0.8 + rnd() * 1.8;
     g.beginPath();
     for (let x = 0; x <= VW + 20; x += 20) {
@@ -2905,8 +2940,8 @@ function paintBackdrop(g) {
 
   // Warm lamp pool and vignette
   const lamp = g.createRadialGradient(VW / 2, BOARD_Y + BOARD_H * 0.4, 0, VW / 2, BOARD_Y + BOARD_H * 0.4, Math.max(BOARD_W, BOARD_H) * 0.9);
-  lamp.addColorStop(0, 'rgba(255, 186, 110, 0.12)');
-  lamp.addColorStop(1, 'rgba(255, 186, 110, 0)');
+  lamp.addColorStop(0, `rgba(${T.lamp}, 0.12)`);
+  lamp.addColorStop(1, `rgba(${T.lamp}, 0)`);
   g.fillStyle = lamp;
   g.fillRect(0, 0, VW, VH);
   const vig = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.35, VW / 2, VH / 2, Math.max(VW, VH) * 0.8);
@@ -2923,11 +2958,11 @@ function paintBackdrop(g) {
   g.shadowOffsetY = CELL_SIZE * 0.3;
   pathRound(g, BOARD_X - bz, BOARD_Y - bz, BOARD_W + bz * 2, BOARD_H + bz * 2, bz * 1.4);
   const brass = g.createLinearGradient(0, BOARD_Y - bz, 0, BOARD_Y + BOARD_H + bz);
-  brass.addColorStop(0, '#f8d892');
-  brass.addColorStop(0.08, '#cf9a4c');
-  brass.addColorStop(0.5, '#a06a2c');
-  brass.addColorStop(0.92, '#7a4c1c');
-  brass.addColorStop(1, '#c48d45');
+  brass.addColorStop(0, T.metal[0]);
+  brass.addColorStop(0.08, T.metal[1]);
+  brass.addColorStop(0.5, T.metal[2]);
+  brass.addColorStop(0.92, T.metal[3]);
+  brass.addColorStop(1, T.metal[4]);
   g.fillStyle = brass;
   g.fill();
   g.restore();
@@ -2949,9 +2984,9 @@ function paintBackdrop(g) {
 
   // Recessed well: deep smoked glass with a faint tile for every cell
   const well = g.createLinearGradient(0, BOARD_Y, 0, BOARD_Y + BOARD_H);
-  well.addColorStop(0, '#1f1a26');
-  well.addColorStop(0.55, '#16121c');
-  well.addColorStop(1, '#0e0b12');
+  well.addColorStop(0, T.well[0]);
+  well.addColorStop(0.55, T.well[1]);
+  well.addColorStop(1, T.well[2]);
   g.fillStyle = well;
   g.fillRect(BOARD_X, BOARD_Y, BOARD_W, BOARD_H);
   const lampIn = g.createRadialGradient(BOARD_X + BOARD_W * 0.5, BOARD_Y + BOARD_H * 0.15, 0, BOARD_X + BOARD_W * 0.5, BOARD_Y + BOARD_H * 0.35, BOARD_H * 0.75);
@@ -3001,6 +3036,12 @@ function paintBackdrop(g) {
 }
 
 function ensureBackdrop() {
+  const want = topFor();
+  if (want !== topNow) {
+    topOld = backdropCanvas || null; topOldAt = performance.now();
+    topNow = want;
+    backdropCanvas = null;
+  }
   if (backdropCanvas !== null) return backdropCanvas;
   backdropCanvas = false;
   try {
@@ -3223,6 +3264,12 @@ function render() {
   const bd = ensureBackdrop();
   if (bd) ctx.drawImage(bd, 0, 0, VW, VH);
   else paintBackdrop(ctx);
+  if (topOld) {
+    // the old top fades into the new one
+    const left = 1 - (performance.now() - topOldAt) / 900;
+    if (left > 0 && !REDUCE_MOTION) { ctx.globalAlpha = left; ctx.drawImage(topOld, 0, 0, VW, VH); ctx.globalAlpha = 1; }
+    else { topOld.width = 0; topOld.height = 0; topOld = null; }
+  }
 
   // Floating dust in the lamp light
   if (!REDUCE_MOTION) {

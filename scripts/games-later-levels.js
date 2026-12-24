@@ -75,6 +75,7 @@ export const SCENES = {
   ],
   'retro-blocks': [
     ['level-9', `resetGame(); level = 9; lines = 84; score = 48210; for (let r = TOTAL_ROWS - 11; r < TOTAL_ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = (c === (r * 3) % COLS || (r < TOTAL_ROWS - 7 && c > 2 && c < 7)) ? 0 : 1 + ((r * 7 + c * 3) % 7);`, 1500],
+    ...range([5, 11, 14], (n) => [`level-${n}`, `resetGame(); level = ${n}; for (let r = TOTAL_ROWS - 5; r < TOTAL_ROWS; r++) for (let c = 0; c < COLS; c++) grid[r][c] = c === (r * 3) % COLS ? 0 : 1 + ((r * 7 + c * 3) % 7);`, 1500]),
     ['stage', `setPlayMode('stages'); resetGame();`, 1600]
   ],
   'laser-path': [
