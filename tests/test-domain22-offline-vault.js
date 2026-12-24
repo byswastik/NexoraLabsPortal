@@ -593,6 +593,9 @@ console.log('✔ public/offline.html DOM & script verification passed');
     assert.strictEqual(pwa.isIosSafari(), true, 'isIosSafari must match iOS WebKit Safari');
     userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148 Safari/604.1';
     assert.strictEqual(pwa.isIosSafari(), false, 'isIosSafari must exclude Chrome on iOS (CriOS)');
+    userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Instagram 350.0.0.20.94 (iPhone14,5; iOS 18_1)';
+    assert.strictEqual(pwa.isIosSafari(), false, 'the browser inside another app cannot add to the home screen');
+    userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148 Safari/604.1';
 
     // Legacy permanent dismissal migration to 7-day snooze
     ls.setItem('nexora_pwa_dismissed', 'true');

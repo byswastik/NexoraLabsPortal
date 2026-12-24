@@ -10,6 +10,9 @@
 
 import { i18n } from '../utils/i18n.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
+import { buildProgressBackup } from '../utils/progress.js';
+import { downloadText } from '../utils/download.js';
+import { showToast } from './Toast.js';
 
 /**
  * Translated text with trusted markup slotted in: the words are escaped, then each
@@ -32,7 +35,9 @@ export function isIosSafari() {
   const isIos = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1);
   const isWebkit = /WebKit/i.test(ua);
   const isStandalone = ('standalone' in window.navigator) && Boolean(window.navigator.standalone);
-  return isIos && isWebkit && !isStandalone && !/CriOS|FxiOS|OPiOS/i.test(ua);
+  // The browser inside Instagram, Facebook or TikTok has no Add to Home Screen, and does not call itself Safari
+  const isSafari = /Version\/[\d.]+.*Safari\//.test(ua) && !/GSA\/|FBA[NV]|Instagram|Line\/|Snapchat|musical_ly|BytedanceWebview/i.test(ua);
+  return isIos && isWebkit && isSafari && !isStandalone && !/CriOS|FxiOS|OPiOS/i.test(ua);
 }
 
 export function isStandaloneMode() {
@@ -244,13 +249,22 @@ export function showIosSafariSheet() {
   try {
     localStorage.setItem('nexora_ios_sheet_shown', 'true');
   } catch (_) {}
+  // On an iPhone the app on the home screen has a memory of its own and knows nothing of Safari's
+  let played = false;
+  try { played = Number(localStorage.getItem('nexora_player_xp')) > 0; } catch (_) {}
   const dismiss = openCard('ios-pwa-sheet', escapeHtml(i18n.t('pwa.ios_title')),
     `<ol class="pwa-ios-steps">
         <li>${withMarkup('pwa.ios_step1', { share: `<strong>${escapeHtml(i18n.t('pwa.ios_share'))}</strong> ${SHARE_ICON}` })}</li>
         <li>${withMarkup('pwa.ios_step2', { add: `<strong>${escapeHtml(i18n.t('pwa.ios_add'))}</strong> ${ADD_ICON}` })}</li>
       </ol>
+      ${played ? `<p class="pwa-ios-keep">${escapeHtml(i18n.t('pwa.ios_keep'))}</p>` : ''}
       <div class="pwa-card-actions">
         <button type="button" class="btn-cyber pwa-ios-close-btn" id="ios-sheet-close">${escapeHtml(i18n.t('pwa.ios_ok'))}</button>
+        ${played ? `<button type="button" class="pwa-decline-btn" id="ios-sheet-save">${escapeHtml(i18n.t('profile.backup_save'))}</button>` : ''}
       </div>`, 0);
   document.getElementById('ios-sheet-close')?.addEventListener('click', () => dismiss());
+  document.getElementById('ios-sheet-save')?.addEventListener('click', async () => {
+    downloadText(`nexoraplay-progress-${new Date().toISOString().slice(0, 10)}.json`, await buildProgressBackup());
+    showToast(i18n.t('profile.backup_saved'));
+  });
 }

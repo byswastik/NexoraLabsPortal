@@ -1437,6 +1437,13 @@
     color: var(--text-high);
   }
 
+  .pwa-ios-keep {
+    margin: 8px 0 0;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--text-medium);
+  }
+
   .pwa-ios-glyph {
     vertical-align: -4px;
     color: var(--accent-primary);

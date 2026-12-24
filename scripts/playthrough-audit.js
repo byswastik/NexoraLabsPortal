@@ -1266,7 +1266,7 @@ async function run() {
     await step('The install offer waits for the third visit and leaves the page usable', async () => {
       const visit = async (options, visits, name) => {
         const ctx = await browser.newContext(options);
-        await ctx.addInitScript((n) => { try { if (!localStorage.getItem('nexora_session_count')) localStorage.setItem('nexora_session_count', String(n)); } catch (_) {} }, visits - 1);
+        await ctx.addInitScript((n) => { try { if (!localStorage.getItem('nexora_session_count')) localStorage.setItem('nexora_session_count', String(n)); if (/iPhone/.test(navigator.userAgent)) localStorage.setItem('nexora_player_xp', '340'); } catch (_) {} }, visits - 1);
         const p = await ctx.newPage();
         await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
         await p.evaluate(() => {
@@ -1292,6 +1292,8 @@ async function run() {
       await third.ctx.close();
       const ios = await visit({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' }, 3, 'install-offer-phone');
       expect(ios.card, 'no offer on an iPhone');
+      const [file] = await Promise.all([ios.p.waitForEvent('download', { timeout: 8000 }), ios.p.click('#ios-sheet-save')]);
+      expect(/^nexoraplay-progress-.*json$/.test(file.suggestedFilename()), 'the progress does not come along');
       await ios.ctx.close();
       return 'first visit quiet, third visit a small card';
     });
