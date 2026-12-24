@@ -6,7 +6,7 @@
  */
 
 import { GALLERY_CACHE_SECONDS, coverUrlFor } from '../../shared/games-core.js';
-import { countOf, escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
+import { countOf, escapeHtmlAttr, keptPage, notFoundShell, serveShell } from '../../shared/page-shell.js';
 import { JAM_THEME_WORDS_EN, currentJam, jamById, pastJamsWithEntries } from '../../shared/jams.js';
 
 const LIST_SIZE = 30;
@@ -27,6 +27,8 @@ export async function onRequestGet(context) {
 
   const origin = new URL(context.request.url).origin;
   const pageUrl = isCurrent && !segs.length ? `${origin}/jam` : `${origin}/jam/${jam.id}`;
+  const kept = await keptPage(context, pageUrl);
+  if (kept) return kept;
   const words = JAM_THEME_WORDS_EN[jam.theme] || { title: jam.theme, brief: '' };
   const dates = `${dateLabel(jam.startsAt)} to ${dateLabel(jam.endsAt - 1)}`;
 

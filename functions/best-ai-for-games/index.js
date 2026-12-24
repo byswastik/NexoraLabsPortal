@@ -3,12 +3,14 @@
  * made with them are played, with its own title, words and a plain-HTML list for search engines.
  */
 import { coverUrlFor, rankingCacheSeconds } from '../../shared/games-core.js';
-import { countOf, escapeHtmlAttr, serveShell } from '../../shared/page-shell.js';
+import { countOf, escapeHtmlAttr, keptPage, serveShell } from '../../shared/page-shell.js';
 import { RANKING_INTRO, RANKING_PATH, RANKING_SQL, RANKING_TITLE, rankTools } from '../../shared/tool-ranking.js';
 import { toolPage, toolPageHeading } from '../../shared/tool-pages.js';
 
 export async function onRequestGet(context) {
   const origin = new URL(context.request.url).origin;
+  const kept = await keptPage(context, `${origin}${RANKING_PATH}`);
+  if (kept) return kept;
   const rows = await context?.env?.DB?.prepare(RANKING_SQL).all().then((r) => r?.results || []).catch(() => []) || [];
   const tools = rankTools(rows, (row) => row).filter((t) => toolPage(t.id));
   const keep = rankingCacheSeconds(tools);

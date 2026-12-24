@@ -3,7 +3,7 @@
  * with its own title, words and live 30-day banner numbers for people and search engines.
  */
 
-import { serveShell } from '../shared/page-shell.js';
+import { keptPage, serveShell } from '../shared/page-shell.js';
 import { ADVERTISE_PAGE, renderAdvertiseArticle } from '../shared/advertise-page.js';
 import { utcDay } from '../shared/games-core.js';
 
@@ -11,6 +11,8 @@ const CACHE_SECONDS = 3600;
 
 export async function onRequestGet(context) {
   const origin = new URL(context.request.url).origin;
+  const kept = await keptPage(context, `${origin}/advertise#shell`);
+  if (kept) return kept;
   let stats = null;
   const db = context?.env?.DB;
   if (db) {

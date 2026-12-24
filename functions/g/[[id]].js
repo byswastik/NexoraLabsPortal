@@ -6,8 +6,8 @@
  * Gallery games are indexable; unlisted games are not.
  */
 
-import { GAME_ID_RE, GAME_META_CACHE_SECONDS, SINGLE_GAME_COLUMNS, coverUrlFor, family, previewUrlFor, publicGame } from '../../shared/games-core.js';
-import { countOf, escapeHtmlAttr, gameStageMarkup, notFoundShell, serveShell, splitLanguage } from '../../shared/page-shell.js';
+import { GAME_ID_RE, GAME_META_CACHE_SECONDS, SINGLE_GAME_COLUMNS, coverUrlFor, dayBoard, family, previewUrlFor, publicGame, utcDay } from '../../shared/games-core.js';
+import { countOf, escapeHtmlAttr, gameStageMarkup, keptPage, notFoundShell, serveShell, splitLanguage } from '../../shared/page-shell.js';
 
 /** Cuts `text` to at most `max` characters at a word break, with an ellipsis when cut. */
 function clampText(text, max) {
@@ -29,6 +29,10 @@ export async function onRequestGet(context) {
   if (!GAME_ID_RE.test(id)) return notFoundShell(context, 'This game link is not valid.');
   const db = context?.env?.DB;
   if (!db) return notFoundShell(context, 'Games are not available on this server yet.');
+  const origin = new URL(context.request.url).origin;
+  const pageUrl = `${origin}/g/${id}`;
+  const kept = await keptPage(context, pageUrl);
+  if (kept) return kept;
 
   const row = await db
     .prepare(`SELECT ${SINGLE_GAME_COLUMNS} FROM games WHERE id = ?`)
@@ -46,8 +50,6 @@ export async function onRequestGet(context) {
   const description = row.picked_at && row.pick_note
     ? clampText(`Picked by Nexora: ${String(row.pick_note).replace(/[.!?]?$/, '.')} ${baseDescription}`, 200)
     : baseDescription;
-  const origin = new URL(context.request.url).origin;
-  const pageUrl = `${origin}/g/${id}`;
   const cover = coverUrlFor(row);
   const preview = previewUrlFor(row);
   const image = preview ? `${origin}${preview}` : undefined;
@@ -67,6 +69,8 @@ export async function onRequestGet(context) {
 
   const kin = await family(db, row).catch(() => null);
   const from = kin?.remixOf;
+  const day = utcDay();
+  const board = row.has_scores ? await dayBoard(db, id, day).then((scores) => ({ ok: true, day, scores })).catch(() => undefined) : undefined;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -120,7 +124,7 @@ export async function onRequestGet(context) {
     jsonLd: listed ? jsonLd : undefined,
     prerender,
     // The page's own code would ask for these next: they come along, and the game's file is on its way already
-    ...(kin && { early: { file: `/api/games/${id}/payload?b=${encodeURIComponent(row.build_hash)}`, data: { ok: true, game: { ...publicGame(row), ...kin } } } }),
+    ...(kin && { early: { file: `/api/games/${id}/payload?b=${encodeURIComponent(row.build_hash)}`, data: { game: { ...publicGame(row), ...kin }, board } } }),
     page: 'game'
   });
 }

@@ -43,6 +43,7 @@ import { cutLine } from '../../../shared/plain-line.js';
 import { BUILTIN_GAME_IDS } from '../../../shared/builtin-games.js';
 import { validateEdgeCartridgeHtml } from '../cart/[[id]].js';
 import {
+  dayBoard,
   family,
   DATABASE_KEEP_FREE_BYTES,
   DATABASE_LIMIT_BYTES,
@@ -948,15 +949,7 @@ async function handleBoard(context, id) {
   const cacheKey = `${gameCacheUrls(origin, id).board}?day=${day}`;
   const cached = await matchEdgeCache(env, cacheKey);
   if (cached) return forBrowser(cached);
-  const res = await db
-    .prepare('SELECT player_name, score, achieved_at FROM best_daily_scores WHERE game_id = ? AND seed = ? ORDER BY score DESC, achieved_at ASC LIMIT 10')
-    .bind(`u:${id}`, day)
-    .all();
-  const body = {
-    ok: true,
-    day,
-    scores: (res?.results || []).map((r, i) => ({ rank: i + 1, name: r.player_name, score: Number(r.score) }))
-  };
+  const body = { ok: true, day, scores: await dayBoard(db, id, day) };
   const cc = `public, max-age=${BOARD_CACHE_SECONDS}, s-maxage=${BOARD_CACHE_SECONDS}`;
   await putEdgeCache(context, cacheKey, jsonResponse(body, 200, { 'Cache-Control': cc }));
   return jsonResponse(body, 200, { 'Cache-Control': BROWSER_NO_STORE_COPY });

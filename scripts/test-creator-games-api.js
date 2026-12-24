@@ -605,7 +605,7 @@ await check('game page shell carries the game title for link previews; unlisted 
   freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
   env.ASSETS = ASSETS;
   const unlisted = (await publish({ title: 'Quiet <Game>', description: 'A "quiet" one' })).json.game.id;
-  const listed = (await publish({ title: 'Loud Game', requestListing: true })).json.game.id;
+  const listed = (await publish({ title: 'Loud Game', requestListing: true, hasScores: true })).json.game.id;
   const page = async id => gamePageGet({ request: new Request(`${ORIGIN}/g/${id}`), env, params: { id }, waitUntil() {} });
   let res = await page(unlisted);
   let html = await res.text();
@@ -626,9 +626,15 @@ await check('game page shell carries the game title for link previews; unlisted 
   // What the page would ask for next comes along, the very answer the API gives, and no name can close the tag
   const early = JSON.parse(/id="nexora-early">([\s\S]*?)<\/script>/.exec(html)[1]);
   const asked = await call('GET', [listed]);
-  assert.deepEqual(early, asked.json);
+  assert.deepEqual(early.game, asked.json.game);
+  assert.deepEqual(early.board, asked.json.game.hasScores ? (await call('GET', [listed, 'board'])).json : undefined);
   assert.ok(html.includes(`<link rel="preload" as="fetch" crossorigin href="/api/games/${listed}/payload?b=${asked.json.game.build}">`));
   assert.match(res.headers.get('Cache-Control'), /max-age=0.*s-maxage=60/);
+  // Opened again within the minute, the page asks the database nothing
+  const db = env.DB;
+  env.DB = { prepare() { throw new Error('the database was asked'); } };
+  assert.equal(await (await page(listed)).text(), html);
+  env.DB = db;
   // The copy the browser keeps for later goes without those facts, and is the same page otherwise
   const keep = /async function keepWithoutFacts[\s\S]*?\n}\n/.exec(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'))[0];
   let kept;

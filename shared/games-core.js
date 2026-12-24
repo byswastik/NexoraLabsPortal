@@ -373,6 +373,15 @@ export async function family(db, row) {
   };
 }
 
+/** The ten best of a day in one made game. */
+export async function dayBoard(db, id, day) {
+  const res = await db
+    .prepare('SELECT player_name, score, achieved_at FROM best_daily_scores WHERE game_id = ? AND seed = ? ORDER BY score DESC, achieved_at ASC LIMIT 10')
+    .bind(`u:${id}`, day)
+    .all();
+  return (res?.results || []).map((r, i) => ({ rank: i + 1, name: r.player_name, score: Number(r.score) }));
+}
+
 export function gameCacheUrls(origin, id) {
   const e = encodeURIComponent(id);
   return {

@@ -7,7 +7,7 @@
  */
 
 import { GALLERY_CACHE_SECONDS, coverUrlFor } from '../../shared/games-core.js';
-import { countOf, escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
+import { countOf, escapeHtmlAttr, keptPage, notFoundShell, serveShell } from '../../shared/page-shell.js';
 import { TOOL_PAGES, toolPage, toolPageHeading, toolPageTitle } from '../../shared/tool-pages.js';
 
 const LIST_SIZE = 30;
@@ -32,6 +32,8 @@ export async function serveGalleryPage(context, id) {
   const page = id ? toolPage(id) : ALL_TOOLS_PAGE;
   const origin = new URL(context.request.url).origin;
   const pageUrl = id ? `${origin}/made-with/${id}` : `${origin}/explore`;
+  const kept = await keptPage(context, pageUrl);
+  if (kept) return kept;
   let games = [];
   const db = context?.env?.DB;
   if (db) {

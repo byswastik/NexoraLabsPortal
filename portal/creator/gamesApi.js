@@ -186,21 +186,27 @@ export function listJamEntries(jamId, page = 1) {
   return request(`/api/games?jam=${enc(jamId)}${page > 1 ? `&page=${page - 1}` : ''}`);
 }
 
+let brought = null;
 /** What a game's page brought along for this one game, see functions/g/[[id]].js; good for the first look only. */
-function broughtAlong(id) {
+function broughtAlong(id, what) {
   const tag = globalThis.document?.getElementById?.('nexora-early');
-  if (!tag) return null;
-  tag.remove();
-  try {
-    const data = JSON.parse(tag.textContent);
-    return data.game.id === id ? { status: 200, ...data } : null;
-  } catch (_) {
-    return null;
+  if (tag) {
+    tag.remove();
+    try {
+      const { game, board } = JSON.parse(tag.textContent);
+      brought = { id: game.id, at: Date.now(), game: { ok: true, game }, board };
+    } catch (_) {
+      brought = null;
+    }
   }
+  if (brought?.id !== id || Date.now() - brought.at > 30_000 || !brought[what]) return null;
+  const answer = { status: 200, ...brought[what] };
+  brought[what] = null;
+  return answer;
 }
 
 export async function getGame(id) {
-  const here = broughtAlong(id);
+  const here = broughtAlong(id, 'game');
   if (here) return here;
   return request(`/api/games/${enc(id)}`);
 }
@@ -217,8 +223,8 @@ export async function getGameHtml(id, build) {
   }
 }
 
-export function getBoard(id) {
-  return request(`/api/games/${enc(id)}/board`);
+export async function getBoard(id) {
+  return broughtAlong(id, 'board') || request(`/api/games/${enc(id)}/board`);
 }
 
 export function getCreator(creatorId) {

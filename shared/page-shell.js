@@ -178,15 +178,21 @@ ${end}`);
   return out;
 }
 
+/**
+ * The page as it lies at the edge, or null. Asked before anything else, so that a page many people open
+ * reads the database once a minute and not once a visit; serveShell() puts it there.
+ */
+export async function keptPage(context, cacheKey) {
+  if (splitLanguage(new URL(context.request.url).pathname).lang) return null;
+  return matchEdgeCache(context?.env || {}, cacheKey);
+}
+
 export async function serveShell(context, { cacheKey, cacheControl, title, description, robots, image, jsonLd, prerender, ogType, page, early }) {
   const reqUrl = new URL(context.request.url);
   const { lang, path } = splitLanguage(reqUrl.pathname);
   const env = context?.env || {};
   // Only the plain address is kept at the edge: a taken-down game is purged there by its one
   // address, and a copy per language would outlive it.
-  const cached = lang ? null : await matchEdgeCache(env, cacheKey);
-  if (cached) return cached;
-
   const assets = env.ASSETS;
   if (!assets || typeof assets.fetch !== 'function') {
     return new Response('Missing ASSETS binding.', { status: 500, headers: headersFor('no-store', 'noindex, nofollow') });

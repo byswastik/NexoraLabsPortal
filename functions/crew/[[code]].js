@@ -4,7 +4,7 @@
  * (portal/pages/Home.js). Only people with the link should find it, so it is kept out of search.
  */
 
-import { escapeHtmlAttr, serveShell, splitLanguage } from '../../shared/page-shell.js';
+import { escapeHtmlAttr, keptPage, serveShell, splitLanguage } from '../../shared/page-shell.js';
 import { todaysGameId } from '../../shared/today-order.js';
 import { invitePreview } from '../../shared/crew-table.js';
 
@@ -12,6 +12,8 @@ export async function onRequestGet(context) {
   const raw = context?.params?.code;
   const code = String((Array.isArray(raw) ? raw[0] : raw) || '');
   const { origin, pathname } = new URL(context.request.url);
+  const kept = await keptPage(context, `${origin}/crew/${encodeURIComponent(code)}`);
+  if (kept) return kept;
   const db = context?.env?.DB;
   let name = '';
   if (db && /^[A-Za-z0-9_-]{10}$/.test(code)) {
