@@ -1149,10 +1149,6 @@
   /* On a monitor wider than the page the light goes on to the edge of the screen, not of the page */
   @supports (overflow-x: clip) {
     @media (min-width: 1561px) {
-      #app-viewport-mount {
-        overflow-x: clip;
-      }
-
       .home-page {
         overflow-x: visible;
       }

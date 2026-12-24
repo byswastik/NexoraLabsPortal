@@ -18,6 +18,8 @@
     /* The footer starts below the first screen, so it never jumps while a page is still loading */
     min-height: calc(100svh - 56px);
     outline: none;
+    /* The lights behind a page reach past its column */
+    overflow-x: clip;
   }
 
   .page-container {
