@@ -1112,6 +1112,30 @@ await check('the calls of Claude, Websim, Spark and Gemini that their own pages 
   await assert.rejects(window.spark.llm('hi'), /no AI/);
 });
 
+await check('projects from Emergent, Manus and Trickle become a game', async () => {
+  const root = 'ReactDOM.createRoot(document.getElementById("root")).render(<App/>);';
+  const emergent = await buildGame([
+    { name: 'frontend/public/index.html', text: '<!doctype html><html><head><title>Orbit Run</title><script src="https://assets.emergent.sh/scripts/emergent-main.js"></script></head><body><div id="root"></div></body></html>' },
+    { name: 'frontend/src/index.js', text: `import React from "react";import ReactDOM from "react-dom/client";import App from "@/App";${root}` },
+    { name: 'frontend/src/App.js', text: 'const API=`${process.env.REACT_APP_BACKEND_URL}/api`;export default function App(){return <h1>Orbit {API}</h1>}' },
+    { name: 'backend/server.py', text: 'from fastapi import FastAPI' }
+  ]);
+  assert.match(emergent.html, /Orbit/);
+  const manus = await buildGame([
+    { name: 'client/index.html', text: '<!doctype html><html><head><title>Star Run</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script><script defer src="%VITE_ANALYTICS_ENDPOINT%/umami" data-website-id="%VITE_ANALYTICS_WEBSITE_ID%"></script></body></html>' },
+    { name: 'client/src/main.tsx', text: 'import { trpc } from "@/lib/trpc";import { NAME } from "@shared/const";import { httpBatchLink } from "@trpc/client";import superjson from "superjson";import { createRoot } from "react-dom/client";const client=trpc.createClient({links:[httpBatchLink({url:"/api/trpc",transformer:superjson})]});createRoot(document.getElementById("root")!).render(<trpc.Provider client={client}><h1>{NAME}</h1></trpc.Provider>);' },
+    { name: 'client/src/lib/trpc.ts', text: 'import { createTRPCReact } from "@trpc/react-query";import type { AppRouter } from "../../../server/routers";export const trpc = createTRPCReact<AppRouter>();' },
+    { name: 'shared/const.ts', text: 'export const NAME="Star Run"' }, { name: 'server/routers.ts', text: 'export type AppRouter={}' }
+  ]);
+  assert.ok(!/umami/.test(manus.html) && /Star Run/.test(manus.html));
+  const trickle = await buildGame([
+    { name: 'index.html', text: '<!DOCTYPE html><html><head><title>T</title><script src="https://app.trickle.so/bridge/index.global.js"></script><script src="https://resource.trickle.so/vendor_lib/unpkg/react@18/umd/react.production.min.js"></script><script src="https://resource.trickle.so/vendor_lib/unpkg/react-dom@18/umd/react-dom.production.min.js"></script><script src="https://resource.trickle.so/vendor_lib/unpkg/@babel/standalone/babel.min.js"></script></head><body><div id="root"></div><script type="text/babel" src="components/Header.js"></script><script type="text/babel" src="app.js"></script></body></html>' },
+    { name: 'app.js', text: `function App(){return <Header/>}${root}` }, { name: 'components/Header.js', text: 'function Header(){return <h1>Hi</h1>}' }
+  ]);
+  const checked = validateCartridgeHtml(trickle.html);
+  assert.ok(checked.valid && !/trickle\.so/.test(checked.sanitizedHtml), 'no address of the tool is left');
+});
+
 await check('icons by path and by name, looks by package, pictures from Figma', async () => {
   const made = await buildGame([{ name: 'App.tsx', text: "import React from 'react';\nimport { Icon } from '@iconify/react';\nimport PlayArrowIcon from '@mui/icons-material/PlayArrow';\nimport { VolumeUp } from '@mui/icons-material';\nimport Button from '@mui/material/Button';\nimport { Swiper } from 'swiper/react';\nimport 'swiper/css';\nimport hero from 'figma:asset/abc.png';\nexport default function App() { return <Button><PlayArrowIcon /><VolumeUp /><Icon icon=\"mdi:heart\" /><img src={hero} /><Swiper /></Button>; }" }]);
   for (const part of ['"mdi:heart":[["path"', '"PlayArrow":[[', '"VolumeUp":[[', 'from "@mui/material"', 'from "swiper/react"', 'swiper-bundle.css', 'data:image/gif']) assert.ok(made.html.includes(part), part);

@@ -52,6 +52,15 @@ window.websim=window.websim||{getCurrentUser:function(){return Promise.resolve(m
 chat:{completions:{create:no}},textToSpeech:no,imageGen:function(o){var w=o&&o.width||512,h=o&&o.height||512;return Promise.resolve({url:"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><rect width="100%" height="100%" fill="#3b4252"/><circle cx="50%" cy="50%" r="22%" fill="#88a0c0"/></svg>')});},
 upload:function(f){return new Promise(function(ok,bad){var r=new FileReader();r.onload=function(){ok(r.result);};r.onerror=bad;r.readAsDataURL(f);});}};}`],
 
+  // Trickle's tables
+  [/\btrickle(?:Create|List|Get|Update|Delete)Objects?\b|\binvokeAIAgent\b/, `if(!window.trickleCreateObject){var SPACE="trickle:";${DRAWER}
+var all=function(t){return get(t)||[];};var later=function(f){return function(){var a=arguments;return new Promise(function(ok,bad){try{ok(f.apply(null,a));}catch(e){bad(e);}});};};
+var find=function(t,i){var r=all(t).filter(function(x){return x.objectId===i;})[0];if(!r)throw new Error("Object not found");return r;};
+window.trickleCreateObject=later(function(t,d){var now=new Date().toISOString(),r={objectId:Date.now().toString(36)+Math.random().toString(36).slice(2,8),objectType:t,objectData:d,createdAt:now,updatedAt:now};set(t,all(t).concat([r]).slice(-500));return r;});
+window.trickleListObjects=later(function(t,n,down){var rows=all(t);if(down)rows=rows.slice().reverse();return{items:rows.slice(0,n||100),nextPageToken:undefined};});window.trickleGetObject=later(find);
+window.trickleUpdateObject=later(function(t,i,d){var r=find(t,i);r=Object.assign({},r,{objectData:Object.assign({},r.objectData,d),updatedAt:new Date().toISOString()});set(t,all(t).map(function(x){return x.objectId===i?r:x;}));return r;});
+window.trickleDeleteObject=later(function(t,i){set(t,all(t).filter(function(x){return x.objectId!==i;}));});window.invokeAIAgent=function(){return Promise.reject(new Error("This game has no AI service here"));};}`],
+
   // Poe's canvas can ask its bots; here there are none
   [/\bwindow\s*\.\s*Poe\b/, 'if(!window.Poe){var no=function(){return Promise.reject(new Error("This game has no AI service here"));};window.Poe={registerHandler:function(){return "";},sendUserMessage:no,stream:no,call:no,getTriggerMessage:function(){return Promise.resolve(null);}};}']
 ];

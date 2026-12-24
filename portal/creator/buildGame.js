@@ -4,6 +4,7 @@
  * finished code, so players download neither a compiler nor a style generator.
  * Loaded only when a game needs it, see prepareGame.js.
  */
+import { withoutMirrors } from '../../shared/mirrors.js';
 import { GameProblem, localLinks } from './prepareGame.js';
 import { GAME_MODULES, moduleForUrl, tidySpecifier } from '../../shared/game-modules.js';
 import { pagesEntry } from './buildRoutes.js';
@@ -230,7 +231,8 @@ const mountsItself = (code) => /\b(?:createRoot|hydrateRoot)\s*\(|ReactDOM\.rend
 const SERVER_KITS = /^(?:web-vitals|react-ga4?|react-gtm-module|@sentry\/[\w-]+|posthog-js|mixpanel-browser|drizzle-(?:orm|zod)|express|pg|@neondatabase\/serverless|@prisma\/client|mongoose|next\/(?:server|headers)|server-only|dotenv|node:\w+|fs|path|http|crypto|@vercel\/(?:postgres|kv|blob)|@trpc\/(?:client|react-query|server)|superjson|@clerk\/\w+|next-auth|stripe|@stripe\/[\w-]+)(?:\/|$)/;
 const AI_KITS = /^(?:@google\/(?:genai|generative-ai)|openai|@anthropic-ai\/sdk|groq-sdk|@mistralai\/mistralai|@huggingface\/inference|replicate|@fal-ai\/client|ai|@ai-sdk\/[\w-]+|@openrouter\/[\w-]+|@elevenlabs\/[\w-]+)(?:\/|$)/;
 
-function library(ref) {
+function library(asked) {
+  const ref = withoutMirrors(asked);
   if (/^(?:https?:)?\/\//.test(ref)) {
     const ours = moduleForUrl(ref);
     if (ours) return ours;
@@ -571,10 +573,11 @@ const attr = (attrs, name) => new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, 
 
 /** A page that needs building: other files, Babel, Tailwind or Lucide. */
 async function fromPage(project, file) {
-  let html = file.text.replace(/%PUBLIC_URL%/g, '');
+  let html = file.text.replace(/%PUBLIC_URL%/g, '').replace(/<script\b[^>]*\bsrc\s*=\s*["']%\w+%[^>]*>\s*<\/script>/gi, '');
   const dir = dirOf(file.name);
   // Create React App and webpack add the first script themselves, so their page names none
-  if (!/<script\b/i.test(html)) {
+  const scripts = [...html.matchAll(TAG)].filter((m) => !/^(?:https?:)?\/\//.test(attr(m[1], 'src') || '') && (attr(m[1], 'src') || !/ld\+json/.test(m[1])));
+  if (!scripts.some((m) => attr(m[1], 'src') || !/<div\b[^>]*\bid\s*=\s*["']root["'][^>]*>\s*<\/div>/i.test(html))) {
     const first = [...project.files.keys()].filter((n) => /(?:^|\/)(?:index|main)\.[jt]sx?$/i.test(n) && !/server|test/i.test(n)).sort((a, b) => a.split('/').length - b.split('/').length)[0];
     if (first) html = /<\/body\s*>/i.test(html) ? html.replace(/<\/body\s*>/i, (end) => `<script type="module" src="/${first}"></script>\n${end}`) : `${html}\n<script type="module" src="/${first}"></script>`;
   }
@@ -713,7 +716,7 @@ export async function buildGame(files) {
   const first = phone || pagesEntry(project, { hasPage: pages.length > 0 });
   nextFonts(project);
   if (pages.length) {
-    project.home = dirOf(pages[0].name);
+    project.home = dirOf(pages[0].name).replace(/(?:^|\/)public$/, '');
     // A start page that hands over to game.html would leave its frame empty: one game is one page here
     const code = files.filter((f) => /\.(?:html?|jsx?|mjs|tsx?)$/i.test(f.name)).map((f) => f.text).join('\n');
     const next = pages.slice(1).map((f) => f.name.split('/').pop()).find((n) => n !== pages[0].name.split('/').pop() && new RegExp(`(?:href|location|assign|replace|open)\\b[^;\\n]{0,30}["'\`](?:\\.?/)?${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[?#][^"'\`]*)?["'\`]`, 'i').test(code));

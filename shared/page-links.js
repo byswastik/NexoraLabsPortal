@@ -27,6 +27,7 @@ const ICON_SETS = [
   ['Boxicons', 'bx', /boxicons/i],
   ['Phosphor', 'ph', /phosphor-icons/i],
   ['Material Design Icons', 'mdi', /@mdi\/font|materialdesignicons|MaterialDesign-Webfont/i],
+  ['Lucide', 'lucide', /lucide-static[^"']*\.css|lucide-font|font\/lucide(?:\.min)?\.css/i],
   ['Material Icons', 'material', /material-design-icons|material-(?:icons|symbols)/i],
   ['Ionicons', 'ion', /ionicons/i]
 ];
@@ -35,7 +36,7 @@ const iconSet = (url) => ICON_SETS.find(([, , re]) => re.test(url));
 const GOOGLE_FONTS = /^(?:https?:)?\/\/fonts\.(?:googleapis|bunny)\.(?:com|net)\/(?:css2?|icon)\?([^"'\s)]+)/i;
 const AWESOME = /font-?awesome|\/all(?:\.min)?\.css/i;
 /** Visitor counters and ad scripts: a game loses nothing without them. */
-const WATCHERS = /googletagmanager|google-analytics|googlesyndication|doubleclick|hotjar|clarity\.ms|plausible|posthog|sentry|cloudflareinsights|\/analytics|fundingchoices|connect\.facebook\.net\/(?!\w+\/fbinstant)|gpteng|gptengineer|replit\.com\/public|vercel-(?:scripts|insights)|va\.vercel/i;
+const WATCHERS = /googletagmanager|trickle\.so\/bridge|google-analytics|googlesyndication|doubleclick|hotjar|clarity\.ms|plausible|posthog|sentry|cloudflareinsights|\/analytics|fundingchoices|connect\.facebook\.net\/(?!\w+\/fbinstant)|gpteng|gptengineer|replit\.com\/public|vercel-(?:scripts|insights)|va\.vercel/i;
 
 const FIREBASE_PARTS = /\/firebasejs\/[0-9.]+\/firebase-(?!app\b)[a-z-]+\.js/i;
 

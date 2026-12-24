@@ -20,6 +20,7 @@
 
 import { normalizeModules } from './game-modules.js';
 import { localizeLinks } from './page-links.js';
+import { withoutMirrors } from './mirrors.js';
 
 const CDN_HOSTS = String.raw`(?:https?:)?\/\/(?:(?:cdn|fastly)\.jsdelivr\.net\/npm|unpkg\.com|esm\.sh|cdn\.skypack\.dev|ga\.jspm\.io\/npm:)\/?`;
 const CDNJS = String.raw`(?:https?:)?\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/`;
@@ -473,7 +474,8 @@ function ourCopy(text) {
  * Returns `{ html, swapped }`: the game with known library links pointed at NexoraPlay's copies,
  * and the names of the libraries that were swapped (empty when nothing changed).
  */
-export function normalizeCdnLibraries(html, { drop = false } = {}) {
+export function normalizeCdnLibraries(page, { drop = false } = {}) {
+  const html = typeof page === 'string' ? withoutMirrors(page) : page;
   if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|telegram\.org|yandex|kongregate|gamemonetize|puter\.com|fbinstant|chessboardjs\.com|rexrainbow|raphaeljs|snapsvg|\.typeface\.json|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
     return { html, swapped: [] };
   }

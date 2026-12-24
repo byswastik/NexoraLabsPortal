@@ -361,13 +361,14 @@ const ICONS = {
   bx: ['boxicons', 'css/boxicons.css', { bx: 'fonts/boxicons.woff2' }],
   ph: ['_phosphor-icons_web', 'src/regular/style.css', { ph: 'src/regular/Phosphor.woff2', 'ph-fill': 'src/fill/Phosphor-Fill.woff2', 'ph-bold': 'src/bold/Phosphor-Bold.woff2' }],
   mdi: ['_mdi_font', 'css/materialdesignicons.css', { mdi: 'fonts/materialdesignicons-webfont.woff2' }],
+  lucide: ['lucide-static', 'font/lucide.css', { lucide: 'font/lucide.woff2' }],
   material: ['material-icons', null, { material: 'iconfont/material-icons.woff2', 'material-outlined': 'iconfont/material-icons-outlined.woff2', 'material-round': 'iconfont/material-icons-round.woff2' }]
 };
 for (const [set, [name, css, files]] of Object.entries(ICONS)) {
   for (const [to, file] of Object.entries(files)) fs.copyFileSync(pkg(name, file), path.join(vendor, `icons/${to}.woff2`));
   if (!css) continue;
   const list = {};
-  for (const m of fs.readFileSync(pkg(name, css), 'utf8').matchAll(/\.((?:bi|ri|bx[sl]?|ph|mdi)-[a-z0-9-]+)::?before\s*\{\s*content:\s*"\\([0-9a-fA-F]+)"/g)) list[m[1]] = m[2].toLowerCase();
+  for (const m of fs.readFileSync(pkg(name, css), 'utf8').matchAll(/\.((?:bi|ri|bx[sl]?|ph|mdi|icon)-[a-z0-9-]+)::?before\s*\{\s*content:\s*["']\\([0-9a-fA-F]+)["']/g)) list[m[1]] = m[2].toLowerCase();
   fs.writeFileSync(path.join(vendor, `icons/${set}.json`), JSON.stringify(list));
 }
 // Ionicons are drawings, not letters

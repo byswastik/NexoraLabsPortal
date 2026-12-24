@@ -350,6 +350,7 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | esm/noisejs.mjs | noisejs | 2.1.0 | ISC, Joseph Gentle; the noise itself is in the public domain (Stefan Gustavson) |
 | esm/perlin-noise.mjs | perlin-noise | 0.0.1 | BSD, Copyright Andrew Kelley |
 | esm/maath.mjs | maath | 0.10.8 | MIT, Copyright maath contributors |
+| icons/lucide.woff2, icons/lucide.json | lucide-static | 0.516.0 | ISC, Copyright Lucide Contributors; parts of Feather, MIT, Copyright Cole Bemis |
 | classic/phaser.min.js | Phaser | 3.90.0 | MIT, Copyright Phaser Studio Inc. |
 | classic/p5.min.js | p5.js | 1.11.13 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
 | classic/matter.min.js | Matter.js | 0.20.0 | MIT, Copyright Liam Brummitt and contributors |

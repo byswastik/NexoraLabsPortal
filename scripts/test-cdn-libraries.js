@@ -190,6 +190,17 @@ check('edge validator accepts a CDN game after the swap and stores the local pat
   assert.equal(blocked.valid, false);
 });
 
+check('the same libraries under other roofs: mirrors in China, Trickle, Yandex, Microsoft', () => {
+  for (const [link, ours] of [
+    ['https://cdn.staticfile.net/three.js/r128/three.min.js', 'three-r128.min.js'], ['https://lib.baomitu.com/howler/2.2.4/howler.min.js', 'howler.min.js'], ['https://cdn.bootcdn.net/ajax/libs/phaser/3.60.0/phaser.min.js', 'phaser.min.js'],
+    ['https://lf3-cdn-tos.bytecdntp.com/cdn/expire-1-M/three.js/r128/three.min.js', 'three-r128.min.js'], ['https://s4.zstatic.net/ajax/libs/gsap/3.12.5/gsap.min.js', 'gsap.min.js'], ['https://registry.npmmirror.com/phaser/3.80.1/files/dist/phaser.min.js', 'phaser.min.js'],
+    ['https://resource.trickle.so/vendor_lib/unpkg/react@18/umd/react.production.min.js', 'react.min.js'], ['https://yastatic.net/jquery/3.3.1/jquery.min.js', 'jquery.min.js'], ['https://ajax.aspnetcdn.com/ajax/jQuery/jquery-3.6.0.min.js', 'jquery.min.js'], ['https://gcore.jsdelivr.net/npm/vue@3/dist/vue.global.js', 'vue.min.js']
+  ]) assert.ok(normalizeCdnLibraries(`<script src="${link}"></script>`).html.includes(`/vendor/classic/${ours}`), link);
+  assert.match(normalizeCdnLibraries('<link href="https://fonts.loli.net/css2?family=Press+Start+2P" rel="stylesheet">').html, /press%20start%202p|Press\+Start\+2P|Press%20Start%202P/i);
+  assert.match(normalizeCdnLibraries('<link rel="stylesheet" href="https://resource.trickle.so/vendor_lib/unpkg/lucide-static@0.516.0/font/lucide.css">').html, /vendor\/icons\/lucide\.css/);
+  assert.match(normalizeCdnLibraries('<script type="module">import * as THREE from "https://registry.npmmirror.com/three/0.160.0/files/build/three.module.js";</script>').html, /from "three"/);
+});
+
 check('every swapped file exists and carries a license notice', () => {
   const licenses = fs.readFileSync(path.join(rootDir, 'public/vendor/LICENSES.md'), 'utf8');
   for (const lib of VENDORED_CLASSIC_LIBRARIES) {
