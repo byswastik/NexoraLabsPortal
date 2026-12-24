@@ -1030,6 +1030,20 @@ await check('files put by, the screen kept on: asked for and answered, nothing t
   assert.equal(await f.run("navigator.wakeLock.request('screen').then(async (l) => { await l.release(); return l.released; })"), true);
 });
 
+await check('a window for files is missing, so the download is taken; locks let one in after the other', async () => {
+  const no = () => Promise.reject(new Error('the real one'));
+  const f = frame({}, '', {}, { more: { showSaveFilePicker: no, cookieStore: { get: no }, navigator: { locks: { request: no, query: no } } } });
+  assert.equal(f.run("'showSaveFilePicker' in window || 'cookieStore' in window"), false);
+  assert.equal(await f.run(`(async () => {
+    const said = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const first = navigator.locks.request('save', async (lock) => { said.push(lock.name); await wait(20); said.push('one'); throw new Error('broke'); }).catch((e) => said.push(e.message));
+    const second = navigator.locks.request('save', { mode: 'exclusive' }, async () => { said.push('two'); return 7; });
+    said.push(String(await navigator.locks.request('save', { ifAvailable: true }, (lock) => lock)));
+    said.push(await second); await first;
+    return said.join(' ');
+  })()`), 'save null one broke two 7');
+});
+
 await check('camera and microphone: the game hears the no at once, and the page is told one time', async () => {
   class SpeechRecognition extends EventTarget { start() { throw new Error('the real one'); } }
   const f = frame({}, '', {}, { more: { SpeechRecognition, navigator: { mediaDevices: { getUserMedia() { throw new Error('the real one'); } }, webkitGetUserMedia() {} } } });

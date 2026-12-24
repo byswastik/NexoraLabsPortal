@@ -199,6 +199,22 @@ ${GAME_DATABASE_SCRIPT}
   put(window, 'caches', { open: answers(shelf), match: answers(), has: answers(false), delete: answers(false), keys: answers([]) });
   var room = window.navigator && navigator.storage;
   if (room) { put(room, 'estimate', answers({ quota: 5242880, usage: 0 })); put(room, 'persist', answers(false)); put(room, 'persisted', answers(false)); }
+  // Windows for files and the newer cookie shelf refuse a page like this one. A game that finds them missing
+  // takes its older way, a download or document.cookie, and those work here.
+  ['showSaveFilePicker', 'showOpenFilePicker', 'showDirectoryPicker', 'cookieStore'].forEach(function (name) { try { delete window[name]; } catch (_) {} });
+  // One at a time for each name, which is all that is asked of locks by helpers that write files
+  var locks = window.navigator && navigator.locks, queues = {};
+  if (locks) put(locks, 'request', function (name, how, go) {
+    go = typeof how === 'function' ? how : go;
+    var queue = queues[name] = queues[name] || { last: Promise.resolve(), held: 0 };
+    if (how && how.ifAvailable && queue.held) return Promise.resolve(null).then(go);
+    queue.held++;
+    var mine = queue.last.then(function () { return go({ name: String(name), mode: (how && how.mode) || 'exclusive' }); });
+    function done() { queue.held--; }
+    queue.last = mine.then(done, done);
+    return mine;
+  });
+  if (locks) put(locks, 'query', answers({ held: [], pending: [] }));
   // The page around the game keeps the screen on by itself
   var wake = window.navigator && navigator.wakeLock;
   if (wake) put(wake, 'request', function () {
