@@ -4969,6 +4969,112 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
     });
 
+    await step('Playing a friend on another device: a link, three games live, a pause, a rematch, and one who leaves', async () => {
+      const open = async (phone) => {
+        const ctx = await browser.newContext(phone
+          ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: ENGINE !== 'firefox', hasTouch: true, serviceWorkers: 'block' }
+          : { viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+        const p = await ctx.newPage();
+        p.on('pageerror', (err) => log(`   live ${phone ? 'guest' : 'host'}: ${err.message}`));
+        return { ctx, p };
+      };
+      const ann = await open(false), ben = await open(true);
+      const inGame = async (p, id, wanted, arg) => {
+        const until = Date.now() + 40_000;
+        let last = '';
+        while (Date.now() < until) {
+          const frame = await builtInFrame(p, id).catch(() => null);
+          const ok = frame && await frame.evaluate(wanted, arg).catch((err) => { last = err.message; return false; });
+          if (ok) return frame;
+          await p.waitForTimeout(150);
+        }
+        throw new Error(`${id}: ${String(wanted).slice(0, 90)} never came true ${last.slice(0, 120)}`);
+      };
+      const invite = async (game) => {
+        await ann.p.goto(`${ORIGIN}/game/${game}?online=1`, { waitUntil: 'networkidle' });
+        await ann.p.fill('#live-name', 'Ann');
+        await ann.p.click('#live-sheet button[type="submit"]');
+        const url = await ann.p.locator('.live-link input').inputValue({ timeout: 10_000 });
+        if (game === 'retro-blocks') await shot(ann.p, 'live-invite');
+        await ben.p.goto(url, { waitUntil: 'networkidle' });
+        await ben.p.fill('#live-name', 'Ben');
+        if (game === 'retro-blocks') await shot(ben.p, 'live-invited-phone');
+        await ben.p.click('#live-sheet button[type="submit"]');
+        await Promise.all([ann, ben].map(({ p }) => p.waitForSelector('.live-strip', { state: 'attached', timeout: 45_000 }).catch(async () => { throw new Error(`${game}: no line. ${await p.locator('#live-sheet').innerText().catch(() => '')}`.replace(/\s+/g, ' ')); })));
+        return url;
+      };
+      try {
+        await ann.p.goto(`${ORIGIN}/game/retro-blocks`, { waitUntil: 'networkidle' });
+        if (!await ann.p.evaluate(() => typeof RTCPeerConnection === 'function')) {
+          expect(await ann.p.locator('#ctrl-live-btn').count() === 0, 'a browser that cannot connect two devices offers it all the same');
+          return 'this browser engine cannot connect two devices, and the page does not offer it';
+        }
+        expect(await ann.p.locator('#ctrl-live-btn').isVisible(), 'no button for playing a friend online');
+        const url = await invite('retro-blocks');
+        const racing = () => gameState === 'PLAYING' && duel && duel.wait <= 0;
+        const a = await inGame(ann.p, 'retro-blocks', racing), b = await inGame(ben.p, 'retro-blocks', racing);
+        expect(await a.evaluate(() => WHO.join()) === 'Ann,Ben' && await b.evaluate(() => WHO.join()) === 'Ben,Ann', 'each is not on the left on their own device');
+        // Ann drops three pieces: Ben's phone shows the same well
+        for (let i = 0; i < 3; i++) { await a.evaluate(() => atSeat(0, () => duelAct('drop', true))); await ann.p.waitForTimeout(350); }
+        const annsWell = await a.evaluate(() => grid.map((r) => r.join('')).join(''));
+        await inGame(ben.p, 'retro-blocks', (well) => duel.other.grid.map((r) => r.join('')).join('') === well, annsWell);
+        await shot(ann.p, 'live-blocks');
+        await shot(ben.p, 'live-blocks-phone');
+        await b.evaluate(() => openPause(false));
+        await inGame(ann.p, 'retro-blocks', () => NexoraSDK.live.held);
+        await shot(ann.p, 'live-held');
+        await b.evaluate(() => closePause());
+        await inGame(ann.p, 'retro-blocks', () => !NexoraSDK.live.held);
+        // Ben tops out, and both want another round
+        await b.evaluate(() => atSeat(0, triggerGameOver));
+        await inGame(ann.p, 'retro-blocks', () => gameState === 'GAMEOVER' && endShown && duelWins[0] === 1);
+        await inGame(ben.p, 'retro-blocks', () => gameState === 'GAMEOVER' && endShown && duelWins[1] === 1);
+        await shot(ann.p, 'live-won');
+        await a.evaluate(() => askAgain());
+        await inGame(ben.p, 'retro-blocks', () => Boolean(NexoraSDK.live._theirs));
+        await ben.p.waitForTimeout(300);
+        await shot(ben.p, 'live-rematch-phone');
+        await b.evaluate(() => askAgain());
+        await Promise.all([ann, ben].map(({ p }) => inGame(p, 'retro-blocks', racing)));
+        // Ben's page is gone: Ann is told, and lets him in again through the same link
+        await ben.p.goto('about:blank');
+        await ann.p.waitForSelector('.live-cover', { timeout: 15_000 });
+        await ann.p.waitForTimeout(400);
+        await shot(ann.p, 'live-left');
+        await ben.p.goto(url, { waitUntil: 'networkidle' });
+        await ben.p.click('#live-sheet button[type="submit"]');
+        await Promise.all([ann, ben].map(({ p }) => inGame(p, 'retro-blocks', racing)));
+
+        // The other two, just far enough to see the friend move
+        await invite('stickman-rope');
+        const run = () => document.body.classList.contains('duel') && !NexoraSDK.live.asked;
+        await inGame(ann.p, 'stickman-rope', run);
+        const wire = await inGame(ben.p, 'stickman-rope', run);
+        await wire.evaluate(() => NexoraSDK.live.onMessage((m) => { if (m.t === 'p') window.__annAt = m.x; }));
+        await inGame(ben.p, 'stickman-rope', () => window.__annAt > 300);
+        await shot(ann.p, 'live-rope');
+        await shot(ben.p, 'live-rope-phone');
+        await invite('cyber-drifter-2099');
+        const road = () => gameState === 'PLAYING' && duel && raceCountdown <= 0;
+        await inGame(ann.p, 'cyber-drifter-2099', road);
+        const phone = await inGame(ben.p, 'cyber-drifter-2099', road);
+        await inGame(ben.p, 'cyber-drifter-2099', () => duel.far && duel.other.car.speed > 60);
+        expect(await phone.evaluate(() => selectedCircuitId) === 'canyon', 'the first race is not in the canyon');
+        await shot(ann.p, 'live-drift');
+        await shot(ben.p, 'live-drift-phone');
+        // Leaving takes you back to the game for one, and the other hears of it
+        await ben.p.evaluate(() => document.querySelector('.live-strip .night-leave').click());
+        await ann.p.waitForSelector('.live-cover', { timeout: 15_000 });
+        await ann.p.click('[data-live-alone]');
+        await inGame(ann.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
+        await inGame(ben.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
+        return 'blocks, wire and road';
+      } finally {
+        await ann.ctx.close().catch(() => {});
+        await ben.ctx.close().catch(() => {});
+      }
+    });
+
     await step('Crews: one friend starts one, another joins by its link, and both see how the day stands', async () => {
       const open = async (phone) => {
         const ctx = await browser.newContext(phone

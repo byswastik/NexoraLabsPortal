@@ -38,6 +38,7 @@ import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';
 import { analytics } from '../utils/analytics.js';
 import { GAME_TO_PORTAL, PORTAL_TO_GAME } from '../../games/shared/protocol.js';
+import { canPlayLive, invitedTo, isLiveGame } from '../components/liveGames.js';
 import { isModalOpen } from '../utils/a11y.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { icon } from '../utils/icons.js';
@@ -375,7 +376,7 @@ export class GamePlayerView {
       } catch (_) {}
     }
 
-    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}&muted=${isMuted ? '1' : '0'}${gameLangParam()}${initialStateParam}${forwardedShareParams}${this._nightNames || ''}`;
+    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}&muted=${isMuted ? '1' : '0'}${gameLangParam()}${initialStateParam}${forwardedShareParams}${this._nightNames || ''}${this._live?.address || ''}`;
   }
 
   /**
@@ -797,6 +798,10 @@ export class GamePlayerView {
                   <svg viewBox="0 0 24 24" width="15" height="15" id="cinema-icon" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.lights_out'))}</span>
                 </button>
+                ${isLiveGame(this.game.id) && canPlayLive() ? `<button class="control-btn control-btn--live" id="ctrl-live-btn" title="${escapeAttribute(i18n.t('live.title'))}">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><circle cx="16.5" cy="8" r="3.5"/><path d="M1.5 19c0-3.6 2.9-6 6.500-6 1.700 0 3.200.5 4.300 1.500C13.400 13.500 14.900 13 16.500 13c3.400 0 6 2.400 6 6v1h-21z"/></svg>
+                  <span>${escapeHtml(i18n.t('live.button'))}</span>
+                </button>` : ''}
                 <button class="control-btn" id="ctrl-share-btn" title="${escapeAttribute(i18n.t('player.t_share'))}" aria-label="${escapeAttribute(i18n.t('hud.share'))}">
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.share'))}</span>
@@ -1205,6 +1210,12 @@ export class GamePlayerView {
       const { openPhoneCode } = await part(() => import('../components/PhoneCode.js'));
       openPhoneCode(this.game.title);
     });
+
+    document.getElementById('ctrl-live-btn')?.addEventListener('click', () => this.openLive());
+    if (isLiveGame(this.game.id)) {
+      if (invitedTo()) this.openLive(invitedTo());
+      else if (new URLSearchParams(window.location.search).get('online') === '1') this.openLive();
+    }
 
     const shareBtn = document.getElementById('ctrl-share-btn');
     if (shareBtn) {
@@ -1623,6 +1634,7 @@ export class GamePlayerView {
       '#ctrl-restart-btn',
       '#ctrl-theater-btn',
       '#ctrl-cinema-btn',
+      '#ctrl-live-btn',
       '#ctrl-share-btn',
       '.back-btn-container a[href="/"][data-link]',
       '.back-btn-container a[data-link]'
@@ -2089,7 +2101,17 @@ export class GamePlayerView {
   /**
    * Safe reload with awaited teardown flush (eliminates VRAM leaks and race conditions)
    */
+  /** Play a friend on another device: the window for the link, or the answer to one. */
+  async openLive(code = '') {
+    if (this._live?.line) return;
+    const { LivePlay } = await part(() => import('../components/livePlay.js'));
+    if (this._isDisposed) return;
+    this._live = this._live || new LivePlay(this);
+    this._live.open(code);
+  }
+
   async reloadGame() {
+    if (this._live?.line && !this._live.starting) return; // the friend would wait for a game that began again alone
     if (this._isTearingDown || this.isReloading || this.isMounting || this._isDisposed || !this.iframeElement) return;
     this._isTearingDown = true;
     this.isReloading = true;
@@ -2925,6 +2947,10 @@ export class GamePlayerView {
           }
         }
         break;
+      case 'NEXORA_LIVE':
+        this._live?.fromGame(data.payload || {});
+        break;
+
       case 'NEXORA_CANVAS_INTERACTION':
         this._sessionInteractionCount = (this._sessionInteractionCount || 0) + 1;
         this._lastInteractionTs = Date.now();
@@ -3349,7 +3375,7 @@ export class GamePlayerView {
       return false;
     }
     const scoreVal = scoreCheck.value;
-    if (this._night) return false; // two people take turns on this device: whose record would it be?
+    if (this._night || this._live?.line) return false; // two people take turns on this device: whose record would it be?
 
     const nowPerf = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     const maxHostElapsed = Math.max(0, Math.floor(nowPerf - (this._bootPerfNow ?? nowPerf)));
@@ -3646,6 +3672,7 @@ export class GamePlayerView {
     
     clearTimeout(this._keepTimer);
     this._night?.close();
+    this._live?.dispose();
     this._stopWaitingForLine();
     // Clear pending toast timeouts & mount watchdog timer (DEF-11-03, DEF-11-05)
     if (this.highScoreToastTimeout) {

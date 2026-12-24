@@ -4,7 +4,7 @@
  * zero inline layout styles, instant category filters, and reactive shelves.
  */
 
-import { renderNightBand } from '../components/nightBand.js';
+import { renderLiveBand, renderNightBand } from '../components/nightBand.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { showToast } from '../components/Toast.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
@@ -202,6 +202,7 @@ function renderDuo() {
           </li>`).join('')}
       </ul>
       ${renderNightBand()}
+      ${renderLiveBand()}
     </section>`;
 }
 

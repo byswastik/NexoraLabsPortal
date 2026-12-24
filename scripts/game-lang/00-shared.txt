@@ -99,3 +99,6 @@ You beat {0}, # to #. | Ganaste a {0}: # a #. | Você venceu {0}: # a #. | Du ha
 Stick | Stick | Analógico | Stick | Stick | Çubuk | العصا | スティック
 Move with the stick | Muévete con el stick | Mova com o analógico | Bewege dich mit dem Stick | Bouge avec le stick | Çubukla hareket et | تحرك بالعصا | スティックで移動
 Continue | Continuar | Continuar | Weiterspielen | Reprendre | Devam et | متابعة | 続きから
+{0} has paused | {0} está en pausa | {0} pausou | {0} hat pausiert | {0} a mis en pause | {0} duraklattı | أوقف {0} اللعبة مؤقتًا | {0}さんが一時停止中
+Waiting for {0} | Esperando a {0} | Esperando {0} | Warten auf {0} | En attente de {0} | {0} bekleniyor | في انتظار {0} | {0}さんを待っています
+{0} wants a rematch | {0} quiere la revancha | {0} quer revanche | {0} will eine Revanche | {0} veut une revanche | {0} rövanş istiyor | {0} يريد مباراة إعادة | {0}さんが再戦を希望しています

@@ -1,0 +1,11 @@
+/** The games two people can play live, each on a device of their own (components/livePlay.js). */
+export const LIVE_GAMES = ['retro-blocks', 'stickman-rope', 'cyber-drifter-2099'];
+export const isLiveGame = (id) => LIVE_GAMES.includes(id);
+export const canPlayLive = () => typeof window !== 'undefined' && typeof window.RTCPeerConnection === 'function';
+
+const CODE = /^[A-Za-z0-9_-]{10}$/;
+/** The room of an invite link (`/game/retro-blocks?live=…`), or ''. */
+export function invitedTo(search = window.location?.search || '') {
+  const code = new URLSearchParams(search).get('live') || '';
+  return CODE.test(code) ? code : '';
+}

@@ -345,6 +345,7 @@
   /* Two players: each half has its own readings, only Pause stays, on the line between them */
   body.duel .hud-dist, body.duel .hud-chip, body.duel .callout { display: none; }
   body.duel-over .hud-top { display: none; }
+  body.live #pause-restart { display: none; }
   body.duel #pause-btn { position: fixed; top: calc(24px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 5; }
   body.duel #pause-btn:active { transform: translateX(-50%) scale(0.9); }
   body.duel.duel-stack #pause-btn { top: 50%; left: auto; right: 12px; transform: translateY(-50%); }
@@ -739,6 +740,12 @@ let duel = null;       // only while two people race
 let seat = 0;          // whose set stands in the names below
 let duelWins = [0, 0];
 let winner = -1;       // after the flag, until the next run
+// A friend on another device (NexoraSDK.live): you run here on a course that is laid the same on both sides,
+// and see the other where their device says they are.
+const LIVE = window.NexoraSDK?.live || null;
+const MIRRORED = LIVE !== null && LIVE.seat === 1;
+let courseDice = null; // lays the course of a live race
+const dice = () => (courseDice ? courseDice() : Math.random());
 let finishLedge = null;
 let downT = 0, safeT = 0; // down after a fall, and the moment of grace after it
 let fellAt = -99, fellTimes = 0; // how often at the same spot
@@ -1513,12 +1520,12 @@ let camX = 0, camY = 0;
 /** Each land has one big thing of its own. Later rounds of the lands mix them all. */
 function addPiece(here) {
   const land = landAt(streamExtX).id;
-  const kind = here > 10 ? ['wheel', 'bird', 'slide'][Math.floor(Math.random() * 3)] : { city: 'wheel', jungle: 'bird', ice: 'slide' }[land];
+  const kind = here > 10 ? ['wheel', 'bird', 'slide'][Math.floor(dice() * 3)] : { city: 'wheel', jungle: 'bird', ice: 'slide' }[land];
   const x0 = streamExtX;
   const hook = (more) => nodes.push({ x: 0, y: 0, baseY: 0, radius: 12, pulse: 0, moving: false, ampY: 0, freq: 0, phase: 0, crumble: false, crumbleTimer: 0, crumbleMax: 1, broken: false, shakeX: 0, vx: 0, vy: 0, ...more });
   const pad = (dx, w) => trampolines.push({ x: x0 + dx, y: VH * 0.85, w, h: 18, compression: 0, cv: 0 });
   if (kind === 'wheel') {
-    const w = { x: x0 + 330, y: VH * 0.41, R: 128, a: Math.random() * 6.28, spin: -0.85 };
+    const w = { x: x0 + 330, y: VH * 0.41, R: 128, a: dice() * 6.28, spin: -0.85 };
     wheels.push(w);
     for (let k = 0; k < 5; k++) hook({ wheel: w, k });
     // A pad under it, and a firm ring with another pad where the wheel throws you
@@ -1534,7 +1541,7 @@ function addPiece(here) {
     slides.push({ x: x0 + 130, w: 640, seen: false });
     streamExtX = x0 + 790;
   } else return false;
-  nextPieceX = streamExtX + 700 + Math.random() * 500;
+  nextPieceX = streamExtX + 700 + dice() * 500;
   return true;
 }
 /** Height of a frozen wave at x: down into the dip, then up over its lip. */
@@ -1564,12 +1571,12 @@ function streamWorldAhead(targetX) {
     if (here >= 2 && streamExtX > nextPieceX && streamExtX + 1700 < last && addPiece(here)) continue;
     const calm = streamExtX > last - 1000;
     const ramp = Math.min(1, Math.max(0, here - 1) / 9);
-    const spacing = 190 + ramp * 90 + Math.random() * (90 + ramp * 60);
+    const spacing = 190 + ramp * 90 + dice() * (90 + ramp * 60);
     streamExtX += spacing;
 
     // Anchor in fixed 720-unit virtual canyon coordinates
-    const ny = VH * 0.22 + Math.random() * (VH * 0.25);
-    const rollType = Math.random();
+    const ny = VH * 0.22 + dice() * (VH * 0.25);
+    const rollType = dice();
     const isMoving = here >= 2 && rollType < 0.34;
     const isCrumble = here >= 3 && !isMoving && rollType < 0.56 + ramp * 0.2;
     nodes.push({
@@ -1577,11 +1584,11 @@ function streamWorldAhead(targetX) {
       y: ny,
       baseY: ny,
       radius: 12,
-      pulse: Math.random() * Math.PI * 2,
+      pulse: dice() * Math.PI * 2,
       moving: isMoving,
       ampY: isMoving ? (28 + Math.min(34, here * 5)) : 0,
-      freq: isMoving ? (1.5 + Math.random() * 0.7) : 0,
-      phase: Math.random() * Math.PI * 2,
+      freq: isMoving ? (1.5 + dice() * 0.7) : 0,
+      phase: dice() * Math.PI * 2,
       crumble: isCrumble,
       crumbleTimer: 0,
       crumbleMax: 0.95 - ramp * 0.3,
@@ -1593,7 +1600,7 @@ function streamWorldAhead(targetX) {
     // (never one that would stand inside the wide pads of the start)
     const before = trampolines[trampolines.length - 1];
     const padFree = !before || streamExtX - (before.x + before.w / 2) > 20;
-    if (Math.random() < (here === 1 ? 0.58 : 0.38 - ramp * 0.18) && padFree && !calm) {
+    if (dice() < (here === 1 ? 0.58 : 0.38 - ramp * 0.18) && padFree && !calm) {
       trampolines.push({
         x: streamExtX + 60,
         y: VH * 0.82,
@@ -1603,7 +1610,7 @@ function streamWorldAhead(targetX) {
     }
 
     // Rising updrafts (boost glides across wide gaps)
-    if (Math.random() < (here >= 2 ? 0.32 : 0.18)) {
+    if (dice() < (here >= 2 ? 0.32 : 0.18)) {
       updrafts.push({
         x: streamExtX + 95,
         w: 88,
@@ -1615,11 +1622,11 @@ function streamWorldAhead(targetX) {
     }
 
     // Speed rings
-    const ring = Math.random() < 0.28;
+    const ring = dice() < 0.28;
     if (ring) {
       boostRings.push({
         x: streamExtX + 110,
-        y: ny + 70 + Math.random() * 60,
+        y: ny + 70 + dice() * 60,
         radius: 26,
         collected: false,
         fade: 0
@@ -1628,9 +1635,9 @@ function streamWorldAhead(targetX) {
 
     // Spinning saws (stage 4+), few at first, and never behind a ring: a prize must not be a trap
     const lastPad = trampolines[trampolines.length - 1];
-    const hot = here >= 8 && landAt(streamExtX).id === 'fire' && !ring && !(lastPad && Math.abs(lastPad.x - streamExtX - 95) < lastPad.w / 2 + 40) && Math.random() < 0.36;
-    if (hot) lavaJets.push({ x: streamExtX + 95, t: Math.random() * 3.6, top: VH * 0.5, w: 26 });
-    if (here >= 4 && !ring && !hot && !calm && Math.random() < Math.min(0.53, 0.125 + (here - 4) * 0.07)) {
+    const hot = here >= 8 && landAt(streamExtX).id === 'fire' && !ring && !(lastPad && Math.abs(lastPad.x - streamExtX - 95) < lastPad.w / 2 + 40) && dice() < 0.36;
+    if (hot) lavaJets.push({ x: streamExtX + 95, t: dice() * 3.6, top: VH * 0.5, w: 26 });
+    if (here >= 4 && !ring && !hot && !calm && dice() < Math.min(0.53, 0.125 + (here - 4) * 0.07)) {
       saws.push({
         x: streamExtX + 90,
         y: ny + 125,
@@ -1660,7 +1667,7 @@ function streamWorldAhead(targetX) {
 function cosmeticRand() {
   return (window.NexoraSDK && typeof window.NexoraSDK.cosmeticRandom === 'function')
     ? window.NexoraSDK.cosmeticRandom()
-    : Math.random();
+    : dice();
 }
 
 function resetChallengeSeedIfPresent() {
@@ -1996,6 +2003,7 @@ function spawnPopup(x, y, text, color) {
 
 // --- Run flow: start, pause, resume ---
 function startRun() {
+  if (LIVE) { askAgain(); return; }
   if (gameState === 'PLAY' || gameState === 'DYING') return;
   if (isWardrobeOpen()) return;
   if (gameState === 'GAMEOVER' && performance.now() - gameOverAt < 250) return;
@@ -2011,6 +2019,7 @@ function pauseGame(by) {
   if (gameState !== 'PLAY' || isPaused || IS_PREVIEW) return;
   isPaused = true;
   pausedBy = by || 'user';
+  if (LIVE && duel) LIVE.pause(true);
   letGoOfAll();
   if (rope.attached) autoTethered = true; // keep the hold until the next upswing
   if (duel && duel.other.rope.attached) duel.other.autoTethered = true;
@@ -2024,6 +2033,7 @@ function pauseGame(by) {
 function resumeGame() {
   if (!isPaused) return;
   isPaused = false;
+  if (LIVE && duel) LIVE.pause(false);
   pausedBy = null;
   lastTime = null;
   showScreen(pauseMenuEl, false);
@@ -2152,7 +2162,7 @@ onClick('btn-wardrobe-over', () => window.openWardrobe());
 onClick('btn-wardrobe-done', () => window.closeWardrobe());
 onClick('pause-btn', () => pauseGame('user'));
 onClick('pause-resume', () => resumeGame());
-onClick('pause-title', () => window.NexoraScreens?.toTitle());
+onClick('pause-title', () => { if (LIVE) LIVE.leave(); else window.NexoraScreens?.toTitle(); });
 onClick('pause-restart', () => { isPaused = false; pausedBy = null; startRunFromPause(); });
 onClick('pause-sound', () => toggleMute());
 onClick('sound-btn', () => toggleMute());
@@ -2183,8 +2193,9 @@ function startRunFromPause() {
 // land) lives in the names the game reads anyway; swapSeats() puts the other runner's set in their place.
 // Between two steps the first player's set is always the one in place.
 const DUEL_LEN = 15000;
-const WHO = window.NexoraNames || ['Player 1', 'Player 2']; // on a game night: their own names
+const WHO = [...(window.NexoraNames || ['Player 1', 'Player 2'])]; // on a game night and from another device: their own names
 const DUEL_SKINS = [{ color: '#ef4444', cloak: '#ffd166' }, { color: '#2fa8ff', cloak: '#7dffb2' }];
+if (MIRRORED) { WHO.reverse(); DUEL_SKINS.reverse(); } // seat 0 is always the one in front of this screen
 const DUEL_KEYS = { KeyW: 0, KeyA: 0, KeyS: 0, KeyD: 0, Space: 0, ShiftLeft: 0, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Enter: 1, NumpadEnter: 1, ShiftRight: 1 };
 
 function packSeat(s) {
@@ -2251,15 +2262,15 @@ function letGoOfAll() {
 function layoutDuel() {
   if (!duel) return;
   const fw = duel.fullW = W, fh = duel.fullH = H, stack = fh > fw * 1.05, half = stack ? fh / 2 : fw / 2;
-  duel.stack = stack;
-  duel.views = stack
+  duel.stack = stack && !LIVE;
+  duel.views = LIVE ? [{ x: 0, y: 0, w: fw, h: fh, flip: false }] : stack
     ? [{ x: 0, y: half, w: fw, h: half, flip: false }, { x: 0, y: 0, w: fw, h: half, flip: inputMode === 'touch' }]
     : [{ x: 0, y: 0, w: half, h: fh, flip: false }, { x: half, y: 0, w: half, h: fh, flip: false }];
   W = duel.views[0].w; H = duel.views[0].h;
   buildSkyCache();
   for (const i of [0, 1]) atSeat(i, () => aimCamera(1));
   document.body.classList.add('duel');
-  document.body.classList.toggle('duel-stack', stack);
+  document.body.classList.toggle('duel-stack', duel.stack);
 }
 function aimCamera(k) {
   const cs = getCamScale() * camZoom, virtW = W / cs, virtH = H / cs;
@@ -2268,15 +2279,15 @@ function aimCamera(k) {
 }
 
 function duelPress(i, on) {
-  if (!duel || gameState !== 'PLAY' || isPaused) return;
-  atSeat(i, () => {
+  if (!duel || gameState !== 'PLAY' || isPaused || (LIVE && (LIVE.held || LIVE.over))) return;
+  atSeat(LIVE ? 0 : i, () => {
     if (on === isPressing) return;
     if (duel.count > 0 || downT > 0) { isPressing = on; return; }
     if (on) handlePressStart(); else handlePressEnd();
   });
 }
 function duelTouch(e) {
-  const i = duel.stack ? (e.clientY < duel.fullH / 2 ? 1 : 0) : (e.clientX < duel.fullW / 2 ? 0 : 1);
+  const i = LIVE ? 0 : duel.stack ? (e.clientY < duel.fullH / 2 ? 1 : 0) : (e.clientX < duel.fullW / 2 ? 0 : 1);
   duel.held.set(e.pointerId, i);
   if (e.pointerType !== 'mouse') duel.touch[i] = true;
   duelPress(i, true);
@@ -2289,6 +2300,7 @@ function duelLift(e) {
 }
 window.NexoraSDK?.onGamepad?.((s, i) => {
   if (!duel || !s || i > 1) return;
+  if (LIVE) i = 0;
   const on = !!(s.actionA || s.actionB || s.btnX || s.btnY || s.bumperL || s.bumperR);
   if (on === duel.pads[i + 2]) return;
   duel.pads[i + 2] = on;
@@ -2349,6 +2361,7 @@ function stepSeat(dt) {
   stepRunner(dt);
 }
 function stepDuel(dt) {
+  if (LIVE && (LIVE.held || LIVE.over)) return;
   const fast = Math.max(Math.hypot(player.vx, player.vy), Math.hypot(duel.other.player.vx, duel.other.player.vy));
   updateWind(dt, Math.min(1, Math.max(0, (fast - 250) / 700)));
   if (duel.count > 0) {
@@ -2367,10 +2380,12 @@ function stepDuel(dt) {
   stepWorld(dt);
   for (let i = 0; i < 2; i++) {
     if (i) swapSeats();
-    stepSeat(dt);
+    if (i && LIVE) stepFriend(dt); else stepSeat(dt);
     if (i) swapSeats();
+    if (LIVE && duel.won === 0) { duel.won = -1; tellFlag(); }
     if (duel.won >= 0) { finishDuel(duel.won); return; }
   }
+  if (LIVE) { tellPlace(); if (duel.flag && duel.clock - duel.flag > 1.5) { finishDuel(0); return; } }
   leapfrog(dt);
   updateParticles(dt);
 }
@@ -2382,6 +2397,7 @@ function leapfrog(dt) {
   const topSeat = a.y < b.y ? 0 : 1, top = topSeat ? b : a, low = topSeat ? a : b, topRope = topSeat ? duel.other.rope : rope;
   if (top.vy < 60 || low.y - top.y < 10 || topRope.attached || (topSeat ? duel.other.grounded : grounded)) return;
   duel.bump = 0.8;
+  if (LIVE && top !== player) { low.vy += 170; low.scaleX = 1.25; low.scaleY = 0.75; sfx.bounce(0.5); return; } // the other device lifts them
   top.vy = -560; top.vx = Math.min(820, top.vx + 90); top.scaleX = 1.3; top.scaleY = 0.7;
   low.vy += 170; low.scaleX = 1.25; low.scaleY = 0.75;
   sfx.bounce(0.5);
@@ -2409,8 +2425,8 @@ function finishDuel(won) {
   flashA = 0.3;
   spawnConfetti(player.x, player.y - 30, 90);
   window.NexoraSDK?.gameplayStop?.();
-  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'stickman-rope', winner: won });
-  scheduleSfxTimer(() => {
+  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'stickman-rope', winner: won ^ (MIRRORED ? 1 : 0) });
+  endCard = (note = '') => {
     if (gameState !== 'GAMEOVER' || winner < 0) return;
     setBodyState('over');
     const line = `${gap} m ahead at the flag`;
@@ -2422,11 +2438,87 @@ function finishDuel(won) {
     shared.end({
       outcome: 'win', kicker: 'Race to the flag', title, line,
       stats: [[WHO[0], String(duelWins[0])], [WHO[1], String(duelWins[1])], ['Race time', time.toFixed(1) + 's']],
-      tip: 'Whoever is behind has the wind at their back',
+      tip: note || 'Whoever is behind has the wind at their back',
       primary: { label: 'Rematch', run: () => btnRestart && btnRestart.click() },
-      secondary: [{ label: 'Main menu', run: () => window.NexoraScreens.toTitle() }]
+      secondary: [{ label: 'Main menu', run: () => { if (LIVE) LIVE.leave(); else window.NexoraScreens.toTitle(); } }]
     });
-  }, 1500);
+  };
+  scheduleSfxTimer(() => endCard(), 1500);
+}
+let endCard = null;
+
+// ── The other device ──
+function seededDice(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function startLive(seed) {
+  duelMode = true;
+  courseDice = seededDice(seed || 1);
+  initAudio(); ensureWind(); sfx.start();
+  resetGame();
+  streamWorldAhead(DUEL_LEN); // all of it now, while the dice are the same on both sides
+  courseDice = null;
+}
+/** A rematch begins when both want it. */
+function askAgain() {
+  if (LIVE.over || LIVE.asked) return;
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
+  showScreen(modalStart, false); showScreen(modalOver, false);
+  if (gameState === 'GAMEOVER') showStunt(`Waiting for ${WHO[1]}`, 'cool', 9);
+  LIVE.meet(startLive);
+}
+function tellPlace() {
+  if (duel.clock - (duel.toldAt || -1) < 0.033) return;
+  duel.toldAt = duel.clock;
+  const n = rope.attached && rope.node, r1 = (v) => Math.round(v * 10) / 10;
+  LIVE.send({ t: 'p', c: r1(duel.clock * 100), x: r1(player.x), y: r1(player.y), vx: Math.round(player.vx), vy: Math.round(player.vy), a: Math.round(player.angle * 100) / 100, w: Math.round(player.angVel * 10) / 10, g: grounded, d: downT > 0, s: safeT > 0, n: n ? [r1(n.x), r1(n.y)] : 0 }, true);
+}
+/** Over the line. Whether that was first, only the two clocks together can say. */
+function tellFlag() {
+  if (duel.flag) return;
+  duel.flag = duel.clock;
+  LIVE.send({ t: 'f', at: duel.clock });
+}
+const sound = (v, most) => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= most ? v : 0);
+function hearFriend(m) {
+  if (!duel) return;
+  if (m.t === 'p') { if (!duel.far || sound(m.c, 1e7) >= duel.far.c) duel.far = { c: sound(m.c, 1e7), x: sound(m.x, 1e6), y: sound(m.y, 1e5), vx: sound(m.vx, 5000), vy: sound(m.vy, 5000), a: sound(m.a, 1e5), w: sound(m.w, 200), g: m.g === true, d: m.d === true, s: m.s === true, n: Array.isArray(m.n) ? { x: sound(m.n[0], 1e6), y: sound(m.n[1], 1e5), shakeX: 0 } : null, new: true }; return; }
+  if (m.t === 'y') { if (duel.flag) finishDuel(0); return; }
+  if (m.t === 'f') {
+    const at = sound(m.at, 1e5), mine = duel.flag || Infinity;
+    if (at < mine || (at === mine && MIRRORED)) { LIVE.send({ t: 'y' }); if (isPaused) resumeGame(); finishDuel(1); }
+  }
+}
+/** The friend moves on as they last did, and is drawn to where they really are. */
+function stepFriend(dt) {
+  if (trauma > 0) trauma = Math.max(0, trauma - dt * 1.7);
+  const f = duel.far, p = player;
+  if (!f) return;
+  if (f.new) {
+    f.new = false;
+    if (Math.hypot(f.x - p.x, f.y - p.y) > 260) { p.x = f.x; p.y = f.y; trailCount = 0; } // back on the wire after a fall
+    if (f.n && (!rope.attached || !rope.node || Math.hypot(rope.node.x - f.n.x, rope.node.y - f.n.y) > 40)) { rope.shoot = 0; rope.waveOffset = 1; }
+    rope.attached = Boolean(f.n); rope.node = f.n;
+    p.vx = f.vx; p.vy = f.vy; p.angVel = f.w;
+    grounded = f.g; downT = f.d ? 0.1 : 0; safeT = f.s ? 0.1 : 0;
+    f.dx = f.x - p.x; f.dy = f.y - p.y; f.da = f.a - p.angle;
+  }
+  const k = Math.min(1, dt * 14);
+  p.x += p.vx * dt + f.dx * k; p.y += p.vy * dt + f.dy * k; p.angle += p.angVel * dt + f.da * k;
+  f.dx -= f.dx * k; f.dy -= f.dy * k; f.da -= f.da * k;
+  if (rope.shoot < 1) rope.shoot = Math.min(1, rope.shoot + dt * 9);
+  rope.tension = 1 + (p.vx * p.vx + p.vy * p.vy) / 200000;
+  if (grounded) runPhase += dt * 16;
+  p.scaleX += (1 - p.scaleX) * Math.min(1, dt * 10); p.scaleY += (1 - p.scaleY) * Math.min(1, dt * 10);
+  pushTrail(p.x, p.y - 8);
+  score = Math.max(score, Math.floor(p.x / 10));
+  stage = Math.max(1, Math.floor(p.x / 2500) + 1); // the land they are in
+}
+if (LIVE) {
+  LIVE.onMessage(hearFriend);
+  LIVE.onAsk(() => { if (winner >= 0 && document.body.classList.contains('on-over')) endCard?.(`${WHO[1]} wants a rematch`); });
+  LIVE.onEnd(() => { if (isPaused) resumeGame(); window.NexoraSDK?.gameplayStop?.(); });
 }
 /** After the flag the winner lands on the ledge, runs out and jumps for joy. */
 function stepWinner(dt) {
@@ -2513,7 +2605,7 @@ function drawSeatHud(v) {
 
   const guide = duel.count > 0 ? 1 : Math.max(0, Math.min(1, 6 - duel.clock));
   if (guide <= 0) return;
-  const cap = duel.touch[seat] || (inputMode === 'touch' && !duel.pads[seat]) ? '' : duel.pads[seat] ? (window.NexoraSDK?.padLabel?.('A', seat) || 'A') : seat ? '↑' : 'W';
+  const cap = duel.touch[seat] || (inputMode === 'touch' && !duel.pads[seat]) ? '' : duel.pads[seat] ? (window.NexoraSDK?.padLabel?.('A', seat) || 'A') : seat ? '↑' : LIVE ? (window.NexoraLang?.t?.('Space') || 'Space') : 'W';
   const text = 'Hold to grab, let go to fly', f = duelFont(15 * u), capF = duelFont(15 * u);
   ctx.save();
   ctx.font = f; const wt = ctx.measureText(text).width;
@@ -2532,7 +2624,7 @@ function drawSeatHud(v) {
 }
 
 function drawDuel() {
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < duel.views.length; i++) {
     if (i) swapSeats();
     const v = duel.views[i];
     ctx.save();
@@ -2544,8 +2636,19 @@ function drawDuel() {
     ctx.restore();
     if (i) swapSeats();
   }
+  if (LIVE) { if (LIVE.held) drawHeld(); return; }
   ctx.fillStyle = '#2a1426';
   if (duel.stack) ctx.fillRect(0, duel.fullH / 2 - 3, duel.fullW, 6); else ctx.fillRect(duel.fullW / 2 - 3, 0, 6, duel.fullH);
+}
+
+function drawHeld() {
+  const text = `${WHO[1]} has paused`, fs = Math.max(16, Math.min(28, W * 0.045));
+  ctx.fillStyle = 'rgba(42, 20, 38, 0.5)'; ctx.fillRect(0, 0, W, H);
+  ctx.font = duelFont(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = Math.min(W - 24, ctx.measureText(text).width + fs * 2);
+  ctx.fillStyle = 'rgba(42, 20, 38, 0.94)'; duelBox((W - w) / 2, H / 2 - fs * 1.3, w, fs * 2.6, fs * 0.6); ctx.fill();
+  ctx.fillStyle = '#fff4dc'; ctx.fillText(text, W / 2, H / 2 + 1, w - fs);
+  ctx.textBaseline = 'alphabetic';
 }
 
 /** The ledge behind the last wire, with the flag line across it. */
@@ -5194,6 +5297,7 @@ function loop(time) {
 
   rafId = requestAnimationFrame(loop);
 }
+if (LIVE) { document.body.classList.add('live'); showScreen(modalStart, false); LIVE.meet(startLive); }
 rafId = requestAnimationFrame(loop);
 
     // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──

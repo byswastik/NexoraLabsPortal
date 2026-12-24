@@ -222,6 +222,7 @@
   .chip-duo i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: #e8503a; box-shadow: 14px 0 0 #3b82f6; margin-right: 21px; vertical-align: 0; }
   /* Two players: the wells carry their own readings, only Pause stays, between them */
   body.duel .hud-stats, body.duel #btn-mute, body.duel #touch-pad { display: none; }
+  body.live #btn-pause-restart { display: none; }
   body.duel #top-banner { background: none; border: 0; box-shadow: none; justify-content: center; }
   .chip-btn {
     min-height: 44px;
@@ -702,6 +703,11 @@ let duelMode = false; // picked on the title, kept for a rematch
 let duel = null;      // only while two people play
 let seat = 0;
 let duelWins = [0, 0];
+// A friend on another device (NexoraSDK.live). Each device plays its own well, always the left one here, and
+// shows the other from what it is told: where the piece is, how it landed, and the whole well with every new piece.
+const LIVE = window.NexoraSDK?.live || null;
+const MIRRORED = LIVE !== null && LIVE.seat === 1;
+const theirs = () => LIVE !== null && duel !== null && seat === 1;
 let VW = 480;
 let VH = 640;
 let DPR = 1;
@@ -750,7 +756,11 @@ function resize() {
     }
     ctx.setTransform(tw / VW, 0, 0, th / VH, 0, 0);
   }
-  if (duel) duel.facing = inputMode === 'touch' && VH > VW * 1.05; // turned on its side, the two sit next to each other again
+  if (duel) {
+    const upright = VH > VW * 1.05;
+    duel.facing = !LIVE && upright && inputMode === 'touch'; // turned on its side, the two sit next to each other again
+    duel.small = LIVE !== null && upright;                   // the friend's well as a small one above your own
+  }
   computeLayout();
   if (duel) atSeat(1, computeLayout);
 }
@@ -770,6 +780,7 @@ function playRegion() {
 
 let hintRegion = null;
 function computeLayout() {
+  if (duel && duel.small && seat === 1) { layoutSmall(); return; }
   const reg = duel ? duelRegion() : playRegion();
   hintRegion = reg;
   const padX = Math.max(6, Math.min(28, reg.w * 0.03));
@@ -1131,7 +1142,9 @@ function triggerAirSweep(type, f0, f1, q, dur, vol, delay = 0) {
 }
 
 // Procedural sound effects: walnut/resin clicks, felt thumps and warm chiptune chords
-function playSfx(type, extra = 0) { if (window.NexoraFeel) NexoraFeel.cue(type);
+function playSfx(type, extra = 0) {
+  if (theirs() && !['clear', 'tspin'].includes(type)) return; // of the well on the other device only what matters is heard
+  if (window.NexoraFeel) NexoraFeel.cue(type);
   if (isMuted || !audioCtx || isDemo()) return;
   try {
     if (type === 'move') {
@@ -1453,10 +1466,10 @@ function addCallout(text, opts = {}) {
 }
 
 // 7-Bag Randomizer
-function fillBag() {
+function fillBag(rnd = Math.random) {
   const pieces = [...PIECE_KEYS];
   for (let i = pieces.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(rnd() * (i + 1));
     [pieces[i], pieces[j]] = [pieces[j], pieces[i]];
   }
   bag.push(...pieces);
@@ -1667,12 +1680,14 @@ function holdCurrentPiece() {
   }
   canHold = false;
   keepRun();
+  if (LIVE && duel) tellWell();
   holdFlash = 1;
   addTrauma(0.08);
 }
 
 // SRS T-Spin 3-Corner + 2-Front-Corner Evaluation
 function detectTSpin() {
+  if (theirs()) return duel.spin;
   if (!currentPiece || currentPiece.type !== 'T' || !lastMoveWasRotation) {
     return { isTSpin: false, isMini: false };
   }
@@ -1721,6 +1736,7 @@ function hardDrop() {
   addScore(droppedCells * 2, false);
   updateHud();
   markHint('drop');
+  if (duel && !seat) duel.fell = startY;
 
   // Streaks from where the piece was to where it landed, one per column
   const m = currentPiece.matrix;
@@ -1756,6 +1772,7 @@ function lockPiece() {
   if (!currentPiece) return;
 
   const tspinResult = detectTSpin();
+  if (LIVE && duel && !seat) tellLanding(tspinResult);
   const m = currentPiece.matrix;
   let allHidden = true;
 
@@ -1962,7 +1979,7 @@ function finishClear() {
   if (!clearAnim) return;
   // An iron row only cracks: what was dropped into it is gone, the stone stays for a second clear
   const removed = new Set(clearAnim.rows.filter((r) => !grid[r].includes(IRON)));
-  addFloors(removed.size);
+  if (!theirs()) addFloors(removed.size);
   for (const r of clearAnim.rows) {
     if (removed.has(r)) continue;
     const half = CELL_SIZE / 2;
@@ -2073,6 +2090,7 @@ function spawnPiece() {
   }
   const st = playMode === 'stages' && gameState === 'PLAYING' ? STAGES[stageIdx] : null;
   if (st && st.rise && piecesUsed > raisedAt && piecesUsed % st.rise === 0) raiseFloor();
+  if (theirs() && gameState === 'PLAYING' && duel.wait <= 0) return; // their next piece comes with their next word
   const nextType = nextQueue.shift();
   currentPiece = createPiece(nextType);
   lockTimer = 0;
@@ -2080,6 +2098,8 @@ function spawnPiece() {
   lastMoveWasRotation = false;
   spawnT = 0;
   demoPlan = null;
+
+  if (LIVE && duel && !seat) tellWell();
 
   // Check top-out lockout condition
   if (checkCollision(currentPiece)) {
@@ -2255,7 +2275,8 @@ function startDemo() {
 }
 
 function triggerGameOver() {
-  if (duel) { duel.lost = seat; return; }
+  if (theirs()) return; // only they know that
+  if (duel) { duel.lost = seat; if (LIVE) LIVE.send({ t: 'l', at: duel.time }); return; }
   gameState = 'GAMEOVER';
   keepRun();
   gameOverAt = performance.now();
@@ -2429,7 +2450,7 @@ function hideOverlays() {
 }
 
 function resetGame() {
-  if (duelMode) { startDuel(); return; }
+  if (duelMode) { if (LIVE) askAgain(); else startDuel(); return; }
   if (!IS_PREVIEW) initAudio();
   clearRunState();
   hideOverlays();
@@ -2481,6 +2502,7 @@ function resetGame() {
 }
 /** Leaves the run and shows the title again, where the mode and the stage are picked. */
 function goToTitle() {
+  if (LIVE) { LIVE.leave(); return; }
   if (duelMode) { endDuel(); duelMode = false; duelWins = [0, 0]; playMode = ['stages', 'sprint'].includes(store.get('mode', 'marathon')) ? store.get('mode', 'marathon') : 'marathon'; }
   hideOverlays();
   isPaused = false;
@@ -2624,7 +2646,7 @@ window.addEventListener('keydown', e => {
   if (duel) {
     // Keys made up from a controller are left alone: each controller is read by itself
     const d = DUEL_KEYS[e.code];
-    if (d) { pd(e); if (!e.repeat && e.isTrusted !== false) atSeat(d[0], () => duelAct(d[1], true)); }
+    if (d) { pd(e); if (!e.repeat && e.isTrusted !== false) atSeat(LIVE ? 0 : d[0], () => duelAct(d[1], true)); }
     return;
   }
 
@@ -2660,7 +2682,7 @@ window.addEventListener('keydown', e => {
 
 window.addEventListener('keyup', e => {
   if (!e) return;
-  if (duel) { const d = DUEL_KEYS[e.code]; if (d && e.isTrusted !== false) atSeat(d[0], () => duelAct(d[1], false)); return; }
+  if (duel) { const d = DUEL_KEYS[e.code]; if (d && e.isTrusted !== false) atSeat(LIVE ? 0 : d[0], () => duelAct(d[1], false)); return; }
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
     keysDown['left'] = false;
     if (keysDown['right']) {
@@ -2685,6 +2707,7 @@ window.addEventListener('keyup', e => {
 function openPause(auto) {
   if (gameState !== 'PLAYING' || IS_PREVIEW) return;
   gameState = 'PAUSED';
+  if (LIVE && duel) LIVE.pause(true);
   isPaused = true;
   autoPaused = !!auto;
   for (const i of duel ? [0, 1] : [seat]) atSeat(i, () => { dasDirection = 0; keysDown.left = false; keysDown.right = false; isSoftDropping = false; touchId = null; });
@@ -2703,6 +2726,7 @@ function openPause(auto) {
 function closePause() {
   if (gameState !== 'PAUSED') return;
   gameState = 'PLAYING';
+  if (LIVE && duel) LIVE.pause(false);
   isPaused = false;
   autoPaused = false;
   const modal = document.getElementById('pause-modal');
@@ -2840,11 +2864,11 @@ function fingerUp(x, y, cancelled) {
 /** Whose finger it is, and where it is as that player sees the board. */
 function fingerAt(t) {
   const p = toLogical(t.clientX, t.clientY);
-  if (!duel) return { i: 0, x: p.x, y: p.y };
+  if (!duel || LIVE) return { i: 0, x: p.x, y: p.y };
   if (!duel.facing) return { i: p.x < VW / 2 ? 0 : 1, x: p.x, y: p.y };
   return p.y < VH / 2 ? { i: 1, x: VW - p.x, y: VH - p.y } : { i: 0, x: p.x, y: p.y };
 }
-const seatsNow = () => (duel ? [0, 1] : [0]);
+const seatsNow = () => (duel && !LIVE ? [0, 1] : [0]);
 const seenBy = (i, t) => { const p = toLogical(t.clientX, t.clientY); return i && duel && duel.facing ? { x: VW - p.x, y: VH - p.y } : p; };
 
 canvas.addEventListener('touchstart', e => {
@@ -3632,8 +3656,9 @@ function gauge() {
 // Both wells run on the same code. What belongs to one player sits in the variables that code
 // reads, and swapSeats() puts the other player's set in their place. Between two steps it is
 // always the first player who sits there.
-const WHO = window.NexoraNames || ['Player 1', 'Player 2']; // on a game night: their own names
-const DUEL_COLS = ['#e8503a', '#3b82f6'];
+const WHO = [...(window.NexoraNames || ['Player 1', 'Player 2'])]; // on a game night and from another device: their own names
+const DUEL_COLS = ['#e8503a', '#3b82f6'], DUEL_TINTS = ['#ffb3a3', '#9cc4ff'];
+if (MIRRORED) for (const pair of [WHO, DUEL_COLS, DUEL_TINTS]) pair.reverse(); // you are on the left on your own device
 const DUEL_KEYS = {
   KeyA: [0, 'left'], KeyD: [0, 'right'], KeyW: [0, 'turn'], KeyS: [0, 'soft'], Space: [0, 'drop'], ShiftLeft: [0, 'hold'], KeyQ: [0, 'hold'],
   ArrowLeft: [1, 'left'], ArrowRight: [1, 'right'], ArrowUp: [1, 'turn'], ArrowDown: [1, 'soft'], Enter: [1, 'drop'], ShiftRight: [1, 'hold'], Slash: [1, 'hold']
@@ -3715,10 +3740,11 @@ function atSeat(i, fn) {
 function duelRegion() {
   const reg = playRegion();
   if (duel.facing) return { x: 0, y: VH / 2 + 4, w: VW, h: VH / 2 - 8 };
+  if (duel.small) { const top = Math.round(VH * SMALL_PART); return { x: 0, y: top, w: VW, h: VH - top - 4 }; }
   return { x: reg.x + seat * reg.w / 2, y: reg.y, w: reg.w / 2, h: reg.h };
 }
 
-function startDuel() {
+function startDuel(seed = 0) {
   if (!IS_PREVIEW) initAudio();
   hideOverlays();
   duel = null; seat = 0;
@@ -3731,7 +3757,8 @@ function startDuel() {
   const blank = { keysDown: {}, touchId: null, layoutKey: '', topLabel: '' };
   duel = {
     other: blank, order: [], dealt: [0, 0], pending: [0, 0], sent: [0, 0], flights: [], pads: [{}, {}],
-    facing: false, wait: 1.7, time: 0, lost: -1, over: 0, round: 1
+    facing: false, small: false, wait: 1.7, time: 0, lost: -1, over: 0, round: 1, fell: -1,
+    rng: seed ? seededDeal(seed) : undefined, spin: { isTSpin: false, isMini: false }, theirAt: 0, news: null, told: ''
   };
   gameState = 'PLAYING';
   dropScene();
@@ -3761,12 +3788,13 @@ function endDuel() {
 /** Both players get the same pieces in the same order. */
 function dealPiece() {
   const at = duel.dealt[seat]++;
-  if (at >= duel.order.length) { bag = []; fillBag(); duel.order.push(...bag); bag = []; }
+  if (at >= duel.order.length) { bag = []; fillBag(duel.rng); duel.order.push(...bag); bag = []; }
   return duel.order[at];
 }
 
 /** Rows cleared turn into rows for the other side; what is on its way to you is paid off first. */
 function duelAttack(n, spin, again) {
+  if (theirs()) return; // they send their rows themselves
   let rows = spin ? n * 2 : [0, 0, 1, 2, 4][n];
   if (again && (n === 4 || spin)) rows++;
   if (combo >= 3) rows += combo >= 5 ? 2 : 1;
@@ -3774,6 +3802,7 @@ function duelAttack(n, spin, again) {
   const paid = Math.min(rows, duel.pending[seat]);
   duel.pending[seat] -= paid;
   rows -= paid;
+  if (LIVE && (paid || rows)) LIVE.send({ t: 'a', n: rows, left: duel.pending[0] });
   if (paid && !rows) { addCallout('Blocked!', { color: '#8ee7ff', edge: '#12406b', size: 0.8, life: 1 }); return; }
   if (!rows) return;
   duel.sent[seat] += rows;
@@ -3783,9 +3812,13 @@ function duelAttack(n, spin, again) {
 /** The rows on their way come up from below once a piece has landed without clearing anything. */
 function takeRows() {
   const n = Math.min(8, duel.pending[seat]);
-  if (!n) return;
+  if (!n || theirs()) return;
   duel.pending[seat] -= n;
   const gap = Math.floor(Math.random() * COLS);
+  if (LIVE) LIVE.send({ t: 'g', n, gap });
+  pushRows(n, gap);
+}
+function pushRows(n, gap) {
   for (let k = 0; k < n; k++) { grid.shift(); grid.push(Array.from({ length: COLS }, (_, c) => (c === gap ? 0 : 8))); }
   collapseAnim = { shift: new Array(TOTAL_ROWS).fill(-n), t: 0, dur: 0.18 };
   addTrauma(0.12 + n * 0.05);
@@ -3799,7 +3832,7 @@ function duelAct(what, down) {
     else if (what === 'right') releaseHorizontal(1);
     return;
   }
-  if (duel.wait > 0 || gameState !== 'PLAYING') return;
+  if (duel.wait > 0 || gameState !== 'PLAYING' || (LIVE && (LIVE.held || LIVE.over))) return;
   if (what === 'left' || what === 'right') {
     const dir = what === 'left' ? -1 : 1;
     movePiece(dir); keysDown[what] = true; dasDirection = dir; dasTimer = 0;
@@ -3811,6 +3844,7 @@ function duelAct(what, down) {
 }
 window.NexoraSDK?.onGamepad?.((s, i) => {
   if (!duel || !s || i > 1) return;
+  if (LIVE) i = 0; // whichever controller it is, it is yours
   const was = duel.pads[i], now = { left: !!s.left, right: !!s.right, soft: !!s.down, turn: !!s.actionA, back: !!s.actionB, drop: !!(s.btnY || s.up), hold: !!(s.btnX || s.bumperL || s.bumperR) };
   duel.pads[i] = Object.assign(now, { used: was.used || Object.values(now).some(Boolean) });
   atSeat(i, () => { for (const k of ['left', 'right', 'soft', 'turn', 'back', 'drop', 'hold']) if (!!was[k] !== now[k]) duelAct(k, now[k]); });
@@ -3818,6 +3852,7 @@ window.NexoraSDK?.onGamepad?.((s, i) => {
 
 function stepDuel(dt) {
   tickCity(dt);
+  if (LIVE && (LIVE.held || LIVE.over) && gameState === 'PLAYING') return;
   for (const f of duel.flights) {
     f.t += dt * 2.6;
     if (f.t >= 1 && !f.in) {
@@ -3848,10 +3883,11 @@ function stepDuel(dt) {
       if (lv > level) { level = lv; dropInterval = Math.max(70, Math.floor(1000 * Math.pow(0.85, level - 1))); addCallout(`Level ${level}`, { sub: 'Faster now', color: '#ffe2a1', edge: '#6b3f12', size: 0.9, life: 1.2 }); if (!i) playSfx('levelup'); }
       if (hitstopTimer > 0) { hitstopTimer = Math.max(0, hitstopTimer - dt); return; }
       updateEffects(dt);
-      stepWell(dt);
+      if (theirs()) stepTheirs(dt); else stepWell(dt);
     });
     if (duel.lost >= 0) { finishDuel(); return; }
   }
+  if (LIVE) tellPlace();
 }
 
 function finishDuel() {
@@ -3870,10 +3906,10 @@ function finishDuel() {
   playSfx('gameover');
   playSfx('newbest');
   window.NexoraSDK?.gameplayStop?.();
-  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'retro-blocks', winner: duel.lost ^ 1 });
+  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'retro-blocks', winner: duel.lost ^ 1 ^ (MIRRORED ? 1 : 0) });
 }
 
-function showDuelEnd() {
+function showDuelEnd(note = '') {
   endShown = true;
   endShownAt = elapsed;
   const won = duel.lost ^ 1, title = WHO[won] + ' wins', shared = window.NexoraScreens, modal = document.getElementById('gameover-modal');
@@ -3885,7 +3921,7 @@ function showDuelEnd() {
   shared.end({
     outcome: 'win', kicker: 'Two players', title,
     stats: [[WHO[0], String(duelWins[0])], [WHO[1], String(duelWins[1])], ['Time', clock(duel.time)]],
-    tip: 'Two rows or more at once send rows to the other side',
+    tip: note || 'Two rows or more at once send rows to the other side',
     primary: { label: 'Rematch', run: () => document.getElementById('btn-restart').click() },
     secondary: [{ label: 'Main menu', run: goToTitle }]
   });
@@ -3900,8 +3936,7 @@ function drawDuel() {
     if (i && duel.facing) { ctx.translate(VW, VH); ctx.rotate(Math.PI); }
     if (cameraTrauma > 0 && !REDUCE_MOTION) { const m = cameraTrauma * cameraTrauma * CELL_SIZE * 0.6; ctx.translate((Math.random() * 2 - 1) * m, (Math.random() * 2 - 1) * m); }
     ctx.translate(0, REDUCE_MOTION ? 0 : kickY);
-    drawWell();
-    drawSeatMarks();
+    if (i && duel.small) drawSmallWell(); else { drawWell(); drawSeatMarks(); }
     ctx.restore();
   });
   for (const f of duel.flights) {
@@ -3913,9 +3948,114 @@ function drawDuel() {
       drawCell(8, x + Math.cos(a) * r - c / 2, y + Math.sin(a) * r - c / 2, c, CELL_SIZE);
     }
   }
+  if (LIVE && LIVE.held && gameState !== 'PAUSED' && gameState !== 'GAMEOVER') drawHeld();
   ctx.restore();
   notifyGameReadyOnce();
 }
+// ── The other device ──
+const SMALL_PART = 0.235; // of the height, for the friend's well on an upright phone
+function seededDeal(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function layoutSmall() {
+  const top = VH * SMALL_PART, c = Math.max(3, Math.floor((top - 14) / ROWS));
+  CELL_SIZE = c; BOARD_W = c * COLS; BOARD_H = c * ROWS;
+  BOARD_X = Math.round((VW - BOARD_W) / 2); BOARD_Y = Math.round((top - BOARD_H) / 2);
+  SIDE_W = 40; SIDE_GAP = 4; PREVIEW_CELL = 8;
+}
+function tellPlace() {
+  const p = currentPiece;
+  if (!p) return;
+  const now = `${piecesUsed}|${p.type}|${p.x}|${p.y}|${p.rotation}`;
+  if (now === duel.told || elapsed - (duel.toldAt || 0) < 0.033) return;
+  duel.told = now; duel.toldAt = elapsed;
+  LIVE.send({ t: 'm', i: piecesUsed, k: p.type, x: p.x, y: p.y, r: p.rotation }, true);
+}
+function tellLanding(spin) {
+  const p = currentPiece, hard = duel.fell >= 0;
+  LIVE.send({ t: 'k', i: piecesUsed, k: p.type, x: p.x, y: hard ? duel.fell : p.y, r: p.rotation, h: hard, s: spin.isTSpin, sm: spin.isMini });
+  duel.fell = -1;
+}
+/** The whole well: with this in hand it does not matter what was missed before. */
+function tellWell() {
+  LIVE.send({ t: 'w', i: piecesUsed, g: grid.map((row) => row.join('')).join(''), q: nextQueue.slice(0, 5).join(''), h: holdPiece || '', c: canHold, v: level, l: lines, s: score, m: combo, p: duel.pending[0], n: duel.sent[0], k: currentPiece ? currentPiece.type : '' });
+}
+const whole = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
+function placed(m) {
+  if (!Object.prototype.hasOwnProperty.call(TETROMINOES, m.k) || whole(m.x, -3, COLS) === null || whole(m.y, -3, TOTAL_ROWS) === null || whole(m.r, 0, 3) === null) return null;
+  return Object.assign(createPiece(m.k), { x: m.x, y: m.y, rotation: m.r, matrix: TETROMINOES[m.k].shapes[m.r] });
+}
+function hearFriend(m) {
+  if (!duel) return;
+  if (m.t === 'l') {
+    const at = Number(m.at) || 0;
+    // Both topped out within the same moment: the one who did it first has lost
+    if (duel.lost === 0 && at < duel.time) { duelWins[1]--; duel.lost = 1; finishDuel(); if (endShown) showDuelEnd(); } else if (duel.lost < 0) { duel.lost = 1; if (gameState === 'PAUSED') closePause(); finishDuel(); }
+    return;
+  }
+  if (duel.lost >= 0) return;
+  atSeat(1, () => {
+    if (m.t === 'm') { if (!clearAnim && m.i === duel.theirAt) { const p = placed(m); if (p) { if (!currentPiece || currentPiece.type !== p.type) spawnT = 0; currentPiece = p; } } }
+    else if (m.t === 'k') {
+      const p = placed(m);
+      if (!p) return;
+      if (clearAnim) finishClear();
+      if (duel.news) readWell(duel.news);
+      duel.spin = { isTSpin: m.s === true, isMini: m.sm === true };
+      currentPiece = p;
+      if (m.h) hardDrop(); else lockPiece();
+      currentPiece = null;
+    } else if (m.t === 'g') {
+      const n = whole(m.n, 1, 8), gap = whole(m.gap, 0, COLS - 1);
+      if (n !== null && gap !== null) { duel.pending[1] = Math.max(0, duel.pending[1] - n); pushRows(n, gap); }
+    } else if (m.t === 'a') {
+      const n = whole(m.n, 0, 20);
+      if (n === null) return;
+      duel.pending[1] = whole(m.left, 0, 99) || 0;
+      if (n) { duel.sent[1] += n; duel.flights.push({ to: 0, rows: n, t: 0, x: BOARD_X + BOARD_W / 2, y: BOARD_Y + BOARD_H * 0.55 }); }
+    } else if (m.t === 'w' && typeof m.g === 'string' && /^[0-8]{240}$/.test(m.g) && /^[IJLOSTZ]{0,5}$/.test(m.q) && /^[IJLOSTZ]?$/.test(m.h)) {
+      duel.news = m;
+      if (!clearAnim) readWell(m);
+    }
+  });
+}
+function readWell(m) {
+  duel.news = null;
+  duel.theirAt = whole(m.i, 0, 1e6) || 0;
+  grid = Array.from({ length: TOTAL_ROWS }, (_, r) => Array.from(m.g.slice(r * COLS, r * COLS + COLS), Number));
+  nextQueue = [...m.q];
+  if (m.h && m.h !== holdPiece) holdFlash = 1;
+  holdPiece = m.h || null; canHold = m.c !== false;
+  level = whole(m.v, 1, 99) || 1; lines = whole(m.l, 0, 1e6) || 0; score = whole(m.s, 0, 1e9) || 0; combo = whole(m.m, 0, 999) || 0;
+  duel.pending[1] = whole(m.p, 0, 99) || 0; duel.sent[1] = whole(m.n, 0, 1e6) || 0;
+  if (/^[IJLOSTZ]$/.test(m.k) && (!currentPiece || currentPiece.type !== m.k)) { currentPiece = createPiece(m.k); spawnT = 0; }
+}
+function stepTheirs(dt) {
+  if (clearAnim) { clearAnim.t += dt; if (clearAnim.t < CLEAR_DURATION) return; finishClear(); }
+  if (duel.news) readWell(duel.news);
+}
+/** A rematch begins when both want it. */
+function askAgain() {
+  if (LIVE.over || LIVE.asked) return;
+  hideOverlays();
+  atSeat(0, () => { callouts.length = 0; addCallout('Rematch', { sub: `Waiting for ${WHO[1]}`, color: '#fff3dc', edge: DUEL_COLS[0], size: 1, life: 600 }); });
+  LIVE.meet((seed) => startDuel(seed || 1));
+}
+if (LIVE) {
+  LIVE.onMessage(hearFriend);
+  LIVE.onAsk(() => { if (duel && endShown) showDuelEnd(`${WHO[1]} wants a rematch`); });
+  LIVE.onEnd(() => { if (gameState === 'PAUSED') closePause(); window.NexoraSDK?.gameplayStop?.(); });
+}
+function drawHeld() {
+  const text = `${WHO[1]} has paused`, fs = Math.max(16, Math.min(26, VW * 0.045));
+  ctx.fillStyle = 'rgba(10, 14, 36, 0.55)'; ctx.fillRect(0, 0, VW, VH);
+  ctx.font = `800 ${fs}px ${FONT_UI}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = Math.min(VW - 24, ctx.measureText(text).width + fs * 2);
+  ctx.fillStyle = 'rgba(18, 26, 62, 0.96)'; pathRound(ctx, (VW - w) / 2, VH / 2 - fs * 1.3, w, fs * 2.6, fs * 0.6); ctx.fill();
+  ctx.fillStyle = '#fff3dc'; ctx.fillText(text, VW / 2, VH / 2 + 1, w - fs);
+}
+
 function seatPoint(i, x, y) { return i && duel.facing ? { x: VW - x, y: VH - y } : { x, y }; }
 
 function drawSeatMarks() {
@@ -3930,7 +4070,7 @@ function drawSeatMarks() {
     ctx.font = `800 ${fs}px ${FONT_UI}`;
     ctx.strokeStyle = 'rgba(12, 18, 48, 0.85)'; ctx.lineWidth = 4;
     ctx.strokeText(name, g.x + g.w / 2, ny, Math.max(g.w, SIDE_W));
-    ctx.fillStyle = seat ? '#9cc4ff' : '#ffb3a3'; ctx.fillText(name, g.x + g.w / 2, ny, Math.max(g.w, SIDE_W));
+    ctx.fillStyle = DUEL_TINTS[seat]; ctx.fillText(name, g.x + g.w / 2, ny, Math.max(g.w, SIDE_W));
     for (let i = 0; i < Math.min(5, duelWins[seat]); i++) {
       ctx.fillStyle = '#ffd257'; ctx.beginPath(); ctx.arc(g.x + g.w / 2 + (i - (Math.min(5, duelWins[seat]) - 1) / 2) * 14, ny + fs * 1.2, 4.5, 0, Math.PI * 2); ctx.fill();
     }
@@ -3943,9 +4083,11 @@ function drawSeatMarks() {
   // The keys, until a player has had time to read them
   const show = duel.wait > 0 ? 1 : clamp01(9 - duel.time);
   if (show <= 0 || gameState === 'GAMEOVER') return;
+  if (theirs()) return;
   const pad = duel.pads[seat].used, touch = inputMode === 'touch' && !pad;
   const rows = touch ? [[[], 'Drag to move, tap to turn'], [[], 'Flick down to drop']]
     : pad ? [[['A'], 'turn'], [['Y'], 'drop'], [['X'], 'hold']]
+    : LIVE ? [[['←', '→'], 'move'], [['↑'], 'turn'], [['Space'], 'drop'], [['Shift'], 'hold']]
     : seat ? [[['←', '→'], 'move'], [['↑'], 'turn'], [['Enter'], 'drop'], [['Shift'], 'hold']] : [[['A', 'D'], 'move'], [['W'], 'turn'], [['Space'], 'drop'], [['Shift'], 'hold']];
   const f = Math.max(12, Math.min(18, c * 0.56)), rh = f * 1.95, y0 = BOARD_Y + BOARD_H * 0.97 - rows.length * rh;
   ctx.save();
@@ -3966,6 +4108,36 @@ function drawSeatMarks() {
     ctx.font = txtF; ctx.textAlign = 'left'; ctx.fillStyle = '#fff3dc'; ctx.fillText(text, x + (caps.length ? 3 : 0), y + 0.5);
   });
   ctx.restore();
+}
+
+/** The friend's well on an upright phone: the stack and the piece, with the name and the score beside it. */
+function drawSmallWell() {
+  const c = CELL_SIZE, x = BOARD_X, y = BOARD_Y, col = DUEL_COLS[seat];
+  ctx.fillStyle = 'rgba(12, 18, 48, 0.9)'; pathRound(ctx, x - 4, y - 4, BOARD_W + 8, BOARD_H + 8, 6); ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.stroke();
+  const cp = clearAnim ? clearAnim.t / CLEAR_DURATION : 0;
+  for (let r = BUFFER_ROWS; r < TOTAL_ROWS; r++) {
+    const lit = clearAnim && clearAnim.rows.indexOf(r) >= 0;
+    for (let k = 0; k < COLS; k++) {
+      const id = grid[r][k];
+      if (!id) continue;
+      ctx.fillStyle = lit ? `rgba(255, 252, 240, ${1 - cp})` : gameState === 'GAMEOVER' && duel.lost === seat ? '#77809c' : id === 8 ? '#9a8f84' : TETROMINOES[PIECE_KEYS[id - 1]].color;
+      ctx.fillRect(x + k * c, y + (r - BUFFER_ROWS) * c, c - 0.5, c - 0.5);
+    }
+  }
+  if (currentPiece) {
+    ctx.fillStyle = currentPiece.glow;
+    currentPiece.matrix.forEach((row, r) => row.forEach((on, k) => { const yy = currentPiece.y + r - BUFFER_ROWS; if (on && yy >= 0) ctx.fillRect(x + (currentPiece.x + k) * c, y + yy * c, c - 0.5, c - 0.5); }));
+  }
+  const fs = Math.max(13, Math.min(18, VW * 0.042)), room = x - 20;
+  ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(12, 18, 48, 0.85)';
+  const say = (text, tx, ty, size, fill, align) => { ctx.font = `800 ${size}px ${FONT_UI}`; ctx.textAlign = align; ctx.strokeText(text, tx, ty, room); ctx.fillStyle = fill; ctx.fillText(text, tx, ty, room); };
+  say(WHO[seat], x - 12, y + BOARD_H - fs * 1.9, fs, DUEL_TINTS[seat], 'right');
+  say(formatNum(score), x - 12, y + BOARD_H - fs * 0.6, fs * 0.95, '#fff3dc', 'right');
+  if (duel.pending[seat] > 0) { const h = Math.min(ROWS, duel.pending[seat]) * c; ctx.fillStyle = '#ff543c'; ctx.fillRect(x - 3, y + BOARD_H - h, 3, h); }
+  for (let i = 0; i < Math.min(5, duelWins[seat]); i++) { ctx.fillStyle = '#ffd257'; ctx.beginPath(); ctx.arc(x + BOARD_W + 16 + i * 12, y + BOARD_H - fs * 0.6, 4.5, 0, Math.PI * 2); ctx.fill(); }
+  const co = callouts[callouts.length - 1];
+  if (co) say(co.text, x + BOARD_W + 12, y + BOARD_H * 0.55, fs, co.color, 'left');
 }
 
 function drawCallouts() {
@@ -4698,6 +4870,7 @@ if (IS_PREVIEW) {
   if (currentPiece) currentPiece.y = BUFFER_ROWS + 4;
 } else {
   startDemo();
+  if (LIVE) { duelMode = true; document.body.classList.add('live'); document.getElementById('start-modal')?.classList.remove('active'); LIVE.meet((seed) => startDuel(seed || 1)); }
 }
 engine.start();
 function _rebaseEngineClock() {

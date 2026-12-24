@@ -257,6 +257,7 @@
   /* Nor do they fit the winner's lap after it */
   body.duel-over .hud, body.duel-over .nitro-gauge, body.duel-over.duel-over #touch-controls { display: none; }
   body.duel .hud { display: block; }
+  body.live #pauseRestartBtn { display: none; }
   body.duel .pause-btn { position: fixed; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 5; }
   body.duel .pause-btn:active { transform: translateX(-50%) scale(0.9); }
   body.duel.duel-stack .pause-btn { top: 50%; left: auto; right: 12px; transform: translateY(-50%); }
@@ -949,6 +950,9 @@ let duelMode = false; // picked on the title, kept for a rematch
 let duel = null;      // only while two people race
 let seat = 0, driving = false;
 let duelWins = [0, 0];
+// A friend on another device (NexoraSDK.live): you drive here, and see them where their device says they are.
+const LIVE = window.NexoraSDK?.live || null;
+const MIRRORED = LIVE !== null && LIVE.seat === 1;
 let width, height;
 let isGraphicsLost = false;
 let lightGrads = null;
@@ -1156,8 +1160,9 @@ let carPick = 0;
 // that code reads, and swapSeats() puts the other driver's set in their place. Between two frames
 // it is always the first player who sits there.
 const DUEL_LAPS = 3;
-const WHO = window.NexoraNames || ['Player 1', 'Player 2']; // on a game night: their own names
+const WHO = [...(window.NexoraNames || ['Player 1', 'Player 2'])]; // on a game night and from another device: their own names
 const DUEL_CARS = [Object.assign({}, CARS[0]), Object.assign({}, CARS[0], { body: '#2563eb', stripe: '#e0f2fe' })];
+if (MIRRORED) { WHO.reverse(); DUEL_CARS.reverse(); } // seat 0 is always the one in front of this screen
 const DUEL_KEYS = {
   KeyA: [0, 'left'], KeyD: [0, 'right'], KeyS: [0, 'drift'], KeyW: [0, 'nitro'],
   ArrowLeft: [1, 'left'], ArrowRight: [1, 'right'], ArrowDown: [1, 'drift'], ArrowUp: [1, 'nitro']
@@ -2356,7 +2361,7 @@ function makeAiCar(def, slotIdx) {
 
 function spawnRivals() {
   const pace = CUP_PACE[selectedCircuitId] || 1;
-  const field = duel ? RIVAL_DEFS.slice(1) : RIVAL_DEFS; // two of them join a race for two
+  const field = LIVE ? [] : duel ? RIVAL_DEFS.slice(1) : RIVAL_DEFS; // two of them join a race for two on one screen
   rivals = field.map((def, i) => makeAiCar(Object.assign({}, def, { baseSpeed: def.baseSpeed * pace }), duel ? i : def.slot));
 }
 
@@ -2542,7 +2547,7 @@ window.addEventListener('keydown', (e) => {
     if (endShown && performance.now() - gameOverAt > 700) {
       prevent();
       pressFx(restartBtn);
-      startGame({ countdown: true });
+      if (LIVE) askAgain(); else startGame({ countdown: true });
       return;
     }
   }
@@ -2550,7 +2555,9 @@ window.addEventListener('keydown', (e) => {
   if (duel) {
     // Keys made up from a controller are left alone: each controller is read by itself
     const d = DUEL_KEYS[code];
-    if (d && e.isTrusted !== false) duelInput(d[0])[d[1]] = true;
+    if (d && e.isTrusted !== false) duelInput(LIVE ? 0 : d[0])[d[1]] = true;
+    else if (LIVE && code === 'Space') input.drift = true;
+    else if (LIVE && k === 'shift') input.nitro = true;
     return;
   }
   if (['arrowleft', 'a'].includes(k)) input.left = true;
@@ -2566,7 +2573,9 @@ window.addEventListener('keyup', (e) => {
   if (gameState === 'PLAYING' && GAME_KEYS.includes(k) && typeof e.preventDefault === 'function') e.preventDefault();
   if (duel) {
     const d = DUEL_KEYS[e.code || ''];
-    if (d && e.isTrusted !== false) duelInput(d[0])[d[1]] = false;
+    if (d && e.isTrusted !== false) duelInput(LIVE ? 0 : d[0])[d[1]] = false;
+    else if (LIVE && e.code === 'Space') input.drift = false;
+    else if (LIVE && k === 'shift') input.nitro = false;
     return;
   }
   if (['arrowleft', 'a'].includes(k)) input.left = false;
@@ -2618,7 +2627,7 @@ function bindTap(id, fn) {
 }
 bindTap('startBtn', () => { if (gameState === 'START') startGame({ countdown: true, duel: false }); });
 bindTap('duoBtn', () => { if (gameState === 'START') { sfxClick(); startGame({ countdown: true, duel: true }); } });
-bindTap('restartBtn', () => { if (gameState === 'FINISHED') startGame({ countdown: true }); });
+bindTap('restartBtn', () => { if (gameState === 'FINISHED') { if (LIVE) askAgain(); else startGame({ countdown: true }); } });
 bindTap('menuBtn', () => { if (gameState === 'FINISHED') { sfxClick(); goToTitle(); } });
 bindTap('pauseBtn', () => { if (gameState === 'PLAYING' && !isPaused) pauseGame('user'); });
 bindTap('resumeBtn', () => { if (isPaused) resumeGame(); });
@@ -2795,7 +2804,7 @@ function showScreen(id, on) {
 }
 
 function placePlayerOnGrid() {
-  const slot = duel ? { back: 190, lane: seat ? 28 : -28 } : GRID_SLOTS[PLAYER_SLOT];
+  const slot = duel ? { back: 190, lane: (seat === 1) === MIRRORED ? -28 : 28 } : GRID_SLOTS[PLAYER_SLOT];
   const pose = poseBehindStart(slot.back, slot.lane);
   car.x = pose.x; car.y = pose.y;
   car.prevX = pose.x; car.prevY = pose.y;
@@ -2940,6 +2949,7 @@ function startGame(opts) {
 
 function goToTitle() {
   if (gameState === 'DESTROYED') return;
+  if (LIVE) { LIVE.leave(); return; }
   for (const tid of pendingFinishTimers) clearTimeout(tid);
   pendingFinishTimers = [];
   if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStop?.();
@@ -2971,6 +2981,7 @@ function pauseGame(by) {
   if (gameState !== 'PLAYING' || isPaused || IS_PREVIEW) return;
   isPaused = true;
   pausedBy = by || 'user';
+  if (LIVE && duel) LIVE.pause(true);
   letGoOfAll();
   for (const el of touchButtons) if (el.classList) el.classList.remove('active');
   playDriftSqueal(false, 0);
@@ -2991,6 +3002,7 @@ function pauseGame(by) {
 function resumeGame() {
   if (!isPaused) return;
   isPaused = false;
+  if (LIVE && duel) LIVE.pause(false);
   pausedBy = null;
   showScreen('pauseScreen', false);
   setBodyClass('paused', false);
@@ -3173,7 +3185,7 @@ function bankDriftChain() {
 
 function fixedStepPhysics(dt) {
   if (gameState !== 'PLAYING') return;
-  if (isPaused) return;
+  if (isPaused || (LIVE && duel && (LIVE.held || LIVE.over))) return;
   if (hitStop > 0) { hitStop = Math.max(0, hitStop - dt); return; }
   stepParticles(dt);
   greenTimer = Math.max(0, greenTimer - dt);
@@ -3514,9 +3526,9 @@ function letGoOfAll() {
 // between two people the far half is turned round, so each of them has the road running away from them.
 function layoutDuel() {
   if (!duel) return;
-  const W = width, H = height, stack = H > W * 1.05, half = stack ? H / 2 : W / 2;
+  const W = width, H = height, stack = !LIVE && H > W * 1.05, half = stack ? H / 2 : W / 2;
   duel.stack = stack;
-  duel.views = stack
+  duel.views = LIVE ? [{ x: 0, y: 0, w: W, h: H, flip: false }] : stack
     ? [{ x: 0, y: half, w: W, h: half, flip: false }, { x: 0, y: 0, w: W, h: half, flip: inputMode === 'touch' }]
     : [{ x: 0, y: 0, w: half, h: H, flip: false }, { x: half, y: 0, w: half, h: H, flip: false }];
   const full = lightGrads;
@@ -3550,18 +3562,22 @@ function stepDuel(dt) {
       if (nitroCharge >= 99) duel.burn[i] = true; else if (nitroCharge < 4) duel.burn[i] = false;
       input.nitro = duel.burn[i];
     }
-    driveCar(dt);
+    if (i && LIVE) driveFriend(dt); else driveCar(dt);
     if (i) swapSeats();
+    if (LIVE && duel.won === 0) { duel.won = -1; tellFlag(); }
     if (duel.won >= 0) { finishDuel(duel.won); return; }
   }
+  if (LIVE) { tellPlace(); if (duel.flag && raceClock - duel.flag > 1.5) { finishDuel(0); return; } }
   const a = car, b = duel.other.car, dx = a.x - b.x, dy = a.y - b.y, d = Math.hypot(dx, dy);
   if (d > 0.001 && d < 28) {
     const nx = dx / d, ny = dy / d, push = (28 - d) * 0.5;
-    a.x += nx * push; a.y += ny * push; b.x -= nx * push; b.y -= ny * push;
+    a.x += nx * push; a.y += ny * push;
+    if (!LIVE) { b.x -= nx * push; b.y -= ny * push; } // the other device moves the other car
     const into = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
     if (into > 0) {
       const k = into * 0.6;
-      a.vx += nx * k; a.vy += ny * k; b.vx -= nx * k; b.vy -= ny * k;
+      a.vx += nx * k; a.vy += ny * k;
+      if (!LIVE) { b.vx -= nx * k; b.vy -= ny * k; }
       if (into > 40) { sfxRivalBump(); triggerTrauma(0.14); duel.other.screenTrauma = Math.min(1, duel.other.screenTrauma + 0.14); emitSparks((a.x + b.x) / 2, (a.y + b.y) / 2, nx, ny, 8, 2.4, 220); }
     }
   }
@@ -3594,7 +3610,7 @@ function finishDuel(won) {
   sfxFinish(1);
   emitConfetti(car.x, car.y, reduceMotion ? 30 : 90);
   triggerTrauma(0.2);
-  pendingFinishTimers.push(setTimeout(() => {
+  endCard = (note = '') => {
     if (gameState !== 'FINISHED') return;
     const place = (CIRCUITS[selectedCircuitId] || CIRCUITS.canyon).name;
     const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
@@ -3609,19 +3625,100 @@ function finishDuel(won) {
     shared.end({
       outcome: 'win', kicker: place, title,
       stats: [[WHO[0], String(duelWins[0])], [WHO[1], String(duelWins[1])], ['Race time', time.toFixed(2) + 's']],
-      tip: 'Whoever is behind fills their nitro faster',
+      tip: note || 'Whoever is behind fills their nitro faster',
       primary: { label: 'Rematch', run: () => restartBtn.click() },
-      secondary: [{ label: 'Change track', run: () => document.getElementById('menuBtn')?.click() }]
+      secondary: [LIVE ? { label: 'Main menu', run: goToTitle } : { label: 'Change track', run: () => document.getElementById('menuBtn')?.click() }]
     });
-  }, 1150));
+  };
+  pendingFinishTimers.push(setTimeout(() => endCard(), 1150));
   window.NexoraSDK?.gameplayStop?.();
-  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'cyber-drifter-2099', winner: won });
+  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'cyber-drifter-2099', winner: won ^ (MIRRORED ? 1 : 0) });
+}
+let endCard = null;
+
+// ── The other device ──
+let liveRaces = 0, liveSeed = 0;
+/** The first race is in the canyon, every further one somewhere else, the same place on both sides. */
+function startLive(seed) {
+  selectCircuit(liveRaces ? CUP_ORDER[(seed + liveRaces) % CUP_ORDER.length] : 'canyon');
+  liveRaces++;
+  duelMode = true;
+  startGame({ countdown: true });
+}
+/** A rematch begins when both want it. */
+function askAgain() {
+  if (LIVE.over || LIVE.asked) return;
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
+  showScreen('gameOverScreen', false);
+  showCallout('Rematch', `Waiting for ${WHO[1]}`, '', 'wide');
+  LIVE.meet(() => startLive(liveSeed));
+}
+function tellPlace() {
+  if (raceClock - (duel.toldAt || -1) < 0.033) return;
+  duel.toldAt = raceClock;
+  const r1 = (v) => Math.round(v * 10) / 10, r3 = (v) => Math.round(v * 1000) / 1000;
+  LIVE.send({ t: 'p', c: Math.round(raceClock * 1000), x: r1(car.x), y: r1(car.y), vx: r1(car.vx), vy: r1(car.vy), a: r3(car.angle), d: r3(car.driftAngle), v: Math.round(car.speed), s: car.isDrifting, n: car.isNitro || car.boostTimer > 0, w: input.right ? 1 : input.left ? -1 : 0, l: currentLap, r: crossedStart, i: currentWaypointIdx }, true);
+}
+/** Over the line. Whether that was first, only the two clocks together can say. */
+function tellFlag() {
+  if (duel.flag) return;
+  duel.flag = raceClock;
+  LIVE.send({ t: 'f', at: raceClock });
+}
+const sound = (v, most) => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= most ? v : 0);
+function hearFriend(m) {
+  if (!duel) return;
+  if (m.t === 'p') {
+    const c = sound(m.c, 1e8);
+    if (duel.far && c < duel.far.c) return;
+    duel.far = { c, x: sound(m.x, 1e5), y: sound(m.y, 1e5), vx: sound(m.vx, 5000), vy: sound(m.vy, 5000), a: sound(m.a, 1e4), d: sound(m.d, 10), v: sound(m.v, 5000), s: m.s === true, n: m.n === true, w: sound(m.w, 1), l: Math.floor(sound(m.l, 99)), r: m.r === true, i: Math.floor(Math.abs(sound(m.i, 9999))) % TRACK_WAYPOINTS.length, fresh: true };
+    return;
+  }
+  if (m.t === 'y') { if (duel.flag) finishDuel(0); return; }
+  if (m.t === 'f') {
+    const at = sound(m.at, 1e5), mine = duel.flag || Infinity;
+    if (at < mine || (at === mine && MIRRORED)) { LIVE.send({ t: 'y' }); if (isPaused) resumeGame(); finishDuel(1); }
+  }
+}
+/** The friend's car rolls on as it last did, and is drawn to where it really is. */
+function driveFriend(dt) {
+  const f = duel.far;
+  if (!f) return;
+  const turn = (d) => Math.atan2(Math.sin(d), Math.cos(d));
+  if (f.fresh) {
+    f.fresh = false;
+    f.dx = f.x - car.x; f.dy = f.y - car.y; f.da = turn(f.a - car.angle);
+    if (Math.hypot(f.dx, f.dy) > 220) { car.x = car.prevX = f.x; car.y = car.prevY = f.y; f.dx = f.dy = 0; car.skOn = false; }
+    car.vx = f.vx; car.vy = f.vy; car.speed = f.v; car.driftAngle = f.d; car.isDrifting = f.s; car.isNitro = f.n; car.boostTimer = f.n ? 0.12 : 0;
+    input.left = f.w < 0; input.right = f.w > 0; input.nitro = f.n;
+    currentLap = f.l; crossedStart = f.r; currentWaypointIdx = f.i;
+  }
+  const k = Math.min(1, dt * 12);
+  car.x += car.vx * dt + f.dx * k; car.y += car.vy * dt + f.dy * k; car.angle += f.da * k;
+  f.dx -= f.dx * k; f.dy -= f.dy * k; f.da -= f.da * k;
+  const hx = Math.cos(car.angle), hy = Math.sin(car.angle);
+  if (car.isDrifting && cosmeticRand() < 0.6) { const e = cosmeticRand() < 0.5 ? 8 : -8; emitSmoke(car.x - hx * 13 - hy * e, car.y - hy * 13 + hx * e, hx, hy, 0.7); }
+  markTyres(car, hx, hy, car.isDrifting, SKID_TARMAC);
+}
+if (LIVE) {
+  LIVE.onMessage(hearFriend);
+  LIVE.onAsk(() => { if (endShown) endCard?.(`${WHO[1]} wants a rematch`); });
+  LIVE.onEnd(() => { if (isPaused) resumeGame(); setEngineVolume(0.0001, 0.2); window.NexoraSDK?.gameplayStop?.(); });
+}
+function drawHeld() {
+  const text = `${WHO[1]} has paused`, fs = Math.max(16, Math.min(28, width * 0.045));
+  ctx.fillStyle = 'rgba(29, 11, 26, 0.5)'; ctx.fillRect(0, 0, width, height);
+  ctx.font = duelFont(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = Math.min(width - 24, ctx.measureText(text).width + fs * 2);
+  ctx.fillStyle = 'rgba(29, 11, 26, 0.94)'; duelBox((width - w) / 2, height / 2 - fs * 1.3, w, fs * 2.6, fs * 0.6); ctx.fill();
+  ctx.fillStyle = '#fff4e0'; ctx.fillText(text, width / 2, height / 2 + 1, w - fs);
+  ctx.textBaseline = 'alphabetic';
 }
 
 // Fingers: hold the left or the right side of your own half to steer that way, both to drift
 function duelTouch(e) {
   const v = duel.views;
-  const i = duel.stack ? (e.clientY < height / 2 ? 1 : 0) : (e.clientX < width / 2 ? 0 : 1);
+  const i = LIVE ? 0 : duel.stack ? (e.clientY < height / 2 ? 1 : 0) : (e.clientX < width / 2 ? 0 : 1);
   let left = e.clientX - v[i].x < v[i].w / 2;
   if (v[i].flip) left = !left;
   duel.held.set(e.pointerId, { i, left });
@@ -3648,6 +3745,7 @@ for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type,
 }, { signal: gameEventsAc.signal });
 window.NexoraSDK?.onGamepad?.((s, i) => {
   if (!duel || !s || i > 1) return;
+  if (LIVE) i = 0;
   const to = duelInput(i);
   duel.pads[i] = duel.pads[i] || s.left || s.right || s.actionA || s.actionB;
   to.left = !!s.left; to.right = !!s.right;
@@ -3718,6 +3816,7 @@ function drawSeatHud(v) {
   const label = (b, key) => (duel.pads[seat] && window.NexoraSDK?.padLabel?.(b, seat)) || key;
   const parts = touch ? [[[], 'Hold both sides to drift']]
     : duel.pads[seat] ? [[[label('Stick', 'Stick')], 'steer'], [[label('A', 'A')], 'drift'], [[label('B', 'B')], 'nitro']]
+    : LIVE ? [[['←', '→'], 'steer'], [['Space'], 'drift'], [['↑'], 'nitro']]
     : seat ? [[['←', '→'], 'steer'], [['↓'], 'drift'], [['↑'], 'nitro']] : [[['A', 'D'], 'steer'], [['S'], 'drift'], [['W'], 'nitro']];
   const f = 15 * u, cap = 25 * u, gap = 6 * u, capF = duelFont(14 * u), capW = (c) => (ctx.font = capF, Math.max(cap, ctx.measureText(c).width + 12 * u)), txtW = (t) => (ctx.font = duelFont(f), ctx.measureText(t).width);
   let total = -14 * u;
@@ -3747,7 +3846,7 @@ function drawSeatHud(v) {
 
 function drawDuel(alpha, dt) {
   const W = width, H = height, full = lightGrads;
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < duel.views.length; i++) {
     if (i) swapSeats();
     const v = duel.views[i];
     ctx.save();
@@ -3761,6 +3860,7 @@ function drawDuel(alpha, dt) {
     if (i) swapSeats();
   }
   width = W; height = H; lightGrads = full;
+  if (LIVE) { drawCircuitMap(car.x, car.y); if (LIVE.held) drawHeld(); return; }
   ctx.fillStyle = '#1d0b1a';
   if (duel.stack) ctx.fillRect(0, H / 2 - 3, W, 6); else ctx.fillRect(W / 2 - 3, 0, 6, H);
   drawCircuitMap(car.x, car.y);
@@ -4387,7 +4487,7 @@ function drawCircuitMap(px, py) {
     const art = mapArt?.canvas || document.createElement('canvas');
     art.width = Math.ceil((w + pad * 2) * sharp);
     art.height = Math.ceil((h + pad * 2) * sharp);
-    mapArt = duel ? { canvas: art, x: (width - w - pad * 2) / 2, y: duel.stack ? (height - h - pad * 2) / 2 : inputMode === 'touch' ? 76 : height - h - pad * 2 - 12 } : {
+    mapArt = LIVE && duel ? { canvas: art, x: width - w - pad * 2 - 12, y: 14 } : duel ? { canvas: art, x: (width - w - pad * 2) / 2, y: duel.stack ? (height - h - pad * 2) / 2 : inputMode === 'touch' ? 76 : height - h - pad * 2 - 12 } : {
       canvas: art,
       x: racing ? hud.offsetLeft + hud.offsetWidth - w - pad * 2 : width - w - 40,
       y: racing ? hud.offsetTop + times.offsetTop + times.offsetHeight + 4 : height - h - 40
@@ -4557,6 +4657,7 @@ if (IS_PREVIEW) {
   resetAttract();
   ensureEngine();
   render(1, 1 / 60);
+  if (LIVE) { document.body.classList.add('live'); showScreen('startScreen', false); LIVE.meet((seed) => { liveSeed = seed; startLive(seed); }); }
 }
 </script>
 </body>

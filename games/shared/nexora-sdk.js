@@ -4260,6 +4260,63 @@
     nin: { A: 'B', B: 'A', X: 'Y', Y: 'X', LB: 'L', RB: 'R', LT: 'ZL', RT: 'ZR' }
   };
 
+  /**
+   * Playing a friend on another device (`?live=0` or `1`: whose seat this is). The page carries the words
+   * between the two; a game says what happened on its side, hears the other, and starts when both are there.
+   */
+  class NexoraLive {
+    constructor(client, seat) {
+      this.client = client;
+      this.seat = seat;       // 0 made the link, 1 opened it
+      this.held = false;      // the friend has paused
+      this.over = false;      // the line is gone
+      this.asked = false;     // waiting for the friend to say yes too
+      this._hear = []; this._ends = []; this._asks = [];
+      this._round = 0; this._theirs = null; this._go = null; this._still = false;
+      document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(true); });
+    }
+    onMessage(fn) { this._hear.push(fn); return this; }
+    onEnd(fn) { this._ends.push(fn); return this; }
+    onAsk(fn) { this._asks.push(fn); return this; }
+    /** `fast` is for places and speeds: a lost one is not sent again, the next is already on its way. */
+    send(m, fast = false) { if (!this.over) this.client._postToParent('NEXORA_LIVE', { m, fast }); }
+    /** Runs fn(seed) on both sides once both have asked for it: the start, and every rematch. */
+    meet(fn) {
+      if (this.asked) return;
+      this._round += 1;
+      this._go = fn; this.asked = true;
+      this._seed = Math.floor(Math.random() * 1e9);
+      this.send({ _meet: this._round, seed: this._seed });
+      this._start();
+    }
+    /** Back to the game for one: the page takes it from there. */
+    leave() { this.client._postToParent('NEXORA_LIVE', { leave: true }); }
+    pause(on) {
+      if (this._still === Boolean(on)) return;
+      this._still = Boolean(on);
+      this.send({ _held: this._still });
+    }
+    _start() {
+      if (!this.asked || !this._theirs || this._theirs._meet !== this._round) return;
+      const seed = this.seat === 0 ? this._seed : Number(this._theirs.seed) || 1, fn = this._go;
+      this._theirs = null; this._go = null; this.asked = false;
+      fn(seed);
+    }
+    _take(payload) {
+      if (payload.end) {
+        if (this.over) return;
+        this.over = true; this.held = false;
+        this._ends.forEach((fn) => { try { fn(); } catch (err) { console.warn('[NexoraLive]', err); } });
+        return;
+      }
+      const m = payload.m;
+      if (!m || typeof m !== 'object') return;
+      if (m._meet) { this._theirs = m; if (this.asked) this._start(); else this._asks.forEach((fn) => fn()); return; }
+      if ('_held' in m) { this.held = m._held === true; return; }
+      this._hear.forEach((fn) => { try { fn(m); } catch (err) { console.warn('[NexoraLive]', err); } });
+    }
+  }
+
   class NexoraSDKClient {
     constructor() {
       this.version = '2.1.0';
@@ -4269,6 +4326,8 @@
       this.isDestroyed = false;
       this.prefersReducedMotion = false;
       this._motionQuery = null;
+      const seat = /[?&]live=([01])(?:&|$)/.exec(typeof location === 'object' && location.search || '');
+      this.live = seat && typeof document === 'object' ? new NexoraLive(this, Number(seat[1])) : null;
       this._onMotionChange = null;
       this._isSettingMute = false;
       this.activeRafIds = new Set();
@@ -5358,6 +5417,8 @@
           this.destroy();
         } else if (type === 'NEXORA_GAMEPAD_INPUT') {
           this._handleGamepadInput(payload && Object.keys(payload).length > 0 ? payload : raw);
+        } else if (type === 'NEXORA_LIVE') {
+          this.live?._take(payload);
         } else if (type === 'NEXORA_SYNTHETIC_KEY') {
           this._handleSyntheticKey(payload && Object.keys(payload).length > 0 ? payload : raw);
         }
@@ -6634,6 +6695,7 @@
         SyndicateAdapter.onReady();
         this._postToParent('NEXORA_GAME_READY', { gameId: this.gameId, version: this.version, seed: this.seed });
         this._startForTwo();
+        if (this.live) this._postToParent('NEXORA_LIVE', { ready: true });
       }
       return this;
     }

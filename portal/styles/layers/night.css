@@ -703,11 +703,189 @@
     }
   }
 
+  /* Playing a friend on another device: the window, the strip above the game, the way in from the home page */
+  #live-body {
+    display: grid;
+    gap: 14px;
+  }
+
+  .live-link {
+    display: flex;
+    gap: 8px;
+  }
+
+  .live-link input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 12px;
+    border: var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-alt);
+    color: var(--text-high);
+    font: inherit;
+    font-size: 0.9rem;
+    text-overflow: ellipsis;
+  }
+
+  .live-scan {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: var(--text-medium);
+    line-height: 1.45;
+  }
+
+  .live-scan .phone-code-card svg {
+    width: 124px;
+    height: 124px;
+  }
+
+  .live-wait {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .live-wait i,
+  .live-on i {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent-primary);
+    animation: livePulse 1.4s ease-out infinite;
+  }
+
+  .live-on i {
+    width: 9px;
+    height: 9px;
+    background: #34d399;
+  }
+
+  @keyframes livePulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 40%, transparent); }
+    100% { box-shadow: 0 0 0 12px transparent; }
+  }
+
+  .live-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .live-on {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .is-live #ctrl-reload-btn,
+  .is-live #ctrl-live-btn {
+    display: none;
+  }
+
+  .live-band {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px 26px;
+    margin-top: 16px;
+    padding: 18px 26px;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(105deg, #0c3b3f 0%, #14506a 50%, #30338a 100%);
+    color: #ffffff;
+    box-shadow: var(--shadow-card);
+  }
+
+  .live-band-copy {
+    flex: 1 1 280px;
+    min-width: 0;
+  }
+
+  .live-band-copy b {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.4rem;
+    line-height: 1.2;
+  }
+
+  .live-band-copy span {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.98rem;
+    line-height: 1.45;
+    color: rgba(255, 255, 255, 0.92);
+  }
+
+  .live-band-games {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .live-band-games a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 5px 18px 5px 6px;
+    border-radius: var(--radius-pill);
+    background: #ffffff;
+    color: #10233a;
+    font-weight: 800;
+    text-decoration: none;
+    transition: transform 160ms var(--ease-out-expo);
+  }
+
+  [dir="rtl"] .live-band-games a {
+    padding: 5px 6px 5px 18px;
+  }
+
+  .live-band-games a:hover {
+    transform: translateY(-2px);
+  }
+
+  .live-band-games a:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  .live-band-games img {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+  }
+
+  @media (max-width: 640px) {
+    .live-band {
+      padding: 18px;
+    }
+
+    .live-scan {
+      display: none; /* the friend is not in the room with this phone's screen */
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .night-cover {
       animation: none;
     }
 
+    .live-wait i,
+    .live-on i {
+      animation: none;
+    }
+
+    .live-band-games a,
     .night-band,
     .night-player .night-face {
       transition: none;
