@@ -505,6 +505,23 @@ function syncGamePageBodyClass(pathname = typeof window !== 'undefined' ? window
 }
 
 /**
+ * A page comes finished from the server, so its buttons are there before their code is. A press in that
+ * moment is not lost: it is made up for as soon as the page listens.
+ */
+function catchEarlyPresses() {
+  let early = null;
+  const note = (e) => {
+    const button = e.target.closest?.('#app-viewport-mount button[id]');
+    if (button) early = { id: button.id, at: performance.now() };
+  };
+  document.addEventListener('click', note, true);
+  window.addEventListener('nexora:route', () => {
+    document.removeEventListener('click', note, true);
+    if (early && performance.now() - early.at < 6000) document.getElementById(early.id)?.click();
+  }, { once: true });
+}
+
+/**
  * Platform Bootstrapper Entry Point
  */
 function boot() {
@@ -879,6 +896,7 @@ function boot() {
 
 // Start once the page is parsed and the visitor's language file (if not English) is in.
 function start() {
+  catchEarlyPresses();
   i18n.loadLocale(i18n.resolveInitialLocale()).finally(boot);
 }
 

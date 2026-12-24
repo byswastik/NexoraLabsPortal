@@ -349,6 +349,32 @@ async function run() {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
     });
 
+    await step('What a visitor does before the page has its code is kept: the place they read, the button they press', async () => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+      try {
+        const early = await ctx.newPage();
+        let letGo;
+        const held = new Promise((ok) => { letGo = ok; });
+        await early.route(/view-home/, async (route) => { await held; await route.continue(); });
+        await early.goto(`${ORIGIN}/`, { waitUntil: 'commit' });
+        await early.waitForFunction(() => document.documentElement.dataset.router === 'ready', null, { timeout: 15_000 });
+        const at = await early.evaluate(() => {
+          const button = document.getElementById('byog-hero-paste-toggle');
+          button.scrollIntoView({ block: 'center' });
+          button.click();
+          return window.scrollY;
+        });
+        expect(at > 400 && !await early.locator('#byog-hero-paste-text').isVisible(), `the finished page is not there yet (${at})`);
+        letGo();
+        await early.locator('#byog-hero-paste-text').waitFor({ state: 'visible', timeout: 10_000 });
+        const now = await early.evaluate(() => window.scrollY);
+        expect(Math.abs(now - at) < 260, `the page jumped from ${at} to ${now}`);
+        return `${Math.round(at)} px down, still there`;
+      } finally {
+        await ctx.close();
+      }
+    });
+
     await step('Starter prompt copies to the clipboard', async () => {
       await page.click('#byog-hero-prompt');
       await page.waitForTimeout(400);

@@ -558,6 +558,9 @@ export class Router {
         });
       } catch (_) {}
 
+      // The page came finished from the server, and somebody may already have scrolled down in it
+      const readAlready = !this._hasMountedInitialRoute && typeof window !== 'undefined' && this.mountNode.childElementCount > 0 ? window.scrollY || 0 : 0;
+
       this.mountNode.innerHTML = renderedHtml;
       this.currentView = candidateView;
       this.currentPath = path;
@@ -592,7 +595,7 @@ export class Router {
         }
       }
       if (typeof window !== 'undefined') {
-        window.scrollTo(0, 0);
+        window.scrollTo(0, readAlready);
       }
 
       // 8b. Move focus to destination heading/landmark on SPA route transitions and announce politely (DEF-13-03)
