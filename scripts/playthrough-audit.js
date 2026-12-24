@@ -2227,14 +2227,17 @@ async function run() {
         if (presses !== 1 || x < from + 20 || jumps !== 1) wrong.push(`${name}: ${presses} presses, ${jumps} jumps, moved ${x - from}`);
         // The cover is taken in a frame of the game: whatever engine draws it, there has to be a picture then
         const colours = await frame.evaluate(() => new Promise((done) => requestAnimationFrame(() => {
-          const from = document.querySelector('canvas');
           const small = document.createElement('canvas');
           small.width = 120; small.height = 80;
           const g = small.getContext('2d');
-          g.drawImage(from, 0, 0, 120, 80);
+          g.fillStyle = '#0b0f19';
+          g.fillRect(0, 0, 120, 80);
+          g.fillStyle = getComputedStyle(document.body).backgroundColor;
+          g.fillRect(0, 0, 120, 80);
+          document.querySelectorAll('canvas').forEach((c) => { if (c.width) g.drawImage(c, 0, 0, 120, 80); });
           const px = g.getImageData(0, 0, 120, 80).data;
           const seen = new Set();
-          for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) seen.add(`${px[i] >> 5},${px[i + 1] >> 5},${px[i + 2] >> 5}`);
+          for (let i = 0; i < px.length; i += 4) seen.add(`${px[i] >> 5},${px[i + 1] >> 5},${px[i + 2] >> 5}`);
           done(seen.size);
         })));
         if (colours < 2) wrong.push(`${name}: no picture for a cover, ${colours} colours`);

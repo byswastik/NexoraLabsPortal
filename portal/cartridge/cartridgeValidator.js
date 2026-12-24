@@ -655,21 +655,35 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     } else if (type === 'NEXORA_CARTRIDGE_CAPTURE_THUMB') {
       requestAnimationFrame(function () {
         try {
-          var canvas = biggestCanvas();
-          if (canvas) sendPicture(canvas, canvas.width, canvas.height); else drawPage();
+          var played = playedPicture();
+          if (played) sendPicture(played, played.width, played.height); else drawPage();
         } catch (_) {}
       });
     }
   });
 
-  // The canvas the game is played on, or null when the page itself is the game.
-  function biggestCanvas() {
+  // What the game is played on, or null when the page itself is the game. Some engines paint on several
+  // canvases one above the other (LittleJS, layers of Konva): all of them make the picture.
+  function playedPicture() {
     var best = null, size = innerWidth * innerHeight * 0.15;
-    Array.prototype.forEach.call(document.querySelectorAll('canvas'), function (c) {
-      var r = c.getBoundingClientRect();
-      if (c.width > 0 && c.height > 0 && r.width * r.height > size) { best = c; size = r.width * r.height; }
+    var all = Array.prototype.filter.call(document.querySelectorAll('canvas'), function (c) {
+      var r = c.getBoundingClientRect(), look = getComputedStyle(c);
+      if (!c.width || !c.height || look.visibility === 'hidden' || look.opacity === '0') return false;
+      if (r.width * r.height > size) { best = c; size = r.width * r.height; }
+      return true;
     });
-    return best;
+    if (!best) return null;
+    var at = best.getBoundingClientRect();
+    all = all.filter(function (c) { var r = c.getBoundingClientRect(); return Math.abs(r.width - at.width) + Math.abs(r.height - at.height) + Math.abs(r.left - at.left) + Math.abs(r.top - at.top) < 8; });
+    if (all.length < 2) return best;
+    var depth = function (c) { return Number(getComputedStyle(c).zIndex) || 0; };
+    all.sort(function (a, b) { return depth(a) - depth(b); });
+    var stack = document.createElement('canvas');
+    stack.width = best.width;
+    stack.height = best.height;
+    var on = stack.getContext('2d');
+    all.forEach(function (c) { on.drawImage(c, 0, 0, stack.width, stack.height); });
+    return stack;
   }
 
   // Draws the frame at cover size and measures how much of it is more than one flat colour, so the
@@ -747,8 +761,23 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     Array.prototype.forEach.call(copy.querySelectorAll('script,iframe,video,audio,link,#nexora-note'), function (el) { el.remove(); });
     // React's icons write their own xmlns. Written a second time the page is no picture any more
     Array.prototype.forEach.call(copy.querySelectorAll('[xmlns]'), function (el) { el.removeAttribute('xmlns'); });
+    // Nor may a name like @click or x-on:click stand in it, as Alpine and Vue pages have them
+    Array.prototype.forEach.call(copy.querySelectorAll('*'), function (el) {
+      Array.prototype.slice.call(el.attributes).forEach(function (a) { if (!a.namespaceURI && !/^[a-zA-Z_][a-zA-Z0-9_.-]*$/.test(a.name)) el.removeAttributeNode(a); });
+    });
+    // Styles as the page has them now: React Native, styled-components and others write theirs by script,
+    // and those never stand in the style elements themselves
+    Array.prototype.forEach.call(copy.querySelectorAll('style'), function (el) { el.remove(); });
+    var rules = '';
+    Array.prototype.concat.apply([], [document.styleSheets, document.adoptedStyleSheets || []].map(function (list) { return Array.prototype.slice.call(list); })).forEach(function (sheet) {
+      try {
+        if (sheet.disabled) return;
+        var text = Array.prototype.map.call(sheet.cssRules, function (rule) { return rule.cssText; }).join(' ');
+        rules += sheet.media && sheet.media.mediaText ? '@media ' + sheet.media.mediaText + '{' + text + '}' : text;
+      } catch (_) {}
+    });
     var still = document.createElement('style');
-    still.textContent = '*,*::before,*::after{animation-duration:0s !important;animation-delay:0s !important;transition:none !important}';
+    still.textContent = rules + '*,*::before,*::after{animation-duration:0s !important;animation-delay:0s !important;transition:none !important}';
     copy.appendChild(still);
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + innerWidth + '" height="' + innerHeight + '"><foreignObject width="100%" height="100%">' + new XMLSerializer().serializeToString(copy) + '</foreignObject></svg>';
     if (svg.length > 3000000) return;
