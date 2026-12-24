@@ -463,7 +463,10 @@ ${GAME_DATABASE_SCRIPT}
     return Boolean(text);
   }
   var popup = window.open;
-  put(window, 'open', function (u) { return intent(String(u || '')) || !popup ? null : popup.apply(window, arguments); });
+  put(window, 'open', function (u) {
+    if (intent(String(u || '')) || !popup) return null;
+    try { return popup.apply(window, arguments); } catch (_) { return null; } // Firefox throws where the others say no
+  });
   // "Save picture": a frame may not put files on anybody's disk, so the file goes to the page, which looks at it first
   var files = new Map(), makeUrl = URL.createObjectURL, dropUrl = URL.revokeObjectURL;
   URL.createObjectURL = function (what) { var u = makeUrl.apply(URL, arguments); if (what instanceof Blob) files.set(u, what); return u; };

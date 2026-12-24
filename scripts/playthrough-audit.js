@@ -797,6 +797,7 @@ async function run() {
     });
 
     await step('Publish the Phaser game unlisted', async () => {
+      await page.goto(`${ORIGIN}/cartridge/${games.phaserLocal}`, { waitUntil: 'networkidle' }); // other games were open since
       games.phaser = await publish(page, {
         title: 'Star Catcher', author: 'Playthrough', tool: 'chatgpt',
         description: 'Move the paddle to catch falling stars.', listed: false
