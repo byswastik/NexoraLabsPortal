@@ -1006,11 +1006,20 @@ window.parent.postMessage({ type: 'LIB_PROBE', payload: { kind: 'module',
       IDBObjectStore.prototype.put = put;
       const noRoom = [(await vault.getCartridge('no-room'))?.title, vault.goesWithTheTab('no-room'), vault.goesWithTheTab('newer-one'), (await vault.listCartridges()).length].join('|');
       await vault.updateCartridgeThumbnail('no-room', 'data:image/png;base64,AAAA');
+      // The connection is taken away without a word, as an iPhone does with a tab that slept
+      const ask = IDBDatabase.prototype.transaction;
+      let line = null;
+      IDBDatabase.prototype.transaction = function (...given) { line = this; return ask.apply(this, given); };
+      await vault.listCartridges();
+      IDBDatabase.prototype.transaction = ask;
+      line.close();
+      const afterSleep = (await vault.listCartridges()).length;
       const roomAgain = [vault.goesWithTheTab('no-room'), (await vault.listCartridges()).length].join('|');
       await vault.clearVault();
       return {
         sameId: once.id === twice.id,
         back,
+        afterSleep,
         noRoom,
         roomAgain,
         refused,
@@ -1022,6 +1031,7 @@ window.parent.postMessage({ type: 'LIB_PROBE', payload: { kind: 'module',
     });
     assert.strictEqual(vaultRoundTrip.sameId, true, 'the same file dropped twice stays one saved game');
     assert.strictEqual(vaultRoundTrip.back, 'Newer||claude Older|abcdefghij|', 'a backup keeps what is published, by which tool, and the order');
+    assert.strictEqual(vaultRoundTrip.afterSleep, 3, 'a lost connection is made again');
     assert.strictEqual(vaultRoundTrip.noRoom, 'No Room|true|false|3', 'a game the disk has no room for is still found');
     assert.strictEqual(vaultRoundTrip.roomAgain, 'false|3', 'and is written down as soon as there is room');
     assert.match(vaultRoundTrip.refused, /100/, 'a full vault of drafts says so and throws nothing out');

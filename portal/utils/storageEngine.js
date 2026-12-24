@@ -88,18 +88,15 @@ class NexoraStorageVault {
           this.db = e.target.result;
 
           // Prevent multi-tab deadlocks and handle unexpected disconnections (DEF-16-06)
-          this.db.onversionchange = () => {
-            console.warn('NexoraVault: Database version changed in another tab. Closing.');
-            try { this.db.close(); } catch (_) {}
+          const db = this.db;
+          const gone = () => {
+            try { db.close(); } catch (_) {}
+            if (this.db !== db) return; // another one is open already
             this.db = null;
             this._initPromise = null;
           };
-
-          this.db.onclose = () => {
-            console.warn('NexoraVault: Database connection unexpectedly closed.');
-            this.db = null;
-            this._initPromise = null;
-          };
+          db.onversionchange = gone;
+          db.onclose = gone;
 
           this.db.onerror = (err) => {
             console.error('NexoraVault: Unhandled database error:', err);
@@ -165,121 +162,77 @@ class NexoraStorageVault {
 
   // ── Generic Object Store Helpers ─────────────────────────────────────
 
-  async get(storeName, key) {
-    await this.init();
-    const memKey = `${storeName}:${key}`;
-    if (!this.db) {
-      return this._memGet(memKey);
-    }
-
-    return new Promise((resolve) => {
+  /**
+   * One question to the database, answered when it is done: a change counts from `oncomplete`, when it
+   * is on the disk (DEF-16-02 / DEF-16-03). iPhones take the connection away from a tab that slept for
+   * a while, now and then without a word (`onclose`), so what fails is asked once more over a new one.
+   * Throws when there is no database (`null`) or it says no twice.
+   */
+  async _ask(storeName, mode, what) {
+    for (let again = false; ; again = true) {
+      const db = await this.init();
+      if (!db) throw null;
       try {
-        const tx = this.db.transaction(storeName, 'readonly');
-        const store = tx.objectStore(storeName);
-        const req = store.get(key);
-        req.onsuccess = () => resolve(req.result ? req.result.payload : null);
-        tx.onerror = () => resolve(this._memGet(memKey));
-        tx.onabort = () => resolve(this._memGet(memKey));
-      } catch (_) {
-        resolve(this._memGet(memKey));
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, mode);
+          const req = what(tx.objectStore(storeName));
+          if (mode === 'readonly') req.onsuccess = () => resolve(req.result);
+          else tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || req.error);
+          tx.onabort = () => reject(tx.error || req.error);
+        });
+      } catch (err) {
+        if (again || err?.name === 'QuotaExceededError') throw err;
+        if (this.db === db) {
+          this.db = null;
+          this._initPromise = null;
+          try { db.close(); } catch (_) {}
+        }
       }
-    });
+    }
   }
 
-  /**
-   * DEF-16-02 / DEF-16-03 Fix: Enforce commit durability by resolving on
-   * IDBTransaction.oncomplete, NOT IDBRequest.onsuccess.
-   * Only retains payloads in bounded memFallback when IndexedDB is unavailable.
-   */
-  async set(storeName, key, payload) {
-    await this.init();
+  async get(storeName, key) {
     const memKey = `${storeName}:${key}`;
+    // What could not be written is newer than what lies on the disk
+    if (this.memFallback.has(memKey)) return this._memGet(memKey);
+    const row = await this._ask(storeName, 'readonly', (store) => store.get(key)).catch(() => null);
+    return row ? row.payload : null;
+  }
 
-    if (!this.db) {
-      this._memSet(memKey, payload);
+  /** Says whether it is on the disk (or in memory, where there is no disk). Either way it can be read again until the tab closes. */
+  async set(storeName, key, payload) {
+    const memKey = `${storeName}:${key}`;
+    try {
+      await this._ask(storeName, 'readwrite', (store) => store.put({
+        [store.keyPath]: key,
+        payload,
+        updatedAt: (payload && typeof payload === 'object' && payload.updatedAt) ? payload.updatedAt : Date.now()
+      }));
+      this.memFallback.delete(memKey);
       return true;
+    } catch (err) {
+      this._memSet(memKey, payload);
+      if (err === null) return true;
+      console.warn(`NexoraVault: could not write ${storeName}:${key}`, err);
+      return false;
     }
-
-    return new Promise((resolve) => {
-      try {
-        const tx = this.db.transaction(storeName, 'readwrite');
-        const store = tx.objectStore(storeName);
-        const record = {
-          [store.keyPath]: key,
-          payload,
-          updatedAt: (payload && typeof payload === 'object' && payload.updatedAt) ? payload.updatedAt : Date.now()
-        };
-
-        store.put(record);
-
-        // Strict commit guarantee: wait for transaction completion on disk
-        tx.oncomplete = () => {
-          this.memFallback.delete(memKey);
-          resolve(true);
-        };
-
-        tx.onerror = () => {
-          console.warn(`NexoraVault: Transaction error writing ${storeName}:${key}`, tx.error);
-          resolve(false);
-        };
-
-        tx.onabort = () => {
-          console.warn(`NexoraVault: Transaction aborted writing ${storeName}:${key}`, tx.error);
-          resolve(false);
-        };
-      } catch (err) {
-        console.warn(`NexoraVault: Failed to initialize transaction for ${storeName}`, err);
-        resolve(false);
-      }
-    });
   }
 
   async delete(storeName, key) {
-    await this.init();
     this.memFallback.delete(`${storeName}:${key}`);
-    if (!this.db) return true;
-
-    return new Promise((resolve) => {
-      try {
-        const tx = this.db.transaction(storeName, 'readwrite');
-        const store = tx.objectStore(storeName);
-        store.delete(key);
-
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-        tx.onabort = () => resolve(false);
-      } catch (_) {
-        resolve(false);
-      }
-    });
+    return this._ask(storeName, 'readwrite', (store) => store.delete(key)).catch((err) => err === null);
   }
 
   /** Every game's saved state, as stored: [{ gameId, payload }]. */
   async allGameSaves() {
-    await this.init();
-    if (!this.db) return [];
-    return new Promise((resolve) => {
-      try {
-        const req = this.db.transaction('game_saves', 'readonly').objectStore('game_saves').getAll();
-        req.onsuccess = () => resolve((req.result || []).map((r) => ({ gameId: r.gameId, payload: r.payload })));
-        req.onerror = () => resolve([]);
-      } catch (_) { resolve([]); }
-    });
+    const rows = await this._ask('game_saves', 'readonly', (store) => store.getAll()).catch(() => []);
+    return (rows || []).map((r) => ({ gameId: r.gameId, payload: r.payload }));
   }
 
   async clearGameSaves() {
-    await this.init();
     for (const key of [...this.memFallback.keys()]) if (key.startsWith('game_saves:')) this.memFallback.delete(key);
-    if (!this.db) return true;
-    return new Promise((resolve) => {
-      try {
-        const tx = this.db.transaction('game_saves', 'readwrite');
-        tx.objectStore('game_saves').clear();
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-        tx.onabort = () => resolve(false);
-      } catch (_) { resolve(false); }
-    });
+    return this._ask('game_saves', 'readwrite', (store) => store.clear()).catch((err) => err === null);
   }
 
   // ── Specialized Domain Operations & Dual-Tier Reconciliation ──────────
@@ -509,7 +462,10 @@ class NexoraStorageVault {
       fresh = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
     }
     this._cachedDeviceId = fresh;
-    await this.setSecureSecret(SECRET_KEY, fresh).catch(() => {});
+    // Written down only where there surely is none yet: likes, crews and board entries hang on the one
+    // that a database out of reach may still hold
+    const none = await this._ask('catalog_meta', 'readonly', (store) => store.get(SECRET_KEY)).then((row) => !row?.payload, (err) => err === null);
+    if (none) await this.setSecureSecret(SECRET_KEY, fresh).catch(() => {});
     return fresh;
   }
 }

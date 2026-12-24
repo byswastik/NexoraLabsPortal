@@ -73,7 +73,12 @@ function openVaultDb() {
           store.createIndex('updatedAt', 'updatedAt', { unique: false });
         }
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        // Told in time, a new connection is made at the next question
+        req.result.onclose = () => { dbPromise = null; };
+        req.result.onversionchange = () => { req.result.close(); dbPromise = null; };
+        resolve(req.result);
+      };
       req.onerror = () => resolve(null);
       req.onblocked = () => resolve(null);
     } catch (_) {
@@ -93,80 +98,44 @@ function generateCartridgeId(title = 'cartridge') {
   return `cart-${slug}-${rand}`;
 }
 
-async function idbGetAll(db) {
-  return new Promise((resolve) => {
+/**
+ * One question to the database; `otherwise` when there is none or it says no twice. A change counts when
+ * it is on the disk: a full one says so only then. iPhones take the connection away from a tab that
+ * slept for a while, so what fails is asked once more over a new one.
+ */
+async function ask(mode, what, otherwise) {
+  for (let again = false; ; again = true) {
+    const opened = openVaultDb();
+    const db = await opened;
+    if (!db) return otherwise;
     try {
-      const tx = db.transaction(VAULT_STORE_NAME, 'readonly');
-      const req = tx.objectStore(VAULT_STORE_NAME).getAll();
-      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
-      req.onerror = () => resolve([]);
-    } catch (_) {
-      resolve([]);
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(VAULT_STORE_NAME, mode);
+        const req = what(tx.objectStore(VAULT_STORE_NAME));
+        if (mode === 'readonly') req.onsuccess = () => resolve(req.result);
+        else tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error || req.error);
+        tx.onabort = () => reject(tx.error || req.error);
+      });
+    } catch (err) {
+      if (again || err?.name === 'QuotaExceededError') return otherwise;
+      if (dbPromise === opened) dbPromise = null;
+      try { db.close(); } catch (_) {}
     }
-  });
+  }
 }
-
-async function idbGet(db, id) {
-  return new Promise((resolve) => {
-    try {
-      const tx = db.transaction(VAULT_STORE_NAME, 'readonly');
-      const req = tx.objectStore(VAULT_STORE_NAME).get(id);
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => resolve(null);
-    } catch (_) {
-      resolve(null);
-    }
-  });
-}
-
-async function idbPut(db, record) {
-  return new Promise((resolve) => {
-    try {
-      const tx = db.transaction(VAULT_STORE_NAME, 'readwrite');
-      tx.objectStore(VAULT_STORE_NAME).put(record);
-      // A full disk is told when the whole change is written down, not when it is taken in
-      tx.oncomplete = () => resolve(true);
-      tx.onabort = () => resolve(false);
-      tx.onerror = () => resolve(false);
-    } catch (_) {
-      resolve(false);
-    }
-  });
-}
+const written = () => ask('readonly', (store) => store.getAll(), []);
 
 /** Writes a game down. What the browser has no room for lives in memory until the tab closes. */
 async function keep(record) {
-  const db = await openVaultDb();
-  const kept = Boolean(db) && await idbPut(db, record);
+  const kept = await ask('readwrite', (store) => store.put(record), false);
   if (kept) memoryVault.delete(record.id);
   else memoryVault.set(record.id, record);
-  return kept;
 }
 
-async function idbDelete(db, id) {
-  return new Promise((resolve) => {
-    try {
-      const tx = db.transaction(VAULT_STORE_NAME, 'readwrite');
-      const req = tx.objectStore(VAULT_STORE_NAME).delete(id);
-      req.onsuccess = () => resolve(true);
-      req.onerror = () => resolve(false);
-    } catch (_) {
-      resolve(false);
-    }
-  });
-}
-
-async function idbClear(db) {
-  return new Promise((resolve) => {
-    try {
-      const tx = db.transaction(VAULT_STORE_NAME, 'readwrite');
-      const req = tx.objectStore(VAULT_STORE_NAME).clear();
-      req.onsuccess = () => resolve(true);
-      req.onerror = () => resolve(false);
-    } catch (_) {
-      resolve(false);
-    }
-  });
+async function forget(id) {
+  await ask('readwrite', (store) => store.delete(id), false);
+  memoryVault.delete(id);
 }
 
 /** What stands in for a maker nobody named: the player's own drafts, and those that came by a link or a file. */
@@ -177,9 +146,8 @@ export const isNobody = (name) => isOwnDraftName(name) || /^(?:anonymous|shared|
  * Lists all saved cartridges ordered newest-updated first.
  */
 export async function listCartridges() {
-  const db = await openVaultDb();
-  const written = db ? (await idbGetAll(db)).filter((c) => !memoryVault.has(c.id)) : [];
-  return [...written, ...memoryVault.values()].sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+  const items = (await written()).filter((c) => !memoryVault.has(c.id));
+  return [...items, ...memoryVault.values()].sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
 }
 
 /**
@@ -188,8 +156,7 @@ export async function listCartridges() {
 export async function getCartridge(id) {
   if (!id || typeof id !== 'string') return null;
   if (memoryVault.has(id)) return memoryVault.get(id);
-  const db = await openVaultDb();
-  return db ? idbGet(db, id) : null;
+  return (await ask('readonly', (store) => store.get(id), null)) || null;
 }
 
 /** A game the browser had no room for: it is gone when the tab is closed. */
@@ -248,11 +215,7 @@ async function putCartridge(input) {
     updatedAt: now
   };
 
-  if (spare) {
-    const db = await openVaultDb();
-    if (db) await idbDelete(db, spare);
-    memoryVault.delete(spare);
-  }
+  if (spare) await forget(spare);
   await keep(record);
 
   emitVaultUpdated({ action: 'save', id });
@@ -297,11 +260,7 @@ async function putThumbnail(id, dataUrl) {
  */
 export async function deleteCartridge(id) {
   if (!id) return false;
-  const db = await openVaultDb();
-  if (db) {
-    await idbDelete(db, id);
-  }
-  memoryVault.delete(id);
+  await forget(id);
   emitVaultUpdated({ action: 'delete', id });
   return true;
 }
@@ -310,10 +269,7 @@ export async function deleteCartridge(id) {
  * Empties all locally saved cartridges from the vault.
  */
 export async function clearVault() {
-  const db = await openVaultDb();
-  if (db) {
-    await idbClear(db);
-  }
+  await ask('readwrite', (store) => store.clear(), false);
   memoryVault.clear();
   emitVaultUpdated({ action: 'clear' });
   return true;
