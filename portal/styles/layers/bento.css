@@ -1146,6 +1146,23 @@
     opacity: 0.3;
   }
 
+  /* On a monitor wider than the page the light goes on to the edge of the screen, not of the page */
+  @supports (overflow-x: clip) {
+    @media (min-width: 1561px) {
+      #app-viewport-mount {
+        overflow-x: clip;
+      }
+
+      .home-page {
+        overflow-x: visible;
+      }
+
+      .home-stage-glow {
+        inset-inline: calc(50% - 50vw);
+      }
+    }
+  }
+
   .home-stage-frame {
     position: relative;
     height: clamp(420px, 62vh, 640px);
