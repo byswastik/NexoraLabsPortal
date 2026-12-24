@@ -572,7 +572,7 @@ export default {
     "lines": {
       "neon-drift-3d": "Fais déraper un coupé classique dans les lacets brumeux de la montagne. Lance la glisse tôt et garde la nitro pour les lignes droites.",
       "neon-knight": "Tiens cinq remparts contre squelettes, gargouilles et chiens de guerre. Chacun finit par un boss qui se bat à sa façon.",
-      "synthwave-tennis": "Du tennis de nuit sous les projecteurs, contre l'ordinateur ou un ami sur le même clavier.",
+      "synthwave-tennis": "Du tennis sous les projecteurs : une tournée de six rivaux au style bien à eux, des cibles à toucher, ou un ami sur le même clavier.",
       "grid-overload": "Pilote un petit sous-marin dans cinq mers pleines de méduses, de calmars et de boss. Tes armes tirent toutes seules : ramasse des perles et deviens plus fort.",
       "glitch-dungeon": "Trente-cinq salles éclairées aux torches où le sol, les ponts et même les portes peuvent te mentir. Trouve la vraie sortie.",
       "draw-to-smash": "Dessine une forme, laisse-la tomber et écrase les méchants œufs. Vingt-cinq puzzles physiques.",

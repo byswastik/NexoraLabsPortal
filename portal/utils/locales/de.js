@@ -572,7 +572,7 @@ export default {
     "lines": {
       "neon-drift-3d": "Drifte mit einem klassischen Coupé durch neblige Bergkehren. Beginne den Drift früh und spar dir das Nitro für die Geraden.",
       "neon-knight": "Halte fünf Burgmauern gegen Skelette, Gargoyles und Kriegshunde. Am Ende jeder Mauer wartet ein Boss mit eigenen Tricks.",
-      "synthwave-tennis": "Nachttennis unter Stadionlicht, gegen den Computer oder einen Freund an derselben Tastatur.",
+      "synthwave-tennis": "Tennis unter Flutlicht: eine Tour gegen sechs Gegner mit eigenem Stil, Zielübungen oder ein Freund an derselben Tastatur.",
       "grid-overload": "Steuere ein kleines U-Boot durch fünf Meere voller Quallen, Kalmare und Bosse. Deine Waffen feuern von selbst, also sammle Perlen und werde stärker.",
       "glitch-dungeon": "Fünfunddreißig Räume im Fackelschein, in denen dich Boden, Brücken und sogar Türen täuschen. Finde den echten Ausgang.",
       "draw-to-smash": "Zeichne eine Form, lass sie fallen und zerschmettere damit die bösen Eier. Fünfundzwanzig Physik-Rätsel.",

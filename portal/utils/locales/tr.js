@@ -570,7 +570,7 @@ export default {
     "lines": {
       "neon-drift-3d": "Klasik bir kupeyle sisli dağ virajlarında drift at. Kaymaya erken başla, nitroyu düzlüklere sakla.",
       "neon-knight": "Beş kale surunu iskeletlere, gargoylelere ve savaş köpeklerine karşı koru. Her surun sonunda kendi tarzıyla dövüşen bir boss var.",
-      "synthwave-tennis": "Stadyum ışıkları altında gece tenisi; bilgisayara ya da aynı klavyedeki bir arkadaşına karşı.",
+      "synthwave-tennis": "Stat ışıkları altında tenis: her biri farklı oynayan altı rakiple tur, hedef çalışması ya da aynı klavyede bir arkadaş.",
       "grid-overload": "Küçük bir denizaltıyı denizanaları, kalamarlar ve patronlarla dolu beş denizde yönet. Silahların kendiliğinden ateş eder; inci topla ve güçlen.",
       "glitch-dungeon": "Zeminin, köprülerin ve hatta kapıların seni kandırabildiği, meşaleyle aydınlanan otuz beş oda. Gerçek çıkışı bul.",
       "draw-to-smash": "Bir şekil çiz, düşmesine izin ver ve kötü yumurtaları ez. Yirmi beş fizik bulmacası.",

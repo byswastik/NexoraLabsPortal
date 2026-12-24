@@ -575,7 +575,7 @@ export default {
     "lines": {
       "neon-drift-3d": "Drift a classic coupe down misty mountain hairpins. Start the slide early and save nitro for the straights.",
       "neon-knight": "Hold five castle walls against skeletons, gargoyles and war hounds. Each wall ends with a master who fights his own way.",
-      "synthwave-tennis": "Night tennis under the stadium lights, against the computer or a friend on the same keyboard.",
+      "synthwave-tennis": "Tennis under the stadium lights: a tour of six rivals who each play their own way, target practice, or a friend on the same keyboard.",
       "grid-overload": "Steer a little submarine through five seas full of jellyfish, squids and bosses. Your weapons fire on their own, so grab pearls and grow stronger.",
       "glitch-dungeon": "Thirty-five torchlit rooms where the floor, the bridges and even the doors can lie to you. Find the real way out.",
       "draw-to-smash": "Draw a shape, let it fall, and use it to smash the bad eggs. Twenty-five physics puzzles.",

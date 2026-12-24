@@ -71,3 +71,25 @@ Semifinal: {0} | Semifinal: {0} | Semifinal: {0} | Halbfinale: {0} | Demi-finale
 Final: {0} | Final: {0} | Final: {0} | Finale: {0} | Finale : {0} | Final: {0} | النهائي: {0} | 決勝：{0}
 {0}'s point | Punto de {0} | Ponto de {0} | Punkt für {0} | Point pour {0} | Sayı: {0} | نقطة لـ{0} | {0}のポイント
 Pro | Pro | Pro | Profi | Pro | Pro | محترف | プロ
+Targets | Dianas | Alvos | Ziele | Cibles | Hedefler | الأهداف | まと当て
+Target practice | Práctica de dianas | Treino de alvos | Zielübung | Entraînement aux cibles | Hedef çalışması | تدريب الأهداف | まと当て練習
+One minute to land the ball on the rings. | Un minuto para meter la bola en los aros. | Um minuto para acertar a bola nos anéis. | Eine Minute, um den Ball auf die Ringe zu setzen. | Une minute pour poser la balle sur les anneaux. | Topu halkalara düşürmek için bir dakika. | دقيقة واحدة لإسقاط الكرة على الحلقات. | 1分間、ボールを輪に落とそう。
+Points | Puntos | Pontos | Punkte | Points | Puan | النقاط | 得点
+Streak # | Racha # | Sequência # | Serie # | Série # | Seri # | سلسلة # | 連続#
+Streak ×# | Racha ×# | Sequência ×# | Serie ×# | Série ×# | Seri ×# | سلسلة ×# | 連続×#
+Beside it | Al lado | Ao lado | Daneben | À côté | Yanına düştü | بجانبها | はずれ
+Again | Otra vez | De novo | Noch mal | Encore | Tekrar | مرة أخرى | もう一度
+Time is up | Se acabó el tiempo | O tempo acabou | Die Zeit ist um | Temps écoulé | Süre doldu | انتهى الوقت | 時間切れ
+Rings hit: # | Aros acertados: # | Anéis acertados: # | Getroffene Ringe: # | Anneaux touchés : # | Vurulan halka: # | الحلقات المصابة: # | 当てた輪：#
+Rings | Aros | Anéis | Ringe | Anneaux | Halka | الحلقات | 輪
+Best streak | Mejor racha | Melhor sequência | Beste Serie | Meilleure série | En iyi seri | أفضل سلسلة | 最長連続
+Balls | Bolas | Bolas | Bälle | Balles | Top | الكرات | ボール
+# points for two stars | # puntos para dos estrellas | # pontos para duas estrelas | # Punkte für zwei Sterne | # points pour deux étoiles | İki yıldız için # puan | # نقطة لنجمتين | 星2つまで#点
+# points for three stars | # puntos para tres estrellas | # pontos para três estrelas | # Punkte für drei Sterne | # points pour trois étoiles | Üç yıldız için # puan | # نقطة لثلاث نجوم | 星3つまで#点
+Topspin goes deep, slice stays short | El liftado va largo, el cortado se queda corto | O topspin vai fundo, o slice fica curto | Topspin geht tief, Slice bleibt kurz | Le lift va loin, le slice reste court | Topspin derine gider, slice kısa kalır | الضربة العلوية تذهب عميقًا، والمقطوعة تبقى قصيرة | トップスピンは深く、スライスは浅く
+Leo plays it safe. Take your chances. | Leo juega seguro. Aprovecha tus ocasiones. | Leo joga seguro. Aproveite suas chances. | Leo spielt auf Sicherheit. Nutze deine Chancen. | Leo joue prudemment. Saisis ta chance. | Leo güvenli oynar. Fırsatları kullan. | يلعب Leo بأمان. اغتنم فرصك. | Leoは安全第一。チャンスを生かそう。
+Ana runs down every ball. Change sides. | Ana llega a todas. Cambia de lado. | Ana alcança todas. Mude de lado. | Ana erläuft jeden Ball. Wechsle die Seite. | Ana court sur toutes les balles. Change de côté. | Ana her topa yetişir. Taraf değiştir. | تلحق Ana بكل كرة. بدّل الجهة. | Anaはどの球にも追いつく。左右に振ろう。
+Kofi storms the net. Pass wide or lob. | Kofi sube a la red. Pásale por el lado o con globo. | Kofi sobe à rede. Passe pelo lado ou por cima. | Kofi stürmt ans Netz. Spiel vorbei oder darüber. | Kofi monte au filet. Passe sur le côté ou lobe. | Kofi fileye koşar. Yanından geçir ya da lob at. | يندفع Kofi إلى الشبكة. مرر على الجانب أو ارفعها. | Kofiはネットに出る。横を抜くかロブで。
+Mei hunts the corners. Get back to the middle. | Mei busca las esquinas. Vuelve al centro. | Mei busca os cantos. Volte ao meio. | Mei zielt in die Ecken. Lauf zurück zur Mitte. | Mei vise les coins. Reviens au milieu. | Mei köşeleri arar. Ortaya geri dön. | تستهدف Mei الزوايا. عد إلى الوسط. | Meiは隅を狙う。打ったら真ん中へ戻ろう。
+Ivan hits high topspin. Smash the high ones. | Ivan liga alto. Remata las altas. | Ivan bate com topspin alto. Finalize as altas. | Ivan spielt hohen Topspin. Schmettere die hohen Bälle. | Ivan lifte haut. Smashe les balles hautes. | Ivan yüksek topspin vurur. Yüksekleri smaçla. | يضرب Ivan كرات عالية. اسحق العالية منها. | Ivanの球は高く弾む。高い球はスマッシュ。
+Sofia can do it all. Expect anything. | Sofia lo sabe todo. Espera cualquier cosa. | Sofia faz de tudo. Espere qualquer coisa. | Sofia kann alles. Rechne mit allem. | Sofia sait tout faire. Attends-toi à tout. | Sofia her şeyi yapar. Her şeye hazır ol. | تجيد Sofia كل شيء. توقع أي شيء. | Sofiaは何でもできる。油断は禁物。

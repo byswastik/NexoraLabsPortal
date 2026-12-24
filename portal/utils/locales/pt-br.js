@@ -572,7 +572,7 @@ export default {
     "lines": {
       "neon-drift-3d": "Faça drift com um cupê clássico nas curvas de montanha cobertas de névoa. Comece a derrapagem cedo e guarde o nitro para as retas.",
       "neon-knight": "Defenda cinco muralhas de esqueletos, gárgulas e cães de guerra. Cada uma termina com um chefe que luta do seu jeito.",
-      "synthwave-tennis": "Tênis noturno sob as luzes do estádio, contra o computador ou um amigo no mesmo teclado.",
+      "synthwave-tennis": "Tênis sob os refletores: uma turnê com seis rivais de estilos diferentes, treino de alvos ou um amigo no mesmo teclado.",
       "grid-overload": "Guie um pequeno submarino por cinco mares cheios de águas-vivas, lulas e chefes. Suas armas atiram sozinhas: pegue pérolas e fique mais forte.",
       "glitch-dungeon": "Trinta e cinco salas à luz de tochas onde o chão, as pontes e até as portas podem mentir para você. Ache a saída de verdade.",
       "draw-to-smash": "Desenhe uma forma, deixe cair e use para esmagar os ovos malvados. Vinte e cinco quebra-cabeças de física.",
