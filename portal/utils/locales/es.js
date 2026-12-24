@@ -1307,7 +1307,7 @@ export default {
         "Flipper derecho",
         "Empujar la mesa (3 antes de falta)"
       ],
-      "touch": "Toca el lado izquierdo o derecho para golpear, arrastra el carril del muelle para lanzar",
+      "touch": "Toca a la izquierda o a la derecha para golpear, mantén la derecha para lanzar, desliza para empujar la mesa",
       "summary": "Mantén Espacio, S o Abajo para tensar el muelle, pulsa A o Izquierda y D o Derecha para golpear, y Shift o N para empujar."
     },
     "stickman-rope": {

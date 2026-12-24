@@ -375,11 +375,35 @@ async function tilt(browser) {
       await context.close();
       page = null;
     }
-    lines.push(`OK    Touge steered by tilting the phone: ${said.join(', ')}`);
+    // The pinball table is nudged with a quick swipe over it; a slow finger only holds the flipper
+    const context = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+    page = await context.newPage();
+    await page.goto(`${ORIGIN}/game/quantum-pinball`, { waitUntil: 'load' });
+    await page.waitForSelector('#nexora-game-frame', { timeout: 15000 });
+    const table = await (await page.$('#nexora-game-frame')).contentFrame();
+    await table.waitForFunction(() => window.NexoraSDK && window.NexoraSDK._gameReadySent && window.__at, null, { timeout: 20000 });
+    await page.waitForTimeout(800);
+    await table.tap('#startBtn');
+    await page.waitForTimeout(700);
+    const swipe = (pause) => table.evaluate(async (ms) => {
+      const zone = document.getElementById('leftZone');
+      const send = (type, x) => { const f = new Touch({ identifier: 5, target: zone, clientX: x, clientY: 300 }); zone.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [f], changedTouches: [f] })); };
+      send('touchstart', 60);
+      await new Promise((done) => { setTimeout(done, ms); });
+      send('touchmove', 120);
+      send('touchend', 120);
+      return [window.__at('tiltWarnings'), window.__at('leftInput')];
+    }, pause);
+    const slow = await swipe(420);
+    const quick = await swipe(40);
+    if (slow[0] !== 0 || quick[0] !== 1 || quick[1]) throw new Error(`pinball: a slow finger gives ${slow}, a swipe ${quick}`);
+    await context.close();
+    page = null;
+    lines.push(`OK    phone in hand: Touge steered by tilting it, ${said.join(', ')}; a swipe nudges the pinball table`);
     return true;
   } catch (err) {
     if (page) { await shot(page, 'tilt-stuck').catch(() => {}); await page.context().close(); }
-    lines.push(`BAD   Touge steered by tilting the phone: ${String(err.message || err).split('\n')[0].slice(0, 300)}`);
+    lines.push(`BAD   phone in hand: ${String(err.message || err).split('\n')[0].slice(0, 300)}`);
     return false;
   }
 }

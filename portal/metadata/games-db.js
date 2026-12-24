@@ -853,7 +853,7 @@ export const GAMES_DATABASE = [
     "category": "arcade",
     "creator": "NexoraPlay",
     "description": "One classic pinball table with bumpers, drop targets and rollover lights. Keep the ball alive, light the letters and chase the high score.",
-    "howToPlay": "Hold Space, S or Down (or drag the plunger lane) and let go to launch. Flip with A or Left and D or Right, or tap the left and right side of the screen. Shift or N nudges the table; the fourth nudge in a row tilts it. For the first seconds of each ball a lost ball comes back.",
+    "howToPlay": "Hold Space, S or Down (on a phone, the right side of the screen) and let go to launch. Flip with A or Left and D or Right, or tap the left and right side of the screen. Shift, N or a quick swipe nudges the table; the fourth nudge in a row tilts it. For the first seconds of each ball a lost ball comes back.",
     "thumbnail": "/thumbs/quantum-pinball.webp",
     "screenshots": [
       "/thumbs/quantum-pinball.webp"
@@ -916,7 +916,7 @@ export const GAMES_DATABASE = [
         "keys": { "left": "KeyA", "right": "KeyD", "down": "KeyS", "LB": "KeyA", "LT": "KeyA", "RB": "KeyD", "RT": "KeyD", "A": "Space", "X": "ShiftLeft", "B": "ShiftRight" },
         "rows": [["A", 0], ["LB", 1], ["RB", 2], ["X B", 3]]
       },
-      "touch": "Tap the left or right side to flip, drag the plunger lane to launch",
+      "touch": "Tap the left or right side to flip, hold the right side to launch, swipe to nudge",
       "summary": "Hold Space, S or Down to pull the plunger, press A or Left and D or Right to flip, and Shift or N to nudge."
     }
   },

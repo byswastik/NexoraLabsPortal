@@ -1307,7 +1307,7 @@ export default {
         "Flipper direito",
         "Empurrar a mesa (3 antes do tilt)"
       ],
-      "touch": "Toque no lado esquerdo ou direito para bater, arraste a canaleta da mola para lançar",
+      "touch": "Toque à esquerda ou à direita para bater, segure a direita para lançar, deslize para empurrar a mesa",
       "summary": "Segure Espaço, S ou Baixo para puxar a mola, aperte A ou Esquerda e D ou Direita para bater, e Shift ou N para empurrar."
     },
     "stickman-rope": {

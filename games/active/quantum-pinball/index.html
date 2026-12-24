@@ -744,6 +744,7 @@ if (window.NexoraSDK) {
       window.removeEventListener('keydown', _onKeyDown);
       window.removeEventListener('keyup', _onKeyUp);
       window.removeEventListener('blur', _onWindowBlur);
+      window.removeEventListener('devicemotion', _onPhonePush);
       window.removeEventListener('nexora:resume', _rebaseEngineClock);
       window.removeEventListener('nexora:pause', externalPause);
       window.removeEventListener('nexora:resume', externalResume);
@@ -1235,7 +1236,7 @@ function _onKeyDown(e) {
     }
     if (e.key === 'ArrowLeft' || e.code === 'KeyA' || e.key === 'a' || e.key === 'A') pressLeft();
     if (e.key === 'ArrowRight' || e.code === 'KeyD' || e.key === 'd' || e.key === 'D') pressRight();
-    if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyW' || e.key === 'ArrowUp')) {
+    if (!e.repeat && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyN' || k === 'n' || e.code === 'KeyW' || e.key === 'ArrowUp')) {
         nudgeTable(e.code === 'ShiftLeft' ? -1 : (e.code === 'ShiftRight' ? 1 : 0));
     }
     if (e.code === 'Space' || e.key === 'ArrowDown' || e.code === 'KeyS' || e.key === 's' || e.key === 'S') {
@@ -1295,6 +1296,35 @@ rightZone.addEventListener('mouseleave', () => { if (plungerCharging) releasePlu
 rightZone.addEventListener('touchstart', e => { _prevent(e); noteInputMode('touch'); _bindRightZonePlungerOrFlipper(e, true); }, {passive:false});
 rightZone.addEventListener('touchend', e => { _prevent(e); _bindRightZonePlungerOrFlipper(e, false); }, {passive:false});
 rightZone.addEventListener('touchcancel', () => { if (plungerCharging) releasePlunger(); releaseRight(); });
+
+// On a phone the table is nudged with a quick swipe, or by giving the phone itself a push
+const swipes = new Map();
+[leftZone, rightZone].forEach((zone) => {
+    zone.addEventListener('touchstart', (e) => {
+        for (const f of (e && e.changedTouches) || []) swipes.set(f.identifier, { x: f.clientX, y: f.clientY, at: performance.now() });
+    }, { passive: true });
+    zone.addEventListener('touchmove', (e) => {
+        for (const f of (e && e.changedTouches) || []) {
+            const s = swipes.get(f.identifier);
+            if (!s || isPaused) continue;
+            const dx = f.clientX - s.x, dy = f.clientY - s.y;
+            if (performance.now() - s.at > 240) { swipes.delete(f.identifier); continue; }
+            if (Math.abs(dx) < 36 && dy > -36) continue;
+            swipes.delete(f.identifier);
+            nudgeTable(Math.abs(dx) >= 36 ? Math.sign(dx) : 0);
+        }
+    }, { passive: true });
+    ['touchend', 'touchcancel'].forEach((type) => zone.addEventListener(type, (e) => {
+        for (const f of (e && e.changedTouches) || []) swipes.delete(f.identifier);
+    }, { passive: true }));
+});
+function _onPhonePush(e) {
+    const a = e.acceleration;
+    if (!a || !isGameRunning || isPaused || inputMode !== 'touch' || !(Math.abs(a.x) > 13)) return;
+    nudgeTable(Math.sign(a.x));
+}
+// An iPhone would ask first, and a question is not worth a nudge: there the swipe does it
+if (typeof window.DeviceMotionEvent === 'function' && typeof window.DeviceMotionEvent.requestPermission !== 'function') window.addEventListener('devicemotion', _onPhonePush);
 
 // --- UI Logic ---
 const uiStart = document.getElementById('startScreen');

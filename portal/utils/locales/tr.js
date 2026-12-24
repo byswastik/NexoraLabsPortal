@@ -1305,7 +1305,7 @@ export default {
         "Sağ palet",
         "Masayı it (tilt öncesi 3 kez)"
       ],
-      "touch": "Vurmak için sola ya da sağa dokun, fırlatmak için yay şeridini sürükle",
+      "touch": "Vurmak için sola ya da sağa dokun, fırlatmak için sağı basılı tut, masayı dürtmek için kaydır",
       "summary": "Yayı çekmek için Boşluk, S ya da Aşağı'yı basılı tut, paletler için A ya da Sol ve D ya da Sağ'a, itmek için Shift ya da N'ye bas."
     },
     "stickman-rope": {

@@ -1307,7 +1307,7 @@ export default {
         "Flipper droit",
         "Secouer la table (3 avant le tilt)"
       ],
-      "touch": "Touche à gauche ou à droite pour frapper, glisse le couloir du lanceur pour lancer",
+      "touch": "Touche à gauche ou à droite pour frapper, maintiens à droite pour lancer, balaie pour secouer la table",
       "summary": "Maintiens Espace, S ou Bas pour tirer le lanceur, A ou Gauche et D ou Droite pour les flippers, et Shift ou N pour secouer."
     },
     "stickman-rope": {

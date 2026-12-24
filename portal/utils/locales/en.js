@@ -1311,7 +1311,7 @@ export default {
         "Right flipper",
         "Nudge the table (3 nudges before tilt)"
       ],
-      "touch": "Tap the left or right side to flip, drag the plunger lane to launch",
+      "touch": "Tap the left or right side to flip, hold the right side to launch, swipe to nudge",
       "summary": "Hold Space, S or Down to pull the plunger, press A or Left and D or Right to flip, and Shift or N to nudge."
     },
     "stickman-rope": {

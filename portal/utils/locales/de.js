@@ -1307,7 +1307,7 @@ export default {
         "Rechter Flipper",
         "Tisch anstoßen (3 vor dem Tilt)"
       ],
-      "touch": "Tippe links oder rechts zum Schlagen, ziehe die Federbahn zum Abschießen",
+      "touch": "Tippe links oder rechts zum Schlagen, halte rechts zum Abschießen, wische zum Schubsen",
       "summary": "Halte Leertaste, S oder Runter zum Spannen, drücke A oder Links und D oder Rechts für die Flipper und Shift oder N zum Anstoßen."
     },
     "stickman-rope": {
