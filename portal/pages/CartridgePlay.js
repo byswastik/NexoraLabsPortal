@@ -629,6 +629,26 @@ export class CartridgePlayView {
       } catch (_) {}
     };
 
+    // A loop that never ends leaves a dead picture and says nothing. Where the browser runs the frame apart
+    // from the page, the page notices that the game no longer answers.
+    let askedAt = 0; // the question still open, 0 for none
+    let watched = false; // from the moment the game is handed to its frame
+    let tickAt = Date.now();
+    clearInterval(this._watch);
+    this._watch = setInterval(() => {
+      const now = Date.now();
+      const late = now - tickAt > 4000; // the page itself stood still, asleep or busy
+      tickAt = now;
+      if (!watched || late || document.hidden) { askedAt = 0; return; }
+      if (askedAt && heardAt < askedAt) {
+        if (now - askedAt > 9000) this._sayStuck(true);
+        return;
+      }
+      if (askedAt) this._sayStuck(false);
+      askedAt = now;
+      postToCartridge({ type: 'NEXORA_CARTRIDGE_PING' });
+    }, 2000);
+
     // Listen for bridge messages (ready, thumbnail capture, score)
     this._messageHandler = (event) => {
       if (!iframe || event.source !== iframe.contentWindow) return;
@@ -651,6 +671,8 @@ export class CartridgePlayView {
           this._note = null;
           this._sentHtml = withSavedState(this._pendingCartridgeHtml, this._save, note, isTouchScreen() ? fingerFor(this.cartridge?.html) : null, paceFor(this.cartridge?.html), this._gameLink(), takesTyping(this.cartridge?.html));
           postToCartridge({ type: 'NEXORA_CARTRIDGE_HOST_LOAD', html: this._sentHtml });
+          watched = true;
+          askedAt = 0;
         }
         return;
       }
@@ -875,7 +897,15 @@ export class CartridgePlayView {
       restartBtn.addEventListener('click', () => {
         if (this.scoreTracker) this.scoreTracker.newRun();
         postToCartridge({ type: 'NEXORA_CARTRIDGE_DESTROY' });
-        loadIntoFrame();
+        watched = false;
+        if (this._stuck) {
+          // A frame caught in a loop cannot be sent anywhere: it leaves the page and comes back
+          this._sayStuck(false);
+          const place = iframe.parentNode, next = iframe.nextSibling;
+          iframe.removeAttribute('src');
+          iframe.remove();
+          setTimeout(() => { if (place.isConnected) { place.insertBefore(iframe, next); loadIntoFrame(); } }, 400);
+        } else loadIntoFrame();
         showToast(cp('restarted'));
       });
     }
@@ -1519,6 +1549,7 @@ export class CartridgePlayView {
       this._gamepadRaf = null;
     }
     if (this._messageHandler) {
+      clearInterval(this._watch);
       clearTimeout(this._lostTimer);
       window.removeEventListener('message', this._messageHandler);
       this._messageHandler = null;
@@ -1550,6 +1581,25 @@ export class CartridgePlayView {
       document.getElementById('cartridge-problem-text').textContent = message.slice(0, 300);
       panel.classList.remove('hidden');
     }, 900);
+  }
+
+  /** The game no longer answers, or answers again. Its maker gets the question for the AI, a player the way out. */
+  _sayStuck(on) {
+    if (on === Boolean(this._stuck)) return;
+    this._stuck = on;
+    const panel = document.getElementById('cartridge-problem');
+    if (on) {
+      showToast(cp('stuck_toast'));
+      if (!panel || this._outside || this._problem) return;
+      this._outside = 'stuck';
+      panel.querySelector('h2').textContent = cp('stuck_title');
+      document.getElementById('cartridge-problem-text').textContent = cp('stuck_body');
+      panel.classList.remove('hidden');
+    } else if (this._outside === 'stuck') {
+      this._outside = '';
+      panel?.classList.add('hidden');
+      if (panel) panel.querySelector('h2').textContent = cp('problem_title');
+    }
   }
 
   /** Files the game asks for and cannot have: said before any error, which often only follows from them. */
