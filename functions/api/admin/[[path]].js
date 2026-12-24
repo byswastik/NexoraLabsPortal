@@ -229,7 +229,8 @@ async function scoreBoards(context, db, method) {
     const gone = await db.batch(['best_scores', 'best_daily_scores'].map((table) =>
       db.prepare(`DELETE FROM ${table} WHERE game_id = ? AND device_id = ?`).bind(board, device)));
     if (board.startsWith('u:')) {
-      await purgeEdgeCacheUrls(env, [`${gameCacheUrls(url.origin, board.slice(2)).board}?day=${utcDay()}`]);
+      const kept = gameCacheUrls(url.origin, board.slice(2));
+      await purgeEdgeCacheUrls(env, [`${kept.board}?day=${utcDay()}`, kept.page]);
     } else {
       await purgeLeaderboardCaches(env, url.origin, board, { dailySeed: utcDay() });
     }

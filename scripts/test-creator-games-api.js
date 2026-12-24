@@ -644,6 +644,10 @@ await check('game page shell carries the game title for link previews; unlisted 
   env.DB = { prepare() { throw new Error('the database was asked'); } };
   assert.equal(await (await page(listed)).text(), html);
   env.DB = db;
+  // Whoever sets a score and loads the page again finds it on the board the page brings along
+  await postScore(listed, { score: 77, deviceId: 'device-aaaa-1111', name: 'Ana' });
+  const again = JSON.parse(/id="nexora-early">([\s\S]*?)<\/script>/.exec(await (await page(listed)).text())[1]);
+  assert.deepEqual(again.board.scores.map((one) => [one.name, one.score]), [['Ana', 77]]);
   // The copy the browser keeps for later goes without those facts, and is the same page otherwise
   const keep = /async function keepWithoutFacts[\s\S]*?\n}\n/.exec(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'))[0];
   let kept;

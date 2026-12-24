@@ -1022,7 +1022,9 @@ async function handleScore(context, id) {
     .run();
   const improved = Number(res?.meta?.changes || 0) > 0;
   if (improved) {
-    await purgeEdgeCacheUrls(env, [`${gameCacheUrls(new URL(req.url).origin, id).board}?day=${day}`]);
+    // The game's page brings the board along, so it goes too: whoever reloads has to find their score
+    const { board, page } = gameCacheUrls(new URL(req.url).origin, id);
+    await purgeEdgeCacheUrls(env, [`${board}?day=${day}`, page]);
   }
   if (Math.random() < 0.02) {
     const cutoff = utcDay(now - 7 * 86400000);
