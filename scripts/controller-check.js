@@ -572,7 +572,8 @@ async function play(browser, id) {
     if (!(await esc('Escape'))) throw new Error('Esc opens no menu the third time');
     const at = () => frame.evaluate(() => { const b = document.activeElement; return `${b?.id || ''} ${(b?.innerText || b?.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ')}`; });
     let sound = '';
-    for (let i = 0; i < 9 && !/sound/i.test(sound); i++) { await page.keyboard.press('Tab'); await page.waitForTimeout(60); sound = await at(); }
+    const stops = (await menu()).length; // every button of the menu is reached within one round
+    for (let i = 0; i <= stops && !/sound/i.test(sound); i++) { await page.keyboard.press('Tab'); await page.waitForTimeout(60); sound = await at(); }
     if (!/sound/i.test(sound)) throw new Error(`Tab does not reach Sound, it stands on "${sound}"`);
     if (!(await esc('Enter'))) throw new Error('Enter on Sound closed the menu');
     const flipped = await at();
