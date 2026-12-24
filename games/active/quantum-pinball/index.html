@@ -2481,16 +2481,16 @@ const SLING_INNER_Y = 448;
 const TABLES = [
     { id: 'night', name: 'Midnight', goal: 'Shoot up the right lane and turn the spinner', base: ['#1a3577', '#10235a', '#0a173d', '#060d26'], gold: '244, 183, 64', ray: '255, 214, 150', med: ['40, 70, 150', '14, 28, 72'],
         word: ['120, 18, 26', '244, 183, 64'], sling: ['#e2353d', '#8c111c'], apron: ['#141a3a', '#090c20'], lane: ['#0a0f24', '#121a38'],
-        insert: '110, 24, 30', arrow: '20, 70, 140', wood: ['#2e140a', '#7c3d1d', '#4a220f'], room: ['#1c2048', '#0c0e26', '#04050c'], spill: '90, 120, 255' },
+        insert: '110, 24, 30', arrow: '20, 70, 140', wood: ['#2e140a', '#7c3d1d', '#4a220f'] },
     { id: 'carnival', name: 'Carnival', goal: 'Knock down all four ducks', base: ['#a3262f', '#7c1725', '#4a0d1c', '#23060f'], gold: '255, 214, 120', ray: '255, 236, 200', med: ['190, 60, 50', '88, 16, 30'],
         word: ['40, 4, 14', '255, 226, 150'], sling: ['#f7b52c', '#b5611a'], apron: ['#3a0f1e', '#1c0610'], lane: ['#22060f', '#3c0f1b'],
-        insert: '30, 60, 110', arrow: '196, 120, 24', wood: ['#1c1436', '#4a3a86', '#2c2158'], room: ['#4a1a30', '#240c1c', '#0a0408'], spill: '255, 120, 80' },
+        insert: '30, 60, 110', arrow: '196, 120, 24', wood: ['#1c1436', '#4a3a86', '#2c2158'] },
     { id: 'jungle', name: 'Jungle', goal: 'Bring three gems to the temple', base: ['#1d6b4a', '#114a37', '#0a2f28', '#051a18'], gold: '240, 214, 110', ray: '220, 255, 170', med: ['40, 130, 84', '10, 60, 46'],
         word: ['4, 30, 20', '236, 226, 130'], sling: ['#f0813a', '#97401a'], apron: ['#0f3328', '#061813'], lane: ['#061d17', '#0e3327'],
-        insert: '96, 60, 14', arrow: '30, 120, 80', wood: ['#2a2410', '#6d5c2a', '#423816'], room: ['#123a32', '#081f1c', '#030b0a'], spill: '80, 230, 160' },
+        insert: '96, 60, 14', arrow: '30, 120, 80', wood: ['#2a2410', '#6d5c2a', '#423816'] },
     { id: 'royal', name: 'Royal', goal: 'Break the gate, then take the crown', base: ['#2b2433', '#1b1622', '#110e17', '#08070b'], gold: '255, 208, 104', ray: '255, 214, 120', med: ['110, 78, 30', '40, 28, 18'],
         word: ['60, 36, 4', '255, 214, 120'], sling: ['#7b3fd0', '#3c1a78'], apron: ['#231c14', '#0e0b08'], lane: ['#0d0b10', '#1f1a22'],
-        insert: '78, 44, 130', arrow: '150, 108, 30', wood: ['#0a0808', '#3a3230', '#1a1615'], room: ['#33284a', '#171222', '#060409'], spill: '255, 200, 90' }
+        insert: '78, 44, 130', arrow: '150, 108, 30', wood: ['#0a0808', '#3a3230', '#1a1615'] }
 ];
 let tableNow = 0;
 const tableFor = rankOf;
@@ -2999,63 +2999,109 @@ function starPath(g, x, y, ro, ri) {
     g.closePath();
 }
 
-// A dim arcade around the cabinet: soft lights from other machines, ceiling spots and a glossy floor
+// ── Each table stands in a place of its own: over the roofs at midnight, on a fairground, by a temple, in a hall ──
+const rnd2 = (n) => { const v = Math.sin(n * 91.7 + 3.1) * 43758.5453; return v - Math.floor(v); };
+function sweep(g, stops, y0, y1) { const f = g.createLinearGradient(0, y0, 0, y1); stops.forEach((c, i) => f.addColorStop(i / (stops.length - 1), c)); return f; }
+function glowAt(g, x, y, r, rgb, a) { const f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, `rgba(${rgb}, ${a})`); f.addColorStop(1, `rgba(${rgb}, 0)`); g.fillStyle = f; g.fillRect(x - r, y - r, r * 2, r * 2); }
+const roomUnit = () => Math.max(14, Math.min(44, height / 20));
+/** Where the big thing of the place stands: beside the cabinet, or behind it on a phone. */
+const landmark = () => { const free = offsetX - 12 * scaleX; return free > 170 ? { x: free * 0.5, side: 1, wide: true } : { x: width * 0.24, side: 1, wide: false }; };
 function paintArcadeRoom(g) {
-    let seed = 91;
-    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    const floorY = height * 0.78;
-    // Ceiling spotlights falling on the cabinet
-    for (const fx of [0.5, 0.18, 0.82]) {
-        const cx = width * fx;
-        const cone = g.createLinearGradient(0, 0, 0, floorY);
-        cone.addColorStop(0, fx === 0.5 ? 'rgba(150, 170, 255, 0.12)' : 'rgba(255, 120, 200, 0.06)');
-        cone.addColorStop(1, 'rgba(150, 170, 255, 0)');
-        g.fillStyle = cone;
-        g.beginPath();
-        g.moveTo(cx - width * 0.03, 0);
-        g.lineTo(cx + width * 0.03, 0);
-        g.lineTo(cx + width * 0.2, floorY);
-        g.lineTo(cx - width * 0.2, floorY);
-        g.closePath();
-        g.fill();
+    const W = width, H = height, u = roomUnit(), base = H * 0.86;
+    if (tableNow === 0) {
+        g.fillStyle = sweep(g, ['#0a1033', '#1b2a66', '#4a5aa0', '#8a7fb8'], 0, base); g.fillRect(0, 0, W, H);
+        for (let i = 0; i < 130; i++) { g.fillStyle = `rgba(235, 240, 255, ${0.2 + rnd2(i) * 0.6})`; const s = 0.8 + rnd2(i + 9) * 1.5; g.fillRect(rnd2(i + 40) * W, Math.pow(rnd2(i + 80), 1.5) * H * 0.7, s, s); }
+        const mx = W - landmark().x * 0.9, my = H * 0.2;
+        glowAt(g, mx, my, u * 9, '210, 220, 255', 0.35); g.fillStyle = '#f5f0da'; g.beginPath(); g.arc(mx, my, u * 1.7, 0, 7); g.fill(); g.fillStyle = 'rgba(190, 184, 160, 0.45)'; [[-0.5, -0.4, 0.4], [0.5, 0.3, 0.3], [-0.2, 0.7, 0.22]].forEach(([a, b, r]) => { g.beginPath(); g.arc(mx + a * u, my + b * u, r * u, 0, 7); g.fill(); });
+        // three rows of roofs, the nearest the darkest
+        ['#33407c', '#212c60', '#111a42'].forEach((c, k) => {
+            for (let x = -u, i = 0; x < W + u; i++) {
+                const w = u * (1.8 + rnd2(i + k * 50) * 2.2), h = u * (3 + rnd2(i + k * 50 + 7) * (6 - k)) , y = base - h + k * u * 1.6;
+                g.fillStyle = c; g.fillRect(x, y, w + 1, H - y);
+                if (rnd2(i + k * 9) < 0.4) { g.beginPath(); g.moveTo(x - 2, y); g.lineTo(x + w / 2, y - u * 0.9); g.lineTo(x + w + 2, y); g.fill(); } else if (rnd2(i + k * 31) < 0.4) g.fillRect(x + w * 0.3, y - u * 0.7, u * 0.34, u * 0.7);
+                for (let a = 0; a < w - u * 0.5; a += u * 0.72) for (let b = 0; b < h; b += u * 0.86) if (rnd2(i * 13 + a + b * 3 + k) < 0.36) { g.fillStyle = k === 2 ? '#ffd98a' : `rgba(255, 214, 140, ${0.35 + k * 0.25})`; g.fillRect(x + u * 0.26 + a, y + u * 0.4 + b, u * 0.28, u * 0.4); }
+                x += w;
+            }
+        });
+        // the clock tower: it is always midnight
+        const t = landmark(), tx = t.wide ? t.x * 1.3 : t.x, tw = u * 3, top = H * (t.wide ? 0.13 : 0.075);
+        g.fillStyle = '#0c1438'; g.fillRect(tx - tw / 2, top, tw, H - top); g.fillRect(tx - tw * 0.6, top - u * 0.3, tw * 1.2, u * 0.5); g.fillRect(tx - tw * 0.6, top + tw * 1.15, tw * 1.2, u * 0.34);
+        g.beginPath(); g.moveTo(tx - tw * 0.56, top - u * 0.25); g.lineTo(tx, top - u * 2.2); g.lineTo(tx + tw * 0.56, top - u * 0.25); g.fill(); g.fillRect(tx - 1.5, top - u * 3.1, 3, u);
+        glowAt(g, tx, top + tw * 0.62, tw * 1.2, '255, 224, 150', 0.5); g.fillStyle = '#ffeebf'; g.beginPath(); g.arc(tx, top + tw * 0.62, tw * 0.38, 0, 7); g.fill();
+        g.strokeStyle = '#4a3208'; g.lineWidth = Math.max(1.6, u * 0.1); g.beginPath(); g.arc(tx, top + tw * 0.62, tw * 0.38, 0, 7); g.moveTo(tx, top + tw * 0.62); g.lineTo(tx, top + tw * 0.32); g.moveTo(tx - 1, top + tw * 0.62); g.lineTo(tx - 1, top + tw * 0.4); g.stroke();
+        for (let k = 0; k < 5; k++) { g.fillStyle = k % 2 ? '#ffd98a' : 'rgba(255, 217, 138, 0.35)'; g.fillRect(tx - u * 0.2, top + tw * 1.5 + k * u * 1.5, u * 0.4, u * 0.7); }
+    } else if (tableNow === 1) {
+        g.fillStyle = sweep(g, ['#2b1450', '#7a2a6a', '#e0685c', '#ffb868'], 0, base); g.fillRect(0, 0, W, H);
+        glowAt(g, W * 0.5, base, H * 0.7, '255, 200, 120', 0.4);
+        // far tents, then near ones, then the fence of lights
+        for (let i = 0; i < W / (u * 4) + 1; i++) { const x = i * u * 4.4 + rnd2(i) * u, h = u * (2.4 + rnd2(i + 5) * 1.6); g.fillStyle = '#6d2a5a'; g.beginPath(); g.moveTo(x - u * 2.2, base); g.lineTo(x - u * 1.8, base - h * 0.5); g.lineTo(x, base - h * 1.3); g.lineTo(x + u * 1.8, base - h * 0.5); g.lineTo(x + u * 2.2, base); g.fill(); }
+        const t = landmark(), wx = W - t.x, wy = H * (t.wide ? 0.47 : 0.2), wr = Math.min(u * 6.4, t.wide ? t.x * 0.86 : W * 0.34);
+        g.strokeStyle = '#3d1746'; g.lineWidth = u * 0.36; g.beginPath(); g.moveTo(wx - wr * 0.6, base); g.lineTo(wx, wy); g.lineTo(wx + wr * 0.6, base); g.stroke();
+        const tent = (x, w, h, a, b) => {
+            const y = base + u * 0.9;
+            for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? a : b; g.beginPath(); g.moveTo(x + (k / 8 - 0.5) * w * 0.92, y - h * 0.52); g.lineTo(x, y - h * 1.2); g.lineTo(x + ((k + 1) / 8 - 0.5) * w * 0.92, y - h * 0.52); g.fill(); g.fillRect(x + (k / 8 - 0.5) * w, y - h * 0.52, w / 8 + 0.6, h * 0.52 + u * 3); g.beginPath(); g.arc(x + (k / 8 - 0.4375) * w * 1.02, y - h * 0.52, w / 15, 0, Math.PI); g.fill(); }
+            g.fillStyle = 'rgba(40, 8, 40, 0.75)'; g.beginPath(); g.moveTo(x, y - h * 0.44); g.quadraticCurveTo(x - w * 0.16, y - h * 0.1, x - w * 0.18, y + u * 3); g.lineTo(x + w * 0.18, y + u * 3); g.quadraticCurveTo(x + w * 0.16, y - h * 0.1, x, y - h * 0.44); g.fill();
+            g.fillStyle = '#ffd25c'; g.beginPath(); g.moveTo(x, y - h * 1.2 - u); g.lineTo(x + u * 0.9, y - h * 1.2 - u * 0.7); g.lineTo(x, y - h * 1.2 - u * 0.4); g.fill(); g.fillRect(x - 1, y - h * 1.2 - u, 2, u);
+        };
+        tent(t.x, Math.min(u * 9, t.wide ? t.x * 1.7 : W * 0.7), u * 6.6, '#d8433a', '#fff1d8');
+        if (t.wide) tent(W - t.x * 0.4, u * 5.4, u * 3.8, '#3f6fc0', '#fff1d8');
+        g.fillStyle = sweep(g, ['#7a4a3a', '#3a1c2c'], base + u, H); g.fillRect(0, base + u * 1.1, W, H);
+    } else if (tableNow === 2) {
+        g.fillStyle = sweep(g, ['#0d3a38', '#2a7a5a', '#a8d08a', '#e6e6a0'], 0, base); g.fillRect(0, 0, W, H);
+        for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(250, 255, 200, 0.09)'; const x = W * (0.05 + k * 0.19); g.beginPath(); g.moveTo(x, 0); g.lineTo(x + u * 2, 0); g.lineTo(x + u * 8, H); g.lineTo(x + u * 2.6, H); g.fill(); }
+        const t = landmark(), tx = t.x, tw = Math.min(u * 9.5, t.wide ? t.x * 1.8 : W * 0.8);
+        // the stepped temple the gems belong to
+        const v = u * (t.wide ? 1.42 : 1);
+        for (let k = 0; k < 6; k++) { const w = tw * (1 - k * 0.14), y = base - k * v * 1.35; g.fillStyle = k % 2 ? '#5c7a5c' : '#4f6e54'; g.fillRect(tx - w / 2, y - v * 1.35, w, v * 1.4); g.fillStyle = 'rgba(255, 255, 220, 0.16)'; g.fillRect(tx - w / 2, y - v * 1.35, w, v * 0.16); }
+        g.fillStyle = '#3c5844'; g.fillRect(tx - tw * 0.09, base - v * 8.1, tw * 0.18, v * 8.1); for (let k = 0; k < 16; k++) { g.fillStyle = 'rgba(230, 240, 190, 0.2)'; g.fillRect(tx - tw * 0.09, base - k * v * 0.5, tw * 0.18, 2); }
+        g.fillStyle = '#4f6e54'; g.fillRect(tx - tw * 0.16, base - v * 10.2, tw * 0.32, v * 2.2); g.fillRect(tx - tw * 0.2, base - v * 10.4, tw * 0.4, v * 0.4); g.fillStyle = '#16302a'; g.fillRect(tx - tw * 0.05, base - v * 9.7, tw * 0.1, v * 1.7); glowAt(g, tx, base - v * 8.9, v * 1.8, '255, 214, 90', 0.7);
+        // a waterfall on the other side
+        const fx = W - t.x; g.fillStyle = '#2c5648'; g.beginPath(); g.moveTo(fx - u * 6, H); g.lineTo(fx - u * 4, H * 0.34); g.lineTo(fx + u * 5, H * 0.3); g.lineTo(W + u, H * 0.36); g.lineTo(W + u, H); g.fill();
+        g.fillStyle = sweep(g, ['#e6fbff', '#8fd6de', '#d8f6f6'], H * 0.32, base); g.fillRect(fx - u * 1.5, H * 0.325, u * 3, H); g.fillStyle = 'rgba(255, 255, 255, 0.45)'; for (let k = 0; k < 7; k++) g.fillRect(fx - u * 1.4 + k * u * 0.42, H * 0.33, u * 0.1, H);
+        for (let k = 0; k < 9; k++) { g.fillStyle = 'rgba(240, 255, 255, 0.4)'; g.beginPath(); g.arc(fx + (k - 4) * u * 0.6, base, u * (0.7 + rnd2(k) * 0.5), 0, 7); g.fill(); }
+        const leaf = (x, y, len, a, c) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len * 0.5, -len * 0.26, len, 0); g.quadraticCurveTo(len * 0.5, len * 0.26, 0, 0); g.fill(); g.strokeStyle = 'rgba(220, 250, 170, 0.22)'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(0, 0); g.lineTo(len * 0.94, 0); g.stroke(); g.restore(); };
+        for (let k = 0; k < 26; k++) { const x = rnd2(k + 3) * W; leaf(x, H + u * 0.4, u * (3 + rnd2(k + 60) * 3), -Math.PI / 2 + (rnd2(k + 90) - 0.5) * 1.9, ['#1d5a3c', '#164a34', '#27704a'][k % 3]); }
+        for (let k = 0; k < 18; k++) { const left = k % 2; leaf(left ? -u : W + u, rnd2(k + 200) * H * 0.42 - u, u * (4 + rnd2(k + 230) * 3), left ? 0.2 + rnd2(k + 250) * 0.8 : Math.PI - 0.2 - rnd2(k + 250) * 0.8, ['#12402f', '#1c5a40', '#0e3528'][k % 3]); }
+    } else {
+        g.fillStyle = sweep(g, ['#1a1030', '#3a2450', '#5a3a5c'], 0, base); g.fillRect(0, 0, W, H);
+        const step = u * 7.4, from = (W / 2) % step - step;
+        for (let x = from; x < W + step; x += step) {
+            // a tall window of coloured glass between two columns
+            const wx = x + step / 2, ww = u * 3, y0 = H * 0.16, y1 = base - u * 3;
+            glowAt(g, wx, (y0 + y1) / 2, u * 6.5, '255, 206, 130', 0.2);
+            g.save(); g.beginPath(); g.moveTo(wx - ww / 2, y1); g.lineTo(wx - ww / 2, y0 + ww * 0.6); g.quadraticCurveTo(wx - ww * 0.4, y0, wx, y0 - ww * 0.3); g.quadraticCurveTo(wx + ww * 0.4, y0, wx + ww / 2, y0 + ww * 0.6); g.lineTo(wx + ww / 2, y1); g.closePath(); g.clip();
+            const glass = ['#e0a63c', '#b8453f', '#3f6fb8', '#6a4aa8', '#3f9a7a'];
+            for (let a = 0; a < 3; a++) for (let b = 0; b * u * 1.2 < y1 - y0 + ww; b++) { g.fillStyle = glass[(a * 2 + b + Math.round(x)) % 5 < 0 ? 0 : Math.abs(a * 2 + b + Math.round(x / step)) % 5]; g.fillRect(wx - ww / 2 + a * ww / 3, y0 - ww * 0.3 + b * u * 1.2, ww / 3 + 1, u * 1.2 + 1); }
+            g.strokeStyle = '#20122e'; g.lineWidth = 2.4; g.beginPath(); for (let a = 1; a < 3; a++) { g.moveTo(wx - ww / 2 + a * ww / 3, 0); g.lineTo(wx - ww / 2 + a * ww / 3, H); } for (let b = 0; b * u * 1.2 < H; b++) { g.moveTo(wx - ww, y0 - ww * 0.3 + b * u * 1.2); g.lineTo(wx + ww, y0 - ww * 0.3 + b * u * 1.2); } g.stroke();
+            g.fillStyle = 'rgba(20, 8, 30, 0.22)'; g.fillRect(wx - ww, 0, ww * 2, H); g.restore();
+            // the column with a banner on it
+            const col = g.createLinearGradient(x - u, 0, x + u, 0); col.addColorStop(0, '#8d7a98'); col.addColorStop(0.35, '#cbb8c8'); col.addColorStop(1, '#4c3a5c');
+            g.fillStyle = col; g.fillRect(x - u * 0.85, 0, u * 1.7, base); g.fillStyle = '#a48fa8'; g.fillRect(x - u * 1.2, H * 0.06, u * 2.4, u * 0.6); g.fillRect(x - u * 1.2, base - u * 0.9, u * 2.4, u * 0.9);
+            g.fillStyle = '#8c2a3c'; g.beginPath(); g.moveTo(x - u * 0.62, H * 0.2); g.lineTo(x + u * 0.62, H * 0.2); g.lineTo(x + u * 0.62, H * 0.2 + u * 4.4); g.lineTo(x, H * 0.2 + u * 3.7); g.lineTo(x - u * 0.62, H * 0.2 + u * 4.4); g.fill(); g.fillStyle = '#f0c25e'; g.fillRect(x - u * 0.62, H * 0.2, u * 1.24, u * 0.16); starPath(g, x, H * 0.2 + u * 1.9, u * 0.4, u * 0.17); g.fill();
+        }
+        g.fillStyle = sweep(g, ['#4a3450', '#1c1126'], base, H); g.fillRect(0, base, W, H - base);
+        g.fillStyle = '#8c2a3c'; g.beginPath(); g.moveTo(W / 2 - W * 0.16, base); g.lineTo(W / 2 + W * 0.16, base); g.lineTo(W / 2 + W * 0.3, H); g.lineTo(W / 2 - W * 0.3, H); g.fill();
     }
-    // Out-of-focus lights from machines further back
-    const cols = ['255, 90, 180', '90, 200, 255', '255, 190, 80', '150, 110, 255'];
-    for (let i = 0; i < 46; i++) {
-        let x = rnd() * width;
-        const y = height * (0.12 + rnd() * 0.62);
-        // Keep them off the table itself
-        if (Math.abs(x - width / 2) < Math.min(width * 0.22, 260)) x = x < width / 2 ? x - width * 0.22 : x + width * 0.22;
-        const r = 6 + rnd() * 26;
-        const col = cols[Math.floor(rnd() * cols.length)];
-        const a = 0.05 + rnd() * 0.1;
-        const b = g.createRadialGradient(x, y, 0, x, y, r);
-        b.addColorStop(0, `rgba(${col}, ${a})`);
-        b.addColorStop(0.7, `rgba(${col}, ${a * 0.6})`);
-        b.addColorStop(1, `rgba(${col}, 0)`);
-        g.fillStyle = b;
-        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    }
-    // Glossy floor with a coloured spill from the table
-    const floor = g.createLinearGradient(0, floorY, 0, height);
-    floor.addColorStop(0, 'rgba(10, 12, 34, 0.9)');
-    floor.addColorStop(1, 'rgba(3, 4, 12, 1)');
-    g.fillStyle = floor;
-    g.fillRect(0, floorY, width, height - floorY);
-    g.fillStyle = 'rgba(150, 170, 255, 0.08)';
-    g.fillRect(0, floorY, width, 1);
-    const spill = g.createRadialGradient(width / 2, floorY + 10, 0, width / 2, floorY + 10, width * 0.4);
-    spill.addColorStop(0, `rgba(${TABLES[tableNow].spill}, 0.16)`);
-    spill.addColorStop(0.5, 'rgba(255, 90, 170, 0.05)');
-    spill.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    g.fillStyle = spill;
-    g.fillRect(0, floorY, width, height - floorY);
-    // Dark edges
-    const vig = g.createRadialGradient(width / 2, height * 0.5, Math.min(width, height) * 0.3, width / 2, height * 0.5, Math.max(width, height) * 0.8);
-    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vig.addColorStop(1, 'rgba(0, 0, 0, 0.55)');
-    g.fillStyle = vig;
-    g.fillRect(0, 0, width, height);
+    // The light falls away from the table, so the ball stays the brightest thing
+    const dim = g.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.25, W / 2, H * 0.5, Math.max(W, H) * 0.72);
+    dim.addColorStop(0, 'rgba(6, 5, 20, 0.2)'); dim.addColorStop(1, 'rgba(6, 5, 20, 0.52)');
+    g.fillStyle = dim; g.fillRect(0, 0, W, H);
+}
+/** The little that moves round the table: stars, the big wheel and its lamps, fireflies, candles. */
+function drawRoomLife(t) {
+    const u = roomUnit(), base = height * 0.86, calm = REDUCE_MOTION, at = calm ? 2 : t, l = offsetX - 12 * scaleX, r = width - l;
+    const behind = (x) => x > l - 4 && x < r + 4;
+    if (tableNow === 0) { for (let i = 0; i < 18; i++) { const x = rnd2(i + 40) * width, y = rnd2(i + 85) * height * 0.4; if (!behind(x)) { ctx.fillStyle = `rgba(255, 255, 255, ${0.4 + 0.4 * Math.sin(at * 2 + i * 1.7)})`; ctx.fillRect(x - 1.2, y - 1.2, 2.6, 2.6); } } }
+    else if (tableNow === 1) {
+        const m = landmark(), wx = width - m.x, wy = height * (m.wide ? 0.47 : 0.2), wr = Math.min(u * 6.4, m.wide ? m.x * 0.86 : width * 0.34);
+        ctx.save(); ctx.beginPath(); if (m.wide) ctx.rect(r + 2, 0, width, height); else { ctx.rect(0, 0, width, offsetY); } ctx.clip();
+        ctx.strokeStyle = 'rgba(255, 232, 200, 0.75)'; ctx.lineWidth = Math.max(1.4, u * 0.09); ctx.beginPath(); ctx.arc(wx, wy, wr, 0, 7); ctx.moveTo(wx + wr * 0.86, wy); ctx.arc(wx, wy, wr * 0.86, 0, 7);
+        for (let k = 0; k < 12; k++) { const a = at * 0.16 + k * Math.PI / 6; ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * wr, wy + Math.sin(a) * wr); } ctx.stroke();
+        for (let k = 0; k < 12; k++) { const a = at * 0.16 + k * Math.PI / 6, x = wx + Math.cos(a) * wr, y = wy + Math.sin(a) * wr; ctx.fillStyle = ['#e24b3f', '#ffcf5c', '#4f8fd8', '#5fc08a'][k % 4]; ctx.beginPath(); ctx.arc(x, y + u * 0.5, u * 0.5, 0, Math.PI); ctx.fill(); ctx.fillRect(x - u * 0.55, y - u * 0.02, u * 1.1, u * 0.14); ctx.fillStyle = Math.floor(at * 3 + k) % 3 ? '#fff0b8' : '#ffb14a'; ctx.beginPath(); ctx.arc(wx + Math.cos(a + 0.26) * wr, wy + Math.sin(a + 0.26) * wr, u * 0.13, 0, 7); ctx.fill(); }
+        ctx.restore();
+        for (const [x0, x1] of [[0, l], [r, width]]) if (x1 - x0 > 60) for (let k = 0; k < 13; k++) { const q = k / 12, x = x0 + (x1 - x0) * q, y = height * 0.13 + Math.sin(q * Math.PI) * u * 1.6; ctx.fillStyle = Math.floor(at * 2 + k) % 2 ? '#ffe9a8' : ['#ff8a6a', '#8ad0ff', '#ffd25c'][k % 3]; ctx.beginPath(); ctx.arc(x, y, u * 0.17, 0, 7); ctx.fill(); }
+    } else if (tableNow === 2) for (let i = 0; i < 22; i++) { const x = rnd2(i + 11) * width + Math.sin(at * 0.6 + i) * 22, y = height * (0.2 + rnd2(i + 31) * 0.7) + Math.cos(at * 0.8 + i * 2) * 16; if (!behind(x)) { const a = 0.5 + 0.5 * Math.sin(at * 2.4 + i * 1.3); ctx.fillStyle = `rgba(250, 255, 160, ${a * 0.3})`; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.fillStyle = `rgba(255, 255, 210, ${a})`; ctx.fillRect(x - 1.3, y - 1.3, 2.6, 2.6); } }
+    else for (let k = 0; k < 6; k++) { const x = k < 3 ? l * (0.2 + k * 0.3) : r + (width - r) * (0.2 + (k - 3) * 0.3), y = base + u * 0.2; if (l < 90) break; ctx.fillStyle = '#c99a4c'; ctx.fillRect(x - u * 0.07, y - u * 2, u * 0.14, u * 2.4); ctx.fillStyle = '#f6ecd6'; ctx.fillRect(x - u * 0.13, y - u * 2.7, u * 0.26, u * 0.8); const f = 1 + 0.14 * Math.sin(at * 9 + k * 2); ctx.fillStyle = 'rgba(255, 200, 100, 0.16)'; ctx.beginPath(); ctx.arc(x, y - u * 3, u * 1.5 * f, 0, 7); ctx.fill(); ctx.fillStyle = '#ffdf8a'; ctx.beginPath(); ctx.moveTo(x, y - u * 3.4 * (0.98 + f * 0.02)); ctx.quadraticCurveTo(x + u * 0.22, y - u * 2.86, x, y - u * 2.7); ctx.quadraticCurveTo(x - u * 0.22, y - u * 2.86, x, y - u * 3.4); ctx.fill(); }
 }
 
 function getPlayfieldCache() {
@@ -3071,12 +3117,6 @@ function getPlayfieldCache() {
 
     // The room around the cabinet
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const room = g.createRadialGradient(width / 2, height * 0.58, 0, width / 2, height * 0.58, Math.max(width, height) * 0.8);
-    room.addColorStop(0, TABLES[tableNow].room[0]);
-    room.addColorStop(0.5, TABLES[tableNow].room[1]);
-    room.addColorStop(1, TABLES[tableNow].room[2]);
-    g.fillStyle = room;
-    g.fillRect(0, 0, width, height);
     paintArcadeRoom(g);
 
     // Everything else is painted in table units
@@ -3243,6 +3283,7 @@ function draw(alpha = 1, frameDt = 0) {
     ctx.fillRect(0, 0, width, height);
     if (window.NexoraSDK && NexoraSDK.juice) NexoraSDK.juice.applyCamera(ctx);
     ctx.drawImage(cache, 0, 0, width, height);
+    drawRoomLife(t);
 
     // Table units from here
     ctx.save();
