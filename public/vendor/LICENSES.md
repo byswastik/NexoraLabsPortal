@@ -19,7 +19,7 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | esm/kaboom.mjs, classic/kaboom.min.js | kaboom.js | 3000.1.17 | MIT, Copyright Replit |
 | classic/three-r128.min.js, classic/three-r128/… | three.js and its classic add-ons | 0.128.0 | MIT, Copyright 2010-2021 Three.js Authors |
 | classic/three-r159.min.js | three.js | 0.159.0 | MIT, Copyright 2010-2023 Three.js Authors |
-| classic/react.min.js, classic/react-jsx-runtime.min.js | React | 18.3.1 | MIT, Copyright Facebook, Inc. and its affiliates |
+| classic/react.min.js, classic/react-jsx-runtime.min.js | React, with NexoraPlay's own additions behind it (scripts/vendor-src/react-newer.js) | 18.3.1 | MIT, Copyright Facebook, Inc. and its affiliates |
 | classic/react-dom.min.js | React DOM | 18.3.1 | MIT, Copyright Facebook, Inc. and its affiliates |
 | classic/framer-motion.min.js | Motion (framer-motion) | 11.18.2 | MIT, Copyright Framer B.V. |
 | classic/tone.min.js | Tone.js | 14.8.49 | MIT, Copyright 2014-2020 Yotam Mann |

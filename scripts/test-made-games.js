@@ -246,6 +246,21 @@ await check('a project gets the major of a library it was written for', async ()
   assert.equal(moduleForUrl('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js'), 'three/webgpu');
 });
 
+await check('React 18 answers to what React 19 added', () => {
+  const box = vm.createContext({ console, setTimeout });
+  Object.assign(box, { window: box, self: box, globalThis: box });
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/vendor/classic/react.min.js'), 'utf8'), box);
+  const said = vm.runInContext(`(() => {
+    const { createContext, createElement, cloneElement, use, memo } = React;
+    const Skin = createContext(1), Box = () => null, ref = { current: null };
+    const boxed = createElement(Box, { ref }), form = createElement('form', { action() {}, id: 'f' });
+    let waits = false; const later = Promise.resolve(1); try { use(later); } catch (e) { waits = e === later; }
+    return [createElement(Skin, { value: 2 }).type === Skin.Provider, createElement(Skin, null, (v) => v).type === Skin, boxed.props.ref === ref && !boxed.ref, cloneElement(createElement(memo(Box)), { ref }).props.ref === ref,
+      createElement('i', { ref }).ref === ref, typeof form.props.onSubmit === 'function' && !('action' in form.props), waits];
+  })()`, box);
+  assert.deepEqual([...said], Array(7).fill(true));
+});
+
 await check('icon sets other than Lucide are drawn with it', async () => {
   const { html } = await prepareGame({ files: [
     { name: 'App.jsx', text: "import { PlayIcon } from '@heroicons/react/24/solid'; import { IconPlayerPause } from '@tabler/icons-react'; import { SpeakerSlash } from '@phosphor-icons/react'; export default function App() { return <><PlayIcon /><IconPlayerPause /><SpeakerSlash /></>; }" }

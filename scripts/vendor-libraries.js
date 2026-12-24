@@ -48,8 +48,9 @@ const FILES = {
   'classic/p2.min.js': pkg('p2', 'build/p2.min.js'),
   'classic/three-r128.min.js': pkg('three-0.128.0', 'build/three.min.js'),
   'classic/three-r159.min.js': pkg('three-0.159.0', 'build/three.min.js'),
-  'classic/react.min.js': pkg('react-18.3.1', 'umd/react.production.min.js'),
-  'classic/react-dom.min.js': pkg('react-dom-18.3.1', 'umd/react-dom.production.min.js'),
+  // With what React 19 added behind it, see scripts/vendor-src/react-newer.js
+  'classic/react.min.js': [pkg('react-18.3.1', 'umd/react.production.min.js'), path.join(root, 'scripts/vendor-src/react-newer.js')],
+  'classic/react-dom.min.js': [pkg('react-dom-18.3.1', 'umd/react-dom.production.min.js'), path.join(root, 'scripts/vendor-src/react-dom-newer.js')],
   'classic/tone.min.js': pkg('tone-14.8.49', 'build/Tone.js'),
   'classic/pixi7.min.js': pkg('pixi.js-7.4.2', 'dist/pixi.min.js'),
   'classic/pixi8.min.js': pkg('pixi.js-8.24.0', 'dist/pixi.min.js'),
@@ -189,7 +190,7 @@ fs.writeFileSync(path.join(vendor, 'classic/gl-matrix.min.js'), `${fs.readFileSy
 
 // The jsx-runtime ships as CommonJS only; it is small enough to stand here as a wrapper around it
 const runtime = fs.readFileSync(pkg('react-18.3.1', 'cjs/react-jsx-runtime.production.min.js'), 'utf8');
-fs.writeFileSync(path.join(vendor, 'classic/react-jsx-runtime.min.js'), runtime);
+fs.writeFileSync(path.join(vendor, 'classic/react-jsx-runtime.min.js'), `${runtime.trimEnd()}\n(function(fix){if(fix){var own=exports.jsx;exports.jsx=exports.jsxs=function(t,p,k){return fix(own(t,p,k))}}})(require("react").__nexoraFix);\n`);
 
 // lucide icons: name -> drawing, older names pointing at the newer ones
 const icons = {};
