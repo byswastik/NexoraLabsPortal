@@ -72,7 +72,8 @@ const FILES = {
   'classic/jquery.min.js': pkg('jquery-3.7.1', 'dist/jquery.min.js'),
   'classic/simplex-noise.js': pkg('simplex-noise-2.4.0', 'simplex-noise.js'),
   'classic/framer-motion.min.js': pkg('framer-motion-11.18.2', 'dist/framer-motion.js'),
-  'classic/babylon.min.js': pkg('babylonjs-6.49.0', 'babylon.js'),
+  // With what versions 7 and 8 added, see scripts/vendor-src/babylon-newer.js
+  'classic/babylon.min.js': [pkg('babylonjs-6.49.0', 'babylon.js'), path.join(root, 'scripts/vendor-src/babylon-newer.js')],
   'classic/tween.min.js': pkg('_tweenjs_tween.js', 'dist/tween.umd.js'),
   'classic/stats.min.js': pkg('stats.js', 'build/stats.min.js'),
   'classic/dat.gui.min.js': pkg('dat.gui', 'build/dat.gui.min.js'),
