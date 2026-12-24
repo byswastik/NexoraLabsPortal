@@ -1008,34 +1008,35 @@ const CIRCUITS = {
     shrubA: '#3b5a36', shrubB: '#5f8c4e',
     shoulder: '#a66a43', tarmac: '#2a2b37', groove: 'rgba(16, 16, 24, 0.28)',
     guideline: 'rgba(255, 209, 102, 0.6)', wallA: '#e11d48', wallB: '#f8f1e7',
-    props: ['rock', 'cactus', 'tree', 'cactus', 'rock']
+    props: ['rock', 'cactus', 'tree', 'cactus', 'rock'], place: 'canyon'
   },
   alpine: {
     name: 'Alpine Switchbacks', seed: 23,
-    groundA: '#2e4c41', groundB: '#243f37', groundC: '#172b27',
+    groundA: '#4b7460', groundB: '#3a6252', groundC: '#294b40',
     speck: '200, 240, 210', blob: 'meadow', blobCol: '#3f6a55', blobTop: '#4f7d63', blobStroke: 'rgba(220, 255, 230, 0.12)',
     shrubA: '#1d4a33', shrubB: '#2f6e4c',
     shoulder: '#77808f', tarmac: '#2a2e3c', groove: 'rgba(14, 16, 24, 0.26)',
     guideline: 'rgba(248, 250, 252, 0.55)', wallA: '#cbd5e1', wallB: '#64748b',
-    props: ['pine', 'pine', 'rock', 'pine', 'tree']
+    props: ['pine', 'pine', 'pine', 'rock', 'pine', 'pine'], place: 'alpine', wood: 13
   },
   harbor: {
     name: 'Harbor Chicane', seed: 37,
-    groundA: '#36536b', groundB: '#2b465d', groundC: '#1c3248',
-    speck: '190, 225, 255', blob: 'water', blobCol: '#1d6f8f', blobTop: '#2a8fb0', blobStroke: 'rgba(214, 240, 255, 0.4)',
+    groundA: '#7f8a52', groundB: '#66774a', groundC: '#485c3f',
+    speck: '255, 240, 200', blob: 'lagoon', blobCol: '#1d6f8f', blobTop: '#2a8fb0', blobStroke: 'rgba(214, 240, 255, 0.4)',
+    sea: ['#3a9aa8', '#26758f', '#174b6b'], sand: '#e6cb95',
     shrubA: '#24584a', shrubB: '#3c8a6c',
-    shoulder: '#8d8175', tarmac: '#262c38', groove: 'rgba(12, 16, 24, 0.26)',
+    shoulder: '#b9a07a', tarmac: '#262c38', groove: 'rgba(12, 16, 24, 0.26)',
     guideline: 'rgba(125, 211, 252, 0.6)', wallA: '#0ea5e9', wallB: '#f8fafc',
-    props: ['palm', 'crate', 'palm', 'tree', 'crate']
+    props: ['palm', 'palm', 'tree', 'palm', 'rock'], place: 'harbor'
   },
   vineyard: {
     name: 'Vineyard Esses', seed: 41,
-    groundA: '#5b5a2e', groundB: '#4c4b27', groundC: '#33321b',
+    groundA: '#8d8741', groundB: '#75713a', groundC: '#57552e',
     speck: '236, 226, 170', blob: 'meadow', blobCol: '#6b6a35', blobTop: '#7d7c40', blobStroke: 'rgba(240, 236, 190, 0.12)',
     shrubA: '#3d5a22', shrubB: '#6d8a35',
     shoulder: '#9a7b56', tarmac: '#2b2a33', groove: 'rgba(16, 14, 22, 0.28)',
     guideline: 'rgba(254, 240, 138, 0.6)', wallA: '#7e22ce', wallB: '#f5f3ff',
-    props: ['tree', 'tree', 'rock', 'tree', 'pine']
+    props: ['cypress', 'tree', 'cypress', 'tree', 'cypress'], place: 'vineyard'
   },
   salt: {
     name: 'Salt Flats', seed: 53,
@@ -1044,16 +1045,16 @@ const CIRCUITS = {
     shrubA: '#6e7a4a', shrubB: '#93a160',
     shoulder: '#d7c7a6', tarmac: '#30313b', groove: 'rgba(16, 16, 24, 0.26)',
     guideline: 'rgba(251, 146, 60, 0.7)', wallA: '#ea580c', wallB: '#fff7ed',
-    props: ['rock', 'cactus', 'rock', 'rock', 'cactus']
+    props: ['rock', 'cactus', 'rock'], place: 'salt'
   },
   docks: {
     name: 'Night Docks', seed: 67,
-    groundA: '#27324a', groundB: '#212a3f', groundC: '#141a29',
-    speck: '170, 190, 230', blob: 'water', blobCol: '#123a5a', blobTop: '#1a4f78', blobStroke: 'rgba(180, 215, 255, 0.35)',
+    groundA: '#46506a', groundB: '#3a445c', groundC: '#2a3247',
+    speck: '170, 190, 230', blob: 'quay', sea: ['#1c4664', '#153650', '#0f2740'], quay: true,
     shrubA: '#1f3d3a', shrubB: '#2e5a52',
     shoulder: '#5b6475', tarmac: '#1d212b', groove: 'rgba(8, 10, 16, 0.3)',
     guideline: 'rgba(250, 204, 21, 0.7)', wallA: '#facc15', wallB: '#1f2937',
-    props: ['crate', 'crate', 'palm', 'crate', 'tree']
+    props: ['crate', 'crate', 'tyres', 'crate'], place: 'docks'
   }
 };
 // The cup: tracks open one after another. A podium (top 3) opens the next
@@ -1098,7 +1099,7 @@ CIRCUITS.docks.pts = [
 const STORM = {
   canyon: { name: 'Canyon Sandstorm', weather: { wind: 1 }, seed: 111, pace: 1.03, groundA: '#8a5a34', groundB: '#73492c', groundC: '#4d2f1f', shoulder: '#b98a55', wallA: '#c2410c', wallB: '#fde8c8' },
   alpine: { name: 'Alpine Ice', weather: { ice: 1 }, seed: 123, pace: 1.04, groundA: '#c3d4e2', groundB: '#afc3d4', groundC: '#8099ae', speck: '255, 255, 255', blobCol: '#dbe7f0', blobTop: '#f0f6fb', shrubA: '#3c5a5a', shrubB: '#e4eef5', shoulder: '#a9bac9', tarmac: '#39414f', wallA: '#38bdf8', wallB: '#f8fafc' },
-  harbor: { name: 'Harbor Rain', weather: { rain: 1 }, seed: 137, pace: 1.06, groundA: '#2b4354', groundB: '#223747', groundC: '#152634', tarmac: '#1d232e', wallA: '#0d9488', wallB: '#e2e8f0' },
+  harbor: { name: 'Harbor Rain', weather: { rain: 1 }, seed: 137, pace: 1.06, groundA: '#5d6c55', groundB: '#4c5d4b', groundC: '#374840', sea: ['#3f7480', '#2c5a6c', '#1c4054'], sand: '#b9aa88', tarmac: '#1d232e', wallA: '#0d9488', wallB: '#e2e8f0' },
   vineyard: { name: 'Vineyard Fog', weather: { fog: 1 }, seed: 141, pace: 1.09, groundA: '#5f624a', groundB: '#515440', groundC: '#3a3d30', wallA: '#a21caf', wallB: '#f5f3ff' },
   salt: { name: 'Salt Moonlight', weather: { night: 1 }, seed: 153, pace: 1.13, groundA: '#7b86a5', groundB: '#6c7795', groundC: '#48526e', speck: '225, 235, 255', blobCol: '#8b97b8', blobTop: '#a2aecd', shoulder: '#98a3c0', wallA: '#f97316', wallB: '#fff7ed' },
   docks: { name: 'Docks Downpour', weather: { night: 1, rain: 1 }, seed: 167, pace: 1.12, wallA: '#ef4444', wallB: '#1f2937' }
@@ -1321,8 +1322,248 @@ function seededRng(seed) {
   };
 }
 
+// What stands beside the road makes the place: a harbor has the sea, boats and piers, a vineyard its rows of vines.
+// Everything here is painted once into the circuit's picture, so it costs nothing while racing.
+const SHORE = WALL_DRAW + 48; // how far the land of an island circuit reaches past the road
+function insideCircuit(x, y) {
+  let inside = false;
+  for (let i = 0, j = TRACK_WAYPOINTS.length - 1; i < TRACK_WAYPOINTS.length; j = i++) {
+    const a = TRACK_WAYPOINTS[i], b = TRACK_WAYPOINTS[j];
+    if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+const roomAt = (x, y) => Math.sqrt(TRACK_WAYPOINTS.reduce((least, p) => Math.min(least, (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y)), Infinity));
+// The dry crust of a salt flat: six-sided plates. The same plates come back every 720, so the land beyond joins on
+function paintCrust(t, x0, y0, x1, y1) {
+  const at = (i, j) => {
+    const a = ((i % 30) + 30) % 30, b = ((j % 18) + 18) % 18, k = Math.sin(a * 12.99 + b * 78.23) * 43758.5, q = k - Math.floor(k);
+    return [i * 24 + (q - 0.5) * 13, j * 40 + ((i + j) % 2 ? 7 : -7) + ((q * 7) % 1 - 0.5) * 13];
+  };
+  t.beginPath();
+  for (let j = Math.floor(y0 / 40) - 1; j * 40 < y1 + 40; j++) for (let i = Math.floor(x0 / 24) - 1; i * 24 < x1 + 24; i++) {
+    const p = at(i, j);
+    t.moveTo(p[0], p[1]); t.lineTo(...at(i + 1, j));
+    if ((i + j) % 2) t.moveTo(p[0], p[1]), t.lineTo(...at(i, j + 1));
+  }
+  t.stroke();
+}
+function paintSea(t, cfg, rng, n, trace) {
+  const sea = t.createLinearGradient(0, 0, WORLD_W, WORLD_H), land = t.createLinearGradient(0, 0, WORLD_W, WORLD_H);
+  cfg.sea.forEach((c, i) => sea.addColorStop(i / 2, c));
+  [cfg.groundA, cfg.groundB, cfg.groundC].forEach((c, i) => land.addColorStop([0, 0.55, 1][i], c));
+  t.fillStyle = sea;
+  t.fillRect(-WORLD_RIM, -WORLD_RIM, WORLD_W + WORLD_RIM * 2, WORLD_H + WORLD_RIM * 2);
+  const bumps = [];
+  if (!cfg.quay) for (let i = 0; i < n; i += 2) for (const side of [-1, 1]) {
+    const w = TRACK_WAYPOINTS[i], q = TRACK_NORMALS[i];
+    if (rng() < 0.8) bumps.push([w.x + q.x * side * (SHORE - 34), w.y + q.y * side * (SHORE - 34), 34 + rng() * rng() * 46]);
+  }
+  t.lineJoin = t.lineCap = 'round';
+  const fill = (grow, style) => {
+    t.fillStyle = t.strokeStyle = style;
+    trace(); t.lineWidth = (SHORE + grow) * 2; t.stroke(); t.fill();
+    for (const b of bumps) { t.beginPath(); t.arc(b[0], b[1], b[2] + grow, 0, 7); t.fill(); }
+  };
+  if (cfg.quay) { fill(20, 'rgba(6, 10, 20, 0.45)'); fill(6, '#8a92a5'); fill(1, '#4a5266'); }
+  else { fill(46, 'rgba(150, 224, 214, 0.16)'); fill(30, 'rgba(170, 236, 222, 0.22)'); fill(17, 'rgba(255, 255, 255, 0.5)'); fill(12, cfg.sand); }
+  fill(cfg.quay ? -4 : -8, land);
+  for (let i = 0; i < 260; i++) {
+    const x = -WORLD_RIM + rng() * (WORLD_W + 2 * WORLD_RIM), y = -WORLD_RIM + rng() * (WORLD_H + 2 * WORLD_RIM);
+    if (insideCircuit(x, y) || roomAt(x, y) < SHORE + 60) continue;
+    t.save(); t.translate(x, y); paintWave(t, rng); t.restore();
+  }
+}
+function paintWave(g, rnd) {
+  const w = 7 + rnd() * 10;
+  g.strokeStyle = `rgba(226, 246, 255, ${0.1 + rnd() * 0.16})`; g.lineWidth = 1.8; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-w, 0); g.quadraticCurveTo(-w / 2, -4, 0, 0); g.quadraticCurveTo(w / 2, 4, w, 0); g.stroke();
+}
+
+function dressPlace(t, cfg, rng, blobs) {
+  const TAU = 6.2832, n = TRACK_WAYPOINTS.length, night = cfg.quay || (cfg.weather || NO_WEATHER).night, snowy = (cfg.weather || NO_WEATHER).ice;
+  const taken = blobs, pick = (list) => list[Math.floor(rng() * list.length)];
+  const rect = (x, y, w, h, c) => { t.fillStyle = c; t.fillRect(x, y, w, h); };
+  const disc = (x, y, r, c, r2 = r) => { t.fillStyle = c; t.beginPath(); t.ellipse(x, y, r, r2, 0, 0, TAU); t.fill(); };
+  // The long evening shadow of a box: its outline and the same outline moved down-sun, wrapped in one shape
+  let turn = 0, here = [0, 0];
+  const shade = (w, h, tall, dx = 0, dy = 0) => {
+    const c = Math.cos(turn), s = Math.sin(turn), sx = (SUN_DX * c + SUN_DY * s) * tall, sy = (-SUN_DX * s + SUN_DY * c) * tall, pts = [];
+    for (const [x, y] of [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]]) pts.push([x + dx, y + dy], [x + dx + sx, y + dy + sy]);
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const half = (list) => { const out = []; for (const p of list) { while (out.length > 1 && (out[out.length - 1][0] - out[out.length - 2][0]) * (p[1] - out[out.length - 2][1]) - (out[out.length - 1][1] - out[out.length - 2][1]) * (p[0] - out[out.length - 2][0]) <= 0) out.pop(); out.push(p); } out.pop(); return out; };
+    t.fillStyle = 'rgba(24, 6, 20, 0.34)'; t.beginPath();
+    [...half(pts), ...half(pts.slice().reverse())].forEach((p, i) => (i ? t.lineTo(p[0], p[1]) : t.moveTo(p[0], p[1]))); t.fill();
+  };
+  const at = (x, y, rot, draw) => { turn = rot; here = [x, y]; t.save(); t.translate(x, y); t.rotate(rot); draw(); t.restore(); };
+  const roadway = (x, y) => { let best = 0, d = Infinity; TRACK_WAYPOINTS.forEach((p, i) => { const q = (p.x - x) ** 2 + (p.y - y) ** 2; if (q < d) { d = q; best = i; } }); return Math.atan2(TRACK_NORMALS[best].x, -TRACK_NORMALS[best].y) + Math.PI; };
+  // Puts a thing of radius r where there is room for it: on the land, or out at sea
+  const set = (count, r, draw, { sea = false, along = true, wide = 0 } = {}) => {
+    for (let tries = 0; tries < 60 * count && count > 0; tries++) {
+      const lim = sea ? WORLD_RIM - r - 14 : 30, x = -lim + rng() * (WORLD_W + 2 * lim), y = -lim + rng() * (WORLD_H + 2 * lim);
+      if (taken.some((b) => Math.hypot(b.x - x, b.y - y) < b.r + r + 8)) continue;
+      const room = roomAt(x, y);
+      if (sea ? room < SHORE + 40 + r || insideCircuit(x, y) : room < WALL_DRAW + 16 + r) continue;
+      if (!sea && cfg.sea && !insideCircuit(x, y) && room > SHORE - r * 0.7 - 10) continue;
+      taken.push({ x, y, r: r + wide });
+      at(x, y, along ? roadway(x, y) : rng() * TAU, draw);
+      count--;
+    }
+  };
+  const house = (w, h, roof, dark, chimney) => {
+    shade(w, h, 30);
+    rect(-w / 2, -h / 2, w, h / 2, roof); rect(-w / 2, 0, w, h / 2, dark);
+    t.fillStyle = 'rgba(0, 0, 0, 0.12)'; for (let y = -h / 2 + 5; y < h / 2; y += 5) t.fillRect(-w / 2, y, w, 1);
+    rect(-w / 2, -1, w, 2, 'rgba(255, 236, 205, 0.45)');
+    if (chimney) { rect(w * 0.2, -h * 0.34, 8, 8, '#7a5648'); rect(w * 0.2 + 2, -h * 0.34 + 2, 4, 4, '#2a1a18'); }
+  };
+  const box = (x, y, col, w = 62, h = 23) => {
+    rect(x - w / 2, y - h / 2, w, h, col);
+    t.fillStyle = 'rgba(0, 0, 0, 0.16)'; for (let k = 4; k < w - 2; k += 5) t.fillRect(x - w / 2 + k, y - h / 2 + 2, 2, h - 4);
+    rect(x - w / 2, y - h / 2, w, 2, 'rgba(255, 255, 255, 0.28)'); rect(x - w / 2, y + h / 2 - 2, w, 2, 'rgba(0, 0, 0, 0.28)');
+  };
+  const BOXES = ['#c2410c', '#0e7490', '#b91c1c', '#15803d', '#ca8a04', '#475569', '#7c3aed'];
+  const hull = (l, w, col, deck) => {
+    const line = (g) => { t.beginPath(); t.moveTo(l / 2 + g, 0); t.quadraticCurveTo(l * 0.3, -w / 2 - g, l * 0.05, -w / 2 - g); t.lineTo(-l / 2 - g, -w * 0.42 - g); t.lineTo(-l / 2 - g, w * 0.42 + g); t.lineTo(l * 0.05, w / 2 + g); t.quadraticCurveTo(l * 0.3, w / 2 + g, l / 2 + g, 0); t.fill(); };
+    t.fillStyle = 'rgba(230, 248, 255, 0.28)'; line(4); shade(l * 0.8, w * 0.8, w * 0.5);
+    t.fillStyle = col; line(0); t.fillStyle = deck; line(-Math.min(4, w * 0.16));
+  };
+  const boat = () => {
+    hull(38, 14, pick(['#f3ead9', '#b5532f', '#24546b', '#e0b04a']), '#8a5a38');
+    if (rng() < 0.6) { t.fillStyle = 'rgba(12, 20, 36, 0.3)'; t.beginPath(); t.moveTo(14, 8); t.lineTo(-10, 24); t.lineTo(-8, 8); t.fill(); t.fillStyle = '#fff6e6'; t.beginPath(); t.moveTo(13, 0); t.quadraticCurveTo(2, -13, -13, -9); t.lineTo(-4, 0); t.fill(); t.fillStyle = '#f0b48a'; t.beginPath(); t.moveTo(-5, 0); t.lineTo(-13, -8); t.lineTo(-15, 2); t.fill(); }
+    else { rect(-10, -5, 13, 10, '#fff3dc'); rect(-7, -3, 7, 6, '#3f7f93'); }
+  };
+
+  // Flat things a car may drive over: wildflowers in drifts, or paint and oil on the concrete
+  const bloom = { harbor: ['#fff6e6', '#f29cb0', '#ffd166'], vineyard: ['#e4572e', '#f7d774', '#f04e37'], alpine: ['#ffffff', '#c9a7f0', '#f7d774'], canyon: ['#f3c44f', '#e88a4a', '#f7e3b0'] }[cfg.place];
+  for (let i = 0; i < (snowy || cfg.place === 'salt' ? 0 : 150); i++) {
+    const w = TRACK_WAYPOINTS[Math.floor(rng() * n)], q = TRACK_NORMALS[TRACK_WAYPOINTS.indexOf(w)], off = (rng() < 0.5 ? -1 : 1) * (TRACK_WIDTH / 2 + 50 + rng() * 60), x = w.x + q.x * off, y = w.y + q.y * off;
+    if (roomAt(x, y) < TRACK_WIDTH / 2 + 46) continue;
+    if (bloom) { const c = pick(bloom), wide = 8 + rng() * 14; for (let k = 0; k < 9; k++) { const px = x + (rng() - 0.5) * wide * 2, py = y + (rng() - 0.5) * wide; disc(px + 1, py + 1, 2, 'rgba(24, 6, 20, 0.22)'); disc(px, py, 1.5 + rng() * 0.8, k % 4 ? c : pick(bloom)); } continue; }
+    if (i % 3 === 0) { t.globalAlpha = 0.24; for (let k = 0; k < 3; k++) disc(x + rng() * 12, y + rng() * 9, 5 + rng() * 8, '#0a0d16', 4 + rng() * 5); t.globalAlpha = 1; }
+    else if (i % 9 === 1) at(x, y, Math.atan2(-q.x, q.y), () => { for (let k = -2; k <= 2; k++) rect(k * 15, -13, 2, 26, 'rgba(236, 240, 250, 0.42)'); rect(-30, -13, 62, 2, 'rgba(236, 240, 250, 0.42)'); });
+    else if (i % 9 === 4) at(x, y, Math.atan2(-q.x, q.y), () => { t.strokeStyle = 'rgba(250, 204, 21, 0.4)'; t.lineWidth = 3; t.beginPath(); for (let k = -24; k < 24; k += 9) { t.moveTo(k, 10); t.lineTo(k + 12, -10); } t.stroke(); });
+  }
+
+  // A grandstand full of people beside the start line, wherever the race is
+  for (const side of [1, -1]) {
+    let done = 0;
+    for (let i = n - 5; i > n - 34 && done < 2; i -= 3) {
+      const w = TRACK_WAYPOINTS[i], q = TRACK_NORMALS[i], off = WALL_DRAW + 42, x = w.x + q.x * side * off, y = w.y + q.y * side * off;
+      if (roomAt(x, y) < off - 5 || x < -30 || y < -30 || x > WORLD_W + 30 || y > WORLD_H + 30 || taken.some((b) => Math.hypot(b.x - x, b.y - y) < b.r + 62)) continue;
+      taken.push({ x, y, r: 62 }); done++;
+      at(x, y, Math.atan2(-q.x * side, q.y * side), () => { // the rows run along the road, the awning is at the back
+        shade(116, 48, 26); rect(-58, -24, 116, 48, '#5a5f72');
+        for (let r = 0; r < 5; r++) {
+          rect(-58, -24 + r * 9.6, 116, 1.4, 'rgba(255, 255, 255, 0.22)');
+          for (let k = 0; k < 17; k++) if (rng() < 0.86) { const px = -53 + k * 6.6 + rng() * 2, py = -18 + r * 9.6; disc(px, py + 1, 2.9, pick(['#e4572e', '#f3c44f', '#2f9e8f', '#f4ead8', '#3b6fb6', '#c94f7c'])); disc(px, py - 1, 1.7, pick(['#f0c9a4', '#8d5a3b', '#d9a47c', '#5b3a28'])); }
+        }
+        for (let k = 0; k < 8; k++) rect(-58 + k * 14.5, 18, 14.5, 8, k % 2 ? '#fff6e6' : '#d9402f');
+      });
+    }
+    if (done) break;
+  }
+
+  // Beside the road on its outer side, in line with it
+  const beside = (want, step, offset, reach, room, draw) => {
+    for (let tries = 0; tries < 160 && want > 0; tries++) {
+      const i = Math.floor(rng() * n), w = TRACK_WAYPOINTS[i], q = TRACK_NORMALS[i], side = insideCircuit(w.x + q.x * 40, w.y + q.y * 40) ? -1 : 1;
+      const x = w.x + q.x * side * offset, y = w.y + q.y * side * offset, along = Math.atan2(-q.x * side, q.y * side);
+      if ([-1, 0, 1].some((k) => { const px = x + Math.cos(along) * reach * k, py = y + Math.sin(along) * reach * k; return roomAt(px, py) < room || insideCircuit(px, py) || px < -92 || py < -92 || px > WORLD_W + 92 || py > WORLD_H + 92; })) continue;
+      if (taken.some((b) => Math.hypot(b.x - x, b.y - y) < b.r + step)) continue;
+      taken.push({ x, y, r: step }); want--;
+      at(x, y, along, draw);
+    }
+  };
+  // Arrow boards on the outside of the sharper bends, pointing the way
+  for (let i = 0; i < n; i += 5) {
+    const a = TRACK_NORMALS[i], b = TRACK_NORMALS[(i + 5) % n], bend = a.x * b.y - a.y * b.x;
+    if (Math.abs(bend) < 0.2) continue;
+    const w = TRACK_WAYPOINTS[(i + 2) % n], q = TRACK_NORMALS[(i + 2) % n], side = -Math.sign(bend), off = WALL_DRAW + 17, x = w.x + q.x * side * off, y = w.y + q.y * side * off;
+    if (roomAt(x, y) < off - 4 || taken.some((b2) => Math.hypot(b2.x - x, b2.y - y) < b2.r + 18)) continue;
+    taken.push({ x, y, r: 12 });
+    at(x, y, Math.atan2(-q.x, q.y), () => { shade(40, 9, 16); rect(-20, -4.5, 40, 9, '#c8322a'); t.strokeStyle = '#fff6e6'; t.lineWidth = 2.6; t.lineCap = 'butt'; t.lineJoin = 'miter'; const d = Math.sign(Math.cos(turn) * (TRACK_WAYPOINTS[(i + 4) % n].x - w.x) + Math.sin(turn) * (TRACK_WAYPOINTS[(i + 4) % n].y - w.y)); for (let k = -13; k < 16; k += 9) { t.beginPath(); t.moveTo(k - 2 * d, -3.6); t.lineTo(k + 2 * d, 0); t.lineTo(k - 2 * d, 3.6); t.stroke(); } });
+  }
+
+  if (cfg.place === 'harbor') {
+    // Piers go out from the shore, with boats tied to them
+    let piers = 0;
+    for (let tries = 0; tries < 200 && piers < 5; tries++) {
+      const i = Math.floor(rng() * n), w = TRACK_WAYPOINTS[i], q = TRACK_NORMALS[i], side = insideCircuit(w.x + q.x * 40, w.y + q.y * 40) ? -1 : 1;
+      const p = (d) => [w.x + q.x * side * d, w.y + q.y * side * d], [ex, ey] = p(SHORE + 84), [mx, my] = p(SHORE + 30);
+      if (roomAt(ex, ey) < SHORE + 78 || ex < -80 || ey < -80 || ex > WORLD_W + 80 || ey > WORLD_H + 80 || taken.some((b) => Math.hypot(b.x - mx, b.y - my) < b.r + 74)) continue;
+      taken.push({ x: mx, y: my, r: 74 }); piers++;
+      at(mx, my, Math.atan2(q.y * side, q.x * side), () => {
+        shade(118, 16, 9); rect(-59, -8, 118, 16, '#a9794f');
+        for (let k = -59; k < 59; k += 7) rect(k, -8, 1.4, 16, 'rgba(50, 24, 14, 0.45)');
+        rect(43, -19, 16, 38, '#9a6c45'); for (let k = -15; k < 19; k += 7) rect(43, k, 16, 1.4, 'rgba(50, 24, 14, 0.45)');
+        for (const [x, y] of [[-20, -8], [-20, 8], [15, -8], [15, 8]]) disc(x, y, 2.6, '#5a3826');
+        const s = rng() < 0.5 ? -1 : 1, was = turn; t.save(); t.translate(8, s * 19); boat(); t.restore();
+        if (rng() < 0.6) { t.save(); t.translate(20, -s * 19); boat(); t.restore(); } turn = was;
+      });
+    }
+    set(1, 30, () => { turn = 0; t.save(); shade(22, 22, 118); t.restore(); disc(0, 0, 27, '#8b7f76'); disc(-2, -2, 23, '#a99c90'); disc(0, 0, 17, '#fff4e0'); disc(0, 0, 13, '#d9402f'); disc(0, 0, 9, '#fff4e0'); const g = t.createRadialGradient(0, 0, 2, 0, 0, 60); g.addColorStop(0, 'rgba(255, 226, 140, 0.7)'); g.addColorStop(1, 'rgba(255, 226, 140, 0)'); t.fillStyle = g; t.fillRect(-60, -60, 120, 120); disc(0, 0, 5, '#ffe9a8'); }, { along: false });
+    set(9, 24, boat, { sea: true, along: false });
+    set(2, 46, () => house(76, 40, '#c9603c', '#9f4527', true));
+    set(3, 34, () => house(52, 32, pick(['#d98b4a', '#4f8f96', '#c9603c']), pick(['#a8642e', '#8a3f24']), true));
+    set(7, 15, () => { rect(6, -4, 18, 8, '#f3ead9'); rect(6, -1, 18, 2, '#d9402f'); disc(5, 6, 13, 'rgba(28, 6, 18, 0.3)'); const a = pick(['#e4572e', '#2f9e8f', '#e0a63a']); for (let k = 0; k < 8; k++) { t.fillStyle = k % 2 ? '#fff6e6' : a; t.beginPath(); t.moveTo(0, 0); t.arc(0, 0, 13, k * 0.7854, k * 0.7854 + 0.79); t.fill(); } }, { along: false });
+  } else if (cfg.place === 'docks') {
+    // A ship at its berth, cranes that reach out over the water, and containers in line along the quay
+    beside(2, 70, SHORE + 36, 84, SHORE + 24, () => { hull(196, 50, '#7f2a22', '#3a4358'); for (let x = 0; x < 4; x++) for (let y = 0; y < 2; y++) box(46 - x * 31, -9 + y * 18, pick(BOXES), 29, 16); rect(-88, -16, 22, 32, '#e6e9f0'); rect(-83, -12, 8, 24, '#59647c'); });
+    beside(4, 46, SHORE + 2, 22, SHORE - 14, () => { for (const x of [-17, 17]) { shade(5, 110, 30, x, 8); rect(x - 3, -44, 6, 108, '#f0b429'); rect(x - 7, -46, 14, 12, '#4a3a10'); rect(x - 7, -4, 14, 12, '#4a3a10'); } for (let y = -36; y < 60; y += 16) rect(-16, y, 32, 2.5, '#c08a1c'); rect(-9, 22, 18, 16, '#2b3348'); });
+    beside(18, 31, WALL_DRAW + 26, 24, WALL_DRAW + 20, () => { shade(58, 21, 13); box(0, 0, pick(BOXES), 58, 21); });
+    set(5, 22, boat, { sea: true, along: false });
+    set(3, 78, () => { shade(140, 78, 34); rect(-70, -39, 140, 78, '#55607a'); for (let k = -70; k < 70; k += 7) rect(k, -39, 2, 78, 'rgba(10, 14, 26, 0.25)'); rect(-70, -1.5, 140, 3, '#8995b2'); for (let k = 0; k < 3; k++) rect(-52 + k * 42, -26, 20, 12, '#ffd98a'); rect(-70, -39, 140, 2, 'rgba(255, 255, 255, 0.25)'); });
+    set(2, 74, () => { for (const x of [-52, 52]) { rect(x - 4, -34, 8, 68, '#8a6a12'); for (const y of [-34, 34]) rect(x - 8, y - 6, 16, 12, '#4a3a10'); } shade(132, 9, 46); rect(-70, -7, 140, 14, '#f0b429'); t.strokeStyle = '#8a6a12'; t.lineWidth = 2; t.beginPath(); for (let k = -66; k < 66; k += 12) { t.moveTo(k, -6); t.lineTo(k + 6, 6); t.lineTo(k + 12, -6); } t.stroke(); rect(-12, -10, 22, 20, '#2b3348'); box(-1, 28, pick(BOXES)); });
+    set(5, 26, () => { for (const y of [-12, 12]) { shade(44, 21, 12, 0, y); box(0, y, pick(BOXES), 44, 21); } });
+    set(9, 50, () => { rect(-46, -38, 92, 76, 'rgba(240, 180, 41, 0.12)'); t.strokeStyle = 'rgba(240, 196, 70, 0.5)'; t.lineWidth = 2; t.strokeRect(-46, -38, 92, 76); for (let r = 0; r < 3; r++) if (rng() < 0.9) { shade(62, 23, 12 + rng() * 14, 0, -25 + r * 25); box(0, -25 + r * 25, pick(BOXES)); } });
+    const lit = [];
+    const lamp = () => { if (lit.some((l) => Math.hypot(l[0] - here[0], l[1] - here[1]) < 120)) return; lit.push(here); t.save(); t.globalCompositeOperation = 'lighter'; const g = t.createRadialGradient(0, 0, 4, 0, 0, 92); g.addColorStop(0, 'rgba(255, 190, 96, 0.5)'); g.addColorStop(1, 'rgba(255, 170, 80, 0)'); t.fillStyle = g; t.fillRect(-92, -92, 184, 184); t.restore(); disc(0, 0, 5, '#2b3348'); disc(0, 0, 3, '#fff2c8'); };
+    set(8, 14, lamp, { wide: 20 });
+    beside(16, 16, WALL_DRAW + 17, 1, WALL_DRAW + 14, lamp);
+  } else if (cfg.place === 'vineyard') {
+    // Rows of vines on red earth, the house they belong to, and hay drying in the sun
+    const field = (w, h) => () => {
+      rect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12, '#7d5b38'); rect(-w / 2, -h / 2, w, h, '#6a4a30');
+      for (let y = -h / 2 + 8; y < h / 2 - 2; y += 15) {
+        rect(-w / 2 + 6, y + 3, w - 12, 5, 'rgba(24, 8, 10, 0.4)');
+        for (let x = -w / 2 + 8; x < w / 2 - 6; x += 6.5) { disc(x + rng() * 2, y + rng() * 2 - 1, 4.4 + rng() * 1.6, pick(['#3f6b2a', '#527f33', '#486f2d'])); if (rng() < 0.4) disc(x + 1, y - 1.5, 2, '#9cc25a'); if (rng() < 0.16) { disc(x, y + 3, 1.9, '#6d2f86'); disc(x + 2.4, y + 3.6, 1.7, '#8a45a5'); } }
+      }
+    };
+    beside(14, 50, WALL_DRAW + 36, 44, WALL_DRAW + 30, field(84, 32));
+    set(4, 94, field(150, 106)); set(5, 66, field(100, 78)); set(6, 46, field(68, 54));
+    set(2, 52, () => { rect(-48, -34, 96, 68, '#c9ab7d'); house(78, 42, '#c96a42', '#a14c2b', true); t.save(); t.translate(-26, 24); shade(26, 22, 16); rect(-13, -11, 26, 22, '#b85a36'); t.restore(); });
+    set(16, 12, () => { shade(14, 14, 9); disc(0, 0, 9, '#c99a3e'); disc(0, 0, 6, '#e2bb62'); disc(0, 0, 3, '#c99a3e'); }, { along: false });
+  } else if (cfg.place === 'alpine') {
+    // What is left of the snow lies in flat, ragged drifts
+    for (let i = 0; i < 46; i++) {
+      const x = rng() * WORLD_W, y = rng() * WORLD_H, r = 14 + rng() * 44, a = rng() * 3;
+      for (const [g, c] of [[5, 'rgba(210, 228, 236, 0.22)'], [0, snowy ? 'rgba(246, 251, 255, 0.5)' : 'rgba(228, 238, 243, 0.62)']]) {
+        t.fillStyle = c; t.beginPath();
+        for (let k = 0; k <= 30; k++) { const b = k / 30 * TAU, d = r * (1 + 0.24 * Math.sin(b * 3 + a) + 0.14 * Math.sin(b * 7 + a * 5)) + g, px = Math.cos(b) * d, py = Math.sin(b) * d * 0.5; t.lineTo(x + px * Math.cos(a) - py * Math.sin(a), y + px * Math.sin(a) + py * Math.cos(a)); }
+        t.fill();
+      }
+    }
+    set(2, 84, () => { const lake = (g, c) => { t.fillStyle = c; t.beginPath(); for (let k = 0; k <= 40; k++) { const a = k / 40 * TAU, r = 74 + Math.sin(a * 3) * 9 + Math.sin(a * 5 + 1) * 5 + g; t.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.7); } t.fill(); }; lake(7, '#a9b3b4'); lake(0, snowy ? '#a8d3e6' : '#2f8199'); lake(-14, snowy ? '#c2e3f0' : '#3f9ab0'); lake(-36, snowy ? '#d6eef7' : '#54b0c2'); t.strokeStyle = 'rgba(255, 255, 255, 0.5)'; t.lineWidth = 1.5; for (let k = 0; k < 6; k++) { const x = (rng() - 0.5) * 80, y = (rng() - 0.5) * 50; t.beginPath(); t.moveTo(x - 9, y); t.quadraticCurveTo(x, y - (snowy ? -6 : 4), x + 9, y); t.stroke(); } });
+    set(5, 36, () => { house(54, 38, snowy ? '#f3f8fb' : '#8a5636', snowy ? '#ccdbe6' : '#693d26', true); if (!snowy) { t.fillStyle = 'rgba(240, 247, 250, 0.9)'; t.fillRect(-27, -19, 54, 9); } rect(-34, -4, 7, 8, '#5b3a26'); });
+    set(9, 24, () => { shade(30, 24, 22); t.fillStyle = '#77808a'; t.beginPath(); t.moveTo(-19, 4); t.lineTo(-10, -14); t.lineTo(6, -17); t.lineTo(19, -3); t.lineTo(12, 13); t.lineTo(-9, 15); t.fill(); t.fillStyle = '#a4adb5'; t.beginPath(); t.moveTo(-13, 2); t.lineTo(-7, -11); t.lineTo(5, -13); t.lineTo(9, -3); t.lineTo(-2, 6); t.fill(); t.fillStyle = '#f2f7fa'; t.beginPath(); t.moveTo(-8, -7); t.lineTo(-3, -12); t.lineTo(5, -13); t.lineTo(7, -6); t.lineTo(0, -4); t.fill(); }, { along: false });
+  } else if (cfg.place === 'salt') {
+    // Ponds that turn pink as they dry, and the salt raked into cones beside them
+    const pond = (c1, c2) => () => { const line = (g, c) => { t.fillStyle = c; t.beginPath(); for (let k = 0; k <= 36; k++) { const a = k / 36 * TAU, r = 60 + Math.sin(a * 2 + 1) * 8 + Math.sin(a * 5) * 4 + g; t.lineTo(Math.cos(a) * r, Math.sin(a) * r * 0.66); } t.fill(); }; line(9, 'rgba(255, 253, 246, 0.95)'); line(3, '#e9dcc6'); line(0, c1); line(-15, c2); t.globalAlpha = 0.5; disc(-16, -10, 24, '#ffffff33', 9); t.globalAlpha = 1; };
+    set(3, 72, night ? pond('#5f6fa0', '#8fa0cc') : pond('#d98a94', '#e8a9a8')); set(3, 72, night ? pond('#3f7f98', '#6fb0c0') : pond('#58aaa8', '#86c9bf'));
+    set(12, 40, () => { for (let k = 0; k < 3; k++) { const x = -26 + k * 26, r = 11 + rng() * 3; t.fillStyle = 'rgba(40, 14, 30, 0.28)'; const c = Math.cos(turn), s = Math.sin(turn), sx = (SUN_DX * c + SUN_DY * s) * 27, sy = (-SUN_DX * s + SUN_DY * c) * 27, a = Math.atan2(sy, sx); t.beginPath(); t.arc(x, 0, r, a + 1.57, a - 1.57); t.lineTo(x + sx, sy); t.fill(); disc(x, 0, r, night ? '#c3cde6' : '#ede3cf'); disc(x - sx * 0.09, -sy * 0.09, r * 0.72, night ? '#dfe6f7' : '#fbf6ea'); disc(x - sx * 0.14, -sy * 0.14, r * 0.34, '#ffffff'); } });
+    set(3, 34, () => { house(46, 30, '#9d8468', '#7e6750', false); rect(28, -4, 12, 5, '#7e6750'); });
+  } else {
+    // The canyon: camps, a water tower, flat-roofed houses and the bones of whoever stayed too long
+    set(3, 44, () => { disc(0, 0, 38, 'rgba(226, 170, 110, 0.16)'); for (const [x, y, a, c, d] of [[-20, -10, 0.4, '#e0a63a', '#b57a22'], [20, -8, -0.5, '#3f8f8a', '#2a6a68']]) { t.save(); t.translate(x, y); t.rotate(a); turn += a; shade(26, 24, 15); turn -= a; rect(-13, -12, 26, 12, c); rect(-13, 0, 26, 12, d); t.restore(); } for (let k = 0; k < 7; k++) disc(Math.cos(k * 0.9) * 8, 16 + Math.sin(k * 0.9) * 8, 2.6, '#8f7a72'); const g = t.createRadialGradient(0, 16, 1, 0, 16, 40); g.addColorStop(0, 'rgba(255, 190, 80, 0.75)'); g.addColorStop(1, 'rgba(255, 140, 50, 0)'); t.fillStyle = g; t.fillRect(-40, -24, 80, 80); disc(0, 16, 4, '#ff9f43'); disc(0, 15, 2.2, '#fff0b8'); });
+    set(1, 36, () => { turn = 0; shade(26, 26, 74); disc(0, 0, 21, '#6e4630'); disc(-1, -1, 18, '#94613f'); t.strokeStyle = 'rgba(50, 24, 14, 0.5)'; t.lineWidth = 1.4; t.beginPath(); for (let k = 0; k < 12; k++) { t.moveTo(0, 0); t.lineTo(Math.cos(k * 0.5236) * 18, Math.sin(k * 0.5236) * 18); } t.stroke(); disc(0, 0, 3, '#d8b48a'); }, { along: false });
+    set(4, 40, () => { shade(56, 44, 22); rect(-28, -22, 56, 44, '#c98d5c'); rect(-24, -18, 48, 36, '#b57747'); for (let k = -20; k < 22; k += 9) rect(k, 22, 3, 5, '#5b3524'); rect(-18, -12, 10, 10, '#7a4a2e'); rect(28, -16, 22, 26, '#d19a68'); rect(31, -13, 16, 20, '#be8351'); });
+    set(5, 14, () => { t.fillStyle = '#f3e6cf'; t.beginPath(); t.ellipse(0, 2, 5, 8, 0, 0, TAU); t.fill(); t.strokeStyle = '#f3e6cf'; t.lineWidth = 3; t.lineCap = 'round'; t.beginPath(); t.moveTo(-4, -4); t.quadraticCurveTo(-13, -5, -14, -13); t.moveTo(4, -4); t.quadraticCurveTo(13, -5, 14, -13); t.stroke(); disc(-2, 0, 1.4, '#4a2a20'); disc(2, 0, 1.4, '#4a2a20'); }, { along: false });
+  }
+}
+
 // Pre-render the circuit, its scenery and every baked shadow once per track (60fps budget)
-const WORLD_RIM = 70; // the baked ground goes on past the track's own bounds, and melts into the land around it
+const WORLD_RIM = 120; // the baked ground goes on past the track's own bounds, and melts into the land around it
 let trackCanvas = null;
 // The land around the circuit: the same light and the same ground, as far as a car can stray
 let farLight = null, farTile = null;
@@ -1330,9 +1571,8 @@ function buildFarGround(cfg) {
   farLight = farTile = null;
   const light = ctx.createLinearGradient(0, 0, WORLD_W, WORLD_H);
   if (!light || !light.addColorStop) return;
-  light.addColorStop(0, cfg.groundA);
-  light.addColorStop(0.55, cfg.groundB);
-  light.addColorStop(1, cfg.groundC);
+  if (cfg.sea) cfg.sea.forEach((c, i) => light.addColorStop(i / 2, c));
+  else [cfg.groundA, cfg.groundB, cfg.groundC].forEach((c, i) => light.addColorStop([0, 0.55, 1][i], c));
   farLight = light;
   const S = 720;
   const tile = document.createElement('canvas');
@@ -1361,8 +1601,10 @@ function buildFarGround(cfg) {
     g.fillStyle = rng() < 0.5 ? `rgba(${cfg.speck}, ${0.04 + rng() * 0.05})` : `rgba(20, 6, 12, ${0.05 + rng() * 0.07})`;
     g.fillRect(rng() * (S - 4), rng() * (S - 4), 1.5 + rng() * 2.5, 1.5 + rng() * 2.5);
   }
-  if (cfg.blob !== 'water') {
-    const cols = cfg.blob === 'mesa' ? ['rgba(196, 150, 92, 0.55)', 'rgba(150, 120, 70, 0.5)', 'rgba(110, 120, 70, 0.5)'] : ['rgba(120, 170, 110, 0.5)', 'rgba(90, 140, 90, 0.5)', 'rgba(170, 190, 120, 0.45)'];
+  if (cfg.place === 'salt') { g.strokeStyle = 'rgba(255, 252, 240, 0.34)'; g.lineWidth = 2.4; paintCrust(g, 0, 0, S, S); }
+  if (cfg.sea) for (let i = 0; i < 90; i++) put(20, (rnd) => paintWave(g, rnd));
+  else if (cfg.place !== 'salt') {
+    const cols = cfg.blob === 'mesa' ? ['rgba(196, 150, 92, 0.55)', 'rgba(150, 120, 70, 0.5)', 'rgba(110, 120, 70, 0.5)'] : cfg.weather && cfg.weather.ice ? ['rgba(255, 255, 255, 0.6)', 'rgba(120, 150, 170, 0.4)', 'rgba(150, 178, 196, 0.45)'] : ['rgba(120, 170, 110, 0.5)', 'rgba(90, 140, 90, 0.5)', 'rgba(170, 190, 120, 0.45)'];
     g.lineCap = 'round';
     for (let i = 0; i < 200; i++) put(12, (rnd) => {
       g.strokeStyle = cols[Math.floor(rnd() * 3)];
@@ -1376,7 +1618,7 @@ function buildFarGround(cfg) {
       g.stroke();
     });
   }
-  for (let i = 0; i < 9; i++) put(60, (rnd) => {
+  for (let i = 0; i < (cfg.sea ? 0 : 9); i++) put(60, (rnd) => {
     const s = 0.7 + rnd() * 0.8, rot = rnd() * 6.28;
     g.save(); g.rotate(Math.atan2(SUN_DY, SUN_DX)); g.fillStyle = 'rgba(28, 6, 18, 0.3)';
     g.beginPath(); g.ellipse(9 * s, 0, 19 * s, 10 * s, 0, 0, 6.29); g.fill(); g.restore();
@@ -1412,6 +1654,17 @@ function buildTrackBuffer() {
   const n = TRACK_WAYPOINTS.length;
   const TAU = Math.PI * 2;
 
+  const traceSpline = () => {
+    tCtx.beginPath();
+    // Curves from middle to middle, so no edge shows the straight pieces the line is made of
+    for (let i = 0; i <= n; i++) {
+      const a = TRACK_WAYPOINTS[i % n], b = TRACK_WAYPOINTS[(i + 1) % n];
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      if (i === 0) tCtx.moveTo(mx, my); else tCtx.quadraticCurveTo(a.x, a.y, mx, my);
+    }
+    tCtx.closePath();
+  };
+
   // Ground: sun-side gradient plus fine grit
   const groundGrad = tCtx.createLinearGradient(0, 0, WORLD_W, WORLD_H);
   groundGrad.addColorStop(0, cfg.groundA);
@@ -1419,6 +1672,8 @@ function buildTrackBuffer() {
   groundGrad.addColorStop(1, cfg.groundC);
   tCtx.fillStyle = groundGrad;
   tCtx.fillRect(-WORLD_RIM, -WORLD_RIM, WORLD_W + WORLD_RIM * 2, WORLD_H + WORLD_RIM * 2);
+  if (cfg.sea) paintSea(tCtx, cfg, rng, n, traceSpline);
+  const onLand = (x, y) => !cfg.sea || roomAt(x, y) < SHORE - 16 || insideCircuit(x, y);
   for (let i = 0; i < 2200; i++) {
     const light = rng() < 0.5;
     tCtx.fillStyle = light ? `rgba(${cfg.speck}, ${0.04 + rng() * 0.05})` : `rgba(20, 6, 12, ${0.05 + rng() * 0.07})`;
@@ -1436,15 +1691,19 @@ function buildTrackBuffer() {
     tCtx.fillStyle = g;
     tCtx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
   }
-  if (cfg.blob !== 'water') {
+  if (cfg.place === 'salt') {
+    tCtx.strokeStyle = 'rgba(255, 252, 240, 0.34)'; tCtx.lineWidth = 2.4;
+    paintCrust(tCtx, -WORLD_RIM, -WORLD_RIM, WORLD_W + WORLD_RIM, WORLD_H + WORLD_RIM);
+  } else if (!cfg.quay) {
     // Dry tufts of grass, each a few short blades leaning away from the sun
     tCtx.lineCap = 'round';
     tCtx.lineWidth = 1.4;
     const tuftCols = cfg.blob === 'mesa'
       ? ['rgba(196, 150, 92, 0.55)', 'rgba(150, 120, 70, 0.5)', 'rgba(110, 120, 70, 0.5)']
-      : ['rgba(120, 170, 110, 0.5)', 'rgba(90, 140, 90, 0.5)', 'rgba(170, 190, 120, 0.45)'];
+      : cfg.weather && cfg.weather.ice ? ['rgba(255, 255, 255, 0.6)', 'rgba(120, 150, 170, 0.4)', 'rgba(150, 178, 196, 0.45)'] : ['rgba(120, 170, 110, 0.5)', 'rgba(90, 140, 90, 0.5)', 'rgba(170, 190, 120, 0.45)'];
     for (let i = 0; i < 900; i++) {
       const tx = rng() * WORLD_W, ty = rng() * WORLD_H;
+      if (!onLand(tx, ty)) continue;
       tCtx.strokeStyle = tuftCols[i % tuftCols.length];
       tCtx.beginPath();
       const blades = 3 + Math.floor(rng() * 3);
@@ -1457,7 +1716,7 @@ function buildTrackBuffer() {
       tCtx.stroke();
     }
   }
-  if (cfg.blob === 'mesa') {
+  if (cfg.place === 'canyon') {
     // Sun-baked cracks in the clay
     tCtx.strokeStyle = 'rgba(30, 10, 12, 0.22)';
     tCtx.lineWidth = 1;
@@ -1478,7 +1737,8 @@ function buildTrackBuffer() {
 
   // Terrain features: mesas (raised, long shadows), meadows, or harbour water
   const blobs = [];
-  for (let tries = 0; tries < 260 && blobs.length < 7; tries++) {
+  const most = cfg.blob === 'lagoon' ? 1 : cfg.blob === 'quay' ? 0 : cfg.place === 'canyon' ? 7 : cfg.place === 'salt' ? 2 : 5;
+  for (let tries = 0; tries < 260 && blobs.length < most; tries++) {
     let r = 70 + rng() * 110;
     const x = r + rng() * (WORLD_W - 2 * r);
     const y = r + rng() * (WORLD_H - 2 * r);
@@ -1488,7 +1748,7 @@ function buildTrackBuffer() {
     } else {
       // Rocks and water are cut to the room there is, clear of the tyre wall
       r = Math.min(r, (room - WALL_DRAW - 30) / 1.15);
-      if (r < 48) continue;
+      if (r < 48 || !onLand(x, y)) continue;
     }
     if (blobs.some((b) => Math.hypot(b.x - x, b.y - y) < b.r + r + 30)) continue;
     blobs.push({ x, y, r, rot: rng() * Math.PI });
@@ -1545,7 +1805,7 @@ function buildTrackBuffer() {
         tCtx.fillStyle = k % 2 ? cfg.shrubA : cfg.shrubB;
         tCtx.beginPath(); tCtx.arc(sx, sy, 3.5 + rng() * 2, 0, TAU); tCtx.fill();
       }
-    } else if (cfg.blob === 'water') {
+    } else if (cfg.blob === 'lagoon') {
       tCtx.fillStyle = '#c9b28c';
       tCtx.beginPath(); tCtx.ellipse(b.x, b.y, b.r + 12, b.r * 0.72 + 12, b.rot, 0, TAU); tCtx.fill();
       tCtx.fillStyle = cfg.blobCol;
@@ -1566,16 +1826,19 @@ function buildTrackBuffer() {
     }
   }
 
+  const taken = cfg.blob === 'meadow' ? [] : blobs;
+  dressPlace(tCtx, cfg, rng, taken);
+
   // Scenery props, kept clear of the tyre walls
   const props = [];
   const tryProp = (x, y) => {
     if (x < 24 || y < 24 || x > WORLD_W - 24 || y > WORLD_H - 24) return;
     if (findNearestTrackWaypoint(x, y).dist < WALL_DRAW + 26) return;
     if (props.some((p) => Math.hypot(p.x - x, p.y - y) < 40)) return;
-    if (cfg.blob !== 'meadow' && blobs.some((b) => Math.hypot(b.x - x, b.y - y) < b.r + 18)) return;
+    if (!onLand(x, y) || taken.some((b) => Math.hypot(b.x - x, b.y - y) < b.r + (cfg.place === 'alpine' ? 6 : 14))) return;
     const type = cfg.props[Math.floor(rng() * cfg.props.length)];
     const s = 0.8 + rng() * 0.5;
-    props.push({ x, y, type, s, rot: rng() * TAU, h: (type === 'pine' ? 54 : type === 'palm' ? 62 : type === 'tree' ? 40 : 12) * s });
+    props.push({ x, y, type, s, rot: rng() * TAU, h: (type === 'pine' ? 54 : type === 'cypress' ? 66 : type === 'palm' ? 62 : type === 'tree' ? 40 : 12) * s });
   };
   for (let i = 0; i < n; i += 3) {
     const wp = TRACK_WAYPOINTS[i];
@@ -1587,13 +1850,18 @@ function buildTrackBuffer() {
       }
     }
   }
-  for (let i = 0; i < 160 && props.length < 90; i++) tryProp(rng() * WORLD_W, rng() * WORLD_H);
+  // A forest stands in clumps, not in a grid
+  for (let i = 0; i < (cfg.wood || 0); i++) {
+    const x = rng() * WORLD_W, y = rng() * WORLD_H;
+    for (let k = 0; k < 9; k++) tryProp(x + (rng() - 0.5) * 230, y + (rng() - 0.5) * 190);
+  }
+  for (let i = 0; i < 160 && props.length < (cfg.wood ? 150 : 90); i++) tryProp(rng() * WORLD_W, rng() * WORLD_H);
 
   // Long sunset shadows for every prop
   tCtx.fillStyle = 'rgba(28, 6, 18, 0.3)';
   for (const p of props) {
     const len = p.h * 1.15;
-    const r = (p.type === 'crate' ? 15 : p.type === 'rock' ? 12 : p.type === 'cactus' ? 6 : 15) * p.s;
+    const r = (p.type === 'crate' ? 15 : p.type === 'rock' ? 12 : p.type === 'cactus' ? 6 : p.type === 'cypress' ? 8 : 15) * p.s;
     tCtx.save();
     tCtx.translate(p.x, p.y);
     tCtx.rotate(Math.atan2(SUN_DY, SUN_DX));
@@ -1616,6 +1884,11 @@ function buildTrackBuffer() {
       tCtx.beginPath(); tCtx.arc(p.x - 8 * s, p.y - 3 * s, 4 * s, 0, TAU); tCtx.arc(p.x + 8 * s, p.y + 2 * s, 4 * s, 0, TAU); tCtx.fill();
       tCtx.fillStyle = '#6fb36f';
       tCtx.beginPath(); tCtx.arc(p.x - 2 * s, p.y - 2 * s, 2.5 * s, 0, TAU); tCtx.fill();
+    } else if (p.type === 'tyres') {
+      for (const [x, y] of [[-7, 0], [7, -3], [1, 9]]) {
+        tCtx.fillStyle = '#15161c'; tCtx.beginPath(); tCtx.arc(p.x + x, p.y + y, 7, 0, TAU); tCtx.fill();
+        tCtx.fillStyle = '#4b5268'; tCtx.beginPath(); tCtx.arc(p.x + x, p.y + y, 2.8, 0, TAU); tCtx.fill();
+      }
     } else if (p.type === 'crate') {
       tCtx.save(); tCtx.translate(p.x, p.y); tCtx.rotate(p.rot);
       tCtx.fillStyle = (rng() < 0.5) ? '#c2410c' : '#0e7490';
@@ -1629,17 +1902,6 @@ function buildTrackBuffer() {
       TALL_PROPS.push(p);
     }
   }
-
-  const traceSpline = () => {
-    tCtx.beginPath();
-    // Curves from middle to middle, so no edge shows the straight pieces the line is made of
-    for (let i = 0; i <= n; i++) {
-      const a = TRACK_WAYPOINTS[i % n], b = TRACK_WAYPOINTS[(i + 1) % n];
-      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      if (i === 0) tCtx.moveTo(mx, my); else tCtx.quadraticCurveTo(a.x, a.y, mx, my);
-    }
-    tCtx.closePath();
-  };
 
   // Gravel run-off with grit
   tCtx.lineCap = 'round';
@@ -1845,11 +2107,12 @@ function buildTrackBuffer() {
   // The rim melts away, and the land around the circuit shows through
   const L = -WORLD_RIM, W = WORLD_W + WORLD_RIM * 2, H = WORLD_H + WORLD_RIM * 2;
   tCtx.globalCompositeOperation = 'destination-out';
+  const melt = cfg.sea ? 26 : WORLD_RIM; // at sea both sides are water, so the coast can stay sharp
   for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [
-    [L, 0, 0, 0, L, L, WORLD_RIM, H],
-    [WORLD_W + WORLD_RIM, 0, WORLD_W, 0, WORLD_W, L, WORLD_RIM, H],
-    [0, L, 0, 0, L, L, W, WORLD_RIM],
-    [0, WORLD_H + WORLD_RIM, 0, WORLD_H, L, WORLD_H, W, WORLD_RIM]
+    [L, 0, L + melt, 0, L, L, melt, H],
+    [L + W, 0, L + W - melt, 0, L + W - melt, L, melt, H],
+    [0, L, 0, L + melt, L, L, W, melt],
+    [0, L + H, 0, L + H - melt, L, L + H - melt, W, melt]
   ]) {
     const g = tCtx.createLinearGradient(x0, y0, x1, y1);
     g.addColorStop(0, '#000');
@@ -3618,6 +3881,13 @@ function drawCanopies() {
       ctx.stroke();
       ctx.fillStyle = '#6b4a2e';
       ctx.beginPath(); ctx.arc(x, y, 4 * s, 0, TAU); ctx.fill();
+    } else if (p.type === 'cypress') {
+      ctx.fillStyle = '#1f3a1f';
+      ctx.beginPath(); ctx.arc(x, y, 9.5 * s, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#35592b';
+      ctx.beginPath(); ctx.arc(x - 1.5 * s, y - 1.5 * s, 6.5 * s, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#66863f';
+      ctx.beginPath(); ctx.arc(x - 3 * s, y - 3 * s, 3 * s, 0, TAU); ctx.fill();
     } else if (p.type === 'pine') {
       ctx.fillStyle = '#143726';
       ctx.beginPath(); ctx.arc(x, y, 17 * s, 0, TAU); ctx.fill();

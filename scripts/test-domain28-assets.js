@@ -427,7 +427,7 @@ await runCheck('neon-knight boots in VM, preserves NexoraEngine accumulator, use
   }
 });
 
-await runCheck('cyber-drifter-2099 boots in VM, zeroes 18.36MB trackCanvas & skidCanvas on destroy, rebuilds on contextrestored', () => {
+await runCheck('cyber-drifter-2099 boots in VM, zeroes 21.5MB trackCanvas & skidCanvas on destroy, rebuilds on contextrestored', () => {
   const { sandbox, ctx, html, createdCanvases } = bootGameInSandbox('games/active/cyber-drifter-2099/index.html');
   try {
     assert(html.includes('car.subScore'), 'Must preserve Domain 22 subScore accumulator');
@@ -436,9 +436,9 @@ await runCheck('cyber-drifter-2099 boots in VM, zeroes 18.36MB trackCanvas & ski
     // The track is painted a frame after the game says it is ready
     sandbox.stepFrames(2, 16.6667);
     // The track with its rim (70 all round), and the skid marks on the track's own bounds
-    const isBig = (c) => (c.width === 1840 && c.height === 1490) || (c.width === 1700 && c.height === 1350);
+    const isBig = (c) => (c.width === 1940 && c.height === 1590) || (c.width === 1700 && c.height === 1350);
     const bigBuffers = createdCanvases.filter(isBig);
-    assert.strictEqual(bigBuffers.length, 2, 'Expected trackCanvas at 1840x1490 and skidCanvas at 1700x1350');
+    assert.strictEqual(bigBuffers.length, 2, 'Expected trackCanvas at 1940x1590 and skidCanvas at 1700x1350');
 
     // Test contextlost + contextrestored rebuilds buffers & zeroes old ones
     let prevented = false;
@@ -448,7 +448,7 @@ await runCheck('cyber-drifter-2099 boots in VM, zeroes 18.36MB trackCanvas & ski
     assert.strictEqual(bigBuffers[0].width, 0, 'Old trackCanvas must be zeroed when rebuilt');
     assert.strictEqual(bigBuffers[1].width, 0, 'Old skidCanvas must be zeroed when rebuilt');
     const rebuiltBuffers = createdCanvases.slice(-3).filter(isBig);
-    assert.deepStrictEqual(rebuiltBuffers.map((c) => c.width).sort(), [1700, 1840]);
+    assert.deepStrictEqual(rebuiltBuffers.map((c) => c.width).sort(), [1700, 1940]);
 
     // Test NEXORA_DESTROY_GAME zeroes main canvas AND trackCanvas + skidCanvas
     sandbox.dispatchEvent({ type: 'message', data: { type: 'NEXORA_DESTROY_GAME' } });
