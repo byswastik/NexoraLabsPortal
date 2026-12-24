@@ -3415,24 +3415,34 @@ function getBackdrop() {
     const y = offY + r * bh;
     for (let col = c0; col <= c1; col++) {
       const x = offX + col * bw + ((r & 1) ? bw / 2 : 0);
-      const tone = 30 + Math.floor(hash2(col + 500, r + 500) * 11);
-      c.fillStyle = Q(`rgb(${tone + 8}, ${tone - 1}, ${tone - 10})`);
+      const h = hash2(col + 500, r + 500), tone = 42 + Math.floor(h * 13);
+      c.fillStyle = Q(`rgb(${tone + 9}, ${tone - 1}, ${tone - 11})`);
       c.fillRect(x + scale, y + scale, bw - 2 * scale, bh - 2 * scale);
-      c.fillStyle = Q('rgba(255, 228, 185, 0.05)');
+      c.fillStyle = Q('rgba(255, 228, 185, 0.075)');
       c.fillRect(x + scale, y + scale, bw - 2 * scale, 2 * scale);
+      c.fillStyle = Q('rgba(0, 0, 0, 0.24)');
+      c.fillRect(x + scale, y + bh - 4 * scale, bw - 2 * scale, 3 * scale);
     }
   }
-  // fade into darkness away from the room
+  // The wall goes on where the room ends and is lost in the dark a few steps further. Where the room
+  // slides past (a phone held upright), these stones stand still, so there they start out darker.
   const sw = GW * scale, sh = GH * scale;
-  const cx = offX + sw / 2, cy = offY + sh / 2;
-  const far = Math.max(W, H) * 0.75;
-  const g = c.createRadialGradient(cx, cy, Math.min(sw, sh) * 0.45, cx, cy, far);
-  g.addColorStop(0, Q('rgba(6, 4, 3, 0.45)'));
-  g.addColorStop(1, Q('rgba(6, 4, 3, 0.94)'));
-  c.fillStyle = g;
-  c.fillRect(0, 0, W, H);
+  const near = offX < 0 ? 0.62 : 0.3, reach = Math.min(W, H) * 0.42;
+  const dark = (x0, y0, x1, y1, x, y, w, h) => {
+    if (w <= 0 || h <= 0) return;
+    const g = c.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, Q(`rgba(6, 4, 3, ${near})`));
+    g.addColorStop(0.55, Q('rgba(6, 4, 3, 0.72)'));
+    g.addColorStop(1, Q('rgba(6, 4, 3, 0.93)'));
+    c.fillStyle = g;
+    c.fillRect(x, y, w, h);
+  };
+  dark(offX, 0, offX - reach, 0, 0, 0, offX, H);
+  dark(offX + sw, 0, offX + sw + reach, 0, offX + sw, 0, W - offX - sw, H);
+  dark(0, offY, 0, offY - reach, 0, 0, W, offY);
+  dark(0, offY + sh, 0, offY + sh + reach, 0, offY + sh, W, H - offY - sh);
   // a soft shadow hugging the room frame
-  c.fillStyle = Q('rgba(0, 0, 0, 0.35)');
+  c.fillStyle = Q('rgba(0, 0, 0, 0.22)');
   c.fillRect(offX - 6, offY - 6, sw + 12, sh + 12);
   backdropKey = key;
   return backdropCanvas;
@@ -4522,17 +4532,14 @@ function draw() {
     const t = easeOutCubic(clamp01(irisT / IRIS_DUR));
     const cx = worldToScreenX(player.x + player.w / 2);
     const cy = worldToScreenY(player.y + player.h / 2);
-    const maxR = Math.hypot(sw, sh);
+    const maxR = Math.hypot(W, H);
     X.fillStyle = '#0e0a07';
     X.beginPath();
-    X.rect(ox, offY, sw, sh);
+    X.rect(0, 0, W, H);
     X.arc(cx, cy, Math.max(1, maxR * t), 0, Math.PI * 2, true);
     X.fill('evenodd');
     // a warm rim on the opening edge
     X.save();
-    X.beginPath();
-    X.rect(ox, offY, sw, sh);
-    X.clip();
     X.globalAlpha = 0.75 * (1 - t);
     X.strokeStyle = '#ffc56a';
     X.lineWidth = Math.max(2, 5 * scale * (1 - t) + 1);
