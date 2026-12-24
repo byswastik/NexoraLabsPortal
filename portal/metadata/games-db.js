@@ -165,7 +165,7 @@ export const GAMES_DATABASE = [
     "title": "Draw & Smash",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Draw a shape on the page, let go, and it becomes heavy and falls. Use it to smash every bad egg across 25 physics puzzles, or build your own stage and share it.",
+    "description": "Draw a shape on the page, let go, and it becomes heavy and falls. Use it to smash every bad egg across 40 physics puzzles with fans, balloons, belts and cannons, or build your own stage and share it.",
     "howToPlay": "Draw with the mouse or your finger, then let go to drop the shape. Everything on the page waits until your ink lands, and while ink is left you can draw again. Smash every egg to clear the stage; the less ink you use, the more stars you earn. On a keyboard, move the pen with the arrow keys, draw with Space, and pick a ready-made bar, block or wedge with 1, 2 and 3. From stage 4 on, red hatched areas are off limits for your pen. Stuck? After two misses a bulb shows you a shape that works.",
     "thumbnail": "/thumbs/draw-to-smash.webp",
     "screenshots": [

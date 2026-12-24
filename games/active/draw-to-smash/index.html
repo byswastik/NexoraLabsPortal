@@ -921,7 +921,7 @@
       </div>
       <div class="hud-stars-block" id="hud-stars-block" aria-label="Stars earned">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5L2.6 9.4l6.5-.8z"/></svg>
-        <span id="hud-total-stars">0</span><span class="hud-small">/75</span>
+        <span id="hud-total-stars">0</span><span class="hud-small">/120</span>
       </div>
       <button class="hud-btn" id="btn-pause" aria-label="Pause">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.6"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.6"/></svg>
@@ -1097,7 +1097,7 @@ let isGraphicsLost = false;
     }
 /**
  * Draw & Smash: draw a shape, let it fall, crack every bad egg.
- * Twenty-five machines, a level builder, and a known solution for each level (LEVEL_DEFS[].how).
+ * Forty machines, a level builder, and a known solution for each level (LEVEL_DEFS[].how).
  */
 
 const cosmeticRand = () => (window.NexoraSDK && typeof NexoraSDK.cosmeticRandom === 'function')
@@ -2008,7 +2008,7 @@ if (window.NexoraSDK && typeof window.NexoraSDK.observeResize === 'function') {
 let currentLevelIdx = 0;
 let gameState = 'START'; // START, DRAWING, SIMULATING, VICTORY, FAILED, LEVEL_SELECT
 let totalScore = 0;
-const LEVEL_COUNT = 25; // as many as LEVEL_DEFS holds
+const LEVEL_COUNT = 40; // as many as LEVEL_DEFS holds
 let levelStars = new Array(LEVEL_COUNT).fill(0);
 let levelBest = new Array(LEVEL_COUNT).fill(0);
 let unlockedLevels = 1;
@@ -2257,6 +2257,36 @@ function longRow(w, h) {
 function kingSky(w, h) {
   const g = gust(w, h, -170, 0.24), x = g.hitX + 48 * g.sc;
   return { g, sc: g.sc, k: g.k, x, half: 125 * g.sc, br: Math.round(24 * Math.max(0.78, g.sc)), r: Math.round(22 * g.k), gl: Math.max(24 + 34 * g.k, x - 250 * g.sc), gr: Math.min(w - 24 - 34 * g.k, x + 250 * g.sc) };
+}
+
+// Belts and cannons (levels 26 and up). Everything is placed from the middle, in px of a full-width sheet.
+function workshop(w, h) {
+  const sc = levelScale(w), k = Math.max(0.8, sc), speed = 190 * sc;
+  return { sc, k, speed, at: (x) => w * 0.5 + x * sc, r: Math.round(25 * k), ball: Math.round(20 * Math.max(0.78, sc)) };
+}
+const stoneBlock = (x, y, w, h = 24) => staticObstacles.push(Bodies.rectangle(x, y, Math.round(w), Math.round(h), { isStatic: true, label: 'stone', friction: 0.85 }));
+// A pillar the player's shapes cannot roll off sideways: plate with a button on it
+const buttonStand = (x, y) => stoneBlock(x, y + 12, 84);
+function standing(x, floor, w, h, label) {
+  const b = Bodies.rectangle(x, floor - h / 2, w, h, { density: 0.02, friction: 0.6, label });
+  Composite.add(engine.world, b);
+  dynamicProps.push(b);
+  return b;
+}
+function lostLuggage(w, h) {
+  const g = workshop(w, h), top = h * 0.32, y = h * 0.6, end = g.at(-10), bx = end + fliesOn(g.speed, y - top - 30), br = Math.round(26 * Math.max(0.74, g.sc));
+  const len = Math.round(170 * g.sc), y1 = y + 22, x1 = bx - 66, floor = y + 176;
+  return { ...g, top, y, end, bx, br, len, y1, x1, floor, ex: x1 - rollsTo(len, 0.24, br, floor - 12 - g.r - br - y1 - Math.sin(0.24) * len) };
+}
+function lastDomino(w, h) {
+  const g = workshop(w, h), small = w < 520, n = small ? 3 : 5, gap = small ? 32 : Math.round(46 * g.sc), slide = small ? 86 : Math.round(170 * g.sc);
+  const all = slide + 24 + gap * (n - 1) + 52 + 42 + 66, first = (w - all) / 2 + slide + 24, button = first + gap * (n - 1) + 52;
+  return { ...g, n, gap, slide, first, button, gun: button + 72, top: h * 0.86 - 12, ledge: h * 0.4 };
+}
+function nightShift(w, h) {
+  const g = workshop(w, h), top = Math.max(158, h * 0.24), y = top + h * 0.21, end = g.at(-70), b1 = end + fliesOn(g.speed, y - top - 30), br = Math.round(24 * Math.max(0.74, g.sc));
+  const len = Math.round(120 * g.sc), x1 = b1 - 62, y1 = y + 20, y2 = h * 0.7;
+  return { ...g, top, y, end, b1, br, len, x1, y1, y2, b2: x1 - rollsTo(len, 0.24, br, y2 - br - y1 - Math.sin(0.24) * len) };
 }
 
 const LEVEL_DEFS = [
@@ -2777,6 +2807,266 @@ const LEVEL_DEFS = [
       }
     }
   },
+  {
+    name: "Glass Roof",
+    tip: "Glass breaks under one good hit. Stone does not.",
+    how: (w, h) => [inkBox(w * 0.5, Math.max(72 + 29 * sizeOf(w), h * 0.17), 27 * sizeOf(w))],
+    budget: 900,
+    setup: (w, h) => {
+      const g = workshop(w, h), floor = h * 0.84 - 12, half = g.r + 40 * g.k;
+      stoneBlock(w * 0.5, h * 0.84, half * 2 + 60);
+      for (const side of [-1, 1]) stoneBlock(w * 0.5 + side * half, floor - 62, 18, 124);
+      spawnBeam(w * 0.5, floor - 124 - 8, half * 2 + 40, 14, 'glass');
+      spawnEgg(w * 0.5, floor - g.r - 1, { size: g.r });
+    }
+  },
+  {
+    name: "Moving On",
+    tip: "A belt carries everything the way its arrows point.",
+    how: (w, h) => { const g = workshop(w, h); return [inkBox(g.at(-200), h * 0.46 - 90, 20 * sizeOf(w))]; },
+    budget: 650,
+    keepOut: (w, h) => { const x = workshop(w, h).at(-60); return [{ x, y: 0, w: w - x, h: h * 0.74 }]; },
+    setup: (w, h) => {
+      const g = workshop(w, h), y = h * 0.46, floor = h * 0.86 - 12;
+      spawnBelt(g.at(-110), y, 300 * g.sc, g.speed);
+      const x = g.at(40) + fliesOn(g.speed, floor - g.r * 1.6 - y);
+      stoneBlock(x, floor + 12, 170 * g.k);
+      spawnEgg(x, floor - g.r - 1, { size: g.r });
+    }
+  },
+  {
+    name: "There and Back",
+    tip: "The first belt hands your shape to the second one.",
+    how: (w, h) => { const g = workshop(w, h); return [inkBox(g.at(-130), h * 0.36 - 80, 19 * sizeOf(w))]; },
+    budget: 650,
+    keepOut: (w, h) => { const g = workshop(w, h), a = g.at(-192), b = g.at(-60); return [{ x: 0, y: 0, w: a, h }, { x: b, y: 0, w: w - b, h: h * 0.62 }, { x: a, y: h * 0.42, w: b - a, h: h * 0.58 }]; },
+    setup: (w, h) => {
+      const g = workshop(w, h), a = h * 0.36, b = h * 0.6, floor = h * 0.88 - 12, v = g.speed * 1.12;
+      spawnBelt(g.at(-60), a, 260 * g.sc, v);
+      spawnBelt(g.at(70), b, 340 * g.sc, -v);
+      const x = Math.max(34 + g.r, g.at(-100) - fliesOn(v, floor - g.r * 1.6 - b));
+      stoneBlock(x, floor + 12, 110 * g.k);
+      spawnEgg(x, floor - g.r - 1, { size: g.r });
+    }
+  },
+  {
+    name: "Ready, Aim",
+    tip: "The red button lights the fuse. The cannon already knows where to aim.",
+    how: (w, h) => { const g = workshop(w, h); return [inkBox(g.at(-230), h * 0.3, 19 * sizeOf(w))]; },
+    budget: 650,
+    keepOut: (w, h) => { const x = workshop(w, h).at(-230) + 46; return [{ x, y: 0, w: w - x, h: h * 0.9 }]; },
+    setup: (w, h) => {
+      const g = workshop(w, h), ledge = h * 0.52, x = g.at(225);
+      buttonStand(g.at(-230), h * 0.56);
+      spawnCannon(g.at(-230), h * 0.56, g.at(-90), h * 0.86 - g.ball * 1.7, x, ledge - 12 - g.r, lob(h * 0.34), g.ball);
+      stoneBlock(g.at(-90), h * 0.86 + 12, 90 * g.k);
+      stoneBlock(x + 10 * g.sc, ledge, 150 * g.k);
+      stoneBlock(x + 10 * g.sc, ledge - 150, 150 * g.k, 20);
+      stoneBlock(x + 10 * g.sc + 82 * g.k, ledge - 75, 18, 170);
+      spawnEgg(x, ledge - 12 - g.r - 1, { size: g.r });
+    }
+  },
+  {
+    name: "Broken Window",
+    tip: "A cannon ball takes window panes in its stride.",
+    how: (w, h) => { const g = workshop(w, h); return [inkBox(g.at(-220), h * 0.24, 18 * sizeOf(w))]; },
+    budget: 650,
+    keepOut: (w, h) => { const x = workshop(w, h).at(-220) + 46; return [{ x, y: 0, w: w - x, h }]; },
+    setup: (w, h) => {
+      const g = workshop(w, h), floor = h * 0.84 - 12, x = g.at(215);
+      buttonStand(g.at(-220), h * 0.46);
+      stoneBlock(g.at(0), floor + 12, 580 * g.sc);
+      spawnCannon(g.at(-220), h * 0.46, g.at(-200), floor - g.ball * 1.8, x, floor - g.r, 0.5, g.ball);
+      for (const at of [-10, 50, 110]) { const p = spawnBeam(g.at(at), floor - 56, 12, 110, 'glass'); p.hp = 1; }
+      stoneBlock(g.at(200), floor - 128, 190 * g.sc, 20);
+      spawnEgg(x, floor - g.r - 1, { size: g.r });
+    }
+  },
+  {
+    name: "House of Cards",
+    tip: "Take one leg away and the whole house comes down.",
+    how: (w, h) => { const g = workshop(w, h); return [inkBox(g.at(230), h * 0.24, 18 * sizeOf(w))]; },
+    budget: 650,
+    keepOut: (w, h) => [{ x: 0, y: 0, w: workshop(w, h).at(230) - 46, h }],
+    setup: (w, h) => {
+      const g = workshop(w, h), base = h * 0.62, x = g.at(-120), half = 46 * g.k, r = Math.round(20 * g.k);
+      buttonStand(g.at(230), h * 0.46);
+      stoneBlock(x, base + 12, half * 2 + 40);
+      for (const side of [-1, 1]) standing(x + side * half, base, 16, 92, 'domino');
+      standing(x, base - 92, half * 2 + 34, 14, 'plank2');
+      for (const side of [-1, 1]) spawnEgg(x + side * (r + 3), base - 92 - 14 - r - 1, { size: r });
+      stoneBlock(g.at(190), h * 0.86 + 12, 90 * g.k);
+      spawnCannon(g.at(230), h * 0.46, g.at(190), h * 0.86 - g.ball * 1.7, x + half, base - 74, 0.5, g.ball);
+    }
+  },
+  {
+    name: "Lost Luggage",
+    tip: "Send a shape along the belt. It lands on the button by itself.",
+    how: (w, h) => { const g = lostLuggage(w, h); return [inkBox(g.at(-190), g.top - 78, 19 * sizeOf(w))]; },
+    budget: 650,
+    keepOut: (w, h) => { const g = lostLuggage(w, h), x = g.at(-90); return [{ x, y: 0, w: w - x, h }, { x: 0, y: g.top + 14, w: x, h: h - g.top - 14 }]; },
+    setup: (w, h) => {
+      const g = lostLuggage(w, h);
+      spawnBelt(g.at(-130), g.top, 240 * g.sc, g.speed);
+      buttonStand(g.bx, g.y);
+      stoneBlock(g.bx + 50, g.y - 40, 18, 110);
+      gateSlope(g.x1, g.y1, g.len, 0.24, -1, g.br, g.bx, g.y);
+      stoneBlock(g.ex, g.floor, 150 * g.k);
+      stoneBlock(g.ex - 78 * g.k, g.floor - 40, 20, 104);
+      spawnEgg(g.ex, g.floor - 12 - g.r - 1, { size: g.r });
+    }
+  },
+  {
+    name: "Ring Shot",
+    tip: "Cannon balls go through rings too.",
+    how: (w, h) => { const g = workshop(w, h); return [inkBox(g.at(-235), h * 0.26, 18 * sizeOf(w))]; },
+    budget: 650,
+    keepOut: (w, h) => { const x = workshop(w, h).at(-235) + 46; return [{ x, y: 0, w: w - x, h }]; },
+    setup: (w, h) => {
+      const g = workshop(w, h), floor = h * 0.93 - 12, x = g.at(70);
+      buttonStand(g.at(-235), h * 0.5);
+      stoneBlock(g.at(-125), h * 0.86 + 12, 90 * g.k);
+      spawnCannon(g.at(-235), h * 0.5, g.at(-125), h * 0.86 - g.ball * 1.7, g.at(225), h * 0.3, lob(h * 0.52), g.ball);
+      spawnPortalPair(g.at(225), h * 0.3, x, h * 0.75);
+      stoneBlock(x + 6 * g.k, h * 0.75 - 50, 144 * g.k, 20);
+      stoneBlock(x, floor + 12, 150 * g.k);
+      spawnEgg(x, floor - g.r - 1, { size: g.r });
+    }
+  },
+  {
+    name: "The Last Domino",
+    tip: "The row ends at the cannon, and the cannon looks back.",
+    how: (w, h) => { const d = lastDomino(w, h); return [inkBall(d.first - 24 - 0.6 * d.slide, d.top - 54 - 0.6 * d.slide * 0.47 - 76 * sizeOf(w), 23 * sizeOf(w))]; },
+    budget: 650,
+    keepOut: (w, h) => { const d = lastDomino(w, h), x = d.first - 34; return [{ x, y: 0, w: w - x, h: h * 0.8 }]; },
+    setup: (w, h) => {
+      const d = lastDomino(w, h), top = d.top, end = d.gun + 40;
+      stoneBlock((d.first - 26 + end) / 2, top + 12, end - d.first + 26);
+      staticObstacles.push(Bodies.rectangle(d.first - 24 - Math.cos(0.44) * d.slide / 2, top - 54 - Math.sin(0.44) * d.slide / 2, d.slide, 18, { isStatic: true, angle: 0.44, label: 'wood' }));
+      for (let i = 0; i < d.n; i++) standing(d.first + i * d.gap, top - 1, 16, 90, 'domino');
+      const x = d.first + 30 * d.k;
+      spawnCannon(d.button, top, d.gun, top - d.ball * 1.8, x, d.ledge - 12 - d.r, lob(d.top - d.ledge), d.ball);
+      stoneBlock(x, d.ledge, 120 * d.k);
+      stoneBlock(x - 52 * d.k, d.ledge - 60, 18, 120);
+      spawnEgg(x, d.ledge - 12 - d.r - 1, { size: d.r });
+    }
+  },
+  {
+    name: "Shooting Gallery",
+    tip: "Three balloons hang in one line. Guess whose line it is.",
+    how: (w, h) => { const g = workshop(w, h); return [inkBox(g.at(-250), h * 0.2, 18 * sizeOf(w))]; },
+    budget: 650,
+    keepOut: (w, h) => { const x = workshop(w, h).at(-250) + 46; return [{ x, y: 0, w: w - x, h }]; },
+    setup: (w, h) => {
+      const g = workshop(w, h), r = Math.round(20 * g.k), br = Math.round(26 * Math.max(0.74, g.sc));
+      buttonStand(g.at(-250), h * 0.4);
+      stoneBlock(g.at(-250), h * 0.62 + 12, 90 * g.k);
+      const gun = spawnCannon(g.at(-250), h * 0.4, g.at(-250), h * 0.62 - g.ball * 1.7, g.at(290), h * 0.36, 0.85, g.ball);
+      [[-70, '#d6402a'], [70, '#e0a526'], [210, '#2563eb']].forEach(([at, color]) => {
+        const x = g.at(at), y = shotAt(gun, x);
+        spawnBalloon(x, y, spawnEgg(x, y + br + 40 + r, { size: r }), color, br);
+      });
+    }
+  },
+  {
+    name: "Soft Landing",
+    tip: "The trampoline reaches the balloon. The boulder goes through the glass.",
+    how: (w, h) => { const g = workshop(w, h); return [inkBox(g.at(-150), h * 0.27, 18 * sizeOf(w))]; },
+    budget: 650,
+    keepOut: (w, h) => { const x = workshop(w, h).at(-60); return [{ x, y: 0, w: w - x, h: h * 0.9 }]; },
+    setup: (w, h) => {
+      const g = workshop(w, h), x = g.at(140), floor = h * 0.9 - 12, half = g.r + 34 * g.k, br = Math.round(26 * Math.max(0.78, g.sc)), up = h * 0.34;
+      spawnTrampoline(g.at(-150), h * 0.86, Math.round(200 * g.sc), 24, trampolineTilt(h, g.at(-150), h * 0.86, x, up));
+      spawnBalloon(x, up, spawnBoulder(x, up + br * 2 + 24, br), '#7a5ad0', Math.round(34 * g.k));
+      stoneBlock(x, floor + 12, half * 2 + 50);
+      for (const side of [-1, 1]) stoneBlock(x + side * half, floor - 52, 16, 104);
+      spawnBeam(x, floor - 104 - 8, half * 2 + 34, 14, 'glass');
+      spawnEgg(x, floor - g.r - 1, { size: g.r });
+    }
+  },
+  {
+    name: "Pass It On",
+    tip: "The first ball lands on the second button.",
+    how: (w, h) => { const g = workshop(w, h); return [inkBox(g.at(-245), h * 0.18, 18 * sizeOf(w))]; },
+    budget: 650,
+    keepOut: (w, h) => { const x = workshop(w, h).at(-245) + 46; return [{ x, y: 0, w: w - x, h }]; },
+    setup: (w, h) => {
+      const g = workshop(w, h), floor = h * 0.9 - 12, b2 = g.at(215), x = g.at(-90);
+      buttonStand(g.at(-245), h * 0.36);
+      stoneBlock(g.at(-245), h * 0.58 + 12, 90 * g.k);
+      spawnCannon(g.at(-245), h * 0.36, g.at(-245), h * 0.58 - g.ball * 1.7, b2, h * 0.5 - 14, 1, g.ball);
+      buttonStand(b2, h * 0.5);
+      stoneBlock(b2 + 48, h * 0.5 - 44, 16, 120);
+      stoneBlock(g.at(40), floor + 12, 460 * g.sc);
+      spawnCannon(b2, h * 0.5, g.at(200), floor - g.ball * 1.8, x, floor - g.r, 0.45, g.ball);
+      stoneBlock(x, floor - 112, 130 * g.k, 20);
+      spawnEgg(x, floor - g.r - 1, { size: g.r });
+    }
+  },
+  {
+    name: "Powder Room",
+    tip: "Belt, button, fuse, window, barrels. Watch your ears.",
+    how: (w, h) => { const g = workshop(w, h); return [inkBox(g.at(-215), h * 0.3 - 76, 18 * sizeOf(w))]; },
+    budget: 650,
+    keepOut: (w, h) => { const g = workshop(w, h), x = g.at(-130); return [{ x, y: 0, w: w - x, h }, { x: 0, y: h * 0.3 + 14, w: x, h: h * 0.7 }]; },
+    setup: (w, h) => {
+      const g = workshop(w, h), floor = h * 0.88 - 12, y = h * 0.52, end = g.at(-60), bx = end + fliesOn(g.speed, y - h * 0.3 - 30), r = Math.round(21 * g.k);
+      spawnBelt(g.at(-165), h * 0.3, 210 * g.sc, g.speed);
+      buttonStand(bx, y);
+      stoneBlock(bx + 50, y - 40, 18, 110);
+      const x0 = g.at(20), end2 = x0 + 15 + r * 2 + 8 + 30 + r * 4 + 24;
+      stoneBlock((g.at(-270) + end2) / 2, floor + 12, end2 - g.at(-270));
+      spawnCannon(bx, y, g.at(-225), floor - g.ball * 1.8, x0, floor - 22, 0.4, g.ball);
+      spawnBeam(g.at(-70), floor - 56, 12, 110, 'glass').hp = 1;
+      spawnBarrel(x0, floor - 21, 30);
+      spawnEgg(x0 + 19 + r, floor - r - 1, { size: r });
+      spawnBarrel(x0 + 38 + r * 2, floor - 21, 30);
+      spawnEgg(x0 + 57 + r * 3, floor - r - 1, { size: r });
+      spawnEgg(x0 + 61 + r * 5, floor - r - 1, { size: r });
+    }
+  },
+  {
+    name: "Night Shift",
+    tip: "Belt, button, gate, button, cannon, balloon. The works.",
+    how: (w, h) => { const g = nightShift(w, h); return [inkBox(g.at(-225), g.top - 66, 17 * sizeOf(w))]; },
+    budget: 650,
+    keepOut: (w, h) => { const g = nightShift(w, h), x = g.at(-140); return [{ x, y: 0, w: w - x, h }, { x: 0, y: g.top + 14, w: x, h: h - g.top - 14 }]; },
+    setup: (w, h) => {
+      const g = nightShift(w, h), x = g.at(255), floor = h * 0.92 - 12, br = Math.round(25 * Math.max(0.78, g.sc)), up = h * 0.36;
+      spawnBelt(g.at(-175), g.top, 210 * g.sc, g.speed);
+      buttonStand(g.b1, g.y);
+      stoneBlock(g.b1 + 50, g.y - 44, 18, 92);
+      gateSlope(g.x1, g.y1, g.len, 0.24, -1, g.br, g.b1, g.y);
+      buttonStand(g.b2, g.y2);
+      stoneBlock(g.b2 - 50, g.y2 - 34, 18, 92);
+      stoneBlock(g.at(125), h * 0.9 + 12, 70 * g.k);
+      spawnCannon(g.b2, g.y2, g.at(125), h * 0.9 - g.ball * 1.7, x, up, lob(h * 0.52), g.ball);
+      spawnBalloon(x, up, spawnBoulder(x, up + br * 2 + 24, br), '#e0a526', Math.round(34 * g.k));
+      stoneBlock(x, floor + 12, 80 * g.k);
+      spawnEgg(x, floor - g.r - 1, { size: g.r });
+    }
+  },
+  {
+    name: "The King's Last Party",
+    tip: "Both cannons greet the king, and each one pops a balloon on the way.",
+    how: (w, h) => { const g = workshop(w, h); return [-1, 1].map((side) => inkBox(g.at(side * 255), Math.max(74 + 18 * sizeOf(w), h * 0.16), 18 * sizeOf(w))); },
+    budget: 1000,
+    keepOut: (w, h) => { const x = workshop(w, h).at(-255) + 46; return [{ x, y: 0, w: w - x * 2, h }]; },
+    setup: (w, h) => {
+      const g = workshop(w, h), floor = h * 0.88 - 14, rKing = Math.round(32 * Math.max(0.78, g.sc)), r = Math.round(18 * g.k), br = Math.round(24 * Math.max(0.74, g.sc));
+      stoneBlock(w * 0.5, floor + 14, 220 * g.k, 28);
+      for (const side of [-1, 1]) {
+        const bx = g.at(side * 255);
+        stoneBlock(w * 0.5 + side * (rKing + 22 * g.k), floor - 9, 14, 18);
+        buttonStand(bx, h * 0.32);
+        stoneBlock(bx, h * 0.56 + 12, 90 * g.k);
+        const gun = spawnCannon(bx, h * 0.32, bx, h * 0.56 - g.ball * 1.7, w * 0.5, floor - rKing * 1.2, 1.05, g.ball);
+        const x = g.at(side * 120), y = shotAt(gun, x);
+        spawnBalloon(x, y, spawnEgg(x, y + br + 36 + r, { size: r }), side < 0 ? '#d6402a' : '#2563eb', br);
+      }
+      spawnEgg(w * 0.5, floor - rKing - 1, { size: rKing, isKing: true, hp: 2 });
+    }
+  },
 ];
 
 // Entity Spawners
@@ -2945,7 +3235,7 @@ function shatterBeam(beam) {
 }
 
 // --- Fans, balloons and gates (levels 16 and up) ---
-let fans = [], balloons = [], gates = [];
+let fans = [], balloons = [], gates = [], cannons = [], belts = [];
 // Wind carries whatever moves through it; eggs sit tight in their shells
 function spawnFan(x, y, angle, reach, half, power) {
   const fan = { x, y, angle, reach, half, power, spin: 0 };
@@ -2970,6 +3260,60 @@ function spawnGate(bx, by, x, y, w, h) {
   gates.push(gate);
   return gate;
 }
+// A cannon with a fuse: a weight on its button lights it, and the ball is over (tx, ty) after `t` seconds
+function spawnCannon(bx, by, x, y, tx, ty, t, r = 20) {
+  const far = airTime(t), fall = PAPER_GRAVITY / BALL_DRAG;
+  const vx = (tx - x) / far, vy = (ty - y - fall * t) / far + fall;
+  const gun = { bx, by, w: 60, x, y, r, angle: Math.atan2(vy, vx), speed: Math.hypot(vx, vy), lit: false, burn: 0, fired: false, kick: 0, t: 0 };
+  gun.sensor = Bodies.rectangle(bx, by - 7, gun.w - 8, 12, { isStatic: true, isSensor: true });
+  staticObstacles.push(Bodies.rectangle(x, y + r * 0.5, r * 2.2, r * 2.2, { isStatic: true, label: 'cannon', friction: 0.6 }));
+  cannons.push(gun);
+  return gun;
+}
+// Place and speed of the ball `t` seconds after it left the middle of the barrel. The air slows it a little.
+const BALL_DRAG = 0.08; // as addBoulder in smash-rapier2d.mjs
+const airTime = (t) => (1 - Math.exp(-BALL_DRAG * t)) / BALL_DRAG;
+function shotAfter(gun, t) {
+  const far = airTime(t), left = Math.exp(-BALL_DRAG * t), fall = PAPER_GRAVITY / BALL_DRAG, vx = Math.cos(gun.angle) * gun.speed, vy = Math.sin(gun.angle) * gun.speed;
+  return { x: gun.x + vx * far, y: gun.y + fall * t + (vy - fall) * far, vx: vx * left, vy: fall + (vy - fall) * left };
+}
+// How high the ball of that cannon is when it passes x: things to be hit on the way go there
+function shotAt(gun, x) {
+  const far = (x - gun.x) / (Math.cos(gun.angle) * gun.speed);
+  return shotAfter(gun, -Math.log(1 - far * BALL_DRAG) / BALL_DRAG).y;
+}
+function fireCannon(gun) {
+  gun.fired = true;
+  gun.kick = 1;
+  simulationTimer = Math.min(simulationTimer, 1);
+  // The ball starts at the muzzle, already as far along its path as the barrel is long
+  const { x, y, vx, vy } = shotAfter(gun, gun.r * 2.3 / gun.speed);
+  const ball = spawnBoulder(x, y, gun.r);
+  ball.shot = true;
+  Body.setVelocity(ball, { x: vx / 60, y: vy / 60 });
+  const rapier = getActiveRapier();
+  if (rapier) {
+    const id = assignRapierId(ball, 'dy');
+    rapier.addBoulder(id, x, y, gun.r);
+    rapier.setVelocity(id, vx, vy);
+  }
+  playSound('boom', 0.7);
+  addTrauma(0.26);
+  addFlash(x, y, 40);
+  addFloatText('Fire!', '#d6402a', gun.x, gun.y - gun.r * 2.4);
+  spawnParticles(x, y, 12, { shape: 'smoke', color: '#d9d3c7', size: 9, grow: 26, gravity: -40, speedScale: 0.5, drag: 0.9 });
+}
+// A belt carries what lies on it to one side: speed in px/s, below zero to the left
+function spawnBelt(x, y, w, speed) {
+  const belt = { x, y, w, speed, roll: 0 };
+  staticObstacles.push(Bodies.rectangle(x, y, w, 22, { isStatic: true, label: 'belt', friction: 0.7 }));
+  belts.push(belt);
+  return belt;
+}
+// Time for a ball that climbs `rise` px and is on its way down again when it arrives
+const lob = (rise) => Math.max(0.85, Math.sqrt(2 * rise / PAPER_GRAVITY) * 1.3);
+// How far something carried at this speed flies on while it falls `drop`
+const fliesOn = (speed, drop) => speed * Math.sqrt(2 * Math.max(1, drop) / PAPER_GRAVITY);
 function touchedBy(sensor, bodies) {
   for (const b of bodies) {
     if (b.shattered || b.detonated) continue;
@@ -3007,7 +3351,7 @@ function openGate(gate) {
   spawnParticles(gate.bx, gate.by - 8, 8, { color: '#d6402a', shape: 'rect', size: 3 });
 }
 function stepGadgets(dt) {
-  if (!fans.length && !balloons.length && !gates.length) return;
+  if (!fans.length && !balloons.length && !gates.length && !cannons.length && !belts.length) return;
   const rapier = getActiveRapier();
   const moving = [...drawnBodies, ...dynamicProps];
   for (const fan of fans) {
@@ -3027,6 +3371,25 @@ function stepGadgets(dt) {
   }
   for (const gate of gates) {
     if (!gate.open && touchedBy(gate.sensor, moving)) openGate(gate);
+  }
+  for (const belt of belts) {
+    for (const b of moving) {
+      const under = b.bounds.max.y - (belt.y - 11);
+      if (b.shattered || b.position.y > belt.y || under < -5 || under > 14 || Math.abs(b.position.x - belt.x) > belt.w / 2 + 6) continue;
+      const vx = b.velocity.x * 60 + (belt.speed - b.velocity.x * 60) * Math.min(1, dt * 9), vy = b.velocity.y * 60;
+      Body.setVelocity(b, { x: vx / 60, y: vy / 60 });
+      if (rapier && b.__rapierId) rapier.setVelocity(b.__rapierId, vx, vy);
+    }
+  }
+  for (const gun of cannons) {
+    if (gun.fired) continue;
+    if (gun.lit) { gun.burn += dt / 0.45; if (gun.burn >= 1) fireCannon(gun); }
+    else if (touchedBy(gun.sensor, moving)) {
+      gun.lit = true;
+      simulationTimer = Math.min(simulationTimer, 1);
+      playSound('tick');
+      spawnParticles(gun.bx, gun.by - 8, 8, { color: '#d6402a', shape: 'rect', size: 3 });
+    }
   }
 }
 
@@ -3053,7 +3416,7 @@ function createLevel(idx, keepStartState = false) {
   drawnSegments = [];
   levelJoints = [];
   portalPairs = [];
-  fans = []; balloons = []; gates = [];
+  fans = []; balloons = []; gates = []; cannons = []; belts = [];
   keepOut = [];
   currentPath = [];
   isPointerDown = false;
@@ -3290,7 +3653,7 @@ function loadCustomPuzzle(puzzleObj, keepStartState = false) {
   drawnSegments = [];
   levelJoints = [];
   portalPairs = [];
-  fans = []; balloons = []; gates = [];
+  fans = []; balloons = []; gates = []; cannons = []; belts = [];
   keepOut = [];
   currentPath = [];
   isPointerDown = false;
@@ -3546,6 +3909,7 @@ function tickScoreDisplay(dt) {
 
 // An egg cracks when something meets it at about the speed of a fall from its own height
 const EGG_CRACKS_AT = 220; // px/s
+const MOVING_PARTS = new Set(['trampoline', 'gate', 'cannon', 'belt']); // drawn anew each frame, not once with the sheet
 const BOUNDARY = { label: 'boundary', isStatic: true, position: { x: 0, y: 0 }, velocity: { x: 0, y: 0 } };
 const PAPER_GRAVITY = 9.81 * 55; // px/s2, as in smash-rapier2d.mjs
 function trampolineKick(speed) { return Math.max(420, speed * 0.9 + 180); }
@@ -3607,6 +3971,8 @@ function handleRapierCollisions(collisions) {
         beam.hp = (beam.hp || 1) - (spd > threshold * 1.65 ? 2 : 1);
         if (beam.hp <= 0) {
           shatterBeam(beam);
+          // A pane of glass hardly slows a cannon ball down
+          if (mat === 'glass' && other.shot && rapier && other.__rapierId) rapier.setVelocity(other.__rapierId, other.velocity.x * 56, other.velocity.y * 56);
         } else {
           playSound(mat === 'glass' ? 'glass' : 'clatter', 1.8);
           beam.__hitT = 1;
@@ -3621,7 +3987,7 @@ function handleRapierCollisions(collisions) {
       const other = labelA === 'egg' ? bodyB : bodyA;
       const otherLabel = other.label;
       if (spd > 40) egg.__squash = Math.min(0.28, (egg.__squash || 0) + spd / 1400);
-      const activeWeaponHit = (otherLabel === 'drawn' || otherLabel === 'boulder' || otherLabel === 'domino' || otherLabel === 'slat' || otherLabel === 'tnt_barrel' || otherLabel === 'wood' || otherLabel === 'glass' || otherLabel === 'stone') && spd > (otherLabel === 'domino' ? 55 : otherLabel === 'slat' ? 36 : EGG_CRACKS_AT); // a toppling one hits with its full weight
+      const activeWeaponHit = (otherLabel === 'drawn' || otherLabel === 'boulder' || otherLabel === 'domino' || otherLabel === 'slat' || otherLabel === 'tnt_barrel' || otherLabel === 'wood' || otherLabel === 'glass' || otherLabel === 'stone') && spd > (otherLabel === 'domino' ? 55 : otherLabel === 'slat' ? 28 : other.shot ? 110 : EGG_CRACKS_AT); // a toppling one hits with its full weight
       const isLethalHitter = (otherLabel === 'spike' || activeWeaponHit || spd > EGG_CRACKS_AT * 1.25);
       if (isLethalHitter && !egg.shattered) {
         if (egg.isKing && egg.hp > 1 && !egg.cracked) {
@@ -3924,7 +4290,7 @@ document.getElementById('btn-retry').addEventListener('click', () => {
 });
 
 // --- 8. Simulation Pacing & Completion Checks ---
-let simulationTimer = 0;
+let simulationTimer = 0, stillFor = 0;
 let worldLive = false; // hazards stay frozen until the first shape of the attempt drops
 function checkSimulationState(dt) {
   if (gameState !== 'SIMULATING' && gameState !== 'PLAYING') return;
@@ -3938,7 +4304,7 @@ function checkSimulationState(dt) {
   // Portal Transportation check
   const rapierPortal = getActiveRapier();
   portalPairs.forEach(pair => {
-    drawnBodies.forEach(b => {
+    [...drawnBodies, ...dynamicProps.filter((p) => p.shot)].forEach(b => {
       const dx = b.position.x - pair.p1.x;
       const dy = b.position.y - pair.p1.y;
       if (Math.hypot(dx, dy) < pair.p1.radius) {
@@ -3974,7 +4340,9 @@ function checkSimulationState(dt) {
     if (!allSleepingOrSlow) break;
   }
 
-  if (simulationTimer > 7.5 || (simulationTimer > 2.2 && allSleepingOrSlow)) {
+  // Still means still for a while: what turns round on a belt or hangs at the top of its swing stops for a frame too
+  stillFor = allSleepingOrSlow ? stillFor + dt : 0;
+  if (simulationTimer > 7.5 || (simulationTimer > 2.2 && stillFor > 0.2)) {
     if (!isPointerDown && !kbCursor.drawing) countMiss();
     if (inkRemaining >= MIN_STROKE_INK) {
       // Ink left: the same attempt goes on, so one bad drop is not the end of it
@@ -4316,7 +4684,7 @@ function drawCountryside(pctx, sx, sy, sw, sh, hills) {
 }
 // The sketchbook has five painted pages, three levels each: a summer meadow, the seaside, harvest
 // time, a snowy valley and, last, the Egg King's land at sunset. The windy levels after them turn
-// the same five pages again, two levels each. The meadow is drawn above.
+// the same five pages again, two levels each, and the belts and cannons once more, three each. The meadow is drawn above.
 const PAGES = [
   { id: 'meadow', moss: ['#6f9e44', '#9cc865'], tuft: ['#4f8a3c', '#86c062'], flowers: true, mote: '#fff1c8' },
   { id: 'seaside', moss: ['#d9b56a', '#f3dc9c'], tuft: ['#8f9a4a', '#c4cc7a'], mote: '#ffffff',
@@ -4334,7 +4702,7 @@ const PAGES = [
 ];
 let page = PAGES[0];
 function turnToPage(idx) {
-  const next = PAGES[Math.max(0, Math.min(PAGES.length - 1, idx < 15 ? Math.floor(idx / 3) : Math.floor((idx - 15) / 2)))];
+  const next = PAGES[Math.max(0, Math.min(PAGES.length - 1, idx < 15 ? Math.floor(idx / 3) : idx < 25 ? Math.floor((idx - 15) / 2) : Math.floor((idx - 25) / 3)))];
   if (next === page) return;
   page = next;
   if (paperCacheCanvas && paperCacheCanvas.width > 0) {
@@ -5234,19 +5602,19 @@ function ensureLevelCache() {
   art.level = false;
   for (let i = 0; i < staticObstacles.length; i++) {
     const o = staticObstacles[i];
-    o.__tufts = o.label === 'trampoline' || o.label === 'gate' ? null : buildTufts(o, bodyLocal(o));
+    o.__tufts = MOVING_PARTS.has(o.label) ? null : buildTufts(o, bodyLocal(o));
   }
   if (W <= 0 || H <= 0) return;
   const L = makeArtCanvas(W, H, artScale(), levelArtCanvases);
   if (!L) return;
   for (let i = 0; i < staticObstacles.length; i++) {
     const o = staticObstacles[i];
-    if (o.label === 'trampoline' || o.label === 'gate') continue;
+    if (MOVING_PARTS.has(o.label)) continue;
     paintBodyShadow(L.g, bodyLocal(o), o.position.x, o.position.y, o.angle);
   }
   for (let i = 0; i < staticObstacles.length; i++) {
     const o = staticObstacles[i];
-    if (o.label !== 'trampoline' && o.label !== 'gate') paintStaticObstacle(L.g, o);
+    if (!MOVING_PARTS.has(o.label)) paintStaticObstacle(L.g, o);
   }
   art.level = L;
 }
@@ -5565,7 +5933,9 @@ framePacer = new NexoraEngine({
     // Static props (cached layer) + live trampolines and swaying grass
     drawStaticObstacles(ctx);
     drawFans(ctx);
+    drawBelts(ctx);
     drawGates(ctx);
+    drawCannons(ctx);
     // Pendulum twine behind the props, brass pins in front
     drawJoints(ctx, alpha, 0);
     drawDynamicProps(ctx, alpha);
@@ -5696,7 +6066,7 @@ function drawStaticObstacles(c) {
     // No offscreen layer available: paint the props live (same look, just slower)
     for (let i = 0; i < staticObstacles.length; i++) {
       const o = staticObstacles[i];
-      if (o.label === 'trampoline' || o.label === 'gate') continue;
+      if (MOVING_PARTS.has(o.label)) continue;
       paintBodyShadow(c, bodyLocal(o), o.position.x, o.position.y, o.angle);
       paintStaticObstacle(c, o);
     }
@@ -6411,23 +6781,117 @@ function drawBalloons(c) {
     c.restore();
   }
 }
+// A red button on a plate: down and green once it has done its work (t 0..1)
+function drawButton(c, g, on) {
+  const down = g.t * 5;
+  c.strokeStyle = '#1d2129';
+  c.lineWidth = 2;
+  c.fillStyle = on ? '#3f9a4a' : '#e0402c';
+  c.beginPath(); c.moveTo(g.bx - g.w * 0.34, g.by - 4); c.lineTo(g.bx - g.w * 0.34, g.by - 9 + down * 0.8);
+  c.quadraticCurveTo(g.bx, g.by - 17 + down * 1.6, g.bx + g.w * 0.34, g.by - 9 + down * 0.8); c.lineTo(g.bx + g.w * 0.34, g.by - 4); c.closePath(); c.fill(); c.stroke();
+  c.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  c.beginPath(); c.moveTo(g.bx - g.w * 0.2, g.by - 11 + down); c.quadraticCurveTo(g.bx - g.w * 0.05, g.by - 13.5 + down, g.bx + g.w * 0.08, g.by - 12.5 + down); c.stroke();
+  c.fillStyle = '#4a5160';
+  c.strokeStyle = '#1d2129';
+  c.beginPath(); c.roundRect ? c.roundRect(g.bx - g.w / 2, g.by - 5, g.w, 7, 3) : c.rect(g.bx - g.w / 2, g.by - 5, g.w, 7); c.fill(); c.stroke();
+}
+// Rubber on two rollers, with chevrons that run the way it carries
+function drawBelts(c) {
+  for (const b of belts) {
+    if (!reduceMotion && gameState !== 'PAUSED') b.roll += artDt * b.speed;
+    const hw = b.w / 2, R = 11, dir = Math.sign(b.speed);
+    c.save();
+    c.translate(b.x, b.y);
+    const shape = (dx, dy) => { c.beginPath(); c.arc(-hw + R + dx, dy, R, Math.PI / 2, Math.PI * 1.5); c.arc(hw - R + dx, dy, R, -Math.PI / 2, Math.PI / 2); c.closePath(); };
+    c.fillStyle = 'rgba(52, 32, 12, 0.2)';
+    shape(LIGHT_DX * 0.8, LIGHT_DY * 0.8); c.fill();
+    shape(0, 0);
+    c.fillStyle = '#3b4252'; c.fill();
+    c.save(); c.clip();
+    const step = 26, from = ((b.roll % step) + step) % step;
+    c.strokeStyle = '#f2c14e';
+    c.lineWidth = 4;
+    c.lineJoin = 'miter';
+    for (let x = -hw - step + from; x < hw + step; x += step) { c.beginPath(); c.moveTo(x - dir * 4, -8); c.lineTo(x + dir * 4, 0); c.lineTo(x - dir * 4, 8); c.stroke(); }
+    c.fillStyle = 'rgba(255, 255, 255, 0.22)'; c.fillRect(-hw, -R, b.w, 3);
+    c.fillStyle = 'rgba(10, 12, 20, 0.35)'; c.fillRect(-hw, R - 4, b.w, 4);
+    c.restore();
+    shape(0, 0);
+    c.strokeStyle = '#1d2129'; c.lineWidth = 2.4; c.stroke();
+    for (const side of [-1, 1]) {
+      c.save();
+      c.translate(side * (hw - R), 0);
+      c.rotate(b.roll / R);
+      c.fillStyle = '#aab4c2'; c.lineWidth = 1.6;
+      c.beginPath(); c.arc(0, 0, R * 0.55, 0, TAU); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(-R * 0.5, 0); c.lineTo(R * 0.5, 0); c.moveTo(0, -R * 0.5); c.lineTo(0, R * 0.5); c.stroke();
+      c.restore();
+    }
+    c.restore();
+  }
+}
+// Brass barrel on a wooden wheel, and the fuse that runs to it from its button
+function drawCannons(c) {
+  for (const g of cannons) {
+    g.t = Math.min(1, Math.max(0, g.t + (g.lit ? 1 : -1) * artDt * 5));
+    g.kick = Math.max(0, g.kick - artDt * 3.2);
+    c.save();
+    drawButton(c, g, g.lit);
+    const tail = [g.x - Math.cos(g.angle) * g.r * 1.1, g.y - Math.sin(g.angle) * g.r * 1.1], from = [g.bx, g.by + 2];
+    // The fuse hangs in a slack curve; the spark eats it from the button on
+    const slack = 26 + Math.abs(tail[0] - from[0]) * 0.12, mid = [(from[0] + tail[0]) / 2, Math.max(from[1], tail[1]) + slack];
+    const on = (q) => [(1 - q) * (1 - q) * from[0] + 2 * q * (1 - q) * mid[0] + q * q * tail[0], (1 - q) * (1 - q) * from[1] + 2 * q * (1 - q) * mid[1] + q * q * tail[1]];
+    if (!g.fired) {
+      c.lineCap = 'round';
+      const q0 = Math.min(1, g.burn);
+      for (const [width, color] of [[4.6, 'rgba(60, 38, 16, 0.85)'], [2.2, '#d9b679']]) {
+        c.lineWidth = width; c.strokeStyle = color;
+        c.beginPath();
+        for (let i = 0; i <= 18; i++) { const p = on(q0 + (1 - q0) * i / 18); if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }
+        c.stroke();
+      }
+      if (g.lit) {
+        const p = on(q0), glow = 7 + (reduceMotion ? 0 : Math.sin(artTime * 60) * 2);
+        c.fillStyle = 'rgba(255, 190, 70, 0.55)'; c.beginPath(); c.arc(p[0], p[1], glow * 1.7, 0, TAU); c.fill();
+        c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(p[0], p[1], glow * 0.55, 0, TAU); c.fill();
+      }
+    }
+    const R = g.r, back = g.kick * g.kick * R * 0.7;
+    c.fillStyle = 'rgba(52, 32, 12, 0.2)';
+    c.beginPath(); c.ellipse(g.x + LIGHT_DX * 0.8, g.y + R * 1.5 + LIGHT_DY * 0.3, R * 1.5, 5, 0, 0, TAU); c.fill();
+    c.save();
+    c.translate(g.x - Math.cos(g.angle) * back, g.y - Math.sin(g.angle) * back);
+    c.rotate(g.angle);
+    const brass = c.createLinearGradient(0, -R * 1.2, 0, R * 1.2);
+    brass.addColorStop(0, '#f8dc92'); brass.addColorStop(0.35, '#d9a13c'); brass.addColorStop(1, '#7c4f16');
+    c.fillStyle = brass; c.strokeStyle = '#3b2410'; c.lineWidth = 2.4;
+    c.beginPath();
+    c.moveTo(-R * 0.7, -R * 1.12); c.quadraticCurveTo(-R * 1.5, 0, -R * 0.7, R * 1.12);
+    c.lineTo(R * 1.9, R * 1.02); c.lineTo(R * 1.9, -R * 1.02); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.arc(-R * 1.24, 0, R * 0.22, 0, TAU); c.fill(); c.stroke();
+    for (const [x, w] of [[-R * 0.45, R * 0.24], [R * 0.7, R * 0.2], [R * 1.72, R * 0.42]]) { c.fillRect(x, -R * 1.2, w, R * 2.4); c.strokeRect(x, -R * 1.2, w, R * 2.4); }
+    c.fillStyle = '#1b1410';
+    c.beginPath(); c.ellipse(R * 2.14, 0, R * 0.22, R * 0.92, 0, 0, TAU); c.fill();
+    c.restore();
+    // Wheel
+    c.translate(g.x, g.y + R * 0.72);
+    c.rotate(-back * 0.06 * Math.sign(Math.cos(g.angle) || 1));
+    c.fillStyle = '#9a6231'; c.strokeStyle = '#3b2410'; c.lineWidth = 2.2;
+    c.beginPath(); c.arc(0, 0, R * 0.9, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = '#d9a86a';
+    c.beginPath(); c.arc(0, 0, R * 0.62, 0, TAU); c.fill(); c.stroke();
+    c.lineWidth = 3;
+    c.beginPath(); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; c.moveTo(-Math.cos(a) * R * 0.62, -Math.sin(a) * R * 0.62); c.lineTo(Math.cos(a) * R * 0.62, Math.sin(a) * R * 0.62); } c.stroke();
+    c.fillStyle = '#5d6675'; c.lineWidth = 1.6;
+    c.beginPath(); c.arc(0, 0, R * 0.2, 0, TAU); c.fill(); c.stroke();
+    c.restore();
+  }
+}
 function drawGates(c) {
   for (const g of gates) {
     g.t = Math.min(1, Math.max(0, g.t + (g.open ? 1 : -1) * artDt * (reduceMotion ? 20 : 3.4)));
-    // The button: down and green once it has done its work
-    const down = g.t * 5;
     c.save();
-    c.fillStyle = '#3a3f4b';
-    c.strokeStyle = '#1d2129';
-    c.lineWidth = 2;
-    c.fillStyle = g.open ? '#3f9a4a' : '#e0402c';
-    c.beginPath(); c.moveTo(g.bx - g.w * 0.34, g.by - 4); c.lineTo(g.bx - g.w * 0.34, g.by - 9 + down * 0.8);
-    c.quadraticCurveTo(g.bx, g.by - 17 + down * 1.6, g.bx + g.w * 0.34, g.by - 9 + down * 0.8); c.lineTo(g.bx + g.w * 0.34, g.by - 4); c.closePath(); c.fill(); c.stroke();
-    c.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-    c.beginPath(); c.moveTo(g.bx - g.w * 0.2, g.by - 11 + down); c.quadraticCurveTo(g.bx - g.w * 0.05, g.by - 13.5 + down, g.bx + g.w * 0.08, g.by - 12.5 + down); c.stroke();
-    c.fillStyle = '#4a5160';
-    c.strokeStyle = '#1d2129';
-    c.beginPath(); c.roundRect ? c.roundRect(g.bx - g.w / 2, g.by - 5, g.w, 7, 3) : c.rect(g.bx - g.w / 2, g.by - 5, g.w, 7); c.fill(); c.stroke();
+    drawButton(c, g, g.open);
     // The gate: an iron grille that slides up and out of the way
     if (g.t < 1) {
       const e = g.t * g.t;

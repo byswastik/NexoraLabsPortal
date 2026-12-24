@@ -572,7 +572,7 @@ export default {
     "synthwave-tennis": "6 rivales",
     "quantum-pinball": "4 mesas",
     "pixel-gridiron": "6 rivales",
-    "draw-to-smash": "25 niveles"
+    "draw-to-smash": "40 niveles"
   },
   "home_page": {
     "intro_title": "Juegos gratis, directo en tu navegador",
@@ -593,7 +593,7 @@ export default {
       "synthwave-tennis": "Tenis bajo los focos: una gira con seis rivales de estilos distintos, práctica de dianas o un amigo en el mismo teclado.",
       "grid-overload": "Guía un pequeño submarino por cinco mares llenos de medusas, calamares y jefes. Tus armas disparan solas: recoge perlas y hazte más fuerte.",
       "glitch-dungeon": "Treinta y cinco salas a la luz de las antorchas donde el suelo, los puentes y hasta las puertas pueden mentirte. Encuentra la salida de verdad.",
-      "draw-to-smash": "Dibuja una forma, déjala caer y úsala para aplastar a los huevos malos. Veinticinco puzles de física.",
+      "draw-to-smash": "Dibuja una forma, déjala caer y úsala para aplastar a los huevos malos. Cuarenta puzles de física con ventiladores, globos y cañones.",
       "pixel-gridiron": "Fútbol americano retro: lee la defensa, lanza a un receptor libre y esquiva hasta el touchdown.",
       "neon-chess": "Ajedrez contra el ordenador, un amigo a tu lado o uno lejano por enlace, y 200 puzles de jaque mate.",
       "retro-blocks": "Puzle de bloques que caen: maratón, carrera a 40 líneas y 36 etapas de piedra, hierro, joyas y brasas.",

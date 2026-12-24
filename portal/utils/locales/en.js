@@ -575,7 +575,7 @@ export default {
     "synthwave-tennis": "6 rivals",
     "quantum-pinball": "4 tables",
     "pixel-gridiron": "6 rivals",
-    "draw-to-smash": "25 levels"
+    "draw-to-smash": "40 levels"
   },
   "home_page": {
     "intro_title": "Free games, right in your browser",
@@ -596,7 +596,7 @@ export default {
       "synthwave-tennis": "Tennis under the stadium lights: a tour of six rivals who each play their own way, target practice, or a friend on the same keyboard.",
       "grid-overload": "Steer a little submarine through five seas full of jellyfish, squids and bosses. Your weapons fire on their own, so grab pearls and grow stronger.",
       "glitch-dungeon": "Thirty-five torchlit rooms where the floor, the bridges and even the doors can lie to you. Find the real way out.",
-      "draw-to-smash": "Draw a shape, let it fall, and use it to smash the bad eggs. Twenty-five physics puzzles.",
+      "draw-to-smash": "Draw a shape, let it fall, and use it to smash the bad eggs. Forty physics puzzles with fans, balloons and cannons.",
       "pixel-gridiron": "Retro football: read the defense, throw to an open receiver and dodge your way to a touchdown.",
       "neon-chess": "Chess against the computer, a friend beside you or a friend far away by link, plus 200 checkmate puzzles.",
       "retro-blocks": "Falling-block puzzle: a marathon, a race to 40 lines, and 36 stages of stone, iron, jewels and embers.",

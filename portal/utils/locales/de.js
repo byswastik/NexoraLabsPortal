@@ -572,7 +572,7 @@ export default {
     "synthwave-tennis": "6 Rivalen",
     "quantum-pinball": "4 Tische",
     "pixel-gridiron": "6 Rivalen",
-    "draw-to-smash": "25 Level"
+    "draw-to-smash": "40 Level"
   },
   "home_page": {
     "intro_title": "Kostenlose Spiele, direkt im Browser",
@@ -593,7 +593,7 @@ export default {
       "synthwave-tennis": "Tennis unter Flutlicht: eine Tour gegen sechs Gegner mit eigenem Stil, Zielübungen oder ein Freund an derselben Tastatur.",
       "grid-overload": "Steuere ein kleines U-Boot durch fünf Meere voller Quallen, Kalmare und Bosse. Deine Waffen feuern von selbst, also sammle Perlen und werde stärker.",
       "glitch-dungeon": "Fünfunddreißig Räume im Fackelschein, in denen dich Boden, Brücken und sogar Türen täuschen. Finde den echten Ausgang.",
-      "draw-to-smash": "Zeichne eine Form, lass sie fallen und zerschmettere damit die bösen Eier. Fünfundzwanzig Physik-Rätsel.",
+      "draw-to-smash": "Zeichne eine Form, lass sie fallen und zerschmettere damit die bösen Eier. Vierzig Physik-Rätsel mit Ventilatoren, Ballons und Kanonen.",
       "pixel-gridiron": "Retro-Football: lies die Verteidigung, wirf zum freien Receiver und weiche bis zum Touchdown aus.",
       "neon-chess": "Schach gegen den Computer, neben einem Freund oder per Link mit einem weit weg, dazu 200 Mattaufgaben.",
       "retro-blocks": "Fallende Blöcke: ein Marathon, ein Rennen zu 40 Reihen und 36 Etappen aus Stein, Eisen, Juwelen und Glut.",

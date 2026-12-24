@@ -572,7 +572,7 @@ export default {
     "synthwave-tennis": "6 rivais",
     "quantum-pinball": "4 mesas",
     "pixel-gridiron": "6 rivais",
-    "draw-to-smash": "25 níveis"
+    "draw-to-smash": "40 níveis"
   },
   "home_page": {
     "intro_title": "Jogos grátis, direto no seu navegador",
@@ -593,7 +593,7 @@ export default {
       "synthwave-tennis": "Tênis sob os refletores: uma turnê com seis rivais de estilos diferentes, treino de alvos ou um amigo no mesmo teclado.",
       "grid-overload": "Guie um pequeno submarino por cinco mares cheios de águas-vivas, lulas e chefes. Suas armas atiram sozinhas: pegue pérolas e fique mais forte.",
       "glitch-dungeon": "Trinta e cinco salas à luz de tochas onde o chão, as pontes e até as portas podem mentir para você. Ache a saída de verdade.",
-      "draw-to-smash": "Desenhe uma forma, deixe cair e use para esmagar os ovos malvados. Vinte e cinco quebra-cabeças de física.",
+      "draw-to-smash": "Desenhe uma forma, deixe cair e use para esmagar os ovos malvados. Quarenta quebra-cabeças de física com ventiladores, balões e canhões.",
       "pixel-gridiron": "Futebol americano retrô: leia a defesa, lance para um recebedor livre e drible até o touchdown.",
       "neon-chess": "Xadrez contra o computador, um amigo ao lado ou um amigo distante por link, e 200 desafios de xeque-mate.",
       "retro-blocks": "Quebra-cabeça de blocos que caem: maratona, corrida até 40 linhas e 36 etapas de pedra, ferro, joias e brasas.",

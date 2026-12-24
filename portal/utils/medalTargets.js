@@ -8,7 +8,7 @@ export const MEDAL_TARGETS = {
   'glitch-dungeon': [7000, 21000, 29500],
   'water-sort': [1500, 10000, 60000],
   'laser-path': [4000, 30000, 120000],
-  'draw-to-smash': [600, 4500, 13000],
+  'draw-to-smash': [600, 6000, 20000],
   'stickman-rope': [150, 400, 1000],
   'synthwave-tennis': [800, 1500, 2400],
   'cyber-rogue': [1500, 4000, 8000],

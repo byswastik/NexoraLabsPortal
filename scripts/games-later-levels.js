@@ -59,8 +59,9 @@ export const SCENES = {
     ['relics', `rampartPick = 0; startQuest(); wave = 2; enemies = []; openRelics();`, 1200]
   ],
   'draw-to-smash': [
-    ...range([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], (i) => [`level-${i + 1}`, `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(${i});`, 1400]),
-    ['levels', `unlockedLevels = 9; openLevelSelect();`, 900],
+    ...range([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39], (i) => [`level-${i + 1}`, `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(${i});`, 1400]),
+    ['cannon', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(29); { const st = LEVEL_DEFS[29].how(W, H)[0]; currentPath = st.map((p) => ({ x: p[0], y: p[1] })); currentStrokeLen = 140; inkRemaining -= 140; finalizeStroke(); }`, 1500],
+    ['levels', `unlockedLevels = 34; openLevelSelect();`, 900],
     // A friend's level solved with less ink than they used
     ['duel', `document.querySelector('.btn-play').click(); ${wait(600)} loadCustomPuzzle({ name: "A friend's puzzle", budget: 1300, toBeat: 72, items: [{ type: 'egg', nx: 0.4, ny: 1 }, { type: 'wood', nx: 0.4, ny: 0.5, nw: 0.2, nh: 0.04, angle: 0 }] }, false); setTimeout(() => { inkRemaining = maxInkBudget * 0.8; handleVictory(); }, 500);`, 3200],
     ['hint', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(3); hint.misses = 2; showHint();`, 2600],

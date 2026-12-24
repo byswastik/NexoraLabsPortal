@@ -570,7 +570,7 @@ export default {
     "synthwave-tennis": "6 rakip",
     "quantum-pinball": "4 masa",
     "pixel-gridiron": "6 rakip",
-    "draw-to-smash": "25 seviye"
+    "draw-to-smash": "40 seviye"
   },
   "home_page": {
     "intro_title": "Ücretsiz oyunlar, doğrudan tarayıcında",
@@ -591,7 +591,7 @@ export default {
       "synthwave-tennis": "Stat ışıkları altında tenis: her biri farklı oynayan altı rakiple tur, hedef çalışması ya da aynı klavyede bir arkadaş.",
       "grid-overload": "Küçük bir denizaltıyı denizanaları, kalamarlar ve patronlarla dolu beş denizde yönet. Silahların kendiliğinden ateş eder; inci topla ve güçlen.",
       "glitch-dungeon": "Zeminin, köprülerin ve hatta kapıların seni kandırabildiği, meşaleyle aydınlanan otuz beş oda. Gerçek çıkışı bul.",
-      "draw-to-smash": "Bir şekil çiz, düşmesine izin ver ve kötü yumurtaları ez. Yirmi beş fizik bulmacası.",
+      "draw-to-smash": "Bir şekil çiz, düşmesine izin ver ve kötü yumurtaları ez. Vantilatörlü, balonlu ve toplu kırk fizik bulmacası.",
       "pixel-gridiron": "Retro Amerikan futbolu: savunmayı oku, boştaki oyuncuya at ve touchdown'a kadar sıyrıl.",
       "neon-chess": "Bilgisayara, yanındaki ya da bağlantıyla uzaktaki bir arkadaşına karşı satranç ve 200 mat bulmacası.",
       "retro-blocks": "Düşen bloklar: maraton, 40 satır yarışı ve taş, demir, mücevher ve kor dolu 36 etap.",
