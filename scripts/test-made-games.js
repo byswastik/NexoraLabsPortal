@@ -534,18 +534,20 @@ await check('a game that asks for the whole screen or for new addresses gets an 
 });
 
 await check('a game that counts pictures runs at one speed on every screen', () => {
-  for (const [hertz, want] of [[60, 60], [75, 60], [90, 60], [120, 60], [144, 60], [240, 60], [30, 30]]) {
+  for (const [hertz, want, busy = 0] of [[60, 60], [75, 60], [90, 60], [120, 60], [144, 60], [240, 60], [30, 60], [30, 30, 9], [20, 20]]) {
     let queue = [];
     let ids = 0;
+    let clock = 0;
     const f = frame({}, '', {}, { pace: 60, more: {
+      spend: () => { clock += busy; },
       requestAnimationFrame: (fn) => { queue.push([ids += 1, fn]); return ids; },
       cancelAnimationFrame: (id) => { queue = queue.filter(([n]) => n !== id); },
-      Math
+      Math, performance: { now: () => clock }
     } });
-    f.run('var steps = 0, never = 0; (function loop() { steps += 1; requestAnimationFrame(loop); })(); cancelAnimationFrame(requestAnimationFrame(function () { never += 1; }));');
-    for (let i = 0; i < hertz * 10; i += 1) { const now = queue; queue = []; now.forEach(([, fn]) => fn(1000 + (i * 1000) / hertz + (i % 3) * 0.2)); }
-    const steps = f.run('steps') / 10;
-    assert.ok(Math.abs(steps - want) <= 2, `${steps} steps a second on ${hertz} Hz`);
+    f.run('var steps = 0, never = 0; (function loop() { steps += 1; spend(); requestAnimationFrame(loop); })(); cancelAnimationFrame(requestAnimationFrame(function () { never += 1; }));');
+    for (let i = 0; i < hertz * 10; i += 1) { if (i === hertz * 3) f.run('var early = steps'); const now = queue; queue = []; now.forEach(([, fn]) => fn(1000 + (i * 1000) / hertz + (i % 3) * 0.2)); }
+    const steps = f.run('steps - early') / 7;
+    assert.ok(Math.abs(steps - want) <= 2, `${steps} steps a second on ${hertz} Hz${busy ? ', heavy ones' : ''}`);
     assert.equal(f.run('never'), 0);
   }
   const game = (code) => `<script>${code}</script>`;

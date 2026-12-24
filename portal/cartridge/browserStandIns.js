@@ -277,14 +277,23 @@ ${GAME_DATABASE_SCRIPT}
 
   // A game that moves a step with every picture runs twice as fast on a screen that shows 120 of them a
   // second. Such a game gets as many as it was made for; one that measures time itself gets them all.
+  // An iPhone saving power shows only 30, and the same game would crawl: there it takes two steps for one
+  // picture, as long as its steps are light.
   var pace = ${PACE_SLOT};
   var picture = window.requestAnimationFrame, forget = window.cancelAnimationFrame;
   if (pace && picture) (function () {
     var step = 1000 / pace, next = 0, asked = 0, before = 0, gap = step, yes = true, ids = {}, count = 0;
+    var clock = window.performance || Date, thirty = 0, work = 0, twice = false, heavy = false, again = null;
+    function screen(ms) {
+      if (ms > 200) return; // a pause
+      thirty = ms > 31 && ms < 36 ? thirty + 1 : ms < 28 ? 0 : Math.max(0, thirty - 8);
+      if (twice && (thirty < 20 || work > 14)) { twice = false; heavy = thirty > 0; }
+      else if (!twice && !heavy && thirty > 45 && work < 7) twice = true;
+    }
     function due(t) {
       if (t === asked) return yes;
       asked = t;
-      if (before) gap = Math.min(step, gap * 0.9 + (t - before) * 0.1);
+      if (before) { gap = Math.min(step, gap * 0.9 + (t - before) * 0.1); if (pace === 60) screen(t - before); }
       before = t;
       yes = t >= next - gap / 2;
       if (yes) next = Math.max(next + step, t);
@@ -295,9 +304,19 @@ ${GAME_DATABASE_SCRIPT}
       function go(t) {
         if (!due(t)) { ids[id] = picture.call(window, go); return; }
         delete ids[id];
-        draw(t);
+        var from = clock.now(), more = [], fine = false;
+        again = twice ? more : null;
+        try { draw(t); fine = true; } finally {
+          again = null;
+          if (!fine) more.forEach(function (one) {
+            ids[one.id] = picture.call(window, function (at) { if (one.id in ids) { delete ids[one.id]; one.draw(at); } });
+          });
+        }
+        more.forEach(function (one) { if (one.id in ids) { delete ids[one.id]; one.draw(t + step); } });
+        work = work * 0.9 + (clock.now() - from) * 0.1;
       }
-      ids[id] = picture.call(window, go);
+      if (again) { ids[id] = 0; again.push({ id: id, draw: draw }); }
+      else ids[id] = picture.call(window, go);
       return id;
     });
     put(window, 'cancelAnimationFrame', function (id) {
