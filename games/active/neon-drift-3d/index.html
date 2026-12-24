@@ -1734,8 +1734,8 @@
     }
     function initGlowSprites() {
       clearAllGlowSprites();
-      getGlowSprite('#00f3ff', 16);
-      getGlowSprite('#ff007f', 16);
+      getGlowSprite('#9ad9f5', 16);
+      getGlowSprite('#c9a4f0', 16);
       getGlowSprite('#ffd700', 16);
       getGlowSprite('#a855f7', 16);
       getGlowSprite('#ff3b30', 16);
@@ -1745,7 +1745,7 @@
     for (let i = 0; i < MAX_PARTICLES; i++) {
       particlePool.push({
         active: false, x: 0, y: 0, vx: 0, vy: 0,
-        life: 0, decay: 0.03, color: '#00f3ff', size: 3
+        life: 0, decay: 0.03, color: '#9ad9f5', size: 3
       });
     }
 
@@ -2370,7 +2370,7 @@
       // Initialize persistent Active Traffic AI fleet (36 cars)
       trafficCars.length = 0;
       const totalTrackLen = NUM_SEGMENTS * SEGMENT_LENGTH;
-      const AI_COLORS = ['#ffaa00', '#00f3ff', '#ff007f', '#22c55e', '#a855f7', '#f8fafc', '#ef4444', '#eab308'];
+      const AI_COLORS = ['#e8963a', '#4a9cc9', '#d4527a', '#4f9a63', '#8064b8', '#f1ede4', '#d8453a', '#e0b83c'];
       const AI_TYPES = ['sedan', 'sports', 'coupe', 'truck'];
 
       // Traffic thickens stage by stage, and the first car is far enough off to find the controls
@@ -4886,9 +4886,9 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
           const rightTireX = carBaseX + 43 * cosT - 18 * sinT;
           const rightTireY = carBaseY + 43 * sinT + 18 * cosT;
 
-          const tireColor = activeNitroTier === 3 ? '#ffd700' : (activeNitroTier === 2 ? '#c084fc' : '#00f3ff');
+          const tireColor = activeNitroTier === 3 ? '#ffd700' : (activeNitroTier === 2 ? '#c9a4f0' : '#9ad9f5');
           addParticles(leftTireX, leftTireY, tireColor, 2, 80);
-          addParticles(rightTireX, rightTireY, '#ff007f', 2, 80);
+          addParticles(rightTireX, rightTireY, tireColor, 2, 80);
         }
 
         driftScoreTimer += dt;
