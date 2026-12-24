@@ -1994,7 +1994,7 @@ function refreshCup(hint) {
   const carChip = document.getElementById('carBtn');
   if (carChip) carChip.textContent = 'Car: ' + myCar().name;
   document.querySelectorAll('.circuit-btn').forEach((btn) => {
-    const base = btn.dataset.circuit.replace('2', '');
+    const base = (btn.dataset.circuit || '').replace('2', '');
     btn.dataset.circuit = base + (storm ? '2' : '');
     btn.classList.toggle('selected', btn.dataset.circuit === selectedCircuitId);
   });
