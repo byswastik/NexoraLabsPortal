@@ -4327,6 +4327,12 @@
           window.addEventListener(type, still, { capture: true, passive: true });
           this.eventListeners.push({ target: window, type, fn: still, options: { capture: true } });
         }
+        // No browser menu over a running game, and no picture of the title that comes along on the cursor
+        const quiet = (e) => { if (!/^(INPUT|TEXTAREA)$/.test(e.target?.tagName || '')) e.preventDefault(); };
+        for (const type of ['contextmenu', 'dragstart']) {
+          window.addEventListener(type, quiet);
+          this.eventListeners.push({ target: window, type, fn: quiet });
+        }
       }
 
       // Establish trusted origin and session nonce if present
