@@ -613,7 +613,9 @@
     .pause-card .btn-main, .pause-card .btn-sub.wide, .pause-card .pause-pair { max-width: none; margin-top: 0; }
     .pause-card .menu-title { margin: 0; }
     .pause-card .pause-hint { display: none; }
-    .pause-card #pause-title-btn { grid-column: 1 / -1; }
+    .pause-card .pause-pair { order: 1; }
+    .pause-card #pause-title-btn { order: 2; }
+    .pause-card .pause-pair, .pause-card #pause-title-btn, body:not(.input-touch) .pause-card #pause-restart, body:not(.can-tilt) .pause-card #pause-restart { grid-column: 1 / -1; }
     .result-title { font-size: 28px; }
     .result-num { font-size: 48px; }
     .result-stats { margin: 10px 0 12px; }

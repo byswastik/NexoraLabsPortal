@@ -456,7 +456,7 @@ html[data-pad] .nx-pad-on.nx-pad-on { outline: 3px solid #fff; outline-offset: 4
   .nx-screen--end .nx-actions { gap: 8px; }
 }
 /* The smallest phones, upright inside the page: the main button is in view without scrolling */
-@media (max-height: 460px) and (max-width: 520px) {
+@media (max-height: 540px) and (max-width: 520px) {
   .nx-screen--end { padding: 8px 10px; }
   .nx-screen--end .nx-card { padding: 12px 12px 10px; }
   .nx-screen--end .nx-title { font-size: 22px; }
