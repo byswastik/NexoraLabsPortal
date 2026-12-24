@@ -260,6 +260,7 @@
   .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
   .setting-row > span { font-size: 15px; font-weight: 600; color: var(--ink-2); }
   .setting-row[hidden] { display: none; }
+  .title-secondary [hidden] { display: none; }
   .sheet-row[hidden] { display: none; }
   .seg { display: flex; gap: 4px; padding: 4px; border-radius: 13px; background: rgba(0, 0, 0, 0.28); }
   .seg button {
@@ -448,6 +449,7 @@
   <div class="title-actions">
     <button class="btn-play" id="playBtn">Play</button>
     <div class="title-secondary">
+      <button class="btn-ghost" id="titleNewBtn" hidden>New game</button>
       <button class="btn-ghost" id="titleLinkBtn">Play a friend</button>
       <button class="btn-ghost" id="titleTwoBtn">Two players</button>
       <button class="btn-ghost" id="titlePuzzleBtn">Puzzles</button>
@@ -2898,7 +2900,7 @@ window.addEventListener('keydown', (e) => {
   }
 
   if (gameState === 'TITLE') {
-    if (isConfirm && !e.repeat && !isTyping(e)) { pd(); startGame('ai'); }
+    if (isConfirm && !e.repeat && !isTyping(e)) { pd(); goOn(); }
     return;
   }
   if (gameState !== 'PLAYING') {
@@ -3057,6 +3059,43 @@ function snapshotState(m) {
   };
 }
 
+// --- A game cut off by a call, a closed tab or an empty battery goes on where it stood ---
+// Kept are the moves, written like those of a link; the rules play them again. Puzzles and links keep their own.
+function keepGame() {
+  if (puzzleMode || linkMode || IS_PREVIEW) return;
+  const open = gameState === 'PLAYING' && undoStack.length > 0 && undoStack.length < 400; // the oldest moves are gone after that
+  store.set('neon_chess_open', open ? { moves: undoStack.map((s) => linkCode(s.move)).join(''), ai: vsAI, level: aiDifficulty } : null);
+}
+function openGame() {
+  const g = store.get('neon_chess_open', null);
+  return g && typeof g.moves === 'string' && /^(?:[\w-]{2}(?:\.[2-5])?){2,400}$/.test(g.moves) ? g : null;
+}
+function goOn() {
+  const g = openGame();
+  if (!g) { startGame('ai'); return; }
+  if (LEVEL_NAMES[g.level]) aiDifficulty = g.level;
+  startGame(g.ai === false ? '2p' : 'ai');
+  for (const step of g.moves.match(/[\w-]{2}(?:\.[2-5])?/g)) {
+    const m = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare).find((x) => linkCode(x) === step);
+    if (!m) break;
+    undoStack.push(snapshotState(m));
+    applyMove(m, true);
+  }
+  cursorSquare = 52;
+  checkGameEndState();
+  updateModeUI();
+  updateHistoryHud();
+  updateScoreHud();
+  updateUndoBtn();
+  updateTurnHud();
+  if (gameState === 'PLAYING' && vsAI && currentTurn === BLACK) scheduleAI(700);
+}
+function paintPlay() {
+  const g = openGame();
+  $('playBtn').textContent = g ? 'Continue' : 'Play';
+  $('titleNewBtn').hidden = !g;
+}
+
 function applyMove(m, quiet) {   // quiet: a move from long ago, only the position counts
   const p = board[m.from];
   const mover = currentTurn;
@@ -3106,6 +3145,7 @@ function applyMove(m, quiet) {   // quiet: a move from long ago, only the positi
   updateHistoryHud();
   updateScoreHud();
   updateUndoBtn();
+  keepGame();
   return anim;
 }
 
@@ -3253,6 +3293,7 @@ function endGame(result) {
   if (!result || typeof result !== 'object') result = { kind: result === 'time' ? 'time' : 'draw', reason: 'stalemate' };
   gameState = 'GAMEOVER';
   gameResult = result;
+  keepGame(); // nothing left to go on with
   selectedSquare = -1;
   legalMoves = [];
   hoverSq = -1;
@@ -3456,6 +3497,7 @@ function undoMove() {
   updateScoreHud();
   updateTurnHud();
   updateUndoBtn();
+  keepGame();
 }
 
 // --- HUD Updates ---
@@ -3910,13 +3952,15 @@ on('mainMenuBtn', () => {
   setClass(document.body, 'on-title', true);
   updateModeUI();
   updateTurnHud();
+  paintPlay();
   startDemo();
   window.NexoraSDK?.gameplayStop?.();
   playChessSound('ui');
   blurActive();
 });
 
-on('playBtn', () => startGame('ai'));
+on('playBtn', goOn);
+on('titleNewBtn', () => startGame('ai'));
 on('titleTwoBtn', () => startGame('2p'));
 on('titleLinkBtn', () => {
   startGame('link');
@@ -4117,6 +4161,7 @@ if (IS_PREVIEW) {
   legalMoves = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare).filter(x => x.from === 61);
 } else {
   gameState = 'TITLE';
+  paintPlay();
   startDemo();
   openLinkFromAddress();
 }

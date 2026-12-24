@@ -509,6 +509,7 @@
     <div class="title-bottom">
       <div class="play-wrap breathe"><button class="btn-play" id="btn-play" type="button">Play</button></div>
       <div class="title-secondary">
+        <button class="btn-small" id="btn-title-new" type="button" hidden>New run</button>
         <button class="btn-small" id="btn-title-sound" type="button">Sound: On</button>
         <span class="best-chip" id="title-best">Best 0</span>
       </div>
@@ -800,6 +801,7 @@
     loadHints();
     applyMute();
     updateTitleBest();
+    paintPlay();
   }
   if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
     NexoraSDK.storage.onStateLoaded(_hydrateHighScore);
@@ -1734,6 +1736,55 @@
     }
   }
 
+  // ── A run cut off by a call, a closed tab or an empty battery goes on at the same turn ──
+  function keepRun() {
+    if (IS_PREVIEW) return;
+    const going = gameState === 'PLAY' || gameState === 'VICTORY';
+    Storage.set('run', !going || player.hp <= 0 ? null : {
+      floor: floorNumber, cleared: gameState === 'VICTORY', score, combo: comboStreak, turns: turnCount, best: runStartBest,
+      grid: grid.map((row) => row.map((t) => [t.type, t.lavaTimer])),
+      me: [player.c, player.r, player.hp, player.maxHp, player.energy, player.shieldBashCooldown, player.leapCooldown, player.spearCooldown],
+      spear: player.spearEquipped ? null : player.thrownSpear,
+      gifts: [...player.blessings],
+      them: enemies.filter((e) => e.hp > 0).map((e) => [e.type, e.c, e.r, e.hp, e.maxHp, e.stunned ? 1 : 0])
+    });
+  }
+  function openRun() {
+    const r = Storage.get('run', null);
+    const fits = (c, w) => Number.isInteger(c) && Number.isInteger(w) && c >= 0 && c < COLS && w >= 0 && w < ROWS;
+    try {
+      if (!r || !(r.floor >= 1) || !(r.score >= 0) || r.floor + r.turns < 3) return null;
+      if (r.grid.length !== ROWS || !r.grid.every((row) => row.length === COLS && row.every((x) => x[0] >= 0 && x[0] <= 5))) return null;
+      if (r.me.length !== 8 || !r.me.every((n) => n >= 0) || !(r.me[2] > 0) || !fits(r.me[0], r.me[1])) return null;
+      if (!r.them.every((e) => ['footman', 'archer', 'mage', 'brute', 'boss'].includes(e[0]) && fits(e[1], e[2]) && e[3] > 0) || !Array.isArray(r.gifts)) return null;
+      return r;
+    } catch (_) { return null; }
+  }
+  function goOn() {
+    const r = openRun();
+    startGame();
+    if (!r) return;
+    floorNumber = r.floor; score = r.score; comboStreak = Number(r.combo) || 0; turnCount = Number(r.turns) || 0;
+    displayScore = score; lastScoreSeen = score;
+    runStartBest = Number(r.best) || 0;
+    grid = r.grid.map((row) => row.map(([type, lavaTimer]) => ({ type, lavaTimer: Number(lavaTimer) || 0 })));
+    [player.c, player.r, player.hp, player.maxHp, player.energy, player.shieldBashCooldown, player.leapCooldown, player.spearCooldown] = r.me;
+    player.spearEquipped = !r.spear;
+    player.thrownSpear = r.spear ? { c: r.spear.c, r: r.spear.r } : null;
+    player.blessings.clear();
+    ALL_BLESSINGS.forEach((b) => { if (r.gifts.includes(b.id)) player.blessings.add(b.id); });
+    enemies = r.them.map(([type, c, w, hp, maxHp, stunned]) => Object.assign(createEnemy(type, c, w, floorNumber), { hp, maxHp, stunned: Boolean(stunned) }));
+    updateTelegraphs();
+    if (r.cleared) { gameState = 'VICTORY'; proceedNextFloor(); }
+    updateHUD();
+  }
+  function paintPlay() {
+    const r = openRun();
+    setText('btn-play', r ? 'Continue' : 'Play');
+    const fresh = document.getElementById('btn-title-new');
+    if (fresh) fresh.hidden = !r;
+  }
+
   // ── Tactical Actions: Turn Resolution Engine ────────────────────────
   function executeTurn() {
     if (gameState !== 'PLAY' || player.hp <= 0) return;
@@ -1897,6 +1948,7 @@
     // Refresh enemy action telegraphs for the next turn
     turnCount++;
     updateTelegraphs();
+    keepRun();
   }
 
   function isPassableForEnemy(c, r) {
@@ -2310,6 +2362,7 @@
 
   function triggerGameOver(reason) {
     gameState = 'GAMEOVER';
+    keepRun();
     gameOverAt = performance.now();
     selectedAbility = null;
     const pp = tileToPx(player.c, player.r);
@@ -2370,6 +2423,7 @@
 
   function completeFloor() {
     gameState = 'VICTORY';
+    keepRun();
     selectedAbility = null;
     SoundSys.portal();
     addTrauma(0.3);
@@ -2441,6 +2495,7 @@
     SoundSys.floorStart();
     window.NexoraSDK?.gameplayStart?.();
     updateHUD();
+    keepRun();
   };
 
   // ── Shrine: pick one gift (falls back to a rest once every gift is taken) ──
@@ -2502,6 +2557,7 @@
     spawnRing(pp.x, pp.y, '#9fdcf5', L.hexR * 1.6, 0.5);
     emitParticles(pp.x, pp.y, '#9fdcf5', 20, 160, 4);
     updateHUD();
+    keepRun();
   }
 
   // ── DOM helpers ────────────────────────────────────────────────────
@@ -2677,7 +2733,7 @@
     if (gameState === 'MENU' || gameState === 'START') {
       if (!e.repeat && confirmKey) {
         if (e.preventDefault) e.preventDefault();
-        startGame();
+        goOn();
       }
       return;
     }
@@ -2864,7 +2920,8 @@
       }, _crSigOpts);
     }
   }
-  onTap('btn-play', () => { if (gameState === 'START' || gameState === 'MENU') startGame(); });
+  onTap('btn-play', () => { if (gameState === 'START' || gameState === 'MENU') goOn(); });
+  onTap('btn-title-new', () => { if (gameState === 'START' || gameState === 'MENU') startGame(); });
   onTap('btn-title-sound', () => toggleUserMute());
   onTap('btn-pause', (ev) => { if (gameState === 'PLAY') openPause(false); releaseFocus(ev); });
   onTap('btn-resume', () => closePause());
@@ -4185,6 +4242,7 @@
   updateHUD();
   updateSoundUI();
   updateTitleBest();
+  paintPlay();
   if (IS_PREVIEW) {
     document.body.classList.add('preview-mode');
     window.startGame();

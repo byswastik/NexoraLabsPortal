@@ -550,6 +550,7 @@
       </div>
       <button class="play-btn" id="btn-play">Play</button>
       <div class="title-secondary">
+        <button class="chip-btn" id="btn-title-new" hidden>New game</button>
         <button class="chip-btn" id="btn-title-sound">Sound: On</button>
         <span class="title-best">Best <b id="title-best">0</b></span>
       </div>
@@ -604,7 +605,7 @@ function _hydrateHighScore() {
   userMuted = store.get('sound_off', false) === true;
   hintsDone = hintsDone || store.get('hints_done', false) === true;
   showBest();
-  try { applyMute(); } catch (_) {}
+  try { applyMute(); paintPlay(); } catch (_) {}
 }
 if (window.NexoraSDK && NexoraSDK.storage && typeof NexoraSDK.storage.onStateLoaded === 'function') {
   NexoraSDK.storage.onStateLoaded(_hydrateHighScore);
@@ -1516,6 +1517,7 @@ function holdCurrentPiece() {
     lastMoveWasRotation = false;
   }
   canHold = false;
+  keepRun();
   holdFlash = 1;
   addTrauma(0.08);
 }
@@ -1827,6 +1829,50 @@ function finishClear() {
   spawnPiece();
 }
 
+// ── A run cut off by a call, a closed tab or an empty battery goes on at the piece it had reached ──
+function keepRun() {
+  if (IS_PREVIEW || isDemo()) return;
+  store.set('run', gameState !== 'PLAYING' || !currentPiece ? null : {
+    mode: playMode, stage: stageIdx, grid: grid.map((row) => row.join('')), now: currentPiece.type, next: nextQueue.join(''), bag: bag.join(''),
+    hold: holdPiece, canHold, score, lines, level, start: startLevel, combo, b2b: backToBack, fours: tetrisesCount, spins: tspinsCount, pieces: piecesUsed, best: runStartBest
+  });
+}
+/** The run kept from last time, if it belongs to the mode and stage picked on the title. */
+function openRun() {
+  const r = store.get('run', null);
+  const pieces = (s, least) => typeof s === 'string' && s.length >= least && [...s].every((k) => PIECE_KEYS.includes(k));
+  try {
+    if (!r || r.mode !== playMode || (playMode === 'stages' && r.stage !== stageIdx) || !(r.pieces >= 1)) return null;
+    if (r.grid.length !== TOTAL_ROWS || !r.grid.every((row) => new RegExp(`^[0-8]{${COLS}}$`).test(row))) return null;
+    if (!pieces(r.now, 1) || !pieces(r.next, 1) || !pieces(r.bag, 0) || !(r.hold === null || pieces(r.hold, 1))) return null;
+    return ['score', 'lines', 'combo', 'fours', 'spins', 'best'].every((k) => r[k] >= 0) && r.level >= 1 && r.start >= 1 ? r : null;
+  } catch (_) { return null; }
+}
+function goOn() {
+  const r = openRun();
+  resetGame();
+  if (!r) return;
+  grid = r.grid.map((row) => Array.from(row, Number));
+  nextQueue = [...r.next];
+  bag = [...r.bag];
+  holdPiece = r.hold;
+  canHold = r.canHold !== false;
+  score = r.score; displayScore = r.score; lines = r.lines; level = r.level; startLevel = r.start;
+  combo = r.combo; backToBack = Boolean(r.b2b); tetrisesCount = r.fours; tspinsCount = r.spins; piecesUsed = r.pieces;
+  runStartBest = r.best;
+  dropInterval = Math.max(70, Math.floor(1000 * Math.pow(0.85, level - 1)));
+  callouts.length = 0;
+  currentPiece = createPiece(r.now);
+  updateHud();
+  keepRun();
+}
+function paintPlay() {
+  const r = openRun();
+  const play = document.getElementById('btn-play'), fresh = document.getElementById('btn-title-new');
+  if (play) play.textContent = r ? 'Continue' : 'Play';
+  if (fresh) fresh.hidden = !r;
+}
+
 function winStage() {
   stageWon = true;
   const stars = starsForStage(stageIdx, piecesUsed);
@@ -1860,7 +1906,9 @@ function spawnPiece() {
   if (checkCollision(currentPiece)) {
     if (isDemo()) { startDemo(); return; }
     triggerGameOver();
+    return;
   }
+  keepRun();
 }
 
 const IS_PREVIEW = typeof URLSearchParams === 'function' ? new URLSearchParams(window?.location?.search || '').get('preview') === '1' : /(?:^|[?&])preview=1(?:&|$)/.test(window?.location?.search || '');
@@ -2029,6 +2077,7 @@ function startDemo() {
 
 function triggerGameOver() {
   gameState = 'GAMEOVER';
+  keepRun();
   gameOverAt = performance.now();
   endShown = false;
   dasDirection = 0;
@@ -2276,7 +2325,7 @@ function blurActive() {
 
 function beginFromTitle() {
   if (gameState !== 'START') return;
-  resetGame();
+  goOn();
 }
 
 window.addEventListener('keydown', e => {
@@ -2571,6 +2620,7 @@ function onTap(id, fn) {
   });
 }
 onTap('btn-play', () => beginFromTitle());
+onTap('btn-title-new', () => { if (gameState === 'START') resetGame(); });
 
 function refreshStageUi() {
   document.body.classList.toggle('stages-on', playMode === 'stages');
@@ -2588,6 +2638,7 @@ function refreshStageUi() {
   setText('stageNum', stageIdx + 1);
   setText('stageRows', STAGES[stageIdx].rows);
   setText('stageSpeed', STAGES[stageIdx].level > 1 ? `at speed ${STAGES[stageIdx].level}` : '');
+  paintPlay();
 }
 function setPlayMode(m) {
   playMode = m;

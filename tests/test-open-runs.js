@@ -1,0 +1,87 @@
+/** A run cut off by a call or a closed tab goes on where it stood, in every game that takes a while. */
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { HeadlessSandbox, extractScriptsWithSources, stripHtmlComments } from '../scripts/headless-sandbox.js';
+
+const GAMES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'games', 'active');
+
+/** Boots a game on what an earlier visit saved, and returns a function that runs code beside the game's own. */
+function visit(id, saved = new Map()) {
+  const dir = path.join(GAMES, id);
+  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8')
+    .replace(/\}\)\(\);\s*<\/script>\s*<\/body>/, 'globalThis.__inside = (c) => eval(c);})();</script></body>');
+  const sandbox = new HeadlessSandbox({ width: 1280, height: 720, html, baseDir: dir });
+  for (const [k, v] of saved) sandbox.localStorageStore.set(k, v);
+  const ctx = sandbox.createContext();
+  vm.runInContext('window.focus ??= () => {}; document.createElementNS ??= (n, t) => document.createElement(t);', ctx);
+  for (const s of extractScriptsWithSources(stripHtmlComments(html), dir)) vm.runInContext(s.code, ctx, { filename: `${id}/${s.filename}`, timeout: 8000 });
+  const run = (code) => (ctx.__inside ? ctx.__inside(code) : vm.runInContext(code, ctx, { timeout: 30000 }));
+  return { ask: (code) => JSON.parse(run(`JSON.stringify((() => {${code}})() ?? null)`)), saved: sandbox.localStorageStore };
+}
+
+// Chess: twelve moves against the computer, an undo, a pawn that is about to become a queen
+{
+  const state = 'return [Array.from(board).join(), currentTurn, moveHistory.join(" "), score, castlingRights, enPassantSquare, undoStack.length, capturedByWhite.length, vsAI];';
+  const first = visit('neon-chess');
+  first.ask(`startGame('ai');
+    let n = 7;
+    for (let i = 0; i < 12; i++) { const legal = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare); n = (n * 16807) % 2147483647; applyMove(legal[n % legal.length]); }
+    undoMove();`);
+  const was = first.ask(state);
+  const next = visit('neon-chess', first.saved);
+  assert.deepEqual(next.ask("return [document.getElementById('playBtn').textContent, document.getElementById('titleNewBtn').hidden]"), ['Continue', false]);
+  next.ask('goOn();');
+  assert.deepEqual(next.ask(state), was, 'the same board, score and undo');
+  next.ask("startGame('ai'); for (let i = 0; i < 2; i++) applyMove(getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare)[0]);");
+  assert.equal(next.ask('return openGame().moves.length'), 4, 'a new game takes the place of the old one');
+  next.ask("endGame({ kind: 'draw', reason: 'stalemate' });");
+  const last = visit('neon-chess', next.saved);
+  assert.deepEqual(last.ask("return [openGame(), document.getElementById('playBtn').textContent]"), [null, 'Play'], 'a finished game is finished');
+}
+
+// Hex Phalanx: a wounded spearman with a gift, his spear in the field, on floor 3
+{
+  const state = 'return [floorNumber, score, turnCount, grid, [player.c, player.r, player.hp, player.maxHp, player.energy, player.leapCooldown], player.spearEquipped, player.thrownSpear, [...player.blessings], enemies.filter((e) => e.hp > 0).map((e) => [e.type, e.c, e.r, e.hp, e.maxHp, e.stunned]), telegraphs, runStartBest];';
+  const first = visit('cyber-rogue');
+  first.ask(`startGame(); floorNumber = 3; score = 870; generateFloor(3); player.blessings.add('cleave'); player.hp = 4; player.spearEquipped = false; player.thrownSpear = { c: 5, r: 2 }; enemies[0].hp = 1; enemies[0].stunned = true;
+    enemies.forEach((e) => { e.actionIntent = null; }); executeTurn();`);
+  const was = first.ask(state);
+  assert.ok(was[4][2] > 0);
+  const next = visit('cyber-rogue', first.saved);
+  assert.deepEqual(next.ask("return [document.getElementById('btn-play').textContent, document.getElementById('btn-title-new').hidden]"), ['Continue', false]);
+  next.ask('goOn();');
+  assert.deepEqual(next.ask(state), was, 'the same floor, spearman and monsters');
+  next.ask('completeFloor();');
+  const after = visit('cyber-rogue', next.saved);
+  after.ask('goOn();');
+  assert.deepEqual(after.ask('return [floorNumber, score, gameState]'), [4, 1070, 'PLAY'], 'a cleared floor leads to the next one');
+  after.ask("player.hp = 0; triggerGameOver('test');");
+  assert.equal(visit('cyber-rogue', after.saved).ask('return openRun()'), null, 'a lost run is lost');
+  const broken = new Map(first.saved);
+  for (const [k, v] of broken) if (/run/.test(k)) broken.set(k, String(v).replace('"grid":[[', '"grid":[[[9,0],'));
+  assert.equal(visit('cyber-rogue', broken).ask('goOn(); return [floorNumber, gameState]').join(), '1,PLAY', 'a damaged save starts a new run');
+}
+
+// Master Blocks: a marathon at level 4 with a held piece; the stages keep out of it
+{
+  const state = "return [grid, currentPiece.type, currentPiece.x, currentPiece.y, nextQueue, bag, holdPiece, canHold, score, lines, level, dropInterval, combo, backToBack, piecesUsed, runStartBest];";
+  const first = visit('retro-blocks');
+  first.ask("setPlayMode('marathon'); resetGame(); for (let i = 0; i < 9; i++) { movePiece(i % 2 ? 1 : -1); movePiece(i % 3 ? 1 : -1); hardDrop(); } score = 5230; lines = 31; level = 4; dropInterval = Math.max(70, Math.floor(1000 * Math.pow(0.85, 3))); holdCurrentPiece();");
+  const was = first.ask(state);
+  assert.equal(was[14], 9);
+  const next = visit('retro-blocks', first.saved);
+  const title = "return [document.getElementById('btn-play').textContent, document.getElementById('btn-title-new').hidden]";
+  assert.deepEqual(next.ask(title), ['Continue', false]);
+  next.ask("setPlayMode('stages')");
+  assert.deepEqual(next.ask(title), ['Play', true], 'the stages have no open run');
+  next.ask("setPlayMode('marathon'); beginFromTitle();");
+  assert.deepEqual(next.ask(state), was, 'the same well and pieces');
+  next.ask('triggerGameOver()');
+  assert.equal(visit('retro-blocks', next.saved).ask('return openRun()'), null);
+}
+
+console.log('open runs: all good');
+process.exit(0); // the games' own timers would keep it waiting
