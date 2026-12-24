@@ -940,7 +940,14 @@ async function run() {
       await inFrame().locator('#land').click();
       await inFrame().locator('#paddle').click();
       await inFrame().locator('#land').click();
-      const runs = async () => (await inFrame().locator('#runs li').allInnerTexts()).join(', ');
+      // After Restart the old frame may answer first and be swept away in the middle of it
+      const runs = async () => {
+        for (let i = 0; ; i += 1) {
+          const said = await inFrame().locator('#runs li').allInnerTexts().catch((err) => { if (i > 5 || !/context was destroyed|detached/i.test(err.message)) throw err; return null; });
+          if (said) return said.join(', ');
+          await page.waitForTimeout(400);
+        }
+      };
       await inFrame().getByText('player 10 m').waitFor({ timeout: 5000 });
       expect(await runs() === 'player 40 m, player 10 m', `the table says ${await runs()}`);
       await page.locator('#cartridge-restart-btn').click();
@@ -3311,11 +3318,16 @@ document.addEventListener('fullscreenchange', tell); tell();
         let gone = 0;
         await p.route('**/assets/Explore*.js', (r) => { gone += 1; return gone === 1 ? r.fulfill({ status: 404, body: 'not found' }) : r.continue(); });
         await p.locator('header a[href="/explore"]').first().click();
-        await p.waitForSelector('#nexora-ugc-grid, .ugc-grid, h1', { timeout: 10000 });
-        await p.waitForTimeout(1500);
+        // The home page has a heading too: wait until the code was asked for again and the gallery itself stands there
+        const from = Date.now();
+        const gallery = () => p.evaluate(() => Boolean(document.querySelector('#nexora-ugc-grid, .ugc-grid'))).catch(() => false);
+        while (Date.now() - from < 25000 && !(gone >= 2 && await gallery())) await p.waitForTimeout(150);
+        const took = ((Date.now() - from) / 1000).toFixed(1);
+        expect(took < 6, `the gallery needs ${took} s to open, asked ${gone} times`);
+        await p.waitForTimeout(400);
         const now = await p.evaluate(() => ({ path: window.location.pathname, title: document.querySelector('main h1, #app-viewport-mount h1')?.innerText || '', error: document.body.innerText.includes('Something went wrong') }));
         expect(gone >= 2 && now.path === '/explore' && now.title && !now.error, `asked ${gone} times, then: ${JSON.stringify(now)}`);
-        return `the code was missing once, then "${now.title}" opened`;
+        return `the code was missing once, then "${now.title}" opened after ${took} s`;
       } finally {
         await old.close().catch(() => {});
       }
@@ -3711,6 +3723,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       try {
         const p = await ctx.newPage();
         let asked = [];
+        let keeps = true;
         p.on('request', (r) => {
           const { pathname, search } = new URL(r.url());
           if (/^\/(?:api|g|u|c|made-with|jam|explore|best-ai-for-games|advertise)(?:\/|$)/.test(pathname)) asked.push(`${r.method()} ${pathname}${search.slice(0, 60)}`);
@@ -3724,7 +3737,9 @@ document.addEventListener('fullscreenchange', tell); tell();
           log(`  ${name}: ${asked.length} questions (${asked.join(', ')})`);
           const files = await p.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('/payload')).map((e) => `${e.initiatorType} from ${Math.round(e.startTime)} to ${Math.round(e.responseEnd)} ms, ${e.transferSize} bytes`));
           if (files.length > 1) log(`  its file: ${files.join('; ')}`);
-          expect(asked.length <= most, `${name} asks ${asked.length} times: ${asked.join(', ')}`);
+          // Without a store the same address counts once: a real Safari takes it from there
+          const paid = keeps ? asked : [...new Set(asked)];
+          expect(paid.length <= most, `${name} asks ${paid.length} times: ${paid.join(', ')}`);
           return `${name} ${asked.length}`;
         };
         const said = [await visit('home', '/', 5), await visit('gallery', '/explore', 6)];
@@ -3738,29 +3753,26 @@ document.addEventListener('fullscreenchange', tell); tell();
           return `${String.fromCharCode(...bytes.slice(0, 10)) === id} ${picture.width}`;
         });
         expect(pack === 'true 480', `the pack of covers: ${pack}`);
-        // Safari was seen fetching a game's file again although the page had asked for it early: which way of asking is it?
+        // Safari's engine does not take a file that was asked for early from the page's own list, in any spelling.
+        // The file may be kept for a year though, so the second look costs nothing where the browser has a store.
+        // Has this one? The answer's date tells whether it was made just now.
         if (ENGINE === 'webkit') {
           const file = `/api/games/${games.nova}/payload?b=`;
           const build = await p.evaluate(async (u) => (await fetch(u)).headers.get('x-game-build'), file);
-          const ways = { plain: {}, signal: { signal: true }, late: { signal: true, wait: 1500 }, 'no crossorigin': { bare: true }, headers: { headers: {} } };
-          for (const [name, way] of Object.entries(ways)) {
-            const url = `${file}${build}&way=${name.replace(' ', '-')}`;
-            const seen = [];
-            const count = (r) => { if (r.url().endsWith(url)) seen.push(r.resourceType()); };
-            p.on('request', count);
-            const kept = await p.evaluate(async ([href, w]) => {
-              const link = Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', href });
-              if (!w.bare) link.crossOrigin = 'anonymous';
-              document.head.append(link);
-              await new Promise((done) => setTimeout(done, w.wait || 5));
-              const init = w.signal ? { signal: new AbortController().signal } : w.headers ? { headers: w.headers } : undefined;
-              await (await fetch(href, init)).arrayBuffer();
-              await new Promise((done) => setTimeout(done, 100));
-              return performance.getEntriesByType('resource').filter((e) => e.name.endsWith(href)).map((e) => `${e.initiatorType} ${e.transferSize}`).join(' + ');
-            }, [url, way]);
-            p.off('request', count);
-            log(`  asked early, ${name}: ${seen.join(', ')} (${kept})`);
-          }
+          const ages = await p.evaluate(async (base) => {
+            const out = {};
+            const look = async (u) => { const a = await fetch(u); await a.arrayBuffer(); return Date.now() - Date.parse(a.headers.get('date')); };
+            for (const way of ['twice', 'early']) {
+              const u = `${base}&way=${way}`;
+              if (way === 'twice') await look(u);
+              else document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', href: u, crossOrigin: 'anonymous' }));
+              await new Promise((done) => setTimeout(done, 3200));
+              out[way] = await look(u);
+            }
+            return out;
+          }, `${file}${build}`);
+          keeps = ages.twice > 2000;
+          log(`  asked again after 3.2 s, a file is ${JSON.stringify(ages)} ms old: this browser ${keeps ? 'keeps files' : 'keeps nothing'}, a file asked for early ${ages.early > 2000 ? 'is used' : 'is fetched again'}`);
         }
         said.push(await visit('built-in game', '/game/word-block', 8), await visit('made game', `/g/${games.nova}`, 6));
         return `${said.join(', ')}; ${covers.length} covers`;
@@ -3871,7 +3883,7 @@ document.addEventListener('fullscreenchange', tell); tell();
           return button;
         };
         // The page's own code breaks: a card, and one press brings the page
-        const again = await breaks('page', '/about', (u) => /\/assets\/view-legal\.[^/]*\.js$/.test(u.pathname), (route) => route.fulfill({ contentType: 'text/javascript', body: 'export const nothing = 0;' }), 'main [role="alert"]');
+        const again = await breaks('page', '/about', (u) => /\/assets\/view-legal\.[^/]*\.js$/.test(u.pathname), (route) => route.fulfill({ contentType: 'text/javascript', headers: { 'cache-control': 'no-store' }, body: 'export const nothing = 0;' }), 'main [role="alert"]');
         expect((await p.locator('main').innerText()).includes('went wrong'), await p.locator('main').innerText());
         await again.click();
         // The reloaded page is empty until its script has run: the page itself is waited for, not a moment
