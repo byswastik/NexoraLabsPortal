@@ -1270,6 +1270,7 @@ async function run() {
         const p = await ctx.newPage();
         await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
         await p.evaluate(() => {
+          if (/iPhone/.test(navigator.userAgent)) return; // Safari has no such event, the page speaks up by itself
           const e = new Event('beforeinstallprompt', { cancelable: true });
           e.prompt = () => { window.__asked = true; };
           e.userChoice = Promise.resolve({ outcome: 'accepted' });
