@@ -122,3 +122,8 @@ Wind, balloon, boulder, button, gate, barrel. You only have to start it. | Vient
 Two boulders hang above the king. One gust can reach both balloons. | Dos rocas cuelgan sobre el rey. Una sola ráfaga puede alcanzar los dos globos. | Duas pedras pendem sobre o rei. Uma só rajada alcança os dois balões. | Zwei Felsen hängen über dem König. Ein Windstoß kann beide Ballons erreichen. | Deux rochers pendent au-dessus du roi. Une seule rafale peut atteindre les deux ballons. | Kralın üstünde iki kaya asılı. Tek bir esinti iki balona da ulaşabilir. | صخرتان معلقتان فوق الملك. هبّة واحدة تكفي للبالونين. | 王の上に岩がふたつ。ひと吹きで両方の風船にとどく。
 Pop! | ¡Pop! | Pop! | Peng! | Pop ! | Pat! | فرقعة! | パン！
 Open! | ¡Abierta! | Aberto! | Offen! | Ouverte ! | Açıldı! | انفتحت! | 開いた！
+Rock | Roca | Pedra | Felsen | Rocher | Kaya | صخرة | 岩
+Spring | Muelle | Mola | Sprungfeder | Ressort | Yay | نابض | バネ
+Balloon | Globo | Balão | Ballon | Ballon | Balon | بالون | 風船
+Balloon with an egg | Globo con un huevo | Balão com um ovo | Ballon mit Ei | Ballon avec un œuf | Yumurtalı balon | بالون يحمل بيضة | タマゴつき風船
+Fan | Ventilador | Ventilador | Ventilator | Ventilateur | Vantilatör | مروحة | 扇風機

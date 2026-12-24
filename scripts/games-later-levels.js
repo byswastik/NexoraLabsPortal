@@ -61,6 +61,8 @@ export const SCENES = {
     // the level builder with its sample on the table and a slanted plank picked, then that level being played
     ['builder', `document.getElementById('btn-open-builder').click(); pbReplace(PB_SAMPLE); pbPicked = 2; pbRotate();`, 900],
     ['own-level', `document.getElementById('btn-open-builder').click(); pbReplace(PB_SAMPLE); document.getElementById('pb-test-btn').click();`, 1500],
+    // fans, a balloon, a spring and a rock on the builder's table, then the same level in play
+    ...[['builder-parts', `pbPicked = 4; renderPuzzleBuilderCanvas(); syncPuzzleBuilder();`], ['own-machine', `document.getElementById('pb-test-btn').click();`]].map(([name, then]) => [name, `document.getElementById('btn-open-builder').click(); pbReplace([{ type: 'fan', nx: 0.05, ny: 0.3 }, { type: 'balloon', nx: 0.62, ny: 0.34 }, { type: 'spring', nx: 0.28, ny: 0.97, nw: 0.17 }, { type: 'rock', nx: 0.85, ny: 0.95 }, { type: 'fan', nx: 0.45, ny: 0.93, angle: -Math.PI / 2 }, { type: 'stone', nx: 0.62, ny: 0.95, nw: 0.055, nh: 0.12 }].map((it) => ({ nw: 0.06, nh: 0.1, angle: 0, ...it }))); ${then}`, 1300]),
     ['hint-button', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(6); countMiss(); countMiss();`, 1400],
     // the long chain, started by its own hint: wind, balloon, boulder, button, gate, barrel
     ['machine', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(23); ${wait(700)} for (const s of LEVEL_DEFS[23].how(W, H)) { currentPath = s.map(([x, y]) => ({ x, y })); currentStrokeLen = 160; finalizeStroke(); }`, 1500],
