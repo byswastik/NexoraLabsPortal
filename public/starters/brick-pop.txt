@@ -30,7 +30,7 @@ const LEVELS = [
   ['2222222222', '1........1', '1.333333.1', '1........1', '2222222222'],
   ['1.2.33.2.1', '2.3.33.3.2', '3.3.22.3.3', '2.2.11.2.2', '1111111111', '3333..3333']
 ];
-const COLORS = { back: '#0c1b33', panel: '#13294d', bricks: ['#5ad1ff', '#ffb84d', '#ff6b8b'], paddle: '#ffffff', ball: '#ffe066', gift: '#7cf5a8', text: '#ffffff' };
+const COLORS = { back: '#0c1b33', panel: '#13294d', rows: ['#ff6b8b', '#ffb84d', '#ffe066', '#5fe08f', '#5ad1ff', '#a98bff'], paddle: '#ffffff', ball: '#ffe066', gift: '#7cf5a8', text: '#ffffff' };
 
 // ---------- The screen: a field of 600 by 800 ----------
 const W = 600, H = 800;
@@ -80,7 +80,7 @@ function loadLevel() {
   const plan = LEVELS[level % LEVELS.length];
   bricks = [];
   plan.forEach((row, r) => [...row].forEach((c, i) => {
-    if (c !== '.') bricks.push({ x: 25 + i * 55, y: 110 + r * 34, w: 50, h: 28, hits: Number(c), flash: 0 });
+    if (c !== '.') bricks.push({ x: 25 + i * 55, y: 110 + r * 34, w: 50, h: 28, hits: Number(c), color: COLORS.rows[r % COLORS.rows.length], flash: 0 });
   }));
   gifts = [];
   sparks = [];
@@ -209,7 +209,7 @@ function hitBrick(b, R, axis) {
   if (hit.hits > 0) return;
   setScore(score + 10 * Math.min(5, combo));
   bricks = bricks.filter((k) => k !== hit);
-  for (let i = 0; i < 12; i += 1) sparks.push({ x: hit.x + Math.random() * hit.w, y: hit.y + Math.random() * hit.h, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 200, life: 0.7, color: COLORS.bricks[0] });
+  for (let i = 0; i < 12; i += 1) sparks.push({ x: hit.x + Math.random() * hit.w, y: hit.y + Math.random() * hit.h, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 200, life: 0.7, color: hit.color });
   if (Math.random() < SETTINGS.gifts) gifts.push({ x: hit.x + hit.w / 2, y: hit.y, kind: Math.random() < 0.5 ? 'wide' : 'balls' });
 }
 
@@ -229,7 +229,9 @@ function draw() {
   if (shake) g.translate((Math.random() - 0.5) * 14 * shake, (Math.random() - 0.5) * 14 * shake);
   box(0, 60, W, H - 60, 0, COLORS.panel);
   for (const k of bricks) {
-    box(k.x, k.y, k.w, k.h, 7, k.flash > 0 ? '#ffffff' : COLORS.bricks[Math.min(2, k.hits - 1)]);
+    box(k.x, k.y, k.w, k.h, 7, k.flash > 0 ? '#ffffff' : k.color);
+    // A brick that takes more than one hit wears a dark plate for each of them
+    for (let i = 1; i < k.hits; i += 1) box(k.x + 6 * i, k.y + 6 * i - 1, k.w - 12 * i, k.h - 12 * i + 2, 5, i % 2 ? 'rgba(8, 18, 40, 0.55)' : k.color);
     box(k.x + 4, k.y + 4, k.w - 8, 5, 3, 'rgba(255,255,255,0.35)');
   }
   for (const f of gifts) {
