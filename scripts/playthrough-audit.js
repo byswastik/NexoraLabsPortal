@@ -836,8 +836,8 @@ async function run() {
       await page.mouse.down();
       await page.mouse.move(pond.x - 70, pond.y - 60, { steps: 6 });
       await page.mouse.up();
-      await page.waitForTimeout(700);
-      const x2 = (await frog.boundingBox()).x;
+      let x2 = x1;
+      for (let i = 0; i < 12 && x1 - x2 <= 60; i += 1) { await page.waitForTimeout(400); x2 = (await frog.boundingBox()).x; }
       expect(x1 - x2 > 60, `a swipe moved the frog ${x2 - x1}`);
       await shot(page, 'made-pocket-frog-play');
       // The flies come down the middle: beside it, three get past
@@ -871,11 +871,14 @@ async function run() {
       expect(!/missing/.test(got) && /sky 800x600/.test(got) && /ground 400x32/.test(got) && /dude 32x48/.test(got), `the pictures: ${got}`);
       await inFrame().locator('canvas').click();
       await page.keyboard.down('ArrowRight');
-      await page.waitForTimeout(1600);
+      const caught = async () => Number(await inFrame().locator('body').getAttribute('data-got'));
+      await page.waitForTimeout(1500);
       await shot(page, 'made-star-catcher');
+      for (let i = 0; i < 12 && await caught() < 1; i += 1) await page.waitForTimeout(500);
       await page.keyboard.up('ArrowRight');
-      const stars = Number(await inFrame().locator('body').getAttribute('data-got'));
-      expect(stars > 0, 'no star was caught');
+      const stars = await caught();
+      const heard = await inFrame().locator('body').evaluate((b) => `${document.hasFocus() ? 'has' : 'does not have'} the keyboard and heard ${b.dataset.key || 'no key'}`);
+      expect(stars > 0, `no star was caught; the game ${heard}`);
       const cat = await inFrame().locator('#cat').evaluate((i) => i.naturalWidth);
       expect(cat === 80, `the cat is ${cat} wide`);
       const panel = await page.locator('#cartridge-problem').innerText();

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><title>Star Catcher</title>
+<meta charset="utf-8"><title>Star Picker</title>
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
 <style>body{margin:0;background:#0b1020;color:#fff;font-family:sans-serif;text-align:center}#badge{display:inline-block;width:64px;height:64px;background:url('https://placehold.co/64x64?text=coin') center/contain no-repeat}</style>
 </head>
@@ -34,6 +34,7 @@ class Main extends Phaser.Scene {
     let got = 0; const say = this.add.text(16, 16, 'Stars 0', { fontSize: '32px', color: '#fff' });
     this.physics.add.overlap(this.player, this.stars, (p, s) => { s.disableBody(true, true); got += 1; say.setText('Stars ' + got); document.body.dataset.got = got; });
     this.keys = this.input.keyboard.createCursorKeys();
+    addEventListener('keydown', (e) => { document.body.dataset.key = e.code; });
     const size = (k, f) => { const t = this.textures.getFrame(k, f); return t ? t.width + 'x' + t.height : 'none'; };
     document.body.dataset.pictures = ['sky', 'ground', 'star', 'bomb'].map((k) => k + ' ' + (this.textures.exists(k) ? size(k) : 'missing')).join(', ') + ', dude ' + size('dude', 8);
   }

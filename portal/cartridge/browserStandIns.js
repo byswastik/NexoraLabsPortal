@@ -521,17 +521,23 @@ ${GAME_DATABASE_SCRIPT}
     if (e.source === window.parent && e.data && e.data.type === 'NEXORA_CARTRIDGE_PING') tell('NEXORA_CARTRIDGE_PONG', {});
   });
 
+  // Many engines stop a press from doing anything else. Firefox then leaves the keyboard with the page
+  // around the game, and the arrow keys do nothing.
+  ['pointerdown', 'pointerup'].forEach(function (type) {
+    window.addEventListener(type, function () { if (!document.hasFocus()) window.focus(); }, true);
+  });
+
   // A browser can have its 3D graphics switched off. The game then stays empty without a word, so the
-  // page around it says why.
-  var has3d = false, told = false;
+  // page around it says why. A game that then draws flat, as Phaser does by itself, is fine without a word.
+  var has3d = false, told = false, flat = false;
   var canvasType = window.HTMLCanvasElement && window.HTMLCanvasElement.prototype;
   var askFor = canvasType && canvasType.getContext;
   if (askFor) canvasType.getContext = function (kind) {
     var ctx = askFor.apply(this, arguments);
     if (/webgl/.test(kind)) {
       if (ctx) has3d = true;
-      else if (!told) setTimeout(function () { if (!has3d && !told) { told = true; tell('NEXORA_CARTRIDGE_NO_3D', {}); } }, 600);
-    }
+      else if (!told) setTimeout(function () { if (!has3d && !told && !(flat && !problems)) { told = true; tell('NEXORA_CARTRIDGE_NO_3D', {}); } }, 900);
+    } else if (ctx && kind === '2d' && this.isConnected && this.width > 150) flat = true;
     return ctx;
   };
 
