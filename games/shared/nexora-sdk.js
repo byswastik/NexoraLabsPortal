@@ -5861,6 +5861,7 @@
     registerAudioContext(ctx) {
       if (ctx) {
         this.audioContexts.add(ctx);
+        this._wakeAfterCall();
         if (typeof ctx.resume === 'function' && !ctx.__nexoraResumeGuarded) {
           ctx.__nexoraResumeGuarded = true;
           const origResume = ctx.resume.bind(ctx);
@@ -5890,6 +5891,17 @@
         }
       }
       return ctx;
+    }
+
+    /** After a phone call or Siri an iPhone leaves the sound "interrupted", and only a press brings it back. */
+    _wakeAfterCall() {
+      if (this._wakes || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+      this._wakes = true;
+      const wake = () => this.audioContexts.forEach((ctx) => {
+        if (ctx.state !== 'interrupted') return;
+        try { Promise.resolve(ctx.resume()).catch(() => {}); } catch (_) {}
+      });
+      ['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach((type) => window.addEventListener(type, wake, { passive: true, capture: true }));
     }
 
     registerCanvas(canvas, options = {}) {

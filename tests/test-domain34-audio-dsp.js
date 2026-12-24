@@ -460,6 +460,18 @@ check('registerAudioContext blocks ctx.resume() when muted or paused, and Ctrl+K
   customCtx.resume();
   assert.strictEqual(customCtx.resumeCalls, resAfterUnpause + 1, 'Guarded ctx.resume() succeeds when unmuted & unpaused');
 
+  // After a phone call an iPhone calls the sound "interrupted", and only a press brings it back
+  const press = () => { const ears = winListeners.pointerdown || winListeners.get?.('pointerdown') || []; [...ears].forEach((l) => (l.fn || l.listener || l)({ type: 'pointerdown', isTrusted: true })); };
+  customCtx.state = 'interrupted';
+  const afterCall = customCtx.resumeCalls;
+  sdk.setMute(true);
+  press();
+  assert.strictEqual(customCtx.resumeCalls, afterCall, 'a muted game stays silent after a call');
+  sdk.setMute(false);
+  customCtx.state = 'interrupted';
+  press();
+  assert(customCtx.resumeCalls > afterCall, 'the first press after a call brings the sound back');
+
   // DEF-35-05: Ctrl+K / Meta+K forwarding
   let prevented = false;
   for (const entry of (winListeners.keydown || [])) {
