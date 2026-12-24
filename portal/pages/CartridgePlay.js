@@ -1638,8 +1638,12 @@ export class CartridgePlayView {
   /** The game wants to see or hear the player. Its maker gets the question for the AI, a player the reason. */
   _sayDenied() {
     const panel = document.getElementById('cartridge-problem');
-    if (!panel) { showToast(cp('denied_toast')); return; }
-    if (this._outside) return;
+    if (!panel) {
+      if (!this._outside) showToast(cp('denied_toast'));
+      this._outside = 'denied';
+      return;
+    }
+    if (this._outside === 'denied') return;
     this._outside = 'denied';
     panel.querySelector('h2').textContent = cp('denied_title');
     document.getElementById('cartridge-problem-text').textContent = cp('denied_body');
@@ -1669,7 +1673,9 @@ export class CartridgePlayView {
   _showOutside(urls) {
     const panel = document.getElementById('cartridge-problem');
     const list = (Array.isArray(urls) ? urls : []).filter((u) => typeof u === 'string' && /^https?:\/\//.test(u)).map((u) => u.slice(0, 200)).slice(0, 8);
-    if (!panel || !list.length) return;
+    // Hand and face trackers come from elsewhere too, but bringing them along would not help: they need the camera
+    if (list.some((u) => /mediapipe|handpose|hand-pose|face-?api|facemesh|posenet|pose-detection|webgazer|jeelizFace/i.test(u))) { this._sayDenied(); return; }
+    if (!panel || !list.length || this._outside === 'denied') return;
     // Addresses on our own site are files of the game that did not come along with its page
     const here = `${window.location.origin}/`;
     const own = list.filter((u) => u.startsWith(here)).map((u) => u.slice(here.length).replace(/^games\/shared\//, '').replace(/[?#].*$/, ''));
