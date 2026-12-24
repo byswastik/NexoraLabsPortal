@@ -184,6 +184,7 @@ for (const one of `zod+ date-fns react-hook-form immer @emotion/react @emotion/s
   pixi-viewport @pixi/ui boardgame.io/client boardgame.io/react boardgame.io/core boardgame.io/ai boardgame.io/multiplayer honeycomb-grid detect-collisions flatbush= heap-js+ tinyqueue= priorityqueuejs=
   poisson-disk-sampling= @timohausmann/quadtree-js= break_infinity.js= break_eternity.js= three.quarks three-csg-ts three-nebula+ usehooks-ts ahooks react-window react-typed typewriter-effect= lenis= lenis/react+
   an-array-of-english-words= unique-names-generator react-countdown+ react-intl use-local-storage-state= redux-persist redux-persist/integration/react redux-persist/lib/storage= kbar+ prismjs= perfect-freehand+
+  tinykeys tunnel-rat= wgpu-matrix flatqueue= chance+ party-js= three-pathfinding navmesh react-use-gesture
   signature_pad= react-sketch-canvas react-canvas-draw= dagre= fflate nanoevents invariant= tiny-invariant= fast-deep-equal= remeda ml-matrix+ @stitches/react comlink @mantine/hooks antd vanilla-tilt= split-type=`.split(/\s+/)) {
   const name = one.replace(/[+=]$/, '');
   BUNDLES[fileFor(name)] = `export * from '${name}';${/[+=]$/.test(one) ? `export { default } from '${name}';` : ''}`;
@@ -290,7 +291,7 @@ const pack = async ([name, contents]) => {
   if (passed) {
     let named = {};
     try { named = createRequire(path.join(from, 'package.json'))(passed === 'buffer' ? 'buffer/' : passed); } catch (e) { console.log(name, 'keeps its names to itself:', String(e.message).split('\n')[0]); }
-    const names = Object.keys(named).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n) && n !== 'default');
+    const names = Object.keys(named).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n) && n !== 'default' && n !== '__esModule');
     if (names.length) return pack([name, `/* NAMED */ import * as all from '${passed}'; ${names.map((n, i) => `const n${i} = all.${n}; export { n${i} as ${n} };`).join(' ')}${contents.includes('{ default }') ? '' : `export { default } from '${passed}';`}${contents.replace(/^export \* from '[^']+';/, '')}`]);
   }
   console.log(name, Math.round(out.bytes / 1024), 'KB, needs', [...new Set(out.imports.map((i) => i.path))].join(' ') || 'nothing', out.exports.length ? '' : 'AND HANDS OUT NOTHING');

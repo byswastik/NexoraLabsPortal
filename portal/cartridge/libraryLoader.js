@@ -251,7 +251,7 @@ function wrapUmd(name, code) {
   const table = needs.map((n, i) => `${JSON.stringify(n)}:__need${i}`).join(',');
   const names = (UMD_EXPORTS[name] || '').split(' ').filter(Boolean);
   // Motion looks for a global React besides the one it is handed, and Rex's plugins know only a global Phaser
-  const globals = needs.map((n, i) => ({ react: `globalThis.React||=__need${i};`, phaser: `globalThis.Phaser||=__need${i};` })[n] || '').join('');
+  const globals = needs.map((n, i) => ({ react: `globalThis.React||=__need${i};`, phaser: `globalThis.Phaser||=__need${i};`, 'matter-js': `globalThis.Matter||=__need${i};` })[n] || '').join('');
   return `${heads}${globals}const __box={exports:{}};(function(module,exports,require,define){${code}\n${gives ? `;globalThis.${gives}=__box.exports=${gives};` : ''}}).call(globalThis,${gives ? 'undefined,undefined' : '__box,__box.exports'},(n)=>({${table}})[n],undefined);`
     + `const __lib=__box.exports;export default __lib&&__lib.default||__lib;${names.length ? `const{${names.map((n) => `${n}:__${n}`).join(',')}}=__lib;export{${names.map((n) => `__${n} as ${n}`).join(',')}};` : ''}`;
 }

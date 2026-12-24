@@ -1382,6 +1382,16 @@ await check('a game made for Telegram, Yandex, Facebook, Kongregate, GameMonetiz
   await assert.rejects(win.puter.ai.chat('hi'), /no AI service/);
 });
 
+await check('a game for crisp-game-lib, pasted as nothing but its script', async () => {
+  const code = fs.readFileSync(path.join(root, 'tests/fixtures/games/pearl-diver.js'), 'utf8');
+  const { html, title } = await prepareGame({ text: code });
+  assert.equal(title, 'PEARL DIVER');
+  assert.deepEqual([...html.matchAll(/classic\/([\w.-]+)\.js"/g)].map((m) => m[1]), ['pixi7.min', 'pixi-filters5.min', 'sounds-some-sounds', 'crisp-game-lib']);
+  assert.match(html, /onLoad\(\);/);
+  const simple = (await prepareGame({ text: code.replace('theme: "pixel"', 'theme: "dark"') })).html;
+  assert.doesNotMatch(simple, /pixi/);
+});
+
 await check('the code for the phone is still the one a reader read right', () => {
   // Every length from 1 to 213 bytes was read back with an outside reader; these stand for that drawing
   const print = (text) => createHash('sha256').update(qrMatrix(text).map((row) => row.join('')).join()).digest('hex').slice(0, 16);

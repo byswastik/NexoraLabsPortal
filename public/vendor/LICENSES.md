@@ -428,6 +428,21 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | esm/react-canvas-draw.mjs | react-canvas-draw | 1.2.1 | MIT, Copyright 2018 Martin Beierling |
 | esm/dagre.mjs | dagre | 0.8.5 | MIT, Copyright 2012-2014 Chris Pettitt |
 | esm/fflate.mjs | fflate | 0.8.4 | MIT, Copyright 2026 Arjun Barrett |
+| esm/tinykeys.mjs | tinykeys | 4.0.1 | MIT, Copyright 2020 Jamie Kyle |
+| esm/tunnel-rat.mjs | tunnel-rat | 0.1.2 | MIT, Copyright 2022 Poimandres |
+| esm/wgpu-matrix.mjs | wgpu-matrix | 3.4.3 | MIT, Copyright 2022 Gregg Tavares |
+| esm/flatqueue.mjs | flatqueue | 3.1.0 | ISC, Copyright 2025 Volodymyr Agafonkin |
+| esm/chance.mjs | Chance | 1.1.13 | MIT, Copyright 2015 Victor Quinn |
+| esm/party-js.mjs | party-js | 2.2.0 | MIT, Copyright 2021 Ian Hornik |
+| esm/three-pathfinding.mjs | three-pathfinding | 1.3.0 | MIT, Copyright 2017 Don McCurdy |
+| esm/navmesh.mjs | navmesh | 2.3.1 | MIT, Copyright 2017 Michael Hadley |
+| esm/react-use-gesture.mjs | react-use-gesture | 9.1.3 | MIT, Copyright 2018-present Paul Henschel |
+| classic/phaser-raycaster.min.js | phaser-raycaster | 0.11.1 | ISC, Copyright 2026 Marcin Walczak |
+| classic/crisp-game-lib.js | crisp-game-lib | 1.5.0 | MIT, Copyright 2022 ABA Games |
+| classic/sounds-some-sounds.js | sounds-some-sounds | 3.1.1 | MIT, Copyright 2016 ABA Games |
+| classic/gif-capture-canvas.js | gif-capture-canvas | 1.1.0 | MIT, ABA Games |
+| classic/clone-deep.js | lodash.clonedeep | 4.5.0 | MIT, Copyright jQuery Foundation and other contributors |
+| classic/pixi-filters5.min.js, classic/pixi-filters6.min.js | pixi-filters | 5.3.0, 6.1.5 | MIT, Copyright 2013-2017 Mathew Groves, Chad Engler |
 | esm/nanoevents.mjs | nanoevents | 10.0.0 | MIT, Copyright 2016 Andrey Sitnik |
 | esm/invariant.mjs | invariant | 2.2.4 | MIT, Copyright 2013-present, Facebook, Inc |
 | esm/tiny-invariant.mjs | tiny-invariant | 1.3.3 | MIT, Copyright 2019 Alexander Reardon |

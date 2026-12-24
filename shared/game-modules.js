@@ -25,6 +25,7 @@ const PACKED = `zod date-fns react-hook-form immer jotai valtio @emotion/react @
   @pixi/react pixi-viewport @pixi/ui boardgame.io/client boardgame.io/react boardgame.io/core boardgame.io/ai boardgame.io/multiplayer honeycomb-grid detect-collisions flatbush heap-js tinyqueue priorityqueuejs
   poisson-disk-sampling @timohausmann/quadtree-js break_infinity.js break_eternity.js three.quarks three-csg-ts three-nebula usehooks-ts ahooks react-window react-typed typewriter-effect lenis lenis/react
   an-array-of-english-words unique-names-generator react-countdown react-intl use-local-storage-state redux-persist redux-persist/integration/react redux-persist/lib/storage kbar prismjs perfect-freehand
+  tinykeys tunnel-rat wgpu-matrix flatqueue chance party-js three-pathfinding navmesh react-use-gesture
   signature_pad react-sketch-canvas react-canvas-draw dagre fflate nanoevents invariant tiny-invariant fast-deep-equal remeda ml-matrix @stitches/react comlink vanilla-tilt split-type
   js-chess-engine pokersolver sat @datastructures-js/priority-queue @datastructures-js/queue @datastructures-js/heap @datastructures-js/graph fast-simplex-noise js-quadtree react-timer-hook react-katex prop-types
   @mantine/core @mantine/hooks @mantine/notifications antd @chakra-ui/react @xyflow/react reactflow @faker-js/faker highlight.js react-p5 @p5-wrapper/react`.split(/\s+/);
@@ -108,6 +109,9 @@ export const GAME_MODULES = {
   'typed.js': { name: 'Typed.js', umd: '/vendor/classic/typed.min.js' },
   p5: { name: 'p5.js', umd: '/vendor/classic/p5.min.js' },
   'matter-js': { name: 'Matter.js', umd: '/vendor/classic/matter.min.js' },
+  'crisp-game-lib': { name: 'crisp-game-lib', umd: '/vendor/classic/crisp-game-lib.js', gives: 'init' },
+  'matter-attractors': { name: 'Matter attractors', umd: '/vendor/classic/matter-attractors.min.js', needs: ['matter-js'], gives: 'MatterAttractors' },
+  'phaser-raycaster': { name: 'Phaser Raycaster', umd: '/vendor/classic/phaser-raycaster.min.js', needs: ['phaser'], gives: 'PhaserRaycaster' },
   howler: { name: 'Howler.js', umd: '/vendor/classic/howler.min.js' },
   nipplejs: { name: 'nipplejs', umd: '/vendor/classic/nipplejs.min.js' },
   planck: { name: 'planck.js', umd: '/vendor/classic/planck.min.js' },

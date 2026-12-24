@@ -883,6 +883,26 @@ async function run() {
       return `${got}; ${stars} stars`;
     });
 
+    await step('A game for crisp-game-lib, just its script: dives, and Pixi draws it', async () => {
+      if (no3d) return 'this test browser has no 3D graphics';
+      await bring('pearl-diver.js');
+      const canvas = inFrame().locator('canvas').first();
+      await canvas.waitFor({ timeout: 30000 });
+      await canvas.click();
+      const score = async () => Number(await inFrame().locator('body').getAttribute('data-score') || 0);
+      const box = await canvas.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      for (let i = 0; i < 24 && await score() < 10; i += 1) {
+        await page.mouse.down();
+        await page.waitForTimeout(500);
+        if (i === 5) await shot(page, 'made-pearl-diver');
+        await page.mouse.up();
+        await page.waitForTimeout(450);
+      }
+      expect(await score() >= 10, 'no pearl was caught');
+      return `${await score()} points`;
+    });
+
     await step('Babylon.js with Havok: marbles roll down the stairs', async () => {
       if (no3d) return 'this test browser has no 3D graphics';
       await bring('marble-stairs.html');

@@ -139,7 +139,7 @@ function filesFromText(text) {
   }
   const jsx = /<[A-Za-z][\w.]*(?:\s[^<>]*)?\/?>/.test(clean) && /\b(?:return|=>|from\s+['"]react)/.test(clean);
   const typed = /\binterface\s+\w+\s*\{|\btype\s+\w+\s*=|:\s*(?:string|number|boolean|void)\b|\buseState<|\bas const\b/.test(clean);
-  const script = jsx || /^\s*(?:['"]use |import\b|export\b|const\b|let\b|var\b|function\b|class\b|\/\/|\/\*|\(|window\.|document\.|new\b|async\b|kaboom|kaplay)/.test(clean);
+  const script = jsx || /^\s*(?:['"]use |import\b|export\b|const\b|let\b|var\b|function\b|class\b|\/\/|\/\*|\(|window\.|document\.|new\b|async\b|kaboom|kaplay|title\s*=\s*["'`])/.test(clean);
   if (!script || !/[;{}()]/.test(clean)) throw new GameProblem('not_playable');
   return [{ name: `game.${typed ? 'tsx' : jsx ? 'jsx' : 'js'}`, text: clean }];
 }

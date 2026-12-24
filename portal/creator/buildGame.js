@@ -565,10 +565,15 @@ async function fromScript(project, first) {
     return { title: '', body: `${missingElements(all)}<script type="module">\n${inScript(body)}\n</script>` };
   }
   const extras = CLASSIC_GLOBALS.filter(([re]) => re.test(code)).slice(0, 2).map(([, file]) => `<script src="/vendor/classic/${file}"></script>\n`).join('');
-  let plain = code;
-  if (/\.tsx?$/i.test(entry.name)) plain = compile(await loadBabel(), code, entry.name, { sourceType: 'script' });
+  // crisp-game-lib has no name of its own in a game: the game fills in `title`, `description` and `update()`
+  const crisp = /\bfunction\s+update\s*\(/.test(code) && /^\s*characters\s*=\s*\[/m.test(code) && /\bticks\b/.test(code);
+  let plain = crisp ? `${code}\nonLoad();` : code;
+  if (/\.tsx?$/i.test(entry.name)) plain = compile(await loadBabel(), plain, entry.name, { sourceType: 'script' });
   for (const f of project.files.values()) if (/\.css$/i.test(f.name)) project.styles.push(f);
-  return { title: '', body: `${missingElements(code)}${extras}<script>\n${inScript(project.withAssets(plain, '', true))}\n</script>` };
+  // Four of its looks are drawn by Pixi
+  const drawn = /\btheme\s*:\s*["'](?:pixel|shape|shapeDark|crt)["']/.test(code) ? ['pixi7.min', 'pixi-filters5.min'] : [];
+  const around = crisp ? [...drawn, 'sounds-some-sounds', 'crisp-game-lib'].map((f) => `<script src="/vendor/classic/${f}.js"></script>\n`).join('') : extras;
+  return { title: crisp ? /^\s*title\s*=\s*["'`]([^"'`\n]{2,48})["'`]/m.exec(code)?.[1] || '' : '', body: `${missingElements(code)}${around}<script>\n${inScript(project.withAssets(plain, '', true))}\n</script>` };
 }
 
 /** A script alone still expects its canvas and its score line to be on the page. */
