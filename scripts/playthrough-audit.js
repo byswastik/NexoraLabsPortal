@@ -1457,10 +1457,8 @@ async function run() {
         await page.goto(`${ORIGIN}/game/cyber-drifter-2099`, { waitUntil: 'load' });
         const mine = await ready(page);
         await page.waitForTimeout(700);
-        await mine.click('#trialBtn');
-        await page.waitForTimeout(400);
         await shot(page, 'trial-title');
-        await mine.click('#startBtn');
+        await mine.click('#trialBtn');
         await mine.evaluate(wheel);
         await mine.waitForFunction(() => trial && currentLap === 2 && lapElapsed > 2.5, null, { timeout: 60_000 });
         expect(await mine.evaluate(() => Boolean(ghostNow())), 'the second lap has no ghost');

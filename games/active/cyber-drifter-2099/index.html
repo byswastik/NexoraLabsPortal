@@ -248,6 +248,8 @@
     background: rgba(29, 11, 26, 0.72); border: 2px solid rgba(255, 244, 224, 0.5); color: var(--cream); font-size: 18px; font-weight: 800;
     transition: transform 0.1s var(--ease-out), border-color 0.15s, background 0.15s;
   }
+  .title-two { display: inline-flex; vertical-align: top; gap: 10px; }
+  .btn-trial { margin-left: 0; }
   .btn-duo i { width: 13px; height: 13px; border-radius: 50%; background: #e11d48; box-shadow: 10px 0 0 #2563eb; margin-right: 10px; }
   .btn-duo:hover { border-color: var(--gold); background: rgba(60, 22, 44, 0.86); }
   .btn-duo:active { transform: scale(0.96); }
@@ -394,7 +396,8 @@
     .sun-disc { left: 50%; top: -48%; width: clamp(110px, 34vw, 160px); }
     .tagline { font-size: 16px; margin: 14px 0 18px; }
     .btn-play { width: 100%; }
-    .btn-duo { width: 100%; margin: 12px 0 0; min-height: 50px; }
+    .title-two { display: flex; }
+    .btn-duo { flex: 1 1 0; min-width: 0; padding: 0 10px; margin: 12px 0 0; min-height: 50px; line-height: 1.1; }
     .title-row { margin-top: 16px; gap: 6px; }
     .circuit-btn { padding: 0 12px; font-size: 14px; }
     .glass-card { padding: 20px 18px; }
@@ -425,7 +428,7 @@
   @media (max-height: 500px) and (min-width: 640px) {
     .title-screen { justify-content: center; padding: calc(10px + var(--safe-t)) calc(18px + var(--safe-r)) calc(10px + var(--safe-b)) calc(22px + var(--safe-l)); }
     .title-block { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); column-gap: 26px; align-content: center; width: 100%; max-width: none; }
-    .title-block > .game-title, .title-block > .tagline, .title-block > .btn-play, .title-block > .btn-duo { grid-column: 1; justify-self: start; }
+    .title-block > .game-title, .title-block > .tagline, .title-block > .btn-play, .title-block > .title-two { grid-column: 1; justify-self: start; }
     .btn-duo { margin: 10px 0 0; min-height: 46px; }
     .t-sunset { font-size: clamp(54px, 11vw, 88px); }
     .title-side { grid-column: 2; grid-row: 1 / span 4; align-self: center; padding: 14px 16px; border-radius: 18px; background: rgba(29, 11, 26, 0.72); }
@@ -509,7 +512,10 @@
     <h1 class="game-title"><span class="sun-disc" aria-hidden="true"></span><span class="t-sunset">Sunset</span><span class="t-drift">Micro-Drift</span></h1>
     <p class="tagline" id="tagline">Five laps against three rivals. Slide through corners to charge your nitro.</p>
     <button type="button" class="btn-play" id="startBtn"><span>Play</span></button>
-    <button type="button" class="btn-duo" id="duoBtn" data-two="1"><i aria-hidden="true"></i>2 players</button>
+    <div class="title-two">
+      <button type="button" class="btn-duo" id="duoBtn" data-two="1"><i aria-hidden="true"></i>2 players</button>
+      <button type="button" class="btn-duo btn-trial" id="trialBtn">Time trial</button>
+    </div>
     <div class="title-side">
     <div class="title-row" id="circuitPicker" role="group" aria-label="Track">
       <span class="track-label">Track</span>
@@ -524,7 +530,6 @@
     <div class="title-meta">
       <span id="titleBest" class="title-best"></span>
       <button type="button" id="cupBtn" class="chip-btn" aria-pressed="false" hidden>Storm Cup</button>
-      <button type="button" id="trialBtn" class="chip-btn" aria-pressed="false">Time trial</button>
       <button type="button" id="carBtn" class="chip-btn">Car: Comet</button>
       <button type="button" id="titleSoundBtn" class="chip-btn">Sound: On</button>
     </div>
@@ -2184,7 +2189,7 @@ function selectCircuit(id) {
     btn.classList.toggle('selected', btn.dataset.circuit === id);
   });
   if (typeof refreshBestLabels === 'function') refreshBestLabels();
-  if (friendLap && friendLap.track !== id) { friendLap = null; toggleTrial(trialMode); }
+  if (friendLap && friendLap.track !== id) { friendLap = null; titleLine(); }
   if (gameState === 'START' && typeof resetAttract === 'function') resetAttract();
 }
 
@@ -2633,7 +2638,7 @@ function bindTap(id, fn) {
     fn(ev);
   }, { signal: gameEventsAc.signal });
 }
-bindTap('startBtn', () => { if (gameState === 'START') startGame({ countdown: true, duel: false }); });
+bindTap('startBtn', () => { if (gameState === 'START') { trialMode = friendLap !== null; startGame({ countdown: true, duel: false }); } });
 bindTap('duoBtn', () => { if (gameState === 'START') { sfxClick(); startGame({ countdown: true, duel: true }); } });
 bindTap('restartBtn', () => { if (gameState === 'FINISHED') { if (LIVE) askAgain(); else startGame({ countdown: true }); } });
 bindTap('menuBtn', () => { if (gameState === 'FINISHED') { sfxClick(); goToTitle(); } });
@@ -2651,9 +2656,9 @@ bindTap('cupBtn', () => {
 });
 bindTap('trialBtn', () => {
   if (gameState !== 'START') return;
-  initAudio(); sfxClick();
-  if (trialMode) friendLap = null;
-  toggleTrial(!trialMode);
+  sfxClick();
+  trialMode = true;
+  startGame({ countdown: true, duel: false });
 });
 bindTap('carBtn', () => {
   if (gameState !== 'START') return;
@@ -2978,6 +2983,7 @@ function goToTitle() {
   endDuel();
   duelMode = false;
   trial = null;
+  trialMode = friendLap !== null;
   setBodyClass('trial', false);
   TOTAL_LAPS = 5;
   showScreen('pauseScreen', false);
@@ -4205,21 +4211,20 @@ function drawGhost() {
   drawRallyCar(g.x, g.y, g.a, 0, '#cfefff', trial.ghost.look.body, false, 0);
   ctx.restore();
 }
-function toggleTrial(on) {
-  trialMode = on;
-  const chip = document.getElementById('trialBtn');
-  if (chip && chip.classList) { chip.classList.toggle('on', on); chip.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+/** The line under the name: with a friend's lap in the link, it says what there is to beat. */
+function titleLine() {
   const line = document.getElementById('tagline');
-  if (line) line.textContent = friendLap && on ? `A friend drove a lap in ${friendLap.time.toFixed(2)}s. Can you beat their ghost?` : on ? 'Five laps alone against the ghost of your best lap.' : 'Five laps against three rivals. Slide through corners to charge your nitro.';
+  if (line) line.textContent = friendLap ? `A friend drove a lap in ${friendLap.time.toFixed(2)}s. Can you beat their ghost?` : 'Five laps against three rivals. Slide through corners to charge your nitro.';
+  const play = document.querySelector('#startBtn span');
+  if (play) play.textContent = friendLap ? 'Race the ghost' : 'Play';
 }
 function openGhostLink() {
   if (IS_PREVIEW || LIVE) return;
-  if (/[?&]build=1(?:&|$)/.test(window.location.search)) toggleTrial(true); // from the card on the home page
   const q = new URLSearchParams(window.location.search), track = q.get('t') || '', lap = CIRCUITS[track] ? unpackLap(q.get('g')) : null;
   if (!lap) return;
   friendLap = Object.assign(lap, { track });
   selectCircuit(track);
-  toggleTrial(true);
+  titleLine();
   refreshCup(CIRCUITS[track].name);
 }
 
@@ -4886,6 +4891,8 @@ if (IS_PREVIEW) {
   ensureEngine();
   openGhostLink();
   render(1, 1 / 60);
+  // From the card on the home page: straight to the grid, once the title has been up for a moment
+  if (/[?&]build=1(?:&|$)/.test(window.location.search) && !friendLap && !LIVE) pendingFinishTimers.push(setTimeout(() => document.getElementById('trialBtn')?.click(), 500));
   if (LIVE) { document.body.classList.add('live'); showScreen('startScreen', false); LIVE.meet((seed) => { liveSeed = seed; startLive(seed); }); }
 }
 </script>
