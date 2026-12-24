@@ -559,6 +559,24 @@ export default {
     "card_score": "My score",
     "card_dare": "Can you beat it?"
   },
+  "game_size": {
+    "neon-chess": "200 puzzles",
+    "cyber-rogue": "3 bosses",
+    "retro-blocks": "36 stages",
+    "word-block": "30 levels",
+    "water-sort": "120 levels",
+    "laser-path": "48 levels",
+    "grid-overload": "5 seas",
+    "glitch-dungeon": "35 rooms",
+    "neon-knight": "5 ramparts",
+    "neon-drift-3d": "5 rivals",
+    "cyber-drifter-2099": "12 tracks",
+    "stickman-rope": "5 lands",
+    "synthwave-tennis": "6 rivals",
+    "quantum-pinball": "4 tables",
+    "pixel-gridiron": "6 rivals",
+    "draw-to-smash": "25 levels"
+  },
   "home_page": {
     "intro_title": "Free games, right in your browser",
     "intro_sub": "No download and no account. Play ours, or give the game your AI made a home.",

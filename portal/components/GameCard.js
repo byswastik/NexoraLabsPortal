@@ -30,8 +30,11 @@ function getCardHonestMeta(game, cardSize = '1x1') {
     const label2p = typeof i18n !== 'undefined' ? i18n.t('common.players_2p') : '2P';
     return { text: label2p, aria: `, ${label2p}`, title: label2p };
   }
-  // No filler badges: a card shows a chip only for 2-player support.
-  return { text: '', aria: '', title: '' };
+  // No filler badges: besides 2-player support a card only says how much game is in there
+  // ("120 levels"), a number tests/test-game-size.js holds to the game itself.
+  const sizes = i18n.t('game_size');
+  const size = Object.prototype.hasOwnProperty.call(sizes, game?.id) ? sizes[game.id] : '';
+  return size ? { text: size, aria: `, ${size}`, title: '', size: true } : { text: '', aria: '', title: '' };
 }
 
 export function renderGameCard(game, options = {}) {
@@ -118,7 +121,7 @@ export function renderGameCard(game, options = {}) {
             <div class="card-info-title" title="${safeTitleAttr}">${displayTitle}</div>
             <div class="card-info-meta">
               ${hideGenre ? '' : `<span class="card-genre-pill">${escapeHtml(i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category)}</span>`}
-              ${honestMeta.text ? `<span class="card-rating-chip" title="${escapeAttribute(honestMeta.title)}">
+              ${honestMeta.size ? (starsHtml ? '' : `<span class="card-size">${escapeHtml(honestMeta.text)}</span>`) : honestMeta.text ? `<span class="card-rating-chip" title="${escapeAttribute(honestMeta.title)}">
                 <span>${escapeHtml(honestMeta.text)}</span>
               </span>` : ''}
               ${starsHtml}

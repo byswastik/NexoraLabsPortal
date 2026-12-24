@@ -556,6 +556,24 @@ export default {
     "card_score": "Mon score",
     "card_dare": "Tu peux faire mieux ?"
   },
+  "game_size": {
+    "neon-chess": "200 problèmes",
+    "cyber-rogue": "3 boss",
+    "retro-blocks": "36 étapes",
+    "word-block": "30 niveaux",
+    "water-sort": "120 niveaux",
+    "laser-path": "48 niveaux",
+    "grid-overload": "5 mers",
+    "glitch-dungeon": "35 salles",
+    "neon-knight": "5 remparts",
+    "neon-drift-3d": "5 rivaux",
+    "cyber-drifter-2099": "12 circuits",
+    "stickman-rope": "5 contrées",
+    "synthwave-tennis": "6 rivaux",
+    "quantum-pinball": "4 tables",
+    "pixel-gridiron": "6 rivaux",
+    "draw-to-smash": "25 niveaux"
+  },
   "home_page": {
     "intro_title": "Des jeux gratuits, directement dans ton navigateur",
     "intro_sub": "Sans téléchargement et sans compte. Joue aux nôtres ou donne un foyer au jeu créé par ton IA.",

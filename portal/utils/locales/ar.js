@@ -554,6 +554,24 @@ export default {
     "card_score": "نتيجتي",
     "card_dare": "هل تتغلب عليها؟"
   },
+  "game_size": {
+    "neon-chess": "200 لغز",
+    "cyber-rogue": "3 زعماء",
+    "retro-blocks": "36 مرحلة",
+    "word-block": "30 مستوى",
+    "water-sort": "120 مستوى",
+    "laser-path": "48 مستوى",
+    "grid-overload": "5 بحار",
+    "glitch-dungeon": "35 غرفة",
+    "neon-knight": "5 أسوار",
+    "neon-drift-3d": "5 منافسين",
+    "cyber-drifter-2099": "12 مضمارًا",
+    "stickman-rope": "5 أراضٍ",
+    "synthwave-tennis": "6 منافسين",
+    "quantum-pinball": "4 طاولات",
+    "pixel-gridiron": "6 منافسين",
+    "draw-to-smash": "25 مستوى"
+  },
   "home_page": {
     "intro_title": "ألعاب مجانية مباشرة في متصفحك",
     "intro_sub": "بلا تنزيل وبلا حساب. العب ألعابنا، أو امنح اللعبة التي صنعها ذكاؤك الاصطناعي مكانًا تعيش فيه.",

@@ -556,6 +556,24 @@ export default {
     "card_score": "Meine Punkte",
     "card_dare": "Schaffst du mehr?"
   },
+  "game_size": {
+    "neon-chess": "200 Rätsel",
+    "cyber-rogue": "3 Bosse",
+    "retro-blocks": "36 Stufen",
+    "word-block": "30 Level",
+    "water-sort": "120 Level",
+    "laser-path": "48 Level",
+    "grid-overload": "5 Meere",
+    "glitch-dungeon": "35 Räume",
+    "neon-knight": "5 Burgen",
+    "neon-drift-3d": "5 Rivalen",
+    "cyber-drifter-2099": "12 Strecken",
+    "stickman-rope": "5 Länder",
+    "synthwave-tennis": "6 Rivalen",
+    "quantum-pinball": "4 Tische",
+    "pixel-gridiron": "6 Rivalen",
+    "draw-to-smash": "25 Level"
+  },
   "home_page": {
     "intro_title": "Kostenlose Spiele, direkt im Browser",
     "intro_sub": "Ohne Download und ohne Konto. Spiel unsere Spiele oder gib dem Spiel deiner KI ein Zuhause.",

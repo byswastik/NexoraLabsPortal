@@ -554,6 +554,24 @@ export default {
     "card_score": "マイスコア",
     "card_dare": "超えられる？"
   },
+  "game_size": {
+    "neon-chess": "200問",
+    "cyber-rogue": "ボス3体",
+    "retro-blocks": "36ステージ",
+    "word-block": "全30レベル",
+    "water-sort": "全120レベル",
+    "laser-path": "全48レベル",
+    "grid-overload": "5つの海",
+    "glitch-dungeon": "35部屋",
+    "neon-knight": "5つの城壁",
+    "neon-drift-3d": "ライバル5人",
+    "cyber-drifter-2099": "12コース",
+    "stickman-rope": "5つの土地",
+    "synthwave-tennis": "ライバル6人",
+    "quantum-pinball": "4つの台",
+    "pixel-gridiron": "ライバル6チーム",
+    "draw-to-smash": "全25レベル"
+  },
   "home_page": {
     "intro_title": "無料ゲームをブラウザですぐに",
     "intro_sub": "ダウンロードもアカウントも不要。私たちのゲームで遊ぶか、あなたのAIが作ったゲームの居場所にしよう。",

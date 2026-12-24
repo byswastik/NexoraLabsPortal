@@ -277,7 +277,7 @@
   }
 
   /* A list where no card has anything to say under its name gives the picture that room back */
-  .game-grid:not(:has(.card-genre-pill, .card-stars-chip, .card-rating-chip)) .card-info-meta {
+  .game-grid:not(:has(.card-genre-pill, .card-stars-chip, .card-rating-chip, .card-size)) .card-info-meta {
     display: none;
   }
 
@@ -291,6 +291,17 @@
     text-transform: capitalize;
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
+  }
+
+  /* How much game is in there: quiet beside the genre, never wrapping onto a second line */
+  .card-size {
+    overflow: hidden;
+    color: #e2e8f0;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   }
 
   .card-rating-chip {

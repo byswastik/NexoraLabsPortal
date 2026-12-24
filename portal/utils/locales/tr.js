@@ -554,6 +554,24 @@ export default {
     "card_score": "Skorum",
     "card_dare": "Geçebilir misin?"
   },
+  "game_size": {
+    "neon-chess": "200 bulmaca",
+    "cyber-rogue": "3 patron",
+    "retro-blocks": "36 aşama",
+    "word-block": "30 seviye",
+    "water-sort": "120 seviye",
+    "laser-path": "48 seviye",
+    "grid-overload": "5 deniz",
+    "glitch-dungeon": "35 oda",
+    "neon-knight": "5 sur",
+    "neon-drift-3d": "5 rakip",
+    "cyber-drifter-2099": "12 pist",
+    "stickman-rope": "5 diyar",
+    "synthwave-tennis": "6 rakip",
+    "quantum-pinball": "4 masa",
+    "pixel-gridiron": "6 rakip",
+    "draw-to-smash": "25 seviye"
+  },
   "home_page": {
     "intro_title": "Ücretsiz oyunlar, doğrudan tarayıcında",
     "intro_sub": "İndirme yok, hesap yok. Bizim oyunlarımızı oyna ya da yapay zekânın yaptığı oyuna bir yuva ver.",
