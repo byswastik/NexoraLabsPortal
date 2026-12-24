@@ -587,6 +587,54 @@ async function play(browser, id) {
   }
 }
 
+const LEFT_OPEN = {
+  'neon-chess': ["startGame('ai'); for (let i = 0; i < 4; i += 1) applyMove(getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare)[3])", '#playBtn', '#titleNewBtn', 'moveHistory.join(" ")'],
+  'cyber-rogue': ["startGame(); floorNumber = 3; score = 870; generateFloor(3); enemies.forEach((e) => { e.actionIntent = null; }); executeTurn()", '#btn-play', '#btn-title-new', '[floorNumber, score, turnCount, player.hp].join()'],
+  'retro-blocks': ["setPlayMode('marathon'); resetGame(); for (let i = 0; i < 6; i += 1) hardDrop()", '#btn-play', '#btn-title-new', '[score, piecesUsed, grid.flat().filter(Boolean).length].join()'],
+  'word-block': ["startNewGame(); grid.forEach((row) => row.forEach((x, c) => { x.char = 'CATSCATS'[c % 8]; })); selectedPath = [0, 1, 2].map((c) => ({ r: 0, c })); submitSelectedWord()", '#startGameBtn', '#newGameBtn', '[score, movesRemaining, wordsFoundCount].join()'],
+  'water-sort': ["startLevel(3); { const [src, dst] = Object.values(solveTubes(tubes)[0]); handleTubeClick(src); handleTubeClick(dst); }", '#btn-start', null, '[currentLevel, levelMoves].join()']
+};
+
+/** A game left in the middle offers to go on when it is opened again, in German on the narrowest phone, and does. */
+async function goesOn(browser) {
+  const wrong = [];
+  await Promise.all(Object.entries(LEFT_OPEN).map(async ([id, [begin, goOn, fresh, state]]) => {
+    const context = await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true, locale: 'de-DE' });
+    await context.addInitScript(() => { try { localStorage.setItem('nexora_locale', 'de'); } catch (_) {} });
+    const page = await context.newPage();
+    const open = async () => {
+      await page.goto(`${ORIGIN}/game/${id}`, { waitUntil: 'load' });
+      await page.waitForSelector('#nexora-game-frame', { timeout: 20000 });
+      const frame = await (await page.$('#nexora-game-frame')).contentFrame();
+      await frame.waitForFunction(() => window.NexoraSDK && window.NexoraSDK._gameReadySent && window.__at, null, { timeout: 25000 });
+      await page.waitForTimeout(900);
+      return frame;
+    };
+    try {
+      let frame = await open();
+      await frame.evaluate((c) => { window.__at(c); }, begin);
+      await page.waitForTimeout(1500);
+      const was = await frame.evaluate((c) => window.__at(c), state);
+      await page.goto(`${ORIGIN}/about`, { waitUntil: 'load' });
+      frame = await open();
+      await shot(page, `goes-on-${id}`);
+      const label = (await frame.textContent(goOn)).trim();
+      if (!/^Weiter|Level 3/.test(label)) wrong.push(`${id} offers "${label}"`);
+      const out = await frame.evaluate((all) => all.filter(Boolean).filter((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return !r.width || r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight; }), [goOn, fresh]);
+      if (out.length) wrong.push(`${id} has ${out.join(', ')} out of view`);
+      await frame.tap(goOn);
+      await page.waitForTimeout(900);
+      const now = await frame.evaluate((c) => window.__at(c), state);
+      if (!was || now !== was) wrong.push(`${id} was at ${was} and goes on at ${now}`);
+    } catch (err) {
+      wrong.push(`${id}: ${String(err.message || err).split('\n')[0].slice(0, 160)}`);
+      await shot(page, `goes-on-${id}-stuck`).catch(() => {});
+    } finally { await context.close(); }
+  }));
+  lines.push(wrong.length ? `BAD   a game left open: ${wrong.join('; ')}` : `OK    ${Object.keys(LEFT_OPEN).length} games left in the middle go on where they stood`);
+  return !wrong.length;
+}
+
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
 const server = await serve();
@@ -597,7 +645,7 @@ let bad = unknown.length;
 for (const id of unknown) lines.push(`BAD   ${id}  has no controller turn in this check`);
 const work = queue.filter((id) => PLAY[id]);
 await Promise.all([0, 1].map(async () => { while (work.length) if (!(await play(browser, work.shift()))) bad += 1; }));
-if (!ONLY.length) for (const ok of await Promise.all([site(browser), two(browser), pair(browser), tilt(browser), thumb(browser)])) if (!ok) bad += 1;
+if (!ONLY.length) for (const ok of await Promise.all([site(browser), two(browser), pair(browser), tilt(browser), thumb(browser), goesOn(browser)])) if (!ok) bad += 1;
 await browser.close();
 server.close();
 for (const l of lines.sort()) console.log(l);
