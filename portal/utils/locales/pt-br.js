@@ -838,6 +838,7 @@ export default {
     "file_saved": "Salvo: {file}",
     "file_refused": "Aqui um jogo só pode salvar imagens, vídeos, sons e arquivos de texto.",
     "stuck_toast": "Este jogo parou de responder. Reiniciar traz ele de volta.",
+    "stuck_again": "Reiniciando o jogo, isso pode levar alguns segundos",
     "stuck_title": "O jogo parou de responder",
     "stuck_body": "O mais provável é que esteja preso em um laço sem fim. Sua IA consegue encontrar.",
     "stuck_prompt": "Meu jogo trava e para de responder enquanto roda, provavelmente por um laço sem fim.\n\nConfira cada laço while, cada laço for e cada função que chama a si mesma, garanta que todos sempre terminem e me dê o arquivo completo corrigido.",

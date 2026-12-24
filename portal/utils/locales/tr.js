@@ -836,6 +836,7 @@ export default {
     "file_saved": "Kaydedildi: {file}",
     "file_refused": "Bir oyun burada yalnızca resim, video, ses ve metin dosyası kaydedebilir.",
     "stuck_toast": "Bu oyun yanıt vermiyor. Geri getirmek için Yeniden başlat'a bas.",
+    "stuck_again": "Oyun yeniden başlatılıyor, birkaç saniye sürebilir",
     "stuck_title": "Oyun yanıt vermiyor",
     "stuck_body": "Büyük olasılıkla hiç bitmeyen bir döngüye takıldı. Yapay zekân bunu bulabilir.",
     "stuck_prompt": "Oyunum çalışırken donuyor ve yanıt vermiyor, büyük olasılıkla hiç bitmeyen bir döngü yüzünden.\n\nLütfen her while döngüsünü, her for döngüsünü ve kendini çağıran her fonksiyonu kontrol et, hepsinin mutlaka bittiğinden emin ol ve bana düzeltilmiş dosyanın tamamını ver.",

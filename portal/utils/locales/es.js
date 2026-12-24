@@ -838,6 +838,7 @@ export default {
     "file_saved": "Guardado: {file}",
     "file_refused": "Aquí un juego solo puede guardar imágenes, vídeos, sonidos y archivos de texto.",
     "stuck_toast": "Este juego ha dejado de responder. Con Reiniciar vuelve.",
+    "stuck_again": "Reiniciando el juego, puede tardar unos segundos",
     "stuck_title": "El juego ha dejado de responder",
     "stuck_body": "Lo más probable es que esté atrapado en un bucle sin fin. Tu IA puede encontrarlo.",
     "stuck_prompt": "Mi juego se congela y deja de responder mientras funciona, lo más probable es que por un bucle sin fin.\n\nRevisa cada bucle while, cada bucle for y cada función que se llama a sí misma, asegúrate de que todos terminen siempre y dame el archivo completo corregido.",

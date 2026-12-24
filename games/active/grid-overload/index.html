@@ -3890,7 +3890,7 @@
     const stretch = Math.min(0.1, speed / 2000) + p.hurtT * 0.12;
     const bob = Math.sin(t * 3) * 1.5;
     const tilt = Math.sin(t * 1.7) * 0.03;
-    const blink = (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 18) % 2 === 0) ? 0.55 : 1;
+    const blink = p.invulnTimer > 0 ? 0.74 + 0.2 * Math.sin(p.invulnTimer * 17) : 1;
     // soft shadow on the sea floor, cast away from the surface light
     worldXform(p.x + 12, p.y + 20, p.angle, 1, 1);
     ctx.globalAlpha = 0.85;

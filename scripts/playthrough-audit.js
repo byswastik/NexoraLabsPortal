@@ -2218,8 +2218,10 @@ document.getElementById('ever').onclick = () => setTimeout(() => { let x = 1; wh
         await page.waitForSelector('#cartridge-problem:not(.hidden)', { timeout: 16000 });
         const place = page.url();
         await page.click('#cartridge-restart-btn');
-        await page.waitForTimeout(6000);
-        const back = await count().catch(() => -1);
+        const again = Date.now();
+        const back = await page.waitForFunction(() => /restarted/i.test(document.body.innerText), null, { timeout: 26000 }).then(() => page.waitForTimeout(1500)).then(count).catch(() => -1);
+        log(`  Restart took ${Math.round((Date.now() - again) / 1000)} seconds`);
+        if (!(back > 0)) await shot(page, 'game-stuck-restart').catch(() => {});
         expect(page.url() === place, `Restart ends on ${page.url()}`);
         log(`  after Restart the game counts ${back}`);
         expect(back > 0, 'Restart does not bring it back');

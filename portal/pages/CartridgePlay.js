@@ -903,6 +903,28 @@ export class CartridgePlayView {
       if (button) { button.blur(); this._handKeys(); }
     });
 
+    // Chrome hands a new frame the frozen process of the old one for as long as that lives, which is a
+    // few seconds after its last frame is gone. So the frame stays out until the process has ended.
+    const thaw = async () => {
+      const place = iframe.parentNode, next = iframe.nextSibling;
+      for (const wait of [3000, 9500]) {
+        iframe.removeAttribute('src');
+        iframe.remove();
+        await new Promise((done) => { setTimeout(done, wait); });
+        if (!place.isConnected) return;
+        place.insertBefore(iframe, next);
+        const since = Date.now();
+        loadIntoFrame();
+        while (Date.now() - since < 5000) {
+          await new Promise((done) => { setTimeout(done, 200); });
+          if (heardAt > since) { showToast(cp('restarted')); return; }
+          if (!iframe.isConnected) return;
+        }
+      }
+      const { pathname, search, hash } = window.location;
+      window.location.replace(`/games/shared/fresh-start.html#${encodeURIComponent(pathname + search + hash)}`);
+    };
+
     // Restart cartridge cleanly
     const restartBtn = document.getElementById('cartridge-restart-btn');
     if (restartBtn) {
@@ -911,9 +933,10 @@ export class CartridgePlayView {
         postToCartridge({ type: 'NEXORA_CARTRIDGE_DESTROY' });
         watched = false;
         if (this._stuck) {
-          // A new frame would get the frozen process of the old one: only leaving the page and coming back helps
-          const { pathname, search, hash } = window.location;
-          window.location.replace(`/games/shared/fresh-start.html#${encodeURIComponent(pathname + search + hash)}`);
+          this._sayStuck(false);
+          showToast(cp('stuck_again'));
+          restartBtn.disabled = true;
+          thaw().finally(() => { restartBtn.disabled = false; });
           return;
         }
         loadIntoFrame();

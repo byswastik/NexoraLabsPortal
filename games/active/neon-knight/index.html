@@ -4776,7 +4776,7 @@ function drawKnight(px, py) {
   const moving = Math.abs(player.vx) > 1 && player.grounded && !player.isDashing;
   const dead = gameState === 'GAMEOVER' && player.hp <= 0;
   const sq = player.squash || 1;
-  const blink = player.iFrameTimer > 0 && !player.isDashing && gameState === 'PLAYING' && Math.floor(animTime * 28) % 2 === 0;
+  const blink = player.iFrameTimer > 0 && !player.isDashing && gameState === 'PLAYING';
   const G = grads();
 
   ctx.save();
@@ -4787,7 +4787,7 @@ function drawKnight(px, py) {
   else if (moving) ctx.rotate(0.07);
   else if (!player.grounded) ctx.rotate(Math.max(-0.12, Math.min(0.12, player.vy * 0.00018)));
   ctx.scale(KS / Math.sqrt(sq), KS * sq);
-  if (blink) ctx.globalAlpha = 0.45;
+  if (blink) ctx.globalAlpha = 0.66 + 0.22 * Math.sin(animTime * 17); // a soft pulse, under three a second
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.strokeStyle = INK;

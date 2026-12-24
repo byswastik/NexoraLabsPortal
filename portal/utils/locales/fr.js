@@ -838,6 +838,7 @@ export default {
     "file_saved": "Enregistré : {file}",
     "file_refused": "Ici, un jeu ne peut enregistrer que des images, des vidéos, des sons et des fichiers texte.",
     "stuck_toast": "Ce jeu ne répond plus. Appuie sur Recommencer pour le relancer.",
+    "stuck_again": "Le jeu redémarre, cela peut prendre quelques secondes",
     "stuck_title": "Le jeu ne répond plus",
     "stuck_body": "Il est sans doute pris dans une boucle sans fin. Ton IA peut la trouver.",
     "stuck_prompt": "Mon jeu se fige et ne répond plus, sans doute à cause d'une boucle sans fin.\n\nVérifie chaque boucle while, chaque boucle for et chaque fonction qui s'appelle elle-même, assure-toi que chacune se termine toujours et donne-moi le fichier complet corrigé.",

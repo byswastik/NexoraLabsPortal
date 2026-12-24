@@ -838,6 +838,7 @@ export default {
     "file_saved": "Gespeichert: {file}",
     "file_refused": "Ein Spiel kann hier nur Bilder, Videos, Töne und Textdateien speichern.",
     "stuck_toast": "Dieses Spiel antwortet nicht mehr. „Neu starten“ holt es zurück.",
+    "stuck_again": "Das Spiel startet neu, das kann ein paar Sekunden dauern",
     "stuck_title": "Das Spiel antwortet nicht mehr",
     "stuck_body": "Wahrscheinlich steckt es in einer Schleife ohne Ende. Deine KI kann sie finden.",
     "stuck_prompt": "Mein Spiel friert ein und antwortet nicht mehr, wahrscheinlich wegen einer Schleife ohne Ende.\n\nBitte prüfe jede while-Schleife, jede for-Schleife und jede Funktion, die sich selbst aufruft, sorge dafür, dass jede immer endet, und gib mir die vollständige korrigierte Datei.",

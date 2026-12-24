@@ -842,6 +842,7 @@ export default {
     "file_saved": "Saved: {file}",
     "file_refused": "A game can only save pictures, clips, sounds and plain text files here.",
     "stuck_toast": "This game has stopped answering. Restart brings it back.",
+    "stuck_again": "Starting the game again, this can take a few seconds",
     "stuck_title": "The game has stopped answering",
     "stuck_body": "It is most likely caught in a loop that never ends. Your AI can find it.",
     "stuck_prompt": "My game freezes and stops answering while it runs, most likely in a loop that never ends.\n\nPlease check every while loop, every for loop and every function that calls itself, make sure each one always comes to an end, and give me the complete corrected file.",
