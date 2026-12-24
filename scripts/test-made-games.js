@@ -395,7 +395,8 @@ function frame(save, note, heard = {}, { pace = 0, more = {}, link = '' } = {}) 
   win.window = win;
   const script = withSavedState(STAND_INS_SCRIPT, save, note, null, pace, link).replace(/^<script>|<\/script>$/g, '');
   vm.runInContext(script, vm.createContext(win));
-  return { win, sent, run: (code) => vm.runInContext(code, win) };
+  const hear = (data) => { for (const [type, fn] of heard.all || []) if (type === 'message') fn({ data, source: win.parent }); };
+  return { win, sent, hear, run: (code) => vm.runInContext(code, win) };
 }
 
 await check('"Save picture" hands the file to the page, however the game goes about it', async () => {
@@ -422,6 +423,10 @@ await check('localStorage works, starts with what was saved, and tells the page 
   assert.equal(f.run('localStorage.length'), 2);
   await new Promise((r) => setTimeout(r, 450));
   assert.deepEqual(f.sent.at(-1).payload.data, { best: '50', level: '3' });
+  // Restart right after a save: the last word comes before the answer the page waits for
+  f.run('localStorage.level = 4; localStorage.level = 5');
+  f.hear({ type: 'NEXORA_CARTRIDGE_DESTROY' });
+  assert.deepEqual([f.sent.at(-2).payload.data.level, f.sent.at(-1).type], ['5', 'NEXORA_CARTRIDGE_KEPT']);
   assert.throws(() => f.run('localStorage.setItem("x", "y".repeat(300000))'), { name: 'QuotaExceededError' });
   f.run('delete localStorage.level; localStorage.clear()');
   assert.equal(f.run('localStorage.length'), 0);

@@ -82,7 +82,9 @@ export function lookAtPage({ touch, game }) {
     if (!r || el.closest('[aria-hidden="true"], [inert]')) continue;
     const label = el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('placeholder') || el.innerText || el.value
       || (el.getAttribute('aria-labelledby') || '').split(/\s+/).map((id) => document.getElementById(id)?.textContent || '').join('')
-      || [...el.querySelectorAll('img[alt]')].map((i) => i.alt).join('') || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent) || el.closest('label')?.textContent || '';
+      || [...el.querySelectorAll('img[alt]')].map((i) => i.alt).join('') || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)?.textContent) || el.closest('label')?.textContent
+      // For a moment after a window closes Safari still reads nothing from the page behind it
+      || [...el.querySelectorAll('span')].filter((n) => getComputedStyle(n).display !== 'none').map((n) => n.textContent).join('') || '';
     if (!String(label).trim()) say('no name', name(el), `${name(el)}#${el.id || ''}`);
     const typed = el.matches('textarea, select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="button"], [type="submit"])');
     if (touch && typed && parseFloat(getComputedStyle(el).fontSize) < 16) say('zooms', name(el), `${name(el)} letters of ${getComputedStyle(el).fontSize}: an iPhone zooms in when it is tapped`);

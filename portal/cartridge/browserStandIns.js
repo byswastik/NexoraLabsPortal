@@ -79,11 +79,15 @@ export const STAND_INS_SCRIPT = `<script>
     latest = data;
     if (timer) return;
     // The first change goes out at once, so a score saved right before a reload is not lost.
-    var wait = 400 - (Date.now() - last);
+    var wait = 150 - (Date.now() - last);
     if (wait <= 0) send(); else timer = setTimeout(send, wait);
   }
   var databases = null;
   window.addEventListener('pagehide', function () { window.__nexoraKeep(); });
+  // Restart waits for this answer: what was kept a moment ago is on the page before the game begins anew
+  window.addEventListener('message', function (e) {
+    if (e.source === window.parent && e.data && e.data.type === 'NEXORA_CARTRIDGE_DESTROY') { window.__nexoraKeep(); tell('NEXORA_CARTRIDGE_KEPT'); }
+  });
 
   function put(target, name, value) {
     try { Object.defineProperty(target, name, { value: value, configurable: true, writable: true }); } catch (_) {}

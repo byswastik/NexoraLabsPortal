@@ -733,9 +733,26 @@ function boot() {
     }
   });
 
+  // The site's code may stay on the device for a year, and a plain reload takes it from there: a damaged
+  // piece would come back for ever. So every piece this page used is asked for again first.
+  const fetchCodeAnew = async () => {
+    const files = [...new Set(performance.getEntriesByType('resource').map((e) => e.name))]
+      .filter((url) => url.startsWith(`${window.location.origin}/assets/`) && url.endsWith('.js'));
+    const stores = 'caches' in window ? await caches.keys().catch(() => []) : [];
+    await Promise.race([
+      Promise.all(files.map(async (url) => {
+        await Promise.all(stores.map(async (name) => (await caches.open(name)).delete(url))).catch(() => {});
+        await fetch(url, { cache: 'reload' }).catch(() => {});
+      })),
+      new Promise((done) => setTimeout(done, 5000))
+    ]);
+  };
+
   // "Try again" where something did not load (portal/components/FailedPanel.js)
   document.addEventListener('click', (e) => {
-    if (e.target.closest?.('[data-try-again]')) window.location.reload();
+    const again = e.target.closest?.('[data-try-again]');
+    if (again?.dataset.tryAgain === 'code') fetchCodeAnew().then(() => window.location.reload());
+    else if (again) window.location.reload();
     const follow = e.target.closest?.('[data-follow]');
     if (follow) import('./creator/following.js').then((m) => showToast(m.pressFollow(follow)));
   });

@@ -3772,20 +3772,20 @@ document.addEventListener('fullscreenchange', tell); tell();
         // The file may be kept for a year though, so the second look costs nothing where the browser has a store.
         // Has this one? The answer's date tells whether it was made just now.
         if (ENGINE === 'webkit') {
-          const file = `/api/games/${games.nova}/payload?b=`;
-          const build = await p.evaluate(async (u) => (await fetch(u)).headers.get('x-game-build'), file);
+          // A file of the site, kept for a year like a game's: the store of games keeps its own old dates
+          const file = await p.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).find((n) => /\/assets\/[^?]+\.js$/.test(n)));
           const ages = await p.evaluate(async (base) => {
             const out = {};
             const look = async (u) => { const a = await fetch(u); await a.arrayBuffer(); return Date.now() - Date.parse(a.headers.get('date')); };
             for (const way of ['twice', 'early']) {
-              const u = `${base}&way=${way}`;
+              const u = `${base}?way=${way}`;
               if (way === 'twice') await look(u);
               else document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'fetch', href: u, crossOrigin: 'anonymous' }));
               await new Promise((done) => setTimeout(done, 3200));
               out[way] = await look(u);
             }
             return out;
-          }, `${file}${build}`);
+          }, file);
           keeps = ages.twice > 2000;
           log(`  asked again after 3.2 s, a file is ${JSON.stringify(ages)} ms old: this browser ${keeps ? 'keeps files' : 'keeps nothing'}, a file asked for early ${ages.early > 2000 ? 'is used' : 'is fetched again'}`);
         }

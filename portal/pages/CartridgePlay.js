@@ -667,6 +667,10 @@ export class CartridgePlayView {
       if (!data || typeof data !== 'object') return;
       heardAt = Date.now();
       playing = data.type !== 'NEXORA_CARTRIDGE_HOST_READY';
+      if (data.type === 'NEXORA_CARTRIDGE_KEPT') {
+        this._whenKept?.();
+        return;
+      }
       if (data.type === 'NEXORA_CARTRIDGE_LINK') {
         showToast(cp('link_out', { host: String(data.payload?.host || '').slice(0, 60) }));
         return;
@@ -970,7 +974,10 @@ export class CartridgePlayView {
           thaw().finally(() => { restartBtn.disabled = false; });
           return;
         }
-        loadIntoFrame();
+        Promise.race([
+          new Promise((kept) => { this._whenKept = kept; }),
+          new Promise((late) => { setTimeout(late, 250); })
+        ]).then(loadIntoFrame);
         showToast(cp('restarted'));
       });
     }

@@ -778,7 +778,7 @@ export class Router {
         <div class="glass-panel empty-state-panel" role="alert">
           <h1 class="player-section-heading">${title}</h1>
           <p class="player-sheet-body">${desc}</p>
-          <button type="button" class="btn-cyber" data-try-again>${again}</button>
+          <button type="button" class="btn-cyber" data-try-again="code">${again}</button>
           <a href="${returnHref}" data-link class="btn-cyber-outline">${returnBtn}</a>
         </div>
       </div>
