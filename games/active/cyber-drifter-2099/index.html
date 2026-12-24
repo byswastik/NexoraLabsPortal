@@ -937,6 +937,8 @@ function buildLightGradients() {
   } catch (_) { lightGrads = null; }
 }
 
+let mapArt = null; // the small map, drawn anew for another track, race or screen
+let mapArtKey = '';
 function resize() {
   const w = window.innerWidth || 800;
   const h = window.innerHeight || 600;
@@ -959,6 +961,7 @@ function resize() {
     ctx.setTransform(tw / w, 0, 0, th / h, 0, 0);
   }
   buildLightGradients();
+  mapArtKey = '';
 }
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
   NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
@@ -3487,6 +3490,56 @@ function drawKeyHint(px, py, dt) {
   ctx.textBaseline = 'alphabetic';
 }
 
+// A small map of the circuit with everybody's place on it: under the lap times in a race, and larger
+// on the start screen of a wide display, where it shows the shape of the track being picked.
+function drawCircuitMap(px, py) {
+  const racing = gameState === 'PLAYING';
+  if (IS_PREVIEW || !(racing || (gameState === 'START' && width >= 900 && height >= 480))) return;
+  const w = racing ? Math.max(78, Math.min(150, width * 0.13)) : 190;
+  const k = w / 1500, h = 1150 * k, pad = 7;
+  const key = `${selectedCircuitId}|${racing}|${width}x${height}`;
+  if (mapArtKey !== key) {
+    // Offsets, not the rectangle on screen: the boxes slide in when a race begins
+    const times = document.querySelector('.hud-time'), hud = document.getElementById('hud');
+    mapArtKey = key;
+    const sharp = Math.min(2, window.devicePixelRatio || 1);
+    const art = mapArt?.canvas || document.createElement('canvas');
+    art.width = Math.ceil((w + pad * 2) * sharp);
+    art.height = Math.ceil((h + pad * 2) * sharp);
+    mapArt = {
+      canvas: art,
+      x: racing ? hud.offsetLeft + hud.offsetWidth - w - pad * 2 : width - w - 40,
+      y: racing ? hud.offsetTop + times.offsetTop + times.offsetHeight + 4 : height - h - 40
+    };
+    const c = art.getContext('2d');
+    if (!c) return;
+    c.setTransform(sharp, 0, 0, sharp, pad * sharp, pad * sharp);
+    c.lineJoin = 'round';
+    c.beginPath();
+    TRACK_WAYPOINTS.forEach((p, i) => { const x = (p.x - 100) * k, y = (p.y - 100) * k; if (i) c.lineTo(x, y); else c.moveTo(x, y); });
+    c.closePath();
+    const road = racing ? 3.2 : 5.5;
+    c.strokeStyle = 'rgba(24, 8, 22, 0.62)'; c.lineWidth = road + 5; c.stroke();
+    c.strokeStyle = 'rgba(255, 243, 222, 0.94)'; c.lineWidth = road; c.stroke();
+    const s = TRACK_WAYPOINTS[0], nr = TRACK_NORMALS[0], half = road + 3;
+    c.strokeStyle = '#ffd166'; c.lineWidth = 2.4;
+    c.beginPath();
+    c.moveTo((s.x - 100) * k - nr.x * half, (s.y - 100) * k - nr.y * half);
+    c.lineTo((s.x - 100) * k + nr.x * half, (s.y - 100) * k + nr.y * half);
+    c.stroke();
+  }
+  if (!mapArt) return;
+  ctx.drawImage(mapArt.canvas, mapArt.x, mapArt.y, w + pad * 2, h + pad * 2);
+  const dot = (x, y, col, size) => {
+    ctx.beginPath();
+    ctx.arc(mapArt.x + pad + (x - 100) * k, mapArt.y + pad + (y - 100) * k, size, 0, Math.PI * 2);
+    ctx.fillStyle = col; ctx.fill();
+    ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(24, 8, 22, 0.85)'; ctx.stroke();
+  };
+  for (const r of rivals) dot(r.x, r.y, r.body, racing ? 3.2 : 4.2);
+  dot(px, py, '#ff2d55', racing ? 4.4 : 5.4);
+}
+
 function render(alpha = 1, frameDt = 1/60) {
   if (gameState === 'DESTROYED' || isGraphicsLost) return;
   if (plainFrames > 0) {
@@ -3571,6 +3624,7 @@ function render(alpha = 1, frameDt = 1/60) {
 
   // 5. Low-sun colour wash and vignette, then first-race key hints
   drawLighting();
+  drawCircuitMap(px, py);
   drawKeyHint(px, py, dt);
   if (IS_PREVIEW && width > 0 && height > 0) {
     // Lets the card-picture recorder frame the car up close
