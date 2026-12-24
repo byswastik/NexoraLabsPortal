@@ -721,6 +721,7 @@ let viewScale = 1;
 let dprUsed = 1;
 let screenW = cw;
 let screenH = ch;
+let bossFoot = 0; // the same for the Gatekeeper's name and bar while he stands
 let hudFoot = 0; // where the health and gate cards end, in screen pixels
 let layersReady = false;
 
@@ -2053,6 +2054,7 @@ function spawnWaveEnemies() {
     };
     enemies.push(activeBoss);
     bossBarContainer.style.display = 'flex';
+    bossFoot = bossBarContainer.getBoundingClientRect().bottom;
     bossBarFill.style.width = '100%';
     showBanner('The Gatekeeper', 'Wait for the hammer, then strike', '#e98a5c');
     playSound('roar');
@@ -5521,6 +5523,10 @@ function drawHints(dt) {
   // In a low window the hint stays under the health and gate cards
   const from = ctx.getTransform ? ctx.getTransform().f / dprUsed : 999;
   if (from + y < hudFoot + 24) y = Math.min(-48, hudFoot + 24 - from + bob);
+  if (bossBarContainer.style.display === 'flex' && from + y < bossFoot + 24) {
+    y = bossFoot + 24 - from + bob;
+    if (y > -40) { ctx.restore(); return; } // no room between his bar and the knight
+  }
   ctx.globalAlpha = a;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

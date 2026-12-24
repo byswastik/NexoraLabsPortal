@@ -1880,7 +1880,7 @@ function render() {
 
   // Pass 2: letters and point values
   const letterFont = '800 ' + Math.round(tSize * 0.54) + 'px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
-  const ptsFont = '800 ' + Math.max(13, Math.round(tSize * 0.24)) + 'px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  const ptsFont = '800 ' + Math.max(tSize < 44 ? Math.min(13, Math.round(tSize * 0.34)) : 13, Math.round(tSize * 0.24)) + 'px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (let r = 0; r < ROWS; r++) {
@@ -2006,7 +2006,7 @@ function drawTileBody(tile, x, y, s, depth, isSel, shadow, isBad) {
   if (tile.mult || tile.frozen) {
     const label = tile.frozen ? '2W' : MULT_TAGS[tile.mult];
     const color = tile.frozen ? '#3b8fbf' : MULT_COLORS[tile.mult];
-    const fs = Math.max(13, Math.round(s * 0.2));
+    const fs = Math.max(s < 44 ? Math.min(13, Math.round(s * 0.34)) : 13, Math.round(s * 0.2));
     const tw = fs * 1.95, th = fs * 1.16, inset = s * 0.05;
     ctx.fillStyle = color;
     rr(ctx, left + inset, y + sink + inset, tw, th, th * 0.32);
@@ -2027,9 +2027,11 @@ function drawTileGlyph(tile, x, y, s, depth, letterFont, ptsFont, isSel) {
   if (tile.scale < 1) sc *= tile.scale;
   let wob = 0;
   if (tile.wobble > 0) wob = Math.sin(tile.wobble * 60) * s * 0.07 * (tile.wobble / 0.4);
-  const cx = x + s / 2 + wob;
+  // On the smallest tiles the letter makes room for its points and its tag
+  const small = Math.max(0, Math.min(1, (44 - s) / 14));
+  const cx = x + s * (0.5 - 0.07 * small) + wob;
   // Tagged tiles nudge the letter down a touch so it never meets the tag
-  const cy = y + sink + s / 2 + s * ((tile.mult || tile.frozen) ? 0.07 : 0.02);
+  const cy = y + sink + s / 2 + s * ((tile.mult || tile.frozen) ? 0.07 + 0.08 * small : 0.02 - 0.05 * small);
   ctx.save();
   if (sc !== 1 || tile.squash > 0) {
     const by = y + s + depth;
