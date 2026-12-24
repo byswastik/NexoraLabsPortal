@@ -704,7 +704,9 @@ function buildPostMessageBridgeScript(safeTitleJson) {
       var from = y - cut + 1, worth = sum * (1 - 0.2 * Math.abs(from * 2 - (h - cut)) / Math.max(1, h));
       if (worth > best) { best = worth; top = from; detail = sum / (cut * per); }
     }
-    // How much of that part is more than its one flat colour, faint lines and shades included
+    // A nearly empty scene says less than the drawn cover with the game's name on it: something has to
+    // stand out. Then shades count too, so that of two dark scenes the richer one is kept.
+    if (detail < 0.015) return;
     var tones = {}, seen = 0, flat = 0;
     for (p = top * w * 4; p < (top + cut) * w * 4; p += 4 * 29) {
       var tone = (px[p] >> 5) * 64 + (px[p + 1] >> 5) * 8 + (px[p + 2] >> 5);
@@ -712,9 +714,7 @@ function buildPostMessageBridgeScript(safeTitleJson) {
       if (tones[tone] > flat) flat = tones[tone];
       seen++;
     }
-    detail = Math.max(detail, 1 - flat / Math.max(1, seen));
-    // A nearly empty scene says less than the drawn cover with the game's name on it
-    if (detail < 0.1) return;
+    detail = Math.min(1, detail + 0.25 * (1 - flat / Math.max(1, seen)));
     if (cut < h) {
       var part = document.createElement('canvas');
       part.width = w;

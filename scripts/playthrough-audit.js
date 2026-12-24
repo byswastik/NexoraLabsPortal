@@ -362,8 +362,12 @@ async function run() {
         info = await frameCanvasInfo(page);
       }
       await shot(page, 'private-play-nova-dash');
-      await page.locator('#nexora-cartridge-frame').click({ position: { x: 300, y: 300 } }).catch(() => {});
-      await page.waitForTimeout(1500);
+      // A few dashes: the picture on its card is taken from real play
+      await page.frameLocator('#nexora-cartridge-frame').locator('#play').click({ timeout: 8000 }).catch(() => {});
+      for (let i = 0; i < 12; i += 1) {
+        await page.locator('#nexora-cartridge-frame').click({ position: { x: 300 + (i % 4) * 180, y: 160 + (i % 3) * 150 } }).catch(() => {});
+        await page.waitForTimeout(500);
+      }
       await shot(page, 'nova-dash-after-click');
       expect(!info.error, info.error);
       expect(info.canvases?.length > 0 || info.text.length > 20, `an empty frame: ${JSON.stringify(info)}`);
