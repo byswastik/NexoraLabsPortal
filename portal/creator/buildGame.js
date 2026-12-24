@@ -246,7 +246,7 @@ function library(ref) {
 }
 
 /** Icon sets other than Lucide: their drawings are swapped for the nearest Lucide one, see iconFor(). */
-const ICON_SETS = '(?:react-icons|@heroicons\\/react|@tabler\\/icons-react|@phosphor-icons\\/react|phosphor-react|react-feather|@radix-ui\\/react-icons)(?:\\/[\\w/]+)?';
+const ICON_SETS = '(?:react-icons|@heroicons\\/react|@tabler\\/icons-react|@phosphor-icons\\/react|phosphor-react|react-feather|@radix-ui\\/react-icons|@mui\\/icons-material)(?:\\/[\\w/]+)?';
 const ICON_SET = new RegExp(`^${ICON_SETS}$`);
 
 const SAME_ICON = {
@@ -323,6 +323,21 @@ async function bundle(project, entry, { mount = false } = {}) {
     if (/^[@~]\/(?:src\/)?lib\/utils$/.test(ref)) return shim('clsx');
     if (/^(?:\.|\/|[@~]\/)/.test(ref)) throw new GameProblem('needs_file', { name: ref.replace(/^[@~.]*\/(?:\.\.\/)*/, '') });
     const name = project.major(library(ref), ref, from);
+    // `import Play from '@mui/icons-material/PlayArrow'`, `import Button from '@mui/material/Button'`
+    const mui = /^@mui\/(icons-material|material)\/(?:esm\/)?([A-Z]\w*)$/.exec(name);
+    if (mui) {
+      if (mui[1] === 'icons-material') others.add(mui[2]);
+      const whole = mui[1] === 'icons-material' ? await shim('react-icons') : await need('@mui/material', '');
+      done.set(name, `const all=require("${whole}");module.exports={__esModule:true,...all,default:all.${mui[2]}};`);
+      return name;
+    }
+    if (/^@mui\/(?:material\/styles|system)$/.test(name)) return need('@mui/material', '');
+    if (/^swiper\/(?:css|scss)(?:\/|$)/.test(name)) { project.sheet('https://unpkg.com/swiper/swiper-bundle.css'); return ''; }
+    if (/^figma:asset\//.test(ref)) {
+      const drawn = [...project.files.values()].find((f) => f.name.endsWith(`/${ref.slice(12)}`) && f.dataUrl);
+      done.set(ref, `module.exports=${JSON.stringify(drawn ? drawn.dataUrl : 'data:image/gif;base64,R0lGODlhAQABAAAAACw=')};`);
+      return ref;
+    }
     if (ICON_SET.test(name)) return shim('react-icons');
     if (/^@babylonjs\/(?:materials|serializers|inspector)(?:\/|$)/.test(name)) return '';
     if (name === 'lucide-react') return shim('lucide-react');
@@ -416,6 +431,13 @@ async function bundle(project, entry, { mount = false } = {}) {
       used[n] = drawing || [['circle', { cx: '12', cy: '12', r: '9' }]];
     }
     done.set('lucide-react', done.get('lucide-react').replace('__ICONS__', () => JSON.stringify(used)));
+  }
+
+  if (done.has('@iconify/react')) {
+    const all = await loadIcons();
+    const used = {};
+    for (const s of project.sources) for (const m of s.matchAll(/["'`](([a-z0-9-]+):([a-z0-9-]+))["'`]/g)) used[m[1]] = iconFor(m[3].replace(/(?:^|-)([a-z0-9])/g, (hit, c) => c.toUpperCase()), all);
+    done.set('@iconify/react', done.get('@iconify/react').replace('__ICONIFY__', () => JSON.stringify(used)));
   }
 
   if (done.has('react-icons')) {

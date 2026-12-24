@@ -15,7 +15,11 @@ const PACKED = `zod date-fns react-hook-form immer jotai valtio @emotion/react @
   react-draggable react-rnd leva @formkit/auto-animate @formkit/auto-animate/react @react-three/cannon react-chessboard react-markdown miniplex miniplex-react bitecs ecsy p2-es ogl littlejsengine
   excalibur melonjs twgl.js regl lit rxjs rxjs/operators underscore ramda roughjs gl-matrix poly-decomp earcut rbush kdbush quickselect delaunator fastnoise-lite open-simplex-noise
   javascript-astar tonal pako marked decimal.js big.js bignumber.js file-saver jszip qrcode html2canvas jsfxr hotkeys-js mousetrap keyboardjs screenfull camera-controls meshline three-spritetext three-stdlib
-  three-bvh-csg ecctrl pixi-filters @pixi/sound @pixi/tilemap tweakpane stats-gl alea`.split(/\s+/);
+  three-bvh-csg ecctrl pixi-filters @pixi/sound @pixi/tilemap tweakpane stats-gl alea
+  @headlessui/react @hello-pangea/dnd react-countup react-type-animation react-simple-typewriter react-parallax-tilt react-modal react-select react-slick re-resizable react-responsive-masonry
+  react-swipeable react-transition-group react-error-boundary react-intersection-observer react-chartjs-2 qrcode.react react-qr-code react-confetti-explosion lottie-web lottie-react react-joystick-component suspend-react
+  its-fine @react-three/csg swiper swiper/react swiper/modules keen-slider keen-slider/react i18next react-i18next js-cookie dompurify papaparse crypto-js md5 events buffer tiny-emitter ts-pattern tslib
+  random-seed prando randomcolor polished color fraction.js mathjs katex short-uuid recoil yup luxon wavesurfer.js ngraph.path ngraph.graph behaviortree sudoku-gen random-words notistack @mui/material`.split(/\s+/);
 
 export const GAME_MODULES = {
   ...Object.fromEntries(PACKED.map((name) => [name, { name, esm: `/vendor/esm/${name.replace(/^@/, '').replace(/\//g, '-')}.mjs` }])),
@@ -110,7 +114,10 @@ export const GAME_MODULES = {
   'chess.js': { name: 'chess.js', esm: '/vendor/esm/chess.mjs' },
   zzfx: { name: 'ZzFX', esm: '/vendor/esm/zzfx.mjs' },
   d3: { name: 'D3', umd: '/vendor/classic/d3.min.js' },
-  'chart.js': { name: 'Chart.js', umd: '/vendor/classic/chart.min.js' },
+  'chart.js': { name: 'Chart.js', esm: '/vendor/esm/chart.js.mjs' },
+  'react-beautiful-dnd': { name: '@hello-pangea/dnd', same: '@hello-pangea/dnd', needs: ['@hello-pangea/dnd'] },
+  'react-spring': { name: 'React Spring', same: '@react-spring/web', needs: ['@react-spring/web'] },
+  'react-three-fiber': { name: 'React Three Fiber', same: '@react-three/fiber', needs: ['@react-three/fiber'] },
   'chart.js/auto': { name: 'Chart.js', same: 'chart.js', needs: ['chart.js'] },
   konva: { name: 'Konva', umd: '/vendor/classic/konva.min.js' },
   pathfinding: { name: 'PathFinding.js', umd: '/vendor/classic/pathfinding.min.js' },

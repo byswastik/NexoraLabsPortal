@@ -268,6 +268,66 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | esm/tweakpane.mjs | tweakpane | 4.0.5 | MIT, Copyright cocopon |
 | esm/stats-gl.mjs | stats-gl | 4.2.3 | MIT, Copyright Renaud ROHLINGER |
 | esm/alea.mjs | alea | 1.0.1 | MIT, Copyright Richard Hoffman |
+| esm/headlessui-react.mjs | @headlessui/react | 2.2.10 | MIT, Copyright @headlessui/react contributors |
+| esm/hello-pangea-dnd.mjs | @hello-pangea/dnd | 18.0.1 | Apache-2.0, Copyright Alex Reardon |
+| esm/react-countup.mjs | react-countup | 6.5.3 | MIT, Copyright Glenn Reyes |
+| esm/react-type-animation.mjs | react-type-animation | 3.2.0 | MIT, Copyright max37 |
+| esm/react-simple-typewriter.mjs | react-simple-typewriter | 5.0.1 | MIT, Copyright awran5 |
+| esm/react-parallax-tilt.mjs | react-parallax-tilt | 1.7.366 | MIT, Copyright Marko Kosir |
+| esm/react-modal.mjs | react-modal | 3.16.3 | MIT, Copyright react-modal contributors |
+| esm/react-select.mjs | react-select | 5.10.2 | MIT, Copyright Jed Watson |
+| esm/react-slick.mjs | react-slick | 0.31.0 | MIT, Copyright Kiran Abburi |
+| esm/re-resizable.mjs | re-resizable | 6.11.3 | MIT, Copyright bokuweb |
+| esm/react-responsive-masonry.mjs | react-responsive-masonry | 2.9.1 | MIT, Copyright Cédric Delpoux |
+| esm/react-swipeable.mjs | react-swipeable | 7.0.2 | MIT, Copyright react-swipeable contributors |
+| esm/react-transition-group.mjs | react-transition-group | 4.4.5 | BSD-3-Clause, Copyright react-transition-group contributors |
+| esm/react-error-boundary.mjs | react-error-boundary | 6.1.7 | MIT, Copyright Brian Vaughn |
+| esm/react-intersection-observer.mjs | react-intersection-observer | 11.0.1 | MIT, Copyright Daniel Schmidt |
+| esm/react-chartjs-2.mjs | react-chartjs-2 | 6.0.2 | MIT, Copyright Jeremy Ayerst |
+| esm/qrcode.react.mjs | qrcode.react | 4.2.0 | ISC, Copyright Paul O’Shannessy |
+| esm/react-qr-code.mjs | react-qr-code | 2.2.0 | MIT, Copyright Ross Khanas |
+| esm/react-confetti-explosion.mjs | react-confetti-explosion | 3.0.3 | MIT, Copyright Ethan Herr |
+| esm/lottie-web.mjs | lottie-web | 5.13.0 | MIT, Copyright lottie-web contributors |
+| esm/lottie-react.mjs | lottie-react | 3.1.2 | MIT, Copyright David Gamote |
+| esm/react-joystick-component.mjs | react-joystick-component | 6.2.1 | MIT, Copyright elmarti elmarti.tech@gmail.com |
+| esm/suspend-react.mjs | suspend-react | 0.1.3 | MIT, Copyright Paul Henschel |
+| esm/its-fine.mjs | its-fine | 2.1.1 | MIT, Copyright Cody Bennett |
+| esm/react-three-csg.mjs | @react-three/csg | 3.3.0 | MIT, Copyright Paul Henschel |
+| esm/swiper.mjs, esm/swiper-react.mjs, esm/swiper-modules.mjs | swiper | 14.5.0 | MIT, Copyright Vladimir Kharlampidi |
+| esm/keen-slider.mjs, esm/keen-slider-react.mjs | keen-slider | 6.8.6 | MIT, Copyright Eric Beyer |
+| esm/i18next.mjs | i18next | 27.2.16 | MIT, Copyright Jan Mühlemann |
+| esm/react-i18next.mjs | react-i18next | 18.0.4 | MIT, Copyright Jan Mühlemann |
+| esm/js-cookie.mjs | js-cookie | 3.0.8 | MIT, Copyright Klaus Hartl |
+| esm/dompurify.mjs | dompurify | 3.5.2 | Apache-2.0 (also offered under MPL-2.0), Copyright Dr.-Ing. Mario Heiderich, Cure53 |
+| esm/papaparse.mjs | papaparse | 5.7.2 | MIT, Copyright Matthew Holt |
+| esm/crypto-js.mjs | crypto-js | 4.2.0 | MIT, Copyright Evan Vosberg |
+| esm/md5.mjs | md5 | 2.3.0 | BSD-3-Clause, Copyright Paul Vorbach |
+| esm/events.mjs | events | 3.3.0 | MIT, Copyright Irakli Gozalishvili |
+| esm/buffer.mjs | buffer | 6.0.3 | MIT, Copyright Feross Aboukhadijeh |
+| esm/tiny-emitter.mjs | tiny-emitter | 2.1.0 | MIT, Copyright Scott Corgan |
+| esm/ts-pattern.mjs | ts-pattern | 5.9.2 | MIT, Copyright Gabriel Vergnaud |
+| esm/tslib.mjs | tslib | 2.9.1 | 0BSD, Copyright Microsoft Corp. |
+| esm/random-seed.mjs | random-seed | 0.3.0 | MIT, Copyright skratchdot |
+| esm/prando.mjs | prando | 6.0.1 | MIT, Copyright Zeh Fernando |
+| esm/randomcolor.mjs | randomcolor | 0.6.2 | CC0, Copyright David Merfield |
+| esm/polished.mjs | polished | 4.3.1 | MIT, Copyright Brian Hough |
+| esm/color.mjs | color | 5.0.3 | MIT, Copyright color contributors |
+| esm/fraction.js.mjs | fraction.js | 5.3.4 | MIT, Copyright Robert Eisele |
+| esm/mathjs.mjs | mathjs | 15.3.0 | Apache-2.0, Copyright Jos de Jong |
+| esm/katex.mjs | katex | 0.19.1 | MIT, Copyright katex contributors |
+| esm/short-uuid.mjs | short-uuid | 7.0.1 | MIT, Copyright Samuel Rouse |
+| esm/recoil.mjs | recoil | 0.7.7 | MIT, Copyright recoil contributors |
+| esm/yup.mjs | yup | 1.7.1 | MIT, Copyright @monasticpanic Jason Quense |
+| esm/luxon.mjs | luxon | 3.7.2 | MIT, Copyright Isaac Cambron |
+| esm/wavesurfer.js.mjs | wavesurfer.js | 8.1.6 | BSD-3-Clause, Copyright katspaugh |
+| esm/ngraph.path.mjs | ngraph.path | 1.6.1 | MIT, Copyright Andrei Kashcha |
+| esm/ngraph.graph.mjs | ngraph.graph | 20.1.2 | BSD-3-Clause, Copyright Andrei Kashcha |
+| esm/behaviortree.mjs | behaviortree | 3.0.0-beta.1 | MIT, Copyright Georg Tavonius |
+| esm/sudoku-gen.mjs | sudoku-gen | 1.0.3 | MIT, Copyright Pete Williams |
+| esm/random-words.mjs | random-words | 2.0.1 | MIT, Copyright Apostrophe Technologies |
+| esm/notistack.mjs | notistack | 3.0.2 | MIT, Copyright Hossein Dehnokhalaji |
+| esm/mui-material.mjs | @mui/material | 9.6.0 | MIT, Copyright MUI Team |
+| esm/chart.js.mjs | chart.js | 4.6.3 | MIT, Copyright chart.js contributors |
 | classic/phaser.min.js | Phaser | 3.90.0 | MIT, Copyright Phaser Studio Inc. |
 | classic/p5.min.js | p5.js | 1.11.13 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
 | classic/matter.min.js | Matter.js | 0.20.0 | MIT, Copyright Liam Brummitt and contributors |

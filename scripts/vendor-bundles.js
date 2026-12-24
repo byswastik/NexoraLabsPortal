@@ -18,7 +18,7 @@ const from = path.resolve(process.argv[2] || '.');
 const esbuild = createRequire(path.join(from, 'package.json'))('esbuild');
 
 const fileFor = (name) => name.replace(/^@/, '').replace(/\//g, '-');
-const OUTSIDE = ['pixi.js', '@react-three/drei', '@react-three/rapier', 'leva', 'preact', 'preact/hooks', 'mobx', 'immer', 'miniplex', 'cannon-es', 'three-mesh-bvh', 'vue', '@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
+const OUTSIDE = ['chart.js', '@emotion/react', 'swiper', 'i18next', 'pixi.js', '@react-three/drei', '@react-three/rapier', 'leva', 'preact', 'preact/hooks', 'mobx', 'immer', 'miniplex', 'cannon-es', 'three-mesh-bvh', 'vue', '@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
 
 // Drei fetches skies, clouds and fonts from other sites, which a game here may not. These do without:
 // the sky of an Environment is painted, and Text is drawn on a small canvas.
@@ -163,7 +163,7 @@ const BUNDLES = {
   sonner: `export * from 'sonner';`,
   'next-themes': `export * from 'next-themes';`
 };
-const JOBS = { postprocessing: ['postprocessing'], 'react-three-fiber': ['@react-three/fiber'], 'three-tsl': ['three/tsl'], 'react-three-drei': ['@react-three/drei'], 'react-three-rapier': ['@react-three/rapier'] };
+const JOBS = { 'chart.js': ['chart.js'], postprocessing: ['postprocessing'], 'react-three-fiber': ['@react-three/fiber'], 'three-tsl': ['three/tsl'], 'react-three-drei': ['@react-three/drei'], 'react-three-rapier': ['@react-three/rapier'] };
 // Small things around a React project, each as its own file. `+` when the package has a default export,
 // `=` when it has nothing else.
 for (const one of `zod+ date-fns react-hook-form immer @emotion/react @emotion/styled+ styled-components+ @react-spring/web @react-spring/three @use-gesture/react react-dnd react-dnd-html5-backend
@@ -173,12 +173,19 @@ for (const one of `zod+ date-fns react-hook-form immer @emotion/react @emotion/s
   react-draggable= react-rnd leva @formkit/auto-animate+ @formkit/auto-animate/react @react-three/cannon react-chessboard react-markdown+ miniplex miniplex-react= gl-matrix poly-decomp= earcut+ rbush=
   kdbush= quickselect= delaunator= fastnoise-lite= open-simplex-noise bitecs javascript-astar= p2-es ecsy tonal marked decimal.js+ big.js+ bignumber.js+ file-saver= jszip= qrcode= html2canvas=
   hotkeys-js= mousetrap= keyboardjs= screenfull= camera-controls= meshline three-spritetext= three-bvh-csg lit ogl littlejsengine excalibur melonjs twgl.js regl= rxjs
-  underscore+ ramda roughjs= preact/compat+ rxjs/operators ecctrl= pixi-filters @pixi/sound @pixi/tilemap tweakpane stats-gl= alea=`.split(/\s+/)) {
+  underscore+ ramda roughjs= preact/compat+ rxjs/operators ecctrl= pixi-filters @pixi/sound @pixi/tilemap tweakpane stats-gl= alea=
+  @headlessui/react @hello-pangea/dnd react-countup+ react-type-animation react-simple-typewriter react-parallax-tilt= react-modal= react-select+ react-slick= re-resizable react-responsive-masonry+
+  react-swipeable react-transition-group react-error-boundary react-intersection-observer react-chartjs-2 qrcode.react react-qr-code= react-confetti-explosion= lottie-web= lottie-react react-joystick-component suspend-react
+  its-fine @react-three/csg swiper swiper/react swiper/modules keen-slider= keen-slider/react i18next+ react-i18next js-cookie= dompurify= papaparse= crypto-js= md5= events+ buffer tiny-emitter= ts-pattern tslib
+  random-seed= prando= randomcolor= polished color= fraction.js= mathjs katex= short-uuid recoil yup luxon wavesurfer.js= ngraph.path= ngraph.graph= behaviortree= sudoku-gen random-words notistack @mui/material`.split(/\s+/)) {
   const name = one.replace(/[+=]$/, '');
   BUNDLES[fileFor(name)] = `${one.endsWith('=') ? '' : `export * from '${name}';`}${/[+=]$/.test(one) ? `export { default } from '${name}';` : ''}`;
   JOBS[fileFor(name)] = [name];
 }
+// Names that other packages go by here, which a second module hands on together with a default
+for (const name of ['@hello-pangea/dnd', '@react-spring/web', '@react-three/fiber']) BUNDLES[fileFor(name)] = `export * from '${name}'; export default {};`;
 Object.assign(BUNDLES, {
+  'chart.js': `export * from 'chart.js'; import { Chart, registerables } from 'chart.js'; Chart.register(...registerables); export default Chart;`,
   jotai: `export * from 'jotai'; export * from 'jotai/utils'; export default {};`,
   valtio: `export * from 'valtio'; export * from 'valtio/utils'; export default {};`,
   'react-toastify': `export * from 'react-toastify'; import css from 'react-toastify/dist/ReactToastify.css'; const s = document.createElement('style'); s.textContent = css; document.head.append(s);`,
@@ -220,7 +227,7 @@ const outside = (own) => ({
     build.onLoad({ filter: /.*/, namespace: 'core' }, () => ({ resolveDir: from, contents: `export * from 'three'; export { generateUUID, floorPowerOfTwo, yieldToMain, RAD2DEG, ReversedDepthFuncs, getByteLength, isTypedArray } from ${JSON.stringify(path.join(from, 'node_modules/three/build/three.core.js'))};` }));
     if (!own.includes('three/tsl')) build.onResolve({ filter: /three\.tsl\.js$/ }, () => ({ path: 'three/tsl', external: true }));
     // Older packages say require('react'), which a module cannot
-    build.onLoad({ filter: /.*/, namespace: 'required' }, (a) => ({ contents: `export * from ${JSON.stringify(a.path)};`, resolveDir: from, pluginData: 'real' }));
+    build.onLoad({ filter: /.*/, namespace: 'required' }, (a) => ({ contents: `export * from ${JSON.stringify(a.path)};${/^react(?:-dom)?$/.test(a.path) ? `export { default } from ${JSON.stringify(a.path)};` : ''}`, resolveDir: from, pluginData: 'real' }));
   }
 });
 

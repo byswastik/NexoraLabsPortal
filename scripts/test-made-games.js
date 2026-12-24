@@ -1053,6 +1053,34 @@ await check('projects of several pages become one game: TanStack Start as Lovabl
   assert.ok(!/["']html["']|["']body["'], \{/.test(mail.html), 'the frame of the document became a plain part');
 });
 
+await check('scores and profiles that a project keeps online stay in the browser: Supabase and Base44', async () => {
+  const kept = new Map();
+  const shelf = { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) };
+  const start = (name) => { const module = { exports: {} }; new Function('module', 'exports', 'require', 'localStorage', SHIMS[name].code)(module, module.exports, () => ({}), shelf); return module.exports; };
+  const supabase = start('@supabase/supabase-js').createClient('https://x.supabase.co', 'key');
+  const heard = [];
+  supabase.channel('board').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'scores' }, (p) => heard.push(p.new.name)).subscribe();
+  assert.equal((await supabase.from('scores').insert({ name: 'Mia', score: 10 })).error, null);
+  await supabase.from('scores').insert([{ name: 'Bo', score: 30 }, { name: 'Al', score: 20 }]);
+  assert.deepEqual((await supabase.from('scores').select('*').order('score', { ascending: false }).limit(2)).data.map((r) => r.name), ['Bo', 'Al']);
+  assert.equal((await supabase.from('scores').select('*').gt('score', 15).ilike('name', 'a%').single()).data.score, 20);
+  assert.deepEqual([(await supabase.from('scores').select('*', { count: 'exact', head: true })).count, (await supabase.from('nobody').select().eq('id', 1).single()).error.code, (await supabase.rpc('top')).error.message], [3, 'PGRST116', 'This game has no server here']);
+  assert.equal((await start('@supabase/supabase-js').createClient('u', 'k').from('scores').select()).data.length, 3, 'still there after a reload');
+  const { data: { user } } = await supabase.auth.signInAnonymously();
+  assert.ok(user.is_anonymous && (await supabase.auth.getSession()).data.session.user.id === user.id);
+  await new Promise((done) => setTimeout(done, 5));
+  assert.deepEqual(heard, ['Mia', 'Bo', 'Al']);
+  const base44 = start('@base44/sdk').createClient({ appId: 'x' });
+  for (const [player, points] of [['Mia', 5], ['Bo', 9]]) await base44.entities.Score.create({ player, points });
+  assert.deepEqual([(await base44.entities.Score.list('-points', 1))[0].player, (await base44.entities.Score.filter({ player: 'Mia' })).length, (await base44.auth.me()).full_name], ['Bo', 1, 'Player']);
+  await assert.rejects(base44.integrations.Core.InvokeLLM({ prompt: 'hi' }), /no server/);
+});
+
+await check('icons by path and by name, looks by package, pictures from Figma', async () => {
+  const made = await buildGame([{ name: 'App.tsx', text: "import React from 'react';\nimport { Icon } from '@iconify/react';\nimport PlayArrowIcon from '@mui/icons-material/PlayArrow';\nimport { VolumeUp } from '@mui/icons-material';\nimport Button from '@mui/material/Button';\nimport { Swiper } from 'swiper/react';\nimport 'swiper/css';\nimport hero from 'figma:asset/abc.png';\nexport default function App() { return <Button><PlayArrowIcon /><VolumeUp /><Icon icon=\"mdi:heart\" /><img src={hero} /><Swiper /></Button>; }" }]);
+  for (const part of ['"mdi:heart":[["path"', '"PlayArrow":[[', '"VolumeUp":[[', 'from "@mui/material"', 'from "swiper/react"', 'swiper-bundle.css', 'data:image/gif']) assert.ok(made.html.includes(part), part);
+});
+
 await check('letters, icon fonts and looks that a project takes from its packages become links to ours', async () => {
   const made = await buildGame([
     { name: 'index.html', text: '<!doctype html><html><head><title>T</title></head><body><script type="module" src="/main.js"></script></body></html>' },

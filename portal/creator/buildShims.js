@@ -4,6 +4,7 @@
  */
 
 import { ROUTE_SHIMS } from './buildRoutes.js';
+import { SERVICE_SHIMS } from './buildServices.js';
 
 /**
  * The files of a game, for code that asks for them while it runs: `'cards/' + i + '.png'`, Phaser's
@@ -159,15 +160,6 @@ exports.cva=(base,{variants={},defaultVariants={},compoundVariants=[]}={})=>(pro
 const pick={...defaultVariants,...Object.fromEntries(Object.entries(props||{}).filter(([,v])=>v!==undefined))};
 return[base,...Object.keys(variants).map((k)=>variants[k][pick[k]]),...compoundVariants.filter((c)=>Object.keys(c).every((k)=>k==="class"||k==="className"||c[k]===pick[k])).map((c)=>c.class||c.className),pick.class,pick.className].flat().filter(Boolean).join(" ");};
 ` },
-  // A player has no account at the maker's database: every question to it is answered with "nothing there"
-  '@supabase/supabase-js': { code: `
-const answer={data:null,count:null,error:{message:"This game has no database here"}};
-const ask=()=>new Proxy(function(){},{get:(t,k)=>k==="then"?(ok)=>Promise.resolve(answer).then(ok):k==="catch"||k==="finally"?()=>ask():ask(),apply:()=>ask()});
-const nobody={data:{session:null,user:null,subscription:{unsubscribe(){}}},error:null};
-const auth=new Proxy({onAuthStateChange:()=>nobody},{get:(t,k)=>t[k]||(async()=>nobody)});
-const channel={on:()=>channel,subscribe:()=>channel,unsubscribe:async()=>"ok",send:async()=>"ok",track:async()=>"ok",presenceState:()=>({})};
-exports.createClient=()=>({auth,from:ask,rpc:ask,functions:{invoke:async()=>answer},storage:{from:()=>new Proxy({getPublicUrl:()=>({data:{publicUrl:""}})},{get:(t,k)=>t[k]||(async()=>answer)})},channel:()=>channel,removeChannel:async()=>"ok",removeAllChannels:async()=>[]});
-` },
   // The kits of the AI services. A game cannot reach them from here, so each request is turned down, which
   // games answer with words of their own; the lists in a kit (Type.OBJECT, Modality.AUDIO) keep working.
   'nexora/ai': { code: `
@@ -238,7 +230,8 @@ exports.IconContext={Provider:({children})=>children};
 ` }
 };
 for (const same of ['classnames', 'tailwind-merge']) SHIMS[same] = SHIMS.clsx;
-for (const same of ['next/script', '@vercel/analytics/react', '@vercel/analytics/next', '@vercel/analytics']) SHIMS[same] = { code: 'exports.default=exports.Analytics=exports.SpeedInsights=()=>null;' };
+for (const same of ['next/script', '@vercel/analytics/react', '@vercel/analytics/next', '@vercel/analytics', '@vercel/speed-insights', '@vercel/speed-insights/react', '@vercel/speed-insights/next']) SHIMS[same] = { code: 'exports.default=exports.Analytics=exports.SpeedInsights=()=>null;' };
 SHIMS['next/font/local'] = { code: 'exports.default=()=>({className:"",variable:"",style:{}});' };
-Object.assign(SHIMS, ROUTE_SHIMS);
+Object.assign(SHIMS, ROUTE_SHIMS, SERVICE_SHIMS);
+SHIMS['nanoid/non-secure'] = SHIMS.nanoid;
 
