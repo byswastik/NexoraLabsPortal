@@ -950,7 +950,7 @@
   @media (max-width: 991px) {
     .game-grid {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      grid-auto-rows: 164px;
+      grid-auto-rows: max(164px, calc(6.6rem + 58px));
       gap: 14px;
     }
   }
@@ -958,7 +958,7 @@
   @media (max-width: 640px) {
     .game-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-auto-rows: 158px;
+      grid-auto-rows: max(158px, calc(6.6rem + 52px));
       gap: 12px;
     }
   }
@@ -2521,7 +2521,8 @@
   @media (max-width: 640px) {
     .home-page .game-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-auto-rows: 132px;
+      /* 132px, and more for whoever reads with larger letters: badge, name and genre each keep their line */
+      grid-auto-rows: max(132px, calc(6.6rem + 26px));
     }
 
     /* on a phone every tile is the same size */

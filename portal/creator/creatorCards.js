@@ -67,10 +67,14 @@ export function renderCreatorGameCard(game, { showState = false, pickNote = fals
           ${coverUrl
             ? `<img class="ugc-cover-img" data-cover="${escapeAttribute(coverUrl)}" alt="" decoding="async" width="480" height="300">`
             : coverName(game.title)}
-          <span class="ugc-cover-tool">${escapeHtml(toolLabel(game.tool))}</span>
-          ${game.hasScores ? `<span class="ugc-cover-board">${escapeHtml(i18n.t('creator.daily_board'))}</span>` : ''}
-          ${openTo ? `<span class="ugc-cover-prompt">${escapeHtml(openTo)}</span>` : ''}
-          ${followed ? `<span class="ugc-cover-follow">${escapeHtml(i18n.t('creator.following'))}</span>` : ''}
+          <span class="ugc-cover-row">
+            <span class="ugc-cover-tool">${escapeHtml(toolLabel(game.tool))}</span>
+            ${game.hasScores ? `<span class="ugc-cover-board">${escapeHtml(i18n.t('creator.daily_board'))}</span>` : ''}
+          </span>
+          <span class="ugc-cover-row ugc-cover-row--foot">
+            ${openTo ? `<span class="ugc-cover-prompt">${escapeHtml(openTo)}</span>` : ''}
+            ${followed ? `<span class="ugc-cover-follow">${escapeHtml(i18n.t('creator.following'))}</span>` : ''}
+          </span>
         </div>
         <div class="ugc-card-body">
           <h3 class="ugc-card-title"><bdi>${escapeHtml(game.title)}</bdi></h3>

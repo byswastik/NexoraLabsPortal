@@ -458,11 +458,24 @@
     font-size: clamp(0.98rem, 1.4vw, 1.2rem);
   }
 
-  .ugc-cover-tool,
-  .ugc-cover-board,
-  .ugc-cover-prompt {
+  /* The words in the corners stand in a row at the top and one at the foot. Where a narrow tile, a long
+     name or larger letters leave no room for two, the second goes under (or over) the first. */
+  .ugc-cover-row {
     position: absolute;
-    top: 8px;
+    inset: 8px 8px auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .ugc-cover-row--foot {
+    inset: auto 8px 8px;
+    flex-wrap: wrap-reverse;
+  }
+
+  .ugc-cover-row > span {
+    max-width: 100%;
     padding: 3px 8px;
     font-size: 0.7rem;
     font-weight: 700;
@@ -471,31 +484,9 @@
     color: var(--text-high);
   }
 
-  .ugc-cover-tool {
-    left: 8px;
-  }
-
-  .ugc-cover-board {
-    right: 8px;
-  }
-
-  .ugc-cover-prompt {
-    top: auto;
-    bottom: 8px;
-    left: 8px;
-  }
-
-  .ugc-cover-follow {
-    position: absolute;
-    right: 8px;
-    bottom: 8px;
-    padding: 3px 8px;
-    font-size: 0.7rem;
-    font-weight: 700;
-    border-radius: var(--radius-pill);
-    background: var(--bg-surface-glass);
+  .ugc-cover-row > .ugc-cover-follow {
+    margin-inline-start: auto;
     box-shadow: inset 0 0 0 1px var(--accent-primary);
-    color: var(--text-high);
   }
 
   /* Beside "by <maker>" on a game's page. */

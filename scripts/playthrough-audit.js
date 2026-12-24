@@ -3874,6 +3874,13 @@ document.addEventListener('fullscreenchange', tell); tell();
           if (/hidden|clip/.test(bs.overflowX) && t.right > b.right + 3 && t.left < b.right) { out.push(`"${words}" is cut at the side of .${String(box.className).split(' ')[0]}`); break; }
         }
       }
+      // Nor may two pieces of writing on a tile lie on each other
+      for (const tile of document.querySelectorAll('.game-card, .ugc-cover')) {
+        const chips = [...tile.querySelectorAll('.card-badge, .card-info-title, .ugc-cover-row > span')].map((s) => [s.textContent.trim(), s.getBoundingClientRect()]).filter(([, r]) => r.width && r.height);
+        chips.forEach(([a, r], i) => chips.slice(i + 1).forEach(([b, q]) => {
+          if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) out.push(`"${a}" and "${b}" lie on each other`);
+        }));
+      }
       return [...new Set(out)];
     };
 
