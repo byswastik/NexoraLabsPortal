@@ -641,6 +641,55 @@ async function goesOn(browser) {
   return !wrong.length;
 }
 
+const REACHED = {
+  'laser-path': ["store.set('laser_path_unlocked', 5); store.set('laser_path_stars', [3, 2, 1, 2].concat(Array(20).fill(0)))", '#startBtn', 'currentLevelIdx', 4],
+  'water-sort': ["store.set('max_level', 5)", '#btn-start', 'currentLevel', 5],
+  'draw-to-smash': ["store.set('dts_unlocked_level', '4'); [0, 1, 2].forEach((i) => store.set('dts_lvl_stars_' + i, '2'))", '#btn-play-game', 'currentLevelIdx', 3],
+  'glitch-dungeon': ["Storage.set('run', { room: 6, deaths: 4, time: 90 })", '#btnPlay', 'currentRoom', 6],
+  'grid-overload': ["Storage.set('swarm_depth_open', 3); Storage.set('swarm_depth_pick', 2)", '#startBtn', 'depthRun', 2],
+  'neon-knight': ["Storage.set('aegis_rampart_open', 3); Storage.set('aegis_rampart_pick', 2)", '#startBtn', 'rampartPick', 2],
+  'synthwave-tennis': ["store.set('tour_step', 3)", '#btn-start', 'tourStep', 3],
+  'pixel-gridiron': ["Storage.set('pixel_gridiron_week', 3)", '#title-play', 'seasonWeek', 3],
+  'quantum-pinball': ["store.set('quantum_pinball_mission', 4)", '#startBtn', 'missionIdx', 4],
+  'retro-blocks': ["store.set('mode', 'stages'); store.set('stage_open', 4); store.set('stage_sel', 3)", '#btn-play', 'stageIdx', 3]
+};
+
+/** The level, room, week or stage a player has reached is where Play goes on at the next visit, on the site itself. */
+async function reached(browser) {
+  const wrong = [];
+  const todo = Object.entries(REACHED);
+  await Promise.all([0, 1, 2, 3].map(async () => {
+    while (todo.length) {
+      const [id, [save, play, state, want]] = todo.shift();
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+      const page = await context.newPage();
+      const open = async () => {
+        await page.goto(`${ORIGIN}/game/${id}`, { waitUntil: 'load' });
+        await page.waitForSelector('#nexora-game-frame', { timeout: 20000 });
+        const frame = await (await page.$('#nexora-game-frame')).contentFrame();
+        await frame.waitForFunction(() => window.NexoraSDK && window.NexoraSDK._gameReadySent && window.__at, null, { timeout: 25000 });
+        await page.waitForTimeout(1000);
+        return frame;
+      };
+      try {
+        await (await open()).evaluate((c) => { window.__at(c); }, save);
+        await page.waitForTimeout(1200);
+        await page.goto(`${ORIGIN}/about`, { waitUntil: 'load' });
+        const frame = await open();
+        await frame.click(play, { force: true });
+        await page.waitForTimeout(1200);
+        const now = await frame.evaluate((c) => window.__at(c), state);
+        if (now !== want) { wrong.push(`${id} has reached ${want} and plays ${now}`); await shot(page, `reached-${id}`); }
+      } catch (err) {
+        wrong.push(`${id}: ${String(err.message || err).split('\n')[0].slice(0, 160)}`);
+        await shot(page, `reached-${id}`).catch(() => {});
+      } finally { await context.close(); }
+    }
+  }));
+  lines.push(wrong.length ? `BAD   the level a player has reached: ${wrong.join('; ')}` : `OK    ${Object.keys(REACHED).length} games go on at the level, room, week or stage the player has reached`);
+  return !wrong.length;
+}
+
 /** Every title screen and pause menu on the narrowest phone, in the two languages with the longest words: all buttons in view, no word cut. */
 async function narrow(browser) {
   const wrong = [];
@@ -725,7 +774,7 @@ let bad = unknown.length;
 for (const id of unknown) lines.push(`BAD   ${id}  has no controller turn in this check`);
 const work = queue.filter((id) => PLAY[id]);
 await Promise.all([0, 1].map(async () => { while (work.length) if (!(await play(browser, work.shift()))) bad += 1; }));
-if (!ONLY.length) for (const ok of await Promise.all([site(browser), two(browser), pair(browser), tilt(browser), thumb(browser), goesOn(browser)])) if (!ok) bad += 1;
+if (!ONLY.length) for (const ok of await Promise.all([site(browser), two(browser), pair(browser), tilt(browser), thumb(browser), goesOn(browser), reached(browser)])) if (!ok) bad += 1;
 if (!ONLY.length && !(await narrow(browser))) bad += 1;
 await browser.close();
 server.close();
