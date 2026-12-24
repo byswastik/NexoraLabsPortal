@@ -4252,6 +4252,11 @@ document.addEventListener('fullscreenchange', tell); tell();
 
     await step('Small laptop and large monitor: the game and its bar fill the first screen', async () => {
       const seen = [];
+      // The light behind a page goes on to the edge of the screen and pushes nothing out
+      const light = async (p, sel, width, name) => {
+        const at = await p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), document.documentElement.scrollWidth]; }, sel);
+        expect(at[0] <= 0 && at[1] >= width - 20 && at[2] <= width, `${name}: the light goes from ${at[0]} to ${at[1]}, the page is ${at[2]} wide`);
+      };
       for (const [name, width, height] of [['laptop', 1366, 625], ['full-hd', 1920, 950], ['large', 2560, 1300]]) {
         const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block' });
         try {
@@ -4265,6 +4270,7 @@ document.addEventListener('fullscreenchange', tell); tell();
             return { w: Math.round(stage.width), h: Math.round(stage.height), bar: Math.round(bar.bottom), wide: document.documentElement.scrollWidth };
           });
           await shot(p, `screen-${name}-game`);
+          await light(p, '.player-ambient', width, `${name} game`);
           expect(now.bar <= height + 1 && now.wide <= width, `${name}: ${JSON.stringify(now)}`);
           for (const [what, where] of [['home', '/'], ['gallery', '/explore'], ['made', `/g/${games.nova}`]]) {
             await p.goto(`${ORIGIN}${where}`, { waitUntil: 'networkidle' });
@@ -4274,6 +4280,7 @@ document.addEventListener('fullscreenchange', tell); tell();
               if (bar > height + 1) seen.push(`${name}: a made game's bar ends at ${bar}`);
             }
             await shot(p, `screen-${name}-${what}`);
+            if (what === 'home') await light(p, '.home-stage-glow', width, `${name} home`);
           }
           seen.push(`${name} ${now.w}x${now.h}`);
         } finally { await ctx.close(); }

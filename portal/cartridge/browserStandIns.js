@@ -198,7 +198,7 @@ ${GAME_DATABASE_SCRIPT}
   var shelf = { match: answers(), matchAll: answers([]), add: answers(), addAll: answers(), put: answers(), delete: answers(false), keys: answers([]) };
   put(window, 'caches', { open: answers(shelf), match: answers(), has: answers(false), delete: answers(false), keys: answers([]) });
   var room = window.navigator && navigator.storage;
-  if (room) { put(room, 'estimate', answers({ quota: 5242880, usage: 0 })); put(room, 'persist', answers(false)); put(room, 'persisted', answers(false)); }
+  if (room) { put(room, 'estimate', answers({ quota: 5242880, usage: 0 })); put(room, 'persist', answers(false)); put(room, 'persisted', answers(false)); put(room, 'getDirectory', undefined); }
   // Windows for files and the newer cookie shelf refuse a page like this one. A game that finds them missing
   // takes its older way, a download or document.cookie, and those work here.
   ['showSaveFilePicker', 'showOpenFilePicker', 'showDirectoryPicker', 'cookieStore'].forEach(function (name) { try { delete window[name]; } catch (_) {} });
