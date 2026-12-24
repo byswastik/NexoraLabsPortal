@@ -23,10 +23,8 @@ import { renderMakerNews, refreshMakerNews } from '../creator/makerNews.js';
 import { renderHomeHero, initHomeHero, loadFreshStrip, initPlayedStrip } from '../creator/homeHero.js';
 import { renderJamStrip } from '../creator/jamStrip.js';
 
-const FLAGSHIP_HERO_IDS = new Set([
-  'neon-drift-3d',
-  'neon-knight'
-]);
+// Two wide tiles, so that sixteen games fill three even rows of six. None of them is in the banner above
+const WIDE_TILES = new Set(['draw-to-smash', 'pixel-gridiron']);
 
 function getActiveSponsoredTile() {
   const tile = MONETIZATION_CONFIG?.sponsoredTile;
@@ -42,17 +40,17 @@ function getActiveSponsoredTile() {
   return null;
 }
 
-function getCardSizeTier(game, hasSponsoredTile = false) {
-  if (FLAGSHIP_HERO_IDS.has(game.id)) {
-    return '2x2';
-  }
-  if (game.id === 'draw-to-smash') {
-    return '2x1';
-  }
-  if (!hasSponsoredTile && game.id === 'pixel-gridiron') {
-    return '2x1';
-  }
-  return '1x1';
+const getCardSizeTier = (game) => (WIDE_TILES.has(game.id) ? '2x2' : '1x1');
+
+// Someone new sees the banner's five games large already, so the tiles under it begin with the others.
+// Who has played here gets their own order
+function shelfOrder() {
+  const sorted = RecommendationEngine.sortGamesByAffinity(GAMES_DATABASE);
+  let played = [];
+  try { played = JSON.parse(localStorage.getItem('nexora_recent_games') || '[]'); } catch (_) { /* nothing kept */ }
+  if (Array.isArray(played) && played.length) return sorted;
+  const inBanner = (g) => STAGE.some((s) => s.id === g.id);
+  return [...sorted.filter((g) => !inBanner(g)), ...sorted.filter(inBanner)];
 }
 
 function renderSponsoredGridTile(tile) {
@@ -476,12 +474,12 @@ export class HomeView {
   }
 
   async render() {
-    const sortedGames = RecommendationEngine.sortGamesByAffinity(GAMES_DATABASE);
+    const sortedGames = shelfOrder();
     const gamesToShow = sortedGames.slice(0, this.visibleCount);
     const hasMore = sortedGames.length > this.visibleCount;
     const sponsoredTile = getActiveSponsoredTile();
     const gameCardsMarkup = gamesToShow.map((game, i) => {
-      const cardSize = getCardSizeTier(game, Boolean(sponsoredTile));
+      const cardSize = getCardSizeTier(game);
       return renderGameCard(game, { staggerIndex: i, cardSize });
     }).join('') + (sponsoredTile ? renderSponsoredGridTile(sponsoredTile) : '');
 
@@ -773,7 +771,7 @@ export class HomeView {
         } catch (_) {}
       }
 
-      const sortedCatalog = RecommendationEngine.sortGamesByAffinity(GAMES_DATABASE);
+      const sortedCatalog = shelfOrder();
       let filtered;
       if (resolvedCat === 'all') {
         filtered = sortedCatalog;
@@ -798,7 +796,6 @@ export class HomeView {
 
       const homeGrid = document.getElementById('home-game-grid');
       if (homeGrid) {
-        const hasSponsored = Boolean(getActiveSponsoredTile());
         if (resolvedCat === 'offline' && filtered.length === 0) {
           homeGrid.innerHTML = `
             <div class="glass-panel empty-state-panel">
@@ -811,7 +808,7 @@ export class HomeView {
         }
         homeGrid.innerHTML = filtered.slice(0, resolvedCat === 'all' ? this.visibleCount : filtered.length)
           .map((game, idx) => {
-            const cardSize = (resolvedCat === 'all') ? getCardSizeTier(game, hasSponsored) : '1x1';
+            const cardSize = (resolvedCat === 'all') ? getCardSizeTier(game) : '1x1';
             return renderGameCard(game, { staggerIndex: idx, cardSize });
           }).join('');
         initGameCards(homeGrid);
@@ -895,14 +892,13 @@ export class HomeView {
         window.history.replaceState({ ...(window.history.state || {}), visibleCount: this.visibleCount }, '', window.location.href);
       } catch (_) {}
 
-      const sortedGames = RecommendationEngine.sortGamesByAffinity(GAMES_DATABASE);
+      const sortedGames = shelfOrder();
       const newGames = sortedGames.slice(prevCount, this.visibleCount);
       const grid = document.querySelector('.game-grid');
       if (grid && newGames.length) {
-        const hasSponsored = Boolean(getActiveSponsoredTile());
         const fragment = document.createRange().createContextualFragment(
           newGames.map((game, i) => {
-            const cardSize = getCardSizeTier(game, hasSponsored);
+            const cardSize = getCardSizeTier(game);
             return renderGameCard(game, { staggerIndex: i, cardSize });
           }).join('')
         );
