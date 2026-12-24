@@ -330,10 +330,10 @@
   .btn-text:hover { color: var(--cream); }
   .pause-card { width: min(380px, 100%); }
   .pause-title { font-size: 44px; font-weight: 900; font-style: italic; letter-spacing: -0.03em; margin-bottom: 4px; }
-  .pause-sub { font-size: 15px; font-weight: 700; color: rgba(255, 244, 224, 0.7); }
+  .pause-sub { text-wrap: balance; font-size: 15px; font-weight: 700; color: rgba(255, 244, 224, 0.7); }
   .pause-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .pause-row > .btn-secondary { flex: 1 1 auto; padding: 0 7px; } /* the longest word gets the room it needs */
-  @media (max-width: 400px) and (min-height: 420px) { /* Restart, then sound and music side by side */
+  @media (max-width: 400px) { /* Restart, then sound and music side by side */
     .pause-row:has(> #nx-music-btn) > .btn-secondary { flex: 1 1 40%; }
     .pause-row:has(> #nx-music-btn) > #pauseRestartBtn { flex-basis: 100%; }
   }

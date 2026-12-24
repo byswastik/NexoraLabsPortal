@@ -284,12 +284,22 @@ async function pair(browser) {
     for (const [who, way] of [['White', 'up'], ['Black', 'down'], ['White', 'up']]) {
       step = `${who} moves with the one controller`;
       const before = await chess.at('moveHistory.length');
-      if (before === 2) for (const to of ['left', 'down', 'down']) await chess.tap(to, 200); // from e4 to the pawn on d2
+      // On a busy machine a press lasts long enough to repeat, so the square is looked at, not counted
+      const where = () => chess.at('currentTurn === BLACK ? p2CursorSquare : cursorSquare');
+      const go = async (want) => {
+        for (let i = 0; i < 24; i += 1) {
+          const at = await where();
+          if (at === want) return;
+          const flip = await chess.at('viewFlip') ? -1 : 1;
+          const down = (Math.floor(want / 8) - Math.floor(at / 8)) * flip, right = (want % 8 - at % 8) * flip;
+          await chess.tap(down ? (down > 0 ? 'down' : 'up') : right > 0 ? 'right' : 'left', 150);
+        }
+        throw new Error(`the marker does not reach square ${want}, it is on ${await where()}`);
+      };
+      const from = [52, 12, 51][before], to = from + (way === 'up' ? -16 : 16);
+      await go(from);
       await chess.tap('A', 350);
-      const turned = await chess.at('viewFlip');
-      const dir = turned ? (way === 'up' ? 'down' : 'up') : way;
-      await chess.tap(dir, 200);
-      await chess.tap(dir, 200);
+      await go(to);
       await chess.tap('A', 1600);
       if (await chess.at('moveHistory.length') !== before + 1) throw new Error(`no move from ${await chess.at('JSON.stringify([gameState, isPaused, cursorSquare, p2CursorSquare, currentTurn, selectedSquare])')}`);
     }

@@ -369,7 +369,7 @@
   .btn-row { display: flex; gap: 10px; }
   .btn-row .btn-secondary { flex: 1; }
   @media (max-width: 345px) { /* three switches in one row break their words in two */
-    .btn-row:has(> #nx-music-btn) { flex-wrap: wrap; }
+    .btn-row:has(> #nx-music-btn) { flex-wrap: wrap; row-gap: 0; }
     .btn-row:has(> #nx-music-btn) > .btn-secondary { flex: 1 1 40%; }
   }
 
