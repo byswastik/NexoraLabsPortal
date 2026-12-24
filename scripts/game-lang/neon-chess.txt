@@ -105,3 +105,12 @@ Walnut | Nogal | Nogueira | Nussbaum | Noyer | Ceviz | خشب الجوز | ウ�
 Marble | Mármol | Mármore | Marmor | Marbre | Mermer | رخام | 大理石
 Green | Verde | Verde | Grün | Vert | Yeşil | أخضر | 緑
 Blue | Azul | Azul | Blau | Bleu | Mavi | أزرق | 青
+Mate in two | Mate en dos | Mate em dois | Matt in zwei | Mat en deux coups | İki hamlede mat | مات في نقلتين | 2手詰め
+Mate in two · # | Mate en dos · # | Mate em dois · # | Matt in zwei · # | Mat en deux coups · # | İki hamlede mat · # | مات في نقلتين · # | 2手詰め・#
+Puzzle # of # | Puzzle # de # | Puzzle # de # | Rätsel # von # | Problème # sur # | Bulmaca # / # | اللغز # من # | パズル #/#
+# solved | # resueltos | # resolvidos | # gelöst | # résolus | # çözüldü | حُلّ # | #問正解
+Solved! | ¡Resuelto! | Resolvido! | Gelöst! | Résolu ! | Çözüldü! | أحسنت الحل! | 正解！
+Right! One more | ¡Bien! Falta una | Certo! Falta uma | Richtig! Noch einer | Bien ! Encore un coup | Doğru! Bir hamle daha | صحيح! نقلة أخرى | 正解！あと1手
+Black gets away. Try again | Las negras se escapan. Inténtalo otra vez | As pretas escapam. Tente de novo | Schwarz entkommt. Noch einmal | Les noirs s'échappent. Réessaie | Siyah kaçıyor. Tekrar dene | الأسود يفلت. حاول مجددًا | 黒に逃げられる。もう一度
+Against the clock | Contrarreloj | Contra o relógio | Gegen die Uhr | Contre la montre | Zamana karşı | ضد الساعة | 時間制限つき
+Skip this puzzle | Saltar este puzzle | Pular este puzzle | Rätsel überspringen | Passer ce problème | Bu bulmacayı atla | تخطَّ هذا اللغز | このパズルをとばす

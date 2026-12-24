@@ -70,6 +70,11 @@ export const SCENES = {
   'pixel-gridiron': range([1, 3, 5], (w) => [`week-${w + 1}`, `startGame(); seasonWeek = ${w}; restartGame(); ballYardline = 62;`, 1600, ['Space']]).concat([['champion', `startGame(); seasonWeek = SEASON.length - 1; restartGame(); ${wait(500)} score = foe().target + 7; totalTouchdowns = 6; totalPassYards = 412; endGame();`, 3600]]),
   'neon-chess': [
     ['puzzle', `startGame('puzzle'); ${wait(300)} loadChessPuzzle(4);`, 1200],
+    // a mate in two after its first move and Black's answer, and one where two misses brought the hint
+    ['mate-in-two', `startGame('puzzle'); ${wait(300)} loadChessPuzzle(150); ${wait(500)} { const z = CHESS_PUZZLES[150]; executePlayerMove(getLegalMovesForPosition(board, WHITE, castlingRights, null).find((m) => m.from === z.from && m.to === z.to)); }`, 2400],
+    ['puzzle-help', `startGame('puzzle'); ${wait(300)} loadChessPuzzle(160); puzzleMisses = 2; helpWithPuzzle();`, 1200],
+    ['rush', `startGame('rush');`, 1400],
+    ['rush-menu', `startGame('rush'); ${wait(500)} openMenu(false);`, 900],
     ['promotion', `startGame('2p'); ${wait(700)} board = new Array(64).fill(0); board[60] = WHITE | KING; board[4] = BLACK | KING; board[8] = WHITE | PAWN; castlingRights = { white: { k: false, q: false }, black: { k: false, q: false } }; onSquareInteracted(8); ${wait(250)} onSquareInteracted(0);`, 900],
     ['marble', `startGame('ai'); ${wait(500)} openMenu(false); document.querySelector('[data-board="marble"]').click(); closeMenu();`, 900],
     ['menu', `startGame('ai'); ${wait(500)} openMenu(false);`, 900],

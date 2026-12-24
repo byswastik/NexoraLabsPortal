@@ -73,21 +73,30 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
     const none = { white: { k: false, q: false }, black: { k: false, q: false } };
     return {
       counts: positions.map(([fen, depth, want]) => [fen, count(...read(fen), depth), want]),
-      puzzles: CHESS_PUZZLES.map((z) => {
+      puzzles: CHESS_PUZZLES.map((z, at) => {
         const b = new Array(64).fill(0);
         z.pieces.forEach(([s, p]) => { b[s] = p; });
-        const mates = getLegalMovesForPosition(b, WHITE, none, null).filter((m) => {
-          const after = executeMove(b, m);
-          return isKingInCheck(after, BLACK) && getLegalMovesForPosition(after, BLACK, none, null).length === 0;
-        });
-        return [z.name, mates.some((m) => m.from === z.from && m.to === z.to), isKingInCheck(b, BLACK)];
-      })
+        const mated = (after) => isKingInCheck(after, BLACK) && getLegalMovesForPosition(after, BLACK, none, null).length === 0;
+        const all = getLegalMovesForPosition(b, WHITE, none, null), mates = all.filter((m) => mated(executeMove(b, m)));
+        const key = all.find((m) => m.from === z.from && m.to === z.to && (!z.promo || m.promo === z.promo));
+        let solves = !!key && (z.inTwo ? mates.length === 0 : mates.includes(key));
+        if (solves && z.inTwo) {
+          loadChessPuzzle(at);
+          applyMove(key, true);
+          solves = !!bestDefence();
+        }
+        return ['number ' + (at + 1), solves, isKingInCheck(b, BLACK), z.inTwo];
+      }),
+      rush: [1, 2, 3].map(() => { dealRush(); return [rushOrder.length, new Set(rushOrder).size, rushOrder.slice(0, 6).every((n) => !CHESS_PUZZLES[n].inTwo), rushOrder.join()]; })
     };`);
   for (const [fen, got, want] of out.counts) assert.strictEqual(got, want, `chess: ${fen} has ${want} lines, the game finds ${got}`);
   for (const [name, mate, already] of out.puzzles) {
-    assert.ok(mate, `chess puzzle "${name}": its answer is not mate`);
-    assert.ok(!already, `chess puzzle "${name}": Black is already in check on White's move`);
+    assert.ok(mate, `chess puzzle ${name}: its answer does not solve it`);
+    assert.ok(!already, `chess puzzle ${name}: Black is already in check on White's move`);
   }
+  assert.ok(out.puzzles.length === 200 && out.puzzles.filter((z) => z[3]).length === 100, 'a hundred mates in one and a hundred in two');
+  for (const [n, unlike, easy] of out.rush) assert.ok(n > 80 && n === unlike && easy, 'a rush never repeats a puzzle and starts with mates in one');
+  assert.strictEqual(new Set(out.rush.map((x) => x[3])).size, 3, 'no two rushes are the same');
   console.log(`✔ [PASS] Chess: ${out.counts.length} positions counted to the move, ${out.puzzles.length} puzzles all end in mate`);
 }
 

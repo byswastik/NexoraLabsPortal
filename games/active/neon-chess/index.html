@@ -375,7 +375,7 @@
   }
   @keyframes playShine { 0% { left: -40%; } 28%, 100% { left: 130%; } }
   .title-secondary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  #titleNewBtn { grid-column: 1 / -1; }
+  #titleNewBtn, #titleLevelBtn { grid-column: 1 / -1; }
   .btn-ghost {
     flex: 1; min-height: 50px; border-radius: 14px; cursor: pointer; padding: 0 6px;
     background: rgba(20, 13, 9, 0.55); border: 1px solid rgba(255, 228, 190, 0.2);
@@ -415,7 +415,7 @@
 
   @media (max-height: 560px) and (min-width: 480px) {
     .title-secondary { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
-    #titleNewBtn { grid-column: auto; }
+    #titleNewBtn, #titleLevelBtn { grid-column: auto; }
   }
   @media (prefers-reduced-motion: reduce) {
     .logo-knight, .btn-play::after, .turn-dot.is-thinking, .newbest.show, .score-val.pop { animation: none; }
@@ -489,6 +489,7 @@
       <button class="btn-ghost" id="titleLinkBtn">Play a friend</button>
       <button class="btn-ghost" id="titleTwoBtn">Two players</button>
       <button class="btn-ghost" id="titlePuzzleBtn">Puzzles</button>
+      <button class="btn-ghost" id="titleRushBtn">Puzzle rush</button>
       <button class="btn-ghost" id="titleLevelBtn" aria-label="Computer level">Level: Medium</button>
     </div>
   </div>
@@ -530,6 +531,10 @@
           <button class="board-pick" data-board="blue" aria-label="Blue"><i></i></button>
           <button class="board-pick" data-board="marble" aria-label="Marble"><i></i></button>
         </div>
+      </div>
+      <div class="setting-row" id="rushRow" hidden>
+        <span id="rushLbl">Against the clock</span>
+        <button class="toggle" id="rushBtn" aria-labelledby="rushLbl rushBtn">Off</button>
       </div>
       <div class="setting-row" id="flipRow" hidden>
         <span id="flipLbl">Turn board for Black</span>
@@ -648,7 +653,7 @@ function getAudioBus(ctx) {
   _audioBusCtx = ctx;
   _masterGain = ctx.createGain();
   _masterGain.gain.setValueAtTime(isMuted ? 0.0001 : 0.9, ctx.currentTime);
-  window.NexoraScene = () => ({ place: gameState === 'TITLE' ? 0 : [16, 6].filter((n) => capturedByWhite.length + capturedByBlack.length >= n).length }); // the music follows
+  window.NexoraScene = () => ({ place: gameState === 'TITLE' ? 0 : puzzleMode ? (puzzleRush ? 4 : 3) : [16, 6].filter((n) => capturedByWhite.length + capturedByBlack.length >= n).length }); // the music follows
   (window.NexoraFeelQ = window.NexoraFeelQ || []).push([ctx, _masterGain]);
   if (typeof ctx.createDynamicsCompressor === 'function') {
     const comp = ctx.createDynamicsCompressor();
@@ -1020,37 +1025,101 @@ let undoStack = [];
 let displayScore = 0;
 let hintStage = store.get('neon_chess_hint_done', false) === true ? 2 : 0;
 
-const _sq = s => (8 - parseInt(s[1], 10)) * 8 + (s.charCodeAt(0) - 97);
-const CHESS_PUZZLES = [
-  { name: 'Back-Rank Strike', pieces: [[_sq('g1'), WHITE|KING], [_sq('d1'), WHITE|ROOK], [_sq('f2'), WHITE|PAWN], [_sq('g2'), WHITE|PAWN], [_sq('h2'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f7'), BLACK|PAWN], [_sq('g7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN]], from: _sq('d1'), to: _sq('d8') },
-  { name: 'Royal Battery', pieces: [[_sq('g1'), WHITE|KING], [_sq('h5'), WHITE|QUEEN], [_sq('d3'), WHITE|BISHOP], [_sq('f2'), WHITE|PAWN], [_sq('g2'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('f7'), BLACK|PAWN], [_sq('g7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN]], from: _sq('h5'), to: _sq('h7') },
-  { name: 'Smothered Leap', pieces: [[_sq('g1'), WHITE|KING], [_sq('g5'), WHITE|KNIGHT], [_sq('g2'), WHITE|PAWN], [_sq('h8'), BLACK|KING], [_sq('g8'), BLACK|ROOK], [_sq('g7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN]], from: _sq('g5'), to: _sq('f7') },
-  { name: 'Corner Sweep', pieces: [[_sq('g1'), WHITE|KING], [_sq('a5'), WHITE|QUEEN], [_sq('g2'), WHITE|PAWN], [_sq('h8'), BLACK|KING], [_sq('g7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN]], from: _sq('a5'), to: _sq('a8') },
-  { name: 'Twin Rook Ladder', pieces: [[_sq('g1'), WHITE|KING], [_sq('f6'), WHITE|ROOK], [_sq('e7'), WHITE|ROOK], [_sq('h8'), BLACK|KING]], from: _sq('f6'), to: _sq('f8') },
-  { name: 'Arabian Mate', pieces: [[_sq('a1'), WHITE|KING], [_sq('c7'), WHITE|ROOK], [_sq('f6'), WHITE|KNIGHT], [_sq('h8'), BLACK|KING]], from: _sq('c7'), to: _sq('h7') },
-  { name: 'Epaulette Finish', pieces: [[_sq('g1'), WHITE|KING], [_sq('a6'), WHITE|QUEEN], [_sq('f2'), WHITE|PAWN], [_sq('g2'), WHITE|PAWN], [_sq('h2'), WHITE|PAWN], [_sq('e8'), BLACK|KING], [_sq('d8'), BLACK|ROOK], [_sq('f8'), BLACK|ROOK], [_sq('a7'), BLACK|PAWN], [_sq('g7'), BLACK|PAWN]], from: _sq('a6'), to: _sq('e6') },
-  { name: "Anastasia's Grip", pieces: [[_sq('g1'), WHITE|KING], [_sq('e7'), WHITE|KNIGHT], [_sq('d3'), WHITE|ROOK], [_sq('g2'), WHITE|PAWN], [_sq('f2'), WHITE|PAWN], [_sq('h7'), BLACK|KING], [_sq('g7'), BLACK|PAWN], [_sq('f8'), BLACK|ROOK], [_sq('a7'), BLACK|PAWN], [_sq('b7'), BLACK|PAWN]], from: _sq('d3'), to: _sq('h3') },
-  { name: 'Opera Corner', pieces: [[_sq('c1'), WHITE|KING], [_sq('d1'), WHITE|ROOK], [_sq('g5'), WHITE|BISHOP], [_sq('c6'), WHITE|PAWN], [_sq('e8'), BLACK|KING], [_sq('f8'), BLACK|BISHOP], [_sq('f7'), BLACK|PAWN]], from: _sq('d1'), to: _sq('d8') },
-  { name: "Lolli's Wedge", pieces: [[_sq('g1'), WHITE|KING], [_sq('h6'), WHITE|QUEEN], [_sq('f6'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('h7'), BLACK|PAWN]], from: _sq('h6'), to: _sq('g7') },
-  { name: "Damiano's Line", pieces: [[_sq('g1'), WHITE|KING], [_sq('h6'), WHITE|QUEEN], [_sq('g6'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('f7'), BLACK|PAWN]], from: _sq('h6'), to: _sq('h7') },
-  { name: "Boden's Crossfire", pieces: [[_sq('g1'), WHITE|KING], [_sq('f1'), WHITE|BISHOP], [_sq('f4'), WHITE|BISHOP], [_sq('c8'), BLACK|KING], [_sq('d8'), BLACK|ROOK], [_sq('d7'), BLACK|PAWN]], from: _sq('f1'), to: _sq('a6') },
-  { name: 'Swallowtail Mate', pieces: [[_sq('g1'), WHITE|KING], [_sq('b3'), WHITE|QUEEN], [_sq('f5'), WHITE|PAWN], [_sq('g2'), WHITE|PAWN], [_sq('e7'), BLACK|KING], [_sq('d8'), BLACK|ROOK], [_sq('f8'), BLACK|ROOK], [_sq('a7'), BLACK|PAWN], [_sq('g7'), BLACK|PAWN]], from: _sq('b3'), to: _sq('e6') },
-  { name: 'Blind Swine Finish', pieces: [[_sq('g1'), WHITE|KING], [_sq('b7'), WHITE|ROOK], [_sq('c7'), WHITE|ROOK], [_sq('h8'), BLACK|KING], [_sq('g7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN]], from: _sq('b7'), to: _sq('b8') },
-  { name: 'Dovetail Squeeze', pieces: [[_sq('g1'), WHITE|KING], [_sq('d3'), WHITE|QUEEN], [_sq('h5'), WHITE|PAWN], [_sq('e5'), WHITE|PAWN], [_sq('g7'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('h8'), BLACK|ROOK], [_sq('f7'), BLACK|KNIGHT], [_sq('h7'), BLACK|KNIGHT], [_sq('h6'), BLACK|KNIGHT]], from: _sq('d3'), to: _sq('g6') },
-  { name: 'Knight and King Net', pieces: [[_sq('e6'), WHITE|KING], [_sq('c6'), WHITE|KNIGHT], [_sq('a7'), WHITE|ROOK], [_sq('e8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('g6'), BLACK|PAWN]], from: _sq('a7'), to: _sq('e7') },
-  { name: 'Bishop & Knight Corner', pieces: [[_sq('b6'), WHITE|KING], [_sq('d7'), WHITE|KNIGHT], [_sq('h7'), WHITE|BISHOP], [_sq('a8'), BLACK|KING], [_sq('h6'), BLACK|PAWN]], from: _sq('h7'), to: _sq('e4') },
-  { name: 'Greco Corner Check', pieces: [[_sq('h1'), WHITE|KING], [_sq('e4'), WHITE|QUEEN], [_sq('d3'), WHITE|BISHOP], [_sq('h8'), BLACK|KING], [_sq('g8'), BLACK|ROOK], [_sq('f7'), BLACK|PAWN], [_sq('h6'), WHITE|PAWN]], from: _sq('e4'), to: _sq('h7') },
-  { name: 'King-Edge File Mate', pieces: [[_sq('f7'), WHITE|KING], [_sq('a1'), WHITE|ROOK], [_sq('h8'), BLACK|KING]], from: _sq('a1'), to: _sq('h1') },
-  { name: 'Rook Corridor', pieces: [[_sq('a1'), WHITE|KING], [_sq('c4'), WHITE|ROOK], [_sq('f5'), WHITE|BISHOP], [_sq('a8'), BLACK|KING], [_sq('b7'), BLACK|PAWN], [_sq('a7'), BLACK|PAWN]], from: _sq('c4'), to: _sq('c8') },
-  { name: 'Pawn Promotion Mate', pieces: [[_sq('g1'), WHITE|KING], [_sq('b7'), WHITE|PAWN], [_sq('a2'), WHITE|ROOK], [_sq('d8'), BLACK|KING], [_sq('d7'), BLACK|PAWN], [_sq('e7'), BLACK|PAWN]], from: _sq('b7'), to: _sq('b8') },
-  { name: 'Knight Smother Box', pieces: [[_sq('e1'), WHITE|KING], [_sq('d5'), WHITE|KNIGHT], [_sq('a8'), BLACK|KING], [_sq('b8'), BLACK|ROOK], [_sq('a7'), BLACK|PAWN], [_sq('b7'), BLACK|PAWN]], from: _sq('d5'), to: _sq('c7') },
-  { name: 'Queen Meets Knight', pieces: [[_sq('g1'), WHITE|KING], [_sq('g4'), WHITE|QUEEN], [_sq('h5'), WHITE|KNIGHT], [_sq('g2'), WHITE|PAWN], [_sq('f2'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('f7'), BLACK|PAWN], [_sq('g7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN], [_sq('e6'), BLACK|BISHOP]], from: _sq('g4'), to: _sq('g7') },
-  { name: 'Crossed Bishops', pieces: [[_sq('g1'), WHITE|KING], [_sq('e2'), WHITE|BISHOP], [_sq('f4'), WHITE|BISHOP], [_sq('g2'), WHITE|PAWN], [_sq('f2'), WHITE|PAWN], [_sq('c8'), BLACK|KING], [_sq('d8'), BLACK|ROOK], [_sq('d7'), BLACK|PAWN], [_sq('c6'), BLACK|PAWN], [_sq('f7'), BLACK|PAWN], [_sq('h8'), BLACK|ROOK]], from: _sq('e2'), to: _sq('a6') },
-  { name: 'Two-Bishop Squeeze', pieces: [[_sq('g6'), WHITE|KING], [_sq('e6'), WHITE|BISHOP], [_sq('d2'), WHITE|BISHOP], [_sq('h8'), BLACK|KING]], from: _sq('d2'), to: _sq('c3') },
-  { name: 'Knight & Rook Net', pieces: [[_sq('g1'), WHITE|KING], [_sq('f6'), WHITE|KNIGHT], [_sq('g3'), WHITE|ROOK], [_sq('h8'), BLACK|KING], [_sq('h7'), BLACK|PAWN]], from: _sq('g3'), to: _sq('g8') },
-  { name: 'Central Queenside Mate', pieces: [[_sq('e1'), WHITE|KING], [_sq('d5'), WHITE|QUEEN], [_sq('b6'), WHITE|PAWN], [_sq('c8'), BLACK|KING], [_sq('b8'), BLACK|ROOK], [_sq('d8'), BLACK|ROOK]], from: _sq('d5'), to: _sq('c6') },
-  { name: 'Long Diagonal', pieces: [[_sq('g1'), WHITE|KING], [_sq('d3'), WHITE|QUEEN], [_sq('b2'), WHITE|BISHOP], [_sq('g2'), WHITE|PAWN], [_sq('f2'), WHITE|PAWN], [_sq('g8'), BLACK|KING], [_sq('f8'), BLACK|ROOK], [_sq('f7'), BLACK|PAWN], [_sq('h7'), BLACK|PAWN], [_sq('a7'), BLACK|PAWN], [_sq('b6'), BLACK|KNIGHT]], from: _sq('d3'), to: _sq('g3') }
-];
+// White to move. Board and the one move that solves it, easy to hard: mates in one, then mates in two.
+// Taken from games the computer played against itself; each has a single right first move.
+const MATES_IN_ONE =
+  '6k1/5ppp/8/8/8/8/5PPP/3R2K1 d1d8|5rk1/5ppp/8/7Q/8/3B4/5PP1/6K1 h5h7|6rk/6pp/8/6N1/8/8/6P1/6K1 g5f7|7k/6pp/8/Q7/8/8/6P1/6K1 a5a8|7k/4R3/5R2/8/8/8/8/6K1 f6f8|' +
+  '7k/2R5/5N2/8/8/8/8/K7 c7h7|3rkr2/p5p1/Q7/8/8/8/5PPP/6K1 a6e6|5r2/pp2N1pk/8/8/8/3R4/5PP1/6K1 d3h3|4kb2/5p2/2P5/6B1/8/8/8/2KR4 d1d8|5rk1/7p/5P1Q/8/8/8/8/6K1 h6g7|' +
+  '5rk1/5p2/6PQ/8/8/8/8/6K1 h6h7|2kr4/3p4/8/8/5B2/8/8/5BK1 f1a6|3r1r2/p3k1p1/8/5P2/8/1Q6/6P1/6K1 b3e6|7k/1RR3pp/8/8/8/8/8/6K1 b7b8|5r1r/5nkn/7n/4P2P/8/3Q4/8/6K1 d3g6|' +
+  '4kr2/R7/2N1K1p1/8/8/8/8/8 a7e7|k7/3N3B/1K5p/8/8/8/8/8 h7e4|6rk/5p2/7P/8/4Q3/3B4/8/7K e4h7|7k/5K2/8/8/8/8/8/R7 a1h1|k7/pp6/8/5B2/2R5/8/8/K7 c4c8|' +
+  '3k4/1P1pp3/8/8/8/8/R7/6K1 b7b8|kr6/pp6/8/3N4/8/8/8/4K3 d5c7|5rk1/5ppp/4b3/7N/6Q1/8/5PP1/6K1 g4g7|2kr3r/3p1p2/2p5/8/5B2/8/4BPP1/6K1 e2a6|7k/8/4B1K1/8/8/8/3B4/8 d2c3|' +
+  '7k/7p/5N2/8/8/6R1/8/6K1 g3g8|1rkr4/8/1P6/3Q4/8/8/8/4K3 d5c6|5rk1/p4p1p/1n6/8/8/3Q4/1B3PP1/6K1 d3g3|4rqn1/8/8/3k1r2/8/b1Q3BP/3K1P2/3R1B1R c3c4|' +
+  '2k4b/8/3Qb2r/p3rpq1/P6p/3B1P1P/8/R4KNR d3a6|r1b2b2/1nQ5/p3k3/3N1q1p/1PP5/4BN2/2R1K3/8 f3d4|4b2r/4Q2P/6k1/8/2p4R/8/P1q1N1B1/4KR2 e7f6|' +
+  '6n1/R7/5k2/2P4p/6P1/2N1B1Q1/4K3/7q g3d6|r1b2bR1/1n1pq3/pp6/2pK4/P1P3P1/1N4Q1/R7/2B2k2 g3f2|rnq2bnr/1pp1p2p/3k4/pP4Q1/2P1p3/8/P2P3P/RNB1K1NR g5d5|' +
+  'r2n3R/pq2k3/2n5/5Q2/2p1NP2/4BK1N/8/R7 e3c5|4Qbnr/R5p1/2Pq1k1p/3pp3/6P1/2N1B2P/4P3/4KB1R e8f7|4rb1r/3Qn1q1/P1n5/6pP/RP1pk3/3N4/2PP4/2B1KBNR f1g2|' +
+  'r1qk2nr/2n2Qp1/1P1Pp3/N1pp2P1/7p/1PPB3P/3PKP2/R1B4R a5c6|2b1qb1B/r3p2P/6P1/3p1P2/1p1P4/p2QN1k1/P3K3/R6R h8e5|3q4/1b6/3P3r/r4p1P/nk6/6RR/2Q1PKPN/3N1B2 g3b3|' +
+  '4r3/7P/p7/Pp1n2k1/1n1Q4/5R2/5K1R/8 d4g7|2b4r/2b3p1/1k4r1/p2Q1p1p/P1B2P2/2P5/4RKNq/RNB5 c1e3|4Q3/1qp4r/7p/5k2/2B1N1b1/r1N1P3/6K1/7R e8e6|' +
+  '2r2b2/1p3q2/pPn3b1/2N2k2/7Q/P3B3/3RB1r1/2K4R h4f4|6k1/r1rb4/2p2Q1P/p4P1B/P1q2p2/8/7R/R6K f6g7|1n6/1pq3p1/5k1r/rB1Q2Np/P7/3NB3/8/R3K2R d5e6|' +
+  '2b2b2/r1q1pr2/2p5/p1Pk3N/B5Q1/P3BP2/2R5/R1K1N3 g4e4|2r4r/4n1q1/1p6/pPp2k1p/P1P5/1K3B2/R2B1Q2/4R3 f3h5|1r1q3r/8/7k/1p3Q1p/5N1P/4B1PR/4K3/4R3 f5g6|' +
+  '8/6b1/7k/5Q2/1nR5/q7/4R3/5K2 c4h4|4n2b/r7/1k4rp/6P1/P1Qp3q/3P4/2KBB3/R4NR1 a1b1|3q1r2/2pbn3/pr5Q/4kp1P/2BR2p1/1PK2P2/R2NP3/2B5 f3f4|' +
+  'r3kb1r/1pQ5/5nPp/p7/q1B3P1/5P2/2PK3P/2B4R c4f7|6r1/5ppr/pq4k1/2n5/7p/1P3Q2/R2B1K2/4R3 e1g1|3q2nr/4r1kp/8/p2P1Q2/P3N3/4B2R/5P2/bN2KB2 h3g3|' +
+  'r6q/8/1Q3n2/p2k4/P5bp/2PP4/3B1K2/4R3 c3c4|r3r3/4p3/q7/1k5p/3Q3P/B5P1/3PK3/R1R5 d4b4|2r2b2/P1k5/R5p1/2pQ4/8/3P2qr/3BB3/5K2 d2a5|r1n2q2/4k3/p5Q1/4B3/1R3P1p/4b2P/7K/3R4 b4b7|' +
+  '3k1b2/7r/4Q2P/7R/3qb3/3p4/3B4/2R2K2 c1c8|1q4r1/5r2/8/4P3/PkNQ2P1/R2B4/7R/4K3 h2b2|2q4r/rb2p1bp/2k2p1n/1p4p1/1P1Q4/4P2P/PB1N1PP1/1R1BK2R b1c1|' +
+  '3b4/qnp3Q1/1r1pk3/1P5R/P4P2/8/R2NN3/2BK4 e2d4|3q1bnr/8/R4p2/3P3P/5k1P/p2Q4/4BB2/5KNR f2g3|1n4r1/1r3pp1/7n/P1k5/5Ppq/P2Q4/R3B1KP/2B3R1 a2c2|' +
+  'r3k3/8/3Q4/3N1p1p/2bn3P/P7/3q2PR/1R4K1 d6e7|1rb2bnr/2q1p1p1/5pB1/p2P4/3Q3P/2N2k2/R2PN3/2B1K2R d4e4|2r2bqr/pB2p1pp/4p2n/1k6/1P1Q3P/2P5/R2PNPP1/1NB1K2R a2a5|' +
+  'r2b3r/8/q2p4/p1n1k2P/2P3Q1/R6P/3N4/2BNKBR1 c1b2|r6r/p6p/2p1P2R/p3QNp1/P1k5/1q3P2/4P1P1/R3KBN1 e5d4|3q1b1r/8/2Q5/p4k2/P4P2/6Kp/2R1B2R/1r6 e2g4|' +
+  'r1b1kr2/4q3/2R3p1/P2B3p/Q2NpP1P/b3B1P1/3K4/2R5 c6c8|r1b2Q2/3k4/5p1r/p2NpP2/3qP2b/4NK2/3P4/1RB2BR1 f1b5|3q1b1r/rbp5/2Pk3p/p7/P3Q3/1P3N1P/R4PP1/2B1KB1R c1a3|' +
+  '1rb4q/2ppb2N/4k3/PP5R/1pKp4/3P1Q2/4BP2/RN6 f3d5|7r/r1nb4/2p3RP/1pP2k2/7P/p3Q3/4B3/2R1K3 e2d3|6Q1/2r5/3b4/1q2pk2/4N3/P7/K6R/4R3 h2f2|' +
+  'r1b4r/2n2Q1p/p2k2p1/qp2R1B1/P2N2P1/3B3P/1PN5/R2K4 f7e7|rnn1b3/4bk2/p1p4Q/PpP1P3/1P1BB3/6R1/8/5K2 e5e6|2q2b2/R7/1r2k2p/1Q3p1R/3P2r1/3B2P1/1B2K3/5N2 b5e5|' +
+  '1n6/r6n/1q1P1k1B/1P1Q4/p1P2N1p/5R2/4K3/R7 d5e6|rnb1Q3/q2n2kr/3P4/2pP2B1/Pp3NK1/8/4B2P/R6R f4e6|2r4r/5Q2/2bk3p/p2p2PR/3P4/4P3/P2NNK2/R1Bq4 c1a3|' +
+  'r2k3r/6R1/npQ5/p1b4p/P4Bp1/8/R1P1K3/3N1Bq1 c6d7|1Rn1b3/2k4r/5b2/p2Q4/4PN2/q7/P1KBR3/5B2 b8b7|5R2/3k3r/4p3/2Q2p2/2B4P/2P2N2/1q6/6K1 f3e5|' +
+  'rn3k2/7Q/Pp1N1n2/p2P3p/P4q1P/B1P4K/8/R2R4 h7f7|r4b2/2n1n3/3N1p1r/k7/3Q4/1K3P2/6R1/8 g2a2|rnb3r1/2pq2k1/1p6/p2P1pBQ/P7/1PN4P/2P1NP2/R3KBR1 g5e7|' +
+  '4k3/2qb4/n6Q/3P4/3PB2B/r7/1R3K2/4R3 e4g6|6B1/rq6/2p3k1/2K1Q1Br/4P2P/8/P5R1/7R e5f6|2bq1k2/6R1/1P3p1Q/3p3B/7P/1r6/7N/3RK3 h6h8|5kr1/r5p1/PqnR4/6P1/2Q5/B4N2/5P2/4K2R d6d8|' +
+  'rn2b2r/8/4Q3/pPP1N2p/2P1k2P/1q2P3/3K4/2R2B1R f1g2|3q2r1/4b3/rp4P1/p1k1B2R/P5Q1/1P6/4N1K1/RN6 g4c4|6n1/1Q1n2r1/7p/p1k4q/PpN2R2/1P1B2P1/5P2/2R2K2 b7b5|' +
+  'qk6/r3n3/3R4/p3B1P1/6Q1/2P5/8/R3K3 d6b6|r1bQ4/8/p2Pkp2/P3Pq1p/1BR2n1P/1B3N2/8/4RK2 c4f4|1q1k4/4b2r/2Q3p1/5r1p/P2B1P2/6PP/1P2K3/3R3R d4b6';
+const MATES_IN_TWO =
+  '8/3b3r/5K2/3Q4/3Bp1q1/8/8/1k6 d5b3|7r/6k1/4Q3/7p/4K3/7r/2R5/6q1 c2c7|7k/r1n5/8/p7/q7/b7/5R2/4K1R1 f2h2|7k/7p/8/q7/rp6/4B2K/4N1R1/8 e3d4|3Q4/7k/4r3/7p/4q3/8/7K/4rBR1 d8g8|' +
+  '1r6/4bk2/8/q6p/4Q3/4B1R1/2K5/8 e4g6|8/8/3Q3p/rkP5/4qnP1/8/1K6/2R5 d6b6|r7/8/1p2Q3/k1r5/5P1R/8/1R3K2/3q4 e6b6|k4q2/5n2/1R6/4n1r1/8/4K3/3NB3/2R5 c1a1|' +
+  '6kr/3Q4/b4R1n/4P3/P6q/5K2/8/8 d7e8|5r2/8/3Q1n2/k4b2/2p3q1/4R3/4N3/4KB2 e3a3|3k4/5Q2/P1b1p2R/5p2/8/K1N5/2qr4/8 h6h8|1nbr4/7p/k7/6P1/1Q6/3q4/6KR/4R3 e1a1|' +
+  '6kr/3b1ppp/r6n/2Q4P/8/8/7K/2R5 c5c8|2r2k2/5p2/5P2/3QP3/rq6/b4K1P/4B3/3R4 d5d8|4k3/1r2b2R/b5P1/3Q1P2/q1n1N3/8/3PK3/8 e4f6|1nb4k/4q3/2p3Q1/4p3/r1P5/P2B4/5R2/2BK4 f2f8|' +
+  '2Qbk3/7R/3q4/p1p5/Pn2B3/2r5/5KR1/8 c8d7|1nbbk2r/3p4/r2P3p/p2QPP2/1qp3R1/p1p5/R1P2K2/2B5 g4g8|1rb2b1r/7p/1qp2n1k/pP4pP/1n1NP3/1PN5/1B1QBP2/R2K3R d2g5|' +
+  '4k2r/n2qb2P/8/5P2/3p2Q1/5N2/5K2/4R2R g4g8|5kr1/q4n2/3N1Q2/p1p5/PpP3pP/1P6/3KBR2/8 f6f7|5b1r/rb2p2p/3q1kpP/5p2/1nBP1P2/p3Q1K1/3N2P1/R1B1N2R e3e5|' +
+  '3qkbn1/r2b4/1p1Pp2r/p6p/PnP1NP1P/1P2B3/4B3/R2QK1NR e2h5|q3rb1r/p5k1/4P3/1p1n2Np/1PpP3P/8/1R1BK3/3Q1BR1 g5h7|1q2kr2/r1p2b2/2n5/p2Nb1B1/P5B1/8/R2QPNRP/4K3 d5f6|' +
+  '2rk3r/2p2p2/2n2Np1/2P2q2/2PB1N1P/4Q3/7R/4RK2 e3e8|1rb2kr1/2q3p1/6B1/1p1RpPB1/1P5P/3Q4/4N3/4K2R d5d8|8/8/NP5q/P2b1Kbk/1Q5p/R3BP2/6r1/4R3 b4g4|' +
+  '3k1b2/8/2QP2q1/r3Bpp1/8/4RP2/3rN1PR/1B4K1 e5f6|1r3brk/qp1n4/5pPp/1RPp1P2/p7/4Q1P1/P1NBNK2/5B1R h1h6|r1q3n1/3n3r/3B1Pk1/pP1P2Pp/3N1P2/2P4R/4B3/R2QK3 e2h5|' +
+  '1nb5/r3q2r/7P/p1pQP3/Pb2P3/1P2Bk2/R3NPN1/3K1BR1 g2e1|rqb3kr/3p1ppp/8/n3PP2/4N2P/B2B1N2/2P2P2/R2QK2R e4f6|4k1nr/rn2P3/4Q3/pP4RP/4N3/1P3K2/R7/8 g5g8|' +
+  '5r2/1n2k3/pq6/p1p4P/2P2N2/1P1Q3B/R3K3/5R2 f4g6|1r3k2/1P2bp1r/P1B5/3p1q2/1N1Q3p/4B3/3PN3/4K1R1 e3h6|1rqk4/R5N1/1pbp2pr/8/1p1Bn2P/8/3PQP2/1N3K1R d4f6|' +
+  '2q2b1r/3n4/r6k/p2NPQ1P/1P6/B1P2NR1/P2K1P2/7R g3g6|rnbqkbnr/2ppp3/8/p4N2/8/8/P1PPBP1p/RNBQK2R e2h5|3k1b2/8/2QP2q1/r3Bp2/5p2/4R3/3rN1PR/1B4K1 e5f6|' +
+  '1b4r1/p6k/5Qp1/2R4p/Pq6/4B3/7P/3K4 c5h5|2r2qb1/8/2p3Bn/p2k4/P4PP1/5R2/8/2R1K1Q1 g1d4|3q1k1r/1r1bb3/5p2/p1p5/5B1p/2P2P1P/Q3KNR1/6R1 g2g8|' +
+  '3k4/2p3q1/2P1Q3/1r6/8/8/2B1NK2/4B2R h1h8|1n1q4/rb3pk1/1pn1p3/3pP1r1/P1p2N2/2P1B2P/2QN4/RB2KR2 f4e6|2b1nb2/1q1npk1r/7P/1p1N1N2/rp2QP2/1R1BP3/2PP4/2B1K1R1 f5d6|' +
+  'q1r1nb1r/p4Pk1/4P3/1p1n2Np/1PpP3P/8/1R1BK3/3Q1BR1 g5h7|4r2r/pq4k1/4P3/1p1n2Np/1b1P3P/5B2/R2QK3/6R1 g5h7|5R2/4n2b/1q2k2p/5p1P/5B2/2N3R1/1r6/3Q1K2 g3e3|' +
+  'r2qk2r/3b4/1p1P4/p2Q1p1p/4nN1b/B6B/P1P1PP2/R3K1R1 g1g8|1nb1k2r/3p4/r2P1b1p/p2Q1P2/1qp1P1R1/p1p5/R1P2K2/2B5 g4g8|6k1/r7/3N3Q/2n1r1B1/q7/p4P1B/5K2/R6R h3e6|' +
+  '4r1nr/2R5/5k1b/5Pq1/1n1PB1p1/2N4p/4Q2K/4B1R1 e2a6|5k2/1R3P2/qp2bn2/8/8/4BNK1/3Q4/7r e3h6|r1bq1k1r/1p1pb3/8/p1PQ3p/P2PP3/7B/3BN3/1N3KR1 d2h6|' +
+  '1n3kn1/5r2/7p/8/r1NQ3P/2K1Rpp1/qBP5/3R4 e3e8|5k2/1Q6/7r/5r2/b4q1p/7P/1B2KN2/4NBR1 g1g8|4nb2/7r/6r1/P3k3/3NP2p/8/3Q3K/5R2 d4c6|1rk5/2p5/p4NN1/2q5/4Q2P/1r6/6K1/3R4 d1d8|' +
+  '4k3/7Q/8/q6p/7P/r7/4BK2/1R6 e2h5|7r/4b1k1/rq2bp2/p1p3B1/7p/2P1KP1P/2Q2NR1/R7 g5h6|2qr2n1/3pn2r/3b1p2/6pp/2PBP1k1/PQ3N2/2R2R2/5BK1 f3e5|' +
+  'r3kq1r/2Q4p/b7/3p4/8/8/1PPN3R/R1B1K3 h2e2|8/1rpb2b1/6P1/p2P3k/P1q5/2P1R1Q1/5N2/2B1K3 e3e5|7r/1r4bp/6k1/p7/P1K1NQ2/q7/4BP2/8 e2h5|' +
+  '1r1q1r2/2pbn3/p4k2/5p1P/2BR2P1/1PK1Q3/R2NP3/2B5 d2e4|2k2r2/1nP2q1p/2Q1p1p1/8/P3BP1P/4B3/8/1RK4R b1b7|1r1r4/4Q2p/7k/7P/b7/2qNK3/P7/5R1R f1f6|' +
+  '1nb3k1/4q3/2p4Q/4p3/r1P5/P2B4/5R2/2BK4 f2f8|7R/5k2/3q1b2/p1p2Q2/Pn2B3/2r5/5KR1/8 g2g7|1r1r1k2/5P2/1p1p4/qPbN1Q2/P7/5NK1/R3B1R1/8 g3h3|Rr4kr/7p/4R2P/8/8/B5P1/3K1P2/8 e6e7|' +
+  '2b5/5p1r/8/3Q4/kppP2P1/8/3KB2p/1R6 d5c4|rn3b2/2n1qP1r/p1p1pk2/4NP2/RP3P1P/3P4/3N4/2BQKB1R d1g4|1n2r1r1/4n1b1/1p2P1pp/k7/Pp2KPP1/1Q2B2P/8/2R2B1R b3c4|' +
+  '2bqnkn1/3pb3/5p1r/pP1Q3p/4PP1P/2P5/3N2P1/R1B1KBNR f1c4|4k3/4b2R/b5P1/3Q1P2/q1n1N3/1r6/3P1K2/8 e4f6|1r2qb2/pbp4R/2pkp3/4NpP1/1P1P1P2/1QP3P1/4P3/3RKN2 b3c4|' +
+  '1nr4r/qp5B/p2bQ3/2kP4/P4P2/1PP5/3NN3/1RB1K2R d2c4|1Nb3n1/p1B1p2q/p5pb/2k2p2/5P2/3PP2P/P1P5/RQ3K1R b1b3|2rq1br1/pppnp3/3p2bP/3Pk1P1/1P5P/P1N3N1/2P5/R1BQK2R d1g4|' +
+  'r4b1r/1p5p/5P2/p1p2QB1/P2k4/6P1/1P2PP1N/4K1R1 f5e6|b5nr/2rn1pb1/P1k4p/2P1Pq1p/1RB1pP2/2P3PR/3BNQ2/4K1N1 f2d4|2qk1bR1/r2b4/p1p1p3/2Q5/1PP4P/4P3/R2N3P/4K3 c5d6|' +
+  '1q2k1r1/2p5/8/rpPp2B1/6B1/P4Q2/R3P3/4K2R h1f1|rn1q1b1r/3b2pp/pp6/3pPP1P/3B4/3N2k1/P2PB3/RNQ1K2R e1f1|1rb3n1/1ppr4/p7/P2P3k/R7/8/3BNN1P/5K1R a4g4|' +
+  'rnb2b1r/1p6/4p3/p5Rn/PPk5/Q1P5/3B4/RN1K4 d1c2|k4rr1/b2n4/6p1/Q3p1B1/1p1pP2P/8/5p1R/2R2K2 c1c7|r1b2r2/p1qn1P2/6QR/4p3/P1Pk4/3B4/1P1P1P2/R1B1K3 b2b4|' +
+  'br1q2nr/3p3p/2n5/p1PNp3/P1B1P2k/4B3/2PN2P1/R2Q1RK1 d1f3|2Q5/r3k3/p4q2/P3P1B1/4N2p/3R3P/b3K3/4R3 e4d6|r1b4r/3p3q/6pk/p2P4/P5P1/3B4/5Q1b/RN1K2NR f2f6|' +
+  '1rb1qbnr/1p2pp2/8/3P2Pp/PNkP1P2/8/P3P1P1/R2QKB1R d1d2|1n6/1b1qnB2/r1p3p1/p6r/2N1Pk1p/P1NP1P1P/4K1Q1/R6R e2e1|1r6/p2p4/b1q1p3/2P4p/3QNk1N/B6P/2PP1K2/7R d2d3|' +
+  'rn3b1k/8/4P1Qp/p1p5/q4PK1/4B3/7P/6R1 g4h3|3r2n1/2qpn3/3b1ppr/1Q4pP/2PBPk2/P2B4/3N3R/1R4K1 h2g2|1n4q1/1b4r1/rp3Qp1/3k3p/3P3P/8/2P1R3/1RN2K2 b1b4';
+const readSquare = (s) => (8 - parseInt(s[1], 10)) * 8 + (s.charCodeAt(0) - 97);
+function readPuzzle(text, inTwo) {
+  const [fen, key] = text.split(' '), pieces = [];
+  let sq = 0;
+  for (const ch of fen) {
+    if (ch === '/') continue;
+    if (ch >= '1' && ch <= '8') { sq += Number(ch); continue; }
+    const kind = { p: PAWN, n: KNIGHT, b: BISHOP, r: ROOK, q: QUEEN, k: KING }[ch.toLowerCase()];
+    pieces.push([sq++, (ch < 'a' ? WHITE : BLACK) | kind]);
+  }
+  return { pieces, inTwo, from: readSquare(key), to: readSquare(key.slice(2)), promo: { q: QUEEN, r: ROOK, b: BISHOP, n: KNIGHT }[key[4]] || 0 };
+}
+const CHESS_PUZZLES = [...MATES_IN_ONE.split('|').map((x) => readPuzzle(x, false)), ...MATES_IN_TWO.split('|').map((x) => readPuzzle(x, true))];
+const FIRST_IN_TWO = MATES_IN_ONE.split('|').length;
+// Two ways to play them: one after the other in peace, or as many as you can against the clock
+let puzzleRush = false;
+let puzzleStep = 0;    // 1 once Black has answered the first move of a mate in two
+let puzzleReply = null;
+let puzzleMisses = 0;
+let rushOrder = [];
+let bookAt = Math.max(0, Math.floor(Number(store.get('neon_chess_book', 0))) || 0) % CHESS_PUZZLES.length;
+// The rush warms up with easy mates in one, then every other puzzle takes two moves
+function dealRush() {
+  const some = (from, to, n) => {
+    const pool = Array.from({ length: to - from }, (_, k) => from + k), out = [];
+    while (out.length < n && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    return out;
+  };
+  const mid = Math.round(FIRST_IN_TWO * 0.6), easy = some(0, mid, 6), ones = some(mid, FIRST_IN_TWO, 40), twos = some(FIRST_IN_TWO, FIRST_IN_TWO + 45, 40);
+  rushOrder = [...easy, ...ones.flatMap((one, k) => [one, twos[k]])];
+}
 
 let halfMoveClock = 0;
 let positionCounts = Object.create(null);
@@ -1091,7 +1160,11 @@ function isInsufficientMaterial(b) {
 }
 
 function loadChessPuzzle(idx) {
-  puzzleIndex = ((idx % CHESS_PUZZLES.length) + CHESS_PUZZLES.length) % CHESS_PUZZLES.length;
+  const next = ((idx % CHESS_PUZZLES.length) + CHESS_PUZZLES.length) % CHESS_PUZZLES.length;
+  if (next !== puzzleIndex || puzzleStep < 0) puzzleMisses = 0;
+  puzzleIndex = next;
+  puzzleStep = 0;
+  puzzleReply = null;
   const pz = CHESS_PUZZLES[puzzleIndex];
   const b = new Array(64).fill(0);
   pz.pieces.forEach(([sq, piece]) => { b[sq] = piece; });
@@ -2319,7 +2392,7 @@ function updateWorld(dt, now) {
   }
 
   // Two-minute puzzle clock
-  if (puzzleMode && gameState === 'PLAYING' && !isPaused) {
+  if (puzzleMode && puzzleRush && gameState === 'PLAYING' && !isPaused) {
     const prevSec = Math.ceil(puzzleTimer);
     puzzleTimer = Math.max(0, puzzleTimer - dt);
     const sec = Math.ceil(puzzleTimer);
@@ -2670,9 +2743,10 @@ function playerName(color) {
   if (vsAI) return color === WHITE ? 'You' : 'Computer';
   return color === WHITE ? 'White' : 'Black';
 }
+const puzzleGoal = () => (CHESS_PUZZLES[puzzleIndex].inTwo && !puzzleStep ? 'Mate in two' : 'Mate in one');
 function playerDetail(color) {
   if (linkMode) return color === WHITE ? 'White' : 'Black';
-  if (puzzleMode) return color === BLACK ? `${puzzleIndex + 1} of ${CHESS_PUZZLES.length}` : 'Mate in one';
+  if (puzzleMode) return color === BLACK ? (puzzleRush ? '' : `${puzzleIndex + 1} of ${CHESS_PUZZLES.length}`) : puzzleGoal();
   if (vsAI && color === BLACK) return LEVEL_NAMES[aiDifficulty] || '';
   return '';
 }
@@ -3250,37 +3324,109 @@ function executePlayerMove(m) {
   }
 }
 
+const mateInOne = (b) => getLegalMovesForPosition(b, WHITE, castlingRights, null).filter((m) => {
+  const after = executeMove(b, m);
+  return isKingInCheck(after, BLACK) && getLegalMovesForPosition(after, BLACK, castlingRights, null).length === 0;
+}).length;
+// Black's answer to a first move: the one that leaves White the fewest mates, or null if one of them escapes
+function bestDefence() {
+  let best = null, least = 99;
+  for (const m of getLegalMovesForPosition(board, BLACK, castlingRights, enPassantSquare)) {
+    const mates = mateInOne(executeMove(board, m));
+    if (!mates) return null;
+    if (mates < least) { least = mates; best = m; }
+  }
+  return best;
+}
+function puzzleSoon(ms, what) {
+  if (puzzleNextTimer) clearTimeout(puzzleNextTimer);
+  puzzleNextTimer = setTimeout(() => {
+    puzzleNextTimer = null;
+    if (puzzleMode && gameState === 'PLAYING' && !__nexoraDestroyed) what();
+  }, ms);
+}
+function nextPuzzle() {
+  if (puzzleRush) { loadChessPuzzle(rushOrder[(puzzlesSolved + rushSkips) % rushOrder.length]); return; }
+  bookAt = (puzzleIndex + 1) % CHESS_PUZZLES.length;
+  store.set('neon_chess_book', bookAt);
+  loadChessPuzzle(bookAt);
+}
+let rushSkips = 0;
+// The first move and its answer again, without the show
+function toSecondMove() {
+  const pz = CHESS_PUZZLES[puzzleIndex], reply = puzzleReply;
+  loadChessPuzzle(puzzleIndex);
+  const key = getLegalMovesForPosition(board, WHITE, castlingRights, null).find((m) => m.from === pz.from && m.to === pz.to && (!pz.promo || m.promo === pz.promo));
+  if (!key || !reply) return;
+  applyMove(key, true);
+  applyMove(reply, true);
+  puzzleStep = 1;
+  puzzleReply = reply;
+  updateTurnHud();
+}
+// Two misses in a row and the right piece is picked up for you
+function helpWithPuzzle() {
+  if (puzzleMisses < 2) return;
+  const all = getLegalMovesForPosition(board, WHITE, castlingRights, null);
+  const pz = CHESS_PUZZLES[puzzleIndex];
+  const m = pz.inTwo && !puzzleStep || !pz.inTwo ? all.find((x) => x.from === pz.from) : all.find((x) => {
+    const after = executeMove(board, x);
+    return isKingInCheck(after, BLACK) && getLegalMovesForPosition(after, BLACK, castlingRights, null).length === 0;
+  });
+  if (!m) return;
+  selectedSquare = m.from;
+  cursorSquare = m.from;
+  legalMoves = all.filter((x) => x.from === m.from);
+  playChessSound('select');
+}
+
 function handlePuzzleAfterMove(anim) {
+  const pz = CHESS_PUZZLES[puzzleIndex];
   const nextMoves = getLegalMovesForPosition(board, currentTurn, castlingRights, enPassantSquare);
   const solved = nextMoves.length === 0 && isKingInCheck(board, currentTurn);
   const landMs = Math.round((anim.delay + anim.dur) * 1000);
-  if (puzzleNextTimer) { clearTimeout(puzzleNextTimer); puzzleNextTimer = null; }
+  const defence = !solved && pz.inTwo && !puzzleStep && nextMoves.length ? bestDefence() : null;
   if (solved) {
     puzzlesSolved++;
-    score += 250;
-    if (score > highScore) { highScore = score; saveBest(); }
-    anim.label = '+250';
+    if (puzzleRush) {
+      const points = pz.inTwo ? 600 : 250;
+      score += points;
+      if (pz.inTwo) puzzleTimer += 15;
+      if (score > highScore) { highScore = score; saveBest(); }
+      anim.label = `+${points}`;
+    } else anim.label = 'Solved!';
     anim.labelColor = '#f3d38c';
     anim.onLand = () => {
       playChessSound('solve');
       spawnSparkles(layout.offsetX + layout.boardSize / 2, layout.offsetY + layout.boardSize / 2, 30, layout.boardSize * 0.7);
     };
+    puzzleMisses = 0;
     updateScoreHud();
     updateTurnHud();
     try { window.NexoraSDK?.levelComplete?.({ level: puzzlesSolved, score }); } catch (_) {}
-    puzzleNextTimer = setTimeout(() => {
-      puzzleNextTimer = null;
-      if (puzzleMode && gameState === 'PLAYING' && !__nexoraDestroyed) loadChessPuzzle(puzzleIndex + 1);
-    }, landMs + 1000);
+    puzzleSoon(landMs + 1000, nextPuzzle);
+  } else if (defence) {
+    puzzleMisses = 0;
+    anim.label = 'Right! One more';
+    anim.labelColor = '#f3d38c';
+    puzzleSoon(landMs + 420, () => {
+      puzzleReply = defence;
+      applyMove(defence);
+      puzzleStep = 1;
+      updateTurnHud();
+    });
   } else {
+    puzzleMisses++;
     anim.check = false;
-    anim.label = 'Not mate. Try again';
+    anim.label = pz.inTwo && !puzzleStep ? 'Black gets away. Try again' : 'Not mate. Try again';
     anim.labelColor = '#f39a7e';
     anim.onLand = () => { playChessSound('wrong'); };
-    puzzleNextTimer = setTimeout(() => {
-      puzzleNextTimer = null;
-      if (puzzleMode && gameState === 'PLAYING' && !__nexoraDestroyed) loadChessPuzzle(puzzleIndex);
-    }, landMs + 800);
+    const again = puzzleStep ? toSecondMove : () => loadChessPuzzle(puzzleIndex);
+    puzzleSoon(landMs + 800, () => {
+      if (puzzleRush && puzzleMisses >= 3) { rushSkips++; nextPuzzle(); return; }
+      again();
+      helpWithPuzzle();
+    });
   }
 }
 
@@ -3596,10 +3742,11 @@ function updateTurnHud() {
   if (puzzleMode) {
     const t = Math.max(0, Math.ceil(puzzleTimer));
     const tStr = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-    label = gameState === 'GAMEOVER' ? "Time's up" : `Mate in one · ${tStr}`;
-    subText = `Puzzle ${puzzleIndex + 1} of ${CHESS_PUZZLES.length} · ${puzzlesSolved} solved`;
+    const goal = puzzleGoal();
+    label = gameState === 'GAMEOVER' ? "Time's up" : puzzleRush ? `${goal} · ${tStr}` : goal;
+    subText = puzzleRush ? `${puzzlesSolved} solved` : `Puzzle ${puzzleIndex + 1} of ${CHESS_PUZZLES.length}`;
     dotKind = 'gold';
-    alert = puzzleTimer <= 15;
+    alert = puzzleRush && puzzleTimer <= 15;
   } else if (gameState === 'GAMEOVER' && gameResult) {
     if (gameResult.kind === 'mate') {
       const winner = gameResult.loser === WHITE ? BLACK : WHITE;
@@ -3888,9 +4035,11 @@ function syncMenu() {
   const oppRow = $('oppRow'); if (oppRow) oppRow.hidden = linkMode;
   const levelRow = $('levelRow'); if (levelRow) levelRow.hidden = !vsAI || puzzleMode;
   const flipRow = $('flipRow'); if (flipRow) flipRow.hidden = vsAI || puzzleMode || linkMode;
+  const rushRow = $('rushRow'); if (rushRow) rushRow.hidden = !puzzleMode;
+  const ub = $('rushBtn'); if (ub) { ub.textContent = puzzleRush ? 'On' : 'Off'; setClass(ub, 'on', puzzleRush); }
   const fb = $('flipBtn'); if (fb) { fb.textContent = flipBoard ? 'On' : 'Off'; setClass(fb, 'on', flipBoard); }
   const pb = $('puzzleBtn'); if (pb) pb.textContent = puzzleMode ? 'Back to a full game' : 'Puzzles';
-  const rb = $('restartBtn'); if (rb) rb.textContent = puzzleMode ? 'Restart puzzles' : 'New game';
+  const rb = $('restartBtn'); if (rb) rb.textContent = puzzleMode ? (puzzleRush ? 'Restart puzzles' : 'Skip this puzzle') : 'New game';
   const rs = $('resumeBtn'); if (rs) rs.textContent = gameState === 'GAMEOVER' ? 'Back to the board' : 'Resume';
 }
 
@@ -3966,7 +4115,12 @@ function on(id, fn) { bindClick($(id), fn); }
 
 on('menuBtn', () => { getAudioContext(); openMenu(false); });
 on('resumeBtn', () => { playChessSound('ui'); closeMenu(); });
-on('restartBtn', () => { hideMenu(); playChessSound('start'); resetGame(); });
+on('restartBtn', () => {
+  hideMenu();
+  playChessSound('start');
+  if (puzzleMode && !puzzleRush && gameState === 'PLAYING') { if (puzzleNextTimer) { clearTimeout(puzzleNextTimer); puzzleNextTimer = null; } nextPuzzle(); return; }
+  resetGame();
+});
 on('menuModal', (e) => { if (e && e.target === $('menuModal')) closeMenu(); });
 on('soundBtn', () => { toggleUserMute(); });
 on('titleSoundBtn', () => { toggleUserMute(); blurActive(); });
@@ -4065,6 +4219,14 @@ on('titleLinkBtn', () => {
   if (kept && loadLink(kept.moves, kept.side)) { linkSent = true; openLinkSheet('sent'); updateTurnHud(); }
 });
 on('titlePuzzleBtn', () => startGame('puzzle'));
+on('titleRushBtn', () => startGame('rush'));
+on('rushBtn', () => {
+  puzzleRush = !puzzleRush;
+  updateModeUI();
+  hideMenu();
+  playChessSound('start');
+  resetGame();
+});
 on('titleLevelBtn', () => {
   aiDifficulty = aiDifficulty === 'Novice' ? 'Intermediate' : (aiDifficulty === 'Intermediate' ? 'Master' : 'Novice');
   store.set('neon_chess_level', aiDifficulty);
@@ -4140,7 +4302,7 @@ function startGame(mode) {
   if (mode === 'ai') { vsAI = true; puzzleMode = false; }
   else if (mode === 'link') { vsAI = false; puzzleMode = false; }
   else if (mode === '2p') { vsAI = false; puzzleMode = false; }
-  else if (mode === 'puzzle') { puzzleMode = true; }
+  else if (mode === 'puzzle' || mode === 'rush') { puzzleMode = true; puzzleRush = mode === 'rush'; }
   stopDemo();
   setClass($('titleScreen'), 'active', false);
   setClass(document.body, 'on-title', false);
@@ -4189,7 +4351,9 @@ function resetGame() {
   if (puzzleMode) {
     puzzleTimer = 120;
     puzzlesSolved = 0;
-    loadChessPuzzle(0);
+    rushSkips = 0;
+    puzzleStep = -1;
+    if (puzzleRush) { dealRush(); nextPuzzle(); } else loadChessPuzzle(bookAt);
   } else {
     board = createInitialBoard();
     currentTurn = WHITE;
