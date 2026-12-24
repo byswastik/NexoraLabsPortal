@@ -1229,7 +1229,8 @@ if (window.NexoraSDK) {
   window.NexoraSDK.onRestart?.(() => {
     hideAllEndScreens();
     if (activeCustomPuzzle) loadCustomPuzzle(activeCustomPuzzle, false);
-    else createLevel(currentLevelIdx, false);
+    else createLevel(gameState === 'START' ? continueLevelIdx() : currentLevelIdx, false);
+    hideOverlay('modal-start');
   });
   window.NexoraSDK.onDestroy?.(teardownGame);
 } else {

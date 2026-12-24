@@ -3321,7 +3321,7 @@ document.addEventListener('fullscreenchange', tell); tell();
           return button;
         };
         // The page's own code breaks: a card, and one press brings the page
-        const again = await breaks('page', '/about', (u) => /\/assets\/Legal-[^/]*\.js$/.test(u.pathname), (route) => route.fulfill({ contentType: 'text/javascript', body: 'export const nothing = 0;' }), 'main [role="alert"]');
+        const again = await breaks('page', '/about', (u) => /\/assets\/view-legal\.[^/]*\.js$/.test(u.pathname), (route) => route.fulfill({ contentType: 'text/javascript', body: 'export const nothing = 0;' }), 'main [role="alert"]');
         expect((await p.locator('main').innerText()).includes('went wrong'), await p.locator('main').innerText());
         await again.click();
         await p.locator('main h1').first().waitFor({ timeout: 15000 });
@@ -3673,7 +3673,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await p.waitForFunction((id) => location.pathname === `/game/${id}`, first, { timeout: 8000 });
 
         // A tag is a page of its own, and one with no games says so
-        await p.locator('a.player-tag').first().click({ timeout: 8000 });
+        await p.locator('.player-tags-list a.player-tag').first().click({ timeout: 8000 });
         await p.waitForSelector('.filter-pills .btn-filter.active', { timeout: ENGINE === 'webkit' ? 25000 : 8000 });
         const tag = await p.evaluate(() => `${location.pathname} ${document.querySelectorAll('.game-grid .game-card').length}`);
         expect(!/ 0$/.test(tag), `a tag page without games: ${tag}`);

@@ -1074,7 +1074,7 @@
         if (typeof audioCtx.createDelay === 'function') {
           const delay = audioCtx.createDelay(0.4), back = audioCtx.createGain(), dull = audioCtx.createBiquadFilter();
           tunnelSend = audioCtx.createGain();
-          tunnelSend.gain.setValueAtTime(0, audioCtx.currentTime);
+          tunnelSend.gain.setValueAtTime(0.0001, audioCtx.currentTime);
           delay.delayTime.setValueAtTime(0.085, audioCtx.currentTime);
           back.gain.setValueAtTime(0.52, audioCtx.currentTime);
           dull.type = 'lowpass';

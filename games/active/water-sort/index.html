@@ -3382,7 +3382,7 @@ if (window.NexoraSDK) {
   NexoraSDK.onMute(m => { setMute(m); });
   NexoraSDK.onPause?.(() => { externalPause(); });
   NexoraSDK.onResume?.(() => { externalResume(); });
-  NexoraSDK.onRestart?.(() => { store.set('open_level', null); resetChallengeSeedIfPresent(); if (hasChallenge()) startChallenge(); else startLevel(currentLevel); });
+  NexoraSDK.onRestart?.(() => { store.set('open_level', null); resetChallengeSeedIfPresent(); if (hasChallenge()) startChallenge(); else startLevel(gameState === 'START' ? maxUnlockedLevel : currentLevel); });
   NexoraSDK.onChallenge?.(() => { startChallenge(); });
   NexoraSDK.onDestroy(() => { destroyGame(); });
 }
