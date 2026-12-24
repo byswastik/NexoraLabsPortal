@@ -197,6 +197,13 @@ check('the same libraries under other roofs: mirrors in China, Trickle, Yandex, 
     ['https://resource.trickle.so/vendor_lib/unpkg/react@18/umd/react.production.min.js', 'react.min.js'], ['https://yastatic.net/jquery/3.3.1/jquery.min.js', 'jquery.min.js'], ['https://ajax.aspnetcdn.com/ajax/jQuery/jquery-3.6.0.min.js', 'jquery.min.js'], ['https://gcore.jsdelivr.net/npm/vue@3/dist/vue.global.js', 'vue.min.js']
   ]) assert.ok(normalizeCdnLibraries(`<script src="${link}"></script>`).html.includes(`/vendor/classic/${ours}`), link);
   assert.match(normalizeCdnLibraries('<link href="https://fonts.loli.net/css2?family=Press+Start+2P" rel="stylesheet">').html, /press%20start%202p|Press\+Start\+2P|Press%20Start%202P/i);
+  for (const [link, ours] of [
+    ['https://code.jquery.com/ui/1.13.2/jquery-ui.min.js', 'jquery-ui.min.js'], ['https://ajax.googleapis.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js', 'jquery-ui.min.js'], ['https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.js', 'vue2.min.js'],
+    ['https://cdn.jsdelivr.net/npm/vue/dist/vue.js', 'vue2.min.js'], ['https://unpkg.com/vue@3', 'vue.min.js'], ['https://cdn.jsdelivr.net/gh/kripken/ammo.js@HEAD/builds/ammo.wasm.js', 'ammo.min.js'], ['https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js', 'materialize.min.js']
+  ]) assert.ok(normalizeCdnLibraries(`<script src="${link}"></script>`).html.includes(`/vendor/classic/${ours}`), link);
+  for (const [link, ours] of [['https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css', 'bulma'], ['https://unpkg.com/98.css', 'win98'], ['https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css', 'normalize'], ['https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css', 'jqueryui']])
+    assert.ok(normalizeCdnLibraries(`<link rel="stylesheet" href="${link}">`).html.includes(`/vendor/sheets/${ours}.css`), link);
+  assert.match(normalizeCdnLibraries('<link rel="stylesheet" href="https://fonts.cdnfonts.com/css/press-start-2p">').html, /family=press%20start%202p/);
   assert.match(normalizeCdnLibraries('<link rel="stylesheet" href="https://resource.trickle.so/vendor_lib/unpkg/lucide-static@0.516.0/font/lucide.css">').html, /vendor\/icons\/lucide\.css/);
   assert.match(normalizeCdnLibraries('<script type="module">import * as THREE from "https://registry.npmmirror.com/three/0.160.0/files/build/three.module.js";</script>').html, /from "three"/);
 });

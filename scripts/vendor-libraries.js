@@ -170,6 +170,29 @@ const FILES = {
   // Whole looks for a page, see KEPT_SHEETS in shared/page-links.js
   'sheets/bootstrap.css': pkg('bootstrap', 'dist/css/bootstrap.min.css'),
   'sheets/animate.css': pkg('animate.css', 'animate.min.css'),
+  'sheets/bulma.css': pkg('bulma', 'css/bulma.min.css'),
+  'sheets/pico.css': pkg('_picocss_pico', 'css/pico.min.css'),
+  'sheets/water.css': pkg('water.css', 'out/water.min.css'),
+  'sheets/win98.css': pkg('98.css', 'dist/98.css'),
+  'sheets/winxp.css': pkg('xp.css', 'dist/XP.css'),
+  'sheets/win7.css': pkg('7.css', 'dist/7.css'),
+  'sheets/normalize.css': pkg('normalize.css', 'normalize.css'),
+  'sheets/reset.css': pkg('reset-css', 'reset.css'),
+  'sheets/paper.css': pkg('papercss', 'dist/paper.min.css'),
+  'sheets/mvp.css': pkg('mvp.css', 'mvp.css'),
+  'sheets/simple.css': pkg('simpledotcss', 'simple.min.css'),
+  'sheets/materialize.css': pkg('materialize-css', 'dist/css/materialize.min.css'),
+  'sheets/sakura.css': pkg('sakura.css', 'css/sakura.css'),
+  'sheets/milligram.css': pkg('milligram', 'dist/milligram.min.css'),
+  'sheets/skeleton.css': pkg('skeleton-css', 'css/skeleton.css'),
+  'sheets/spectre.css': pkg('spectre.css', 'dist/spectre.min.css'),
+  'sheets/terminal.css': pkg('terminal.css', 'dist/terminal.min.css'),
+  'sheets/props.css': pkg('open-props', 'open-props.min.css'),
+  'sheets/jqueryui.css': pkg('jquery-ui-dist', 'jquery-ui.min.css'),
+  'classic/vue2.min.js': pkg('vue2', 'dist/vue.min.js'),
+  'classic/jquery-ui.min.js': pkg('jquery-ui-dist', 'jquery-ui.min.js'),
+  'classic/materialize.min.js': pkg('materialize-css', 'dist/js/materialize.min.js'),
+  'classic/ammo.min.js': pkg('ammojs-typed', 'ammo/ammo.js'),
   'sheets/nes.css': pkg('nes.css', 'css/nes.min.css'),
   'esm/cannon-es.mjs': pkg('cannon-es-0.20.0', 'dist/cannon-es.js'),
   'esm/canvas-confetti.mjs': pkg('canvas-confetti-1.9.4', 'dist/confetti.module.mjs'),
@@ -237,6 +260,14 @@ for (const [to, source] of Object.entries(FILES)) {
   const target = path.join(vendor, to);
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, [source].flat().map((f) => fs.readFileSync(f, 'utf8').replace(/\n?\/\/# sourceMappingURL=[^\s"'`]*\s*$/, '\n').replace(/\n?\/\*# sourceMappingURL=[^*]*\*\/\s*$/, '\n').replace(/\nmodule\.exports = Box2D\s*$/, "\nif (typeof module === 'object') module.exports = Box2D;\n")).join('\n'));
+}
+
+// A look keeps to itself: letters and pictures it would fetch from a folder of its own are left out
+for (const f of fs.readdirSync(path.join(vendor, 'sheets'))) {
+  const file = path.join(vendor, 'sheets', f);
+  const css = fs.readFileSync(file, 'utf8');
+  const own = css.replace(/@font-face\s*\{[^}]*\}/g, (face) => (/url\(\s*["']?(?!["']?data:)/.test(face) ? '' : face)).replace(/url\(\s*(["']?)(?!["']?(?:data:|#|%23))[^)]*\)/g, 'none');
+  if (own !== css) fs.writeFileSync(file, own);
 }
 
 // chessboard.js with men of our own, which any other chess game gets too (see inlineChessmen in portal/cartridge/libraryLoader.js)

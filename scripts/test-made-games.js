@@ -1136,6 +1136,11 @@ await check('projects from Emergent, Manus and Trickle become a game', async () 
   assert.ok(checked.valid && !/trickle\.so/.test(checked.sanitizedHtml), 'no address of the tool is left');
 });
 
+await check('Tailwind 2 as one finished sheet becomes the classes the game uses', async () => {
+  const made = await prepareGame({ text: '<!DOCTYPE html><html><head><title>Wind</title><link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet"></head><body class="bg-gray-900"><button class="px-4 bg-blue-500">Go</button><script>let a = 1;</script></body></html>' });
+  assert.ok(/\.bg-blue-500/.test(made.html) && !/cdn\.tailwind|tailwind\.min/.test(made.html));
+});
+
 await check('icons by path and by name, looks by package, pictures from Figma', async () => {
   const made = await buildGame([{ name: 'App.tsx', text: "import React from 'react';\nimport { Icon } from '@iconify/react';\nimport PlayArrowIcon from '@mui/icons-material/PlayArrow';\nimport { VolumeUp } from '@mui/icons-material';\nimport Button from '@mui/material/Button';\nimport { Swiper } from 'swiper/react';\nimport 'swiper/css';\nimport hero from 'figma:asset/abc.png';\nexport default function App() { return <Button><PlayArrowIcon /><VolumeUp /><Icon icon=\"mdi:heart\" /><img src={hero} /><Swiper /></Button>; }" }]);
   for (const part of ['"mdi:heart":[["path"', '"PlayArrow":[[', '"VolumeUp":[[', 'from "@mui/material"', 'from "swiper/react"', 'swiper-bundle.css', 'data:image/gif']) assert.ok(made.html.includes(part), part);

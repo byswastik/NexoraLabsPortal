@@ -16,6 +16,25 @@ const KEPT_SHEETS = [
   ['Toastify', 'toastify', /\/toastify(?:\.min)?\.css/i],
   ['Notyf', 'notyf', /\/notyf(?:\.min)?\.css/i],
   ['chessboard.js', 'chessboard', /\/chessboard[\w.-]*\.css/i],
+  ['Bulma', 'bulma', /\/bulma(?:@[^/]+|\/[\d.]+)?\/(?:[\w.-]+\/)*bulma[\w.-]*\.css/i],
+  ['Pico', 'pico', /\/pico(?:css)?(?:@[^/]+)?\/(?:[\w.-]+\/)*pico[\w.-]*\.css|@picocss\/pico(?:@[^/]+)?$/i],
+  ['Water.css', 'water', /\/water\.css(?:@[^/]+)?(?:\/|$)/i],
+  ['98.css', 'win98', /\/98\.css(?:@[^/]+)?(?:\/|$)/i],
+  ['XP.css', 'winxp', /\/xp\.css(?:@[^/]+)?(?:\/|$)/i],
+  ['7.css', 'win7', /\/7\.css(?:@[^/]+)?(?:\/|$)/i],
+  ['normalize.css', 'normalize', /\/(?:modern-|sanitize\.css\/)?normalize(?:\.css)?(?:@[^/]+|\/[\d.]+)?(?:\/(?:modern-)?normalize(?:\.min)?\.css)?$/i],
+  ['Reset CSS', 'reset', /\/reset-css(?:@[^/]+)?(?:\/|$)|\/meyer-reset\/|\/reset(?:\.min)?\.css$/i],
+  ['PaperCSS', 'paper', /\/papercss(?:@[^/]+)?(?:\/|$)|\/paper(?:\.min)?\.css$/i],
+  ['MVP.css', 'mvp', /\/mvp\.css(?:@[^/]+)?(?:\/|$)/i],
+  ['Simple.css', 'simple', /simplecss\.org\/simple|\/simpledotcss/i],
+  ['Materialize', 'materialize', /\/materialize(?:-css)?(?:@[^/]+|\/[\d.]+)?\/(?:[\w.-]+\/)*materialize(?:\.min)?\.css/i],
+  ['Sakura', 'sakura', /\/sakura\.css(?:@[^/]+)?(?:\/|$)/i],
+  ['Milligram', 'milligram', /\/milligram(?:\.min)?\.css/i],
+  ['Skeleton', 'skeleton', /\/skeleton(?:\.min)?\.css/i],
+  ['Spectre', 'spectre', /\/spectre(?:\.min)?\.css$/i],
+  ['Terminal CSS', 'terminal', /\/terminal\.css(?:@[^/]+)?(?:\/|$)|\/terminal(?:\.min)?\.css$/i],
+  ['Open Props', 'props', /\/open-props(?:@[^/]+)?(?:\/open-props(?:\.min)?\.css|\/style(?:\.min)?(?:\.css)?|$)/i],
+  ['jQuery UI', 'jqueryui', /jquery-?ui[^"\']*\.css|\/ui\/[\d.]+\/themes\//i],
   ['NES.css', 'nes', /\/nes\.css(?:@[^/]+)?(?:\/|$)|\/nes(?:\.min)?\.css/i]
 ];
 const keptSheet = (href) => KEPT_SHEETS.find(([, , re]) => re.test(href.replace(/[?#].*$/, '')));
@@ -74,6 +93,12 @@ export function localizeLinks(html, { drop = false } = {}) {
       const names = families(google[1]);
       swapped.add('Google Fonts');
       return names.length ? `<link rel="stylesheet" href="${fontSheet(names)}">` : '';
+    }
+    // CDN Fonts names its families by address: /css/press-start-2p
+    const other = /\/\/fonts\.cdnfonts\.com\/css2?\/([\w-]+)/i.exec(href);
+    if (other) {
+      swapped.add('Fonts');
+      return `<link rel="stylesheet" href="${fontSheet([other[1].replace(/-/g, ' ')])}">`;
     }
     const set = /\b(?:stylesheet|preload)\b/i.test(attr(tag, 'rel') || 'stylesheet') && iconSet(href);
     if (set) return setLink(set);

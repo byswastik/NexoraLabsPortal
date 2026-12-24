@@ -156,6 +156,19 @@ export const VENDORED_CLASSIC_LIBRARIES = [
   plain('Phaser 2', 'classic/phaser2.min.js', 'phaser', { dir: 'phaser', major: '2' }),
   plain('Web Font Loader', 'own/web-fonts.js', 'webfontloader', { dir: 'webfont', extra: ['ajax\\.googleapis\\.com\\/ajax\\/libs\\/webfont\\/[\\d.]+\\/webfont(?:loader)?\\.js'] }),
   // Tools for the maker's own eyes only
+  plain('jQuery UI', 'classic/jquery-ui.min.js', 'jquery-ui-dist|jquery-ui|jqueryui', { dir: 'jqueryui' }),
+  plain('Materialize', 'classic/materialize.min.js', 'materialize-css|@materializecss\\/materialize', { dir: 'materialize' }),
+  plain('Ammo.js', 'classic/ammo.min.js', 'ammo\\.js|ammojs-typed|ammojs3', { dir: 'ammo\\.js', extra: ['(?:www\\.)?threejs\\.org\\/examples\\/js(?:m)?\\/libs\\/ammo\\.(?:wasm\\.)?js'] }),
+  {
+    name: 'Vue 2',
+    file: '/vendor/classic/vue2.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}vue@2[0-9.]*(?:\/dist\/vue(?:\.common|\.esm\.browser)?(?:\.min|\.dev|\.prod)?\.js)?(?=["\'])`, 'gi'),
+      new RegExp(String.raw`${CDN_HOSTS}vue\/dist\/vue(?:\.min)?\.js(?=["\'])`, 'gi'),
+      new RegExp(String.raw`${CDNJS}vue\/2(?:\.[0-9]+){1,2}\/vue(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  plain('WeChat', 'own/nothing.js', 'jweixin(?:-module)?', { extra: ['res\\.wx\\.qq\\.com\\/open\\/js\\/jweixin-[\\w.-]+\\.js'] }),
   plain('Eruda', 'own/nothing.js', 'eruda|vconsole', { dir: 'eruda|vConsole' }),
   plain('Supabase', 'own/supabase.js', '@supabase\\/supabase-js', { major: '[12]' }),
   { name: 'Firebase', file: '/vendor/own/firebase-compat.js', patterns: [/(?:https?:)?\/\/www\.gstatic\.com\/firebasejs\/(?:[0-9.]+\/firebase-app-compat|[0-8][0-9.]*\/firebase(?:-app)?)\.js/gi] },
@@ -456,7 +469,7 @@ export const PORTAL_SDK_SHIMS = [
 ];
 
 const ADDRESS = /(?:https?:)?\/\/[^"'`\s<>)\\]{6,}|\/socket\.io\/socket\.io(?:\.min)?\.js/g;
-const LIBRARY_HOSTS = /jsdelivr|unpkg|cdnjs|gstatic|esm\.sh|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|telegram\.org|yandex|kongregate|gamemonetize|puter\.com|fbinstant|chessboardjs\.com|rexrainbow|raphaeljs|snapsvg|\.typeface\.json/i;
+const LIBRARY_HOSTS = /res\.wx\.qq\.com|jsdelivr|unpkg|cdnjs|gstatic|esm\.sh|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|telegram\.org|yandex|kongregate|gamemonetize|puter\.com|fbinstant|chessboardjs\.com|rexrainbow|raphaeljs|snapsvg|\.typeface\.json/i;
 
 /** Our own address for a library's, given with the letter that follows it in the page; null when we have none. */
 function ourCopy(text) {
@@ -476,7 +489,7 @@ function ourCopy(text) {
  */
 export function normalizeCdnLibraries(page, { drop = false } = {}) {
   const html = typeof page === 'string' ? withoutMirrors(page) : page;
-  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|telegram\.org|yandex|kongregate|gamemonetize|puter\.com|fbinstant|chessboardjs\.com|rexrainbow|raphaeljs|snapsvg|\.typeface\.json|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
+  if (typeof html !== 'string' || !/(?:res\.wx\.qq\.com|cdnfonts\.com|simplecss\.org|jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|telegram\.org|yandex|kongregate|gamemonetize|puter\.com|fbinstant|chessboardjs\.com|rexrainbow|raphaeljs|snapsvg|\.typeface\.json|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
     return { html, swapped: [] };
   }
   const links = localizeLinks(html, { drop });

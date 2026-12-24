@@ -351,6 +351,27 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | esm/perlin-noise.mjs | perlin-noise | 0.0.1 | BSD, Copyright Andrew Kelley |
 | esm/maath.mjs | maath | 0.10.8 | MIT, Copyright maath contributors |
 | icons/lucide.woff2, icons/lucide.json | lucide-static | 0.516.0 | ISC, Copyright Lucide Contributors; parts of Feather, MIT, Copyright Cole Bemis |
+| classic/vue2.min.js | vue | 2.7.16 | MIT, Copyright Evan You |
+| classic/jquery-ui.min.js, sheets/jqueryui.css | jquery-ui-dist | 1.13.3 | MIT, Copyright OpenJS Foundation and other contributors |
+| classic/materialize.min.js, sheets/materialize.css | materialize-css | 1.0.0 | MIT, Copyright Alvin Wang, Alan Chang |
+| sheets/bulma.css | bulma | 1.0.4 | MIT, Copyright Jeremy Thomas |
+| sheets/pico.css | @picocss/pico | 2.1.1 | MIT, Copyright Lucas Larroche |
+| sheets/water.css | water.css | 2.1.1 | MIT, Copyright Kognise |
+| sheets/win98.css | 98.css | 0.1.21 | MIT, Copyright Jordan Scales |
+| sheets/winxp.css | xp.css | 0.2.6 | MIT, Copyright Adam Hammad |
+| sheets/win7.css | 7.css | 0.21.1 | MIT, Copyright khang-nd |
+| sheets/normalize.css | normalize.css | 8.0.1 | MIT, Copyright normalize.css contributors |
+| sheets/reset.css | reset-css | 5.0.2 | Unlicense, Copyright Eric Meyer |
+| sheets/paper.css | papercss | 1.9.2 | ISC, Copyright Rhyne Vlaservich |
+| sheets/mvp.css | mvp.css | 1.18.0 | MIT, Copyright Andy Brewer |
+| sheets/simple.css | simpledotcss | 2.3.8 | MIT, Copyright kevquirk |
+| sheets/sakura.css | sakura.css | 1.5.1 | MIT, Copyright Mitesh Shah |
+| sheets/milligram.css | milligram | 1.4.1 | MIT, Copyright CJ Patoilo |
+| sheets/skeleton.css | skeleton-css | 2.0.4 | MIT, Copyright Patrick Grimard |
+| sheets/spectre.css | spectre.css | 0.5.9 | MIT, Copyright Yan Zhu |
+| sheets/terminal.css | terminal.css | 0.7.5 | MIT, Copyright Jonas Duri |
+| sheets/props.css | open-props | 1.7.23 | MIT, Copyright Adam Argyle |
+| classic/ammo.min.js | ammo.js (from ammojs-typed) | 1.1.0 | zlib, Copyright ammo.js contributors; Bullet Physics, zlib, Copyright Erwin Coumans |
 | classic/phaser.min.js | Phaser | 3.90.0 | MIT, Copyright Phaser Studio Inc. |
 | classic/p5.min.js | p5.js | 1.11.13 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
 | classic/matter.min.js | Matter.js | 0.20.0 | MIT, Copyright Liam Brummitt and contributors |

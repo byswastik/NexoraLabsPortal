@@ -272,6 +272,8 @@ export async function readFiles(list) {
   return [...files, ...versions];
 }
 
+const TAILWIND_SHEETS = /<link\b[^>]*\btailwindcss(?:@[^"'/]*|\/[\d.]+)?\/(?:dist\/)?tailwind(?:\.min)?\.css[^>]*>/gi;
+const TAILWIND_SHEET = new RegExp(TAILWIND_SHEETS.source, 'i');
 const NEEDS_BUILD = /type\s*=\s*["']?text\/(?:babel|jsx|typescript|tailwindcss)|cdn\.tailwindcss\.com|@tailwindcss\/browser|\/lucide(?:@[^"'/]*)?(?:\/|["'])/i;
 
 /** Files of the same folder a page points at: they have to come along, a game is one file here. */
@@ -316,6 +318,8 @@ export async function prepareGame({ text, files }) {
     all = null;
   }
   if (!all) all = filesFromText(String(text ?? ''));
+  // Tailwind 2 as one finished sheet: the same class names, made here for those the game uses
+  all = all.map((f) => (/\.html?$/i.test(f.name) && TAILWIND_SHEET.test(f.text || '') ? { ...f, text: f.text.replace(TAILWIND_SHEETS, '<script src="https://cdn.tailwindcss.com"></script>') } : f));
   if (all.some((f) => /\.html?$/i.test(f.name) && typeof f.text === 'string' && stopsHalfway(f.text))) throw new GameProblem('cut_off');
   const page = all.length === 1 && /\.html?$/i.test(all[0].name) ? all[0].text : null;
   if (page !== null && !NEEDS_BUILD.test(page) && !localLinks(page).some((l) => /\.(?:m?js|jsx|tsx?|css)$/i.test(l))) {
