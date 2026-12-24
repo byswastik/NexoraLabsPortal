@@ -681,9 +681,11 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     scaled.width = w;
     scaled.height = h;
     var sctx = scaled.getContext('2d');
-    var back = [document.body, document.documentElement].map(function (el) { return getComputedStyle(el).backgroundColor; }).filter(function (c) { return !/^rgba\(.*, 0\)$|transparent/.test(c); })[0];
-    sctx.fillStyle = back || '#0b0f19';
-    sctx.fillRect(0, 0, w, h);
+    // An opaque ground first, then the page's own colours: whichever way they say "see-through", no hole stays
+    ['#0b0f19', getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.body).backgroundColor].forEach(function (colour) {
+      sctx.fillStyle = colour;
+      sctx.fillRect(0, 0, w, h);
+    });
     sctx.drawImage(picture, 0, 0, w, h);
     var px = sctx.getImageData(0, 0, w, h).data;
     var buckets = {}, most = null, x, y, p, rows = [], per = Math.ceil(w / 6);
@@ -743,6 +745,8 @@ function buildPostMessageBridgeScript(safeTitleJson) {
   function drawPage() {
     var copy = document.documentElement.cloneNode(true);
     Array.prototype.forEach.call(copy.querySelectorAll('script,iframe,video,audio,link,#nexora-note'), function (el) { el.remove(); });
+    // React's icons write their own xmlns. Written a second time the page is no picture any more
+    Array.prototype.forEach.call(copy.querySelectorAll('[xmlns]'), function (el) { el.removeAttribute('xmlns'); });
     var still = document.createElement('style');
     still.textContent = '*,*::before,*::after{animation-duration:0s !important;animation-delay:0s !important;transition:none !important}';
     copy.appendChild(still);

@@ -841,6 +841,13 @@ async function run() {
       for (let i = 0; i < 12 && x1 - x2 <= 60; i += 1) { await page.waitForTimeout(400); x2 = (await frog.boundingBox()).x; }
       expect(x1 - x2 > 60, `a swipe moved the frog ${x2 - x1}`);
       await shot(page, 'made-pocket-frog-play');
+      // A game of buttons and boxes gives a picture of itself too (Safari never lets a page be drawn)
+      const cover = ENGINE === 'webkit' ? 1 : await page.evaluate(() => new Promise((done) => {
+        addEventListener('message', (e) => { if (e.data?.type === 'NEXORA_CARTRIDGE_THUMB') done(e.data.payload.detail); });
+        document.getElementById('nexora-cartridge-frame').contentWindow.postMessage({ type: 'NEXORA_CARTRIDGE_CAPTURE_THUMB' }, '*');
+        setTimeout(() => done(0), 6000);
+      }));
+      expect(cover > 0.03, 'the frog game gives no picture for its cover');
       // The flies come down the middle: beside it, three get past
       await inFrame().getByLabel('Left').click();
       await inFrame().getByRole('alertdialog').waitFor({ timeout: 25000 });
