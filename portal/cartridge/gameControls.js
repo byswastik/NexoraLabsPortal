@@ -87,8 +87,17 @@ function wordsIn(code) {
   // p5.js, Phaser, Kaboom and their kind
   take(/\b(LEFT|RIGHT|UP|DOWN)_ARROW\b/g);
   take(/\bKeyCodes\.([A-Z]+)\b/g);
+  // const K = Phaser.Input.Keyboard.KeyCodes, ex.Keys.Left, pc.KEY_LEFT, me.input.KEY.LEFT
+  for (const m of code.matchAll(/\b([A-Za-z_$][\w$]*)\s*=\s*[\w.]*\b(?:KeyCodes|Keys|KEY)\s*[;,\n]/g)) take(new RegExp(`\\b${m[1].replace(/\$/g, '\\$')}\\.([A-Z][A-Za-z]*)\\b`, 'g'));
+  take(/\b(?:Keys|KEY)\.(?:Key|Arrow)?([A-Z]|[A-Z][A-Za-z]+)\b/g);
+  take(/\bKEY_([A-Z]+)\b/g);
+  if (/\bkeyCode\b|\bkeyIsDown\b/.test(code)) take(/(?:keyCode\s*={2,3}|keyIsDown\()\s*(ENTER|ESCAPE|SHIFT|CONTROL)\b/g);
   take(/["'`]key(?:down|up)[-_]([A-Za-z]+)["'`]/g);
-  for (const m of code.matchAll(/\b(?:addKeys?|onKey(?:Down|Press|Release|PressRepeat)?|isKeyDown|isKeyPressed|keyDown|keyPressed|kb\.pressing|kb\.presses|keyIsDown)\(\s*(\[?[^)]{1,120})/g)) takeList(m[1]);
+  for (const m of code.matchAll(/\b(?:addKeys?|onKey(?:Down|Press|Release|PressRepeat)?|isKeyDown|isKeyPressed|keyDown|keyPressed|kb\.pressing|kb\.presses|keyIsDown|keyWas(?:Pressed|Released)|useHotkeys|hotkeys|[mM]ouse[tT]rap\.bind)\(\s*(\[?[^)]{1,120})/g)) takeList(m[1]);
+  // KAPLAY's named buttons: { jump: { keyboard: ['space', 'up'] } }
+  for (const m of code.matchAll(/\bkeyboard\s*:\s*(\[[^\]]{1,120}\]|["'`][^"'`\n]{1,12}["'`])/g)) takeList(m[1]);
+  // /^Arrow/.test(e.key), e.key.startsWith('Arrow'), e.key.replace('Arrow', ''), and LittleJS's own arrows
+  if (/(?:startsWith|includes|indexOf|replace|slice|split)\(\s*["'`]Arrow["'`]|\/\^?\(?Arrow|\bkeyDirection\(/.test(code)) words.push('left', 'right', 'up', 'down');
   if (/createCursorKeys\(/.test(code)) {
     words.push('left', 'right', 'up', 'down');
     if (/\bcursors?\w*\.space\b/.test(code)) words.push(' ');

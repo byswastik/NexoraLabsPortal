@@ -907,6 +907,14 @@ await check('the buttons are the keys the code reads, however it reads them', ()
   assert.equal(keys('document.addEventListener("keydown",t=>{"ArrowLeft"===t.key?n=-1:"ArrowRight"===t.key?n=1:" "===t.key&&s()})'), 'ArrowLeft ArrowRight | Space | ');
   assert.equal(keys("<KeyboardControls map={[{ name: 'forward', keys: ['ArrowUp', 'KeyW'] }, { name: 'back', keys: ['ArrowDown', 'KeyS'] }, { name: 'left', keys: ['ArrowLeft', 'KeyA'] }, { name: 'right', keys: ['ArrowRight', 'KeyD'] }, { name: 'jump', keys: ['Space'] }]}>"), `${arrows} | Space | `);
   assert.equal(keys("if(/^[a-z]$/.test(e.key))guess(e.key);if(e.key==='Enter')go()"), ' |  | Enter', 'a typing game gets no letters');
+  // Every engine has words of its own for its keys
+  assert.equal(keys('const K=Phaser.Input.Keyboard.KeyCodes;k=this.input.keyboard.addKeys({left:K.LEFT,right:K.RIGHT,fire:K.X})'), 'ArrowLeft ArrowRight | KeyX | ');
+  assert.equal(keys('if(kb.isHeld(ex.Keys.Left))l();if(kb.isHeld(ex.Keys.Right))r();if(kb.wasPressed(ex.Keys.Space))j()'), 'ArrowLeft ArrowRight | Space | ');
+  assert.equal(keys("kaplay({buttons:{jump:{keyboard:['space']},left:{keyboard:['left','a']},right:{keyboard:['right','d']}}})"), 'ArrowLeft ArrowRight | Space | ');
+  assert.equal(keys('if(app.keyboard.isPressed(pc.KEY_LEFT))l();if(app.keyboard.isPressed(pc.KEY_RIGHT))r()'), 'ArrowLeft ArrowRight |  | ');
+  assert.equal(keys("Mousetrap.bind('left',l);Mousetrap.bind('right',r);Mousetrap.bind('space',s)"), 'ArrowLeft ArrowRight | Space | ');
+  assert.equal(keys("if(e.key.startsWith('Arrow'))move(e.key.slice(5))"), 'ArrowLeft ArrowRight ArrowUp ArrowDown |  | ');
+  assert.equal(keys("const KEY_PREFIX='game.v1';localStorage.getItem(KEY_PREFIX+KEY_BEST)"), null, 'names in a store are no keys');
   assert.equal(keys("const marks=['x','o'];cell.addEventListener('click',go)"), null, 'letters that are no keys');
 });
 
