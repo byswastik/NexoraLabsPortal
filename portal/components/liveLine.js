@@ -19,8 +19,9 @@ const wait = (ms, over) => new Promise((done) => {
 });
 
 class Line {
-  constructor() {
-    this.pc = new RTCPeerConnection({ iceServers: ICE });
+  /** ways: a relay, should the server have one, for two networks that cannot meet */
+  constructor(ways) {
+    this.pc = new RTCPeerConnection({ iceServers: Array.isArray(ways) ? [...ICE, ...ways] : ICE });
     this.sure = this.pc.createDataChannel('sure', { negotiated: true, id: 0 });
     this.fast = this.pc.createDataChannel('fast', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
     this.closed = false;
@@ -96,7 +97,7 @@ const within = (promise, ms) => Promise.race([promise, new Promise((_, no) => se
 export async function openRoom(game, name) {
   const res = await ask({ do: 'open', game, name });
   if (!res.ok) return { error: res.error || 'offline', status: res.status };
-  const { code, key } = res;
+  const { code, key, ways } = res;
   const naps = [];
   let shut = false, since = Date.now();
   return {
@@ -109,7 +110,7 @@ export async function openRoom(game, name) {
         if (seen.status === 404) return null;
         if (seen.offer) {
           onCome?.(seen.name);
-          const line = new Line();
+          const line = new Line(ways);
           try {
             await line.pc.setRemoteDescription({ type: 'offer', sdp: seen.offer });
             const sdp = await line.describe('answer');
@@ -132,8 +133,12 @@ export async function openRoom(game, name) {
 export function enterRoom(code, name) {
   const naps = [];
   let stopped = false;
-  const line = new Line();
+  let line = null;
   const run = async () => {
+    const known = await ask({ do: 'ways', code });
+    if (known.status === 404) return { error: 'over' };
+    if (stopped) return { error: 'stopped' };
+    line = new Line(known.ways);
     const offer = await line.describe('offer');
     const res = await ask({ do: 'join', code, name, offer });
     if (!res.ok) return { error: res.status === 404 ? 'over' : 'offline' };
@@ -153,7 +158,7 @@ export function enterRoom(code, name) {
     return { error: stopped ? 'stopped' : 'away' };
   };
   return {
-    done: run().catch(() => ({ error: 'blocked' })).then((r) => { if (r.error) line.close('lost'); return r; }),
+    done: run().catch(() => ({ error: 'blocked' })).then((r) => { if (r.error) line?.close('lost'); return r; }),
     stop() { stopped = true; naps.splice(0).forEach((go) => go()); }
   };
 }

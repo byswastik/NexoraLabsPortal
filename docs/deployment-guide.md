@@ -103,6 +103,12 @@ and retry the deployment.
   shows how much is used.
 - Listings go public at once and are hidden automatically after 3 player reports. To review every
   listing yourself first, set `AUTO_APPROVE_LISTINGS = "false"` in `wrangler.toml` and push.
+- Optional, once people play each other live: some company, school and mobile networks let two devices
+  never meet, and the game then says so. A relay solves that. In the dashboard open **Realtime**,
+  **TURN**, create a key, and add its two values to the Pages project as the secrets `TURN_KEY_ID` and
+  `TURN_KEY_API_TOKEN`. The first 1,000 GB a month are free (an hour of play is about 50 MB) and after
+  that a GB costs $0.05, so leave it out while you want no bill to be possible. Nothing else changes
+  without it.
 - Do not set `TURNSTILE_SECRET_KEY` yet: the site has no bot-check widget, so every score would be
   refused.
 
@@ -115,6 +121,7 @@ and retry the deployment.
 | Paths that run Functions | `public/_routes.json` (`/api/*`, `/g/*`, `/u/*`, `/explore`, `/jam`, the feeds and their language versions) |
 | D1 schema | every file in `migrations/` (apply with `npx wrangler d1 migrations apply nexoraplay-db --remote`) |
 | Secrets the Functions read | `RUN_HMAC_SECRET`, `RATE_LIMIT_SALT`, `ADMIN_TOKEN` (24+ characters) |
+| Optional secrets | `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` (a relay for live play between closed networks) |
 | Build-time public value | `VITE_PUBLIC_CONTACT_EMAIL` |
 | Plain setting | `AUTO_APPROVE_LISTINGS` in `wrangler.toml` `[vars]` |
 | Local run with the APIs | `npm run build && npx wrangler d1 migrations apply nexoraplay-db --local && npx wrangler pages dev dist` |

@@ -72,6 +72,24 @@ assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM live_rooms').get().n, 1);
 await ask({ do: 'close', code: next.code, key: next.key });
 assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM live_rooms').get().n, 0);
 
+// The relay for closed networks: nothing without the owner's key, its passes with it, and never a way that is not Cloudflare's
+assert.deepEqual(await ask({ do: 'ways', code: '0123456789' }), { status: 200, ok: true });
+{
+  const { relayWays } = await import('../functions/api/live.js');
+  const keyed = { TURN_KEY_ID: 'a'.repeat(32), TURN_KEY_API_TOKEN: 'k1-secret' }, asked = [];
+  const says = (body, status = 201) => async (url, opts) => { asked.push([url, opts]); return new Response(JSON.stringify(body), { status }); };
+  const theirs = { iceServers: [{ urls: ['stun:stun.cloudflare.com:3478'] }, { urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turn:turn.cloudflare.com:80?transport=tcp', 'turns:turn.cloudflare.com:443?transport=tcp', 'turn:elsewhere.example:3478?transport=udp'], username: 'u', credential: 'c' }] };
+  assert.equal(await relayWays({}, says(theirs)), null);
+  assert.equal(asked.length, 0);
+  assert.deepEqual(await relayWays(keyed, says(theirs)), [{ urls: ['turn:turn.cloudflare.com:3478?transport=udp', 'turns:turn.cloudflare.com:443?transport=tcp'], username: 'u', credential: 'c' }]);
+  assert.match(asked[0][0], /^https:\/\/rtc\.live\.cloudflare\.com\/v1\/turn\/keys\/a{32}\//);
+  assert.equal(asked[0][1].headers.Authorization, 'Bearer k1-secret');
+  const quiet = console.error; console.error = () => {};
+  assert.equal(await relayWays(keyed, says({}, 403)), null);
+  assert.equal(await relayWays(keyed, async () => { throw new Error('no line'); }), null);
+  console.error = quiet;
+}
+
 let last;
 for (let i = 0; i <= MAX_ROOMS_PER_HOUR; i++) last = await ask({ do: 'open', game: 'retro-blocks', name: 'A' }, { ip: '203.0.113.9' });
 assert.equal(last.status, 429);
