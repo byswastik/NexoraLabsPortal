@@ -1208,18 +1208,91 @@ function seededRng(seed) {
 }
 
 // Pre-render the circuit, its scenery and every baked shadow once per track (60fps budget)
+const WORLD_RIM = 70; // the baked ground goes on past the track's own bounds, and melts into the land around it
 let trackCanvas = null;
+// The land around the circuit: the same light and the same ground, as far as a car can stray
+let farLight = null, farTile = null;
+function buildFarGround(cfg) {
+  farLight = farTile = null;
+  const light = ctx.createLinearGradient(0, 0, WORLD_W, WORLD_H);
+  if (!light || !light.addColorStop) return;
+  light.addColorStop(0, cfg.groundA);
+  light.addColorStop(0.55, cfg.groundB);
+  light.addColorStop(1, cfg.groundC);
+  farLight = light;
+  const S = 720;
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = S;
+  const g = tile.getContext('2d');
+  if (!g || !ctx.createPattern) return;
+  const rng = seededRng(cfg.seed ^ 0x2f51);
+  // Whatever crosses an edge of the tile comes back in on the other side, so no seam shows
+  const put = (reach, draw) => {
+    const x = rng() * S, y = rng() * S;
+    const seed = Math.floor(rng() * 1e9);
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
+      if (x + ox < -reach || x + ox > S + reach || y + oy < -reach || y + oy > S + reach) continue;
+      g.save(); g.translate(x + ox, y + oy); draw(seededRng(seed)); g.restore();
+    }
+  };
+  for (let i = 0; i < 10; i++) put(230, (rnd) => {
+    const gr = 80 + rnd() * 140, bright = rnd() < 0.5, a = 0.07 + rnd() * 0.07;
+    const patch = g.createRadialGradient(0, 0, 0, 0, 0, gr);
+    patch.addColorStop(0, bright ? `rgba(${cfg.speck}, ${a})` : `rgba(20, 6, 12, ${a * 1.3})`);
+    patch.addColorStop(1, bright ? `rgba(${cfg.speck}, 0)` : 'rgba(20, 6, 12, 0)');
+    g.fillStyle = patch;
+    g.fillRect(-gr, -gr, gr * 2, gr * 2);
+  });
+  for (let i = 0; i < 500; i++) {
+    g.fillStyle = rng() < 0.5 ? `rgba(${cfg.speck}, ${0.04 + rng() * 0.05})` : `rgba(20, 6, 12, ${0.05 + rng() * 0.07})`;
+    g.fillRect(rng() * (S - 4), rng() * (S - 4), 1.5 + rng() * 2.5, 1.5 + rng() * 2.5);
+  }
+  if (cfg.blob !== 'water') {
+    const cols = cfg.blob === 'mesa' ? ['rgba(196, 150, 92, 0.55)', 'rgba(150, 120, 70, 0.5)', 'rgba(110, 120, 70, 0.5)'] : ['rgba(120, 170, 110, 0.5)', 'rgba(90, 140, 90, 0.5)', 'rgba(170, 190, 120, 0.45)'];
+    g.lineCap = 'round';
+    for (let i = 0; i < 200; i++) put(12, (rnd) => {
+      g.strokeStyle = cols[Math.floor(rnd() * 3)];
+      g.lineWidth = 1.4;
+      g.beginPath();
+      const blades = 3 + Math.floor(rnd() * 3);
+      for (let k = 0; k < blades; k++) {
+        const ang = -Math.PI / 2 + (k - (blades - 1) / 2) * 0.38 + (rnd() - 0.5) * 0.3, len = 4 + rnd() * 5;
+        g.moveTo(0, 0); g.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+      }
+      g.stroke();
+    });
+  }
+  for (let i = 0; i < 9; i++) put(60, (rnd) => {
+    const s = 0.7 + rnd() * 0.8, rot = rnd() * 6.28;
+    g.save(); g.rotate(Math.atan2(SUN_DY, SUN_DX)); g.fillStyle = 'rgba(28, 6, 18, 0.3)';
+    g.beginPath(); g.ellipse(9 * s, 0, 19 * s, 10 * s, 0, 0, 6.29); g.fill(); g.restore();
+    g.fillStyle = '#5b4a48'; g.beginPath(); g.ellipse(0, 0, 13 * s, 10 * s, rot, 0, 6.29); g.fill();
+    g.fillStyle = '#7c6a64'; g.beginPath(); g.ellipse(-3 * s, -3 * s, 8 * s, 6 * s, rot, 0, 6.29); g.fill();
+  });
+  farTile = ctx.createPattern(tile, 'repeat');
+}
+function drawFarGround() {
+  const hw = width / 2 / cam.zoom + 30, hh = height / 2 / cam.zoom + 30;
+  if (!farLight || (cam.x - hw > 0 && cam.y - hh > 0 && cam.x + hw < WORLD_W && cam.y + hh < WORLD_H)) return;
+  ctx.fillStyle = farLight;
+  ctx.fillRect(cam.x - hw, cam.y - hh, hw * 2, hh * 2);
+  if (!farTile) return;
+  ctx.fillStyle = farTile;
+  ctx.fillRect(cam.x - hw, cam.y - hh, hw * 2, hh * 2);
+}
 function buildTrackBuffer() {
   const cfg = CIRCUITS[selectedCircuitId] || CIRCUITS.canyon;
   if (trackCanvas) {
     try { trackCanvas.width = 0; trackCanvas.height = 0; } catch (_) {}
   }
   trackCanvas = document.createElement('canvas');
-  trackCanvas.width = WORLD_W;
-  trackCanvas.height = WORLD_H;
+  trackCanvas.width = WORLD_W + WORLD_RIM * 2;
+  trackCanvas.height = WORLD_H + WORLD_RIM * 2;
   const tCtx = trackCanvas.getContext('2d');
   TALL_PROPS = [];
+  buildFarGround(cfg);
   if (!tCtx) return;
+  tCtx.translate(WORLD_RIM, WORLD_RIM);
   const rng = seededRng(cfg.seed);
   const n = TRACK_WAYPOINTS.length;
   const TAU = Math.PI * 2;
@@ -1230,7 +1303,7 @@ function buildTrackBuffer() {
   groundGrad.addColorStop(0.55, cfg.groundB);
   groundGrad.addColorStop(1, cfg.groundC);
   tCtx.fillStyle = groundGrad;
-  tCtx.fillRect(0, 0, WORLD_W, WORLD_H);
+  tCtx.fillRect(-WORLD_RIM, -WORLD_RIM, WORLD_W + WORLD_RIM * 2, WORLD_H + WORLD_RIM * 2);
   for (let i = 0; i < 2200; i++) {
     const light = rng() < 0.5;
     tCtx.fillStyle = light ? `rgba(${cfg.speck}, ${0.04 + rng() * 0.05})` : `rgba(20, 6, 12, ${0.05 + rng() * 0.07})`;
@@ -1647,23 +1720,22 @@ function buildTrackBuffer() {
     }
   }
 
-  // Soft fade at the world edge so the off-map backdrop blends in
-  const fadeW = 90;
-  const edges = [
-    [0, 0, fadeW, 0, 0, 0, fadeW, WORLD_H],
-    [WORLD_W, 0, WORLD_W - fadeW, 0, WORLD_W - fadeW, 0, fadeW, WORLD_H],
-    [0, 0, 0, fadeW, 0, 0, WORLD_W, fadeW],
-    [0, WORLD_H, 0, WORLD_H - fadeW, 0, WORLD_H - fadeW, WORLD_W, fadeW]
-  ];
-  for (const e of edges) {
-    const g = tCtx.createLinearGradient(e[0], e[1], e[2], e[3]);
-    g.addColorStop(0, cfg.groundC);
+  // The rim melts away, and the land around the circuit shows through
+  const L = -WORLD_RIM, W = WORLD_W + WORLD_RIM * 2, H = WORLD_H + WORLD_RIM * 2;
+  tCtx.globalCompositeOperation = 'destination-out';
+  for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [
+    [L, 0, 0, 0, L, L, WORLD_RIM, H],
+    [WORLD_W + WORLD_RIM, 0, WORLD_W, 0, WORLD_W, L, WORLD_RIM, H],
+    [0, L, 0, 0, L, L, W, WORLD_RIM],
+    [0, WORLD_H + WORLD_RIM, 0, WORLD_H, L, WORLD_H, W, WORLD_RIM]
+  ]) {
+    const g = tCtx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, '#000');
     g.addColorStop(1, 'rgba(0, 0, 0, 0)');
     tCtx.fillStyle = g;
-    tCtx.beginPath();
-    tCtx.rect(e[4], e[5], e[6], e[7]);
-    tCtx.fill();
+    tCtx.fillRect(rx, ry, rw, rh);
   }
+  tCtx.globalCompositeOperation = 'source-over';
 }
 
 function selectCircuit(id) {
@@ -3400,7 +3472,8 @@ function render(alpha = 1, frameDt = 1/60) {
   ctx.translate(-cam.x, -cam.y);
 
   // 1. Pre-rendered circuit, then the persistent tyre marks
-  if (trackCanvas) ctx.drawImage(trackCanvas, 0, 0);
+  drawFarGround();
+  if (trackCanvas) ctx.drawImage(trackCanvas, -WORLD_RIM, -WORLD_RIM);
   if (skidCanvas) ctx.drawImage(skidCanvas, 0, 0);
   drawPadGlow();
 
