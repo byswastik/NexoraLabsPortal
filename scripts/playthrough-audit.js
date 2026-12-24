@@ -3708,9 +3708,14 @@ document.addEventListener('fullscreenchange', tell); tell();
         const again = await breaks('page', '/about', (u) => /\/assets\/view-legal\.[^/]*\.js$/.test(u.pathname), (route) => route.fulfill({ contentType: 'text/javascript', body: 'export const nothing = 0;' }), 'main [role="alert"]');
         expect((await p.locator('main').innerText()).includes('went wrong'), await p.locator('main').innerText());
         await again.click();
-        await p.locator('main h1').filter({ hasNotText: 'went wrong' }).first().waitFor({ timeout: 15000 }).catch(() => {});
-        await p.waitForTimeout(800);
-        const back = await p.locator('main').innerText();
+        // The reloaded page is empty until its script has run: the page itself is waited for, not a moment
+        const says = () => p.locator('main').innerText({ timeout: 2000 }).catch(() => '');
+        let back = '';
+        for (let i = 0; i < 40; i++) {
+          back = await says();
+          if (back.trim() && !back.includes('went wrong')) break;
+          await p.waitForTimeout(400);
+        }
         expect(back.trim() && !back.includes('went wrong'), `the page does not come back: ${back.slice(0, 120)}`);
         await breaks('list', '/explore', (u) => u.pathname.startsWith('/api/'), (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }), '[data-try-again]');
         await breaks('made-game', `/g/${games.nova}`, (u) => u.pathname.startsWith('/api/'), (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{}' }), '[data-try-again]');
