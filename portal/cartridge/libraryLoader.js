@@ -124,13 +124,14 @@ export async function inlineFonts(html, origin) {
 
 /** An older-style library as a module: its own scope, its needs handed in, its names handed out. */
 function wrapUmd(name, code) {
-  const { needs = [] } = GAME_MODULES[name];
+  // One that `gives` a name puts that on the page, so it is not told of the way modules hand things out
+  const { needs = [], gives } = GAME_MODULES[name];
   const heads = needs.map((n, i) => `import __need${i} from ${JSON.stringify(n)};`).join('');
   const table = needs.map((n, i) => `${JSON.stringify(n)}:__need${i}`).join(',');
   const names = (UMD_EXPORTS[name] || '').split(' ').filter(Boolean);
   // Motion looks for a global React besides the one it is handed
   const globals = needs.includes('react') ? 'if(!globalThis.React)globalThis.React=__need0;' : '';
-  return `${heads}${globals}const __box={exports:{}};(function(module,exports,require,define){${code}\n${GAME_MODULES[name].gives ? `;globalThis.${GAME_MODULES[name].gives}=module.exports=${GAME_MODULES[name].gives};` : ''}}).call(globalThis,__box,__box.exports,(n)=>({${table}})[n],undefined);`
+  return `${heads}${globals}const __box={exports:{}};(function(module,exports,require,define){${code}\n${gives ? `;globalThis.${gives}=__box.exports=${gives};` : ''}}).call(globalThis,${gives ? 'undefined,undefined' : '__box,__box.exports'},(n)=>({${table}})[n],undefined);`
     + `const __lib=__box.exports;export default __lib&&__lib.default||__lib;${names.length ? `const{${names.map((n) => `${n}:__${n}`).join(',')}}=__lib;export{${names.map((n) => `__${n} as ${n}`).join(',')}};` : ''}`;
 }
 

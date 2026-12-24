@@ -238,7 +238,7 @@ module.exports=new Proxy({__esModule:true},{get:(t,name)=>name in t?t[name]:()=>
 const ICONS=__REACT_ICONS__;
 const{createElement:h}=require("react");
 for(const name of Object.keys(ICONS)){
-exports[name]=({size="1em",color="currentColor",title,style,className,...p})=>h("svg",{xmlns:"http://www.w3.org/2000/svg",width:size,height:size,viewBox:"0 0 24 24",fill:"none",stroke:color,strokeWidth:2.4,strokeLinecap:"round",strokeLinejoin:"round",style:{display:"inline-block",verticalAlign:"-0.125em",...style},className,...p},title?h("title",null,title):null,...ICONS[name].map(([tag,a],i)=>h(tag,{key:i,...a})));
+exports[name]=({size=/^Icon[A-Z]/.test(name)?24:"1em",color="currentColor",title,style,className,...p})=>h("svg",{xmlns:"http://www.w3.org/2000/svg",width:size,height:size,viewBox:"0 0 24 24",fill:"none",stroke:color,strokeWidth:2.4,strokeLinecap:"round",strokeLinejoin:"round",style:{display:"inline-block",verticalAlign:"-0.125em",...style},className,...p},title?h("title",null,title):null,...ICONS[name].map(([tag,a],i)=>h(tag,{key:i,...a})));
 }
 exports.IconContext={Provider:({children})=>children};
 ` }

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Roll Call</title></head>
+<body>
+<h1>Roll Call</h1><p id="say">Calling</p>
+<script type="module">
+// Every small library AI projects lean on, each asked for by name: does it come, and does it start?
+const calls = {
+  'redux': () => import('redux'),
+  'react-redux': () => import('react-redux'),
+  '@reduxjs/toolkit': () => import('@reduxjs/toolkit'),
+  'mobx': () => import('mobx'),
+  'mobx-react-lite': () => import('mobx-react-lite'),
+  'nanostores': () => import('nanostores'),
+  '@nanostores/react': () => import('@nanostores/react'),
+  '@preact/signals': () => import('@preact/signals'),
+  'preact/compat': () => import('preact/compat'),
+  'swr': () => import('swr'),
+  'use-immer': () => import('use-immer'),
+  'react-use-measure': () => import('react-use-measure'),
+  'react-hotkeys-hook': () => import('react-hotkeys-hook'),
+  'react-draggable': () => import('react-draggable'),
+  'react-rnd': () => import('react-rnd'),
+  'leva': () => import('leva'),
+  '@formkit/auto-animate': () => import('@formkit/auto-animate'),
+  '@formkit/auto-animate/react': () => import('@formkit/auto-animate/react'),
+  'react-chessboard': () => import('react-chessboard'),
+  'react-markdown': () => import('react-markdown'),
+  'miniplex': () => import('miniplex'),
+  'miniplex-react': () => import('miniplex-react'),
+  'bitecs': () => import('bitecs'),
+  'ecsy': () => import('ecsy'),
+  'p2-es': () => import('p2-es'),
+  'ogl': () => import('ogl'),
+  'twgl.js': () => import('twgl.js'),
+  'regl': () => import('regl'),
+  'lit': () => import('lit'),
+  'rxjs': () => import('rxjs'),
+  'rxjs/operators': () => import('rxjs/operators'),
+  'underscore': () => import('underscore'),
+  'ramda': () => import('ramda'),
+  'roughjs': () => import('roughjs'),
+  'gl-matrix': () => import('gl-matrix'),
+  'poly-decomp': () => import('poly-decomp'),
+  'earcut': () => import('earcut'),
+  'rbush': () => import('rbush'),
+  'kdbush': () => import('kdbush'),
+  'quickselect': () => import('quickselect'),
+  'delaunator': () => import('delaunator'),
+  'fastnoise-lite': () => import('fastnoise-lite'),
+  'open-simplex-noise': () => import('open-simplex-noise'),
+  'javascript-astar': () => import('javascript-astar'),
+  'tonal': () => import('tonal'),
+  'pako': () => import('pako'),
+  'marked': () => import('marked'),
+  'decimal.js': () => import('decimal.js'),
+  'big.js': () => import('big.js'),
+  'bignumber.js': () => import('bignumber.js'),
+  'file-saver': () => import('file-saver'),
+  'jszip': () => import('jszip'),
+  'qrcode': () => import('qrcode'),
+  'html2canvas': () => import('html2canvas'),
+  'jsfxr': () => import('jsfxr'),
+  'hotkeys-js': () => import('hotkeys-js'),
+  'mousetrap': () => import('mousetrap'),
+  'keyboardjs': () => import('keyboardjs'),
+  'screenfull': () => import('screenfull'),
+  'camera-controls': () => import('camera-controls'),
+  'meshline': () => import('meshline'),
+  'three-spritetext': () => import('three-spritetext'),
+  'three-stdlib': () => import('three-stdlib'),
+  'three-bvh-csg': () => import('three-bvh-csg'),
+  'littlejsengine': () => import('littlejsengine'),
+  'excalibur': () => import('excalibur'),
+  'melonjs': () => import('melonjs'),
+  'jquery': () => import('jquery'),
+  'alpinejs': () => import('alpinejs'),
+  'hammerjs': () => import('hammerjs'),
+  'zdog': () => import('zdog'),
+  'paper': () => import('paper'),
+  'fabric': () => import('fabric'),
+  'typed.js': () => import('typed.js'),
+  'animejs@4': () => import('animejs@4')
+};
+const missing = [];
+for (const [name, call] of Object.entries(calls)) {
+  try { if (!Object.keys(await call()).length) missing.push(name + ' is empty'); } catch (e) { missing.push(name + ': ' + (e && e.message || e)); }
+}
+document.getElementById('say').textContent = Object.keys(calls).length - missing.length + ' of ' + Object.keys(calls).length + ' are here';
+document.body.dataset.done = JSON.stringify({ all: Object.keys(calls).length, missing });
+</script>
+</body>
+</html>

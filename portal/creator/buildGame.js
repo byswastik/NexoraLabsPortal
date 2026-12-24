@@ -88,6 +88,22 @@ class Project {
     return null;
   }
 
+  /**
+   * `phaser` or `phaser@4`: some libraries come in two majors that do not get along. The address says
+   * which one, or the project's package.json, or for anime.js how the game imports it.
+   */
+  major(name, ref, from) {
+    if (!/^(?:phaser|p5|animejs)$/.test(name)) return name;
+    let asked = /@\^?~?v?(\d+)/.exec(ref.replace(/^npm:/, ''))?.[1] || '';
+    for (const f of asked ? [] : this.files.values()) {
+      if (!/(?:^|\/)package\.json$/.test(f.name)) continue;
+      try { const all = JSON.parse(f.text); asked ||= /^\D*(\d+)/.exec({ ...all.devDependencies, ...all.dependencies }[name] || '')?.[1] || ''; } catch (_) { /* a broken one says nothing */ }
+    }
+    if (!asked && name === 'animejs' && /import\s*\{[^}]*\}\s*from\s*['"]animejs['"]/.test(this.files.get(from)?.text || '')) asked = '4';
+    if (name === 'animejs' && Number(asked) > 4) asked = '4';
+    return GAME_MODULES[`${name}@${asked}`] ? `${name}@${asked}` : name;
+  }
+
   /** The same file by its last name, wherever it lies: answers often leave the folder out. */
   findLoose(ref, dir) {
     const exact = this.find(ref, dir);
@@ -214,13 +230,22 @@ function library(ref) {
     const pkg = /(?:npm\/|aistudiocdn\.com\/|esm\.sh\/(?:v\d+\/|stable\/)?|unpkg\.com\/|skypack\.dev\/|npm:)((?:@[\w.-]+\/)?[\w.-]+)(?:@[^/?]+)?(\/[^?]*)?/.exec(ref);
     return pkg ? pkg[1] : ref;
   }
+  // Babylon's parts by their own address: all of them are in one file
+  const babylon = /^@babylonjs\/(core|gui|loaders)(?:\/|$)/.exec(ref)?.[1];
+  if (babylon) return babylon === 'core' ? 'babylonjs' : `@babylonjs/${babylon}`;
   const plain = ref.replace(/^npm:/, '').replace(/^((?:@[\w.-]+\/)?[\w.-]+)@[^/]+/, '$1');
   if (plain === 'motion/react' || plain === 'motion') return 'framer-motion';
   if (plain === 'cannon') return 'cannon-es';
   return tidySpecifier(plain);
 }
 
-const SAME_ICON = { Redo: 'RotateCw', Undo: 'RotateCcw', Replay: 'RotateCcw', Refresh: 'RefreshCw', Sync: 'RefreshCw', Reload: 'RotateCw', Times: 'X', Close: 'X', Cog: 'Settings', Gear: 'Settings', Bars: 'Menu', Hamburger: 'Menu',
+/** Icon sets other than Lucide: their drawings are swapped for the nearest Lucide one, see iconFor(). */
+const ICON_SETS = '(?:react-icons|@heroicons\\/react|@tabler\\/icons-react|@phosphor-icons\\/react|phosphor-react|react-feather|@radix-ui\\/react-icons)(?:\\/[\\w/]+)?';
+const ICON_SET = new RegExp(`^${ICON_SETS}$`);
+
+const SAME_ICON = {
+  ArrowPath: 'RefreshCw', RotateClockwise: 'RotateCw', ArrowClockwise: 'RotateCw', ArrowCounterClockwise: 'RotateCcw', SpeakerWave: 'Volume2', SpeakerHigh: 'Volume2', SpeakerLow: 'Volume1',
+  SpeakerXMark: 'VolumeX', SpeakerSlash: 'VolumeX', SpeakerX: 'VolumeX', SpeakerNone: 'VolumeX', SpeakerLoud: 'Volume2', SpeakerOff: 'VolumeX', Cross1: 'X', Cross2: 'X', DeviceGamepad: 'Gamepad2', DeviceGamepad2: 'Gamepad2', Redo: 'RotateCw', Undo: 'RotateCcw', Replay: 'RotateCcw', Refresh: 'RefreshCw', Sync: 'RefreshCw', Reload: 'RotateCw', Times: 'X', Close: 'X', Cog: 'Settings', Gear: 'Settings', Bars: 'Menu', Hamburger: 'Menu',
   Bolt: 'Zap', Flash: 'Zap', Thunder: 'Zap', Lightning: 'Zap', Fire: 'Flame', Question: 'CircleQuestionMark', Help: 'CircleQuestionMark', Exclamation: 'TriangleAlert', Warning: 'TriangleAlert', Mute: 'VolumeX', Sound: 'Volume2', Volume: 'Volume2',
   Coins: 'Coins', Coin: 'Coins', Medal: 'Medal', Bullseye: 'Target', Crosshairs: 'Crosshair', Clock: 'Clock', Stopwatch: 'Timer', Hourglass: 'Hourglass', Money: 'Coins', Person: 'User', Controller: 'Gamepad2', Running: 'PersonStanding', Tick: 'Check',
   Checkmark: 'Check', Arrows: 'Move', Sword: 'Sword', Blade: 'Sword', Backpack: 'Backpack', Potion: 'FlaskRound', Spaceship: 'Rocket', Robot: 'Bot', Tree: 'TreePine', Smile: 'Smile', Stop: 'Square', Brain: 'Brain', Dice: 'Dices', VolumeMute: 'VolumeX', VolumeOff: 'VolumeX', VolumeXmark: 'VolumeX', Restart: 'RotateCcw', Reset: 'RotateCcw', Leaderboard: 'Trophy', Ranking: 'Trophy', Broadsword: 'Sword', React: 'Atom', Crossed: 'Swords', Explosion: 'Bomb', Castle: 'Castle', Expand: 'Maximize', Compress: 'Minimize', Remove: 'Trash2', Add: 'Plus', Pointer: 'MousePointer2', Home: 'House', Share: 'Share2', Edit: 'Pencil', Delete: 'Trash2' };
@@ -283,8 +308,9 @@ async function bundle(project, entry, { mount = false } = {}) {
     if (/^(?:[@~]|\.{1,2}(?:\/\.\.)*)\/(?:src\/)?hooks\/use-toast$/.test(ref)) return shim('nexora/toast');
     if (/^[@~]\/(?:src\/)?lib\/utils$/.test(ref)) return shim('clsx');
     if (/^(?:\.|\/|[@~]\/)/.test(ref)) throw new GameProblem('needs_file', { name: ref.replace(/^[@~.]*\/(?:\.\.\/)*/, '') });
-    const name = library(ref);
-    if (/^react-icons(?:\/\w+)?$/.test(name)) return shim('react-icons');
+    const name = project.major(library(ref), ref, from);
+    if (ICON_SET.test(name)) return shim('react-icons');
+    if (/^@babylonjs\/(?:materials|serializers|inspector)(?:\/|$)/.test(name)) return '';
     if (name === 'lucide-react') return shim('lucide-react');
     if (AI_KITS.test(name)) return shim('nexora/ai');
     if (SERVER_KITS.test(name)) return shim('nexora/server');
@@ -353,7 +379,7 @@ async function bundle(project, entry, { mount = false } = {}) {
       const whole = /import\s*\*\s*as\s+(\w+)\s+from\s*['"]lucide-react/.exec(source)?.[1];
       if (whole) wanted.push(...[...source.matchAll(new RegExp(`\\b${whole}\\.([A-Z]\\w*)`, 'g'))].map((m) => m[1]));
       if (wanted.length) icons = new Set([...(icons || []), ...wanted]);
-      for (const m of source.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]react-icons(?:\/\w+)?['"]/g)) for (const n of m[1].split(',')) if (n.trim()) others.add(n.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]);
+      for (const m of source.matchAll(new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*['"]${ICON_SETS}['"]`, 'g'))) for (const n of m[1].split(',')) if (n.trim()) others.add(n.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]);
       code = compile(Babel, source, file.name, { sourceType: 'module', plugins: ['transform-modules-commonjs'] });
       // Everything is in this one file: a part that was to be fetched later is simply there
       code = code.replace(/\bimport\(\s*(["'`])([^"'`\n$]+)\1\s*\)/g, (all, q, ref) => `Promise.resolve().then(()=>require(${JSON.stringify(ref)}))`);

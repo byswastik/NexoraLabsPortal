@@ -141,6 +141,81 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | classic/babylon-loaders.min.js, classic/babylon-gui.min.js | Babylon.js loaders and GUI | 6.49.0 | Apache-2.0, Copyright Babylon.js contributors |
 | classic/particles.min.js | particles.js | 2.0.0 | MIT, Copyright Vincent Garreau |
 | own/*.js, own/*.mjs (firebase-app, firebase-firestore, firebase-database, firebase-compat.js, supabase.js, online-play.js, nothing.js, ai-kit, htm-preact) | NexoraPlay's own stand-ins for online services a game cannot reach: the same calls, no code of theirs |  | NexoraPlay |
+| esm/redux.mjs | redux | 5.0.1 | MIT, Copyright redux contributors |
+| esm/react-redux.mjs | react-redux | 9.3.2 | MIT, Copyright Dan Abramov |
+| esm/reduxjs-toolkit.mjs | @reduxjs/toolkit | 2.17.0 | MIT, Copyright Mark Erikson |
+| esm/mobx.mjs | mobx | 6.16.1 | MIT, Copyright Michel Weststrate |
+| esm/mobx-react-lite.mjs | mobx-react-lite | 4.1.1 | MIT, Copyright Daniel K. |
+| esm/nanostores.mjs | nanostores | 1.5.5 | MIT, Copyright Andrey Sitnik |
+| esm/nanostores-react.mjs | @nanostores/react | 2.0.1 | MIT, Copyright Andrey Sitnik |
+| esm/preact-signals-core.mjs | @preact/signals-core | 1.15.0 | MIT, Copyright @preact/signals-core contributors |
+| esm/preact-signals.mjs | @preact/signals | 2.12.0 | MIT, Copyright @preact/signals contributors |
+| esm/preact-signals-react.mjs | @preact/signals-react | 2.3.0 | MIT, Copyright @preact/signals-react contributors |
+| esm/swr.mjs | swr | 2.5.1 | MIT, Copyright swr contributors |
+| esm/use-immer.mjs | use-immer | 0.11.0 | MIT, Copyright Michel Weststrate |
+| esm/react-use-measure.mjs | react-use-measure | 2.1.7 | MIT, Copyright Paul Henschel |
+| esm/react-hotkeys-hook.mjs | react-hotkeys-hook | 4.6.2 | MIT, Copyright Johannes Klauss |
+| esm/react-draggable.mjs | react-draggable | 5.0.0 | MIT, Copyright Matt Zabriskie |
+| esm/react-rnd.mjs | react-rnd | 10.5.6 | MIT, Copyright bokuweb |
+| esm/leva.mjs | leva | 0.9.36 | MIT, Copyright leva contributors |
+| esm/formkit-auto-animate.mjs, esm/formkit-auto-animate-react.mjs | @formkit/auto-animate | 0.11.0 | MIT, Copyright Justin Schroeder |
+| esm/react-three-cannon.mjs | @react-three/cannon | 6.6.0 | MIT, Copyright Paul Henschel |
+| esm/react-chessboard.mjs | react-chessboard | 4.7.3 | MIT, Copyright Ryan Gregory |
+| esm/react-markdown.mjs | react-markdown | 9.1.0 | MIT, Copyright Espen Hovlandsdal |
+| esm/miniplex.mjs | miniplex | 2.0.0 | MIT, Copyright Hendrik Mans |
+| esm/miniplex-react.mjs | miniplex-react | 2.0.1 | MIT, Copyright Hendrik Mans |
+| esm/gl-matrix.mjs, classic/gl-matrix.min.js | gl-matrix | 3.4.4 | MIT, Copyright gl-matrix contributors |
+| esm/poly-decomp.mjs, classic/decomp.min.js | poly-decomp | 0.3.0 | MIT, Copyright Stefan Hedman |
+| esm/earcut.mjs | earcut | 3.3.0 | ISC, Copyright Volodymyr Agafonkin |
+| esm/rbush.mjs | rbush | 4.0.1 | MIT, Copyright Volodymyr Agafonkin |
+| esm/kdbush.mjs | kdbush | 4.1.0 | ISC, Copyright Vladimir Agafonkin |
+| esm/quickselect.mjs | quickselect | 3.0.0 | ISC, Copyright Vladimir Agafonkin |
+| esm/delaunator.mjs | delaunator | 5.1.0 | ISC, Copyright Vladimir Agafonkin |
+| esm/fastnoise-lite.mjs | fastnoise-lite | 1.1.1 | MIT, Copyright fastnoise-lite contributors |
+| esm/open-simplex-noise.mjs | open-simplex-noise | 3.0.0 | Unlicense, Josh Forisha |
+| esm/bitecs.mjs | bitecs | 0.3.40 | MPL-2.0, Copyright Nathaniel Martin. Served unmodified but packed; source at https://github.com/NateTheGreatt/bitECS |
+| esm/javascript-astar.mjs | javascript-astar | 0.4.1 | MIT, Copyright Brian Grinstead |
+| esm/p2-es.mjs | p2-es | 1.2.3 | MIT, Copyright Stefan Hedman |
+| esm/ecsy.mjs | ecsy | 0.4.3 | MIT, Copyright Mozilla Reality |
+| esm/tonal.mjs | tonal | 6.20.1 | MIT, Copyright danigb@gmail.com |
+| esm/pako.mjs | pako | 3.0.3 | (MIT AND Zlib), Copyright pako contributors |
+| esm/marked.mjs, classic/marked.min.js | marked | 18.4.4 | MIT, Copyright Christopher Jeffrey |
+| esm/decimal.js.mjs | decimal.js | 10.6.0 | MIT, Copyright Michael Mclaughlin |
+| esm/big.js.mjs | big.js | 7.0.1 | MIT, Copyright Michael Mclaughlin |
+| esm/bignumber.js.mjs | bignumber.js | 11.1.5 | MIT, Copyright Michael Mclaughlin |
+| esm/file-saver.mjs, classic/filesaver.min.js | file-saver | 2.0.5 | MIT, Copyright Eli Grey |
+| esm/jszip.mjs, classic/jszip.min.js | jszip | 3.10.2 | MIT (also offered under GPL-3.0), Copyright Stuart Knightley |
+| esm/qrcode.mjs | qrcode | 1.5.4 | MIT, Copyright Ryan Day |
+| esm/html2canvas.mjs, classic/html2canvas.min.js | html2canvas | 1.4.1 | MIT, Copyright Niklas von Hertzen |
+| esm/jsfxr.mjs | jsfxr | 1.4.1 | MIT, Copyright jsfxr contributors |
+| esm/hotkeys-js.mjs, classic/hotkeys.min.js | hotkeys-js | 4.1.5 | MIT, Copyright kenny wong |
+| esm/mousetrap.mjs, classic/mousetrap.min.js | mousetrap | 1.6.5 | Apache-2.0 WITH LLVM-exception, Copyright Craig Campbell |
+| esm/keyboardjs.mjs | keyboardjs | 2.8.1 | MIT, Copyright Robert Hurst |
+| esm/screenfull.mjs | screenfull | 6.0.2 | MIT, Copyright Sindre Sorhus |
+| esm/camera-controls.mjs | camera-controls | 3.1.2 | MIT, Copyright Yomotsu |
+| esm/meshline.mjs | meshline | 3.3.1 | MIT, Copyright Jaume Sanchez |
+| esm/three-spritetext.mjs | three-spritetext | 1.10.0 | MIT, Copyright Vasco Asturiano |
+| esm/three-stdlib.mjs | three-stdlib | 2.36.1 | MIT, Copyright Paul Henschel |
+| esm/three-bvh-csg.mjs | three-bvh-csg | 0.0.19 | MIT, Copyright Garrett Johnson |
+| esm/lit.mjs | lit | 3.3.3 | BSD-3-Clause, Copyright Google LLC |
+| esm/ogl.mjs | ogl | 1.0.11 | Unlicense, Nathan Gordon |
+| esm/littlejsengine.mjs | littlejsengine | 1.31.5 | MIT, Copyright Frank Force |
+| esm/excalibur.mjs | excalibur | 1.0.1 | BSD-2-Clause, Copyright excalibur contributors |
+| esm/melonjs.mjs | melonjs | 20.24.0 | MIT, Copyright Olivier Biot |
+| esm/twgl.js.mjs | twgl.js | 7.0.6 | MIT, Copyright Greggman |
+| esm/regl.mjs, classic/regl.min.js | regl | 2.1.1 | MIT, Copyright Mikola Lysenko |
+| esm/rxjs.mjs, esm/rxjs-operators.mjs | rxjs | 7.8.2 | Apache-2.0, Copyright Ben Lesh |
+| esm/underscore.mjs | underscore | 1.13.9 | MIT, Copyright Jeremy Ashkenas |
+| esm/ramda.mjs | ramda | 0.33.0 | MIT, Copyright Scott Sauyet |
+| esm/roughjs.mjs, classic/rough.min.js | roughjs | 4.6.6 | MIT, Copyright Preet Shihn |
+| classic/phaser4.min.js | Phaser | 4.3.0 | MIT, Copyright Phaser Studio Inc. |
+| classic/p5v2.min.js | p5.js | 2.4.0 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
+| classic/anime4.min.js | anime.js | 4.5.0 | MIT, Copyright Julian Garnier |
+| classic/playcanvas.min.js | PlayCanvas | 2.25.0 | MIT, Copyright PlayCanvas |
+| classic/paper.min.js | Paper.js | 0.17.0 | MIT, Copyright Juerg Lehni and Jonathan Puckey |
+| classic/p2.min.js | p2.js | 0.7.1 | MIT, Copyright Stefan Hedman |
+| esm/three-webgpu.mjs, esm/three-tsl.mjs | three.js for WebGPU and its shading language | 0.187.0 | MIT, Copyright 2010-2026 Three.js Authors |
+| esm/preact-compat.mjs | Preact, its React look-alike | 10.29.8 | MIT, Copyright Jason Miller |
 | classic/phaser.min.js | Phaser | 3.90.0 | MIT, Copyright Phaser Studio Inc. |
 | classic/p5.min.js | p5.js | 1.11.13 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
 | classic/matter.min.js | Matter.js | 0.20.0 | MIT, Copyright Liam Brummitt and contributors |

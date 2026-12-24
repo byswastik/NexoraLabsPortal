@@ -10,13 +10,20 @@ import { THREE_ADDONS } from './three-addons.js';
 const PACKED = `zod date-fns react-hook-form immer jotai valtio @emotion/react @emotion/styled styled-components @react-spring/web @react-spring/three @use-gesture/react react-dnd react-dnd-html5-backend
   react-dnd-touch-backend @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities @dnd-kit/modifiers react-hot-toast react-toastify use-sound react-confetti react-use cmdk vaul embla-carousel-react input-otp
   react-resizable-panels react-konva mitt eventemitter3 bezier-easing chroma-js tinycolor2 xstate @xstate/react axios react-day-picker maath/random maath/easing maath/misc @hookform/resolvers/zod wouter
-  pinia vue-router @vueuse/core`.split(/\s+/);
+  pinia vue-router @vueuse/core
+  redux react-redux @reduxjs/toolkit mobx mobx-react-lite nanostores @nanostores/react @preact/signals-core @preact/signals @preact/signals-react preact/compat swr use-immer react-use-measure react-hotkeys-hook
+  react-draggable react-rnd leva @formkit/auto-animate @formkit/auto-animate/react @react-three/cannon react-chessboard react-markdown miniplex miniplex-react bitecs ecsy p2-es ogl littlejsengine
+  excalibur melonjs twgl.js regl lit rxjs rxjs/operators underscore ramda roughjs gl-matrix poly-decomp earcut rbush kdbush quickselect delaunator fastnoise-lite open-simplex-noise
+  javascript-astar tonal pako marked decimal.js big.js bignumber.js file-saver jszip qrcode html2canvas jsfxr hotkeys-js mousetrap keyboardjs screenfull camera-controls meshline three-spritetext three-stdlib
+  three-bvh-csg`.split(/\s+/);
 
 export const GAME_MODULES = {
   ...Object.fromEntries(PACKED.map((name) => [name, { name, esm: `/vendor/esm/${name.replace(/^@/, '').replace(/\//g, '-')}.mjs` }])),
   'svelte/all': { name: 'Svelte', esm: '/vendor/esm/svelte.mjs' },
   'jotai/utils': { name: 'jotai', same: 'jotai', needs: ['jotai'] },
   'valtio/utils': { name: 'valtio', same: 'valtio', needs: ['valtio'] },
+  'three/webgpu': { name: 'three.js for WebGPU', esm: '/vendor/esm/three-webgpu.mjs' },
+  'three/tsl': { name: 'three.js for WebGPU', esm: '/vendor/esm/three-tsl.mjs' },
   three: { name: 'three.js', esm: '/vendor/three.module.min.js' },
   'three/addons/loaders/GLTFLoader.js': { name: 'three.js GLTFLoader', esm: '/vendor/GLTFLoader.js' },
   'three/addons/controls/OrbitControls.js': { name: 'three.js OrbitControls', esm: '/vendor/OrbitControls.js' },
@@ -54,6 +61,10 @@ export const GAME_MODULES = {
   'lodash-es': { name: 'Lodash', same: 'lodash', needs: ['lodash'] },
   babylonjs: { name: 'Babylon.js', umd: '/vendor/classic/babylon.min.js' },
   '@babylonjs/core': { name: 'Babylon.js', same: 'babylonjs', needs: ['babylonjs'] },
+  '@babylonjs/gui': { name: 'Babylon.js GUI', umd: '/vendor/classic/babylon-gui.min.js', needs: ['babylonjs'] },
+  'babylonjs-gui': { name: 'Babylon.js GUI', same: '@babylonjs/gui', needs: ['@babylonjs/gui'] },
+  '@babylonjs/loaders': { name: 'Babylon.js loaders', umd: '/vendor/classic/babylon-loaders.min.js', needs: ['babylonjs'] },
+  'babylonjs-loaders': { name: 'Babylon.js loaders', same: '@babylonjs/loaders', needs: ['@babylonjs/loaders'] },
   '@tweenjs/tween.js': { name: 'tween.js', umd: '/vendor/classic/tween.min.js' },
   'stats.js': { name: 'stats.js', umd: '/vendor/classic/stats.min.js' },
   'lil-gui': { name: 'lil-gui', umd: '/vendor/classic/lil-gui.min.js' },
@@ -63,6 +74,18 @@ export const GAME_MODULES = {
   seedrandom: { name: 'seedrandom', umd: '/vendor/classic/seedrandom.min.js' },
   tone: { name: 'Tone.js', umd: '/vendor/classic/tone.min.js' },
   phaser: { name: 'Phaser 3', umd: '/vendor/classic/phaser.min.js' },
+  // The next majors, under a name of their own: a game gets them when it asks for them by number
+  'phaser@4': { name: 'Phaser 4', umd: '/vendor/classic/phaser4.min.js' },
+  'p5@2': { name: 'p5.js 2', umd: '/vendor/classic/p5v2.min.js', gives: 'p5' },
+  'animejs@4': { name: 'anime.js 4', umd: '/vendor/classic/anime4.min.js' },
+  playcanvas: { name: 'PlayCanvas', umd: '/vendor/classic/playcanvas.min.js' },
+  jquery: { name: 'jQuery', umd: '/vendor/classic/jquery.min.js' },
+  alpinejs: { name: 'Alpine.js', umd: '/vendor/classic/alpine.min.js', gives: 'Alpine' },
+  hammerjs: { name: 'Hammer.js', umd: '/vendor/classic/hammer.min.js' },
+  zdog: { name: 'Zdog', umd: '/vendor/classic/zdog.min.js', gives: 'Zdog' },
+  paper: { name: 'Paper.js', umd: '/vendor/classic/paper.min.js', gives: 'paper' },
+  fabric: { name: 'Fabric.js', umd: '/vendor/classic/fabric.min.js' },
+  'typed.js': { name: 'Typed.js', umd: '/vendor/classic/typed.min.js' },
   p5: { name: 'p5.js', umd: '/vendor/classic/p5.min.js' },
   'matter-js': { name: 'Matter.js', umd: '/vendor/classic/matter.min.js' },
   howler: { name: 'Howler.js', umd: '/vendor/classic/howler.min.js' },
@@ -127,8 +150,12 @@ export function moduleForUrl(url) {
   const m = CDN.exec(url);
   if (!m) return '';
   const [, pkg, version = '', rest = ''] = m;
+  const major = `${pkg}@${pkg === 'animejs' ? Math.min(4, parseInt(version, 10)) : parseInt(version, 10)}`;
+  if (GAME_MODULES[major]) return major;
   if (OTHER_MAJORS[pkg]?.test(version)) return '';
   if (pkg === 'three') {
+    const kind = /^\/build\/three\.(webgpu|tsl)\b/.exec(rest);
+    if (kind) return `three/${kind[1]}`;
     const extra = /^\/(?:examples\/jsm|addons)\/(.+?)(?:\.js)?$/.exec(rest);
     if (extra) return GAME_MODULES[`three/addons/${extra[1]}.js`] ? `three/addons/${extra[1]}.js` : '';
   }
@@ -167,13 +194,15 @@ export function normalizeModules(html) {
       if (ours) names.set(alias, ours);
     }
   }
-  const out = html.replace(IMPORT, (all, before, quote, name) => {
+  const out = html.replace(IMPORT, (all, before, quote, name, at) => {
     let to = names.get(name) || '';
     if (!to && /^(?:https?:)?\/\//.test(name)) to = moduleForUrl(name);
     if (!to) {
       const folder = folders.find(([alias]) => name.startsWith(alias));
       to = tidySpecifier(folder ? folder[1] + name.slice(folder[0].length) : name);
     }
+    // anime.js 4 hands out its parts by name, the older one is a single function
+    if (to === 'animejs' && /\{[^{}]*$/.test(html.slice(Math.max(0, at - 400), at).split(/;|\bimport\b/).pop())) to = 'animejs@4';
     if (!GAME_MODULES[to]) return all;
     if (to !== name || names.has(name)) swapped.add(GAME_MODULES[to].name);
     return `${before}${quote}${to}${quote}`;

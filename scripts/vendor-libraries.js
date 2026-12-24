@@ -30,6 +30,22 @@ const FONTS = {
 const slug = (name) => name.toLowerCase().replace(/ /g, '-');
 
 const FILES = {
+  // The next majors, for games that ask for them by number
+  'classic/phaser4.min.js': pkg('phaser-4.3.0', 'dist/phaser.min.js'),
+  'classic/p5v2.min.js': pkg('p5-2.4.0', 'lib/p5.min.js'),
+  'classic/anime4.min.js': pkg('animejs-4.5.0', 'dist/bundles/anime.umd.min.js'),
+  'classic/playcanvas.min.js': pkg('playcanvas', 'build/playcanvas.min.js'),
+  'classic/decomp.min.js': pkg('poly-decomp', 'build/decomp.min.js'),
+  'classic/rough.min.js': pkg('roughjs', 'bundled/rough.js'),
+  'classic/paper.min.js': pkg('paper', 'dist/paper-full.min.js'),
+  'classic/marked.min.js': pkg('marked', 'lib/marked.umd.js'),
+  'classic/jszip.min.js': pkg('jszip', 'dist/jszip.min.js'),
+  'classic/filesaver.min.js': pkg('file-saver', 'dist/FileSaver.min.js'),
+  'classic/html2canvas.min.js': pkg('html2canvas', 'dist/html2canvas.min.js'),
+  'classic/mousetrap.min.js': pkg('mousetrap', 'mousetrap.min.js'),
+  'classic/hotkeys.min.js': pkg('hotkeys-js', 'dist/hotkeys-js.min.js'),
+  'classic/regl.min.js': pkg('regl', 'dist/regl.min.js'),
+  'classic/p2.min.js': pkg('p2', 'build/p2.min.js'),
   'classic/three-r128.min.js': pkg('three-0.128.0', 'build/three.min.js'),
   'classic/three-r159.min.js': pkg('three-0.159.0', 'build/three.min.js'),
   'classic/react.min.js': pkg('react-18.3.1', 'umd/react.production.min.js'),
@@ -134,19 +150,21 @@ for (const f of ['helvetiker', 'optimer', 'gentilis'].flatMap((n) => [`${n}_regu
 fs.mkdirSync(path.join(vendor, 'three-fonts'), { recursive: true });
 fs.copyFileSync(pkg('three-0.128.0', 'examples/fonts/LICENSE'), path.join(vendor, 'three-fonts/LICENSE.txt'));
 
-// Add-ons as modules, with everything they lean on. Left out: what needs WebGPU, and loaders of files
+// Add-ons as modules, with everything they lean on. Left out: loaders of files
 // a game here cannot bring along.
 const jsm = (f) => pkg('three-0.187.0', `examples/jsm/${f}`);
 const FOLDERS = ['animation', 'controls', 'curves', 'effects', 'environments', 'geometries', 'helpers', 'interactive', 'lights', 'lines', 'math', 'misc',
   'modifiers', 'objects', 'postprocessing', 'renderers', 'shaders', 'utils'];
 const LOADERS = ['FBXLoader', 'FontLoader', 'HDRLoader', 'MTLLoader', 'OBJLoader', 'PLYLoader', 'STLLoader', 'SVGLoader', 'TTFLoader', 'VOXLoader'];
-const wantedAddons = [...FOLDERS.flatMap((d) => fs.readdirSync(jsm(d)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`)), ...LOADERS.map((f) => `loaders/${f}.js`), 'capabilities/WebGL.js', 'libs/stats.module.js', 'libs/lil-gui.module.min.js', 'libs/tween.module.js'];
+const NODES = ['tsl/display', 'tsl/lighting', 'tsl/math', 'tsl/shadows', 'tsl/utils', 'gpgpu'];
+const FOLDERS_ALL = [...FOLDERS, ...NODES.filter((d) => fs.existsSync(jsm(d)))];
+const wantedAddons = [...FOLDERS_ALL.flatMap((d) => fs.readdirSync(jsm(d)).filter((f) => f.endsWith('.js')).map((f) => `${d}/${f}`)), ...LOADERS.map((f) => `loaders/${f}.js`), 'capabilities/WebGL.js', 'libs/stats.module.js', 'libs/lil-gui.module.min.js', 'libs/tween.module.js'];
 const near = (f) => [...fs.readFileSync(jsm(f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:from|import)\s*['"]([^'"]+)['"]/g)].map((m) => (m[1].startsWith('.') ? path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1])) : m[1]));
 const fine = new Map();
 const isFine = (f) => {
   if (fine.has(f)) return fine.get(f);
   fine.set(f, true); // a circle leans on itself
-  const ok = near(f).every((n) => (n === 'three' ? true : n.endsWith('.js') && !n.startsWith('three') && fs.existsSync(jsm(n)) && isFine(n)));
+  const ok = near(f).every((n) => (/^three(?:\/(?:webgpu|tsl))?$/.test(n) ? true : n.endsWith('.js') && !n.startsWith('three') && fs.existsSync(jsm(n)) && isFine(n)));
   fine.set(f, ok);
   return ok;
 };
@@ -155,7 +173,7 @@ const take = (f) => {
   if (addons.has(f) || f === 'loaders/GLTFLoader.js' || f === 'controls/OrbitControls.js') return;
   addons.add(f);
   FILES[`three-addons/${f}`] = jsm(f);
-  near(f).filter((n) => n !== 'three').forEach(take);
+  near(f).filter((n) => !n.startsWith('three')).forEach(take);
 };
 wantedAddons.filter(isFine).forEach(take);
 fs.writeFileSync(path.join(root, 'shared/three-addons.js'), `/** Written by scripts/vendor-libraries.js: the three.js add-ons in public/vendor/three-addons/. */\nexport const THREE_ADDONS = \`\n${[...addons].sort().join('\n')}\n\`.trim().split('\\n');\n`);
@@ -163,8 +181,11 @@ fs.writeFileSync(path.join(root, 'shared/three-addons.js'), `/** Written by scri
 for (const [to, source] of Object.entries(FILES)) {
   const target = path.join(vendor, to);
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, [source].flat().map((f) => fs.readFileSync(f, 'utf8').replace(/\n?\/\/# sourceMappingURL=.*\s*$/, '\n').replace(/\n?\/\*# sourceMappingURL=[^*]*\*\/\s*$/, '\n').replace(/\nmodule\.exports = Box2D\s*$/, "\nif (typeof module === 'object') module.exports = Box2D;\n")).join('\n'));
+  fs.writeFileSync(target, [source].flat().map((f) => fs.readFileSync(f, 'utf8').replace(/\n?\/\/# sourceMappingURL=[^\s"'`]*\s*$/, '\n').replace(/\n?\/\*# sourceMappingURL=[^*]*\*\/\s*$/, '\n').replace(/\nmodule\.exports = Box2D\s*$/, "\nif (typeof module === 'object') module.exports = Box2D;\n")).join('\n'));
 }
+
+// glMatrix 2 put mat4 and vec3 straight on the page, glMatrix 3 keeps them in one object: here both hold
+fs.writeFileSync(path.join(vendor, 'classic/gl-matrix.min.js'), `${fs.readFileSync(pkg('gl-matrix', 'gl-matrix-min.js'), 'utf8')}\n;(function(g){var m=g.glMatrix;for(var k in m)if(k!=='glMatrix'&&!(k in g))g[k]=m[k]})(self);\n`);
 
 // The jsx-runtime ships as CommonJS only; it is small enough to stand here as a wrapper around it
 const runtime = fs.readFileSync(pkg('react-18.3.1', 'cjs/react-jsx-runtime.production.min.js'), 'utf8');
@@ -203,6 +224,7 @@ const load = (file, requires = {}, page = true) => {
 const names = (m) => Object.keys(m).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k) && k !== 'default' && k !== '__esModule').sort();
 const react = load('classic/react.min.js');
 const reactDom = load('classic/react-dom.min.js', { react }, false);
+const PHASER = 'AUTO Actions Animations BlendModes CANVAS Cache Cameras Class Core Create Curves DOM Data Display Events FX Game GameObjects Geom HEADLESS Input Loader Math Physics Plugins Renderer Scale ScaleModes Scene Scenes Sound Structs Textures Tilemaps Time Tweens Types Utils VERSION WEBGL';
 const out = {
   react: names(react),
   'react-dom': names(reactDom),
@@ -211,7 +233,11 @@ const out = {
   'matter-js': names(load('classic/matter.min.js')),
   howler: names(load('classic/howler.min.js')),
   // Phaser needs a whole page to start, so its main names stand here
-  phaser: 'AUTO Actions Animations BlendModes CANVAS Cache Cameras Class Core Create Curves DOM Data Display Events FX Game GameObjects Geom HEADLESS Input Loader Math Physics Plugins Renderer Scale ScaleModes Scene Scenes Sound Structs Textures Tilemaps Time Tweens Types Utils VERSION WEBGL'.split(' '),
+  phaser: PHASER.split(' '),
+  'phaser@4': `${PHASER} Filters TintModes`.split(' '),
+  'animejs@4': names((() => { const m = { exports: {} }; new Function('module', 'exports', fs.readFileSync(path.join(vendor, 'classic/anime4.min.js'), 'utf8'))(m, m.exports); return m.exports; })()),
+  paper: 'Color CompoundPath Group Layer PaperScope Path Point PointText Raster Rectangle Shape Size Tool'.split(' '),
+  playcanvas: [...fs.readFileSync(pkg('playcanvas', 'build/playcanvas.min.mjs'), 'utf8').match(/export\s*\{([^}]*)\};?\s*$/)[1].matchAll(/(?:as\s+)?([\w$]+)\s*(?:,|$)/g)].map((m) => m[1]).sort(),
   'framer-motion': names(load('classic/framer-motion.min.js', { react }, false)),
   vue: names(vm.runInNewContext(`${fs.readFileSync(path.join(vendor, 'classic/vue.min.js'), 'utf8')};Vue`, { document: { createElement: () => ({}) }, window: {}, navigator: {}, console })),
   lodash: names(load('classic/lodash.min.js', {}, false)).filter((n) => n !== '_'),
@@ -219,6 +245,7 @@ const out = {
   '@tweenjs/tween.js': names(load('classic/tween.min.js')),
   'lil-gui': names(load('classic/lil-gui.min.js')),
   babylonjs: names(load('classic/babylon.min.js')),
+  '@babylonjs/gui': names(load('classic/babylon-gui.min.js', { babylonjs: load('classic/babylon.min.js') })),
   nipplejs: names(load('classic/nipplejs.min.js')),
   planck: names(load('classic/planck.min.js')),
   d3: names(load('classic/d3.min.js')),

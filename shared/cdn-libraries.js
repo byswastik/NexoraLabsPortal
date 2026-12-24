@@ -110,6 +110,43 @@ export const VENDORED_CLASSIC_LIBRARIES = [
   plain('Supabase', 'own/supabase.js', '@supabase\\/supabase-js', { major: '[12]' }),
   { name: 'Firebase', file: '/vendor/own/firebase-compat.js', patterns: [/(?:https?:)?\/\/www\.gstatic\.com\/firebasejs\/(?:[0-9.]+\/firebase-app-compat|[0-8][0-9.]*\/firebase(?:-app)?)\.js/gi] },
   {
+    name: 'Phaser 4',
+    file: '/vendor/classic/phaser4.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}phaser@4[0-9.]*\/dist\/phaser(?:-arcade-physics)?(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}phaser\/4(?:\.[0-9]+){1,2}\/phaser(?:-arcade-physics)?(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'p5.js 2',
+    file: '/vendor/classic/p5v2.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}p5@2[0-9.]*\/lib\/p5(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}p5\.js\/2(?:\.[0-9]+){1,2}\/p5(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  {
+    name: 'anime.js 4',
+    file: '/vendor/classic/anime4.min.js',
+    patterns: [
+      new RegExp(String.raw`${CDN_HOSTS}animejs(?:@(?:latest|[4-9][0-9.]*))?\/(?:lib|dist\/bundles)\/anime\.(?:umd|iife)(?:\.min)?\.js`, 'gi'),
+      new RegExp(String.raw`${CDNJS}animejs\/4(?:\.[0-9]+){1,2}\/anime\.(?:umd|iife)(?:\.min)?\.js`, 'gi')
+    ]
+  },
+  plain('PlayCanvas', 'classic/playcanvas.min.js', 'playcanvas', { major: '2', extra: ['code\\.playcanvas\\.com\\/playcanvas-(?:stable|latest|2[0-9.]*)(?:\\.min)?\\.js'] }),
+  plain('glMatrix', 'classic/gl-matrix.min.js', 'gl-matrix', { dir: 'gl-matrix', major: '[23]' }),
+  plain('poly-decomp', 'classic/decomp.min.js', 'poly-decomp', { dir: 'poly-decomp' }),
+  plain('p2.js', 'classic/p2.min.js', 'p2', { dir: 'p2\\.js' }),
+  plain('Rough.js', 'classic/rough.min.js', 'roughjs', { dir: 'rough\\.js' }),
+  plain('Paper.js', 'classic/paper.min.js', 'paper', { dir: 'paper\\.js' }),
+  plain('regl', 'classic/regl.min.js', 'regl', { dir: 'regl' }),
+  plain('Marked', 'classic/marked.min.js', 'marked', { dir: 'marked', major: '[0-9]+' }),
+  plain('JSZip', 'classic/jszip.min.js', 'jszip', { dir: 'jszip' }),
+  plain('FileSaver.js', 'classic/filesaver.min.js', 'file-saver', { dir: 'FileSaver\\.js' }),
+  plain('html2canvas', 'classic/html2canvas.min.js', 'html2canvas', { dir: 'html2canvas', extra: ['html2canvas\\.hertzen\\.com\\/dist\\/html2canvas(?:\\.min)?\\.js'] }),
+  plain('Mousetrap', 'classic/mousetrap.min.js', 'mousetrap', { dir: 'mousetrap' }),
+  plain('hotkeys-js', 'classic/hotkeys.min.js', 'hotkeys-js', { dir: 'hotkeys-js' }),
+  {
     name: 'Phaser 3',
     file: '/vendor/classic/phaser.min.js',
     patterns: [
@@ -361,7 +398,7 @@ export const PORTAL_SDK_SHIMS = [
 ];
 
 const ADDRESS = /(?:https?:)?\/\/[^"'`\s<>)\\]{6,}|\/socket\.io\/socket\.io(?:\.min)?\.js/g;
-const LIBRARY_HOSTS = /jsdelivr|unpkg|cdnjs|gstatic|esm\.sh|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|sfxr\.me|github\.io|\.typeface\.json/i;
+const LIBRARY_HOSTS = /jsdelivr|unpkg|cdnjs|gstatic|esm\.sh|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|\.typeface\.json/i;
 
 /** Our own address for a library's, given with the letter that follows it in the page; null when we have none. */
 function ourCopy(text) {
@@ -380,7 +417,7 @@ function ourCopy(text) {
  * and the names of the libraries that were swapped (empty when nothing changed).
  */
 export function normalizeCdnLibraries(html, { drop = false } = {}) {
-  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|sfxr\.me|github\.io|\.typeface\.json|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
+  if (typeof html !== 'string' || !/(?:jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|\.typeface\.json|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
     return { html, swapped: [] };
   }
   const links = localizeLinks(html, { drop });

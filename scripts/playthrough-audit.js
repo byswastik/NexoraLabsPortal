@@ -726,6 +726,39 @@ async function run() {
       return `${found.all} tried, ${found.refused.length} refused`;
     });
 
+    await step('The newest tools: Phaser 4, three.js for WebGPU, a Redux store, and a roll call of small libraries', async () => {
+      const bring = async (file) => {
+        await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await page.setInputFiles('#byog-hero-file', path.join(fixtures, file));
+        await page.waitForURL(/\/cartridge\//, { timeout: 25000 });
+      };
+      await bring('phaser-four.html');
+      await inFrame().locator('body[data-version]').waitFor({ timeout: 20000 });
+      const version = await inFrame().locator('body').getAttribute('data-version');
+      expect(/^4\./.test(version), `it got Phaser ${version}`);
+      await page.waitForTimeout(1200);
+      await shot(page, 'made-phaser-four');
+      await bring('gem-store.tsx');
+      for (let i = 0; i < 6; i += 1) await inFrame().locator('#gem').click({ timeout: 20000 });
+      await inFrame().locator('#buy').click({ timeout: 5000 });
+      const gems = await inFrame().locator('#count').innerText();
+      expect(gems === '1 gems, power 2', `the store says ${gems}`);
+      await shot(page, 'made-gem-store');
+      await bring('roll-call.html');
+      const call = JSON.parse(await inFrame().locator('body[data-done]').getAttribute('data-done', { timeout: 40000 }));
+      expect(!call.missing.length, `not here: ${call.missing.join('; ')}`);
+      let cube = 'no 3D graphics in this test browser';
+      if (!no3d) {
+        await bring('glow-cube.html');
+        await inFrame().locator('body[data-frames]').waitFor({ timeout: 30000 });
+        await page.waitForTimeout(1500);
+        await shot(page, 'made-glow-cube');
+        cube = `${await inFrame().locator('body').getAttribute('data-frames')} frames`;
+        expect(await page.locator('#cartridge-problem').evaluate((p) => p.classList.contains('hidden')), `the cube reports: ${await page.locator('#cartridge-problem').innerText()}`);
+      }
+      return `Phaser ${version}, ${gems}, ${call.all} libraries, WebGPU cube: ${cube}`;
+    });
+
     await step('A game that asks for the camera is told no, and its maker why', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await page.setInputFiles('#byog-hero-file', { name: 'wave.html', mimeType: 'text/html', buffer: Buffer.from('<!DOCTYPE html><html><head><title>Wave Hello</title></head><body><h1>Wave Hello</h1><p id="say">Allow the camera to play</p><script>navigator.mediaDevices.getUserMedia({ video: true }).then(() => { document.getElementById("say").textContent = "I see you"; }, (e) => { document.getElementById("say").textContent = "No camera: " + e.name; });</script></body></html>') });

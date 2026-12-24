@@ -101,7 +101,15 @@ const classicCases = [
   ['https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js', '/vendor/own/online-play.js'],
   ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', '/vendor/own/supabase.js'],
   ['https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js', '/vendor/own/firebase-compat.js'],
-  ['https://www.gstatic.com/firebasejs/7.24.0/firebase.js', '/vendor/own/firebase-compat.js']
+  ['https://www.gstatic.com/firebasejs/7.24.0/firebase.js', '/vendor/own/firebase-compat.js'],
+  ['https://cdn.jsdelivr.net/npm/phaser@4.0.0/dist/phaser.min.js', '/vendor/classic/phaser4.min.js'],
+  ['https://cdn.jsdelivr.net/npm/p5@2.0.0/lib/p5.min.js', '/vendor/classic/p5v2.min.js'],
+  ['https://cdn.jsdelivr.net/npm/animejs/dist/bundles/anime.umd.min.js', '/vendor/classic/anime4.min.js'],
+  ['https://code.playcanvas.com/playcanvas-stable.min.js', '/vendor/classic/playcanvas.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/gl-matrix/2.8.1/gl-matrix-min.js', '/vendor/classic/gl-matrix.min.js'],
+  ['https://cdn.jsdelivr.net/npm/poly-decomp@0.3.0/build/decomp.min.js', '/vendor/classic/decomp.min.js'],
+  ['https://unpkg.com/roughjs@latest/bundled/rough.js', '/vendor/classic/rough.min.js'],
+  ['https://cdnjs.cloudflare.com/ajax/libs/paper.js/0.12.17/paper-full.min.js', '/vendor/classic/paper.min.js']
 ];
 
 check('classic script links point at /vendor/classic/', () => {
@@ -116,7 +124,7 @@ check('classic script links point at /vendor/classic/', () => {
 check('other majors and unknown files are left alone', () => {
   const untouched = [
     'https://cdn.jsdelivr.net/npm/phaser@2.6.2/build/phaser.min.js',
-    'https://cdn.jsdelivr.net/npm/p5@2.0.0/lib/p5.min.js',
+    'https://cdn.jsdelivr.net/npm/p5@3.0.0/lib/p5.min.js',
     'https://example.com/phaser.min.js',
     'https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.min.js'
   ];
@@ -187,7 +195,7 @@ check('every swapped file exists and carries a license notice', () => {
   for (const lib of VENDORED_CLASSIC_LIBRARIES) {
     const file = path.join(rootDir, 'public', lib.file);
     if (lib.file.includes('$1')) continue;
-    assert.ok(fs.statSync(file).size > (/seedrandom|stats|zzfx|htm|hooks|idb|lz-string|dayjs|own\//.test(file) ? 40 : 9_000), `${lib.file} present`);
+    assert.ok(fs.statSync(file).size > (/decomp|filesaver|mousetrap|seedrandom|stats|zzfx|htm|hooks|idb|lz-string|dayjs|own\//.test(file) ? 40 : 9_000), `${lib.file} present`);
     assert.ok(licenses.includes(path.basename(lib.file)), `${lib.file} listed in LICENSES.md`);
   }
   const orbit = fs.readFileSync(path.join(rootDir, 'public/vendor/OrbitControls.js'), 'utf8');

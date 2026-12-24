@@ -5,6 +5,9 @@ export const GAME_FILE_TYPES = '.html,.htm,.jsx,.tsx,.js,.mjs,.ts,.vue,.svelte,.
 /** Parts of a project folder that are never the game. */
 export const IGNORED = /(?:^|\/)(?:node_modules|\.git|__MACOSX|\.next)\/|(?:^|\/)\.[^/]*$|(?:package-lock|tsconfig[^/]*|package|components)\.json$|(?:^|\/)(?:README|LICENSE)[^/]*$|(?:vite|eslint|postcss|next)\.config\.\w+$|\.d\.ts$/i;
 
+/** A project's shopping list: no part of the game, but it says which Phaser it was written for. */
+export const SHOPPING_LIST = /(?:^|\/)package\.json$/i;
+
 /** What a project's own build step made. The game itself when the folder holds nothing else. */
 export const BUILT = /(?:^|\/)(?:dist|build|out)\//i;
 
@@ -14,7 +17,8 @@ export async function droppedFiles(dataTransfer) {
   if (!entries.some((e) => e.isDirectory)) return Array.from(dataTransfer?.files || []);
   const out = [];
   const walk = async (entry, path) => {
-    if (out.length > 400 || IGNORED.test(`${path}${entry.name}${entry.isDirectory ? '/' : ''}`)) return;
+    const name = `${path}${entry.name}${entry.isDirectory ? '/' : ''}`;
+    if (out.length > 400 || (IGNORED.test(name) && !(SHOPPING_LIST.test(name) && !/node_modules\//.test(name)))) return;
     if (entry.isFile) {
       const file = await new Promise((ok, no) => entry.file(ok, no));
       Object.defineProperty(file, 'path', { value: `${path}${entry.name}`, configurable: true });

@@ -6,7 +6,7 @@
  */
 
 import { unpackDeflate } from '../utils/deflate.js';
-import { BUILT, IGNORED } from './fileTypes.js';
+import { BUILT, IGNORED, SHOPPING_LIST } from './fileTypes.js';
 
 /** Something the maker can act on. `code` names a sentence in the `creator` texts. */
 export class GameProblem extends Error {
@@ -160,7 +160,7 @@ async function unzip(buffer, seen = []) {
     const local = view.getUint32(at + 42, true);
     at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
     seen.push(name);
-    if (name.endsWith('/') || IGNORED.test(name) || !wanted(name)) continue;
+    if (name.endsWith('/') || (IGNORED.test(name) && !(SHOPPING_LIST.test(name) && !/node_modules\//.test(name))) || !wanted(name)) continue;
     total += size;
     if (total > MAX_TOTAL) throw new GameProblem('too_big');
     const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
@@ -238,10 +238,12 @@ export async function readFiles(list) {
         throw err instanceof GameProblem ? err : new GameProblem('bad_zip');
       }
       raw.push(...inside);
-    } else if (list.length === 1 || (!IGNORED.test(name) && wanted(name))) {
+    } else if (list.length === 1 || ((!IGNORED.test(name) || SHOPPING_LIST.test(name)) && wanted(name))) {
       raw.push({ name, blob: file });
     }
   }
+  const lists = list.length > 1 || raw.length > 1 ? raw.filter((f) => SHOPPING_LIST.test(f.name)) : [];
+  raw = raw.filter((f) => !lists.includes(f));
   const notFor = otherFile(seen);
   if (notFor && !raw.some((f) => /\.(?:html?|jsx?|mjs|tsx?|vue|svelte)$/i.test(f.name))) throw new GameProblem('other_language', { name: notFor });
   if (!raw.length) throw new GameProblem('not_playable');
@@ -256,16 +258,18 @@ export async function readFiles(list) {
     const kept = await lighter(blob, type, quality);
     return { name, dataUrl: await toDataUrl(kept.blob, kept.type) };
   }));
+  // Only when it says something the game cannot: a library whose majors differ, see Project.major()
+  const versions = (await Promise.all(lists.map((f) => f.blob.text()))).filter((t) => /"(?:phaser|p5|animejs)"\s*:/.test(t)).map((t, i) => ({ name: i ? `${i}/package.json` : 'package.json', text: t }));
   const files = await pack(FINE);
   const weight = (all) => all.reduce((sum, f) => sum + (f.dataUrl || f.text).length, 0);
   // Many pictures together can still be too much. Coarser ones beat a game that is turned away.
   if (weight(files) > ROOM && files.some((f) => /^data:image\/(?:webp|png|jpeg)/.test(f.dataUrl || ''))) {
     for (const quality of [0.7, 0.5, 0.32]) {
       const coarser = await pack(quality);
-      if (weight(coarser) <= ROOM) return coarser;
+      if (weight(coarser) <= ROOM) return [...coarser, ...versions];
     }
   }
-  return files;
+  return [...files, ...versions];
 }
 
 const NEEDS_BUILD = /type\s*=\s*["']?text\/(?:babel|jsx|typescript|tailwindcss)|cdn\.tailwindcss\.com|@tailwindcss\/browser|\/lucide(?:@[^"'/]*)?(?:\/|["'])/i;

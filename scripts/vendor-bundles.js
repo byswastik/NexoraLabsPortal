@@ -18,7 +18,7 @@ const from = path.resolve(process.argv[2] || '.');
 const esbuild = createRequire(path.join(from, 'package.json'))('esbuild');
 
 const fileFor = (name) => name.replace(/^@/, '').replace(/\//g, '-');
-const OUTSIDE = ['vue', '@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
+const OUTSIDE = ['preact', 'preact/hooks', 'mobx', 'immer', 'miniplex', 'cannon-es', 'three-mesh-bvh', 'vue', '@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
 
 // Drei fetches skies, clouds and fonts from other sites, which a game here may not. These do without:
 // the sky of an Environment is painted, and Text is drawn on a small canvas.
@@ -148,12 +148,17 @@ const BUNDLES = {
   sonner: `export * from 'sonner';`,
   'next-themes': `export * from 'next-themes';`
 };
-const JOBS = { postprocessing: ['postprocessing'], 'react-three-fiber': ['@react-three/fiber'] };
+const JOBS = { postprocessing: ['postprocessing'], 'react-three-fiber': ['@react-three/fiber'], 'three-tsl': ['three/tsl'] };
 // Small things around a React project, each as its own file. `+` when the package has a default export,
 // `=` when it has nothing else.
 for (const one of `zod+ date-fns react-hook-form immer @emotion/react @emotion/styled+ styled-components+ @react-spring/web @react-spring/three @use-gesture/react react-dnd react-dnd-html5-backend
   react-dnd-touch-backend @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities @dnd-kit/modifiers react-hot-toast+ use-sound+ react-confetti= react-use cmdk vaul embla-carousel-react= input-otp
-  react-resizable-panels react-konva mitt= eventemitter3+ bezier-easing= chroma-js= tinycolor2= xstate @xstate/react axios+ react-day-picker maath/random maath/easing maath/misc @hookform/resolvers/zod`.split(/\s+/)) {
+  react-resizable-panels react-konva mitt= eventemitter3+ bezier-easing= chroma-js= tinycolor2= xstate @xstate/react axios+ react-day-picker maath/random maath/easing maath/misc @hookform/resolvers/zod
+  redux react-redux @reduxjs/toolkit mobx mobx-react-lite nanostores @nanostores/react @preact/signals-core @preact/signals @preact/signals-react swr+ use-immer react-use-measure+ react-hotkeys-hook
+  react-draggable= react-rnd leva @formkit/auto-animate+ @formkit/auto-animate/react @react-three/cannon react-chessboard react-markdown+ miniplex miniplex-react= gl-matrix poly-decomp= earcut+ rbush=
+  kdbush= quickselect= delaunator= fastnoise-lite= open-simplex-noise bitecs javascript-astar= p2-es ecsy tonal marked decimal.js+ big.js+ bignumber.js+ file-saver= jszip= qrcode= html2canvas=
+  hotkeys-js= mousetrap= keyboardjs= screenfull= camera-controls= meshline three-spritetext= three-bvh-csg lit ogl littlejsengine excalibur melonjs twgl.js regl= rxjs
+  underscore+ ramda roughjs= preact/compat+ rxjs/operators`.split(/\s+/)) {
   const name = one.replace(/[+=]$/, '');
   BUNDLES[fileFor(name)] = `${one.endsWith('=') ? '' : `export * from '${name}';`}${/[+=]$/.test(one) ? `export { default } from '${name}';` : ''}`;
   JOBS[fileFor(name)] = [name];
@@ -166,6 +171,17 @@ Object.assign(BUNDLES, {
   pinia: `export * from 'pinia';`,
   'vue-router': `import { createMemoryHistory } from 'vue-router'; export * from 'vue-router'; export const createWebHistory = () => createMemoryHistory(); export const createWebHashHistory = createWebHistory;`,
   'vueuse-core': `export * from '@vueuse/core';`,
+  jsfxr: `import all from 'jsfxr'; export const { sfxr, convert, parameters, Params, SoundEffect, waveforms } = all; export default all;`,
+  pako: `import * as all from 'pako'; export * from 'pako'; export default all;`,
+  // The parts people take from this shop; the whole of it is 2.4 MB
+  'three-stdlib': `export { OrbitControls, MapControls, TrackballControls, FlyControls, PointerLockControls, FirstPersonControls, TransformControls, DragControls, DeviceOrientationControls,
+    EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, FilmPass, GlitchPass, OutlinePass, AfterimagePass, HalftonePass, SMAAPass, FXAAShader, CopyShader, VignetteShader, RGBShiftShader, GammaCorrectionShader,
+    GLTFLoader, FBXLoader, OBJLoader, MTLLoader, STLLoader, RGBELoader, SVGLoader, FontLoader, TextGeometry, SimplexNoise, ImprovedNoise, Sky, Water, Reflector, Refractor, Lensflare, LensflareElement,
+    RoundedBoxGeometry, ConvexGeometry, DecalGeometry, ParametricGeometry, MarchingCubes, mergeBufferGeometries, mergeVertices, mergeBufferAttributes, toCreasedNormals, Line2, LineGeometry, LineMaterial, LineSegments2,
+    LineSegmentsGeometry, SkeletonUtils, CSS2DRenderer, CSS2DObject, CSS3DRenderer, CSS3DObject, MeshSurfaceSampler, RoomEnvironment, Lut, Capsule, Octree, OBB, GPUComputationRenderer, Gyroscope } from 'three-stdlib';`,
+  // three.js for WebGPU. It shares three's own classes with the rest of the game
+  'three-tsl': `export * from ${JSON.stringify(path.join(from, 'node_modules/three/build/three.tsl.js'))};`,
+  'three-webgpu': `export * from ${JSON.stringify(path.join(from, 'node_modules/three/build/three.webgpu.js'))};`,
   svelte: ['', 'store', 'transition', 'animate', 'easing', 'motion', 'legacy', 'reactivity', 'reactivity/window', 'events', 'internal/client', 'attachments'].map((p) => `export * as ${p.replace(/\//g, '_') || 'main'} from 'svelte${p && '/'}${p}';`).join(' ') + " import 'svelte/internal/init-operations'; import 'svelte/internal/flags/legacy';",
   // As with React Router: a made game has no address of its own
   wouter: `export * from 'wouter';`
@@ -184,6 +200,10 @@ const outside = (own) => ({
       if (!all.includes(name)) return undefined;
       return a.kind === 'require-call' ? { path: name, namespace: 'required' } : { path: name, external: true };
     });
+    // three.js keeps its classes in one file and a few inner helpers beside them, which "three" does not hand out
+    build.onResolve({ filter: /three\.core\.js$/ }, (a) => (a.namespace === 'core' ? undefined : { path: 'core', namespace: 'core' }));
+    build.onLoad({ filter: /.*/, namespace: 'core' }, () => ({ resolveDir: from, contents: `export * from 'three'; export { generateUUID, floorPowerOfTwo, yieldToMain, RAD2DEG, ReversedDepthFuncs, getByteLength, isTypedArray } from ${JSON.stringify(path.join(from, 'node_modules/three/build/three.core.js'))};` }));
+    if (!own.includes('three/tsl')) build.onResolve({ filter: /three\.tsl\.js$/ }, () => ({ path: 'three/tsl', external: true }));
     // Older packages say require('react'), which a module cannot
     build.onLoad({ filter: /.*/, namespace: 'required' }, (a) => ({ contents: `export * from ${JSON.stringify(a.path)};`, resolveDir: from, pluginData: 'real' }));
   }

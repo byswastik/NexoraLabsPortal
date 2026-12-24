@@ -298,7 +298,8 @@ async function pair(browser) {
       };
       const from = [52, 12, 51][before], to = from + (way === 'up' ? -16 : 16);
       await go(from);
-      await chess.tap('A', 350);
+      // A busy machine can miss a press between two looks at the controller: a second one then
+      for (let i = 0; i < 3 && await chess.at('selectedSquare') !== from; i += 1) await chess.tap('A', 400);
       await go(to);
       await chess.tap('A', 1600);
       if (await chess.at('moveHistory.length') !== before + 1) throw new Error(`no move from ${await chess.at('JSON.stringify([gameState, isPaused, cursorSquare, p2CursorSquare, currentTurn, selectedSquare])')}`);

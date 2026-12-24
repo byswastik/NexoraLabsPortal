@@ -231,6 +231,29 @@ await check('a .zip is opened, its outer folder and its clutter left out', async
   assert.equal((await readFiles([new File(['nonsense'], 'a.zip')]).catch((e) => e)).code, 'bad_zip');
 });
 
+await check('a project gets the major of a library it was written for', async () => {
+  const main = "import Phaser from 'phaser';\nimport { animate } from 'animejs';\nnew Phaser.Game({});";
+  const built = async (list) => {
+    const files = await readFiles([zip([['g/index.html', '<html><head><title>G</title></head><body><script type="module" src="/src/main.js"></script></body></html>'], ['g/src/main.js', main], ['g/package.json', JSON.stringify(list)]])]);
+    return (await prepareGame({ files })).html;
+  };
+  const four = await built({ dependencies: { phaser: '^4.0.0' } });
+  assert.ok(four.includes('from "phaser@4"') && four.includes('from "animejs@4"'));
+  const three = await built({ dependencies: { phaser: '~3.90.0', animejs: '^3.2.2' } });
+  assert.ok(three.includes('from "phaser"') && three.includes('from "animejs"'));
+  assert.ok((await built({})).includes('from "phaser"'), 'nothing said: the one AI tools know best');
+  assert.equal(moduleForUrl('https://esm.sh/phaser@4.1.0'), 'phaser@4');
+  assert.equal(moduleForUrl('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.webgpu.js'), 'three/webgpu');
+});
+
+await check('icon sets other than Lucide are drawn with it', async () => {
+  const { html } = await prepareGame({ files: [
+    { name: 'App.jsx', text: "import { PlayIcon } from '@heroicons/react/24/solid'; import { IconPlayerPause } from '@tabler/icons-react'; import { SpeakerSlash } from '@phosphor-icons/react'; export default function App() { return <><PlayIcon /><IconPlayerPause /><SpeakerSlash /></>; }" }
+  ] });
+  const all = JSON.parse(text('lucide-icons.json'));
+  for (const [name, drawn] of [['PlayIcon', 'Play'], ['IconPlayerPause', 'Pause'], ['SpeakerSlash', 'VolumeX']]) assert.ok(html.includes(`"${name}":${JSON.stringify(all[drawn])}`), name);
+});
+
 await check('files name the game only when their name says something', () => {
   assert.equal(toolOf('<script type="importmap">{"imports":{"react":"https://aistudiocdn.com/react@19"}}</script>'), 'gemini');
   assert.equal(toolOf('<meta name="author" content="Lovable"><img src="/lovable-uploads/a.png">'), 'lovable');

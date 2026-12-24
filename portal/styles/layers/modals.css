@@ -439,6 +439,18 @@
     box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent-primary);
   }
 
+  @media (max-width: 380px) {
+    .profile-head {
+      gap: 12px;
+      padding-inline-end: 40px;
+    }
+
+    .profile-face {
+      width: 48px;
+      height: 48px;
+    }
+  }
+
   .profile-face svg {
     width: 28px;
     height: 28px;
@@ -461,7 +473,13 @@
     border-bottom: 2px solid transparent;
     background: transparent;
     color: var(--text-high);
-    font: 800 1.18rem/1.3 var(--font-display);
+    font: 800 clamp(1rem, 4vw, 1.18rem)/1.3 var(--font-display);
+    text-overflow: ellipsis;
+  }
+
+  .profile-head > div {
+    flex: 1;
+    min-width: 0;
   }
 
   .profile-name-edit input:hover {
