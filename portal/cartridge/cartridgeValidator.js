@@ -651,19 +651,38 @@ function buildPostMessageBridgeScript(safeTitleJson) {
     sctx.fillRect(0, 0, w, h);
     sctx.drawImage(picture, 0, 0, w, h);
     var px = sctx.getImageData(0, 0, w, h).data;
-    var buckets = {};
-    var samples = 0;
-    var best = 0;
-    for (var p = 0; p < px.length; p += 4 * 29) {
+    var buckets = {}, most = null, x, y, p, rows = [], per = Math.ceil(w / 6);
+    for (p = 0; p < px.length; p += 4 * 29) {
       var key = (px[p] >> 5) * 64 + (px[p + 1] >> 5) * 8 + (px[p + 2] >> 5);
-      var n = (buckets[key] || 0) + 1;
-      buckets[key] = n;
-      if (n > best) best = n;
-      samples++;
+      var b = buckets[key] || (buckets[key] = { n: 0, at: p });
+      if (++b.n > (most ? most.n : 0)) most = b;
     }
-    var detail = samples > 0 ? 1 - best / samples : 0;
+    // How much of each line stands out from the ground colour
+    for (y = 0; y < h; y++) {
+      var out = 0;
+      for (x = 0; x < w; x += 6) {
+        p = (y * w + x) * 4;
+        if (Math.abs(px[p] - px[most.at]) + Math.abs(px[p + 1] - px[most.at + 1]) + Math.abs(px[p + 2] - px[most.at + 2]) > 48) out++;
+      }
+      rows.push(out);
+    }
+    // Cards show covers wider than tall: of a tall game the part where the most is going on
+    var cut = Math.min(h, Math.round(w * 0.64)), top = 0, sum = 0, best = -1, detail = 0;
+    for (y = 0; y < h; y++) {
+      sum += rows[y] - (y >= cut ? rows[y - cut] : 0);
+      if (y < cut - 1) continue;
+      var from = y - cut + 1, worth = sum * (1 - 0.2 * Math.abs(from * 2 - (h - cut)) / Math.max(1, h));
+      if (worth > best) { best = worth; top = from; detail = sum / (cut * per); }
+    }
     // A nearly empty scene says less than the drawn cover with the game's name on it
     if (detail < 0.1) return;
+    if (cut < h) {
+      var part = document.createElement('canvas');
+      part.width = w;
+      part.height = cut;
+      part.getContext('2d').drawImage(scaled, 0, top, w, cut, 0, 0, w, cut);
+      scaled = part;
+    }
     var dataUrl = '';
     try { dataUrl = scaled.toDataURL('image/webp', 0.78); } catch (_) {}
     if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {

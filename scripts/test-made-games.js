@@ -471,6 +471,34 @@ await check('a game that wants a line to its own server hears that there is none
   assert.equal(f.run('told.join(" ")'), 'true error 1006 3');
 });
 
+await check('the cover of a tall game is cut where the most is going on, and an empty one is none', () => {
+  const page = compileSandboxedCartridge(PAGE).compiledHtml;
+  const code = page.slice(page.indexOf('function sendPicture('), page.indexOf('// Many games are made of buttons'));
+  /** The cover made of a picture of this size, `lit` says which of its points are bright. */
+  const cover = (width, height, lit) => {
+    const told = [], cuts = [];
+    const canvas = () => {
+      const c = { width: 0, height: 0, toDataURL: () => `data:image/webp;base64,${'A'.repeat(400)}` };
+      c.getContext = () => ({
+        fillRect() {}, drawImage: (...a) => { if (a.length > 5) cuts.push([a[2], a[4]]); },
+        getImageData: (x0, y0, w, h) => { const data = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < w * h; i += 1) data.set(lit((i % w) / w, Math.floor(i / w) / h) ? [230, 90, 40, 255] : [14, 26, 42, 255], i * 4); return { data }; }
+      });
+      return c;
+    };
+    const window = { parent: { postMessage: (m) => told.push(m.payload.detail) } };
+    vm.runInNewContext(`${code}; sendPicture({}, ${width}, ${height});`, { window, document: { createElement: canvas, body: {}, documentElement: {} }, getComputedStyle: () => ({ backgroundColor: 'rgb(14, 26, 42)' }) });
+    return { told, cuts };
+  };
+  const bricks = cover(720, 960, (x, y) => y < 0.3 && x % 0.125 < 0.1);
+  assert.equal(bricks.told.length, 1);
+  assert.deepEqual(bricks.cuts, [[0, 307]], 'the wall at the top');
+  const middle = cover(400, 800, (x, y) => Math.abs(y - 0.5) < 0.1 && x > 0.2);
+  assert.ok(Math.abs(middle.cuts[0][0] + 128 - 400) < 50, `the middle stays the middle: ${middle.cuts}`);
+  const wide = cover(640, 360, (x) => x > 0.5);
+  assert.ok(!wide.cuts.length && Math.abs(wide.told[0] - 0.5) < 0.03, 'a wide one is kept whole');
+  assert.deepEqual(cover(720, 960, (x, y) => y > 0.99).told, [], 'nothing to see');
+});
+
 await check('a link starts the game anew or says where it leads, and never empties the frame', () => {
   const heard = {};
   let reloads = 0;
