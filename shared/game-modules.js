@@ -26,6 +26,8 @@ const PACKED = `zod date-fns react-hook-form immer jotai valtio @emotion/react @
   poisson-disk-sampling @timohausmann/quadtree-js break_infinity.js break_eternity.js three.quarks three-csg-ts three-nebula usehooks-ts ahooks react-window react-typed typewriter-effect lenis lenis/react
   an-array-of-english-words unique-names-generator react-countdown react-intl use-local-storage-state redux-persist redux-persist/integration/react redux-persist/lib/storage kbar prismjs perfect-freehand
   tinykeys tunnel-rat wgpu-matrix flatqueue chance party-js three-pathfinding navmesh react-use-gesture
+  mobx-react koota koota/react effector effector-react phaser-matter-collision-plugin phaser-navmesh react-colorful culori react-device-detect nosleep.js js-sha256 react-virtuoso @uidotdev/usehooks n8ao
+  three-custom-shader-material three-custom-shader-material/vanilla gifuct-js @floating-ui/react expr-eval react-flip-toolkit react-flip-move compromise react-tooltip react-simple-keyboard atropos atropos/react
   signature_pad react-sketch-canvas react-canvas-draw dagre fflate nanoevents invariant tiny-invariant fast-deep-equal remeda ml-matrix @stitches/react comlink vanilla-tilt split-type
   js-chess-engine pokersolver sat @datastructures-js/priority-queue @datastructures-js/queue @datastructures-js/heap @datastructures-js/graph fast-simplex-noise js-quadtree react-timer-hook react-katex prop-types
   @mantine/core @mantine/hooks @mantine/notifications antd @chakra-ui/react @xyflow/react reactflow @faker-js/faker highlight.js react-p5 @p5-wrapper/react`.split(/\s+/);

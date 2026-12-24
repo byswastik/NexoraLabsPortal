@@ -19,7 +19,7 @@ const only = process.argv.slice(3);
 const esbuild = createRequire(path.join(from, 'package.json'))('esbuild');
 
 const fileFor = (name) => name.replace(/^@/, '').replace(/\//g, '-');
-const OUTSIDE = ['katex', '@mantine/core', '@mantine/hooks', 'framer-motion', 'p5', 'chart.js', '@tsparticles/engine', '@emotion/react', 'swiper', 'i18next', 'pixi.js', '@react-three/drei', '@react-three/rapier', 'leva', 'preact', 'preact/hooks', 'mobx', 'immer', 'miniplex', 'cannon-es', 'three-mesh-bvh', 'vue', '@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
+const OUTSIDE = ['koota', 'effector', 'phaser', 'mobx-react-lite', 'katex', '@mantine/core', '@mantine/hooks', 'framer-motion', 'p5', 'chart.js', '@tsparticles/engine', '@emotion/react', 'swiper', 'i18next', 'pixi.js', '@react-three/drei', '@react-three/rapier', 'leva', 'preact', 'preact/hooks', 'mobx', 'immer', 'miniplex', 'cannon-es', 'three-mesh-bvh', 'vue', '@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
 
 // Drei fetches skies, clouds and fonts from other sites, which a game here may not. These do without:
 // the sky of an Environment is painted, and Text is drawn on a small canvas.
@@ -185,11 +185,14 @@ for (const one of `zod+ date-fns react-hook-form immer @emotion/react @emotion/s
   poisson-disk-sampling= @timohausmann/quadtree-js= break_infinity.js= break_eternity.js= three.quarks three-csg-ts three-nebula+ usehooks-ts ahooks react-window react-typed typewriter-effect= lenis= lenis/react+
   an-array-of-english-words= unique-names-generator react-countdown+ react-intl use-local-storage-state= redux-persist redux-persist/integration/react redux-persist/lib/storage= kbar+ prismjs= perfect-freehand+
   tinykeys tunnel-rat= wgpu-matrix flatqueue= chance+ party-js= three-pathfinding navmesh react-use-gesture
+  mobx-react koota/react effector effector-react react-colorful culori react-device-detect react-virtuoso @uidotdev/usehooks n8ao gifuct-js @floating-ui/react expr-eval react-flip-toolkit
   signature_pad= react-sketch-canvas react-canvas-draw= dagre= fflate nanoevents invariant= tiny-invariant= fast-deep-equal= remeda ml-matrix+ @stitches/react comlink @mantine/hooks antd vanilla-tilt= split-type=`.split(/\s+/)) {
   const name = one.replace(/[+=]$/, '');
   BUNDLES[fileFor(name)] = `export * from '${name}';${/[+=]$/.test(one) ? `export { default } from '${name}';` : ''}`;
   JOBS[fileFor(name)] = [name];
 }
+// These have one thing to give, and no names
+for (const name of ['phaser-matter-collision-plugin', 'nosleep.js', 'three-custom-shader-material', 'three-custom-shader-material/vanilla', 'react-flip-move', 'compromise']) BUNDLES[fileFor(name)] = `export { default } from '${name}';`;
 // Names that other packages go by here, which a second module hands on together with a default
 for (const name of ['@hello-pangea/dnd', '@react-spring/web', '@react-three/fiber']) BUNDLES[fileFor(name)] = `export * from '${name}'; export default {};`;
 // Older packages do not say which names they hold, so these are written out
@@ -202,6 +205,14 @@ for (const [name, names] of Object.entries({
 // Parts with a look of their own bring it along
 const dressed = (name, css, more = '') => `export * from '${name}'; ${more} import css from '${css}'; const s = document.createElement('style'); s.textContent = css; document.head.prepend(s);`;
 Object.assign(BUNDLES, {
+  'phaser-navmesh': `export { PhaserNavMeshPlugin, PhaserNavMesh, PhaserNavMeshPlugin as default } from 'phaser-navmesh';`,
+  'js-sha256': `import all from 'js-sha256'; export const { sha256, sha224 } = all; export default sha256;`,
+  // koota/react asks the same heart for four inner things, so koota hands them out as well
+  koota: `export * from 'koota'; export { $internal, $relationPair, createQuery, shallowEqual } from './node_modules/koota/dist/${fs.readdirSync(path.join(from, 'node_modules/koota/dist')).find((f) => /^chunk-.*\.js$/.test(f))}';`,
+  'react-tooltip': dressed('react-tooltip', 'react-tooltip/dist/react-tooltip.css'),
+  'react-simple-keyboard': dressed('react-simple-keyboard', 'react-simple-keyboard/build/css/index.css', `export { default } from 'react-simple-keyboard';`),
+  atropos: dressed('atropos', 'atropos/css', `export { default } from 'atropos';`),
+  'atropos-react': dressed('atropos/react', 'atropos/css', `export { default } from 'atropos/react';`),
   'mantine-core': dressed('@mantine/core', '@mantine/core/styles.css'),
   'mantine-notifications': dressed('@mantine/notifications', '@mantine/notifications/styles.css'),
   'xyflow-react': dressed('@xyflow/react', '@xyflow/react/dist/style.css'),
@@ -225,7 +236,7 @@ Object.assign(BUNDLES, {
   'p5-wrapper-react': `export * from '@p5-wrapper/react'; export { P5Canvas as ReactP5Wrapper } from '@p5-wrapper/react';`
 });
 for (const part of ['client', 'react', 'core', 'ai', 'multiplayer']) JOBS[`boardgame.io-${part}`] = ['immer']; // an older one than ours
-Object.assign(JOBS, { katex: ['katex'], 'mantine-core': ['@mantine/core'], 'mantine-hooks': ['@mantine/hooks'] });
+Object.assign(JOBS, { koota: ['koota'], katex: ['katex'], 'mantine-core': ['@mantine/core'], 'mantine-hooks': ['@mantine/hooks'] });
 Object.assign(BUNDLES, {
   'react-native-web': `export * from 'react-native-web';`,
   'chart.js': `export * from 'chart.js'; import { Chart, registerables } from 'chart.js'; Chart.register(...registerables); export default Chart;`,
@@ -269,13 +280,15 @@ const outside = (own) => ({
     build.onLoad({ filter: /@pixi[\\/]react[\\/]lib[\\/]helpers[\\/]createReconciler\.mjs$/ }, () => ({ resolveDir: path.join(from, 'node_modules/react-konva'), contents: `import Reconciler from 'react-reconciler';
       export const createReconciler = (c) => Object.assign(Reconciler({ ...c, prepareUpdate: () => [], commitUpdate: (it, payload, type, before, after) => c.commitUpdate(it, type, before, after),
         getCurrentEventPriority: c.resolveUpdatePriority }), { injectIntoDevTools() {} });` }));
+    build.onResolve({ filter: /^effector\/effector\.mjs$/ }, () => ({ path: 'effector', external: true }));
+    build.onResolve({ filter: /^\.\/chunk-/ }, (a) => (/koota[\\/]dist[\\/]react\.js$/.test(a.importer) ? { path: 'koota', external: true } : undefined));
     build.onResolve({ filter: /^react-reconciler\/constants/ }, () => ({ path: path.join(from, 'node_modules/react-konva/node_modules/react-reconciler/constants.js') }));
     // three.js keeps its classes in one file and a few inner helpers beside them, which "three" does not hand out
     build.onResolve({ filter: /three\.core\.js$/ }, (a) => (a.namespace === 'core' ? undefined : { path: 'core', namespace: 'core' }));
     build.onLoad({ filter: /.*/, namespace: 'core' }, () => ({ resolveDir: from, contents: `export * from 'three'; export { generateUUID, floorPowerOfTwo, yieldToMain, RAD2DEG, ReversedDepthFuncs, getByteLength, isTypedArray } from ${JSON.stringify(path.join(from, 'node_modules/three/build/three.core.js'))};` }));
     if (!own.includes('three/tsl')) build.onResolve({ filter: /three\.tsl\.js$/ }, () => ({ path: 'three/tsl', external: true }));
     // Older packages say require('react'), which a module cannot
-    build.onLoad({ filter: /.*/, namespace: 'required' }, (a) => ({ contents: `export * from ${JSON.stringify(a.path)};${/^(?:react(?:-dom)?|katex)$/.test(a.path) ? `export { default } from ${JSON.stringify(a.path)};` : ''}`, resolveDir: from, pluginData: 'real' }));
+    build.onLoad({ filter: /.*/, namespace: 'required' }, (a) => ({ contents: `export * from ${JSON.stringify(a.path)};${/^(?:react(?:-dom)?|katex|phaser)$/.test(a.path) ? `export { default } from ${JSON.stringify(a.path)};` : ''}`, resolveDir: from, pluginData: 'real' }));
   }
 });
 

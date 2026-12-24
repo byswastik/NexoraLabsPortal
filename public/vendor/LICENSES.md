@@ -439,6 +439,33 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | esm/three-pathfinding.mjs | three-pathfinding | 1.3.0 | MIT, Copyright 2017 Don McCurdy |
 | esm/navmesh.mjs | navmesh | 2.3.1 | MIT, Copyright 2017 Michael Hadley |
 | esm/react-use-gesture.mjs | react-use-gesture | 9.1.3 | MIT, Copyright 2018-present Paul Henschel |
+| esm/mobx-react.mjs | mobx-react | 9.2.2 | MIT, Copyright 2015 Michel Weststrate |
+| esm/koota.mjs | koota | 0.6.6 | ISC, Poimandres |
+| esm/koota-react.mjs | koota/react | 0.6.6 | ISC, Poimandres |
+| esm/effector.mjs | effector | 23.5.2 | MIT, Copyright 2019 Zero Bias |
+| esm/effector-react.mjs | effector-react | 23.3.0 | MIT, Copyright 2019 Zero Bias |
+| esm/phaser-matter-collision-plugin.mjs | phaser-matter-collision-plugin | 1.0.0 | MIT, Michael Hadley |
+| esm/phaser-navmesh.mjs | phaser-navmesh | 2.3.1 | MIT, Copyright 2017 Michael Hadley |
+| esm/react-colorful.mjs | react-colorful | 5.9.0 | MIT, Copyright 2020-present Vlad Shilov |
+| esm/culori.mjs | culori | 4.0.2 | MIT, Copyright 2018 Dan Burzo |
+| esm/react-device-detect.mjs | react-device-detect, with ua-parser-js 1.0.42 | 2.2.3 | MIT, Copyright 2017 duskload; MIT, Copyright Faisal Salman |
+| esm/nosleep.js.mjs | NoSleep.js | 0.12.0 | MIT, Copyright Rich Tibbett |
+| esm/js-sha256.mjs | js-sha256 | 1.1.0 | MIT, Copyright 2014-2026 Chen, Yi-Cyuan |
+| esm/react-virtuoso.mjs | react-virtuoso | 4.18.27 | MIT, Copyright 2020 Petyo Ivanov |
+| esm/react-simple-keyboard.mjs | react-simple-keyboard | 3.8.304 | MIT, Copyright 2019 Francisco Hodge and project contributors |
+| esm/uidotdev-usehooks.mjs | @uidotdev/usehooks | 2.4.1 | MIT, Copyright 2023 ui.dev |
+| esm/n8ao.mjs | n8ao | 2.1.2 | CC0-1.0 |
+| esm/three-custom-shader-material.mjs | three-custom-shader-material | 6.4.0 | MIT, Copyright 2024 Faraz Shaikh |
+| esm/three-custom-shader-material-vanilla.mjs | three-custom-shader-material/vanilla | 6.4.0 | MIT, Copyright 2024 Faraz Shaikh |
+| esm/gifuct-js.mjs | gifuct-js, with js-binary-schema-parser 2.0.3 | 2.1.2 | MIT, Copyright 2015 Matt Way |
+| esm/react-tooltip.mjs | react-tooltip | 5.30.1 | MIT, Copyright 2022 ReactTooltip Team |
+| esm/floating-ui-react.mjs | @floating-ui/react, with tabbable 6.5.3 | 0.27.20 | MIT, Copyright 2021-present Floating UI contributors; MIT, Copyright 2015 David Clark |
+| esm/expr-eval.mjs | expr-eval | 2.0.2 | MIT, Copyright 2015 Matthew Crumley |
+| esm/atropos.mjs | Atropos | 2.0.2 | MIT, Copyright 2021 Vladimir Kharlampidi |
+| esm/atropos-react.mjs | atropos/react | 2.0.2 | MIT, Copyright 2021 Vladimir Kharlampidi |
+| esm/react-flip-toolkit.mjs | react-flip-toolkit | 7.2.4 | MIT, Alex Holachek |
+| esm/react-flip-move.mjs | react-flip-move | 3.0.5 | MIT, Copyright 2016-present Joshua Comeau |
+| esm/compromise.mjs | compromise | 14.22.0 | MIT, Copyright 2026 Spencer Kelly |
 | classic/phaser-raycaster.min.js | phaser-raycaster | 0.11.1 | ISC, Copyright 2026 Marcin Walczak |
 | classic/crisp-game-lib.js | crisp-game-lib | 1.5.0 | MIT, Copyright 2022 ABA Games |
 | classic/sounds-some-sounds.js | sounds-some-sounds | 3.1.1 | MIT, Copyright 2016 ABA Games |
