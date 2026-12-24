@@ -592,7 +592,7 @@ const LEFT_OPEN = {
   'cyber-rogue': ["startGame(); floorNumber = 3; score = 870; generateFloor(3); enemies.forEach((e) => { e.actionIntent = null; }); executeTurn()", '#btn-play', '#btn-title-new', '[floorNumber, score, turnCount, player.hp].join()'],
   'retro-blocks': ["setPlayMode('marathon'); resetGame(); for (let i = 0; i < 6; i += 1) hardDrop()", '#btn-play', '#btn-title-new', '[score, piecesUsed, grid.flat().filter(Boolean).length].join()'],
   'word-block': ["startNewGame(); grid.forEach((row) => row.forEach((x, c) => { x.char = 'CATSCATS'[c % 8]; })); selectedPath = [0, 1, 2].map((c) => ({ r: 0, c })); submitSelectedWord()", '#startGameBtn', '#newGameBtn', '[score, movesRemaining, wordsFoundCount].join()'],
-  'water-sort': ["startLevel(3); { const [src, dst] = Object.values(solveTubes(tubes)[0]); handleTubeClick(src); handleTubeClick(dst); }", '#btn-start', null, '[currentLevel, levelMoves].join()']
+  'water-sort': ["startLevel(3); { const [src, dst] = Object.values(solveTubes(tubes)[0]); activePour = { src, dst, count: 1, color: tubes[src].at(-1) }; finishPour(); }", '#btn-start', null, '[currentLevel, levelMoves].join()']
 };
 
 /** A game left in the middle offers to go on when it is opened again, in German on the narrowest phone, and does. */
@@ -622,7 +622,7 @@ async function goesOn(browser) {
       if (!/^Weiter|Level 3/.test(label)) wrong.push(`${id} offers "${label}"`);
       const out = await frame.evaluate((all) => all.filter(Boolean).filter((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return !r.width || r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight; }), [goOn, fresh]);
       if (out.length) wrong.push(`${id} has ${out.join(', ')} out of view`);
-      await frame.tap(goOn);
+      await frame.tap(goOn, { force: true }); // it breathes, and a check would wait for it to stand still
       await page.waitForTimeout(900);
       const now = await frame.evaluate((c) => window.__at(c), state);
       if (!was || now !== was) wrong.push(`${id} was at ${was} and goes on at ${now}`);
@@ -632,6 +632,41 @@ async function goesOn(browser) {
     } finally { await context.close(); }
   }));
   lines.push(wrong.length ? `BAD   a game left open: ${wrong.join('; ')}` : `OK    ${Object.keys(LEFT_OPEN).length} games left in the middle go on where they stood`);
+  return !wrong.length;
+}
+
+/** Every title screen on the narrowest phone, in the two languages with the longest words: all buttons in view, no word cut. */
+async function narrow(browser) {
+  const wrong = [];
+  const todo = GAMES_DATABASE.flatMap((g) => ['de', 'fr'].map((lang) => [g.id, lang]));
+  await Promise.all([0, 1, 2, 3].map(async () => {
+    while (todo.length) {
+      const [id, lang] = todo.shift();
+      const context = await browser.newContext({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
+      await context.addInitScript((l) => { try { localStorage.setItem('nexora_locale', l); } catch (_) {} }, lang);
+      const page = await context.newPage();
+      try {
+        await page.goto(`${ORIGIN}/game/${id}`, { waitUntil: 'load' });
+        await page.waitForSelector('#nexora-game-frame', { timeout: 20000 });
+        const frame = await (await page.$('#nexora-game-frame')).contentFrame();
+        await frame.waitForFunction(() => window.NexoraSDK && window.NexoraSDK._gameReadySent, null, { timeout: 25000 });
+        await page.waitForTimeout(1100);
+        const out = await frame.evaluate(() => [...document.querySelectorAll('button')].filter((b) => {
+          const s = getComputedStyle(b), r = b.getBoundingClientRect();
+          return r.width && r.height && s.visibility !== 'hidden' && b.checkVisibility?.({ opacityProperty: true }) !== false;
+        }).filter((b) => {
+          const r = b.getBoundingClientRect(), strip = b.closest('[class*="row"], [class*="list"], [class*="strip"]');
+          const slides = strip && strip.scrollWidth > strip.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(strip).overflowX);
+          return (!slides && (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)) || b.scrollWidth > b.clientWidth + 2;
+        }).map((b) => (b.id || b.textContent).trim().slice(0, 24)));
+        if (out.length) wrong.push(`${id} ${lang}: ${out.join(', ')}`);
+        if (out.length || lang === 'de') await shot(page, `narrow-${lang}-${id}`);
+      } catch (err) {
+        wrong.push(`${id} ${lang}: ${String(err.message || err).split('\n')[0].slice(0, 120)}`);
+      } finally { await context.close(); }
+    }
+  }));
+  lines.push(wrong.length ? `BAD   titles on a 320 pixel phone: ${wrong.join('; ')}` : 'OK    all titles fit a 320 pixel phone in German and French');
   return !wrong.length;
 }
 
@@ -646,6 +681,7 @@ for (const id of unknown) lines.push(`BAD   ${id}  has no controller turn in thi
 const work = queue.filter((id) => PLAY[id]);
 await Promise.all([0, 1].map(async () => { while (work.length) if (!(await play(browser, work.shift()))) bad += 1; }));
 if (!ONLY.length) for (const ok of await Promise.all([site(browser), two(browser), pair(browser), tilt(browser), thumb(browser), goesOn(browser)])) if (!ok) bad += 1;
+if (!ONLY.length && !(await narrow(browser))) bad += 1;
 await browser.close();
 server.close();
 for (const l of lines.sort()) console.log(l);

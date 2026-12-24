@@ -588,8 +588,9 @@
     .logo-rest { font-size: clamp(26px, 7vh, 44px); }
     .tagline { margin-top: 6px; }
     .btn-play { min-height: 60px; font-size: 24px; }
-    .title-actions { flex-direction: row; width: auto; }
-    .title-actions .btn-play { width: 220px; }
+    .title-actions { flex-direction: row; width: min(380px, 100%); justify-content: center; }
+    .title-actions .btn-play { flex: 1 1 0; width: auto; min-width: 0; padding: 4px 10px; font-size: clamp(18px, 6vw, 24px); line-height: 1.1; }
+    .title-actions .btn-ghost { flex: none; width: auto; }
     .sheet { padding: 16px 18px 14px; }
     .stars { margin-bottom: 4px; }
     .star { width: 40px; height: 40px; }

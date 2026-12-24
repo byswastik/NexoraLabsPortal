@@ -359,6 +359,7 @@
   }
   @keyframes playShine { 0% { left: -40%; } 28%, 100% { left: 130%; } }
   .title-secondary { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #titleNewBtn { grid-column: 1 / -1; }
   .btn-ghost {
     flex: 1; min-height: 50px; border-radius: 14px; cursor: pointer; padding: 0 6px;
     background: rgba(20, 13, 9, 0.55); border: 1px solid rgba(255, 228, 190, 0.2);
@@ -375,13 +376,16 @@
     .tagline { margin-top: 8px; font-size: 15px; }
     .btn-play { min-height: 56px; font-size: 22px; }
     .title-actions { width: min(560px, 100%); }
-    .title-secondary { grid-template-columns: repeat(4, 1fr); }
     .sheet { padding: 18px 18px 16px; gap: 9px; }
     .sheet-title { font-size: 26px; }
     .result-crest { display: none; }
     .setting-row { min-height: 46px; }
   }
 
+  @media (max-height: 560px) and (min-width: 480px) {
+    .title-secondary { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+    #titleNewBtn { grid-column: auto; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .logo-knight, .btn-play::after, .turn-dot.is-thinking, .newbest.show, .score-val.pop { animation: none; }
     .sheet, .title-top, .title-actions { transition: opacity 0.2s ease; }
