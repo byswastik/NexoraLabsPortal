@@ -137,6 +137,18 @@ const FILES = {
   'classic/qrcode-generator.js': pkg('qrcode-generator', 'dist/qrcode.js'),
   'classic/party.min.js': pkg('party-js', 'bundle/party.min.js'),
   'classic/js-confetti.min.js': pkg('js-confetti', 'dist/js-confetti.browser.js'),
+  'classic/touch-punch.min.js': pkg('jquery-ui-touch-punch', 'jquery.ui.touch-punch.min.js'),
+  'classic/prop-types.min.js': pkg('prop-types', 'prop-types.min.js'),
+  'classic/mustache.min.js': pkg('mustache', 'mustache.min.js'),
+  'classic/handlebars.min.js': pkg('handlebars', 'dist/handlebars.min.js'),
+  'classic/mithril.min.js': pkg('mithril', 'mithril.min.js'),
+  'classic/zepto.min.js': pkg('zepto', 'dist/zepto.min.js'),
+  'classic/toastr.min.js': pkg('toastr', 'build/toastr.min.js'),
+  'classic/keymaster.js': pkg('keymaster', 'keymaster.js'),
+  'classic/highlight.min.js': pkg('_highlightjs_cdn-assets', 'highlight.min.js'),
+  'sheets/toastr.css': pkg('toastr', 'build/toastr.min.css'),
+  'sheets/leaflet.css': pkg('leaflet', 'dist/leaflet.css'),
+  'sheets/highlight.css': pkg('_highlightjs_cdn-assets', 'styles/atom-one-dark.min.css'),
   'classic/swiper.min.js': pkg('swiper', 'swiper-bundle.min.js'),
   'classic/aos.min.js': pkg('aos', 'dist/aos.js'),
   'classic/math.min.js': pkg('mathjs', 'lib/browser/math.js'),
@@ -208,7 +220,7 @@ const FILES = {
     .map((f) => [`maker/tailwind/${path.basename(f)}`, pkg('tailwindcss-4.3.5', f)]))
 };
 
-for (const f of ['ScrollTrigger', 'Draggable', 'MotionPathPlugin', 'TextPlugin', 'Observer', 'EasePack', 'CustomEase', 'SplitText', 'Flip', 'Physics2DPlugin', 'InertiaPlugin']) {
+for (const f of ['ScrollTrigger', 'Draggable', 'MotionPathPlugin', 'TextPlugin', 'Observer', 'EasePack', 'CustomEase', 'SplitText', 'Flip', 'Physics2DPlugin', 'InertiaPlugin', 'PixiPlugin']) {
   FILES[`classic/gsap/${f}.min.js`] = pkg('gsap-3.15.1', `dist/${f}.min.js`);
 }
 
@@ -288,6 +300,10 @@ fs.writeFileSync(path.join(vendor, 'classic/gl-matrix.min.js'), `${fs.readFileSy
 const havok = (f) => pkg('_babylonjs_havok', `lib/umd/${f}`);
 fs.writeFileSync(path.join(vendor, 'classic/havok.min.js'), `${fs.readFileSync(havok('HavokPhysics_umd.js'), 'utf8').trimEnd()}
 (function(){var make=typeof module==="object"&&module.exports?module.exports:self.HavokPhysics,own=function(o){var t=atob("${fs.readFileSync(havok('HavokPhysics.wasm')).toString('base64')}"),b=new Uint8Array(t.length);for(var i=0;i<t.length;i++)b[i]=t.charCodeAt(i);return make(Object.assign({},o,{wasmBinary:b}));};if(typeof module==="object"&&module.exports)module.exports=own;self.HavokPhysics=own;})();\n`);
+
+const pin = (f) => JSON.stringify(`data:image/png;base64,${fs.readFileSync(pkg('leaflet', `dist/images/${f}.png`)).toString('base64')}`);
+fs.writeFileSync(path.join(vendor, 'classic/leaflet.min.js'), `${fs.readFileSync(pkg('leaflet', 'dist/leaflet.js'), 'utf8').replace(/\n?\/\/# sourceMappingURL=.*\s*$/, '')}
+${fs.readFileSync(path.join(root, 'scripts/vendor-src/leaflet-pins.js'), 'utf8').replace('__SHADOW__', () => pin('marker-shadow')).replace('__PIN__', () => pin('marker-icon'))}`);
 
 // The jsx-runtime ships as CommonJS only; it is small enough to stand here as a wrapper around it
 const runtime = fs.readFileSync(pkg('react-18.3.1', 'cjs/react-jsx-runtime.production.min.js'), 'utf8');

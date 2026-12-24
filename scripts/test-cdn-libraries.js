@@ -199,9 +199,13 @@ check('the same libraries under other roofs: mirrors in China, Trickle, Yandex, 
   assert.match(normalizeCdnLibraries('<link href="https://fonts.loli.net/css2?family=Press+Start+2P" rel="stylesheet">').html, /press%20start%202p|Press\+Start\+2P|Press%20Start%202P/i);
   for (const [link, ours] of [
     ['https://code.jquery.com/ui/1.13.2/jquery-ui.min.js', 'jquery-ui.min.js'], ['https://ajax.googleapis.com/ajax/libs/jqueryui/1.12.1/jquery-ui.min.js', 'jquery-ui.min.js'], ['https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.js', 'vue2.min.js'],
+    ['https://cdnjs.cloudflare.com/ajax/libs/jqueryui-touch-punch/0.2.3/jquery.ui.touch-punch.min.js', 'touch-punch.min.js'], ['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', 'leaflet.min.js'], ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', 'leaflet.min.js'],
+    ['https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js', 'toastr.min.js'], ['https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js', 'highlight.min.js'], ['https://unpkg.com/prop-types/prop-types.min.js', 'prop-types.min.js'], ['https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/PixiPlugin.min.js', 'gsap/PixiPlugin.min.js'],
+    ['https://cdn.babylonjs.com/havok/HavokPhysics_umd.js', 'havok.min.js'], ['https://cdnjs.cloudflare.com/ajax/libs/handlebars.js/4.7.7/handlebars.min.js', 'handlebars.min.js'],
     ['https://cdn.jsdelivr.net/npm/vue/dist/vue.js', 'vue2.min.js'], ['https://unpkg.com/vue@3', 'vue.min.js'], ['https://cdn.jsdelivr.net/gh/kripken/ammo.js@HEAD/builds/ammo.wasm.js', 'ammo.min.js'], ['https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js', 'materialize.min.js']
   ]) assert.ok(normalizeCdnLibraries(`<script src="${link}"></script>`).html.includes(`/vendor/classic/${ours}`), link);
-  for (const [link, ours] of [['https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css', 'bulma'], ['https://unpkg.com/98.css', 'win98'], ['https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css', 'normalize'], ['https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css', 'jqueryui']])
+  assert.ok(normalizeCdnLibraries('<script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>').html.includes('own/nothing.js'));
+  for (const [link, ours] of [['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css', 'leaflet'], ['https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css', 'highlight'], ['https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css', 'bulma'], ['https://unpkg.com/98.css', 'win98'], ['https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.min.css', 'normalize'], ['https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css', 'jqueryui']])
     assert.ok(normalizeCdnLibraries(`<link rel="stylesheet" href="${link}">`).html.includes(`/vendor/sheets/${ours}.css`), link);
   assert.match(normalizeCdnLibraries('<link rel="stylesheet" href="https://fonts.cdnfonts.com/css/press-start-2p">').html, /family=press%20start%202p/);
   assert.match(normalizeCdnLibraries('<link rel="stylesheet" href="https://resource.trickle.so/vendor_lib/unpkg/lucide-static@0.516.0/font/lucide.css">').html, /vendor\/icons\/lucide\.css/);
@@ -213,7 +217,7 @@ check('every swapped file exists and carries a license notice', () => {
   for (const lib of VENDORED_CLASSIC_LIBRARIES) {
     const file = path.join(rootDir, 'public', lib.file);
     if (lib.file.includes('$1')) continue;
-    assert.ok(fs.statSync(file).size > (/decomp|filesaver|mousetrap|seedrandom|stats|zzfx|htm|hooks|idb|lz-string|dayjs|js-confetti|notyf|attractors|toastify|own\//.test(file) ? 40 : 9_000), `${lib.file} present`);
+    assert.ok(fs.statSync(file).size > (/decomp|filesaver|mousetrap|seedrandom|stats|zzfx|htm|hooks|idb|lz-string|dayjs|js-confetti|notyf|attractors|toastify|toastr|touch-punch|prop-types|keymaster|own\//.test(file) ? 40 : 9_000), `${lib.file} present`);
     assert.ok(licenses.includes(path.basename(lib.file)), `${lib.file} listed in LICENSES.md`);
   }
   const orbit = fs.readFileSync(path.join(rootDir, 'public/vendor/OrbitControls.js'), 'utf8');

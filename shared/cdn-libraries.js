@@ -65,7 +65,7 @@ export const VENDORED_CLASSIC_LIBRARIES = [
   {
     name: 'GSAP plugins',
     file: '/vendor/classic/gsap/$1.min.js',
-    patterns: [new RegExp(String.raw`(?:${CDN_HOSTS}gsap(?:@3[0-9.]*|@latest)?\/dist|${CDNJS}gsap\/3(?:\.[0-9]+){1,2})\/(ScrollTrigger|Draggable|MotionPathPlugin|TextPlugin|Observer|EasePack|CustomEase|SplitText|Flip|Physics2DPlugin|InertiaPlugin)(?:\.min)?\.js`, 'gi')]
+    patterns: [new RegExp(String.raw`(?:${CDN_HOSTS}gsap(?:@3[0-9.]*|@latest)?\/dist|${CDNJS}gsap\/3(?:\.[0-9]+){1,2})\/(ScrollTrigger|Draggable|MotionPathPlugin|TextPlugin|Observer|EasePack|CustomEase|SplitText|Flip|PixiPlugin|Physics2DPlugin|InertiaPlugin)(?:\.min)?\.js`, 'gi')]
   },
   plain('nipplejs', 'classic/nipplejs.min.js', 'nipplejs', { dir: 'nipplejs' }),
   plain('ZzFX', 'classic/zzfx.min.js', 'zzfx', { extra: ['cdn\\.jsdelivr\\.net\\/gh\\/KilledByAPixel\\/ZzFX(?:@[\\w.-]+)?\\/ZzFX[\\w.]*\\.js', 'killedbyapixel\\.github\\.io\\/ZzFX\\/ZzFX[\\w.]*\\.js'] }),
@@ -158,6 +158,17 @@ export const VENDORED_CLASSIC_LIBRARIES = [
   plain('Phaser 2', 'classic/phaser2.min.js', 'phaser', { dir: 'phaser', major: '2' }),
   plain('Web Font Loader', 'own/web-fonts.js', 'webfontloader', { dir: 'webfont', extra: ['ajax\\.googleapis\\.com\\/ajax\\/libs\\/webfont\\/[\\d.]+\\/webfont(?:loader)?\\.js'] }),
   // Tools for the maker's own eyes only
+  plain('jQuery UI Touch Punch', 'classic/touch-punch.min.js', 'jquery-ui-touch-punch(?:-c)?', { dir: 'jqueryui-touch-punch' }),
+  plain('PropTypes', 'classic/prop-types.min.js', 'prop-types', { dir: 'prop-types' }),
+  plain('Mustache', 'classic/mustache.min.js', 'mustache', { dir: 'mustache\\.js' }),
+  plain('Handlebars', 'classic/handlebars.min.js', 'handlebars', { dir: 'handlebars\\.js' }),
+  plain('Mithril', 'classic/mithril.min.js', 'mithril', { dir: 'mithril', only: 'mithril(?:\\.min)?' }),
+  plain('Zepto', 'classic/zepto.min.js', 'zepto', { dir: 'zepto' }),
+  plain('toastr', 'classic/toastr.min.js', 'toastr', { dir: 'toastr\\.js', extra: ['cdnjs\\.cloudflare\\.com\\/ajax\\/libs\\/toastr\\.js\\/latest\\/(?:js\\/)?toastr(?:\\.min)?\\.js'] }),
+  plain('keymaster', 'classic/keymaster.js', 'keymaster', { dir: 'keymaster' }),
+  plain('Leaflet', 'classic/leaflet.min.js', 'leaflet', { dir: 'leaflet', only: '(?:dist\\/)?leaflet(?:-src)?(?:\\.min)?' }),
+  plain('highlight.js', 'classic/highlight.min.js', '@highlightjs\\/cdn-assets|highlight\\.js', { dir: 'highlight\\.js', only: '(?:[\\w-]+\\/)*highlight(?:\\.min)?' }),
+  plain('Polyfills', 'own/nothing.js', 'core-js-bundle', { extra: ['(?:cdn\\.)?polyfill(?:-fastly)?\\.io\\/v[23]\\/polyfill(?:\\.min)?\\.js(?:\\?[^"\']*)?', 'cdnjs\\.cloudflare\\.com\\/polyfill\\/v[23]\\/polyfill(?:\\.min)?\\.js(?:\\?[^"\']*)?'] }),
   plain('jQuery UI', 'classic/jquery-ui.min.js', 'jquery-ui-dist|jquery-ui|jqueryui', { dir: 'jqueryui' }),
   plain('Materialize', 'classic/materialize.min.js', 'materialize-css|@materializecss\\/materialize', { dir: 'materialize' }),
   plain('Ammo.js', 'classic/ammo.min.js', 'ammo\\.js|ammojs-typed|ammojs3', { dir: 'ammo\\.js', extra: ['(?:www\\.)?threejs\\.org\\/examples\\/js(?:m)?\\/libs\\/ammo\\.(?:wasm\\.)?js'] }),
@@ -472,7 +483,7 @@ export const PORTAL_SDK_SHIMS = [
 ];
 
 const ADDRESS = /(?:https?:)?\/\/[^"'`\s<>)\\]{6,}|\/socket\.io\/socket\.io(?:\.min)?\.js/g;
-const LIBRARY_HOSTS = /res\.wx\.qq\.com|jsdelivr|unpkg|cdnjs|gstatic|esm\.sh|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|telegram\.org|yandex|kongregate|gamemonetize|puter\.com|fbinstant|chessboardjs\.com|rexrainbow|raphaeljs|snapsvg|\.typeface\.json/i;
+const LIBRARY_HOSTS = /polyfill|res\.wx\.qq\.com|jsdelivr|unpkg|cdnjs|gstatic|esm\.sh|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|telegram\.org|yandex|kongregate|gamemonetize|puter\.com|fbinstant|chessboardjs\.com|rexrainbow|raphaeljs|snapsvg|\.typeface\.json/i;
 
 /** Our own address for a library's, given with the letter that follows it in the page; null when we have none. */
 function ourCopy(text) {
@@ -498,7 +509,7 @@ export function normalizeCdnLibraries(page, options) {
 }
 
 function swapLinks(html, { drop = false } = {}) {
-  if (!/(?:res\.wx\.qq\.com|cdnfonts\.com|simplecss\.org|jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|telegram\.org|yandex|kongregate|gamemonetize|puter\.com|fbinstant|chessboardjs\.com|rexrainbow|raphaeljs|snapsvg|\.typeface\.json|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
+  if (!/(?:polyfill|res\.wx\.qq\.com|cdnfonts\.com|simplecss\.org|jsdelivr|unpkg|cdnjs|gstatic|aistudiocdn|esm\.(?:sh|run)|skypack|jspm|threejs\.org|pixijs\.download|kaboomjs|tonejs|jquery\.com|googleapis\.com\/ajax|three\/|importmap|poki\.com|crazygames\.com|gamedistribution\.com|babylonjs|aframe\.io|d3js\.org|socket\.io|createjs\.com|playcanvas\.com|hertzen\.com|sfxr\.me|github\.io|telegram\.org|yandex|kongregate|gamemonetize|puter\.com|fbinstant|chessboardjs\.com|rexrainbow|raphaeljs|snapsvg|\.typeface\.json|<link\b[^>]*\/\/|@import|<script\b[^>]*\/\/)/i.test(html)) {
     return { html, swapped: [] };
   }
   const links = localizeLinks(html, { drop });

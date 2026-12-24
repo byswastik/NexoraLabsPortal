@@ -36,6 +36,16 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | classic/party.min.js | party-js | 2.2.0 | MIT license, Copyright 2021 Ian Hornik |
 | classic/js-confetti.min.js | js-confetti | 0.13.1 | MIT license, Copyright 2021 Vladimir Nikitin |
 | classic/fireworks.min.js | fireworks-js | 2.10.8 | MIT license, Copyright 2021-2023 Vitalij Ryndin |
+| classic/touch-punch.min.js | jquery-ui-touch-punch | 0.2.3 | MIT (or GPL v2), Copyright 2011-2014 Dave Furfero |
+| classic/prop-types.min.js | prop-types | 15.8.1 | MIT, Copyright Facebook, Inc. |
+| classic/mustache.min.js | mustache | 4.2.0 | MIT, Copyright Chris Wanstrath, Jan Lehnardt and mustache.js contributors |
+| classic/handlebars.min.js | handlebars | 4.7.10 | MIT, Copyright Yehuda Katz |
+| classic/mithril.min.js | mithril | 2.3.8 | MIT, Copyright Leo Horie |
+| classic/zepto.min.js | zepto | 1.2.0 | MIT, Copyright Thomas Fuchs |
+| classic/toastr.min.js, sheets/toastr.css | toastr | 2.1.4 | MIT, Copyright 2012-2015 Hans Fjällemark, John Papa and Tim Ferrell |
+| classic/keymaster.js | keymaster | 1.6.2 | MIT, Copyright 2011-2013 Thomas Fuchs |
+| classic/highlight.min.js, sheets/highlight.css | highlight.js | 11.13.0 | BSD-3-Clause, Copyright 2006 Ivan Sagalaev |
+| classic/leaflet.min.js, sheets/leaflet.css | Leaflet | 1.9.4 | BSD-2-Clause, Copyright 2010-2023 Volodymyr Agafonkin, 2010-2011 CloudMade |
 | classic/swiper.min.js, sheets/swiper.css | swiper | 14.5.0 | MIT license, Copyright 2019 Vladimir Kharlampidi |
 | classic/aos.min.js, sheets/aos.css | aos | 2.3.4 | MIT license, Copyright 2015 Michał Sajnóg |
 | classic/math.min.js | mathjs | 15.3.0 | Apache-2.0 license, Copyright Jos de Jong |
