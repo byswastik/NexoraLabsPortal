@@ -1905,7 +1905,7 @@ export async function initTougeWebGL(options = {}) {
     scene.fog.density = g.fogD;
     scene.background.set(g.fog);
     baseHemi.set(g.hemiSky);
-    water.set(g.fog).multiplyScalar(0.55).lerp(deepWater, 0.45);
+    water.set(g.fog).lerp(deepWater, 0.4).multiplyScalar(1.5);
     hemiLight.groundColor.set(g.hemiGround);
     hemiLight.intensity = g.hemiI;
     sunLight.color.set(g.sun);
