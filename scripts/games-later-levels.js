@@ -69,7 +69,7 @@ export const SCENES = {
     // the built-in solution of the blast level, drawn for real: both eggs should be gone
     ['solved', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(8); ${wait(700)} for (const s of LEVEL_DEFS[8].how(W, H)) { currentPath = s.map(([x, y]) => ({ x, y })); currentStrokeLen = 160; finalizeStroke(); }`, 3200]
   ],
-  'pixel-gridiron': range([1, 3, 5], (w) => [`week-${w + 1}`, `startGame(); seasonWeek = ${w}; restartGame(); ballYardline = 62;`, 1600, ['Space']]).concat([['champion', `startGame(); seasonWeek = SEASON.length - 1; restartGame(); ${wait(500)} score = foe().target + 7; totalTouchdowns = 6; totalPassYards = 412; endGame();`, 3600]]),
+  'pixel-gridiron': range([1, 3, 5], (w) => [`week-${w + 1}`, `startGame(); seasonWeek = ${w}; restartGame(); ballYardline = 62;`, 1600, ['Space']]).concat([['season-card', `seasonWeek = 3; refreshSeason();`, 700], ['coach', `startGame(); ${wait(400)} perks = ['feet']; perkDue = true; seasonWeek = 2; restartGame();`, 900], ['champion', `startGame(); seasonWeek = SEASON.length - 1; restartGame(); ${wait(500)} score = foe().target + 7; totalTouchdowns = 6; totalPassYards = 412; endGame();`, 3600]]),
   'neon-chess': [
     ['puzzle', `startGame('puzzle'); ${wait(300)} loadChessPuzzle(4);`, 1200],
     // a mate in two after its first move and Black's answer, and one where two misses brought the hint

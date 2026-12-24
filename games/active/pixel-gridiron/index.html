@@ -797,6 +797,7 @@
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
   }
   .season-next b { color: var(--gold); }
+  .season-scout { margin: 2px 0 0; font-size: 14px; line-height: 1.3; color: #c9d6e6; }
   .hud-chip.foe-chip { border-color: rgba(226, 234, 245, 0.3); }
   .foe-chip .hud-val { color: #ffb4b4; }
   .title-best {
@@ -807,6 +808,7 @@
   }
 
   /* Pause */
+  #perk-modal { background: rgba(5, 11, 20, 0.78); z-index: 125; }
   #pause-menu {
     background: rgba(5, 11, 20, 0.66);
     z-index: 130;
@@ -826,6 +828,28 @@
   #pause-menu.show .pause-card {
     animation: boardIn 0.32s cubic-bezier(0.2, 1.2, 0.3, 1) both;
   }
+  .perk-card { width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 20px); overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .perk-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; }
+  .perk {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    min-height: 168px; padding: 16px 12px;
+    background: #f4efe0; color: #18304a;
+    border: 3px solid #0d1b2e; border-radius: 14px; box-shadow: 0 5px 0 #0d1b2e;
+    font: inherit; cursor: pointer; text-align: center;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .perk[hidden] { display: none; }
+  .perk svg { width: 46px; height: 46px; color: #c81e1e; flex: none; }
+  .perk b { font-size: 18px; line-height: 1.15; }
+  .perk span { font-size: 14px; line-height: 1.3; color: #3b4d63; }
+  .perk:hover, .perk:focus-visible { transform: translateY(-3px); box-shadow: 0 8px 0 #0d1b2e; outline: 3px solid #ffc425; outline-offset: 2px; }
+  .perk:active { transform: translateY(4px); box-shadow: 0 1px 0 #0d1b2e; }
+  @media (max-width: 560px) {
+    .perk-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .perk { min-height: 0; display: grid; grid-template-columns: 46px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; text-align: start; align-items: center; padding: 12px 14px; }
+    .perk svg { grid-row: 1 / 3; }
+  }
+  @media (max-height: 420px) { .perk { min-height: 0; padding: 10px; gap: 5px; } .perk svg { width: 34px; height: 34px; } .perk b { font-size: 16px; } .perk span { font-size: 13px; } }
   .pause-title {
     font-size: 30px;
     font-weight: 800;
@@ -1181,6 +1205,7 @@
         <li id="season-w0">W1</li><li id="season-w1">W2</li><li id="season-w2">W3</li><li id="season-w3">W4</li><li id="season-w4">W5</li><li id="season-w5" class="trophy">Final</li>
       </ol>
       <p class="season-next"><span id="season-week">Week 1:</span> <b id="season-foe">Harbor Gulls</b> <span id="season-goal">score 3 in four drives</span></p>
+      <p class="season-scout" id="season-scout"></p>
     </div>
     <button type="button" class="btn-play" id="title-play"><span>Play</span></button>
     <div class="title-row">
@@ -1197,6 +1222,18 @@
       <button type="button" class="menu-btn" id="pause-restart">Restart</button>
       <button type="button" class="menu-btn" id="pause-sound">Sound: On</button>
       <button type="button" class="menu-btn" id="pause-title">Main menu</button>
+    </div>
+  </div>
+
+  <!-- The coach's board after a win -->
+  <div id="perk-modal" class="modal" role="dialog" aria-label="Pick one for the season">
+    <div class="perk-card">
+      <div class="pause-title">Pick one for the season</div>
+      <div class="perk-row">
+        <button type="button" class="perk" id="perk-0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=""/></svg><b></b><span></span></button>
+        <button type="button" class="perk" id="perk-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=""/></svg><b></b><span></span></button>
+        <button type="button" class="perk" id="perk-2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d=""/></svg><b></b><span></span></button>
+      </div>
     </div>
   </div>
 
@@ -1962,18 +1999,52 @@ function fieldPace() { return FB.fieldLen / 760; }
 // The season: six opponents, each with a points total to beat over four drives,
 // a faster defense and a quicker pass rush than the week before.
 const SEASON = [
-  { week: 'Week 1', name: 'Harbor Gulls',  short: 'Gulls',   target: 3,  def: 0.90, pocket: 3.1,  kit: { jersey: '#0e7490', dark: '#155e75', trim: '#f4f7fb', helmet: '#e2e8f0', stripe: '#0e7490', num: '#ffffff', pants: '#e2e8f0', sock: '#0e7490' } },
-  { week: 'Week 2', name: 'Mesa Coyotes',  short: 'Coyotes', target: 7,  def: 0.96, pocket: 2.95, kit: { jersey: '#d9711c', dark: '#9a4a10', trim: '#1c1917', helmet: '#1c1917', stripe: '#d9711c', num: '#ffffff', pants: '#f5e6d3', sock: '#d9711c' } },
-  { week: 'Week 3', name: 'Ridge Rams',    short: 'Rams',    target: 10, def: 1.00, pocket: 2.8,  kit: { jersey: '#15803d', dark: '#14532d', trim: '#facc15', helmet: '#facc15', stripe: '#15803d', num: '#facc15', pants: '#f4f7fb', sock: '#15803d' } },
-  { week: 'Week 4', name: 'Delta Hawks',   short: 'Hawks',   target: 14, def: 1.05, pocket: 2.7,  kit: { jersey: '#6d28d9', dark: '#4c1d95', trim: '#f4f7fb', helmet: '#d4d4d8', stripe: '#6d28d9', num: '#ffffff', pants: '#18181b', sock: '#6d28d9' } },
-  { week: 'Week 5', name: 'Iron Bison',    short: 'Bison',   target: 17, def: 1.10, pocket: 2.6,  kit: { jersey: '#27272a', dark: '#09090b', trim: '#f97316', helmet: '#3f3f46', stripe: '#27272a', num: '#f97316', pants: '#a1a1aa', sock: '#27272a' } },
-  { week: 'Final', name: 'Summit Wolves',  short: 'Wolves',  target: 20, def: 1.15, pocket: 2.5,  kit: { jersey: '#c92020', dark: '#7c1414', trim: '#f4f7fb', helmet: '#c7cfdb', stripe: '#c92020', num: '#ffffff', pants: '#232c3b', sock: '#c92020' } }
+  { week: 'Week 1', name: 'Harbor Gulls',  short: 'Gulls',   style: 'young', target: 3,  def: 0.90, pocket: 3.1,  kit: { jersey: '#0e7490', dark: '#155e75', trim: '#f4f7fb', helmet: '#e2e8f0', stripe: '#0e7490', num: '#ffffff', pants: '#e2e8f0', sock: '#0e7490' } },
+  { week: 'Week 2', name: 'Mesa Coyotes',  short: 'Coyotes', style: 'deep', target: 7,  def: 0.96, pocket: 2.95, kit: { jersey: '#d9711c', dark: '#9a4a10', trim: '#1c1917', helmet: '#1c1917', stripe: '#d9711c', num: '#ffffff', pants: '#f5e6d3', sock: '#d9711c' } },
+  { week: 'Week 3', name: 'Ridge Rams',    short: 'Rams',    style: 'rush', target: 10, def: 1.00, pocket: 2.8,  kit: { jersey: '#15803d', dark: '#14532d', trim: '#facc15', helmet: '#facc15', stripe: '#15803d', num: '#facc15', pants: '#f4f7fb', sock: '#15803d' } },
+  { week: 'Week 4', name: 'Delta Hawks',   short: 'Hawks',   style: 'hawk', target: 14, def: 1.05, pocket: 2.7,  kit: { jersey: '#6d28d9', dark: '#4c1d95', trim: '#f4f7fb', helmet: '#d4d4d8', stripe: '#6d28d9', num: '#ffffff', pants: '#18181b', sock: '#6d28d9' } },
+  { week: 'Week 5', name: 'Iron Bison',    short: 'Bison',   style: 'heavy', target: 17, def: 1.10, pocket: 2.6,  kit: { jersey: '#27272a', dark: '#09090b', trim: '#f97316', helmet: '#3f3f46', stripe: '#27272a', num: '#f97316', pants: '#a1a1aa', sock: '#27272a' } },
+  { week: 'Final', name: 'Summit Wolves',  short: 'Wolves',  style: 'any', target: 20, def: 1.15, pocket: 2.5,  kit: { jersey: '#c92020', dark: '#7c1414', trim: '#f4f7fb', helmet: '#c7cfdb', stripe: '#c92020', num: '#ffffff', pants: '#232c3b', sock: '#c92020' } }
 ];
 let seasonWeek = 0;
 let seasonTitles = 0;
 let pocketMax = 2.8;
 seasonWeek = Math.max(0, Math.min(5, parseInt(Storage.get('pixel_gridiron_week', 0), 10) || 0));
 seasonTitles = Math.max(0, parseInt(Storage.get('pixel_gridiron_titles', 0), 10) || 0);
+// Every rival defends in a way of its own, and the scout says how to beat it
+const STYLES = {
+  young: { say: 'They are slow to read a throw.' },
+  deep: { say: 'Their safety stays deep. Throw short.', safety: 42 },
+  rush: { say: 'They rush hard. Throw early and deep.', safety: 15, pocket: -0.35 },
+  hawk: { say: 'They jump on slow throws, but fall for a spin.', read: 0.6, fooled: 1.7 },
+  heavy: { say: 'Big and slow. Run around them.', pace: 0.9, reach: 5 },
+  any: { say: 'They change their plan with every drive.' }
+};
+function style() {
+  const s = foe().style;
+  return s === 'any' ? STYLES[['rush', 'deep', 'hawk', 'heavy'][(driveNumber - 1) % 4]] : STYLES[s] || {};
+}
+// After a win the coach teaches the team one thing for the rest of the season
+const PERKS = {
+  line: ['Strong line', 'Almost half a second more to throw'],
+  gloves: ['Sticky gloves', 'Catch balls that come in a little off'],
+  feet: ['Quick feet', 'Run faster after the catch'],
+  arm: ['Cannon arm', 'Throws arrive sooner'],
+  boot: ['Golden boot', 'A wider green zone for every kick'],
+  spin: ['Slippery', 'Spin again twice as soon'],
+  dive: ['Long dive', 'Dives gain more yards']
+};
+let perks = [], perkDue = false, lossesInARow = 0;
+{
+  const s = Storage.get('pixel_gridiron_team', null);
+  if (s && typeof s === 'object') {
+    if (Array.isArray(s.perks)) perks = s.perks.filter((k, i, a) => PERKS[k] && a.indexOf(k) === i);
+    perkDue = s.due === true;
+    lossesInARow = Math.max(0, Number(s.losses) || 0);
+  }
+}
+const has = (k) => perks.includes(k);
+function keepTeam() { Storage.set('pixel_gridiron_team', { perks, due: perkDue, losses: lossesInARow }); }
 function foe() { return SEASON[Math.max(0, Math.min(SEASON.length - 1, seasonWeek))]; }
 let runTime = 0;
 let previewTimer = 0;
@@ -2144,8 +2215,8 @@ function setupPlay() {
   qb = mk(W / 2, Math.min(bounds.fieldBottom - 16, scrimmageY + 34 * bounds.ps), 'home', 12, { armAngle: 0, throwAnim: 0 });
   const f = foe();
   // Every title won makes the next season's defenses a little faster
-  const defPace = f.def + 0.04 * Math.min(4, seasonTitles);
-  pocketMax = f.pocket;
+  const defPace = (f.def + 0.04 * Math.min(4, seasonTitles)) * (style().pace || 1);
+  pocketMax = f.pocket + (style().pocket || 0) + (has('line') ? 0.45 : 0);
   pocketTimer = pocketMax;
   ballCarrier = null;
   football.active = false;
@@ -2197,7 +2268,7 @@ function setupPlay() {
   defenders = [
     mk(wrLeftX, scrimmageY - 56, 'away', 24, { speed: 160 * defPace, coverage: 'man', targetWR: 0 }),
     mk(wrRightX, scrimmageY - 56, 'away', 31, { speed: 160 * defPace, coverage: 'man', targetWR: 1 }),
-    mk(W / 2, Math.max(bounds.fieldTop + 20, scrimmageY - 135), 'away', 22, { speed: 162 * defPace, coverage: 'zone' })
+    mk(W / 2, Math.max(bounds.fieldTop + 20, scrimmageY - (style().safety ? style().safety * 5.2 : 135)), 'away', 22, { speed: 162 * defPace, coverage: 'zone' })
   ];
 
   updateHUD();
@@ -2244,6 +2315,8 @@ function refreshSeason() {
   const wk = document.getElementById('season-week');
   const nm = document.getElementById('season-foe');
   const gl = document.getElementById('season-goal');
+  const sc = document.getElementById('season-scout');
+  if (sc) sc.textContent = STYLES[f.style].say;
   if (wk) wk.textContent = (f.week === 'Final' ? 'The final' : f.week) + ':';
   if (nm) nm.textContent = f.name;
   if (gl) gl.textContent = 'beat ' + f.target + ' points in four drives' + (seasonTitles > 0 ? '  ·  Titles ' + seasonTitles : '');
@@ -2284,7 +2357,7 @@ function triggerFieldGoal() {
   fgNeedlePos = -1;
   // A long kick has a small green zone and a quick marker, a chip shot the opposite
   const far = Math.max(0, Math.min(1, (100 - ballYardline - 5) / 50));
-  fgZone = 0.4 - 0.22 * far;
+  fgZone = (0.4 - 0.22 * far) * (has('boot') ? 1.4 : 1);
   fgNeedleSpeed = 1.7 + 0.9 * far;
   const sweet = document.getElementById('fg-sweet');
   if (sweet && sweet.style) { sweet.style.left = `${50 - fgZone * 50}%`; sweet.style.width = `${fgZone * 100}%`; }
@@ -2333,7 +2406,7 @@ function goForIt() {
 }
 
 // ── Pass Throw Logic ───────────────────────────────────────────────
-const flightTime = (dist, isLob) => Math.max(0.4, dist / ((isLob ? 420 : 620) * fieldPace()));
+const flightTime = (dist, isLob) => Math.max(has('arm') ? 0.34 : 0.4, dist / ((isLob ? 420 : 620) * (has('arm') ? 1.18 : 1) * fieldPace()));
 
 // Where a receiver will be when the ball gets there: run the route ahead on a copy
 function leadPoint(idx, isLob) {
@@ -2386,7 +2459,7 @@ function throwPass(targetX, targetY, isLob = false) {
 function triggerSpin() {
   if (playState !== 'running' || !ballCarrier || spinTimer > 0 || spinCool > 0 || diveTimer > 0) return;
   spinTimer = 0.35;
-  spinCool = 1.1; // one spin beats one tackler, not the whole defense
+  spinCool = has('spin') ? 0.55 : 1.1; // one spin beats one tackler, not the whole defense
   playSound('spin');
   emitParticles(ballCarrier.x, ballCarrier.y, '#7dd3fc', 12, 100);
   emitTurf(ballCarrier.x, ballCarrier.y + 14 * FB.ps, 5, 110);
@@ -2521,6 +2594,11 @@ function endGame() {
     else seasonWeek += 1;
     Storage.set('pixel_gridiron_week', seasonWeek);
   }
+  // Two lost games in a row bring a lesson too, so nobody stays stuck
+  lossesInARow = won ? 0 : lossesInARow + 1;
+  if (champion) { perks = []; perkDue = false; }
+  else if ((won || lossesInARow % 2 === 0) && perks.length < Object.keys(PERKS).length) perkDue = true;
+  keepTeam();
   const next = foe();
   // The rating tells two 28-point games apart: points first, then yards and quick drives
   const rating = score * 100 + totalPassYards + quickBonus;
@@ -2574,7 +2652,57 @@ function endGame() {
   } catch(e) {}
 }
 
+// ── The coach's board: pick one of three ─────────────────────────────
+const perkModal = document.getElementById('perk-modal');
+let perkAt = 0;
+function openPerks() {
+  const left = Object.keys(PERKS).filter((k) => !has(k)), three = [];
+  while (three.length < 3 && left.length) three.push(left.splice(Math.floor(cosmeticRand() * left.length), 1)[0]);
+  if (!three.length || !perkModal) { perkDue = false; keepTeam(); return false; }
+  gamePhase = 'perk';
+  perkAt = performance.now();
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
+  showEl(gameoverModal, false);
+  showEl(pauseMenu, false);
+  showEl(titleScreen, false);
+  document.querySelectorAll('#perk-modal .perk').forEach((b, i) => {
+    const k = three[i];
+    b.hidden = !k;
+    if (!k) return;
+    b.dataset.perk = k;
+    b.querySelector('b').textContent = PERKS[k][0];
+    b.querySelector('span').textContent = PERKS[k][1];
+    b.querySelector('path').setAttribute('d', PERK_ART[k]);
+  });
+  showEl(perkModal, true);
+  try { document.getElementById('perk-0').focus({ preventScroll: true }); } catch (_) {}
+  return true;
+}
+const PERK_ART = {
+  line: 'M12 2l8 3v6c0 5-3.4 8.7-8 11-4.6-2.3-8-6-8-11V5z',
+  gloves: 'M7 21v-7l-3-4 2-1.5 3 2.5V4a1.4 1.4 0 012.8 0v5-6a1.4 1.4 0 012.8 0v6-5a1.4 1.4 0 012.8 0v9c0 3-1 5-2 8z',
+  feet: 'M13 3l-3 6 5 3-2 9M10 9l-5 1-2 4M15 12l5 1M3 19h5M2 5h5',
+  arm: 'M4 20c2-8 5-11 9-12M13 8l-1-4 8 3-5 7-2-6zM4 14l3-2M7 21l2-3',
+  boot: 'M8 3v9l-4 4v4h17v-3c-1-3-7-2-7-6V3zM8 7h6',
+  spin: 'M20 12a8 8 0 11-3-6.2M20 3v5h-5M12 9v3l2 2',
+  dive: 'M3 20h18M4 14l7-3 9 4M11 11l3-5M17 5.5a1.6 1.6 0 11-.1-.1'
+};
+function pickPerk(i) {
+  if (gamePhase !== 'perk' || performance.now() - perkAt < 350) return;
+  const k = document.getElementById('perk-' + i)?.dataset.perk;
+  if (!k || has(k)) return;
+  perks.push(k);
+  perkDue = false;
+  keepTeam();
+  initAudio();
+  playSound('firstDown');
+  showEl(perkModal, false);
+  restartGame();
+}
+
 function restartGame() {
+  if (perkDue && !IS_PREVIEW && openPerks()) return;
+  showEl(perkModal, false);
   resetChallengeSeedIfPresent();
   refreshSeason();
   window.NexoraSDK?.gameplayStart?.();
@@ -2606,6 +2734,7 @@ function restartGame() {
   setBodyClass('on-play', true);
   lastTime = null;
   setupPlay();
+  if (!IS_PREVIEW) showNotice(foe().name, 'plain', STYLES[foe().style].say, true);
 }
 
 function startGame() {
@@ -2690,6 +2819,16 @@ window.addEventListener('keydown', (ev) => {
   if (lower === 'm' && !ev.repeat) toggleMute();
   if (gamePhase === 'title') {
     if (isGo) { ev.preventDefault(); if (!ev.repeat) startGame(); }
+    if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+    return;
+  }
+  if (gamePhase === 'perk') {
+    const shown = [0, 1, 2].map((i) => document.getElementById('perk-' + i)).filter((b) => b && !b.hidden);
+    const at = Math.max(0, shown.indexOf(document.activeElement));
+    const step = /^Arrow(Right|Down)$/.test(k) ? 1 : /^Arrow(Left|Up)$/.test(k) ? -1 : 0;
+    if (step) { ev.preventDefault(); shown[(at + step + shown.length) % shown.length]?.focus(); }
+    if (/^[1-3]$/.test(k) && !ev.repeat) pickPerk(Number(k) - 1);
+    if (isGo) { ev.preventDefault(); if (!ev.repeat) pickPerk(Number((shown[at] || {}).id?.slice(5)) || 0); }
     if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
     return;
   }
@@ -2870,6 +3009,8 @@ if (goAgainBtn) goAgainBtn.addEventListener('click', () => {
   restartGame();
 }, evOpts);
 
+[0, 1, 2].forEach((i) => document.getElementById('perk-' + i)?.addEventListener('click', () => pickPerk(i), evOpts));
+
 // Pause on hidden tab and on portal pause
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pauseGame('system');
@@ -2975,7 +3116,7 @@ function update(dt) {
 
       // Check if caught by any receiver
       let caughtReceiver = null;
-      let catchDist = (46 - 2 * toughness()) * FB.ps; // hands get a little less sticky every week
+      let catchDist = (46 - 2 * toughness() + (has('gloves') ? 8 : 0)) * FB.ps; // hands get a little less sticky every week
       for (const r of receivers) {
         const dist = Math.hypot(r.x - football.x, r.y - football.y);
         if (dist < catchDist) {
@@ -3057,7 +3198,7 @@ function update(dt) {
     // Ball carrier forward sprint towards endzone (upwards)
     // Securing the catch costs a step before the carrier is at full speed
     const pace = fieldPace();
-    const moveSpd = (wasDiving ? 330 : RUN_SPEED * Math.min(1, 0.55 + runTime * 1.3)) * pace;
+    const moveSpd = (wasDiving ? (has('dive') ? 430 : 330) : RUN_SPEED * (has('feet') ? 1.08 : 1) * Math.min(1, 0.55 + runTime * 1.3)) * pace;
     ballCarrier.y -= moveSpd * dt;
     if (wasDiving && diveTimer <= 0 && ballCarrier.y > yardToY(100)) {
       ballCarrier.downed = true;
@@ -3109,13 +3250,13 @@ function update(dt) {
       }
 
       // Tackle check!
-      if (dist < 18 * FB.ps) {
+      if (dist < (18 + (style().reach || 0)) * FB.ps) {
         if (diveTimer > 0) {
           // Already in the air: the lunge finishes the play by itself
         } else if (spinTimer > 0) {
           // Evaded tackle via spin move!
           if (!(d.stumble > 0)) {
-            d.stumble = 0.9;
+            d.stumble = 0.9 * (style().fooled || 1);
             playSound('spin');
             crowdSwell(0.4, 0.6);
             hype(0.2);
@@ -3194,7 +3335,7 @@ function stepRoute(r, idx, speedScale, dt) {
 
 // How long a cover man needs to see a throw: week 1 hardly sees it, the last weeks jump on it
 function toughness() { return Math.min(7, seasonWeek + 0.5 * Math.min(4, seasonTitles)); }
-function breakDelay() { return Math.max(0.1, 0.62 - 0.05 * toughness()); }
+function breakDelay() { return Math.max(0.1, 0.62 - 0.05 * toughness()) * (style().read || 1); }
 
 function moveDefenders(dt, speedScale) {
   const pace = speedScale * fieldPace();
@@ -3231,7 +3372,7 @@ function moveDefenders(dt, speedScale) {
     } else {
       // Zone safety tracks ball or deep middle
       const targetX = football.active ? football.targetX : W / 2;
-      const targetY = football.active ? football.targetY : yardToY(Math.min(96, ballYardline + 26));
+      const targetY = football.active ? football.targetY : yardToY(Math.min(96, ballYardline + (style().safety || 26)));
       const dx = targetX - d.x;
       const dy = targetY - d.y;
       const dist = Math.hypot(dx, dy);
