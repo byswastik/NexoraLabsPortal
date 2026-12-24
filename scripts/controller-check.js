@@ -751,7 +751,8 @@ async function narrow(browser) {
           words.forEach(([a, p], i) => words.slice(i + 1).forEach(([b, q]) => {
             if (a.contains(b) || b.contains(a)) return;
             const w = Math.min(p.right, q.right) - Math.max(p.left, q.left), h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
-            if (w > 3 && h > 3) out.push(`"${a.textContent.trim().slice(0, 14)}" and "${b.textContent.trim().slice(0, 14)}"`);
+            // The box of a word is taller than its letters: nearly half of the smaller one has to be covered; the large 3, 2, 1 before a race lies over everything on purpose
+            if (w > 3 && h > Math.min(p.height, q.height) * 0.4 && !a.closest(".callout") && !b.closest(".callout")) out.push(`"${a.textContent.trim().slice(0, 14)}" and "${b.textContent.trim().slice(0, 14)}"`);
           }));
           return out.slice(0, 4);
         });

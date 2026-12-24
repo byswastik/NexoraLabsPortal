@@ -153,6 +153,9 @@
     padding: 0 6px 0 18px;
     pointer-events: auto;
   }
+  body.layout-tight .bottom-hud { height: 50px; bottom: calc(var(--safe-b) + 6px); padding-right: 4px; border-radius: 15px; }
+  body.layout-tight .chip-btn { min-height: 42px; }
+  body.layout-tight .hud-top { top: calc(var(--safe-t) + 6px); }
   /* Wide screens: the move list is a full column beside the board, mirroring the player cards */
   body.layout-side .bottom-hud {
     left: auto; right: var(--side-right, 12px); width: var(--card-w, var(--side-w)); max-width: none; margin: 0;
@@ -383,6 +386,8 @@
   }
 
   @media (max-width: 345px) {
+    .hud-sub { display: none; }
+    #turnLabel { white-space: normal; font-size: 15px; line-height: 1.15; }
     .setting-row { flex-wrap: wrap; gap: 4px 12px; padding: 4px 0; }
     .setting-row .seg { flex: 0 1 auto; }
     .seg button { padding: 0 9px; }
@@ -1559,14 +1564,23 @@ function computeLayout() {
   const W = Math.max(1, width), H = Math.max(1, height);
   const M = W < 480 ? 10 : 16;
   const coarse = _mq('(pointer: coarse)');
-  const topBar = IS_PREVIEW ? M : ins.t + 76;
-  const botBar = IS_PREVIEW ? M : ins.b + 20 + (coarse ? 68 : 60);
+  let topBar = IS_PREVIEW ? M : ins.t + 76;
+  let botBar = IS_PREVIEW ? M : ins.b + 20 + (coarse ? 68 : 60);
   const padK = 0.38;
-  const stripH = IS_PREVIEW ? 0 : 50;
-  const stripGap = IS_PREVIEW ? 0 : 6;
+  let stripH = IS_PREVIEW ? 0 : 50;
+  let stripGap = IS_PREVIEW ? 0 : 6;
   const sAvailW = W - ins.l - ins.r - 2 * M;
-  const sAvailH = H - topBar - botBar - 2 * (stripH + stripGap);
-  const sCell = Math.floor(Math.min(sAvailW, sAvailH, 760) / (8 + padK));
+  const cellIn = () => Math.floor(Math.min(sAvailW, H - topBar - botBar - 2 * (stripH + stripGap), 760) / (8 + padK));
+  let sCell = cellIn();
+  // Where height is short the board comes first: the two name cards go (the line on top says whose move it
+  // is), and the bars above and below draw closer.
+  const tight = !IS_PREVIEW && W < 600 && sCell < Math.floor(Math.min(sAvailW, 760) / (8 + padK)) * 0.92;
+  if (tight) {
+    stripH = stripGap = 0;
+    topBar = ins.t + 68;
+    botBar = ins.b + 62;
+    sCell = cellIn();
+  }
   const sideMin = 176;
   const dAvailH = H - ins.t - ins.b - 2 * M;
   const dAvailW = W - ins.l - ins.r - 2 * (sideMin + M);
@@ -1610,7 +1624,7 @@ function computeLayout() {
   }
   const sideChanged = !layout || layout.side !== side;
   layout = L;
-  if (document.body) setClass(document.body, 'layout-side', side);
+  if (document.body) { setClass(document.body, 'layout-side', side); setClass(document.body, 'layout-tight', tight && !side); }
   if (sideChanged && typeof moveHistory !== 'undefined') updateHistoryHud();
 }
 
@@ -2669,7 +2683,8 @@ function drawCard(r, color, now) {
       c.fillText(`  ${detail}`, nx, ny);
       nx += c.measureText(`  ${detail}`).width;
     }
-    if (status) drawStatus(c, status, statusColor, right, ny, 'right', now);
+    c.font = `700 14px ${UI_FONT}`;
+    if (status && nx + 10 + c.measureText(status).width < right) drawStatus(c, status, statusColor, right, ny, 'right', now);
     drawCaptured(c, color, tx, r.y + 36, right - tx, 18, false);
   } else {
     c.font = `700 16px ${UI_FONT}`;

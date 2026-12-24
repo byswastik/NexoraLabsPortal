@@ -203,7 +203,8 @@ function makeRoom(all) {
  * Validates and saves a cartridge into IndexedDB (or in-memory fallback). The same file dropped
  * twice stays one saved game.
  */
-export async function saveCartridge(input) {
+export const saveCartridge = (input) => inTurn(() => putCartridge(input));
+async function putCartridge(input) {
   const validation = validateCartridgeHtml(input?.html || '', { fallbackTitle: input?.title });
   if (!validation.valid) {
     throw new Error(validation.error || 'Invalid cartridge HTML');
@@ -256,8 +257,18 @@ export async function saveCartridge(input) {
   return record;
 }
 
+// Changes to a saved game wait for each other: a picture that came in while the game was being published
+// used to write the older record back, and the game stood under "not published" again.
+let lastChange = Promise.resolve();
+function inTurn(change) {
+  const mine = lastChange.then(change, change);
+  lastChange = mine.catch(() => {});
+  return mine;
+}
+
 /** Remembers that a saved game now has a public page, so My games lists it once. */
-export async function markCartridgePublished(id, publishedId) {
+export const markCartridgePublished = (id, publishedId) => inTurn(() => markPublished(id, publishedId));
+async function markPublished(id, publishedId) {
   const existing = await getCartridge(id);
   if (!existing || !publishedId) return false;
   const updated = { ...existing, publishedId: String(publishedId) };
@@ -271,7 +282,8 @@ export async function markCartridgePublished(id, publishedId) {
 /**
  * Updates only the captured canvas cover thumbnail for an existing cartridge.
  */
-export async function updateCartridgeThumbnail(id, dataUrl) {
+export const updateCartridgeThumbnail = (id, dataUrl) => inTurn(() => putThumbnail(id, dataUrl));
+async function putThumbnail(id, dataUrl) {
   if (!id || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return false;
   if (dataUrl.length > 160 * 1024) return false;
   const existing = await getCartridge(id);

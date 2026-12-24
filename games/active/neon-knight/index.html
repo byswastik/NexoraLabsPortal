@@ -5598,7 +5598,9 @@ function drawBanner(dt) {
   ctx.fillStyle = banner.color;
   ctx.fillText(banner.text, x, y - 10);
   if (banner.sub) {
-    ctx.font = '600 16px Alegreya, Georgia, "Palatino Linotype", serif';
+    const words = (px) => { ctx.font = '600 ' + px + 'px Alegreya, Georgia, "Palatino Linotype", serif'; return ctx.measureText(banner.sub).width; };
+    const room = Math.min(screenW * 0.86, 440) - 18, wide = words(16);
+    if (wide > room) words(Math.max(12, Math.floor(16 * room / wide)));
     ctx.fillStyle = '#e9d9b8';
     ctx.fillText(banner.sub, x, y + 18);
   }

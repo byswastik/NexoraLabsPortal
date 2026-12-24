@@ -3956,8 +3956,13 @@
       rrect(cx - tw / 2 - 14, y - h / 2, tw + 28, h, 13);
       ctx.fill();
     };
+    const fit = (words, px) => {
+      ctx.font = fontFor(px);
+      const wide = ctx.measureText(words).width, room = W - 44;
+      if (wide > room) ctx.font = fontFor(Math.max(11, Math.floor(px * room / wide)));
+    };
     if (hint.stage === 0 && window.NexoraSDK?.padLabel?.('A')) {
-      ctx.font = fontFor(16);
+      fit('Move with the stick', 16);
       plate(ctx.measureText('Move with the stick').width, cy, 30);
       ctx.fillStyle = '#fff4dc';
       ctx.fillText('Move with the stick', cx, cy);
@@ -3979,7 +3984,7 @@
       cap(cx - k - gap, cy + k / 2 + gap / 2, 'A', pulse === 1 || keys['KeyA'] || keys['ArrowLeft']);
       cap(cx, cy + k / 2 + gap / 2, 'S', pulse === 2 || keys['KeyS'] || keys['ArrowDown']);
       cap(cx + k + gap, cy + k / 2 + gap / 2, 'D', pulse === 3 || keys['KeyD'] || keys['ArrowRight']);
-      ctx.font = fontFor(16);
+      fit('Move with WASD or arrow keys', 16);
       plate(ctx.measureText('Move with WASD or arrow keys').width, cy + k + 32, 30);
       ctx.fillStyle = '#fff4dc';
       ctx.fillText('Move with WASD or arrow keys', cx, cy + k + 32);
@@ -3999,16 +4004,16 @@
       ctx.strokeStyle = '#04131c';
       ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.arc(fx, fy, 13, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.font = fontFor(17);
+      fit('Drag anywhere to move', 17);
       plate(ctx.measureText('Drag anywhere to move').width, cy + 52, 30);
       ctx.fillStyle = '#fff4dc';
       ctx.fillText('Drag anywhere to move', cx, cy + 52);
     } else {
-      ctx.font = fontFor(17);
+      fit('Your weapons fire on their own', 17);
       plate(ctx.measureText('Your weapons fire on their own').width, cy + 32, 56);
       ctx.fillStyle = '#fff4dc';
       ctx.fillText('Your weapons fire on their own', cx, cy + 21);
-      ctx.font = fontFor(15);
+      fit('Grab pearls to level up', 15);
       ctx.fillStyle = '#ffd24a';
       ctx.fillText('Grab pearls to level up', cx, cy + 44);
     }
