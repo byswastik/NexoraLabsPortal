@@ -18,6 +18,7 @@ import { ENGINE_GAMES, NEEDS_3D } from '../tests/fixtures/games/engines.js';
 import { watchCode } from './code-never-run.js';
 import { readableCheck } from './readable-check.js';
 import fs from 'node:fs';
+import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
@@ -33,6 +34,7 @@ const persistDir = path.join(rootDir, '.wrangler-playthrough');
 const fixtures = path.join(rootDir, 'tests', 'fixtures', 'games');
 const PORT = Number(process.env.PLAYTHROUGH_PORT || 8799);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
+const SERVER_PORT = ENGINE === 'webkit' ? PORT + 1 : PORT; // see freshLines()
 const WRANGLER = process.env.PLAYTHROUGH_WRANGLER || 'wrangler@4';
 const INLINE = process.env.NEXORA_AUDIT_INLINE === '1';
 const ADMIN_TOKEN = 'playthrough-admin-token-0123456789abcdef';
@@ -155,7 +157,7 @@ function startWrangler() {
   log('Starting wrangler pages dev…');
   const child = spawn('npx', [
     '--yes', WRANGLER, 'pages', 'dev', 'dist',
-    '--port', String(PORT), '--ip', '127.0.0.1',
+    '--port', String(SERVER_PORT), '--ip', '127.0.0.1',
     '--persist-to', persistDir,
     '--binding', 'RUN_HMAC_SECRET=playthrough-hmac-secret-0123456789',
     '--binding', 'RATE_LIMIT_SALT=playthrough-rate-salt-0123456789',
@@ -167,6 +169,38 @@ function startWrangler() {
   child.stderr.on('data', keep);
   child.tail = tail;
   return child;
+}
+
+/**
+ * Stands between WebKit and the server and gives every request a line of its own. The local server closes
+ * lines it has not used for a few seconds; Playwright's WebKit then sends the next request down such a
+ * dead line and waits for ever, and with six of those nothing on the site loads any more.
+ */
+function freshLines() {
+  const relay = http.createServer((req, res) => {
+    const up = http.request({ host: '127.0.0.1', port: SERVER_PORT, method: req.method, path: req.url, headers: req.headers, agent: false }, (from) => {
+      const headers = { ...from.headers, connection: 'close' };
+      delete headers['keep-alive'];
+      delete headers['transfer-encoding'];
+      res.writeHead(from.statusCode, headers);
+      from.pipe(res);
+      from.on('error', () => res.destroy());
+    });
+    up.on('error', () => res.destroy());
+    res.on('close', () => up.destroy());
+    req.pipe(up);
+  });
+  relay.on('upgrade', (req, near, head) => {
+    const far = net.connect(SERVER_PORT, '127.0.0.1', () => {
+      far.write(`${req.method} ${req.url} HTTP/1.1\r\n${req.rawHeaders.reduce((out, h, i) => out + h + (i % 2 ? '\r\n' : ': '), '')}\r\n`);
+      if (head.length) far.write(head);
+      near.pipe(far).pipe(near);
+    });
+    far.on('error', () => near.destroy());
+    near.on('error', () => far.destroy());
+  });
+  relay.listen(PORT, '127.0.0.1');
+  return relay;
 }
 
 /**
@@ -275,6 +309,7 @@ const NOVA_PROMPT = [
 
 async function run() {
   const server = startWrangler();
+  const relay = SERVER_PORT === PORT ? null : freshLines();
   let browser;
   let unused = null;
   const problems = [];
@@ -5125,6 +5160,7 @@ document.addEventListener('fullscreenchange', tell); tell();
     await unused?.report(log).catch((err) => log(`unused code: ${err.message}`));
     if (browser) await browser.close().catch(() => {});
     server.kill('SIGTERM');
+    relay?.close();
   }
 
   log('\n================ PLAYTHROUGH SUMMARY ================');
