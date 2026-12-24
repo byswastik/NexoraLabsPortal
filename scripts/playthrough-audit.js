@@ -992,6 +992,7 @@ async function run() {
       await page.waitForTimeout(800);
       await inFrame().locator('#easy').click({ timeout: 15000 });
       await inFrame().locator('body[data-count="5"]').waitFor({ timeout: 15000 }).catch(async (err) => { log(`  said: ${(await page.evaluate(() => window.__said)).slice(-60).join(', ')}`); throw err; });
+      await page.waitForTimeout(800);
       const lane = await inFrame().locator('#lane').boundingBox();
       for (let i = 0; i < 5; i += 1) {
         if (i === 4) await shot(page, 'made-lantern-lane');
@@ -3590,6 +3591,8 @@ document.addEventListener('fullscreenchange', tell); tell();
             await p.waitForTimeout(60 + rnd() * 260);
             if (moves % 6 === 0) {
               await p.waitForTimeout(500);
+              // The feed can open a moment after its press
+              if (/\.xml$/.test(p.url())) await p.goto(`${ORIGIN}/`, { waitUntil: 'load' });
               const look = () => p.evaluate(() => {
                 const mount = document.getElementById('app-viewport-mount');
                 const open = [...document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open]')].some((d) => { const b = d.getBoundingClientRect(); return b.width > 40 && b.height > 40 && getComputedStyle(d).visibility !== 'hidden'; })
