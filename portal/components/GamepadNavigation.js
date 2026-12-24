@@ -445,6 +445,13 @@ export class GamepadNavigation {
       if (!this.shown) return; // only noted: a controller lying on the table moves neither page nor focus
       try { el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); } catch (_) {}
       try { el.focus({ preventScroll: true }); } catch (_) {}
+      // A shelf that fills in while the page glides can push the marker off the screen: bring it back
+      clearTimeout(this._settle);
+      this._settle = setTimeout(() => {
+        if (this.currentFocusedElement !== el || !this.shown || !el.isConnected) return;
+        const r = el.getBoundingClientRect?.();
+        if (r && (r.bottom <= 0 || r.top >= window.innerHeight)) { try { el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (_) {} }
+      }, 700);
     }
   }
 
@@ -587,6 +594,7 @@ export class GamepadNavigation {
   }
 
   destroy() {
+    clearTimeout(this._settle);
     this.stop();
     if (typeof window !== 'undefined') {
       for (const type of ['pointermove', 'pointerdown', 'keydown']) window.removeEventListener?.(type, this._onOtherInput);
