@@ -1416,6 +1416,7 @@ function blurActive() {
 }
 
 function startLevel(lvl) {
+  bottleFly = null;
   currentLevel = Math.max(1, Math.min(LEVEL_COUNT, lvl));
   if (!IS_PREVIEW) { score = totalOf(levelPoints); scoreAtLevelStart = score; }
   hintsUsed = 0;
@@ -2203,6 +2204,48 @@ function shelfGlassPath(c, cx, by, w, h, kind) {
     c.closePath();
   }
 }
+// ── Your shelf: every level you solve leaves a bottle with the colors you sorted, and it stays ──
+let shelfSlots = [];              // where glasses fit on the shelf now: [centre, width, height, kind]
+let bottleFly = null;             // the bottle on its way up: { lvl, t }
+const solvedLevels = () => levelStars.reduce((all, n, i) => { if (n > 0 && !(bottleFly && bottleFly.lvl === i + 1)) all.push(i + 1); return all; }, []);
+const shelfSum = () => { let sum = bottleFly ? bottleFly.lvl / 200 : 0; for (let i = 0; i < levelStars.length; i++) sum += (levelStars[i] || 0) * (i * i + 7); return sum; };
+function bottleLayers(lvl) {
+  const n = Math.min(4, 2 + Math.floor(lvl / 12)), out = [];
+  for (let k = 0; k < n; k++) out.push(PALETTE[(lvl * 3 + k * (lvl % 2 ? 3 : 7)) % PALETTE.length]);
+  return out;
+}
+/** One finished bottle: its liquid lies in clean layers, and three stars tie a gold ribbon round it. */
+function drawBottle(c, cx, by, w, h, kind, lvl, stars) {
+  const top = kind === 3 ? by - h * 0.7 : by - h, tones = bottleLayers(lvl), full = (by - top) * (kind === 3 ? 0.86 : 0.72);
+  c.save();
+  c.fillStyle = 'rgba(90, 58, 30, 0.24)'; c.beginPath(); c.ellipse(cx + 2, by + 1, w * 0.58, 3.4, 0, 0, Math.PI * 2); c.fill();
+  c.save(); shelfGlassPath(c, cx, by, w, h, kind); c.clip();
+  c.fillStyle = 'rgba(255, 255, 255, 0.42)'; c.fillRect(cx - w, top, w * 2, h);
+  tones.forEach((tone, k) => { c.fillStyle = tone; c.fillRect(cx - w, by - full * (k + 1) / tones.length, w * 2, full / tones.length + 1); });
+  c.fillStyle = 'rgba(255, 255, 255, 0.45)'; c.fillRect(cx - w, by - full, w * 2, 1.6);
+  const g = c.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0); g.addColorStop(0, 'rgba(255, 255, 255, 0.34)'); g.addColorStop(0.35, 'rgba(255, 255, 255, 0)'); g.addColorStop(1, 'rgba(40, 16, 8, 0.34)');
+  c.fillStyle = g; c.fillRect(cx - w, top, w * 2, h); c.restore();
+  shelfGlassPath(c, cx, by, w, h, kind); c.strokeStyle = 'rgba(84, 58, 36, 0.6)'; c.lineWidth = 1.3; c.lineJoin = 'round'; c.stroke();
+  c.strokeStyle = 'rgba(255, 255, 255, 0.85)'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - w * 0.28, by - (by - top) * 0.2); c.lineTo(cx - w * 0.28, by - (by - top) * 0.46); c.stroke();
+  if (kind !== 3) { const cw = w * (kind === 1 ? 0.4 : 0.5); c.fillStyle = '#a8713c'; c.fillRect(cx - cw / 2, top - 7, cw, 8); c.fillStyle = 'rgba(255, 230, 190, 0.6)'; c.fillRect(cx - cw / 2, top - 7, cw, 2); }
+  if (stars >= 3) {
+    const y = kind === 3 ? top + 5 : top + h * (kind === 0 ? 0.26 : 0.2), r = Math.max(4, w * 0.15);
+    c.fillStyle = '#e8a91c'; for (const q of [-1, 1]) { c.beginPath(); c.moveTo(cx, y); c.lineTo(cx + q * r * 1.5, y - r * 0.8); c.lineTo(cx + q * r * 1.5, y + r * 0.8); c.closePath(); c.fill(); c.beginPath(); c.moveTo(cx, y); c.lineTo(cx + q * r * 0.9, y + r * 1.9); c.lineTo(cx + q * r * 0.2, y + r * 1.6); c.closePath(); c.fill(); }
+    c.fillStyle = '#ffd766'; c.beginPath(); c.arc(cx, y, r * 0.5, 0, Math.PI * 2); c.fill();
+  }
+  c.restore();
+}
+function drawBottleFly(dt) {
+  if (!bottleFly) return;
+  bottleFly.t += dt / 0.8;
+  const slot = shelfSlots[Math.min(shelfSlots.length - 1, solvedLevels().length)];
+  if (bottleFly.t >= 1 || !slot) { bottleFly = null; if (slot) { spawnParticles(slot[0], slot[4] - slot[2] * 0.5, '#ffd57a', 16, 130, 1); playSound('land'); } return; }
+  if (bottleFly.t < 0) return;
+  const t = bottleFly.t, e = t * t * (3 - 2 * t), k = 2.1 - 1.1 * e, x = width / 2 + (slot[0] - width / 2) * e, y = height * 0.62 + (slot[4] - height * 0.62) * e;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * Math.PI * 2) * 0.16); ctx.scale(k, k);
+  drawBottle(ctx, 0, 0, slot[1], slot[2], slot[3], bottleFly.lvl, levelStars[bottleFly.lvl - 1]); ctx.restore();
+}
+
 function drawShelfGlass(c, cx, by, w, h, kind, tint, fill) {
   const top = kind === 3 ? by - h * 0.7 : by - h;
   c.save();
@@ -2267,7 +2310,7 @@ const labWall = () => Math.floor((Math.max(1, currentLevel) - 1) / 8) % LAB_WALL
 function buildBackground(L) {
   const lastRack = L.rackY(L.rows - 1);
   const tableTop = Math.min(height - 24, lastRack + L.tubeW * 0.26);
-  const key = width + 'x' + height + '|' + Math.round(tableTop) + '|' + L.rows + '|' + Math.round(L.tubeW) + '|' + labWall();
+  const key = width + 'x' + height + '|' + Math.round(tableTop) + '|' + L.rows + '|' + Math.round(L.tubeW) + '|' + labWall() + '|' + shelfSum();
   if (bgCache && bgKey === key) return bgCache;
   bgKey = key;
   if (!bgCache) bgCache = document.createElement('canvas');
@@ -2317,9 +2360,9 @@ function buildBackground(L) {
   // Shelf of lab glassware high on the wall: flasks and bottles with a little
   // coloured liquid, drawn crisp but kept soft in tone so the play area stays clear.
   const shelfY = Math.max(64, Math.min(height * 0.2, (L.rowMouthY[0] || height * 0.3) - L.tubeW * 0.9));
-  const glassTints = ['#5fb39a', '#d98a5a', '#8f86d8', '#e0b04c', '#5f9fd0', '#d46f86', '#7fbf6a'];
   let bx = 14;
   let bi = 0;
+  shelfSlots = [];
   while (bx < width - 36) {
     const kind = bi % 4;
     const gw = kind === 1 ? 34 + ((bi * 7) % 10) : 24 + ((bi * 17) % 18);
@@ -2327,10 +2370,16 @@ function buildBackground(L) {
     const gcx = bx + gw / 2;
     // Leave the shelf bare behind the logo and the level, score and pause boxes so they read cleanly.
     const underHud = shelfY - gh < 96 && (gcx < 104 || Math.abs(gcx - width / 2) < (width >= 900 ? 205 : 84) || gcx > width - 84);
-    if (!underHud) drawShelfGlass(c, gcx, shelfY, gw, gh, kind, glassTints[(bi * 3) % glassTints.length], 0.35 + ((bi * 37) % 50) / 100);
+    if (!underHud) shelfSlots.push([gcx, gw, gh, kind, shelfY]);
     bx += gw + 10 + ((bi * 13) % 20);
     bi++;
   }
+  // The newest bottles stand here; the glasses after them wait to be filled
+  const done = solvedLevels().slice(-shelfSlots.length);
+  shelfSlots.forEach(([x, w, h, kind], i) => {
+    if (done[i]) drawBottle(c, x, shelfY, w, h, kind, done[i], levelStars[done[i] - 1]);
+    else { c.globalAlpha = 1; drawShelfGlass(c, x, shelfY, w, h, kind, '#ffffff', 0); c.globalAlpha = 1; }
+  });
   c.fillStyle = '#b48a5f';
   c.fillRect(0, shelfY, width, 7);
   c.fillStyle = 'rgba(90, 58, 30, 0.25)';
@@ -2546,6 +2595,7 @@ function render(dt) {
   }
 
   // Particles
+  drawBottleFly(dt);
   for (let k = 0; k < particles.length; k++) {
     const q = particles[k];
     if (!q.active) continue;
@@ -2968,6 +3018,7 @@ function handleWin() {
   const movesRecord = prevBestMoves > 0 && levelMoves < prevBestMoves;
   const newBest = oldPoints > 0 && earned > oldPoints;
   if (!prevBestMoves || levelMoves < prevBestMoves) levelMovesBest[i0] = levelMoves;
+  if (!levelStars[i0] && !challengeRun && !REDUCE_MOTION) bottleFly = { lvl: currentLevel, t: -0.12 };
   levelStars[i0] = Math.max(levelStars[i0], stars);
   levelPoints[i0] = Math.max(oldPoints, earned);
   score = totalOf(levelPoints);

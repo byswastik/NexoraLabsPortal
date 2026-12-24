@@ -473,7 +473,7 @@ function initStage() {
 function loadBuiltRow() {
   const section = document.getElementById('home-built');
   try {
-    if (!section || !['retro-blocks_city_floors', 'word-block_word_block_library', 'laser-path_laser_path_stars', 'neon-chess_neon_chess_beaten'].some((key) => localStorage.getItem(`nexora_store_${key}`))) return;
+    if (!section || !['retro-blocks_city_floors', 'word-block_word_block_library', 'laser-path_laser_path_stars', 'water-sort_level_stars', 'neon-chess_neon_chess_beaten'].some((key) => localStorage.getItem(`nexora_store_${key}`))) return;
   } catch (_) { return; }
   import('../components/BuiltRow.js').then((m) => m.showBuiltRow(section)).catch(() => {});
 }

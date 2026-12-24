@@ -1,7 +1,8 @@
 /**
- * "What you've built" on the home page: four of our games keep what the player makes in them, and
+ * "What you've built" on the home page: five of our games keep what the player makes in them, and
  * this row shows it. A city with a floor for every row cleared, a shelf with a book for every new
- * word, a night sky with a star for every solved puzzle, and the chess masters already beaten.
+ * word, a night sky with a star for every solved puzzle, a bottle for every sorted level, and the
+ * chess masters already beaten.
  * Everything is read from this browser; nothing is counted that the player did not do.
  */
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
@@ -13,17 +14,18 @@ const W = 480, H = 270;
 function kept(game, key) {
   try { return JSON.parse(localStorage.getItem(`nexora_store_${game}_${key}`)); } catch (_) { return null; }
 }
-const starsLit = (list) => (Array.isArray(list) ? list.slice(0, 48).map((n) => Number(n) > 0) : []);
+const starsLit = (list, most) => (Array.isArray(list) ? list.slice(0, most).map((n) => Number(n) > 0) : []);
 const count = (list) => list.filter(Boolean).length;
 const MASTERS = ['pip', 'momo', 'gus', 'pepper', 'kiko', 'bodo', 'sora', 'tama'];
 
-/** Everything the four games remember, as plain numbers and lists. */
+/** Everything the five games remember, as plain numbers and lists. */
 export function readBuilt() {
   const words = kept('word-block', 'word_block_library'), beaten = kept('neon-chess', 'neon_chess_beaten') || {};
   return {
     floors: Math.max(0, Math.floor(Number(kept('retro-blocks', 'city_floors')) || 0)),
     words: Array.isArray(words) ? words.filter((w) => typeof w === 'string' && /^[A-Z]{3,12}$/.test(w)) : [],
-    stars: starsLit(kept('laser-path', 'laser_path_stars')),
+    stars: starsLit(kept('laser-path', 'laser_path_stars'), 48),
+    bottles: starsLit(kept('water-sort', 'level_stars'), 120),
     masters: MASTERS.map((id) => Number(beaten[id]) > 0)
   };
 }
@@ -123,6 +125,39 @@ function drawSky(c, { stars }) {
   c.fillStyle = '#120e26'; c.beginPath(); c.moveTo(0, 256); for (let x = 0; x <= W; x += 12) c.lineTo(x, 246 - 14 * dice(x)); c.lineTo(W, H); c.lineTo(0, H); c.fill();
 }
 
+const LIQUID = ['#e5484d', '#3e63dd', '#12a594', '#f5a524', '#8e4ec6', '#e93d82', '#05a2c2', '#7cb518', '#f76b15', '#5b5bd6'];
+/** Round flask, conical flask, bottle or beaker, as on the shelf in Color Fluid Lab. */
+function glass(c, x, by, w, h, kind) {
+  const r = w / 2, n = w * (kind === 1 ? 0.16 : 0.22);
+  c.beginPath();
+  if (kind === 0) { c.moveTo(x - n, by - h); c.lineTo(x - n, by - r * 1.7); c.arc(x, by - r, r, Math.PI * 1.32, Math.PI * 1.68, true); c.lineTo(x + n, by - h); }
+  else if (kind === 1) { c.moveTo(x - n, by - h); c.lineTo(x - n, by - h * 0.62); c.lineTo(x - r, by - 2); c.lineTo(x + r, by - 2); c.lineTo(x + n, by - h * 0.62); c.lineTo(x + n, by - h); }
+  else if (kind === 2) { c.moveTo(x - n, by - h); c.lineTo(x - n, by - h * 0.78); c.lineTo(x - r, by - h * 0.64); c.lineTo(x - r, by); c.lineTo(x + r, by); c.lineTo(x + r, by - h * 0.64); c.lineTo(x + n, by - h * 0.78); c.lineTo(x + n, by - h); }
+  else { c.moveTo(x - r, by - h * 0.76); c.lineTo(x - r + 2, by); c.lineTo(x + r - 2, by); c.lineTo(x + r, by - h * 0.76); }
+  c.closePath();
+}
+function drawBottles(c, { bottles }) {
+  backdrop(c, ['#dcebdc', '#c8dfca', '#a3c2a8']);
+  c.fillStyle = 'rgba(255, 249, 228, 0.5)'; c.beginPath(); c.moveTo(20, 0); c.lineTo(210, 0); c.lineTo(400, H); c.lineTo(170, H); c.fill();
+  const done = bottles.reduce((all, on, i) => (on ? all.concat(i + 1) : all), []).slice(-33);
+  for (let r = 0; r < 3; r++) {
+    const by = 82 + r * 82;
+    c.fillStyle = 'rgba(90, 58, 30, 0.22)'; c.fillRect(0, by + 7, W, 5); c.fillStyle = '#b48a5f'; c.fillRect(0, by, W, 7);
+    for (let i = 0; i < 11; i++) {
+      const lvl = done[r * 11 + i], k = r * 11 + i, kind = (lvl || k) % 4, w = kind === 1 ? 34 : 24 + ((k * 17) % 9), h = 44 + ((k * 29) % 17), x = 34 + i * 41.4;
+      c.save(); glass(c, x, by, w, h, kind); c.clip(); c.fillStyle = 'rgba(255, 255, 255, 0.42)'; c.fillRect(x - w, by - h, w * 2, h);
+      if (lvl) {
+        const n = Math.min(4, 2 + Math.floor(lvl / 12)), full = h * (kind === 3 ? 0.62 : 0.7);
+        for (let q = 0; q < n; q++) { c.fillStyle = LIQUID[(lvl * 3 + q * (lvl % 2 ? 3 : 7)) % 10]; c.fillRect(x - w, by - full * (q + 1) / n, w * 2, full / n + 1); }
+        const g = c.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, 'rgba(255, 255, 255, 0.36)'); g.addColorStop(0.4, 'rgba(255, 255, 255, 0)'); g.addColorStop(1, 'rgba(40, 16, 8, 0.34)'); c.fillStyle = g; c.fillRect(x - w, by - h, w * 2, h);
+      }
+      c.restore();
+      glass(c, x, by, w, h, kind); c.strokeStyle = lvl ? 'rgba(84, 58, 36, 0.6)' : 'rgba(96, 70, 46, 0.4)'; c.lineWidth = 1.4; c.lineJoin = 'round'; c.stroke();
+      if (kind !== 3) { c.fillStyle = lvl ? '#a8713c' : 'rgba(168, 113, 60, 0.45)'; c.fillRect(x - w * 0.25, by - h - 6, w * 0.5, 7); }
+    }
+  }
+}
+
 function drawMasters(c, { masters }, faces) {
   backdrop(c, ['#5a3d28', '#3a2618', '#1c120b']);
   const s = 38; for (let r = 0; r < 8; r++) for (let k = 0; k < 13; k++) if ((r + k) % 2) { c.fillStyle = 'rgba(241, 223, 189, 0.07)'; c.fillRect(k * s - 6, r * s - 14, s, s); }
@@ -141,6 +176,7 @@ const CARDS = [
   { id: 'retro-blocks', key: 'city', draw: drawCity, n: (b) => b.floors },
   { id: 'word-block', key: 'library', draw: drawShelf, n: (b) => b.words.length },
   { id: 'laser-path', key: 'sky', draw: drawSky, n: (b) => count(b.stars), of: 48 },
+  { id: 'water-sort', key: 'bottles', draw: drawBottles, n: (b) => count(b.bottles), of: 120 },
   { id: 'neon-chess', key: 'masters', draw: drawMasters, n: (b) => count(b.masters), of: 8 }
 ];
 
@@ -197,6 +233,6 @@ export function showBuiltRow(section) {
     if (card) shareBuilt(card, section.querySelector(`[data-built="${card.id}"]`));
   });
   const faces = new Image();
-  faces.onload = () => paint(CARDS[3], faces);
+  faces.onload = () => paint(CARDS[CARDS.length - 1], faces);
   faces.src = '/worlds/masters.webp';
 }

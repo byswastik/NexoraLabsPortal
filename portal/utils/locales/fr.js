@@ -571,6 +571,9 @@ export default {
     "sky": "Ton ciel étoilé",
     "sky_count": "Étoiles : {count} sur 48",
     "sky_start": "Résous une énigme pour allumer la première étoile",
+    "bottles": "Tes flacons",
+    "bottles_count": "Remplis : {count} sur 120",
+    "bottles_start": "Trie un niveau pour remplir le premier",
     "masters": "Les huit maîtres",
     "masters_count": "Battus : {count} sur 8",
     "masters_start": "Bats la souris Pip pour commencer"
@@ -621,7 +624,7 @@ export default {
       "cyber-drifter-2099": "Des courses vues de haut au soleil couchant : glisse dans les virages, remplis ton nitro et gagne la Coupe Tempête sous la pluie, sur la glace, dans le brouillard et la nuit.",
       "quantum-pinball": "Du flipper sur quatre tables : fais tourner le tourniquet, abats des canards, nourris le temple de gemmes et prends le château.",
       "stickman-rope": "Balance-toi dans un canyon au grappin, profite du vent, évite les scies et débloque des capes.",
-      "water-sort": "Verse les liquides jusqu'à ce que chaque tube n'ait qu'une couleur. 120 énigmes tranquilles avec sceaux de cire, rubans et petits flacons, toutes solubles.",
+      "water-sort": "Verse les liquides jusqu'à ce que chaque tube n'ait qu'une couleur. 120 énigmes tranquilles, toutes solubles, et chacune laisse un flacon fini sur ton étagère.",
       "word-block": "Trace un chemin entre les lettres, ou tape-les, pour former des mots. Chaque nouveau mot devient un livre de ta bibliothèque, et il y reste."
     },
     "kinds_title": "Trouve ton genre de jeu",

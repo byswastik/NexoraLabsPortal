@@ -571,6 +571,9 @@ export default {
     "sky": "Dein Nachthimmel",
     "sky_count": "Sterne: {count} von 48",
     "sky_start": "Löse ein Rätsel und zünde den ersten Stern an",
+    "bottles": "Deine Fläschchen",
+    "bottles_count": "Gefüllt: {count} von 120",
+    "bottles_start": "Sortiere ein Level und fülle das erste",
     "masters": "Die acht Meister",
     "masters_count": "Besiegt: {count} von 8",
     "masters_start": "Schlag zuerst die Maus Pip"
@@ -621,7 +624,7 @@ export default {
       "cyber-drifter-2099": "Rennen von oben im Abendlicht: rutsch durch die Kurven, füll dein Nitro und hol den Sturm-Cup bei Regen, Eis, Nebel und Nacht.",
       "quantum-pinball": "Flipper an vier Tischen: dreh den Spinner, triff Enten, bring dem Tempel Edelsteine und stürm die Burg.",
       "stickman-rope": "Schwing dich mit einem Greifseil durch einen Canyon, nutze den Wind, weich Sägen aus und schalte Umhänge frei.",
-      "water-sort": "Gieße um, bis jedes Röhrchen nur eine Farbe enthält. 120 ruhige Rätsel mit Wachssiegeln, Bändern und kleinen Flaschen, und jedes ist lösbar.",
+      "water-sort": "Gieße um, bis jedes Röhrchen nur eine Farbe enthält. 120 ruhige Rätsel, alle lösbar, und jedes stellt ein fertiges Fläschchen auf dein Regal.",
       "word-block": "Ziehe einen Weg durch die Buchstaben oder tippe einfach, um Wörter zu bilden. Jedes neue Wort wird ein Buch in deiner Bibliothek und bleibt dort."
     },
     "kinds_title": "Finde deine Art von Spiel",

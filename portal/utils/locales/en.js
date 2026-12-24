@@ -574,6 +574,9 @@ export default {
     "sky": "Your night sky",
     "sky_count": "Stars: {count} of 48",
     "sky_start": "Solve a puzzle to light the first star",
+    "bottles": "Your bottles",
+    "bottles_count": "Filled: {count} of 120",
+    "bottles_start": "Sort a level to fill the first bottle",
     "masters": "The eight masters",
     "masters_count": "Beaten: {count} of 8",
     "masters_start": "Beat Pip the mouse to begin"
@@ -624,7 +627,7 @@ export default {
       "cyber-drifter-2099": "Top-down races at sunset: slide through corners, fill your nitro, and take the Storm Cup through rain, ice, fog and night.",
       "quantum-pinball": "Pinball on four machines: spin the spinner, knock down ducks, feed the temple its gems and break into the castle.",
       "stickman-rope": "Swing across a canyon on a grapple line, ride the wind, dodge spinning saws and unlock new capes.",
-      "water-sort": "Pour colored liquid between tubes until each holds one color. 120 calm puzzles with wax seals, ribbons and tiny flasks, and every one can be solved.",
+      "water-sort": "Pour colored liquid between tubes until each holds one color. 120 calm puzzles, all of them solvable, and each one leaves a finished bottle on your shelf.",
       "word-block": "Trace a path through letter tiles, or just type, to spell words. Every new word becomes a book on your own shelves, and it stays there."
     },
     "kinds_title": "Find your kind of game",

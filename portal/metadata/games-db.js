@@ -978,7 +978,7 @@ export const GAMES_DATABASE = [
     "title": "Color Fluid Lab",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Pour colored liquid between glass tubes until each one holds a single color. 120 levels that can all be solved, with murky layers, wax seals, ribbons and tiny flasks along the way.",
+    "description": "Pour colored liquid between glass tubes until each one holds a single color. 120 levels that can all be solved, with murky layers, wax seals, ribbons and tiny flasks along the way. Every level you solve leaves a layered bottle on the shelf behind you, with a gold ribbon for three stars.",
     "howToPlay": "Tap a tube to pick it up, then tap where to pour. Color only pours onto the same color or into an empty tube. From level 13 on, special flasks join in: one with a ribbon only takes that color, one under wax opens when enough others are finished, and a small one holds two and has to end up empty. Undo as often as you like, add one extra tube if you are stuck, or ask for a hint and it shows a pour that works. Fewer pours earn more stars. On a keyboard, use the arrow keys and Space, the number keys, Z to undo, R to restart and H for a hint.",
     "thumbnail": "/thumbs/water-sort.webp",
     "screenshots": [

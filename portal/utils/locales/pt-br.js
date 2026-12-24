@@ -571,6 +571,9 @@ export default {
     "sky": "Seu céu noturno",
     "sky_count": "Estrelas: {count} de 48",
     "sky_start": "Resolva um desafio para acender a primeira estrela",
+    "bottles": "Seus frascos",
+    "bottles_count": "Cheios: {count} de 120",
+    "bottles_start": "Organize uma fase para encher o primeiro frasco",
     "masters": "Os oito mestres",
     "masters_count": "Vencidos: {count} de 8",
     "masters_start": "Vença o rato Pip para começar"
@@ -621,7 +624,7 @@ export default {
       "cyber-drifter-2099": "Corridas vistas de cima ao pôr do sol: derrape nas curvas, encha o nitro e vença a Copa Tempestade na chuva, no gelo, na neblina e à noite.",
       "quantum-pinball": "Pinball em quatro máquinas: gire o molinete, derrube patos, leve gemas ao templo e invada o castelo.",
       "stickman-rope": "Balance pelo cânion num gancho, aproveite o vento, desvie das serras e libere novas capas.",
-      "water-sort": "Passe líquidos coloridos até cada tubo ter uma cor só. 120 quebra-cabeças calmos com lacres de cera, fitas e frascos pequenos, e todos têm solução.",
+      "water-sort": "Passe líquidos coloridos até cada tubo ter uma cor só. 120 quebra-cabeças calmos, todos com solução, e cada um deixa um frasco pronto na sua prateleira.",
       "word-block": "Trace um caminho pelas letras, ou só digite, para formar palavras. Cada palavra nova vira um livro na sua biblioteca, e fica lá."
     },
     "kinds_title": "Encontre o seu tipo de jogo",

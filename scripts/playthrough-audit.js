@@ -2701,7 +2701,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       const rows = await m.evaluate(() => ['#cartridge-like-btn', '#cartridge-fullscreen-btn'].map(sel => Math.round(document.querySelector(sel)?.getBoundingClientRect().top || -1)));
       expect(rows[0] === rows[1], `game buttons wrap to a second row on phones: ${rows.join(' vs ')}`);
     });
-    await step('Phone and desk: home shows what a player has built in four games', async () => {
+    await step('Phone and desk: home shows what a player has built in five games', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       expect(await m.evaluate(() => document.getElementById('home-built').classList.contains('hidden')), 'the row shows for a player who has built nothing');
       await m.evaluate((words) => {
@@ -2711,7 +2711,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await m.waitForSelector('#home-built:not(.hidden) .built-card', { timeout: 6000 });
       const said = await m.$$eval('.built-count', (all) => all.map((el) => el.textContent.trim()));
-      expect(said.join(' | ') === 'Floors: 47 | Books: 46 | Beaten: 3 of 8 | Solve a puzzle to light the first star', `the row says ${said.join(' | ')}`);
+      expect(said.join(' | ') === 'Floors: 47 | Books: 46 | Beaten: 3 of 8 | Solve a puzzle to light the first star | Sort a level to fill the first bottle', `the row says ${said.join(' | ')}`);
       await comeTo(m.locator('#home-built'));
       await m.waitForTimeout(700);
       await shot(m, 'phone-home-built');

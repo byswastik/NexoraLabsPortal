@@ -569,6 +569,9 @@ export default {
     "sky": "Gece gökyüzün",
     "sky_count": "Yıldız: {count} / 48",
     "sky_start": "İlk yıldız için bir bulmaca çöz",
+    "bottles": "Şişelerin",
+    "bottles_count": "Dolu: {count} / 120",
+    "bottles_start": "İlk şişe için bir seviyeyi ayır",
     "masters": "Sekiz usta",
     "masters_count": "Yenilen: {count} / 8",
     "masters_start": "Başlamak için fare Pip'i yen"
@@ -619,7 +622,7 @@ export default {
       "cyber-drifter-2099": "Gün batımında kuşbakışı yarışlar: virajlarda kay, nitronu doldur; yağmurda, buzda, siste ve gecede Fırtına Kupası'nı kazan.",
       "quantum-pinball": "Dört ayrı masada tilt: çarkı döndür, ördekleri devir, tapınağa mücevher götür ve kaleyi ele geçir.",
       "stickman-rope": "Bir kanyonda kancalı iple sallan, rüzgârı kullan, testerelerden kaç ve yeni pelerinler aç.",
-      "water-sort": "Her tüpte tek renk kalana kadar sıvıları aktar. Mum mühürlü, kurdeleli ve küçük şişeli 120 sakin bulmaca, hepsi çözülebilir.",
+      "water-sort": "Her tüpte tek renk kalana kadar sıvıları aktar. Hepsi çözülebilen 120 sakin bulmaca, her biri rafına bitmiş bir şişe bırakır.",
       "word-block": "Harflerin arasında bir yol çiz ya da yaz, kelimeler kur. Her yeni kelime kitaplığında bir kitap olur ve orada kalır."
     },
     "kinds_title": "Sana uygun oyunu bul",

@@ -52,9 +52,9 @@
   }
   #dungeon-stage {
     position: relative;
+    /* The whole window: the canvas lets the castle go on past the room */
     width: 100%;
-    max-width: min(100vw, 160vh);
-    aspect-ratio: 16 / 10;
+    height: 100%;
     max-height: 100vh;
     background: #1b1410;
     overflow: hidden;
@@ -459,7 +459,7 @@
   @media (orientation: portrait) and (max-aspect-ratio: 4/5) {
     /* Upright phones: a taller stage (16:15) so the room can be drawn 1.5x
        larger, with the camera following the hero sideways. */
-    #dungeon-stage { aspect-ratio: 16 / 15; }
+    #dungeon-stage { height: auto; aspect-ratio: 16 / 15; }
     #hud {
       position: fixed;
       top: max(calc(var(--safe-t) + 8px), calc(50vh - 46.875vw - 58px));
@@ -473,7 +473,9 @@
     .title-gap { display: block; }
     .title-top { align-self: end; padding-bottom: 18px; }
     .title-bottom { align-self: start; padding-top: 18px; }
-    /* The dungeon wall carries on above and below the room, falling into shadow */
+  }
+  /* The dungeon wall carries on around the room, falling into shadow */
+  @media (orientation: portrait) and (max-aspect-ratio: 4/5), (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
     body {
       background:
         linear-gradient(180deg, rgba(14, 10, 7, 0.97) 0%, rgba(14, 10, 7, 0.62) 26%, rgba(14, 10, 7, 0.62) 72%, rgba(14, 10, 7, 0.96) 100%),
@@ -488,7 +490,7 @@
     .title-screen { grid-template-rows: 1fr 112.5vw 1fr; }
   }
   @media (orientation: landscape) and (pointer: coarse) and (max-height: 600px) {
-    body.input-touch #dungeon-stage { max-width: min(calc(100vw - 2 * (var(--safe-l) + 156px)), 160vh); }
+    body.input-touch #dungeon-stage { height: auto; aspect-ratio: 16 / 10; max-width: min(calc(100vw - 2 * (var(--safe-l) + 156px)), 160vh); }
     #touchControls { padding-bottom: calc(var(--safe-b) + 14px); padding-left: calc(var(--safe-l) + 10px); padding-right: calc(var(--safe-r) + 10px); }
     .tBtn { width: 64px; height: 64px; }
     #tbJ { width: 76px; height: 76px; }
