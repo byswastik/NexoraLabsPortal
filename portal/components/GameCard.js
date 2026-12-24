@@ -77,7 +77,7 @@ export function renderGameCard(game, options = {}) {
   const thumbSrc = String(game.thumbnail || '');
   const lgMatch = /^\/thumbs\/([a-z0-9-]+)\.webp$/.exec(thumbSrc);
   const srcsetAttr = lgMatch
-    ? ` srcset="${escapeAttribute(thumbSrc)} 400w, /thumbs/${lgMatch[1]}-lg.webp 800w" sizes="${cardSize === '2x2' ? '(max-width: 640px) 100vw, 460px' : '(max-width: 640px) 50vw, 230px'}"`
+    ? ` srcset="${escapeAttribute(thumbSrc)} 400w, /thumbs/${lgMatch[1]}-lg.webp 800w" sizes="${cardSize === '2x2' ? '(max-width: 640px) 100vw, (min-width: 2000px) 700px, 460px' : '(max-width: 640px) 50vw, (min-width: 2000px) 340px, 230px'}"`
     : '';
 
   const sizeClass = `game-card--${cardSize}`;

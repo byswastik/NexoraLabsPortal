@@ -24,7 +24,7 @@
 
   .page-container {
     width: 100%;
-    max-width: 1560px;
+    max-width: clamp(1560px, 82vw, 2100px);
     margin: 0 auto;
     padding: 20px 24px 48px;
   }
@@ -881,7 +881,7 @@
   }
 
   .footer-grid-container {
-    max-width: 1560px;
+    max-width: clamp(1560px, 82vw, 2100px);
     margin: 0 auto;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -1001,7 +1001,7 @@
   }
 
   .footer-bottom-bar {
-    max-width: 1560px;
+    max-width: clamp(1560px, 82vw, 2100px);
     margin: 28px auto 0;
     padding-top: 18px;
     border-top: var(--border-subtle);
