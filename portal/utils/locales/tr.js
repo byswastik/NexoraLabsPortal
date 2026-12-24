@@ -593,7 +593,7 @@ export default {
       "glitch-dungeon": "Zeminin, köprülerin ve hatta kapıların seni kandırabildiği, meşaleyle aydınlanan otuz beş oda. Gerçek çıkışı bul.",
       "draw-to-smash": "Bir şekil çiz, düşmesine izin ver ve kötü yumurtaları ez. Vantilatörlü, balonlu ve toplu kırk fizik bulmacası.",
       "pixel-gridiron": "Retro Amerikan futbolu: savunmayı oku, boştaki oyuncuya at ve touchdown'a kadar sıyrıl.",
-      "neon-chess": "Bilgisayara, yanındaki ya da bağlantıyla uzaktaki bir arkadaşına karşı satranç ve 200 mat bulmacası.",
+      "neon-chess": "Her biri kendi tarzında oynayan sekiz satranç ustası, yanındaki ya da bağlantıyla uzaktaki arkadaşın ve 200 bulmaca.",
       "retro-blocks": "Düşen bloklar: maraton, 40 satır yarışı ve taş, demir, mücevher ve kor dolu 36 etap.",
       "laser-path": "Her kristal parlayana kadar ışığı aynalar, prizmalar ve portallarla yönlendir. Yeni bulmacalar hiç bitmez.",
       "cyber-rogue": "Altıgen ızgarada sıra tabanlı savaşlar. Saldır, kalkanla it, üstlerinden atla. Her on katta bir boss bekler.",

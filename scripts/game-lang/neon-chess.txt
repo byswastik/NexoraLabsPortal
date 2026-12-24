@@ -1,11 +1,9 @@
 Your move | Tu turno | Sua vez | Du bist am Zug | À toi de jouer | Sıra sende | دورك | あなたの番
-vs Computer | contra la máquina | contra o PC | gegen Computer | contre l'ordinateur | bilgisayara karşı | ضد الحاسوب | 対コンピューター
 Points | Puntos | Pontos | Punkte | Points | Puan | النقاط | ポイント
 No moves yet | Sin jugadas aún | Nenhum lance ainda | Noch keine Züge | Aucun coup | Henüz hamle yok | لا حركات بعد | まだ指し手なし
 Calm, full-rules chess on a walnut board. | Ajedrez tranquilo y completo en un tablero de nogal. | Xadrez calmo e completo num tabuleiro de nogueira. | Ruhiges Schach mit allen Regeln auf Walnussholz. | Des échecs complets et calmes sur un plateau en noyer. | Ceviz tahtada sakin, tam kurallı satranç. | شطرنج هادئ بكل القواعد على لوح من الجوز. | クルミの盤で楽しむ、落ち着いた本格チェス。
 Two players | Dos jugadores | Dois jogadores | Zwei Spieler | Deux joueurs | İki oyuncu | لاعبان | 2人で対戦
 Puzzles | Puzzles | Puzzles | Rätsel | Problèmes | Bulmacalar | ألغاز | パズル
-Level: {0} | Nivel: {0} | Nível: {0} | Stufe: {0} | Niveau : {0} | Seviye: {0} | المستوى: {0} | 強さ：{0}
 Opponent | Rival | Adversário | Gegner | Adversaire | Rakip | الخصم | 相手
 Computer | Máquina | Computador | Computer | Ordinateur | Bilgisayar | الحاسوب | コンピューター
 Turn board for Black | Girar para negras | Girar para as pretas | Brett für Schwarz drehen | Tourner pour les Noirs | Siyah için tahtayı çevir | اقلب اللوح للأسود | 黒番で盤を回す
@@ -49,8 +47,6 @@ The same position came up three times. | La misma posición salió tres veces. |
 Fifty moves passed without a capture or a pawn move. | Cincuenta jugadas sin captura ni avance de peón. | Cinquenta lances sem captura nem lance de peão. | Fünfzig Züge ohne Schlagen oder Bauernzug. | Cinquante coups sans prise ni coup de pion. | Elli hamle taş alınmadan ve piyon oynanmadan geçti. | مرت خمسون نقلة دون أخذ أو تحريك بيدق. | 50手の間、駒の取り合いもポーンの動きもなかった。
 Neither side has enough pieces left to checkmate. | Ningún bando tiene piezas para dar mate. | Nenhum lado tem peças para dar mate. | Keine Seite hat genug Figuren zum Matt. | Aucun camp n'a assez de pièces pour mater. | İki tarafın da mat için yeterli taşı yok. | لا يملك أي طرف قطعًا كافية للمات. | どちらも詰ませる駒が足りない。
 The game is drawn. | La partida es tablas. | A partida empatou. | Die Partie ist remis. | La partie est nulle. | Oyun berabere. | المباراة تعادل. | 引き分け。
-You beat the computer on {0}. | Has ganado a la máquina en {0}. | Você venceu o computador no {0}. | Du hast den Computer auf {0} geschlagen. | Tu as battu l'ordinateur en {0}. | Bilgisayarı {0} seviyesinde yendin. | هزمت الحاسوب على مستوى {0}. | {0}のコンピューターに勝った。
-The computer wins this one. | Esta vez gana la máquina. | Desta vez o computador venceu. | Diesmal gewinnt der Computer. | L'ordinateur gagne cette fois. | Bu kez bilgisayar kazandı. | فاز الحاسوب هذه المرة. | 今回はコンピューターの勝ち。
 White wins. | Ganan las blancas. | As brancas vencem. | Weiß gewinnt. | Les Blancs gagnent. | Beyaz kazandı. | فاز الأبيض. | 白の勝ち。
 Black wins. | Ganan las negras. | As pretas vencem. | Schwarz gewinnt. | Les Noirs gagnent. | Siyah kazandı. | فاز الأسود. | 黒の勝ち。
 Time's up | Se acabó el tiempo | Tempo esgotado | Zeit abgelaufen | Temps écoulé | Süre doldu | انتهى الوقت | 時間切れ
@@ -59,16 +55,12 @@ You solved # puzzles. | Resolviste # puzzles. | Você resolveu # puzzles. | Du h
 Stalemate | Ahogado | Afogado | Patt | Pat | Pat | جمود | ステイルメイト
 Draw by repetition | Tablas por repetición | Empate por repetição | Remis durch Wiederholung | Nulle par répétition | Tekrardan berabere | تعادل بالتكرار | 千日手
 Puzzle rush | Carrera de puzzles | Corrida de puzzles | Rätseljagd | Course aux problèmes | Bulmaca yarışı | سباق الألغاز | パズルラッシュ
-Against the computer, {0} | Contra la máquina, {0} | Contra o computador, {0} | Gegen den Computer, {0} | Contre l'ordinateur, {0} | Bilgisayara karşı, {0} | ضد الحاسوب، {0} | 対コンピューター、{0}
-Beat the Hard computer for three stars | Gana a la máquina en Difícil para tres estrellas | Vença o computador no Difícil para três estrelas | Schlag den Computer auf Schwer für drei Sterne | Bats l'ordinateur en Difficile pour trois étoiles | Üç yıldız için Zor bilgisayarı yen | اهزم الحاسوب على الصعب لثلاث نجوم | 「むずかしい」に勝つと星3つ
 Solve # puzzles for three stars | Resuelve # puzzles para tres estrellas | Resolva # puzzles para três estrelas | Löse # Rätsel für drei Sterne | Résous # problèmes pour trois étoiles | Üç yıldız için # bulmaca çöz | حل # ألغاز لثلاث نجوم | #問解くと星3つ
 Puzzle # of # · # solved | Puzzle # de # · # resueltos | Puzzle # de # · # resolvidos | Rätsel # von # · # gelöst | Problème # sur # · # résolus | Bulmaca # / # · # çözüldü | اللغز # من # · حُل # | パズル#/#・#問正解
 Checkmate. You win | Jaque mate. Has ganado | Xeque-mate. Você venceu | Schachmatt. Du gewinnst | Échec et mat. Tu as gagné | Şah mat. Kazandın | كش مات. لقد فزت | チェックメイト。あなたの勝ち
-Checkmate. Computer wins | Jaque mate. Gana la máquina | Xeque-mate. O computador venceu | Schachmatt. Der Computer gewinnt | Échec et mat. L'ordinateur gagne | Şah mat. Bilgisayar kazandı | كش مات. فاز الحاسوب | チェックメイト。コンピューターの勝ち
 Checkmate. White wins | Jaque mate. Ganan las blancas | Xeque-mate. As brancas vencem | Schachmatt. Weiß gewinnt | Échec et mat. Les Blancs gagnent | Şah mat. Beyaz kazandı | كش مات. فاز الأبيض | チェックメイト。白の勝ち
 Checkmate. Black wins | Jaque mate. Ganan las negras | Xeque-mate. As pretas vencem | Schachmatt. Schwarz gewinnt | Échec et mat. Les Noirs gagnent | Şah mat. Siyah kazandı | كش مات. فاز الأسود | チェックメイト。黒の勝ち
 Check! Your move | ¡Jaque! Tu turno | Xeque! Sua vez | Schach! Du bist am Zug | Échec ! À toi de jouer | Şah! Sıra sende | كش! دورك | チェック！あなたの番
-Computer is thinking | La máquina está pensando | O computador está pensando | Der Computer denkt nach | L'ordinateur réfléchit | Bilgisayar düşünüyor | الحاسوب يفكر | コンピューターが考え中
 White to move | Juegan blancas | Brancas jogam | Weiß am Zug | Trait aux Blancs | Sıra beyazda | دور الأبيض | 白の番
 Black to move | Juegan negras | Pretas jogam | Schwarz am Zug | Trait aux Noirs | Sıra siyahta | دور الأسود | 黒の番
 White to move · Check! | Juegan blancas · ¡Jaque! | Brancas jogam · Xeque! | Weiß am Zug · Schach! | Trait aux Blancs · Échec ! | Sıra beyazda · Şah! | دور الأبيض · كش! | 白の番・チェック！
@@ -78,7 +70,6 @@ Restart puzzles | Reiniciar puzzles | Recomeçar puzzles | Rätsel neu starten |
 Back to the board | Volver al tablero | Voltar ao tabuleiro | Zurück zum Brett | Retour à l'échiquier | Tahtaya dön | العودة إلى اللوح | 盤に戻る
 Draw | Tablas | Empate | Remis | Nulle | Berabere | تعادل | 引き分け
 Undo move (U) | Deshacer jugada (U) | Desfazer lance (U) | Zug zurücknehmen (U) | Annuler le coup (U) | Hamleyi geri al (U) | تراجع عن النقلة (U) | 一手戻す（U）
-Computer level | Nivel de la máquina | Nível do computador | Computerstufe | Niveau de l'ordinateur | Bilgisayar seviyesi | مستوى الحاسوب | コンピューターの強さ
 1P vs AI | 1 jugador | 1 jogador | 1 Spieler | 1 joueur | 1 oyuncu | لاعب واحد | 1人用
 Play a friend | Con un amigo | Com um amigo | Mit Freunden | Avec un ami | Arkadaşınla | مع صديق | 友だちと対戦
 Send your move | Envía tu jugada | Envie seu lance | Schick deinen Zug | Envoie ton coup | Hamleni gönder | أرسل نقلتك | 指した手を送ろう
@@ -97,7 +88,6 @@ Your friend wins this one. | Esta la gana tu amigo. | Desta vez seu amigo venceu
 Checkmate. Your friend wins | Jaque mate. Gana tu amigo | Xeque-mate. Seu amigo venceu | Schachmatt. Dein Freund gewinnt | Échec et mat. Ton ami gagne | Şah mat. Arkadaşın kazandı | كش مات. فاز صديقك | チェックメイト。友だちの勝ち
 Link copied. Paste it into your chat. When their link comes, open it and play on. | Enlace copiado. Pégalo en vuestro chat. Cuando llegue el suyo, ábrelo y sigue jugando. | Link copiado. Cole na conversa de vocês. Quando chegar o dele, abra e continue. | Link kopiert. Füg ihn in euren Chat ein. Kommt einer zurück, öffne ihn und spiel weiter. | Lien copié. Colle-le dans votre discussion. Quand le sien arrive, ouvre-le et continue. | Bağlantı kopyalandı. Sohbetinize yapıştır. Onunki gelince aç ve devam et. | نُسخ الرابط. الصقه في محادثتكما. وعندما يصل رابطه افتحه وأكمل اللعب. | リンクをコピーしました。チャットに貼り付けてください。返事のリンクが届いたら、開いて続きをどうぞ。
 Your move! Open the link to play on. | ¡Te toca! Abre el enlace para seguir la partida. | Sua vez! Abra o link para continuar a partida. | Du bist am Zug! Öffne den Link und spiel weiter. | À toi de jouer ! Ouvre le lien pour continuer la partie. | Sıra sende! Devam etmek için bağlantıyı aç. | دورك! افتح الرابط لإكمال المباراة. | あなたの番です！リンクを開いて続きをどうぞ。
-Try an easier level | Probar un nivel más fácil | Tentar um nível mais fácil | Leichtere Stufe probieren | Essayer un niveau plus facile | Daha kolay seviyeyi dene | جرّب مستوى أسهل | やさしい強さで遊ぶ
 Stick to aim, {0} to pick up | Stick para apuntar, {0} para coger | Analógico para mirar, {0} para pegar | Stick zielt, {0} nimmt auf | Stick pour viser, {0} pour prendre | Çubukla seç, {0} ile al | العصا للتصويب و{0} للالتقاط | スティックで選び、{0}で持つ
 Aim at a dot, then press {0} | Apunta a un punto y pulsa {0} | Mire num ponto e aperte {0} | Ziele auf einen Punkt, dann {0} | Vise un point, puis {0} | Bir noktaya gel, {0} düğmesine bas | صوّب نحو نقطة ثم اضغط {0} | 点を選んで{0}
 Board | Tablero | Tabuleiro | Brett | Échiquier | Tahta | الرقعة | 盤
@@ -114,3 +104,35 @@ Right! One more | ¡Bien! Falta una | Certo! Falta uma | Richtig! Noch einer | B
 Black gets away. Try again | Las negras se escapan. Inténtalo otra vez | As pretas escapam. Tente de novo | Schwarz entkommt. Noch einmal | Les noirs s'échappent. Réessaie | Siyah kaçıyor. Tekrar dene | الأسود يفلت. حاول مجددًا | 黒に逃げられる。もう一度
 Against the clock | Contrarreloj | Contra o relógio | Gegen die Uhr | Contre la montre | Zamana karşı | ضد الساعة | 時間制限つき
 Skip this puzzle | Saltar este puzzle | Pular este puzzle | Rätsel überspringen | Passer ce problème | Bu bulmacayı atla | تخطَّ هذا اللغز | このパズルをとばす
+Pick a master | Elige un maestro | Escolha um mestre | Wähle einen Meister | Choisis un maître | Bir usta seç | اختر أستاذًا | 名人を選ぶ
+Against {0} | Contra {0} | Contra {0} | Gegen {0} | Contre {0} | {0} ile maç | ضد {0} | {0}と対局
+Next: {0} | Siguiente: {0} | Próximo: {0} | Weiter: {0} | Suivant : {0} | Sıradaki: {0} | التالي: {0} | 次は{0}
+Play {0} instead | Jugar contra {0} | Jogar contra {0} | Lieber gegen {0} | Plutôt contre {0} | {0} ile oyna | العب ضد {0} | {0}に変える
+Win without taking a move back for three stars | Gana sin deshacer jugadas para tres estrellas | Vença sem desfazer lances para três estrelas | Gewinne ohne Zugrücknahme für drei Sterne | Gagne sans annuler de coup pour trois étoiles | Üç yıldız için hamle geri almadan kazan | افز دون التراجع عن نقلة لثلاث نجوم | 待ったなしで勝つと星3つ
+I move fast and forget things. | Muevo rápido y se me olvidan cosas. | Jogo rápido e esqueço as coisas. | Ich ziehe schnell und vergesse viel. | Je joue vite et j'oublie des choses. | Hızlı oynarım ve unuturum. | ألعب بسرعة وأنسى الأشياء. | 早指しで、忘れっぽいよ。
+Ha! Even I can win one. | ¡Ja! Hasta yo gano alguna. | Rá! Até eu ganho uma. | Ha! Sogar ich gewinne mal. | Ha ! Même moi, je peux gagner. | Ha! Ben bile kazanabiliyorum. | ها! حتى أنا أفوز أحيانًا. | やった！ぼくでも勝てた。
+Oops. Where did my rook go? | Uy. ¿Dónde está mi torre? | Ops. Cadê a minha torre? | Hoppla. Wo ist mein Turm hin? | Oups. Où est passée ma tour ? | Hay aksi. Kalem nereye gitti? | عفوًا. أين ذهبت قلعتي؟ | あれ？ルークはどこ？
+My knights hop everywhere. | Mis caballos saltan por todas partes. | Meus cavalos saltam por toda parte. | Meine Springer hüpfen überallhin. | Mes cavaliers sautent partout. | Atlarım her yere zıplar. | أحصنتي تقفز في كل مكان. | ナイトがぴょんぴょん跳ぶよ。
+Hop, hop, mate! | ¡Salto, salto y mate! | Pula, pula e mate! | Hopp, hopp, matt! | Hop, hop, mat ! | Hop, hop, mat! | قفزة، قفزة، كش مات! | ぴょん、ぴょん、メイト！
+You hopped further than me. | Has saltado más lejos que yo. | Você saltou mais longe que eu. | Du bist weiter gehüpft als ich. | Tu as sauté plus loin que moi. | Benden uzağa zıpladın. | قفزت أبعد مني. | きみのほうが遠くへ跳んだね。
+I trade whatever I can. | Cambio todo lo que puedo. | Troco tudo o que posso. | Ich tausche, was ich kann. | J'échange tout ce que je peux. | Ne bulursam değiş tokuş ederim. | أبادل كل ما أستطيع. | 何でも交換するよ。
+Your king for mine. Fair trade. | Tu rey por el mío. Trato justo. | Seu rei pelo meu. Troca justa. | Dein König gegen meinen. Fairer Tausch. | Ton roi contre le mien. Échange honnête. | Şahın benimkine karşı. Adil takas. | ملكك مقابل ملكي. صفقة عادلة. | キングとキング。公平な交換だ。
+Nothing left to trade. | No me queda nada que cambiar. | Não sobrou nada para trocar. | Nichts mehr zu tauschen. | Plus rien à échanger. | Takas edecek bir şey kalmadı. | لم يبقَ ما أبادله. | もう交換するものがない。
+Here come my pawns. | Aquí vienen mis peones. | Lá vêm os meus peões. | Hier kommen meine Bauern. | Voilà mes pions. | Piyonlarım geliyor. | ها هي بيادقي قادمة. | ポーンが行くぞ。
+Pawns first, king last. | Primero los peones, al final el rey. | Primeiro os peões, por último o rei. | Erst die Bauern, dann der König. | Les pions d'abord, le roi à la fin. | Önce piyonlar, sonra şah. | البيادق أولًا والملك أخيرًا. | まずポーン、最後にキング。
+My pawns ran too far. | Mis peones corrieron demasiado. | Meus peões correram demais. | Meine Bauern sind zu weit gelaufen. | Mes pions ont couru trop loin. | Piyonlarım fazla ileri gitti. | اندفعت بيادقي أكثر من اللازم. | ポーンが走りすぎた。
+I go straight for your king. | Voy directo a por tu rey. | Vou direto atrás do seu rei. | Ich gehe direkt auf deinen König. | Je fonce droit sur ton roi. | Doğruca şahına gelirim. | أتجه مباشرة نحو ملكك. | まっすぐキングを狙う。
+Got you. You never saw it. | Te pillé. Ni lo viste. | Peguei você. Nem viu. | Erwischt. Du hast es nicht gesehen. | Je t'ai eu. Tu n'as rien vu. | Yakaladım. Fark etmedin bile. | أمسكت بك. لم تنتبه أبدًا. | つかまえた。気づかなかったね。
+I ran into my own trap. | Caí en mi propia trampa. | Caí na minha própria armadilha. | Ich bin in meine eigene Falle gelaufen. | Je suis tombé dans mon propre piège. | Kendi tuzağıma düştüm. | وقعت في فخي. | 自分のわなにかかった。
+My wall holds. Be patient. | Mi muro aguanta. Ten paciencia. | Meu muro aguenta. Tenha paciência. | Meine Mauer hält. Hab Geduld. | Mon mur tient. Sois patient. | Duvarım sağlam. Sabırlı ol. | جداري صامد. اصبر. | 壁はかたいよ。あせらずに。
+The wall still stands. | El muro sigue en pie. | O muro continua de pé. | Die Mauer steht noch. | Le mur tient toujours. | Duvar hâlâ ayakta. | ما زال الجدار قائمًا. | 壁はまだ立っている。
+You found the gap. | Encontraste el hueco. | Você achou a brecha. | Du hast die Lücke gefunden. | Tu as trouvé la brèche. | Açığı buldun. | وجدت الثغرة. | すき間を見つけたね。
+I see every trade to its end. | Veo cada cambio hasta el final. | Vejo cada troca até o fim. | Ich sehe jeden Tausch bis zum Ende. | Je vois chaque échange jusqu'au bout. | Her takasın sonunu görürüm. | أرى كل تبادل حتى نهايته. | どの交換も最後まで見える。
+I saw this coming for a while. | Lo vi venir hace rato. | Vi isso chegando faz tempo. | Das habe ich lange kommen sehen. | Je le voyais venir depuis un moment. | Bunu çoktan görmüştüm. | توقعت هذا منذ مدة. | ずっと前から見えていた。
+That one I did not see. | Esa no la vi. | Essa eu não vi. | Das habe ich nicht gesehen. | Celui-là, je ne l'ai pas vu. | Bunu görmemiştim. | هذه لم أرها. | それは見えなかった。
+Slow is fine. Deep is better. | Lento está bien. Profundo es mejor. | Devagar é bom. Fundo é melhor. | Langsam ist gut. Tief ist besser. | Lentement, c'est bien. En profondeur, c'est mieux. | Yavaş iyidir. Derin daha iyidir. | البطء جيد. والعمق أفضل. | ゆっくりでいい。深いほどいい。
+No hurry. Try again. | Sin prisa. Inténtalo otra vez. | Sem pressa. Tente de novo. | Keine Eile. Versuch es noch mal. | Rien ne presse. Réessaie. | Acele yok. Tekrar dene. | لا داعي للعجلة. حاول مجددًا. | 急がずに。もう一度どうぞ。
+At last, someone patient. | Por fin, alguien paciente. | Enfim, alguém paciente. | Endlich jemand mit Geduld. | Enfin quelqu'un de patient. | Sonunda sabırlı biri. | أخيرًا، شخص صبور. | やっと、がまん強い人に会えた。
+{0} is thinking | {0} está pensando | {0} está pensando | {0} denkt nach | {0} réfléchit | {0} düşünüyor | {0} يفكر | {0}が考え中
+Checkmate. {0} wins | Jaque mate. Gana {0} | Xeque-mate. {0} vence | Schachmatt. {0} gewinnt | Échec et mat. {0} gagne | Şah mat. {0} kazandı | كش مات. فاز {0} | チェックメイト。{0}の勝ち
+# of # | # de # | # de # | # von # | # sur # | # / # | # من # | #/#

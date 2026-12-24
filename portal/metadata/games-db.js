@@ -304,8 +304,8 @@ export const GAMES_DATABASE = [
     "title": "Zen Chess Masters",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Full chess on a wooden board in a quiet, sunlit room. Play the computer at three levels, a friend on the same screen or a friend far away by link, or solve 200 puzzles: mate in one, then mate in two.",
-    "howToPlay": "Click or tap a piece to see where it can go, then pick a square. On a keyboard, move with the arrow keys and choose with Space or Enter. All the rules are here: castling, en passant, promotion and draws. Press U to undo and F to flip the board. To play a friend somewhere else, press Play a friend, make your move and send the link: they move and send one back.",
+    "description": "Full chess on a wooden board in a quiet, sunlit room. Beat eight masters, from a hasty mouse to a patient turtle, play a friend on the same screen or a friend far away by link, or solve 200 puzzles: mate in one, then mate in two.",
+    "howToPlay": "Click or tap a piece to see where it can go, then pick a square. On a keyboard, move with the arrow keys and choose with Space or Enter. All the rules are here: castling, en passant, promotion and draws. Press U to undo and F to flip the board. To play a friend somewhere else, press Play a friend, make your move and send the link: they move and send one back. Each of the eight masters likes something else: Momo loves the knights, Gus trades whatever is on offer, Kiko runs at your king, Bodo builds a wall. A win without taking a move back earns all three stars.",
     "thumbnail": "/thumbs/neon-chess.webp",
     "screenshots": [
       "/thumbs/neon-chess.webp"
