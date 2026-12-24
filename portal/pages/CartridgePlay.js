@@ -708,6 +708,10 @@ export class CartridgePlayView {
         this._showOutside(data.payload?.urls, 'sounds');
         return;
       }
+      if (data.type === 'NEXORA_CARTRIDGE_PICTURES') {
+        this._showOutside(data.payload?.urls, 'pictures');
+        return;
+      }
       if (data.type === 'NEXORA_CARTRIDGE_SIZE') {
         this._fitGame(stageContainer, data.payload);
         return;
@@ -1680,16 +1684,22 @@ export class CartridgePlayView {
     const list = (Array.isArray(urls) ? urls : []).filter((u) => typeof u === 'string' && /^https?:\/\//.test(u)).map((u) => u.slice(0, 200)).slice(0, 8);
     // Hand and face trackers come from elsewhere too, but bringing them along would not help: they need the camera
     if (list.some((u) => /mediapipe|handpose|hand-pose|face-?api|facemesh|posenet|pose-detection|webgazer|jeelizFace/i.test(u))) { this._sayDenied(); return; }
-    if (!panel || !list.length || this._outside === 'denied' || (kind && (this._outside || this._problem))) return;
+    if (!panel || !list.length || this._outside === 'denied') return;
+    // Whatever stays out ends up in the words for the AI, whichever message came first
+    this._far = [...new Set([...(this._far || []), ...list.filter((u) => !u.startsWith(`${window.location.origin}/`))])].slice(0, 12);
+    if (kind && (this._outside || this._problem)) {
+      if (this._outside === 'outside') this._problem = this._far.join('\n');
+      return;
+    }
     // Addresses on our own site are files of the game that did not come along with its page
     const here = `${window.location.origin}/`;
     const own = list.filter((u) => u.startsWith(here)).map((u) => u.slice(here.length).replace(/^games\/shared\//, '').replace(/[?#].*$/, ''));
     const far = list.filter((u) => !u.startsWith(here));
     this._outside = far.length ? 'outside' : 'lacking';
-    this._problem = (far.length ? far : own).join('\n');
+    this._problem = (far.length ? this._far : own).join('\n');
     panel.querySelector('h2').textContent = cp(`${this._outside}_title`);
     document.getElementById('cartridge-problem-text').textContent = far.length
-      ? cp(kind ? 'outside_sounds' : 'outside_body', { host: far[0].split('/')[2].replace(/^www\./, '') })
+      ? cp(kind ? `outside_${kind}` : 'outside_body', { host: far[0].split('/')[2].replace(/^www\./, '') })
       : cp('lacking_body', { file: own.slice(0, 2).join(', ') + (own.length > 2 ? '…' : '') });
     panel.classList.remove('hidden');
   }

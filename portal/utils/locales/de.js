@@ -831,6 +831,7 @@ export default {
     "result_copied": "Kopiert. Füge es ein, wo du willst.",
     "outside_title": "Das Spiel lädt Dateien von einer anderen Seite",
     "outside_sounds": "Töne von {host} können hier nicht laden, darum spielen unsere an ihrer Stelle. Für deine eigenen leg die Dateien in den Ordner des Spiels und füge den ganzen Ordner hinzu.",
+    "outside_pictures": "Bilder von {host} können hier nicht laden, darum stehen Zeichnungen von uns an ihrer Stelle. Für deine eigenen leg die Dateien in den Ordner des Spiels und füge den ganzen Ordner hinzu.",
     "outside_body": "Bilder oder Töne von {host} bleiben draußen: Ein Spiel darf hier nur nutzen, was es mitbringt. Leg die Dateien in den Ordner des Spiels und füge den ganzen Ordner hinzu, oder bitte deine KI, sie per Code zu zeichnen.",
     "outside_prompt": "Mein Spiel lädt Dateien von anderen Seiten, und dort, wo es läuft, ist das gesperrt:\n\n{error}\n\nÄndere es so, dass es nichts aus dem Internet braucht: Zeichne die Bilder mit Canvas oder SVG, mach die Töne mit der Web Audio API und gib mir die vollständige korrigierte Datei.",
     "lacking_title": "Dem Spiel fehlen Dateien",

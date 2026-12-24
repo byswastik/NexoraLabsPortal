@@ -19,6 +19,7 @@ import { nameFromFile, toolOf } from '../portal/creator/takeGame.js';
 import { LINE_MARK, brokenLine, STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
 import { fingerFor, fitFor, growFor, keysInGame, paceFor, readsTouch, shareOf } from '../portal/cartridge/gameControls.js';
 import { ownSounds } from '../portal/cartridge/ownSounds.js';
+import { drawPicture, ownPictures } from '../portal/cartridge/ownPictures.js';
 import { makerKits } from '../portal/cartridge/makerKits.js';
 import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { normalizeCdnLibraries } from '../shared/cdn-libraries.js';
@@ -1155,6 +1156,38 @@ await check('projects from Emergent, Manus and Trickle become a game', async () 
 await check('Tailwind 2 as one finished sheet becomes the classes the game uses', async () => {
   const made = await prepareGame({ text: '<!DOCTYPE html><html><head><title>Wind</title><link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet"></head><body class="bg-gray-900"><button class="px-4 bg-blue-500">Go</button><script>let a = 1;</script></body></html>' });
   assert.ok(/\.bg-blue-500/.test(made.html) && !/cdn\.tailwind|tailwind\.min/.test(made.html));
+});
+
+await check('pictures linked on other sites are drawn by ours, by what their names and the code say', async () => {
+  const svg = (url) => decodeURIComponent(url.slice(url.indexOf(',') + 1));
+  const size = (url) => /width="(\d+)" height="(\d+)"/.exec(svg(url)).slice(1).join('x');
+  assert.match(drawPicture('https://a.example/x/star.png'), /^data:image\/svg\+xml/);
+  assert.ok(svg(drawPicture('https://a.example/x/star.png')).includes('⭐'));
+  assert.ok(svg(drawPicture('https://a.example/9f3.png', 'bird')).includes('🐤'), 'the code says what an unnamed picture is');
+  assert.ok(svg(drawPicture('https://a.example/ship.png', 'player')).includes('🚀'), 'player says who, ship says what');
+  assert.deepEqual(['https://placehold.co/64x32', 'https://picsum.photos/300/200', 'https://picsum.photos/seed/a/120', 'https://a.example/sky.png'].map((u) => size(drawPicture(u))), ['64x32', '300x200', '120x120', '800x600']);
+  assert.equal(size(drawPicture('https://a.example/dude.png', 'dude', [32, 48, 9])), '288x48', 'a row of frames');
+  for (const u of ['https://a.example/%E0%A4%A.png', 'https://a.example/"><b>.png', 'https://a.example/a.png?w=99999']) assert.ok(!/<b>/.test(svg(drawPicture(u))), u);
+
+  assert.deepEqual(ownPictures('<img src="ship.png"> https://example.com'), { html: '<img src="ship.png"> https://example.com', script: '' });
+  const game = fs.readFileSync(path.join(root, 'tests/fixtures/games/star-catcher.html'), 'utf8');
+  const { html, script } = ownPictures(game);
+  assert.match(html, /<img id="cat" src="data:image\/svg/);
+  assert.match(html, /url\('data:image\/svg[^']+'\) center/);
+  assert.ok(html.includes("this.load.image('sky', 'assets/skies/space3.png')"), 'the code itself stays as it is');
+  class Media { set src(v) { this.at = v; } get src() { return this.at; } }
+  class El { setAttribute(k, v) { this[k] = v; } setAttributeNS(n, k, v) { this[k] = v; } }
+  class Xhr { open(...a) { this.asked = a; } }
+  const window = { HTMLImageElement: Media, fetch: async (u) => u };
+  const told = [];
+  new Function('window', 'document', 'XMLHttpRequest', 'Element', 'parent', 'setTimeout', script.replace(/^<script>|<\/script>$/g, ''))(window, {}, Xhr, El, { postMessage: (m) => told.push(m) }, (fn) => fn());
+  const x = new Xhr();
+  x.open('GET', 'https://labs.phaser.io/src/games/firstgame/assets/dude.png', true);
+  assert.equal(size(x.asked[1]), '288x48', 'the frames the game cuts out of it are there');
+  x.open('GET', 'levels/one.json', true);
+  assert.equal(x.asked[1], 'levels/one.json');
+  assert.equal(size(Object.assign(new Media(), { src: 'https://labs.phaser.io/src/games/firstgame/assets/platform.png' }).src), '400x32');
+  assert.deepEqual([told[0].type, told[0].payload.urls[0]], ['NEXORA_CARTRIDGE_PICTURES', 'https://placekitten.com/80/80']);
 });
 
 await check('sounds linked on other sites are played by ones of ours, by what their names and the code say', async () => {

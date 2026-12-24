@@ -19,6 +19,7 @@ import { packDeflate, unpackDeflate } from '../utils/deflate.js';
 import { STAND_INS_SCRIPT } from './browserStandIns.js';
 import { makerKits } from './makerKits.js';
 import { ownSounds } from './ownSounds.js';
+import { ownPictures } from './ownPictures.js';
 import { inlineClassicLibraries, inlineFonts, inlineModules, moduleAddresses } from './libraryLoader.js';
 
 export const MAX_CARTRIDGE_BYTES = 512 * 1024;
@@ -779,6 +780,9 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
     return { ...validation, compiledHtml: '' };
   }
 
+  const pictures = ownPictures(validation.sanitizedHtml);
+  validation.sanitizedHtml = pictures.html;
+
   const portalOrigin = normalizePortalOrigin(options.portalOrigin);
   const cspContent = buildCartridgeCsp(portalOrigin);
   const importMap = buildCartridgeImportMap(portalOrigin);
@@ -798,6 +802,7 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
     STAND_INS_SCRIPT,
     makerKits(validation.sanitizedHtml),
     ownSounds(validation.sanitizedHtml),
+    pictures.script,
     buildPostMessageBridgeScript(safeTitleJson)
   ].join('\n');
 

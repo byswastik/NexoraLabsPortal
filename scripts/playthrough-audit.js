@@ -862,6 +862,24 @@ async function run() {
       return `three.js, jQuery UI, Tailwind, a tune, a coin and Howler; daisyUI button ${look.high}px`;
     });
 
+    await step('Pictures that lie on another site are drawn by ours, and the game can be played', async () => {
+      await bring('star-catcher.html');
+      const got = await inFrame().locator('body[data-pictures]').getAttribute('data-pictures', { timeout: 40000 });
+      expect(!/missing/.test(got) && /sky 800x600/.test(got) && /ground 400x32/.test(got) && /dude 32x48/.test(got), `the pictures: ${got}`);
+      await inFrame().locator('canvas').click();
+      await page.keyboard.down('ArrowRight');
+      await page.waitForTimeout(1600);
+      await shot(page, 'made-star-catcher');
+      await page.keyboard.up('ArrowRight');
+      const stars = Number(await inFrame().locator('body').getAttribute('data-got'));
+      expect(stars > 0, 'no star was caught');
+      const cat = await inFrame().locator('#cat').evaluate((i) => i.naturalWidth);
+      expect(cat === 80, `the cat is ${cat} wide`);
+      const panel = await page.locator('#cartridge-problem').innerText();
+      expect(/drawings of ours/.test(panel), `the page says: ${panel}`);
+      return `${got}; ${stars} stars`;
+    });
+
     await step('Icons and letters by name, a chess board and a touch stick that games fetch elsewhere', async () => {
       await bring('icon-shelf.html');
       const icons = JSON.parse(await inFrame().locator('body[data-done]').getAttribute('data-done', { timeout: 30000 }));
