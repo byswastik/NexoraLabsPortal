@@ -2455,6 +2455,7 @@ function releaseHorizontal(dir) {
 
 bindTouchButton('m-left', () => { movePiece(-1); keysDown.left = true; dasDirection = -1; dasTimer = 0; }, () => releaseHorizontal(-1));
 bindTouchButton('m-right', () => { movePiece(1); keysDown.right = true; dasDirection = 1; dasTimer = 0; }, () => releaseHorizontal(1));
+window.NexoraSDK?.slidePad?.(['m-left', 'm-right'], 'pointer');
 bindTouchButton('m-soft', () => { isSoftDropping = true; }, () => { isSoftDropping = false; });
 bindTouchButton('m-rot-cw', () => rotatePiece(1));
 bindTouchButton('m-rot-ccw', () => rotatePiece(-1));

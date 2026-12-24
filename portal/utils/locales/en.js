@@ -1205,7 +1205,7 @@ export default {
     "neon-knight": {
       "bindings": [
         "Move left or right (S drops through a ledge)",
-        "Jump, press again to double jump",
+        "Jump, press again to double jump; S in the air dives",
         "Sword attack",
         "Dash",
         "Shield parry"

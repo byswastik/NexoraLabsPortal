@@ -1201,7 +1201,7 @@ export default {
     "neon-knight": {
       "bindings": [
         "Andar para a esquerda ou direita (S desce da plataforma)",
-        "Pular; aperte de novo para pulo duplo",
+        "Pular; aperte de novo para pulo duplo; S no ar mergulha",
         "Ataque de espada",
         "Esquiva",
         "Defesa com escudo"

@@ -1310,6 +1310,7 @@ function tEnd(e, k) {
   ['touchstart', 'mousedown'].forEach(ev => el.addEventListener(ev, e => tStart(e, k), { passive: false, signal: gameEventsAc.signal }));
   ['touchend', 'mouseup', 'touchcancel', 'mouseleave'].forEach(ev => el.addEventListener(ev, e => tEnd(e, k), { passive: false, signal: gameEventsAc.signal }));
 });
+window.NexoraSDK?.slidePad?.(['tbL', 'tbR']);
 document.addEventListener('touchstart', () => setInputMode('touch'), { passive: true, signal: gameEventsAc.signal });
 
 document.addEventListener('keydown', e => {

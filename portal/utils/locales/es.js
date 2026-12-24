@@ -1201,7 +1201,7 @@ export default {
     "neon-knight": {
       "bindings": [
         "Moverse a izquierda o derecha (S baja de una plataforma)",
-        "Saltar; pulsa otra vez para doble salto",
+        "Saltar; pulsa otra vez para doble salto; S en el aire cae en picado",
         "Ataque con espada",
         "Esquivar",
         "Bloqueo con escudo"

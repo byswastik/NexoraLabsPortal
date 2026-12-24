@@ -63,3 +63,6 @@ Block | Bloquear | Bloquear | Blocken | Parer | Blokla | صد | 防御
 Dash | Esquivar | Arrancada | Ausweichen | Esquiver | Atıl | اندفاع | ダッシュ
 Attack | Atacar | Atacar | Angreifen | Attaquer | Saldır | هجوم | 攻撃
 Start at rampart | Empezar en la muralla | Começar na muralha | Start an Mauer | Commencer au rempart | Başlangıç suru | ابدأ من السور | 開始する城壁
+Dive from a jump | Cae en picado desde un salto | Mergulhe a partir de um pulo | Stürz dich aus dem Sprung herab | Plonge depuis un saut | Zıplayıp aşağı dal | انقضّ من القفزة | ジャンプから急降下
+Jump, then tap the down arrow | Salta y toca la flecha abajo | Pule e toque na seta para baixo | Spring, dann tippe auf den Pfeil nach unten | Saute, puis touche la flèche du bas | Zıpla, sonra aşağı oka dokun | اقفز ثم اضغط السهم السفلي | ジャンプして下矢印をタップ
+Dive or drop down | Caer en picado o bajar | Mergulhar ou descer | Herabstürzen oder durchfallen | Plonger ou descendre | Dal ya da aşağı in | انقضّ أو انزل | 急降下または降りる

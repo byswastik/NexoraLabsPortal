@@ -5543,6 +5543,45 @@
       }
     }
 
+    /**
+     * Arrow buttons under one thumb: a finger that slides from one to the next lets go of the first and holds the
+     * second, as on a real pad. A game names the buttons and whether they listen to 'touch' or 'pointer' presses.
+     */
+    slidePad(ids, kind = 'touch') {
+      const keys = ids.map((id) => document.getElementById(id)).filter(Boolean);
+      const say = (el, type) => { const e = new Event(type, { cancelable: true }); e.pointerType = 'touch'; el.dispatchEvent(e); };
+      const [down, up] = kind === 'touch' ? ['touchstart', 'touchend'] : ['pointerdown', 'pointerup'];
+      const on = new Map(); // finger -> the button it holds now
+      const nearest = (x, y) => {
+        let best = null, least = 44; // how far beside the pad a thumb still counts
+        for (const el of keys) {
+          const r = el.getBoundingClientRect();
+          if (!r.width) continue;
+          const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+          if (d < least) { least = d; best = el; }
+        }
+        return best;
+      };
+      const each = (e, fn) => { for (const f of e.changedTouches || []) fn(f); };
+      for (const el of keys) {
+        el.addEventListener('touchstart', (e) => each(e, (f) => on.set(f.identifier, el)), { passive: true });
+        el.addEventListener('touchmove', (e) => each(e, (f) => {
+          const now = on.get(f.identifier), next = nearest(f.clientX, f.clientY);
+          if (!now || !next || next === now) return;
+          say(now, up);
+          on.set(f.identifier, next);
+          say(next, down);
+        }), { passive: true });
+        const off = (e) => each(e, (f) => {
+          const now = on.get(f.identifier);
+          on.delete(f.identifier);
+          if (now && now !== el) say(now, up);
+        });
+        el.addEventListener('touchend', off);
+        el.addEventListener('touchcancel', off);
+      }
+    }
+
     /** The cap a letter key carries on this keyboard: on a French one, W is Z and A is Q. */
     keyLabel(letter) {
       if (this._french === undefined) this._french = /[?&]kb=azerty(?:&|$)/.test(window.location.search || '');

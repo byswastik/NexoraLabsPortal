@@ -2075,6 +2075,8 @@ bindTouch('btn-left', 'left');
 bindTouch('btn-right', 'right');
 bindTouch('btn-drift', 'drift');
 bindTouch('btn-nitro', 'nitro');
+window.NexoraSDK?.slidePad?.(['btn-left', 'btn-right'], 'pointer');
+window.NexoraSDK?.slidePad?.(['btn-drift', 'btn-nitro'], 'pointer');
 
 // Click helper: only reacts to clicks on (or inside) its own element
 function bindTap(id, fn) {

@@ -1199,7 +1199,7 @@ export default {
     "neon-knight": {
       "bindings": [
         "Sola ya da sağa git (S ile platformdan in)",
-        "Zıpla, tekrar basınca çift zıpla",
+        "Zıpla, tekrar basınca çift zıpla; havada S ile dal",
         "Kılıç saldırısı",
         "Kaçış",
         "Kalkanla savuşturma"

@@ -83,7 +83,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "NexoraPlay",
     "description": "Hold a gothic castle gate through the night. Fight skeletons, bats and siege bosses along the battlements, and spend your rest at the shrine between waves.",
-    "howToPlay": "Stop the invaders before they reach the castle gate on the left. Move with A and D or the arrow keys, jump with W, Up or Space (twice for a double jump), and drop through a ledge with S. Strike with J, Z or left click, dash with K, X or Shift, and raise the shield with L or C, or right click. A well-timed parry stuns the attacker, and a dash passes straight through arrows.",
+    "howToPlay": "Stop the invaders before they reach the castle gate on the left. Move with A and D or the arrow keys, jump with W, Up or Space (twice for a double jump), and drop through a ledge with S. Press S in the air to dive: the landing hits everyone near you and breaks shields. Strike with J, Z or left click, dash with K, X or Shift, and raise the shield with L or C, or right click. A well-timed parry stuns the attacker, and a dash passes straight through arrows.",
     "thumbnail": "/thumbs/neon-knight.webp",
     "screenshots": [
       "/thumbs/neon-knight.webp"
@@ -126,7 +126,7 @@ export const GAMES_DATABASE = [
             "W",
             "Space"
           ],
-          "label": "Jump, press again to double jump"
+          "label": "Jump, press again to double jump; S in the air dives"
         },
         {
           "keys": [

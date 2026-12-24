@@ -1201,7 +1201,7 @@ export default {
     "neon-knight": {
       "bindings": [
         "Nach links oder rechts (S lässt dich durchfallen)",
-        "Springen, nochmal für Doppelsprung",
+        "Springen, nochmal für Doppelsprung; S in der Luft stürzt herab",
         "Schwerthieb",
         "Ausweichen",
         "Schildblock"

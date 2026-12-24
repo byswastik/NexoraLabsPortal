@@ -2821,6 +2821,7 @@ const wireSteerBtn = (btn, dir) => {
 };
 wireSteerBtn(mbLeft, -1);
 wireSteerBtn(mbRight, 1);
+window.NexoraSDK?.slidePad?.(['mbLeft', 'mbRight'], 'pointer');
 const mbSpin = document.getElementById('mbSpin');
 if (mbSpin) {
   mbSpin.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); triggerSpin(); }, evOpts);

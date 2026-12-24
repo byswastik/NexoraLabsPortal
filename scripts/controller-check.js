@@ -432,6 +432,57 @@ async function tilt(browser) {
   }
 }
 
+// Two arrows under one thumb: the button to start, the arrows, what holds while they do, and what brings them on screen
+const ARROWS = {
+  'neon-knight': ['#startBtn', '#mbL', '#mbR', '[tLeft, tRight]'],
+  'glitch-dungeon': ['#btnPlay', '#tbL', '#tbR', '[tL, tR]'],
+  'cyber-drifter-2099': ['#startBtn', '#btn-left', '#btn-right', '[input.left, input.right]'],
+  'retro-blocks': ['#btn-play', '#m-left', '#m-right', '[Boolean(keysDown.left), Boolean(keysDown.right)]'],
+  'pixel-gridiron': ['#title-play', '#mbLeft', '#mbRight', '[mobileSteer < 0, mobileSteer > 0]', 'showEl(mobileInPlay, true)']
+};
+
+/** A real finger slides from the left arrow to the right one and up again; Aegis Rampart also dives from a jump. */
+async function thumb(browser) {
+  const wrong = [];
+  await Promise.all(Object.entries(ARROWS).map(async ([id, [start, left, right, held, before]]) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${ORIGIN}/game/${id}`, { waitUntil: 'load' });
+      await page.waitForSelector('#nexora-game-frame', { timeout: 20000 });
+      const frame = await (await page.$('#nexora-game-frame')).contentFrame();
+      await frame.waitForFunction(() => window.NexoraSDK && window.NexoraSDK._gameReadySent && window.__at, null, { timeout: 25000 });
+      await page.waitForTimeout(800);
+      const at = (code) => frame.evaluate((c) => window.__at(c), code);
+      await frame.tap(start);
+      await page.waitForTimeout(1200);
+      if (before) await at(before);
+      const middle = async (sel) => { const b = await (await frame.waitForSelector(sel, { state: 'visible', timeout: 8000 })).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+      const [a, b] = [await middle(left), await middle(right)];
+      const finger = await context.newCDPSession(page);
+      const touch = (type, at2) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: at2 ? [{ x: at2.x, y: at2.y, id: 1 }] : [] });
+      const seen = [];
+      const look = async () => { await page.waitForTimeout(60); seen.push((await at(held)).map(Number).join('')); };
+      await touch('touchStart', a); await look();
+      for (let k = 1; k <= 6; k += 1) await touch('touchMove', { x: a.x + (b.x - a.x) * k / 6, y: a.y + (b.y - a.y) * k / 6 });
+      await look();
+      if (id === 'neon-knight') await shot(page, 'thumb-knight');
+      await touch('touchEnd'); await look();
+      if (seen.join() !== '10,01,00') wrong.push(`${id} holds ${seen.join(', then ')}`);
+      if (id === 'neon-knight') {
+        await frame.tap('#mbJump');
+        await page.waitForTimeout(260);
+        await frame.tap('#mbDown');
+        if (!(await at('player.isPlunging || player.squash < 0.95'))) wrong.push('neon-knight does not dive from a jump');
+      }
+    } catch (err) {
+      wrong.push(`${id}: ${String(err.message || err).split('\n')[0].slice(0, 160)}`);
+    } finally { await context.close(); }
+  }));
+  lines.push(wrong.length ? `BAD   a thumb on the arrows: ${wrong.join('; ')}` : `OK    a thumb slides from arrow to arrow in ${Object.keys(ARROWS).length} games, and a jump ends in a dive`);
+  return !wrong.length;
+}
+
 async function play(browser, id) {
   const [script, probe, want] = PLAY[id];
   const { context, page, press, tap, plugIn } = await withPad(browser, MADE_BY[id]);
@@ -537,7 +588,7 @@ let bad = unknown.length;
 for (const id of unknown) lines.push(`BAD   ${id}  has no controller turn in this check`);
 const work = queue.filter((id) => PLAY[id]);
 await Promise.all([0, 1].map(async () => { while (work.length) if (!(await play(browser, work.shift()))) bad += 1; }));
-if (!ONLY.length) for (const ok of await Promise.all([site(browser), two(browser), pair(browser), tilt(browser)])) if (!ok) bad += 1;
+if (!ONLY.length) for (const ok of await Promise.all([site(browser), two(browser), pair(browser), tilt(browser), thumb(browser)])) if (!ok) bad += 1;
 await browser.close();
 server.close();
 for (const l of lines.sort()) console.log(l);

@@ -1201,7 +1201,7 @@ export default {
     "neon-knight": {
       "bindings": [
         "Aller à gauche ou à droite (S descend d'une plateforme)",
-        "Sauter, encore pour un double saut",
+        "Sauter, encore pour un double saut ; S en l'air pour plonger",
         "Coup d'épée",
         "Esquive",
         "Parade au bouclier"
