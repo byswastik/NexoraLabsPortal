@@ -265,10 +265,19 @@ jobs:
         run: node scripts/feel-clips.js
 
   later-levels:
-    name: Later levels of every game (screenshots, desktop and phone)
+    name: Later levels of every game, ${{ matrix.part }} (screenshots, desktop and phone)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     continue-on-error: true
+    # Two halves side by side: one machine no longer gets through all sixteen games in time
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: first half
+            games: neon-drift-3d,neon-chess,neon-knight,draw-to-smash,pixel-gridiron,retro-blocks,laser-path
+          - part: second half
+            games: cyber-rogue,glitch-dungeon,grid-overload,synthwave-tennis,cyber-drifter-2099,quantum-pinball,stickman-rope,water-sort,word-block
 
     steps:
       - name: Checkout Repository
@@ -291,12 +300,13 @@ jobs:
 
       - name: Jump to the later levels
         env:
+          GAMES: ${{ matrix.games }}
           NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
         run: node scripts/games-later-levels.js
 
       # Frames for Touge's hover clip, filmed in 3D with the clock held still so they come out smooth
       - name: Film Touge Legends in 3D
-        if: always()
+        if: always() && matrix.part == 'first half'
         timeout-minutes: 12
         env:
           NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
