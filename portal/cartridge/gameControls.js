@@ -266,8 +266,10 @@ export function shareOf({ innerWide, boardWide, boardLeft, reach }) {
  */
 export function paceFor(html) {
   const code = codeOf(html);
-  if (!/requestAnimationFrame|setAnimationLoop|useFrame|\bdraw\s*\(|\bupdate\s*\(/.test(code)) return 0;
-  if (/\b(?:dt|delta|delta_?(?:time|seconds|secs|ms|t)|getDelta|frame_?time|elapsed(?:Ms|Time)?)\b/i.test(code)) return 0;
+  // Pixi, KAPLAY and Babylon.js call back once a picture too
+  const byPicture = /ticker\.add\(|\bonUpdate\s*\(|runRenderLoop|registerBeforeRender|onBeforeRenderObservable/.test(code) && /[+-]=/.test(code);
+  if (!byPicture && !/requestAnimationFrame|setAnimationLoop|useFrame|\bdraw\s*\(|\bupdate\s*\(/.test(code)) return 0;
+  if (/\b(?:dt|delta|delta_?(?:time|seconds|secs|ms|t)|getDelta(?:Time)?|elapsedMS|frame_?time|elapsed(?:Ms|Time)?)\b/i.test(code)) return 0;
   if (/-\s*(?:\w+\.)*_?(?:last|prev|previous|old|then)_?(?:time|timestamp|frame|tick|now|t|ts|update|render|draw)?(?:time)?\b/i.test(code)) return 0;
   return 60;
 }

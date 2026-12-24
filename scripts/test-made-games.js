@@ -636,6 +636,11 @@ await check('a game that counts pictures runs at one speed on every screen', () 
   assert.equal(paceFor(game('function loop(now){ const s = (now - lastTime) / 1000; requestAnimationFrame(loop) }')), 0);
   assert.equal(paceFor(game('const d = clock.getDelta(); requestAnimationFrame(tick)')), 0);
   assert.equal(paceFor(game('setInterval(tick, 100)')), 0);
+  assert.equal(paceFor(game('app.ticker.add(() => { ship.x += 3; })')), 60, 'Pixi calls once a picture');
+  assert.equal(paceFor(game('app.ticker.add((t) => { ship.x += 3 * t.deltaTime; })')), 0);
+  assert.equal(paceFor(game('engine.runRenderLoop(() => { box.rotation.y += 0.01; scene.render(); })')), 60);
+  assert.equal(paceFor(game('scene.registerBeforeRender(() => { b.x += v * engine.getDeltaTime(); })')), 0);
+  assert.equal(paceFor(game("onUpdate('coin', (c) => { c.angle += 90 * dt(); })")), 0);
 });
 
 await check('a save cannot break out of the page, and rubbish becomes an empty save', () => {
