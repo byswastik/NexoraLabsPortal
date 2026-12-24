@@ -4046,9 +4046,12 @@
     }
 
     if (!playing) return;
+    // On a low board (a phone inside the page) the texts would lie on each other: one after the other then
+    const lowBoard = L.boardH < 240;
+    if (lowBoard && floorBanner > 0.3) return;
 
     // Label the stairs early on the first floor
-    if (floorNumber === 1 && turnCount < 6) {
+    if (floorNumber === 1 && turnCount < 6 && !(lowBoard && !hintsSeen.move)) {
       for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
         if (grid[r][c].type !== 5) continue;
         tileToPxInto(c, r, _p);

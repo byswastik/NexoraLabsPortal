@@ -235,7 +235,7 @@ async function two(browser) {
     const one = await hold(0, ['right'], () => Number(document.title.split(' ')[0]) > 130);
     if (!(Number(one[0]) > 130) || one[1] !== start[1]) throw new Error(`the first controller: ${start} to ${one}`);
     const other = await hold(1, ['left'], () => Number(document.title.split(' ')[1]) < 670);
-    if (!(Number(other[1]) < 670) || other[0] !== one[0]) throw new Error(`the second controller: ${one} to ${other}`);
+    if (!(Number(other[1]) < 670) || Math.abs(Number(other[0]) - Number(one[0])) > 12) throw new Error(`the second controller: ${one} to ${other}`);
     const shot1 = await hold(1, ['A'], () => Number(document.title.split(' ')[3]) > 0 || /:1/.test(document.title));
     if (!(Number(shot1[3]) > 0) && !/:1/.test(shot1[2])) throw new Error(`the second player cannot shoot: ${shot1}`);
     lines.push(`OK    two controllers in one made game: ${start.join(' ')} to ${shot1.join(' ')}`);

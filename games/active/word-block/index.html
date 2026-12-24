@@ -139,7 +139,7 @@
     min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     transition: color 0.15s ease;
   }
-  .spelled-word-text.is-placeholder { font-size: 15px; font-weight: 600; letter-spacing: 0; color: rgba(248, 234, 208, 0.72); white-space: normal; line-height: 1.25; }
+  .spelled-word-text.is-placeholder { font-size: 15px; font-weight: 600; letter-spacing: 0; color: rgba(248, 234, 208, 0.88); white-space: normal; line-height: 1.25; }
   .spelled-word-text.is-valid { color: var(--mustard); }
   .spelled-word-text.is-draft { color: var(--paper); }
   .spelled-word-text.is-bad { color: #ff8a6e; animation: wordShake 0.36s ease; }
@@ -3391,8 +3391,8 @@ function drawHint(cellSize, offsetX, offsetY, tSize) {
   }
   if (hintDone) { ctx.restore(); return; } // a nudge for a stuck player needs no words
   const dragLines = inputMode === 'touch' ? ['Drag across letters', 'to spell a word'] : ['Drag across letters,', 'then let go'];
-  // Held sideways the word panel beside the board already says this, so the tiles stay clear.
-  if (!offBoard(dragLines) && !sideLayout) drawPill(inputMode === 'touch' ? 'Drag across letters to spell a word' : 'Drag across letters, then let go', centerX, labelY, maxW);
+  // The word panel under or beside the board already says this, so the tiles stay clear.
+  offBoard(dragLines);
   ctx.restore();
 }
 

@@ -1368,6 +1368,13 @@
     padding: 22px;
   }
 
+  .empty-state-panel > .player-section-heading {
+    justify-content: center;
+    margin: 0 0 8px;
+    text-align: center;
+    text-wrap: balance;
+  }
+
   .player-meta-col--about .player-section-heading {
     margin-bottom: 6px;
   }

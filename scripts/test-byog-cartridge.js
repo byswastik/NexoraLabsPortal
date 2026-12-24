@@ -686,10 +686,12 @@ try {
       report.seesSiteStorage = Object.keys(window.localStorage).filter((k) => k !== 'pwn').join() + document.cookie;
       // ...and the browser's real storage stays closed to it.
       try {
-        await window.caches.keys();
+        await navigator.storage.getDirectory();
       } catch (e) {
         report.realStorageBlocked = e.name === 'SecurityError';
       }
+      // The saved files of the site are not to be seen either: the frame has an empty stand-in of its own
+      report.seesCaches = (await window.caches.keys()).join() + ((await window.caches.match('/')) ? 'the home page' : '');
       // The same for databases: a stand-in of the game's own, where the site's are not to be seen
       report.seesDatabases = (await window.indexedDB.databases()).map((d) => d.name).join();
 
@@ -720,6 +722,7 @@ try {
     await page.evaluate(async (html) => {
       const { saveCartridge } = await import('/portal/cartridge/cartridgeVault.js');
       await saveCartridge({ id: 'hostile-probe-01', title: 'Hostile Probe', html });
+      await (await caches.open('nexora-probe')).put('/probe-file', new Response('of the site'));
     }, hostileHtml);
 
     await page.goto(`${baseUrl}/cartridge/hostile-probe-01`, { waitUntil: 'domcontentloaded' });
@@ -727,9 +730,10 @@ try {
     await page.waitForFunction(() => window.__hostileReport !== null, null, { timeout: 6000 });
     await page.waitForTimeout(300);
 
-    const frameAttrs = await page.evaluate(() => {
+    const frameAttrs = await page.evaluate(async () => {
       const f = document.getElementById('nexora-cartridge-frame');
       return {
+        siteHasCache: await caches.has('nexora-probe'),
         sandbox: f?.getAttribute('sandbox'),
         referrerPolicy: f?.getAttribute('referrerpolicy'),
         pillText: document.getElementById('cartridge-sandbox-pill')?.textContent?.trim() || '',
@@ -745,6 +749,8 @@ try {
     assert.strictEqual(frameAttrs.report.origin, 'null');
     assert.strictEqual(frameAttrs.report.parentDocumentBlocked, true);
     assert.strictEqual(frameAttrs.report.realStorageBlocked, true);
+    assert.strictEqual(frameAttrs.siteHasCache, true, 'the site has a saved file the frame could have seen');
+    assert.strictEqual(frameAttrs.report.seesCaches, '', 'the frame sees no saved file of the site');
     assert.strictEqual(frameAttrs.report.seesDatabases, '', 'the frame sees no database of the site');
     assert.strictEqual(frameAttrs.report.seesSiteStorage, '', 'the frame reads nothing the site stored');
     assert.strictEqual(frameAttrs.siteHasPwn, null, 'what the game stores never lands in the site\'s own localStorage');
