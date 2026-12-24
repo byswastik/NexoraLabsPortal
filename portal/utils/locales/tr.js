@@ -556,6 +556,8 @@ export default {
     "card_dare": "Geçebilir misin?"
   },
   "built": {
+    "share": "Resmini paylaş: {name}",
+    "saved": "Resim kaydedildi.",
     "title": "Kurdukların",
     "sub": "Bu oyunlar içlerinde yaptıklarını saklar. Her oynadığında büyür ve bu tarayıcıda kalır.",
     "city": "Şehrin",

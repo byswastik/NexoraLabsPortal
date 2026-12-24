@@ -2720,6 +2720,11 @@ document.addEventListener('fullscreenchange', tell); tell();
       await comeTo(m.locator('#home-built'));
       await m.waitForTimeout(700);
       await shot(m, 'home-built');
+      // the picture to send: with no share window on this browser it is saved as a file
+      await m.evaluate(() => { Object.defineProperty(navigator, 'canShare', { configurable: true, value: undefined }); });
+      const [saved] = await Promise.all([m.waitForEvent('download', { timeout: 8000 }), m.click('[data-share-built="word-block"]')]);
+      const png = fs.readFileSync(await saved.path());
+      expect(/library\.png$/.test(saved.suggestedFilename()) && png.readUInt32BE(16) === 1200 && png.length > 40000, `the shared picture is ${saved.suggestedFilename()}, ${png.length} bytes`);
       await m.setViewportSize(was);
       await m.click('.built-card[data-built="word-block"]');
       await m.waitForURL(/\/game\/word-block/, { timeout: 6000 });

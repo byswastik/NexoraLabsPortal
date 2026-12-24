@@ -558,6 +558,8 @@ export default {
     "card_dare": "¿Puedes superarlo?"
   },
   "built": {
+    "share": "Compartir una imagen: {name}",
+    "saved": "Imagen guardada.",
     "title": "Lo que has construido",
     "sub": "Estos juegos guardan lo que haces en ellos. Crece cada vez que juegas y se queda en este navegador.",
     "city": "Tu ciudad",

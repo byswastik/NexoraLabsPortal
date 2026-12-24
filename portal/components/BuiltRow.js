@@ -6,6 +6,7 @@
  */
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
+import { showToast } from './Toast.js';
 
 const W = 480, H = 270;
 
@@ -143,6 +144,35 @@ const CARDS = [
   { id: 'neon-chess', key: 'masters', draw: drawMasters, n: (b) => count(b.masters), of: 8 }
 ];
 
+const SHARE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>';
+
+/** The picture of one place with its name under it, ready to send to a friend. */
+function shareBuilt(card, el) {
+  const picture = document.createElement('canvas'), c = picture.getContext('2d'), link = `${location.origin}/game/${card.id}`;
+  const name = el.querySelector('.built-name').textContent, line = el.querySelector('.built-count').textContent, rtl = i18n.isRTL();
+  picture.width = 1200; picture.height = 860;
+  c.fillStyle = '#0d0a1c'; c.fillRect(0, 0, 1200, 860);
+  c.drawImage(el.querySelector('canvas'), 0, 0, 1200, 675);
+  c.textBaseline = 'alphabetic'; c.direction = rtl ? 'rtl' : 'ltr'; c.textAlign = 'start';
+  c.fillStyle = '#ffffff'; c.font = '800 54px "Plus Jakarta Sans", system-ui, sans-serif'; c.fillText(name, rtl ? 1152 : 48, 755, 700);
+  c.fillStyle = '#ffcf5e'; c.font = '700 34px "Plus Jakarta Sans", system-ui, sans-serif'; c.fillText(line, rtl ? 1152 : 48, 808, 700);
+  c.textAlign = 'end'; c.fillStyle = '#c9c2e6'; c.font = '700 30px "Plus Jakarta Sans", system-ui, sans-serif'; c.fillText('NexoraPlay', rtl ? 48 : 1152, 755, 380);
+  c.direction = 'ltr'; c.textAlign = rtl ? 'left' : 'right'; c.font = '600 26px "Plus Jakarta Sans", system-ui, sans-serif'; c.fillText(location.host, rtl ? 48 : 1152, 806, 380);
+  picture.toBlob(async (blob) => {
+    picture.width = picture.height = 0;
+    if (!blob) return;
+    const file = typeof File === 'function' ? new File([blob], `NexoraPlay-${card.key}.png`, { type: 'image/png' }) : null;
+    try {
+      if (file && navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: name, text: `${name}: ${line} ${link}` }); return; }
+    } catch (err) { if (err?.name === 'AbortError') return; }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = `NexoraPlay-${card.key}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    showToast(i18n.t('built.saved'));
+  }, 'image/png');
+}
+
 /** Fills the row, the player's furthest work first. A game not started yet shows its bare place and how to begin. */
 export function showBuiltRow(section) {
   const built = readBuilt(), t = (key, vars) => i18n.t(`built.${key}`, vars);
@@ -151,10 +181,10 @@ export function showBuiltRow(section) {
   section.querySelector('.built-row').innerHTML = cards.map((card) => {
     const n = card.n(built), line = n ? t(`${card.key}_count`, { count: i18n.formatNumber(n) }) : t(`${card.key}_start`);
     return `
-      <a class="built-card${n ? '' : ' is-bare'}" href="/game/${escapeAttribute(card.id)}" data-link data-built="${escapeAttribute(card.id)}">
+      <div class="built-cell"><a class="built-card${n ? '' : ' is-bare'}" href="/game/${escapeAttribute(card.id)}" data-link data-built="${escapeAttribute(card.id)}">
         <canvas class="built-picture" width="${W * 2}" height="${H * 2}" aria-hidden="true"></canvas>
         <span class="built-copy"><span class="built-name">${escapeHtml(t(card.key))}</span><span class="built-count">${escapeHtml(line)}</span></span>
-      </a>`;
+      </a>${n ? `<button type="button" class="built-share" data-share-built="${escapeAttribute(card.id)}" aria-label="${escapeAttribute(t('share', { name: t(card.key) }))}" title="${escapeAttribute(t('share', { name: t(card.key) }))}">${SHARE}</button>` : ''}</div>`;
   }).join('');
   section.classList.remove('hidden');
   const paint = (card, faces) => {
@@ -162,6 +192,10 @@ export function showBuiltRow(section) {
     if (c) { c.setTransform(2, 0, 0, 2, 0, 0); card.draw(c, built, faces); }
   };
   for (const card of CARDS) paint(card);
+  section.addEventListener('click', (e) => {
+    const card = CARDS.find((c) => c.id === e.target.closest?.('[data-share-built]')?.dataset.shareBuilt);
+    if (card) shareBuilt(card, section.querySelector(`[data-built="${card.id}"]`));
+  });
   const faces = new Image();
   faces.onload = () => paint(CARDS[3], faces);
   faces.src = '/worlds/masters.webp';

@@ -558,6 +558,8 @@ export default {
     "card_dare": "Tu peux faire mieux ?"
   },
   "built": {
+    "share": "Partager une image : {name}",
+    "saved": "Image enregistrée.",
     "title": "Ce que tu as bâti",
     "sub": "Ces jeux gardent ce que tu y fais. Cela grandit à chaque partie et reste dans ce navigateur.",
     "city": "Ta ville",

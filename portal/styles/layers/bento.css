@@ -553,7 +553,6 @@
     background: var(--bg-surface);
     color: var(--text-high);
     text-decoration: none;
-    scroll-snap-align: start;
     transition: transform 220ms var(--ease-out-expo), box-shadow 220ms var(--ease-out-expo);
   }
 
@@ -565,6 +564,38 @@
   .built-card:focus-visible {
     outline: 3px solid var(--accent-primary);
     outline-offset: 3px;
+  }
+
+  .built-cell {
+    position: relative;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
+  .built-share {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-end: 10px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(13, 10, 28, 0.72);
+    color: #ffffff;
+    cursor: pointer;
+    transition: background-color 160ms ease, transform 160ms var(--ease-out-expo);
+  }
+
+  .built-share:hover {
+    background: rgba(13, 10, 28, 0.92);
+    transform: scale(1.06);
+  }
+
+  .built-share:focus-visible {
+    outline: 3px solid var(--accent-primary);
+    outline-offset: 2px;
   }
 
   .built-picture {

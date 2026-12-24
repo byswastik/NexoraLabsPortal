@@ -558,6 +558,8 @@ export default {
     "card_dare": "Schaffst du mehr?"
   },
   "built": {
+    "share": "Bild teilen: {name}",
+    "saved": "Bild gespeichert.",
     "title": "Was du gebaut hast",
     "sub": "Diese Spiele behalten, was du in ihnen schaffst. Es wächst mit jeder Runde und bleibt in diesem Browser.",
     "city": "Deine Stadt",

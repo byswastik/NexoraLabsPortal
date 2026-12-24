@@ -561,6 +561,8 @@ export default {
     "card_dare": "Can you beat it?"
   },
   "built": {
+    "share": "Share a picture: {name}",
+    "saved": "Picture saved.",
     "title": "What you've built",
     "sub": "These games keep what you make in them. It grows every time you play, and it stays in this browser.",
     "city": "Your city",
