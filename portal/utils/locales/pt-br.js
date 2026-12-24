@@ -598,7 +598,7 @@ export default {
       "pixel-gridiron": "Futebol americano retrô: leia a defesa, lance para um recebedor livre e drible até o touchdown.",
       "neon-chess": "Oito mestres de xadrez para vencer, cada um com seu estilo, um amigo ao lado ou longe por link, e 200 desafios.",
       "retro-blocks": "Blocos que caem e erguem uma cidade: cada linha soma um andar. Maratona, corrida até 40 linhas e 36 etapas.",
-      "laser-path": "Desvie a luz com espelhos, prismas e portais até todos os cristais brilharem. Sempre há quebra-cabeças novos.",
+      "laser-path": "Desvie a luz com espelhos, prismas e portais até todos os cristais brilharem. Cada quebra-cabeça resolvido acende uma estrela.",
       "cyber-rogue": "Batalhas por turnos em grade hexagonal. Ataque, empurre com o escudo e salte. A cada dez andares espera um chefe.",
       "cyber-drifter-2099": "Corridas vistas de cima ao pôr do sol: derrape nas curvas, encha o nitro e vença a Copa Tempestade na chuva, no gelo, na neblina e à noite.",
       "quantum-pinball": "Pinball em quatro máquinas: gire o molinete, derrube patos, leve gemas ao templo e invada o castelo.",

@@ -596,7 +596,7 @@ export default {
       "pixel-gridiron": "Retro Amerikan futbolu: savunmayı oku, boştaki oyuncuya at ve touchdown'a kadar sıyrıl.",
       "neon-chess": "Her biri kendi tarzında oynayan sekiz satranç ustası, yanındaki ya da bağlantıyla uzaktaki arkadaşın ve 200 bulmaca.",
       "retro-blocks": "Düşen bloklar bir şehir kurar: her satır bir kat ekler. Maraton, 40 satır yarışı ve 36 etap.",
-      "laser-path": "Her kristal parlayana kadar ışığı aynalar, prizmalar ve portallarla yönlendir. Yeni bulmacalar hiç bitmez.",
+      "laser-path": "Her kristal parlayana kadar ışığı aynalar, prizmalar ve portallarla yönlendir. Çözdüğün her bulmaca gökyüzünde bir yıldız yakar.",
       "cyber-rogue": "Altıgen ızgarada sıra tabanlı savaşlar. Saldır, kalkanla it, üstlerinden atla. Her on katta bir boss bekler.",
       "cyber-drifter-2099": "Gün batımında kuşbakışı yarışlar: virajlarda kay, nitronu doldur; yağmurda, buzda, siste ve gecede Fırtına Kupası'nı kazan.",
       "quantum-pinball": "Dört ayrı masada tilt: çarkı döndür, ördekleri devir, tapınağa mücevher götür ve kaleyi ele geçir.",

@@ -2430,6 +2430,7 @@ function snapBall() {
     window.NexoraSDK?.gameplayStart?.();
   }
   markHint('snap');
+  msgEl?.classList?.remove('show'); // the ball is in play: nothing stands in the way
   showEl(playbookEl, false);
   showEl(hintEl, false);
   playState = 'pocket';

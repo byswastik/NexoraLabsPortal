@@ -123,11 +123,12 @@ export const SCENES = {
     ['forty-done', `setPlayMode('sprint'); resetGame(); lines = 40; runTime = 97.4; piecesUsed = 104; winStage();`, 3400]
   ],
   'laser-path': [
-    ...range([5, 11, 17, 23], (i) => [`level-${i + 1}`, `startRun(${i}, false);`, 1300]),
-    ...range([25, 30, 35, 38, 44, 47], (i) => [`level-${i + 1}`, `startRun(${i}, false);`, 1300]),
+    // with the stars of all the puzzles solved before
+    ...range([5, 11, 17, 23], (i) => [`level-${i + 1}`, `for (let k = 0; k < ${i}; k++) levelStars[k] = 3; startRun(${i}, false);`, 1300]),
+    ...range([25, 30, 35, 38, 44, 47], (i) => [`level-${i + 1}`, `for (let k = 0; k < ${i}; k++) levelStars[k] = 2; startRun(${i}, false);`, 1300]),
     // an owl in the light, and the last bench solved piece by piece
     ['owl-awake', `startRun(24, false); toggleLaser();`, 1600],
-    ['last-bench', `startRun(47, false); for (const p of levelSolution) { const w = solutionPiece(p); if (w.fixed) components.find((c) => c.fixed === w.fixed).angle = w.angle; else components.push({ ...w, angle: w.angle || 0, dispAngle: w.angle || 0, pop: 1, lift: 0, size: 56, portalId: 1 }); } toggleLaser();`, 2600],
+    ['last-bench', `for (let k = 0; k < 47; k++) levelStars[k] = 3; startRun(47, false); for (const p of levelSolution) { const w = solutionPiece(p); if (w.fixed) components.find((c) => c.fixed === w.fixed).angle = w.angle; else components.push({ ...w, angle: w.angle || 0, dispAngle: w.angle || 0, pop: 1, lift: 0, size: 56, portalId: 1 }); } toggleLaser();`, 2600],
     ['endless', `startRun(0, true);`, 1300],
     ['levels', `document.getElementById('levelsBtn').click();`, 900]
   ],
