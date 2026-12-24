@@ -266,6 +266,7 @@
     top: 12px;
     left: 50%;
     z-index: 24;
+    width: max-content;
     max-width: calc(100% - 24px);
     padding: 11px 20px;
     border: 0;
