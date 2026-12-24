@@ -804,16 +804,22 @@ async function handleDelete(context, id) {
 const recentPlays = new Map();
 const PLAY_THROTTLE_MS = 10 * 60 * 1000;
 
+/** A play is counted, and a game with a score board hands out the run's ticket in the same answer. */
 async function handlePlay(context, id) {
   const { request: req, env } = context;
   if (!isAllowedOrigin(req, env)) return jsonResponse({ error: 'Cross-origin requests are not permitted.' }, 403);
   const { db, error } = dbOrError(env);
   if (error) return error;
+  const { parsed } = await readJson(req, SMALL_BODY_BYTES);
+  const run = typeof parsed?.deviceId === 'string' && !guardMutation(req, env) && !enforceEdgeSecrets(req, env, { runHmac: true })
+    ? await runTicketFor(req, env, db, id, parsed.deviceId.trim())
+    : null;
+  const answer = (more) => jsonResponse({ ok: true, ...more, ...(run?.ticket && { ticket: run.ticket }) });
 
   const ipKey = `${getClientIp(req, env)}:${id}`;
   const now = Date.now();
   const last = recentPlays.get(ipKey);
-  if (last && now - last < PLAY_THROTTLE_MS) return jsonResponse({ ok: true, counted: false });
+  if (last && now - last < PLAY_THROTTLE_MS) return answer({ counted: false });
   recentPlays.set(ipKey, now);
   if (recentPlays.size > 5000) recentPlays.delete(recentPlays.keys().next().value);
 
@@ -822,13 +828,13 @@ async function handlePlay(context, id) {
   const plays = Number(row.plays) || 0;
   let step = 1;
   if (plays >= EXACT_PLAY_COUNT_LIMIT) {
-    if (Math.random() >= 1 / PLAY_SAMPLE_RATE) return jsonResponse({ ok: true, counted: true, sampled: true });
+    if (Math.random() >= 1 / PLAY_SAMPLE_RATE) return answer({ counted: true, sampled: true });
     step = PLAY_SAMPLE_RATE;
   }
   try {
     await db.prepare('UPDATE games SET plays = plays + ? WHERE id = ?').bind(step, id).run();
   } catch (_) {}
-  return jsonResponse({ ok: true, counted: true });
+  return answer({ counted: true });
 }
 
 async function handleLike(context, id) {
@@ -964,16 +970,19 @@ async function handleRun(context, id) {
   const { parsed, error: bodyErr } = await readJson(req, SMALL_BODY_BYTES);
   if (bodyErr) return bodyErr;
   const deviceId = typeof parsed.deviceId === 'string' ? parsed.deviceId.trim() : '';
-  if (!DEVICE_ID_RE.test(deviceId)) return jsonResponse({ error: 'Invalid deviceId.' }, 400);
+  const { refused, ...run } = await runTicketFor(req, env, db, id, deviceId);
+  return refused || jsonResponse({ ok: true, ...run });
+}
 
+/** The signed start of a run, without which no score is taken; `refused` is the answer that says why there is none. */
+async function runTicketFor(req, env, db, id, deviceId) {
+  if (!DEVICE_ID_RE.test(deviceId)) return { refused: jsonResponse({ error: 'Invalid deviceId.' }, 400) };
   const game = await db.prepare("SELECT id FROM games WHERE id = ? AND status = 'active' AND has_scores = 1").bind(id).first();
-  if (!game) return jsonResponse({ error: 'This game has no score board.' }, 404);
+  if (!game) return { refused: jsonResponse({ error: 'This game has no score board.' }, 404) };
   const limited = await rateLimit(db, req, env, 'game-run', MAX_RUN_TICKETS_PER_HOUR);
-  if (limited) return limited;
-
+  if (limited) return { refused: limited };
   const issuedAt = Date.now();
-  const ticket = await signRunTicket(getRunHmacSecret(env, req), id, deviceId, issuedAt);
-  return jsonResponse({ ok: true, ticket, issuedAt });
+  return { ticket: await signRunTicket(getRunHmacSecret(env, req), id, deviceId, issuedAt), issuedAt };
 }
 
 async function handleScore(context, id) {

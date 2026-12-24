@@ -287,8 +287,9 @@ export async function listMyGames() {
 
 /* ---------------------------------------------------------------- player actions */
 
-export function countPlay(id) {
-  return request(`/api/games/${enc(id)}/play`, { method: 'POST', body: {}, keepalive: true });
+/** With `scored`, the answer also holds the ticket that startRun() would ask for. */
+export async function countPlay(id, scored = false) {
+  return request(`/api/games/${enc(id)}/play`, { method: 'POST', body: scored ? { deviceId: await getDeviceId() } : {}, keepalive: true });
 }
 
 export async function likeGame(id) {

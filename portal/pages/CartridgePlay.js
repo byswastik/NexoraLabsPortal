@@ -771,7 +771,8 @@ export class CartridgePlayView {
       if (data.type === 'NEXORA_CARTRIDGE_READY') {
         if (game && !this._playCounted) {
           this._playCounted = true;
-          countPlay(game.id).then((res) => { if (res?.counted && getCreatorId() === game.creatorId) ownPlay(game.id); }).catch(() => {});
+          this._counted = countPlay(game.id, game.hasScores).then((res) => ({ ...res, at: Date.now() })).catch(() => null);
+          this._counted.then((res) => { if (res?.counted && getCreatorId() === game.creatorId) ownPlay(game.id); });
         }
         this._handKeys();
         if (!this._holdTold && isTouchScreen() && fingerFor(pageCode(this.cartridge?.html, this._at))?.hold) {
@@ -1406,14 +1407,16 @@ export class CartridgePlayView {
     let ticketAt = 0;
     const freshTicket = async () => {
       if (ticket && Date.now() - ticketAt < 5 * 60 * 60 * 1000) return ticket;
-      const res = await startRun(game.id).catch(() => null);
+      // The answer to the play that was counted when the game opened brings the first one along
+      const first = await this._counted;
+      this._counted = null;
+      const res = first?.ticket && Date.now() - first.at < 4 * 60 * 60 * 1000 ? first : await startRun(game.id).catch(() => null);
       if (res?.ok && typeof res.ticket === 'string') {
         ticket = res.ticket;
-        ticketAt = Date.now();
+        ticketAt = res.at || Date.now();
       }
       return ticket;
     };
-    freshTicket();
     this.scoreTracker = new ScoreTracker({
       gameId: game.id,
       submit: async (score, opts) => submitScore(game.id, { score, name: getPlayerName(), ticket: await freshTicket() }, opts),

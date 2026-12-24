@@ -521,6 +521,15 @@ await check('scores need a run ticket the server signed for this game, device an
   const start = await call('POST', [id, 'run'], { deviceId: dev }, { ip: nextIp() });
   assert.equal(start.res.status, 200);
   assert.match(start.json.ticket, /^v1\./);
+  // The play that is counted when a game opens brings the ticket along, also when it counts for nothing again
+  const ip = nextIp();
+  for (const counted of [true, false]) {
+    const play = await call('POST', [id, 'play'], { deviceId: dev }, { ip });
+    assert.equal(play.json.counted, counted);
+    assert.match(play.json.ticket, /^v1\./);
+  }
+  assert.equal((await call('POST', [id, 'play'], {}, { ip: nextIp() })).json.ticket, undefined);
+  assert.equal((await call('POST', [(await publish()).json.game.id, 'play'], { deviceId: dev }, { ip: nextIp() })).json.ticket, undefined, 'no board, no ticket');
   const tooSoon = await call('POST', [id, 'score'], { score: 5, deviceId: dev, ticket: start.json.ticket }, { ip: nextIp() });
   assert.equal(tooSoon.res.status, 403, 'a score the instant the run starts is refused');
   const none = await call('POST', [id, 'score'], { score: 5, deviceId: dev }, { ip: nextIp() });

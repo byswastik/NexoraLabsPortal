@@ -3596,7 +3596,7 @@ document.addEventListener('fullscreenchange', tell); tell();
           return `${String.fromCharCode(...bytes.slice(0, 10)) === id} ${picture.width}`;
         });
         expect(pack === 'true 480', `the pack of covers: ${pack}`);
-        said.push(await visit('built-in game', '/game/word-block', 8), await visit('made game', `/g/${games.nova}`, 7));
+        said.push(await visit('built-in game', '/game/word-block', 8), await visit('made game', `/g/${games.nova}`, 6));
         return `${said.join(', ')}; ${covers.length} covers`;
       } finally {
         await ctx.close().catch(() => {});
