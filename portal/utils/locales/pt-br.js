@@ -1177,7 +1177,7 @@ export default {
     "later": "Agora não",
     "ios_title": "Adicione o NexoraPlay à tela inicial",
     "ios_step1": "Toque em {share} no Safari. Nos iPhones mais novos, fica atrás dos três pontos.",
-    "ios_keep": "O Safari pode apagar seu progresso após uma semana sem visitas; o app guarda. O app começa vazio, então leve seu progresso: salve aqui e abra o arquivo pelo seu perfil no app.",
+    "ios_keep": "O app começa vazio. Salve seu progresso aqui e abra o arquivo pelo seu perfil no app.",
     "ios_step2": "Role para baixo e toque em {add}.",
     "ios_share": "Compartilhar",
     "ios_add": "Adicionar à Tela de Início",

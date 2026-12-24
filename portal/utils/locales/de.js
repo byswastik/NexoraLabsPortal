@@ -1177,7 +1177,7 @@ export default {
     "later": "Nicht jetzt",
     "ios_title": "NexoraPlay zum Home-Bildschirm hinzufügen",
     "ios_step1": "Tippe in Safari auf {share}. Auf neueren iPhones steckt es hinter den drei Punkten.",
-    "ios_keep": "Safari kann deinen Fortschritt nach einer Woche ohne Besuch löschen, die App behält ihn. Sie fängt aber leer an: Speichere deinen Fortschritt hier und öffne die Datei in der App über dein Profil.",
+    "ios_keep": "Die App fängt leer an. Speichere deinen Fortschritt hier und öffne die Datei in der App über dein Profil.",
     "ios_step2": "Scrolle nach unten und tippe auf {add}.",
     "ios_share": "Teilen",
     "ios_add": "Zum Home-Bildschirm",

@@ -1433,7 +1433,7 @@
     margin: 6px 0 0;
     padding-inline-start: 18px;
     font-size: 0.9rem;
-    line-height: 1.7;
+    line-height: 1.55;
     color: var(--text-high);
   }
 
@@ -1445,6 +1445,7 @@
   }
 
   .pwa-ios-glyph {
+    display: inline-block;
     vertical-align: -4px;
     color: var(--accent-primary);
   }

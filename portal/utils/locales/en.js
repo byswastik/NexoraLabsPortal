@@ -1181,7 +1181,7 @@ export default {
     "later": "Not now",
     "ios_title": "Add NexoraPlay to your home screen",
     "ios_step1": "Tap {share} in Safari. On newer iPhones it is behind the three dots.",
-    "ios_keep": "Safari can clear your progress after a week without a visit; the app keeps it. The app starts empty, so take your progress along: save it here, then open the file from your profile in the app.",
+    "ios_keep": "The app starts empty. Save your progress here and open the file from your profile in the app.",
     "ios_step2": "Scroll down and tap {add}.",
     "ios_share": "Share",
     "ios_add": "Add to Home Screen",

@@ -1175,7 +1175,7 @@ export default {
     "later": "Şimdi değil",
     "ios_title": "NexoraPlay'i ana ekranına ekle",
     "ios_step1": "Safari'de {share} düğmesine dokun. Yeni iPhone'larda üç noktanın arkasındadır.",
-    "ios_keep": "Safari, bir hafta uğramazsan ilerlemeni silebilir; uygulama saklar. Uygulama boş başlar, bu yüzden ilerlemeni yanına al: burada kaydet, sonra dosyayı uygulamada profilinden aç.",
+    "ios_keep": "Uygulama boş başlar. İlerlemeni burada kaydet, dosyayı uygulamada profilinden aç.",
     "ios_step2": "Aşağı kaydır ve {add} seçeneğine dokun.",
     "ios_share": "Paylaş",
     "ios_add": "Ana Ekrana Ekle",

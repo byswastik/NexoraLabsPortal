@@ -1293,6 +1293,7 @@ async function run() {
       await third.ctx.close();
       const ios = await visit({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' }, 3, 'install-offer-phone');
       expect(ios.card, 'no offer on an iPhone');
+      expect((await ios.card.boundingBox()).height < 360, `the offer on an iPhone is ${Math.round((await ios.card.boundingBox()).height)} pixels tall`);
       const [file] = await Promise.all([ios.p.waitForEvent('download', { timeout: 8000 }), ios.p.click('#ios-sheet-save')]);
       expect(/^nexoraplay-progress-.*json$/.test(file.suggestedFilename()), 'the progress does not come along');
       await ios.ctx.close();
