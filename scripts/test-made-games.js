@@ -875,6 +875,14 @@ await check('a thread of its own (a chess computer) runs beside the game, and qu
   assert.deepEqual([g.run('prompt("How many players (2 to 4)?")'), g.run('prompt("Your name?")')], ['2', 'Player']);
 });
 
+await check('files put by, the screen kept on: asked for and answered, nothing throws', async () => {
+  const nav = { storage: { estimate: () => Promise.reject(new TypeError()), persist: () => Promise.reject(new TypeError()) }, wakeLock: { request: () => Promise.reject(new Error()) } };
+  const f = frame({}, '', {}, { more: { navigator: nav } });
+  assert.equal(await f.run("caches.open('v1').then((c) => c.addAll(['a.js'])).then(() => caches.match('a.js'))"), undefined);
+  assert.equal(await f.run('navigator.storage.estimate().then((e) => e.usage)'), 0);
+  assert.equal(await f.run("navigator.wakeLock.request('screen').then(async (l) => { await l.release(); return l.released; })"), true);
+});
+
 await check('camera and microphone: the game hears the no at once, and the page is told one time', async () => {
   class SpeechRecognition extends EventTarget { start() { throw new Error('the real one'); } }
   const f = frame({}, '', {}, { more: { SpeechRecognition, navigator: { mediaDevices: { getUserMedia() { throw new Error('the real one'); } }, webkitGetUserMedia() {} } } });

@@ -372,9 +372,39 @@ function buildPostMessageBridgeScript(safeTitleJson) {
   window.__NEXORA_CARTRIDGE_BRIDGE__ = true;
 
   // Hard-disable WebRTC ICE/STUN DNS exfiltration & beacon leaks before any user script runs
+  // A game that plays over such a line hears that it failed, instead of stopping at the first word.
+  function NoLine() {
+    var me = new EventTarget();
+    function says(on, type) { var e = new Event(type); if (typeof on['on' + type] === 'function') on['on' + type](e); on.dispatchEvent(e); }
+    function later(value) { return function () { return Promise.resolve(value); }; }
+    me.connectionState = me.iceConnectionState = me.iceGatheringState = 'new';
+    me.signalingState = 'stable';
+    me.localDescription = me.remoteDescription = null;
+    me.createDataChannel = function (label) {
+      var line = new EventTarget();
+      line.label = String(label); line.readyState = 'connecting'; line.bufferedAmount = 0;
+      line.send = function () { throw new DOMException('The line is not open', 'InvalidStateError'); };
+      line.close = function () { line.readyState = 'closed'; };
+      setTimeout(function () { line.readyState = 'closed'; says(line, 'close'); }, 400);
+      return line;
+    };
+    me.createOffer = later({ type: 'offer', sdp: '' });
+    me.createAnswer = later({ type: 'answer', sdp: '' });
+    ['setLocalDescription', 'setRemoteDescription', 'addIceCandidate', 'getStats'].forEach(function (name) { me[name] = later(); });
+    ['addTrack', 'removeTrack', 'addStream', 'addTransceiver', 'setConfiguration', 'restartIce'].forEach(function (name) { me[name] = function () {}; });
+    ['getSenders', 'getReceivers', 'getTransceivers'].forEach(function (name) { me[name] = function () { return []; }; });
+    me.close = function () { me.connectionState = me.iceConnectionState = me.signalingState = 'closed'; };
+    setTimeout(function () {
+      if (me.connectionState === 'closed') return;
+      me.connectionState = me.iceConnectionState = 'failed';
+      says(me, 'iceconnectionstatechange');
+      says(me, 'connectionstatechange');
+    }, 400);
+    return me;
+  }
   ['RTCPeerConnection', 'webkitRTCPeerConnection', 'mozRTCPeerConnection', 'RTCDataChannel'].forEach(function (api) {
     try {
-      Object.defineProperty(window, api, { value: undefined, writable: false, configurable: false });
+      Object.defineProperty(window, api, { value: api === 'RTCPeerConnection' ? NoLine : undefined, writable: false, configurable: false });
     } catch (_) {}
   });
   try {

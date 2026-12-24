@@ -182,6 +182,21 @@ ${GAME_DATABASE_SCRIPT}
   ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED'].forEach(function (n, i) { WebSocket[n] = i; });
   put(window, 'WebSocket', WebSocket);
 
+  // Places for files that a page like this one does not have. Asked for by name, the first one throws.
+  function answers(value) { return function () { return Promise.resolve(value); }; }
+  var shelf = { match: answers(), matchAll: answers([]), add: answers(), addAll: answers(), put: answers(), delete: answers(false), keys: answers([]) };
+  put(window, 'caches', { open: answers(shelf), match: answers(), has: answers(false), delete: answers(false), keys: answers([]) });
+  var room = window.navigator && navigator.storage;
+  if (room) { put(room, 'estimate', answers({ quota: 5242880, usage: 0 })); put(room, 'persist', answers(false)); put(room, 'persisted', answers(false)); }
+  // The page around the game keeps the screen on by itself
+  var wake = window.navigator && navigator.wakeLock;
+  if (wake) put(wake, 'request', function () {
+    var lock = new EventTarget();
+    lock.type = 'screen'; lock.released = false;
+    lock.release = function () { lock.released = true; return Promise.resolve(); };
+    return Promise.resolve(lock);
+  });
+
   // The storage that games made in a Claude artifact use: the same store, answered with promises.
   put(window, 'storage', {
     get: async function (k) {
