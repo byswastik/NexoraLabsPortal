@@ -529,15 +529,17 @@ ${GAME_DATABASE_SCRIPT}
 
   // A browser can have its 3D graphics switched off. The game then stays empty without a word, so the
   // page around it says why. A game that then draws flat, as Phaser does by itself, is fine without a word.
-  var has3d = false, told = false, flat = false;
+  // Phaser asks for its surface before it hangs it into the page, so what is drawn on is looked at when it counts.
+  var has3d = false, told = false, drawnOn = [];
+  function flat() { return drawnOn.some(function (c) { return c.isConnected && c.width > 150; }); }
   var canvasType = window.HTMLCanvasElement && window.HTMLCanvasElement.prototype;
   var askFor = canvasType && canvasType.getContext;
   if (askFor) canvasType.getContext = function (kind) {
     var ctx = askFor.apply(this, arguments);
     if (/webgl/.test(kind)) {
       if (ctx) has3d = true;
-      else if (!told) setTimeout(function () { if (!has3d && !told && !(flat && !problems)) { told = true; tell('NEXORA_CARTRIDGE_NO_3D', {}); } }, 900);
-    } else if (ctx && kind === '2d' && this.isConnected && this.width > 150) flat = true;
+      else if (!told) setTimeout(function () { if (!has3d && !told && !(flat() && !problems)) { told = true; tell('NEXORA_CARTRIDGE_NO_3D', {}); } }, 900);
+    } else if (ctx && kind === '2d' && !has3d && !told && drawnOn.length < 60 && drawnOn.indexOf(this) < 0) drawnOn.push(this);
     return ctx;
   };
 

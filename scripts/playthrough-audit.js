@@ -875,6 +875,8 @@ async function run() {
       const caught = async () => Number(await inFrame().locator('body').getAttribute('data-got'));
       await page.waitForTimeout(1500);
       await shot(page, 'made-star-catcher');
+      // Without 3D graphics Phaser draws flat, and then nothing is missing
+      expect(!/needs 3D graphics/.test(await page.locator('body').innerText()), 'the page says the game needs 3D graphics, and it plays');
       for (let i = 0; i < 12 && await caught() < 1; i += 1) await page.waitForTimeout(500);
       await page.keyboard.up('ArrowRight');
       const stars = await caught();
