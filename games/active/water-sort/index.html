@@ -1769,7 +1769,7 @@ function getTubeLayout() {
   const availH = Math.max(140, zoneBottom - zoneTop);
   const gap = 1.48;
   const rowUnit = 0.55 + TUBE_ASPECT + 0.5; // lift room + tube + rack
-  const maxW = Math.min(92, Math.max(40, width * 0.17));
+  const maxW = Math.min(Math.max(92, height * 0.125), Math.max(40, width * 0.17));
   let best = null;
   for (let rows = 1; rows <= 3; rows++) {
     const perRow = Math.ceil(numTubes / rows);
@@ -2012,7 +2012,7 @@ function drawTube(i, mx, my, angle, alpha, layerCount, g, fx, selected, cursor) 
         } else if (showColorblindSymbols) {
           const palIdx = PALETTE.indexOf(L.color);
           const sym = COLOR_SYMBOLS[(palIdx >= 0 ? palIdx : 0) % COLOR_SYMBOLS.length];
-          const symSize = Math.max(11, Math.min(22, Math.round(Math.min(g.w * 0.4, g.u * 0.55))));
+          const symSize = Math.max(11, Math.min(Math.max(22, Math.round(g.w * 0.24)), Math.round(Math.min(g.w * 0.4, g.u * 0.55))));
           ctx.font = `900 ${symSize}px "Noto Sans Symbols", "Apple Symbols", system-ui, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';

@@ -1196,7 +1196,7 @@ let boardReady = false;
 function computeTargetMetrics() {
   const R = layoutRegion;
   // A frame of 0.25 cells on each side plus the tiles' depth
-  const cell = Math.max(18, Math.min(R.w * 0.97 / (COLS + 0.6), R.h * 0.96 / (ROWS + 0.75), 84));
+  const cell = Math.max(18, Math.min(R.w * 0.97 / (COLS + 0.6), R.h * 0.96 / (ROWS + 0.75), Math.max(84, height * 0.118)));
   boardTarget.cellSize = cell;
   boardTarget.offsetX = R.x + (R.w - cell * COLS) / 2;
   boardTarget.offsetY = R.y + (R.h - cell * ROWS) / 2 - cell * 0.04;

@@ -730,7 +730,7 @@
     if (pad || bar) tryFit(bLeft, bTop, bW, bH);
     if (!best) best = { x: 0, y: 0, w: GW, h: GH, rot: false, R: fitRadius(GW, GH, false) };
 
-    const R = Math.min(64, best.R);
+    const R = Math.min(Math.max(64, GH * 0.08), best.R); // a large screen gets large tiles
     L.hexR = R;
     L.hexW = SQRT3 * R;
     L.rowStep = R * 1.5;

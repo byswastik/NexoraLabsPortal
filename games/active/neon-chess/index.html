@@ -1576,11 +1576,12 @@ function computeLayout() {
   let stripH = IS_PREVIEW ? 0 : 50;
   let stripGap = IS_PREVIEW ? 0 : 6;
   const sAvailW = W - ins.l - ins.r - 2 * M;
-  const cellIn = () => Math.floor(Math.min(sAvailW, H - topBar - botBar - 2 * (stripH + stripGap), 760) / (8 + padK));
+  const most = Math.max(760, H * 0.88); // a large screen gets a large board
+  const cellIn = () => Math.floor(Math.min(sAvailW, H - topBar - botBar - 2 * (stripH + stripGap), most) / (8 + padK));
   let sCell = cellIn();
   // Where height is short the board comes first: the two name cards go (the line on top says whose move it
   // is), and the bars above and below draw closer.
-  const tight = !IS_PREVIEW && W < 600 && sCell < Math.floor(Math.min(sAvailW, 760) / (8 + padK)) * 0.92;
+  const tight = !IS_PREVIEW && W < 600 && sCell < Math.floor(Math.min(sAvailW, most) / (8 + padK)) * 0.92;
   if (tight) {
     stripH = stripGap = 0;
     topBar = ins.t + 68;
@@ -1590,7 +1591,7 @@ function computeLayout() {
   const sideMin = 176;
   const dAvailH = H - ins.t - ins.b - 2 * M;
   const dAvailW = W - ins.l - ins.r - 2 * (sideMin + M);
-  const dCell = Math.floor(Math.min(dAvailH, dAvailW, 760) / (8 + padK));
+  const dCell = Math.floor(Math.min(dAvailH, dAvailW, most) / (8 + padK));
   const side = !IS_PREVIEW && W > H * 1.1 && dCell >= sCell;
   const cell = Math.max(10, side ? dCell : sCell);
   const board = cell * 8;
