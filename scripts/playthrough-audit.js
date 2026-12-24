@@ -3573,7 +3573,9 @@ document.addEventListener('fullscreenchange', tell); tell();
               await p.waitForTimeout(500);
               const look = () => p.evaluate(() => {
                 const mount = document.getElementById('app-viewport-mount');
-                const open = [...document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open]')].some((d) => { const b = d.getBoundingClientRect(); return b.width > 40 && b.height > 40 && getComputedStyle(d).visibility !== 'hidden'; });
+                const open = [...document.querySelectorAll('[role="dialog"], [aria-modal="true"], dialog[open]')].some((d) => { const b = d.getBoundingClientRect(); return b.width > 40 && b.height > 40 && getComputedStyle(d).visibility !== 'hidden'; })
+                  // the menu and other panels that carry no such mark: anything large that floats and takes presses
+                  || [...document.querySelectorAll('body *')].some((d) => { const c = getComputedStyle(d); if (c.position !== 'fixed' || c.visibility === 'hidden' || c.pointerEvents === 'none' || Number(c.opacity) < 0.2 || d.closest('[inert]')) return false; const b = d.getBoundingClientRect(); return b.width > 200 && b.height > 200 && b.right > 40 && b.left < innerWidth - 40; });
                 const words = (mount?.innerText || '').trim().length + (mount?.querySelector('iframe') ? 100 : 0);
                 if (/Something went wrong on this page/.test(document.body.innerText)) return 'the error page';
                 if (words < 40) return `an empty page (${words} letters)`;
