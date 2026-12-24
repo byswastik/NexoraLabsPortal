@@ -406,6 +406,44 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log('✔ [PASS] Sunset Micro-Drift: two people race on one screen');
 }
 
+// ── Master Blocks: two wells, the same pieces for both, and rows that travel ──
+{
+  const out = ask(boot('retro-blocks'), `
+    const place = (i) => atSeat(i, () => { if (!currentPiece || clearAnim) return; const b = planDemoMove(); if (!b) return; for (let k = 0; k < 4 && currentPiece.rotation !== b.rot; k++) rotatePiece(1); for (let k = 0; k < 12 && currentPiece.x !== b.x; k++) movePiece(Math.sign(b.x - currentPiece.x)); hardDrop(); });
+    const best = store.get('highscore', 0), floors = store.get('city_floors', 0);
+    duelMode = true; startDuel(); duel.wait = 0;
+    const deals = [[], []]; for (let k = 0; k < 20; k++) for (const i of [0, 1]) deals[i].push(atSeat(i, () => dealPiece()));
+    startDuel(); duel.wait = 0;
+    const apart = [BOARD_X, atSeat(1, () => BOARD_X), BOARD_W];
+    // four rows with one gap, filled by a long piece: four rows go over and come up on the other side
+    for (let r = TOTAL_ROWS - 4; r < TOTAL_ROWS; r++) grid[r] = grid[r].map((_, c) => (c === 9 ? 0 : 1));
+    currentPiece = createPiece('I'); rotatePiece(1); for (let k = 0; k < 9; k++) movePiece(1); hardDrop();
+    const sent = duel.sent.slice();
+    for (let k = 0; k < 120; k++) fixedStepUpdate(1 / 120);
+    const waiting = duel.pending.slice(), before = atSeat(1, () => stoneRowsLeft());
+    atSeat(1, () => hardDrop());
+    const after = atSeat(1, () => stoneRowsLeft());
+    // the second player owes three and clears four: only one comes back
+    duel.pending[1] = 3; atSeat(1, () => { grid = grid.map((row, r) => row.map((_, c) => (r >= TOTAL_ROWS - 4 && c !== 9 ? 1 : 0))); clearAnim = null; currentPiece = createPiece('I'); rotatePiece(1); for (let k = 0; k < 9; k++) movePiece(1); hardDrop(); });
+    const paid = [duel.pending[1], duel.sent[1]];
+    let ticks = 0;
+    while (gameState === 'PLAYING' && ticks++ < 120 * 600) { if (ticks % 14 === 0) place(0); if (ticks % 90 === 0 && gameState === 'PLAYING' && duel.lost < 0) atSeat(1, () => hardDrop()); fixedStepUpdate(1 / 120); }
+    const end = [gameState, duel.lost, duelWins.join('-'), seat];
+    const kept = [store.get('highscore', 0) === best, store.get('city_floors', 0) === floors, store.get('run', null)];
+    goToTitle(); beginFromTitle();
+    return { same: deals[0].join() === deals[1].join(), apart, sent, waiting, before, after, paid, end, kept, solo: [duel === null, duelMode, seat, gameState].join() };`);
+  assert.ok(out.same, 'both players get the same pieces');
+  assert.ok(out.apart[1] - out.apart[0] > out.apart[2], 'the wells stand side by side');
+  assert.deepStrictEqual([...out.sent], [4, 0], 'four rows at once send four');
+  assert.deepStrictEqual([...out.waiting], [0, 4], 'they wait under the other well');
+  assert.deepStrictEqual([out.before, out.after], [0, 4], 'and come up when a piece lands without a clear');
+  assert.deepStrictEqual([...out.paid], [0, 1], 'what is on its way is paid off first');
+  assert.deepStrictEqual([...out.end], ['GAMEOVER', 1, '1-0', 0], 'the one whose stack tops out has lost');
+  assert.deepStrictEqual([...out.kept], [true, true, null], 'a battle leaves score, city and the kept run alone');
+  assert.strictEqual(out.solo, 'true,false,0,PLAYING', 'and the game for one starts as before');
+  console.log('✔ [PASS] Master Blocks: two players, two wells');
+}
+
 // 2e. Master Blocks: iron cracks first, fire goes down, the floor comes up, and a kept stage comes back whole
 {
   const run = boot('retro-blocks');

@@ -618,7 +618,7 @@ export default {
       "draw-to-smash": "Dibuja una forma, déjala caer y úsala para aplastar a los huevos malos. Cuarenta puzles de física con ventiladores, globos y cañones.",
       "pixel-gridiron": "Fútbol americano retro: lee la defensa, lanza a un receptor libre y esquiva hasta el touchdown.",
       "neon-chess": "Ocho maestros de ajedrez por vencer, cada uno en su propio lugar, un amigo a tu lado o lejos por enlace, y 200 puzles.",
-      "retro-blocks": "Bloques que caen y levantan una ciudad: cada fila suma un piso. Maratón, carrera a 40 líneas y 36 etapas.",
+      "retro-blocks": "Bloques que caen y levantan una ciudad: cada fila suma un piso. Maratón, carrera a 40 líneas y 36 etapas. O reta a un amigo: dos pozos en una pantalla.",
       "laser-path": "Desvía la luz con espejos, prismas y portales hasta que brillen todos los cristales. Cada puzle resuelto enciende una estrella.",
       "cyber-rogue": "Combates por turnos en una cuadrícula hexagonal. Ataca, empuja con el escudo y salta. Cada diez pisos espera un jefe.",
       "cyber-drifter-2099": "Carreras vistas desde arriba al atardecer: derrapa en las curvas, llena el nitro y gana la Copa Tormenta con lluvia, hielo, niebla y noche. O compite con un amigo en la misma pantalla.",
@@ -1307,7 +1307,7 @@ export default {
         "Guardar pieza"
       ],
       "touch": "Desliza a los lados para mover, toca para girar, desliza abajo para soltar",
-      "summary": "Mueve con A y D, gira con W, Arriba, X o Z, deja caer con Espacio y guarda con C o Shift."
+      "summary": "Mueve con A y D, gira con W, Arriba, X o Z, deja caer con Espacio y guarda con C o Shift. Con dos jugadores, el primero usa A, D, W, S y Espacio, y el segundo las flechas y Enter."
     },
     "laser-path": {
       "bindings": [

@@ -98,3 +98,28 @@ Your city: +# | Tu ciudad: +# | Sua cidade: +# | Deine Stadt: +# | Ta ville : +#
 # floors | # pisos | # andares | # Stockwerke | # étages | # kat | # من الطوابق | #階
 Every row you clear adds a floor | Cada fila que borras suma un piso | Cada linha limpa soma um andar | Jede geräumte Reihe baut ein Stockwerk | Chaque ligne effacée ajoute un étage | Temizlediğin her satır bir kat ekler | كل صف تمسحه يضيف طابقًا | 1列消すごとに1階ふえる
 Back | Volver | Voltar | Zurück | Retour | Geri | رجوع | 戻る
+2 players | 2 jugadores | 2 jogadores | 2 Spieler | 2 joueurs | 2 oyuncu | لاعبان | 2人で対戦
+Player 1 | Jugador 1 | Jogador 1 | Spieler 1 | Joueur 1 | 1. oyuncu | اللاعب 1 | プレイヤー1
+Player 2 | Jugador 2 | Jogador 2 | Spieler 2 | Joueur 2 | 2. oyuncu | اللاعب 2 | プレイヤー2
+Player 1 wins | Gana el jugador 1 | O jogador 1 venceu | Spieler 1 gewinnt | Le joueur 1 gagne | 1. oyuncu kazandı | فاز اللاعب 1 | プレイヤー1の勝ち
+Player 2 wins | Gana el jugador 2 | O jogador 2 venceu | Spieler 2 gewinnt | Le joueur 2 gagne | 2. oyuncu kazandı | فاز اللاعب 2 | プレイヤー2の勝ち
+Two players | Dos jugadores | Dois jogadores | Zwei Spieler | Deux joueurs | İki oyuncu | لاعبان | 2人で対戦
+Get ready | Prepárate | Prepare-se | Mach dich bereit | Prépare-toi | Hazırlan | استعد | 準備して
+Go! | ¡Ya! | Já! | Los! | Partez ! | Başla! | انطلق! | スタート！
+Blocked! | ¡Bloqueado! | Bloqueado! | Abgewehrt! | Bloqué ! | Engellendi! | تم الصد! | 防いだ！
+row coming up | fila en camino | linha a caminho | Reihe kommt | ligne arrive | satır geliyor | صف قادم | 列がせり上がる
+rows coming up | filas en camino | linhas a caminho | Reihen kommen | lignes arrivent | satır geliyor | صفوف قادمة | 列がせり上がる
+Coming up | En camino | A caminho | Im Anflug | En route | Yolda | قادم | せり上がり
+# row | # fila | # linha | # Reihe | # ligne | # satır | # صف | #列
+# rows | # filas | # linhas | # Reihen | # lignes | # satır | # صفوف | #列
+Rows sent | Enviadas | Enviadas | Geschickt | Envoyées | Gönderilen | المُرسلة | 送った列
+Sent | Envío | Envio | Gesch. | Envoi | Giden | أُرسل | 送信
+Winner! | ¡Ganador! | Venceu! | Gewonnen! | Gagné ! | Kazandı! | الفائز! | 勝ち！
+Rematch | Revancha | Revanche | Revanche | Revanche | Rövanş | مباراة إعادة | 再戦
+Two rows or more at once send rows to the other side | Dos filas o más a la vez envían filas al rival | Duas linhas ou mais de uma vez mandam linhas ao rival | Zwei Reihen oder mehr auf einmal schicken Reihen zur anderen Seite | Deux lignes ou plus d'un coup envoient des lignes en face | Aynı anda iki satır ya da daha fazlası rakibe satır gönderir | صفان أو أكثر دفعة واحدة ترسل صفوفًا إلى الخصم | 2列以上を同時に消すと相手に列を送る
+move | mover | mover | bewegen | bouger | hareket | تحريك | 移動
+turn | girar | girar | drehen | tourner | döndür | تدوير | 回転
+drop | soltar | soltar | fallen lassen | lâcher | bırak | إسقاط | 落とす
+hold | guardar | guardar | halten | garder | sakla | حفظ | ホールド
+Drag to move, tap to turn | Arrastra para mover, toca para girar | Arraste para mover, toque para girar | Ziehen bewegt, Tippen dreht | Glisse pour bouger, touche pour tourner | Sürükle: hareket, dokun: döndür | اسحب للتحريك وانقر للتدوير | ドラッグで移動、タップで回転
+Flick down to drop | Desliza hacia abajo para soltar | Deslize para baixo para soltar | Nach unten wischen lässt fallen | Glisse vite vers le bas pour lâcher | Bırakmak için aşağı kaydır | مرر لأسفل للإسقاط | 下にはじいて落とす

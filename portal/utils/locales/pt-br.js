@@ -618,7 +618,7 @@ export default {
       "draw-to-smash": "Desenhe uma forma, deixe cair e use para esmagar os ovos malvados. Quarenta quebra-cabeças de física com ventiladores, balões e canhões.",
       "pixel-gridiron": "Futebol americano retrô: leia a defesa, lance para um recebedor livre e drible até o touchdown.",
       "neon-chess": "Oito mestres de xadrez para vencer, cada um no seu próprio lugar, um amigo ao lado ou longe por link, e 200 desafios.",
-      "retro-blocks": "Blocos que caem e erguem uma cidade: cada linha soma um andar. Maratona, corrida até 40 linhas e 36 etapas.",
+      "retro-blocks": "Blocos que caem e erguem uma cidade: cada linha soma um andar. Maratona, corrida até 40 linhas e 36 etapas. Ou desafie um amigo: dois poços na mesma tela.",
       "laser-path": "Desvie a luz com espelhos, prismas e portais até todos os cristais brilharem. Cada quebra-cabeça resolvido acende uma estrela.",
       "cyber-rogue": "Batalhas por turnos em grade hexagonal. Ataque, empurre com o escudo e salte. A cada dez andares espera um chefe.",
       "cyber-drifter-2099": "Corridas vistas de cima ao pôr do sol: derrape nas curvas, encha o nitro e vença a Copa Tempestade na chuva, no gelo, na neblina e à noite. Ou corra contra um amigo na mesma tela.",
@@ -1307,7 +1307,7 @@ export default {
         "Guardar peça"
       ],
       "touch": "Deslize para os lados para mover, toque para girar, deslize para baixo para soltar",
-      "summary": "Mova com A e D, gire com W, Cima, X ou Z, solte com Espaço e guarde com C ou Shift."
+      "summary": "Mova com A e D, gire com W, Cima, X ou Z, solte com Espaço e guarde com C ou Shift. Com dois jogadores, o primeiro usa A, D, W, S e Espaço, e o segundo as setas e Enter."
     },
     "laser-path": {
       "bindings": [

@@ -616,7 +616,7 @@ export default {
       "draw-to-smash": "Bir şekil çiz, düşmesine izin ver ve kötü yumurtaları ez. Vantilatörlü, balonlu ve toplu kırk fizik bulmacası.",
       "pixel-gridiron": "Retro Amerikan futbolu: savunmayı oku, boştaki oyuncuya at ve touchdown'a kadar sıyrıl.",
       "neon-chess": "Her biri kendi mekânında oynayan sekiz satranç ustası, yanındaki ya da bağlantıyla uzaktaki arkadaşın ve 200 bulmaca.",
-      "retro-blocks": "Düşen bloklar bir şehir kurar: her satır bir kat ekler. Maraton, 40 satır yarışı ve 36 etap.",
+      "retro-blocks": "Düşen bloklar bir şehir kurar: her satır bir kat ekler. Maraton, 40 satır yarışı ve 36 etap. Ya da bir arkadaşınla: tek ekranda iki alan.",
       "laser-path": "Her kristal parlayana kadar ışığı aynalar, prizmalar ve portallarla yönlendir. Çözdüğün her bulmaca gökyüzünde bir yıldız yakar.",
       "cyber-rogue": "Altıgen ızgarada sıra tabanlı savaşlar. Saldır, kalkanla it, üstlerinden atla. Her on katta bir boss bekler.",
       "cyber-drifter-2099": "Gün batımında kuşbakışı yarışlar: virajlarda kay, nitronu doldur; yağmurda, buzda, siste ve gecede Fırtına Kupası'nı kazan. Ya da aynı ekranda bir arkadaşınla yarış.",
@@ -1305,7 +1305,7 @@ export default {
         "Parçayı sakla"
       ],
       "touch": "Kaydırmak için yana kaydır, döndürmek için dokun, bırakmak için aşağı kaydır",
-      "summary": "A ve D ile kaydır, W, Yukarı, X ya da Z ile döndür, Boşluk ile bırak, C ya da Shift ile sakla."
+      "summary": "A ve D ile kaydır, W, Yukarı, X ya da Z ile döndür, Boşluk ile bırak, C ya da Shift ile sakla. İki kişiyle birinci oyuncu A, D, W, S ve Boşluk, ikinci oyuncu ok tuşları ve Enter kullanır."
     },
     "laser-path": {
       "bindings": [

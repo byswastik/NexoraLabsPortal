@@ -119,6 +119,10 @@ export const SCENES = {
     ['mate', `startGame('2p'); ${wait(700)} for (const [a, b] of [[53, 45], [12, 28], [54, 38], [3, 39]]) { onSquareInteracted(a); ${wait(250)} onSquareInteracted(b); ${wait(900)} }`, 3200]
   ],
   'retro-blocks': [
+    ...[['battle', ''], ['battle-end', "setTimeout(() => { duel.lost = 1; finishDuel(); }, 2600);"]].map(([name, then]) => [name, `inputMode = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys'; duelMode = true; startDuel(); duel.wait = 0.01; duel.time = 9; setInterval(() => {
+      if (!duel || gameState !== 'PLAYING') return;
+      for (const i of [0, 1]) atSeat(i, () => { if (!currentPiece || clearAnim) return; const b = planDemoMove(); if (!b) return; for (let k = 0; k < 4 && currentPiece.rotation !== b.rot; k++) rotatePiece(1); for (let k = 0; k < 12 && currentPiece.x !== b.x; k++) movePiece(Math.sign(b.x - currentPiece.x)); hardDrop(); });
+    }, 260); setTimeout(() => { if (duel) duel.pending[1] = 3; }, 2000); ${then}`, 5200]),
     // the city: as a newcomer finds it, after some evenings, and with a floor on the hook
     ['city', `cityFloors = cityShown = 214; openCity();`, 1200],
     ['city-new', `openCity();`, 1000],
