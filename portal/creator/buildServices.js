@@ -93,11 +93,41 @@ return h("svg",{ref,xmlns:"http://www.w3.org/2000/svg",width:size,height:height|
 module.exports={__esModule:true,Icon,InlineIcon:Icon,addIcon(){},addCollection(){return true;},loadIcons:()=>()=>{},iconLoaded:()=>true,iconExists:()=>true,getIcon:()=>null,listIcons:()=>Object.keys(ICONS),default:Icon};
 `;
 
+/** Playroom Kit plays over its own server; here a game made with it has one player, who is also the host. */
+const PLAYROOM = String.raw`
+const{useState,useEffect,useSyncExternalStore}=require("react");
+const heard=new Set(),tell=()=>{for(const f of[...heard])f();},listen=(f)=>{heard.add(f);return()=>heard.delete(f);};
+const shared={},mine={},joined=[],calls=new Map();const look={color:{r:255,g:179,b:71,hex:16757575,hexString:"#ffb347"},name:"Player",photo:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='5' fill='%23ffb347'/%3E%3C/svg%3E",avatarIndex:0};
+const pressed=new Set();const me={id:"player-1",getState:(k)=>k===undefined?mine:mine[k],setState(k,v){mine[k]=v;tell();},getProfile:()=>look,onQuit:()=>()=>{},kick:async()=>{},leaveRoom(){},isBot:()=>false,isHost:()=>true};
+const value=(o,k,first)=>o[k]===undefined?first:o[k];
+class Joystick{constructor(){const on=(d)=>(e)=>{d?pressed.add(e.code):pressed.delete(e.code);};addEventListener("keydown",on(true));addEventListener("keyup",on(false));}
+at(){const h=(...c)=>c.some((x)=>pressed.has(x));return{x:(h("ArrowRight","KeyD")?1:0)-(h("ArrowLeft","KeyA")?1:0),y:(h("ArrowDown","KeyS")?1:0)-(h("ArrowUp","KeyW")?1:0)};}
+isJoystickPressed(){const a=this.at();return Boolean(a.x||a.y);}angle(){const a=this.at();return Math.atan2(a.x,a.y);}dpad(){const a=this.at();return{x:a.x<0?"left":a.x>0?"right":null,y:a.y<0?"up":a.y>0?"down":null};}isPressed(id){return pressed.has("Space")||pressed.has("Enter")||pressed.has("Key"+String(id||"")[0]?.toUpperCase());}destroy(){}setPosition(){}}
+const useKey=(o,k,first)=>{const v=useSyncExternalStore(listen,()=>o[k]);return[v===undefined?first:v,(n)=>{o[k]=typeof n==="function"?n(o[k]===undefined?first:o[k]):n;tell();}];};
+module.exports={__esModule:true,insertCoin:async(o={},ok)=>{for(const[k,v]of Object.entries(o.defaultStates||{}))if(shared[k]===undefined)shared[k]=v;Object.assign(mine,{...(o.defaultPlayerStates||{}),...mine});joined.live=true;for(const f of joined)f(me);if(ok)ok();},
+onPlayerJoin(f){joined.push(f);if(joined.live)f(me);return()=>{joined.splice(joined.indexOf(f),1);};},myPlayer:()=>me,isHost:()=>true,getState:(k)=>shared[k],setState(k,v){shared[k]=v;tell();},waitForState:async(k)=>shared[k],waitForPlayerState:async(p,k)=>mine[k],getRoomCode:()=>"SOLO",getParticipants:()=>({[me.id]:me}),onDisconnect(){},resetStates:async()=>{for(const k in shared)delete shared[k];tell();},resetPlayersStates:async()=>{for(const k in mine)delete mine[k];tell();},startMatchmaking:async()=>{},addBot:async()=>null,openDiscordInviteDialog(){},
+useMultiplayerState:(k,first)=>useKey(shared,k,first),usePlayerState:(p,k,first)=>useKey(mine,k,first),usePlayersState:(k)=>[{player:me,state:useKey(mine,k)[0]}],usePlayersList:()=>{useSyncExternalStore(listen,()=>JSON.stringify(mine));return[me];},useIsHost:()=>true,
+RPC:{register(n,f){calls.set(n,f);return()=>calls.delete(n);},call:async(n,d)=>{const f=calls.get(n);return f?f(d,me):undefined;},Mode:{ALL:"ALL",HOST:"HOST",OTHERS:"OTHERS"}},Joystick,Bot:class{}};
+`;
+
+/** Rooms on a server of the game's own: there is none, and the game hears it the way it would when that is down. */
+const ROOMS = String.raw`
+const gone=()=>Promise.reject(Object.assign(new Error("This game has no game server here"),{code:503}));
+const quiet=()=>new Proxy(function(){return quiet();},{get:(t,k)=>k==="then"||typeof k==="symbol"?undefined:k==="prototype"?t.prototype:quiet(),construct:()=>quiet()});
+class Client{constructor(){this.auth={};this.http={get:gone,post:gone};}joinOrCreate(){return gone();}create(){return gone();}join(){return gone();}joinById(){return gone();}reconnect(){return gone();}getAvailableRooms(){return Promise.resolve([]);}}
+class Line extends EventTarget{constructor(){super();this.readyState=0;setTimeout(()=>{this.readyState=3;const e=new Event("error");this.dispatchEvent(e);if(this.onerror)this.onerror(e);const c=new Event("close");this.dispatchEvent(c);if(this.onclose)this.onclose(c);},300);}send(){}close(){}reconnect(){}updateProperties(){}}
+module.exports=new Proxy({__esModule:true,Client,PartySocket:Line,WebSocket:Line,default:quiet(),getStateCallbacks:()=>quiet(),usePartySocket:()=>({send(){},close(){},readyState:3,addEventListener(){},removeEventListener(){}})},{get:(t,k)=>k in t?t[k]:typeof k==="symbol"||k==="then"?undefined:quiet(),has:()=>true});
+`;
+
 const part = (names) => ({ code: `module.exports={__esModule:true,default:()=>null,${names}};` });
 export const SERVICE_SHIMS = {
   '@supabase/supabase-js': { code: SUPABASE },
   '@base44/sdk': { code: BASE44 },
   '@iconify/react': { code: ICONIFY },
+  playroomkit: { code: PLAYROOM },
+  'colyseus.js': { code: ROOMS },
+  'stats-js': { code: 'module.exports=require("stats.js");' },
+  process: { code: 'module.exports={env:{NODE_ENV:"production"},browser:true,nextTick:(f,...a)=>queueMicrotask(()=>f(...a)),cwd:()=>"/",argv:[],version:"",on(){}};' },
   // The title and tags of a page: a game's page has its own
   'react-helmet-async': part('Helmet:()=>null,HelmetProvider:({children})=>children,HelmetData:class{}'),
   'r3f-perf': part('Perf:()=>null,PerfHeadless:()=>null,usePerf:()=>({}),getPerf:()=>({}),setCustomData(){}'),
@@ -106,5 +136,6 @@ export const SERVICE_SHIMS = {
 };
 for (const same of ['@supabase/ssr', '@supabase/auth-helpers-react', '@supabase/auth-helpers-nextjs']) SERVICE_SHIMS[same] = SERVICE_SHIMS['@supabase/supabase-js'];
 for (const same of ['@base44/sdk/client', '@base44/sdk/dist/utils/auth-utils', '@base44/sdk/dist/utils/axios-client']) SERVICE_SHIMS[same] = SERVICE_SHIMS['@base44/sdk'];
+for (const same of ['@colyseus/sdk', 'partysocket', 'partysocket/react', 'pusher-js', 'ably', 'ably/react', '@liveblocks/client']) SERVICE_SHIMS[same] = SERVICE_SHIMS['colyseus.js'];
 SERVICE_SHIMS['react-helmet'] = SERVICE_SHIMS['react-helmet-async'];
 for (const same of ['core-js/stable', 'regenerator-runtime', 'regenerator-runtime/runtime', 'whatwg-fetch', 'react-app-polyfill/stable', 'react-app-polyfill/ie11', 'intersection-observer', 'resize-observer-polyfill', 'type-fest']) SERVICE_SHIMS[same] = SERVICE_SHIMS['core-js'];

@@ -328,6 +328,28 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | esm/notistack.mjs | notistack | 3.0.2 | MIT, Copyright Hossein Dehnokhalaji |
 | esm/mui-material.mjs | @mui/material | 9.6.0 | MIT, Copyright MUI Team |
 | esm/chart.js.mjs | chart.js | 4.6.3 | MIT, Copyright chart.js contributors |
+| esm/react-native-web.mjs | react-native-web | 0.22.0 | MIT, Copyright Nicolas Gallagher and Meta Platforms, Inc. |
+| own/rapier2d-ready.mjs, own/rapier3d-ready.mjs | NexoraPlay | | our own two lines around Rapier |
+| esm/popmotion.mjs | popmotion | 11.0.5 | MIT, Copyright Matt Perry |
+| esm/oimo.mjs | oimo | 1.0.9 | MIT, Copyright lo-th |
+| esm/pizzicato.mjs | pizzicato | 0.6.4 | MIT, Copyright Alejandro Mantecon Guillen |
+| esm/velocity-animate.mjs | velocity-animate | 1.5.2 | MIT, Copyright velocity-animate contributors |
+| esm/mojs-core.mjs | @mojs/core | 1.3.0 | MIT, Copyright Oleg Solomka |
+| esm/ky.mjs | ky | 2.3.0 | MIT, Copyright Sindre Sorhus |
+| esm/path-browserify.mjs | path-browserify | 1.0.1 | MIT, Copyright James Halliday |
+| esm/tailwind-variants.mjs | tailwind-variants | 4.2.0 | MIT, Copyright Junior Garcia |
+| esm/react-bootstrap.mjs | react-bootstrap | 2.10.10 | MIT, Copyright Stephen J. Collings |
+| esm/react-tsparticles.mjs | react-tsparticles | 2.12.2 | MIT, Copyright Matteo Bruni |
+| esm/tsparticles-slim.mjs | tsparticles-slim | 2.12.0 | MIT, Copyright Matteo Bruni |
+| esm/tsparticles-react.mjs | @tsparticles/react | 3.0.0 | MIT, Matteo Bruni |
+| esm/tsparticles-slim.mjs | @tsparticles/slim | 3.9.1 | MIT, Copyright Matteo Bruni |
+| esm/tsparticles-engine.mjs | @tsparticles/engine | 3.9.1 | MIT, Copyright Matteo Bruni |
+| esm/html-to-image.mjs | html-to-image | 2.3.3 | MIT, Copyright bubkooo |
+| esm/dom-to-image.mjs | dom-to-image | 2.6.0 | MIT, Copyright Anatolii Saienko |
+| esm/tonejs-midi.mjs | @tonejs/midi | 2.0.28 | MIT, Copyright Yotam Mann |
+| esm/noisejs.mjs | noisejs | 2.1.0 | ISC, Joseph Gentle; the noise itself is in the public domain (Stefan Gustavson) |
+| esm/perlin-noise.mjs | perlin-noise | 0.0.1 | BSD, Copyright Andrew Kelley |
+| esm/maath.mjs | maath | 0.10.8 | MIT, Copyright maath contributors |
 | classic/phaser.min.js | Phaser | 3.90.0 | MIT, Copyright Phaser Studio Inc. |
 | classic/p5.min.js | p5.js | 1.11.13 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
 | classic/matter.min.js | Matter.js | 0.20.0 | MIT, Copyright Liam Brummitt and contributors |

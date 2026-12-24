@@ -19,7 +19,9 @@ const PACKED = `zod date-fns react-hook-form immer jotai valtio @emotion/react @
   @headlessui/react @hello-pangea/dnd react-countup react-type-animation react-simple-typewriter react-parallax-tilt react-modal react-select react-slick re-resizable react-responsive-masonry
   react-swipeable react-transition-group react-error-boundary react-intersection-observer react-chartjs-2 qrcode.react react-qr-code react-confetti-explosion lottie-web lottie-react react-joystick-component suspend-react
   its-fine @react-three/csg swiper swiper/react swiper/modules keen-slider keen-slider/react i18next react-i18next js-cookie dompurify papaparse crypto-js md5 events buffer tiny-emitter ts-pattern tslib
-  random-seed prando randomcolor polished color fraction.js mathjs katex short-uuid recoil yup luxon wavesurfer.js ngraph.path ngraph.graph behaviortree sudoku-gen random-words notistack @mui/material`.split(/\s+/);
+  random-seed prando randomcolor polished color fraction.js mathjs katex short-uuid recoil yup luxon wavesurfer.js ngraph.path ngraph.graph behaviortree sudoku-gen random-words notistack @mui/material
+  popmotion oimo pizzicato velocity-animate @mojs/core ky path-browserify tailwind-variants react-bootstrap react-tsparticles tsparticles-slim @tsparticles/react @tsparticles/slim @tsparticles/engine html-to-image
+  dom-to-image @tonejs/midi noisejs perlin-noise maath`.split(/\s+/);
 
 export const GAME_MODULES = {
   ...Object.fromEntries(PACKED.map((name) => [name, { name, esm: `/vendor/esm/${name.replace(/^@/, '').replace(/\//g, '-')}.mjs` }])),
@@ -50,6 +52,7 @@ export const GAME_MODULES = {
   'zustand/middleware': { name: 'Zustand', same: 'zustand', needs: ['zustand'] },
   '@react-three/fiber': { name: 'React Three Fiber', esm: '/vendor/esm/react-three-fiber.mjs' },
   '@react-three/drei': { name: 'Drei', esm: '/vendor/esm/react-three-drei.mjs' },
+  'react-native-web': { name: 'React Native', esm: '/vendor/esm/react-native-web.mjs' },
   '@react-three/rapier': { name: 'React Three Rapier', esm: '/vendor/esm/react-three-rapier.mjs' },
   postprocessing: { name: 'Postprocessing', esm: '/vendor/esm/postprocessing.mjs' },
   '@react-three/postprocessing': { name: 'React Three Postprocessing', esm: '/vendor/esm/react-three-postprocessing.mjs' },
@@ -117,6 +120,8 @@ export const GAME_MODULES = {
   'chart.js': { name: 'Chart.js', esm: '/vendor/esm/chart.js.mjs' },
   'react-beautiful-dnd': { name: '@hello-pangea/dnd', same: '@hello-pangea/dnd', needs: ['@hello-pangea/dnd'] },
   'react-spring': { name: 'React Spring', same: '@react-spring/web', needs: ['@react-spring/web'] },
+  'fast-noise-lite': { name: 'FastNoiseLite', same: 'fastnoise-lite', needs: ['fastnoise-lite'] },
+  'mo-js': { name: 'mo.js', same: '@mojs/core', needs: ['@mojs/core'] },
   'react-three-fiber': { name: 'React Three Fiber', same: '@react-three/fiber', needs: ['@react-three/fiber'] },
   'chart.js/auto': { name: 'Chart.js', same: 'chart.js', needs: ['chart.js'] },
   konva: { name: 'Konva', umd: '/vendor/classic/konva.min.js' },
@@ -128,6 +133,8 @@ export const GAME_MODULES = {
   'preact/hooks': { name: 'Preact', umd: '/vendor/classic/preact-hooks.min.js', needs: ['preact'] },
   htm: { name: 'htm', umd: '/vendor/classic/htm.min.js' },
   'htm/preact': { name: 'htm', esm: '/vendor/own/htm-preact.mjs' },
+  '@dimforge/rapier3d': { name: 'Rapier', esm: '/vendor/own/rapier3d-ready.mjs', needs: ['@dimforge/rapier3d-compat'] },
+  '@dimforge/rapier2d': { name: 'Rapier', esm: '/vendor/own/rapier2d-ready.mjs', needs: ['@dimforge/rapier2d-compat'] },
   'socket.io-client': { name: 'Socket.IO', umd: '/vendor/own/online-play.js', gives: 'io' },
   peerjs: { name: 'PeerJS', umd: '/vendor/own/online-play.js', gives: 'Peer' },
   // Online services a game cannot reach from here. These are NexoraPlay's own files with the same calls:

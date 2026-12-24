@@ -7,6 +7,7 @@
 import { GameProblem, localLinks } from './prepareGame.js';
 import { GAME_MODULES, moduleForUrl, tidySpecifier } from '../../shared/game-modules.js';
 import { pagesEntry } from './buildRoutes.js';
+import { phoneEntry, phoneTitle } from './buildPhone.js';
 import { buildTailwind, modernOpacity, usesTailwindSource } from './buildStyles.js';
 import { FILES_SCRIPT, SHIMS } from './buildShims.js';
 import { svelteComponent, vueComponent } from './buildComponents.js';
@@ -338,9 +339,15 @@ async function bundle(project, entry, { mount = false } = {}) {
       done.set(ref, `module.exports=${JSON.stringify(drawn ? drawn.dataUrl : 'data:image/gif;base64,R0lGODlhAQABAAAAACw=')};`);
       return ref;
     }
+    // Every icon set of a phone app under one roof; `@expo/vector-icons/Ionicons` is the same drawing
+    if (/^(?:@expo\/vector-icons|react-native-vector-icons)(?:\/|$)/.test(name)) return shim('@expo/vector-icons');
+    if (/^react-native-gesture-handler\/|^react-native-get-random-values$|^react-native-url-polyfill\//.test(name)) return '';
+    if (/^expo-(?:notifications|location|contacts|camera|media-library|image-picker|document-picker|file-system|in-app-purchases|tracking-transparency|ads-admob|auth-session|apple-authentication|battery|network|task-manager|background-fetch|sqlite)(?:\/|$)|^(?:react-native-google-mobile-ads|react-native-purchases|react-native-iap)$/.test(name)) return shim('nexora/phone-none');
     if (ICON_SET.test(name)) return shim('react-icons');
     if (/^@babylonjs\/(?:materials|serializers|inspector)(?:\/|$)/.test(name)) return '';
     if (name === 'lucide-react') return shim('lucide-react');
+    if (name === 'lucide-react-native') { await shim('lucide-react'); return shim('lucide-react-native'); }
+    if (/^@react-three\/(?:fiber|drei)\/native$/.test(name)) return need(name.slice(0, -7), '');
     if (AI_KITS.test(name)) return shim('nexora/ai');
     if (SERVER_KITS.test(name)) return shim('nexora/server');
     if (name === 'classnames') return shim('clsx');
@@ -404,7 +411,7 @@ async function bundle(project, entry, { mount = false } = {}) {
       const plain = file.text.replace(/\bimport\.meta\.env\b/g, '({MODE:"production",BASE_URL:"/",PROD:true,DEV:false})').replace(/\bprocess\.env\b(?!\s*=)/g, '({NODE_ENV:"production"})');
       const source = project.withAssets(file.whole ? plain : completeComponent(plain, file === entry && mount), dirOf(file.name), true);
       project.sources.push(source);
-      const wanted = [...source.matchAll(/import\s*(?:\w+\s*,\s*)?\{([^}]*)\}\s*from\s*['"]lucide-react(?:@[^'"]*)?['"]/g)].flatMap((m) => m[1].split(',')).map((n) => n.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]).filter(Boolean);
+      const wanted = [...source.matchAll(/import\s*(?:\w+\s*,\s*)?\{([^}]*)\}\s*from\s*['"]lucide-react(?:-native)?(?:@[^'"]*)?['"]/g)].flatMap((m) => m[1].split(',')).map((n) => n.trim().replace(/^type\s+/, '').split(/\s+as\s+/)[0]).filter(Boolean);
       const whole = /import\s*\*\s*as\s+(\w+)\s+from\s*['"]lucide-react/.exec(source)?.[1];
       if (whole) wanted.push(...[...source.matchAll(new RegExp(`\\b${whole}\\.([A-Z]\\w*)`, 'g'))].map((m) => m[1]));
       if (wanted.length) icons = new Set([...(icons || []), ...wanted]);
@@ -438,6 +445,18 @@ async function bundle(project, entry, { mount = false } = {}) {
     const used = {};
     for (const s of project.sources) for (const m of s.matchAll(/["'`](([a-z0-9-]+):([a-z0-9-]+))["'`]/g)) used[m[1]] = iconFor(m[3].replace(/(?:^|-)([a-z0-9])/g, (hit, c) => c.toUpperCase()), all);
     done.set('@iconify/react', done.get('@iconify/react').replace('__ICONIFY__', () => JSON.stringify(used)));
+  }
+
+  if (done.has('react-native')) done.set('react-native', done.get('react-native').replace('__NAMED__', () => String(project.sources.some((s, i) => /\bclassName=/.test(s)))));
+  if (done.has('@expo/vector-icons')) {
+    const all = await loadIcons();
+    const used = {};
+    for (const s of project.sources) for (const m of s.matchAll(/["'`]([a-z][a-z0-9]*(?:[-_][a-z0-9]+)*)["'`]/g)) {
+      if (m[1].length < 3 || used[m[1]]) continue;
+      const hit = iconFor(m[1].replace(/(?:^|[-_])([a-z0-9])/g, (x, c) => c.toUpperCase()), all);
+      if (hit[0][0] !== 'circle' || hit.length > 1) used[m[1]] = hit;
+    }
+    done.set('@expo/vector-icons', done.get('@expo/vector-icons').replace('__VECTORS__', () => JSON.stringify(used)));
   }
 
   if (done.has('react-icons')) {
@@ -682,7 +701,8 @@ export async function buildGame(files) {
   files = [...project.files.values()];
   const parts = files.filter((f) => /\.(?:vue|svelte)$/i.test(f.name));
   const pages = files.filter((f) => /\.html?$/i.test(f.name) && !/%sveltekit\./.test(f.text || '')).sort((a, b) => a.name.split('/').length - b.name.split('/').length || (/(^|\/)index\.html?$/i.test(b.name) ? 1 : 0) - (/(^|\/)index\.html?$/i.test(a.name) ? 1 : 0));
-  const first = pagesEntry(project, { hasPage: pages.length > 0 });
+  const phone = pages.length ? null : phoneEntry(project);
+  const first = phone || pagesEntry(project, { hasPage: pages.length > 0 });
   nextFonts(project);
   if (pages.length) {
     project.home = dirOf(pages[0].name);
@@ -709,6 +729,8 @@ export async function buildGame(files) {
   const hasTailwind = Boolean(made.react) && /className=/.test(code) && !project.styles.some((s) => s.text.trim() && !usesTailwindSource(s.text));
   const styles = await finishStyles(project, code, { hasTailwind });
   const list = project.filesScript();
-  const base = made.react ? '<style>html,body{height:100%;margin:0}#root{min-height:100%}</style>\n' : '<style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#101218;color:#f2f3f7;font-family:system-ui,sans-serif}canvas{max-width:100vw;max-height:100vh}</style>\n';
+  const native = made.react && /["']react-native["']/.test(code);
+  if (native) made.title = phoneTitle(project) || made.title;
+  const base = native ? '<style>html,body,#root{height:100%;margin:0}body{overflow:hidden}#root{display:flex;flex-direction:column;isolation:isolate}</style>\n' : made.react ? '<style>html,body{height:100%;margin:0}#root{min-height:100%}</style>\n' : '<style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#101218;color:#f2f3f7;font-family:system-ui,sans-serif}canvas{max-width:100vw;max-height:100vh}</style>\n';
   return { title: made.title, html: page({ title: made.title, head: `${list ? `${list}\n` : ''}${base}${styles ? `${styles}\n` : ''}`, body: made.body }) };
 }

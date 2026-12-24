@@ -145,7 +145,7 @@ const Link=forwardRef(({href,prefetch,replace,scroll,shallow,passHref,legacyBeha
 return h("a",{...p,ref,href:out?to:"#",target:out?p.target||"_blank":undefined,onClick:(e)=>{if(onClick)onClick(e);if(out||e.defaultPrevented)return;e.preventDefault();if(!to.startsWith("#"))go(to,{replace});}});});
 const router={push:(to)=>go(typeof to==="object"?to.pathname||"/":to),replace:(to)=>go(to,{replace:true}),back:()=>back(),forward:()=>back(-1),refresh:again,prefetch(){return Promise.resolve();},events:{on(){},off(){},emit(){}},get pathname(){return here().pathname;},get asPath(){return here().href;},get query(){return{...here().search,...here().params};},isReady:true};
 const turn=(to)=>{throw Object.assign(new Error("redirect"),{isRedirect:true,href:to});};
-module.exports={__esModule:true,Pages,Link,default:Link,useRouter:()=>{useHere();return router;},usePathname:()=>useHere().pathname,useSearchParams:()=>{const s=useHere().searchStr;return useMemo(()=>new URLSearchParams(s),[s]);},useParams:()=>{useHere();return(useContext(Now)||{}).params||{};},
+module.exports={__esModule:true,core:{go,back,here,useHere,canGoBack:()=>at>0},Pages,Link,default:Link,useRouter:()=>{useHere();return router;},usePathname:()=>useHere().pathname,useSearchParams:()=>{const s=useHere().searchStr;return useMemo(()=>new URLSearchParams(s),[s]);},useParams:()=>{useHere();return(useContext(Now)||{}).params||{};},
 useSelectedLayoutSegment:()=>useHere().pathname.split("/")[1]||null,useSelectedLayoutSegments:()=>useHere().pathname.split("/").filter(Boolean),redirect:turn,permanentRedirect:turn,notFound(){throw Object.assign(new Error("not found"),{isNotFound:true});},RedirectType:{push:"push",replace:"replace"},withRouter:(C)=>(p)=>h(C,{...p,router})};
 `;
 

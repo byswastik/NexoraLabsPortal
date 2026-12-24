@@ -759,7 +759,7 @@ async function run() {
       return `Phaser ${version}, ${gems}, ${call.all} libraries, WebGPU cube: ${cube}`;
     });
 
-    await step('Projects of several pages: Lovable\'s newest kind and Next.js', async () => {
+    await step('Projects of several pages: Lovable\'s newest kind, Next.js and a phone app made with Expo', async () => {
       const drop = async (name) => {
         const dir = path.join(fixtures, name);
         const files = fs.readdirSync(dir, { recursive: true }).filter((f) => fs.statSync(path.join(dir, f)).isFile());
@@ -784,7 +784,32 @@ async function run() {
       const letters = await inFrame().locator('#letters').innerText({ timeout: 5000 });
       await shot(page, 'made-moon-mail');
       expect(letters.startsWith('1 letters'), `the start page says ${letters}`);
-      return `${tower}; ${letters}`;
+      // A phone app, as Bolt and Rork write them with Expo
+      await drop('pocket-frog');
+      const played = `${await page.title()}`;
+      expect(/Pocket Frog/.test(played), `the phone app is called ${played}`);
+      await shot(page, 'made-pocket-frog');
+      await inFrame().getByText('Play', { exact: true }).click({ timeout: 20000 });
+      const frog = inFrame().getByTestId('frog');
+      const x0 = (await frog.boundingBox({ timeout: 5000 })).x;
+      await inFrame().getByLabel('Right').click();
+      await page.waitForTimeout(700);
+      const x1 = (await frog.boundingBox()).x;
+      expect(x1 - x0 > 60, `the frog moved ${x1 - x0}`);
+      const pond = await frog.boundingBox();
+      await page.mouse.move(pond.x + 30, pond.y - 60);
+      await page.mouse.down();
+      await page.mouse.move(pond.x - 70, pond.y - 60, { steps: 6 });
+      await page.mouse.up();
+      await page.waitForTimeout(700);
+      const x2 = (await frog.boundingBox()).x;
+      expect(x1 - x2 > 60, `a swipe moved the frog ${x2 - x1}`);
+      await shot(page, 'made-pocket-frog-play');
+      await inFrame().getByRole('alertdialog').waitFor({ timeout: 25000 });
+      await shot(page, 'made-pocket-frog-over');
+      await inFrame().getByRole('button', { name: 'Pond' }).click();
+      await inFrame().getByTestId('best').waitFor({ timeout: 5000 });
+      return `${tower}; ${letters}; frog ${Math.round(x1 - x0)} and ${Math.round(x2 - x1)}`;
     });
 
     await step('Icons and letters by name, a chess board and a touch stick that games fetch elsewhere', async () => {

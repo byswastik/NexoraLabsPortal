@@ -1033,11 +1033,12 @@ await check('a request the network swallowed is asked again, and a slow one is l
   }
 });
 
+const folder = (dir) => {
+  const at = path.join(root, 'tests/fixtures/games', dir);
+  return fs.readdirSync(at, { recursive: true }).filter((f) => fs.statSync(path.join(at, f)).isFile()).map((f) => ({ name: f.split(path.sep).join('/'), text: fs.readFileSync(path.join(at, f), 'utf8') }));
+};
+
 await check('projects of several pages become one game: TanStack Start as Lovable writes it, and Next.js', async () => {
-  const folder = (dir) => {
-    const at = path.join(root, 'tests/fixtures/games', dir);
-    return fs.readdirSync(at, { recursive: true }).filter((f) => fs.statSync(path.join(at, f)).isFile()).map((f) => ({ name: f.split(path.sep).join('/'), text: fs.readFileSync(path.join(at, f), 'utf8') }));
-  };
   const tower = await buildGame(folder('tile-tower'));
   assert.equal(tower.title, 'Tile Tower');
   for (const part of ['r0.update({ id: "/"', 'path: "play"', '.bg-primary {', 'animate-in', '--background: oklch(0.2 0.05 280)']) assert.ok(tower.html.replace(/_\w+\.Route\.update\(\{\s*id:/g, 'r0.update({ id:').includes(part), part);
@@ -1051,6 +1052,17 @@ await check('projects of several pages become one game: TanStack Start as Lovabl
   assert.equal(mail.title, 'Moon Mail');
   for (const part of ['path: "/play/[level]"', 'family=Press+Start+2P', ':root{--font-pixel:"Press Start 2P"']) assert.ok(mail.html.includes(part), part);
   assert.ok(!/["']html["']|["']body["'], \{/.test(mail.html), 'the frame of the document became a plain part');
+});
+
+await check('phone apps made with Expo and React Native become a game: pages, movement, touch, icons, sound', async () => {
+  const frog = await buildGame(folder('pocket-frog'));
+  assert.equal(frog.title, 'Pocket Frog');
+  assert.ok(frog.html.includes('from "react-native-web"') && frog.html.includes('#root{display:flex'));
+  assert.ok(/"play":\[\["(?:polygon|path)/.test(frog.html) && /"heart":\[\["path/.test(frog.html), 'icons by name');
+  assert.ok(/path: "\/play"/.test(frog.html) && /path: "\/"/.test(frog.html), 'a page inside a group has the short address');
+  assert.equal(validateCartridgeHtml(frog.html).valid, true);
+  const plain = await buildGame([{ name: 'App.js', text: "import { View, Text } from 'react-native';\nimport { NavigationContainer } from '@react-navigation/native';\nimport { createBottomTabNavigator } from '@react-navigation/bottom-tabs';\nimport { GameEngine } from 'react-native-game-engine';\nimport { Audio } from 'expo-av';\nimport * as Notifications from 'expo-notifications';\nimport Ionicons from '@expo/vector-icons/Ionicons';\nconst Tab = createBottomTabNavigator();\nexport default function App() { return <NavigationContainer><Tab.Navigator><Tab.Screen name=\"A\" component={View} /></Tab.Navigator></NavigationContainer>; }" }, { name: 'index.js', text: "import { registerRootComponent } from 'expo';\nimport App from './App';\nregisterRootComponent(App);" }]);
+  assert.ok(plain.html.includes('GameEngine') && plain.html.includes('createTabs'));
 });
 
 await check('scores and profiles that a project keeps online stay in the browser: Supabase and Base44', async () => {

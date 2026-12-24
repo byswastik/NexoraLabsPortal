@@ -18,7 +18,7 @@ const from = path.resolve(process.argv[2] || '.');
 const esbuild = createRequire(path.join(from, 'package.json'))('esbuild');
 
 const fileFor = (name) => name.replace(/^@/, '').replace(/\//g, '-');
-const OUTSIDE = ['chart.js', '@emotion/react', 'swiper', 'i18next', 'pixi.js', '@react-three/drei', '@react-three/rapier', 'leva', 'preact', 'preact/hooks', 'mobx', 'immer', 'miniplex', 'cannon-es', 'three-mesh-bvh', 'vue', '@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
+const OUTSIDE = ['chart.js', '@tsparticles/engine', '@emotion/react', 'swiper', 'i18next', 'pixi.js', '@react-three/drei', '@react-three/rapier', 'leva', 'preact', 'preact/hooks', 'mobx', 'immer', 'miniplex', 'cannon-es', 'three-mesh-bvh', 'vue', '@dnd-kit/core', 'react-dnd', 'xstate', 'react', 'react-dom', 'react/jsx-runtime', 'three', '@dimforge/rapier3d-compat', '@react-three/fiber', 'postprocessing', 'three/addons/loaders/GLTFLoader.js'];
 
 // Drei fetches skies, clouds and fonts from other sites, which a game here may not. These do without:
 // the sky of an Environment is painted, and Text is drawn on a small canvas.
@@ -177,7 +177,9 @@ for (const one of `zod+ date-fns react-hook-form immer @emotion/react @emotion/s
   @headlessui/react @hello-pangea/dnd react-countup+ react-type-animation react-simple-typewriter react-parallax-tilt= react-modal= react-select+ react-slick= re-resizable react-responsive-masonry+
   react-swipeable react-transition-group react-error-boundary react-intersection-observer react-chartjs-2 qrcode.react react-qr-code= react-confetti-explosion= lottie-web= lottie-react react-joystick-component suspend-react
   its-fine @react-three/csg swiper swiper/react swiper/modules keen-slider= keen-slider/react i18next+ react-i18next js-cookie= dompurify= papaparse= crypto-js= md5= events+ buffer tiny-emitter= ts-pattern tslib
-  random-seed= prando= randomcolor= polished color= fraction.js= mathjs katex= short-uuid recoil yup luxon wavesurfer.js= ngraph.path= ngraph.graph= behaviortree= sudoku-gen random-words notistack @mui/material`.split(/\s+/)) {
+  random-seed= prando= randomcolor= polished color= fraction.js= mathjs katex= short-uuid recoil yup luxon wavesurfer.js= ngraph.path= ngraph.graph= behaviortree= sudoku-gen random-words notistack @mui/material
+  popmotion oimo pizzicato= velocity-animate= @mojs/core= ky+ path-browserify= tailwind-variants react-bootstrap react-tsparticles+ tsparticles-slim @tsparticles/react+ @tsparticles/slim @tsparticles/engine html-to-image
+  dom-to-image= @tonejs/midi noisejs perlin-noise= maath`.split(/\s+/)) {
   const name = one.replace(/[+=]$/, '');
   BUNDLES[fileFor(name)] = `${one.endsWith('=') ? '' : `export * from '${name}';`}${/[+=]$/.test(one) ? `export { default } from '${name}';` : ''}`;
   JOBS[fileFor(name)] = [name];
@@ -185,6 +187,7 @@ for (const one of `zod+ date-fns react-hook-form immer @emotion/react @emotion/s
 // Names that other packages go by here, which a second module hands on together with a default
 for (const name of ['@hello-pangea/dnd', '@react-spring/web', '@react-three/fiber']) BUNDLES[fileFor(name)] = `export * from '${name}'; export default {};`;
 Object.assign(BUNDLES, {
+  'react-native-web': `export * from 'react-native-web';`,
   'chart.js': `export * from 'chart.js'; import { Chart, registerables } from 'chart.js'; Chart.register(...registerables); export default Chart;`,
   jotai: `export * from 'jotai'; export * from 'jotai/utils'; export default {};`,
   valtio: `export * from 'valtio'; export * from 'valtio/utils'; export default {};`,
