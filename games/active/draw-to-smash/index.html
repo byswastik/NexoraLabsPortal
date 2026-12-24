@@ -734,7 +734,7 @@
   /* Every piece in view: one row, or two on a phone */
   .pb-palette {
     display: grid;
-    grid-template-columns: repeat(9, minmax(0, 1fr));
+    grid-template-columns: repeat(11, minmax(0, 1fr));
     gap: 6px;
     margin-bottom: 6px;
     padding-bottom: 4px;
@@ -767,6 +767,8 @@
   .sw-rock { width: 20px; height: 20px; border-radius: 50%; background: #a8a496; }
   .sw-spring { height: 10px; background: repeating-linear-gradient(90deg, #d6402a 0 5px, #fff7e6 5px 10px); }
   .sw-fan { width: 12px; height: 22px; border-radius: 50%; background: radial-gradient(circle, #f2c14e 0 2px, #e2ecf4 3px); }
+  .sw-belt { width: 28px; height: 11px; border-radius: 6px; background: repeating-linear-gradient(115deg, #3b4252 0 5px, #f2c14e 5px 7px); }
+  .sw-cannon { width: 24px; height: 13px; border-radius: 8px 2px 2px 8px; background: #d9a13c; transform: rotate(-28deg); }
   .sw-balloon { width: 17px; height: 20px; border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%; background: #2563eb; }
   .pb-canvas-wrap {
     margin-bottom: 10px;
@@ -826,12 +828,12 @@
   }
   @media (max-width: 560px) {
     .pb-card { padding: 12px 12px 10px; }
-    .pb-palette { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
-    .pb-tool-btn { font-size: 12px; padding: 4px 1px; min-height: 48px; justify-content: center; }
+    .pb-palette { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+    .pb-tool-btn { font-size: 12px; padding: 3px 1px; min-height: 44px; gap: 2px; justify-content: center; }
     .pb-toolbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .pb-util-btn { min-height: 40px; padding: 4px 6px; }
     .pb-action-row .btn-primary, .pb-action-row .btn-secondary { font-size: 15px; padding-left: 6px; padding-right: 6px; }
-    #pb-canvas { max-height: max(190px, calc(100vh - 408px)); }
+    #pb-canvas { max-height: max(190px, calc(100vh - 449px)); }
   }
   /* Phones held sideways: the sheet on one side, everything to press on the other */
   @media (max-height: 520px) and (min-width: 600px) {
@@ -848,8 +850,8 @@
     .pb-card .modal-subtitle { grid-column: 1; grid-row: 2; font-size: 12px; margin-bottom: 4px; }
     .pb-card .pb-canvas-wrap { grid-column: 1; grid-row: 3 / 7; align-self: start; margin: 0; }
     #pb-canvas { max-height: calc(100vh - 96px); }
-    .pb-card .pb-palette { grid-row: 1 / 3; margin-bottom: 4px; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-    .pb-card .pb-tool-btn { min-height: 44px; font-size: 11px; padding: 2px 0; gap: 2px; justify-content: center; }
+    .pb-card .pb-palette { grid-row: 1 / 3; margin-bottom: 4px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+    .pb-card .pb-tool-btn { min-height: 38px; font-size: 11px; padding: 1px 0; gap: 1px; justify-content: center; }
     .pb-card .pb-meta-bar { grid-row: 3; margin-bottom: 4px; font-size: 12px; }
     .pb-card .pb-toolbar { grid-row: 4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 6px; }
     .pb-card .pb-util-btn { min-height: 38px; padding: 2px 4px; font-size: 13px; }
@@ -1055,6 +1057,8 @@
       <button class="pb-tool-btn" data-tool="spring"><span class="pb-swatch sw-spring"></span><span>Spring</span></button>
       <button class="pb-tool-btn" data-tool="balloon"><span class="pb-swatch sw-balloon"></span><span>Balloon</span></button>
       <button class="pb-tool-btn" data-tool="fan"><span class="pb-swatch sw-fan"></span><span>Fan</span></button>
+      <button class="pb-tool-btn" data-tool="belt"><span class="pb-swatch sw-belt"></span><span>Belt</span></button>
+      <button class="pb-tool-btn" data-tool="cannon"><span class="pb-swatch sw-cannon"></span><span>Cannon</span></button>
     </div>
     <div class="pb-meta-bar">
       <span id="pb-tool-status">Egg</span>
@@ -3264,9 +3268,15 @@ function spawnGate(bx, by, x, y, w, h) {
 function spawnCannon(bx, by, x, y, tx, ty, t, r = 20) {
   const far = airTime(t), fall = PAPER_GRAVITY / BALL_DRAG;
   const vx = (tx - x) / far, vy = (ty - y - fall * t) / far + fall;
-  const gun = { bx, by, w: 60, x, y, r, angle: Math.atan2(vy, vx), speed: Math.hypot(vx, vy), lit: false, burn: 0, fired: false, kick: 0, t: 0 };
-  gun.sensor = Bodies.rectangle(bx, by - 7, gun.w - 8, 12, { isStatic: true, isSensor: true });
-  staticObstacles.push(Bodies.rectangle(x, y + r * 0.5, r * 2.2, r * 2.2, { isStatic: true, label: 'cannon', friction: 0.6 }));
+  return mountCannon({ bx, by, x, y, r, angle: Math.atan2(vy, vx), speed: Math.hypot(vx, vy), sensor: Bodies.rectangle(bx, by - 7, 52, 12, { isStatic: true, isSensor: true }) });
+}
+// The one people put in their own levels has no button: it goes off as soon as something touches it
+function spawnTouchCannon(x, y, angle, r = 19) {
+  return mountCannon({ x, y, r, angle, speed: 640 * Math.max(0.72, levelScale(W)), sensor: Bodies.circle(x, y + r * 0.4, r * 1.75, { isStatic: true, isSensor: true }) });
+}
+function mountCannon(gun) {
+  Object.assign(gun, { w: 60, lit: false, burn: 0, fired: false, kick: 0, t: 0 });
+  staticObstacles.push(Bodies.rectangle(gun.x, gun.y + gun.r * 0.5, gun.r * 2.2, gun.r * 2.2, { isStatic: true, label: 'cannon', friction: 0.6 }));
   cannons.push(gun);
   return gun;
 }
@@ -3388,7 +3398,7 @@ function stepGadgets(dt) {
       gun.lit = true;
       simulationTimer = Math.min(simulationTimer, 1);
       playSound('tick');
-      spawnParticles(gun.bx, gun.by - 8, 8, { color: '#d6402a', shape: 'rect', size: 3 });
+      spawnParticles(gun.bx ?? gun.x, (gun.by ?? gun.y - gun.r) - 8, 8, { color: '#d6402a', shape: 'rect', size: 3 });
     }
   }
 }
@@ -3629,6 +3639,8 @@ function spawnCustomItem(it) {
     const up = Math.abs(Math.sin(it.angle)) > 0.5;
     return spawnFan(px, py, Number(it.angle) || 0, up ? a.h * 0.75 : a.w * 0.62, 52, up ? 1900 : 2300 * levelScale(W));
   }
+  if (it.type === 'belt') return spawnBelt(px, py, Math.max(60, (it.nw || 0.24) * a.w), Math.cos(it.angle) < 0 ? -170 * Math.max(0.7, levelScale(W)) : 170 * Math.max(0.7, levelScale(W)));
+  if (it.type === 'cannon') return spawnTouchCannon(px, py, Number(it.angle) || 0);
   if (it.type === 'balloon') {
     const colors = ['#d6402a', '#2563eb', '#e0a526', '#7a5ad0', '#2f9a5a'];
     return spawnBalloon(px, py, spawnEgg(px, py + CUSTOM_BALLOON + 34 + CUSTOM_EGG, { size: CUSTOM_EGG - 2 }), colors[Math.round(it.nx * 1000) % colors.length], CUSTOM_BALLOON);
@@ -3669,6 +3681,7 @@ function loadCustomPuzzle(puzzleObj, keepStartState = false) {
 
   spawnCustomShelf();
   puzzleObj.items.forEach(spawnCustomItem);
+  for (const o of staticObstacles) if (!Composite.get(engine.world, o.id, 'body')) Composite.add(engine.world, o);
   registerJoints();
 
   if (eggs.length === 0) spawnEgg(W * 0.5, customArea().shelf - 25, { size: 25 });
@@ -6836,10 +6849,12 @@ function drawCannons(c) {
     g.t = Math.min(1, Math.max(0, g.t + (g.lit ? 1 : -1) * artDt * 5));
     g.kick = Math.max(0, g.kick - artDt * 3.2);
     c.save();
-    drawButton(c, g, g.lit);
-    const tail = [g.x - Math.cos(g.angle) * g.r * 1.1, g.y - Math.sin(g.angle) * g.r * 1.1], from = [g.bx, g.by + 2];
+    const own = g.bx === undefined; // no button: a short fuse that stands up at its back
+    if (!own) drawButton(c, g, g.lit);
+    const tail = [g.x - Math.cos(g.angle) * g.r * 1.1, g.y - Math.sin(g.angle) * g.r * 1.1];
+    const from = own ? [tail[0] - Math.cos(g.angle) * g.r * 0.8, tail[1] - g.r * 1.1] : [g.bx, g.by + 2];
     // The fuse hangs in a slack curve; the spark eats it from the button on
-    const slack = 26 + Math.abs(tail[0] - from[0]) * 0.12, mid = [(from[0] + tail[0]) / 2, Math.max(from[1], tail[1]) + slack];
+    const slack = own ? 0 : 26 + Math.abs(tail[0] - from[0]) * 0.12, mid = [(from[0] + tail[0]) / 2, (own ? from[1] - 6 : Math.max(from[1], tail[1])) + slack];
     const on = (q) => [(1 - q) * (1 - q) * from[0] + 2 * q * (1 - q) * mid[0] + q * q * tail[0], (1 - q) * (1 - q) * from[1] + 2 * q * (1 - q) * mid[1] + q * q * tail[1]];
     if (!g.fired) {
       c.lineCap = 'round';
@@ -7202,7 +7217,7 @@ function openLevelSelect() {
 
 // --- 11. Shareable Puzzle URL Codec (< 1,800 chars, deflate-raw + base64url) ---
 const SmashPuzzleCodec = (() => {
-  const TOOL_TYPES = ['egg', 'wood', 'glass', 'stone', 'hazard', 'rock', 'spring', 'balloon', 'fan']; // only ever add at the end: links count on the order
+  const TOOL_TYPES = ['egg', 'wood', 'glass', 'stone', 'hazard', 'rock', 'spring', 'balloon', 'fan', 'belt', 'cannon']; // only ever add at the end: links count on the order
   const MAX_SHARE_LEN = 1800;
 
   function toBase64Url(bytes) {
@@ -7422,7 +7437,9 @@ const PB_TOOLS = {
   rock:   { label: 'Rock',         nw: 0.06,  nh: 0.1 },
   spring: { label: 'Spring',       nw: 0.17,  nh: 0.04, long: 'nw' },
   balloon: { label: 'Balloon with an egg', nw: 0.06, nh: 0.1, floats: true },
-  fan:    { label: 'Fan',          nw: 0.06,  nh: 0.1, turns: true, floats: true }
+  fan:    { label: 'Fan',          nw: 0.06,  nh: 0.1, turns: true, floats: true },
+  belt:   { label: 'Belt',         nw: 0.24,  nh: 0.04, long: 'nw', floats: true, carries: true },
+  cannon: { label: 'Cannon, fires when touched', nw: 0.06, nh: 0.1, turns: true, floats: true, angle: -Math.PI / 4 }
 };
 const PB_SIZES = [1, 1.6, 0.6];     // as given, long, short
 const PB_FIRST = [
@@ -7474,40 +7491,41 @@ function pbView() {
   return { x: a.x - W * 0.045, y: a.y, w: a.w + W * 0.09, h: a.shelf + 26 - a.y };
 }
 function pbBuildScene() {
-  const keep = [eggs, dynamicProps, staticObstacles, fans, balloons];
-  eggs = []; dynamicProps = []; staticObstacles = []; fans = []; balloons = [];
+  const keep = [eggs, dynamicProps, staticObstacles, fans, balloons, belts, cannons];
+  eggs = []; dynamicProps = []; staticObstacles = []; fans = []; balloons = []; belts = []; cannons = [];
   const a = customArea();
   const shelf = spawnCustomShelf();
   Composite.remove(engine.world, shelf);
   const next = new Map();
-  const shown = { eggs: [], props: [], springs: [], fans: [], balloons: [] };
+  const shown = { eggs: [], props: [], springs: [], fans: [], balloons: [], belts: [], cannons: [] };
+  const bare = { fan: 'fans', belt: 'belts', cannon: 'cannons' }; // these are no bodies, only places to draw at
   pbItems.forEach((it, i) => {
-    const key = [i, it.type, it.nw, it.nh, W, H, it.type === 'fan' ? it.angle : ''].join();
+    const key = [i, it.type, it.nw, it.nh, W, H, bare[it.type] ? it.angle : ''].join();
     let body = pbBodies.get(key);
     if (!body) {
       body = spawnCustomItem(it);
       if (it.type === 'balloon') { Composite.remove(engine.world, body.tie); Composite.remove(engine.world, body.body); body.body.__popT = 1; }
-      else if (it.type !== 'fan') Composite.remove(engine.world, body);
+      else if (!bare[it.type]) Composite.remove(engine.world, body);
       body.__popT = 1;
     }
-    if (it.type === 'fan' || it.type === 'balloon') {
+    if (bare[it.type] || it.type === 'balloon') {
       next.set(key, body);
       body.x = a.x + it.nx * a.w;
       body.y = a.y + it.ny * a.h;
-      if (it.type === 'fan') { shown.fans.push(body); return; }
+      if (bare[it.type]) { shown[bare[it.type]].push(body); return; }
       Body.setPosition(body.body, { x: body.x, y: body.y + CUSTOM_BALLOON + 34 + CUSTOM_EGG });
       shown.balloons.push(body);
       shown.eggs.push(body.body);
       return;
     }
     Body.setPosition(body, { x: a.x + it.nx * a.w, y: a.y + it.ny * a.h });
-    if (body.label !== 'egg' && body.label !== 'tnt_barrel' && body.label !== 'boulder') Body.setAngle(body, it.angle);
+    if (body.label !== 'egg' && body.label !== 'tnt_barrel' && body.label !== 'boulder') Body.setAngle(body, it.angle || 0);
     next.set(key, body);
     (body.label === 'egg' ? shown.eggs : body.label === 'trampoline' ? shown.springs : shown.props).push(body);
   });
   pbBodies = next;
   pbScene = { w: W, h: H, ...shown, shelf };
-  [eggs, dynamicProps, staticObstacles, fans, balloons] = keep;
+  [eggs, dynamicProps, staticObstacles, fans, balloons, belts, cannons] = keep;
 }
 // Half the room a piece takes up, turned or not
 function pbHalf(it) {
@@ -7516,7 +7534,8 @@ function pbHalf(it) {
   if (it.type === 'hazard') return { x: CUSTOM_BARREL / 2, y: CUSTOM_BARREL * 0.625 };
   if (it.type === 'rock') return { x: CUSTOM_ROCK, y: CUSTOM_ROCK };
   if (it.type === 'balloon') return { x: CUSTOM_BALLOON, y: CUSTOM_BALLOON };
-  if (it.type === 'fan') return { x: 32, y: 32 };
+  if (it.type === 'fan' || it.type === 'cannon') return { x: 32, y: 32 };
+  if (it.type === 'belt') return { x: Math.max(60, it.nw * a.w) / 2, y: 11 };
   const w = Math.max(18, it.nw * a.w) / 2, h = Math.max(16, it.nh * a.h) / 2;
   const c = Math.abs(Math.cos(it.angle)), s = Math.abs(Math.sin(it.angle));
   return { x: w * c + h * s, y: w * s + h * c };
@@ -7533,7 +7552,7 @@ function pbSettle(it, others, fall = false) {
   const tops = [a.shelf];
   if (floats) others = [];
   for (const o of others) {
-    if (PB_TOOLS[o.type]?.floats) continue;
+    if (PB_TOOLS[o.type]?.floats && !PB_TOOLS[o.type].carries) continue;
     const oh = pbHalf(o);
     const round = o.type === 'egg' || o.type === 'rock';
     const level = o.type === 'hazard' || (!round && Math.abs(Math.sin(2 * o.angle)) < 0.01);
@@ -7580,12 +7599,14 @@ function renderPuzzleBuilderCanvas() {
   drawBlueprintBackground(c, W, H);
   paintBodyShadow(c, bodyLocal(pbScene.shelf), pbScene.shelf.position.x, pbScene.shelf.position.y, 0);
   paintStaticObstacle(c, pbScene.shelf);
-  const keep = [eggs, dynamicProps, fans, balloons];
-  eggs = pbScene.eggs; dynamicProps = pbScene.props; fans = pbScene.fans; balloons = pbScene.balloons;
+  const keep = [eggs, dynamicProps, fans, balloons, belts, cannons];
+  eggs = pbScene.eggs; dynamicProps = pbScene.props; fans = pbScene.fans; balloons = pbScene.balloons; belts = pbScene.belts; cannons = pbScene.cannons;
   try {
     drawWind(c);
     for (const spring of pbScene.springs) drawTrampoline(c, spring);
     drawFans(c);
+    drawBelts(c);
+    drawCannons(c);
     for (const b of balloons) {
       c.strokeStyle = '#8b6a3e';
       c.lineWidth = 2;
@@ -7594,7 +7615,7 @@ function renderPuzzleBuilderCanvas() {
     drawDynamicProps(c, 1);
     drawBalloons(c);
     drawBadEggs(c, performance.now(), 1, artDt);
-  } finally { [eggs, dynamicProps, fans, balloons] = keep; }
+  } finally { [eggs, dynamicProps, fans, balloons, belts, cannons] = keep; }
   const it = pbItems[pbPicked];
   if (it) {
     const a = customArea(), flat = pbHalf({ ...it, angle: 0 });
@@ -7682,7 +7703,9 @@ function pbEdit(change) {
 }
 function pbRotate() {
   pbEdit((it) => {
-    if (PB_TOOLS[it.type].turns) { it.angle = (Math.round((it.angle * 2) / Math.PI + 1) % 4) * (Math.PI / 2); return; }
+    if (it.type === 'belt') { it.angle = Math.cos(it.angle) < 0 ? 0 : Math.PI; return; } // it only runs left or right
+    const step = it.type === 'cannon' ? 4 : 2;
+    if (PB_TOOLS[it.type].turns) { it.angle = (Math.round((it.angle * step) / Math.PI + 1) % (step * 2)) * (Math.PI / step); return; }
     if (!PB_TOOLS[it.type].long) return;
     const foot = it.ny * customArea().h + pbHalf(it).y;
     it.angle = (Math.round((it.angle * 4) / Math.PI + 1) % 4) * (Math.PI / 4);
@@ -7746,7 +7769,7 @@ if (pbCanvas) {
     if (i < 0) {
       if (pbItems.length >= 40) return;
       const def = PB_TOOLS[pbSelectedTool] || PB_TOOLS.egg;
-      const it = { type: pbSelectedTool, nx: (p.x - a.x) / a.w, ny: (p.y - a.y) / a.h, nw: def.nw, nh: def.nh, angle: 0 };
+      const it = { type: pbSelectedTool, nx: (p.x - a.x) / a.w, ny: (p.y - a.y) / a.h, nw: def.nw, nh: def.nh, angle: def.angle || 0 };
       pbSettle(it, pbItems, true);
       pbItems.push(it);
       i = pbItems.length - 1;
