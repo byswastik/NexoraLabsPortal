@@ -21,6 +21,7 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg' };
 const FPS = 25;
 const SHOTS = 5;
+const FROM = [40, 230, 486, 375, 230]; // road step in each stage: the snow stage drives into its tunnel, the cherry stage over its bridge
 const WARM = 30;   // frames driven before each shot, so the car is already moving
 const FRAMES = 36; // frames kept, a few of them for the fade between two shots
 
@@ -83,7 +84,7 @@ async function film(size, viewport) {
   const packed = [];
   const began = Date.now();
   for (let s = 0; s < SHOTS; s++) {
-    await page.evaluate((stage) => window.__at(`stagesCleared = ${stage}; position = (${stage} * STAGE_SEGMENTS + ${stage ? 230 : 40}) * SEGMENT_LENGTH; speed = 300; playerX = 0; bumper = true;`), s);
+    await page.evaluate(([stage, from]) => window.__at(`stagesCleared = ${stage}; position = (${stage} * STAGE_SEGMENTS + ${from}) * SEGMENT_LENGTH; speed = 300; playerX = 0; bumper = true;`), [s, FROM[s]]);
     for (let f = 0; f < WARM + FRAMES; f++) {
       await page.evaluate((ms) => window.__frame(ms), 1000 / FPS);
       if (f < WARM) continue;
