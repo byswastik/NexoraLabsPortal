@@ -684,9 +684,10 @@ try {
       // The frame has a stand-in for localStorage. It must know nothing of the site's own storage...
       window.localStorage.setItem('pwn', '1');
       report.seesSiteStorage = Object.keys(window.localStorage).filter((k) => k !== 'pwn').join() + document.cookie;
-      // ...and the browser's real storage stays closed to it.
+      // ...and the browser's real storage stays closed to it, also to a game that goes round the stand-in.
+      report.storageOffered = typeof navigator.storage.getDirectory;
       try {
-        await navigator.storage.getDirectory();
+        await StorageManager.prototype.getDirectory.call(navigator.storage);
       } catch (e) {
         report.realStorageBlocked = e.name === 'SecurityError';
       }
@@ -748,6 +749,7 @@ try {
     assert.ok(frameAttrs.pillText.includes('never type a password'));
     assert.strictEqual(frameAttrs.report.origin, 'null');
     assert.strictEqual(frameAttrs.report.parentDocumentBlocked, true);
+    assert.strictEqual(frameAttrs.report.storageOffered, 'undefined', 'a game finds no file storage, so it takes its older way');
     assert.strictEqual(frameAttrs.report.realStorageBlocked, true);
     assert.strictEqual(frameAttrs.siteHasCache, true, 'the site has a saved file the frame could have seen');
     assert.strictEqual(frameAttrs.report.seesCaches, '', 'the frame sees no saved file of the site');
