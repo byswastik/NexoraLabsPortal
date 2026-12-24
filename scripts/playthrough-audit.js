@@ -1098,6 +1098,7 @@ async function run() {
       const text = await textOf(page, '#creator-prompt-text');
       expect(text.includes('Chaining kills refills it') && text.includes('\n\nNeon on deep navy'), `prompt not shown as written: ${text.slice(0, 120)}`);
       await shot(page, 'game-prompt');
+      await page.locator('#cartridge-flagships-grid').scrollIntoViewIfNeeded(); // asked for when somebody comes near
       await page.waitForSelector('#cartridge-maker-section:not(.hidden)', { timeout: 6000 });
       const makerRow = await page.locator('#cartridge-maker-section').innerText();
       expect(/More from Playthrough/.test(makerRow) && makerRow.includes('Sky Hopper') && !makerRow.includes('Nova Dash'), `maker row wrong: ${makerRow.slice(0, 160)}`);

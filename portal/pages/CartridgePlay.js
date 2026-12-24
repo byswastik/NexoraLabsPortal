@@ -1264,7 +1264,17 @@ export class CartridgePlayView {
     apply(Math.max(0.3, fit.scale * ratio));
   }
 
-  /** Swaps the starter-game row for games made with the same AI tool, when there are enough. */
+  /** The rows under the game are asked for when somebody comes near them: many only play. */
+  _whenNear(el, then) {
+    if (!el || typeof IntersectionObserver !== 'function') { then(); return; }
+    this._nearby = new IntersectionObserver((entries, seer) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      seer.disconnect();
+      then();
+    }, { rootMargin: '900px 0px' });
+    this._nearby.observe(el);
+  }
+
   /** "More from <maker>": their other gallery games. Returns their ids so the tool row skips them. */
   async _loadMoreFromMaker(game) {
     const res = await getCreator(game.creatorId).catch(() => null);
@@ -1277,6 +1287,7 @@ export class CartridgePlayView {
     return new Set(more.map(g => g.id));
   }
 
+  /** Swaps the starter-game row for games made with the same AI tool, when there are enough. */
   async _loadMoreFromTool(game, skip = new Set()) {
     const res = await listGames({ tool: game.tool, sort: 'popular' }).catch(() => null);
     const more = (res?.games || []).filter(g => g.id !== game.id && !skip.has(g.id)).slice(0, 6);
@@ -1294,7 +1305,9 @@ export class CartridgePlayView {
     // Remember other makers' games for "Played lately" on the home page; your own are in My games.
     if (!(getCreatorId() && getCreatorId() === game.creatorId)) rememberPlayedGame(game);
     mountSponsorSlot(document.getElementById('cartridge-sponsor-slot'), 'game-below');
-    this._loadMoreFromMaker(game).then(skip => this._loadMoreFromTool(game, skip));
+    this._whenNear(document.getElementById('cartridge-flagships-grid'), () => {
+      this._loadMoreFromMaker(game).then(skip => this._loadMoreFromTool(game, skip));
+    });
     const promptCopy = document.getElementById('creator-prompt-copy');
     if (promptCopy && game.prompt) {
       promptCopy.addEventListener('click', async () => {
@@ -1606,6 +1619,7 @@ export class CartridgePlayView {
       this._onVisibility = null;
     }
     clearInterval(this._questClock);
+    this._nearby?.disconnect();
     (this._thumbTimers || []).forEach(clearTimeout);
     this._thumbTimers = [];
     if (this._onFullscreenChange) {
