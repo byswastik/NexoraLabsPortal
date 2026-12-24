@@ -103,6 +103,12 @@ Player 1 picks for both | El jugador 1 elige para los dos | O jogador 1 escolhe 
 Player 2 picks for both | El jugador 2 elige para los dos | O jogador 2 escolhe para os dois | Spieler 2 wählt für beide | Le joueur 2 choisit pour les deux | 2. oyuncu ikiniz için seçiyor | اللاعب 2 يختار للاثنين | プレイヤー2が2人分えらぶ
 Player 1 is down! Stay close | ¡Cayó el jugador 1! Quédate cerca | O jogador 1 caiu! Fique perto | Spieler 1 ist raus! Bleib nah dran | Le joueur 1 est à terre ! Reste près | 1. oyuncu düştü! Yakınında kal | سقط اللاعب 1! ابقَ قريبًا | プレイヤー1がダウン！そばにいて
 Player 2 is down! Stay close | ¡Cayó el jugador 2! Quédate cerca | O jogador 2 caiu! Fique perto | Spieler 2 ist raus! Bleib nah dran | Le joueur 2 est à terre ! Reste près | 2. oyuncu düştü! Yakınında kal | سقط اللاعب 2! ابقَ قريبًا | プレイヤー2がダウン！そばにいて
+{0} picks for both | {0} elige para los dos | {0} escolhe para os dois | {0} wählt für beide | {0} choisit pour les deux | {0} ikiniz için seçiyor | {0} يختار للاثنين | {0}さんが2人分えらぶ
+You pick for both | Eliges para los dos | Você escolhe para os dois | Du wählst für beide | Tu choisis pour les deux | İkiniz için sen seçiyorsun | تختار أنت للاثنين | あなたが2人分えらぶ
+{0} is down! Stay close | ¡Cayó {0}! Quédate cerca | {0} caiu! Fique perto | {0} ist raus! Bleib nah dran | {0} est à terre ! Reste près | {0} düştü! Yakınında kal | سقط {0}! ابقَ قريبًا | {0}さんがダウン！そばにいて
+You are down! Wait for your friend | ¡Caíste! Espera a tu amigo | Você caiu! Espere pela ajuda | Du bist raus! Warte auf Hilfe | Tu es à terre ! Attends de l'aide | Düştün! Arkadaşını bekle | سقطت! انتظر صديقك | ダウン！仲間を待とう
+Help {0}! | ¡Ayuda a {0}! | Ajude {0}! | Hilf {0}! | Aide {0} ! | {0} için yardım! | ساعد {0}! | {0}さんを助けて！
+{0} wants to dive again | {0} quiere otra inmersión | {0} quer mergulhar de novo | {0} will noch mal tauchen | {0} veut replonger | {0} yeniden dalmak istiyor | {0} يريد الغوص من جديد | {0}さんがもう一度潜りたがっています
 Back in the water! | ¡De vuelta al agua! | De volta à água! | Wieder im Wasser! | De retour dans l'eau ! | Tekrar suda! | عاد إلى الماء! | 復活！
 The swarm got you both | El enjambre os atrapó a los dos | O enxame pegou vocês dois | Der Schwarm hat euch beide erwischt | L'essaim vous a eus tous les deux | Sürü ikinizi de yakaladı | نال منكما السرب | 2人とも群れにやられた
 Your longest dive together | Vuestra inmersión más larga juntos | O mergulho mais longo de vocês | Euer längster Tauchgang zu zweit | Votre plus longue plongée ensemble | Birlikte en uzun dalışınız | أطول غوصة لكما معًا | 2人での最長ダイブ

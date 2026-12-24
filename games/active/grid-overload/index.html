@@ -226,6 +226,9 @@
   .btn-duo i { width: 12px; height: 12px; border-radius: 50%; background: #ffc83d; box-shadow: 9px 0 0 #ff6a52; margin-right: 9px; }
   /* Two subs carry their own hull readings, right under them */
   body.crew .health-plate { display: none; }
+  body.live #pause-restart { display: none; }
+  #levelUpScreen.waits .upgradeCard { opacity: 0.6; cursor: default; }
+  #levelUpScreen.waits .card-key { display: none; }
   .depth-pick { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 18px; }
   .depth-row { display: flex; gap: 6px; }
   .depth-row .chip-btn { min-height: 40px; min-width: 44px; padding: 0 12px; }
@@ -557,6 +560,10 @@
   let VIEW_ZOOM = 1;
   // Two people in one dive: both subs while it lasts, and whether the next dive is one again
   let crew = null, crewMode = false, crewTurn = 0, crewSaves = 0;
+  // A friend on another device (NexoraSDK.live). The one who made the link runs the sea; the other device shows it.
+  // Each looks after a sub of their own: where it is, how much hull it has left, which pearls it picks up.
+  const LIVE = window.NexoraSDK?.live || null, ME = LIVE ? LIVE.seat : 0, HOST = LIVE !== null && ME === 0, GUEST = LIVE !== null && ME === 1;
+  const WHO = window.NexoraNames || ['Player 1', 'Player 2'];
   function resizeCanvas() {
     const wrap = document.getElementById('game-wrapper');
     const rect = wrap ? wrap.getBoundingClientRect() : canvas.getBoundingClientRect();
@@ -565,7 +572,7 @@
     // On big screens the camera moves in closer, so the sub and the sea life stay a
     // readable size instead of shrinking into a huge empty ocean. Phones keep 1:1.
     VIEW_ZOOM = Math.max(1, Math.min(1.6, Math.min(cssW, cssH) / 560));
-    if (crew) VIEW_ZOOM = Math.max(0.74, Math.min(1.3, Math.min(cssW, cssH) / 660)); // room for two
+    if (crew && !LIVE) VIEW_ZOOM = Math.max(0.74, Math.min(1.3, Math.min(cssW, cssH) / 660)); // room for two
     if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
       const m = NexoraSDK.setupCanvas(canvas, { context: ctx, width: cssW, height: cssH, preserveCssSize: true, maxDpr: 2 });
       W = (m.cssWidth || m.width || cssW) / VIEW_ZOOM;
@@ -967,7 +974,7 @@
     screenTrauma = Math.min(1.0, screenTrauma + amt);
   }
   function hitStop(sec) {
-    if (attractMode) return;
+    if (attractMode || (LIVE && crew)) return; // nobody's sea stands still for the other
     hitStopTimer = Math.max(hitStopTimer, sec);
   }
   function screenFlash(color, alpha) {
@@ -2694,11 +2701,20 @@
     if (calloutLine.length > 6) calloutLine.splice(0, 2);
     stepCallouts(0);
   }
+  /** The same words on the friend's screen: only the host knows what the sea is up to. */
+  function tellBoth(text, color) {
+    callout(text, color);
+    if (HOST && crew) LIVE.send({ t: 'c', s: text, k: color });
+  }
   function stepCallouts(dt) {
     calloutRest -= dt;
     if (calloutRest > 0 || !calloutLine.length || !player) return;
     const [text, color] = calloutLine.splice(0, 2);
-    if (crew) spawnScore(camera.x, camera.y - H * 0.2, text, color, 26, 1.5); else spawnScore(player.x, player.y - 56, text, color, 26, 1.5);
+    // a long line in another language still fits a narrow phone
+    ctx.save(); ctx.font = fontFor(26);
+    const size = Math.max(15, Math.min(26, Math.floor(26 * (W - 28) / Math.max(1, ctx.measureText(text).width))));
+    ctx.restore();
+    if (crew) spawnScore(camera.x, camera.y - H * 0.2, text, color, size, 1.5); else spawnScore(player.x, player.y - 56, text, color, size, 1.5);
     calloutRest = 1.15;
   }
 
@@ -2792,6 +2808,7 @@
     }
     if (gameState === 'LEVELUP' && e.code === 'KeyR' && !e.repeat) { otherCards(); return; }
     if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
+      if (LIVE) { if (gameState === 'GAMEOVER' && performance.now() - gameOverAt > 1200) askAgain(); return; }
       if (gameState === 'START' || (gameState === 'GAMEOVER' && performance.now() - gameOverAt > 400)) {
         if (e.preventDefault) e.preventDefault();
         initAudio();
@@ -2805,7 +2822,7 @@
   window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; }, { signal: gameEventsAc.signal });
 
   // Touch & pointer: press anywhere on the sea and drag to steer; two people each have their half
-  const stickAt = (x) => sticks[crew && x > window.innerWidth / 2 ? 1 : 0];
+  const stickAt = (x) => sticks[crew && !LIVE && x > window.innerWidth / 2 ? 1 : 0];
   window.addEventListener('pointerdown', (e) => {
     if (!e) return;
     if (e.pointerType === 'touch' || e.pointerType === 'pen') setInputMode('touch');
@@ -2864,6 +2881,7 @@
     constructor() {
       this.seat = 0;       // 1 for the second sub of a dive for two
       this.down = false; this.help = 0;
+      this.ex = 0; this.ey = 0; this.toAngle = 0; // a friend's sub on its way to where it is
       this.x = WORLD_SIZE / 2;
       this.y = WORLD_SIZE / 2;
       this.vx = 0; this.vy = 0;
@@ -2961,6 +2979,7 @@
       if (this.hurtT > 0) this.hurtT = Math.max(0, this.hurtT - dt * 4);
       if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * 8);
       if (this.down) { this.survivalTime += dt; this.vx = this.vy = 0; return; }
+      if (LIVE && crew && this.seat !== ME) { this.followFriend(dt); return; }
       const mv = this.readInput();
       const moveX = mv.x, moveY = mv.y;
 
@@ -2981,7 +3000,7 @@
       this.x = Math.max(this.radius + 20, Math.min(WORLD_SIZE - this.radius - 20, this.x + this.vx * dt));
       this.y = Math.max(this.radius + 20, Math.min(WORLD_SIZE - this.radius - 20, this.y + this.vy * dt));
 
-      if (crew) holdTogether(this);
+      if (crew && !LIVE) holdTogether(this);
 
       // Turn the hull smoothly toward the heading
       const target = Math.atan2(this.facingY, this.facingX);
@@ -3000,6 +3019,23 @@
       this.orbitalAngle += dt * 3.2;
 
       // Weapon auto-casting
+      this.updateWeapons(dt);
+    }
+
+    // Goes on as it last went, and is drawn to where its own device says it is
+    followFriend(dt) {
+      const k = 1 - Math.exp(-dt * 12), ex = this.ex * k, ey = this.ey * k;
+      this.x += this.vx * dt + ex; this.y += this.vy * dt + ey;
+      this.ex -= ex; this.ey -= ey;
+      let da = this.toAngle - this.angle;
+      while (da > Math.PI) da -= TAU;
+      while (da < -Math.PI) da += TAU;
+      this.angle += da * k;
+      this.facingX = Math.cos(this.toAngle); this.facingY = Math.sin(this.toAngle);
+      this.propSpin += dt * (8 + Math.hypot(this.vx, this.vy) * 0.12);
+      if (Math.hypot(this.vx, this.vy) > 60 && cosmeticRand() < dt * 18) emitBubbles(this.x - Math.cos(this.angle) * 22, this.y - Math.sin(this.angle) * 22, 1, 6);
+      this.survivalTime += dt;
+      this.orbitalAngle += dt * 3.2;
       this.updateWeapons(dt);
     }
 
@@ -3225,6 +3261,7 @@
           damageEnemy(e, dmg, dx, dy, 0.25);
           if (evolved && !e.active && this.hp < this.maxHp) {
             // Healing Cloud heals upon kill
+            if (HOST && crew && this.seat !== ME) LIVE.send({ t: 'h', n: 2 });
             this.hp = Math.min(this.maxHp, this.hp + 2);
             spawnScore(this.x + 18, this.y - 20, '+2', '#7dffb0', 14, 0.5);
           }
@@ -3270,8 +3307,9 @@
     resizeCanvas();
   }
   function crewInput(p) {
-    const k = CREW_KEYS[p.seat], s = sticks[p.seat], pad = crewPads[p.seat];
-    let x = (keys[k[3]] ? 1 : 0) - (keys[k[2]] ? 1 : 0), y = (keys[k[1]] ? 1 : 0) - (keys[k[0]] ? 1 : 0);
+    const i = LIVE ? 0 : p.seat, k = CREW_KEYS[i], o = LIVE ? CREW_KEYS[1] : k, s = sticks[i], pad = crewPads[i];
+    const on = (n) => (keys[k[n]] || keys[o[n]] ? 1 : 0);
+    let x = on(3) - on(2), y = on(1) - on(0);
     if (s.active) { x = s.dx; y = s.dy; } else if (!x && !y) { x = pad.x; y = pad.y; }
     const len = Math.hypot(x, y);
     _mv.x = len > 1 ? x / len : x; _mv.y = len > 1 ? y / len : y;
@@ -3279,7 +3317,8 @@
   }
   window.NexoraSDK?.onGamepad?.((s, i) => {
     if (!s || i > 1) return;
-    const p = crewPads[i];
+    const p = crewPads[LIVE ? 0 : i];
+    if (LIVE && i && !(s.right || s.left || s.down || s.up || s.x || s.y)) return;
     p.x = (s.right ? 1 : 0) - (s.left ? 1 : 0); p.y = (s.down ? 1 : 0) - (s.up ? 1 : 0);
     if (Math.hypot(s.x || 0, s.y || 0) > 0.25) { p.x = s.x; p.y = s.y; }
     if (p.x || p.y) p.used = true;
@@ -3298,21 +3337,26 @@
     emitChunks(p.x, p.y, CREW_COLS[p.seat], 18, 300);
     emitBubbles(p.x, p.y, 22, 34);
     emitRing(p.x, p.y, '#bff3ff', 170, 0.6);
-    callout(p.seat ? 'Player 2 is down! Stay close' : 'Player 1 is down! Stay close', '#ffb199');
+    callout(LIVE && p.seat === ME ? 'You are down! Wait for your friend' : `${WHO[p.seat]} is down! Stay close`, '#ffb199');
   }
   function crewHelp(dt) {
     // Two hulls never lie on top of each other
     const gx = crew[1].x - crew[0].x, gy = crew[1].y - crew[0].y, gap = Math.hypot(gx, gy) || 1;
     if (gap < 46 && !crew[0].down && !crew[1].down) {
       const push = (46 - gap) * Math.min(0.5, dt * 8), ux = gap > 1 ? gx / gap : 1, uy = gap > 1 ? gy / gap : 0;
-      crew[0].x -= ux * push; crew[0].y -= uy * push; crew[1].x += ux * push; crew[1].y += uy * push;
+      if (!LIVE || ME === 0) { crew[0].x -= ux * push; crew[0].y -= uy * push; }
+      if (!LIVE || ME === 1) { crew[1].x += ux * push; crew[1].y += uy * push; }
     }
     for (const p of crew) {
       if (!p.down) continue;
       const o = crew[1 - p.seat], near = Math.hypot(o.x - p.x, o.y - p.y) < 86;
-      p.help = Math.max(0, Math.min(1, p.help + (near ? dt / HELP_TIME : -dt * 0.12)));
+      p.help = Math.max(0, Math.min(1, p.help + (near && !o.down ? dt / HELP_TIME : -dt * 0.12)));
       if (near && cosmeticRand() < dt * 22) emitBubbles(p.x + (cosmeticRand() - 0.5) * 50, p.y + (cosmeticRand() - 0.5) * 50, 1, 8);
-      if (p.help < 1) continue;
+      if (p.help < 1 || (LIVE && p.seat !== ME)) continue; // a sub's own device says when it is up again
+      surface(p);
+    }
+  }
+  function surface(p) {
       p.down = false; p.help = 0; p.hp = Math.round(p.maxHp * 0.5); p.invulnTimer = 2;
       crewSaves++;
       SoundSys.shrine();
@@ -3324,9 +3368,10 @@
         if (e.active && d < 220) { e.kbx += (dx / (d || 1)) * 520; e.kby += (dy / (d || 1)) * 520; }
       }
       callout('Back in the water!', '#7dffb0');
-    }
   }
+  let endCard = null, endShown = false;
   function crewOver() {
+    endShown = false;
     const last = Math.floor(player.survivalTime), best = parseInt(Storage.get('swarm_crew_best', 0), 10) || 0, record = last > best;
     if (record) Storage.set('swarm_crew_best', last);
     const lab = $('end-label'); if (lab) lab.textContent = 'The swarm got you both';
@@ -3339,9 +3384,10 @@
     hideEl($('hud-layer'));
     hideEl($('pauseMenu'));
     if (endTimer) clearTimeout(endTimer);
-    endTimer = setTimeout(() => {
+    endCard = (note = '') => {
       endTimer = null;
       if (gameState !== 'GAMEOVER' || __nexoraDestroyed) return;
+      endShown = true;
       showEl($('gameOverScreen'));
       const shared = window.NexoraScreens;
       $('gameOverScreen').classList.toggle('nx-replaced', Boolean(shared));
@@ -3352,13 +3398,14 @@
         title: depthCleared ? DEPTHS[depthRun].name + ' cleared' : 'The swarm got you both',
         line: depthOpenedRun ? `The ${DEPTHS[depthOpen].name} is open.` : record && best > 0 ? 'Your longest dive together' : best > last ? `Your longest dive together: ${fmtTime(best)}` : '',
         stats: [['Level', String(player.level)], ['Defeated', fmt(runKills)], ['Rescues', String(crewSaves)]],
-        tip: 'Whoever is out comes back when the other one stays close',
-        primary: depthOpenedRun
+        tip: note || 'Whoever is out comes back when the other one stays close',
+        primary: LIVE ? { label: depthCleared && DEPTHS[depthRun + 1] ? 'Dive deeper' : 'Dive again', run: askAgain } : depthOpenedRun
           ? { label: 'Dive deeper', run: () => { depthPick = depthRun + 1; Storage.set('swarm_depth_pick', depthPick); refreshDepths(); $('restartBtn').click(); } }
           : { label: 'Dive again', run: () => $('restartBtn').click() },
         secondary: [{ label: 'Main menu', run: goToTitle }]
       });
-    }, 900);
+    };
+    endTimer = setTimeout(endCard, 900);
     try { window.NexoraSDK?.gameplayStop?.(); window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'grid-overload' }); } catch (e) {}
   }
 
@@ -3379,6 +3426,10 @@
         if (p.help > 0) { ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(p.x, p.y, 86, -Math.PI / 2, -Math.PI / 2 + p.help * TAU); ctx.stroke(); }
         continue;
       }
+      if (LIVE && p.seat !== ME && player.survivalTime >= 7) {
+        ctx.font = fontFor(13); ctx.textAlign = 'center'; ctx.fillStyle = '#04131c'; ctx.fillText(WHO[p.seat], p.x + 1, p.y + 63);
+        ctx.fillStyle = CREW_COLS[p.seat]; ctx.fillText(WHO[p.seat], p.x, p.y + 62);
+      }
       const w = 54, h = 8, x = p.x - w / 2, y = p.y + 36, k = Math.max(0, p.hp / p.maxHp), low = k < 0.3;
       ctx.fillStyle = 'rgba(4, 19, 28, 0.8)'; rrect(x - 3, y - 3, w + 6, h + 6, 7); ctx.fill();
       ctx.fillStyle = low && Math.sin(t * 10) > 0 ? '#ffffff' : low ? '#ff4d5e' : col;
@@ -3389,15 +3440,15 @@
     if (a <= 0 || gameState !== 'PLAY') return;
     ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const p of crew) {
-      const cx = p.x, top = p.y + 62, col = CREW_COLS[p.seat], name = p.seat ? 'Player 2' : 'Player 1';
+      const cx = p.x, top = p.y + 62, col = CREW_COLS[p.seat], name = WHO[p.seat];
       ctx.font = fontFor(15);
       const nw = ctx.measureText(name).width;
       ctx.fillStyle = 'rgba(4, 19, 28, 0.8)'; rrect(cx - nw / 2 - 10, top - 1, nw + 20, 24, 11); ctx.fill();
       ctx.fillStyle = col; ctx.fillText(name, cx, top + 12);
-      if (crewPads[p.seat].used || inputMode === 'touch') continue;
+      if (crewPads[LIVE ? 0 : p.seat].used || inputMode === 'touch' || (LIVE && p.seat !== ME)) continue;
       const caps = p.seat ? ['↑', '←', '↓', '→'] : ['W', 'A', 'S', 'D'], s = 23, g = 4;
       caps.forEach((c, i) => {
-        const x = cx + (i ? (i - 2) * (s + g) : 0), y = top + 42 + (i ? s + g : 0), on = keys[CREW_KEYS[p.seat][[0, 2, 1, 3][i]]];
+        const x = cx + (i ? (i - 2) * (s + g) : 0), y = top + 42 + (i ? s + g : 0), on = keys[CREW_KEYS[p.seat][[0, 2, 1, 3][i]]] || (LIVE && keys[CREW_KEYS[1 - p.seat][[0, 2, 1, 3][i]]]);
         ctx.fillStyle = on ? col : 'rgba(4, 19, 28, 0.85)'; ctx.strokeStyle = '#fff4dc'; ctx.lineWidth = 1.6;
         rrect(x - s / 2, y - s / 2, s, s, 6); ctx.fill(); ctx.stroke();
         ctx.fillStyle = on ? '#04131c' : '#fff4dc'; ctx.font = fontFor(13);
@@ -3406,13 +3457,14 @@
     }
     if (inputMode === 'touch' && !crewPads[0].used) {
       screenBase();
-      const words = 'Each drags on their own half to steer';
+      const words = LIVE ? 'Drag anywhere to move' : 'Each drags on their own half to steer';
       let px = 17; ctx.font = fontFor(px);
       const room = W - 60, wide = ctx.measureText(words).width;
       if (wide > room) { px = Math.max(11, Math.floor(px * room / wide)); ctx.font = fontFor(px); }
       const tw = ctx.measureText(words).width;
       ctx.fillStyle = 'rgba(4, 19, 28, 0.8)'; rrect(W / 2 - tw / 2 - 14, H - 92, tw + 28, 34, 14); ctx.fill();
       ctx.fillStyle = '#fff4dc'; ctx.fillText(words, W / 2, H - 74);
+      if (LIVE) { ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic'; return; }
       ctx.strokeStyle = 'rgba(255, 244, 220, 0.3)'; ctx.lineWidth = 2; ctx.setLineDash([8, 10]);
       ctx.beginPath(); ctx.moveTo(W / 2, H * 0.3); ctx.lineTo(W / 2, H - 104); ctx.stroke(); ctx.setLineDash([]);
     }
@@ -3503,6 +3555,7 @@
       this.driftT = 0; this.dvx = 0; this.dvy = 0;
     }
     init(type, x, y, hpMult=1.0) {
+      this.gen = ((this.gen || 0) + 1) & 3; // which life of this slot, for the friend's screen
       this.active = true;
       this.type = type;
       this.x = x; this.y = y;
@@ -3556,11 +3609,12 @@
       const dy = player.y - this.y;
       const dist = Math.hypot(dx, dy);
 
+      if (GUEST && crew) this.followSea(dt); else {
       // Outrunning the swarm does not empty the sea: stragglers come back in ahead of the sub
-      const farOff = Math.max(W, H) * 0.5 + 480;
+      const farOff = seenFar() * 0.5 + 480;
       if (dist > farOff && !this.isElite && this.driftT <= 0) {
         const a = Math.atan2(player.vy, player.vx) + (Math.random() - 0.5) * 2.2;
-        const d = Math.max(W, H) * 0.5 + 110 + Math.random() * 80;
+        const d = seenFar() * 0.5 + 110 + Math.random() * 80;
         this.x = player.x + Math.cos(a) * d;
         this.y = player.y + Math.sin(a) * d;
         this.kbx = 0; this.kby = 0; this.spawnT = 0;
@@ -3585,17 +3639,19 @@
         this.kbx *= f; this.kby *= f;
         if (Math.abs(this.kbx) + Math.abs(this.kby) < 2) { this.kbx = 0; this.kby = 0; }
       }
+      }
 
       // Damage player on contact with 0.4s i-frames
-      if (!attractMode && dist < this.radius + player.radius && player.invulnTimer <= 0) {
+      if (!attractMode && dist < this.radius + player.radius && player.invulnTimer <= 0 && !player.down && (!LIVE || !crew || player.seat === ME)) {
         // Push the attacker back so a hit never chains instantly
         if (dist > 0.01) { this.kbx -= (dx / dist) * 260; this.kby -= (dy / dist) * 260; }
+        if (GUEST && crew) LIVE.send({ t: 'k', i: enemyPool.indexOf(this) });
         hurtSub(this.damage, player);
       }
     }
   }
   function hurtSub(damage, who = player) {
-    if (attractMode || who.invulnTimer > 0 || gameState !== 'PLAY') return false;
+    if (attractMode || who.invulnTimer > 0 || gameState !== 'PLAY' || (LIVE && crew && (who.seat !== ME || who.down))) return false;
     const hitDmg = Math.max(6, Math.round(damage * 0.55));
     who.hp = Math.max(0, who.hp - hitDmg);
     who.invulnTimer = 0.4;
@@ -3608,7 +3664,7 @@
     spawnScore(who.x, who.y - 26, '-' + hitDmg, '#ff6b6b', 18, 0.6);
     SoundSys.hurt();
     hudHurt();
-    if (who.hp <= 0) { if (crew && !crew[1 - who.seat].down) sinkSub(who); else triggerGameOver(); }
+    if (who.hp <= 0) { if (crew && (LIVE || !crew[1 - who.seat].down)) sinkSub(who); else triggerGameOver(); }
     return true;
   }
 
@@ -3628,7 +3684,7 @@
     let have = 0;
     for (let i = 0; i < ENEMY_POOL_SIZE; i++) if (enemyPool[i].active && enemyPool[i].type === kind) have++;
     if (have >= DEEP_FOES[kind].most) return '';
-    if (!foesMet.has(kind)) { foesMet.add(kind); Storage.set('swarm_met', [...foesMet].filter(Boolean).join(',')); callout(DEEP_FOES[kind].tip, '#ffb199'); }
+    if (!foesMet.has(kind)) { foesMet.add(kind); Storage.set('swarm_met', [...foesMet].filter(Boolean).join(',')); tellBoth(DEEP_FOES[kind].tip, '#ffb199'); }
     return kind;
   }
 
@@ -3642,14 +3698,7 @@
     if (this.warnT > 0) {
       this.warnT -= dt;
       if (this.warnT <= 0) {
-        const many = depthRun >= 4 ? 3 : 1;
-        for (let i = 0; i < many; i++) {
-          const b = takeFromPool(inkBlobs);
-          if (!b) break;
-          const a = want + (i - (many - 1) / 2) * 0.34;
-          b.active = true; b.x = this.x + Math.cos(a) * 22; b.y = this.y + Math.sin(a) * 22; b.vx = Math.cos(a) * 185; b.vy = Math.sin(a) * 185; b.life = 3.2;
-        }
-        SoundSys.spit();
+        spitInk(this, { x: this.x + dx, y: this.y + dy });
         this.kbx -= Math.cos(want) * 120; this.kby -= Math.sin(want) * 120;
         this.mt = 2.8 + Math.random();
       }
@@ -3662,6 +3711,16 @@
     else { this.x -= (dy / dist) * this.speed * 0.5 * dt; this.y += (dx / dist) * this.speed * 0.5 * dt; }
     return true;
   };
+  function spitInk(e, at) {
+    const many = depthRun >= 4 ? 3 : 1, want = Math.atan2(at.y - e.y, at.x - e.x);
+    for (let i = 0; i < many; i++) {
+      const b = takeFromPool(inkBlobs);
+      if (!b) break;
+      const a = want + (i - (many - 1) / 2) * 0.34;
+      b.active = true; b.x = e.x + Math.cos(a) * 22; b.y = e.y + Math.sin(a) * 22; b.vx = Math.cos(a) * 185; b.vy = Math.sin(a) * 185; b.life = 3.2;
+    }
+    SoundSys.spit();
+  }
   const inkBlobs = Array.from({ length: 24 }, () => ({ active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0 }));
 
   // Blasts: a pufferfish swells first and hurts whatever is near, foes too. A depth charge hurts foes only.
@@ -3718,10 +3777,10 @@
   // Now and then the sea does something at once: a shoal races across, or a ring closes in
   let nextRushAt = 50, rushTurn = 0;
   function rush() {
-    const mid = crew ? camera : player;
+    const mid = midSea();
     const ring = rushTurn++ % 2 === 1 && (depthRun > 0 || depthCleared), turn = Math.random() * TAU, hp = 1 + waveDifficulty * 0.08;
     const n = ring ? 12 + depthRun * 3 : 9 + depthRun * 3, fast = 210 + depthRun * 15;
-    const far = ring ? Math.max(300, Math.min(W, H) * 0.5 + 90) : Math.max(W, H) * 0.5 + 180;
+    const far = ring ? Math.max(300, Math.min(W, H) * 0.5 + 90) : seenFar() * 0.5 + 180;
     for (let i = 0; i < n; i++) {
       if (ring && i < 2) continue; // the way out
       const e = takeEnemy();
@@ -3738,7 +3797,7 @@
       }
     }
     SoundSys.bossHorn();
-    callout(ring ? 'They are closing in!' : 'A shoal is racing in!', '#ffb199');
+    tellBoth(ring ? 'They are closing in!' : 'A shoal is racing in!', '#ffb199');
   }
 
   // What a boss does besides following. True while it does something of its own.
@@ -3866,6 +3925,7 @@
       this.magnetized = false; this.bob = 0; this.vx = 0; this.vy = 0;
     }
     init(x, y, value) {
+      this.gen = ((this.gen || 0) + 1) & 63;
       this.active = true; this.x = x; this.y = y; this.value = value;
       this.tier = value >= 100 ? 3 : (value >= 25 ? 2 : (value >= 5 ? 1 : 0));
       this.radius = [4.5, 6, 8, 10][this.tier];
@@ -3883,7 +3943,7 @@
     for (let n = 0; n < GEM_POOL_SIZE; n++) {
       const g = gemPool[gemCursor];
       gemCursor = (gemCursor + 1) % GEM_POOL_SIZE;
-      if (!g.active) { g.init(x, y, value); return; }
+      if (!g.active) { g.init(x, y, value); if (HOST && crew) tellPearl(g); return; }
     }
     // Pool full: fold the value into an existing pearl so no XP is lost
     const g = gemPool[gemCursor];
@@ -3898,6 +3958,19 @@
   const boomerangs = Array.from({ length: 16 }, () => new Boomerang());
   const slashes = Array.from({ length: 8 }, () => ({ active: false, x: 0, y: 0, radius: 0, rot: 0, life: 0, maxLife: 0.3, color: '#ffffff' }));
   const lightningEffects = Array.from({ length: 32 }, () => ({ active: false, x1: 0, y1: 0, x2: 0, y2: 0, life: 0, seed: 0, color: '#ffffff' }));
+  /** The widest view of the sea: a friend may sit at a larger screen. */
+  function seenFar() { return LIVE && crew ? Math.max(W, H, friendView) : Math.max(W, H); }
+  /** Where the swarm gathers: round both subs, and round either of them when they are apart on two devices. */
+  const _mid = { x: 0, y: 0 };
+  function midSea() {
+    if (!crew) return player;
+    if (!LIVE) return camera;
+    const a = crew[0], b = crew[1];
+    if (a.down !== b.down) return a.down ? b : a;
+    if (Math.hypot(a.x - b.x, a.y - b.y) > 420) return Math.random() < 0.5 ? a : b;
+    _mid.x = (a.x + b.x) / 2; _mid.y = (a.y + b.y) / 2;
+    return _mid;
+  }
   function takeFromPool(pool) {
     for (let i = 0; i < pool.length; i++) if (!pool[i].active) return pool[i];
     return null;
@@ -3935,6 +4008,11 @@
   let levelUpShownAt = 0;
 
   function damageEnemy(e, dmg, dirX = 0, dirY = 0, kb = 1) {
+    if (GUEST && crew) { // the friend's device says what is gone; here it only shows that it hit
+      e.hitFlash = 0.07;
+      if (e.hitFx <= 0) { e.hitFx = 0.09; emitParticles(e.x, e.y, '#ffffff', 2, 90, 2); SoundSys.hit(); }
+      return;
+    }
     e.hp -= dmg;
     e.hitFlash = 0.07;
     if (dirX !== 0 || dirY !== 0) {
@@ -3965,7 +4043,7 @@
 
     const deep = DEEP_FOES[e.type];
     if (e.type === 'puffer') setBlast(e.x, e.y, 92, 70, 0.6, true, false);
-    if (e.type === 'mother') {
+    if (e.type === 'mother' && !(GUEST && crew)) {
       for (let i = 0; i < 4; i++) {
         const k = takeEnemy();
         if (!k) break;
@@ -3974,6 +4052,8 @@
         k.kbx = Math.cos(a) * 420; k.kby = Math.sin(a) * 420;
       }
     }
+    if (e.isElite && GUEST && crew) { screenFlash('#fff2b0', 0.35); SoundSys.bigBoom(); SoundSys.chest(); spawnScore(e.x, e.y, 'Boss down! +500', '#ffd24a', 24, 1.2); }
+    if (GUEST && crew) return;
     if (e.isElite && !attractMode) player.shuffles = Math.min(5, player.shuffles + 1);
     const scoreVal = deep ? deep.score : e.isElite ? 500 : (e.type === 'goliath' ? 120 : 30);
     player.score += scoreVal;
@@ -4001,6 +4081,7 @@
   }
 
   function triggerVacuumMagnet() {
+    if (HOST && crew) LIVE.send({ t: 'v' });
     SoundSys.magnet();
     addTrauma(0.2);
     emitRing(player.x, player.y, '#8fd8ff', 160, 0.5);
@@ -4079,24 +4160,31 @@
   }
 
   function checkLevelUp() {
+    if (GUEST && crew) return;
     if (player.xp >= player.xpNext) {
       player.level++;
       player.xp -= player.xpNext;
       player.xpNext = Math.floor(player.xpNext * 1.45 + 5);
       for (const p of subs()) if (!p.down) p.hp = Math.min(p.maxHp, p.hp + 20);
 
-      emitParticles(player.x, player.y, '#ffd24a', 30, 260, 4);
-      emitRing(player.x, player.y, '#ffd24a', 220, 0.55);
-      levelBurst.t = 1; levelBurst.x = player.x; levelBurst.y = player.y;
-      emitRing(player.x, player.y, '#fff4dc', 120, 0.4);
+      levelGlow(LIVE && crew ? crew[ME] : player);
       if (attractMode) { autoUpgrade(); return; }
-      SoundSys.levelup();
-      addTrauma(0.3);
-      hitStop(0.07);
-      screenFlash('#ffe8a0', 0.3);
-      lvlPop = 1;
+      levelCheer();
       showLevelUpScreen();
     }
+  }
+  function levelGlow(p) {
+    emitParticles(p.x, p.y, '#ffd24a', 30, 260, 4);
+    emitRing(p.x, p.y, '#ffd24a', 220, 0.55);
+    levelBurst.t = 1; levelBurst.x = p.x; levelBurst.y = p.y;
+    emitRing(p.x, p.y, '#fff4dc', 120, 0.4);
+  }
+  function levelCheer() {
+    SoundSys.levelup();
+    addTrauma(0.3);
+    hitStop(0.07);
+    screenFlash('#ffe8a0', 0.3);
+    lvlPop = 1;
   }
 
   // The demo on the title screen levels itself up quietly
@@ -4108,35 +4196,35 @@
     }
   }
 
-  function buildChoices() {
-    // Check for Weapon Evolutions
-    const evolutionChoices = [];
-    const W_ = player.weapons, P_ = player.passives;
-    if (W_.wand.level >= 5 && P_.magnet >= 1 && !W_.wand.evolved) {
-      evolutionChoices.push({ id: 'wand_evo', icon: 'wand', name: 'Triple Harpoon', isEvo: true, desc: 'Fires three fast harpoons at once.' });
-    }
-    if (W_.orbital.level >= 5 && P_.candel >= 1 && !W_.orbital.evolved) {
-      evolutionChoices.push({ id: 'orbital_evo', icon: 'orbital', name: 'Golden Shield', isEvo: true, desc: 'Six big golden bubbles in a wider ring.' });
-    }
-    if (W_.lightning.level >= 5 && P_.tome >= 1 && !W_.lightning.evolved) {
-      evolutionChoices.push({ id: 'lightning_evo', icon: 'lightning', name: 'Thunderstorm', isEvo: true, desc: 'Zaps eight enemies, three times as often.' });
-    }
-    if (W_.boomerang.level >= 5 && P_.boots >= 1 && !W_.boomerang.evolved) {
-      evolutionChoices.push({ id: 'boomerang_evo', icon: 'boomerang', name: 'Star Storm', isEvo: true, desc: 'Four big starfish fly out every second.' });
-    }
-    if (W_.scythe.level >= 5 && P_.tome >= 1 && !W_.scythe.evolved) {
-      evolutionChoices.push({ id: 'scythe_evo', icon: 'scythe', name: 'Whirlpool', isEvo: true, desc: 'A bigger slash that hits harder and more often.' });
-    }
-    if (W_.garlic.level >= 5 && P_.armor >= 1 && !W_.garlic.evolved) {
-      evolutionChoices.push({ id: 'garlic_evo', icon: 'garlic', name: 'Healing Cloud', isEvo: true, desc: 'Stronger cloud that heals you on every kill.' });
-    }
+  // A weapon at level 5 grows into something bigger, once the passive it needs is there
+  const EVOLUTIONS = [
+    ['wand', 'magnet', 'Triple Harpoon', 'Fires three fast harpoons at once.'],
+    ['orbital', 'candel', 'Golden Shield', 'Six big golden bubbles in a wider ring.'],
+    ['lightning', 'tome', 'Thunderstorm', 'Zaps eight enemies, three times as often.'],
+    ['boomerang', 'boots', 'Star Storm', 'Four big starfish fly out every second.'],
+    ['scythe', 'tome', 'Whirlpool', 'A bigger slash that hits harder and more often.'],
+    ['garlic', 'armor', 'Healing Cloud', 'Stronger cloud that heals you on every kill.'],
+    ['mine', 'candel', 'Cluster Charge', 'Every blast throws out three more.'],
+    ['pilot', 'magnet', 'Dolphins', 'Three dolphins hit hard and bring you pearls.']
+  ].map(([icon, need, name, desc]) => ({ id: icon + '_evo', icon, with: need, name, isEvo: true, desc }));
+  const OVERDRIVE = [
+    { id: 'overdrive_hull', icon: 'heal', name: 'Repair Hull', type: 'overdrive', desc: '+30 max health and a full repair.' },
+    { id: 'overdrive_haste', icon: 'boots', name: 'Engine Boost', type: 'overdrive', desc: 'Move faster and pull pearls from farther.' },
+    { id: 'overdrive_score', icon: 'pearl', name: 'Pearl Rain', type: 'overdrive', desc: '+500 score and pull in every pearl.' }
+  ];
+  /** A card by its name in a friend's message: always one of these, never words from outside. */
+  function cardOf(id) {
+    const ready = EVOLUTIONS.concat(OVERDRIVE).find((c) => c.id === id);
+    if (ready) return ready;
+    const item = UPGRADE_POOL.find((c) => c.id === id);
+    if (!item) return null;
+    const curLvl = item.type === 'weapon' ? player.weapons[id].level : player.passives[id];
+    return { ...item, icon: id, curLvl, nextLvl: curLvl + 1 };
+  }
 
-    if (W_.mine.level >= 5 && P_.candel >= 1 && !W_.mine.evolved) {
-      evolutionChoices.push({ id: 'mine_evo', icon: 'mine', name: 'Cluster Charge', isEvo: true, desc: 'Every blast throws out three more.' });
-    }
-    if (W_.pilot.level >= 5 && P_.magnet >= 1 && !W_.pilot.evolved) {
-      evolutionChoices.push({ id: 'pilot_evo', icon: 'pilot', name: 'Dolphins', isEvo: true, desc: 'Three dolphins hit hard and bring you pearls.' });
-    }
+  function buildChoices() {
+    const W_ = player.weapons, P_ = player.passives;
+    const evolutionChoices = EVOLUTIONS.filter((e) => W_[e.icon].level >= 5 && P_[e.with] >= 1 && !W_[e.icon].evolved);
 
     // The sub has room for five weapons: after that the cards make them stronger
     const full = Object.values(W_).filter((w) => w.level > 0).length >= WEAPON_ROOM;
@@ -4163,23 +4251,20 @@
     const evo = available.filter(c => c.isEvo);
     const rest = available.filter(c => !c.isEvo).sort(() => 0.5 - Math.random());
     let picked = evo.concat(rest).slice(0, 3);
-    if (picked.length === 0) {
-      picked = [
-        { id: 'overdrive_hull', icon: 'heal', name: 'Repair Hull', type: 'overdrive', desc: '+30 max health and a full repair.' },
-        { id: 'overdrive_haste', icon: 'boots', name: 'Engine Boost', type: 'overdrive', desc: 'Move faster and pull pearls from farther.' },
-        { id: 'overdrive_score', icon: 'pearl', name: 'Pearl Rain', type: 'overdrive', desc: '+500 score and pull in every pearl.' }
-      ];
-    }
+    if (picked.length === 0) picked = OVERDRIVE.slice();
     return picked;
   }
 
   function otherCards() {
-    if (gameState !== 'LEVELUP' || player.shuffles < 1 || performance.now() - levelUpShownAt < 250) return;
+    if (gameState !== 'LEVELUP' || player.shuffles < 1 || performance.now() - levelUpShownAt < 250 || !myPick()) return;
+    if (GUEST && crew) { LIVE.send({ t: 'r' }); return; }
     player.shuffles--;
     SoundSys.boomerang();
     showLevelUpScreen(currentLevelChoices);
   }
-  function showLevelUpScreen(again = null) {
+  /** Is it this screen's turn to pick? */
+  function myPick() { return !LIVE || !crew || crewTurn === ME; }
+  function showLevelUpScreen(again = null, told = null) {
     gameState = 'LEVELUP';
     levelUpShownAt = performance.now();
     clearJoystick();
@@ -4193,16 +4278,18 @@
     const head = document.getElementById('lvl-head');
     if (head) head.textContent = 'Level ' + player.level + '!';
     const who = $('lvl-sub');
-    if (who) who.textContent = !crew ? 'Pick one upgrade' : crewTurn ? 'Player 2 picks for both' : 'Player 1 picks for both';
+    if (who) who.textContent = !crew ? 'Pick one upgrade' : LIVE && myPick() ? 'You pick for both' : `${WHO[crewTurn]} picks for both`;
+    screen.classList.toggle('waits', !myPick());
 
-    let picked = buildChoices();
+    let picked = told || buildChoices();
     // Other cards means other cards, as far as there are any
     for (let n = 0; again && n < 12 && picked.some((c) => !c.isEvo && c.type !== 'overdrive' && again.some((o) => o.id === c.id)); n++) picked = buildChoices();
     currentLevelChoices = picked;
+    if (HOST && crew) LIVE.send({ t: 'l', l: player.level, w: crewTurn, s: player.shuffles, a: Boolean(again), c: picked.map((c) => c.id) });
     const shuffle = $('shuffleBtn');
     if (shuffle) {
       shuffle.textContent = 'Other cards (' + player.shuffles + ')';
-      shuffle.classList.toggle('hidden', player.shuffles < 1 || picked.every((c) => c.type === 'overdrive'));
+      shuffle.classList.toggle('hidden', player.shuffles < 1 || !myPick() || picked.every((c) => c.type === 'overdrive'));
     }
 
     let first = null;
@@ -4210,6 +4297,7 @@
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'upgradeCard' + (choice.isEvo ? ' evolution-card' : '');
+      card.disabled = !myPick();
       const lvlText = choice.isEvo
         ? 'Evolution'
         : (choice.type === 'overdrive' ? 'Bonus' : (choice.curLvl === 0 ? (choice.type === 'weapon' ? 'New weapon' : 'New') : 'Level ' + choice.nextLvl));
@@ -4230,8 +4318,9 @@
     if (inputMode === 'keys') focusEl(first);
   }
 
-  function selectUpgrade(choice) {
-    if (gameState !== 'LEVELUP') return;
+  function selectUpgrade(choice, told = false) {
+    if (gameState !== 'LEVELUP' || (!told && !myPick())) return;
+    if (LIVE && crew && !told) LIVE.send({ t: 'u', id: choice.id });
     crewTurn ^= 1;
     if (choice.isEvo) {
       SoundSys.evolution();
@@ -4262,7 +4351,8 @@
 
     hideEl(document.getElementById('levelUpScreen'));
     for (const k in keys) keys[k] = false; // keys used to pick a card should not steer
-    emitRing(player.x, player.y, choice.isEvo ? '#ffd24a' : '#bff3ff', 260, 0.5);
+    const at = LIVE && crew ? crew[ME] : player;
+    emitRing(at.x, at.y, choice.isEvo ? '#ffd24a' : '#bff3ff', 260, 0.5);
     // the picks before a deep dive need no echo: the player has just read them
     if (choice.isEvo || player.survivalTime > 0.5) callout(choice.name + (choice.isEvo ? '!' : ''), choice.isEvo ? '#ffd24a' : '#fff4dc');
     gameState = 'PLAY';
@@ -4270,7 +4360,7 @@
     for (const p of subs()) p.invulnTimer = Math.max(p.invulnTimer, 0.6); // a beat to get your bearings
     updateHUD();
     renderWeaponsTray();
-    if (player.xp >= player.xpNext) { checkLevelUp(); return; } // another pick is waiting
+    if (player.xp >= player.xpNext && !(GUEST && crew)) { checkLevelUp(); return; } // another pick is waiting
     window.NexoraSDK?.gameplayStart?.();
   }
 
@@ -4296,26 +4386,27 @@
   let _lastEventRunCheck = 0;
 
   function spawnMiniBossEvent(elapsedSec) {
-    const mid = crew ? camera : player;
+    const mid = midSea();
     const bossEnemy = takeEnemy();
     if (!bossEnemy) return;
     const angle = Math.random() * TAU;
-    const dist = Math.max(W, H) * 0.45 + 90;
+    const dist = seenFar() * 0.45 + 90;
     bossEnemy.init('leviathan', mid.x + Math.cos(angle) * dist, mid.y + Math.sin(angle) * dist, 1.0 + waveDifficulty * 0.12);
     if (attractMode) return;
     SoundSys.bossHorn();
     addTrauma(0.4);
-    callout(bossHere().word, '#ffd24a');
+    tellBoth(bossHere().word, '#ffd24a');
+    if (HOST && crew) LIVE.send({ t: 'b' });
   }
 
   function spawnRelicShrineEvent() {
-    const mid = crew ? camera : player;
+    const mid = midSea();
     const angle = Math.random() * TAU;
     const dist = 260 + Math.random() * 140;
     const sx = Math.max(80, Math.min(WORLD_SIZE - 80, mid.x + Math.cos(angle) * dist));
     const sy = Math.max(80, Math.min(WORLD_SIZE - 80, mid.y + Math.sin(angle) * dist));
     relicShrines.push({ x: sx, y: sy, radius: 56, progress: 0, life: 26 });
-    if (!attractMode) callout('Shrine nearby: stand in it', '#8fd8ff');
+    if (!attractMode) tellBoth('Shrine nearby: stand in it', '#8fd8ff');
   }
 
   function clearDepth() {
@@ -4343,7 +4434,6 @@
     if (spawnTimer <= 0) {
       if (attractMode) waveDifficulty = Math.min(waveDifficulty + 0.05, 4.2);
       else waveDifficulty = diveDifficulty(DEPTHS[depthRun], player.survivalTime);
-      const mid = crew ? camera : player;
       const count = Math.min(crew ? 26 : 18, Math.floor((4 + waveDifficulty * 1.5) * (crew ? 1.6 : 1)));
 
       for (let i = 0; i < count; i++) {
@@ -4351,10 +4441,16 @@
         if (!enemy) break;
 
         // Spawn on ring just outside visible screen
-        const angle = Math.random() * TAU;
-        const dist = Math.max(W, H) / 2 + 100 + Math.random() * 80;
-        const sx = mid.x + Math.cos(angle) * dist;
-        const sy = mid.y + Math.sin(angle) * dist;
+        const mid = midSea();
+        let sx = 0, sy = 0;
+        for (let n = 0; n < 5; n++) {
+          const angle = Math.random() * TAU;
+          const dist = seenFar() / 2 + 100 + Math.random() * 80;
+          sx = mid.x + Math.cos(angle) * dist;
+          sy = mid.y + Math.sin(angle) * dist;
+          // never out of nowhere in the middle of the friend's picture
+          if (!LIVE || !crew || crew.every((p) => p.down || Math.hypot(p.x - sx, p.y - sy) > seenFar() / 2 + 60)) break;
+        }
 
         // Determine enemy archetype
         let type = 'swarmer';
@@ -4382,8 +4478,9 @@
 
   function updateWorld(dt) {
     if (!player) return;
+    const guest = GUEST && crew !== null;
 
-    if (player.survivalTime < _lastEventRunCheck) {
+    if (player.survivalTime < _lastEventRunCheck && !guest) {
       relicShrines = [];
       nextMiniBossAt = 30;
       nextShrineAt = 18;
@@ -4393,16 +4490,16 @@
     updateCombatPulse(dt);
     if (xpStreakTimer > 0) { xpStreakTimer -= dt; if (xpStreakTimer <= 0) xpStreak = 0; }
 
-    if (player.survivalTime >= nextMiniBossAt) {
+    if (!guest && player.survivalTime >= nextMiniBossAt) {
       spawnMiniBossEvent(nextMiniBossAt);
       nextMiniBossAt += 30;
     }
-    if (!attractMode && !depthCleared && player.survivalTime >= DEPTHS[depthRun].goal) clearDepth();
-    if (!attractMode && player.survivalTime >= nextRushAt) {
+    if (!guest && !attractMode && !depthCleared && player.survivalTime >= DEPTHS[depthRun].goal) clearDepth();
+    if (!guest && !attractMode && player.survivalTime >= nextRushAt) {
       rush();
       nextRushAt += 41;
     }
-    if (player.survivalTime >= nextShrineAt) {
+    if (!guest && player.survivalTime >= nextShrineAt) {
       spawnRelicShrineEvent();
       nextShrineAt += 28;
     }
@@ -4414,7 +4511,9 @@
       if (dxs * dxs + dys * dys < sh.radius * sh.radius) {
         sh.progress += dt / 1.4;
         if (cosmeticRand() < dt * 20) emitParticles(sh.x + (cosmeticRand() - 0.5) * 60, sh.y + (cosmeticRand() - 0.5) * 60, '#8fd8ff', 1, 40, 2);
-        if (sh.progress >= 1.0) {
+        if (guest) sh.progress = Math.min(1, sh.progress); // the host says when it is full
+        else if (sh.progress >= 1.0) {
+          if (HOST && crew) LIVE.send({ t: 's', x: Math.round(sh.x), y: Math.round(sh.y) });
           SoundSys.shrine();
           for (const p of subs()) if (!p.down) p.hp = Math.min(p.maxHp, p.hp + 25);
           player.xp += 45;
@@ -4436,13 +4535,19 @@
     buildGrid();
     for (const p of subs()) p.update(dt);
     if (crew) crewHelp(dt);
+    if (HOST && crew && crew[0].down && crew[1].down) { LIVE.send({ t: 'o', s: player.survivalTime, l: player.level, k: runKills }); triggerGameOver(); updateEffects(dt); return; }
+    if (LIVE && crew) tellFriend(dt);
     // Eased camera that leads a little in the direction you are moving
     const lead = reduceMotion ? 0.1 : 0.22;
     const ck = 1 - Math.exp(-dt * 6);
     // Behind the title the sub swims where no button covers it: above on a tall screen, to the right on a wide one
     const title = gameState === 'START', tall = H > W * 1.1;
     const asideX = title && !tall ? -W * 0.15 : 0, asideY = title && tall ? H * 0.37 : 0;
-    if (crew) {
+    if (LIVE && crew) {
+      const p = crew[ME];
+      camera.x += (p.x + p.vx * lead - camera.x) * ck;
+      camera.y += (p.y + p.vy * lead - camera.y) * ck;
+    } else if (crew) {
       camera.x += ((crew[0].x + crew[1].x) / 2 - camera.x) * ck;
       camera.y += ((crew[0].y + crew[1].y) / 2 - 14 - camera.y) * ck;
     } else {
@@ -4450,7 +4555,7 @@
       camera.y += (player.y + asideY + player.vy * lead - camera.y) * ck;
     }
 
-    spawnEnemies(dt);
+    if (!guest) spawnEnemies(dt);
 
     // Harpoons
     for (let i = 0; i < bulletPool.length; i++) {
@@ -4497,7 +4602,7 @@
       if (e.active) e.update(dt);
       if (gameState === 'GAMEOVER') break;
     }
-    separateCrowd(dt);
+    if (!guest) separateCrowd(dt);
     if (gameState === 'GAMEOVER') { updateEffects(dt); return; }
 
     // Pearls: scatter, then get pulled in
@@ -4524,10 +4629,11 @@
       }
       const rr = p.radius + g.radius;
       if (d2 < rr * rr) {
+        if (LIVE && crew && p.seat !== ME) continue; // picked up when their own device says so
         g.active = false;
         if (attractMode) continue;
-        player.xp += g.value;
-        player.score += g.value * 10;
+        if (LIVE && crew) picked.push(i * 64 + g.gen);
+        if (!guest) { player.xp += g.value; player.score += g.value * 10; }
         xpStreak++;
         xpStreakTimer = 0.7;
         SoundSys.xp(xpStreak);
@@ -4539,7 +4645,7 @@
     }
 
     // Magnets
-    for (let i = magnets.length - 1; i >= 0; i--) {
+    for (let i = guest ? -1 : magnets.length - 1; i >= 0; i--) {
       const m = magnets[i];
       const p = nearSub(m.x, m.y), dx = p.x - m.x, dy = p.y - m.y, rr = p.radius + m.radius;
       if (dx * dx + dy * dy < rr * rr) {
@@ -4553,6 +4659,234 @@
 
     updateEffects(dt);
     if (!attractMode) updateHUD();
+  }
+
+  // ── The same sea on two devices ────────────────────────────────────
+  // Many small places go into one short line of letters: two of them hold a number up to 4095.
+  const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  const DIGIT = new Int8Array(128).fill(-1);
+  for (let i = 0; i < 64; i++) DIGIT[ABC.charCodeAt(i)] = i;
+  const put = (v, n) => { let o = ''; for (let i = 0; i < n; i++) { o = ABC[v & 63] + o; v >>= 6; } return o; };
+  const get = (str, at, n) => { let v = 0; for (let i = 0; i < n; i++) v = v * 64 + (DIGIT[str.charCodeAt(at + i) & 127] || 0); return Math.max(0, v); };
+  const place = (v) => Math.max(0, Math.min(4095, Math.round(v + 640)));
+  const FOES = ['swarmer', 'crawler', 'goliath', 'leviathan', 'needle', 'puffer', 'squid', 'mother'];
+  const num = (v, most) => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= most ? v : 0);
+  let friendView = 0, seaClock = 0, toldSub = 0, toldSea = 0, heardSub = 0, heardSea = 0, seaTurn = 0, levelWaits = null;
+  let picked = [], dropped = '', toldPearls = 0;
+  function resetLive() {
+    seaClock = toldSub = toldSea = heardSub = heardSea = seaTurn = toldPearls = 0;
+    picked = []; dropped = ''; levelWaits = null; friendView = 0;
+  }
+  function tellPearl(g) {
+    dropped += put(gemPool.indexOf(g) * 64 + g.gen, 3) + put(place(g.x), 2) + put(place(g.y), 2) + put(Math.min(4095, g.value), 2) + ABC[Math.floor((Math.atan2(g.vy, g.vx) / TAU + 1) * 64) & 63];
+  }
+  /** My sub twenty times a second, the whole sea fifteen times, pearls in small batches that never get lost. */
+  function tellFriend(dt) {
+    seaClock += dt;
+    if (seaClock - toldSub >= 0.048) {
+      const p = crew[ME], r1 = (v) => Math.round(v * 10) / 10;
+      toldSub = seaClock;
+      LIVE.send({ t: 'p', c: Math.round(seaClock * 1000), x: r1(p.x), y: r1(p.y), vx: r1(p.vx), vy: r1(p.vy), a: Math.round(Math.atan2(p.facingY, p.facingX) * 100) / 100, h: Math.ceil(p.hp), m: p.maxHp, d: p.down ? Math.round(p.help * 100) / 100 : -1, w: Math.round(Math.max(W, H)) }, true);
+    }
+    if ((picked.length || dropped) && seaClock - toldPearls >= 0.08) {
+      toldPearls = seaClock;
+      let line = '';
+      for (const g of picked) line += put(g, 3);
+      LIVE.send({ t: 'g', p: line, d: dropped });
+      picked = []; dropped = '';
+    }
+    if (HOST && seaClock - toldSea >= 0.062) {
+      toldSea = seaClock;
+      let sea = '';
+      const boss = [];
+      for (let i = 0; i < ENEMY_POOL_SIZE; i++) {
+        const e = enemyPool[i];
+        if (!e.active) continue;
+        const what = e.driftT > 0 ? 3 : e.dashT > 0 ? 2 : e.warnT > 0 ? 1 : 0;
+        sea += put(i, 2) + ABC[FOES.indexOf(e.type) * 4 + e.gen] + put(place(e.x), 2) + put(place(e.y), 2) + ABC[what * 16 + (Math.round((e.heading / TAU + 4) * 16) & 15)];
+        if (e.isElite) boss.push(i, Math.round(Math.max(0, e.hp / e.maxHp) * 100));
+      }
+      const m = { t: 'w', c: Math.round(seaClock * 1000), e: sea, b: boss };
+      if (seaTurn++ % 3 === 0) Object.assign(m, {
+        st: Math.round(player.survivalTime * 100) / 100, x: player.xp, n: player.xpNext, s: player.score, k: runKills, f: Math.round(waveDifficulty * 100) / 100, o: depthCleared,
+        r: relicShrines.map((q) => [Math.round(q.x), Math.round(q.y), Math.round(q.progress * 100), Math.round(q.life)]), g: magnets.map((q) => [Math.round(q.x), Math.round(q.y)])
+      });
+      LIVE.send(m, true);
+    }
+  }
+  // On the other device a creature goes where it last went, and is drawn to where the host has it
+  Enemy.prototype.followSea = function (dt) {
+    const k = 1 - Math.exp(-dt * 10), ex = this.sx * k, ey = this.sy * k;
+    this.x += this.svx * dt + ex; this.y += this.svy * dt + ey;
+    this.sx -= ex; this.sy -= ey;
+    let da = this.toHeading - this.heading;
+    while (da > Math.PI) da -= TAU;
+    while (da < -Math.PI) da += TAU;
+    this.heading += da * Math.min(1, dt * 9);
+    if (this.warnT > 0) { this.warnT = Math.max(0.02, this.warnT - dt); this.phase += dt * 8; }
+    if (this.dashing && cosmeticRand() < 0.35) emitBubbles(this.x, this.y, 1, 14);
+  };
+  const seaSeen = new Uint8Array(ENEMY_POOL_SIZE);
+  function hearSea(m) {
+    const c = num(m.c, 1e9), gap = (c - heardSea) / 1000, line = String(m.e || '').slice(0, ENEMY_POOL_SIZE * 8);
+    if (c <= heardSea) return;
+    heardSea = c;
+    seaSeen.fill(0);
+    for (let at = 0; at + 8 <= line.length; at += 8) {
+      const i = get(line, at, 2), mark = get(line, at + 2, 1), type = FOES[mark >> 2], gen = mark & 3;
+      const x = get(line, at + 3, 2) - 640, y = get(line, at + 5, 2) - 640, turn = get(line, at + 7, 1), what = turn >> 4;
+      const e = enemyPool[i];
+      if (!e || !type) continue;
+      seaSeen[i] = 1;
+      if (!e.active || e.type !== type || e.gen !== gen) {
+        if (e.active) killEnemy(e);
+        e.init(type, x, y);
+        e.gen = gen; e.hp = e.maxHp; e.fromX = x; e.fromY = y; e.sx = e.sy = e.svx = e.svy = 0; e.dashing = false; e.toHeading = e.heading;
+      }
+      const dx = x - e.fromX, dy = y - e.fromY;
+      if (Math.hypot(dx, dy) > 60 + 700 * gap) { e.x = x; e.y = y; e.sx = e.sy = e.svx = e.svy = 0; e.spawnT = 0; } // it came round to the front again
+      else if (gap > 0.01) { e.svx = dx / Math.max(gap, 0.03); e.svy = dy / Math.max(gap, 0.03); e.sx = x - e.x; e.sy = y - e.y; }
+      e.fromX = x; e.fromY = y;
+      e.toHeading = (turn & 15) / 16 * TAU;
+      e.dashing = what === 2;
+      if (what === 1) { if (e.warnT <= 0) e.warnT = type === 'squid' ? 0.5 : chargeOf(e).warn || 0.5; }
+      else { if (e.warnT > 0 && type === 'squid') spitInk(e, nearSub(e.x, e.y)); e.warnT = 0; }
+    }
+    for (let i = 0; i < ENEMY_POOL_SIZE; i++) if (enemyPool[i].active && !seaSeen[i]) killEnemy(enemyPool[i]);
+    if (Array.isArray(m.b)) for (let i = 0; i + 1 < m.b.length && i < 40; i += 2) { const e = enemyPool[num(m.b[i], ENEMY_POOL_SIZE - 1)]; if (e) e.hp = e.maxHp * num(m.b[i + 1], 100) / 100; }
+    if (!('st' in m)) return;
+    const st = num(m.st, 1e6);
+    if (Math.abs(st - player.survivalTime) > 0.2) player.survivalTime = st;
+    player.xp = num(m.x, 1e9); player.xpNext = Math.max(1, num(m.n, 1e9)); player.score = num(m.s, 1e9); runKills = num(m.k, 1e7); waveDifficulty = num(m.f, 1e4);
+    if (m.o === true && !depthCleared) clearDepth();
+    const spots = (list, make) => (Array.isArray(list) ? list.slice(0, 12).filter(Array.isArray).map(make) : []);
+    relicShrines = spots(m.r, (q) => ({ x: num(q[0], 9999), y: num(q[1], 9999), radius: 56, progress: num(q[2], 100) / 100, life: num(q[3], 60) }));
+    magnets = spots(m.g, (q) => ({ x: num(q[0], 9999), y: num(q[1], 9999), radius: 14 }));
+  }
+  function hearSub(m) {
+    const c = num(m.c, 1e9), p = crew[1 - ME];
+    if (c <= heardSub) return;
+    heardSub = c;
+    const x = num(m.x, 1e4), y = num(m.y, 1e4), down = num(m.d, 1);
+    p.maxHp = Math.max(1, num(m.m, 1e5)); p.hp = num(m.h, 1e5); friendView = Math.min(2600, num(m.w, 1e4));
+    if (down < 0 && p.down) { const hp = p.hp; surface(p); p.hp = hp; }
+    if (down >= 0) { if (!p.down) sinkSub(p); p.x = x; p.y = y; p.ex = p.ey = 0; p.help = down; return; }
+    p.vx = num(m.vx, 2000); p.vy = num(m.vy, 2000); p.toAngle = num(m.a, 7);
+    p.ex = x - p.x; p.ey = y - p.y;
+    if (Math.hypot(p.ex, p.ey) > 260) { p.x = x; p.y = y; p.ex = p.ey = 0; }
+  }
+  function hearPearls(m) {
+    const gone = String(m.p || '').slice(0, 1800), fresh = GUEST ? String(m.d || '').slice(0, 6000) : '';
+    // new ones first: one can be dropped and picked up within the same moment
+    for (let at = 0; at + 10 <= fresh.length; at += 10) {
+      const id = get(fresh, at, 3), g = gemPool[id >> 6];
+      if (!g) continue;
+      const a = get(fresh, at + 9, 1) / 64 * TAU;
+      g.init(get(fresh, at + 3, 2) - 640, get(fresh, at + 5, 2) - 640, Math.max(1, get(fresh, at + 7, 2)));
+      g.gen = id & 63; g.vx = Math.cos(a) * 70; g.vy = Math.sin(a) * 70;
+    }
+    for (let at = 0; at + 3 <= gone.length; at += 3) {
+      const id = get(gone, at, 3), g = gemPool[id >> 6];
+      if (!g || !g.active || g.gen !== (id & 63)) continue;
+      g.active = false;
+      emitParticles(g.x, g.y, g.color, 3, 70, 2);
+      if (HOST) { player.xp += g.value; player.score += g.value * 10; }
+    }
+    if (HOST && gameState === 'PLAY') checkLevelUp();
+  }
+  function hearLevel(m) {
+    if (gameState === 'PAUSED') { levelWaits = m; return; }
+    const cards = (Array.isArray(m.c) ? m.c : []).slice(0, 3).map(cardOf).filter(Boolean);
+    if (!cards.length || (gameState !== 'PLAY' && gameState !== 'LEVELUP')) return;
+    player.level = Math.max(1, Math.floor(num(m.l, 1e4))); crewTurn = m.w === 1 ? 1 : 0; player.shuffles = Math.floor(num(m.s, 99));
+    if (m.a !== true) {
+      const p = crew[ME];
+      if (!p.down) p.hp = Math.min(p.maxHp, p.hp + 20);
+      levelGlow(p); levelCheer();
+    }
+    showLevelUpScreen(null, cards);
+    updateHUD();
+  }
+  function hearFriend(m) {
+    if (m.t === 'n' && GUEST) { depthPick = Math.max(0, Math.min(DEPTHS.length - 1, Math.floor(num(m.d, 9)))); crewMode = true; resetLive(); startGame(); return; }
+    if (!crew || gameState === 'GAMEOVER' || gameState === 'START') return;
+    const me = crew[ME];
+    if (m.t === 'p') hearSub(m);
+    else if (m.t === 'g') hearPearls(m);
+    else if (m.t === 'u') { // the friend picked a card
+      const card = currentLevelChoices.find((c) => c.id === m.id);
+      if (card && gameState === 'LEVELUP' && !myPick()) selectUpgrade(card, true);
+    } else if (HOST) {
+      if (m.t === 'r' && gameState === 'LEVELUP' && !myPick() && player.shuffles > 0) { player.shuffles--; SoundSys.boomerang(); showLevelUpScreen(currentLevelChoices); }
+      else if (m.t === 'k') { const e = enemyPool[num(m.i, ENEMY_POOL_SIZE - 1)], p = crew[1]; if (e && e.active) { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; e.kbx += (e.x - p.x) / d * 260; e.kby += (e.y - p.y) / d * 260; } }
+    } else if (m.t === 'w') hearSea(m);
+    else if (m.t === 'l') hearLevel(m);
+    else if (m.t === 'c') callout(String(m.s || '').slice(0, 90), /^#[0-9a-f]{6}$/.test(m.k) ? m.k : '#fff4dc');
+    else if (m.t === 'v') triggerVacuumMagnet();
+    else if (m.t === 'b') { SoundSys.bossHorn(); addTrauma(0.4); }
+    else if (m.t === 'h') { if (!me.down) { me.hp = Math.min(me.maxHp, me.hp + num(m.n, 50)); spawnScore(me.x + 18, me.y - 20, '+2', '#7dffb0', 14, 0.5); } }
+    else if (m.t === 's') {
+      const x = num(m.x, 9999), y = num(m.y, 9999);
+      SoundSys.shrine();
+      if (!me.down) me.hp = Math.min(me.maxHp, me.hp + 25);
+      emitParticles(x, y, '#ffd24a', 28, 220, 4); emitRing(x, y, '#ffd24a', 140, 0.5);
+      spawnScore(x, y - 25, 'Healed! +500', '#ffd24a', 22, 1.1);
+    } else if (m.t === 'o') {
+      if (gameState === 'PAUSED') resumeGame();
+      if (gameState === 'LEVELUP') hideEl($('levelUpScreen'));
+      player.survivalTime = num(m.s, 1e6); player.level = Math.floor(num(m.l, 1e4)); runKills = num(m.k, 1e7);
+      triggerGameOver();
+    }
+  }
+  /** Both have asked for it: the host says how deep, and off they go. */
+  function startLive() {
+    crewMode = true;
+    if (!HOST) return;
+    resetLive();
+    LIVE.send({ t: 'n', d: depthPick });
+    startGame();
+  }
+  function askAgain() {
+    if (!LIVE || LIVE.over || LIVE.asked) return;
+    if (HOST && depthCleared && DEPTHS[depthRun + 1]) depthPick = depthRun + 1;
+    if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
+    hideEl($('gameOverScreen'));
+    endShown = false;
+    LIVE.meet(startLive);
+  }
+  /** Out of the picture: a small sub at the edge shows the way to the friend. */
+  function pointToFriend(t) {
+    const p = crew[1 - ME], inside = Math.abs(p.x - camera.x) < W * 0.5 - 10 && Math.abs(p.y - camera.y) < H * 0.5 - 10;
+    if (inside || gameState !== 'PLAY') return;
+    const a = Math.atan2(p.y - camera.y, p.x - camera.x), mx = W * 0.5 - 46, my = H * 0.5 - 88;
+    const k = Math.min(mx / Math.max(0.001, Math.abs(Math.cos(a))), my / Math.max(0.001, Math.abs(Math.sin(a))));
+    const x = camera.x + Math.cos(a) * k, y = camera.y + Math.sin(a) * k, col = p.down ? '#ff4d5e' : CREW_COLS[p.seat], beat = p.down ? 1 + Math.sin(t * 9) * 0.12 : 1;
+    worldXform(x, y, a, beat, beat);
+    ctx.fillStyle = col; ctx.strokeStyle = '#04131c'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(-10, -14); ctx.lineTo(-4, 0); ctx.lineTo(-10, 14); ctx.closePath(); ctx.stroke(); ctx.fill();
+    worldBase();
+    ctx.font = fontFor(14); ctx.textAlign = 'center';
+    const words = p.down ? `Help ${WHO[p.seat]}!` : WHO[p.seat], tw = ctx.measureText(words).width / 2 + 8;
+    const tx = Math.max(camera.x - W / 2 + tw, Math.min(camera.x + W / 2 - tw, x)), ty = y + (Math.sin(a) > 0.5 ? -26 : 32);
+    ctx.fillStyle = 'rgba(4, 19, 28, 0.8)'; rrect(tx - tw, ty - 15, tw * 2, 21, 9); ctx.fill();
+    ctx.fillStyle = col; ctx.fillText(words, tx, ty);
+  }
+  /** A line over the still sea: who paused, or who the next dive waits for. */
+  function drawWaiting(words) {
+    screenBase();
+    ctx.fillStyle = 'rgba(4, 19, 28, 0.5)'; ctx.fillRect(0, 0, W, H);
+    let px = Math.max(16, Math.min(28, W * 0.045));
+    ctx.font = fontFor(px); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    while (px > 12 && ctx.measureText(words).width > W - 70) { px -= 1; ctx.font = fontFor(px); }
+    const w = ctx.measureText(words).width + px * 2;
+    ctx.fillStyle = 'rgba(4, 19, 28, 0.92)'; rrect((W - w) / 2, H / 2 - px * 1.3, w, px * 2.6, px * 0.7); ctx.fill();
+    ctx.fillStyle = '#fff4dc'; ctx.fillText(words, W / 2, H / 2 + 1);
+    ctx.textBaseline = 'alphabetic';
+  }
+  if (LIVE) {
+    LIVE.onMessage(hearFriend);
+    LIVE.onAsk(() => { if (endShown) endCard?.(`${WHO[1 - ME]} wants to dive again`); });
+    LIVE.onEnd(() => { if (gameState === 'PAUSED') resumeGame(); hideEl($('levelUpScreen')); window.NexoraSDK?.gameplayStop?.(); });
   }
 
   // Effects keep animating during level-up and game-over screens
@@ -5592,6 +5926,7 @@
     for (let i = 0; i < floatPool.length; i++) floatPool[i].draw(ctx);
     ctx.globalAlpha = 1;
 
+    if (LIVE && crew && gameState !== 'GAMEOVER') pointToFriend(t);
     drawHints(t);
 
     // Touch stick
@@ -5618,6 +5953,8 @@
       ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
     }
+    if (LIVE && LIVE.held && crew) drawWaiting(`${WHO[1 - ME]} has paused`);
+    else if (LIVE && LIVE.asked && !LIVE.over) drawWaiting(`Waiting for ${WHO[1 - ME]}`);
     screenBase();
   }
 
@@ -5819,6 +6156,7 @@
     if (gameState !== 'PLAY' || IS_PREVIEW || __nexoraDestroyed) return;
     gameState = 'PAUSED';
     pausedBy = by || 'user';
+    if (LIVE && crew) LIVE.pause(true);
     for (const k in keys) keys[k] = false;
     clearJoystick();
     if (pausedBy === 'user') SoundSys.pause();
@@ -5834,6 +6172,7 @@
   function resumeGame() {
     if (gameState !== 'PAUSED' || __nexoraDestroyed) return;
     gameState = 'PLAY';
+    if (LIVE && crew) LIVE.pause(false);
     pausedBy = null;
     lastTime = performance.now();
     if (pauseSuspendTimer) { clearTimeout(pauseSuspendTimer); pauseSuspendTimer = null; }
@@ -5841,6 +6180,7 @@
     initAudio();
     SoundSys.click();
     window.NexoraSDK?.gameplayStart?.();
+    if (levelWaits) { const m = levelWaits; levelWaits = null; hearLevel(m); }
   }
 
   // ── Runs and the title-screen demo ─────────────────────────────────
@@ -5890,6 +6230,7 @@
   /** Leaves the dive for the title, where another depth can be picked. */
   function goToTitle() {
     if (__nexoraDestroyed) return;
+    if (LIVE) { LIVE.leave(); return; }
     if (endTimer) { clearTimeout(endTimer); endTimer = null; }
     endCount.on = false;
     pausedBy = null;
@@ -5974,6 +6315,7 @@
   wireButton('restartBtn', () => {
     if (gameState !== 'GAMEOVER' || performance.now() - gameOverAt < 450) return;
     SoundSys.click();
+    if (LIVE) { askAgain(); return; }
     startGame();
   });
   wireButton('title-sound', () => toggleMute());
@@ -6014,7 +6356,7 @@
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pauseGame('system');
-    else _rebaseLoopClock();
+    else { _rebaseLoopClock(); if (LIVE && gameState !== 'PAUSED') LIVE.pause(false); }
   }, { signal: gameEventsAc.signal });
   window.addEventListener('nexora:pause', () => pauseGame('system'), { signal: gameEventsAc.signal });
   window.addEventListener('nexora:resume', () => {
@@ -6038,7 +6380,9 @@
     lastTime = currentTime;
 
     if (gameState === 'PLAY' || gameState === 'START') {
-      if (hitStopTimer > 0) {
+      if (LIVE && crew && (LIVE.held || LIVE.over)) {
+        updateEffects(0);
+      } else if (hitStopTimer > 0) {
         hitStopTimer = Math.max(0, hitStopTimer - dt);
       } else {
         update(dt);
@@ -6074,6 +6418,7 @@
     }
   }
   gameLoopId = requestAnimationFrame(t => { lastTime = t; loop(t); });
+  if (LIVE) { document.body.classList.add('live'); hideEl($('startScreen')); LIVE.meet(startLive); }
 
   // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──
   if (typeof canvas !== 'undefined' && canvas && !canvas.__nexoraGameContextWired) {

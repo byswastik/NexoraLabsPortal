@@ -4995,7 +4995,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
     });
 
-    await step('Playing a friend on another device: a link, five games live, a pause, a rematch, and one who leaves', async () => {
+    await step('Playing a friend on another device: a link, six games live, a pause, a rematch, and one who leaves', async () => {
       const open = async (phone) => {
         const ctx = await browser.newContext(phone
           ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: ENGINE !== 'firefox', hasTouch: true, serviceWorkers: 'block' }
@@ -5113,6 +5113,19 @@ document.addEventListener('fullscreenchange', tell); tell();
         await near.evaluate(() => { p1Score = 5; p2Score = 6; player1.width = 0; });
         await inGame(ann.p, 'synthwave-tennis', () => gameState === 'GAMEOVER' && p2Score === 7);
         await inGame(ben.p, 'synthwave-tennis', () => gameState === 'GAMEOVER' && p1Score === 7);
+        // One sea on two devices: the same swarm, two subs, one clock
+        await invite('grid-overload');
+        const diving = () => document.body.classList.contains('crew') && /^\d+:(0[4-9]|[1-5]\d)$/.test(document.getElementById('time-val').textContent);
+        await ann.p.locator('iframe').first().focus().catch(() => {});
+        const sea = await inGame(ann.p, 'grid-overload', diving), seaToo = await inGame(ben.p, 'grid-overload', diving);
+        await shot(ann.p, 'live-swarm');
+        await shot(ben.p, 'live-swarm-phone');
+        const clock = () => { const [m, s] = document.getElementById('time-val').textContent.split(':').map(Number); return m * 60 + s; };
+        expect(Math.abs(await sea.evaluate(clock) - await seaToo.evaluate(clock)) <= 2, 'the two dives do not share one clock');
+        await seaToo.evaluate(() => document.getElementById('pause-btn').click());
+        await inGame(ann.p, 'grid-overload', () => NexoraSDK.live.held);
+        await seaToo.evaluate(() => document.getElementById('pause-resume').click());
+        await inGame(ann.p, 'grid-overload', () => !NexoraSDK.live.held);
         await invite('cyber-drifter-2099');
         const road = () => gameState === 'PLAYING' && duel && raceCountdown <= 0;
         await inGame(ann.p, 'cyber-drifter-2099', road);
@@ -5127,7 +5140,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await ann.p.click('[data-live-alone]');
         await inGame(ann.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
         await inGame(ben.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
-        return 'blocks, wire, chess, tennis and road';
+        return 'blocks, wire, chess, tennis, sea and road';
       } finally {
         await ann.ctx.close().catch(() => {});
         await ben.ctx.close().catch(() => {});
