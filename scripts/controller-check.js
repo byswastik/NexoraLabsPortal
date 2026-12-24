@@ -635,7 +635,7 @@ async function goesOn(browser) {
   return !wrong.length;
 }
 
-/** Every title screen on the narrowest phone, in the two languages with the longest words: all buttons in view, no word cut. */
+/** Every title screen and pause menu on the narrowest phone, in the two languages with the longest words: all buttons in view, no word cut. */
 async function narrow(browser) {
   const wrong = [];
   const todo = GAMES_DATABASE.flatMap((g) => ['de', 'fr'].map((lang) => [g.id, lang]));
@@ -651,7 +651,7 @@ async function narrow(browser) {
         const frame = await (await page.$('#nexora-game-frame')).contentFrame();
         await frame.waitForFunction(() => window.NexoraSDK && window.NexoraSDK._gameReadySent, null, { timeout: 25000 });
         await page.waitForTimeout(1100);
-        const out = await frame.evaluate(() => [...document.querySelectorAll('button')].filter((b) => {
+        const misfits = () => frame.evaluate(() => [...document.querySelectorAll('button')].filter((b) => {
           const s = getComputedStyle(b), r = b.getBoundingClientRect();
           return r.width && r.height && s.visibility !== 'hidden' && b.checkVisibility?.({ opacityProperty: true }) !== false;
         }).filter((b) => {
@@ -659,14 +659,26 @@ async function narrow(browser) {
           const slides = strip && strip.scrollWidth > strip.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(strip).overflowX);
           return (!slides && (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)) || b.scrollWidth > b.clientWidth + 2;
         }).map((b) => (b.id || b.textContent).trim().slice(0, 24)));
+        const out = await misfits();
         if (out.length) wrong.push(`${id} ${lang}: ${out.join(', ')}`);
         if (out.length || lang === 'de') await shot(page, `narrow-${lang}-${id}`);
+        // The largest button is Play; then the pause menu, which holds the most words
+        await frame.evaluate(() => {
+          const size = (b) => { const q = b.getBoundingClientRect(); return b.checkVisibility?.({ opacityProperty: true }) === false || getComputedStyle(b).visibility === 'hidden' ? 0 : q.width * q.height; };
+          [...document.querySelectorAll('button')].sort((a, b) => size(b) - size(a))[0].click();
+        });
+        await page.waitForTimeout(1300);
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(700);
+        const more = await misfits();
+        if (more.length) wrong.push(`${id} ${lang} paused: ${more.join(', ')}`);
+        if (more.length || lang === 'de') await shot(page, `narrow-pause-${lang}-${id}`);
       } catch (err) {
         wrong.push(`${id} ${lang}: ${String(err.message || err).split('\n')[0].slice(0, 120)}`);
       } finally { await context.close(); }
     }
   }));
-  lines.push(wrong.length ? `BAD   titles on a 320 pixel phone: ${wrong.join('; ')}` : 'OK    all titles fit a 320 pixel phone in German and French');
+  lines.push(wrong.length ? `BAD   on a 320 pixel phone: ${wrong.join('; ')}` : 'OK    all titles and pause menus fit a 320 pixel phone in German and French');
   return !wrong.length;
 }
 
