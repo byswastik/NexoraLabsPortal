@@ -723,6 +723,139 @@
     outline-offset: 2px;
   }
 
+  /* A genre with a handful of games gives each one room: picture on one side, the words on the other */
+  .genre-shows {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr));
+    gap: 16px;
+  }
+
+  .genre-show {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    min-height: 236px;
+    background: var(--bg-surface);
+    border: var(--border-subtle);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+
+  .genre-show .game-card {
+    height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .genre-show .game-card:hover,
+  .genre-show .game-card:focus-within {
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* The words beside the picture say all this already */
+  .genre-show .card-info-dock,
+  .genre-show .card-badge {
+    display: none;
+  }
+
+  .genre-show-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 18px 20px;
+  }
+
+  .genre-show-title {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    color: var(--text-high);
+  }
+
+  .genre-show-title a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .genre-show-line {
+    font-size: 0.93rem;
+    line-height: 1.5;
+    color: var(--text-medium);
+  }
+
+  .genre-show-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .genre-show-facts li {
+    padding: 3px 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+    background: rgba(148, 163, 184, 0.14);
+    border-radius: var(--radius-pill);
+  }
+
+  .genre-show-play {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin-top: auto;
+    padding: 0 20px 0 16px;
+    font-weight: 800;
+    color: #1a1206;
+    background: #ffc93c;
+    border-radius: var(--radius-pill);
+    text-decoration: none;
+  }
+
+  .genre-show-play:hover {
+    background: #ffd666;
+  }
+
+  .genre-show-play:focus-visible,
+  .genre-show-title a:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 640px) {
+    .genre-shows {
+      gap: 12px;
+    }
+
+    .genre-show {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      min-height: 0;
+    }
+
+    .genre-show-text {
+      gap: 8px;
+      padding: 14px;
+    }
+
+    .genre-show-title {
+      font-size: 1.1rem;
+    }
+
+    .genre-show-line {
+      font-size: 0.88rem;
+      line-height: 1.42;
+    }
+  }
+
   .category-more {
     margin-top: 18px;
   }

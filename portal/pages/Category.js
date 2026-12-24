@@ -9,6 +9,7 @@ import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
+import { SHOWCASE_LIMIT, renderShowcase } from '../components/GameShowcase.js';
 
 const MORE_GAMES_LIMIT = 6;
 
@@ -44,9 +45,11 @@ export class CategoryView {
     // the catalogue follows under its own heading, so there is always a next game.
     const moreGames = GAMES_DATABASE.filter(g => !inCategory.has(g.id)).slice(0, MORE_GAMES_LIMIT);
 
+    const showcase = filteredGames.length > 0 && filteredGames.length <= SHOWCASE_LIMIT;
+
     let cardsMarkup = '';
     if (filteredGames.length > 0) {
-      cardsMarkup = visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i, hideGenre: this._isOwnGenre(game) })).join('');
+      cardsMarkup = showcase ? visibleGames.map(renderShowcase).join('') : visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i, hideGenre: this._isOwnGenre(game) })).join('');
     } else {
       cardsMarkup = `
         <div class="glass-panel empty-state-panel">
@@ -74,7 +77,7 @@ export class CategoryView {
 
         <nav class="category-chips" aria-label="${escapeHtml(i18n.t('pages.category_browse'))}">${chips}</nav>
 
-        <div class="game-grid" id="category-grid">
+        <div class="${showcase ? 'genre-shows' : 'game-grid'}" id="category-grid">
           ${cardsMarkup}
         </div>
 

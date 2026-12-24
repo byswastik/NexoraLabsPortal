@@ -8,6 +8,7 @@ import { GAME_TAGS } from '../metadata/games-db.js';
 import { listingOf, listingSchema, tagLabel } from '../metadata/listing.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
+import { SHOWCASE_LIMIT, renderShowcase } from '../components/GameShowcase.js';
 import { renderMoreToPlay, initMoreToPlay } from '../components/MoreToPlay.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
@@ -36,7 +37,7 @@ export class TagView {
     // Dynamic Game Cards List
     let cardsMarkup = '';
     if (tagGames.length > 0) {
-      cardsMarkup = visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('');
+      cardsMarkup = tagGames.length <= SHOWCASE_LIMIT ? visibleGames.map(renderShowcase).join('') : visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('');
     } else {
       cardsMarkup = `
         <div class="glass-panel empty-state-panel">
@@ -75,7 +76,7 @@ export class TagView {
           <span class="section-meta-count">${escapeHtml(i18n.t('pages.games_count', { count: tagGames.length }))}</span>
         </div>
 
-        <div class="game-grid">
+        <div class="${tagGames.length > 0 && tagGames.length <= SHOWCASE_LIMIT ? 'genre-shows' : 'game-grid'}" id="tag-grid">
           ${cardsMarkup}
         </div>
 
@@ -96,7 +97,7 @@ export class TagView {
       viewport.scrollTop = 0;
     }
 
-    initGameCards(document.querySelector('.game-grid'));
+    initGameCards(document.getElementById('tag-grid'));
     initMoreToPlay();
 
     const loadMoreBtn = document.getElementById('load-more-btn');
@@ -126,7 +127,7 @@ export class TagView {
     } catch (_) {}
 
     const newGames = tagGames.slice(prevCount, this.visibleCount);
-    const grid = document.querySelector('.game-grid');
+    const grid = document.getElementById('tag-grid');
     if (grid && newGames.length) {
       const fragment = document.createRange().createContextualFragment(
         newGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('')
