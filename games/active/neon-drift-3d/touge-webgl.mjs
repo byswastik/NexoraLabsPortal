@@ -694,6 +694,31 @@ function createGrassTexture(THREE) {
   });
 }
 
+// Water: long flat ripples that lie across the view.
+function createWaterTexture(THREE) {
+  return canvasTexture(THREE, 256, 128, (ctx, w, h) => {
+    let seed = 977;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    ctx.fillStyle = '#dfe4e8';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 150; i++) {
+      const light = rand() > 0.45;
+      const rw = 14 + rand() * 46;
+      const x = rand() * w;
+      const y = rand() * h;
+      ctx.fillStyle = light ? `rgba(255,255,255,${0.2 + rand() * 0.4})` : `rgba(40,60,90,${0.08 + rand() * 0.16})`;
+      for (const ox of [-w, 0, w]) {
+        ctx.beginPath();
+        ctx.ellipse(x + ox, y, rw, 0.7 + rand() * 1.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  });
+}
+
 // Painted lines: top half solid paint, bottom half clear (dashes via v).
 function createLineTexture(THREE) {
   const tex = canvasTexture(THREE, 16, 64, (ctx, w, h) => {
@@ -1115,6 +1140,11 @@ export async function initTougeWebGL(options = {}) {
   });
   const kerbMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: kerbTex });
   const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true, map: grassTex });
+  // Under the bridges: it mirrors the sky, so no lamp or shade touches it
+  const waterTex = createWaterTexture(THREE);
+  waterTex.repeat.set(5, 1);
+  waterTex.anisotropy = maxAniso;
+  const waterMat = new THREE.MeshBasicMaterial({ vertexColors: true, map: waterTex });
   const railMat = new THREE.MeshLambertMaterial({
     vertexColors: true,
     map: railTex,
@@ -1127,6 +1157,7 @@ export async function initTougeWebGL(options = {}) {
   const kerbGeo = createRibbonGeometry(THREE, RIBBON_STEPS, 2);
   const groundGeo = createRibbonGeometry(THREE, RIBBON_STEPS, 2);
   const railGeo = createRibbonGeometry(THREE, RIBBON_STEPS, 2);
+  const waterGeo = createRibbonGeometry(THREE, RIBBON_STEPS, 2);
   setStripNormals(railGeo, 0, RIBBON_STEPS, 0.96, 0.28, 0);
   setStripNormals(railGeo, 1, RIBBON_STEPS, -0.96, 0.28, 0);
   setStripNormals(kerbGeo, 0, RIBBON_STEPS, 0.12, 0.99, 0);
@@ -1136,9 +1167,11 @@ export async function initTougeWebGL(options = {}) {
   const lineMesh = new THREE.Mesh(lineGeo, lineMat);
   const kerbMesh = new THREE.Mesh(kerbGeo, kerbMat);
   const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+  const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+  waterMesh.visible = false;
   const railMesh = new THREE.Mesh(railGeo, railMat);
-  for (const m of [roadMesh, lineMesh, kerbMesh, groundMesh, railMesh]) m.frustumCulled = false;
-  scene.add(groundMesh, roadMesh, lineMesh, kerbMesh, railMesh);
+  for (const m of [roadMesh, lineMesh, kerbMesh, groundMesh, waterMesh, railMesh]) m.frustumCulled = false;
+  scene.add(groundMesh, waterMesh, roadMesh, lineMesh, kerbMesh, railMesh);
 
   // Guardrail posts and amber reflectors (instanced, one draw call each)
   const POSTS_PER_SIDE = RIBBON_STEPS - 2;
@@ -1882,6 +1915,7 @@ export async function initTougeWebGL(options = {}) {
   const verge = new THREE.Color('#899365');
   const outer = new THREE.Color('#4b6c55');
   const water = new THREE.Color('#35506e');
+  const farWater = new THREE.Color('#8a8fa8');
   const deepWater = new THREE.Color('#1d4a63');
   const pineMul = new THREE.Color(1, 1, 1);
   const rockMul = new THREE.Color(1, 1, 1);
@@ -1905,7 +1939,9 @@ export async function initTougeWebGL(options = {}) {
     scene.fog.density = g.fogD;
     scene.background.set(g.fog);
     baseHemi.set(g.hemiSky);
-    water.set(g.fog).lerp(deepWater, 0.4).multiplyScalar(1.5);
+    farWater.set(g.horizon);
+    water.set(g.fog).lerp(deepWater, 0.7);
+    farWater.lerp(water, 0.35);
     hemiLight.groundColor.set(g.hemiGround);
     hemiLight.intensity = g.hemiI;
     sunLight.color.set(g.sun);
@@ -2093,6 +2129,7 @@ export async function initTougeWebGL(options = {}) {
     let curX = 0;
     let dx = -(baseSeg.curve || 0) * baseFrac * 0.022;
     const BEHIND_STEPS = 4;
+    let anyWater = false;
     for (let i = 0; i <= RIBBON_STEPS; i++) {
       const forwardIdx = i - BEHIND_STEPS;
       const segIdx = ((baseSegIdx + forwardIdx) % numSegments + numSegments) % numSegments;
@@ -2148,12 +2185,19 @@ export async function initTougeWebGL(options = {}) {
 
       // Grass verges: dry grass by the road, deep forest further out
       const shade = band ? 1.0 : 0.93;
-      const vR = (isBridge ? water.r : verge.r) * shade, vG = (isBridge ? water.g : verge.g) * shade, vB = (isBridge ? water.b : verge.b) * shade;
-      const oR = (isBridge ? water.r * 0.7 : outer.r) * shade, oG = (isBridge ? water.g * 0.75 : outer.g) * shade, oB = (isBridge ? water.b * 0.85 : outer.b) * shade;
-      const dropY = isBridge ? y - 7.0 : y - 0.12;
-      const edgeY = isBridge ? y - 9.3 : y - 0.04;
+      const vR = isTunnel ? 0.2 : verge.r * shade, vG = isTunnel ? 0.17 : verge.g * shade, vB = isTunnel ? 0.13 : verge.b * shade; // bare concrete inside
+      const oR = outer.r * shade, oG = outer.g * shade, oB = outer.b * shade;
+      const dropY = isBridge ? y - 16 : y - 0.12;
+      const edgeY = isBridge ? y - 16 : y - 0.04;
       writeStrip(groundGeo, 0, i, x - 76, dropY - 2.5, z, x - ROAD_HALF_WIDTH - 0.9, edgeY, z, oR, oG, oB, vR, vG, vB, texV * 0.6);
       writeStrip(groundGeo, 1, i, x + ROAD_HALF_WIDTH + 0.9, edgeY, z, x + 76, dropY - 2.5, z, vR, vG, vB, oR, oG, oB, texV * 0.6);
+
+      // Below a bridge the ground falls away under a sheet of water; everywhere else the sheet lies buried
+      const wet = isBridge || segments[(segIdx + 1) % numSegments]?.bridge || segments[(segIdx + numSegments - 1) % numSegments]?.bridge;
+      if (wet) anyWater = true;
+      const wY = wet ? y - 8.2 : y - 30;
+      writeStrip(waterGeo, 0, i, x - 170, wY, z, x, wY, z, farWater.r, farWater.g, farWater.b, water.r, water.g, water.b, absSeg * 0.2);
+      writeStrip(waterGeo, 1, i, x, wY, z, x + 170, wY, z, water.r, water.g, water.b, farWater.r, farWater.g, farWater.b, absSeg * 0.2);
 
       // W-beam guardrails
       const rl = isTunnel ? 0.55 : 1.0;
@@ -2166,7 +2210,9 @@ export async function initTougeWebGL(options = {}) {
       }
     }
 
-    for (const g of [roadGeo, lineGeo, kerbGeo, groundGeo, railGeo]) {
+    waterMesh.visible = anyWater;
+    if (anyWater && !reducedMotion) waterTex.offset.y = (elapsed * 0.05) % 1;
+    for (const g of [roadGeo, lineGeo, kerbGeo, groundGeo, railGeo].concat(anyWater ? waterGeo : [])) {
       g.attributes.position.needsUpdate = true;
       g.attributes.color.needsUpdate = true;
       g.attributes.uv.needsUpdate = true;
