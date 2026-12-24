@@ -48,6 +48,7 @@ const STEER_TWO = `setInterval(() => {
 const HORDE = `const horde = (sec, from, arms) => {
   const subs = crew || [player];
   for (const p of subs) p.maxHp = p.hp = 900;
+  hint.on = false;
   player.survivalTime = from;
   for (const [k, n] of Object.entries(arms)) player.weapons[k].level = n;
   renderWeaponsTray();
