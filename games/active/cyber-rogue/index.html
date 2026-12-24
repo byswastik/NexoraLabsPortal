@@ -4073,8 +4073,16 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = `700 ${fs}px Alegreya, Georgia, 'Times New Roman', serif`;
       const by = L.cy - L.boardH * 0.12 - (1 - a) * 10;
+      // A dark ribbon that fades out at both ends, so lava and chests never shine through the words
+      const rw = Math.min(GW, Math.max(L.boardW || 0, fs * 11)), rx = L.cx - rw / 2, rt = by - fs * 0.78, rb = by + fs * 1.36;
+      const rg = ctx.createLinearGradient(rx, 0, rx + rw, 0);
+      for (const [at, al] of [[0, 0], [0.22, 0.8], [0.78, 0.8], [1, 0]]) rg.addColorStop(at, `rgba(24, 13, 6, ${al})`);
+      ctx.fillStyle = rg; ctx.fillRect(rx, rt, rw, rb - rt);
+      const ln = ctx.createLinearGradient(rx, 0, rx + rw, 0);
+      for (const [at, al] of [[0.05, 0], [0.5, 0.75], [0.95, 0]]) ln.addColorStop(at, `rgba(243, 199, 102, ${al})`);
+      ctx.fillStyle = ln; ctx.fillRect(rx, rt, rw, 1.5); ctx.fillRect(rx, rb - 1.5, rw, 1.5);
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(20, 10, 4, 0.9)'; ctx.lineWidth = fs * 0.16;
+      ctx.strokeStyle = 'rgba(20, 10, 4, 0.9)'; ctx.lineWidth = fs * 0.12;
       const title = floorNumber === 10 ? 'Final floor' : `Floor ${floorNumber}`;
       ctx.strokeText(title, L.cx, by);
       ctx.fillStyle = '#f3c766';
@@ -4114,6 +4122,7 @@
     }
     if (pa.mt < 1) return;
     if (!hintsSeen.move) {
+      if (floorBanner > 0.3) return; // one text at a time
       const txt = padKey('A') ? 'Move with the stick' : inputMode === 'touch' ? 'Tap a lit tile to move' : (inputMode === 'kbd' ? 'W A S D or arrow keys to move' : 'Click a lit tile to move');
       if (inputMode === 'touch' && !padKey('A')) {
         // Point at the lowest open tile next to the hero, so the hand hangs
