@@ -1383,7 +1383,7 @@ export default {
     "neon-chess": "Si tu amigo está lejos, pulsa Con un amigo y envía tu jugada como enlace. Pulsa U para deshacer y F para girar el tablero.",
     "retro-blocks": "Consejo: mete las piezas T en huecos para ganar puntos de T-spin.",
     "laser-path": "Los cristales de dos colores necesitan ambos a la vez.",
-    "cyber-rogue": "Consejo: empuja a los monstruos a la lava.",
+    "cyber-rogue": "Consejo: el golpe de escudo manda a los monstruos a la lava, a los pinchos o por el hielo.",
     "glitch-dungeon": "Cuidado con los puentes que se rompen, la gravedad que cambia y las puertas que se mueven. Tu partida se guarda. ¿No sales de una sala? Tras ocho caídas puedes saltártela por cinco muertes extra.",
     "grid-overload": "Las armas disparan solas. Tú eliges en qué se convierten y cuándo huir de un pez globo.",
     "synthwave-tennis": "Corre hacia donde caerá la bola, mantén W para el efecto liftado, S para el cortado y Q para el globo. A dos, la segunda persona usa las flechas. Corre a izquierda o derecha al golpear y la bola irá hacia ese lado.",

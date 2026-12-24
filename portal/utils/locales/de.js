@@ -1383,7 +1383,7 @@ export default {
     "neon-chess": "Ist dein Freund weit weg, drück Mit Freunden und schick deinen Zug als Link. U nimmt einen Zug zurück, F dreht das Brett.",
     "retro-blocks": "Tipp: Schiebe T-Teile in Lücken für T-Spin-Bonuspunkte.",
     "laser-path": "Zweifarbige Kristalle brauchen beide Farben gleichzeitig.",
-    "cyber-rogue": "Tipp: Stoße Monster in die Lava.",
+    "cyber-rogue": "Tipp: Ein Schildstoß schickt Monster in die Lava, auf Stacheln oder über das Eis.",
     "glitch-dungeon": "Achte auf bröckelnde Brücken, kippende Schwerkraft und wandernde Türen. Dein Lauf wird gespeichert. Hängst du fest? Nach acht Stürzen kannst du den Raum für fünf Tode extra überspringen.",
     "grid-overload": "Die Waffen feuern selbst. Du wählst, was aus ihnen wird und wann du vor einem Kugelfisch fliehst.",
     "synthwave-tennis": "Lauf dorthin, wo der Ball landet, halte W für Topspin, S für Slice und Q für einen Lob. Zu zweit spielt die zweite Person mit den Pfeiltasten. Lauf beim Schlag nach links oder rechts, dann fliegt der Ball dorthin.",

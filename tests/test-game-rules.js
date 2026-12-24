@@ -252,9 +252,11 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
       if (!wide.length) continue;
       plans++;
       const red = (c, r) => telegraphs.some((q) => q.targetC === c && q.targetR === r);
-      const out = hexNeighbors(player.c, player.r).some((p) => p.c >= 0 && p.c < COLS && p.r >= 0 && p.r < ROWS
-        && grid[p.r][p.c].type !== 1 && grid[p.r][p.c].type !== 2 && !red(p.c, p.r)
-        && !enemies.some((e) => e.c === p.c && e.r === p.r));
+      const out = hexNeighbors(player.c, player.r).some((p) => {
+        if (grid[p.r][p.c].type === 1 || enemies.some((e) => e.c === p.c && e.r === p.r)) return false;
+        const q = slideFrom(player.c, player.r, p.c, p.r, player); // ice carries a step on
+        return grid[q.r][q.c].type !== 2 && !red(q.c, q.r);
+      });
       if (!out) bad.push(floorNumber);
     }
     return { plans, kinds: Object.keys(kinds).sort(), bad, rulers: [10, 20, 30, 40].map((n) => { floorNumber = n; generateFloor(n); return enemies[0].type; }) };`);
@@ -262,6 +264,39 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   assert.deepStrictEqual([...out.kinds], ['bomb', 'charge', 'rock', 'stare'], 'every wide attack was seen');
   assert.deepStrictEqual([...out.rulers], ['boss', 'cyclops', 'gorgon', 'boss'], 'the bosses take turns');
   console.log(`✔ [PASS] Hex Phalanx: ${out.plans} wide attacks, each with a way out; three bosses take turns`);
+  const ground = ask(boot('cyber-rogue'), `
+    startGame();
+    const shut = [], seen = {};
+    for (let i = 0; i < 400; i++) {
+      floorNumber = 1 + (i % 40);
+      generateFloor(floorNumber);
+      if (!stairsStillOpen(-1, -1)) shut.push(floorNumber);
+      for (const row of grid) for (const t of row) if (t.type >= 6) (seen[t.type] ||= new Set()).add(floorNumber);
+    }
+    // an empty hall with a strip of ice: a step carries to its far end, a shove throws a foe down it and into the wall
+    const clear = () => { generateFloor(1); for (const row of grid) for (const t of row) { t.type = 0; t.lavaTimer = 0; } enemies = []; telegraphs = []; gameState = 'PLAY'; player.hp = player.maxHp = 5; player.energy = 3; player.shieldBashCooldown = 0; player.blessings.clear(); player.c = 1; player.r = 2; turnCount = 0; };
+    clear(); for (const c of [2, 3, 4]) grid[2][c].type = 6;
+    tryMoveOrThrust(1, 0);
+    const slid = [player.c, player.r];
+    clear(); for (const c of [3, 4]) grid[2][c].type = 6; grid[2][5].type = 1;
+    enemies = [createEnemy('brute', 2, 2, 1)]; const full = enemies[0].hp;
+    executeShieldBash(enemies[0]);
+    const slam = [enemies[0].c, full - enemies[0].hp];
+    clear(); grid[2][3].type = 6; grid[2][4].type = 2; enemies = [createEnemy('brute', 2, 2, 1)];
+    executeShieldBash(enemies[0]);
+    const burned = enemies[0].hp;
+    // spikes: quiet for two turns, and the third is shown before it strikes
+    clear(); grid[2][1].type = 7; const hearts = []; const warned = [];
+    for (let i = 0; i < 6; i++) { warned.push(telegraphs.some((q) => q.type === 'spikes') ? 1 : 0); playerWaitTurn(); hearts.push(player.hp); }
+    return { shut, spikes: Math.min(...seen[7]), ice: Math.min(...seen[6]), slid, slam, burned, hearts, warned };`);
+  assert.deepStrictEqual([...ground.shut], [], 'floors whose stairs cannot be reached');
+  assert.deepStrictEqual([ground.spikes, ground.ice], [4, 7], 'spikes come on floor 4, ice on floor 7');
+  assert.deepStrictEqual([...ground.slid], [5, 2], 'a step onto ice ends behind it');
+  assert.deepStrictEqual([...ground.slam], [4, 2], 'a foe shoved over ice is slammed into the pillar');
+  assert.ok(ground.burned <= 0, 'a foe shoved over ice into the lava is gone');
+  assert.deepStrictEqual([...ground.hearts], [5, 5, 4, 4, 4, 3], 'spikes strike every third turn');
+  assert.deepStrictEqual([...ground.warned], [0, 0, 1, 0, 0, 1], 'and only after a warning');
+  console.log('✔ [PASS] Hex Phalanx: ice carries on, spikes strike on the third turn, and every stairs can be reached');
 }
 
 // 2d. Cipher Blocks: each job is laid out as promised, a joker finds its letter, and a kept game comes back whole

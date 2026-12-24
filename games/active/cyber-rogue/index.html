@@ -835,8 +835,15 @@
     boar: 'Boars run straight. Let them hit a wall.'
   };
   let foeTip = '';
+  // The ground itself has a trick on some floors, told the first time too
+  const GROUND_TIPS = {
+    spikes: [7, 'Spikes strike every third turn. Red tiles are next.'],
+    ice: [6, 'On ice you slide until something stops you. So do they.']
+  };
   function tipForNewFoe() {
     const met = String(Storage.get('foes_met', '') || '');
+    const ground = Object.keys(GROUND_TIPS).find((k) => !met.includes(k) && grid.some((row) => row.some((x) => x.type === GROUND_TIPS[k][0])));
+    if (ground) { foeTip = GROUND_TIPS[ground][1]; Storage.set('foes_met', met + ground + ' '); return; }
     const type = Object.keys(FOE_TIPS).find((k) => !met.includes(k) && enemies.some((e) => e.type === k));
     foeTip = type ? FOE_TIPS[type] : '';
     if (type) Storage.set('foes_met', met + type + ' ');
@@ -1053,6 +1060,15 @@
     fireSpell() {
       playFilteredNoise(0.3, 'lowpass', 1600, 300, 0.9, 0.1);
       playTone(180, 'sawtooth', 0.28, 0.035, 70, 600);
+    },
+    slide() {
+      playFilteredNoise(0.34, 'bandpass', 3200, 1500, 1.6, 0.05);
+      playTone(520, 'sine', 0.26, 0.025, 300);
+    },
+    spikes() {
+      playFilteredNoise(0.05, 'highpass', 2600, 4200, 1.4, 0.08);
+      playTone(880, 'triangle', 0.09, 0.05, 420, 2600);
+      playFilteredNoise(0.12, 'bandpass', 900, 500, 1.2, 0.06);
     },
     lavaSplash() {
       playFilteredNoise(0.22, 'lowpass', 720, 220, 1.2, 0.11);
@@ -1575,7 +1591,7 @@
   // Animated display state shared by every miniature on the board
   function makeAnim() {
     return { dx: NaN, dy: NaN, fx: 0, fy: 0, tx: NaN, ty: NaN, mt: 1, mdur: 0.16, arc: 0, delay: 0,
-      hop: 0, leapNext: false, lunge: 0, lx: 0, ly: 0, lungeDelay: 0, flash: 0, face: 1, faceS: 1, lv: -1,
+      hop: 0, leapNext: false, slideNext: false, lunge: 0, lx: 0, ly: 0, lungeDelay: 0, flash: 0, face: 1, faceS: 1, lv: -1,
       bob: cosmeticRand() * 6.28 };
   }
 
@@ -1660,7 +1676,7 @@
   ];
 
   // ── Procedural Dungeon Floor Generator ───────────────────────────────
-  function generateFloor(level) {
+  function generateFloor(level, tries = 0) {
     grid = [];
     for (let r = 0; r < ROWS; r++) {
       grid[r] = [];
@@ -1689,13 +1705,26 @@
     }
 
     // Place Lava Fissures (Environmental Hazards)
-    const lavaCount = 3 + Math.min(6, Math.floor(level * 0.7));
+    const { spikes, ice } = groundOf(level);
+    const lavaCount = Math.round((3 + Math.min(6, Math.floor(level * 0.7))) * (spikes || ice ? 0.6 : 1));
     for (let i = 0; i < lavaCount; i++) {
       const lc = 2 + Math.floor(Math.random() * (COLS - 3));
       const lr = Math.floor(Math.random() * ROWS);
       if (grid[lr][lc].type === 0 && (lc !== player.c || lr !== player.r)) {
         grid[lr][lc].type = 2;
       }
+    }
+
+    // Sheets of ice, a few tiles each, and spikes one by one
+    for (let i = 0; i < ice; i++) {
+      const at = { c: 2 + Math.floor(Math.random() * (COLS - 4)), r: Math.floor(Math.random() * ROWS) };
+      for (const p of [at, ...hexNeighbors(at.c, at.r)]) {
+        if (grid[p.r][p.c].type === 0 && hexDistance(p.c, p.r, player.c, player.r) > 1 && Math.random() < 0.8) grid[p.r][p.c].type = 6;
+      }
+    }
+    for (let i = 0; i < spikes; i++) {
+      const c = 2 + Math.floor(Math.random() * (COLS - 3)), q = Math.floor(Math.random() * ROWS);
+      if (grid[q][c].type === 0) grid[q][c].type = 7;
     }
 
     // Place Altar (Divine shrine) on floor (every 2 levels or level 1)
@@ -1725,6 +1754,9 @@
 
     // Place Exit Portal on the far right
     grid[Math.floor(ROWS / 2)][COLS - 2].type = 5;
+    if (level % 10 === 0) grid[Math.floor(ROWS / 2)][COLS - 3].type = 0; // the ruler's own tile
+    // No floor is dealt whose stairs cannot be walked to
+    if (tries < 20 && !stairsStillOpen(-1, -1)) { generateFloor(level, tries + 1); return; }
 
     // Spawn Enemies based on Floor
     enemies = [];
@@ -1758,6 +1790,15 @@
     tipForNewFoe();
     floorBanner = foeTip ? 4 : 2.4;
     updateTelegraphs();
+  }
+
+  /** What the ground does on a floor: mossy halls hide spikes, frosted ones have ice, and the deep has both. */
+  function groundOf(level) {
+    const part = Math.floor(((level - 1) % 10) / 3), deep = level > 10;
+    return {
+      spikes: part === 1 ? (deep ? 9 : 7) : deep && part !== 2 ? 5 : 0,
+      ice: part === 2 ? (deep ? 4 : 3) : level > 20 ? 1 : 0
+    };
   }
 
   // Every tenth floor has a ruler of its own
@@ -1811,8 +1852,12 @@
   }
 
   // ── Tactical Enemy Intent Telegraphs ───────────────────────────────
+  const SPIKE_EVERY = 3;
+  const spikesNext = () => turnCount % SPIKE_EVERY === SPIKE_EVERY - 1;
+  let spikesUp = 0; // seconds the points still stand out
   function updateTelegraphs() {
     telegraphs = [];
+    if (spikesNext()) for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (grid[r][c].type === 7) telegraphs.push({ type: 'spikes', targetC: c, targetR: r });
     for (const e of enemies) {
       e.actionIntent = null; // plans are remade every turn, so nothing strikes without a warning
       if (e.hp <= 0 || e.stunned) continue;
@@ -1898,6 +1943,19 @@
     }
     return best;
   }
+  const taken = (c, r, by) => (by !== player && player.c === c && player.r === r) || enemies.some((o) => o !== by && o.hp > 0 && o.c === c && o.r === r);
+  /** A step from (c, r) onto (c2, r2): the tile where it ends. On ice that is as far as nothing stands in the way. */
+  function slideFrom(c, r, c2, r2, by, empty = false) {
+    let at = { c: c2, r: r2 };
+    if (grid[r2][c2].type !== 6) return at;
+    const a = offsetToCube(c, r), ax = a.x, az = a.z, b = offsetToCube(c2, r2), dx = b.x - ax, dz = b.z - az;
+    while (grid[at.r][at.c].type === 6) {
+      const q = offsetToCube(at.c, at.r), n = cubeToOffset(q.x + dx, q.z + dz);
+      if (!n || grid[n.r][n.c].type === 1 || grid[n.r][n.c].type === 3 || (!empty && taken(n.c, n.r, by))) break;
+      at = n;
+    }
+    return at;
+  }
   /** Can you still walk to the stairs if (c, r) were a rock? */
   function stairsStillOpen(c, r) {
     const seen = new Set([player.c + ',' + player.r]), queue = [{ c: player.c, r: player.r }];
@@ -1907,7 +1965,9 @@
       for (const n of hexNeighbors(p.c, p.r)) {
         const key = n.c + ',' + n.r;
         if (seen.has(key) || !inside(n.c, n.r) || grid[n.r][n.c].type === 1 || (n.c === c && n.r === r)) continue;
-        seen.add(key); queue.push(n);
+        const end = slideFrom(p.c, p.r, n.c, n.r, null, true), endKey = end.c + ',' + end.r;
+        if (seen.has(endKey) || (end.c === c && end.r === r)) continue;
+        seen.add(endKey); queue.push(end);
       }
     }
     return false;
@@ -1925,9 +1985,11 @@
   /** These foes never close the last way out: with no safe step left they wait a turn. */
   function leavesAWayOut(tiles) {
     const hot = (c, r) => tiles.some((p) => p.c === c && p.r === r) || telegraphs.some((q) => q.targetC === c && q.targetR === r);
-    return hexNeighbors(player.c, player.r).some((p) => inside(p.c, p.r) && grid[p.r][p.c].type !== 1
-      && (grid[p.r][p.c].type !== 2 || player.blessings.has('fire_boots')) && !hot(p.c, p.r)
-      && !enemies.some((o) => o.hp > 0 && o.c === p.c && o.r === p.r));
+    return hexNeighbors(player.c, player.r).some((p) => {
+      if (!inside(p.c, p.r) || grid[p.r][p.c].type === 1 || enemies.some((o) => o.hp > 0 && o.c === p.c && o.r === p.r)) return false;
+      const q = slideFrom(player.c, player.r, p.c, p.r, player);
+      return (grid[q.r][q.c].type !== 2 || player.blessings.has('fire_boots')) && !hot(q.c, q.r);
+    });
   }
   function planArea(e, kind, tiles) {
     if (!tiles.length || !leavesAWayOut(tiles)) return;
@@ -2009,7 +2071,7 @@
     const fits = (c, w) => Number.isInteger(c) && Number.isInteger(w) && c >= 0 && c < COLS && w >= 0 && w < ROWS;
     try {
       if (!r || !(r.floor >= 1) || !(r.score >= 0) || r.floor + r.turns < 3) return null;
-      if (r.grid.length !== ROWS || !r.grid.every((row) => row.length === COLS && row.every((x) => x[0] >= 0 && x[0] <= 5))) return null;
+      if (r.grid.length !== ROWS || !r.grid.every((row) => row.length === COLS && row.every((x) => x[0] >= 0 && x[0] <= 7))) return null;
       if (r.me.length !== 8 || !r.me.every((n) => n >= 0) || !(r.me[2] > 0) || !fits(r.me[0], r.me[1])) return null;
       if (!r.them.every((e) => ['footman', ...FOES.map((f) => f[0]), ...BOSS_ORDER].includes(e[0]) && fits(e[1], e[2]) && e[3] > 0) || !Array.isArray(r.gifts)) return null;
       return r;
@@ -2119,8 +2181,8 @@
       if (e.type === 'footman' || e.type === 'brute' || e.type === 'guard' || e.type === 'boar' || isBoss(e)) {
         if (dist > 1) {
           neighbors.sort((a, b) => {
-            const la = grid[a.r][a.c].type === 2 ? 4 : 0;
-            const lb = grid[b.r][b.c].type === 2 ? 4 : 0;
+            const bad = (p) => (grid[p.r][p.c].type === 2 || (grid[p.r][p.c].type === 7 && spikesNext()) ? 4 : 0);
+            const la = bad(a), lb = bad(b);
             return (hexDistance(a.c, a.r, player.c, player.r) + la) - (hexDistance(b.c, b.r, player.c, player.r) + lb);
           });
           const best = neighbors[0];
@@ -2142,6 +2204,8 @@
       }
 
       if (e.c !== fromC || e.r !== fromR) {
+        const end = slideFrom(fromC, fromR, e.c, e.r, e);
+        if (end.c !== e.c || end.r !== e.r) { e.c = end.c; e.r = end.r; e.anim.slideNext = true; }
         e.anim.delay = 0.1 + moveOrder * 0.05;
         moveOrder++;
       }
@@ -2160,6 +2224,22 @@
           ee.anim.flash = 1;
         });
         if (e.hp <= 0) killEnemy(e, true);
+      }
+    }
+
+    // The spikes strike whoever stands on them, both sides alike
+    if (spikesNext() && grid.some((row) => row.some((x) => x.type === 7))) {
+      later(0.2, () => { spikesUp = 0.7; SoundSys.spikes(); });
+      for (const e of enemies) {
+        if (e.hp <= 0 || grid[e.r][e.c].type !== 7) continue;
+        e.hp -= 2;
+        const ep = tileToPx(e.c, e.r), ee = e;
+        later(0.22, () => { ee.anim.flash = 1; ee.spring.trigger(-0.35); emitParticles(ep.x, ep.y, '#d9e2ea', 12, 170); spawnScore(ep.x, ep.y, 'Spiked -2', '#e6edf2'); });
+        if (e.hp <= 0) killEnemy(e, false, 0.22);
+      }
+      if (grid[player.r][player.c].type === 7) {
+        damagePlayer(1, 'The spikes got you.', 0.22, '#d9e2ea');
+        if (gameState !== 'PLAY' || player.hp <= 0) return;
       }
     }
 
@@ -2240,8 +2320,8 @@
   function tryMoveOrThrust(dc, dr) {
     if (gameState !== 'PLAY') return;
 
-    const targetC = player.c + dc;
-    const targetR = player.r + dr;
+    let targetC = player.c + dc;
+    let targetR = player.r + dr;
 
     if (targetC < 0 || targetC >= COLS || targetR < 0 || targetR >= ROWS) {
       SoundSys.blocked();
@@ -2277,6 +2357,14 @@
       openAltar();
       grid[targetR][targetC].type = 0; // consumed
       return;
+    }
+
+    // Ice carries you on to where something stops you
+    const end = slideFrom(player.c, player.r, targetC, targetR, player);
+    if (end.c !== targetC || end.r !== targetR) {
+      targetC = end.c; targetR = end.r;
+      player.anim.slideNext = true;
+      SoundSys.slide();
     }
 
     // Check Treasure Chest
@@ -2441,8 +2529,28 @@
         return { n, dot };
       })
       .sort((a, b) => b.dot - a.dot)[0]?.n;
-    const destC = kbDir && kbDir.c >= 0 ? kbDir.c : -1;
-    const destR = kbDir && kbDir.r >= 0 ? kbDir.r : -1;
+    let destC = kbDir && kbDir.c >= 0 ? kbDir.c : -1;
+    let destR = kbDir && kbDir.r >= 0 ? kbDir.r : -1;
+    let slammed = false;
+    if (destC >= 0 && taken(destC, destR, targetEnemy)) {
+      // Into another monster: both feel it, and neither is moved
+      const other = enemies.find((o) => o !== targetEnemy && o.hp > 0 && o.c === destC && o.r === destR);
+      if (other) {
+        other.hp -= 1; other.stunned = true; other.anim.flash = 1;
+        const op = tileToPx(other.c, other.r);
+        spawnScore(op.x, op.y, 'Stunned -1', '#e9d9b4');
+        if (other.hp <= 0) killEnemy(other, false, 0.1);
+      }
+      destC = -1;
+    } else if (destC >= 0 && grid[destR][destC].type === 3) destC = -1;
+    else if (destC >= 0 && grid[destR][destC].type === 6) {
+      // Over the ice they go, until something stops them, and the harder it stops them the better
+      const end = slideFrom(targetEnemy.c, targetEnemy.r, destC, destR, targetEnemy);
+      destC = end.c; destR = end.r;
+      slammed = grid[destR][destC].type === 6;
+      targetEnemy.anim.slideNext = true;
+      SoundSys.slide();
+    }
 
     // Check Destination
     if (destC < 0 || destC >= COLS || destR < 0 || destR >= ROWS || grid[destR][destC].type === 1) {
@@ -2471,18 +2579,18 @@
     } else {
       // Pushed 1 tile back
       targetEnemy.c = destC; targetEnemy.r = destR;
-      targetEnemy.hp -= 1;
+      targetEnemy.hp -= slammed ? 2 : 1;
       targetEnemy.stunned = true;
       const pos = tileToPx(destC, destR);
       later(0.12, () => emitDust(pos.x, pos.y + L.hexR * 0.2, 7));
-      spawnScore(pos.x, pos.y, 'Stunned -1', '#e9d9b4');
+      spawnScore(pos.x, pos.y, slammed ? 'Slammed -2' : 'Stunned -1', '#e9d9b4');
     }
 
     // Burning Aegis Blessing
     if (player.blessings.has('burning_shield')) {
       targetEnemy.hp -= 1;
-      grid[targetEnemy.r][targetEnemy.c].type = 2; // leaves fire
-      grid[targetEnemy.r][targetEnemy.c].lavaTimer = 2;
+      const under = grid[targetEnemy.r][targetEnemy.c];
+      if (under.type === 0 || under.type >= 6) { under.type = 2; under.lavaTimer = 2; } // leaves fire, never on the stairs or a chest
       spawnScore(tileToPx(targetEnemy.c, targetEnemy.r).x, tileToPx(targetEnemy.c, targetEnemy.r).y, 'Burning -1', '#ff9a4a');
     }
 
@@ -3148,6 +3256,15 @@
   }, _crSigOpts);
   canvas.addEventListener('pointerleave', () => { hoverTile = null; }, _crSigOpts);
 
+  /** A press on the tile where a slide ends means that slide: the step that begins it, or nothing. */
+  function overIceTo(tile) {
+    return hexNeighbors(player.c, player.r).find((n) => {
+      if (grid[n.r][n.c].type !== 6 || taken(n.c, n.r, player)) return false;
+      const end = slideFrom(player.c, player.r, n.c, n.r, player);
+      return end.c === tile.c && end.r === tile.r;
+    });
+  }
+
   // Mouse & Touch Hex Tile Selection
   canvas.addEventListener('pointerdown', (ev) => {
     initAudio();
@@ -3187,6 +3304,9 @@
     // Direct movement / melee thrust on any of the 6 adjacent hex neighbors
     if (dHex === 1) {
       tryMoveOrThrust(tile.c - player.c, tile.r - player.r);
+    } else if (dHex !== 0 && !selectedAbility && overIceTo(tile)) {
+      const n = overIceTo(tile);
+      tryMoveOrThrust(n.c - player.c, n.r - player.r);
     } else if (dHex !== 0) {
       const tp = tileToPx(tile.c, tile.r);
       tapMark.t = 0.45; tapMark.x = tp.x; tapMark.y = tp.y;
@@ -4106,6 +4226,54 @@
     drawHexPath(ctx, x, y, R * 0.88); ctx.stroke();
   }
 
+  function drawIce(x, y, c, r) {
+    const R = L.hexR;
+    ctx.fillStyle = 'rgba(112, 184, 226, 0.92)';
+    drawHexPath(ctx, x, y, R * 0.93); ctx.fill();
+    ctx.fillStyle = 'rgba(186, 230, 250, 0.95)';
+    drawHexPath(ctx, x, y - R * 0.05, R * 0.85); ctx.fill();
+    // light lying across it, and a crack that is never the same twice
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(1.5, R * 0.1);
+    ctx.beginPath(); ctx.moveTo(x - R * 0.46, y - R * 0.02); ctx.lineTo(x - R * 0.08, y - R * 0.44); ctx.stroke();
+    ctx.lineWidth = Math.max(1, R * 0.05);
+    ctx.beginPath(); ctx.moveTo(x - R * 0.24, y + R * 0.08); ctx.lineTo(x + R * 0.12, y - R * 0.32); ctx.stroke();
+    const k = (c * 7 + r * 13) % 5;
+    ctx.strokeStyle = 'rgba(70, 134, 184, 0.55)'; ctx.lineWidth = Math.max(1, R * 0.035);
+    ctx.beginPath(); ctx.moveTo(x + R * (0.5 - k * 0.06), y + R * 0.02); ctx.lineTo(x + R * 0.16, y + R * (0.18 + k * 0.03)); ctx.lineTo(x + R * (0.22 - k * 0.07), y + R * 0.5); ctx.stroke();
+  }
+  function drawSpikes(x, y, t) {
+    const R = L.hexR, armed = spikesNext() && spikesUp <= 0;
+    ctx.fillStyle = 'rgba(52, 46, 44, 0.92)';
+    drawHexPath(ctx, x, y, R * 0.86); ctx.fill();
+    ctx.strokeStyle = 'rgba(176, 160, 138, 0.7)'; ctx.lineWidth = Math.max(1, R * 0.05);
+    drawHexPath(ctx, x, y, R * 0.82); ctx.stroke();
+    const out = spikesUp > 0 ? Math.min(1, spikesUp / 0.18) : armed ? 0.3 + Math.sin(t * 14) * 0.05 : 0;
+    for (let i = 0; i < 5; i++) {
+      const px = x + (i === 4 ? 0 : (i % 2 ? 0.4 : -0.4) * R), py = y + (i === 4 ? 0.06 : i < 2 ? -0.26 : 0.38) * R;
+      ctx.fillStyle = '#17120f'; ell(px, py, R * 0.13, R * 0.08); ctx.fill();
+      if (!out) continue;
+      const h = R * 0.78 * out;
+      ctx.fillStyle = '#eef3f6'; ctx.beginPath(); ctx.moveTo(px - R * 0.1, py); ctx.lineTo(px, py - h); ctx.lineTo(px, py + R * 0.04); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#8e9ba6'; ctx.beginPath(); ctx.moveTo(px + R * 0.1, py); ctx.lineTo(px, py - h); ctx.lineTo(px, py + R * 0.04); ctx.closePath(); ctx.fill();
+    }
+  }
+  /** Where a step onto ice will take you: a dashed line with an arrow head. */
+  function drawSlide(c, r, bright) {
+    const end = slideFrom(player.c, player.r, c, r, player);
+    if (end.c === c && end.r === r) return;
+    const R = L.hexR;
+    tileToPxInto(c, r, _p); const x0 = _p.x, y0 = _p.y;
+    tileToPxInto(end.c, end.r, _p);
+    const d = Math.hypot(_p.x - x0, _p.y - y0) || 1, ux = (_p.x - x0) / d, uy = (_p.y - y0) / d;
+    ctx.strokeStyle = ctx.fillStyle = `rgba(24, 78, 128, ${bright ? 0.95 : 0.6})`;
+    ctx.lineWidth = Math.max(2, R * 0.07);
+    ctx.setLineDash([R * 0.16, R * 0.16]);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(_p.x - ux * R * 0.3, _p.y - uy * R * 0.3); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(_p.x, _p.y); ctx.lineTo(_p.x - ux * R * 0.34 - uy * R * 0.2, _p.y - uy * R * 0.34 + ux * R * 0.2); ctx.lineTo(_p.x - ux * R * 0.34 + uy * R * 0.2, _p.y - uy * R * 0.34 - ux * R * 0.2); ctx.closePath(); ctx.fill();
+  }
+
   function drawStairs(x, y, t, locked, sp) {
     const R = L.hexR;
     const pulse = Math.sin(t * 2.4) * 0.5 + 0.5;
@@ -4228,9 +4396,11 @@
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const type = grid[r][c].type;
-        if (type !== 2 && type !== 5) continue;
+        if (type !== 2 && type < 5) continue;
         tileToPxInto(c, r, _p);
         if (type === 2) drawLava(_p.x, _p.y, t, c, r, sp);
+        else if (type === 6) drawIce(_p.x, _p.y, c, r);
+        else if (type === 7) drawSpikes(_p.x, _p.y, t);
         else drawStairs(_p.x, _p.y, t, bossAlive, sp);
       }
     }
@@ -4261,6 +4431,7 @@
               ctx.strokeStyle = `rgba(190, 112, 18, ${hovered ? 0.95 : 0.55 + pulse * 0.2})`;
               ctx.lineWidth = Math.max(1.5, R * (hovered ? 0.075 : 0.05));
               drawHexPath(ctx, _p.x, _p.y, R * 0.78); ctx.stroke();
+              if (grid[r][c].type === 6) drawSlide(c, r, hovered);
             }
           } else {
             const col = selectedAbility === 'throw' ? '120, 200, 255' : '255, 210, 110';
@@ -4552,7 +4723,7 @@
         for (let i = 0; i < ns.length; i++) {
           const n = ns[i];
           const ty = grid[n.r][n.c].type;
-          if (ty !== 0 && ty !== 5) continue;
+          if (ty !== 0 && ty < 5) continue;
           if (enemies.some(e => e.hp > 0 && e.c === n.c && e.r === n.r)) continue;
           tileToPxInto(n.c, n.r, _p);
           if (_p.y > by) { by = _p.y; bx = _p.x; }
@@ -4627,7 +4798,8 @@
     if (Math.abs(_q.x - a.tx) > 0.5 || Math.abs(_q.y - a.ty) > 0.5) {
       a.fx = a.dx; a.fy = a.dy; a.tx = _q.x; a.ty = _q.y; a.mt = 0;
       const d = Math.hypot(a.tx - a.fx, a.ty - a.fy);
-      if (a.leapNext) { a.leapNext = false; a.arc = L.hexR * 1.7; a.mdur = 0.34; }
+      if (a.slideNext && !a.leapNext) { a.slideNext = false; a.arc = 0; a.mdur = 0.14 + 0.05 * d / L.hexW; }
+      else if (a.leapNext) { a.leapNext = a.slideNext = false; a.arc = L.hexR * 1.7; a.mdur = 0.34; }
       else { a.arc = d > L.hexW * 1.3 ? L.hexR * 0.45 : L.hexR * 0.2; a.mdur = d > L.hexW * 1.3 ? 0.22 : 0.16; }
       if (REDUCE_MOTION) a.arc *= 0.3;
       if (Math.abs(a.tx - a.fx) > 1) a.face = a.tx > a.fx ? 1 : -1;
@@ -4721,6 +4893,7 @@
       animTime += simDt;
       runLater(simDt);
       if (gameState === 'START') stepTitleDemo(simDt);
+      if (spikesUp > 0) spikesUp = Math.max(0, spikesUp - simDt);
       if (floorBanner > 0 && gameState === 'PLAY') floorBanner = Math.max(0, floorBanner - simDt);
       if (stairsLockedPulse > 0) stairsLockedPulse = Math.max(0, stairsLockedPulse - simDt * 1.6);
       stepAnim(player.anim, player.c, player.r, player.spring, simDt, false);

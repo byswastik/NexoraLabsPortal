@@ -1387,7 +1387,7 @@ export default {
     "neon-chess": "For a friend far away, press Play a friend and send your move as a link. Press U to undo and F to flip the board.",
     "retro-blocks": "Tip: tuck T pieces into gaps for T-spin bonus points.",
     "laser-path": "Two-color crystals need both of their colors at once.",
-    "cyber-rogue": "Tip: knock monsters into lava.",
+    "cyber-rogue": "Tip: a shield bash sends monsters into lava, onto spikes or across the ice.",
     "glitch-dungeon": "Watch for crumbling bridges, flipping gravity and doors that move. Your run is saved. Stuck in a room? After eight falls you can skip it for five extra deaths.",
     "grid-overload": "Weapons fire by themselves. You pick what they become, and when to run from a pufferfish.",
     "synthwave-tennis": "Run to where the ball will land, hold W for topspin, S for slice and Q for a lob. With two players, the second one uses the arrows. Run left or right as you hit to send the ball that way.",

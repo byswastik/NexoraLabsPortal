@@ -1383,7 +1383,7 @@ export default {
     "neon-chess": "Se o amigo está longe, aperte Com um amigo e envie seu lance como link. Aperte U para desfazer e F para virar o tabuleiro.",
     "retro-blocks": "Dica: encaixe peças T em vãos para ganhar pontos de T-spin.",
     "laser-path": "Cristais de duas cores precisam das duas ao mesmo tempo.",
-    "cyber-rogue": "Dica: empurre monstros na lava.",
+    "cyber-rogue": "Dica: o golpe de escudo joga os monstros na lava, nos espinhos ou pelo gelo.",
     "glitch-dungeon": "Cuidado com pontes que desabam, gravidade que inverte e portas que se mexem. Seu progresso fica salvo. Travou numa sala? Depois de oito quedas, dá para pular por cinco mortes extras.",
     "grid-overload": "As armas atiram sozinhas. Você escolhe no que elas viram e quando fugir de um baiacu.",
     "synthwave-tennis": "Corra para onde a bola vai cair, segure W para topspin, S para slice e Q para o lob. Em dupla, a segunda pessoa usa as setas. Corra para a esquerda ou a direita ao bater e a bola vai para esse lado.",

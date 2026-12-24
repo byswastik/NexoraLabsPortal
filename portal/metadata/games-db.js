@@ -530,7 +530,7 @@ export const GAMES_DATABASE = [
     "category": "action",
     "creator": "NexoraPlay",
     "description": "Turn-based battles on a hex grid. Lead a lone spear fighter down through sandstone halls, shove monsters into lava and face the Overlord, the Cyclops and the Gorgon, one on every tenth floor.",
-    "howToPlay": "You move, then the monsters move. Step to a neighboring hex by tapping it or with WASD or the arrow keys, and walk into a monster to stab it. Skills cost energy: 1 or Q is a shield bash, 2 or E a leap, 3 or R throws your spear, and you walk over it to pick it up again. Space waits a turn and gives one energy back. Rest at the shrine on each floor, and use the lava: a shove is often better than a stab.",
+    "howToPlay": "You move, then the monsters move. Step to a neighboring hex by tapping it or with WASD or the arrow keys, and walk into a monster to stab it. Skills cost energy: 1 or Q is a shield bash, 2 or E a leap, 3 or R throws your spear, and you walk over it to pick it up again. Space waits a turn and gives one energy back. Rest at the shrine on each floor, and use the lava: a shove is often better than a stab. Deeper halls have a trick of their own: spikes that strike every third turn, and ice that carries you, or a monster you shove, on until something stops it.",
     "thumbnail": "/thumbs/cyber-rogue.webp",
     "screenshots": [
       "/thumbs/cyber-rogue.webp"

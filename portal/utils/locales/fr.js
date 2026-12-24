@@ -1383,7 +1383,7 @@ export default {
     "neon-chess": "Si ton ami est loin, choisis Avec un ami et envoie ton coup sous forme de lien. U annule un coup, F retourne l'échiquier.",
     "retro-blocks": "Astuce : glisse les pièces T dans les trous pour des points de T-spin.",
     "laser-path": "Les cristaux de deux couleurs ont besoin des deux à la fois.",
-    "cyber-rogue": "Astuce : pousse les monstres dans la lave.",
+    "cyber-rogue": "Astuce : un coup de bouclier envoie les monstres dans la lave, sur les piques ou sur la glace.",
     "glitch-dungeon": "Attention aux ponts qui s'écroulent, à la gravité qui s'inverse et aux portes qui bougent. Ta partie est sauvegardée. Bloqué dans une salle ? Après huit chutes, tu peux la passer contre cinq morts de plus.",
     "grid-overload": "Les armes tirent seules. À toi de choisir ce qu'elles deviennent et quand fuir un poisson-globe.",
     "synthwave-tennis": "Cours là où la balle va tomber, maintiens W pour le lift, S pour le slice et Q pour le lob. À deux, la deuxième personne joue avec les flèches. Cours à gauche ou à droite au moment de frapper pour envoyer la balle de ce côté.",

@@ -1381,7 +1381,7 @@ export default {
     "neon-chess": "Arkadaşın uzaktaysa Arkadaşınla düğmesine bas ve hamleni bağlantı olarak gönder. U hamleyi geri alır, F tahtayı çevirir.",
     "retro-blocks": "İpucu: T-spin puanı için T parçalarını boşluklara sok.",
     "laser-path": "İki renkli kristaller iki rengi aynı anda ister.",
-    "cyber-rogue": "İpucu: Canavarları lavlara it.",
+    "cyber-rogue": "İpucu: Kalkan darbesi canavarları lavlara, dikenlere ya da buzun üstüne savurur.",
     "glitch-dungeon": "Çöken köprülere, ters dönen yerçekimine ve hareket eden kapılara dikkat et. Oyunun kaydedilir. Bir odada takıldın mı? Sekiz düşüşten sonra beş ek ölüm karşılığında geçebilirsin.",
     "grid-overload": "Silahlar kendi ateş eder. Neye dönüşeceklerini ve balon balığından ne zaman kaçacağını sen seçersin.",
     "synthwave-tennis": "Topun düşeceği yere koş, topspin için W, slice için S, aşırtma için Q tuşunu basılı tut. İki kişilik oyunda ikinci oyuncu ok tuşlarını kullanır. Vururken sağa ya da sola koşarsan top o yöne gider.",
