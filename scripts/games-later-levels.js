@@ -44,6 +44,25 @@ const STEER_TWO = `setInterval(() => {
   if (!crew || gameState !== 'PLAY') return;
   for (const p of crew) { const to = p.autoPilot(), o = crew[1 - p.seat]; let x = to.x + (p.seat ? 0.5 : -0.5), y = to.y; if (o.down) { x = (o.x - p.x) / 60; y = (o.y - p.y) / 60; } crewPads[p.seat].x = x; crewPads[p.seat].y = y; }
 }, 16);`;
+// A dive in full swing: a quarter of a minute goes by at once, with arms, a crowd and a boss about
+const HORDE = `const horde = (sec, from, arms) => {
+  const subs = crew || [player];
+  for (const p of subs) p.maxHp = p.hp = 900;
+  player.survivalTime = from;
+  for (const [k, n] of Object.entries(arms)) player.weapons[k].level = n;
+  renderWeaponsTray();
+  for (let t = 0; t < sec * 60; t++) {
+    if (gameState === 'LEVELUP') { levelUpShownAt = -1e4; selectUpgrade(currentLevelChoices[0]); continue; }
+    if (gameState !== 'PLAY') break;
+    const a = t / 75, x = Math.cos(a), y = Math.sin(a);
+    if (crew) for (const p of crew) { crewPads[p.seat].x = p.seat ? -y : x; crewPads[p.seat].y = p.seat ? x : y; }
+    else { keys.KeyD = x > 0.35; keys.KeyA = x < -0.35; keys.KeyS = y > 0.35; keys.KeyW = y < -0.35; }
+    hitStopTimer = 0; for (const p of subs) p.hp = 900;
+    update(1 / 60);
+  }
+  for (const k in keys) keys[k] = false;
+  for (const p of subs) p.hp = 760;
+};`;
 const SWING_TWO = `duel.count = 0.6; setInterval(() => {
   if (!duel || gameState !== 'PLAY' || duel.count > 0) return;
   for (const i of [0, 1]) atSeat(i, () => {
@@ -183,6 +202,8 @@ export const SCENES = {
     ['two-players-end', `document.getElementById('duoBtn').click(); ${wait(500)} player.survivalTime = 143; player.level = 9; runKills = 412; crewSaves = 3; sinkSub(crew[0]); crew[1].hp = 1; crew[1].invulnTimer = 0; hurtSub(20, crew[1]);`, 2600],
     ['levelup', `startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); ${wait(600)} player.level = 7; player.weapons.wand.level = 5; player.passives.magnet = 1; player.weapons.lightning.level = 2; showLevelUpScreen();`, 1200],
     ...range([1, 2, 3, 4], (d) => [`dive-${d + 1}`, `depthOpen = 4; depthPick = ${d}; startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); player.maxHp = player.hp = 900;`, 4200, ['ArrowRight']]),
+    ...[[1, 16, 52, '{ wand: 3, orbital: 2 }'], [2, 16, 70, '{ wand: 3, boomerang: 3 }'], [3, 14, 80, '{ wand: 3, lightning: 2, mine: 2 }'], [4, 14, 80, '{ wand: 3, pilot: 4, orbital: 2 }']].map(([d, sec, from, arms]) => [`horde-${d + 1}`, `${HORDE} depthOpen = 4; depthPick = ${d}; startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); horde(${sec}, ${from}, ${arms});`, 250]),
+    ['two-players-horde', `${HORDE} depthOpen = 4; depthPick = 0; document.getElementById('duoBtn').click(); ${wait(300)} while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); horde(18, 40, { wand: 3, orbital: 2, pilot: 2 });`, 250],
     // the four that come with the depth, with dolphins, charges and a swelling pufferfish
     ['deep-foes', `depthOpen = 4; depthPick = 4; startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); player.maxHp = player.hp = 900; Object.assign(player.weapons.pilot, { level: 5, evolved: true }); player.weapons.mine.level = 4; renderWeaponsTray(); ${wait(1200)} ['needle', 'puffer', 'squid', 'mother'].forEach((k, i) => { for (const y of [-170, 170]) takeEnemy().init(k, player.x - 260 + i * 170, player.y + y, 60); }); setBlast(player.x + 230, player.y - 40, 92, 1, 1.3, true, false);`, 900],
     ['closing-in', `depthOpen = 4; depthPick = 1; startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); player.maxHp = player.hp = 900; ${wait(900)} rushTurn = 1; rush();`, 2300],
