@@ -861,6 +861,7 @@ function getAudioBus(ctx) {
   _audioBusCtx = ctx;
   _masterGain = ctx.createGain();
   _masterGain.gain.setValueAtTime(userMuted ? 0.0001 : 0.9, ctx.currentTime);
+  window.NexoraScene = () => ({ place: labWall() }); // the music follows
   (window.NexoraFeelQ = window.NexoraFeelQ || []).push([ctx, _masterGain]);
   if (typeof ctx.createDynamicsCompressor === 'function') {
     const comp = ctx.createDynamicsCompressor();

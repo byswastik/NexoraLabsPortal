@@ -704,6 +704,7 @@ function getAudioContext() {
             if (typeof audioCtx.createGain === 'function') {
                 const master = audioCtx.createGain();
                 master.gain.setValueAtTime(userMuted ? 0.0001 : 0.85, audioCtx.currentTime);
+                window.NexoraScene = () => ({ place: tableNow, tense: balls.length > 1 }); // the music follows
                 (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, master]);
                 master.connect(_pinballAudioBus);
                 _pinballMaster = master;

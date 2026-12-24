@@ -818,6 +818,7 @@ function getAudioContext() {
         audioCtx = new AudioContextClass();
         _lpMaster = audioCtx.createGain();
         _lpMaster.gain.setValueAtTime(userMuted ? 0.0001 : 0.85, audioCtx.currentTime);
+        window.NexoraScene = () => ({ place: velvetNow() }); // the music follows
         (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, _lpMaster]);
         audioDest = audioCtx.createDynamicsCompressor();
         audioDest.threshold.setValueAtTime(-14, audioCtx.currentTime);

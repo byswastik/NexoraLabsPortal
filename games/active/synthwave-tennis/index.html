@@ -978,6 +978,7 @@ function initAudio() {
         audioCtx = new AudioClass();
         masterGain = audioCtx.createGain();
         masterGain.gain.setValueAtTime(isMuted ? 0.0001 : MASTER_LEVEL, audioCtx.currentTime);
+        window.NexoraScene = () => ({ place: Object.values(SKIES).indexOf(skyNow), tense: gameState !== 'START' && Math.max(p1Score, p2Score) >= 6 }); // the music follows
         (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain]);
         if (typeof audioCtx.createDynamicsCompressor === 'function') {
           const comp = audioCtx.createDynamicsCompressor();

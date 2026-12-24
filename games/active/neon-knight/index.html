@@ -863,6 +863,7 @@ function getAudioBus(ctx) {
   _audioBusCtx = ctx;
   _masterGain = ctx.createGain();
   _masterGain.gain.setValueAtTime(isMuted ? 0.0001 : 0.9, ctx.currentTime);
+  window.NexoraScene = () => ({ place: gameState === 'START' ? 0 : rampartOf(wave), tense: gameState === 'PLAYING' && enemies.some((e) => e.type === 'gatekeeper') }); // the music follows
   (window.NexoraFeelQ = window.NexoraFeelQ || []).push([ctx, _masterGain]);
   if (typeof ctx.createDynamicsCompressor === 'function') {
     const comp = ctx.createDynamicsCompressor();

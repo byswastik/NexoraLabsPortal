@@ -814,6 +814,7 @@ function initAudio() {
       audioCtx = new AC();
       masterGain = audioCtx.createGain();
       masterGain.gain.setValueAtTime(isMuted ? 0 : 0.75, audioCtx.currentTime);
+      window.NexoraScene = () => ({ place: FLOORS.indexOf(floorNow) }); // the music follows
       (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain]);
       if (typeof audioCtx.createDynamicsCompressor === 'function') {
         const comp = audioCtx.createDynamicsCompressor();

@@ -643,6 +643,7 @@
         audioCtx = new AC();
         masterGain = audioCtx.createGain();
         masterGain.gain.setValueAtTime(isMuted ? 0.0001 : MASTER_VOL, audioCtx.currentTime);
+        window.NexoraScene = () => ({ place: SEAS.indexOf(sea), tense: gameState !== 'START' && enemyPool.some((e) => e && e.active && e.type === 'leviathan') }); // the music follows
         (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain, SoundSys]);
         if (typeof audioCtx.createDynamicsCompressor === 'function') {
           const comp = audioCtx.createDynamicsCompressor();

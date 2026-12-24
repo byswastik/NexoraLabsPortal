@@ -144,6 +144,62 @@ check('The music follows the play: good moments fill it in, a lost run empties i
   assert.strictEqual(feel.playing, false, 'a closed context ends the sequencer');
 });
 
+check('Every game tells the music where the player is', () => {
+  for (const id of GAMES) {
+    const html = fs.readFileSync(path.join(ROOT, 'games/active', id, 'index.html'), 'utf8');
+    assert(/window\.NexoraScene = \(\) => \(\{ place: /.test(html), `${id} must name its place in window.NexoraScene`);
+  }
+});
+
+check('Every place and every tense moment has a tune of its own, in key and never shrill', () => {
+  const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], mixo: [0, 2, 4, 5, 7, 9, 10] };
+  for (const id of GAMES) {
+    const seen = new Set();
+    for (let place = 0; place < 6; place++) for (const tense of [false, true]) {
+      const { win, feel } = loadFeel(id);
+      win.NexoraScene = () => ({ place, tense });
+      const a = fakeAudio();
+      feel.attach(a.ctx, a.master);
+      const song = feel._song();
+      const tunes = feel._tunes();
+      seen.add(JSON.stringify(tunes[0]));
+      [song.prog, song.progB].forEach((prog, k) => tunes[k].forEach((bar, b) => bar.forEach((note, s) => {
+        if (!note) return;
+        const pc = (((note.n - song.root) % 12) + 12) % 12;
+        assert(SCALES[song.scale].includes(pc), `${id} place ${place}: a note outside the key`);
+        if (s % 4 === 0) assert([0, 2, 4].some((d) => SCALES[song.scale][(prog[b % 4] + d) % 7] === pc), `${id} place ${place}: a strong beat off the chord`);
+        assert(note.n >= 60 && note.n <= 90, `${id} place ${place}: note ${note.n} is out of range`);
+      })));
+    }
+    assert.strictEqual(seen.size, 12, `${id}: twelve tunes, not ${seen.size}`);
+  }
+});
+
+check('A new place changes the song at the next bar; a tense moment lasts eight bars at least', () => {
+  const { win, feel, intervals } = loadFeel('neon-knight');
+  let at = { place: 0, tense: false };
+  win.NexoraScene = () => at;
+  const a = fakeAudio();
+  feel.attach(a.ctx, a.master);
+  let t = 0;
+  const run = (secs) => { const end = t + secs; for (; t < end; t += 0.04) { a.ctx.currentTime = t; intervals[0](); } };
+  run(3);
+  at = { place: 2, tense: false };
+  run(3);
+  assert.strictEqual(feel._song().place, 2);
+  at = { place: 2, tense: true };
+  run(3);
+  assert.strictEqual(feel._song().tense, true);
+  at = { place: 2, tense: false };
+  run(6);
+  assert.strictEqual(feel._song().tense, true, 'it does not jump back after a second');
+  run(16);
+  assert.strictEqual(feel._song().tense, false);
+  win.NexoraScene = () => { throw new Error('not set up yet'); };
+  run(4);
+  assert.strictEqual(feel.playing, true, 'a game that cannot answer yet still has music');
+});
+
 check('A queued attach made before the file loads still starts the music', () => {
   const a = fakeAudio();
   const { feel } = loadFeel('water-sort', { queue: [[a.ctx, a.master]] });

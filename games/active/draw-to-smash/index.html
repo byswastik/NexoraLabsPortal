@@ -1294,6 +1294,7 @@ function getAudioCtx() {
       audioDest.release.setValueAtTime(0.05, audioCtx.currentTime);
       masterGain = audioCtx.createGain();
       masterGain.gain.setValueAtTime(userMuted ? 0.0001 : 0.85, audioCtx.currentTime);
+      window.NexoraScene = () => ({ place: PAGES.indexOf(page) }); // the music follows
       (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain]);
       audioDest.connect(masterGain);
       masterGain.connect(window.NexoraSDK?.speakers?.(audioCtx, 8) || audioCtx.destination);

@@ -1339,6 +1339,7 @@ function getAudioBus(actx) {
   _audioBusCtx = actx;
   masterGain = actx.createGain();
   masterGain.gain.setValueAtTime(isMuted ? 0.0001 : 0.9, actx.currentTime);
+  window.NexoraScene = () => ({ place: Math.max(0, seasonWeek), tense: seasonWeek === SEASON.length - 1 }); // the music follows
   (window.NexoraFeelQ = window.NexoraFeelQ || []).push([actx, masterGain]);
   if (typeof actx.createDynamicsCompressor === 'function') {
     const comp = actx.createDynamicsCompressor();

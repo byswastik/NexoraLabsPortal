@@ -910,6 +910,7 @@ function initAudio() {
 
         masterGain.gain.setValueAtTime(isMuted ? 0 : 0.8, audioCtx.currentTime);
 
+        window.NexoraScene = () => ({ place: topNow, tense: gameState === 'PLAYING' && stackTopRow() < 8 }); // the music follows
         (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain]);
         sfxGain.gain.setValueAtTime(0.7, audioCtx.currentTime);
 

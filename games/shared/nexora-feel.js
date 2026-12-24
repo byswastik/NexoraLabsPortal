@@ -122,7 +122,9 @@
     duckFilter: null,
     padBus: null,
     delay: null,
-    melody: null,
+    song: null,
+    tuneA: null,
+    tuneB: null,
     // The song follows the play: good moments fill the arrangement, a lost run empties it for two bars.
     heat: 0,
     hot: false,
@@ -247,9 +249,9 @@
     osc(type, midiHz(n), t, 0.24, peak, st.bus, { lp: st.song.cutoff, lpTo: 700, q: 2 });
     if (st.delay) osc(type, midiHz(n), t, 0.24, peak * 0.9, st.delay, { lp: st.song.cutoff * 0.7, lpTo: 600 });
   }
-  function lead(t, n, dur) {
+  function lead(t, n, dur, v) {
     const type = st.song.lead === 'tri' ? 'triangle' : 'square';
-    const peak = type === 'triangle' ? 0.13 : 0.06;
+    const peak = (type === 'triangle' ? 0.13 : 0.06) * v;
     osc(type, midiHz(n), t, dur, peak, st.bus, { lp: st.song.cutoff * 1.1, lpTo: st.song.cutoff * 0.5, attack: 0.012 });
     if (st.delay) osc(type, midiHz(n), t, dur, peak * 0.7, st.delay, { lp: st.song.cutoff * 0.6 });
   }
@@ -261,38 +263,125 @@
     return [tone(deg), tone(deg + 2), tone(deg + 4)];
   }
 
-  function buildMelody() {
-    const r = rng('nexora-melody-' + ID);
-    const sc = SCALES[st.song.scale] || SCALES.major;
+  // Every place in a game has a piece of its own, made from the game's song: another key, other
+  // chords, another tune, now and then another groove. The games say where the player is with
+  // window.NexoraScene = () => ({ place: 0, tense: false }); tense is for bosses and last laps.
+  const CHORDS = {
+    major: [[0, 4, 5, 3], [0, 5, 3, 4], [3, 4, 2, 5], [0, 2, 3, 4], [5, 3, 0, 4], [0, 3, 0, 4], [3, 0, 4, 5]],
+    minor: [[0, 5, 2, 6], [0, 3, 5, 4], [5, 6, 0, 0], [0, 6, 5, 6], [3, 0, 5, 6], [0, 2, 6, 3], [5, 2, 6, 0]]
+  };
+  const KEYS = [0, 3, -2, 5, 2, -3];
+  const TEMPI = [1, 1.03, 0.97, 1.06, 1, 1.04];
+  const nth = (list, k) => list[((k % list.length) + list.length) % list.length];
+
+  function scene() {
+    let s = null;
+    try { s = typeof global.NexoraScene === 'function' ? global.NexoraScene() : null; } catch (_) { /* the game is still being set up */ }
+    return { place: s && s.place > 0 ? Math.min(99, Math.floor(s.place)) : 0, tense: !!(s && s.tense) };
+  }
+
+  function compose(place, tense) {
+    const base = SONGS[ID];
+    const song = Object.assign({ place, tense }, base);
+    const calm = base.drums === 'soft' || base.drums === 'none';
+    const bright = base.scale === 'major' || base.scale === 'mixo';
+    const chords = CHORDS[bright ? 'major' : 'minor'].filter((c) => c.join() !== base.prog.join());
+    if (place) {
+      song.root = base.root + nth(KEYS, place) * (base.root > 50 ? -1 : 1);
+      song.bpm = base.bpm * nth(TEMPI, place);
+      song.prog = nth(chords, place - 1);
+      song.arp = nth(calm ? ['sparse', 'updown'] : ['up', 'updown', 'sparse'], place + (base.arp === 'up' ? 0 : 1));
+      if (!calm) {
+        song.lead = nth(['saw', 'square', 'tri'], place + ['saw', 'square', 'tri'].indexOf(base.lead));
+        song.bass = nth(['pulse', 'bounce', 'octave', 'root8'], place + 1);
+      }
+    }
+    song.progB = nth(chords, place + 2);
+    if (tense) {
+      if (bright) song.scale = 'minor';
+      song.prog = [0, 0, 5, 6];
+      song.progB = [3, 3, 5, 4];
+      song.bpm = base.bpm * 1.08;
+      song.arp = 'updown';
+      if (!calm) { song.drums = 'four'; song.bass = 'pulse'; song.lead = 'saw'; }
+    }
+    return song;
+  }
+
+  // Eight bars: a question, the same thought again, and an answer that comes home. The tune keeps to
+  // the chord on the beat and walks in between.
+  const RHYTHMS = ['x.x.xx..', 'x..x..x.', 'xx.xx.x.', 'x.xx.x..', 'x...x.x.', 'x.x.x.xx', 'x..xx...'];
+  function buildMelody(prog, part) {
+    const song = st.song;
+    const r = rng(`nexora-tune-${ID}-${song.place}-${song.tense ? 1 : 0}-${part}`);
+    r(); r();
+    const sc = SCALES[song.scale] || SCALES.major;
+    const pitch = (d) => song.root + 12 + Math.floor(d / 7) * 12 + sc[((d % 7) + 7) % 7];
+    const pick = (list) => list[Math.floor(r() * list.length) % list.length];
+    const one = pick(RHYTHMS);
+    const two = pick(RHYTHMS.filter((x) => x !== one));
+    const walk = Array.from({ length: 16 }, () => pick([-1, 1, 1, -1, 2, -2]));
+    const onChord = (from, deg) => {
+      let best = deg + (deg + 7 > high ? 0 : 7);
+      for (let oct = 0; oct <= 14; oct += 7) for (const add of [0, 2, 4]) {
+        const d = deg + add + oct;
+        if (d >= low && d <= high && Math.abs(d - from) < Math.abs(best - from)) best = d;
+      }
+      return best;
+    };
+    const [low, high] = song.root > 50 ? [3, 11] : [5, 13]; // never shrill
     const bars = [];
-    for (let b = 0; b < 4; b++) {
-      const deg = st.song.prog[b % st.song.prog.length];
-      const notes = [];
-      let cur = deg + 7;
+    let at = 7 + pick([0, 2, 4]);
+    for (let b = 0; b < 8; b++) {
+      const deg = prog[b % prog.length];
+      const home = b === 7;
+      const shape = b % 4 === 3 ? (home ? 'x.x.x...' : 'x..x....') : b % 2 ? two : one;
+      const notes = new Array(8).fill(null);
       for (let s = 0; s < 8; s++) {
-        const strong = s === 0 || s === 4;
-        if (!strong && r() < 0.42) { notes.push(null); continue; }
-        if (strong) cur = deg + 7 + [0, 2, 4][Math.floor(r() * 3)];
-        else cur += [-1, 1, 2, -2][Math.floor(r() * 4)];
-        const d = cur;
-        notes.push(st.song.root + 12 + Math.floor(d / 7) * 12 + sc[((d % 7) + 7) % 7]);
+        if (shape[s] !== 'x') continue;
+        if (s % 4 === 0) at = onChord(home && s === 4 ? 7 : at + walk[(b % 4) * 2 + s / 4], deg);
+        else at = Math.max(low, Math.min(high, at + walk[8 + ((b % 2) * 4 + s) % 8]));
+        let len = 1;
+        while (s + len < 8 && shape[s + len] !== 'x') len++;
+        notes[s] = { n: pitch(at), under: pitch(at - 2), len: Math.min(4, len) };
       }
       bars.push(notes);
     }
     return bars;
   }
 
+  function setSong(place, tense) {
+    st.song = compose(place, tense);
+    st.tuneA = buildMelody(st.song.prog, 'a');
+    st.tuneB = buildMelody(st.song.progB, 'b');
+    if (st.delay && ctx) st.delay.delayTime.setTargetAtTime((60 / st.song.bpm) * 0.75, ctx.currentTime, 0.05);
+  }
+  // Asked at the start of a bar, so a new place never cuts a phrase in the middle of a beat
+  function followScene() {
+    const now = scene();
+    if (now.place === st.song.place && now.tense === st.song.tense) return;
+    // Eight bars at least, so a moment that comes and goes does not make the music jump
+    if (now.place === st.song.place && st.song.tense && st.bar < 16 && st.hush < st.bar) return;
+    const quiet = st.hush >= st.bar;
+    setSong(now.place, now.tense);
+    st.bar = now.tense ? 8 : 4; // no slow opening in the middle of a run
+    st.hush = quiet ? st.bar + 1 : 0;
+  }
+
   function scheduleStep(step, t) {
+    if (step === 0) followScene();
     const song = st.song;
     const bar = st.bar;
     const sixteenth = 60 / song.bpm / 4;
-    const prog = song.prog;
+    // 32 bars: a quiet way in, the tune, a middle part on other chords, the tune again in two voices
+    const cycle = bar % 32;
+    const middle = cycle >= 16 && cycle < 24;
+    const prog = middle ? song.progB : song.prog;
     const deg = prog[bar % prog.length];
     const tri = chord(deg);
-    const cycle = bar % 16;
     if (step === 0) readHeat();
     const intro = bar < 2 || bar <= st.hush;
-    const fillBar = cycle === 7 || cycle === 15;
+    const fillBar = cycle % 8 === 7;
     const drums = DRUMS[song.drums] || DRUMS.none;
     const on = (pat, i) => (pat && pat[i] !== '.' && pat[i] !== undefined) ? (pat[i] === 'x' ? 1 : 0.5) : 0;
 
@@ -331,9 +420,12 @@
     }
 
     const leadOn = (cycle >= 8 || st.hot) && !intro;
-    if (leadOn && step % 2 === 0 && st.melody) {
-      const n = st.melody[bar % 4][step / 2];
-      if (n) lead(t, n, sixteenth * 1.8);
+    if (leadOn && step % 2 === 0) {
+      const note = (middle ? st.tuneB : st.tuneA)[bar % 8][step / 2];
+      if (note) {
+        lead(t, note.n, sixteenth * 2 * note.len * 0.92, 1);
+        if (cycle >= 24) lead(t, note.under, sixteenth * 2 * note.len * 0.92, 0.45);
+      }
     }
   }
 
@@ -392,9 +484,10 @@
     if (!ctx || !out || st.playing || !st.musicOn) return;
     const song = SONGS[ID];
     if (!song) return;
+    const at = scene();
     st.song = song;
     if (!st.bus) buildMusicBus();
-    if (!st.melody) st.melody = buildMelody();
+    setSong(at.place, at.tense);
     st.playing = true;
     st.step = 0;
     st.bar = 0;
@@ -456,7 +549,7 @@
         burst(t, 0.02, 0.22, out, 'highpass', 2500);
         break;
       case 'win': {
-        const base = (SONGS[ID] ? SONGS[ID].root : 60) + 24;
+        const base = (st.song || SONGS[ID] || { root: 60 }).root + 24;
         [0, 4, 7, 12, 16].forEach((iv, i) => {
           osc('triangle', midiHz(base + iv), t + i * 0.055, 0.32, 0.06, out, {});
           if (st.delay) osc('sine', midiHz(base + iv + 12), t + i * 0.055, 0.2, 0.03, st.delay, {});
@@ -554,7 +647,7 @@
   function ui(kind) {
     if (!live()) return false;
     const t = ctx.currentTime + 0.003;
-    const base = (SONGS[ID] ? SONGS[ID].root : 60) + 24;
+    const base = (st.song || SONGS[ID] || { root: 60 }).root + 24;
     const notes = kind === 'star' ? [7, 12] : kind === 'best' ? [0, 4, 7, 12] : [12];
     notes.forEach((iv, i) => {
       osc('triangle', midiHz(base + iv), t + i * 0.07, 0.28, 0.09, out, {});
@@ -600,7 +693,8 @@
     get hasMusic() { return !!SONGS[ID]; },
     get playing() { return st.playing; },
     get hot() { return st.hot; },
-    _song: () => SONGS[ID] || null,
+    _song: () => st.song || SONGS[ID] || null,
+    _tunes: () => [st.tuneA, st.tuneB],
     _cues: () => CUES[ID] || null
   };
   global.NexoraFeel = api;

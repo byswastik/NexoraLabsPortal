@@ -595,6 +595,7 @@ function initAudio() {
     }
     masterGain = audioCtx.createGain();
     masterGain.gain.setValueAtTime(isMuted ? 0.0001 : 0.85, audioCtx.currentTime);
+    window.NexoraScene = () => ({ place: Math.max(0, Object.keys(CIRCUITS).indexOf(selectedCircuitId)), tense: gameState === 'PLAYING' && currentLap === TOTAL_LAPS }); // the music follows
     (window.NexoraFeelQ = window.NexoraFeelQ || []).push([audioCtx, masterGain]);
     if (typeof audioCtx.createDynamicsCompressor === 'function') {
       const comp = audioCtx.createDynamicsCompressor();
