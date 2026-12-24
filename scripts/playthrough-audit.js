@@ -2248,6 +2248,11 @@ async function run() {
         await p2.waitForTimeout(900);
         await shot(p2, `starter-${id}`);
         expect(!(await p2.locator('#cartridge-problem').isVisible()), `${id} stopped: ${await textOf(p2, '#cartridge-problem-text')}`);
+        if (id === 'paper-plane') { // in the air as well: its card shows the flight
+          await p2.keyboard.press('Enter');
+          await p2.waitForTimeout(1900);
+          await shot(p2, 'starter-paper-plane-air');
+        }
       }
       const change = async (button, title) => {
         await p2.locator(button).first().click();
