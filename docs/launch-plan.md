@@ -19,7 +19,7 @@ promise is "your AI made a game, give it a home in ten seconds."
 - True: upload, play offline, publish without an account, edit and delete later from the same
   browser, gallery, creator pages, likes, daily boards, challenge links, chess and
   any turn-based AI game played with a friend by link (no account, no server), crews (up to 30 friends
-  with their own table for the game of the day), seven of our games (and any made game that asks for it) played live against a friend on
+  with their own table for the game of the day), eight of our games (and any made game that asks for it) played live against a friend on
   another device by link (the two browsers connect directly; the server only introduces them, and where a
   network forbids it the page says so), ghost laps sent by link, following makers, remixes, weekly themes, a
   ranking of the AI tools by real plays, news for makers since their last visit, common game libraries

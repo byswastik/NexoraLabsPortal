@@ -75,3 +75,15 @@ A new bookcase | Una estantería nueva | Uma estante nova | Ein neues Regal | Un
 Previous shelves | Estantes anteriores | Prateleiras anteriores | Vorige Regale | Étagères précédentes | Önceki raflar | الرفوف السابقة | 前の棚
 Next shelves | Estantes siguientes | Próximas prateleiras | Nächste Regale | Étagères suivantes | Sonraki raflar | الرفوف التالية | 次の棚
 Back | Volver | Voltar | Zurück | Retour | Geri | رجوع | もどる
+Player 1 wins | Gana el jugador 1 | O jogador 1 venceu | Spieler 1 gewinnt | Le joueur 1 gagne | 1. oyuncu kazandı | فاز اللاعب 1 | プレイヤー1の勝ち
+Player 2 wins | Gana el jugador 2 | O jogador 2 venceu | Spieler 2 gewinnt | Le joueur 2 gagne | 2. oyuncu kazandı | فاز اللاعب 2 | プレイヤー2の勝ち
+Rematch | Revancha | Revanche | Revanche | Revanche | Rövanş | مباراة إعادة | 再戦
+A draw | Empate | Empate | Unentschieden | Égalité | Berabere | تعادل | 引き分け
+A stone for {0} | Una piedra para {0} | Uma pedra para {0} | Ein Stein für {0} | Une pierre pour {0} | {0} için bir taş | حجر لـ {0} | {0}に石を1つ
+# stones for {0} | # piedras para {0} | # pedras para {0} | # Steine für {0} | # pierres pour {0} | {0} için # taş | # أحجار لـ {0} | {0}に石を#つ
+A stone lands | Cae una piedra | Cai uma pedra | Ein Stein fällt herein | Une pierre tombe | Bir taş düştü | سقط حجر | 石が1つ落ちてきた
+# stones land | Caen # piedras | Caem # pedras | # Steine fallen herein | # pierres tombent | # taş düştü | سقطت # أحجار | 石が#つ落ちてきた
+Your longest | Tu más larga | Sua mais longa | Dein längstes | Ton plus long | En uzun kelimen | أطول كلمة لك | あなたの最長
+{0}'s longest | La más larga de {0} | A mais longa de {0} | Längstes von {0} | Le plus long de {0} | En uzunu: {0} | أطول كلمة لـ {0} | {0}の最長
+Duels won: # to # | Duelos ganados: # a # | Duelos vencidos: # a # | Gewonnene Duelle: # zu # | Duels gagnés : # à # | Kazanılan düellolar: # - # | المبارزات: # مقابل # | 勝ち数: # 対 #
+Words of five letters or more throw stones onto the other board | Las palabras de cinco letras o más lanzan piedras al otro tablero | Palavras de cinco letras ou mais jogam pedras no outro tabuleiro | Wörter ab fünf Buchstaben werfen Steine auf das andere Brett | Les mots de cinq lettres ou plus lancent des pierres sur l’autre plateau | Beş ve daha uzun harfli kelimeler öteki tahtaya taş atar | الكلمات من خمسة أحرف فأكثر ترمي أحجارًا على اللوح الآخر | 5文字以上の単語は相手の盤に石を落とす

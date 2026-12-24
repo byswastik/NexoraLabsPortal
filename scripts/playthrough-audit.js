@@ -5036,7 +5036,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
     });
 
-    await step('Playing a friend on another device: a link, seven games live, a pause, a rematch, and one who leaves', async () => {
+    await step('Playing a friend on another device: a link, eight games live, a pause, a rematch, and one who leaves', async () => {
       const open = async (phone) => {
         const ctx = await browser.newContext(phone
           ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: ENGINE !== 'firefox', hasTouch: true, serviceWorkers: 'block' }
@@ -5179,6 +5179,19 @@ document.addEventListener('fullscreenchange', tell); tell();
         await inGame(ann.p, 'neon-drift-3d', () => gamePhase === 'over' && liveWins[1] === 1);
         await inGame(ben.p, 'neon-drift-3d', () => gamePhase === 'over' && liveWins[0] === 1 && NexoraScreens.isOpen());
         await shot(ben.p, 'live-touge-won');
+        // A word duel: the same letters, and a long word throws stones onto the other board
+        await invite('word-block');
+        const letters = () => gameState === 'PLAYING' && duel.on && boardSettled();
+        const desk = await inGame(ann.p, 'word-block', letters), deskToo = await inGame(ben.p, 'word-block', letters);
+        const tiles = () => grid.map((row) => row.map((t) => t.char).join('')).join('/');
+        expect(await desk.evaluate(tiles) === await deskToo.evaluate(tiles), 'the two boards hold different letters');
+        await desk.evaluate(() => { let p = null; for (let n = 6; n >= 3 && !p; n--) p = findWordPath(n, n); selectedPath = p; submitSelectedWord(); LIVE.send({ t: 'w', w: 'PLANET', s: score, n: 1, k: 2 }); });
+        await inGame(ben.p, 'word-block', () => duel.theirs > 0 && countTiles('stone') >= 2);
+        await shot(ann.p, 'live-words');
+        await shot(ben.p, 'live-words-phone');
+        await desk.evaluate(() => { timeRemaining = 1; }); await deskToo.evaluate(() => { timeRemaining = 1; });
+        await inGame(ann.p, 'word-block', () => duel.wins[0] === 1 && NexoraScreens.isOpen());
+        await shot(ann.p, 'live-words-won');
         await invite('cyber-drifter-2099');
         const road = () => gameState === 'PLAYING' && duel && raceCountdown <= 0;
         await inGame(ann.p, 'cyber-drifter-2099', road);
@@ -5193,7 +5206,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await ann.p.click('[data-live-alone]');
         await inGame(ann.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
         await inGame(ben.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
-        return 'blocks, wire, chess, tennis, sea, mountain and road';
+        return 'blocks, wire, chess, tennis, sea, mountain, words and road';
       } finally {
         await ann.ctx.close().catch(() => {});
         await ben.ctx.close().catch(() => {});

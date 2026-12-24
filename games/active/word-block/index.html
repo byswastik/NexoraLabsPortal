@@ -390,6 +390,10 @@
     .icon-btn { width: 56px; height: 56px; }
   }
 
+  /* Against a friend on another device (NexoraSDK.live) */
+  body.live #resetBtn { display: none; }
+  body.live .title-screen { display: none; }
+
   body.preview-mode #hud,
   body.preview-mode #tray,
   body.preview-mode .title-screen,
@@ -822,6 +826,7 @@ function notifyGameReadyOnce() {
   if (gameReadySent) return;
   gameReadySent = true;
   window.NexoraSDK?.gameReady?.();
+  LIVE?.meet(startLive);
 }
 let gameOverAt = 0;
 
@@ -878,9 +883,17 @@ let tileSerial = 0;
 
 let highScore = Number(store.get('word_block_best', 0)) || 0;
 let timedBest = Number(store.get('word_block_best_timed', 0)) || 0;
+// Against a friend on another device: the same letters for both, a minute and a half, and stones for each other
+const LIVE = window.NexoraSDK?.live || null;
+const WHO = [...(window.NexoraNames || ['Player 1', 'Player 2'])];
+if (LIVE && LIVE.seat === 1) WHO.reverse(); // whoever sits at this screen comes first
+const DUEL_TIME = 90;
+const duel = { on: false, theirs: 0, words: 0, best: '', mine: null, end: null, wins: [0, 0], columns: [], card: null };
+if (LIVE) gameMode = 'TIMED';
 function bestForMode() { return gameMode === 'TIMED' ? timedBest : highScore; }
 function newBooks() { return library.length - libraryStart; }
 function saveBestIfBeaten() {
+  if (LIVE) return; // a duel is longer, and its board another
   if (gameMode === 'TIMED') {
     if (score > timedBest) { timedBest = score; store.set('word_block_best_timed', timedBest); }
   } else if (score > highScore) {
@@ -2248,6 +2261,7 @@ function render() {
     ctx.restore();
   }
 
+  if (LIVE && !libOpen) drawLiveNote();
   if (flashAlpha > 0.01) {
     ctx.fillStyle = 'rgba(255, 236, 200, ' + (flashAlpha * 0.35) + ')';
     ctx.fillRect(-20, -20, width + 40, height + 40);
@@ -2578,7 +2592,7 @@ function typeLetter(ch) {
 }
 
 function canPlay() {
-  return gameState === 'PLAYING' && !isPaused;
+  return gameState === 'PLAYING' && !isPaused && !LIVE?.held && !LIVE?.over;
 }
 
 canvas.addEventListener('pointerdown', e => {
@@ -2846,6 +2860,7 @@ function submitSelectedWord() {
     if (comboStreak > 1) spawnFloatingText(avgX, avgY + big * 0.95, 'Streak x' + streakBonus(comboStreak - 1), '#f8ead0', 16);
 
     shelveWord(info.word, avgX, avgY);
+    if (LIVE) tellWord(info.word);
     saveBestIfBeaten();
     if (!hintDone) {
       hintDone = true;
@@ -2907,6 +2922,7 @@ function applyFallingGravityAndRefill(rand = rng) {
   const newTiles = [];
   let jokerFell = false;
   for (let c = 0; c < COLS; c++) {
+    if (duel.on) rand = duel.columns[c]; // what falls into a column is the same for both, whatever they spell first
     let emptyCount = 0;
     for (let r = ROWS - 1; r >= 0; r--) {
       if (grid[r][c] === null) {
@@ -3055,6 +3071,7 @@ function handlePuzzleGameOver() {
 }
 
 function handleTimedGameOver() {
+  if (LIVE) { timeUp(); return; }
   gameState = 'GAMEOVER';
   gameOverAt = performance.now();
   isDragging = false;
@@ -3069,6 +3086,115 @@ function handleTimedGameOver() {
     NexoraSDK.gameOver?.({ score, gameId: GAME_ID });
   }
   pendingEnd = { t: 0.6, fn: () => showGameOverSheet('time') };
+}
+
+// ── The other device ──
+function startLive(seed) {
+  for (let c = 0; c <= COLS; c++) {
+    let a = Math.imul(seed + c + 1, 0x9E3779B1) >>> 0;
+    duel.columns[c] = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  duel.theirs = 0; duel.words = 0; duel.best = ''; duel.mine = null; duel.end = null; duel.card = null;
+  duel.on = true; duel.go = true;
+  document.body.classList.add('live');
+  startNewGame();
+  duel.go = false;
+}
+/** A rematch begins when both want it. */
+function askAgain() {
+  if (LIVE.over || LIVE.asked || duel.on) return;
+  closeAllSheets();
+  LIVE.meet(startLive);
+}
+/** A word of five letters or more throws stones onto the friend's board: spell beside one and it breaks. */
+const stonesFor = (n) => (n >= 7 ? 3 : n === 6 ? 2 : n === 5 ? 1 : 0);
+function tellWord(word) {
+  const stones = stonesFor(word.length);
+  LIVE.send({ t: 'w', w: word, s: score, n: wordsFoundCount, k: stones });
+  if (stones) spawnFloatingText(width / 2, boardM.offsetY + boardM.boardH * 0.9, stones === 1 ? `A stone for ${WHO[1]}` : `${stones} stones for ${WHO[1]}`, '#d8d2c8', 19);
+}
+function catchStones(k) {
+  const free = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const x = grid[r]?.[c];
+    if (x && !x.stone && !x.joker && !selectedPath.some((p) => p.r === r && p.c === c)) free.push([r, c]);
+  }
+  k = Math.min(k, 7 - countTiles('stone'), free.length);
+  for (let i = 0; i < k; i++) {
+    const [r, c] = free.splice(Math.floor(cosmeticRand() * free.length), 1)[0], x = grid[r][c];
+    x.stone = true; x.burnt = true; x.char = '#'; x.mult = null; x.frozen = false; x.pop = 1;
+    spawnDust(boardM.offsetX + (c + 0.5) * boardM.cellSize, boardM.offsetY + (r + 0.5) * boardM.cellSize, 10);
+  }
+  if (k > 0) { hintPath = null; addTrauma(0.25); playWordSound('stone'); }
+  return k;
+}
+function hearFriend(m) {
+  const num = (v) => (Number.isFinite(v) && v >= 0 && v < 1e7 ? Math.floor(v) : 0);
+  if (m.t === 'e') { duel.end = { s: num(m.s), n: num(m.n), w: /^[A-Z]{3,20}$/.test(m.w) ? m.w : '' }; duel.theirs = duel.end.s; settle(); return; }
+  if (m.t !== 'w' || !duel.on) return;
+  const word = /^[A-Z]{3,20}$/.test(m.w) ? m.w : '';
+  duel.theirs = num(m.s); duel.words = num(m.n);
+  popEl(document.getElementById('goalEl'));
+  updateHud();
+  if (gameState !== 'PLAYING' || !word) return;
+  const hit = catchStones(Math.min(3, num(m.k))), top = boardM.offsetY + boardM.boardH * 0.08;
+  spawnFloatingText(width / 2, top, `${WHO[1]}: ${word}`, '#bfe3ff', 20);
+  if (hit) spawnFloatingText(width / 2, top + 26, hit === 1 ? 'A stone lands' : `${hit} stones land`, '#ff9a80', 17);
+}
+function timeUp() {
+  gameState = 'GAMEOVER';
+  gameOverAt = performance.now();
+  isDragging = false;
+  selectedPath = [];
+  updatePreviewWord();
+  playWordSound('gameOver');
+  duel.mine = { s: score };
+  LIVE.send({ t: 'e', s: score, n: wordsFoundCount, w: bestWordFound });
+  settle();
+}
+/** Both clocks have run out: only then is it settled. */
+function settle() {
+  if (!duel.on || !duel.mine || !duel.end || LIVE.over) return;
+  duel.on = false;
+  const won = score > duel.end.s ? 0 : score < duel.end.s ? 1 : -1;
+  if (won >= 0) duel.wins[won]++;
+  window.NexoraSDK?.gameplayStop?.();
+  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'word-block', winner: won < 0 ? -1 : won ^ LIVE.seat });
+  if (won === 0) { spawnConfetti(70); addTrauma(0.2); }
+  const title = won < 0 ? 'A draw' : `${WHO[won]} wins`;
+  duel.card = (note = '') => {
+    if (duel.on || LIVE.over) return;
+    setText('goRibbon', "Time's up"); setText('goTitle', title); setText('goDesc', '');
+    setText('goBest', fmt(duel.end.s));
+    openSheet('gameOverModal', 'playAgainBtn', 'goScore');
+    window.NexoraScreens?.end({
+      outcome: won === 1 ? 'lose' : 'win', kicker: "Time's up", title,
+      stats: [[WHO[0], fmt(score)], [WHO[1], fmt(duel.end.s)], ...(bestWordFound ? [['Your longest', bestWordFound]] : []), ...(duel.end.w ? [[`${WHO[1]}'s longest`, duel.end.w]] : [])],
+      line: duel.wins[0] + duel.wins[1] > 1 ? `Duels won: ${duel.wins[0]} to ${duel.wins[1]}` : '',
+      tip: note || 'Words of five letters or more throw stones onto the other board',
+      primary: { label: 'Rematch', run: askAgain },
+      secondary: [{ label: 'Menu', run: enterTitle }]
+    });
+  };
+  pendingEnd = { t: 0.9, fn: () => duel.card() };
+}
+function drawLiveNote() {
+  const text = LIVE.over ? '' : gameState === 'PLAYING' ? (LIVE.held ? `${WHO[1]} has paused` : '') : duel.on || LIVE.asked ? `Waiting for ${WHO[1]}` : '';
+  if (!text) return;
+  const fs = Math.max(17, Math.min(26, width * 0.05)), y = boardM.offsetY + boardM.boardH / 2;
+  ctx.font = '800 ' + fs + 'px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = Math.min(width - 20, ctx.measureText(text).width + fs * 2);
+  ctx.fillStyle = 'rgba(42, 20, 9, 0.93)'; rr(ctx, width / 2 - w / 2, y - fs * 1.2, w, fs * 2.4, fs * 1.2); ctx.fill();
+  ctx.strokeStyle = '#f2b632'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#fff1d6'; ctx.fillText(text, width / 2, y + 1, w - fs);
+}
+if (LIVE) {
+  document.body.classList.add('live');
+  document.getElementById('startModal')?.classList.remove('active');
+  LIVE.onMessage(hearFriend);
+  LIVE.onAsk(() => { if (!duel.on) duel.card?.(`${WHO[1]} wants a rematch`); });
+  LIVE.onEnd(() => { if (isPaused) closePause(); window.NexoraSDK?.gameplayStop?.(); });
 }
 
 function showGameOverSheet(kind) {
@@ -3139,10 +3265,10 @@ function updateHud() {
     if (lastMovesShown !== null && lastMovesShown !== movesRemaining) popEl(movesEl);
     lastMovesShown = movesRemaining;
   } else {
-    setText('subStatEl', 'Timed');
-    setText('goalEl', timedBest > 0 ? 'Best ' + fmt(timedBest) : 'No best yet');
+    setText('subStatEl', LIVE ? WHO[1] : 'Timed');
+    setText('goalEl', LIVE ? fmt(duel.theirs) : timedBest > 0 ? 'Best ' + fmt(timedBest) : 'No best yet');
     setText('statGoalLabel', 'Time');
-    setMeter(timeRemaining / 60, true, timeRemaining <= 10);
+    setMeter(timeRemaining / (LIVE ? DUEL_TIME : 60), true, timeRemaining <= 10);
     if (movesEl) movesEl.textContent = String(timeRemaining);
     if (card) card.classList.toggle('is-low', timeRemaining <= 10 && gameState === 'PLAYING');
     lastMovesShown = null;
@@ -3324,7 +3450,7 @@ function startTimer() {
   if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
   if (gameMode !== 'TIMED') return;
   timerInterval = setInterval(() => {
-    if (gameState !== 'PLAYING' || isPaused || document.hidden || (window.NexoraSDK && window.NexoraSDK.isPaused)) return;
+    if (gameState !== 'PLAYING' || isPaused || document.hidden || LIVE?.held || LIVE?.over || (window.NexoraSDK && window.NexoraSDK.isPaused)) return;
     timeRemaining--;
     if (timeRemaining <= 10 && timeRemaining > 0) {
       playWordSound('tick');
@@ -3346,6 +3472,7 @@ function closeAllSheets() {
 }
 
 function startNewGame() {
+  if (LIVE && !duel.go) { askAgain(); return; } // a duel starts when both are there
   libraryStart = library.length;
   resetChallengeSeedIfPresent();
   if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
@@ -3362,7 +3489,7 @@ function startNewGame() {
   mission = missionFor(1);
   jokersDue = 0;
   levelStartScore = 0;
-  timeRemaining = 60;
+  timeRemaining = LIVE ? DUEL_TIME : 60;
   isPaused = false;
   autoPaused = false;
   pendingEnd = null;
@@ -3384,7 +3511,7 @@ function startNewGame() {
   document.body.classList.remove('state-title');
   blurActive();
 
-  initializeGrid();
+  initializeGrid(duel.on ? duel.columns[COLS] : rng);
   setText('scoreEl', '0');
   updateHud();
   updatePreviewWord();
@@ -3439,6 +3566,7 @@ function goOn() {
 }
 
 function enterTitle() {
+  if (LIVE) { LIVE.leave(); return; }
   flyingBooks.length = 0;
   if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
   if (gameState === 'PLAYING') window.NexoraSDK?.gameplayStop?.();
@@ -3482,6 +3610,7 @@ function openPause(auto) {
   autoPaused = !!auto;
   isDragging = false;
   document.getElementById('pauseModal')?.classList.add('active');
+  LIVE?.pause(true);
   window.NexoraSDK?.gameplayStop?.();
   if (!auto) {
     playWordSound('ui');
@@ -3494,6 +3623,7 @@ function closePause() {
   isPaused = false;
   autoPaused = false;
   document.getElementById('pauseModal')?.classList.remove('active');
+  LIVE?.pause(false);
   blurActive();
   lastTime = null;
   getAudioContext();
