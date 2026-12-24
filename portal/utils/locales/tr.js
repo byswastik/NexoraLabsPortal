@@ -555,6 +555,22 @@ export default {
     "card_score": "Skorum",
     "card_dare": "Geçebilir misin?"
   },
+  "built": {
+    "title": "Kurdukların",
+    "sub": "Bu oyunlar içlerinde yaptıklarını saklar. Her oynadığında büyür ve bu tarayıcıda kalır.",
+    "city": "Şehrin",
+    "city_count": "Kat: {count}",
+    "city_start": "İlk kat için bir satır temizle",
+    "library": "Kitaplığın",
+    "library_count": "Kitap: {count}",
+    "library_start": "İlk kitap için bir kelime yaz",
+    "sky": "Gece gökyüzün",
+    "sky_count": "Yıldız: {count} / 48",
+    "sky_start": "İlk yıldız için bir bulmaca çöz",
+    "masters": "Sekiz usta",
+    "masters_count": "Yenilen: {count} / 8",
+    "masters_start": "Başlamak için fare Pip'i yen"
+  },
   "game_size": {
     "neon-chess": "200 bulmaca",
     "cyber-rogue": "3 patron",

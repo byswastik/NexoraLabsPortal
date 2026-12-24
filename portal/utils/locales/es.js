@@ -557,6 +557,22 @@ export default {
     "card_score": "Mi puntuación",
     "card_dare": "¿Puedes superarlo?"
   },
+  "built": {
+    "title": "Lo que has construido",
+    "sub": "Estos juegos guardan lo que haces en ellos. Crece cada vez que juegas y se queda en este navegador.",
+    "city": "Tu ciudad",
+    "city_count": "Pisos: {count}",
+    "city_start": "Completa una fila para poner el primer piso",
+    "library": "Tu biblioteca",
+    "library_count": "Libros: {count}",
+    "library_start": "Forma una palabra para tener el primer libro",
+    "sky": "Tu cielo nocturno",
+    "sky_count": "Estrellas: {count} de 48",
+    "sky_start": "Resuelve un puzle para encender la primera estrella",
+    "masters": "Los ocho maestros",
+    "masters_count": "Vencidos: {count} de 8",
+    "masters_start": "Gana al ratón Pip para empezar"
+  },
   "game_size": {
     "neon-chess": "200 puzles",
     "cyber-rogue": "3 jefes",

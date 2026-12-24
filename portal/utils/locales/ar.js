@@ -555,6 +555,22 @@ export default {
     "card_score": "نتيجتي",
     "card_dare": "هل تتغلب عليها؟"
   },
+  "built": {
+    "title": "ما بنيته",
+    "sub": "تحتفظ هذه الألعاب بما تصنعه فيها. يكبر مع كل لعبة ويبقى في هذا المتصفح.",
+    "city": "مدينتك",
+    "city_count": "الطوابق: {count}",
+    "city_start": "أكمل صفًا لبناء الطابق الأول",
+    "library": "مكتبتك",
+    "library_count": "الكتب: {count}",
+    "library_start": "كوّن كلمة لتحصل على أول كتاب",
+    "sky": "سماء ليلك",
+    "sky_count": "النجوم: {count} من 48",
+    "sky_start": "حل لغزًا لتضيء أول نجمة",
+    "masters": "الأساتذة الثمانية",
+    "masters_count": "المهزومون: {count} من 8",
+    "masters_start": "اهزم الفأر Pip لتبدأ"
+  },
   "game_size": {
     "neon-chess": "200 لغز",
     "cyber-rogue": "3 زعماء",

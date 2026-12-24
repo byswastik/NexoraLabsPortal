@@ -525,6 +525,103 @@
     display: none;
   }
 
+  /* What the player has made inside our games: a city, a library, a sky, eight masters */
+  .home-built .section-title {
+    margin-bottom: 4px;
+  }
+
+  .home-built-sub {
+    margin: 0 0 14px;
+    max-width: 68ch;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    color: var(--text-dim);
+  }
+
+  .built-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .built-card {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    border: var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-high);
+    text-decoration: none;
+    scroll-snap-align: start;
+    transition: transform 220ms var(--ease-out-expo), box-shadow 220ms var(--ease-out-expo);
+  }
+
+  .built-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.36);
+  }
+
+  .built-card:focus-visible {
+    outline: 3px solid var(--accent-primary);
+    outline-offset: 3px;
+  }
+
+  .built-picture {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .built-card.is-bare .built-picture {
+    filter: saturate(0.35) brightness(0.72);
+  }
+
+  .built-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 14px 12px;
+  }
+
+  .built-name {
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    font-weight: 700;
+  }
+
+  .built-count {
+    font-size: 0.9rem;
+    line-height: 1.35;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (max-width: 1080px) {
+    .built-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .built-row {
+      grid-auto-flow: column;
+      grid-template-columns: none;
+      grid-auto-columns: 78%;
+      gap: 12px;
+      margin-inline: -12px;
+      padding-inline: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+    }
+
+    .built-row::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
   /* A game the player already knows: small, so the whole grid stays near the top */
   .resume-tile {
     display: grid;

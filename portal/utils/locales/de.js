@@ -557,6 +557,22 @@ export default {
     "card_score": "Meine Punkte",
     "card_dare": "Schaffst du mehr?"
   },
+  "built": {
+    "title": "Was du gebaut hast",
+    "sub": "Diese Spiele behalten, was du in ihnen schaffst. Es wächst mit jeder Runde und bleibt in diesem Browser.",
+    "city": "Deine Stadt",
+    "city_count": "Stockwerke: {count}",
+    "city_start": "Räume eine Reihe ab und baue das erste Stockwerk",
+    "library": "Deine Bibliothek",
+    "library_count": "Bücher: {count}",
+    "library_start": "Bilde ein Wort für das erste Buch",
+    "sky": "Dein Nachthimmel",
+    "sky_count": "Sterne: {count} von 48",
+    "sky_start": "Löse ein Rätsel und zünde den ersten Stern an",
+    "masters": "Die acht Meister",
+    "masters_count": "Besiegt: {count} von 8",
+    "masters_start": "Schlag zuerst die Maus Pip"
+  },
   "game_size": {
     "neon-chess": "200 Rätsel",
     "cyber-rogue": "3 Bosse",

@@ -469,6 +469,15 @@ function initStage() {
   };
 }
 
+// The row "What you've built" comes only for a player who has something in it, so a first visit fetches none of it
+function loadBuiltRow() {
+  const section = document.getElementById('home-built');
+  try {
+    if (!section || !['retro-blocks_city_floors', 'word-block_word_block_library', 'laser-path_laser_path_stars', 'neon-chess_neon_chess_beaten'].some((key) => localStorage.getItem(`nexora_store_${key}`))) return;
+  } catch (_) { return; }
+  import('../components/BuiltRow.js').then((m) => m.showBuiltRow(section)).catch(() => {});
+}
+
 export class HomeView {
   constructor(params, router) {
     this.params = params;
@@ -640,6 +649,12 @@ export class HomeView {
           </div>
         ` : ''}
 
+        <section class="home-built hidden" id="home-built" aria-labelledby="home-built-title">
+          <div class="section-title"><h2 class="section-title-group" id="home-built-title">${escapeHtml(i18n.t('built.title'))}</h2></div>
+          <p class="home-built-sub">${escapeHtml(i18n.t('built.sub'))}</p>
+          <div class="built-row"></div>
+        </section>
+
         ${hasRecents ? '' : renderTodayGame()}
 
         ${renderBuilders()}
@@ -702,6 +717,7 @@ export class HomeView {
     this._stageCleanup = initStage();
     this._heroCleanup = initHomeHero(this.router);
     this._playedCleanup = initPlayedStrip();
+    loadBuiltRow();
     loadFreshStrip();
     refreshMakerNews();
     loadTodayBoard();

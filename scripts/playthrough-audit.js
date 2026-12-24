@@ -2701,6 +2701,30 @@ document.addEventListener('fullscreenchange', tell); tell();
       const rows = await m.evaluate(() => ['#cartridge-like-btn', '#cartridge-fullscreen-btn'].map(sel => Math.round(document.querySelector(sel)?.getBoundingClientRect().top || -1)));
       expect(rows[0] === rows[1], `game buttons wrap to a second row on phones: ${rows.join(' vs ')}`);
     });
+    await step('Phone and desk: home shows what a player has built in four games', async () => {
+      await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      expect(await m.evaluate(() => document.getElementById('home-built').classList.contains('hidden')), 'the row shows for a player who has built nothing');
+      await m.evaluate((words) => {
+        const keep = (key, v) => localStorage.setItem(`nexora_store_${key}`, JSON.stringify(v));
+        keep('retro-blocks_city_floors', 47); keep('word-block_word_block_library', words.split(' ')); keep('neon-chess_neon_chess_beaten', { pip: 3, momo: 2, gus: 1 });
+      }, 'GARDEN RIVER LANTERN STORM APPLE VIOLET HARBOR MOON TIGER CANDLE BRAVE WINTER MAPLE THUNDER PEARL FOREST COMET SUGAR DRAGON ISLAND QUILT ROCKET LEMON SHADOW OCEAN MARBLE HONEY FALCON BREEZE TREASURE KITE PUZZLE SPARK MEADOW CRYSTAL FROST PLANET WHISPER CORAL TEAPOT MAGIC ORBIT COTTAGE SWAN GINGER ECHO');
+      await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await m.waitForSelector('#home-built:not(.hidden) .built-card', { timeout: 6000 });
+      const said = await m.$$eval('.built-count', (all) => all.map((el) => el.textContent.trim()));
+      expect(said.join(' | ') === 'Floors: 47 | Books: 46 | Beaten: 3 of 8 | Solve a puzzle to light the first star', `the row says ${said.join(' | ')}`);
+      await comeTo(m.locator('#home-built'));
+      await m.waitForTimeout(700);
+      await shot(m, 'phone-home-built');
+      const was = m.viewportSize();
+      await m.setViewportSize({ width: 1280, height: 800 });
+      await comeTo(m.locator('#home-built'));
+      await m.waitForTimeout(700);
+      await shot(m, 'home-built');
+      await m.setViewportSize(was);
+      await m.click('.built-card[data-built="word-block"]');
+      await m.waitForURL(/\/game\/word-block/, { timeout: 6000 });
+      await m.evaluate(() => { for (const key of ['retro-blocks_city_floors', 'word-block_word_block_library', 'neon-chess_neon_chess_beaten']) localStorage.removeItem(`nexora_store_${key}`); });
+    });
     await step('Phone: home offers the AI game this player just played', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await m.waitForSelector('#home-played-strip:not(.hidden)', { timeout: 6000 });

@@ -555,6 +555,22 @@ export default {
     "card_score": "マイスコア",
     "card_dare": "超えられる？"
   },
+  "built": {
+    "title": "きみが作ったもの",
+    "sub": "このゲームたちは、きみが作ったものを覚えています。遊ぶたびに大きくなり、このブラウザに残ります。",
+    "city": "きみの街",
+    "city_count": "階数：{count}",
+    "city_start": "1列そろえると最初の階ができる",
+    "library": "きみの図書館",
+    "library_count": "本：{count}冊",
+    "library_start": "単語を作ると最初の本ができる",
+    "sky": "きみの夜空",
+    "sky_count": "星：{count} / 48",
+    "sky_start": "パズルを解くと最初の星が灯る",
+    "masters": "8人の名人",
+    "masters_count": "勝った相手：{count} / 8人",
+    "masters_start": "まずはネズミのPipに勝とう"
+  },
   "game_size": {
     "neon-chess": "200問",
     "cyber-rogue": "ボス3体",

@@ -560,6 +560,22 @@ export default {
     "card_score": "My score",
     "card_dare": "Can you beat it?"
   },
+  "built": {
+    "title": "What you've built",
+    "sub": "These games keep what you make in them. It grows every time you play, and it stays in this browser.",
+    "city": "Your city",
+    "city_count": "Floors: {count}",
+    "city_start": "Clear a row to lay the first floor",
+    "library": "Your library",
+    "library_count": "Books: {count}",
+    "library_start": "Spell a word to bind the first book",
+    "sky": "Your night sky",
+    "sky_count": "Stars: {count} of 48",
+    "sky_start": "Solve a puzzle to light the first star",
+    "masters": "The eight masters",
+    "masters_count": "Beaten: {count} of 8",
+    "masters_start": "Beat Pip the mouse to begin"
+  },
   "game_size": {
     "neon-chess": "200 puzzles",
     "cyber-rogue": "3 bosses",

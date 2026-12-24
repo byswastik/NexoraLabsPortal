@@ -557,6 +557,22 @@ export default {
     "card_score": "Mon score",
     "card_dare": "Tu peux faire mieux ?"
   },
+  "built": {
+    "title": "Ce que tu as bâti",
+    "sub": "Ces jeux gardent ce que tu y fais. Cela grandit à chaque partie et reste dans ce navigateur.",
+    "city": "Ta ville",
+    "city_count": "Étages : {count}",
+    "city_start": "Efface une ligne pour poser le premier étage",
+    "library": "Ta bibliothèque",
+    "library_count": "Livres : {count}",
+    "library_start": "Forme un mot pour relier le premier livre",
+    "sky": "Ton ciel étoilé",
+    "sky_count": "Étoiles : {count} sur 48",
+    "sky_start": "Résous une énigme pour allumer la première étoile",
+    "masters": "Les huit maîtres",
+    "masters_count": "Battus : {count} sur 8",
+    "masters_start": "Bats la souris Pip pour commencer"
+  },
   "game_size": {
     "neon-chess": "200 problèmes",
     "cyber-rogue": "3 boss",
