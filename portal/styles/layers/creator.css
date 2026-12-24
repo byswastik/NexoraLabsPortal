@@ -350,6 +350,7 @@
     --cover-line: hsl(var(--cover-h) 60% 76%);
     position: relative;
     aspect-ratio: 16 / 10;
+    min-height: calc(3.2rem + 44px); /* room for three lines of badges, whatever size the letters are */
     display: flex;
     align-items: center;
     justify-content: center;
