@@ -31,4 +31,30 @@ check('wrangler.toml declares the launch settings the guide relies on', () => {
   assert.match(toml, /AUTO_APPROVE_LISTINGS = "(true|false)"/);
   assert.ok(toml.includes('ADMIN_TOKEN') && toml.includes('every file in migrations/'));
 });
-console.log(`\n${passed}/5 setup checks passed`);
+// developers.cloudflare.com/pages/platform/limits: beyond these a rule is dropped or a deploy refused
+check('the site stays inside the free plan\'s limits for files, headers, redirects and routes', () => {
+  const read = (name) => fs.readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8');
+  const lines = (name) => read(name).split('\n').filter((line) => line.trim() && !line.startsWith('#'));
+  assert.ok(lines('_headers').filter((line) => !/^\s/.test(line)).length <= 100, 'at most 100 header rules');
+  assert.ok(lines('_headers').every((line) => line.length <= 2000), 'a header line has at most 2,000 characters');
+  const redirects = lines('_redirects');
+  const moving = redirects.filter((line) => /[*]|\/:/.test(line.trim().split(/\s+/)[0]));
+  assert.ok(moving.length <= 100 && redirects.length - moving.length <= 2000, `${moving.length} moving and ${redirects.length - moving.length} fixed redirects`);
+  assert.ok(redirects.every((line) => line.length <= 1000), 'a redirect has at most 1,000 characters');
+  const routes = JSON.parse(read('_routes.json'));
+  const rules = [...routes.include, ...(routes.exclude || [])];
+  assert.ok(rules.length <= 100 && rules.every((rule) => rule.length <= 100), `${rules.length} routes`);
+  let files = 0;
+  for (const folder of ['public', 'games', 'dist']) {
+    const root = new URL(`../${folder}/`, import.meta.url);
+    if (!fs.existsSync(root)) continue;
+    const found = fs.readdirSync(root, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+    files = Math.max(files, found.length);
+    for (const entry of found) {
+      const size = fs.statSync(`${entry.parentPath || entry.path}/${entry.name}`).size;
+      assert.ok(size <= 25 * 1024 * 1024, `${entry.name} is ${Math.round(size / 1048576)} MB, 25 are allowed`);
+    }
+  }
+  assert.ok(files < 20000, `${files} files, 20,000 are allowed`);
+});
+console.log(`\n${passed}/6 setup checks passed`);
