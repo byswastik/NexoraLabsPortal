@@ -558,6 +558,7 @@ export default {
     "card_dare": "Schaffst du mehr?"
   },
   "live": {
+    "cheer": "Reaktion senden",
     "tag": "Live zu zweit",
     "filter_empty": "Hier gibt es noch keine Spiele live zu zweit",
     "button": "Gegen einen Freund",

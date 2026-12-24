@@ -556,6 +556,7 @@ export default {
     "card_dare": "超えられる？"
   },
   "live": {
+    "cheer": "リアクションを送る",
     "tag": "2人でライブ",
     "filter_empty": "2人でライブ対戦できるゲームはまだありません",
     "button": "友だちと対戦",

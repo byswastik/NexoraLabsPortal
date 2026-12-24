@@ -558,6 +558,7 @@ export default {
     "card_dare": "¿Puedes superarlo?"
   },
   "live": {
+    "cheer": "Enviar una reacción",
     "tag": "En vivo para dos",
     "filter_empty": "Aún no hay juegos en vivo para dos",
     "button": "Jugar con un amigo",

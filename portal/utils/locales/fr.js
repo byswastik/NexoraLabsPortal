@@ -558,6 +558,7 @@ export default {
     "card_dare": "Tu peux faire mieux ?"
   },
   "live": {
+    "cheer": "Envoyer une réaction",
     "tag": "En direct à deux",
     "filter_empty": "Pas encore de jeux en direct à deux",
     "button": "Défier un ami",

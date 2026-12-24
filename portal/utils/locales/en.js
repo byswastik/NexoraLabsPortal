@@ -561,6 +561,7 @@ export default {
     "card_dare": "Can you beat it?"
   },
   "live": {
+    "cheer": "Send a reaction",
     "tag": "Live for two",
     "filter_empty": "No live games for two here yet",
     "button": "Play a friend",

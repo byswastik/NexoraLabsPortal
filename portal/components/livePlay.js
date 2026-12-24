@@ -14,6 +14,7 @@ import { enterRoom, openRoom } from './liveLine.js';
 
 const lt = (key, params) => i18n.t(`live.${key}`, params);
 const named = (name) => ({ name: `\u2068${name}\u2069` });
+const CHEERS = ['\u{1F44F}', '\u{1F602}', '\u{1F631}', '\u{1F525}', '\u{1F44B}'];
 const tidy = (name) => String(name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24);
 
 /** What a game page holds on to while a friend is invited or playing. One per page. */
@@ -171,7 +172,7 @@ export class LivePlay {
     this.line = line; this.seat = seat; this.names = names;
     this._ready = false; this._queue = [];
     line.onend = (why) => this._end(why);
-    line.listen((word) => { if (!word.m) return; if (this.view.hearLive) this.view.hearLive(word.m); else this._ready ? this._toGame({ m: word.m }) : this._queue.push(word.m); });
+    line.listen((word) => { if (Number.isInteger(word.e)) this._cheer(word.e, true); if (!word.m) return; if (this.view.hearLive) this.view.hearLive(word.m); else this._ready ? this._toGame({ m: word.m }) : this._queue.push(word.m); });
     this._cover?.remove();
     this._strip();
     this.view.currentSessionSeed = this.room?.code || this.code || this.view.currentSessionSeed;
@@ -211,11 +212,32 @@ export class LivePlay {
     const bar = this._bar = document.createElement('div');
     bar.className = 'night-strip live-strip';
     bar.innerHTML = `<span class="live-on"><i aria-hidden="true"></i>${escapeHtml(lt('with', named(this.names[1 - this.seat])))}</span>
+      <span class="live-cheers" role="group" aria-label="${escapeAttribute(lt('cheer'))}">${CHEERS.map((c, i) => `<button type="button" data-cheer="${i}" aria-label="${c}">${c}</button>`).join('')}</span>
       <button type="button" class="night-leave">${escapeHtml(lt('leave'))}</button>`;
-    bar.querySelector('button').addEventListener('click', () => this.leave());
+    bar.addEventListener('click', (e) => {
+      const cheer = e.target.closest('[data-cheer]');
+      if (cheer) { this._cheer(Number(cheer.dataset.cheer), false); this.view.focusGameFrame?.(); } else if (e.target.closest('.night-leave')) this.leave();
+    });
     document.querySelector('.back-btn-container')?.append(bar);
     const small = document.querySelector('.pocket-hud-title');
     if (small) small.textContent = lt('with', named(this.names[1 - this.seat]));
+  }
+
+  /** A face that floats up over the game, on both devices: the friend's on the right, yours on the left. */
+  _cheer(i, theirs) {
+    const now = Date.now(), lane = theirs ? '_heardAt' : '_saidAt';
+    if (!CHEERS[i] || now - (this[lane] || 0) < 350) return;
+    this[lane] = now;
+    if (!theirs) this.line?.say({ e: i });
+    const over = document.getElementById(this.view.livePath ? 'cartridge-viewport-frame' : 'player-viewport-frame');
+    if (!over) return;
+    const face = document.createElement('span');
+    face.className = `live-cheer${theirs ? ' is-theirs' : ''}`;
+    face.textContent = CHEERS[i];
+    face.setAttribute('aria-hidden', 'true');
+    face.addEventListener('animationend', () => face.remove());
+    setTimeout(() => face.remove(), 2600);
+    over.append(face);
   }
 
   _end(why) {

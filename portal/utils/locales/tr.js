@@ -556,6 +556,7 @@ export default {
     "card_dare": "Geçebilir misin?"
   },
   "live": {
+    "cheer": "Tepki gönder",
     "tag": "İki kişi canlı",
     "filter_empty": "Henüz iki kişilik canlı oyun yok",
     "button": "Arkadaşınla oyna",

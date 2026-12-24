@@ -5044,6 +5044,9 @@ document.addEventListener('fullscreenchange', tell); tell();
         for (let i = 0; i < 3; i++) { await a.evaluate(() => atSeat(0, () => duelAct('drop', true))); await ann.p.waitForTimeout(350); }
         const annsWell = await a.evaluate(() => grid.map((r) => r.join('')).join(''));
         await inGame(ben.p, 'retro-blocks', (well) => duel.other.grid.map((r) => r.join('')).join('') === well, annsWell);
+        await ann.p.click('[data-cheer="1"]');
+        await ben.p.waitForSelector('.live-cheer.is-theirs', { timeout: 5000 });
+        await ann.p.waitForTimeout(350);
         await shot(ann.p, 'live-blocks');
         await shot(ben.p, 'live-blocks-phone');
         await b.evaluate(() => openPause(false));
