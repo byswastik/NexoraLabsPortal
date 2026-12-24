@@ -7,7 +7,8 @@ const ROAD_HALF_WIDTH = 7.4;
 const RIBBON_STEPS = 54;
 const STEP_Z = 3.9;
 const MAX_TRAFFIC_POOL = 14;
-const MAX_BRIDGE_PYLONS = 8;
+const MAX_BRIDGE_TOWERS = 3;
+const BRIDGE_SPAN = 34; // road steps from tower to tower
 
 const SUN_DIR = [0.08, 0.2, -0.976];
 
@@ -1586,12 +1587,12 @@ export async function initTougeWebGL(options = {}) {
   const hillIndexAll = Array.from(hillGeo.index.array);
   let tunnelKey = '';
   const inTunnel = new Uint8Array(RIBBON_STEPS + 1);
-  function cutToTunnel(geo, all, strips) {
+  function cutTo(on, geo, all, strips) {
     const out = geo.index.array;
     let n = 0;
     for (let st = 0; st < strips; st++) {
       for (let i = 0; i < RIBBON_STEPS; i++) {
-        if (!inTunnel[i] || !inTunnel[i + 1]) continue;
+        if (!on[i] || !on[i + 1]) continue;
         const o = (st * RIBBON_STEPS + i) * 6;
         for (let k = 0; k < 6; k++) out[n++] = all[o + k];
       }
@@ -1603,23 +1604,52 @@ export async function initTougeWebGL(options = {}) {
   const sodiumGlow = new THREE.Color('#ffb866');
   let inside = 0; // 0 in the open, 1 under the lamps
 
-  // Boost bridge gantries: towers and crossbeam merged, glowing pad on the road
+  // The bridge: red towers, two cables that swing from one to the next, a hanger at every post,
+  // and water far below. Arrows are painted on the road where it gives a push.
+  const DECK = ROAD_HALF_WIDTH + 1.75;
   const bridgePool = [];
-  const pylonMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', metalness: 0.55, roughness: 0.35 });
-  const boostGlowMat = new THREE.MeshBasicMaterial({ color: '#38bdf8', toneMapped: false });
-  const bridgeFrameGeo = mergeColoredParts(THREE, [
-    { geo: boxAt(THREE, 0.65, 12.0, 0.65, -ROAD_HALF_WIDTH - 1.0, 5.2, 0) },
-    { geo: boxAt(THREE, 0.65, 12.0, 0.65, ROAD_HALF_WIDTH + 1.0, 5.2, 0) },
-    { geo: boxAt(THREE, ROAD_HALF_WIDTH * 2 + 2.4, 0.45, 0.55, 0, 10.6, 0) }
-  ]);
-  const boostPadGeo = boxAt(THREE, 4.2, 0.08, 3.2, 0, 0.07, 0);
-  for (let i = 0; i < MAX_BRIDGE_PYLONS; i++) {
-    const bg = new THREE.Group();
-    bg.add(new THREE.Mesh(bridgeFrameGeo, pylonMat), new THREE.Mesh(boostPadGeo, boostGlowMat));
-    bg.visible = false;
-    scene.add(bg);
-    bridgePool.push(bg);
+  const steelMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  {
+    const red = linearRgb(THREE, '#d2452c'), deep = linearRgb(THREE, '#9c2f22'), stone = [0.36, 0.35, 0.37];
+    const parts = [];
+    for (const s of [-1, 1]) {
+      parts.push({ geo: boxAt(THREE, 1.0, 17.2, 1.3, s * (DECK + 0.35), 7.4, 0), color: red });
+      parts.push({ geo: boxAt(THREE, 1.4, 0.5, 1.7, s * (DECK + 0.35), 16.1, 0), color: deep });
+      parts.push({ geo: boxAt(THREE, 2.6, 9, 3.4, s * (DECK + 0.35), -5.6, 0), color: stone });
+      for (const y of [10.4, 14.4]) parts.push({ geo: boxAt(THREE, 3.2, 0.4, 0.7, s * (DECK - 1.2), y - 0.9, 0, 0, 0, s * 0.62), color: deep });
+    }
+    parts.push({ geo: boxAt(THREE, DECK * 2 + 0.2, 0.8, 0.95, 0, 10.4, 0), color: red });
+    parts.push({ geo: boxAt(THREE, DECK * 2 + 0.2, 0.8, 0.95, 0, 14.4, 0), color: red });
+    const towerGeo = mergeColoredParts(THREE, parts);
+    const beaconGeo = mergeColoredParts(THREE, [-1, 1].map((s) => ({ geo: boxAt(THREE, 0.45, 0.45, 0.45, s * (DECK + 0.35), 16.6, 0) })));
+    const beaconMat = new THREE.MeshBasicMaterial({ color: '#ff5a4a', toneMapped: false });
+    for (let i = 0; i < MAX_BRIDGE_TOWERS; i++) {
+      const bg = new THREE.Group();
+      bg.add(new THREE.Mesh(towerGeo, steelMat), new THREE.Mesh(beaconGeo, beaconMat));
+      bg.visible = false;
+      scene.add(bg);
+      bridgePool.push(bg);
+    }
   }
+  const cableGeo = createRibbonGeometry(THREE, RIBBON_STEPS, 6);
+  for (const [s, nx, ny] of [[0, 1, 0], [1, -1, 0], [2, 0, 1], [3, 0, 1], [4, -1, 0], [5, 1, 0]]) setStripNormals(cableGeo, s, RIBBON_STEPS, nx, ny, 0);
+  const cableMesh = new THREE.Mesh(cableGeo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const hangerInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 1, 0.09).translate(0, 0.5, 0), new THREE.MeshLambertMaterial({ color: '#c8503a' }), RIBBON_STEPS * 2);
+  const arrowGeo = mergeColoredParts(THREE, [-1, 1].map((s) => ({ geo: boxAt(THREE, 4.2, 0.02, 0.62, s * 1.72, 0.055, 0, 0, -s * 0.62) })));
+  const arrowInst = new THREE.InstancedMesh(arrowGeo, new THREE.MeshBasicMaterial({ color: '#3fa9d8' }), RIBBON_STEPS);
+  for (const m of [cableMesh, hangerInst, arrowInst]) { m.frustumCulled = false; scene.add(m); }
+  for (const m of [hangerInst, arrowInst]) { m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
+  const cableIndexAll = Array.from(cableGeo.index.array);
+  const onBridge = new Uint8Array(RIBBON_STEPS + 1);
+  let bridgeKey = '';
+  let bridgeStart = 0; // the first road step of the bridge in view
+  const steelRed = linearRgb(THREE, '#d2452c');
+  const deckGrey = [0.2, 0.2, 0.22];
+  const cableHeight = (rel) => {
+    const d = Math.abs(((rel % BRIDGE_SPAN) + BRIDGE_SPAN) % BRIDGE_SPAN - BRIDGE_SPAN / 2);
+    const k = 1 - d / (BRIDGE_SPAN / 2);
+    return 1.6 + 14.2 * k * k;
+  };
 
   // Billboard particles: soft tyre smoke (normal blend) and hot sparks (additive).
   // Each system is one THREE.Points draw call with per-point size, alpha and colour.
@@ -1851,6 +1881,8 @@ export async function initTougeWebGL(options = {}) {
   let broad = 0;
   const verge = new THREE.Color('#899365');
   const outer = new THREE.Color('#4b6c55');
+  const water = new THREE.Color('#35506e');
+  const deepWater = new THREE.Color('#1d4a63');
   const pineMul = new THREE.Color(1, 1, 1);
   const rockMul = new THREE.Color(1, 1, 1);
   function applyLook(state) {
@@ -1873,6 +1905,7 @@ export async function initTougeWebGL(options = {}) {
     scene.fog.density = g.fogD;
     scene.background.set(g.fog);
     baseHemi.set(g.hemiSky);
+    water.set(g.fog).multiplyScalar(0.55).lerp(deepWater, 0.45);
     hemiLight.groundColor.set(g.hemiGround);
     hemiLight.intensity = g.hemiI;
     sunLight.color.set(g.sun);
@@ -1907,8 +1940,8 @@ export async function initTougeWebGL(options = {}) {
     const key = inTunnel.join('');
     if (key !== tunnelKey) {
       tunnelKey = key;
-      cutToTunnel(tubeGeo, tubeIndexAll, TUBE_STRIPS.length);
-      cutToTunnel(hillGeo, hillIndexAll, HILL_RING.length - 1);
+      cutTo(inTunnel, tubeGeo, tubeIndexAll, TUBE_STRIPS.length);
+      cutTo(inTunnel, hillGeo, hillIndexAll, HILL_RING.length - 1);
     }
     const any = key.includes('1');
     tubeMesh.visible = hillMesh.visible = any;
@@ -2075,6 +2108,7 @@ export async function initTougeWebGL(options = {}) {
       const isTunnel = !!seg.tunnel;
       inTunnel[i] = isTunnel ? 1 : 0;
       const isBridge = !!seg.bridge;
+      onBridge[i] = isBridge ? 1 : 0;
       const isBoost = !!seg.boost;
 
       let roadR = band ? 0.175 : 0.16;
@@ -2083,9 +2117,9 @@ export async function initTougeWebGL(options = {}) {
       if (isTunnel) {
         roadR *= 0.95; roadG *= 0.8; roadB *= 0.6;
       } else if (isBoost) {
-        roadR = band ? 0.12 : 0.16;
-        roadG = band ? 0.36 : 0.26;
-        roadB = band ? 0.56 : 0.4;
+        roadR = band ? 0.12 : 0.14;
+        roadG = band ? 0.34 : 0.3;
+        roadB = band ? 0.52 : 0.47;
       }
 
       const x = splineX[i];
@@ -2114,11 +2148,12 @@ export async function initTougeWebGL(options = {}) {
 
       // Grass verges: dry grass by the road, deep forest further out
       const shade = band ? 1.0 : 0.93;
-      const vR = (isBridge ? 0.09 : verge.r) * shade, vG = (isBridge ? 0.15 : verge.g) * shade, vB = (isBridge ? 0.24 : verge.b) * shade;
-      const oR = (isBridge ? 0.05 : outer.r) * shade, oG = (isBridge ? 0.09 : outer.g) * shade, oB = (isBridge ? 0.16 : outer.b) * shade;
-      const dropY = isBridge ? y - 8.0 : y - 0.12;
-      writeStrip(groundGeo, 0, i, x - 76, dropY - 2.5, z, x - ROAD_HALF_WIDTH - 0.9, y - 0.04, z, oR, oG, oB, vR, vG, vB, texV * 0.6);
-      writeStrip(groundGeo, 1, i, x + ROAD_HALF_WIDTH + 0.9, y - 0.04, z, x + 76, dropY - 2.5, z, vR, vG, vB, oR, oG, oB, texV * 0.6);
+      const vR = (isBridge ? water.r : verge.r) * shade, vG = (isBridge ? water.g : verge.g) * shade, vB = (isBridge ? water.b : verge.b) * shade;
+      const oR = (isBridge ? water.r * 0.7 : outer.r) * shade, oG = (isBridge ? water.g * 0.75 : outer.g) * shade, oB = (isBridge ? water.b * 0.85 : outer.b) * shade;
+      const dropY = isBridge ? y - 7.0 : y - 0.12;
+      const edgeY = isBridge ? y - 9.3 : y - 0.04;
+      writeStrip(groundGeo, 0, i, x - 76, dropY - 2.5, z, x - ROAD_HALF_WIDTH - 0.9, edgeY, z, oR, oG, oB, vR, vG, vB, texV * 0.6);
+      writeStrip(groundGeo, 1, i, x + ROAD_HALF_WIDTH + 0.9, edgeY, z, x + 76, dropY - 2.5, z, vR, vG, vB, oR, oG, oB, texV * 0.6);
 
       // W-beam guardrails
       const rl = isTunnel ? 0.55 : 1.0;
@@ -2140,6 +2175,8 @@ export async function initTougeWebGL(options = {}) {
     // Roadside: guardrail posts, reflectors, trees, rocks, tunnels, bridges, finish arch
     let lampsUsed = 0;
     let bridgeUsed = 0;
+    let hangersUsed = 0;
+    let arrowsUsed = 0;
     let archPlaced = false;
     let postUsed = 0;
     let reflUsed = 0;
@@ -2192,12 +2229,29 @@ export async function initTougeWebGL(options = {}) {
         }
       }
 
-      if (seg.bridge && (segIdx % 7 === 0) && bridgeUsed < MAX_BRIDGE_PYLONS) {
-        const bg = bridgePool[bridgeUsed++];
-        bg.visible = true;
-        bg.position.set(x, y, z);
-        bg.rotation.y = yaw;
+      if (seg.bridge) {
+        if (!onBridge[i - 1] || i === 1) {
+          bridgeStart = segIdx;
+          for (let k = 0; k < 400 && segments[((bridgeStart - 1) % numSegments + numSegments) % numSegments]?.bridge; k++) bridgeStart--;
+        }
+        const rel = segIdx - bridgeStart;
+        const top = cableHeight(rel);
+        if (rel % BRIDGE_SPAN === BRIDGE_SPAN / 2 && bridgeUsed < MAX_BRIDGE_TOWERS) {
+          const bg = bridgePool[bridgeUsed++];
+          bg.visible = true;
+          bg.position.set(x, y, z);
+          bg.rotation.y = yaw;
+        } else {
+          for (const side of [-1, 1]) placeInstance(hangerInst, hangersUsed++, x + side * DECK, y + 0.3, z, yaw, 1, top - 0.3, 1, 0);
+        }
+        for (const side of [-1, 1]) {
+          const cx = x + side * DECK, s = side > 0 ? 1 : 0;
+          writeStrip(cableGeo, s, i, cx, y + top - 0.22, z, cx, y + top + 0.22, z, ...steelRed, ...steelRed, 0);
+          writeStrip(cableGeo, 2 + s, i, cx - 0.2, y + top + 0.22, z, cx + 0.2, y + top + 0.22, z, ...steelRed, ...steelRed, 0);
+          writeStrip(cableGeo, 4 + s, i, cx, y - 1.3, z, cx, y, z, ...deckGrey, ...deckGrey, 0);
+        }
       }
+      if (seg.boost && segIdx % 4 === 0) placeInstance(arrowInst, arrowsUsed++, x, y, z, yaw, 1, 1, 1, 0);
 
       if (seg.tunnel || seg.bridge) continue;
 
@@ -2265,6 +2319,22 @@ export async function initTougeWebGL(options = {}) {
     if (lampsUsed) lampInst.instanceMatrix.needsUpdate = true;
     drawTunnel(baseSegIdx, numSegments, segments, dt);
     for (let i = bridgeUsed; i < bridgePool.length; i++) bridgePool[i].visible = false;
+    hangerInst.count = hangersUsed;
+    arrowInst.count = arrowsUsed;
+    if (hangersUsed) hangerInst.instanceMatrix.needsUpdate = true;
+    if (arrowsUsed) arrowInst.instanceMatrix.needsUpdate = true;
+    onBridge[0] = 0; // the loop above starts at the second step
+    onBridge[RIBBON_STEPS] = onBridge[RIBBON_STEPS - 1] = 0;
+    const deckKey = onBridge.join('');
+    if (deckKey !== bridgeKey) {
+      bridgeKey = deckKey;
+      cutTo(onBridge, cableGeo, cableIndexAll, 6);
+    }
+    cableMesh.visible = hangersUsed > 0;
+    if (cableMesh.visible) {
+      cableGeo.attributes.position.needsUpdate = true;
+      cableGeo.attributes.color.needsUpdate = true;
+    }
     postInst.count = postUsed;
     reflectorInst.count = reflUsed;
     pineInst.count = pineUsed;

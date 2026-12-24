@@ -231,6 +231,36 @@ function describeLoudness(file) {
   return mean ? `mean ${mean[1]} dB, peak ${max ? max[1] : '?'} dB` : 'no audio stream';
 }
 
+/**
+ * How hard the picture flickers: the most light-to-dark swings within one second in any patch of the
+ * screen (WCAG 2.3.1: no more than three flashes, so six swings, in a patch larger than 1/36 of it).
+ */
+function describeFlicker(file) {
+  const W = 6, H = 4;
+  const res = spawnSync('ffmpeg', ['-loglevel', 'error', '-i', file, '-vf', `fps=30,scale=${W}:${H}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: 1 << 26 });
+  const px = res.stdout;
+  if (!px || !px.length) return '';
+  const lin = (v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  const frames = Math.floor(px.length / (W * H * 3));
+  let worst = { n: 0, at: 0, cell: 0 };
+  for (let cell = 0; cell < W * H; cell++) {
+    const turns = [];
+    let lo = Infinity, hi = -Infinity, dir = 0;
+    for (let f = 0; f < frames; f++) {
+      const o = (f * W * H + cell) * 3;
+      const v = 0.2126 * lin(px[o]) + 0.7152 * lin(px[o + 1]) + 0.0722 * lin(px[o + 2]);
+      lo = Math.min(lo, v); hi = Math.max(hi, v);
+      if (dir >= 0 && hi - v >= 0.1 && v < 0.8) { turns.push(f); dir = -1; lo = v; hi = v; }
+      else if (dir <= 0 && v - lo >= 0.1 && lo < 0.8) { turns.push(f); dir = 1; lo = v; hi = v; }
+    }
+    turns.forEach((f) => {
+      const n = turns.filter((g) => g >= f && g < f + 30).length;
+      if (n > worst.n) worst = { n, at: f / 30, cell };
+    });
+  }
+  return `, flicker ${worst.n} swings a second${worst.n ? ` (at ${worst.at.toFixed(1)}s, patch ${worst.cell})` : ''}${worst.n > 6 ? ' TOO MUCH' : ''}`;
+}
+
 async function recordGame(browser, game) {
   const dir = path.join(outDir, game.id);
   fs.mkdirSync(dir, { recursive: true });
@@ -312,7 +342,7 @@ async function recordGame(browser, game) {
     args.push('-vf', 'scale=720:-2', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '30', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', joined);
     execFileSync('ffmpeg', args, { stdio: 'inherit' });
   }
-  log(`CLIP ${game.id}: sound ${sound}, music ${JSON.stringify(info.music)}, cues ${JSON.stringify(counts)}${info.notes && info.notes.length ? `, notes ${JSON.stringify(info.notes.slice(0, 3))}` : ''}${info.error ? `, failed: ${info.error.slice(0, 200)}` : ''}${errors.length ? `, errors: ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  log(`CLIP ${game.id}: sound ${sound}, music ${JSON.stringify(info.music)}${hasFfmpeg && videoPath ? describeFlicker(videoPath) : ''}, cues ${JSON.stringify(counts)}${info.notes && info.notes.length ? `, notes ${JSON.stringify(info.notes.slice(0, 3))}` : ''}${info.error ? `, failed: ${info.error.slice(0, 200)}` : ''}${errors.length ? `, errors: ${errors.slice(0, 2).join(' | ')}` : ''}`);
   if (INLINE) {
     // Without ffmpeg on the runner, the picture and each sound track are printed separately and joined later.
     const files = joined ? [[`clip-${game.id}.mp4`, joined]]

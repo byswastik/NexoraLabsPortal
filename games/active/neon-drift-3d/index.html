@@ -1002,6 +1002,8 @@
     let engineOsc = null;
     let engineGain = null;
     let engineFilter = null;
+    let tunnelSend = null; // how much of the engine echoes
+    let underRoof = 0; // 1 in a tunnel, 0 under the sky
     let tireScreechGain = null;
     let tireScreechOsc = null;
     let tireScreechNoise = null;
@@ -1066,6 +1068,22 @@
         engineSub.connect(engineFilter);
         engineFilter.connect(engineGain);
         engineGain.connect(masterGain);
+        // The engine and the tyres come back off the walls of a tunnel
+        if (typeof audioCtx.createDelay === 'function') {
+          const delay = audioCtx.createDelay(0.4), back = audioCtx.createGain(), dull = audioCtx.createBiquadFilter();
+          tunnelSend = audioCtx.createGain();
+          tunnelSend.gain.setValueAtTime(0, audioCtx.currentTime);
+          delay.delayTime.setValueAtTime(0.085, audioCtx.currentTime);
+          back.gain.setValueAtTime(0.52, audioCtx.currentTime);
+          dull.type = 'lowpass';
+          dull.frequency.setValueAtTime(1500, audioCtx.currentTime);
+          engineGain.connect(tunnelSend);
+          tunnelSend.connect(delay);
+          delay.connect(dull);
+          dull.connect(back);
+          back.connect(delay);
+          dull.connect(masterGain);
+        }
         engineOsc.start();
         engineSub.start();
         engineOsc._sub = engineSub;
@@ -1074,6 +1092,7 @@
         tireScreechGain = audioCtx.createGain();
         tireScreechGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
         tireScreechGain.connect(masterGain);
+        if (tunnelSend) tireScreechGain.connect(tunnelSend);
 
         const bufs = getNdNoiseBuffers(audioCtx);
         if (bufs.loop) {
@@ -1158,6 +1177,7 @@
       }
       const vol = Math.min(0.09, 0.015 + speedRatio * 0.055 + (nitroTier > 0 ? 0.025 : 0));
       engineGain.gain.setTargetAtTime(vol, audioCtx.currentTime, 0.04);
+      if (tunnelSend) tunnelSend.gain.setTargetAtTime(underRoof * 0.85, audioCtx.currentTime, 0.08);
 
       // Tire screech noise + subtle slip harmonic modulation
       if (tireScreechGain) {
@@ -3793,7 +3813,9 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
     const fallPool = [];
     for (let i = 0; i < FALL_MAX; i++) fallPool.push({ x: ((i * 61) % 100) / 50 - 1, y: ((i * 37) % 100) / 50 - 1, z: 0.06 + ((i * 29) % 94) / 100, ph: i * 0.7 });
     function renderFall(dt, now) {
-      const n = Math.round(FALL_MAX * look.fall);
+      const roof = segments[Math.floor((((position / SEGMENT_LENGTH) % NUM_SEGMENTS) + NUM_SEGMENTS) % NUM_SEGMENTS)];
+      underRoof += ((roof && roof.tunnel ? 1 : 0) - underRoof) * Math.min(1, dt * 6);
+      const n = Math.round(FALL_MAX * look.fall * (1 - underRoof));
       if (n <= 0 || prefersReducedMotion) return;
       const kind = look.fallKind;
       const cols = FALL_COLORS[kind];
