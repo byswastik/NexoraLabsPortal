@@ -157,7 +157,8 @@ button {
   overflow-y: auto;
   padding: 30px 28px 24px;
   border-radius: 24px;
-  background: linear-gradient(180deg, var(--nx-card) 0%, var(--nx-card-2) 100%);
+  /* --nx-game-card-art: what the card is made of in this game, as background layers */
+  background: var(--nx-game-card-art, linear-gradient(transparent, transparent)), linear-gradient(180deg, var(--nx-card) 0%, var(--nx-card-2) 100%);
   box-shadow:
     0 0 0 1px rgba(var(--nx-veil), 0.07),
     0 1px 0 rgba(var(--nx-veil), 0.08) inset,
