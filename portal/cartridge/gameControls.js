@@ -190,15 +190,22 @@ function readsRightButton(html) {
  * What a finger has to stand in for in a game that has never heard of one: a mouse (also one the game
  * catches to look around), or the browser's own drag and drop. `own`: the game follows the finger itself, and only the page has to
  * be kept still under it. Null when nothing is to do. `hold`: a finger held still is the right button.
- * @returns {{ mouse: boolean, drag: boolean, hold?: true } | { own: true } | null}
+ * `calm`: a game with flags that opens a field as soon as it is pressed, so a press waits until it is
+ * clear that it is no flag.
+ * @returns {{ mouse: boolean, drag: boolean, hold?: true, calm?: true } | { own: true, hold?: true } | null}
  */
 export function fingerFor(html) {
   const code = codeOf(html) + (/\sdraggable\s*=/i.test(String(html || '')) ? ' dragstart' : '');
+  // These hear a finger by themselves, and hand it on as their mouse
+  const engine = /\b(?:kaplay|kaboom)\s*\(|\bnew\s+Phaser\.|\bcreateCanvas\s*\(/.test(code);
+  const hold = readsRightButton(html) || (engine && /rightButtonDown|mouseButton\s*={2,3}\s*(?:RIGHT|["']right)|mouseButton\.right|\(\s*["'`]right["'`]\s*,\s*(?:\(|function)/.test(code));
+  const presses = /["'`](?:mouse|pointer)down["'`]|onmousedown|onpointerdown|mousePressed|onMouse(?:Press|Down)|onClick/.test(code);
+  if (hold && presses && !/touchstart|touchend/i.test(code) && /flag|\bmines?(?:weeper|field)?\b/i.test(code)) return { mouse: true, drag: false, hold, calm: true };
+  if (engine) return { own: true, ...(hold && { hold }) };
   if (/touchmove|pointermove|touchMoved|nipplejs/i.test(code) || (/touchstart/i.test(code) && /touchend/i.test(code))) return { own: true };
   if (/touchstart|pointerdown|ontouch|onPointer/i.test(code)) return null;
   const drag = /dragstart|["'`]drop["'`]|onDrop/i.test(code);
   const mouse = /mousemove|mousedown|mouseup|requestPointerLock|PointerLockControls/i.test(code);
-  const hold = readsRightButton(html);
   return drag || mouse || hold ? { mouse, drag, ...(hold && { hold }) } : null;
 }
 

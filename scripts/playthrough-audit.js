@@ -2815,6 +2815,21 @@ document.addEventListener('fullscreenchange', tell); tell();
       await m.waitForTimeout(300);
       expect(await now() === 'opened 1 flags 1', `a tap after it: ${await now()}`);
       await shot(m, 'phone-mine-field');
+      // One that opens a square on the press itself, and is drawn by p5, which hears fingers in a way of its own
+      frame = await bring('flag-field.html');
+      const touch = (col, row, ms) => frame.evaluate(async ([col, row, ms]) => {
+        const c = document.querySelector('canvas'), r = c.getBoundingClientRect(), at = { identifier: 1, clientX: r.left + r.width * (col + 0.5) / 6, clientY: r.top + r.height * (row + 0.5) / 6 };
+        const fire = (type) => { const e = new Event(type, { bubbles: true, cancelable: true }); ['changedTouches', 'touches', 'targetTouches'].forEach((n) => Object.defineProperty(e, n, { value: type === 'touchend' && n !== 'changedTouches' ? [] : [at] })); c.dispatchEvent(e); };
+        fire('touchstart');
+        await new Promise((done) => setTimeout(done, ms));
+        fire('touchend');
+        await new Promise((done) => setTimeout(done, 700));
+      }, [col, row, ms]);
+      await touch(1, 1, 700);
+      expect(await now() === 'presses 1 open 0 flags 1', `a flag by holding still: ${await now()}`);
+      await touch(3, 2, 60);
+      expect(await now() === 'presses 2 open 1 flags 1', `a square opened by a tap: ${await now()}`);
+      await shot(m, 'phone-flag-field');
       return `buttons ${labels}; ran to ${left} and ${right}`;
     });
     await step('Phone: gallery', async () => {

@@ -865,6 +865,7 @@ ${GAME_DATABASE_SCRIPT}
     calm.textContent = ':not(input):not(textarea){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}';
     document.documentElement.appendChild(calm);
     function right(type, target, down) {
+      if (finger.calm && window.PointerEvent && type !== 'contextmenu') target.dispatchEvent(new PointerEvent(type.replace('mouse', 'pointer'), { bubbles: true, cancelable: true, view: window, pointerType: 'mouse', button: 2, buttons: down ? 2 : 0, clientX: x, clientY: y }));
       target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 2, buttons: down ? 2 : 0, clientX: x, clientY: y }));
     }
     var opt = { capture: true, passive: true };
@@ -903,6 +904,7 @@ ${GAME_DATABASE_SCRIPT}
     var LEAVE = 'a,button,input,select,textarea,label,summary,audio,video,[role=button],[contenteditable]';
     function mouse(type, t, target, down, speed) {
       var by = speed || 1;
+      if (finger.calm && window.PointerEvent && type !== 'click') target.dispatchEvent(new PointerEvent(type.replace('mouse', 'pointer'), { bubbles: true, cancelable: true, view: window, pointerType: 'mouse', button: 0, buttons: down ? 1 : 0, clientX: t.clientX, clientY: t.clientY }));
       var e = new MouseEvent(type, {
         bubbles: true, cancelable: true, view: window, detail: type === 'mousemove' ? 0 : 1, button: 0, buttons: down ? 1 : 0,
         clientX: t.clientX, clientY: t.clientY, screenX: t.screenX, screenY: t.screenY, movementX: (t.clientX - x) * by, movementY: (t.clientY - y) * by
@@ -965,6 +967,12 @@ ${GAME_DATABASE_SCRIPT}
     function mine(e) {
       return Array.prototype.find.call(e.changedTouches, function (t) { return t.identifier === id; });
     }
+    // A field with flags: the press goes on when the finger has left, unless it was held still or moved away
+    if (finger.calm) {
+      ['pointerdown', 'pointermove', 'pointerup'].forEach(function (name) {
+        window.addEventListener(name, function (e) { if (e.isTrusted && e.pointerType === 'touch' && !e.target.closest(LEAVE)) e.stopImmediatePropagation(); }, true);
+      });
+    }
     var opt = { capture: true, passive: false };
     window.addEventListener('touchstart', function (e) {
       if (id !== null || !e.target || !e.target.closest || e.target.closest(LEAVE)) return;
@@ -976,12 +984,14 @@ ${GAME_DATABASE_SCRIPT}
       if (thing) { held = thing; return; }
       if (caught) return;
       mouse('mousemove', t, on, false);
+      if (finger.calm) { e.stopImmediatePropagation(); return; }
       mouse('mousedown', t, on, true);
     }, opt);
     window.addEventListener('touchmove', function (e) {
       var t = mine(e);
       if (!t) return;
       e.preventDefault();
+      if (finger.calm) { e.stopImmediatePropagation(); mouse('mousemove', t, document.elementFromPoint(t.clientX, t.clientY) || on, false); return; }
       if (held) dragTo(t);
       else if (caught) mouse('mousemove', t, caught, false, 2.2);
       else mouse('mousemove', t, document.elementFromPoint(t.clientX, t.clientY) || on, true);
@@ -993,6 +1003,11 @@ ${GAME_DATABASE_SCRIPT}
       id = null;
       if (held) { dropAt(t, e.type !== 'touchend'); return; }
       var tap = e.type === 'touchend';
+      if (finger.calm) {
+        e.stopImmediatePropagation();
+        if (!tap || longPress || Math.abs(t.clientX - x0) + Math.abs(t.clientY - y0) > 14) return;
+        mouse('mousedown', t, on, true);
+      }
       if (caught) {
         // Turning the view is no shot: only a short tap presses the button
         if (!tap || Date.now() - since > 260 || Math.abs(t.clientX - x0) + Math.abs(t.clientY - y0) > 14) return;
