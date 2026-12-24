@@ -702,14 +702,14 @@ function createWaterTexture(THREE) {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
     };
-    ctx.fillStyle = '#dfe4e8';
+    ctx.fillStyle = '#bcc6d0';
     ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 150; i++) {
       const light = rand() > 0.45;
       const rw = 14 + rand() * 46;
       const x = rand() * w;
       const y = rand() * h;
-      ctx.fillStyle = light ? `rgba(255,255,255,${0.2 + rand() * 0.4})` : `rgba(40,60,90,${0.08 + rand() * 0.16})`;
+      ctx.fillStyle = light ? `rgba(255,250,244,${0.25 + rand() * 0.5})` : `rgba(40,60,90,${0.08 + rand() * 0.16})`;
       for (const ox of [-w, 0, w]) {
         ctx.beginPath();
         ctx.ellipse(x + ox, y, rw, 0.7 + rand() * 1.5, 0, 0, Math.PI * 2);
@@ -1941,7 +1941,8 @@ export async function initTougeWebGL(options = {}) {
     baseHemi.set(g.hemiSky);
     farWater.set(g.horizon);
     water.set(g.fog).lerp(deepWater, 0.7);
-    farWater.lerp(water, 0.35);
+    farWater.lerp(water, 0.35).multiplyScalar(1.25);
+    water.multiplyScalar(1.25);
     hemiLight.groundColor.set(g.hemiGround);
     hemiLight.intensity = g.hemiI;
     sunLight.color.set(g.sun);
