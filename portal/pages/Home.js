@@ -96,6 +96,8 @@ const hp = (key, params) => i18n.t(`home_page.${key}`, params);
 const sr = (key, params) => i18n.t(`star_road.${key}`, params);
 const roadTitle = (m) => (m ? i18n.t(`star_road.titles.${m.id}`) : '');
 
+// The banner art in two sizes: the large one is only fetched by wide screens with fine pixels.
+const heroSet = (id) => `/hero/${id}.webp 1600w, /hero/${id}-xl.webp 2880w`;
 const PLAY_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 
 function renderStage() {
@@ -113,7 +115,7 @@ function renderStage() {
           return `
           <a class="home-stage-slide${i === 0 ? ' is-active' : ''}" href="/game/${escapeAttribute(g.id)}" data-link data-index="${i}"
              role="group" aria-roledescription="slide" aria-label="${escapeAttribute(hp('stage_slide', { n: i + 1, total: picks.length, title: g.title }))}"${i === 0 ? '' : ' aria-hidden="true" tabindex="-1"'}>
-            <img class="home-stage-img" ${i === 0 ? '' : `src="/glow/${escapeAttribute(g.id)}.webp" `}${i === 0 ? 'src' : 'data-src'}="/hero/${escapeAttribute(g.id)}.webp" data-fallback="${escapeAttribute(lgThumb(g))}" alt="" width="1600" height="900" decoding="async"${i === 0 ? ' fetchpriority="high"' : ''}>
+            <img class="home-stage-img" ${i === 0 ? '' : `src="/glow/${escapeAttribute(g.id)}.webp" `}${i === 0 ? 'srcset' : 'data-srcset'}="${heroSet(escapeAttribute(g.id))}" sizes="(max-width: 900px) 90vw, 94vw" ${i === 0 ? 'src' : 'data-src'}="/hero/${escapeAttribute(g.id)}.webp" data-fallback="${escapeAttribute(lgThumb(g))}" alt="" width="1600" height="900" decoding="async"${i === 0 ? ' fetchpriority="high"' : ''}>
             <span class="home-stage-scrim" aria-hidden="true"></span>
             <span class="home-stage-copy">
               <span class="home-stage-kicker">${escapeHtml(kicker)}</span>
@@ -359,6 +361,7 @@ function initStage() {
   stageImgs.forEach(img => {
     img.addEventListener('error', () => {
       const fb = img.getAttribute('data-fallback');
+      img.removeAttribute('srcset');
       if (fb && img.getAttribute('src') !== fb) img.setAttribute('src', fb);
     }, { once: true });
   });
@@ -369,6 +372,7 @@ function initStage() {
     const img = stageImgs[i];
     const src = img && img.getAttribute('data-src');
     if (!src) return;
+    img.setAttribute('srcset', img.getAttribute('data-srcset') || '');
     img.setAttribute('src', src);
     img.removeAttribute('data-src');
   };

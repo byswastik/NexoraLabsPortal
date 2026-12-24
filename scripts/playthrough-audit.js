@@ -3480,6 +3480,26 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
       return notes.join(', ');
     });
+    // The home banner is sharp on a fine-pixelled laptop, and phones do not pay for that size.
+    await step('Home banner picks the picture that fits the screen', async () => {
+      const seen = [];
+      for (const [name, viewport, scale, big] of [['laptop', { width: 1440, height: 900 }, 2, true], ['plain', { width: 1280, height: 860 }, 1, false], ['phone', { width: 390, height: 844 }, 3, false]]) {
+        const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale, isMobile: name === 'phone', hasTouch: name === 'phone', serviceWorkers: 'block' });
+        try {
+          const p = await ctx.newPage();
+          const asked = [];
+          p.on('request', (r) => { if (r.url().includes('/hero/')) asked.push(r.url().split('/').pop()); });
+          await p.goto(`${ORIGIN}/`, { waitUntil: 'load' });
+          await p.waitForFunction(() => { const i = document.querySelector('.home-stage-slide.is-active .home-stage-img'); return i && i.complete && i.naturalWidth > 0; }, null, { timeout: 10000 });
+          await p.waitForTimeout(1800);
+          expect(asked.length > 0 && asked.every(f => f.includes('-xl') === big), `${name} fetched ${asked.join(' ')}`);
+          expect(new Set(asked.map(f => f.replace('-xl', ''))).size === asked.length, `${name} fetched one picture in two sizes: ${asked.join(' ')}`);
+          if (big) await shot(p, 'home-sharp');
+          seen.push(`${name} ${asked[0]}`);
+        } finally { await ctx.close(); }
+      }
+      return seen.join(', ');
+    });
     // The picture players send to friends: cover art, their score and a dare, in their language.
     await step('Share card shows the game, the score and a dare', async () => {
       const seen = [];

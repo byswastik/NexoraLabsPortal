@@ -2,7 +2,7 @@
 """
 Draws the cover art for the sixteen built-in games and writes it as WebP:
 public/thumbs/<id>.webp (400 x 300) and public/thumbs/<id>-lg.webp (800 x 600),
-plus public/hero/<id>.webp (1600 x 900) for the games on the home page's big picture.
+plus public/hero/<id>.webp (1600 x 900) and public/hero/<id>-xl.webp (2880 x 1620, sharp screens) for the games on the home page's big picture.
 
 Each cover is a vector drawing made here from plain shapes, so it is ours, it is sharp at any size and
 it can be changed by editing a number. Words stay off the covers: the cards print the game's name in
@@ -450,6 +450,8 @@ def main():
         if game in HEROES:
             wide = render(hero_svg(HEROES[game]), HERO_W * 2, HERO_H * 2).resize((HERO_W, HERO_H), Image.LANCZOS)
             wide.save(os.path.join(os.path.dirname(out), 'hero', f'{game}.webp'), 'WEBP', quality=82, method=6)
+            sharp = render(hero_svg(HEROES[game]), 2880, 1620)
+            sharp.save(os.path.join(os.path.dirname(out), 'hero', f'{game}-xl.webp'), 'WEBP', quality=72, method=6)
         print(game, os.path.getsize(os.path.join(out, f'{game}.webp')), os.path.getsize(os.path.join(out, f'{game}-lg.webp')))
 
 
