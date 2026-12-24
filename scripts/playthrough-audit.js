@@ -3485,6 +3485,7 @@ document.addEventListener('fullscreenchange', tell); tell();
           if (/^\/(?:api|g|u|c|made-with|jam|explore|best-ai-for-games|advertise)(?:\/|$)/.test(pathname)) asked.push(`${r.method()} ${pathname}${search.slice(0, 60)}`);
         });
         const visit = async (name, href, most) => {
+          await p.goto('about:blank'); // a late question of the page before is not this page's
           asked = [];
           await p.goto(`${ORIGIN}${href}`, { waitUntil: 'networkidle' });
           await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
