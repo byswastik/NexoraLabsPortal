@@ -945,7 +945,7 @@ function spawnPinballPopup(sx, sy, txt, col) {
         const tryY = fromY + (i & 1 ? 1 : -1) * step * 34;
         if (free(tryY)) { y = tryY; break; }
     }
-    const item = NexoraSDK.juice.spawnScore(x, y, txt, col);
+    const item = NexoraSDK.juice.spawnScore(x, y, txt, col, { within: [toScreen(6, 0).x, toScreen(boardW - 6, 0).x] });
     if (item && !livePopups.includes(item)) livePopups.push(item);
 }
 
@@ -3155,11 +3155,11 @@ function drawKeycap(x, y, label, alpha) {
     ctx.fillText(label, x, y + 1);
     return w;
 }
-function drawHintLabel(x, y, text, alpha) {
+function drawHintLabel(x, y, text, alpha, edge = width - 10) {
     ctx.globalAlpha = alpha;
     ctx.font = "700 14px 'Plus Jakarta Sans', Inter, system-ui, sans-serif";
     const tw = ctx.measureText ? ctx.measureText(text).width : text.length * 8;
-    x = Math.max(tw / 2 + 10, Math.min(width - tw / 2 - 10, x)); // never run off a narrow screen
+    x = Math.max(tw / 2 + 10, Math.min(edge - tw / 2, x)); // never run off a narrow screen
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 4;
@@ -3200,11 +3200,11 @@ function drawHints(dt) {
         if (touchy) {
             const spot = toScreen(boardW * 0.72, boardH - 70);
             drawTouchSpot(spot.x, spot.y, a, gameTime * 0.9);
-            drawHintLabel(spot.x, spot.y - 34 + bob, `Hold the right side, let go to launch`, a);
+            drawHintLabel(spot.x, spot.y - 34 + bob, 'Hold the right side, let go to launch', a, toScreen(boardW - 46, 0).x);
         } else {
             const p = toScreen(boardW * 0.66, boardH - 42);
             drawKeycap(p.x, p.y + bob, padKey('A') || 'Space', a);
-            drawHintLabel(p.x, p.y - 32 + bob, 'Hold, then let go to launch', a);
+            drawHintLabel(p.x, p.y - 32 + bob, 'Hold, then let go to launch', a, toScreen(boardW - 46, 0).x);
         }
         // Arrow pointing at the plunger lane
         ctx.globalAlpha = a;

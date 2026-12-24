@@ -2022,6 +2022,7 @@
       spawnScore(x, y, text, color = '#ffff00', options = {}) {
         const item = this._getFloatingScore();
         item.reset(x, y, text, color, options.duration, options.vy, options.startScale, options.fontSize);
+        item.within = options.within || null; // [left, right]: words stay on this strip, like a table
         return item;
       }
 
@@ -2465,10 +2466,12 @@
           if (view === null) view = this._visibleSpan(ctx);
           if (view && typeof ctx.measureText === 'function') {
             if (sc.textWidth === undefined) sc.textWidth = ctx.measureText(sc.text)?.width || 0;
-            const room = view.right - view.left - 12;
+            const left = sc.within ? Math.max(view.left, sc.within[0]) : view.left;
+            const right = sc.within ? Math.min(view.right, sc.within[1]) : view.right;
+            const room = right - left - 12;
             if (sc.textWidth * scaleFactor > room) scaleFactor = room / sc.textWidth;
             const half = (sc.textWidth * scaleFactor) / 2 + 6;
-            drawX = Math.max(view.left + half, Math.min(view.right - half, drawX));
+            drawX = Math.max(left + half, Math.min(right - half, drawX));
           }
 
           ctx.save();
