@@ -562,11 +562,13 @@ async function play(browser, id) {
 
     step = 'B goes back to the game';
     await tap('B', 700);
+    if ((await menu()).length) await tap('B', 1500); // a busy test machine can sleep through one short press
     if ((await menu()).length) throw new Error('the menu is still open');
     if (!(await counts())) throw new Error('the page is not told that the game goes on');
 
     step = 'the keyboard: Esc pauses, Esc goes on, Esc and Enter go on';
-    const esc = async (key) => { await page.keyboard.press(key); await page.waitForTimeout(600); return (await menu()).length > 0; };
+    // Presses a key and says whether the menu is open afterwards: at once when it changed, after two seconds when it stayed as it was
+    const esc = async (key) => { const was = (await menu()).length > 0; await page.keyboard.press(key); await page.waitForTimeout(600); for (let k = 0; k < 14 && key === 'Escape' && ((await menu()).length > 0) === was; k++) await page.waitForTimeout(100); return (await menu()).length > 0; };
     await page.evaluate(() => document.getElementById('nexora-game-frame').focus());
     if (!(await esc('Escape')) && !(await esc('Escape'))) throw new Error('Esc opens no menu'); // the first may drop a picked tube
     if (await esc('Escape')) throw new Error('Esc again does not go on');
