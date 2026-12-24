@@ -962,6 +962,7 @@ async function run() {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await page.setInputFiles('#byog-hero-file', { name: 'lantern-lane.zip', mimeType: 'application/zip', buffer: zipped(files.map((f) => [`lantern-lane/${f}`, fs.readFileSync(path.join(dir, f), 'utf8')])) });
       await page.waitForURL(/\/cartridge\//, { timeout: 30000 });
+      await page.waitForSelector('#nexora-cartridge-frame', { state: 'attached', timeout: 20000 });
       // What the frame and the page tell each other, for the day a step between two pages is lost
       await page.evaluate(() => {
         const from = performance.now();
