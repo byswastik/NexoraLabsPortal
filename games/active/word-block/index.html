@@ -1532,10 +1532,14 @@ function shelfPlan() {
   return out;
 }
 /** Every book's place, in the order the words were found. A full bookcase makes room for the next one. */
+let shelved = { plan: '', books: -1, spots: [], pages: 1 };
 function shelveBooks(plan) {
+  // Worked out again only for a new book or other shelves, not for every frame
+  const now = plan.length + '/' + plan.map((s) => Math.round(s.x) + ',' + Math.round(s.y) + ',' + Math.round(s.w)).join() + (library[0] || '') + (library[library.length - 1] || '');
+  if (shelved.plan === now && shelved.books === library.length) return shelved;
   const spots = []; let page = 0, i = 0, x = 0;
   const start = (s, k) => s.x + 8 + (keepsake(k) !== null && s.left ? s.sh * 0.66 : 0), end = (s, k) => s.x + s.w - 8 - (keepsake(k) !== null && !s.left ? s.sh * 0.66 : 0);
-  if (!plan.length) return { spots, pages: 1 };
+  if (!plan.length) return (shelved = { plan: now, books: library.length, spots, pages: 1 });
   x = start(plan[0], 0);
   for (const w of library) {
     const r = wordSeed(w), n = Math.min(8, w.length); let s = plan[i];
@@ -1544,7 +1548,7 @@ function shelveBooks(plan) {
     spots.push({ w, page, x, y: s.y, bw: thick, bh: s.sh * (0.6 + r() * 0.14 + (n > 5 ? 0.06 : 0)), tone: BINDINGS[n][Math.floor(r() * 3)], n, band: r() });
     x += thick + 1.5;
   }
-  return { spots, pages: page + 1 };
+  return (shelved = { plan: now, books: library.length, spots, pages: page + 1 });
 }
 const tint = (hex, k) => { const v = parseInt(hex.slice(1), 16), f = (c) => Math.max(0, Math.min(255, Math.round(k > 0 ? c + (255 - c) * k : c * (1 + k)))); return `rgb(${f(v >> 16)}, ${f((v >> 8) & 255)}, ${f(v & 255)})`; };
 function drawBook(c, b, x, y, turn = 0, k = 1) {
