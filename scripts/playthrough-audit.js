@@ -883,7 +883,7 @@ async function run() {
       const cat = await inFrame().locator('#cat').evaluate((i) => i.naturalWidth);
       expect(cat === 80, `the cat is ${cat} wide`);
       const panel = await page.locator('#cartridge-problem').innerText();
-      expect(/drawings of ours/.test(panel), `the page says: ${panel}`);
+      expect(/drawings and sounds of ours/.test(panel), `the page says: ${panel}`);
       return `${got}; ${stars} stars`;
     });
 

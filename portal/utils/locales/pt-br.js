@@ -831,6 +831,7 @@ export default {
     "outside_title": "O jogo carrega arquivos de outro site",
     "outside_sounds": "Os sons de {host} não carregam aqui, então os nossos tocam no lugar. Para ouvir os seus, coloque os arquivos na pasta do jogo e adicione a pasta inteira.",
     "outside_pictures": "As imagens de {host} não carregam aqui, então desenhos nossos ficam no lugar. Para mostrar as suas, coloque os arquivos na pasta do jogo e adicione a pasta inteira.",
+    "outside_both": "As imagens e os sons de {host} não carregam aqui, então desenhos e sons nossos ficam no lugar. Para usar os seus, coloque os arquivos na pasta do jogo e adicione a pasta inteira.",
     "outside_body": "Imagens ou sons de {host} ficam de fora: aqui um jogo só pode usar o que traz consigo. Coloque os arquivos na pasta do jogo e adicione a pasta inteira, ou peça à sua IA para desenhá-los com código.",
     "outside_prompt": "Meu jogo carrega arquivos de outros sites, e onde ele roda isso é bloqueado:\n\n{error}\n\nMude o jogo para não precisar de nada da internet: desenhe as imagens com canvas ou SVG, crie os sons com a Web Audio API e me dê o arquivo completo corrigido.",
     "lacking_title": "Faltam arquivos no jogo",

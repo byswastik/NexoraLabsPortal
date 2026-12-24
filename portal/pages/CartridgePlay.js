@@ -1720,8 +1720,14 @@ export class CartridgePlayView {
     if (!panel || !list.length || this._outside === 'denied') return;
     // Whatever stays out ends up in the words for the AI, whichever message came first
     this._far = [...new Set([...(this._far || []), ...list.filter((u) => !u.startsWith(`${window.location.origin}/`))])].slice(0, 12);
+    const say = (what) => {
+      this._stoodIn = what;
+      document.getElementById('cartridge-problem-text').textContent = cp(`outside_${what}`, { host: this._far[0].split('/')[2].replace(/^www\./, '') });
+    };
     if (kind && (this._outside || this._problem)) {
       if (this._outside === 'outside') this._problem = this._far.join('\n');
+      // Pictures and sounds report one after the other: the note then speaks of both
+      if (this._stoodIn && this._stoodIn !== kind) say('both');
       return;
     }
     // Addresses on our own site are files of the game that did not come along with its page
@@ -1731,9 +1737,9 @@ export class CartridgePlayView {
     this._outside = far.length ? 'outside' : 'lacking';
     this._problem = (far.length ? this._far : own).join('\n');
     panel.querySelector('h2').textContent = cp(`${this._outside}_title`);
-    document.getElementById('cartridge-problem-text').textContent = far.length
-      ? cp(kind ? `outside_${kind}` : 'outside_body', { host: far[0].split('/')[2].replace(/^www\./, '') })
-      : cp('lacking_body', { file: own.slice(0, 2).join(', ') + (own.length > 2 ? '…' : '') });
+    if (far.length) say(kind || 'body');
+    else document.getElementById('cartridge-problem-text').textContent = cp('lacking_body', { file: own.slice(0, 2).join(', ') + (own.length > 2 ? '…' : '') });
+    if (!kind) this._stoodIn = '';
     panel.classList.remove('hidden');
   }
 

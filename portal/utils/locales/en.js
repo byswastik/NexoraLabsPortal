@@ -835,6 +835,7 @@ export default {
     "outside_title": "The game loads files from another site",
     "outside_sounds": "Sounds from {host} cannot load here, so sounds of ours play in their place. To hear your own, put the files into the game's folder and add the whole folder.",
     "outside_pictures": "Pictures from {host} cannot load here, so drawings of ours stand in for them. To show your own, put the files into the game's folder and add the whole folder.",
+    "outside_both": "Pictures and sounds from {host} cannot load here, so drawings and sounds of ours stand in for them. To use your own, put the files into the game's folder and add the whole folder.",
     "outside_body": "Pictures or sounds from {host} stay out: a game here may only use what it brings along. Put the files into the game's folder and add the whole folder, or ask your AI to draw them in code.",
     "outside_prompt": "My game loads files from other sites, and where it runs that is blocked:\n\n{error}\n\nPlease change it so it needs nothing from the internet: draw the pictures with canvas or SVG, make the sounds with the Web Audio API, and give me the complete corrected file.",
     "lacking_title": "The game is missing files",
