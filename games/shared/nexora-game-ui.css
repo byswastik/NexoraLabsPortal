@@ -488,6 +488,17 @@ html[data-pad] .nx-pad-on.nx-pad-on { outline: 3px solid #fff; outline-offset: 4
   .nx-screen--end .nx-btn:not(.nx-btn--primary) { padding: 0 11px; font-size: 14px; }
   .nx-screen--end .nx-tip { margin-top: 8px; }
 }
+/* The lowest of them: the score takes one line, so every button is in view without scrolling */
+@media (max-height: 420px) and (min-width: 521px) {
+  .nx-screen--end .nx-card { padding: 12px 18px; }
+  .nx-screen--end .nx-score { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 10px; margin: 0 auto; padding: 6px 12px; }
+  .nx-screen--end .nx-score-value { font-size: 28px; }
+  .nx-screen--end .nx-best-badge { margin-top: 0; }
+  .nx-screen--end .nx-score:not(.is-best) .nx-best-badge { display: none; }
+  .nx-screen--end .nx-stat { padding: 5px 10px; }
+  .nx-screen--end .nx-tip { margin-top: 6px; }
+  .nx-screen--end .nx-actions { margin-top: 10px; }
+}
 /* With the cup on it the card is too tall for a laptop's game frame, so it opens up there too */
 @media (min-height: 521px) and (max-height: 620px) and (min-width: 700px) {
   .nx-screen--end .nx-card:has(.nx-cup) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 8px 28px; width: min(760px, 100%); }

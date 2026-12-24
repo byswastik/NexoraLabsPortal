@@ -22,6 +22,8 @@
     --navy: #0d1640;
     --p1: #38bdf8;
     --p2: #fb7185;
+    --p1-name: #bae6fd;
+    --p2-name: #fecdd3;
     --text: #f8fafc;
     --muted: #b6c2dc;
     --safe-t: env(safe-area-inset-top, 0px);
@@ -35,6 +37,8 @@
   body.for-two {
     --p1: #fb7185;
     --p2: #38bdf8;
+    --p1-name: #fecdd3;
+    --p2-name: #bae6fd;
   }
   *, *::before, *::after {
     margin: 0;
@@ -148,8 +152,8 @@
     letter-spacing: 0.01em;
     white-space: nowrap;
   }
-  .tag-p1 { color: #bae6fd; }
-  .tag-p2 { color: #fecdd3; }
+  .tag-p1 { color: var(--p1-name); }
+  .tag-p2 { color: var(--p2-name); }
   .serve-dot {
     width: 9px;
     height: 9px;
