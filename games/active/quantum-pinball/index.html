@@ -3202,9 +3202,10 @@ function drawHints(dt) {
             drawTouchSpot(spot.x, spot.y, a, gameTime * 0.9);
             drawHintLabel(spot.x, spot.y - 34 + bob, 'Hold the right side, let go to launch', a, toScreen(boardW - 46, 0).x);
         } else {
-            const p = toScreen(boardW * 0.66, boardH - 42);
-            drawKeycap(p.x, p.y + bob, padKey('A') || 'Space', a);
-            drawHintLabel(p.x, p.y - 32 + bob, 'Hold, then let go to launch', a, toScreen(boardW - 46, 0).x);
+            // Between the slingshots, clear of both flippers
+            const p = toScreen((boardW - 42) / 2, boardH - 84);
+            drawKeycap(p.x, p.y - 32 + bob, padKey('A') || 'Space', a);
+            drawHintLabel(p.x, p.y + bob, 'Hold, then let go to launch', a, toScreen(boardW - 46, 0).x);
         }
         // Arrow pointing at the plunger lane
         ctx.globalAlpha = a;
