@@ -175,10 +175,12 @@ export const PLAIN_KEYS = { move: { ...ARROWS }, act: ['Space', 'ShiftLeft'], as
 
 /** Does the game answer a finger by itself? Then nothing is laid over it. */
 export function readsTouch(html, keys = keysInGame(html)) {
-  const code = codeOf(html);
-  if (/touchstart|touchmove|pointermove|ontouch|onPointer(?:Down|Move)|\.touches\b|touchStarted|touchMoved|nipplejs/i.test(code)) return true;
-  // One press that starts the game is not a way to steer it
-  return /pointerdown/i.test(code) && !Object.keys(keys?.move || {}).length;
+  // Asking whether there are fingers at all, and one press anywhere on the board, are no way to steer
+  const code = codeOf(html).replace(/["']ontouchstart["']\s*in\s+\w+/gi, '')
+    .replace(/\b(?:canvas|cvs|document|window|body|stage|scene|board|container|domElement)\s*\.\s*(?:addEventListener|on)\(\s*["'`](?:\w+ )*touchstart\b/gi, ' pointerdown')
+    .replace(/touch\.on\(\s*pc\.EVENT_TOUCHSTART/g, ' pointerdown');
+  if (/touchstart|touchmove|touchend|pointermove|ontouch|onPointerMove|touches\b|touchMoved|nipplejs/i.test(code)) return true;
+  return /pointerdown|onPointerDown|touchStarted/i.test(code) && !Object.keys(keys?.move || {}).length;
 }
 
 /** Does the right mouse button do something, other than being told to stay quiet? */
@@ -200,16 +202,18 @@ function readsRightButton(html) {
  * catches to look around), or the browser's own drag and drop. `own`: the game follows the finger itself, and only the page has to
  * be kept still under it. Null when nothing is to do. `hold`: a finger held still is the right button.
  * `calm`: a game with flags that opens a field as soon as it is pressed, so a press waits until it is
- * clear that it is no flag.
- * @returns {{ mouse: boolean, drag: boolean, hold?: true, calm?: true } | { own: true, hold?: true } | null}
+ * clear that it is no flag. `only`: the engine hears that mouse and nothing of the finger.
+ * @returns {{ mouse: boolean, drag: boolean, hold?: true, calm?: true, only?: true } | { own: true, hold?: true } | null}
  */
 export function fingerFor(html) {
   const code = codeOf(html) + (/\sdraggable\s*=/i.test(String(html || '')) ? ' dragstart' : '');
   // These hear a finger by themselves, and hand it on as their mouse
   const engine = /\b(?:kaplay|kaboom)\s*\(|\bnew\s+Phaser\.|\bcreateCanvas\s*\(/.test(code);
-  const hold = readsRightButton(html) || (engine && /rightButtonDown|mouseButton\s*={2,3}\s*(?:RIGHT|["']right)|mouseButton\.right|\(\s*["'`]right["'`]\s*,\s*(?:\(|function)/.test(code));
+  const hold = readsRightButton(html) || (engine && /rightButtonDown|mouseButton\s*={2,3}\s*(?:RIGHT|["']right)|mouseButton\.right|onMouse\w+\(\s*["'`]right/.test(code));
   const presses = /["'`](?:mouse|pointer)down["'`]|onmousedown|onpointerdown|mousePressed|onMouse(?:Press|Down)|onClick/.test(code);
   if (hold && presses && !/touchstart|touchend/i.test(code) && /flag|\bmines?(?:weeper|field)?\b/i.test(code)) return { mouse: true, drag: false, hold, calm: true };
+  // p5.js takes a finger for its mouse only by half: mousePressed() waits for the end of a tap, and never comes in a drag
+  if (/\bcreateCanvas\s*\(/.test(code) && !/touch(?:Started|Moved|Ended)/.test(code)) return { mouse: true, drag: false, only: true, ...(hold && { hold }) };
   if (engine) return { own: true, ...(hold && { hold }) };
   if (/touchmove|pointermove|touchMoved|nipplejs/i.test(code) || (/touchstart/i.test(code) && /touchend/i.test(code))) return { own: true };
   if (/touchstart|pointerdown|ontouch|onPointer/i.test(code)) return null;

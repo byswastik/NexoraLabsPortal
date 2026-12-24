@@ -220,6 +220,8 @@ export const VENDORED_CLASSIC_LIBRARIES = [
       new RegExp(String.raw`${CDNJS}animejs\/4(?:\.[0-9]+){1,2}\/anime\.(?:umd|iife)(?:\.min)?\.js`, 'gi')
     ]
   },
+  plain('PlayCanvas', 'classic/playcanvas1.min.js', 'playcanvas', { dir: 'playcanvas', major: '1', extra: ['code\\.playcanvas\\.com\\/playcanvas-1[0-9.]*(?:\\.min)?\\.js'] }),
+  plain('Excalibur', 'classic/excalibur.min.js', 'excalibur', { dir: 'excalibur' }),
   plain('PlayCanvas', 'classic/playcanvas.min.js', 'playcanvas', { major: '2', extra: ['code\\.playcanvas\\.com\\/playcanvas-(?:stable|latest|2[0-9.]*)(?:\\.min)?\\.js'] }),
   plain('glMatrix', 'classic/gl-matrix.min.js', 'gl-matrix', { dir: 'gl-matrix', major: '[23]' }),
   plain('poly-decomp', 'classic/decomp.min.js', 'poly-decomp', { dir: 'poly-decomp' }),

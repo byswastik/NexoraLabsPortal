@@ -936,7 +936,8 @@ await check('a game that answers fingers is left alone, one that knows a mouse g
   assert.equal(fingerFor(page("c.addEventListener('click',m)")), null, 'a click comes from a finger anyway');
   // p5, Phaser and KAPLAY hear a finger as their mouse: a second mouse from us would press everything twice
   assert.deepEqual(fingerFor(page('kaplay();onMousePress(jump);onMouseMove(aim)')), { own: true });
-  assert.deepEqual(fingerFor(page('function setup(){createCanvas(400,400)} function mousePressed(){turn()}')), { own: true });
+  assert.deepEqual(fingerFor(page('function setup(){createCanvas(400,400)} function mousePressed(){turn()}')), { mouse: true, drag: false, only: true });
+  assert.deepEqual(fingerFor(page('function setup(){createCanvas(400,400)} function touchStarted(){turn()}')), { own: true });
   assert.deepEqual(fingerFor(page("new Phaser.Game(c);this.input.on('pointerdown',p=>{if(p.rightButtonDown())putFlag();else open()})")), { mouse: true, drag: false, hold: true, calm: true });
   assert.deepEqual(fingerFor(page("b.addEventListener('mousedown',e=>{if(e.button===2)flag(e);else open(e)})")), { mouse: true, drag: false, hold: true, calm: true });
   assert.deepEqual(fingerFor(page("b.addEventListener('mousedown',e=>{if(e.button===2)aim(e);else fire(e)})")), { mouse: true, drag: false, hold: true }, 'shots go off at once');

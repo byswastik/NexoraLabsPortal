@@ -14,6 +14,7 @@
  * Needs network access the first time (npx downloads wrangler). Exit code 1 if any step failed.
  */
 
+import { ENGINE_GAMES, NEEDS_3D } from '../tests/fixtures/games/engines.js';
 import { watchCode } from './code-never-run.js';
 import { readableCheck } from './readable-check.js';
 import fs from 'node:fs';
@@ -2181,6 +2182,36 @@ async function run() {
       return 'looked up, two presses to remove, maker blocked and told';
     });
 
+    await step('Fourteen engines hear the arrows, Space and the mouse, each press once', async () => {
+      const wrong = [];
+      for (const [name, html] of Object.entries(ENGINE_GAMES)) {
+        if (no3d && NEEDS_3D.includes(name)) continue;
+        await pasteGame(page, html);
+        const frame = await (await page.$('#nexora-cartridge-frame')).contentFrame();
+        const ready = await frame.waitForFunction(() => /^-?\d+ \d+ \d+$/.test(document.title), null, { timeout: 12000 }).then(() => true, () => false);
+        const now = async () => (await frame.evaluate(() => document.title)).split(' ').map(Number);
+        if (!ready) { wrong.push(`${name} did not start`); continue; }
+        await page.waitForTimeout(500);
+        const canvas = await frame.locator('canvas').first().boundingBox();
+        await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+        await page.mouse.down();
+        await page.waitForTimeout(120);
+        await page.mouse.up();
+        await page.waitForTimeout(250);
+        const [from, , presses] = await now();
+        await page.keyboard.down('ArrowRight');
+        await frame.waitForFunction((x) => Number(document.title.split(' ')[0]) > x + 20, from, { timeout: 5000 }).catch(() => {});
+        await page.keyboard.up('ArrowRight');
+        await page.keyboard.press('Space', { delay: 150 });
+        await page.waitForTimeout(300);
+        const [x, jumps] = await now();
+        if (presses !== 1 || x < from + 20 || jumps !== 1) wrong.push(`${name}: ${presses} presses, ${jumps} jumps, moved ${x - from}`);
+        if (['KAPLAY', 'Babylon.js'].includes(name)) await shot(page, `engine-${name.replace(/\W+/g, '-').toLowerCase()}`);
+      }
+      expect(!wrong.length, wrong.join('; '));
+      return Object.keys(ENGINE_GAMES).join(', ');
+    });
+
     await step('A game drawn at one size is shown whole on a computer, and a small one larger', async () => {
       const size = async () => {
         await page.waitForTimeout(2500);
@@ -2832,6 +2863,45 @@ document.addEventListener('fullscreenchange', tell); tell();
       await shot(m, 'phone-flag-field');
       return `buttons ${labels}; ran to ${left} and ${right}`;
     });
+    await step('Phone: the thumb cross, a button and a tap reach fourteen engines, each once', async () => {
+      const wrong = [];
+      const pad = '#cartridge-touch-overlay:not(.hidden)';
+      for (const [name, html] of Object.entries(ENGINE_GAMES)) {
+        if (no3d && NEEDS_3D.includes(name)) continue;
+        await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await m.evaluate(() => window.openCartridgeStudio());
+        await m.click('#byog-paste-btn');
+        await m.fill('#byog-paste-text', html);
+        await m.click('#byog-paste-form button[type="submit"]');
+        await m.waitForURL(/\/cartridge\//, { timeout: 15000 });
+        const frame = await (await m.waitForSelector('#nexora-cartridge-frame')).contentFrame();
+        const ready = await frame.waitForFunction(() => /^-?\d+ \d+ \d+$/.test(document.title), null, { timeout: 12000 }).then(() => true, () => false);
+        const now = async () => (await frame.evaluate(() => document.title)).split(' ').map(Number);
+        if (!ready) { wrong.push(`${name} did not start`); continue; }
+        await m.waitForTimeout(1200);
+        const canvas = await frame.locator('canvas').first().boundingBox();
+        await m.touchscreen.tap(canvas.x + canvas.width / 2, canvas.y + Math.min(canvas.height / 2, 120));
+        await m.waitForTimeout(600);
+        const [from, , presses] = await now();
+        if (!await m.locator(`${pad} .pad-cross`).count()) { wrong.push(`${name}: no cross, ${presses} presses`); continue; }
+        const hold = async (sel, at, ms, until) => {
+          const box = await m.locator(sel).boundingBox();
+          const init = { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true, clientX: box.x + box.width * at, clientY: box.y + box.height / 2 };
+          await m.dispatchEvent(sel, 'pointerdown', init);
+          await (until ? until() : m.waitForTimeout(ms));
+          await m.dispatchEvent(sel, 'pointerup', init);
+        };
+        await hold(`${pad} .pad-cross`, 0.88, 0, () => frame.waitForFunction((x) => Number(document.title.split(' ')[0]) > x + 20, from, { timeout: 5000 }).catch(() => {}));
+        await hold(`${pad} [data-code="Space"]`, 0.5, 150);
+        await m.waitForTimeout(300);
+        const [x, jumps] = await now();
+        if (presses !== 1 || x < from + 20 || jumps !== 1) wrong.push(`${name}: ${presses} presses, ${jumps} jumps, moved ${x - from}`);
+        if (name === 'KAPLAY') await shot(m, 'phone-engine-kaplay');
+      }
+      expect(!wrong.length, wrong.join('; '));
+      return Object.keys(ENGINE_GAMES).join(', ');
+    });
+
     await step('Phone: gallery', async () => {
       await m.goto(`${ORIGIN}/explore`, { waitUntil: 'networkidle' });
       await m.waitForTimeout(1000);

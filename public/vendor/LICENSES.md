@@ -266,6 +266,8 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | classic/phaser4.min.js | Phaser | 4.3.0 | MIT, Copyright Phaser Studio Inc. |
 | classic/p5v2.min.js | p5.js | 2.4.0 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
 | classic/anime4.min.js | anime.js | 4.5.0 | MIT, Copyright Julian Garnier |
+| classic/playcanvas1.min.js | PlayCanvas | 1.77.0 | MIT, Copyright PlayCanvas |
+| classic/excalibur.min.js | Excalibur | 0.30.3 | BSD-2-Clause, Copyright 2013 Erik Onarheim |
 | classic/playcanvas.min.js | PlayCanvas | 2.25.0 | MIT, Copyright PlayCanvas |
 | classic/paper.min.js | Paper.js | 0.17.0 | MIT, Copyright Juerg Lehni and Jonathan Puckey |
 | classic/p2.min.js | p2.js | 0.7.1 | MIT, Copyright Stefan Hedman |

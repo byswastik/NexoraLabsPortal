@@ -45,6 +45,8 @@ const FILES = {
   'classic/phaser4.min.js': pkg('phaser-4.3.0', 'dist/phaser.min.js'),
   'classic/p5v2.min.js': pkg('p5-2.4.0', 'lib/p5.min.js'),
   'classic/anime4.min.js': pkg('animejs-4.5.0', 'dist/bundles/anime.umd.min.js'),
+  'classic/playcanvas1.min.js': pkg('playcanvas1', 'build/playcanvas.min.js'),
+  'classic/excalibur.min.js': pkg('excalibur30', 'build/dist/excalibur.min.js'),
   'classic/playcanvas.min.js': pkg('playcanvas', 'build/playcanvas.min.js'),
   'classic/decomp.min.js': pkg('poly-decomp', 'build/decomp.min.js'),
   'classic/rough.min.js': pkg('roughjs', 'bundled/rough.js'),

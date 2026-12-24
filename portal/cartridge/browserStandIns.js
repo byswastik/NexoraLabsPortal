@@ -979,6 +979,7 @@ ${GAME_DATABASE_SCRIPT}
       var thing = finger.drag ? e.target.closest('[draggable="true"]') : null;
       if (!thing && (!finger.mouse || (e.target.tagName !== 'CANVAS' && !caught && scrolls()))) return;
       e.preventDefault();
+      if (finger.only) e.stopImmediatePropagation();
       var t = e.changedTouches[0];
       id = t.identifier; on = e.target; x = x0 = t.clientX; y = y0 = t.clientY; since = Date.now();
       if (thing) { held = thing; return; }
@@ -991,6 +992,7 @@ ${GAME_DATABASE_SCRIPT}
       var t = mine(e);
       if (!t) return;
       e.preventDefault();
+      if (finger.only) e.stopImmediatePropagation();
       if (finger.calm) { e.stopImmediatePropagation(); mouse('mousemove', t, document.elementFromPoint(t.clientX, t.clientY) || on, false); return; }
       if (held) dragTo(t);
       else if (caught) mouse('mousemove', t, caught, false, 2.2);
@@ -1000,6 +1002,7 @@ ${GAME_DATABASE_SCRIPT}
       var t = mine(e);
       if (!t) return;
       e.preventDefault();
+      if (finger.only) e.stopImmediatePropagation();
       id = null;
       if (held) { dropAt(t, e.type !== 'touchend'); return; }
       var tap = e.type === 'touchend';
