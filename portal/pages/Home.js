@@ -146,10 +146,11 @@ function renderStage() {
   `;
 }
 
-/** Things to send a friend: two games open with their builder, chess with a game played by links. */
+/** Things to send a friend: two games open with their builder, one with a lap to drive, chess with a game played by links. */
 const BUILDERS = [
   { id: 'neon-drift-3d', art: '/build-art/neon-drift-3d.svg', w: 880, h: 440 },
   { id: 'draw-to-smash', art: '/build-art/draw-to-smash.webp', w: 960, h: 450 },
+  { id: 'cyber-drifter-2099', art: '/build-art/cyber-drifter-2099.webp', w: 960, h: 480 },
   { id: 'neon-chess', art: '/build-art/neon-chess.webp', w: 900, h: 480 }
 ];
 

@@ -743,7 +743,12 @@ export default {
     },
     "build": {
       "title": "Fordere einen Freund heraus",
-      "sub": "Bau eine Straße oder eine Falle und schick den Link, oder spielt Schach Zug um Zug. Ohne Konto.",
+      "sub": "Bau eine Strecke oder eine Falle, schick dein Geisterauto oder spiel Schach Zug um Zug. Ohne Konto.",
+      "cyber-drifter-2099": {
+        "title": "Rennen gegen einen Geist",
+        "text": "Fahr eine Runde in Sunset Micro-Drift und schick sie los. Dein Freund fährt auf seinem Gerät gegen dein Auto.",
+        "open": "Runde fahren"
+      },
       "neon-drift-3d": {
         "title": "Leg deine eigene Straße",
         "text": "Reih Kurven, Tunnel und steile Abfahrten aneinander und fahr los. Dein Geisterauto reist im Link mit.",

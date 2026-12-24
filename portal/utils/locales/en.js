@@ -746,7 +746,12 @@ export default {
     },
     "build": {
       "title": "Challenge a friend",
-      "sub": "Build a road or a trap and send the link, or play chess move by move. No account needed.",
+      "sub": "Build a road or a trap, send your ghost car, or play chess move by move. No account needed.",
+      "cyber-drifter-2099": {
+        "title": "Race a ghost",
+        "text": "Drive a lap in Sunset Micro-Drift and send it. Your friend races your car on their own screen.",
+        "open": "Drive a lap"
+      },
       "neon-drift-3d": {
         "title": "Lay your own road",
         "text": "Line up bends, tunnels and steep drops, then race it. Your ghost car goes along with the link.",

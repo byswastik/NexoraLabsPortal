@@ -741,7 +741,12 @@ export default {
     },
     "build": {
       "title": "Arkadaşına meydan oku",
-      "sub": "Bir yol ya da tuzak kur ve bağlantıyı gönder, ya da hamle hamle satranç oynayın. Hesap gerekmez.",
+      "sub": "Bir yol ya da tuzak kur, hayalet arabanı gönder veya hamle hamle satranç oyna. Hesap gerekmez.",
+      "cyber-drifter-2099": {
+        "title": "Hayaletle yarış",
+        "text": "Sunset Micro-Drift'te bir tur at ve gönder. Arkadaşın kendi ekranında senin arabanla yarışır.",
+        "open": "Bir tur at"
+      },
       "neon-drift-3d": {
         "title": "Kendi yolunu döşe",
         "text": "Virajları, tünelleri ve dik inişleri sırala, sonra yarış. Hayalet araban bağlantıyla birlikte gider.",

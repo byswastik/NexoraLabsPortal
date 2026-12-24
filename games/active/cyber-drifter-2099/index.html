@@ -4214,6 +4214,7 @@ function toggleTrial(on) {
 }
 function openGhostLink() {
   if (IS_PREVIEW || LIVE) return;
+  if (/[?&]build=1(?:&|$)/.test(window.location.search)) toggleTrial(true); // from the card on the home page
   const q = new URLSearchParams(window.location.search), track = q.get('t') || '', lap = CIRCUITS[track] ? unpackLap(q.get('g')) : null;
   if (!lap) return;
   friendLap = Object.assign(lap, { track });

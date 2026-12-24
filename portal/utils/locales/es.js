@@ -743,7 +743,12 @@ export default {
     },
     "build": {
       "title": "Reta a un amigo",
-      "sub": "Crea una carretera o una trampa y manda el enlace, o jugad al ajedrez jugada a jugada. Sin cuenta.",
+      "sub": "Construye una pista o una trampa, envía tu coche fantasma o juega al ajedrez jugada a jugada. Sin cuenta.",
+      "cyber-drifter-2099": {
+        "title": "Carrera contra un fantasma",
+        "text": "Da una vuelta en Sunset Micro-Drift y envíala. Tu amigo corre contra tu coche en su pantalla.",
+        "open": "Dar una vuelta"
+      },
       "neon-drift-3d": {
         "title": "Traza tu carretera",
         "text": "Combina curvas, túneles y bajadas, y corre en ella. Tu coche fantasma viaja con el enlace.",

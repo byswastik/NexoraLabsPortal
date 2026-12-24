@@ -2220,12 +2220,7 @@
     background: #f7ecd2;
   }
 
-  .home-build-row > li:nth-child(3) {
-    grid-column: 1 / -1;
-  }
-
   .home-build-card[data-game="neon-chess"] {
-    height: 230px;
     background: radial-gradient(90% 160% at 78% 40%, #2f6a59 0%, #1c4038 45%, #122a26 100%);
   }
 

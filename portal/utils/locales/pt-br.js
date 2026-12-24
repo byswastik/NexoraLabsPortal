@@ -743,7 +743,12 @@ export default {
     },
     "build": {
       "title": "Desafie um amigo",
-      "sub": "Crie uma estrada ou uma armadilha e mande o link, ou jogue xadrez lance a lance. Sem conta.",
+      "sub": "Monte uma pista ou uma armadilha, envie seu carro fantasma ou jogue xadrez lance a lance. Sem conta.",
+      "cyber-drifter-2099": {
+        "title": "Corra contra um fantasma",
+        "text": "Faça uma volta no Sunset Micro-Drift e envie. Seu amigo corre contra o seu carro na tela dele.",
+        "open": "Dar uma volta"
+      },
       "neon-drift-3d": {
         "title": "Trace sua estrada",
         "text": "Junte curvas, túneis e descidas e corra nela. Seu carro fantasma vai junto com o link.",

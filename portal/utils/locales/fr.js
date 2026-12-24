@@ -743,7 +743,12 @@ export default {
     },
     "build": {
       "title": "Défie un ami",
-      "sub": "Construis une route ou un piège et envoie le lien, ou jouez aux échecs coup par coup. Sans compte.",
+      "sub": "Construis une route ou un piège, envoie ta voiture fantôme ou joue aux échecs coup par coup. Sans compte.",
+      "cyber-drifter-2099": {
+        "title": "Course contre un fantôme",
+        "text": "Fais un tour dans Sunset Micro-Drift et envoie-le. Ton ami court contre ta voiture sur son écran.",
+        "open": "Faire un tour"
+      },
       "neon-drift-3d": {
         "title": "Trace ta route",
         "text": "Enchaîne virages, tunnels et descentes, puis lance la course. Ta voiture fantôme part avec le lien.",
