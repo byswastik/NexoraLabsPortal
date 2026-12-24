@@ -99,7 +99,9 @@ async function withPad(browser, id = 'Test pad') {
     window.__press = (on, which = 0) => pads[which].buttons.forEach((b, i) => { b.pressed = on.includes(i); b.value = b.pressed ? 1 : 0; });
   }, id);
   const page = await context.newPage();
-  const press = async (names, ms) => { await page.evaluate((on) => window.__press(on), names.map((n) => BUTTONS[n])); await page.waitForTimeout(ms); };
+  // A controller is read once a frame, and a busy machine can take longer over a frame than the press lasts
+  const looked = () => page.evaluate(() => new Promise((done) => { setTimeout(done, 3000); requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))); }));
+  const press = async (names, ms) => { await page.evaluate((on) => window.__press(on), names.map((n) => BUTTONS[n])); await page.waitForTimeout(ms); await looked(); };
   const tap = async (name, rest = 450) => { await press([name], 130); await press([], rest); };
   const plugIn = () => page.evaluate(() => { const e = new Event('gamepadconnected'); e.gamepad = navigator.getGamepads()[0]; window.dispatchEvent(e); });
   return { context, page, press, tap, plugIn };
@@ -442,7 +444,7 @@ const ARROWS = {
   'glitch-dungeon': ['#btnPlay', '#tbL', '#tbR', '[tL, tR]'],
   'cyber-drifter-2099': ['#startBtn', '#btn-left', '#btn-right', '[input.left, input.right]'],
   'retro-blocks': ['#btn-play', '#m-left', '#m-right', '[Boolean(keysDown.left), Boolean(keysDown.right)]'],
-  'pixel-gridiron': ['#title-play', '#mbLeft', '#mbRight', '[mobileSteer < 0, mobileSteer > 0]', 'mobileInPlay.style.setProperty("display", "flex", "important")']
+  'pixel-gridiron': ['#title-play', '#mbLeft', '#mbRight', '[mobileSteer < 0, mobileSteer > 0]', 'mobileInPlay.style.setProperty("display", "flex", "important"), mobileInPlay.style.zIndex = 500']
 };
 
 /** A real finger slides from the left arrow to the right one and up again; Aegis Rampart also dives from a jump. */

@@ -1403,6 +1403,12 @@ function addRing(x, y, color, maxR, life) {
 }
 
 function addPopup(text, x, y, color = '#d9f93b', size = 22) {
+  // An older word still standing there makes room
+  let top = y;
+  for (let i = popups.length - 1; i >= 0; i--) {
+    const old = popups[i];
+    if (Math.abs(old.x - x) < 90 && Math.abs(old.y - top) < size + 6) { old.y = top - size - 6; top = old.y; }
+  }
   popups.push({
     text,
     x, y,
