@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <title>NexoraPlay</title>
+  <style>html { background: #0a0912; }</style>
+  <!--
+    The way back to a game that was caught in an endless loop. Chrome hands a new frame the frozen
+    process of the old one. This page has another opener policy than the rest of the site
+    (public/_headers), so Chrome starts anew on the way in and on the way back.
+  -->
+  <script>
+    (function () {
+      var to = '/';
+      try {
+        var want = new URL(decodeURIComponent(location.hash.slice(1)), location.origin);
+        if (want.origin === location.origin) to = want.pathname + want.search + want.hash;
+      } catch (_) {}
+      location.replace(to.charAt(1) === '/' ? '/' : to);
+    })();
+  </script>
+</head>
+<body></body>
+</html>

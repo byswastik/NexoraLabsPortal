@@ -2216,9 +2216,11 @@ document.getElementById('ever').onclick = () => setTimeout(() => { let x = 1; wh
         if (!apart) return 'this browser runs game and page together: the page stood still too, and goes on';
         await game.locator('#ever').click();
         await page.waitForSelector('#cartridge-problem:not(.hidden)', { timeout: 16000 });
+        const place = page.url();
         await page.click('#cartridge-restart-btn');
-        await page.waitForTimeout(4000);
+        await page.waitForTimeout(6000);
         const back = await count().catch(() => -1);
+        expect(page.url() === place, `Restart ends on ${page.url()}`);
         log(`  after Restart the game counts ${back}`);
         expect(back > 0, 'Restart does not bring it back');
         expect(await page.locator('#cartridge-problem').isHidden(), 'the page still says it is stuck after Restart');

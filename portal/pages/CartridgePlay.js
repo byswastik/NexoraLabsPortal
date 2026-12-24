@@ -911,13 +911,12 @@ export class CartridgePlayView {
         postToCartridge({ type: 'NEXORA_CARTRIDGE_DESTROY' });
         watched = false;
         if (this._stuck) {
-          // A frame caught in a loop cannot be sent anywhere: it leaves the page and comes back
-          this._sayStuck(false);
-          const place = iframe.parentNode, next = iframe.nextSibling;
-          iframe.removeAttribute('src');
-          iframe.remove();
-          setTimeout(() => { if (place.isConnected) { place.insertBefore(iframe, next); loadIntoFrame(); } }, 400);
-        } else loadIntoFrame();
+          // A new frame would get the frozen process of the old one: only leaving the page and coming back helps
+          const { pathname, search, hash } = window.location;
+          window.location.replace(`/games/shared/fresh-start.html#${encodeURIComponent(pathname + search + hash)}`);
+          return;
+        }
+        loadIntoFrame();
         showToast(cp('restarted'));
       });
     }
