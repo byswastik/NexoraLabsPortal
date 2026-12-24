@@ -246,5 +246,26 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   assert.deepStrictEqual(watch(() => 16.7), [2], 'a fast phone is left alone');
   console.log('✔ [PASS] The picture gets lighter only on a phone that needs it');
 }
+// Every key the game page lists is a key the game reads (N once stood there for the pinball table and did nothing)
+{
+  const { GAMES_DATABASE } = await import('../portal/metadata/games-db.js');
+  const CODES = { Space: 'Space', Shift: 'Shift', Left: 'ArrowLeft', Right: 'ArrowRight', Up: 'ArrowUp', Down: 'ArrowDown', Enter: 'Enter', Esc: 'Escape', Tab: 'Tab' };
+  let read = 0;
+  for (const game of GAMES_DATABASE) {
+    const file = path.join(GAMES, game.id, 'index.html');
+    if (!fs.existsSync(file)) continue;
+    const source = fs.readFileSync(file, 'utf8');
+    for (const key of (game.controls?.keybindings || []).flatMap((row) => row.keys)) {
+      const letter = /^[A-Z]$/.test(key);
+      if (!letter && !CODES[key]) continue; // the mouse, or a range such as 1-9
+      const words = letter ? [`Key${key}`, `'${key.toLowerCase()}'`] : [CODES[key], `'${CODES[key].toLowerCase()}'`, ...(key === 'Space' ? ["' '"] : [])];
+      assert.ok(words.some((w) => source.includes(w)), `${game.id} lists the key ${key} but never reads it`);
+      read += 1;
+    }
+  }
+  assert.ok(read > 60, `only ${read} listed keys were looked at`);
+  console.log(`✔ [PASS] The games read all ${read} keys their pages list.`);
+}
+
 console.log('\n--- GAME RULES CHECKS PASSED ---');
 process.exit(0);
