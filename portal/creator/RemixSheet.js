@@ -25,7 +25,7 @@ export function remixRequest({ title, author, wish, html = '', file = '', own = 
 
 ${wish}
 
-Keep everything else as it is. The result must still be ONE self-contained file that runs without a network: no fetch, no pictures, fonts or sounds from other sites, and no libraries besides the ones it uses now. Keep its calls to window.NexoraCartridge?.reportScore(score), if it has any. Links work as on any page: what the game puts behind its own address with ? or # comes back in location.search and location.hash, so a turn-based match can travel from one player to the other in a link.${own ? '' : ' Give it a new name in <title>.'} Answer with the complete changed file, not only the parts you changed.
+Keep everything else as it is. The result must still be ONE self-contained file that runs without a network: no fetch, no pictures, fonts or sounds from other sites, no camera or microphone, and no libraries besides the ones it uses now. Keep its calls to window.NexoraCartridge?.reportScore(score), if it has any. Links work as on any page: what the game puts behind its own address with ? or # comes back in location.search and location.hash, so a turn-based match can travel from one player to the other in a link.${own ? '' : ' Give it a new name in <title>.'} Answer with the complete changed file, not only the parts you changed.
 
 ${file ? `The game is in the file I attached: ${file}` : `The game:\n\n\`\`\`html\n${html}\n\`\`\``}
 `;

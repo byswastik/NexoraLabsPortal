@@ -9,7 +9,7 @@ export const STARTER_PROMPT = `Make me a browser game as ONE self-contained inde
 
 Rules so it runs on NexoraPlay:
 - Everything in one file: HTML, CSS and JavaScript inline. Keep it under 500 KB.
-- No network: no fetch, no external images, fonts or sounds. Draw with canvas or SVG and make sound with the Web Audio API after the first tap or key press.
+- No network: no fetch, no external images, fonts or sounds. No camera and no microphone. Draw with canvas or SVG and make sound with the Web Audio API after the first tap or key press.
 - You can keep the best score and progress with localStorage.
 - If you need a library, use one of these and nothing else:
   - three.js as an ES module: import * as THREE from 'three'; (add-ons like OrbitControls and GLTFLoader: 'three/addons/controls/OrbitControls.js', 'three/addons/loaders/GLTFLoader.js')
