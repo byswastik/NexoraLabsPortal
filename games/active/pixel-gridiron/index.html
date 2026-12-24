@@ -3562,8 +3562,8 @@ const WEATHER = [
   { grass: ['#1d7238', '#22803f'] },
   { grass: ['#3d7a30', '#488938'], sky: ['rgba(255, 176, 74, 0.26)', 'rgba(255, 140, 60, 0.05)'] },
   { grass: ['#175c38', '#1b683f'], sky: ['rgba(40, 70, 120, 0.3)', 'rgba(30, 60, 100, 0.12)'], falls: 'rain' },
-  { grass: ['#27704a', '#2d7d53'], sky: ['rgba(196, 214, 232, 0.24)', 'rgba(196, 214, 232, 0.05)'], falls: 'mist' },
-  { grass: ['#336a35', '#3b773c'], sky: ['rgba(214, 62, 74, 0.28)', 'rgba(150, 40, 90, 0.08)'] },
+  { grass: ['#27704a', '#2d7d53'], sky: ['rgba(196, 214, 232, 0.17)', 'rgba(196, 214, 232, 0.03)'], falls: 'mist' },
+  { grass: ['#2a7444', '#30804c'], sky: ['rgba(196, 60, 96, 0.24)', 'rgba(120, 40, 110, 0.1)'] },
   { grass: ['#437c68', '#4e8975'], sky: ['rgba(206, 226, 250, 0.16)', 'rgba(206, 226, 250, 0.1)'], falls: 'snow' }
 ];
 const weatherNow = () => WEATHER[Math.max(0, Math.min(WEATHER.length - 1, seasonWeek))];
@@ -3599,7 +3599,7 @@ function drawLight(t) {
     for (const [x, dir] of [[FB.sideMargin, -1], [W - FB.sideMargin, 1]]) {
       ctx.beginPath();
       ctx.moveTo(x + dir * 3, FB.endzoneTop);
-      for (let y = FB.endzoneTop; y <= H + 20; y += 18) ctx.lineTo(x + dir * (3 + side * (0.55 + 0.45 * Math.sin(y * 0.05 + dir) * Math.cos(y * 0.013))), y);
+      for (let y = FB.endzoneTop; y <= H + 20; y += 18) ctx.lineTo(x + dir * (3 + side * (0.6 + 0.16 * Math.sin(y * 0.05 + dir) + 0.12 * Math.sin(y * 0.131))), y);
       ctx.lineTo(x + dir * 3, H + 20);
       ctx.fill();
     }
