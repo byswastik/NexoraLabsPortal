@@ -660,8 +660,8 @@ export const GAMES_DATABASE = [
     "title": "Swarm Survivor",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Steer a little submarine through a reef that fills with jellyfish, crabs and bosses. Your weapons fire on their own, so grab pearls, pick upgrades and outlast the swarm.",
-    "howToPlay": "Move with WASD, the arrow keys or by dragging anywhere on the screen. Firing is automatic, and weapons pick their own targets. Collect pearls to level up, then pick one of three upgrades with a tap or the 1, 2 and 3 keys. Upgrades that belong together unlock stronger weapons.",
+    "description": "Steer a little submarine through five seas that fill with jellyfish, crabs and bosses. Your weapons fire on their own, so grab pearls, pick from eight weapons and outlast the swarm.",
+    "howToPlay": "Move with WASD, the arrow keys or by dragging anywhere on the screen. Firing is automatic, and weapons pick their own targets. Collect pearls to level up, then pick one of three upgrades with a tap or the 1, 2 and 3 keys. The sub carries five of the eight weapons, and each has a partner upgrade that turns it into something bigger. R or a tap on Other cards deals three new ones. The deeper you dive, the stranger it gets: needlefish charge along a red lane, pufferfish burst, squids spit ink and mother jellies split into four.",
     "thumbnail": "/thumbs/grid-overload.webp",
     "screenshots": [
       "/thumbs/grid-overload.webp"
@@ -977,8 +977,8 @@ export const GAMES_DATABASE = [
     "title": "Color Fluid Lab",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Pour colored liquid between glass tubes until each one holds a single color. 120 levels that can all be solved, some with murky layers you uncover as you pour.",
-    "howToPlay": "Tap a tube to pick it up, then tap where to pour. Color only pours onto the same color or into an empty tube. Undo as often as you like, add one extra tube if you are stuck, or ask for a hint and it shows a pour that works. Fewer pours earn more stars. On a keyboard, use the arrow keys and Space, the number keys, Z to undo, R to restart and H for a hint.",
+    "description": "Pour colored liquid between glass tubes until each one holds a single color. 120 levels that can all be solved, with murky layers, wax seals, ribbons and tiny flasks along the way.",
+    "howToPlay": "Tap a tube to pick it up, then tap where to pour. Color only pours onto the same color or into an empty tube. From level 13 on, special flasks join in: one with a ribbon only takes that color, one under wax opens when enough others are finished, and a small one holds two and has to end up empty. Undo as often as you like, add one extra tube if you are stuck, or ask for a hint and it shows a pour that works. Fewer pours earn more stars. On a keyboard, use the arrow keys and Space, the number keys, Z to undo, R to restart and H for a hint.",
     "thumbnail": "/thumbs/water-sort.webp",
     "screenshots": [
       "/thumbs/water-sort.webp"

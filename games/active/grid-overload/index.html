@@ -503,6 +503,7 @@
     <div class="lvl-head" id="lvl-head">Level up!</div>
     <div class="lvl-sub" id="lvl-sub">Pick one upgrade</div>
     <div id="upgradeCards"></div>
+    <button type="button" class="chip-btn" id="shuffleBtn">Other cards (1)</button>
   </div>
 
   <!-- Pause -->
@@ -879,6 +880,16 @@
       playNoise(0.9, 0.08, 'lowpass', 600, 60, 0.7);
       if (gameOverSfxTimer) clearTimeout(gameOverSfxTimer);
       gameOverSfxTimer = setTimeout(() => { if (!__nexoraDestroyed) playTone(140, 'triangle', 0.62, 0.12, 32, 540); }, 220);
+    },
+    spit() {
+      if (!sfxGate('spit', 90)) return;
+      playTone(240, 'sine', 0.14, 0.05, 90, 900);
+      playNoise(0.1, 0.03, 'bandpass', 600, 240, 1.4);
+    },
+    blast() {
+      if (!sfxGate('blast', 70)) return;
+      playNoise(0.32, 0.09, 'lowpass', 1100, 120, 0.8);
+      playTone(150, 'sine', 0.26, 0.08, 46, 500);
     },
     newBest() {
       const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
@@ -1369,6 +1380,86 @@
     }
   }
 
+  // The four that come with the depth: a needlefish, a pufferfish, a squid and a jelly full of little ones
+  function drawNeedle(g, r, ph) {
+    const w = Math.sin(ph) * r * 0.16;
+    const body = g.createLinearGradient(0, -r * 0.5, 0, r * 0.5);
+    body.addColorStop(0, '#e9fbff'); body.addColorStop(0.45, '#7fc4de'); body.addColorStop(1, '#245a80');
+    g.fillStyle = '#3f86ab';
+    g.beginPath(); g.moveTo(-r * 1.4, w); g.lineTo(-r * 2.2, w * 2 - r * 0.62); g.lineTo(-r * 1.9, w * 2); g.lineTo(-r * 2.2, w * 2 + r * 0.62); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(-r * 0.5, -r * 0.3); g.lineTo(-r * 1.05, -r * 0.85 + w); g.lineTo(-r * 0.95, -r * 0.2); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(-r * 0.5, r * 0.3); g.lineTo(-r * 1.05, r * 0.85 + w); g.lineTo(-r * 0.95, r * 0.2); g.closePath(); g.fill();
+    g.fillStyle = body;
+    g.beginPath(); g.moveTo(r * 2.3, 0);
+    g.quadraticCurveTo(r * 0.9, -r * 0.2, r * 0.55, -r * 0.42);
+    g.quadraticCurveTo(-r * 0.6, -r * 0.62 + w * 0.4, -r * 1.55, w);
+    g.quadraticCurveTo(-r * 0.6, r * 0.62 + w * 0.4, r * 0.55, r * 0.42);
+    g.quadraticCurveTo(r * 0.9, r * 0.2, r * 2.3, 0); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(8, 40, 66, 0.55)'; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(r * 0.3, -r * 0.05); g.quadraticCurveTo(-r * 0.6, w * 0.3, -r * 1.4, w); g.stroke();
+    g.fillStyle = '#ffdf5a'; g.beginPath(); g.arc(r * 0.62, -r * 0.17, r * 0.15, 0, TAU); g.arc(r * 0.62, r * 0.17, r * 0.15, 0, TAU); g.fill();
+    g.fillStyle = '#081620'; g.beginPath(); g.arc(r * 0.65, -r * 0.17, r * 0.07, 0, TAU); g.arc(r * 0.65, r * 0.17, r * 0.07, 0, TAU); g.fill();
+  }
+
+  function drawPuffer(g, r, ph) {
+    const k = 1 + Math.sin(ph) * 0.05;
+    g.fillStyle = '#f6e3a4';
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * TAU + 0.17, sp = 0.09;
+      g.beginPath(); g.moveTo(Math.cos(a - sp) * r * 0.9 * k, Math.sin(a - sp) * r * 0.9 * k);
+      g.lineTo(Math.cos(a) * r * 1.42 * k, Math.sin(a) * r * 1.42 * k);
+      g.lineTo(Math.cos(a + sp) * r * 0.9 * k, Math.sin(a + sp) * r * 0.9 * k); g.closePath(); g.fill();
+    }
+    g.fillStyle = '#c9812c';
+    g.beginPath(); g.moveTo(-r * 0.9, 0); g.lineTo(-r * 1.6, -r * 0.4 + Math.sin(ph) * 3); g.lineTo(-r * 1.6, r * 0.4 + Math.sin(ph) * 3); g.closePath(); g.fill();
+    const skin = g.createRadialGradient(r * 0.35, -r * 0.4, r * 0.1, 0, 0, r * 1.05);
+    skin.addColorStop(0, '#fff0b8'); skin.addColorStop(0.45, '#f7b93a'); skin.addColorStop(1, '#a4541a');
+    g.fillStyle = skin; g.beginPath(); g.arc(0, 0, r * k, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(110, 52, 14, 0.5)';
+    for (const [x, y, q] of [[-0.45, -0.4, 0.16], [-0.6, 0.1, 0.13], [-0.3, 0.5, 0.17], [-0.05, -0.62, 0.11], [0.02, 0.08, 0.1]]) { g.beginPath(); g.arc(x * r, y * r, q * r, 0, TAU); g.fill(); }
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(r * 0.55, -r * 0.42, r * 0.24, 0, TAU); g.arc(r * 0.55, r * 0.42, r * 0.24, 0, TAU); g.fill();
+    g.fillStyle = '#1c0e04'; g.beginPath(); g.arc(r * 0.62, -r * 0.4, r * 0.12, 0, TAU); g.arc(r * 0.62, r * 0.4, r * 0.12, 0, TAU); g.fill();
+    g.strokeStyle = '#6a2c0c'; g.lineWidth = r * 0.12; g.beginPath(); g.arc(r * 0.8, 0, r * 0.13, 0, TAU); g.stroke();
+  }
+
+  function drawSquid(g, r, ph) {
+    g.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      const y0 = (i - 2.5) * r * 0.2, w = Math.sin(ph + i) * r * 0.16;
+      g.strokeStyle = i % 2 ? '#ff9c86' : '#d9503f'; g.lineWidth = r * 0.17;
+      g.beginPath(); g.moveTo(r * 0.35, y0); g.bezierCurveTo(r * 0.9, y0 * 1.6 + w, r * 1.3, y0 * 2 - w, r * 1.7, y0 * 1.7 + w); g.stroke();
+    }
+    g.fillStyle = '#b63427';
+    g.beginPath(); g.moveTo(-r * 1.75, 0); g.quadraticCurveTo(-r * 1.3, -r * 0.95, -r * 0.7, -r * 0.45); g.lineTo(-r * 0.7, r * 0.45); g.quadraticCurveTo(-r * 1.3, r * 0.95, -r * 1.75, 0); g.fill();
+    const m = g.createLinearGradient(0, -r * 0.6, 0, r * 0.6);
+    m.addColorStop(0, '#ffb9a4'); m.addColorStop(0.5, '#ee6250'); m.addColorStop(1, '#8e2018');
+    g.fillStyle = m; g.beginPath(); g.moveTo(-r * 1.8, 0); g.bezierCurveTo(-r * 1.0, -r * 0.85, r * 0.2, -r * 0.75, r * 0.5, -r * 0.4); g.quadraticCurveTo(r * 0.68, 0, r * 0.5, r * 0.4); g.bezierCurveTo(r * 0.2, r * 0.75, -r * 1.0, r * 0.85, -r * 1.8, 0); g.fill();
+    g.fillStyle = 'rgba(255, 236, 214, 0.5)';
+    for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(-r * (0.2 + i * 0.27), Math.sin(i * 2.1) * r * 0.24, r * 0.07, 0, TAU); g.fill(); }
+    g.fillStyle = '#fff6da'; g.beginPath(); g.arc(r * 0.28, -r * 0.45, r * 0.21, 0, TAU); g.arc(r * 0.28, r * 0.45, r * 0.21, 0, TAU); g.fill();
+    g.fillStyle = '#12060a'; g.beginPath(); g.ellipse(r * 0.33, -r * 0.45, r * 0.07, r * 0.14, 0, 0, TAU); g.ellipse(r * 0.33, r * 0.45, r * 0.07, r * 0.14, 0, 0, TAU); g.fill();
+  }
+
+  function drawMother(g, r, ph) {
+    const bw = r * (1 + Math.sin(ph) * 0.08), bh = r * (1.05 - Math.sin(ph) * 0.07);
+    g.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      const y0 = (i - 2.5) * bh * 0.32, w = Math.sin(ph + i * 1.1);
+      g.strokeStyle = i % 2 ? 'rgba(190, 255, 236, 0.75)' : 'rgba(70, 214, 190, 0.75)'; g.lineWidth = i % 2 ? 2 : 3;
+      g.beginPath(); g.moveTo(-bw * 0.2, y0); g.bezierCurveTo(-r * 0.9, y0 + w * 6, -r * 1.3, y0 - w * 6, -r * 1.75, y0 + w * 4); g.stroke();
+    }
+    const bell = g.createRadialGradient(bw * 0.35, -bh * 0.3, 1, 0, 0, r * 1.2);
+    bell.addColorStop(0, 'rgba(226, 255, 246, 0.95)'); bell.addColorStop(0.5, 'rgba(66, 206, 180, 0.82)'); bell.addColorStop(1, 'rgba(6, 92, 92, 0.95)');
+    g.fillStyle = bell; g.beginPath(); g.moveTo(-bw * 0.35, -bh); g.bezierCurveTo(bw * 0.7, -bh * 1.15, bw * 1.15, -bh * 0.5, bw, 0); g.bezierCurveTo(bw * 1.15, bh * 0.5, bw * 0.7, bh * 1.15, -bw * 0.35, bh);
+    g.quadraticCurveTo(-bw * 0.62, bh * 0.5, -bw * 0.38, 0); g.quadraticCurveTo(-bw * 0.62, -bh * 0.5, -bw * 0.35, -bh); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(0, 48, 50, 0.7)'; g.lineWidth = 2; g.stroke();
+    // the little ones inside
+    for (const [x, y] of [[0.42, -0.42], [0.42, 0.42], [-0.02, 0]]) {
+      g.save(); g.translate(x * bw, y * bh + Math.sin(ph + x * 9) * 1.5); drawJelly(g, r * 0.25, ph + y * 4); g.restore();
+    }
+    g.fillStyle = 'rgba(255, 255, 255, 0.75)'; g.beginPath(); g.ellipse(bw * 0.66, -bh * 0.52, r * 0.22, r * 0.09, 0.9, 0, TAU); g.fill();
+  }
+
   // word = what the callout says, move = how it fights: a charge shows its lane before it comes
   const BOSSES = {
     shallows: { draw: drawManta, glow: 'rgba(130, 120, 255, 0.75)', word: 'The manta is coming', move: 'chase', speed: 55 },
@@ -1385,6 +1476,24 @@
     goliath: { r: 26, ext: 1.8, draw: drawNautilus, glow: 'rgba(255, 190, 90, 0.7)', glowA: 0.3 },
     leviathan: { r: 36, ext: 2.0, draw: (g, r, ph) => bossHere().draw(g, r, ph), get glow() { return bossHere().glow; }, glowA: 0.42 }
   };
+  // the four deeper ones are painted on the title, one a frame, once their depth is picked
+  Object.assign(ENEMY_ART, {
+    needle: { r: 13, ext: 2.4, draw: drawNeedle, glow: 'rgba(130, 220, 255, 0.7)', glowA: 0.35, from: 1 },
+    puffer: { r: 18, ext: 1.8, draw: drawPuffer, glow: 'rgba(255, 190, 60, 0.7)', glowA: 0.35, from: 2 },
+    squid: { r: 17, ext: 2.1, draw: drawSquid, glow: 'rgba(255, 110, 90, 0.7)', glowA: 0.4, from: 3 },
+    mother: { r: 25, ext: 2.0, draw: drawMother, glow: 'rgba(80, 240, 210, 0.75)', glowA: 0.45, from: 4 }
+  });
+  function paintNextFoe(S) {
+    for (const type in ENEMY_ART) {
+      if (!ENEMY_ART[type].from || S.enemy[type] || ENEMY_ART[type].from > foeDepth()) continue;
+      S.enemy[type] = buildEnemySheet(type);
+      return;
+    }
+  }
+  // Past a dive's goal the next depth's creature comes up as well
+  const foeDepth = () => (gameState === 'START' ? depthPick : depthRun) + 1;
+  const NEEDLE = { move: 'charge', every: 3.4, warn: 0.62, dash: 430, long: 0.5, times: 1 };
+  const chargeOf = (e) => (e.type === 'needle' ? NEEDLE : bossHere());
   const ENEMY_VIS = 1.15;
   const PEARL_GLOW = ['rgba(255, 245, 220, 0.6)', 'rgba(120, 205, 255, 0.6)', 'rgba(255, 130, 190, 0.6)', 'rgba(255, 210, 90, 0.7)'];   // drawn a little larger than the hit circle for readability
 
@@ -2638,7 +2747,7 @@
     if (gameState === 'LEVELUP' && MOVE_KEYS[e.code]) {
       if (e.repeat) return;
       // Arrows and WASD move between the upgrade cards
-      const cards = document.querySelectorAll ? document.querySelectorAll('#upgradeCards .upgradeCard') : null;
+      const cards = document.querySelectorAll ? document.querySelectorAll('#upgradeCards .upgradeCard, #shuffleBtn:not(.hidden)') : null;
       if (cards && cards.length) {
         let cur = -1;
         for (let i = 0; i < cards.length; i++) if (cards[i] === document.activeElement) cur = i;
@@ -2658,6 +2767,7 @@
       }
       return;
     }
+    if (gameState === 'LEVELUP' && e.code === 'KeyR' && !e.repeat) { otherCards(); return; }
     if (!e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
       if (gameState === 'START' || (gameState === 'GAMEOVER' && performance.now() - gameOverAt > 400)) {
         if (e.preventDefault) e.preventDefault();
@@ -2749,7 +2859,9 @@
         lightning: { level: 0, timer: 0, evolved: false },  // Lightning
         boomerang: { level: 0, timer: 0, evolved: false },  // Starfish
         scythe: { level: 0, timer: 0, evolved: false },     // Fin Slash
-        garlic: { level: 0, timer: 0, evolved: false }      // Sting Cloud
+        garlic: { level: 0, timer: 0, evolved: false },     // Sting Cloud
+        mine: { level: 0, timer: 0, evolved: false },       // Depth Charge
+        pilot: { level: 0, timer: 0, evolved: false }       // Pilot Fish
       };
 
       // Passives Owned { level }
@@ -2760,6 +2872,9 @@
         tome: 0,     // -Cooldown
         magnet: 0    // +Pickup Range
       };
+
+      this.mates = [];     // the fish that swim along
+      this.shuffles = 1;   // other cards on a level up; a boss leaves one more
 
       this.orbitalAngle = 0;
       this.facingX = 1;
@@ -2907,6 +3022,22 @@
         }
       }
 
+      // Depth Charge (evolves into Cluster Charge)
+      const mine = this.weapons.mine;
+      if (mine.level > 0) {
+        mine.timer += dt;
+        if (mine.timer >= (mine.evolved ? 1.35 : 2.7 - mine.level * 0.24) * cdMod) {
+          mine.timer = 0;
+          const c = takeFromPool(charges);
+          if (c) {
+            c.active = true; c.x = this.x - Math.cos(this.angle) * 26; c.y = this.y - Math.sin(this.angle) * 26;
+            c.arm = 0.3; c.life = 6; c.r = (mine.evolved ? 128 : 74 + mine.level * 9) * areaMod; c.dmg = mine.evolved ? 110 : 40 + mine.level * 11; c.gold = mine.evolved;
+          }
+        }
+      }
+
+      if (this.weapons.pilot.level > 0) this.swimAlong(dt, cdMod);
+
       // Bubble Shield hit detection
       if (this.weapons.orbital.level > 0) {
         const orbCount = this.weapons.orbital.evolved ? 6 : (this.weapons.orbital.level + 1);
@@ -2922,6 +3053,47 @@
             const dx = ox - e.x, dy = oy - e.y;
             if (dx * dx + dy * dy < rr * rr) damageEnemy(e, orbDmg, dx, dy, 0.4);
           });
+        }
+      }
+    }
+
+    // Pilot Fish (evolves into Dolphins): each picks what is nearest to you, bites and comes back
+    swimAlong(dt, cdMod) {
+      const w = this.weapons.pilot, many = w.evolved ? 3 : 1 + Math.floor(w.level / 2);
+      while (this.mates.length < many) this.mates.push({ x: this.x, y: this.y, a: 0, rest: 0.3 * this.mates.length, prey: null, left: 0 });
+      const reach = w.evolved ? 380 : 290, speed = w.evolved ? 640 : 520;
+      for (let i = 0; i < many; i++) {
+        const m = this.mates[i];
+        if (m.prey && (!m.prey.active || (m.left -= dt) <= 0)) m.prey = null;
+        m.rest -= dt;
+        if (!m.prey && m.rest <= 0) {
+          let best = reach * reach;
+          for (let k = 0; k < enemyPool.length; k++) {
+            const e = enemyPool[k];
+            if (!e.active) continue;
+            const d2 = (e.x - this.x) ** 2 + (e.y - this.y) ** 2;
+            if (d2 < best && !this.mates.some((o) => o.prey === e)) { best = d2; m.prey = e; }
+          }
+          m.left = 1;
+        }
+        const home = this.orbitalAngle * 0.5 + (i * TAU) / many;
+        const tx = m.prey ? m.prey.x : this.x + Math.cos(home) * 50, ty = m.prey ? m.prey.y : this.y + Math.sin(home) * 50;
+        const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1;
+        const step = Math.min(d, (m.prey ? speed : Math.max(120, d * 7)) * dt);
+        m.x += (dx / d) * step; m.y += (dy / d) * step;
+        const want = d > 6 ? Math.atan2(dy, dx) : home + Math.PI / 2;
+        let da = want - m.a;
+        while (da > Math.PI) da -= TAU;
+        while (da < -Math.PI) da += TAU;
+        m.a += da * Math.min(1, dt * 14);
+        if (m.prey && d < m.prey.radius + 14) {
+          damageEnemy(m.prey, w.evolved ? 70 : 13 + w.level * 6, dx, dy, 0.8);
+          emitBubbles(m.x, m.y, 3, 10);
+          m.prey = null; m.rest = (w.evolved ? 0.16 : 0.62 - w.level * 0.07) * cdMod;
+        }
+        if (w.evolved) for (let k = 0; k < GEM_POOL_SIZE; k++) {
+          const g = gemPool[k];
+          if (g.active && !g.magnetized && Math.abs(g.x - m.x) < 46 && Math.abs(g.y - m.y) < 46) g.magnetized = true;
         }
       }
     }
@@ -3108,6 +3280,7 @@
       this.spawnT = 0; this.heading = 0;
       this.gridNext = -1;
       this.mt = 0; this.warnT = 0; this.dashT = 0; this.dashes = 0;
+      this.driftT = 0; this.dvx = 0; this.dvy = 0;
     }
     init(type, x, y, hpMult=1.0) {
       this.active = true;
@@ -3116,8 +3289,14 @@
       this.phase = cosmeticRand() * ANIM_FRAMES;
       this.hitFlash = 0; this.hitFx = 0; this.kbx = 0; this.kby = 0; this.spawnT = 0;
       this.heading = Math.atan2(player.y - y, player.x - x);
+      this.driftT = 0; this.warnT = 0; this.dashT = 0; this.dashes = 0; this.isElite = false;
 
-      if (type === 'swarmer') {
+      const kind = DEEP_FOES[type];
+      if (kind) {
+        this.radius = ENEMY_ART[type].r; this.hp = this.maxHp = kind.hp * hpMult;
+        this.speed = kind.speed; this.damage = kind.damage; this.color = kind.color; this.animRate = kind.anim;
+        this.mt = 1 + Math.random() * 1.5;
+      } else if (type === 'swarmer') {
         this.radius = 12; this.hp = 14 * hpMult; this.maxHp = this.hp;
         this.speed = 95 + Math.random() * 25; this.damage = 8;
         this.color = '#ff6aa6'; this.isElite = false; this.animRate = 7;
@@ -3144,6 +3323,12 @@
       if (this.hitFlash > 0) this.hitFlash -= dt;
       if (this.hitFx > 0) this.hitFx -= dt;
       this.phase += dt * this.animRate;
+      // A shoal swims straight across before it turns on you
+      if (this.driftT > 0) {
+        this.driftT -= dt;
+        this.x += this.dvx * dt; this.y += this.dvy * dt;
+        this.heading = Math.atan2(this.dvy, this.dvx);
+      }
       // Seek toward player
       const dx = player.x - this.x;
       const dy = player.y - this.y;
@@ -3151,7 +3336,7 @@
 
       // Outrunning the swarm does not empty the sea: stragglers come back in ahead of the sub
       const farOff = Math.max(W, H) * 0.5 + 480;
-      if (dist > farOff && !this.isElite) {
+      if (dist > farOff && !this.isElite && this.driftT <= 0) {
         const a = Math.atan2(player.vy, player.vx) + (Math.random() - 0.5) * 2.2;
         const d = Math.max(W, H) * 0.5 + 110 + Math.random() * 80;
         this.x = player.x + Math.cos(a) * d;
@@ -3160,7 +3345,8 @@
         return;
       }
 
-      const held = this.type === 'leviathan' && this.bossMove(bossHere(), dx, dy, dist, dt);
+      const held = this.driftT > 0 || ((this.type === 'leviathan' || this.type === 'needle') && this.bossMove(chargeOf(this), dx, dy, dist, dt))
+        || (this.type === 'squid' && this.squidMove(dx, dy, dist, dt));
       if (dist > 2 && !held) {
         this.x += (dx / dist) * this.speed * dt;
         this.y += (dy / dist) * this.speed * dt;
@@ -3180,25 +3366,156 @@
 
       // Damage player on contact with 0.4s i-frames
       if (!attractMode && dist < this.radius + player.radius && player.invulnTimer <= 0) {
-        const hitDmg = Math.max(6, Math.round(this.damage * 0.55));
-        player.hp = Math.max(0, player.hp - hitDmg);
-        player.invulnTimer = 0.4;
-        player.hurtT = 1;
-        addTrauma(0.16 + Math.min(0.3, hitDmg / 40));
-        hitStop(0.05);
-        screenFlash('#ff3344', 0.22);
-        emitParticles(player.x, player.y, '#ff6b6b', 10, 150);
-        emitBubbles(player.x, player.y, 6, 20);
-        spawnScore(player.x, player.y - 26, '-' + hitDmg, '#ff6b6b', 18, 0.6);
         // Push the attacker back so a hit never chains instantly
         if (dist > 0.01) { this.kbx -= (dx / dist) * 260; this.kby -= (dy / dist) * 260; }
-        SoundSys.hurt();
-        hudHurt();
-        if (player.hp <= 0) {
-          triggerGameOver();
-        }
+        hurtSub(this.damage);
       }
     }
+  }
+  function hurtSub(damage) {
+    if (attractMode || player.invulnTimer > 0 || gameState !== 'PLAY') return false;
+    const hitDmg = Math.max(6, Math.round(damage * 0.55));
+    player.hp = Math.max(0, player.hp - hitDmg);
+    player.invulnTimer = 0.4;
+    player.hurtT = 1;
+    addTrauma(0.16 + Math.min(0.3, hitDmg / 40));
+    hitStop(0.05);
+    screenFlash('#ff3344', 0.22);
+    emitParticles(player.x, player.y, '#ff6b6b', 10, 150);
+    emitBubbles(player.x, player.y, 6, 20);
+    spawnScore(player.x, player.y - 26, '-' + hitDmg, '#ff6b6b', 18, 0.6);
+    SoundSys.hurt();
+    hudHurt();
+    if (player.hp <= 0) triggerGameOver();
+    return true;
+  }
+
+  // What comes with the depth. most = how many of a kind at once, tip = the one line on the first meeting.
+  const DEEP_FOES = {
+    needle: { from: 1, most: 4, hp: 20, speed: 74, damage: 12, color: '#9fe0f4', anim: 9, score: 50, pearl: 5, tip: 'Needlefish! Leave the red lane' },
+    puffer: { from: 2, most: 5, hp: 44, speed: 52, damage: 12, color: '#f7b93a', anim: 5, score: 60, pearl: 5, tip: 'Pufferfish burst. Keep away!' },
+    squid: { from: 3, most: 3, hp: 38, speed: 88, damage: 10, color: '#ff8a72', anim: 7, score: 70, pearl: 5, tip: 'Squids spit ink. Keep moving!' },
+    mother: { from: 4, most: 3, hp: 80, speed: 46, damage: 14, color: '#66e8cc', anim: 5, score: 90, pearl: 10, tip: 'Mother jellies split into four' }
+  };
+  const foesMet = new Set(String(Storage.get('swarm_met', '') || '').split(','));
+  function pickDeepFoe() {
+    const last = foeDepth() - (depthCleared ? 0 : 1);
+    const kinds = Object.keys(DEEP_FOES).filter((k) => DEEP_FOES[k].from <= last);
+    if (!kinds.length || player.survivalTime < 12 || Math.random() > 0.08 + kinds.length * 0.02) return '';
+    const kind = kinds[Math.floor(Math.random() * kinds.length)];
+    let have = 0;
+    for (let i = 0; i < ENEMY_POOL_SIZE; i++) if (enemyPool[i].active && enemyPool[i].type === kind) have++;
+    if (have >= DEEP_FOES[kind].most) return '';
+    if (!foesMet.has(kind)) { foesMet.add(kind); Storage.set('swarm_met', [...foesMet].filter(Boolean).join(',')); callout(DEEP_FOES[kind].tip, '#ffb199'); }
+    return kind;
+  }
+
+  // Keeps its distance, puffs up for a moment, then spits a slow blob of ink
+  Enemy.prototype.squidMove = function (dx, dy, dist, dt) {
+    const want = Math.atan2(dy, dx);
+    let da = want - this.heading;
+    while (da > Math.PI) da -= TAU;
+    while (da < -Math.PI) da += TAU;
+    this.heading += da * Math.min(1, dt * 7);
+    if (this.warnT > 0) {
+      this.warnT -= dt;
+      if (this.warnT <= 0) {
+        const many = depthRun >= 4 ? 3 : 1;
+        for (let i = 0; i < many; i++) {
+          const b = takeFromPool(inkBlobs);
+          if (!b) break;
+          const a = want + (i - (many - 1) / 2) * 0.34;
+          b.active = true; b.x = this.x + Math.cos(a) * 22; b.y = this.y + Math.sin(a) * 22; b.vx = Math.cos(a) * 185; b.vy = Math.sin(a) * 185; b.life = 3.2;
+        }
+        SoundSys.spit();
+        this.kbx -= Math.cos(want) * 120; this.kby -= Math.sin(want) * 120;
+        this.mt = 2.8 + Math.random();
+      }
+      return true;
+    }
+    this.mt -= dt;
+    if (this.mt <= 0 && dist < 400) { this.warnT = 0.5; return true; }
+    if (dist > 270) return false;
+    if (dist < 200) { this.x -= (dx / dist) * this.speed * 0.6 * dt; this.y -= (dy / dist) * this.speed * 0.6 * dt; }
+    else { this.x -= (dy / dist) * this.speed * 0.5 * dt; this.y += (dx / dist) * this.speed * 0.5 * dt; }
+    return true;
+  };
+  const inkBlobs = Array.from({ length: 24 }, () => ({ active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0 }));
+
+  // Blasts: a pufferfish swells first and hurts whatever is near, foes too. A depth charge hurts foes only.
+  const blasts = Array.from({ length: 24 }, () => ({ active: false, x: 0, y: 0, t: 0, wait: 0, show: 0, r: 0, dmg: 0, puffer: false, gold: false }));
+  function setBlast(x, y, r, dmg, wait, puffer, gold) {
+    const b = takeFromPool(blasts);
+    if (!b) return;
+    b.active = true; b.x = x; b.y = y; b.r = r; b.dmg = dmg; b.wait = b.t = wait; b.show = 0; b.puffer = puffer; b.gold = gold;
+  }
+  // Depth charges sink behind the sub and go off under the first thing that swims by
+  const charges = Array.from({ length: 16 }, () => ({ active: false, x: 0, y: 0, arm: 0, life: 0, r: 0, dmg: 0, gold: false }));
+  let _charge = null;
+  const touchesCharge = (e) => { const c = _charge, dx = e.x - c.x, dy = e.y - c.y, rr = e.radius + 26; return dx * dx + dy * dy < rr * rr; };
+  function updateBlasts(dt) {
+    for (const c of charges) {
+      if (!c.active) continue;
+      c.arm -= dt; c.life -= dt;
+      _charge = c;
+      if (c.life > 0 && (c.arm > 0 || !gridForEachNear(c.x, c.y, touchesCharge))) continue;
+      c.active = false;
+      setBlast(c.x, c.y, c.r, c.dmg, 0.01, false, c.gold);
+      if (c.gold) for (let i = 0; i < 3; i++) { const a = cosmeticRand() * TAU, d = c.r * 0.95; setBlast(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, c.r * 0.55, c.dmg * 0.5, 0.22 + i * 0.1, false, true); }
+    }
+    for (const b of blasts) {
+      if (!b.active) continue;
+      if (b.t > 0) {
+        b.t -= dt;
+        if (b.t > 0) continue;
+        b.show = 0.28;
+        addTrauma(b.puffer ? 0.14 : 0.1);
+        SoundSys.blast();
+        emitRing(b.x, b.y, b.puffer ? '#ffcf5a' : (b.gold ? '#ffd24a' : '#bff3ff'), b.r, 0.3);
+        emitBubbles(b.x, b.y, 7, b.r * 0.6);
+        emitChunks(b.x, b.y, b.puffer ? '#f6e3a4' : '#dff8ff', 9, 300);
+        for (let i = 0; i < ENEMY_POOL_SIZE; i++) {
+          const e = enemyPool[i];
+          if (!e.active) continue;
+          const dx = e.x - b.x, dy = e.y - b.y, rr = b.r + e.radius;
+          if (dx * dx + dy * dy < rr * rr) damageEnemy(e, b.dmg, dx, dy, 1.2);
+        }
+        if (b.puffer && Math.hypot(player.x - b.x, player.y - b.y) < b.r + player.radius * 0.6) hurtSub(18);
+      } else if ((b.show -= dt) <= 0) b.active = false;
+    }
+    for (const b of inkBlobs) {
+      if (!b.active) continue;
+      b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (cosmeticRand() < dt * 14) emitParticles(b.x, b.y, '#7a4ab8', 1, 30, 2);
+      const hit = Math.hypot(b.x - player.x, b.y - player.y) < player.radius + 9;
+      if (hit) { hurtSub(11); emitChunks(b.x, b.y, '#3a1f66', 10, 200); }
+      if (hit || b.life <= 0) b.active = false;
+    }
+  }
+
+  // Now and then the sea does something at once: a shoal races across, or a ring closes in
+  let nextRushAt = 50, rushTurn = 0;
+  function rush() {
+    const ring = rushTurn++ % 2 === 1 && (depthRun > 0 || depthCleared), turn = Math.random() * TAU, hp = 1 + waveDifficulty * 0.08;
+    const n = ring ? 12 + depthRun * 3 : 9 + depthRun * 3, fast = 210 + depthRun * 15;
+    const far = ring ? Math.max(300, Math.min(W, H) * 0.5 + 90) : Math.max(W, H) * 0.5 + 180;
+    for (let i = 0; i < n; i++) {
+      if (ring && i < 2) continue; // the way out
+      const e = takeEnemy();
+      if (!e) break;
+      if (ring) {
+        const a = turn + (i / n) * TAU;
+        e.init(depthRun > 1 ? 'crawler' : 'swarmer', player.x + Math.cos(a) * far, player.y + Math.sin(a) * far, hp);
+        e.speed = 46 + depthRun * 4; e.hp = e.maxHp *= 0.7;
+      } else {
+        const row = Math.floor(i / 3) * 34, side = (i % 3 - 1) * 34 + (Math.floor(i / 3) % 2) * 12;
+        const cx = Math.cos(turn), cy = Math.sin(turn);
+        e.init('swarmer', player.x - cx * (far + row) - cy * side, player.y - cy * (far + row) + cx * side, hp);
+        e.driftT = (far * 2 + row) / fast; e.dvx = cx * fast; e.dvy = cy * fast;
+      }
+    }
+    SoundSys.bossHorn();
+    callout(ring ? 'They are closing in!' : 'A shoal is racing in!', '#ffb199');
   }
 
   // What a boss does besides following. True while it does something of its own.
@@ -3423,11 +3740,23 @@
     emitBubbles(e.x, e.y, big ? 8 : 3, e.radius);
     emitRing(e.x, e.y, e.color, e.radius * (big ? 3.2 : 2.2), big ? 0.4 : 0.25);
 
-    const scoreVal = e.isElite ? 500 : (e.type === 'goliath' ? 120 : 30);
+    const deep = DEEP_FOES[e.type];
+    if (e.type === 'puffer') setBlast(e.x, e.y, 92, 70, 0.6, true, false);
+    if (e.type === 'mother') {
+      for (let i = 0; i < 4; i++) {
+        const k = takeEnemy();
+        if (!k) break;
+        const a = (i / 4) * TAU + e.heading;
+        k.init('swarmer', e.x + Math.cos(a) * 20, e.y + Math.sin(a) * 20, 1 + waveDifficulty * 0.06);
+        k.kbx = Math.cos(a) * 420; k.kby = Math.sin(a) * 420;
+      }
+    }
+    if (e.isElite && !attractMode) player.shuffles = Math.min(5, player.shuffles + 1);
+    const scoreVal = deep ? deep.score : e.isElite ? 500 : (e.type === 'goliath' ? 120 : 30);
     player.score += scoreVal;
 
     // Drop XP pearl
-    const gemVal = e.isElite ? 100 : (e.type === 'goliath' ? 25 : (e.type === 'crawler' ? 5 : 1));
+    const gemVal = deep ? deep.pearl : e.isElite ? 100 : (e.type === 'goliath' ? 25 : (e.type === 'crawler' ? 5 : 1));
     dropGem(e.x, e.y, gemVal);
 
     // Chance to drop a magnet
@@ -3466,6 +3795,8 @@
     boomerang: SVG_OPEN + '<path d="M12 2.5 L14.6 8.6 L21 9.2 L16.2 13.4 L17.7 19.8 L12 16.4 L6.3 19.8 L7.8 13.4 L3 9.2 L9.4 8.6 Z"/></svg>',
     scythe: SVG_OPEN + '<path d="M20 12 A8 8 0 1 1 12 4"/><path d="M12 4 L15.5 2.5 M12 4 L14 7.5"/></svg>',
     garlic: SVG_OPEN + '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3 3"/><circle cx="12" cy="12" r="3.5"/></svg>',
+    mine: SVG_OPEN + '<circle cx="12" cy="13" r="6"/><path d="M12 7 V3 M6 13 H2.5 M18 13 H21.5 M7.8 8.8 L5.3 6.3 M16.2 8.8 L18.7 6.3 M7.8 17.2 L5.3 19.7 M16.2 17.2 L18.7 19.7"/></svg>',
+    pilot: SVG_OPEN + '<path d="M3 12 C7 6.5 14 6.5 17.5 12 C14 17.5 7 17.5 3 12 Z"/><path d="M17.5 12 L21.5 8 V16 Z"/><circle cx="7.6" cy="11" r="0.6"/></svg>',
     armor: SVG_OPEN + '<path d="M12 3 L19.5 6 V11.5 C19.5 16 16 19.5 12 21 C8 19.5 4.5 16 4.5 11.5 V6 Z"/></svg>',
     boots: SVG_OPEN + '<path d="M4 7 L10 12 L4 17"/><path d="M12 7 L18 12 L12 17"/></svg>',
     candel: SVG_OPEN + '<circle cx="12" cy="12" r="2.5"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.5"/></svg>',
@@ -3474,6 +3805,8 @@
     heal: SVG_OPEN + '<path d="M12 5 V19 M5 12 H19"/></svg>',
     pearl: SVG_OPEN + '<circle cx="12" cy="13" r="7"/><path d="M9 10.5 A3 3 0 0 1 12 9"/></svg>'
   };
+
+  const WEAPON_ROOM = 5;
 
   // Evolution pairs: Weapon (Lv 5) + Passive (Lv >= 1)
   const UPGRADE_POOL = [
@@ -3484,6 +3817,8 @@
     { id: 'boomerang', name: 'Starfish', type: 'weapon', desc: 'Throws a spinning starfish that comes back.' },
     { id: 'scythe', name: 'Fin Slash', type: 'weapon', desc: 'A spinning slash hits everything around you.' },
     { id: 'garlic', name: 'Sting Cloud', type: 'weapon', desc: 'A cloud around you keeps hurting enemies.' },
+    { id: 'mine', name: 'Depth Charge', type: 'weapon', desc: 'Sinks behind you and blows up under what follows.' },
+    { id: 'pilot', name: 'Pilot Fish', type: 'weapon', desc: 'Little fish swim along and bite whatever comes near.' },
 
     // Passives
     { id: 'armor', name: 'Thicker Hull', type: 'passive', desc: '+25 max health, healed right away.' },
@@ -3573,6 +3908,16 @@
       evolutionChoices.push({ id: 'garlic_evo', icon: 'garlic', name: 'Healing Cloud', isEvo: true, desc: 'Stronger cloud that heals you on every kill.' });
     }
 
+    if (W_.mine.level >= 5 && P_.candel >= 1 && !W_.mine.evolved) {
+      evolutionChoices.push({ id: 'mine_evo', icon: 'mine', name: 'Cluster Charge', isEvo: true, desc: 'Every blast throws out three more.' });
+    }
+    if (W_.pilot.level >= 5 && P_.magnet >= 1 && !W_.pilot.evolved) {
+      evolutionChoices.push({ id: 'pilot_evo', icon: 'pilot', name: 'Dolphins', isEvo: true, desc: 'Three dolphins hit hard and bring you pearls.' });
+    }
+
+    // The sub has room for five weapons: after that the cards make them stronger
+    const full = Object.values(W_).filter((w) => w.level > 0).length >= WEAPON_ROOM;
+
     // Build Choice Pool
     const available = [];
     evolutionChoices.forEach(e => available.push(e));
@@ -3580,7 +3925,7 @@
     UPGRADE_POOL.forEach(item => {
       if (item.type === 'weapon') {
         const curLvl = player.weapons[item.id].level;
-        if (curLvl < 5 && !player.weapons[item.id].evolved) {
+        if (curLvl < 5 && !player.weapons[item.id].evolved && (curLvl > 0 || !full)) {
           available.push({ ...item, icon: item.id, curLvl, nextLvl: curLvl + 1 });
         }
       } else if (item.type === 'passive') {
@@ -3605,12 +3950,18 @@
     return picked;
   }
 
-  function showLevelUpScreen() {
+  function otherCards() {
+    if (gameState !== 'LEVELUP' || player.shuffles < 1 || performance.now() - levelUpShownAt < 250) return;
+    player.shuffles--;
+    SoundSys.boomerang();
+    showLevelUpScreen(currentLevelChoices);
+  }
+  function showLevelUpScreen(again = null) {
     gameState = 'LEVELUP';
     levelUpShownAt = performance.now();
     clearJoystick();
     window.NexoraSDK?.gameplayStop?.();
-    if (typeof window.NexoraSDK?.levelComplete === 'function') {
+    if (!again && typeof window.NexoraSDK?.levelComplete === 'function') {
       window.NexoraSDK.levelComplete({ level: player.level - 1, score: player.score });
     }
     const screen = document.getElementById('levelUpScreen');
@@ -3619,8 +3970,15 @@
     const head = document.getElementById('lvl-head');
     if (head) head.textContent = 'Level ' + player.level + '!';
 
-    const picked = buildChoices();
+    let picked = buildChoices();
+    // Other cards means other cards, as far as there are any
+    for (let n = 0; again && n < 12 && picked.some((c) => !c.isEvo && c.type !== 'overdrive' && again.some((o) => o.id === c.id)); n++) picked = buildChoices();
     currentLevelChoices = picked;
+    const shuffle = $('shuffleBtn');
+    if (shuffle) {
+      shuffle.textContent = 'Other cards (' + player.shuffles + ')';
+      shuffle.classList.toggle('hidden', player.shuffles < 1 || picked.every((c) => c.type === 'overdrive'));
+    }
 
     let first = null;
     picked.forEach((choice, idx) => {
@@ -3653,12 +4011,7 @@
       SoundSys.evolution();
       addTrauma(0.45);
       screenFlash('#fff2b0', 0.45);
-      if (choice.id === 'wand_evo') player.weapons.wand.evolved = true;
-      if (choice.id === 'orbital_evo') player.weapons.orbital.evolved = true;
-      if (choice.id === 'lightning_evo') player.weapons.lightning.evolved = true;
-      if (choice.id === 'boomerang_evo') player.weapons.boomerang.evolved = true;
-      if (choice.id === 'scythe_evo') player.weapons.scythe.evolved = true;
-      if (choice.id === 'garlic_evo') player.weapons.garlic.evolved = true;
+      player.weapons[choice.icon].evolved = true;
     } else if (choice.type === 'overdrive') {
       SoundSys.pick();
       if (choice.id === 'overdrive_hull') {
@@ -3782,6 +4135,8 @@
         else if (waveDifficulty > 4 && roll < 0.18) type = 'goliath';
         else if (waveDifficulty > 2 && roll < 0.45) type = 'crawler';
 
+        if (type !== 'leviathan' && !attractMode) type = pickDeepFoe() || type;
+
         enemy.init(type, sx, sy, 1.0 + waveDifficulty * 0.08);
       }
 
@@ -3815,6 +4170,10 @@
       nextMiniBossAt += 30;
     }
     if (!attractMode && !depthCleared && player.survivalTime >= DEPTHS[depthRun].goal) clearDepth();
+    if (!attractMode && player.survivalTime >= nextRushAt) {
+      rush();
+      nextRushAt += 41;
+    }
     if (player.survivalTime >= nextShrineAt) {
       spawnRelicShrineEvent();
       nextShrineAt += 28;
@@ -3878,6 +4237,9 @@
       _hitBm = bm; _hitDt = dt;
       gridForEachNear(bm.x, bm.y, starHitTest);
     }
+
+    updateBlasts(dt);
+    if (gameState === 'GAMEOVER') { updateEffects(dt); return; }
 
     // Slashes
     for (let i = 0; i < slashes.length; i++) {
@@ -4439,6 +4801,74 @@
     worldBase();
   }
 
+  function drawBlasts(t) {
+    worldBase();
+    for (const c of charges) {
+      if (!c.active) continue;
+      const beat = c.arm <= 0 && Math.sin(t * 12 + c.x) > 0;
+      ctx.strokeStyle = '#04131c'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + t * 0.6; ctx.moveTo(c.x + Math.cos(a) * 9, c.y + Math.sin(a) * 9); ctx.lineTo(c.x + Math.cos(a) * 15, c.y + Math.sin(a) * 15); }
+      ctx.stroke();
+      ctx.fillStyle = c.gold ? '#e0a52c' : '#5d7484'; ctx.beginPath(); ctx.arc(c.x, c.y, 11, 0, TAU); ctx.fill();
+      ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.4)'; ctx.beginPath(); ctx.arc(c.x - 3.5, c.y - 4, 3, 0, TAU); ctx.fill();
+      ctx.fillStyle = beat ? '#ff5a4a' : '#7a1c16'; ctx.beginPath(); ctx.arc(c.x, c.y, 3.6, 0, TAU); ctx.fill();
+    }
+    for (const b of blasts) {
+      if (!b.active) continue;
+      if (b.t > 0) {
+        if (!b.puffer) continue;
+        // it swells and shows how far its spines will fly
+        const k = 1 - b.t / b.wait, r = 18 + k * 20;
+        ctx.fillStyle = `rgba(255, 90, 50, ${0.1 + k * 0.16})`; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(255, 170, 110, 0.9)'; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); ctx.stroke(); ctx.setLineDash([]);
+        worldXform(b.x, b.y, 0, r / 18, r / 18);
+        const sheet = SPR.enemy.puffer;
+        if (sheet) ctx.drawImage(sheet.c, 0, Math.sin(t * 34) > 0.3 ? sheet.cell : 0, sheet.cell, sheet.cell, -sheet.half, -sheet.half, sheet.half * 2, sheet.half * 2);
+        worldBase();
+      } else {
+        const k = 1 - b.show / 0.28;
+        ctx.globalAlpha = 1 - k;
+        ctx.globalCompositeOperation = 'lighter';
+        const d = b.r * (1.5 + k);
+        ctx.drawImage(getDot(b.puffer || b.gold ? 'rgba(255, 190, 80, 0.9)' : 'rgba(150, 235, 255, 0.9)'), b.x - d, b.y - d, d * 2, d * 2);
+        ctx.globalCompositeOperation = 'source-over';
+        if (b.puffer) {
+          ctx.strokeStyle = '#fff0b8'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath();
+          for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU, r = b.r * (0.35 + k * 0.6); ctx.moveTo(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r); ctx.lineTo(b.x + Math.cos(a) * (r + 16), b.y + Math.sin(a) * (r + 16)); }
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+
+  // Striped pilot fish, or dolphins once they have grown up
+  function drawMates(p, t) {
+    const w = p.weapons.pilot;
+    if (w.level < 1) return;
+    for (let i = 0; i < p.mates.length; i++) {
+      ctx.lineJoin = 'round';
+      const m = p.mates[i], tail = Math.sin(t * (m.prey ? 34 : 16) + i * 2) * 4, z = w.evolved ? 1.7 : 1;
+      worldXform(m.x, m.y, m.a, z, z);
+      ctx.strokeStyle = '#04131c'; ctx.lineWidth = 2;
+      if (w.evolved) {
+        ctx.fillStyle = '#7fa6c4';
+        ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-18, -6 + tail * 0.4); ctx.lineTo(-15, tail * 0.4); ctx.lineTo(-18, 6 + tail * 0.4); ctx.closePath(); ctx.stroke(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(3, -4); ctx.lineTo(-3, -11); ctx.lineTo(-3, -4); ctx.moveTo(3, 4); ctx.lineTo(-3, 11); ctx.lineTo(-3, 4); ctx.closePath(); ctx.stroke(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(17, 0); ctx.quadraticCurveTo(11, -2, 9, -4.5); ctx.quadraticCurveTo(-2, -8, -12, 0); ctx.quadraticCurveTo(-2, 8, 9, 4.5); ctx.quadraticCurveTo(11, 2, 17, 0); ctx.closePath(); ctx.stroke(); ctx.fill();
+        ctx.fillStyle = 'rgba(232, 246, 255, 0.55)'; ctx.beginPath(); ctx.ellipse(1, 0, 8, 1.6, 0, 0, TAU); ctx.fill();
+      } else {
+        ctx.fillStyle = '#ffb627';
+        ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-14, -5 + tail * 0.5); ctx.lineTo(-14, 5 + tail * 0.5); ctx.closePath(); ctx.stroke(); ctx.fill();
+        ctx.fillStyle = '#ffe28a'; ctx.beginPath(); ctx.ellipse(0, 0, 10, 5.4, 0, 0, TAU); ctx.stroke(); ctx.fill();
+        ctx.fillStyle = '#1d3a4a'; ctx.fillRect(-5, -4.4, 2.2, 8.8); ctx.fillRect(-0.6, -5, 2.4, 10);
+      }
+      ctx.fillStyle = '#04131c'; ctx.beginPath(); ctx.arc(w.evolved ? 10 : 6, -2.2, 1.1, 0, TAU); ctx.arc(w.evolved ? 10 : 6, 2.2, 1.1, 0, TAU); ctx.fill();
+    }
+  }
+
   function draw(now) {
     const t = (now || performance.now()) * 0.001;
     const fdt = Math.min(0.05, Math.max(0, t - lastDrawT));
@@ -4448,6 +4878,7 @@
     if (!isFinite(BSY) || BSY <= 0) BSY = 1;
     const S = ensureSprites();
     if (S.sea !== wantedSea()) setSea(S, wantedSea());
+    else paintNextFoe(S);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
     screenBase();
@@ -4638,8 +5069,13 @@
     // A charge shows its lane first, a call flashes: there is always a moment to get away
     for (let i = 0; i < ENEMY_POOL_SIZE; i++) {
       const e = enemyPool[i];
-      if (!e.active || e.type !== 'leviathan' || e.warnT <= 0) continue;
-      const b = bossHere(), k = 1 - e.warnT / b.warn, beat = 0.5 + 0.5 * Math.sin(t * 22);
+      if (!e.active || e.warnT <= 0) continue;
+      if (e.type === 'squid') {
+        ctx.strokeStyle = 'rgba(214, 150, 255, 0.9)'; ctx.lineWidth = 3;
+        worldBase(); ctx.beginPath(); ctx.arc(e.x, e.y, e.radius + 10 + e.warnT * 46, 0, TAU); ctx.stroke();
+        continue;
+      }
+      const b = chargeOf(e), k = 1 - e.warnT / b.warn, beat = 0.5 + 0.5 * Math.sin(t * 22);
       worldXform(e.x, e.y, e.heading, 1, 1);
       if (b.move === 'charge') {
         const len = b.dash * b.long + e.radius;
@@ -4654,6 +5090,8 @@
       }
     }
     worldBase();
+
+    drawBlasts(t);
 
     // Swarm bodies (sprite sheets, hit flash row, pop-in, squash on hit)
     for (let i = 0; i < ENEMY_POOL_SIZE; i++) {
@@ -4679,6 +5117,17 @@
       ctx.fillStyle = '#ffd24a';
       rrect(e.x - bw / 2, by, Math.max(2, bw * Math.max(0, e.hp / e.maxHp)), 6, 3); ctx.fill();
     }
+
+    // Ink on its way
+    for (const b of inkBlobs) {
+      if (!b.active) continue;
+      const w = 1 + Math.sin(t * 16 + b.x) * 0.1;
+      worldXform(b.x, b.y, Math.atan2(b.vy, b.vx), w, 2 - w);
+      ctx.fillStyle = '#e6c8ff'; ctx.beginPath(); ctx.arc(0, 0, 12, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#3a1a6a'; ctx.beginPath(); ctx.arc(0, 0, 9.5, 0, TAU); ctx.moveTo(-6, -6); ctx.lineTo(-21, 0); ctx.lineTo(-6, 6); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)'; ctx.beginPath(); ctx.arc(3, -3.5, 2.4, 0, TAU); ctx.fill();
+    }
+    worldBase();
 
     // Fin Slash sweeps
     for (let i = 0; i < slashes.length; i++) {
@@ -4739,6 +5188,7 @@
       drawWake(S, player, gameState === 'PLAY' || attractMode ? fdt : 0);
       worldBase();
       drawSub(player, t);
+      drawMates(player, t);
       worldBase();
       if (player.weapons.orbital.level > 0) {
         const ev = player.weapons.orbital.evolved;
@@ -5155,6 +5605,8 @@
   function resetWorld() {
     player = new Player();
     clearPool(boomerangs); clearPool(slashes); clearPool(lightningEffects);
+    clearPool(inkBlobs); clearPool(blasts); clearPool(charges);
+    nextRushAt = 50; rushTurn = 0;
     magnets = [];
     for (let i = 0; i < ENEMY_POOL_SIZE; i++) enemyPool[i].active = false;
     for (let i = 0; i < bulletPool.length; i++) bulletPool[i].active = false;
@@ -5301,6 +5753,7 @@
     });
   }
   refreshDepths();
+  wireButton('shuffleBtn', otherCards);
   wireButton('pause-btn', () => { if (gameState === 'PLAY') pauseGame('user'); });
   wireButton('pause-resume', () => resumeGame());
   wireButton('pause-restart', () => { if (gameState !== 'PAUSED') return; SoundSys.click(); startGame(); });

@@ -300,10 +300,19 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   const run = boot('water-sort');
   const bad = ask(run, `
     const bad = [];
-    for (let l = 1; l <= LEVEL_COUNT; l++) { const way = solveTubes(createSolvableLevel(l)); if (!way || !way.length) bad.push(l); }
-    return bad;`);
+    for (let l = 1; l <= LEVEL_COUNT; l++) {
+      tubes = createSolvableLevel(l); rules = rulesFor(l, tubes.length); hiddenMasks = tubes.map((t) => t.map(() => false));
+      // poured by the game's own rules: ribbons, wax and small flasks included
+      for (const { src, dst } of solveTubes(tubes, 40000, 1.6, rules) || []) {
+        if (!canPour(src, dst)) break;
+        const a = tubes[src], d = tubes[dst], c = a[a.length - 1];
+        while (a.length && a[a.length - 1] === c && d.length < capOf(dst)) d.push(a.pop());
+      }
+      if (!checkLevelWin()) bad.push(l);
+    }
+    return bad.concat(LEVEL_TABLE.filter((q) => q[2]).length === 37 ? [] : 'special');`);
   assert.deepStrictEqual(bad, [], 'Color Fluid Lab racks with no answer');
-  console.log('✔ [PASS] Color Fluid Lab: every rack can be sorted');
+  console.log('✔ [PASS] Color Fluid Lab: every rack can be sorted, 37 with special flasks');
 }
 
 // 4. A damaged save costs you the save, never the game

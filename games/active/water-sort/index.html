@@ -1028,20 +1028,20 @@ function playSound(type, extra = 0, delay = 0) { if (window.NexoraFeel) NexoraFe
 
 // ── 4. Levels and solver ───────────────────────────────────────────────
 // Every level is a fixed deal, the same for everyone, picked ahead of time from many
-// deals by solving them: each entry is [seed, fewest pours needed].
+// deals by solving them: each entry is [seed, fewest pours needed, special flasks if any].
 const LEVEL_TABLE = [
   [1026, 7], [2022, 9], [3012, 10], [4007, 10], [5012, 13], [6019, 14], [7032, 13], [8037, 12], [9016, 12], [10028, 17],
-  [11018, 17], [12029, 13], [13003, 16], [14021, 17], [15028, 18], [16020, 17], [17029, 16], [18059, 10], [19031, 17], [20017, 20],
-  [21020, 19], [22034, 20], [23028, 19], [24015, 8], [25031, 11], [26001, 19], [27018, 20], [28008, 20], [29024, 21], [30105, 16],
-  [31031, 24], [32028, 23], [33022, 23], [34035, 22], [35030, 15], [36021, 15], [37029, 23], [38003, 23], [39003, 22], [40027, 14],
-  [41039, 23], [42090, 16], [43005, 22], [44013, 24], [45033, 17], [46005, 26], [47028, 27], [48045, 17], [49023, 25], [50035, 20],
-  [51009, 26], [52020, 27], [53026, 25], [54078, 16], [55006, 19], [56037, 27], [57002, 26], [58023, 26], [59033, 27], [60089, 17],
-  [61001, 25], [62025, 26], [63011, 23], [64013, 26], [65007, 21], [66120, 16], [67001, 29], [68019, 29], [69002, 27], [70002, 24],
-  [71011, 28], [72113, 15], [73022, 27], [74002, 32], [75004, 23], [76030, 29], [77004, 29], [78092, 16], [79002, 30], [80037, 24],
-  [81027, 30], [82036, 29], [83011, 28], [84052, 16], [85005, 23], [86013, 31], [87006, 30], [88027, 30], [89027, 29], [90082, 16],
-  [91036, 31], [92030, 34], [93002, 33], [94022, 34], [95032, 26], [96123, 17], [97005, 34], [98040, 32], [99011, 31], [100014, 28],
-  [101011, 33], [102136, 16], [103031, 33], [104030, 35], [105020, 26], [106030, 33], [107001, 33], [108082, 16], [109016, 32], [110019, 29],
-  [111036, 33], [112039, 33], [113015, 32], [114058, 17], [115037, 27], [116020, 32], [117003, 32], [118008, 31], [119004, 35], [120121, 16]
+  [11018, 17], [12029, 13], [13500, 18, 'o0'], [14021, 17], [15028, 18], [16020, 17], [17502, 18, 's1.1'], [18059, 10], [19031, 17], [20017, 20],
+  [21020, 19], [22034, 20], [23503, 22, 'o3'], [24015, 8], [25031, 11], [26001, 19], [27507, 22, 's3.1'], [28008, 20], [29024, 21], [30105, 16],
+  [31509, 26, 'm'], [32028, 23], [33509, 26, 'o2'], [34035, 22], [35030, 15], [36021, 15], [37510, 26, 's2.1'], [38003, 23], [39003, 22], [40027, 14],
+  [41502, 25, 'm'], [42090, 16], [43503, 26, 'o3'], [44013, 24], [45033, 17], [46005, 26], [47511, 29, 's1.2'], [48045, 17], [49023, 25], [50035, 20],
+  [51502, 29, 'm'], [52020, 27], [53509, 29, 'o1'], [54078, 16], [55006, 19], [56037, 27], [57509, 29, 's3.2'], [58023, 26], [59033, 27], [60089, 17],
+  [61512, 29, 'm'], [62025, 26], [63502, 29, 'o2'], [64013, 26], [65007, 21], [66120, 16], [67509, 32, 's0.2'], [68019, 29], [69521, 33, 'o3 s0.2'], [70002, 24],
+  [71503, 33, 'm'], [72113, 15], [73518, 33, 'o0'], [74002, 32], [75004, 23], [76030, 29], [77509, 33, 's0.2'], [78092, 16], [79501, 33, 'o1 s3.2'], [80037, 24],
+  [81500, 32, 'm'], [82036, 29], [83515, 34, 'o6'], [84052, 16], [85005, 23], [86013, 31], [87512, 32, 's0.2'], [88027, 30], [89507, 34, 'o7 s3.2'], [90082, 16],
+  [91501, 36, 'm'], [92030, 34], [93502, 36, 'o2'], [94022, 34], [95032, 26], [96123, 17], [97522, 37, 's6.2'], [98040, 32], [99500, 35, 'o0 s0.2'], [100014, 28],
+  [101504, 36, 'm'], [102136, 16], [103501, 37, 'o1'], [104030, 35], [105020, 26], [106030, 33], [107500, 36, 's0.2'], [108082, 16], [109504, 36, 'o4 s2.2'], [110019, 29],
+  [111515, 36, 'm'], [112039, 33], [113506, 36, 'o6'], [114058, 17], [115037, 27], [116020, 32], [117509, 36, 's7.2'], [118008, 31], [119513, 36, 'o3 s9.2'], [120121, 16]
 ];
 
 /** Colors, empty tubes and hidden layers for a level. */
@@ -1055,6 +1055,29 @@ function levelShape(lvl) {
   if (lvl >= 50 && lvl % 10 === 0) hidden = 3;
   return { colors, empty, hidden };
 }
+
+/**
+ * Special flasks, from level 13 on. A rule belongs to one flask:
+ *   { k: 'only', c }  takes nothing but the color of its ribbon
+ *   { k: 'seal', n }  waxed shut until n flasks are finished
+ *   { k: 'small' }    holds two units and has to be empty in the end
+ * Written after the seed and pours in the table: o3 = the first empty flask takes color 3 only,
+ * m = the last empty flask is small, s2.1 = flask 2 is sealed until one is finished.
+ */
+let rules = [];
+function rulesFor(lvl, count) {
+  const out = new Array(count).fill(null), colors = levelShape(lvl).colors;
+  for (const word of String((LEVEL_TABLE[lvl - 1] || [])[2] || '').split(' ')) {
+    if (word[0] === 'o') out[colors] = { k: 'only', c: PALETTE[Number(word.slice(1))] };
+    else if (word[0] === 'm') out[count - 1] = { k: 'small' };
+    else if (word[0] === 's') { const [at, n] = word.slice(1).split('.').map(Number); out[at] = { k: 'seal', n }; }
+  }
+  return out;
+}
+const capOf = (i) => (rules[i] && rules[i].k === 'small' ? 2 : TUBE_CAPACITY);
+const finished = () => tubes.reduce((n, t) => n + (isTubeSolved(t) ? 1 : 0), 0);
+const isSealed = (i) => Boolean(rules[i] && rules[i].k === 'seal' && finished() < rules[i].n);
+const refuses = (i, color) => Boolean(rules[i] && rules[i].k === 'only' && rules[i].c !== color);
 
 function dealTubes(shape, seed) {
   let s = seed >>> 0;
@@ -1081,7 +1104,7 @@ function dealTubes(shape, seed) {
  * a single pour can lower by at most one. Returns the pours as {src, dst}, [] when already
  * sorted, or null when there is no way (exhausted) or the search ran out of room.
  */
-function solveTubes(start, maxNodes = 40000, weight = 1.6) {
+function solveTubes(start, maxNodes = 40000, weight = 1.6, special = null) {
   const ids = new Map();
   const code = start.map(t => t.map(c => {
     if (!ids.has(c)) ids.set(c, String.fromCharCode(97 + ids.size));
@@ -1092,7 +1115,13 @@ function solveTubes(start, maxNodes = 40000, weight = 1.6) {
     for (const t of st) for (let i = 0; i < t.length; i++) if (i === 0 || t[i] !== t[i - 1]) n++;
     return n - ids.size;
   };
-  const keyOf = (st) => st.slice().sort().join('|');
+  const own = special && special.some(Boolean) ? special : null;
+  // Plain flasks may change places without changing the puzzle, special ones may not
+  const keyOf = own ? (st) => st.filter((_, i) => !own[i]).sort().join('|') + '#' + st.filter((_, i) => own[i]).join('|') : (st) => st.slice().sort().join('|');
+  const room = start.map((_, i) => (own && own[i] && own[i].k === 'small' ? 2 : TUBE_CAPACITY));
+  const label = start.map((_, i) => (own && own[i] && own[i].k === 'only' ? ids.get(own[i].c) || '?' : ''));
+  const done = (st) => { let n = 0; for (const t of st) if (t.length === TUBE_CAPACITY && t[0] === t[1] && t[1] === t[2] && t[2] === t[3]) n++; return n; };
+  const stands = (st) => own.some((o, i) => o && o.k === 'small' && st[i]); // sorted, but something is left in the small one
   const buckets = [];
   const push = (f, node) => { (buckets[f] || (buckets[f] = [])).push(node); };
   const h0 = blocksLeft(code);
@@ -1108,11 +1137,11 @@ function solveTubes(start, maxNodes = 40000, weight = 1.6) {
       if (++nodes > maxNodes) return null;
       const st = cur.st;
       if (seen.get(keyOf(st)) < cur.g) continue;
-      let triedEmpty = false;
-      const firstEmpty = st.indexOf('');
+      const firstEmpty = own ? st.findIndex((t, i) => !t && !own[i]) : st.indexOf('');
+      const ready = own ? done(st) : 0;
       for (let i = 0; i < st.length; i++) {
         const a = st[i];
-        if (!a) continue;
+        if (!a || (own && own[i] && own[i].k === 'seal' && ready < own[i].n)) continue;
         const top = a[a.length - 1];
         let run = 1;
         while (run < a.length && a[a.length - 1 - run] === top) run++;
@@ -1120,10 +1149,14 @@ function solveTubes(start, maxNodes = 40000, weight = 1.6) {
         for (let j = 0; j < st.length; j++) {
           if (i === j) continue;
           const d = st[j];
-          if (d.length >= TUBE_CAPACITY) continue;
-          if (!d) { if (j !== firstEmpty || run === a.length) continue; }
+          if (d.length >= room[j]) continue;
+          if (own && own[j]) {
+            if (label[j] && label[j] !== top) continue;
+            if (own[j].k === 'seal' && ready < own[j].n) continue;
+            if (d ? d[d.length - 1] !== top : own[j].k !== 'only' && run === a.length) continue;
+          } else if (!d) { if (j !== firstEmpty || (run === a.length && room[i] === TUBE_CAPACITY)) continue; }
           else if (d[d.length - 1] !== top) continue;
-          const n = Math.min(run, TUBE_CAPACITY - d.length);
+          const n = Math.min(run, room[j] - d.length);
           const next = st.slice();
           next[i] = a.slice(0, a.length - n);
           next[j] = d + top.repeat(n);
@@ -1134,7 +1167,7 @@ function solveTubes(start, maxNodes = 40000, weight = 1.6) {
           seen.set(key, g);
           const node = { st: next, g, from: cur, src: i, dst: j };
           const h = blocksLeft(next);
-          if (h === 0) {
+          if (h === 0 && !(own && stands(next))) {
             const path = [];
             for (let p = node; p.from; p = p.from) path.unshift({ src: p.src, dst: p.dst });
             return path;
@@ -1149,16 +1182,16 @@ function solveTubes(start, maxNodes = 40000, weight = 1.6) {
 }
 
 /** How many pours a solution takes when only the uncovered layers can be poured. */
-function poursWithHidden(start, depth, path) {
+function poursWithHidden(start, depth, path, special = []) {
   const st = start.map(t => t.slice());
   const hid = st.map(t => Math.min(depth, Math.max(0, t.length - 1)));
   let pours = 0;
   for (const { src, dst } of path) {
     const a = st[src], d = st[dst];
-    const top = a[a.length - 1];
-    while (a.length && a[a.length - 1] === top && d.length < TUBE_CAPACITY) {
+    const top = a[a.length - 1], most = special[dst] && special[dst].k === 'small' ? 2 : TUBE_CAPACITY;
+    while (a.length && a[a.length - 1] === top && d.length < most) {
       let n = 0;
-      while (a.length > hid[src] && a[a.length - 1] === top && d.length < TUBE_CAPACITY) { d.push(a.pop()); n++; }
+      while (a.length > hid[src] && a[a.length - 1] === top && d.length < most) { d.push(a.pop()); n++; }
       if (hid[src] >= a.length) hid[src] = Math.max(0, a.length - 1);
       if (!n) break;
       pours++;
@@ -1342,19 +1375,11 @@ function tickHudScore(dt) {
 function hasAnyValidPour() {
   for (let i = 0; i < tubes.length; i++) {
     const src = tubes[i];
-    if (src.length === 0) continue;
     const isSrcUniform = src.every(c => c === src[0]);
-    if (src.length === TUBE_CAPACITY && isSrcUniform) continue; // already completed tube
-    const topC = src[src.length - 1];
     for (let j = 0; j < tubes.length; j++) {
-      if (i === j) continue;
-      const dst = tubes[j];
-      if (dst.length >= TUBE_CAPACITY) continue;
-      if (dst.length === 0) {
-        if (!isSrcUniform) return true; // non-uniform split into empty flask helps
-      } else if (dst[dst.length - 1] === topC) {
-        return true;
-      }
+      if (!canPour(i, j)) continue;
+      // one plain flask into another empty one changes nothing
+      if (tubes[j].length > 0 || !isSrcUniform || capOf(i) < TUBE_CAPACITY || (rules[j] && rules[j].k === 'only')) return true;
     }
   }
   return false;
@@ -1367,8 +1392,9 @@ function isTubeSolved(t) {
 function canPour(i, j) {
   if (i === j || !tubes[i] || !tubes[j]) return false;
   const src = tubes[i], dst = tubes[j];
-  if (src.length === 0 || dst.length >= TUBE_CAPACITY || isTubeSolved(src)) return false;
+  if (src.length === 0 || dst.length >= capOf(j) || isTubeSolved(src) || isSealed(i) || isSealed(j)) return false;
   const top = src[src.length - 1];
+  if (refuses(j, top)) return false;
   return dst.length === 0 || dst[dst.length - 1] === top;
 }
 
@@ -1395,6 +1421,7 @@ function startLevel(lvl) {
   hintsUsed = 0;
   hintMove = null;
   tubes = createSolvableLevel(currentLevel);
+  rules = challengeRun ? [] : rulesFor(currentLevel, tubes.length);
   const maskDepth = levelShape(currentLevel).hidden;
   hiddenMasks = tubes.map((t) => t.map((_, idx) => idx < Math.min(maskDepth, t.length - 1)));
   initialTubes = tubes.map(t => [...t]);
@@ -1434,16 +1461,31 @@ function startLevel(lvl) {
   blurActive();
 
   updateHud();
+  if (!IS_PREVIEW) tellAboutFlask();
   if (!IS_PREVIEW && window.NexoraSDK && NexoraSDK.gameplayStart) {
     NexoraSDK.gameplayStart();
   }
+}
+
+/** The first two times a special flask stands on the shelf, one line says what it does. */
+const FLASK_WORDS = {
+  only: 'New flask: it only takes the color of its ribbon',
+  seal: 'Sealed flask: finish others to melt the wax',
+  small: 'Small flask: holds two, and must be empty at the end'
+};
+function tellAboutFlask() {
+  const seen = store.get('flasks_seen', null) || {};
+  const kind = rules.map((q) => q && q.k).find((k) => k && !(seen[k] >= 2));
+  if (!kind) return;
+  store.set('flasks_seen', { ...seen, [kind]: (seen[kind] || 0) + 1 });
+  showToast(FLASK_WORDS[kind], 5);
 }
 
 // ── A level left half sorted, by a call or a closed tab, is still half sorted afterwards ──
 function keepLevel() {
   if (IS_PREVIEW || challengeRun) return;
   const open = gameState === 'PLAYING' && moveHistory.length > 0;
-  store.set('open_level', open ? { level: currentLevel, tubes, masks: hiddenMasks, moves: moveHistory, count: levelMoves, extra: hasUsedExtraTube, hints: hintsUsed } : null);
+  store.set('open_level', open ? { level: currentLevel, rule: (LEVEL_TABLE[currentLevel - 1] || [])[2] || '', tubes, masks: hiddenMasks, moves: moveHistory, count: levelMoves, extra: hasUsedExtraTube, hints: hintsUsed } : null);
 }
 /** What is left of this level from last time: the same drops as at its start, only poured around. */
 function openLevel(lvl) {
@@ -1453,6 +1495,8 @@ function openLevel(lvl) {
     const start = createSolvableLevel(lvl);
     const all = (list) => list.flat().slice().sort().join();
     if (r.tubes.length !== start.length + (r.extra ? 1 : 0) || all(r.tubes) !== all(start) || r.tubes.some((t) => t.length > TUBE_CAPACITY)) return null;
+    // a level that has changed since then begins anew
+    if (String(r.rule || '') !== String((LEVEL_TABLE[lvl - 1] || [])[2] || '')) return null;
     if (r.masks.length !== r.tubes.length || r.masks.some((m, i) => m.length !== r.tubes[i].length)) return null;
     return r.moves.every((m) => r.tubes[m.src] && r.tubes[m.dst] && m.count >= 1) ? r : null;
   } catch (_) { return null; }
@@ -1498,7 +1542,7 @@ function updateTitleButton() {
 function showHintMove() {
   if (gameState !== 'PLAYING' || isPaused || activePour) return;
   if (hintMove) return;
-  const path = solveTubes(tubes);
+  const path = solveTubes(tubes, 40000, 1.6, tubes.map((_, i) => rules[i] || null));
   if (path && path.length) {
     hintsUsed++;
     hintMove = path[0];
@@ -1607,7 +1651,8 @@ function handleTubeClick(index) {
 
   if (selectedTube === -1) {
     // Cannot select an empty tube or a finished tube as source
-    if (tubes[index].length === 0 || isTubeSolved(tubes[index])) {
+    if (tubes[index].length === 0 || isTubeSolved(tubes[index]) || isSealed(index)) {
+      if (isSealed(index)) showToast('Flasks to finish before the wax melts: ' + (rules[index].n - finished()), 3);
       nudgeNope(index);
       return;
     }
@@ -1624,7 +1669,12 @@ function handleTubeClick(index) {
     const srcTube = tubes[srcIndex];
     const dstTube = tubes[dstIndex];
 
-    if (dstTube.length >= TUBE_CAPACITY) {
+    if (isSealed(dstIndex) || (dstTube.length < capOf(dstIndex) && refuses(dstIndex, srcTube[srcTube.length - 1]))) {
+      showToast(isSealed(dstIndex) ? 'Flasks to finish before the wax melts: ' + (rules[dstIndex].n - finished()) : 'It only takes the color of its ribbon', 3);
+      nudgeNope(dstIndex);
+      return;
+    }
+    if (dstTube.length >= capOf(dstIndex)) {
       // Destination full: pick it up instead when it can be poured
       if (!isTubeSolved(dstTube)) {
         selectedTube = dstIndex;
@@ -1651,7 +1701,7 @@ function handleTubeClick(index) {
       if (srcTube[r] === pourColor && !(hiddenMasks[srcIndex] && hiddenMasks[srcIndex][r])) run++;
       else break; // a covered layer stays put until it is uncovered
     }
-    const availableSpace = TUBE_CAPACITY - dstTube.length;
+    const availableSpace = capOf(dstIndex) - dstTube.length;
     const pourCount = Math.min(run, availableSpace);
 
     if (pourCount > 0) {
@@ -1678,7 +1728,7 @@ function beginPour(srcIndex, dstIndex, color, count) {
     dir,
     dur: 0.72 + count * 0.05,
     a1: 0.95,
-    a2: willEmpty ? 1.42 : 1.12 + (TUBE_CAPACITY - tubes[srcIndex].length + count) * 0.06,
+    a2: willEmpty ? 1.42 : 1.12 + (capOf(srcIndex) - tubes[srcIndex].length + count) * 0.06,
     fromLift: tubeFx[srcIndex] ? tubeFx[srcIndex].lift : 0,
     srcLen: tubes[srcIndex].length,
     dstLen: tubes[dstIndex].length,
@@ -1762,7 +1812,7 @@ let _layoutCache = null, _layoutKey = '';
 function getTubeLayout() {
   if (layoutZoneDirty) measureZones();
   const numTubes = Math.max(1, tubes.length);
-  const key = numTubes + '|' + width + '|' + height + '|' + zoneTop + '|' + zoneBottom;
+  const key = rules.map((q) => (q && q.k === 'small' ? 's' : '')).join('.') + numTubes + '|' + width + '|' + height + '|' + zoneTop + '|' + zoneBottom;
   if (_layoutCache && key === _layoutKey) return _layoutCache;
 
   const sidePad = Math.max(12, width * 0.04);
@@ -1800,7 +1850,8 @@ function getTubeLayout() {
   for (let i = 0; i < numTubes; i++) {
     const row = Math.min(rows - 1, Math.floor(i / perRow));
     const col = i - row * perRow;
-    mouths.push({ x: rowStartX[row] + col * spacing + tubeW / 2, y: rowMouthY[row], row, col });
+    const low = tubeGeom(tubeW).h - tubeGeom(tubeW, capOf(i)).h; // a small flask stands on the same shelf
+    mouths.push({ x: rowStartX[row] + col * spacing + tubeW / 2, y: rowMouthY[row] + low, row, col, low });
   }
   const layout = {
     numTubes,
@@ -1826,12 +1877,12 @@ function getTubeLayout() {
 }
 
 // Tube geometry in tube-local space: origin at the mouth centre, y down to the bottom.
-function tubeGeom(w) {
+function tubeGeom(w, holds = TUBE_CAPACITY) {
   const r = w / 2;
-  const h = w * TUBE_ASPECT;
+  const tall = w * TUBE_ASPECT;
   const inset = Math.max(1.6, w * 0.075);
-  const u = (h - r - r * 0.6) / TUBE_CAPACITY;
-  return { w, r, h, inset, u };
+  const u = (tall - r - r * 0.6) / TUBE_CAPACITY;
+  return { w, r, h: tall - (TUBE_CAPACITY - holds) * u, inset, u };
 }
 function levelY(k, g) {
   return k <= 1 ? g.h - k * (g.r + g.u) : g.h - g.r - k * g.u;
@@ -2069,6 +2120,8 @@ function drawTube(i, mx, my, angle, alpha, layerCount, g, fx, selected, cursor) 
   ctx.ellipse(0, 0, g.r - g.inset, Math.max(1.2, g.w * 0.045), 0, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(80, 55, 30, 0.14)';
   ctx.fill();
+
+  if (rules[i]) drawRule(i, g, fx);
 
   // Cork on finished tubes, dropped in with a bounce
   if (fx && fx.corkT >= 0) {
@@ -2461,7 +2514,7 @@ function render(dt) {
     const isSel = selectedTube === i && !p;
     const isCur = showTubeCursor && cursorTube === i && gameState === 'PLAYING' && !isSel;
     const alpha = fx ? clamp01(fx.appear * 2.2) : 1;
-    drawTube(i, pos.x, pos.y, 0, alpha, n, g, fx, isSel, isCur);
+    drawTube(i, pos.x, pos.y, 0, alpha, n, capOf(i) < TUBE_CAPACITY ? tubeGeom(L.tubeW, capOf(i)) : g, fx, isSel, isCur);
   }
 
   if (p) {
@@ -2470,7 +2523,7 @@ function render(dt) {
     if (p.streamW > 0.2) {
       const lipX = p.mx + p.dir * g.r * Math.cos(p.tilt * p.dir);
       const lipY = p.my + g.r * Math.sin(Math.abs(p.tilt));
-      const surf = dstM.y + levelY(p.dstLen + p.amount, g);
+      const surf = dstM.y + levelY(p.dstLen + p.amount, tubeGeom(L.tubeW, capOf(p.dst)));
       ctx.save();
       ctx.lineCap = 'round';
       ctx.strokeStyle = p.color;
@@ -2489,7 +2542,7 @@ function render(dt) {
     }
     const fx = tubeFx[p.src];
     const n = buildLayers(p.src, p.amount, '', 0);
-    drawTube(p.src, p.mx, p.my, p.tilt, 1, n, g, fx, false, false);
+    drawTube(p.src, p.mx, p.my, p.tilt, 1, n, tubeGeom(L.tubeW, capOf(p.src)), fx, false, false);
   }
 
   // Particles
@@ -2547,6 +2600,67 @@ function render(dt) {
   ctx.globalAlpha = 1;
 
   ctx.restore();
+}
+
+/** A ribbon in the only color a flask takes, wax with the number still to finish, or a small brass ring. */
+function drawRule(i, g, fx) {
+  const rule = rules[i], w = g.w;
+  ctx.lineJoin = 'round';
+  if (rule.k === 'only') {
+    const y = w * 0.42, hh = w * 0.3;
+    ctx.fillStyle = rule.c;
+    ctx.beginPath();
+    ctx.moveTo(g.r * 0.5, y + hh * 0.5); ctx.lineTo(g.r * 1.5, y + hh * 0.9); ctx.lineTo(g.r * 1.25, y + hh * 1.35); ctx.lineTo(g.r * 1.36, y + hh * 1.95); ctx.lineTo(g.r * 0.55, y + hh * 1.0);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(30, 14, 6, 0.24)'; ctx.fill();
+    ctx.fillStyle = rule.c;
+    ctx.beginPath(); ctx.rect(-g.r * 1.06, y, w * 1.06, hh); ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.34)'; ctx.fillRect(-g.r * 1.06, y + hh * 0.12, w * 1.06, hh * 0.18);
+    ctx.fillStyle = 'rgba(30, 14, 6, 0.2)'; ctx.fillRect(-g.r * 1.06, y + hh * 0.78, w * 1.06, hh * 0.22);
+    ctx.strokeStyle = 'rgba(48, 26, 12, 0.55)'; ctx.lineWidth = Math.max(1, w * 0.03);
+    ctx.strokeRect(-g.r * 1.06, y, w * 1.06, hh);
+    if (showColorblindSymbols) {
+      ctx.font = `900 ${Math.max(10, Math.round(hh * 0.86))}px "Noto Sans Symbols", "Apple Symbols", system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffffff';
+      ctx.fillText(COLOR_SYMBOLS[Math.max(0, PALETTE.indexOf(rule.c)) % COLOR_SYMBOLS.length], 0, y + hh * 0.54);
+    }
+    return;
+  }
+  if (rule.k === 'small') {
+    ctx.strokeStyle = '#8a5a1c'; ctx.lineWidth = w * 0.15;
+    ctx.beginPath(); ctx.ellipse(0, w * 0.2, g.r * 1.02, w * 0.09, 0, 0, Math.PI); ctx.stroke();
+    ctx.strokeStyle = '#f0c565'; ctx.lineWidth = w * 0.08;
+    ctx.beginPath(); ctx.ellipse(0, w * 0.18, g.r * 1.02, w * 0.09, 0, 0, Math.PI); ctx.stroke();
+    return;
+  }
+  // Wax over the mouth; once it has melted only a few drops stay on the glass
+  const left = rule.n - finished();
+  if (left > 0) {
+    innerPath(ctx, g);
+    ctx.fillStyle = 'rgba(66, 44, 30, 0.34)'; ctx.fill();
+    const wax = ctx.createLinearGradient(0, -w * 0.5, 0, w * 0.6);
+    wax.addColorStop(0, '#e4534a'); wax.addColorStop(1, '#8f1d22');
+    ctx.fillStyle = wax;
+    ctx.beginPath();
+    ctx.moveTo(-g.r * 1.2, w * 0.14);
+    ctx.quadraticCurveTo(-g.r * 1.2, -w * 0.42, 0, -w * 0.42);
+    ctx.quadraticCurveTo(g.r * 1.2, -w * 0.42, g.r * 1.2, w * 0.14);
+    ctx.quadraticCurveTo(g.r * 1.15, w * 0.62, g.r * 0.86, w * 0.5);
+    ctx.quadraticCurveTo(g.r * 0.7, w * 0.2, g.r * 0.4, w * 0.28);
+    ctx.quadraticCurveTo(g.r * 0.2, w * 0.82, -g.r * 0.16, w * 0.62);
+    ctx.quadraticCurveTo(-g.r * 0.3, w * 0.22, -g.r * 0.6, w * 0.3);
+    ctx.quadraticCurveTo(-g.r * 0.8, w * 0.56, -g.r * 1.08, w * 0.42);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(60, 8, 10, 0.55)'; ctx.lineWidth = Math.max(1.2, w * 0.035); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 220, 210, 0.6)'; ctx.lineWidth = w * 0.06; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-g.r * 0.25, w * 0.02, g.r * 0.62, Math.PI * 1.08, Math.PI * 1.42); ctx.stroke();
+    ctx.font = `800 ${Math.max(14, Math.round(w * 0.46))}px 'Plus Jakarta Sans', system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff4e6'; ctx.fillText(String(left), 0, w * 0.02);
+    return;
+  }
+  ctx.fillStyle = '#b8302f';
+  for (const [x, y, q] of [[-0.98, 0.16, 0.11], [-0.94, 0.36, 0.07], [0.96, 0.12, 0.09]]) { ctx.beginPath(); ctx.ellipse(g.r * x, w * y, w * q * 0.7, w * q, 0, 0, Math.PI * 2); ctx.fill(); }
 }
 
 function findHintMove() {
@@ -2717,10 +2831,10 @@ function updatePour(dt) {
     p.splashT -= dt;
     if (p.splashT <= 0) {
       p.splashT = 0.05;
-      const surf = dstM.y + levelY(p.dstLen + p.amount, g);
+      const surf = dstM.y + levelY(p.dstLen + p.amount, tubeGeom(L.tubeW, capOf(p.dst)));
       spawnParticles(dstM.x, surf, p.color, 1, 60, 0);
       if (dfx && dfx.bubbles.length < 12) {
-        dfx.bubbles.push({ x: (cosmeticRand() - 0.5) * 1.4, y: (p.dstLen + p.amount - 0.6 - cosmeticRand() * 0.8) > 0 ? (g.h - levelY(Math.max(0.2, p.dstLen + p.amount - 0.4 - cosmeticRand() * 0.9), g)) : g.r * 0.5, r: 1 + cosmeticRand() * 2, vy: 18 + cosmeticRand() * 30, life: 1.2 });
+        dfx.bubbles.push({ x: (cosmeticRand() - 0.5) * 1.4, y: (p.dstLen + p.amount - 0.6 - cosmeticRand() * 0.8) > 0 ? (tubeGeom(L.tubeW, capOf(p.dst)).h - levelY(Math.max(0.2, p.dstLen + p.amount - 0.4 - cosmeticRand() * 0.9), tubeGeom(L.tubeW, capOf(p.dst)))) : g.r * 0.5, r: 1 + cosmeticRand() * 2, vy: 18 + cosmeticRand() * 30, life: 1.2 });
       }
       if (dfx) dfx.wobV += (cosmeticRand() - 0.5) * 1.6;
     }
@@ -2773,7 +2887,7 @@ function finishPour() {
     unmaskedIdx = srcTopIdx;
     playSound('unseal');
     const sm = L.homeMouth(srcIndex);
-    spawnParticles(sm.x, sm.y + levelY(srcTopIdx + 0.5, tubeGeom(L.tubeW)), tubes[srcIndex][srcTopIdx], 14, 120, 1);
+    spawnParticles(sm.x, sm.y + levelY(srcTopIdx + 0.5, tubeGeom(L.tubeW, capOf(srcIndex))), tubes[srcIndex][srcTopIdx], 14, 120, 1);
     addFloatText(sm.x, sm.y - L.tubeW * 0.6, 'Revealed', '#7c4a12', 17);
   }
 
@@ -2786,6 +2900,15 @@ function finishPour() {
   updateLiveScore();
 
   if (isComplete) {
+    const now = finished();
+    rules.forEach((q, i) => {
+      if (!q || q.k !== 'seal' || q.n !== now) return;
+      const m = L.homeMouth(i);
+      spawnParticles(m.x, m.y, '#d8433c', 22, 190, 0);
+      if (tubeFx[i]) { tubeFx[i].hop = 0.0001; tubeFx[i].flash = 0.8; }
+      addFloatText(m.x, m.y - L.tubeW * 0.7, 'Open!', '#a3262a', 20);
+      playSound('unseal');
+    });
     hitStopTimer = 0.07;
     triggerTrauma(0.22);
     playSound('tube_complete');
@@ -3000,6 +3123,7 @@ function stepDemo(dt) {
 }
 
 function setupDemo() {
+  rules = [];
   tubes = dealTubes({ colors: 4, empty: 2 }, 1 + Math.floor(cosmeticRand() * 1e6));
   hiddenMasks = tubes.map(t => new Array(t.length).fill(false));
   tubeFx = tubes.map((_, i) => newFx(i * 0.06));
@@ -3084,7 +3208,7 @@ function getClickedTubeIndex(clientX, clientY) {
     const m = L.homeMouth(i);
     const x = m.x - tubeW / 2;
     const y = m.y;
-    if (clientX >= x - padX && clientX <= x + tubeW + padX && clientY >= y - tubeW * 0.9 && clientY <= y + tubeH + tubeW * 0.45) {
+    if (clientX >= x - padX && clientX <= x + tubeW + padX && clientY >= y - tubeW * 0.9 && clientY <= y - m.low + tubeH + tubeW * 0.45) {
       const d = Math.abs(clientX - m.x);
       if (d < bestD) { bestD = d; bestIdx = i; }
     }

@@ -112,6 +112,9 @@ export const SCENES = {
   'grid-overload': [
     ['levelup', `startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); ${wait(600)} player.level = 7; player.weapons.wand.level = 5; player.passives.magnet = 1; player.weapons.lightning.level = 2; showLevelUpScreen();`, 1200],
     ...range([1, 2, 3, 4], (d) => [`dive-${d + 1}`, `depthOpen = 4; depthPick = ${d}; startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); player.maxHp = player.hp = 900;`, 4200, ['ArrowRight']]),
+    // the four that come with the depth, with dolphins, charges and a swelling pufferfish
+    ['deep-foes', `depthOpen = 4; depthPick = 4; startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); player.maxHp = player.hp = 900; Object.assign(player.weapons.pilot, { level: 5, evolved: true }); player.weapons.mine.level = 4; renderWeaponsTray(); ${wait(1200)} ['needle', 'puffer', 'squid', 'mother'].forEach((k, i) => { for (const y of [-170, 170]) takeEnemy().init(k, player.x - 260 + i * 170, player.y + y, 60); }); setBlast(player.x + 230, player.y - 40, 92, 1, 1.3, true, false);`, 900],
+    ['closing-in', `depthOpen = 4; depthPick = 1; startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); player.maxHp = player.hp = 900; ${wait(900)} rushTurn = 1; rush();`, 2300],
     // each sea's own boss, brought near just as it shows what it is about to do
     ...range([1, 2, 3, 4], (d) => [`boss-${d + 1}`, `depthOpen = 4; depthPick = ${d}; startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); player.maxHp = player.hp = 900; ${wait(700)} spawnMiniBossEvent(30); const big = enemyPool.find((e) => e.active && e.type === 'leviathan'); big.x = player.x + 210; big.y = player.y - 90; big.mt = 0.5;`, 850]),
     ['boss', `depthOpen = 4; depthPick = 0; startGame(); player.maxHp = player.hp = 900; player.survivalTime = 95; ${wait(900)} spawnMiniBossEvent(95);`, 3600]
@@ -124,7 +127,7 @@ export const SCENES = {
     ...[['wheel', 2, `const w = wheels[0]; player.x = w.x - 60; player.y = 460;`, 34], ['parrot', 4, `const b = nodes.find((n) => n.bird); player.x = b.x - 60; player.y = 460;`, 66], ['ice-slide', 6, `player.x = slides[0].x + 60; player.y = 380;`, 46]].map(([name, st, at, n]) => [name, `startRun(); ${wait(300)} stage = ${st}; nodes = []; trampolines = []; updrafts = []; saws = []; boostRings = []; streamExtX = ${st * 2500 - 2100}; addPiece(${st}); ${at} player.vx = 200; player.vy = -40; camX = player.x - 300; stepLand(2); stepLand(2); autoTetherAvailable = false; ${name === 'ice-slide' ? '' : 'attachGrapple(); isPressing = true;'} for (let i = 0; i < ${n}; i++) updateGame(1 / 60); isPaused = true; drawGame();`, 200]),
     ['lava', `startRun(); ${wait(300)} stage = 8; nodes = []; trampolines = []; updrafts = []; saws = []; boostRings = []; streamExtX = 17600; nextPieceX = 1e9; streamWorldAhead(18700); saws = []; trampolines = []; updrafts = []; lavaJets = [{ x: nodes[1].x + 95, t: 2.6, top: VH * 0.5, w: 26 }, { x: nodes[2].x + 95, t: 1.7, top: VH * 0.5, w: 26 }]; player.x = nodes[0].x + 40; player.y = 300; camX = player.x - 300; stepLand(2); stepLand(2); attachGrapple(); isPressing = true; for (let i = 0; i < 6; i++) updateGame(1 / 60); isPaused = true; drawGame();`, 200]
   ]),
-  'water-sort': [['levels', `maxUnlockedLevel = 23; openLevelSelect();`, 900], ...range([14, 45, 90, 120], (n) => [`level-${n}`, `startLevel(${n}); setBodyState(false); document.querySelectorAll('.title-screen, #startScreen').forEach((e) => e.classList.remove('active'));`, 1700])],
+  'water-sort': [['levels', `maxUnlockedLevel = 23; openLevelSelect();`, 900], ...range([14, 17, 69, 111, 120], (n) => [`level-${n}`, `startLevel(${n}); setBodyState(false); document.querySelectorAll('.title-screen, #startScreen').forEach((e) => e.classList.remove('active'));`, 1700])],
   'word-block': [
     ['level-8', `startNewGame(); ${wait(500)} score = 5200; puzzleLevel = 7; gameState = 'LEVEL_CLEAR'; nextLevel();`, 1800],
     // the four jobs, one of them with a burning letter and a joker on the board, and a job not finished
@@ -203,7 +206,7 @@ async function visit(browser, id, [name, code, ms, keys], [view, options]) {
 }
 
 // A phone turned in the middle of a run, and turned back: one busy scene of every game
-const TURN = { 'neon-drift-3d': 'stage-2', 'neon-knight': 'boss-1', 'draw-to-smash': 'level-6', 'pixel-gridiron': 'week-2', 'neon-chess': 'puzzle', 'laser-path': 'level-12', 'cyber-rogue': 'floor-3', 'glitch-dungeon': 'room-13', 'grid-overload': 'dive-2', 'synthwave-tennis': 'tour-2', 'cyber-drifter-2099': 'alpine', 'stickman-rope': 'stage-4', 'water-sort': 'level-45' };
+const TURN = { 'neon-drift-3d': 'stage-2', 'neon-knight': 'boss-1', 'draw-to-smash': 'level-6', 'pixel-gridiron': 'week-2', 'neon-chess': 'puzzle', 'laser-path': 'level-12', 'cyber-rogue': 'floor-3', 'glitch-dungeon': 'room-13', 'grid-overload': 'dive-2', 'synthwave-tennis': 'tour-2', 'cyber-drifter-2099': 'alpine', 'stickman-rope': 'stage-4', 'water-sort': 'level-69' };
 
 async function turn(browser, id) {
   const problems = [];
