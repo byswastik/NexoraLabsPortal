@@ -124,11 +124,24 @@ function askForList(path) {
   return answer;
 }
 
-export async function request(path, { method = 'GET', body, keepalive = false, headers = {} } = {}) {
+/**
+ * For a small question that the server answers the same however often it is asked: when no answer has come
+ * after four seconds the question goes out once more beside the first, and whichever is answered first counts.
+ */
+function fetchTwice(path, options) {
+  return new Promise((resolve, reject) => {
+    let open = 1;
+    const ask = () => fetch(path, options).then((res) => { clearTimeout(timer); resolve(res); }, (err) => { open -= 1; if (!open) { clearTimeout(timer); reject(err); } });
+    const timer = setTimeout(() => { open += 1; ask(); }, 4000);
+    ask();
+  });
+}
+
+export async function request(path, { method = 'GET', body, keepalive = false, headers = {}, twice = false } = {}) {
   if (method !== 'GET' && !/\/play$|^\/api\/crew/.test(path)) lists.clear();
   try {
     const read = method === 'GET' ? await readSurely(path, { headers }) : null;
-    const res = read?.res || await fetch(path, {
+    const res = read?.res || await (twice ? fetchTwice : fetch)(path, {
       method,
       keepalive,
       // Long enough for a big game on a slow line; after that the player may try again
@@ -296,11 +309,11 @@ export async function countPlay(id, scored = false) {
 }
 
 export async function likeGame(id) {
-  return request(`/api/games/${enc(id)}/like`, { method: 'POST', body: { deviceId: await getDeviceId() } });
+  return request(`/api/games/${enc(id)}/like`, { method: 'POST', twice: true, body: { deviceId: await getDeviceId() } });
 }
 
 export function reportGame(id, reason) {
-  return request(`/api/games/${enc(id)}/report`, { method: 'POST', body: { reason: String(reason || '').slice(0, 200) } });
+  return request(`/api/games/${enc(id)}/report`, { method: 'POST', twice: true, body: { reason: String(reason || '').slice(0, 200) } });
 }
 
 /** Asks the server for a signed run ticket; a score is only accepted with one. */
