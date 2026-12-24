@@ -1218,11 +1218,171 @@
     }
   }
 
+  // Every sea has a boss of its own, drawn as large as the manta above (they share its sheet and hit circle)
+  function drawMoray(g, r, ph) {
+    const N = 64;
+    const at = (k) => { const q = k / N; return [r * (0.98 - 2.85 * q), Math.sin(ph - q * 6.2) * r * 0.46 * (0.12 + q), r * 0.4 * Math.pow(1 - q, 0.55) + 1.4]; };
+    const run = (grow, colour) => { for (let k = N; k >= 0; k--) { const [x, y, w] = at(k); g.fillStyle = typeof colour === 'function' ? colour(k) : colour; g.beginPath(); g.arc(x, y, Math.max(0.6, w + grow), 0, TAU); g.fill(); } };
+    // the fin that runs down its back, a frill on both sides
+    g.strokeStyle = '#c9d94a'; g.lineCap = 'round';
+    for (let k = 10; k < N; k += 1) { const [x, y, w] = at(k); const s = 0.75 + 0.25 * Math.sin(ph * 2 + k); g.globalAlpha = 0.75; g.lineWidth = 2.2; g.beginPath(); g.moveTo(x, y - (w + 5) * s); g.lineTo(x, y + (w + 5) * s); g.stroke(); }
+    g.globalAlpha = 1;
+    run(2.4, '#0c2412');
+    run(0, (k) => (Math.floor(k / 5) % 2 ? '#3f7f3a' : '#5da24a'));
+    run(-r * 0.2, (k) => (Math.floor(k / 5) % 2 ? '#7fb858' : '#a2d06a'));
+    g.fillStyle = 'rgba(12, 44, 20, 0.55)';
+    for (let k = 6; k < N - 6; k += 4) { const [x, y, w] = at(k); g.beginPath(); g.arc(x + 2, y + (k % 8 ? 1 : -1) * w * 0.5, w * 0.22, 0, TAU); g.fill(); }
+    // jaws that snap
+    const open = 0.16 + (Math.sin(ph * 2) * 0.5 + 0.5) * 0.24;
+    const [hx, hy] = at(2);
+    g.save(); g.translate(hx - r * 0.05, hy);
+    g.fillStyle = '#5a1420'; g.beginPath(); g.ellipse(r * 0.42, 0, r * 0.42, r * (0.14 + open * 0.5), 0, 0, TAU); g.fill();
+    for (let side = -1; side <= 1; side += 2) {
+      g.save(); g.rotate(side * open);
+      g.fillStyle = '#5da24a'; g.strokeStyle = '#0c2412'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(-r * 0.2, side * r * 0.42); g.quadraticCurveTo(r * 0.55, side * r * 0.5, r * 0.98, side * r * 0.12); g.quadraticCurveTo(r * 0.5, side * r * 0.06, -r * 0.05, side * r * 0.03); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#fdfbe6';
+      for (let k = 0; k < 5; k++) { const x = r * (0.3 + k * 0.14); g.beginPath(); g.moveTo(x - 2.4, side * r * 0.08); g.lineTo(x, -side * r * 0.07); g.lineTo(x + 2.4, side * r * 0.08); g.closePath(); g.fill(); }
+      g.fillStyle = '#ffe14d'; g.beginPath(); g.arc(r * 0.24, side * r * 0.3, 4.4, 0, TAU); g.fill(); g.lineWidth = 1.4; g.stroke();
+      g.fillStyle = '#15110a'; g.beginPath(); g.ellipse(r * 0.27, side * r * 0.3, 1.5, 3, 0, 0, TAU); g.fill();
+      g.restore();
+    }
+    g.restore();
+  }
+
+  function drawAngler(g, r, ph) {
+    const wag = Math.sin(ph) * 0.35;
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    g.strokeStyle = '#2a0b1c'; g.lineWidth = 2.6;
+    g.save(); g.translate(-r * 0.95, 0); g.rotate(wag);
+    g.fillStyle = '#c2476a';
+    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-r * 0.5, -r * 0.1, -r * 0.92, -r * 0.55); g.quadraticCurveTo(-r * 0.66, 0, -r * 0.92, r * 0.55); g.quadraticCurveTo(-r * 0.5, r * 0.1, 0, 0); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+    for (let side = -1; side <= 1; side += 2) {
+      g.save(); g.translate(-r * 0.15, side * r * 0.78); g.rotate(side * (0.75 + Math.sin(ph * 2) * 0.25));
+      g.fillStyle = '#d9647f'; g.beginPath(); g.ellipse(-r * 0.12, side * r * 0.24, r * 0.2, r * 0.42, 0, 0, TAU); g.fill(); g.stroke();
+      g.restore();
+    }
+    const grad = g.createRadialGradient(-r * 0.2, -r * 0.35, 2, -r * 0.1, 0, r * 1.15);
+    grad.addColorStop(0, '#f29a8f'); grad.addColorStop(0.45, '#a83a5c'); grad.addColorStop(1, '#4c1534');
+    g.fillStyle = grad;
+    g.beginPath(); g.moveTo(-r * 1.08, 0); g.quadraticCurveTo(-r * 0.75, -r * 0.92, r * 0.1, -r * 0.98); g.quadraticCurveTo(r * 0.95, -r * 0.95, r * 0.98, -r * 0.2); g.lineTo(r * 0.98, r * 0.2);
+    g.quadraticCurveTo(r * 0.95, r * 0.95, r * 0.1, r * 0.98); g.quadraticCurveTo(-r * 0.75, r * 0.92, -r * 1.08, 0); g.closePath(); g.fill(); g.stroke();
+    // the great mouth
+    const open = 0.18 + (Math.sin(ph) * 0.5 + 0.5) * 0.14;
+    g.fillStyle = '#1c0614';
+    g.beginPath(); g.moveTo(r * 0.42, -r * 0.82); g.quadraticCurveTo(r * (0.62 - open), 0, r * 0.42, r * 0.82); g.quadraticCurveTo(r * 1.3, r * 0.5, r * 1.12, 0); g.quadraticCurveTo(r * 1.3, -r * 0.5, r * 0.42, -r * 0.82); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#f6f0d6';
+    for (let k = -4; k <= 4; k++) {
+      const y = k * r * 0.17, inner = r * (0.42 + (1 - Math.min(1, Math.abs(k) / 5)) * (0.16 - open * 0.6)), len = (k % 2 ? 0.3 : 0.2) * r;
+      g.beginPath(); g.moveTo(inner, y - 3); g.lineTo(inner + len, y); g.lineTo(inner, y + 3); g.closePath(); g.fill();
+    }
+    for (let side = -1; side <= 1; side += 2) {
+      g.fillStyle = '#e9fbff'; g.beginPath(); g.arc(r * 0.2, side * r * 0.52, 5.2, 0, TAU); g.fill(); g.lineWidth = 1.8; g.stroke();
+      g.fillStyle = '#12303a'; g.beginPath(); g.arc(r * 0.25, side * r * 0.52, 2.2, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255, 214, 200, 0.45)';
+      for (const [x, y, q] of [[-0.35, 0.34, 0.1], [-0.62, 0.18, 0.07], [-0.12, 0.62, 0.07]]) { g.beginPath(); g.arc(r * x, side * r * y, r * q, 0, TAU); g.fill(); }
+    }
+    // the lantern on its rod
+    const ly = Math.sin(ph) * r * 0.24;
+    g.strokeStyle = '#2a0b1c'; g.lineWidth = 4.6; g.beginPath(); g.moveTo(-r * 0.05, 0); g.quadraticCurveTo(r * 0.9, -r * 0.3, r * 1.55, ly); g.stroke();
+    g.strokeStyle = '#d9647f'; g.lineWidth = 2; g.stroke();
+    const lg = g.createRadialGradient(r * 1.58, ly, 0, r * 1.58, ly, r * 0.4);
+    lg.addColorStop(0, 'rgba(200, 255, 250, 1)'); lg.addColorStop(0.35, 'rgba(110, 240, 255, 0.75)'); lg.addColorStop(1, 'rgba(60, 200, 255, 0)');
+    g.fillStyle = lg; g.beginPath(); g.arc(r * 1.58, ly, r * 0.4, 0, TAU); g.fill();
+    g.fillStyle = '#f4ffff'; g.beginPath(); g.arc(r * 1.58, ly, 4.4, 0, TAU); g.fill();
+  }
+
+  // Mantle first, arms behind, the way an octopus swims
+  function drawOctopus(g, r, ph) {
+    const pull = Math.sin(ph) * 0.5 + 0.5;
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const arm = (i, grow, colour) => {
+      const s = (i - 3.5) / 3.5, N = 40;
+      for (let k = N; k >= 0; k--) {
+        const q = k / N;
+        const x = -r * (0.3 + q * (1.38 + pull * 0.12));
+        const y = s * r * (0.42 + q * (0.95 - pull * 0.55)) + Math.sin(ph + i * 1.3 - q * 5) * r * 0.16 * q;
+        g.fillStyle = typeof colour === 'function' ? colour(k) : colour;
+        g.beginPath(); g.arc(x, y, Math.max(0.8, r * 0.15 * (1 - q * 0.82) + grow), 0, TAU); g.fill();
+      }
+    };
+    for (let i = 0; i < 8; i++) { arm(i, 2, '#1a0d2e'); arm(i, 0, (k) => (k % 10 === 4 ? '#49e0ff' : i % 2 ? '#a9743c' : '#c48a48')); }
+    const w = r * (0.84 - pull * 0.1), l = r * (0.92 + pull * 0.1);
+    const grad = g.createRadialGradient(r * 0.5, -r * 0.28, 2, r * 0.3, 0, r * 1.15);
+    grad.addColorStop(0, '#f6d596'); grad.addColorStop(0.5, '#c98b45'); grad.addColorStop(1, '#6b3a1c');
+    g.fillStyle = grad; g.strokeStyle = '#1a0d2e'; g.lineWidth = 2.6;
+    g.beginPath(); g.moveTo(-r * 0.55, -r * 0.4); g.bezierCurveTo(-r * 0.1, -w * 1.15, r * 0.35 + l * 0.6, -w, r * 0.35 + l, 0); g.bezierCurveTo(r * 0.35 + l * 0.6, w, -r * 0.1, w * 1.15, -r * 0.55, r * 0.4); g.quadraticCurveTo(-r * 0.68, 0, -r * 0.55, -r * 0.4); g.closePath(); g.fill(); g.stroke();
+    // blue rings that pulse
+    for (const [x, y, q] of [[0.75, 0, 0.17], [0.38, -0.36, 0.14], [0.38, 0.36, 0.14], [0.02, 0, 0.13], [0.95, -0.27, 0.08], [0.95, 0.27, 0.08], [0.05, -0.55, 0.08], [0.05, 0.55, 0.08]]) {
+      g.strokeStyle = '#0f3aa8'; g.lineWidth = 5; g.beginPath(); g.arc(r * x, r * y, r * q, 0, TAU); g.stroke();
+      g.strokeStyle = pull > 0.5 ? '#8ff6ff' : '#3fc8ff'; g.lineWidth = 2.6; g.stroke();
+    }
+    for (let side = -1; side <= 1; side += 2) {
+      g.fillStyle = '#c98b45'; g.strokeStyle = '#1a0d2e'; g.lineWidth = 2.2; g.beginPath(); g.arc(-r * 0.4, side * r * 0.44, r * 0.18, 0, TAU); g.fill(); g.stroke();
+      g.fillStyle = '#fff3b8'; g.beginPath(); g.arc(-r * 0.37, side * r * 0.47, r * 0.11, 0, TAU); g.fill();
+      g.fillStyle = '#120a1c'; g.fillRect(-r * 0.46, side * r * 0.47 - 1.4, r * 0.18, 2.8);
+    }
+  }
+
+  function drawFireCrab(g, r, ph) {
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const hot = 0.6 + 0.4 * Math.sin(ph);
+    for (let side = -1; side <= 1; side += 2) {
+      for (let i = 0; i < 4; i++) {
+        const sw = Math.sin(ph + i * 1.7 + (side > 0 ? Math.PI : 0)) * 6;
+        const bx = r * (0.35 - i * 0.32), by = side * r * 0.72;
+        const kx = bx + sw * 0.4 - i * 3, ky = side * r * 1.32, fx = bx + sw - 6 - i * 5, fy = side * r * 1.74;
+        for (const [c, w] of [['#0b0405', 8], ['#4a2a28', 5], ['rgba(255, 120, 40, 0.8)', 1.4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(bx, by); g.lineTo(kx, ky); g.lineTo(fx, fy); g.stroke(); }
+      }
+      // claws with fire between them
+      const open = 0.2 + (Math.sin(ph * 2 + side) * 0.5 + 0.5) * 0.4;
+      for (const [c, w] of [['#0b0405', 13], ['#4a2a28', 9]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(r * 0.6, side * r * 0.62); g.lineTo(r * 1.08, side * r * 0.86); g.stroke(); }
+      g.save(); g.translate(r * 1.2, side * r * 0.82); g.rotate(-side * 0.22);
+      const cg = g.createRadialGradient(r * 0.3, 0, 0, r * 0.3, 0, r * 0.5);
+      cg.addColorStop(0, `rgba(255, 210, 90, ${0.9 * hot})`); cg.addColorStop(1, 'rgba(255, 80, 20, 0)');
+      g.fillStyle = cg; g.beginPath(); g.arc(r * 0.3, 0, r * 0.5, 0, TAU); g.fill();
+      g.strokeStyle = '#0b0405'; g.lineWidth = 2.4;
+      for (let half = -1; half <= 1; half += 2) {
+        g.save(); g.rotate(half * open * 0.6); g.fillStyle = half === side ? '#5e3230' : '#7a3f34';
+        g.beginPath(); g.moveTo(-r * 0.24, 0); g.quadraticCurveTo(-r * 0.05, half * r * 0.42, r * 0.62, half * r * 0.12); g.quadraticCurveTo(r * 0.25, half * r * 0.08, -r * 0.24, 0); g.closePath(); g.fill(); g.stroke(); g.restore();
+      }
+      g.restore();
+    }
+    const grad = g.createRadialGradient(r * 0.15, -r * 0.35, 2, 0, 0, r * 1.1);
+    grad.addColorStop(0, '#8a5a50'); grad.addColorStop(0.5, '#46292a'); grad.addColorStop(1, '#1c0d10');
+    g.fillStyle = grad; g.strokeStyle = '#0b0405'; g.lineWidth = 2.8;
+    g.beginPath();
+    for (let k = 0; k <= 14; k++) { const a = (k / 14) * TAU, q = k % 2 ? 1 : 0.9; const x = Math.cos(a) * r * 0.86 * q, y = Math.sin(a) * r * 1.02 * q; if (k) g.lineTo(x, y); else g.moveTo(x, y); }
+    g.closePath(); g.fill(); g.stroke();
+    // cracks in the shell, glowing from inside
+    const cracks = [[[0.5, -0.1], [0.15, -0.22], [0.02, -0.6], [-0.25, -0.75]], [[0.15, -0.22], [-0.3, -0.12], [-0.62, -0.3]], [[0.5, 0.12], [0.1, 0.3], [-0.08, 0.72]], [[0.1, 0.3], [-0.35, 0.26], [-0.6, 0.42]], [[-0.3, -0.12], [-0.35, 0.26]]];
+    for (const [c, w] of [[`rgba(255, 70, 10, ${0.5 * hot})`, 8], [`rgba(255, 150, 40, ${0.7 + 0.3 * hot})`, 3.2], ['#fff0b0', 1.1]]) {
+      g.strokeStyle = c; g.lineWidth = w;
+      for (const line of cracks) { g.beginPath(); line.forEach(([x, y], k) => (k ? g.lineTo(x * r, y * r) : g.moveTo(x * r, y * r))); g.stroke(); }
+    }
+    for (let side = -1; side <= 1; side += 2) {
+      g.strokeStyle = '#0b0405'; g.lineWidth = 4; g.beginPath(); g.moveTo(r * 0.66, side * r * 0.2); g.lineTo(r * 0.98, side * r * 0.28); g.stroke();
+      g.fillStyle = '#ffd24a'; g.beginPath(); g.arc(r * 1.0, side * r * 0.29, 5, 0, TAU); g.fill(); g.lineWidth = 1.6; g.stroke();
+      g.fillStyle = '#2a0505'; g.beginPath(); g.arc(r * 1.05, side * r * 0.29, 2.2, 0, TAU); g.fill();
+    }
+  }
+
+  // word = what the callout says, move = how it fights: a charge shows its lane before it comes
+  const BOSSES = {
+    shallows: { draw: drawManta, glow: 'rgba(130, 120, 255, 0.75)', word: 'The manta is coming', move: 'chase', speed: 55 },
+    kelp: { draw: drawMoray, glow: 'rgba(170, 240, 90, 0.7)', word: 'The moray is coming', move: 'charge', speed: 48, every: 4.4, warn: 0.8, dash: 400, long: 0.55, times: 1 },
+    reef: { draw: drawAngler, glow: 'rgba(110, 230, 255, 0.75)', word: 'The anglerfish is coming', move: 'call', speed: 50, every: 6, warn: 0.6 },
+    twilight: { draw: drawOctopus, glow: 'rgba(70, 200, 255, 0.75)', word: 'The octopus is coming', move: 'leap', speed: 16, every: 1.2, dash: 200, long: 0.36 },
+    abyss: { draw: drawFireCrab, glow: 'rgba(255, 120, 40, 0.8)', word: 'The fire crab is coming', move: 'charge', speed: 46, every: 4.8, warn: 0.7, dash: 430, long: 0.42, times: 2 }
+  };
+  const bossHere = () => BOSSES[sea.id] || BOSSES.shallows;
+
   const ENEMY_ART = {
     swarmer: { r: 12, ext: 2.25, draw: drawJelly, glow: 'rgba(255, 110, 190, 0.75)', glowA: 0.5 },
     crawler: { r: 16, ext: 2.0, draw: drawCrab, glow: 'rgba(190, 120, 255, 0.7)', glowA: 0.3 },
     goliath: { r: 26, ext: 1.8, draw: drawNautilus, glow: 'rgba(255, 190, 90, 0.7)', glowA: 0.3 },
-    leviathan: { r: 36, ext: 2.0, draw: drawManta, glow: 'rgba(130, 120, 255, 0.75)', glowA: 0.42 }
+    leviathan: { r: 36, ext: 2.0, draw: (g, r, ph) => bossHere().draw(g, r, ph), get glow() { return bossHere().glow; }, glowA: 0.42 }
   };
   const ENEMY_VIS = 1.15;
   const PEARL_GLOW = ['rgba(255, 245, 220, 0.6)', 'rgba(120, 205, 255, 0.6)', 'rgba(255, 130, 190, 0.6)', 'rgba(255, 210, 90, 0.7)'];   // drawn a little larger than the hit circle for readability
@@ -1344,12 +1504,13 @@
   function wantedSea() { return SEAS[gameState === 'START' ? depthPick : depthRun] || SEAS[0]; }
   function setSea(S, next) {
     sea = next;
-    for (const c of [S.seabed, S.mottle, ...S.rocks]) {
+    for (const c of [S.seabed, S.mottle, ...S.rocks, S.enemy.leviathan?.c]) {
       if (!c) continue;
       const at = cacheCanvases.indexOf(c);
       if (at >= 0) cacheCanvases.splice(at, 1);
       c.width = 0; c.height = 0;
     }
+    S.enemy.leviathan = buildEnemySheet('leviathan');
     S.seabed = buildSeabed();
     S.mottle = buildMottle();
     S.rocks = [];
@@ -2082,7 +2243,7 @@
       swarmer: buildEnemySheet('swarmer'),
       crawler: buildEnemySheet('crawler'),
       goliath: buildEnemySheet('goliath'),
-      leviathan: buildEnemySheet('leviathan')
+      leviathan: null   // each sea has its own, setSea draws it
     };
     s.seabed = null; s.mottle = null; s.sea = null;   // setSea paints these for the dive you are on
     s.cauFrames = [];
@@ -2394,9 +2555,21 @@
     fIdx = (fIdx + 1) % floatPool.length;
     f.init(x, y, text, color, size, life);
   }
+  // They all rise from the same spot over the submarine, so they wait for each other
+  const calloutLine = [];
+  let calloutRest = 0;
   function callout(text, color) {
     if (!player) return;
+    calloutLine.push(text, color);
+    if (calloutLine.length > 6) calloutLine.splice(0, 2);
+    stepCallouts(0);
+  }
+  function stepCallouts(dt) {
+    calloutRest -= dt;
+    if (calloutRest > 0 || !calloutLine.length || !player) return;
+    const [text, color] = calloutLine.splice(0, 2);
     spawnScore(player.x, player.y - 56, text, color, 26, 1.5);
+    calloutRest = 1.15;
   }
 
   // ── Marine snow (screen space, parallax) ───────────────────────────
@@ -2933,6 +3106,7 @@
       this.kbx = 0; this.kby = 0;
       this.spawnT = 0; this.heading = 0;
       this.gridNext = -1;
+      this.mt = 0; this.warnT = 0; this.dashT = 0; this.dashes = 0;
     }
     init(type, x, y, hpMult=1.0) {
       this.active = true;
@@ -2957,7 +3131,9 @@
       } else if (type === 'leviathan') {
         // Boss
         this.radius = 36; this.hp = 650 * hpMult; this.maxHp = this.hp;
-        this.speed = 55; this.damage = 30;
+        const b = bossHere();
+        this.speed = b.speed; this.damage = 30;
+        this.mt = (b.every || 0) * 0.6; this.warnT = 0; this.dashT = 0; this.dashes = 0;
         this.color = '#ffd24a'; this.isElite = true; this.animRate = 4;
       }
     }
@@ -2983,7 +3159,8 @@
         return;
       }
 
-      if (dist > 2) {
+      const held = this.type === 'leviathan' && this.bossMove(bossHere(), dx, dy, dist, dt);
+      if (dist > 2 && !held) {
         this.x += (dx / dist) * this.speed * dt;
         this.y += (dy / dist) * this.speed * dt;
         const target = Math.atan2(dy, dx);
@@ -3022,6 +3199,50 @@
       }
     }
   }
+
+  // What a boss does besides following. True while it does something of its own.
+  Enemy.prototype.bossMove = function (b, dx, dy, dist, dt) {
+    if (b.move === 'chase') return false;
+    if (this.dashT > 0) {
+      this.dashT -= dt;
+      this.x += Math.cos(this.heading) * b.dash * dt;
+      this.y += Math.sin(this.heading) * b.dash * dt;
+      if (cosmeticRand() < 0.35) emitBubbles(this.x, this.y, 1, 14);
+      if (this.dashT <= 0 && b.move === 'charge') {
+        if (--this.dashes > 0) { this.warnT = b.warn * 0.75; this.heading = Math.atan2(dy, dx); } else this.mt = b.every;
+      }
+      return true;
+    }
+    if (this.warnT > 0) {
+      this.warnT -= dt;
+      this.phase += dt * 10;
+      if (this.warnT <= 0) {
+        if (b.move === 'charge') this.dashT = b.long;
+        else {
+          for (let i = 0; i < 4; i++) {
+            const e = takeEnemy();
+            if (!e) break;
+            const a = this.heading + (i - 1.5) * 0.9;
+            e.init('swarmer', this.x + Math.cos(a) * 64, this.y + Math.sin(a) * 64, 1 + waveDifficulty * 0.1);
+          }
+          emitBubbles(this.x, this.y, 10, 40);
+          this.mt = b.every;
+        }
+      }
+      return true;
+    }
+    this.mt -= dt;
+    if (this.mt > 0 || dist > 520) return false;
+    if (b.move === 'leap') {
+      // jets of water: still for a moment, then a burst past your side
+      this.heading = Math.atan2(dy, dx) + (cosmeticRand() - 0.5) * 0.9;
+      this.dashT = b.long; this.mt = b.every;
+    } else {
+      this.heading = Math.atan2(dy, dx);
+      this.warnT = b.warn; this.dashes = b.times || 1;
+    }
+    return true;
+  };
 
   // Pre-allocated Enemy Pool (up to 300 at once, no garbage collection spikes)
   const ENEMY_POOL_SIZE = 300;
@@ -3463,7 +3684,8 @@
     hideEl(document.getElementById('levelUpScreen'));
     for (const k in keys) keys[k] = false; // keys used to pick a card should not steer
     emitRing(player.x, player.y, choice.isEvo ? '#ffd24a' : '#bff3ff', 260, 0.5);
-    callout(choice.name + (choice.isEvo ? '!' : ''), choice.isEvo ? '#ffd24a' : '#fff4dc');
+    // the picks before a deep dive need no echo: the player has just read them
+    if (choice.isEvo || player.survivalTime > 0.5) callout(choice.name + (choice.isEvo ? '!' : ''), choice.isEvo ? '#ffd24a' : '#fff4dc');
     gameState = 'PLAY';
     lastTime = performance.now();
     player.invulnTimer = Math.max(player.invulnTimer, 0.6); // a beat to get your bearings
@@ -3503,7 +3725,7 @@
     if (attractMode) return;
     SoundSys.bossHorn();
     addTrauma(0.4);
-    callout('A boss is coming', '#ffd24a');
+    callout(bossHere().word, '#ffd24a');
   }
 
   function spawnRelicShrineEvent() {
@@ -3568,6 +3790,7 @@
 
   // ── Main Update ────────────────────────────────────────────────────
   function update(dt) {
+    if (gameState === 'PLAY') stepCallouts(dt);
     if (gameState !== 'PLAY' && gameState !== 'START') return;
     attractMode = gameState === 'START';
     try { updateWorld(dt); } finally { attractMode = false; }
@@ -4411,6 +4634,26 @@
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
 
+    // A charge shows its lane first, a call flashes: there is always a moment to get away
+    for (let i = 0; i < ENEMY_POOL_SIZE; i++) {
+      const e = enemyPool[i];
+      if (!e.active || e.type !== 'leviathan' || e.warnT <= 0) continue;
+      const b = bossHere(), k = 1 - e.warnT / b.warn, beat = 0.5 + 0.5 * Math.sin(t * 22);
+      worldXform(e.x, e.y, e.heading, 1, 1);
+      if (b.move === 'charge') {
+        const len = b.dash * b.long + e.radius;
+        const lane = ctx.createLinearGradient(0, 0, len, 0);
+        lane.addColorStop(0, `rgba(255, 80, 60, ${0.34 + beat * 0.14})`); lane.addColorStop(1, 'rgba(255, 80, 60, 0.04)');
+        ctx.fillStyle = lane; ctx.fillRect(0, -e.radius, len * (0.35 + 0.65 * Math.min(1, k * 1.6)), e.radius * 2);
+        ctx.strokeStyle = `rgba(255, 150, 120, ${0.5 + beat * 0.3})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, -e.radius); ctx.lineTo(len, -e.radius); ctx.moveTo(0, e.radius); ctx.lineTo(len, e.radius); ctx.stroke();
+      } else {
+        ctx.strokeStyle = `rgba(150, 245, 255, ${0.9 - k * 0.6})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(e.radius * 1.5, 0, 14 + k * 60, 0, TAU); ctx.stroke();
+      }
+    }
+    worldBase();
+
     // Swarm bodies (sprite sheets, hit flash row, pop-in, squash on hit)
     for (let i = 0; i < ENEMY_POOL_SIZE; i++) {
       const e = enemyPool[i];
@@ -4983,6 +5226,7 @@
     depthOpenedRun = false;
     waveDifficulty = DEPTHS[depthRun].diff;
     // Deeper dives fit the sub out first: enough experience for a few picks before the swarm arrives
+    calloutLine.length = 0; calloutRest = 0;
     for (let i = 0, need = player.xpNext; i < DEPTHS[depthRun].kit; i++, need = Math.floor(need * 1.45 + 5)) player.xp += need;
     spawnTimer = 0.5;
     hitStopTimer = 0;

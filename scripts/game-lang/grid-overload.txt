@@ -54,7 +54,11 @@ Pearl Rain | Lluvia de perlas | Chuva de pérolas | Perlenregen | Pluie de perle
 Evolution | Evolución | Evolução | Evolution | Évolution | Evrim | تطور | 進化
 New weapon | Arma nueva | Nova arma | Neue Waffe | Nouvelle arme | Yeni silah | سلاح جديد | 新しい武器
 New | Nuevo | Novo | Neu | Nouveau | Yeni | جديد | 新
-A boss is coming | Llega un jefe | Um chefe está vindo | Ein Boss kommt | Un boss arrive | Bir patron geliyor | زعيم قادم | ボス接近
+The manta is coming | Llega la manta | A arraia está vindo | Der Manta kommt | La raie manta arrive | Manta geliyor | المانتا قادمة | マンタ接近
+The moray is coming | Llega la morena | A moreia está vindo | Die Muräne kommt | La murène arrive | Müren geliyor | الموراي قادمة | ウツボ接近
+The anglerfish is coming | Llega el rape abisal | O peixe-pescador está vindo | Der Anglerfisch kommt | La baudroie arrive | Fener balığı geliyor | سمكة الصياد قادمة | アンコウ接近
+The octopus is coming | Llega el pulpo | O polvo está vindo | Der Krake kommt | Le poulpe arrive | Ahtapot geliyor | الأخطبوط قادم | タコ接近
+The fire crab is coming | Llega el cangrejo de fuego | O caranguejo de fogo está vindo | Die Feuerkrabbe kommt | Le crabe de feu arrive | Ateş yengeci geliyor | سلطعون النار قادم | 火ガニ接近
 Shrine nearby: stand in it | Santuario cerca: entra en él | Santuário perto: entre nele | Schrein in der Nähe: stell dich hinein | Sanctuaire proche : entre dedans | Yakında tapınak var: içinde dur | مزار قريب: قف داخله | 近くに祠：中に入ろう
 {0} cleared! {1} is open | ¡{0} superado! Se abre {1} | {0} concluído! {1} abriu | {0} geschafft! {1} ist offen | {0} : réussi ! {1} est ouvert | {0} geçildi! {1} açıldı | اكتمل {0}! {1} مفتوح الآن | {0}クリア！{1}が開いた
 The Abyss is cleared! | ¡Abismo superado! | Abismo concluído! | Die Tiefsee ist geschafft! | Les Abysses sont vaincus ! | Uçurum geçildi! | اكتملت الهاوية! | 深海クリア！

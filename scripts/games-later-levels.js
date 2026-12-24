@@ -91,6 +91,8 @@ export const SCENES = {
   'grid-overload': [
     ['levelup', `startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); ${wait(600)} player.level = 7; player.weapons.wand.level = 5; player.passives.magnet = 1; player.weapons.lightning.level = 2; showLevelUpScreen();`, 1200],
     ...range([1, 2, 3, 4], (d) => [`dive-${d + 1}`, `depthOpen = 4; depthPick = ${d}; startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); player.maxHp = player.hp = 900;`, 4200, ['ArrowRight']]),
+    // each sea's own boss, brought near just as it shows what it is about to do
+    ...range([1, 2, 3, 4], (d) => [`boss-${d + 1}`, `depthOpen = 4; depthPick = ${d}; startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); player.maxHp = player.hp = 900; ${wait(700)} spawnMiniBossEvent(30); const big = enemyPool.find((e) => e.active && e.type === 'leviathan'); big.x = player.x + 210; big.y = player.y - 90; big.mt = 0.5;`, 850]),
     ['boss', `depthOpen = 4; depthPick = 0; startGame(); player.maxHp = player.hp = 900; player.survivalTime = 95; ${wait(900)} spawnMiniBossEvent(95);`, 3600]
   ],
   'synthwave-tennis': range([1, 3, 5], (k) => [`tour-${k + 1}`, `setMode('tour'); tourStep = ${k}; startMatch();`, 2600]).concat([['champion', `setMode('tour'); tourStep = TOUR.length - 1; startMatch(); ${wait(900)} p1Score = 7; p2Score = 5; triggerMatchOver(true);`, 3800]]),
