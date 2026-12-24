@@ -955,11 +955,19 @@ async function run() {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await page.setInputFiles('#byog-hero-file', { name: 'lantern-lane.zip', mimeType: 'application/zip', buffer: zipped(files.map((f) => [`lantern-lane/${f}`, fs.readFileSync(path.join(dir, f), 'utf8')])) });
       await page.waitForURL(/\/cartridge\//, { timeout: 30000 });
+      // What the frame and the page tell each other, for the day a step between two pages is lost
+      await page.evaluate(() => {
+        const from = performance.now();
+        const said = window.__said = [];
+        const note = (what) => said.push(`${Math.round(performance.now() - from)} ${what}`);
+        window.addEventListener('message', (e) => note(`${e.data?.type || '?'}${e.data?.payload?.page ? ` ${e.data.payload.page}${e.data.payload.search}` : ''}`));
+        document.getElementById('nexora-cartridge-frame').addEventListener('load', (e) => note(`load ${e.target.src.split('?')[1]}`));
+      });
       await inFrame().locator('#long').click({ timeout: 20000 });
       await inFrame().locator('body[data-count="9"]').waitFor({ timeout: 15000 });
       await inFrame().getByRole('button', { name: 'Back' }).click();
       await inFrame().locator('#easy').click({ timeout: 15000 });
-      await inFrame().locator('body[data-count="5"]').waitFor({ timeout: 15000 });
+      await inFrame().locator('body[data-count="5"]').waitFor({ timeout: 15000 }).catch(async (err) => { log(`  said: ${(await page.evaluate(() => window.__said)).slice(-60).join(', ')}`); throw err; });
       const lane = await inFrame().locator('#lane').boundingBox();
       for (let i = 0; i < 5; i += 1) {
         if (i === 4) await shot(page, 'made-lantern-lane');
