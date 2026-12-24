@@ -581,7 +581,8 @@ async function run() {
       await page.setInputFiles('#byog-hero-file', [{ name: 'index.html', mimeType: 'text/html', buffer: Buffer.from(`<!DOCTYPE html><html><head><title>Six Skies</title><style>body{margin:0;display:grid;grid-template-columns:repeat(3,1fr);background:#111}img{width:100%}</style></head><body>${pictures.map((_, n) => `<img src="sky${n}.png">`).join('')}</body></html>`) },
         ...pictures.map((p, n) => ({ name: `sky${n}.png`, mimeType: 'image/png', buffer: Buffer.from(p, 'base64') }))]);
       await page.waitForURL(/\/cartridge\//, { timeout: 40000 });
-      await page.waitForTimeout(1500);
+      await inFrame().locator('img').nth(5).waitFor({ timeout: 20000 }); // a slow machine is still opening the game
+      await page.waitForTimeout(500);
       const seen = await inFrame().locator('img').evaluateAll((all) => all.map((i) => i.naturalWidth));
       await shot(page, 'made-heavy-pictures');
       expect(seen.length === 6 && seen.every((w) => w === 640), `pictures: ${seen.join()}`);
@@ -726,12 +727,13 @@ async function run() {
       return `${found.all} tried, ${found.refused.length} refused`;
     });
 
+    const bring = async (file) => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.setInputFiles('#byog-hero-file', path.join(fixtures, file));
+      await page.waitForURL(/\/cartridge\//, { timeout: 25000 });
+    };
+
     await step('The newest tools: Phaser 4, three.js for WebGPU, a Redux store, and a roll call of small libraries', async () => {
-      const bring = async (file) => {
-        await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
-        await page.setInputFiles('#byog-hero-file', path.join(fixtures, file));
-        await page.waitForURL(/\/cartridge\//, { timeout: 25000 });
-      };
       await bring('phaser-four.html');
       await inFrame().locator('body[data-version]').waitFor({ timeout: 20000 });
       const version = await inFrame().locator('body').getAttribute('data-version');
