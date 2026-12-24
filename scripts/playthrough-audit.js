@@ -97,6 +97,15 @@ const noise = [];
 // Requests still without an end: request -> [address, start]
 const open = new Map();
 
+// Scrolls to something; a list that is drawn anew in that moment is looked up once more
+async function comeTo(what) {
+  for (let i = 0; ; i += 1) {
+    try { await what.scrollIntoViewIfNeeded(); return; } catch (err) {
+      if (i > 4 || !/not attached/i.test(err.message)) throw err;
+    }
+  }
+}
+
 function expect(cond, message) {
   if (!cond) throw new Error(message);
 }
@@ -310,7 +319,7 @@ async function run() {
       await page.waitForTimeout(400);
       const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
       expect(clip.length > 200, `clipboard has ${clip.length} chars`);
-      await page.locator('.byog-hero .tool-links').scrollIntoViewIfNeeded();
+      await comeTo(page.locator('.byog-hero .tool-links'));
       await shot(page, 'home-prompt-copied');
       return `${clip.length} chars`;
     });
@@ -694,7 +703,7 @@ async function run() {
       await page.setInputFiles('#byog-hero-file', { name: 'broken.html', mimeType: 'text/html', buffer: Buffer.from(`<!DOCTYPE html>\n<html>\n<head><title>Broken Board</title></head>\n<body>\n<canvas id="board"></canvas>\n<script>\n${code}\n</script>\n</body>\n</html>`) });
       await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
       await page.waitForSelector('#cartridge-problem:not(.hidden)', { timeout: 12000 });
-      await page.locator('#cartridge-problem').scrollIntoViewIfNeeded();
+      await comeTo(page.locator('#cartridge-problem'));
       await shot(page, 'made-problem');
       await page.click('#cartridge-problem-btn');
       await page.locator('.toast-message').filter({ hasText: 'Paste it into the chat' }).first().waitFor({ timeout: 5000 });
@@ -1024,7 +1033,7 @@ async function run() {
       expect((await page.locator('#cartridge-problem h2').innerText()).includes('camera'), 'the page does not say why');
       const said = await inFrame().locator('#say').innerText();
       expect(said === 'No camera: NotAllowedError', `the game says: ${said}`);
-      await page.locator('#cartridge-problem').scrollIntoViewIfNeeded();
+      await comeTo(page.locator('#cartridge-problem'));
       await shot(page, 'made-camera');
       return said;
     });
@@ -1124,16 +1133,16 @@ async function run() {
       const box = page.locator('#creator-prompt');
       expect(await box.count() === 1, 'no "how it was made" panel on the game page');
       await box.locator('summary').click();
-      await box.scrollIntoViewIfNeeded();
+      await comeTo(box);
       await page.waitForTimeout(300);
       const text = await textOf(page, '#creator-prompt-text');
       expect(text.includes('Chaining kills refills it') && text.includes('\n\nNeon on deep navy'), `prompt not shown as written: ${text.slice(0, 120)}`);
       await shot(page, 'game-prompt');
-      await page.locator('#cartridge-flagships-grid').scrollIntoViewIfNeeded(); // asked for when somebody comes near
+      await comeTo(page.locator('#cartridge-flagships-grid')); // asked for when somebody comes near
       await page.waitForSelector('#cartridge-maker-section:not(.hidden)', { timeout: 6000 });
       const makerRow = await page.locator('#cartridge-maker-section').innerText();
       expect(/More from Playthrough/.test(makerRow) && makerRow.includes('Sky Hopper') && !makerRow.includes('Nova Dash'), `maker row wrong: ${makerRow.slice(0, 160)}`);
-      await page.locator('#cartridge-maker-section').scrollIntoViewIfNeeded();
+      await comeTo(page.locator('#cartridge-maker-section'));
       await shot(page, 'game-more-from-maker');
       await page.click('#creator-prompt-copy');
       await page.waitForTimeout(300);
@@ -1348,7 +1357,7 @@ async function run() {
     await step('Home opens a builder, and the link to your own level works', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       const card = page.locator('.home-build-card[data-game="draw-to-smash"]');
-      await card.scrollIntoViewIfNeeded();
+      await comeTo(card);
       await page.waitForTimeout(700);
       await shot(page, 'home-build');
       await card.click();
@@ -1394,7 +1403,7 @@ async function run() {
 
         await page.goto(`${ORIGIN}/`, { waitUntil: 'load' });
         const card = page.locator('.home-build-card[data-game="neon-chess"]');
-        await card.scrollIntoViewIfNeeded();
+        await comeTo(card);
         await page.waitForTimeout(900);
         await shot(page, 'chess-link-card');
         const mine = await open(page, new URL(await card.getAttribute('href'), ORIGIN).href);
@@ -1803,7 +1812,7 @@ async function run() {
       await p.waitForTimeout(800);
       await p.locator('#header-vault-btn').click();
       await p.locator('#scoreboard-toggle').click();
-      await p.locator('#scoreboard-scores-list').scrollIntoViewIfNeeded();
+      await comeTo(p.locator('#scoreboard-scores-list'));
       await p.waitForTimeout(400);
       await shot(p, 'menu-scores-phone');
       const menu = await p.locator('#scoreboard-scores-list').innerText();
@@ -1994,7 +2003,7 @@ async function run() {
       const id = await publish(p2, { title: 'Star Hopper', author: 'Second Player', tool: 'copilot', description: 'Hop between the stars.', listed: true });
       const from = await textOf(p2, '.creator-panel-from');
       expect(from.includes('Remix of Sky Hopper'), `the remix says: ${from}`);
-      await p2.locator('.creator-panel-from').scrollIntoViewIfNeeded();
+      await comeTo(p2.locator('.creator-panel-from'));
       await shot(p2, 'remix-page');
       // Firefox's test browser loses a press on a page that still scrolls, once in many runs
       const arrived = () => p2.waitForFunction((there) => location.pathname.endsWith(there), `/g/${games.hopper}`, { timeout: 4000 }).then(() => true, () => false);
@@ -2006,7 +2015,7 @@ async function run() {
       await p2.waitForSelector('#cartridge-remixes-grid .ugc-card', { timeout: 10000 });
       const made = await p2.locator('#cartridge-remixes-grid').innerText();
       expect(made.includes('Star Hopper'), `the first game lists: ${made}`);
-      await p2.locator('#cartridge-remixes-grid').scrollIntoViewIfNeeded();
+      await comeTo(p2.locator('#cartridge-remixes-grid'));
       await shot(p2, 'remix-original');
       const page0 = await (await fetch(`${ORIGIN}/g/${id}`)).text();
       expect(page0.includes('Remix of <a href='), 'the page for search engines does not name the first game');
@@ -2015,7 +2024,7 @@ async function run() {
 
     await step('A newcomer starts from a finished little game and changes it twice', async () => {
       await p2.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
-      await p2.locator('.starters').scrollIntoViewIfNeeded();
+      await comeTo(p2.locator('.starters'));
       await p2.waitForTimeout(700);
       expect((await p2.locator('.starter-card').count()) === 6, 'the home page does not show six starters');
       await shot(p2, 'starters');
@@ -2065,7 +2074,7 @@ async function run() {
       await page.click('#remix-back button[type="submit"]');
       await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
       await page.waitForSelector('#cartridge-update-btn', { timeout: 15000 });
-      await page.locator('#cartridge-update-btn').scrollIntoViewIfNeeded();
+      await comeTo(page.locator('#cartridge-update-btn'));
       await page.waitForTimeout(500);
       await shot(page, 'update-offer');
       await page.click('#cartridge-update-btn');
@@ -2533,7 +2542,7 @@ fetch('https://labs.example.com/assets/level1.json').then((r) => r.json()).then(
       await page.waitForTimeout(1500);
       const panel = await page.locator('#cartridge-problem').innerText();
       expect(panel.includes('loads files from another site') && panel.includes('labs.example.com'), `the page says: ${panel}`);
-      await page.locator('#cartridge-problem').scrollIntoViewIfNeeded();
+      await comeTo(page.locator('#cartridge-problem'));
       await shot(page, 'outside-files');
       await page.click('#cartridge-problem-btn');
       await page.waitForTimeout(400);
@@ -2687,7 +2696,7 @@ document.addEventListener('fullscreenchange', tell); tell();
     await step('Phone: home offers the AI game this player just played', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await m.waitForSelector('#home-played-strip:not(.hidden)', { timeout: 6000 });
-      await m.locator('#home-played-strip').scrollIntoViewIfNeeded();
+      await comeTo(m.locator('#home-played-strip'));
       await m.waitForTimeout(400);
       await shot(m, 'phone-home-played');
       const row = await m.locator('#home-played-track').innerText();
@@ -2973,7 +2982,7 @@ document.addEventListener('fullscreenchange', tell); tell();
     });
     await step('Phone: start from a little game and change it', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
-      await m.locator('.starters').scrollIntoViewIfNeeded();
+      await comeTo(m.locator('.starters'));
       await m.waitForTimeout(700);
       await shot(m, 'phone-starters');
       await m.locator('.starter-card').nth(3).tap();
@@ -3082,7 +3091,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await p.waitForFunction(() => typeof window.openProfileModal === 'function');
       await p.evaluate(() => window.openProfileModal());
-      await p.locator('.profile-backup').scrollIntoViewIfNeeded();
+      await comeTo(p.locator('.profile-backup'));
       await p.waitForTimeout(400);
       await shot(p, 'progress-file');
       const [file] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }), p.click('#profile-backup-save')]);
@@ -4518,7 +4527,7 @@ document.addEventListener('fullscreenchange', tell); tell();
 
         // The board: arrow keys between its two sides, and a server that does not answer at first
         await p.route('**/api/leaderboard?*', (r) => r.fulfill({ status: 503, body: '{}' }));
-        await p.locator('.lb-tab[data-tab="global"]').scrollIntoViewIfNeeded();
+        await comeTo(p.locator('.lb-tab[data-tab="global"]'));
         await p.locator('.lb-tab[aria-selected="true"]').focus();
         await p.keyboard.press('ArrowRight');
         await p.waitForTimeout(400);
@@ -4808,7 +4817,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await ben.p.waitForSelector('.today-crew:not(.hidden)', { timeout: 8000 });
         const line = await ben.p.locator('.today-crew').innerText();
         expect(/Ana.*300/.test(line.replace(/\s+/g, ' ')) && /place 2 of 2/.test(line), `the card says: ${line}`);
-        await ben.p.locator('.today-crew').scrollIntoViewIfNeeded();
+        await comeTo(ben.p.locator('.today-crew'));
         await shot(ben.p, 'crew-line-phone');
         await ben.p.locator('.today-crew').click();
         await ben.p.waitForSelector('.crew-row.is-you', { timeout: 8000 });
@@ -4817,7 +4826,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         expect(rows.length === 4 && /Ana/.test(rows[0]) && /Ben/.test(rows[1]), `the tables read ${rows.join(' | ')}`);
         await ana.p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
         await ana.p.waitForSelector('.today-crew:not(.hidden)', { timeout: 8000 });
-        await ana.p.locator('#home-today').scrollIntoViewIfNeeded();
+        await comeTo(ana.p.locator('#home-today'));
         await shot(ana.p, 'crew-line');
         await ana.p.locator('.today-crew').click();
         await ana.p.waitForSelector('.crew-row.is-you', { timeout: 8000 });
@@ -4831,7 +4840,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await ana.p.waitForFunction(() => /Ben/.test(document.querySelector('.lb-list')?.textContent || ''), null, { timeout: 15000 });
         expect(await ana.p.locator('.lb-scope-btn.active').getAttribute('data-scope') === 'crew', 'the board does not open on the crew');
         expect(/Ana/.test(await ana.p.locator('.lb-row--me').innerText()), 'her own row is not marked');
-        await ana.p.locator('.leaderboard-card').scrollIntoViewIfNeeded();
+        await comeTo(ana.p.locator('.leaderboard-card'));
         await shot(ana.p, 'crew-on-game-page');
         // Somebody without a crew can start one right there
         const cleo = await open(false);
@@ -4844,7 +4853,7 @@ document.addEventListener('fullscreenchange', tell); tell();
           await cleo.p.waitForSelector('[data-crew-invite]', { timeout: 8000 });
           await cleo.p.keyboard.press('Escape');
           await cleo.p.waitForSelector('.lb-scope-btn.active[data-scope="crew"]', { timeout: 8000 });
-          await cleo.p.locator('.leaderboard-card').scrollIntoViewIfNeeded();
+          await comeTo(cleo.p.locator('.leaderboard-card'));
           await shot(cleo.p, 'crew-from-game-page');
         } finally {
           await cleo.ctx.close().catch(() => {});
@@ -4873,7 +4882,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await p.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
         const first = p.locator('#home-fresh-track .ugc-card').first();
         await first.waitFor({ timeout: 10000 });
-        await first.scrollIntoViewIfNeeded();
+        await comeTo(first);
         await p.waitForTimeout(600);
         await shot(p, 'follow-home');
         expect(await first.locator('.ugc-cover-follow').count() === 1, 'the first game in the home row is not from the maker followed');
