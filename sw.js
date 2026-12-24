@@ -160,6 +160,20 @@ async function keepCopy(event, cacheName, key, response) {
   return again();
 }
 
+// A made game's page carries the game's facts of that minute (shared/page-shell.js). The kept copy goes
+// without them: opened a week later, it asks for the facts as they are then.
+async function keepWithoutFacts(event, key, response) {
+  const page = await response.text();
+  const headers = new Headers(response.headers);
+  headers.delete('content-encoding');
+  headers.delete('content-length');
+  const kept = page
+    .replace(/<link rel="preload" as="fetch"[^>]*>\s*/, '')
+    .replace(/<script type="application\/json" id="nexora-early">[\s\S]*?<\/script>\s*/, '');
+  event.waitUntil(safeCachePut(SHELL_CACHE, key, new Response(kept, { status: 200, headers })));
+  return new Response(page, { status: 200, headers });
+}
+
 // Kept until the page that opens next has read it (portal/creator/sharedGame.js)
 async function keepShared(req) {
   try {
@@ -469,7 +483,9 @@ self.addEventListener('fetch', (event) => {
             clearTimeout(timeoutId);
             if (networkRes && networkRes.status === 200) {
               // Key by path so ?filter=…, ?utm_… and similar do not each add a copy of the shell.
-              return await keepCopy(event, SHELL_CACHE, url.origin + url.pathname, networkRes);
+              const key = url.origin + url.pathname;
+              if (/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?g\//i.test(url.pathname)) return await keepWithoutFacts(event, key, networkRes);
+              return await keepCopy(event, SHELL_CACHE, key, networkRes);
             }
             return networkRes;
           } catch (_) {

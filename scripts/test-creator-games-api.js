@@ -6,6 +6,7 @@
  */
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { onRequest as gamesRoute, __resetGamesStateForTests } from '../functions/api/games/[[path]].js';
 import { onRequestGet as creatorGet } from '../functions/api/creators/[[id]].js';
 import { onRequest as adminRoute } from '../functions/api/admin/[[path]].js';
@@ -628,6 +629,14 @@ await check('game page shell carries the game title for link previews; unlisted 
   assert.deepEqual(early, asked.json);
   assert.ok(html.includes(`<link rel="preload" as="fetch" crossorigin href="/api/games/${listed}/payload?b=${asked.json.game.build}">`));
   assert.match(res.headers.get('Cache-Control'), /max-age=0.*s-maxage=60/);
+  // The copy the browser keeps for later goes without those facts, and is the same page otherwise
+  const keep = /async function keepWithoutFacts[\s\S]*?\n}\n/.exec(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'))[0];
+  let kept;
+  const shown = await new Function('safeCachePut', 'SHELL_CACHE', `${keep}return keepWithoutFacts`)(async (_, key, r) => { kept = r; }, 'shell')({ waitUntil() {} }, '/g/x', new Response(html));
+  assert.equal(await shown.text(), html);
+  const later = await kept.text();
+  assert.doesNotMatch(later, /nexora-early|as="fetch"/);
+  assert.match(later, /<h1>Loud Game<\/h1>/);
   res = await page('zzzzzzzzzz');
   assert.equal(res.status, 404);
   res = await page('../etc');
