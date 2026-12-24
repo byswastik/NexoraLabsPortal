@@ -519,6 +519,20 @@
     color: var(--text-medium);
   }
 
+  button.night-leave {
+    padding: 0 16px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-pill);
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  button.night-leave:hover {
+    background: var(--accent-primary-soft);
+    color: var(--text-high);
+  }
+
   /* Over the game: whose turn it is, and who took the round */
   .night-cover {
     position: absolute;
