@@ -549,6 +549,17 @@ await check('a game that asks for the whole screen or for new addresses gets an 
   f.run('history.pushState({}, "", "/level/2"); history.back()');
 });
 
+await check('a small text field grows on an iPhone when it is touched, and only there', () => {
+  for (const [iphone, size, want] of [[true, '13px', '16px'], [true, '22px', ''], [false, '13px', '']]) {
+    const heard = {};
+    const set = [];
+    frame({}, '', heard, { more: { CSS: { supports: () => iphone }, getComputedStyle: () => ({ fontSize: size }) } });
+    const field = { style: { setProperty: (_, v) => set.push(v) } };
+    heard.all.filter(([type]) => type === 'touchstart').forEach(([, fn]) => fn({ target: { closest: (sel) => (sel.startsWith('input') ? field : null) }, changedTouches: [], touches: [] }));
+    assert.equal(set.join(), want, `${size} on ${iphone ? 'an iPhone' : 'another phone'}`);
+  }
+});
+
 await check('quick taps do not zoom a game, and what it says about touches itself comes later and wins', () => {
   const html = compileSandboxedCartridge(PAGE.replace('</head>', '<style>html{touch-action:pan-y}</style></head>')).compiledHtml;
   assert.ok(html.indexOf(':where(html){touch-action:manipulation') > 0 && html.indexOf(':where(html)') < html.indexOf('html{touch-action:pan-y}'));

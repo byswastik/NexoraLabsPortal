@@ -779,6 +779,11 @@ ${GAME_DATABASE_SCRIPT}
     ['back', 'forward', 'go'].forEach(function (name) { put(history, name, function () {}); });
   }
 
+  // An iPhone zooms the page into a field with letters under 16 points, and stays there
+  if (window.CSS && CSS.supports && CSS.supports('-webkit-touch-callout', 'none')) window.addEventListener('touchstart', function (e) {
+    var field = e.target && e.target.closest && e.target.closest('input,textarea,select');
+    if (field && parseFloat(getComputedStyle(field).fontSize) < 16) field.style.setProperty('font-size', '16px', 'important');
+  }, { capture: true, passive: true });
   // A finger as a mouse, for games that know nothing else: down, move, up and click at the same places
   // a mouse would give them, a look around in games that catch the mouse, and things dragged and dropped.
   var finger = ${FINGER_SLOT}, longPress = false;
