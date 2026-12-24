@@ -565,7 +565,7 @@
   <div class="hud-left">
     <button class="hud-block" id="hudLevelBtn" type="button" aria-label="Choose a level">
       <span class="hud-label">Level</span>
-      <span class="hud-num" id="lvlEl">1<small>/24</small></span>
+      <span class="hud-num" id="lvlEl">1<small>/48</small></span>
     </button>
     <div class="hud-block">
       <span class="hud-label">Score</span>
@@ -713,7 +713,7 @@
 <!-- All levels solved -->
 <div id="victoryModal" class="modal-overlay">
   <div class="sheet">
-    <h2 class="sheet-title">All 24 levels solved</h2>
+    <h2 class="sheet-title">All 48 levels solved</h2>
     <p class="sheet-sub" id="victorySub">Every crystal is glowing. Try Endless for new puzzles.</p>
     <div class="result-row">
       <div class="result"><span class="result-label">Score</span><span class="result-val" id="finalScoreEl">0</span></div>
@@ -762,10 +762,11 @@ const store = {
   }
 };
 
-const LEVEL_COUNT = 24;
+const LEVEL_COUNT = 48;
 let highScore = Number(store.get('laser_path_highscore', 0)) || 0;
 let userMuted = store.get('laser_path_sound_off', false) === true;
-let unlockedLevels = Math.max(1, Math.min(LEVEL_COUNT, Number(store.get('laser_path_unlocked', 1)) || 1));
+const UNLOCKED = () => Math.max(1, Math.min(LEVEL_COUNT, Number(store.get('laser_path_unlocked', 1)) || 1));
+let unlockedLevels = UNLOCKED();
 function readLevelList(key, max) {
   const raw = store.get(key, null);
   const out = [];
@@ -773,6 +774,9 @@ function readLevelList(key, max) {
   return out;
 }
 let levelStars = readLevelList('laser_path_stars', 3);
+// The bench once ended at level 24: whoever solved the last two finds the next ones open
+function openAhead() { for (let i = 0; i < LEVEL_COUNT; i++) if (levelStars[i]) unlockedLevels = Math.max(unlockedLevels, Math.min(LEVEL_COUNT, i + 3)); }
+openAhead();
 // Best points per level: the score is their sum, so replaying a level can only improve it.
 let levelPoints = readLevelList('laser_path_points', 20000);
 function campaignTotal() { return levelPoints.reduce((a, b) => a + b, 0); }
@@ -994,6 +998,16 @@ function playSound(type, arg) { if (window.NexoraFeel) NexoraFeel.cue(type);
     } else if (type === 'portal') {
       voice('sine', 320, 960, now, 0.16, 0.05);
       voice('sine', 960, 320, now + 0.08, 0.16, 0.04);
+    } else if (type === 'owl') {
+      // Two low hoots
+      voice('sine', 392, 350, now, 0.16, 0.12, 'lowpass', 900);
+      voice('sine', 370, 311, now + 0.22, 0.34, 0.13, 'lowpass', 900);
+    } else if (type === 'doorOpen' || type === 'doorShut') {
+      // A brass shutter runs in its rail and meets the stop
+      const up = type === 'doorOpen';
+      noiseBurst(now, 0.26, 0.06, up ? 900 : 1500, 2, up ? 2200 : 800);
+      voice('triangle', up ? 160 : 220, up ? 260 : 130, now, 0.24, 0.05, 'lowpass', 1000);
+      voice('triangle', 150, 90, now + 0.24, 0.09, 0.12, 'lowpass', 700);
     } else if (type === 'win') {
       // Rising chord, then a shimmer as the light runs down the path
       const chord = [523.25, 659.25, 783.99, 1046.5, 1318.51];
@@ -1339,17 +1353,21 @@ let inventory = {
   portal: 0
 };
 
-// --- 24 hand-made levels ---
+// --- 48 hand-made levels ---
 // par is the fewest pieces that solve the level with room to spare (every level was
 // solved by a search to check it), and solution is the arrangement the hint button shows.
 const NO_PIECES = { mirror: 0, prism: 0, 'filter-red': 0, 'filter-green': 0, 'filter-blue': 0, portal: 0 };
-function makeLevel(name, desc, par, em, tg, wl, inv, solution) {
+// What the later benches bring: owls that must not be woken by light, doors that open while
+// the crystal of their color shines, and pieces that are screwed down and only turn.
+function makeLevel(name, desc, par, em, tg, wl, inv, solution, { owls = [], doors = [], fixed = [] } = {}) {
   return {
     name, desc, par, solution,
     emitters: em.map(([x, y, deg, color]) => ({ x, y, angle: deg * Math.PI / 180, color })),
     targets: tg.map(([x, y, color]) => ({ x, y, color, charge: 0, required: 1.0 })),
     walls: wl.map(([x1, y1, x2, y2]) => ({ x1, y1, x2, y2 })),
-    fixed: [],
+    owls: owls.map(([x, y]) => ({ x, y })),
+    doors: doors.map(([x1, y1, x2, y2, key]) => ({ x1, y1, x2, y2, key })),
+    fixed: fixed.map(([kind, x, y, deg]) => ({ kind, x, y, angle: (deg || 0) * Math.PI / 180 })),
     inventory: { ...NO_PIECES, ...inv }
   };
 }
@@ -1449,7 +1467,127 @@ const LEVELS = [
   makeLevel("Everything at Once", "Two lasers, four crystals, every piece you have.", 5,
     [[0.08, 0.3, 0, 'white'], [0.08, 0.7, 0, 'blue']], [[0.9, 0.15, 'red'], [0.9, 0.4, 'green'], [0.9, 0.65, 'blue'], [0.5, 0.85, 'blue']],
     [[0.35, 0.1, 0.35, 0.6], [0.65, 0.4, 0.65, 0.9]],
-    { mirror: 6, prism: 1, portal: 2 }, [["m", 312, 420, 103], ["o", 224, 180, null], ["o", 694, 478, -49], ["p", 733, 432, -49], ["m", 909, 306, 120.5]])
+    { mirror: 6, prism: 1, portal: 2 }, [["m", 312, 420, 103], ["o", 224, 180, null], ["o", 694, 478, -49], ["p", 733, 432, -49], ["m", 909, 306, 120.5]]),
+  makeLevel("Let It Sleep", "The owl is asleep. Keep the light off it.", 2,
+    [[0.12, 0.5, 0, 'red']], [[0.86, 0.5, 'red']],
+    [],
+    { mirror: 3 }, [['m', 393, 300, 121], ['m', 508, 515, -75]],
+    { owls: [[0.5, 0.5]] }),
+  makeLevel("Two Owls, One Beam", "An owl at every easy corner. Go round them.", 2,
+    [[0.12, 0.2, 0, 'green']], [[0.86, 0.82, 'green']],
+    [[0.3, 0.5, 0.85, 0.5]],
+    { mirror: 3 }, [['m', 756, 120, 105], ['m', 956, 235, 161.5]],
+    { owls: [[0.88, 0.2], [0.12, 0.82], [0.88, 0.5]] }),
+  makeLevel("Night Shift", "A prism sends green somewhere too. Not to the owl.", 2,
+    [[0.1, 0.5, 0, 'white']], [[0.88, 0.18, 'red'], [0.88, 0.82, 'blue']],
+    [],
+    { mirror: 3, prism: 1 }, [['m', 586, 300, 106.5], ['p', 218, 300, 0]],
+    { owls: [[0.9, 0.5], [0.5, 0.2]] }),
+  makeLevel("The Owl Tree", "Climb past the owls without a rustle.", 2,
+    [[0.1, 0.85, 0, 'blue']], [[0.88, 0.15, 'blue']],
+    [[0.5, 0, 0.5, 0.22], [0.62, 0.42, 1, 0.42]],
+    { mirror: 4 }, [['m', 598, 510, -143.5], ['m', 512, 227, 26]],
+    { owls: [[0.88, 0.85], [0.5, 0.52], [0.3, 0.66]] }),
+  makeLevel("Half Asleep", "Bring red and green together, quietly.", 2,
+    [[0.1, 0.25, 0, 'red'], [0.1, 0.75, 0, 'green']], [[0.6, 0.5, 'yellow']],
+    [],
+    { mirror: 4 }, [['m', 268, 450, -103], ['m', 823, 150, 163.5]],
+    { owls: [[0.9, 0.25], [0.9, 0.75], [0.35, 0.5]] }),
+  makeLevel("Quiet Corridor", "Three colors leave the prism, and an owl waits at the end.", 3,
+    [[0.08, 0.5, 0, 'white']], [[0.92, 0.3, 'green'], [0.92, 0.7, 'red']],
+    [[0.3, 0.32, 0.75, 0.32], [0.3, 0.68, 0.75, 0.68]],
+    { mirror: 4, prism: 1 }, [['p', 305, 300, 0], ['m', 566, 229, 96.5], ['m', 608, 300, -100.5]],
+    { owls: [[0.92, 0.5], [0.5, 0.16], [0.5, 0.84]] }),
+  makeLevel("Open Sesame", "Light the crystal with the same color as the door, and it opens.", 1,
+    [[0.1, 0.3, 0, 'red'], [0.1, 0.7, 0, 'red']], [[0.45, 0.1, 'red'], [0.88, 0.7, 'red']],
+    [[0.6, 0, 0.6, 0.5]],
+    { mirror: 2 }, [['m', 183, 180, -103]],
+    { doors: [[0.6, 0.5, 0.6, 1, 0]] }),
+  makeLevel("The Doorkeeper", "Red opens the door for green.", 2,
+    [[0.1, 0.5, 0, 'white']], [[0.4, 0.12, 'red'], [0.88, 0.5, 'green']],
+    [[0.62, 0, 0.62, 0.3], [0.62, 0.7, 0.62, 1]],
+    { mirror: 2, prism: 1 }, [['p', 258, 300, 0], ['m', 457, 245, -151]],
+    { doors: [[0.62, 0.3, 0.62, 0.7, 0]] }),
+  makeLevel("Two Locks", "One door after the other.", 3,
+    [[0.1, 0.2, 0, 'red'], [0.1, 0.5, 0, 'green'], [0.1, 0.8, 0, 'blue']], [[0.36, 0.08, 'green'], [0.62, 0.45, 'blue'], [0.9, 0.3, 'red']],
+    [[0.5, 0.3, 0.5, 0.6], [0.76, 0.5, 0.76, 1]],
+    { mirror: 5 }, [['m', 433, 480, -114.5], ['m', 459, 300, -147], ['m', 926, 120, 146]],
+    { doors: [[0.5, 0.6, 0.5, 1, 0], [0.76, 0, 0.76, 0.5, 1]] }),
+  makeLevel("Airlock", "Blue opens the first door, red the second.", 3,
+    [[0.1, 0.5, 0, 'white']], [[0.25, 0.85, 'blue'], [0.55, 0.15, 'red'], [0.9, 0.5, 'green']],
+    [[0.4, 0, 0.4, 0.3], [0.4, 0.7, 0.4, 1], [0.72, 0, 0.72, 0.3], [0.72, 0.7, 0.72, 1]],
+    { mirror: 4, prism: 1 }, [['p', 233, 300, 0], ['m', 348, 267, -117.5], ['m', 363, 337, 159.5]],
+    { doors: [[0.4, 0.3, 0.4, 0.7, 0], [0.72, 0.3, 0.72, 0.7, 1]] }),
+  makeLevel("Key to the Vault", "The vault opens from below.", 3,
+    [[0.08, 0.2, 0, 'green'], [0.08, 0.8, 0, 'blue']], [[0.9, 0.2, 'blue'], [0.72, 0.55, 'green']],
+    [[0.58, 0.36, 0.58, 0.72], [0.58, 0.36, 0.86, 0.36], [0.86, 0.36, 0.86, 0.72]],
+    { mirror: 5 }, [['m', 284, 120, 116.5], ['m', 906, 480, -135], ['m', 575, 512, -89]],
+    { doors: [[0.58, 0.72, 0.86, 0.72, 0]] }),
+  makeLevel("Night Watch", "A door, and three owls beside it.", 3,
+    [[0.1, 0.15, 0, 'red'], [0.1, 0.85, 0, 'red']], [[0.3, 0.5, 'red'], [0.9, 0.5, 'red']],
+    [[0.55, 0, 0.55, 0.3], [0.55, 0.7, 0.55, 1]],
+    { mirror: 4 }, [['m', 319, 90, 138.5], ['m', 307, 181, -35], ['m', 352, 510, -143]],
+    { owls: [[0.42, 0.15], [0.42, 0.85], [0.72, 0.25]], doors: [[0.55, 0.3, 0.55, 0.7, 0]] }),
+  makeLevel("Half and Half", "Half of the light goes through this mirror. It is screwed down, but it turns.", 1,
+    [[0.1, 0.5, 0, 'red']], [[0.88, 0.8, 'red'], [0.5, 0.12, 'red']],
+    [],
+    { mirror: 2 }, [['x', 0, 0, -135.5], ['m', 960, 300, 146]],
+    { fixed: [['h', 0.5, 0.5, 20]] }),
+  makeLevel("Screwed Down", "Two crystals from one laser.", 2,
+    [[0.1, 0.2, 0, 'blue']], [[0.3, 0.85, 'blue'], [0.88, 0.6, 'blue']],
+    [[0.45, 0.35, 0.45, 0.8]],
+    { mirror: 3 }, [['x', 0, 0, 131], ['m', 797, 120, 125], ['m', 609, 522, -139]],
+    { fixed: [['h', 0.55, 0.2, 0]] }),
+  makeLevel("Family of Three", "Split the light twice.", 2,
+    [[0.1, 0.5, 0, 'green']], [[0.3, 0.1, 'green'], [0.6, 0.9, 'green'], [0.93, 0.5, 'green']],
+    [[0.8, 0.3, 0.8, 0.7]],
+    { mirror: 4 }, [['x', 0, 0, 109], ['x', 1, 0, 108.5], ['m', 706, 300, -165], ['m', 815, 459, -99]],
+    { fixed: [['h', 0.3, 0.5, 0], ['h', 0.6, 0.5, 0]] }),
+  makeLevel("Fair Shares", "White for one crystal, red and blue for the other.", 3,
+    [[0.1, 0.3, 0, 'white']], [[0.9, 0.15, 'white'], [0.9, 0.6, 'magenta']],
+    [],
+    { mirror: 4, prism: 1 }, [['x', 0, 0, -94.5], ['p', 587, 180, 0], ['m', 730, 140, 108.5], ['m', 911, 267, 148.5]],
+    { fixed: [['h', 0.35, 0.3, 0]] }),
+  makeLevel("Hall of Mirrors", "Two mirrors are already in place. Use them.", 1,
+    [[0.1, 0.85, 0, 'red']], [[0.9, 0.15, 'red']],
+    [[0.5, 0.6, 0.5, 1], [0.5, 0, 0.5, 0.4], [0.6, 0.1, 0.6, 0.46]],
+    { mirror: 2 }, [['m', 252, 510, -106.5]],
+    { fixed: [['m', 0.3, 0.5, 0], ['m', 0.72, 0.5, 0]] }),
+  makeLevel("Split Decision", "One half of the light opens the door for the other.", 2,
+    [[0.1, 0.5, 0, 'blue']], [[0.6, 0.14, 'blue'], [0.9, 0.82, 'blue']],
+    [[0.72, 0, 0.72, 0.62], [0.36, 0.7, 0.62, 0.7], [0.42, 0.3, 0.72, 0.3]],
+    { mirror: 5 }, [['x', 0, 0, -141], ['m', 314, 90, 38.5], ['m', 438, 300, 101.5]],
+    { doors: [[0.72, 0.62, 0.72, 1, 0]], fixed: [['h', 0.36, 0.5, 0]] }),
+  makeLevel("The Observatory", "Two lasers meet in the middle and cross at the end.", 2,
+    [[0.08, 0.15, 0, 'red'], [0.08, 0.85, 0, 'blue']], [[0.5, 0.5, 'magenta'], [0.92, 0.15, 'blue'], [0.92, 0.85, 'red']],
+    [],
+    { mirror: 6 }, [['x', 0, 0, 135.5], ['x', 1, 0, -136.5], ['m', 660, 90, 119], ['m', 826, 510, -129]],
+    { owls: [[0.91, 0.5], [0.28, 0.5], [0.7, 0.36], [0.7, 0.64]], fixed: [['h', 0.5, 0.15, 0], ['h', 0.5, 0.85, 0]] }),
+  makeLevel("Owl at the Door", "Both colors have to pass the door.", 3,
+    [[0.1, 0.25, 0, 'green'], [0.1, 0.75, 0, 'red']], [[0.4, 0.5, 'green'], [0.9, 0.5, 'yellow']],
+    [[0.65, 0, 0.65, 0.3], [0.65, 0.5, 0.65, 1]],
+    { mirror: 5 }, [['x', 0, 0, 97], ['m', 434, 150, 142], ['m', 448, 450, -113], ['m', 615, 275, 70]],
+    { owls: [[0.52, 0.25], [0.52, 0.75]], doors: [[0.65, 0.3, 0.65, 0.5, 0]], fixed: [['h', 0.28, 0.25, 0]] }),
+  makeLevel("Full House", "Two lasers, four crystals, one door.", 3,
+    [[0.08, 0.25, 0, 'white'], [0.08, 0.75, 0, 'green']], [[0.3, 0.5, 'green'], [0.62, 0.12, 'red'], [0.6, 0.88, 'green'], [0.92, 0.5, 'cyan']],
+    [[0.46, 0.4, 0.46, 0.62], [0.54, 0.21, 0.72, 0.21]],
+    { mirror: 6, prism: 1 }, [['x', 0, 0, -122.5], ['p', 312, 150, 0], ['m', 435, 450, 102.5], ['m', 774, 150, 112]],
+    { owls: [[0.76, 0.5], [0.92, 0.75]], doors: [[0.46, 0.05, 0.46, 0.4, 0]], fixed: [['h', 0.22, 0.75, 0]] }),
+  makeLevel("Do Not Disturb", "Two mixed crystals from one white laser, and three owls.", 3,
+    [[0.08, 0.5, 0, 'white']], [[0.9, 0.12, 'yellow'], [0.9, 0.88, 'cyan']],
+    [],
+    { mirror: 4, prism: 2 }, [['x', 0, 0, -96], ['m', 726, 300, 116.5], ['m', 752, 195, -116.5], ['p', 354, 278, -12]],
+    { owls: [[0.9, 0.5], [0.5, 0.1], [0.5, 0.9]], fixed: [['h', 0.25, 0.5, 0]] }),
+  makeLevel("Moonlight Heist", "Three colors, one door, nobody wakes up.", 5,
+    [[0.08, 0.5, 0, 'white']], [[0.3, 0.15, 'red'], [0.9, 0.15, 'blue'], [0.9, 0.85, 'green']],
+    [[0.55, 0.3, 0.55, 0.65]],
+    { mirror: 5, prism: 1 }, [['m', 307, 300, 117], ['p', 170, 300, 0], ['m', 403, 237, -161.5], ['m', 379, 401, -56.5], ['m', 697, 438, -112.5]],
+    { owls: [[0.44, 0.5], [0.74, 0.5]], doors: [[0.55, 0.65, 0.55, 1, 0]] }),
+  makeLevel("The Grand Bench", "Two doors, four crystals and every trick you know.", 5,
+    [[0.08, 0.5, 0, 'white']], [[0.32, 0.12, 'red'], [0.32, 0.88, 'blue'], [0.62, 0.5, 'green'], [0.9, 0.5, 'white']],
+    [[0.48, 0, 0.48, 0.36], [0.48, 0.64, 0.48, 1], [0.76, 0, 0.76, 0.3], [0.76, 0.7, 0.76, 1]],
+    { mirror: 4, prism: 1, portal: 2 }, [['x', 0, 0, -120], ['p', 275, 300, 0], ['m', 439, 346, 157], ['m', 398, 265, -154], ['o', 284, 156, null], ['o', 647, 195, 22.5]],
+    { doors: [[0.48, 0.36, 0.48, 0.64, 0], [0.76, 0.3, 0.76, 0.7, 1]], fixed: [['h', 0.2, 0.5, 0]] })
 ];
 
 // --- Endless puzzles ---
@@ -1620,15 +1758,28 @@ function generateEndlessOpticsLevel(round) {
       open = open.filter(c => segGap(c, best) > 0);
     }
 
+    // Later rounds have an owl asleep on the way that looks easiest. A prism's spare color
+    // would wake it, so only where every beam is accounted for.
+    let owl = null;
+    if (round >= 8 && round % 2 === 0 && (kind === 'bounce' || kind === 'pair' || kind === 'mix' || kind === 'portal')) {
+      let bestCut = -1;
+      for (let k = 0; k < 60; k++) {
+        const x = between(180, 920), y = between(60, 540);
+        if (legs.some(l => segDist(x, y, ...l) < 46) || !farFromAll(x, y, 78) || walls.some(w => segDist(x, y, ...w) < 44)) continue;
+        const cut = cuts.reduce((n, c) => n + (segDist(x, y, ...c) < 24 ? 1 : 0), 0);
+        if (cut > bestCut) { bestCut = cut; owl = { x: x / VW, y: y / VH }; }
+      }
+    }
+
     const count = (k) => pieces.filter(p => p.k === k).length;
     const level = {
       name: `Puzzle ${round}`,
-      desc: kind === 'mix' || kind === 'splitmix' ? 'A two-color crystal needs both its colors at once.' : 'A new puzzle every round.',
+      desc: owl ? 'The owl is asleep. Keep the light off it.' : kind === 'mix' || kind === 'splitmix' ? 'A two-color crystal needs both its colors at once.' : 'A new puzzle every round.',
       par: pieces.length,
       emitters: ems.map(o => ({ x: o.x / VW, y: o.y / VH, angle: 0, color: o.color })),
       targets: tgts.map(o => ({ x: o.x / VW, y: o.y / VH, color: o.color, charge: 0, required: 1.0 })),
       walls: walls.map(w => ({ x1: w[0] / VW, y1: w[1] / VH, x2: w[2] / VW, y2: w[3] / VH })),
-      fixed: [],
+      owls: owl ? [owl] : [],
       inventory: { ...NO_PIECES, mirror: count('m') + 2, prism: count('p'), portal: count('o') },
       solution: pieces.map(p => [p.k, p.x, p.y, p.a === null ? null : p.a / DEG])
     };
@@ -1658,19 +1809,24 @@ const benchName = () => (isEndlessMode ? `e${endlessSave.seed}-${endlessRound}` 
 function keepBench() {
   if (IS_PREVIEW || challengeRun || (gameState !== 'playing' && gameState !== 'solving')) return;
   store.set('laser_path_bench', gameState !== 'playing' || !components.length ? null : {
-    of: benchName(), hints: hintsUsed, pieces: components.map((c) => [c.type, c.filterColor, Math.round(c.x * 10) / 10, Math.round(c.y * 10) / 10, c.angle, c.portalId])
+    of: benchName(), hints: hintsUsed, pieces: components.map((c) => [c.type, c.filterColor, Math.round(c.x * 10) / 10, Math.round(c.y * 10) / 10, c.angle, c.portalId, c.fixed || 0])
   });
 }
 function layBench() {
   const r = IS_PREVIEW || challengeRun ? null : store.get('laser_path_bench', null);
   if (!r || r.of !== benchName() || !Array.isArray(r.pieces)) return;
-  for (const [type, filterColor, x, y, angle, portalId] of r.pieces) {
+  for (const [type, filterColor, x, y, angle, portalId, fixed] of r.pieces) {
+    if (fixed) {
+      const c = components.find((k) => k.fixed === fixed);
+      if (c && Number.isFinite(angle)) c.angle = c.dispAngle = angle;
+      continue;
+    }
     const invKey = filterColor ? `filter-${filterColor}` : type;
     if (!(inventory[invKey] > 0) || !(x >= 0 && x <= VW && y >= 0 && y <= VH) || !Number.isFinite(angle)) continue;
     inventory[invKey]--;
     components.push({ type, filterColor: filterColor || null, x, y, angle, dispAngle: angle, pop: 0, lift: 0, size: 56, portalId: Number(portalId) || 1 });
   }
-  if (components.length) hintsUsed = Number(r.hints) || 0;
+  hintsUsed = Number(r.hints) || 0;
 }
 
 let endlessLevel = null;   // the puzzle on the bench, kept so a restart gives the same one
@@ -1730,8 +1886,19 @@ function loadLevel(idx, endless = isEndlessMode) {
     x2: w.x2 * VW, y2: w.y2 * VH
   }));
 
+  doors = (lvl.doors || []).map(d => ({
+    x1: d.x1 * VW, y1: d.y1 * VH, x2: d.x2 * VW, y2: d.y2 * VH,
+    key: d.key, open: false, slide: 0
+  }));
+  owls = (lvl.owls || []).map(o => ({ x: o.x * VW, y: o.y * VH, radius: 24, lit: false, wake: 0 }));
+  owlsAwake = false;
+  owlTold = false;
+
   // Clean placed components
-  components = [];
+  components = (lvl.fixed || []).map((f, i) => ({
+    type: f.kind === 'h' ? 'half' : f.kind === 'm' ? 'mirror' : 'prism', filterColor: null, fixed: i + 1,
+    x: f.x * VW, y: f.y * VH, angle: f.angle, dispAngle: f.angle, pop: 1, lift: 0, size: 56, portalId: 1
+  }));
   selectedComponent = null;
   hoveredComponent = null;
   draggedComponent = null;
@@ -1770,6 +1937,10 @@ function loadLevel(idx, endless = isEndlessMode) {
 }
 
 let levelInventory = {};
+let doors = [];
+let owls = [];
+let owlsAwake = false, owlTold = false;
+const placed = () => components.reduce((n, c) => n + (c.fixed ? 0 : 1), 0);
 let currentLevelDesc = '';
 let lastCrystalCount = -1;
 
@@ -1777,8 +1948,8 @@ let lastCrystalCount = -1;
 function updatePiecesHUD() {
   const el = $('piecesEl');
   if (!el) return;
-  el.textContent = `${components.length}/${currentLevelPar}`;
-  setClass(el, 'over', components.length > currentLevelPar);
+  el.textContent = `${placed()}/${currentLevelPar}`;
+  setClass(el, 'over', placed() > currentLevelPar);
 }
 
 function updateCrystalHUD(lit) {
@@ -1874,7 +2045,9 @@ let activeRays = [];
 function traceOptics(dt) {
   activeRays = [];
   for (const t of targets) { t.hitThisFrame = false; t.got = 0; }
+  for (const o of owls) o.lit = false;
   if (!isLaserActive) {
+    owlsAwake = false;
     for (const t of targets) {
       t.charge = Math.max(0, t.charge - dt * 0.65);
       if (t.charge < t.required) t.hasChimed = false;
@@ -1931,8 +2104,9 @@ function traceOptics(dt) {
       }
     }
 
-    // Check Obstacle Walls
-    for (const w of walls) {
+    // Check Obstacle Walls, and doors while they are shut
+    for (const w of doors.length ? walls.concat(doors) : walls) {
+      if (w.open) continue;
       const hit = lineIntersect(ray.ox, ray.oy, ray.ox + ray.dx * MAX_DIST, ray.oy + ray.dy * MAX_DIST, w.x1, w.y1, w.x2, w.y2);
       if (hit) {
         const d = Math.hypot(hit.x - ray.ox, hit.y - ray.oy);
@@ -1946,7 +2120,7 @@ function traceOptics(dt) {
 
     // Check Placed Components
     for (const comp of components) {
-      if (comp.type === 'mirror') {
+      if (comp.type === 'mirror' || comp.type === 'half') {
         // Flat mirror segment
         const halfL = comp.size * 0.5;
         const cosA = Math.cos(comp.angle);
@@ -1962,7 +2136,7 @@ function traceOptics(dt) {
           if (d > 0.1 && d < minDist) {
             minDist = d;
             closestHit = hit;
-            hitType = 'mirror';
+            hitType = comp.type;
             hitObj = comp;
           }
         }
@@ -2032,6 +2206,16 @@ function traceOptics(dt) {
       }
     }
 
+    for (const o of owls) {
+      const t = rayCircleIntersect(ray.ox, ray.oy, ray.dx, ray.dy, o.x, o.y, o.radius);
+      if (t !== null && t > 0.1 && t < minDist) {
+        minDist = t;
+        closestHit = { x: ray.ox + ray.dx * t, y: ray.oy + ray.dy * t };
+        hitType = 'owl';
+        hitObj = o;
+      }
+    }
+
     const endX = closestHit ? closestHit.x : ray.ox + ray.dx * MAX_DIST;
     const endY = closestHit ? closestHit.y : ray.oy + ray.dy * MAX_DIST;
     const segLen = Math.hypot(endX - ray.ox, endY - ray.oy);
@@ -2053,7 +2237,7 @@ function traceOptics(dt) {
     const sparkle = fxOn && cosmeticRand() < fxRate;
 
     // React to Hit Types
-    if (hitType === 'mirror') {
+    if (hitType === 'mirror' || hitType === 'half') {
       // Normal vector of mirror
       const normalA = hitObj.angle;
       let nx = Math.cos(normalA);
@@ -2074,7 +2258,15 @@ function traceOptics(dt) {
         oy: endY + ry * 0.5,
         dx: rx, dy: ry,
         color: ray.color,
-        intensity: ray.intensity * 0.98,
+        intensity: ray.intensity * (hitType === 'half' ? 0.7 : 0.98),
+        depth: ray.depth + 1
+      });
+      // A half mirror lets the other half straight through
+      if (hitType === 'half') queue.push({
+        ox: endX + ray.dx * 2, oy: endY + ray.dy * 2,
+        dx: ray.dx, dy: ray.dy,
+        color: ray.color,
+        intensity: ray.intensity * 0.7,
         depth: ray.depth + 1
       });
     } else if (hitType === 'prism') {
@@ -2154,6 +2346,8 @@ function traceOptics(dt) {
           depth: ray.depth + 1
         });
       }
+    } else if (hitType === 'owl') {
+      hitObj.lit = true;
     } else if (hitType === 'target') {
       hitObj.got |= LIGHT_BITS[ray.color] || 0;
       if (sparkle && (LIGHT_NEED[hitObj.color] & (LIGHT_BITS[ray.color] || 0))) spawnParticles(endX, endY, 1, COLOR_MAP[ray.color].hex, 50);
@@ -2191,6 +2385,22 @@ function traceOptics(dt) {
       if (t.charge < t.required) t.hasChimed = false;
     }
   }
+  for (const o of owls) if (o.lit && o.wake < 0.1 && gameState === 'playing') {
+    playSound('owl');
+    o.wake = 0.1;
+    if (!owlTold) { owlTold = true; showToast('The light woke an owl. Every owl has to stay asleep.', 3600); }
+  }
+  owlsAwake = owls.some((o) => o.lit);
+}
+
+/** Doors follow the crystal of their color; owls open and close their eyes. */
+function stepFittings(dt) {
+  for (const d of doors) {
+    const open = !!targets[d.key] && targets[d.key].charge >= targets[d.key].required;
+    if (open !== d.open) { d.open = open; if (gameState === 'playing') playSound(open ? 'doorOpen' : 'doorShut'); }
+    d.slide += ((d.open ? 1 : 0) - d.slide) * Math.min(1, dt * 9);
+  }
+  for (const o of owls) o.wake = o.lit ? Math.min(1, o.wake + dt * 7) : Math.max(0, o.wake - dt * 1.4);
 }
 
 // --- Interaction Handling (Drag, Drop, Select, Rotate) ---
@@ -2347,7 +2557,7 @@ window.addEventListener('pointerdown', (e) => {
   const clicked = componentAt(mx, my);
   if (clicked) {
     selectedComponent = clicked;
-    draggedComponent = clicked;
+    draggedComponent = clicked.fixed ? null : clicked;
     dragMoved = false;
     dragOffset.x = clicked.x - mx;
     dragOffset.y = clicked.y - my;
@@ -2460,6 +2670,7 @@ function showActionMenu(comp) {
   actionMenu.style.left = `${Math.max(96, Math.min(W - 96, p.x))}px`;
   actionMenu.style.top = `${below ? p.y + reach : p.y - reach}px`;
   setClass(actionMenu, 'below', below);
+  if (delBtn) delBtn.style.display = comp.fixed ? 'none' : '';
 }
 
 function hideActionMenu() {
@@ -2479,6 +2690,7 @@ function removeSelected() {
   const idx = components.indexOf(selectedComponent);
   if (idx === -1) return;
   const comp = components[idx];
+  if (comp.fixed) { playSound('deny'); showToast('This piece is screwed down. It only turns.'); return; }
   const invKey = comp.filterColor ? `filter-${comp.filterColor}` : comp.type;
   inventory[invKey] = (inventory[invKey] || 0) + 1;
   components.splice(idx, 1);
@@ -2547,6 +2759,10 @@ onTap('resetLevelBtn', () => { if (canPlay()) restartLevel(); });
 function pieceKey(c) { return c.type === 'filter' ? `filter-${c.filterColor}` : c.type; }
 function solutionPiece(p) {
   const kind = p[0];
+  if (kind === 'x') {
+    const c = components.find((k) => k.fixed === p[1] + 1);
+    return { type: c.type, filterColor: null, fixed: c.fixed, x: c.x, y: c.y, angle: p[3] * Math.PI / 180 };
+  }
   return {
     type: kind === 'm' ? 'mirror' : kind === 'p' ? 'prism' : kind === 'o' ? 'portal' : 'filter',
     filterColor: kind === 'fr' ? 'red' : kind === 'fg' ? 'green' : kind === 'fb' ? 'blue' : null,
@@ -2561,7 +2777,7 @@ function turnError(comp, want) {
   return d > period / 2 ? d - period : d;
 }
 function matchesHint(comp, want) {
-  return pieceKey(comp) === pieceKey(want) && Math.hypot(comp.x - want.x, comp.y - want.y) < 9 && Math.abs(turnError(comp, want)) < 0.03;
+  return (comp.fixed || 0) === (want.fixed || 0) && pieceKey(comp) === pieceKey(want) && Math.hypot(comp.x - want.x, comp.y - want.y) < 9 && Math.abs(turnError(comp, want)) < 0.03;
 }
 function nextHintPiece() {
   const used = new Set();
@@ -2587,7 +2803,7 @@ function showHint() {
     hintsUsed++;
   }
   const name = { mirror: 'mirror', prism: 'prism', portal: 'portal', filter: `${hintPiece.filterColor} filter` }[hintPiece.type];
-  showToast((inventory[pieceKey(hintPiece)] || 0) > 0 || components.length === 0
+  showToast(hintPiece.fixed ? 'Turn the screwed-down piece to match the glowing outline' : (inventory[pieceKey(hintPiece)] || 0) > 0 || placed() === 0
     ? `Put a ${name} on the glowing outline and turn it to match`
     : `Move a ${name} onto the glowing outline and turn it to match`, 4200);
   hintsDone = true;
@@ -2595,7 +2811,7 @@ function showHint() {
 }
 // A piece dropped or turned close to the outline clicks into place
 function snapToHint(comp) {
-  if (!comp || !hintStillOpen() || pieceKey(comp) !== pieceKey(hintPiece)) return;
+  if (!comp || !hintStillOpen() || pieceKey(comp) !== pieceKey(hintPiece) || (comp.fixed || 0) !== (hintPiece.fixed || 0)) return;
   if (Math.hypot(comp.x - hintPiece.x, comp.y - hintPiece.y) > 34) return;
   comp.x = hintPiece.x;
   comp.y = hintPiece.y;
@@ -2727,7 +2943,7 @@ function replayLevel() {
 function checkLevelComplete() {
   if (levelCompleteTriggered || gameState !== 'playing' || isPaused) return;
   const allCharged = targets.length > 0 && targets.every(t => t.charge >= t.required);
-  if (!allCharged) return;
+  if (!allCharged || owlsAwake) return;
   levelCompleteTriggered = true;
   gameState = 'solving';
   keepBench();
@@ -2747,7 +2963,7 @@ function checkLevelComplete() {
     spawnParticles(t.x, t.y, 18, COLOR_MAP[t.color].hex, 190, 'shard');
   }
 
-  const usedCount = components.length;
+  const usedCount = placed();
   const stars = Math.min(hintsUsed ? 2 : 3, usedCount <= currentLevelPar ? 3 : (usedCount <= currentLevelPar + 1 ? 2 : 1));
   const efficiencyBonus = stars === 3 ? 500 : (stars === 2 ? 250 : 0);
   const underPar = hintsUsed ? 0 : Math.max(0, currentLevelPar - usedCount) * 250;
@@ -3153,6 +3369,7 @@ window.addEventListener('keydown', (e) => {
     const stepPx = 12;
     let dx = key === 'arrowleft' ? -stepPx : (key === 'arrowright' ? stepPx : 0);
     let dy = key === 'arrowup' ? -stepPx : (key === 'arrowdown' ? stepPx : 0);
+    if (selectedComponent.fixed) { playSound('deny'); showToast('This piece is screwed down. It only turns.'); return; }
     // Arrows follow the screen, so swap them when the bench is turned on a tall phone
     if (getStageViewport().rot) { const t = dx; dx = dy; dy = -t; }
     selectedComponent.x = Math.max(28, Math.min(VW - 28, selectedComponent.x + dx));
@@ -3250,6 +3467,10 @@ const VELVETS = [
   { deep: ['#24447c', '#172c56', '#0a142c'], light: '130, 176, 246', dark: '0, 4, 18' },   // midnight blue
   { deep: ['#1f5c4d', '#143d35', '#081e1a'], light: '120, 220, 186', dark: '0, 10, 8' },   // bottle green
   { deep: ['#5a1f35', '#3a1523', '#1c0910'], light: '226, 124, 154', dark: '14, 0, 6' },   // burgundy
+  { deep: ['#2c3f63', '#1a2743', '#0b1224'], light: '188, 206, 246', dark: '0, 2, 14' },   // moonlit slate, where the owls sleep
+  { deep: ['#6b4a1c', '#452e10', '#211505'], light: '246, 202, 120', dark: '14, 6, 0' },   // old gold, behind the doors
+  { deep: ['#1c5866', '#113a45', '#071c22'], light: '122, 214, 230', dark: '0, 8, 12' },   // petrol, for the half mirrors
+  { deep: ['#5c2a5e', '#3b1840', '#1b0a1f'], light: '232, 150, 240', dark: '10, 0, 14' },  // orchid, the last bench
   { deep: ['#3e3d4a', '#262631', '#111117'], light: '200, 200, 226', dark: '0, 0, 4' }     // black
 ];
 const velvetNow = () => (isEndlessMode ? VELVETS.length - 1 : Math.min(VELVETS.length - 2, Math.floor(currentLevelIdx / 6)));
@@ -3739,6 +3960,153 @@ function drawWalls() {
   }
 }
 
+// Shutters slide apart into their ends; an inlaid line ties each one to the crystal that opens it
+function drawDoors() {
+  const sd = shadowDir();
+  for (const d of doors) {
+    const key = targets[d.key];
+    if (!key) continue;
+    const c = COLOR_MAP[key.color] || COLOR_MAP.white;
+    const len = Math.hypot(d.x2 - d.x1, d.y2 - d.y1), ang = Math.atan2(d.y2 - d.y1, d.x2 - d.x1);
+    const mx = (d.x1 + d.x2) / 2, my = (d.y1 + d.y2) / 2;
+    // The line runs along the bench in two straight legs, like an inlay
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const [w, col] of [[6, 'rgba(0, 0, 0, 0.35)'], [2.6, d.open ? c.hex : c.soft + '0.5)']]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = w;
+      ctx.setLineDash(w < 4 && !d.open ? [2, 9] : []);
+      ctx.beginPath(); ctx.moveTo(key.x, key.y); ctx.lineTo(mx, key.y); ctx.lineTo(mx, my); ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(ang);
+    // The rail
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    roundRectPath(ctx, -len / 2, -4, len, 8, 4); ctx.fill();
+    const half = Math.max(12, (len / 2) * (1 - d.slide * 0.86));
+    for (const s of [-1, 1]) {
+      const x = s < 0 ? -len / 2 : len / 2 - half;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      const off = { x: sd.x * Math.cos(-ang) - sd.y * Math.sin(-ang), y: sd.x * Math.sin(-ang) + sd.y * Math.cos(-ang) };
+      roundRectPath(ctx, x + off.x * 5, -7 + off.y * 5, half, 14, 4); ctx.fill();
+      const g = ctx.createLinearGradient(0, -7, 0, 7);
+      g.addColorStop(0, '#f3d596');
+      g.addColorStop(0.35, '#b98a46');
+      g.addColorStop(1, '#5e3f18');
+      ctx.fillStyle = g;
+      roundRectPath(ctx, x, -6.5, half, 13, 4); ctx.fill();
+      ctx.fillStyle = c.hex;
+      ctx.globalAlpha = d.open ? 0.95 : 0.8;
+      roundRectPath(ctx, x + 4, -2, Math.max(4, half - 8), 4, 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    // The lock, in the shape of its crystal, sits on the closed door
+    if (d.slide < 0.98) {
+      ctx.save();
+      ctx.globalAlpha = 1 - d.slide;
+      ctx.translate(mx, my);
+      ctx.fillStyle = '#2a1608';
+      ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#f3d596';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      cutPath(ctx, key.color, 7.5);
+      ctx.fillStyle = c.hex;
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+function drawOwls() {
+  const sd = shadowDir();
+  const upright = getStageViewport().rot ? -Math.PI / 2 : 0;
+  for (const o of owls) {
+    const wake = o.wake, breathe = REDUCE_MOTION ? 0 : Math.sin(renderTime * 1.7 + o.x) * (1 - wake);
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+    ctx.beginPath(); ctx.ellipse(sd.x * 6, sd.y * 6, 27, 27, 0, 0, Math.PI * 2); ctx.fill();
+    // A round brass perch
+    const dish = ctx.createLinearGradient(-26, -26, 26, 26);
+    dish.addColorStop(0, '#fbe3a6'); dish.addColorStop(0.5, '#a87a3a'); dish.addColorStop(1, '#5e3f18');
+    ctx.fillStyle = dish;
+    ctx.beginPath(); ctx.arc(0, 0, 27, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1b1420';
+    ctx.beginPath(); ctx.arc(0, 0, 23.5, 0, Math.PI * 2); ctx.fill();
+    ctx.rotate(upright);
+    ctx.translate(0, 1 - breathe * 0.6);
+    ctx.scale(1, 1 + breathe * 0.025);
+    // Body, ear tufts and wings
+    const fur = ctx.createLinearGradient(0, -24, 0, 24);
+    fur.addColorStop(0, '#b98a5a'); fur.addColorStop(1, '#6e4a2c');
+    ctx.fillStyle = fur;
+    ctx.strokeStyle = '#2a1608';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-15, -13);
+    ctx.lineTo(-17, -25); ctx.quadraticCurveTo(-9, -21, 0, -20); ctx.quadraticCurveTo(9, -21, 17, -25); ctx.lineTo(15, -13);
+    ctx.quadraticCurveTo(21, 4, 14, 17); ctx.quadraticCurveTo(7, 23, 0, 23); ctx.quadraticCurveTo(-7, 23, -14, 17); ctx.quadraticCurveTo(-21, 4, -15, -13);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e8cfa6';
+    ctx.beginPath(); ctx.ellipse(0, 10, 9, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(110, 74, 44, 0.8)';
+    ctx.lineWidth = 1.3;
+    for (let row = 0; row < 3; row++) for (let k = -1; k <= 1; k++) {
+      ctx.beginPath(); ctx.arc(k * 5 + (row % 2 ? 2.5 : 0) - (row % 2 ? 1 : 0), 4 + row * 5, 2, 0.2, Math.PI - 0.2); ctx.stroke();
+    }
+    const lift = wake * 5;
+    ctx.fillStyle = '#7d5533';
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * (13 + lift), 6 - lift, 5.5, 12, s * (-0.2 - wake * 0.7), 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#2a1608'; ctx.stroke(); }
+    // Eyes: two soft lines asleep, two lamps awake
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = '#f1dfc0';
+      ctx.beginPath(); ctx.arc(s * 6.6, -8.5, 7.2, 0, Math.PI * 2); ctx.fill();
+      if (wake > 0.12) {
+        ctx.fillStyle = '#ffb52e';
+        ctx.beginPath(); ctx.ellipse(s * 6.6, -8.5, 5.8, 5.8 * wake, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#160b06';
+        ctx.beginPath(); ctx.ellipse(s * 6.6, -8.5, 2.8, 2.8 * wake, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(s * 6.6 - 1.2, -9.8, 1.1 * wake, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.strokeStyle = '#3a2314';
+        ctx.lineWidth = 1.8;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(s * 6.6, -10, 4.4, 0.35, Math.PI - 0.35); ctx.stroke();
+      }
+    }
+    ctx.fillStyle = '#e2952e';
+    ctx.beginPath(); ctx.moveTo(-2.6, -5.5); ctx.lineTo(2.6, -5.5); ctx.lineTo(0, 0.5); ctx.closePath(); ctx.fill();
+    // Breath of sleep
+    if (wake < 0.1 && !REDUCE_MOTION) {
+      ctx.font = '800 11px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      for (let k = 0; k < 2; k++) {
+        const u = (renderTime * 0.32 + k * 0.5 + o.x * 0.013) % 1;
+        ctx.globalAlpha = Math.sin(u * Math.PI) * 0.75;
+        ctx.fillStyle = '#e9ecff';
+        ctx.fillText('z', 20 + u * 10, -20 - u * 18);
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    if (wake > 0.12) {
+      ctx.save();
+      ctx.globalAlpha = wake;
+      ctx.strokeStyle = '#ff7a5c';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(o.x, o.y, 32 + (REDUCE_MOTION ? 0 : 3 * Math.sin(renderTime * 9)), 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
 function drawTargets() {
   for (const tgt of targets) {
     const cData = COLOR_MAP[tgt.color] || COLOR_MAP.white;
@@ -3877,7 +4245,46 @@ function drawTargets() {
 
 function drawPieceBody(comp, isSelected) {
   const S = comp.size;
-  if (comp.type === 'mirror') {
+  if (comp.fixed) {
+    // Screwed to the bench: a square brass plate with four screws, which stays put while the piece turns
+    ctx.save();
+    ctx.rotate(-(comp.dispAngle ?? comp.angle ?? 0));
+    const plate = ctx.createLinearGradient(-20, -20, 20, 20);
+    plate.addColorStop(0, '#e6c07a');
+    plate.addColorStop(1, '#6e4a1f');
+    ctx.fillStyle = plate;
+    roundRectPath(ctx, -20, -20, 40, 40, 6);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(42, 22, 8, 0.7)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    for (const [x, y] of [[-13.5, -13.5], [13.5, -13.5], [-13.5, 13.5], [13.5, 13.5]]) {
+      ctx.fillStyle = '#4a3012';
+      ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#f3d596';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(x - 2.2, y - 1.4); ctx.lineTo(x + 2.2, y + 1.4); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if (comp.type === 'half') {
+    // Thin clear glass with a silver dot pattern: half passes, half turns
+    const halfL = S * 0.5;
+    const foot = ctx.createRadialGradient(-3, -3, 1, 0, 0, 13);
+    foot.addColorStop(0, '#fbe3a6');
+    foot.addColorStop(1, '#7a5426');
+    ctx.fillStyle = foot;
+    ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(196, 226, 255, 0.5)';
+    roundRectPath(ctx, -3.5, -halfL, 7, S, 3);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+    for (let k = 0; k < 7; k++) ctx.fillRect(-1.6, -halfL + 3 + k * 7.6, 3.2, 3.8);
+    ctx.strokeStyle = isSelected ? '#fbe3a6' : 'rgba(232, 244, 255, 0.9)';
+    ctx.lineWidth = 1.4;
+    roundRectPath(ctx, -3.5, -halfL, 7, S, 3);
+    ctx.stroke();
+  } else if (comp.type === 'mirror') {
     const halfL = S * 0.5;
     // Brass turntable foot
     const foot = ctx.createRadialGradient(-3, -3, 1, 0, 0, 15);
@@ -4041,7 +4448,7 @@ function drawComponents(dt) {
     ctx.scale(scl, scl);
     ctx.globalAlpha = 0.38 - comp.liftAnim * 0.1;
     ctx.fillStyle = '#000';
-    if (comp.type === 'mirror' || comp.type === 'filter') {
+    if (comp.type !== 'prism' && comp.type !== 'portal') {
       roundRectPath(ctx, -7, -comp.size * 0.5, 13, comp.size, 4); ctx.fill();
     } else if (comp.type === 'prism') {
       const r = comp.size * 0.56;
@@ -4448,6 +4855,7 @@ function gameLoop(time) {
   if (isLaserActive && simDt > 0) beamReveal = Math.min(1e6, beamReveal + simDt * 2600);
   for (const t of targets) if (t.bloom > 0) t.bloom = Math.max(0, t.bloom - simDt * 1.3);
   traceOptics(simDt);
+  stepFittings(simDt);
   checkLevelComplete();
   if (gameState === 'solving' && !isPaused) {
     solveTimer += dt;
@@ -4467,11 +4875,13 @@ function gameLoop(time) {
   // Transform into the bench space [VW x VH] (turned a quarter on tall screens)
   ctx.save();
   applyBenchTransform(ctx);
+  drawDoors();
   drawWalls();
   drawComponents(dt);
   drawRays();
   drawEmitters();
   drawTargets();
+  drawOwls();
   drawPlacementRing(simDt);
   drawHintPiece();
   drawParticles(simDt);
@@ -4528,7 +4938,8 @@ function hydrateSaved() {
     if (saved.round > endlessSave.round) endlessSave = saved;
   }
   highScore = Math.max(highScore, Number(store.get('laser_path_highscore', 0)) || 0);
-  unlockedLevels = Math.max(unlockedLevels, Math.min(LEVEL_COUNT, Number(store.get('laser_path_unlocked', 1)) || 1));
+  unlockedLevels = Math.max(unlockedLevels, UNLOCKED());
+  openAhead();
   hintsDone = hintsDone || store.get('laser_path_hints_done', false) === true;
   updateTitleButtons();
 }

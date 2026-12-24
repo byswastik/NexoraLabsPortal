@@ -157,30 +157,49 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   const out = ask(run, `
     const shine = () => {
       isLaserActive = true;
-      for (let i = 0; i < 90; i++) { beamReveal = 1e9; traceOptics(1 / 30); }
-      return targets.every((t) => t.charge >= t.required);
+      for (let i = 0; i < 160; i++) { beamReveal = 1e9; traceOptics(1 / 30); stepFittings(1 / 30); }
+      return targets.every((t) => t.charge >= t.required) && !owlsAwake;
     };
     const answer = () => {
       targets.forEach((t) => { t.charge = 0; });
-      components = levelSolution.map((p) => {
+      components = components.filter((c) => c.fixed);
+      for (const p of levelSolution) if (p[0] === 'x') { const w = solutionPiece(p); components.find((c) => c.fixed === w.fixed).angle = w.angle; }
+      components = levelSolution.filter((p) => p[0] !== 'x').map((p) => {
         const w = solutionPiece(p);
         return { type: w.type, filterColor: w.filterColor, x: w.x, y: w.y, angle: w.angle || 0, dispAngle: w.angle || 0, pop: 0, lift: 0, size: 56, portalId: 1 };
-      });
+      }).concat(components);
       return shine();
     };
     const bad = [];
+    let asleep = 0;
     startRun(0, false);
-    for (let l = 0; l < LEVELS.length; l++) { loadLevel(l, false); if (!answer()) bad.push('level ' + (l + 1)); }
+    for (let l = 0; l < LEVELS.length; l++) {
+      loadLevel(l, false);
+      if (shine()) bad.push('level ' + (l + 1) + ' is solved before you start');
+      if (!answer()) bad.push('level ' + (l + 1));
+      if (placed() > LEVELS[l].par) bad.push('level ' + (l + 1) + ' cannot be done in par');
+      if (doors.some((d) => !d.open)) bad.push('level ' + (l + 1) + ' leaves a door shut');
+      // Light on an owl keeps a level open, however bright the crystals are
+      if (owls.length) {
+        emitters.push({ x: owls[0].x, y: owls[0].y - 40, angle: Math.PI / 2, color: 'red' });
+        if (shine()) bad.push('level ' + (l + 1) + ' ends with an owl awake');
+      }
+    }
+    // Whoever solved the old last level finds the next two open
+    levelStars.fill(0); levelStars[23] = 2; unlockedLevels = 24; openAhead();
+    if (unlockedLevels !== 26) bad.push('level 25 stays shut');
     for (let s = 1; s <= 3; s++) for (let r = 1; r <= 55; r++) {
       endlessSave.seed = s * 7919;
       loadLevel(r - 1, true);
+      asleep += owls.length;
       if (LEVELS.some((l) => l.solution === levelSolution)) bad.push('endless ' + s + '/' + r + ' repeats a level');
       if (shine()) bad.push('endless ' + s + '/' + r + ' is solved before you start');
       if (!answer()) bad.push('endless ' + s + '/' + r);
     }
-    return { bad, levels: LEVELS.length };`);
+    if (asleep < 15) bad.push('only ' + asleep + ' owls in Endless');
+    return { bad, levels: LEVELS.length, asleep };`);
   assert.deepStrictEqual(out.bad, [], 'Prism Logic puzzles that do not work');
-  console.log(`✔ [PASS] Prism Logic: ${out.levels} levels and 165 Endless puzzles solved with their own answers`);
+  console.log(`✔ [PASS] Prism Logic: ${out.levels} levels and 165 Endless puzzles solved with their own answers, ${out.asleep} of them past an owl`);
 }
 
 // 3. Color Fluid Lab: every rack can be sorted
