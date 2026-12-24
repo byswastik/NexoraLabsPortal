@@ -623,7 +623,7 @@ export default {
       "cyber-rogue": "Rundenkämpfe auf einem Sechseckfeld. Stich zu, stoß mit dem Schild und spring. Alle zehn Etagen wartet ein Boss.",
       "cyber-drifter-2099": "Rennen von oben im Abendlicht: rutsch durch die Kurven, füll dein Nitro und hol den Sturm-Cup bei Regen, Eis, Nebel und Nacht. Oder fahr gegen Freunde auf einem Bildschirm.",
       "quantum-pinball": "Flipper an vier Tischen: dreh den Spinner, triff Enten, bring dem Tempel Edelsteine und stürm die Burg.",
-      "stickman-rope": "Schwing dich mit einem Greifseil durch einen Canyon, nutze den Wind, weich Sägen aus und schalte Umhänge frei.",
+      "stickman-rope": "Schwing dich mit einem Greifseil durch einen Canyon, nutze den Wind, weich Sägen aus und schalte Umhänge frei. Oder tritt auf einem Bildschirm gegen Freunde an.",
       "water-sort": "Gieße um, bis jedes Röhrchen nur eine Farbe enthält. 120 ruhige Rätsel, alle lösbar, und jedes stellt ein fertiges Fläschchen auf dein Regal.",
       "word-block": "Ziehe einen Weg durch die Buchstaben oder tippe einfach, um Wörter zu bilden. Jedes neue Wort wird ein Buch in deiner Bibliothek und bleibt dort."
     },
@@ -1377,7 +1377,7 @@ export default {
         "Halten zum Greifen und Schwingen, loslassen zum Fliegen"
       ],
       "touch": "Halten zum Greifen eines Ankers, loslassen zum Fliegen",
-      "summary": "Halte Maus, Finger oder Leertaste, um dich an den leuchtenden Ankern festzuhalten und zu schwingen. Lass oben los, um zu fliegen."
+      "summary": "Halte Maus, Finger oder Leertaste, um dich an den leuchtenden Ankern festzuhalten und zu schwingen. Lass oben los, um zu fliegen. Zu zweit hält der erste Spieler W oder Leertaste, der zweite Hoch oder Enter."
     },
     "water-sort": {
       "bindings": [

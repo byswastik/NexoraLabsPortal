@@ -623,7 +623,7 @@ export default {
       "cyber-rogue": "Batalhas por turnos em grade hexagonal. Ataque, empurre com o escudo e salte. A cada dez andares espera um chefe.",
       "cyber-drifter-2099": "Corridas vistas de cima ao pôr do sol: derrape nas curvas, encha o nitro e vença a Copa Tempestade na chuva, no gelo, na neblina e à noite. Ou corra contra um amigo na mesma tela.",
       "quantum-pinball": "Pinball em quatro máquinas: gire o molinete, derrube patos, leve gemas ao templo e invada o castelo.",
-      "stickman-rope": "Balance pelo cânion num gancho, aproveite o vento, desvie das serras e libere novas capas.",
+      "stickman-rope": "Balance pelo cânion num gancho, aproveite o vento, desvie das serras e libere novas capas. Ou corra contra um amigo na mesma tela.",
       "water-sort": "Passe líquidos coloridos até cada tubo ter uma cor só. 120 quebra-cabeças calmos, todos com solução, e cada um deixa um frasco pronto na sua prateleira.",
       "word-block": "Trace um caminho pelas letras, ou só digite, para formar palavras. Cada palavra nova vira um livro na sua biblioteca, e fica lá."
     },
@@ -1377,7 +1377,7 @@ export default {
         "Segure para agarrar e balançar; solte para voar"
       ],
       "touch": "Segure para agarrar uma âncora; solte para voar",
-      "summary": "Segure o mouse, o dedo ou Espaço para agarrar as âncoras brilhantes e balançar. Solte no alto para voar."
+      "summary": "Segure o mouse, o dedo ou Espaço para agarrar as âncoras brilhantes e balançar. Solte no alto para voar. Para dois jogadores, o primeiro segura W ou Espaço e o segundo Cima ou Enter."
     },
     "water-sort": {
       "bindings": [

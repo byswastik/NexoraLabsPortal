@@ -340,6 +340,13 @@
     text-shadow: 0 1px 8px rgba(30, 10, 30, 0.85);
   }
   .title-best.empty { display: none; }
+  .btn-duo { display: inline-flex; align-items: center; gap: 10px; }
+  .btn-duo i { width: 12px; height: 12px; border-radius: 50%; background: #ef4444; box-shadow: 9px 0 0 #2fa8ff; margin-right: 9px; }
+  /* Two players: each half has its own readings, only Pause stays, on the line between them */
+  body.duel .hud-dist, body.duel .hud-chip, body.duel .callout { display: none; }
+  body.duel #pause-btn { position: fixed; top: calc(24px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 5; }
+  body.duel #pause-btn:active { transform: translateX(-50%) scale(0.9); }
+  body.duel.duel-stack #pause-btn { top: 50%; left: auto; right: 12px; transform: translateY(-50%); }
   #sound-btn { position: absolute; top: calc(12px + var(--safe-t)); right: calc(14px + var(--safe-r)); }
 
   @media (min-aspect-ratio: 5/4) {
@@ -663,6 +670,7 @@
     <div class="cta-block">
       <button type="button" id="btn-play" class="btn-play">Play</button>
       <div class="title-meta">
+        <button type="button" id="btn-duo" class="btn-ghost btn-duo"><i aria-hidden="true"></i>2 players</button>
         <button type="button" id="btn-wardrobe" class="btn-ghost">Outfits</button>
         <span class="title-best empty" id="title-best">Best 0 m</span>
       </div>
@@ -724,6 +732,14 @@ const canvas = document.getElementById('gameCanvas');
 let ctx = canvas.getContext('2d');   // the outfit cards borrow it for a moment to draw the climber
 const VH = 720;
 let W = 0, H = 0, dpr = 1;
+// Two players: kept up here because the first resize already asks for them
+let duelMode = false;  // picked on the title, kept for a rematch
+let duel = null;       // only while two people race
+let seat = 0;          // whose set stands in the names below
+let duelWins = [0, 0];
+let winner = -1;       // after the flag, until the next run
+let finishLedge = null;
+let downT = 0, safeT = 0; // down after a fall, and the moment of grace after it
 const gameEventsAc = new AbortController();
 let pendingSfxTimers = [];
 function scheduleSfxTimer(fn, ms) {
@@ -875,8 +891,8 @@ function resize() {
     }
     ctx.setTransform(targetW / W, 0, 0, targetH / H, 0, 0);
   }
-  buildSkyCache();
   if (landsReady) for (const k of [...landArt.keys()]) releaseLand(k);
+  if (duel) layoutDuel(); else buildSkyCache();
 }
 if (window.NexoraSDK && typeof NexoraSDK.observeResize === 'function') {
   NexoraSDK.observeResize(canvas, () => resize(), { target: document.body });
@@ -1200,6 +1216,8 @@ let selectedSkinId = store.get('stickman_rope_selected_skin') || 'classic';
 if (!SKINS_DEF.find(s => s.id === selectedSkinId)) selectedSkinId = 'classic';
 
 function getActiveSkin() {
+  if (duel) return DUEL_SKINS[seat];
+  if (winner >= 0) return DUEL_SKINS[winner];
   return SKINS_DEF.find(s => s.id === selectedSkinId) || SKINS_DEF[0];
 }
 
@@ -1473,8 +1491,8 @@ let updraftPuffT = 0;
 
 // Motion trail ring buffer (no per-frame allocation)
 const TRAIL_N = 26;
-const trailX = new Float32Array(TRAIL_N);
-const trailY = new Float32Array(TRAIL_N);
+let trailX = new Float32Array(TRAIL_N);
+let trailY = new Float32Array(TRAIL_N);
 let trailHead = 0, trailCount = 0;
 function pushTrail(x, y) {
   trailX[trailHead] = x;
@@ -1535,11 +1553,14 @@ function jetHeight(j) {
 }
 
 function streamWorldAhead(targetX) {
+  const last = duel ? DUEL_LEN : Infinity, back = duel ? Math.min(player.x, duel.other.player.x) : player.x;
+  if (duel) targetX = Math.min(targetX, DUEL_LEN - 560); // the last wire swings you onto the ledge
   while (streamExtX < targetX) {
     // Hazards follow the stage the anchor stands in, so a stage brings something new the moment it
     // starts: moving anchors at 2, crumbling ones at 3, saws at 4, and wider gaps all the way to 10.
     const here = Math.floor(streamExtX / 2500) + 1;
-    if (here >= 2 && streamExtX > nextPieceX && addPiece(here)) continue;
+    if (here >= 2 && streamExtX > nextPieceX && streamExtX + 1700 < last && addPiece(here)) continue;
+    const calm = streamExtX > last - 1000;
     const ramp = Math.min(1, Math.max(0, here - 1) / 9);
     const spacing = 190 + ramp * 90 + Math.random() * (90 + ramp * 60);
     streamExtX += spacing;
@@ -1570,7 +1591,7 @@ function streamWorldAhead(targetX) {
     // (never one that would stand inside the wide pads of the start)
     const before = trampolines[trampolines.length - 1];
     const padFree = !before || streamExtX - (before.x + before.w / 2) > 20;
-    if (Math.random() < (here === 1 ? 0.58 : 0.38 - ramp * 0.18) && padFree) {
+    if (Math.random() < (here === 1 ? 0.58 : 0.38 - ramp * 0.18) && padFree && !calm) {
       trampolines.push({
         x: streamExtX + 60,
         y: VH * 0.82,
@@ -1607,7 +1628,7 @@ function streamWorldAhead(targetX) {
     const lastPad = trampolines[trampolines.length - 1];
     const hot = here >= 8 && landAt(streamExtX).id === 'fire' && !ring && !(lastPad && Math.abs(lastPad.x - streamExtX - 95) < lastPad.w / 2 + 40) && Math.random() < 0.36;
     if (hot) lavaJets.push({ x: streamExtX + 95, t: Math.random() * 3.6, top: VH * 0.5, w: 26 });
-    if (here >= 4 && !ring && !hot && Math.random() < Math.min(0.53, 0.125 + (here - 4) * 0.07)) {
+    if (here >= 4 && !ring && !hot && !calm && Math.random() < Math.min(0.53, 0.125 + (here - 4) * 0.07)) {
       saws.push({
         x: streamExtX + 90,
         y: ny + 125,
@@ -1619,12 +1640,12 @@ function streamWorldAhead(targetX) {
   }
 
   // Safe pruning: only prune far behind the camera
-  while (nodes.length > 80 && nodes[0].x < player.x - 2200) nodes.shift();
-  while (trampolines.length > 40 && trampolines[0].x < player.x - 2200) trampolines.shift();
-  while (boostRings.length > 30 && boostRings[0].x < player.x - 2200) boostRings.shift();
-  while (saws.length > 25 && saws[0].x < player.x - 2200) saws.shift();
-  while (updrafts.length > 25 && updrafts[0].x < player.x - 2200) updrafts.shift();
-  for (const list of [wheels, slides, lavaJets]) while (list.length && list[0].x < player.x - 2200) list.shift();
+  while (nodes.length > 80 && nodes[0].x < back - 2200) nodes.shift();
+  while (trampolines.length > 40 && trampolines[0].x < back - 2200) trampolines.shift();
+  while (boostRings.length > 30 && boostRings[0].x < back - 2200) boostRings.shift();
+  while (saws.length > 25 && saws[0].x < back - 2200) saws.shift();
+  while (updrafts.length > 25 && updrafts[0].x < back - 2200) updrafts.shift();
+  for (const list of [wheels, slides, lavaJets]) while (list.length && list[0].x < back - 2200) list.shift();
 }
 
 function cosmeticRand() {
@@ -1670,6 +1691,10 @@ function seedOpeningWorld() {
 let openingGraceTimer = 0;
 
 function resetGame() {
+  endDuel();
+  winner = -1;
+  finishLedge = null;
+  downT = safeT = 0;
   resetChallengeSeedIfPresent();
   score = 0;
   stage = 1;
@@ -1737,6 +1762,7 @@ function resetGame() {
   camY = player.y - virtH * 0.5;
 
   gameState = 'PLAY';
+  if (duelMode && !IS_PREVIEW) startDuel();
   setText(stageEl, stage);
   setText(scoreEl, '0');
   setText(bestEl, prevBest > 0 ? `Best ${fmtNum(prevBest)} m` : 'First run');
@@ -1850,6 +1876,7 @@ function hideCombo() {
   if (comboEl && comboEl.classList) comboEl.classList.remove('show', 'run');
 }
 function showCombo(n) {
+  if (duel) return;
   if (!comboEl || !comboEl.classList) return;
   setText(comboEl, `Ring chain x${n}`);
   comboEl.classList.add('show');
@@ -1883,6 +1910,11 @@ function applyInputModeClass() {
 
 let calloutPriority = 0, calloutUntil = 0;
 function showStunt(text, tone, priority = 1) {
+  if (duel) {
+    const old = duel.words[seat];
+    if (!old || clock - old.at > 0.65 || priority >= old.priority) duel.words[seat] = { text, tone, priority, at: clock, stay: priority > 2 ? 1.2 : 0.85 };
+    return;
+  }
   if (!calloutEl || !calloutEl.classList) return;
   const now = performance.now();
   if (now < calloutUntil && priority < calloutPriority) return;
@@ -1969,8 +2001,9 @@ function pauseGame(by) {
   if (gameState !== 'PLAY' || isPaused || IS_PREVIEW) return;
   isPaused = true;
   pausedBy = by || 'user';
-  isPressing = false;
+  letGoOfAll();
   if (rope.attached) autoTethered = true; // keep the hold until the next upswing
+  if (duel && duel.other.rope.attached) duel.other.autoTethered = true;
   if (by === 'user') sfx.pause();
   showScreen(pauseMenuEl, true);
   focusEl(pauseResumeBtn);
@@ -2024,7 +2057,7 @@ function handlePressEnd() {
   detachGrapple();
   if (wasSwinging && tutGrabbed && !tutReleased) {
     tutReleased = true;
-    if (!tutorialDone) {
+    if (!tutorialDone && !duel) {
       tutorialDone = true;
       store.set('stickman_rope_tutorial', '1');
     }
@@ -2065,6 +2098,14 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
+  if (duel) {
+    // Keys made up from a controller are left alone: each controller is read by itself
+    const who = DUEL_KEYS[code];
+    if (who === undefined) return;
+    if (e.preventDefault) e.preventDefault();
+    if (!e.repeat && e.isTrusted !== false) duelPress(who, true);
+    return;
+  }
   if (gameState === 'PLAY' && GRAB_KEYS[code]) {
     if (e.preventDefault) e.preventDefault();
     if (!e.repeat) handlePressStart();
@@ -2072,6 +2113,7 @@ window.addEventListener('keydown', (e) => {
 }, { signal: gameEventsAc.signal });
 window.addEventListener('keyup', (e) => {
   const code = (e && e.code) || '';
+  if (duel) { if (DUEL_KEYS[code] !== undefined && e.isTrusted !== false) duelPress(DUEL_KEYS[code], false); return; }
   if (GRAB_KEYS[code]) {
     handlePressEnd();
   }
@@ -2081,16 +2123,19 @@ canvas.addEventListener('pointerdown', (e) => {
   if (e && e.preventDefault) e.preventDefault();
   const pt = e && e.pointerType;
   setInputMode(pt === 'touch' || pt === 'pen' ? 'touch' : 'mouse');
+  if (duel) { if (gameState === 'PLAY' && !isPaused) duelTouch(e); return; }
   handlePressStart();
 }, { signal: gameEventsAc.signal });
-window.addEventListener('pointerup', handlePressEnd, { signal: gameEventsAc.signal });
-window.addEventListener('pointercancel', handlePressEnd, { signal: gameEventsAc.signal });
+const liftPointer = (e) => { if (duel) { if (e) duelLift(e); } else handlePressEnd(); };
+window.addEventListener('pointerup', liftPointer, { signal: gameEventsAc.signal });
+window.addEventListener('pointercancel', liftPointer, { signal: gameEventsAc.signal });
 
 function onClick(id, fn) {
   const el = $(id);
   if (el) el.addEventListener('click', (ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); fn(ev); }, { signal: gameEventsAc.signal });
 }
-onClick('btn-play', () => startRun());
+onClick('btn-play', () => { duelMode = false; startRun(); });
+onClick('btn-duo', () => { if (gameState !== 'START' || isWardrobeOpen()) return; duelMode = true; duelWins = [0, 0]; startRun(); });
 onClick('btn-restart', () => startRun());
 onClick('btn-wardrobe', () => window.openWardrobe());
 onClick('btn-wardrobe-over', () => window.openWardrobe());
@@ -2111,7 +2156,7 @@ if (wardrobeEl) {
 
 function startRunFromPause() {
   // A restart must not throw away a best that this run already set
-  if (score > highScore) {
+  if (!duel && score > highScore) {
     highScore = score;
     store.set('stickman_rope_hi', highScore);
   }
@@ -2121,6 +2166,391 @@ function startRunFromPause() {
   sfx.start();
   window.NexoraSDK?.gameplayStop?.();
   resetGame();
+}
+
+// --- 5b. Two players on one screen ---
+// One course, two wires, first to the flag. Everything that belongs to one runner (body, wire, camera,
+// land) lives in the names the game reads anyway; swapSeats() puts the other runner's set in their place.
+// Between two steps the first player's set is always the one in place.
+const DUEL_LEN = 15000;
+const DUEL_SKINS = [{ color: '#ef4444', cloak: '#ffd166' }, { color: '#2fa8ff', cloak: '#7dffb2' }];
+const DUEL_KEYS = { KeyW: 0, KeyA: 0, KeyS: 0, KeyD: 0, Space: 0, ShiftLeft: 0, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Enter: 1, NumpadEnter: 1, ShiftRight: 1 };
+
+function packSeat(s) {
+  s.player = player; s.rope = rope; s.isPressing = isPressing; s.camX = camX; s.camY = camY; s.camZoom = camZoom;
+  s.trauma = trauma; s.flashA = flashA; s.score = score; s.stage = stage; s.totalFlips = totalFlips; s.ringsHit = ringsHit;
+  s.flipsThisAir = flipsThisAir; s.ringCombo = ringCombo; s.ringComboTimer = ringComboTimer; s.sliding = sliding;
+  s.autoTetherAvailable = autoTetherAvailable; s.autoTethered = autoTethered; s.openingGraceTimer = openingGraceTimer;
+  s.grounded = grounded; s.runPhase = runPhase; s.attachTime = attachTime; s.lastSwingSide = lastSwingSide;
+  s.crumbleTickT = crumbleTickT; s.updraftPuffT = updraftPuffT; s.trailX = trailX; s.trailY = trailY; s.trailHead = trailHead;
+  s.trailCount = trailCount; s.landNow = landNow; s.landFrom = landFrom; s.landFade = landFade; s.downT = downT; s.safeT = safeT; s.deathCause = deathCause;
+  return s;
+}
+function useSeat(s) {
+  player = s.player; rope = s.rope; isPressing = s.isPressing; camX = s.camX; camY = s.camY; camZoom = s.camZoom;
+  trauma = s.trauma; flashA = s.flashA; score = s.score; stage = s.stage; totalFlips = s.totalFlips; ringsHit = s.ringsHit;
+  flipsThisAir = s.flipsThisAir; ringCombo = s.ringCombo; ringComboTimer = s.ringComboTimer; sliding = s.sliding;
+  autoTetherAvailable = s.autoTetherAvailable; autoTethered = s.autoTethered; openingGraceTimer = s.openingGraceTimer;
+  grounded = s.grounded; runPhase = s.runPhase; attachTime = s.attachTime; lastSwingSide = s.lastSwingSide;
+  crumbleTickT = s.crumbleTickT; updraftPuffT = s.updraftPuffT; trailX = s.trailX; trailY = s.trailY; trailHead = s.trailHead;
+  trailCount = s.trailCount; landNow = s.landNow; landFrom = s.landFrom; landFade = s.landFade; downT = s.downT; safeT = s.safeT; deathCause = s.deathCause;
+}
+function swapSeats() {
+  const mine = packSeat(duel.spare), next = duel.other;
+  useSeat(next);
+  duel.other = mine; duel.spare = next;
+  seat ^= 1;
+}
+function atSeat(i, fn) { const away = seat !== i; if (away) swapSeats(); fn(); if (away) swapSeats(); }
+
+function startDuel() {
+  score = 0;
+  player.vx = 0; player.vy = 0; player.x = 112; grounded = true;
+  downT = 0; safeT = 0;
+  const other = packSeat({});
+  other.player = Object.assign({}, player, { x: 76 });
+  other.rope = Object.assign({}, rope);
+  other.trailX = new Float32Array(TRAIL_N); other.trailY = new Float32Array(TRAIL_N);
+  bestFlagX = 0;
+  duel = { other, spare: {}, words: [null, null], pads: [false, false, false, false], touch: [false, false], held: new Map(), won: -1, count: 3, clock: 0, bump: 0, views: null, stack: false };
+  finishLedge = { x: DUEL_LEN - 170, w: 640, y: VH * 0.8, h: 22 };
+  layoutDuel();
+  duelCount(3);
+}
+function endDuel() {
+  if (!duel) return;
+  if (seat) swapSeats();
+  duel = null;
+  for (const c of ['duel', 'duel-stack']) document.body.classList.remove(c);
+  resize();
+}
+function duelCount(n) {
+  for (const i of [0, 1]) duel.words[i] = { text: n ? String(n) : 'Go!', tone: 'gold', priority: 9, at: clock, stay: n ? 0.95 : 0.8 };
+  if (n) sfx.tick(); else sfx.start();
+}
+function letGoOfAll() {
+  isPressing = false;
+  if (!duel) return;
+  duel.other.isPressing = false;
+  duel.held.clear();
+}
+
+// Side by side on a wide screen. Upright, one half above the other; on a tablet or phone lying
+// between two people the far half is turned round, so each of them runs to their own right.
+function layoutDuel() {
+  if (!duel) return;
+  const fw = duel.fullW = W, fh = duel.fullH = H, stack = fh > fw * 1.05, half = stack ? fh / 2 : fw / 2;
+  duel.stack = stack;
+  duel.views = stack
+    ? [{ x: 0, y: half, w: fw, h: half, flip: false }, { x: 0, y: 0, w: fw, h: half, flip: inputMode === 'touch' }]
+    : [{ x: 0, y: 0, w: half, h: fh, flip: false }, { x: half, y: 0, w: half, h: fh, flip: false }];
+  W = duel.views[0].w; H = duel.views[0].h;
+  buildSkyCache();
+  for (const i of [0, 1]) atSeat(i, () => aimCamera(1));
+  document.body.classList.add('duel');
+  document.body.classList.toggle('duel-stack', stack);
+}
+function aimCamera(k) {
+  const cs = getCamScale() * camZoom, virtW = W / cs, virtH = H / cs;
+  camX += (player.x - virtW * 0.32 + player.vx * 0.14 - camX) * k;
+  camY += (Math.max(-160, Math.min(180, player.y - virtH * 0.5)) - camY) * k;
+}
+
+function duelPress(i, on) {
+  if (!duel || gameState !== 'PLAY' || isPaused) return;
+  atSeat(i, () => {
+    if (on === isPressing) return;
+    if (duel.count > 0 || downT > 0) { isPressing = on; return; }
+    if (on) handlePressStart(); else handlePressEnd();
+  });
+}
+function duelTouch(e) {
+  const i = duel.stack ? (e.clientY < duel.fullH / 2 ? 1 : 0) : (e.clientX < duel.fullW / 2 ? 0 : 1);
+  duel.held.set(e.pointerId, i);
+  if (e.pointerType !== 'mouse') duel.touch[i] = true;
+  duelPress(i, true);
+}
+function duelLift(e) {
+  const i = duel.held.get(e.pointerId);
+  if (i === undefined) return;
+  duel.held.delete(e.pointerId);
+  if (![...duel.held.values()].includes(i)) duelPress(i, false);
+}
+window.NexoraSDK?.onGamepad?.((s, i) => {
+  if (!duel || !s || i > 1) return;
+  const on = !!(s.actionA || s.actionB || s.btnX || s.btnY || s.bumperL || s.bumperR);
+  if (on === duel.pads[i + 2]) return;
+  duel.pads[i + 2] = on;
+  duel.pads[i] = duel.pads[i] || on;
+  duelPress(i, on);
+});
+
+/** Down for a moment, then back on the last wire that held. */
+function goDown(cause) {
+  deathCause = cause;
+  downT = 0.8;
+  rope.attached = false; rope.node = null; sliding = null;
+  ringCombo = 0;
+  if (cause !== 'fall') {
+    sfx.crash(); addShake(0.7);
+    spawnSparks(player.x, player.y, '#fff1cf', 18, 340);
+    player.vx = -150; player.vy = -400; player.angVel = 14;
+  } else { sfx.fall(); addShake(0.3); }
+  showStunt(cause === 'saw' ? 'Hit a saw' : cause === 'lava' ? 'Burned by lava' : 'You fell', 'warn', 4);
+}
+function backOnWire() {
+  let at = null;
+  for (const n of nodes) if (!n.wheel && !n.bird && !n.moving && !n.broken && n.x < score * 10 - 30 && (!at || n.x > at.x)) at = n;
+  if (!at) at = nodes[0];
+  player.x = at.x - 72; player.y = at.y + 76; player.vx = 330; player.vy = 120;
+  player.angVel = 0; player.rotationAccum = 0; player.scaleX = player.scaleY = 1;
+  rope.attached = true; rope.node = at; rope.length = 105; rope.shoot = 0; rope.waveOffset = 1; rope.tension = 1;
+  attachTime = 0; flipsThisAir = 0; lastSwingSide = 0; trailCount = 0; grounded = false;
+  if (at.crumble) at.crumbleTimer = 0;
+  autoTethered = !isPressing; autoTetherAvailable = true;
+  safeT = 1.4;
+  sfx.hook();
+  spawnShock(at.x, at.y, '#fff4dc', 12);
+}
+
+function stepSeat(dt) {
+  if (trauma > 0) trauma = Math.max(0, trauma - dt * 1.7);
+  if (flashA > 0) flashA = Math.max(0, flashA - dt * 2.6);
+  if (safeT > 0) safeT = Math.max(0, safeT - dt);
+  if (downT > 0) {
+    downT -= dt;
+    player.vy += 860 * dt * 0.8; player.x += player.vx * dt * 0.8; player.y += player.vy * dt * 0.8; player.angle += player.angVel * dt;
+    if (downT <= 0) { downT = 0; backOnWire(); }
+    return;
+  }
+  // The one behind has the wind at their back
+  if (!rope.attached && !grounded && duel.other.player.x - player.x > 350 && player.vx < 820) player.vx += 170 * dt;
+  stepRunner(dt);
+}
+function stepDuel(dt) {
+  const fast = Math.max(Math.hypot(player.vx, player.vy), Math.hypot(duel.other.player.vx, duel.other.player.vy));
+  updateWind(dt, Math.min(1, Math.max(0, (fast - 250) / 700)));
+  if (duel.count > 0) {
+    const was = Math.ceil(duel.count);
+    duel.count -= dt * 1.25;
+    if (duel.count > 0) { if (Math.ceil(duel.count) < was) duelCount(Math.ceil(duel.count)); }
+    else {
+      duelCount(0);
+      for (const i of [0, 1]) atSeat(i, () => { player.vx = 360; player.vy = -40; if (isPressing) attachGrapple(); });
+    }
+    for (const i of [0, 1]) atSeat(i, () => aimCamera(Math.min(1, dt * 8)));
+    updateParticles(dt);
+    return;
+  }
+  duel.clock += dt;
+  stepWorld(dt);
+  for (let i = 0; i < 2; i++) {
+    if (i) swapSeats();
+    stepSeat(dt);
+    if (i) swapSeats();
+    if (duel.won >= 0) { finishDuel(duel.won); return; }
+  }
+  leapfrog(dt);
+  updateParticles(dt);
+}
+/** Come down on the other one's shoulders and you spring off them. */
+function leapfrog(dt) {
+  duel.bump = Math.max(0, duel.bump - dt);
+  const a = player, b = duel.other.player;
+  if (duel.bump > 0 || downT > 0 || duel.other.downT > 0 || Math.hypot(a.x - b.x, a.y - b.y) > 36) return;
+  const topSeat = a.y < b.y ? 0 : 1, top = topSeat ? b : a, low = topSeat ? a : b, topRope = topSeat ? duel.other.rope : rope;
+  if (top.vy < 60 || low.y - top.y < 10 || topRope.attached || (topSeat ? duel.other.grounded : grounded)) return;
+  duel.bump = 0.8;
+  top.vy = -560; top.vx = Math.min(820, top.vx + 90); top.scaleX = 1.3; top.scaleY = 0.7;
+  low.vy += 170; low.scaleX = 1.25; low.scaleY = 0.75;
+  sfx.bounce(0.5);
+  spawnShock(low.x, low.y - 12, '#fff4dc', 10);
+  atSeat(topSeat, () => showStunt('Leapfrog!', 'cool', 3));
+}
+
+function finishDuel(won) {
+  if (won) swapSeats(); // the winner's view takes the whole screen
+  const time = duel.clock, gap = Math.max(1, Math.round((player.x - duel.other.player.x) / 10));
+  seat = 0;
+  duelWins[won]++;
+  winner = won;
+  letGoOfAll();
+  rope.attached = false; rope.node = null;
+  endDuel();
+  gameState = 'GAMEOVER';
+  gameOverAt = performance.now();
+  endCountT = -1;
+  const title = won ? 'Player 2 wins' : 'Player 1 wins';
+  showStunt(title, 'gold', 9);
+  sfx.newBest();
+  addShake(0.25);
+  flashA = 0.3;
+  spawnConfetti(player.x, player.y - 30, 90);
+  window.NexoraSDK?.gameplayStop?.();
+  window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'stickman-rope' });
+  scheduleSfxTimer(() => {
+    if (gameState !== 'GAMEOVER' || winner < 0) return;
+    setBodyState('over');
+    const line = `${gap} m ahead at the flag`;
+    setText($('end-kicker'), title); setText($('end-dist'), gap); setText($('go-stat-summary'), line); setText($('end-unlock'), '');
+    showScreen(modalOver, true);
+    const shared = window.NexoraScreens;
+    modalOver.classList.toggle('nx-replaced', Boolean(shared));
+    if (!shared) { focusEl(btnRestart); return; }
+    shared.end({
+      outcome: 'win', kicker: 'Race to the flag', title, line,
+      stats: [['Player 1', String(duelWins[0])], ['Player 2', String(duelWins[1])], ['Race time', time.toFixed(1) + 's']],
+      tip: 'Whoever is behind has the wind at their back',
+      primary: { label: 'Rematch', run: () => btnRestart && btnRestart.click() },
+      secondary: [{ label: 'Main menu', run: () => window.NexoraScreens.toTitle() }]
+    });
+  }, 1500);
+}
+/** After the flag the winner lands on the ledge, runs out and jumps for joy. */
+function stepWinner(dt) {
+  const top = finishLedge.y - player.radius;
+  player.vy += 860 * dt;
+  player.vx *= Math.pow(player.y >= top - 1 ? 0.9 : 0.985, dt * 60);
+  player.x = Math.min(DUEL_LEN + 330, player.x + player.vx * dt); player.y += player.vy * dt;
+  player.angle += (Math.round(player.angle / (Math.PI * 2)) * Math.PI * 2 - player.angle) * Math.min(1, dt * 7);
+  player.angVel = 0;
+  grounded = false;
+  if (player.y >= top) {
+    player.y = top;
+    player.vy = player.vx < 60 && !reduceMotion ? -250 : 0;
+    grounded = player.vy === 0;
+    runPhase += dt * 16 * Math.min(1, player.vx / 200);
+  }
+  player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 10); player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 10);
+  if (cosmeticRand() < dt * 1.6) spawnConfetti(player.x + (cosmeticRand() - 0.5) * 500, camY + 60, 26);
+  camZoom += (1 - camZoom) * Math.min(1, dt * 2);
+  aimCamera(Math.min(1, dt * 4));
+}
+
+const WORD_COLS = { gold: '#ffd166', warn: '#ff9a7a', cool: '#8fe9dc' };
+const duelFont = (px, weight = 800) => `${weight} ${px}px ${UI_FONT}`;
+function duelBox(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+
+// What one player sees over their half: place and metres, the way to the flag, a word now and then
+function drawSeatHud(v) {
+  const w = v.w, h = v.h, u = Math.max(0.78, Math.min(1.3, Math.min(w, h * 1.3) / 520)), look = DUEL_SKINS[seat];
+  const mine = player.x, theirs = duel.other.player.x, ahead = mine >= theirs - 40;
+  const left = Math.max(0, Math.round((DUEL_LEN - mine) / 10));
+  ctx.textBaseline = 'alphabetic';
+  const name = seat ? 'Player 2' : 'Player 1', place = ahead ? '1st' : '2nd', go = `${fmtNum(left)} m to go`;
+  ctx.font = duelFont(13 * u); const wName = ctx.measureText(name).width;
+  ctx.font = duelFont(15 * u); const wGo = ctx.measureText(`${fmtNum(DUEL_LEN / 10)} m to go`).width;
+  ctx.font = duelFont(34 * u, 900); const wPlace = Math.max(ctx.measureText('1st').width, ctx.measureText('2nd').width);
+  const bw = Math.max(wName, wGo) + wPlace + 42 * u, bh = 54 * u, bx = seat ? w - bw - 12 : 12, by = 24;
+  ctx.fillStyle = 'rgba(42, 20, 38, 0.76)'; duelBox(bx, by, bw, bh, 14 * u); ctx.fill();
+  ctx.fillStyle = look.color; duelBox(bx + 9 * u, by + 9 * u, 5 * u, bh - 18 * u, 2.5 * u); ctx.fill();
+  ctx.textAlign = 'left';
+  ctx.fillStyle = ahead ? '#ffd166' : '#fff4dc'; ctx.fillText(place, bx + 21 * u, by + 39 * u);
+  ctx.font = duelFont(13 * u); ctx.fillStyle = 'rgba(255, 244, 220, 0.8)'; ctx.fillText(name, bx + 30 * u + wPlace, by + 22 * u);
+  ctx.font = duelFont(15 * u); ctx.fillStyle = '#fff4dc'; ctx.fillText(go, bx + 30 * u + wPlace, by + 41 * u);
+
+  // The way to the flag
+  const tw = Math.min(300 * u, w * 0.6), tx = (w - tw) / 2, ty = h - 26 * u, at = (x) => tx + tw * Math.max(0, Math.min(1, x / DUEL_LEN));
+  ctx.fillStyle = 'rgba(42, 20, 38, 0.76)'; duelBox(tx - 14 * u, ty - 13 * u, tw + 34 * u, 26 * u, 13 * u); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 244, 220, 0.32)'; duelBox(tx, ty - 2 * u, tw, 4 * u, 2 * u); ctx.fill();
+  ctx.fillStyle = look.color; duelBox(tx, ty - 2 * u, Math.max(4 * u, at(mine) - tx), 4 * u, 2 * u); ctx.fill();
+  ctx.fillStyle = '#fff4dc'; ctx.fillRect(tx + tw + 3 * u, ty - 8 * u, 2 * u, 17 * u);
+  ctx.fillStyle = '#ffc94a'; ctx.beginPath(); ctx.moveTo(tx + tw + 5 * u, ty - 8 * u); ctx.lineTo(tx + tw + 15 * u, ty - 4 * u); ctx.lineTo(tx + tw + 5 * u, ty); ctx.fill();
+  const dot = (x, col, r, rim) => { ctx.beginPath(); ctx.arc(at(x), ty, r, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2 * u; ctx.strokeStyle = rim; ctx.stroke(); };
+  dot(theirs, DUEL_SKINS[seat ^ 1].color, 5 * u, 'rgba(42, 20, 38, 0.9)');
+  dot(mine, look.color, 7 * u, '#fff4dc');
+
+  // The other one out of sight: which way and how far
+  const cs = getCamScale() * camZoom, ox = (theirs - camX) * cs, gapM = Math.round(Math.abs(theirs - mine) / 10);
+  if (duel.count <= 0 && (ox < -10 || ox > w + 10)) {
+    const s = ox < 0 ? -1 : 1, text = `${gapM} m`;
+    ctx.font = duelFont(14 * u);
+    const cw = ctx.measureText(text).width + 40 * u, cx = s < 0 ? 10 : w - 10 - cw, cy = Math.max(by + bh + 26 * u, Math.min(h - 80 * u, (duel.other.player.y - camY) * cs));
+    ctx.fillStyle = 'rgba(42, 20, 38, 0.76)'; duelBox(cx, cy - 14 * u, cw, 28 * u, 14 * u); ctx.fill();
+    const px = s < 0 ? cx + 15 * u : cx + cw - 15 * u;
+    ctx.fillStyle = DUEL_SKINS[seat ^ 1].color;
+    ctx.beginPath(); ctx.moveTo(px + s * 7 * u, cy); ctx.lineTo(px - s * 5 * u, cy - 7 * u); ctx.lineTo(px - s * 5 * u, cy + 7 * u); ctx.fill();
+    ctx.fillStyle = '#fff4dc'; ctx.textBaseline = 'middle'; ctx.fillText(text, s < 0 ? cx + 28 * u : cx + 12 * u, cy + 0.5); ctx.textBaseline = 'alphabetic';
+  }
+
+  const word = duel.words[seat], age = word ? clock - word.at : 9, stay = word ? word.stay : 0;
+  if (word && age < stay) {
+    const pop = reduceMotion ? 1 : 1 + 0.35 * Math.exp(-age * 14);
+    ctx.save();
+    ctx.translate(w / 2, h * 0.32); ctx.scale(pop, pop);
+    ctx.globalAlpha = Math.min(1, (stay - age) * 5);
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(42, 20, 38, 0.92)';
+    let size = (word.priority > 8 ? 78 : 34) * u;
+    ctx.font = duelFont(size, 900);
+    const wide = ctx.measureText(word.text).width;
+    if (wide > w - 40) { size *= (w - 40) / wide; ctx.font = duelFont(size, 900); }
+    ctx.lineWidth = Math.max(5, size * 0.17); ctx.strokeText(word.text, 0, 0);
+    ctx.fillStyle = WORD_COLS[word.tone] || '#fff4dc'; ctx.fillText(word.text, 0, 0);
+    ctx.restore();
+  }
+
+  const guide = duel.count > 0 ? 1 : Math.max(0, Math.min(1, 6 - duel.clock));
+  if (guide <= 0) return;
+  const cap = duel.touch[seat] || (inputMode === 'touch' && !duel.pads[seat]) ? '' : duel.pads[seat] ? (window.NexoraSDK?.padLabel?.('A', seat) || 'A') : seat ? '↑' : 'W';
+  const text = 'Hold to grab, let go to fly', f = duelFont(15 * u), capF = duelFont(15 * u);
+  ctx.save();
+  ctx.font = f; const wt = ctx.measureText(text).width;
+  ctx.font = capF; const wc = cap ? Math.max(27 * u, ctx.measureText(cap).width + 14 * u) : 0, total = wt + (cap ? wc + 9 * u : 0), k = Math.min(1, (w - 50) / total);
+  ctx.globalAlpha = guide;
+  ctx.translate(w / 2, h - 70 * u); ctx.scale(k, k);
+  ctx.fillStyle = 'rgba(42, 20, 38, 0.86)'; duelBox(-total / 2 - 13 * u, -21 * u, total + 26 * u, 42 * u, 13 * u); ctx.fill();
+  ctx.textBaseline = 'middle';
+  if (cap) {
+    ctx.fillStyle = isPressing ? '#ffc94a' : '#fff4dc'; duelBox(-total / 2, -13.5 * u, wc, 27 * u, 6 * u); ctx.fill();
+    ctx.fillStyle = '#2a1426'; ctx.textAlign = 'center'; ctx.fillText(cap, -total / 2 + wc / 2, 0.5);
+  }
+  ctx.textAlign = 'left'; ctx.font = f; ctx.fillStyle = '#fff4dc'; ctx.fillText(text, total / 2 - wt, 0.5);
+  ctx.restore();
+  ctx.textBaseline = 'alphabetic';
+}
+
+function drawDuel() {
+  for (let i = 0; i < 2; i++) {
+    if (i) swapSeats();
+    const v = duel.views[i];
+    ctx.save();
+    ctx.translate(v.x, v.y);
+    if (v.flip) { ctx.translate(v.w, v.h); ctx.rotate(Math.PI); }
+    ctx.beginPath(); ctx.rect(0, 0, v.w, v.h); ctx.clip();
+    drawGame();
+    drawSeatHud(v);
+    ctx.restore();
+    if (i) swapSeats();
+  }
+  ctx.fillStyle = '#2a1426';
+  if (duel.stack) ctx.fillRect(0, duel.fullH / 2 - 3, duel.fullW, 6); else ctx.fillRect(duel.fullW / 2 - 3, 0, 6, duel.fullH);
+}
+
+/** The ledge behind the last wire, with the flag line across it. */
+function drawFinish(viewL, viewR) {
+  const lp = finishLedge;
+  if (lp.x > viewR || lp.x + lp.w < viewL) return;
+  const land = landAt(DUEL_LEN - 10);
+  ctx.fillStyle = land.stone[2]; ctx.fillRect(lp.x + 10, lp.y, lp.w - 20, VH * 1.4);
+  ctx.fillStyle = 'rgba(20, 6, 18, 0.25)';
+  for (let k = 1; k < 8; k++) ctx.fillRect(lp.x + 10, lp.y + k * 44, lp.w - 20, 3);
+  ctx.fillStyle = land.stone[1]; ctx.fillRect(lp.x, lp.y, lp.w, lp.h);
+  ctx.fillStyle = `rgba(${land.lit}, 0.75)`; ctx.fillRect(lp.x, lp.y, lp.w, 4);
+  const gx = DUEL_LEN, top = lp.y - 290;
+  for (const px of [gx - 6, gx + 118]) {
+    ctx.fillStyle = '#2a1426'; ctx.fillRect(px - 2, top - 10, 14, 300);
+    ctx.fillStyle = '#c8452f'; ctx.fillRect(px, top - 8, 10, 298);
+    ctx.fillStyle = '#fff4dc'; for (let y = top + 14; y < lp.y - 20; y += 48) ctx.fillRect(px, y, 10, 22);
+  }
+  const wv = Math.sin(clock * 3) * 3;
+  ctx.fillStyle = '#2a1426'; ctx.fillRect(gx - 14, top - 4, 152, 62);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 10; c++) { ctx.fillStyle = (r + c) % 2 ? '#fff4dc' : '#2a1426'; ctx.fillRect(gx - 10 + c * 14.4, top + r * 13.5, 14.4, 13.5); }
+  for (const s of [-1, 1]) {
+    const px = s < 0 ? gx - 1 : gx + 125;
+    ctx.fillStyle = '#ffc94a'; ctx.beginPath(); ctx.moveTo(px, top - 52);
+    ctx.quadraticCurveTo(px + 20, top - 48 + wv, px + 40, top - 40 + wv); ctx.quadraticCurveTo(px + 20, top - 32 - wv, px, top - 28); ctx.fill();
+    ctx.strokeStyle = '#2a1426'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(px, top - 6); ctx.lineTo(px, top - 54); ctx.stroke();
+  }
 }
 
 // --- 6. Physics Simulation Update ---
@@ -2233,17 +2663,18 @@ function updateTutorial(dt) {
 
 /** The parrot hovers until you hang on, then carries you over the gap and lets go. */
 function flyBird(n, dt) {
-  const held = rope.node === n;
+  const mine = rope.node === n, held = mine || !!(duel && duel.other.rope.node === n);
   if (held) {
-    if (!n.ride) showStunt('Free ride!', 'cool', 2);
-    if (n.ride < 2.3 && n.ride + dt >= 2.3) showStunt('Let go now', 'warn', 2);
+    const say = (text, tone) => { if (duel) atSeat(mine ? 0 : 1, () => showStunt(text, tone, 2)); else showStunt(text, tone, 2); };
+    if (!n.ride) say('Free ride!', 'cool');
+    if (n.ride < 2.3 && n.ride + dt >= 2.3) say('Let go now', 'warn');
     n.ride += dt;
   }
   if (!n.ride) { n.vx = n.vy = 0; n.y = n.baseY + Math.sin(n.pulse * 0.8) * 7; return; }
   n.vx += ((held ? 390 : 620) - n.vx) * Math.min(1, dt * 1.6);
   n.vy = held ? Math.cos(n.pulse * 0.8) * 22 : n.vy - 260 * dt;
   n.x += n.vx * dt; n.y += n.vy * dt;
-  if (held && n.ride > 3.2) { detachGrapple(); n.gone = true; }
+  if (held && n.ride > 3.2) { n.gone = true; if (mine) detachGrapple(); if (duel && duel.other.rope.node === n) atSeat(1, detachGrapple); }
   if (!held) n.gone = true;
   if (n.y < -260) n.broken = true;
 }
@@ -2280,7 +2711,49 @@ function updateSlides(dt) {
   }
 }
 
+/** Everything on the course that moves by itself. */
+function stepWorld(dt) {
+  for (const w of wheels) w.a += w.spin * dt;
+  for (const n of nodes) {
+    if (!n.wheel) continue;
+    const a = n.wheel.a + n.k * Math.PI * 2 / 5, R = n.wheel.R;
+    n.x = n.wheel.x + Math.cos(a) * R; n.y = n.baseY = n.wheel.y + Math.sin(a) * R;
+    n.vx = -Math.sin(a) * R * n.wheel.spin; n.vy = Math.cos(a) * R * n.wheel.spin;
+  }
+  // Moving anchors swing on their rails, crumbling anchors tremble
+  for (const n of nodes) {
+    n.pulse += dt * 3;
+    if (n.moving && !n.broken) {
+      n.y = n.baseY + Math.sin(n.phase + n.pulse * n.freq * 0.42) * n.ampY;
+    }
+    if (n.bird && !n.broken) flyBird(n, dt);
+    n.shakeX = (n.crumble && n.crumbleTimer > 0 && !n.broken) ? (cosmeticRand() - 0.5) * 4 * (n.crumbleTimer / (n.crumbleMax || 0.75)) : 0;
+  }
+  for (const t of trampolines) {
+    if (t.compression === 0 && t.cv === 0) continue;
+    t.cv += (-220 * t.compression - 9 * t.cv) * dt;
+    t.compression += t.cv * dt;
+    if (Math.abs(t.compression) < 0.05 && Math.abs(t.cv) < 0.5) { t.compression = 0; t.cv = 0; }
+  }
+  for (const br of boostRings) if (br.collected && br.fade > 0) br.fade = Math.max(0, br.fade - dt * 2.8);
+  for (const sw of saws) sw.rot += dt * 8;
+  for (const j of lavaJets) {
+    const before = jetHeight(j);
+    j.t += dt;
+    if (before <= 0.12 && jetHeight(j) > 0.12 && Math.abs(j.x - player.x) < 900) { sfx.crumble(); addShake(0.12); }
+  }
+  for (const ud of updrafts) if (ud.cool > 0) ud.cool = Math.max(0, ud.cool - dt);
+  if (!duel) return;
+  // What the first one uses up is there again for the one behind
+  for (const n of nodes) {
+    if (n.broken && !n.bird) { n.back = (n.back || 2.2) - dt; if (n.back <= 0) { n.broken = false; n.back = 0; n.crumbleTimer = 0; } }
+    else if (n.crumbleTimer > 0 && rope.node !== n && duel.other.rope.node !== n) n.crumbleTimer = Math.max(0, n.crumbleTimer - dt);
+  }
+  for (const br of boostRings) if (br.collected && br.fade <= 0) { br.back = (br.back || 0.6) - dt; if (br.back <= 0) { br.collected = false; br.back = 0; } }
+}
+
 function updateGame(dt) {
+  if (duel && gameState === 'PLAY') { stepDuel(dt); return; }
   updateHud(dt);
   if (trauma > 0) trauma = Math.max(0, trauma - dt * 1.7);
   if (flashA > 0) flashA = Math.max(0, flashA - dt * 2.6);
@@ -2298,6 +2771,7 @@ function updateGame(dt) {
     return;
   }
   if (gameState === 'GAMEOVER') {
+    if (winner >= 0 && finishLedge) stepWinner(dt);
     updateEndCount(dt);
     updateParticles(dt);
     return;
@@ -2305,6 +2779,12 @@ function updateGame(dt) {
   if (gameState !== 'PLAY') return;
 
   updateTutorial(dt);
+  stepRunner(dt);
+}
+
+/** One step of the acrobat: wire, flight, pads, rings, dangers and the camera. */
+function stepRunner(dt) {
+  if (duel) { hitStop = 0; slowMo = 0; } // nobody's clock stops in a race
   if (hitStop > 0) {
     hitStop = Math.max(0, hitStop - dt);
     return;
@@ -2320,22 +2800,7 @@ function updateGame(dt) {
   const gravity = 860;
   const damping = 0.994;
 
-  for (const w of wheels) w.a += w.spin * dt;
-  for (const n of nodes) {
-    if (!n.wheel) continue;
-    const a = n.wheel.a + n.k * Math.PI * 2 / 5, R = n.wheel.R;
-    n.x = n.wheel.x + Math.cos(a) * R; n.y = n.baseY = n.wheel.y + Math.sin(a) * R;
-    n.vx = -Math.sin(a) * R * n.wheel.spin; n.vy = Math.cos(a) * R * n.wheel.spin;
-  }
-  // Moving anchors swing on their rails, crumbling anchors tremble
-  for (const n of nodes) {
-    n.pulse += dt * 3;
-    if (n.moving && !n.broken) {
-      n.y = n.baseY + Math.sin(n.phase + n.pulse * n.freq * 0.42) * n.ampY;
-    }
-    if (n.bird && !n.broken) flyBird(n, dt);
-    n.shakeX = (n.crumble && n.crumbleTimer > 0 && !n.broken) ? (cosmeticRand() - 0.5) * 4 * (n.crumbleTimer / (n.crumbleMax || 0.75)) : 0;
-  }
+  if (!duel) stepWorld(dt); // a race for two moves the course once for both
 
   if (ringComboTimer > 0) {
     ringComboTimer -= dt;
@@ -2366,6 +2831,18 @@ function updateGame(dt) {
     detachGrapple();
   }
   if (isPressing) autoTethered = false;
+
+  if (duel) {
+    if (rope.node && (rope.node.broken || rope.node.gone)) detachGrapple();
+    const lp = finishLedge;
+    if (player.x >= lp.x && player.y + player.radius >= lp.y && player.y - player.radius <= lp.y + lp.h && player.vy >= 0) {
+      player.y = lp.y - player.radius;
+      player.vy = 0; player.vx = Math.max(440, player.vx); player.angle = 0; player.angVel = 0;
+      grounded = true;
+      runPhase += dt * 16;
+    }
+    if (player.x >= DUEL_LEN) { duel.won = seat; return; }
+  }
 
   // 1. Rope physics
   if (rope.attached && rope.node) {
@@ -2465,8 +2942,7 @@ function updateGame(dt) {
       player.rotationAccum -= Math.PI * 2;
       totalFlips++;
       flipsThisAir++;
-      totalLifetimeFlips++;
-      store.set('stickman_rope_flips', totalLifetimeFlips);
+      if (!duel) { totalLifetimeFlips++; store.set('stickman_rope_flips', totalLifetimeFlips); }
       sfx.flip(flipsThisAir);
       showStunt(flipsThisAir > 1 ? `${flipsThisAir}x flip!` : 'Flip!', null, 1);
       spawnPopup(player.x, player.y - 34, flipsThisAir > 1 ? `Flip x${flipsThisAir}` : 'Flip', '#ffe08a');
@@ -2483,7 +2959,7 @@ function updateGame(dt) {
   score = Math.max(score, Math.floor(player.x / 10));
 
   // Distance milestones and passing your best
-  while (score >= nextMilestone) {
+  while (!duel && score >= nextMilestone) {
     const k = Math.round(nextMilestone / 100);
     if (!(prevBest > 0 && !bestBeaten && score > prevBest)) {
       showStunt(`${fmtNum(nextMilestone)} m`, 'gold', 1);
@@ -2492,7 +2968,7 @@ function updateGame(dt) {
     popEl(scoreEl);
     nextMilestone += 100;
   }
-  if (!bestBeaten && prevBest > 0 && score > prevBest) {
+  if (!duel && !bestBeaten && prevBest > 0 && score > prevBest) {
     bestBeaten = true;
     showStunt('New best!', 'gold', 3);
     sfx.newBest();
@@ -2516,10 +2992,10 @@ function updateGame(dt) {
     hitStop = 0.05;
     addShake(0.3);
     flashA = Math.max(flashA, 0.2);
-    if (window.NexoraSDK && NexoraSDK.juice) {
+    if (!duel && window.NexoraSDK && NexoraSDK.juice) {
       NexoraSDK.juice.addTrauma(0.25);
     }
-    if (stage > highestStage) {
+    if (!duel && stage > highestStage) {
       highestStage = stage;
       store.set('stickman_rope_max_stage', highestStage);
     }
@@ -2528,8 +3004,8 @@ function updateGame(dt) {
     sfx.checkpoint();
     spawnConfetti(player.x, player.y);
     const land = landOf(stage);
-    showStunt(land !== landOf(stage - 1) ? LANDS[land].name : `Stage ${stage}`, 'cool', 3);
-    if (window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
+    if (!duel || land !== landOf(stage - 1)) showStunt(land !== landOf(stage - 1) ? LANDS[land].name : `Stage ${stage}`, 'cool', 3);
+    if (!duel && window.NexoraSDK && typeof window.NexoraSDK.levelComplete === 'function') {
       window.NexoraSDK.levelComplete({ level: stage - 1, score });
     }
   }
@@ -2558,19 +3034,11 @@ function updateGame(dt) {
         }
       }
     }
-    if (t.compression !== 0 || t.cv !== 0) {
-      t.cv += (-220 * t.compression - 9 * t.cv) * dt;
-      t.compression += t.cv * dt;
-      if (Math.abs(t.compression) < 0.05 && Math.abs(t.cv) < 0.5) { t.compression = 0; t.cv = 0; }
-    }
   }
 
   // 5. Speed rings with chain combos
   for (const br of boostRings) {
-    if (br.collected) {
-      if (br.fade > 0) br.fade = Math.max(0, br.fade - dt * 2.8);
-      continue;
-    }
+    if (br.collected) continue;
     if (Math.hypot(player.x - br.x, player.y - br.y) < br.radius + player.radius) {
       br.collected = true;
       br.fade = 1;
@@ -2592,11 +3060,10 @@ function updateGame(dt) {
 
   // 6. Saws: a hit ends the run, a close pass slows time
   for (const sw of saws) {
-    sw.rot += dt * 8;
     const ox = player.x - sw.x, oy = player.y - sw.y;
     const d = Math.hypot(ox, oy);
     const hitR = sw.radius + player.radius;
-    if (d < hitR) {
+    if (d < hitR && safeT <= 0) {
       handleGameOver('saw');
       return;
     }
@@ -2612,11 +3079,8 @@ function updateGame(dt) {
 
   // 6a. Lava jets
   for (const j of lavaJets) {
-    const before = jetHeight(j);
-    j.t += dt;
     const h = jetHeight(j);
-    if (before <= 0.12 && h > 0.12 && Math.abs(j.x - player.x) < 900) { sfx.crumble(); addShake(0.12); }
-    if (h > 0.2 && Math.abs(player.x - j.x) < j.w * 0.75 + player.radius && player.y > VH - (VH - j.top) * h) {
+    if (h > 0.2 && safeT <= 0 && Math.abs(player.x - j.x) < j.w * 0.75 + player.radius && player.y > VH - (VH - j.top) * h) {
       handleGameOver('lava');
       return;
     }
@@ -2626,7 +3090,6 @@ function updateGame(dt) {
 
   // 6b. Updrafts
   for (const ud of updrafts) {
-    if (ud.cool > 0) ud.cool = Math.max(0, ud.cool - dt);
     if (!rope.attached && Math.abs(player.x - ud.x) < ud.w * 0.52 && player.y > ud.yTop && player.y < ud.yBot) {
       player.vy = Math.max(-540, player.vy - ud.strength * dt);
       player.vx = Math.min(760, player.vx + 85 * dt);
@@ -2670,11 +3133,12 @@ function updateGame(dt) {
   camY += (targetCamY - camY) * Math.min(1, dt * 6);
 
   pushTrail(player.x, player.y - 8);
-  updateParticles(dt);
+  if (!duel) updateParticles(dt);
 }
 
 function handleGameOver(cause) {
   if (gameState !== 'PLAY') return;
+  if (duel) { goDown(cause); return; }
   deathCause = cause === 'saw' || cause === 'lava' ? cause : 'fall';
   gameState = 'DYING';
   dyingTimer = deathCause !== 'fall' ? 0.85 : 0.5;
@@ -3687,6 +4151,7 @@ function prepareLand(i, all) {
   }
   return true;
 }
+const landHeld = (k) => !!duel && (duel.other.landNow === k || duel.other.landFrom === k);
 function stepLand(dt) {
   const want = gameState === 'START' ? 0 : landOf(stage);
   if (want !== landNow) {
@@ -3696,11 +4161,11 @@ function stepLand(dt) {
     landFrom = cut ? -1 : landNow;
     landNow = want;
     landFade = cut ? 1 : 0;
-    for (const k of [...landArt.keys()]) if (k !== landNow && k !== landFrom) releaseLand(k);
+    for (const k of [...landArt.keys()]) if (k !== landNow && k !== landFrom && !landHeld(k)) releaseLand(k);
   }
   if (landFade < 1) {
     landFade = Math.min(1, landFade + dt / 1.1);
-    if (landFade >= 1 && landFrom >= 0) { if (landFrom !== landNow) releaseLand(landFrom); landFrom = -1; }
+    if (landFade >= 1 && landFrom >= 0) { if (landFrom !== landNow && !landHeld(landFrom)) releaseLand(landFrom); landFrom = -1; }
   }
   // paint the next land a little before its border
   const next = landOf(stage + 1);
@@ -4073,6 +4538,100 @@ function drawGantry(cs) {
   }
 }
 
+/** One acrobat with the trail behind and the wire above. */
+function drawRunner(bottom) {
+  const spd = Math.hypot(player.vx, player.vy);
+  const activeSkin = getActiveSkin();
+
+  // Motion trail in the outfit colour, brighter with speed
+  if (trailCount > 2 && gameState !== 'GAMEOVER') {
+    const tk = Math.min(1, Math.max(0.15, (spd - 180) / 520));
+    const oldest = (trailHead - trailCount + TRAIL_N) % TRAIL_N;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = activeSkin.cloak;
+    for (let i = 1; i < trailCount; i++) {
+      const ia = (oldest + i - 1) % TRAIL_N, ib = (oldest + i) % TRAIL_N;
+      const t = i / trailCount;
+      ctx.globalAlpha = t * t * 0.5 * tk;
+      ctx.lineWidth = 1 + t * 8;
+      ctx.beginPath();
+      ctx.moveTo(trailX[ia], trailY[ia]);
+      ctx.lineTo(trailX[ib], trailY[ib]);
+      ctx.stroke();
+    }
+    if (spd > 650) {
+      ctx.strokeStyle = '#fff4dc';
+      for (let i = Math.floor(trailCount * 0.5); i < trailCount; i++) {
+        const ia = (oldest + i - 1) % TRAIL_N, ib = (oldest + i) % TRAIL_N;
+        ctx.globalAlpha = (i / trailCount) * 0.5 * Math.min(1, (spd - 650) / 350);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(trailX[ia], trailY[ia]);
+        ctx.lineTo(trailX[ib], trailY[ib]);
+        ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // The wire: shoots out, sags when slack, glows hot and hums under tension
+  if (rope.attached && rope.node) {
+    const ax = rope.node.x + (rope.node.shakeX || 0), ay = rope.node.y;
+    const hx = player.x, hy = player.y - 13;
+    const sh = rope.shoot < 1 ? 1 - Math.pow(1 - rope.shoot, 3) : 1;
+    const ex = hx + (ax - hx) * sh, ey = hy + (ay - hy) * sh;
+    const dx = ex - hx, dy = ey - hy;
+    const len = Math.hypot(dx, dy) || 1;
+    const px = -dy / len, py = dx / len;
+    const k = Math.max(0, Math.min(1, (rope.tension - 1) / 2.4));
+    const curDist = Math.hypot(player.x - rope.node.x, player.y - rope.node.y);
+    const sag = Math.max(0, rope.length - curDist) * 0.55;
+    const wave = rope.waveOffset > 0 ? Math.sin(rope.waveOffset * Math.PI) * 18 : 0;
+    const hum = reduceMotion ? 0 : k * 1.6 * Math.sin(clock * 75);
+    const mx = (hx + ex) / 2 + px * (wave + hum);
+    const my = (hy + ey) / 2 + py * (wave + hum) + sag;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(30, 10, 28, 0.6)';
+    ctx.lineWidth = 5.4 - k * 1.2;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.quadraticCurveTo(mx, my, ex, ey);
+    ctx.stroke();
+    ctx.strokeStyle = ROPE_COLORS[Math.round(k * 15)];
+    ctx.lineWidth = 2.8 - k * 0.8;
+    ctx.stroke();
+    if (k > 0.35) {
+      ctx.strokeStyle = 'rgba(255, 250, 235, 0.9)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 14]);
+      ctx.lineDashOffset = -clock * 160;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineDashOffset = 0;
+    }
+    if (sh >= 1) {
+      // three-prong hook bitten into the ring
+      ctx.strokeStyle = '#2a1426';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ax - 6, ay + 2); ctx.lineTo(ax, ay - 4); ctx.lineTo(ax + 6, ay + 2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#fff4dc';
+      ctx.beginPath();
+      ctx.arc(ex, ey, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // The acrobat
+  if (gameState !== 'GAMEOVER' || player.y < bottom + 60) {
+    if (safeT > 0 && Math.sin(clock * 34) > 0.2) ctx.globalAlpha = 0.5; // back on the wire, nothing can touch them yet
+    drawStickman(activeSkin, player.x, player.y, player.angle, rope.attached || (winner >= 0 && player.vx < 60), 1.34);
+    ctx.globalAlpha = 1;
+  }
+}
+
 function drawGame() {
   if (isGraphicsLost || __nexoraDestroyed) return;
   const cs = getCamScale() * camZoom;
@@ -4202,6 +4761,8 @@ function drawGame() {
     ctx.ellipse(lp.x + lp.w - 20, lp.y - 16, 4, 3, 0, 0, Math.PI * 2);
     ctx.fill();
   }
+
+  if (finishLedge) drawFinish(viewL, viewR);
 
   // Bounce pads: striped canvas on springs
   for (const t of trampolines) {
@@ -4365,93 +4926,8 @@ function drawGame() {
     ctx.lineDashOffset = 0;
   }
 
-  const activeSkin = getActiveSkin();
-
-  // Motion trail in the outfit colour, brighter with speed
-  if (trailCount > 2 && gameState !== 'GAMEOVER') {
-    const tk = Math.min(1, Math.max(0.15, (spd - 180) / 520));
-    const oldest = (trailHead - trailCount + TRAIL_N) % TRAIL_N;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = activeSkin.cloak;
-    for (let i = 1; i < trailCount; i++) {
-      const ia = (oldest + i - 1) % TRAIL_N, ib = (oldest + i) % TRAIL_N;
-      const t = i / trailCount;
-      ctx.globalAlpha = t * t * 0.5 * tk;
-      ctx.lineWidth = 1 + t * 8;
-      ctx.beginPath();
-      ctx.moveTo(trailX[ia], trailY[ia]);
-      ctx.lineTo(trailX[ib], trailY[ib]);
-      ctx.stroke();
-    }
-    if (spd > 650) {
-      ctx.strokeStyle = '#fff4dc';
-      for (let i = Math.floor(trailCount * 0.5); i < trailCount; i++) {
-        const ia = (oldest + i - 1) % TRAIL_N, ib = (oldest + i) % TRAIL_N;
-        ctx.globalAlpha = (i / trailCount) * 0.5 * Math.min(1, (spd - 650) / 350);
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(trailX[ia], trailY[ia]);
-        ctx.lineTo(trailX[ib], trailY[ib]);
-        ctx.stroke();
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  // The wire: shoots out, sags when slack, glows hot and hums under tension
-  if (rope.attached && rope.node) {
-    const ax = rope.node.x + (rope.node.shakeX || 0), ay = rope.node.y;
-    const hx = player.x, hy = player.y - 13;
-    const sh = rope.shoot < 1 ? 1 - Math.pow(1 - rope.shoot, 3) : 1;
-    const ex = hx + (ax - hx) * sh, ey = hy + (ay - hy) * sh;
-    const dx = ex - hx, dy = ey - hy;
-    const len = Math.hypot(dx, dy) || 1;
-    const px = -dy / len, py = dx / len;
-    const k = Math.max(0, Math.min(1, (rope.tension - 1) / 2.4));
-    const curDist = Math.hypot(player.x - rope.node.x, player.y - rope.node.y);
-    const sag = Math.max(0, rope.length - curDist) * 0.55;
-    const wave = rope.waveOffset > 0 ? Math.sin(rope.waveOffset * Math.PI) * 18 : 0;
-    const hum = reduceMotion ? 0 : k * 1.6 * Math.sin(clock * 75);
-    const mx = (hx + ex) / 2 + px * (wave + hum);
-    const my = (hy + ey) / 2 + py * (wave + hum) + sag;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(30, 10, 28, 0.6)';
-    ctx.lineWidth = 5.4 - k * 1.2;
-    ctx.beginPath();
-    ctx.moveTo(hx, hy);
-    ctx.quadraticCurveTo(mx, my, ex, ey);
-    ctx.stroke();
-    ctx.strokeStyle = ROPE_COLORS[Math.round(k * 15)];
-    ctx.lineWidth = 2.8 - k * 0.8;
-    ctx.stroke();
-    if (k > 0.35) {
-      ctx.strokeStyle = 'rgba(255, 250, 235, 0.9)';
-      ctx.lineWidth = 1.2;
-      ctx.setLineDash([3, 14]);
-      ctx.lineDashOffset = -clock * 160;
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.lineDashOffset = 0;
-    }
-    if (sh >= 1) {
-      // three-prong hook bitten into the ring
-      ctx.strokeStyle = '#2a1426';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(ax - 6, ay + 2); ctx.lineTo(ax, ay - 4); ctx.lineTo(ax + 6, ay + 2);
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = '#fff4dc';
-      ctx.beginPath();
-      ctx.arc(ex, ey, 3.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // The acrobat
-  if (gameState !== 'GAMEOVER' || player.y < camY + H / cs + 60) {
-    drawStickman(activeSkin, player.x, player.y, player.angle, rope.attached, 1.34);
-  }
+  if (duel) { const base = camY; atSeat(seat ^ 1, () => drawRunner(base + H / cs)); }
+  drawRunner(camY + H / cs);
 
   // Particles
   for (const p of particles) {
@@ -4622,7 +5098,7 @@ function drawHintBubble(text, x, y, alpha, icon) {
 }
 
 function drawHints(cs) {
-  if (gameState !== 'PLAY' || isPaused) return;
+  if (duel || gameState !== 'PLAY' || isPaused) return;
   if (hintGrabA < 0.02 && hintRelA < 0.02) return;
   if (performance.now() < calloutUntil + 250) return; // a call in big letters stands in the same place
   const sx = (player.x - camX) * cs;
@@ -4666,7 +5142,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) pauseGame('hidden');
   else lastTime = null;
 }, { signal: gameEventsAc.signal });
-window.addEventListener('blur', () => { if (isPressing && gameState === 'PLAY') handlePressEnd(); }, { signal: gameEventsAc.signal });
+window.addEventListener('blur', () => { if (duel) { duelPress(0, false); duelPress(1, false); duel.held.clear(); return; } if (isPressing && gameState === 'PLAY') handlePressEnd(); }, { signal: gameEventsAc.signal });
 if (window.NexoraSDK) {
   window.NexoraSDK.onResume?.(() => {
     lastTime = null;
@@ -4690,8 +5166,9 @@ function loop(time) {
     const steps = Math.max(1, Math.ceil(dt / 0.0175));
     for (let i = 0; i < steps; i++) updateGame(dt / steps);
     stepLand(dt);
+    if (duel) atSeat(1, () => stepLand(dt));
   }
-  drawGame();
+  if (duel) drawDuel(); else drawGame();
 
   rafId = requestAnimationFrame(loop);
 }

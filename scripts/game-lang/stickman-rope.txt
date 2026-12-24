@@ -65,3 +65,19 @@ Free ride! | ¡Viaje gratis! | Carona grátis! | Freiflug! | Voyage gratuit ! | 
 Let go now | Suéltate ya | Solte agora | Jetzt loslassen | Lâche maintenant | Şimdi bırak | اترك الآن | 今、離して
 Slide! | ¡A deslizarse! | Escorrega! | Rutschpartie! | Glissade ! | Kay! | انزلق! | すべれ！
 Burned by lava | Te quemó la lava | Queimado pela lava | Von Lava verbrannt | Brûlé par la lave | Lav seni yaktı | أحرقتك الحمم | 溶岩に焼かれた
+1st | 1.º | 1º | 1. | 1er | 1. | الأول | 1位
+2nd | 2.º | 2º | 2. | 2e | 2. | الثاني | 2位
+Race time | Tiempo de carrera | Tempo da corrida | Rennzeit | Temps de course | Yarış süresi | زمن السباق | レースタイム
+2 players | 2 jugadores | 2 jogadores | 2 Spieler | 2 joueurs | 2 oyuncu | لاعبان | 2人で対戦
+Player 1 | Jugador 1 | Jogador 1 | Spieler 1 | Joueur 1 | 1. oyuncu | اللاعب 1 | プレイヤー1
+Player 2 | Jugador 2 | Jogador 2 | Spieler 2 | Joueur 2 | 2. oyuncu | اللاعب 2 | プレイヤー2
+Player 1 wins | Gana el jugador 1 | O jogador 1 venceu | Spieler 1 gewinnt | Le joueur 1 gagne | 1. oyuncu kazandı | فاز اللاعب 1 | プレイヤー1の勝ち
+Player 2 wins | Gana el jugador 2 | O jogador 2 venceu | Spieler 2 gewinnt | Le joueur 2 gagne | 2. oyuncu kazandı | فاز اللاعب 2 | プレイヤー2の勝ち
+Rematch | Revancha | Revanche | Revanche | Revanche | Rövanş | مباراة إعادة | 再戦
+Go! | ¡Ya! | Já! | Los! | Partez ! | Başla! | انطلق! | スタート！
+# m to go | Faltan # m | Faltam # m | Noch # m | Encore # m | # m kaldı | بقي # م | あと#m
+Leapfrog! | ¡Salto encima! | Pulou por cima! | Bocksprung! | Saute-mouton ! | Birdirbir! | قفزة فوقه! | 馬とび！
+Hold to grab, let go to fly | Mantén para agarrar, suelta para volar | Segure para agarrar, solte para voar | Halten zum Greifen, loslassen zum Fliegen | Maintiens pour saisir, lâche pour voler | Tutmak için basılı tut, uçmak için bırak | اضغط للإمساك وأفلت لتطير | 長押しでつかみ、離して飛ぶ
+Race to the flag | Carrera a la bandera | Corrida até a bandeira | Wettlauf zur Fahne | Course au drapeau | Bayrağa yarış | سباق إلى الراية | 旗までの競走
+# m ahead at the flag | # m de ventaja en la bandera | # m de vantagem na bandeira | # m Vorsprung an der Fahne | # m d'avance au drapeau | Bayrakta # m önde | متقدم بـ # م عند الراية | 旗で#mのリード
+Whoever is behind has the wind at their back | Quien va detrás lleva el viento a favor | Quem está atrás tem o vento a favor | Wer hinten liegt, hat Rückenwind | Le joueur derrière a le vent dans le dos | Geride kalan rüzgârı arkasına alır | الريح تدفع من يتأخر | 後ろの人には追い風が吹く

@@ -350,6 +350,12 @@ async function tilt(browser) {
         window.__NEXORA_FIXED_SHARPNESS = true;
         window.DeviceOrientationEvent = window.DeviceOrientationEvent || class extends Event {};
         window.DeviceOrientationEvent.requestPermission = async () => { window.__asked = (window.__asked || 0) + 1; return 'granted'; };
+        // A real sensor speaks as soon as somebody listens, however slow this machine is
+        const listen = window.addEventListener;
+        window.addEventListener = function hear(type, ...rest) {
+          listen.call(this, type, ...rest);
+          if (type === 'deviceorientation') setTimeout(() => window.dispatchEvent(Object.assign(new Event(type), { alpha: 0, beta: 0.1, gamma: 0.1 })), 30);
+        };
         Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { window.__awake = true; return { release: async () => { window.__awake = false; } }; } } });
         try { Object.defineProperty(screen.orientation, 'angle', { configurable: true, get: () => turned }); } catch (_) { /* its own angle */ }
       }, [angle]);
@@ -362,7 +368,6 @@ async function tilt(browser) {
       const at = (code) => frame.evaluate((c) => window.__at(c), code);
       await frame.tap('#title-steer');
       await page.waitForTimeout(200);
-      await frame.evaluate(() => window.dispatchEvent(Object.assign(new Event('deviceorientation'), { alpha: 0, beta: 0.1, gamma: 0.1 }))); // a real sensor speaks at once
       const label = await frame.locator('#title-steer').innerText();
       if (label !== 'Steer: Tilt' || !(await frame.evaluate(() => window.__asked === 1))) throw new Error(`${how}: the button says "${label}"`);
       await shot(page, `tilt-title-${how}`);

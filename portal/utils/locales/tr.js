@@ -621,7 +621,7 @@ export default {
       "cyber-rogue": "Altıgen ızgarada sıra tabanlı savaşlar. Saldır, kalkanla it, üstlerinden atla. Her on katta bir boss bekler.",
       "cyber-drifter-2099": "Gün batımında kuşbakışı yarışlar: virajlarda kay, nitronu doldur; yağmurda, buzda, siste ve gecede Fırtına Kupası'nı kazan. Ya da aynı ekranda bir arkadaşınla yarış.",
       "quantum-pinball": "Dört ayrı masada tilt: çarkı döndür, ördekleri devir, tapınağa mücevher götür ve kaleyi ele geçir.",
-      "stickman-rope": "Bir kanyonda kancalı iple sallan, rüzgârı kullan, testerelerden kaç ve yeni pelerinler aç.",
+      "stickman-rope": "Bir kanyonda kancalı iple sallan, rüzgârı kullan, testerelerden kaç ve yeni pelerinler aç. Ya da aynı ekranda bir arkadaşınla yarış.",
       "water-sort": "Her tüpte tek renk kalana kadar sıvıları aktar. Hepsi çözülebilen 120 sakin bulmaca, her biri rafına bitmiş bir şişe bırakır.",
       "word-block": "Harflerin arasında bir yol çiz ya da yaz, kelimeler kur. Her yeni kelime kitaplığında bir kitap olur ve orada kalır."
     },
@@ -1375,7 +1375,7 @@ export default {
         "Tutunup sallanmak için basılı tut, uçmak için bırak"
       ],
       "touch": "Çapaya tutunmak için basılı tut, uçmak için bırak",
-      "summary": "Parlayan çapalara tutunup sallanmak için fareyi, parmağını ya da Boşluk'u basılı tut. Salınımın tepesinde bırakıp uç."
+      "summary": "Parlayan çapalara tutunup sallanmak için fareyi, parmağını ya da Boşluk'u basılı tut. Salınımın tepesinde bırakıp uç. İki kişide ilk oyuncu W ya da Boşluk'u, ikincisi Yukarı ya da Enter'ı basılı tutar."
     },
     "water-sort": {
       "bindings": [

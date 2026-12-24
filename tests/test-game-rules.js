@@ -406,6 +406,45 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log('✔ [PASS] Sunset Micro-Drift: two people race on one screen');
 }
 
+// ── Grapple Wire: two people race on one screen, over the same course, first to the flag ──
+{
+  const out = ask(boot('stickman-rope'), `
+    const kept = () => [store.get('stickman_rope_hi', 0), store.get('stickman_rope_flips', 0), store.get('stickman_rope_max_stage', 1)].join();
+    const swing = (i, quick) => atSeat(i, () => {
+      if (downT > 0 || duel.count > 0) return;
+      let hold = isPressing;
+      if (rope.attached) hold = !(player.x > rope.node.x + (quick ? 40 : -20) && player.vy < (attachTime < 1.2 ? -220 : -150));
+      else { const n = findBestNode(); hold = !isPressing && !!n && !grounded && n.x > player.x + 20 && (player.vy > -60 || player.y > VH * 0.5); }
+      duelPress(i, hold);
+    });
+    const before = kept();
+    duelMode = true; duelWins = [0, 0]; startRun();
+    const start = [Math.abs(player.x - duel.other.player.x), duel.views.length, player === duel.other.player, rope === duel.other.rope].join();
+    // three falls: down for a moment, then back on a wire behind the furthest point
+    let fell = [];
+    for (let k = 0; k < 200; k++) updateGame(1 / 60);
+    atSeat(1, () => { const x = player.x; score = Math.floor(x / 10); rope.attached = false; rope.node = null; player.y = VH + 390; openingGraceTimer = 0; });
+    updateGame(1 / 60); fell.push(duel.other.downT > 0 && downT === 0 && gameState);
+    for (let k = 0; k < 60; k++) updateGame(1 / 60);
+    fell.push(duel.other.downT === 0, duel.other.player.y < VH);
+    let ticks = 0, sat = true;
+    while (gameState === 'PLAY' && ticks++ < 60 * 600) { swing(0, true); if (ticks % 5) swing(1, false); updateGame(1 / 60); if (seat !== 0) sat = false; }
+    const end = [gameState, winner >= 0, duel === null, seat, duelWins[0] + duelWins[1], sat].join(), at = player.x >= DUEL_LEN;
+    for (let k = 0; k < 240; k++) updateGame(1 / 60);
+    const ledge = [player.x < finishLedge.x + finishLedge.w, player.y <= finishLedge.y].join();
+    const same = kept() === before;
+    gameOverAt = -1000; duelMode = false; startRun();
+    return { start, fell: fell.join(), end, at, ledge, same, solo: [duel === null, winner, finishLedge === null, gameState, getActiveSkin().id].join() };`);
+  assert.strictEqual(out.start, '36,2,false,false', 'both start side by side, each with a body and a wire of their own');
+  assert.strictEqual(out.fell, 'PLAY,true,true', 'a fall costs a moment, not the race');
+  assert.strictEqual(out.end, 'GAMEOVER,true,true,0,1,true', 'someone reaches the flag and it is counted');
+  assert.ok(out.at, 'past the line');
+  assert.strictEqual(out.ledge, 'true,true', 'the winner stays on the ledge');
+  assert.ok(out.same, 'a race for two changes no record, flips or outfits');
+  assert.strictEqual(out.solo, 'true,-1,true,PLAY,classic', 'and the run for one starts as before');
+  console.log('✔ [PASS] Grapple Wire: two people race to the flag');
+}
+
 // ── Master Blocks: two wells, the same pieces for both, and rows that travel ──
 {
   const out = ask(boot('retro-blocks'), `

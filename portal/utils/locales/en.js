@@ -626,7 +626,7 @@ export default {
       "cyber-rogue": "Turn-based battles on a hex grid. Stab, shield-bash and leap past monsters. A boss waits on every tenth floor.",
       "cyber-drifter-2099": "Top-down races at sunset: slide through corners, fill your nitro, and take the Storm Cup through rain, ice, fog and night. Or race a friend on one screen.",
       "quantum-pinball": "Pinball on four machines: spin the spinner, knock down ducks, feed the temple its gems and break into the castle.",
-      "stickman-rope": "Swing across a canyon on a grapple line, ride the wind, dodge spinning saws and unlock new capes.",
+      "stickman-rope": "Swing across a canyon on a grapple line, ride the wind, dodge spinning saws and unlock new capes. Or race a friend on one screen.",
       "water-sort": "Pour colored liquid between tubes until each holds one color. 120 calm puzzles, all of them solvable, and each one leaves a finished bottle on your shelf.",
       "word-block": "Trace a path through letter tiles, or just type, to spell words. Every new word becomes a book on your own shelves, and it stays there."
     },
@@ -1381,7 +1381,7 @@ export default {
         "Hold to grab a pillar and swing, let go to fly"
       ],
       "touch": "Hold to grab an anchor, let go to fly",
-      "summary": "Hold the mouse, your finger or Space to grab the glowing anchors and swing. Let go at the top of the swing to fly."
+      "summary": "Hold the mouse, your finger or Space to grab the glowing anchors and swing. Let go at the top of the swing to fly. For two players, the first one holds W or Space, the second one Up or Enter."
     },
     "water-sort": {
       "bindings": [

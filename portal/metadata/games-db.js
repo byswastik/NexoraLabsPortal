@@ -930,8 +930,8 @@ export const GAMES_DATABASE = [
     "title": "Grapple Wire",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "Swing across a golden canyon on a grapple line. Ride the wind, dodge spinning saws, chain the rings and unlock new cloaks.",
-    "howToPlay": "Hold the mouse, your finger, Space or W to grab the nearest anchor and swing, and let go to fly. Letting go on the way up carries you furthest. Wind rings in a row build up speed. The further you get, the more anchors move or crumble, so don't hang around.",
+    "description": "Swing across a golden canyon on a grapple line. Ride the wind, dodge spinning saws, chain the rings and unlock new cloaks. Or race a friend on one screen, two wires over the same course, first to the flag.",
+    "howToPlay": "Hold the mouse, your finger, Space or W to grab the nearest anchor and swing, and let go to fly. Letting go on the way up carries you furthest. Wind rings in a row build up speed. The further you get, the more anchors move or crumble, so don't hang around. In a race for two, the first player holds W or Space, the second one Up or Enter, and on a phone or tablet each holds their own half. Fall and you are back on the last wire a moment later.",
     "thumbnail": "/thumbs/stickman-rope.webp",
     "screenshots": [
       "/thumbs/stickman-rope.webp"
@@ -939,8 +939,10 @@ export const GAMES_DATABASE = [
     "tags": [
       "physics",
       "action",
-      "arcade"
+      "arcade",
+      "2-player"
     ],
+    "players": 2,
     "src": "/games/active/stickman-rope/index.html",
     "mobile": true,
     "orientation": "any",

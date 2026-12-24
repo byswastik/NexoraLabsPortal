@@ -623,7 +623,7 @@ export default {
       "cyber-rogue": "Combats au tour par tour sur une grille hexagonale. Frappe, pousse au bouclier et saute. Un boss t'attend tous les dix étages.",
       "cyber-drifter-2099": "Des courses vues de haut au soleil couchant : glisse dans les virages, remplis ton nitro et gagne la Coupe Tempête sous la pluie, sur la glace, dans le brouillard et la nuit. Ou affronte un ami sur le même écran.",
       "quantum-pinball": "Du flipper sur quatre tables : fais tourner le tourniquet, abats des canards, nourris le temple de gemmes et prends le château.",
-      "stickman-rope": "Balance-toi dans un canyon au grappin, profite du vent, évite les scies et débloque des capes.",
+      "stickman-rope": "Balance-toi dans un canyon au grappin, profite du vent, évite les scies et débloque des capes. Ou affronte un ami sur le même écran.",
       "water-sort": "Verse les liquides jusqu'à ce que chaque tube n'ait qu'une couleur. 120 énigmes tranquilles, toutes solubles, et chacune laisse un flacon fini sur ton étagère.",
       "word-block": "Trace un chemin entre les lettres, ou tape-les, pour former des mots. Chaque nouveau mot devient un livre de ta bibliothèque, et il y reste."
     },
@@ -1377,7 +1377,7 @@ export default {
         "Maintenir pour s'accrocher et se balancer, lâcher pour voler"
       ],
       "touch": "Maintiens pour t'accrocher, lâche pour voler",
-      "summary": "Maintiens la souris, le doigt ou Espace pour t'accrocher aux ancres lumineuses et te balancer. Lâche en haut pour voler."
+      "summary": "Maintiens la souris, le doigt ou Espace pour t'accrocher aux ancres lumineuses et te balancer. Lâche en haut pour voler. À deux, le premier joueur maintient W ou Espace, le second Haut ou Entrée."
     },
     "water-sort": {
       "bindings": [

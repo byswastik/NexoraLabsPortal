@@ -623,7 +623,7 @@ export default {
       "cyber-rogue": "Combates por turnos en una cuadrícula hexagonal. Ataca, empuja con el escudo y salta. Cada diez pisos espera un jefe.",
       "cyber-drifter-2099": "Carreras vistas desde arriba al atardecer: derrapa en las curvas, llena el nitro y gana la Copa Tormenta con lluvia, hielo, niebla y noche. O compite con un amigo en la misma pantalla.",
       "quantum-pinball": "Pinball en cuatro máquinas: gira el molinete, derriba patos, lleva gemas al templo y asalta el castillo.",
-      "stickman-rope": "Balancéate por un cañón con un gancho, aprovecha el viento, esquiva sierras y desbloquea capas.",
+      "stickman-rope": "Balancéate por un cañón con un gancho, aprovecha el viento, esquiva sierras y desbloquea capas. O compite con un amigo en la misma pantalla.",
       "water-sort": "Vierte líquidos de colores hasta que cada tubo tenga uno solo. 120 puzles tranquilos, todos con solución, y cada uno deja un frasco terminado en tu estante.",
       "word-block": "Traza un camino entre las letras, o simplemente escribe, para formar palabras. Cada palabra nueva se convierte en un libro de tu biblioteca, y ahí se queda."
     },
@@ -1377,7 +1377,7 @@ export default {
         "Mantén para agarrarte y balancearte; suelta para volar"
       ],
       "touch": "Mantén para agarrar un ancla; suelta para volar",
-      "summary": "Mantén el ratón, el dedo o Espacio para agarrarte a las anclas brillantes y balancearte. Suelta en lo alto para volar."
+      "summary": "Mantén el ratón, el dedo o Espacio para agarrarte a las anclas brillantes y balancearte. Suelta en lo alto para volar. Para dos jugadores, el primero mantiene W o Espacio y el segundo Arriba o Enter."
     },
     "water-sort": {
       "bindings": [
