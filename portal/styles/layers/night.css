@@ -980,6 +980,25 @@
       padding: 18px;
     }
 
+    /* Seven names on top of each other fill the screen: one row to swipe */
+    .live-band-games {
+      flex: 1 1 100%;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-inline: -18px;
+      padding: 4px 18px;
+      scroll-padding-inline: 18px;
+    }
+
+    .live-band-games::-webkit-scrollbar {
+      display: none;
+    }
+
+    .live-band-games a {
+      flex: none;
+    }
+
     .live-scan {
       display: none; /* the friend is not in the room with this phone's screen */
     }

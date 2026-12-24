@@ -2323,8 +2323,27 @@
   }
 
   @media (max-width: 1000px) {
+    /* One row to swipe: four cards on top of each other were half the page */
     .home-build-row {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: min(calc(100% - 44px), 540px);
+      gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      padding: 4px 2px 12px;
+      padding-inline-end: 28px;
+      mask-image: linear-gradient(var(--edge-fade-dir, to right), #000 calc(100% - 28px), transparent);
+    }
+
+    .home-build-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .home-build-row > li {
+      display: grid;
+      scroll-snap-align: start;
     }
 
     .home-build-card[data-game="neon-chess"] .home-build-art,
@@ -2347,7 +2366,11 @@
     .home-build-art {
       position: static;
       height: auto;
-      aspect-ratio: 2 / 1;
+      aspect-ratio: 2.1 / 1;
+    }
+
+    .home-build-open {
+      margin-top: auto;
     }
 
     .home-build-card[data-game="neon-chess"] {
@@ -2366,6 +2389,7 @@
     [dir="rtl"] .home-build-card[data-game="neon-chess"] .home-build-copy {
       width: auto;
       height: auto;
+      flex: 1;
       gap: 6px;
       padding: 14px 16px 16px;
       background: none;
