@@ -26,6 +26,9 @@ const SIGNS = [
   ['lovable', /lovable-uploads\/|lovable\.dev|cdn\.gpteng\.co|lovable-tagger/],
   ['v0', /generator["']?\s*[:=]\s*["']v0\.(?:dev|app)|\bv0\.(?:dev|app)\/|vusercontent\.net/],
   ['replit', /@replit\/|replit-dev-banner|replit\.com\/public/],
+  ['base44', /@base44\/|base44\.(?:app|com)/],
+  ['rork', /\brork\.(?:com|app)|@rork(?:-ai)?\//],
+  ['manus', /vite-plugin-manus|manuscdn\.com|\bmanus\.(?:im|space)\b/],
   ['bolt', /\bbolt\.new\b/],
   ['gemini', /\b__firebase_config\b|aistudiocdn\.com|ai\.studio\/apps/],
   ['claude', /\bwindow\.(?:claude|storage)\./]

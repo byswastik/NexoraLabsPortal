@@ -155,7 +155,7 @@ export async function onRequest(context) {
     // The gallery page's crawlable copy leads with Picks, and the game page shows its pick.
     const pages = [`${origin}/explore`, `${origin}/g/${encodeURIComponent(id)}`];
     const files = action === 'remove' && before ? gameFileCacheUrls(origin, before) : [];
-    await purgeEdgeCacheUrls(env, [...files, ...Object.values(gameCacheUrls(origin, id)), ...galleryCacheUrls(origin), ...creatorUrl, ...pages]);
+    await purgeEdgeCacheUrls(env, [...files, ...Object.values(gameCacheUrls(origin, id)), ...galleryCacheUrls(origin, [row?.tool]), ...creatorUrl, ...pages]);
     return jsonResponse({ ok: Number(res?.meta?.changes || 0) > 0, action, game: publicGame(row) });
   }
 

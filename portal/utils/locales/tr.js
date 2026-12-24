@@ -1149,6 +1149,10 @@ export default {
       "bolt": "Bolt ile ilk fikirden son bölüme kadar yapılan oyunlar. Tarayıcında ücretsiz oyna.",
       "v0": "Vercel'in v0 aracıyla yapılan oyunlar. Hepsi burada, tarayıcında ücretsiz ve hesapsız çalışır.",
       "replit": "Replit'in yapay zekâ aracıyla yapılan oyunlar. Hepsi burada, tarayıcında, ücretsiz ve kurulumsuz çalışır.",
+      "base44": "Base44 ile yapılan oyunlar, ilk istemden en iyi skor tablosuna kadar. Tarayıcında ücretsiz oyna.",
+      "rork": "Rork ile telefon uygulaması olarak yapılan oyunlar. Burada telefonda da bilgisayarda da doğrudan tarayıcında, ücretsiz çalışır.",
+      "manus": "Projenin tamamını yazan yapay zekâ aracı Manus'un yaptığı oyunlar. Tarayıcında ücretsiz, hesap gerekmez.",
+      "deepseek": "DeepSeek ile sohbet ederek yapılan oyunlar. Tarayıcında ücretsiz, indirme yok.",
       "other": "Diğer yapay zeka araçlarıyla yapılan oyunlar. Hepsi tarayıcında ücretsiz, hesap gerekmez."
     }
   },

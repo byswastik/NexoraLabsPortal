@@ -1151,6 +1151,10 @@ export default {
       "bolt": "Spiele, gebaut mit Bolt, von der ersten Idee bis zum letzten Level. Kostenlos im Browser spielen.",
       "v0": "Spiele, gemacht mit v0 von Vercel. Jedes läuft direkt hier, kostenlos und ohne Konto.",
       "replit": "Spiele, gebaut mit dem Agenten von Replit. Sie laufen direkt hier im Browser, kostenlos und ohne Installation.",
+      "base44": "Spiele, gebaut mit Base44, vom ersten Prompt bis zur Bestenliste. Spiel sie kostenlos im Browser.",
+      "rork": "Spiele, die mit Rork als Handy-Apps entstanden sind. Hier laufen sie direkt im Browser, kostenlos, am Handy oder am Computer.",
+      "manus": "Spiele, gebaut von Manus, einem KI-Agenten, der das ganze Projekt schreibt. Kostenlos im Browser, ohne Konto.",
+      "deepseek": "Spiele, entstanden im Chat mit DeepSeek. Kostenlos im Browser, ohne Download.",
       "other": "Spiele, gemacht mit anderen KI-Tools. Alle laufen kostenlos im Browser, ohne Konto."
     }
   },

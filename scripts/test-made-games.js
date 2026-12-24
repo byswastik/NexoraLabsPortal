@@ -277,6 +277,9 @@ await check('icon sets other than Lucide are drawn with it', async () => {
 await check('files name the game only when their name says something', () => {
   assert.equal(toolOf('<script type="importmap">{"imports":{"react":"https://aistudiocdn.com/react@19"}}</script>'), 'gemini');
   assert.equal(toolOf('<meta name="author" content="Lovable"><img src="/lovable-uploads/a.png">'), 'lovable');
+  assert.equal(toolOf('import { base44 } from "@/api/base44Client"; import { createClient } from "@base44/sdk";'), 'base44');
+  assert.equal(toolOf('import { useRorkAgent } from "@rork-ai/toolkit-sdk";'), 'rork');
+  assert.equal(toolOf('<img src="https://files.manuscdn.com/a.png">'), 'manus');
   assert.equal(toolOf('<script>const claude = 1; bolt();</script>'), '', 'no sign, no guess');
   assert.equal(nameFromFile('space-dodger (2).zip'), 'space dodger');
   for (const dull of ['index.html', 'App.tsx', 'download (3).html', 'game.js']) assert.equal(nameFromFile(dull), '', dull);

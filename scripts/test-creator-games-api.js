@@ -67,7 +67,9 @@ function ctx(method, pathParts, body, { ip = '198.51.100.7', origin = ORIGIN, he
 }
 
 async function call(method, pathParts, body, opts) {
+  env.EDGE_CACHE.calls = 0;
   const res = await gamesRoute(ctx(method, pathParts, body, opts));
+  assert.ok(env.EDGE_CACHE.calls <= 20, `${method} asks the cache ${env.EDGE_CACHE.calls} times; the free plan allows one request 50`);
   const type = res.headers.get('Content-Type') || '';
   const json = type.includes('json') ? await res.json() : null;
   return { res, json };
@@ -256,6 +258,18 @@ await check('gallery shows only approved games; approval by a moderator lists it
   assert.deepEqual(g.json.games.map(x => x.title), ['Wants In']);
   const byTool = await call('GET', [], undefined, { query: '?sort=popular&tool=gemini' });
   assert.equal(byTool.json.games.length, 0);
+});
+
+await check('a game that turns out to be made with another tool leaves the one list and joins the other at once', async () => {
+  freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
+  const lists = async () => Promise.all(['claude', 'rork', ''].map(async (tool) => (await call('GET', [], undefined, { query: `?sort=new${tool ? `&tool=${tool}` : ''}` })).json.games.length));
+  assert.deepEqual(await lists(), [0, 0, 0]);
+  const game = (await publish({ title: 'Pocket Frog', requestListing: true })).json.game;
+  assert.deepEqual(await lists(), [1, 0, 1]);
+  await call('PUT', [game.id], { creatorKey: KEY_A, title: 'Pocket Frog', author: 'Sas', tool: 'rork' }, { ip: nextIp() });
+  assert.deepEqual(await lists(), [0, 1, 1]);
+  await call('DELETE', [game.id], { creatorKey: KEY_A }, { ip: nextIp() });
+  assert.deepEqual(await lists(), [0, 0, 0]);
 });
 
 await check('a gallery game nobody has seen as it is now waits for a look, whoever let it in', async () => {

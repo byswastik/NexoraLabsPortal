@@ -1151,6 +1151,10 @@ export default {
       "bolt": "Juegos creados con Bolt, de la primera idea al último nivel. Juega gratis en tu navegador.",
       "v0": "Juegos hechos con v0 de Vercel. Todos funcionan aquí mismo, gratis y sin cuenta.",
       "replit": "Juegos creados con el agente de Replit. Funcionan aquí mismo, en tu navegador, gratis y sin instalar nada.",
+      "base44": "Juegos creados con Base44, del primer prompt a la tabla de récords. Juega gratis en tu navegador.",
+      "rork": "Juegos hechos como apps de móvil con Rork. Aquí funcionan directamente en tu navegador, gratis, en el móvil o en el ordenador.",
+      "manus": "Juegos creados por Manus, un agente de IA que escribe el proyecto entero. Gratis en tu navegador, sin cuenta.",
+      "deepseek": "Juegos hechos conversando con DeepSeek. Gratis en tu navegador, sin descargas.",
       "other": "Juegos hechos con otras herramientas de IA. Todos funcionan gratis en tu navegador, sin cuenta."
     }
   },

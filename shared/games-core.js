@@ -41,6 +41,10 @@ export const GAME_TOOLS = Object.freeze([
   'bolt',
   'v0',
   'replit',
+  'base44',
+  'rork',
+  'manus',
+  'deepseek',
   'other'
 ]);
 
@@ -370,15 +374,13 @@ export function gameFileCacheUrls(origin, row) {
   ];
 }
 
-export function galleryCacheUrls(origin) {
-  const urls = [];
-  for (const sort of ['new', 'popular']) {
-    for (const tool of ['', ...GAME_TOOLS]) {
-      urls.push(`${origin}/api/games?sort=${sort}${tool ? `&tool=${tool}` : ''}`);
-    }
-  }
-  for (const tool of ['', ...GAME_TOOLS]) {
-    urls.push(`${origin}/api/games?sort=new${tool ? `&tool=${tool}` : ''}&picked=1`);
-  }
-  return urls;
+/**
+ * The gallery lists a game of these tools can stand in: the ones of all tools and of its own. Every tool's
+ * lists at once would be more calls to the cache than the free plan allows one request (50).
+ */
+export function galleryCacheUrls(origin, tools) {
+  return [...new Set(['', ...tools.filter((t) => GAME_TOOLS.includes(t))])].flatMap((tool) => {
+    const of = tool ? `&tool=${tool}` : '';
+    return [`${origin}/api/games?sort=new${of}`, `${origin}/api/games?sort=popular${of}`, `${origin}/api/games?sort=new${of}&picked=1`];
+  });
 }

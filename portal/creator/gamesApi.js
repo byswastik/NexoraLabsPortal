@@ -26,6 +26,10 @@ export const GAME_TOOLS = Object.freeze([
   { id: 'bolt', label: 'Bolt' },
   { id: 'v0', label: 'v0' },
   { id: 'replit', label: 'Replit' },
+  { id: 'base44', label: 'Base44' },
+  { id: 'rork', label: 'Rork' },
+  { id: 'manus', label: 'Manus' },
+  { id: 'deepseek', label: 'DeepSeek' },
   { id: 'other', label: 'Another tool' }
 ]);
 

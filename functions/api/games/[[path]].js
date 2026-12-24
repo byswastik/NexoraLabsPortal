@@ -164,9 +164,10 @@ async function rateLimit(db, req, env, scope, maxPerHour) {
   }
 }
 
-async function purgeGame(env, origin, id, { gallery = false, creatorId = '' } = {}) {
+/** `tools`: what the game was made with, before and after a change, so those gallery lists are read anew. */
+async function purgeGame(env, origin, id, { tools = null, creatorId = '' } = {}) {
   const urls = Object.values(gameCacheUrls(origin, id));
-  if (gallery) urls.push(...galleryCacheUrls(origin));
+  if (tools) urls.push(...galleryCacheUrls(origin, tools));
   if (creatorId) urls.push(`${origin}/api/creators/${encodeURIComponent(creatorId)}`);
   await purgeEdgeCacheUrls(env, urls);
 }
@@ -541,7 +542,7 @@ async function handlePublish(context) {
 
   if (visibility === 'listed') {
     const origin = new URL(req.url).origin;
-    await purgeEdgeCacheUrls(env, [...galleryCacheUrls(origin), `${origin}/api/creators/${encodeURIComponent(identity.creatorId)}`]);
+    await purgeEdgeCacheUrls(env, [...galleryCacheUrls(origin, [meta.tool]), `${origin}/api/creators/${encodeURIComponent(identity.creatorId)}`]);
     if (remixOf) await purgeEdgeCacheUrls(env, Object.values(gameCacheUrls(origin, remixOf)));
   }
 
@@ -778,7 +779,7 @@ async function handleUpdate(context, id) {
   const newCover = await saveCoverIfValid(db, id, parsed.cover, now)
     || (!(Number(row.cover_version) > 0) && await saveCoverIfValid(db, id, parsed.card, now, true));
 
-  await purgeGame(env, new URL(req.url).origin, id, { gallery: true, creatorId: owned.identity.creatorId });
+  await purgeGame(env, new URL(req.url).origin, id, { tools: [row.tool, meta.tool], creatorId: owned.identity.creatorId });
   const fresh = await db.prepare(`SELECT ${SINGLE_GAME_COLUMNS} FROM games WHERE id = ?`).bind(id).first();
   if (newCover || ['title', 'author', 'description', 'prompt', 'build_hash'].some((k) => (fresh?.[k] || '') !== (row[k] || ''))) {
     await db.prepare('UPDATE games SET changed_at = ? WHERE id = ?').bind(now, id).run();
@@ -807,7 +808,7 @@ async function handleDelete(context, id) {
     return jsonResponse({ error: 'Unable to delete the game.' }, 503);
   }
   const { origin } = new URL(req.url);
-  await purgeGame(env, origin, id, { gallery: true, creatorId: owned.identity.creatorId });
+  await purgeGame(env, origin, id, { tools: [owned.row.tool], creatorId: owned.identity.creatorId });
   await purgeEdgeCacheUrls(env, gameFileCacheUrls(origin, owned.row));
   return jsonResponse({ ok: true, deleted: id });
 }
@@ -925,7 +926,7 @@ async function handleReport(context, id) {
   const { parsed, error: bodyErr } = await readJson(req, SMALL_BODY_BYTES);
   if (bodyErr) return bodyErr;
 
-  const game = await db.prepare("SELECT id, visibility, creator_id FROM games WHERE id = ? AND status = 'active'").bind(id).first();
+  const game = await db.prepare("SELECT id, visibility, creator_id, tool FROM games WHERE id = ? AND status = 'active'").bind(id).first();
   if (!game) return jsonResponse({ error: 'Game not found.' }, 404);
   const limited = await rateLimit(db, req, env, 'game-report', MAX_REPORTS_PER_HOUR);
   if (limited) return limited;
@@ -948,7 +949,7 @@ async function handleReport(context, id) {
     .prepare(`UPDATE games SET report_count = ?${delist ? ", visibility = 'pending'" : ''} WHERE id = ?`)
     .bind(reports, id)
     .run();
-  if (delist) await purgeGame(env, new URL(req.url).origin, id, { gallery: true, creatorId: game.creator_id || '' });
+  if (delist) await purgeGame(env, new URL(req.url).origin, id, { tools: [game.tool], creatorId: game.creator_id || '' });
   return jsonResponse({ ok: true, reports, sentToReview: reports >= REPORT_DELIST_THRESHOLD });
 }
 
