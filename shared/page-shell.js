@@ -98,7 +98,7 @@ export function gameStageMarkup({ title, author, cover, lang = '' }) {
 }
 
 /** Replaces head meta in the shell HTML. Works without HTMLRewriter (tests, local preview). */
-export function applyMeta(html, { title, description, url, robots, image, jsonLd, prerender, ogType, page }) {
+export function applyMeta(html, { title, description, url, robots, image, jsonLd, prerender, ogType, page, early }) {
   const t = escapeHtmlAttr(title);
   const d = escapeHtmlAttr(description);
   const u = escapeHtmlAttr(url);
@@ -129,6 +129,12 @@ export function applyMeta(html, { title, description, url, robots, image, jsonLd
       /<script type="application\/ld\+json" id="seo-schema-dynamic">(?:\{\})?<\/script>/i,
       () => `<script type="application/ld+json" id="seo-schema-dynamic">${json}</script>`
     );
+  }
+  // What the page's code would ask the server for first, see getGame() in portal/creator/gamesApi.js
+  if (early) {
+    out = out.replace(/<\/head>/i, (end) => `  <link rel="preload" as="fetch" crossorigin href="${escapeHtmlAttr(early.file)}">
+  <script type="application/json" id="nexora-early">${JSON.stringify(early.data).replace(/</g, '\\u003c')}</script>
+${end}`);
   }
   // Real text for crawlers and link checkers that do not run scripts. The app replaces it with
   // the full page as soon as it starts. The built shell is the prerendered home page, so its
@@ -172,7 +178,7 @@ export function applyMeta(html, { title, description, url, robots, image, jsonLd
   return out;
 }
 
-export async function serveShell(context, { cacheKey, cacheControl, title, description, robots, image, jsonLd, prerender, ogType, page }) {
+export async function serveShell(context, { cacheKey, cacheControl, title, description, robots, image, jsonLd, prerender, ogType, page, early }) {
   const reqUrl = new URL(context.request.url);
   const { lang, path } = splitLanguage(reqUrl.pathname);
   const env = context?.env || {};
@@ -199,7 +205,8 @@ export async function serveShell(context, { cacheKey, cacheControl, title, descr
     jsonLd,
     prerender,
     ogType,
-    page
+    page,
+    early
   });
   const res = new Response(html, { status: 200, headers: headersFor(cacheControl, robots) });
   if (!lang) await putEdgeCache(context, cacheKey, res);

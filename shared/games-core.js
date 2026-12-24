@@ -356,6 +356,23 @@ export const PUBLIC_GAME_COLUMNS =
 /** Columns for reading one game: the public ones plus the maker's shared prompt. */
 export const SINGLE_GAME_COLUMNS = `${PUBLIC_GAME_COLUMNS}, prompt, remix_of`;
 
+/**
+ * Where a game came from and what came of it. Only gallery games are named: a game that just its
+ * link opens stays between the people who have the link.
+ */
+export async function family(db, row) {
+  const seen = "visibility = 'listed' AND status = 'active'";
+  const from = row.remix_of
+    ? await db.prepare(`SELECT id, title, author FROM games WHERE id = ? AND ${seen}`).bind(row.remix_of).first()
+    : null;
+  const made = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE remix_of = ? AND ${seen} ORDER BY likes DESC, listed_at DESC LIMIT 6`).bind(row.id).all();
+  return {
+    isRemix: Boolean(row.remix_of),
+    remixOf: from ? { id: from.id, title: from.title, author: from.author } : null,
+    remixes: (made?.results || []).map(publicGame)
+  };
+}
+
 export function gameCacheUrls(origin, id) {
   const e = encodeURIComponent(id);
   return {

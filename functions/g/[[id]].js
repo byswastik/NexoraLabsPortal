@@ -6,7 +6,7 @@
  * Gallery games are indexable; unlisted games are not.
  */
 
-import { GAME_ID_RE, GAME_META_CACHE_SECONDS, coverUrlFor, previewUrlFor } from '../../shared/games-core.js';
+import { GAME_ID_RE, GAME_META_CACHE_SECONDS, SINGLE_GAME_COLUMNS, coverUrlFor, family, previewUrlFor, publicGame } from '../../shared/games-core.js';
 import { countOf, escapeHtmlAttr, gameStageMarkup, notFoundShell, serveShell, splitLanguage } from '../../shared/page-shell.js';
 
 /** Cuts `text` to at most `max` characters at a word break, with an ellipsis when cut. */
@@ -31,7 +31,7 @@ export async function onRequestGet(context) {
   if (!db) return notFoundShell(context, 'Games are not available on this server yet.');
 
   const row = await db
-    .prepare('SELECT id, title, author, tool, description, prompt, picked_at, pick_note, creator_id, visibility, status, plays, likes, created_at, updated_at, cover_version, remix_of FROM games WHERE id = ?')
+    .prepare(`SELECT ${SINGLE_GAME_COLUMNS} FROM games WHERE id = ?`)
     .bind(id)
     .first();
   if (!row || row.status !== 'active') return notFoundShell(context, 'This game was deleted or never existed.');
@@ -65,9 +65,8 @@ export async function onRequestGet(context) {
     }
   }
 
-  const from = row.remix_of
-    ? await db.prepare("SELECT id, title, author FROM games WHERE id = ? AND visibility = 'listed' AND status = 'active'").bind(row.remix_of).first().catch(() => null)
-    : null;
+  const kin = await family(db, row).catch(() => null);
+  const from = kin?.remixOf;
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -111,7 +110,8 @@ export async function onRequestGet(context) {
 
   return serveShell(context, {
     cacheKey: pageUrl,
-    cacheControl: `public, max-age=${GAME_META_CACHE_SECONDS}, s-maxage=${GAME_META_CACHE_SECONDS}`,
+    // Never from the browser's own copy: it carries the game's facts, and its maker may just have changed them
+    cacheControl: `public, max-age=0, must-revalidate, s-maxage=${GAME_META_CACHE_SECONDS}`,
     title,
     description,
     robots: listed ? 'index, follow, max-image-preview:large' : 'noindex, nofollow',
@@ -119,6 +119,8 @@ export async function onRequestGet(context) {
     ogType: 'website',
     jsonLd: listed ? jsonLd : undefined,
     prerender,
+    // The page's own code would ask for these next: they come along, and the game's file is on its way already
+    ...(kin && { early: { file: `/api/games/${id}/payload?b=${encodeURIComponent(row.build_hash)}`, data: { ok: true, game: { ...publicGame(row), ...kin } } } }),
     page: 'game'
   });
 }

@@ -186,7 +186,22 @@ export function listJamEntries(jamId, page = 1) {
   return request(`/api/games?jam=${enc(jamId)}${page > 1 ? `&page=${page - 1}` : ''}`);
 }
 
-export function getGame(id) {
+/** What a game's page brought along for this one game, see functions/g/[[id]].js; good for the first look only. */
+function broughtAlong(id) {
+  const tag = globalThis.document?.getElementById?.('nexora-early');
+  if (!tag) return null;
+  tag.remove();
+  try {
+    const data = JSON.parse(tag.textContent);
+    return data.game.id === id ? { status: 200, ...data } : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export async function getGame(id) {
+  const here = broughtAlong(id);
+  if (here) return here;
   return request(`/api/games/${enc(id)}`);
 }
 

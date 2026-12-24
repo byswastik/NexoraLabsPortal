@@ -622,6 +622,12 @@ await check('game page shell carries the game title for link previews; unlisted 
   assert.match(html, /"name":"Loud Game"/);
   assert.match(html, /<h1>Loud Game<\/h1>/);
   assert.match(html, /og:image" content="https:\/\/nexoraplay.pages.dev\/assets\/logos\/og-image.jpg"/);
+  // What the page would ask for next comes along, the very answer the API gives, and no name can close the tag
+  const early = JSON.parse(/id="nexora-early">([\s\S]*?)<\/script>/.exec(html)[1]);
+  const asked = await call('GET', [listed]);
+  assert.deepEqual(early, asked.json);
+  assert.ok(html.includes(`<link rel="preload" as="fetch" crossorigin href="/api/games/${listed}/payload?b=${asked.json.game.build}">`));
+  assert.match(res.headers.get('Cache-Control'), /max-age=0.*s-maxage=60/);
   res = await page('zzzzzzzzzz');
   assert.equal(res.status, 404);
   res = await page('../etc');

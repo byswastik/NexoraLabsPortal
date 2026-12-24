@@ -43,6 +43,7 @@ import { cutLine } from '../../../shared/plain-line.js';
 import { BUILTIN_GAME_IDS } from '../../../shared/builtin-games.js';
 import { validateEdgeCartridgeHtml } from '../cart/[[id]].js';
 import {
+  family,
   DATABASE_KEEP_FREE_BYTES,
   DATABASE_LIMIT_BYTES,
   blockedMakerKey,
@@ -270,23 +271,6 @@ async function remixSource(db, id, creatorId) {
   if (typeof id !== 'string' || !GAME_ID_RE.test(id)) return null;
   const row = await db.prepare("SELECT id, creator_id, remixable FROM games WHERE id = ? AND status = 'active'").bind(id).first();
   return row && (Number(row.remixable) === 1 || row.creator_id === creatorId) ? row.id : null;
-}
-
-/**
- * Where a game came from and what came of it. Only gallery games are named: a game that just its
- * link opens stays between the people who have the link.
- */
-async function family(db, row) {
-  const seen = "visibility = 'listed' AND status = 'active'";
-  const from = row.remix_of
-    ? await db.prepare(`SELECT id, title, author FROM games WHERE id = ? AND ${seen}`).bind(row.remix_of).first()
-    : null;
-  const made = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE remix_of = ? AND ${seen} ORDER BY likes DESC, listed_at DESC LIMIT 6`).bind(row.id).all();
-  return {
-    isRemix: Boolean(row.remix_of),
-    remixOf: from ? { id: from.id, title: from.title, author: from.author } : null,
-    remixes: (made?.results || []).map(publicGame)
-  };
 }
 
 async function loadOwnedGame(db, id, creatorKey) {
