@@ -477,10 +477,8 @@
     body {
       background:
         linear-gradient(180deg, rgba(14, 10, 7, 0.97) 0%, rgba(14, 10, 7, 0.62) 26%, rgba(14, 10, 7, 0.62) 72%, rgba(14, 10, 7, 0.96) 100%),
-        repeating-linear-gradient(0deg, #0f0a07 0 2px, transparent 2px 30px),
-        linear-gradient(90deg, #0f0a07 0 2px, transparent 2px) 0 0 / 64px 60px,
-        linear-gradient(90deg, #0f0a07 0 2px, transparent 2px) 32px 30px / 64px 60px,
-        #37291f;
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='64'%3E%3Cpath d='M2 3.5h73M40 35.5h73M-36 35.5h73' stroke='%23fff' stroke-opacity='.06' stroke-width='1.5'/%3E%3Cpath d='M2 29.5h73M40 61.5h73M-36 61.5h73' stroke='%23000' stroke-opacity='.25' stroke-width='3'/%3E%3Cpath d='M0 1h76M0 33h76M1 0v32M39 32v32' stroke='%23000' stroke-opacity='.72' stroke-width='2.5'/%3E%3C/svg%3E") 50% 0 / 76px 64px,
+        var(--wall, #37291f);
     }
   }
   /* Tall phones have room to spare, so the room is drawn larger still (1.8x) */
@@ -2595,6 +2593,8 @@ function setFloor(n) {
   const next = floorOf(n);
   if (next === floorNow) return;
   floorNow = next;
+  // The wall around the room on an upright phone is the page itself: it wears the floor's color too
+  document.body?.style?.setProperty?.('--wall', Q('#37291f'));
   releaseRenderCaches();
   for (const k of Object.keys(bannerGrads)) delete bannerGrads[k];
 }
@@ -4558,6 +4558,15 @@ function draw() {
     const smallSize = Math.round(Math.max(13, Math.min(17, 10 * scale)));
     const cy = offY + sh * 0.3 - drop;
     X.globalAlpha = clamp01(a);
+    // A dark ribbon, so torches and banners on the wall never shine through the name
+    const rw = Math.min(W, nameSize * 13), rx = (W - rw) / 2;
+    const rt = cy - nameSize * 1.85, rh = nameSize * (currentRoom % 5 === 0 ? 3.15 : 2.4);
+    const shade = X.createLinearGradient(rx, 0, rx + rw, 0);
+    for (const [at, al] of [[0, 0], [0.25, 0.72], [0.75, 0.72], [1, 0]]) shade.addColorStop(at, `rgba(12, 8, 6, ${al})`);
+    X.fillStyle = shade; X.fillRect(rx, rt, rw, rh);
+    const edge = X.createLinearGradient(rx, 0, rx + rw, 0);
+    for (const [at, al] of [[0.08, 0], [0.5, 0.6], [0.92, 0]]) edge.addColorStop(at, `rgba(255, 180, 58, ${al})`);
+    X.fillStyle = edge; X.fillRect(rx, rt, rw, 1.5); X.fillRect(rx, rt + rh - 1.5, rw, 1.5);
     X.textAlign = 'center';
     X.lineJoin = 'round';
     X.font = `800 ${smallSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
