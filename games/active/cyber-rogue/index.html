@@ -827,6 +827,20 @@
     hintsSeen[name] = true;
     Storage.set('hints_seen', { move: hintsSeen.move, attack: hintsSeen.attack, ability: hintsSeen.ability });
   }
+  // A foe you meet for the first time says once how to deal with it
+  const FOE_TIPS = {
+    guard: 'Shield guards stop the spear. Bash them first.',
+    bomber: 'Bombs land on the red tiles. Step away.',
+    healer: 'Healers mend the others. Get them first.',
+    boar: 'Boars run straight. Let them hit a wall.'
+  };
+  let foeTip = '';
+  function tipForNewFoe() {
+    const met = String(Storage.get('foes_met', '') || '');
+    const type = Object.keys(FOE_TIPS).find((k) => !met.includes(k) && enemies.some((e) => e.type === k));
+    foeTip = type ? FOE_TIPS[type] : '';
+    if (type) Storage.set('foes_met', met + type + ' ');
+  }
   function _hydrateHighScore() {
     const b = Number(Storage.get('highScore', 0)) || 0;
     if (b > highScore) highScore = b;
@@ -1617,6 +1631,31 @@
       id: 'swift_return', name: 'Returning spear',
       svg: SVG_OPEN + ' stroke="#f6ead0"><path d="M4 24L22 6M15 6h7v7" stroke-linecap="round"/></svg>',
       desc: 'A thrown spear flies back to you next turn.'
+    },
+    {
+      id: 'long_spear', name: 'Long spear',
+      svg: SVG_OPEN + ' stroke="#f0c05a"><path d="M3 25L24 4M20 4h4v4"/><circle cx="9" cy="19" r="2.6"/><circle cx="16" cy="12" r="2.6"/></svg>',
+      desc: 'A thrust also hits the monster behind for 1.'
+    },
+    {
+      id: 'second_wind', name: 'Second wind',
+      svg: SVG_OPEN + ' stroke="#9fd07a"><path d="M4 12h13a4 4 0 10-4-4M4 17h17a3.5 3.5 0 11-3.5 3.5M4 22h7" stroke-linecap="round"/></svg>',
+      desc: 'Once, a deadly blow leaves you with 1 health.'
+    },
+    {
+      id: 'fire_boots', name: 'Fire boots',
+      svg: SVG_OPEN + ' stroke="#ff9a4a"><path d="M9 4v12l-4 4v3h17v-3c-1-2-6-2-6-5V4z" fill="rgba(255,154,74,0.28)"/></svg>',
+      desc: 'Lava does not hurt you any more.'
+    },
+    {
+      id: 'lucky_nose', name: 'Lucky nose',
+      svg: SVG_OPEN + ' stroke="#f0c05a"><path d="M5 12h18v11H5zM5 12c0-5 4-7 9-7s9 2 9 7M14 14v4" fill="rgba(240,192,90,0.25)"/></svg>',
+      desc: 'Chests give double points and heal 2.'
+    },
+    {
+      id: 'battle_rhythm', name: 'Battle rhythm',
+      svg: SVG_OPEN + ' stroke="#c39bff"><path d="M14 4v10l6 4"/><circle cx="14" cy="14" r="10"/></svg>',
+      desc: 'Every kill takes a turn off the wait of each skill.'
     }
   ];
 
@@ -1700,24 +1739,45 @@
       } while (grid[er][ec].type !== 0 || enemies.some(e => e.c === ec && e.r === er));
 
       // Choose enemy archetype
-      let type = 'footman';
-      const roll = Math.random();
-      // One new kind at a time, two floors apart, so each can be learned before the next
-      if (level >= 2 && roll < 0.35) type = 'archer';
-      else if (level >= 4 && roll < 0.6) type = 'mage';
-      else if (level >= 6 && roll < 0.8) type = 'brute';
+      const type = pickFoe(level);
 
       enemies.push(createEnemy(type, ec, er, level));
     }
 
     // Every tenth floor belongs to the Overlord, tougher each time
+    // Three of them take turns, and from floor 20 on they do not come alone
     if (level % 10 === 0) {
-      enemies = [createEnemy('boss', COLS - 3, Math.floor(ROWS / 2), level)];
+      enemies = [createEnemy(BOSS_ORDER[(level / 10 - 1) % 3], COLS - 3, Math.floor(ROWS / 2), level)];
+      if (level >= 20) for (const row of [1, ROWS - 2]) {
+        grid[row][COLS - 4].type = 0;
+        enemies.push(createEnemy(level % 20 === 0 ? 'footman' : 'archer', COLS - 4, row, level));
+      }
     }
 
     for (let i = 0; i < corpses.length; i++) corpses[i].active = false;
-    floorBanner = 2.4;
+    tipForNewFoe();
+    floorBanner = foeTip ? 4 : 2.4;
     updateTelegraphs();
+  }
+
+  // Every tenth floor has a ruler of its own
+  const BOSS_ORDER = ['boss', 'cyclops', 'gorgon'];
+  const RULERS = {
+    boss: { first: 'Beat the Overlord first', falls: 'The Overlord falls', hit: 'The Overlord struck you down.', open: 'Defeat the Overlord to open the stairs' },
+    cyclops: { first: 'Beat the Cyclops first', falls: 'The Cyclops falls', hit: 'The Cyclops struck you down.', open: 'Defeat the Cyclops to open the stairs' },
+    gorgon: { first: 'Beat the Gorgon first', falls: 'The Gorgon falls', hit: 'The Gorgon struck you down.', open: 'Defeat the Gorgon to open the stairs' }
+  };
+  const isBoss = (e) => Boolean(e) && BOSS_ORDER.includes(e.type);
+  const rulerAlive = () => enemies.find((e) => isBoss(e) && e.hp > 0) || null;
+  // One new kind at a time, two floors apart or more, so each can be learned before the next
+  const FOES = [['archer', 2, 0.35], ['mage', 4, 0.25], ['brute', 6, 0.2], ['guard', 8, 0.22], ['bomber', 11, 0.16], ['healer', 13, 0.1], ['boar', 15, 0.18]];
+  function pickFoe(level) {
+    const many = (type) => enemies.filter((e) => e.type === type).length;
+    const open = FOES.filter(([type, from]) => level >= from && !(type === 'healer' && many(type) >= 1) && !(type === 'bomber' && many(type) >= 2));
+    const plain = Math.max(0.2, 1 - open.reduce((n, f) => n + f[2], 0));
+    let roll = Math.random() * open.reduce((n, f) => n + f[2], plain);
+    for (const [type, , share] of open) { if (roll < share) return type; roll -= share; }
+    return 'footman';
   }
 
   function createEnemy(type, c, r, level) {
@@ -1726,10 +1786,16 @@
     if (type === 'mage') { hp = 3; maxHp = 3; name = 'Fire mage'; who = 'A fire mage'; color = '#8e5bc4'; }
     if (type === 'brute') { hp = 5; maxHp = 5; name = 'Brute'; who = 'A brute'; color = '#d0702a'; }
     if (type === 'boss') { hp = 14; maxHp = 14; name = 'Overlord'; who = 'The Overlord'; color = '#e0405a'; }
+    if (type === 'cyclops') { hp = 16; maxHp = 16; name = 'Cyclops'; who = 'The Cyclops'; color = '#c98a4a'; }
+    if (type === 'gorgon') { hp = 14; maxHp = 14; name = 'Gorgon'; who = 'The Gorgon'; color = '#58b47a'; }
+    if (type === 'guard') { hp = 3; maxHp = 3; name = 'Shield guard'; who = 'A shield guard'; color = '#8fa3b8'; }
+    if (type === 'bomber') { hp = 2; maxHp = 2; name = 'Bomb thrower'; who = 'A bomb thrower'; color = '#c9a23a'; }
+    if (type === 'healer') { hp = 2; maxHp = 2; name = 'Healer'; who = 'A healer'; color = '#6fc8a0'; }
+    if (type === 'boar') { hp = 4; maxHp = 4; name = 'Boar'; who = 'A boar'; color = '#a8714a'; }
 
     // Past floor 10 every monster gains a heart per ten floors, the Overlord six
     const depth = Math.floor((level - 1) / 10);
-    hp += depth * (type === 'boss' ? 6 : 1);
+    hp += depth * (BOSS_ORDER.includes(type) ? 6 : 1);
     maxHp = hp;
     const anim = makeAnim();
     anim.face = -1; anim.faceS = -1;
@@ -1738,6 +1804,8 @@
       spring: new Spring(),
       actionIntent: null, // { type: 'shoot'|'spell'|'strike', targetC, targetR }
       stunned: false,
+      open: 0,   // a guard whose shield is down
+      rest: 0,   // turns before the next bomb, rock or stare
       anim
     };
   }
@@ -1761,12 +1829,165 @@
           telegraphs.push({ type: 'fire_circle', targetC: player.c, targetR: player.r });
           e.actionIntent = { type: 'spell', targetC: player.c, targetR: player.r };
         }
-      } else if (e.type === 'footman' || e.type === 'brute' || e.type === 'boss') {
+      } else if (e.type === 'bomber' || e.type === 'cyclops') {
+        const far = hexDistance(e.c, e.r, player.c, player.r);
+        if (e.rest <= 0 && far >= 2 && far <= (e.type === 'cyclops' ? 7 : 4)) planArea(e, e.type === 'cyclops' ? 'rock' : 'bomb', blastNearYou());
+        else if (far === 1 && e.type === 'cyclops') planStrike(e);
+      } else if (e.type === 'gorgon') {
+        const lines = e.rest <= 0 ? stareTiles(e) : [];
+        if (lines.length) planArea(e, 'stare', lines);
+        else if (hexDistance(e.c, e.r, player.c, player.r) === 1) planStrike(e);
+      } else if (e.type === 'boar') {
+        const run = chargeTiles(e);
+        if (run) planArea(e, 'charge', run);
+        else if (hexDistance(e.c, e.r, player.c, player.r) === 1) planStrike(e);
+      } else if (e.type === 'healer') {
+        const hurt = woundedNear(e);
+        if (hurt) e.actionIntent = { type: 'heal', targetC: hurt.c, targetR: hurt.r, who: hurt };
+      } else if (e.type === 'footman' || e.type === 'brute' || e.type === 'boss' || e.type === 'guard') {
         if (hexDistance(e.c, e.r, player.c, player.r) === 1) {
           telegraphs.push({ type: 'melee_threat', targetC: player.c, targetR: player.r });
           e.actionIntent = { type: 'strike', targetC: player.c, targetR: player.r };
         }
       }
+    }
+  }
+
+  // ── What the deeper floors plan: whole groups of tiles, always shown a turn ahead ──
+  const inside = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS;
+  function around(c, r) {
+    return [{ c, r }, ...hexNeighbors(c, r)].filter((p) => inside(p.c, p.r) && grid[p.r][p.c].type !== 1);
+  }
+  function cubeToOffset(x, z) {
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const q = offsetToCube(c, r); if (q.x === x && q.z === z) return { c, r }; }
+    return null;
+  }
+  const SIX = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
+  /** Tiles in a straight line from (c, r), up to the first pillar or the edge. */
+  function lineFrom(c, r, [dx, dz], far) {
+    const from = offsetToCube(c, r), out = [];
+    for (let k = 1; k <= far; k++) {
+      const p = cubeToOffset(from.x + dx * k, from.z + dz * k);
+      if (!p || grid[p.r][p.c].type === 1 || grid[p.r][p.c].type === 3) break;
+      out.push(p);
+    }
+    return out;
+  }
+  function stareTiles(e) {
+    const lines = SIX.map((d) => lineFrom(e.c, e.r, d, 6));
+    return lines.some((l) => l.some((p) => hexDistance(p.c, p.r, player.c, player.r) <= 1)) ? lines.flat() : [];
+  }
+  function chargeTiles(e) {
+    const far = hexDistance(e.c, e.r, player.c, player.r);
+    if (far < 2 || far > 5) return null;
+    for (const d of SIX) {
+      const run = lineFrom(e.c, e.r, d, 7);
+      const at = run.findIndex((p) => p.c === player.c && p.r === player.r);
+      if (at < 0) continue;
+      const block = run.findIndex((p) => enemies.some((o) => o !== e && o.hp > 0 && o.c === p.c && o.r === p.r));
+      if (block >= 0 && block < at) return null;
+      return block > at ? run.slice(0, block) : run;
+    }
+    return null;
+  }
+  function woundedNear(e) {
+    let best = null;
+    for (const o of enemies) {
+      if (o === e || o.hp <= 0 || o.hp >= o.maxHp || hexDistance(e.c, e.r, o.c, o.r) > 3) continue;
+      if (!best || o.maxHp - o.hp > best.maxHp - best.hp) best = o;
+    }
+    return best;
+  }
+  /** Can you still walk to the stairs if (c, r) were a rock? */
+  function stairsStillOpen(c, r) {
+    const seen = new Set([player.c + ',' + player.r]), queue = [{ c: player.c, r: player.r }];
+    while (queue.length) {
+      const p = queue.shift();
+      if (grid[p.r][p.c].type === 5) return true;
+      for (const n of hexNeighbors(p.c, p.r)) {
+        const key = n.c + ',' + n.r;
+        if (seen.has(key) || !inside(n.c, n.r) || grid[n.r][n.c].type === 1 || (n.c === c && n.r === r)) continue;
+        seen.add(key); queue.push(n);
+      }
+    }
+    return false;
+  }
+  function planStrike(e) {
+    telegraphs.push({ type: 'melee_threat', targetC: player.c, targetR: player.r });
+    e.actionIntent = { type: 'strike', targetC: player.c, targetR: player.r };
+  }
+  /** The blast lands beside you, so one good step always gets you out of it. */
+  function blastNearYou() {
+    const spots = hexNeighbors(player.c, player.r).filter((p) => inside(p.c, p.r) && grid[p.r][p.c].type !== 1);
+    const p = spots[Math.floor(Math.random() * spots.length)];
+    return p ? around(p.c, p.r) : [];
+  }
+  /** These foes never close the last way out: with no safe step left they wait a turn. */
+  function leavesAWayOut(tiles) {
+    const hot = (c, r) => tiles.some((p) => p.c === c && p.r === r) || telegraphs.some((q) => q.targetC === c && q.targetR === r);
+    return hexNeighbors(player.c, player.r).some((p) => inside(p.c, p.r) && grid[p.r][p.c].type !== 1
+      && (grid[p.r][p.c].type !== 2 || player.blessings.has('fire_boots')) && !hot(p.c, p.r)
+      && !enemies.some((o) => o.hp > 0 && o.c === p.c && o.r === p.r));
+  }
+  function planArea(e, kind, tiles) {
+    if (!tiles.length || !leavesAWayOut(tiles)) return;
+    for (const p of tiles) telegraphs.push({ type: 'area', targetC: p.c, targetR: p.r });
+    e.actionIntent = { type: 'area', kind, tiles, targetC: tiles[0].c, targetR: tiles[0].r };
+  }
+  /** A bomb, a rock, a stare or a charge comes true. */
+  function runArea(e, plan) {
+    const from = tileToPx(e.c, e.r);
+    const onIt = (c, r) => plan.tiles.some((p) => p.c === c && p.r === r);
+    const mid = tileToPx(plan.targetC, plan.targetR);
+    let when = 0.3;
+    if (plan.kind === 'bomb' || plan.kind === 'rock') {
+      e.rest = 2;
+      startLunge(e.anim, from, mid, 0.02);
+      later(0.06, () => { SoundSys.spearThrow(); fireShot(plan.kind, from, mid, 0.24); });
+      later(0.3, () => {
+        SoundSys.land(); addTrauma(0.35);
+        spawnRing(mid.x, mid.y, plan.kind === 'bomb' ? '#ffb347' : '#e6d3b0', L.hexR * 2, 0.45);
+        emitParticles(mid.x, mid.y, plan.kind === 'bomb' ? '#ff8a3d' : '#cbb48c', 26, 230);
+        emitDust(mid.x, mid.y, 12);
+      });
+      // Nobody is spared by a bomb: lure them into their own fire
+      for (const o of enemies) {
+        if (o === e || o.hp <= 0 || !onIt(o.c, o.r)) continue;
+        o.hp -= 2;
+        const op = tileToPx(o.c, o.r);
+        later(0.32, () => { o.anim.flash = 1; o.spring.trigger(0.4); spawnScore(op.x, op.y, '-2', '#ffb347'); });
+        if (o.hp <= 0) killEnemy(o, false, 0.32);
+      }
+    } else if (plan.kind === 'stare') {
+      e.rest = 2;
+      later(0.05, () => { SoundSys.fireSpell(); screenFlash('#8effc0', 0.12); });
+      for (const p of plan.tiles) { const q = tileToPx(p.c, p.r); later(0.08 + hexDistance(p.c, p.r, e.c, e.r) * 0.03, () => emitParticles(q.x, q.y, '#8effc0', 3, 70, 4)); }
+      when = 0.2;
+    } else if (plan.kind === 'charge') {
+      // Straight on until something stops it; a wall leaves it dizzy
+      let end = null, hitYou = false;
+      for (const p of plan.tiles) {
+        if (p.c === player.c && p.r === player.r) { hitYou = true; break; }
+        if (enemies.some((o) => o !== e && o.hp > 0 && o.c === p.c && o.r === p.r)) break;
+        end = p;
+      }
+      if (end) { e.c = end.c; e.r = end.r; }
+      later(0.05, () => { SoundSys.shieldBash(); emitDust(from.x, from.y, 10); });
+      if (!hitYou && end === plan.tiles[plan.tiles.length - 1]) {
+        const ep = tileToPx(e.c, e.r);
+        e.dizzy = true;
+        later(0.22, () => { SoundSys.land(); addTrauma(0.3); emitDust(ep.x, ep.y, 12); spawnScore(ep.x, ep.y, 'Dizzy', '#ffe08a'); });
+      }
+      e.skipMove = true;
+      when = 0.2;
+    }
+    if (onIt(player.c, player.r)) {
+      const reason = { bomb: `${e.who}'s bomb got you.`, rock: 'The Cyclops hit you with a rock.', stare: 'You looked the Gorgon in the eye.', charge: `${e.who} ran you down.` }[plan.kind];
+      damagePlayer(plan.kind === 'bomb' ? 1 : 2, reason, when, plan.kind === 'stare' ? '#8effc0' : '#ff8a3d');
+    } else if (plan.kind === 'rock' && grid[plan.targetR][plan.targetC].type === 0 && !enemies.some((o) => o.hp > 0 && o.c === plan.targetC && o.r === plan.targetR)) {
+      // A rock that missed stays where it fell
+      const rocks = grid.reduce((n, row) => n + row.filter((x) => x.type === 1).length, 0);
+      if (rocks < 9 && stairsStillOpen(plan.targetC, plan.targetR)) later(0.3, () => { if (grid[plan.targetR]?.[plan.targetC]?.type === 0 && !(player.c === plan.targetC && player.r === plan.targetR) && !enemies.some((o) => o.hp > 0 && o.c === plan.targetC && o.r === plan.targetR)) { grid[plan.targetR][plan.targetC].type = 1; targetsDirty = true; keepRun(); } });
     }
   }
 
@@ -1790,7 +2011,7 @@
       if (!r || !(r.floor >= 1) || !(r.score >= 0) || r.floor + r.turns < 3) return null;
       if (r.grid.length !== ROWS || !r.grid.every((row) => row.length === COLS && row.every((x) => x[0] >= 0 && x[0] <= 5))) return null;
       if (r.me.length !== 8 || !r.me.every((n) => n >= 0) || !(r.me[2] > 0) || !fits(r.me[0], r.me[1])) return null;
-      if (!r.them.every((e) => ['footman', 'archer', 'mage', 'brute', 'boss'].includes(e[0]) && fits(e[1], e[2]) && e[3] > 0) || !Array.isArray(r.gifts)) return null;
+      if (!r.them.every((e) => ['footman', ...FOES.map((f) => f[0]), ...BOSS_ORDER].includes(e[0]) && fits(e[1], e[2]) && e[3] > 0) || !Array.isArray(r.gifts)) return null;
       return r;
     } catch (_) { return null; }
   }
@@ -1834,6 +2055,7 @@
         e.skipMove = true;
         continue;
       }
+      if (e.rest > 0) e.rest--;
 
       if (e.actionIntent) {
         const ePos = tileToPx(e.c, e.r);
@@ -1857,11 +2079,21 @@
             grid[e.actionIntent.targetR][e.actionIntent.targetC].type = 2;
             grid[e.actionIntent.targetR][e.actionIntent.targetC].lavaTimer = 2;
           }
+        } else if (e.actionIntent.type === 'area') {
+          runArea(e, e.actionIntent);
+          if (gameState !== 'PLAY' || player.hp <= 0) return;
+        } else if (e.actionIntent.type === 'heal') {
+          const o = e.actionIntent.who;
+          if (o && o.hp > 0 && o.hp < o.maxHp) {
+            o.hp++;
+            const op = tileToPx(o.c, o.r);
+            later(0.16, () => { SoundSys.heal(); spawnRing(op.x, op.y, '#9fe8c0', L.hexR, 0.4); spawnScore(op.x, op.y, '+1', '#9fe8c0'); });
+          }
         } else if (e.actionIntent.type === 'strike') {
           if (hexDistance(e.c, e.r, player.c, player.r) === 1) {
-            const dmg = (e.type === 'brute' || e.type === 'boss') ? 2 : 1;
+            const dmg = (e.type === 'brute' || e.type === 'boss' || e.type === 'cyclops') ? 2 : 1;
             startLunge(e.anim, ePos, tileToPx(player.c, player.r), 0.1);
-            damagePlayer(dmg, e.type === 'boss' ? 'The Overlord struck you down.' : `${e.who} cut you down.`, 0.17, '#e2683c');
+            damagePlayer(dmg, isBoss(e) ? RULERS[e.type].hit : `${e.who} cut you down.`, 0.17, '#e2683c');
             if (gameState !== 'PLAY' || player.hp <= 0) return;
           }
         }
@@ -1874,7 +2106,8 @@
     // 2. Hex Enemy Movement & Positioning AI
     let moveOrder = 0;
     for (const e of enemies) {
-      if (e.skipMove) { e.skipMove = false; continue; }
+      if (e.open > 0) e.open--;
+      if (e.skipMove) { e.skipMove = false; if (e.dizzy) { e.dizzy = false; e.stunned = true; } continue; }
       if (e.hp <= 0 || e.stunned) continue;
       const fromC = e.c, fromR = e.r;
 
@@ -1882,7 +2115,8 @@
       const neighbors = hexNeighbors(e.c, e.r).filter(nb => isPassableForEnemy(nb.c, nb.r));
       if (neighbors.length === 0) continue;
 
-      if (e.type === 'footman' || e.type === 'brute' || e.type === 'boss') {
+      if (e.dizzy) { e.dizzy = false; e.stunned = true; continue; }
+      if (e.type === 'footman' || e.type === 'brute' || e.type === 'guard' || e.type === 'boar' || isBoss(e)) {
         if (dist > 1) {
           neighbors.sort((a, b) => {
             const la = grid[a.r][a.c].type === 2 ? 4 : 0;
@@ -1895,8 +2129,8 @@
             e.spring.trigger(0.3);
           }
         }
-      } else if (e.type === 'archer') {
-        if (dist < 2) {
+      } else if (e.type === 'archer' || e.type === 'bomber' || e.type === 'healer') {
+        if (dist < (e.type === 'archer' ? 2 : 3)) {
           neighbors.sort((a, b) => hexDistance(b.c, b.r, player.c, player.r) - hexDistance(a.c, a.r, player.c, player.r));
           e.c = neighbors[0].c; e.r = neighbors[0].r;
           e.spring.trigger(0.2);
@@ -1930,7 +2164,7 @@
     }
 
     // 3. Environmental Hazard Check for Player (Lava)
-    if (grid[player.r][player.c].type === 2) {
+    if (grid[player.r][player.c].type === 2 && !player.blessings.has('fire_boots')) {
       later(0.12, () => SoundSys.lavaSplash());
       damagePlayer(1, 'You stepped into lava.', 0.12, '#ff8a3d');
       if (gameState !== 'PLAY' || player.hp <= 0) return;
@@ -1967,10 +2201,10 @@
 
     // Check Floor Completion (Floor 10 gates exit until Obsidian Overlord is slain!)
     if (grid[player.r][player.c].type === 5) {
-      const bossAlive = enemies.some(e => e.type === 'boss' && e.hp > 0);
-      if (bossAlive) {
+      const ruler = rulerAlive();
+      if (ruler) {
         const ep = tileToPx(player.c, player.r);
-        spawnScore(ep.x, ep.y - 16, 'Beat the Overlord first', '#ff8a8a');
+        spawnScore(ep.x, ep.y - 16, RULERS[ruler.type].first, '#ff8a8a');
         stairsLockedPulse = 1;
         SoundSys.blocked();
       } else {
@@ -2048,18 +2282,20 @@
     // Check Treasure Chest
     if (grid[targetR][targetC].type === 4) {
       grid[targetR][targetC].type = 0;
-      score += 150;
+      const lucky = player.blessings.has('lucky_nose');
+      score += lucky ? 300 : 150;
       const pos = tileToPx(targetC, targetR);
       later(0.12, () => {
         SoundSys.chest();
         emitParticles(pos.x, pos.y, '#f0c05a', 26, 220);
         emitConfetti(pos.x, pos.y, 14);
-        spawnScore(pos.x, pos.y, '+150', '#f0c05a', true);
+        spawnScore(pos.x, pos.y, lucky ? '+300' : '+150', '#f0c05a', true);
       });
       // If injured, heal 1 HP
       if (player.hp < player.maxHp) {
-        player.hp++;
-        later(0.3, () => { SoundSys.heal(); spawnScore(pos.x, pos.y, '+1 health', '#9fd07a'); });
+        const more = Math.min(lucky ? 2 : 1, player.maxHp - player.hp);
+        player.hp += more;
+        later(0.3, () => { SoundSys.heal(); spawnScore(pos.x, pos.y, `+${more} health`, '#9fd07a'); });
         updateHUD();
       }
     }
@@ -2086,6 +2322,16 @@
     const pPos = tileToPx(primaryEnemy.c, primaryEnemy.r);
     startLunge(player.anim, tileToPx(player.c, player.r), pPos, 0);
     primaryEnemy.anim.flash = 1;
+    if (primaryEnemy.type === 'guard' && primaryEnemy.open <= 0) {
+      // The big shield stops spear and fist: bash it, leap at it or throw
+      SoundSys.shieldBash();
+      addTrauma(0.15);
+      primaryEnemy.spring.trigger(0.2);
+      emitParticles(pPos.x, pPos.y, '#dfe8f2', 10, 150);
+      spawnScore(pPos.x, pPos.y, 'Blocked! Bash it', '#cfe0f2', true);
+      updateHUD();
+      return;
+    }
     if (!player.spearEquipped) {
       // Unarmed punch (1 damage)
       primaryEnemy.hp -= 1;
@@ -2120,6 +2366,21 @@
             spawnScore(ePos.x, ePos.y, '-1 sweep', '#f0c05a');
             if (e.hp <= 0) killEnemy(e);
           }
+        }
+      }
+
+      if (player.blessings.has('long_spear')) {
+        const a = offsetToCube(player.c, player.r), b = offsetToCube(primaryEnemy.c, primaryEnemy.r);
+        const back = cubeToOffset(b.x * 2 - a.x, b.z * 2 - a.z);
+        const e = back && enemies.find((o) => o.hp > 0 && o.c === back.c && o.r === back.r);
+        if (e) {
+          e.hp -= 1;
+          e.spring.trigger(0.3);
+          e.anim.flash = 1;
+          const ePos = tileToPx(e.c, e.r);
+          emitParticles(ePos.x, ePos.y, '#f0c05a', 10, 140);
+          spawnScore(ePos.x, ePos.y, '-1', '#f0c05a');
+          if (e.hp <= 0) killEnemy(e);
         }
       }
 
@@ -2167,6 +2428,7 @@
     addHitStop(0.08);
     targetEnemy.anim.flash = 1;
     targetEnemy.spring.trigger(0.55);
+    targetEnemy.open = 3;
 
     const pFrom = tileToPx(player.c, player.r);
     const eFrom = tileToPx(targetEnemy.c, targetEnemy.r);
@@ -2234,15 +2496,17 @@
     const pos = tileToPx(c, r);
     if (grid[r][c].type === 4) {
       grid[r][c].type = 0;
-      score += 150;
+      const lucky = player.blessings.has('lucky_nose');
+      score += lucky ? 300 : 150;
       later(0.4, () => {
         SoundSys.chest();
         emitParticles(pos.x, pos.y, '#f0c05a', 26, 220);
-        spawnScore(pos.x, pos.y, '+150', '#f0c05a', true);
+        spawnScore(pos.x, pos.y, lucky ? '+300' : '+150', '#f0c05a', true);
       });
       if (player.hp < player.maxHp) {
-        player.hp++;
-        later(0.55, () => { SoundSys.heal(); spawnScore(pos.x, pos.y, '+1 health', '#9fd07a'); });
+        const more = Math.min(lucky ? 2 : 1, player.maxHp - player.hp);
+        player.hp += more;
+        later(0.55, () => { SoundSys.heal(); spawnScore(pos.x, pos.y, `+${more} health`, '#9fd07a'); });
       }
       updateHUD();
     }
@@ -2281,6 +2545,7 @@
       if (e.hp > 0 && hexDistance(e.c, e.r, destC, destR) <= 1) {
         e.hp -= leapDmg;
         e.stunned = true;
+        e.open = 3;
         const ep = tileToPx(e.c, e.r);
         const ee = e;
         later(0.36, () => {
@@ -2349,7 +2614,12 @@
   function killEnemy(e, inLava = false, delay = 0) {
     e.hp = 0;
     if (player.energy < player.maxEnergy) player.energy++;
-    const pts = e.type === 'boss' ? 500 : (e.type === 'brute' ? 120 : 60);
+    if (player.blessings.has('battle_rhythm')) {
+      player.shieldBashCooldown = Math.max(0, player.shieldBashCooldown - 1);
+      player.leapCooldown = Math.max(0, player.leapCooldown - 1);
+      player.spearCooldown = Math.max(0, player.spearCooldown - 1);
+    }
+    const pts = isBoss(e) ? 500 + Math.max(0, floorNumber - 10) * 25 : ({ brute: 120, guard: 100, boar: 110, bomber: 80, healer: 80 }[e.type] || 60);
     score += pts;
     const pos = tileToPx(e.c, e.r);
     const a = e.anim;
@@ -2359,12 +2629,12 @@
     spawnCorpse(e, pos.x, pos.y, inLava, delay, travel);
     const fx = () => {
       SoundSys.enemyDown();
-      addHitStop(e.type === 'boss' ? 0.09 : 0.07);
-      addTrauma(e.type === 'boss' ? 0.6 : 0.2);
-      emitParticles(pos.x, pos.y, e.color, e.type === 'boss' ? 60 : 26, 250);
+      addHitStop(isBoss(e) ? 0.09 : 0.07);
+      addTrauma(isBoss(e) ? 0.6 : 0.2);
+      emitParticles(pos.x, pos.y, e.color, isBoss(e) ? 60 : 26, 250);
       emitDust(pos.x, pos.y + L.hexR * 0.2, 6);
       spawnScore(pos.x, pos.y - L.hexR * 0.3, `+${pts}`, '#f0c05a', true);
-      if (e.type === 'boss') { screenFlash('#ffe2a8', 0.5); emitConfetti(pos.x, pos.y, 50); }
+      if (isBoss(e)) { screenFlash('#ffe2a8', 0.5); emitConfetti(pos.x, pos.y, 50); }
     };
     if (delay > 0) later(delay, fx); else fx();
     updateHUD();
@@ -2372,6 +2642,13 @@
 
   // State changes now; the hit is shown `delay` seconds later, when the blow lands.
   function damagePlayer(dmg, reason='Enemy attack', delay=0, color='#e2683c') {
+    if (player.hp - dmg <= 0 && player.blessings.has('second_wind')) {
+      player.blessings.delete('second_wind');
+      dmg = player.hp - 1;
+      const sp = tileToPx(player.c, player.r);
+      later(delay + 0.15, () => { SoundSys.heal(); spawnRing(sp.x, sp.y, '#9fd07a', L.hexR * 1.8, 0.6); spawnScore(sp.x, sp.y - 14, 'Second wind!', '#9fd07a', true); });
+      if (dmg <= 0) { updateHUD(); return; }
+    }
     player.hp = Math.max(0, player.hp - dmg);
     const pp = tileToPx(player.c, player.r);
     const fx = () => {
@@ -2482,7 +2759,8 @@
     const wasBoss = floorNumber % 10 === 0;
     later(0.55, () => {
       if (gameState !== 'VICTORY') return;
-      setText('victory-title', wasBoss ? 'The Overlord falls!' : `Floor ${floorNumber} cleared`);
+      const fallen = wasBoss ? RULERS[BOSS_ORDER[(floorNumber / 10 - 1) % 3]].falls : '';
+      setText('victory-title', wasBoss ? fallen : `Floor ${floorNumber} cleared`);
       setText('victory-sub', wasBoss
         ? 'The next ten floors hit harder. Keep going as deep as you dare.'
         : `Next floor: +200 points and one health back.`);
@@ -2498,7 +2776,7 @@
         shared.end({
           outcome: 'win', cup: wasBoss,
           kicker: `Floor ${floorNumber}`,
-          title: wasBoss ? 'The Overlord falls' : 'Floor cleared',
+          title: wasBoss ? fallen : 'Floor cleared',
           line: wasBoss ? 'The next ten floors hit harder. Keep going as deep as you dare.' : 'Next floor: +200 points and one health back.',
           stars: hpLeft >= 0.99 ? 3 : hpLeft >= 0.5 ? 2 : 1,
           goal: wasBoss ? 'overlord' : undefined, goalCount: 2,
@@ -3380,7 +3658,13 @@
     archer: { rim: '#3f8a46', top: '#2a1f17', big: 1, head: 30 },
     mage: { rim: '#7a4fb0', top: '#2a1f17', big: 1, head: 33 },
     brute: { rim: '#c06a28', top: '#2a1f17', big: 1.2, head: 36 },
-    boss: { rim: '#d03050', top: '#1c141c', big: 1.5, head: 40 }
+    boss: { rim: '#d03050', top: '#1c141c', big: 1.5, head: 40 },
+    cyclops: { rim: '#c9843a', top: '#221811', big: 1.6, head: 37 },
+    gorgon: { rim: '#3fa56a', top: '#122018', big: 1.45, head: 39 },
+    guard: { rim: '#7d93aa', top: '#1f242a', big: 1.05, head: 31 },
+    bomber: { rim: '#c79a2c', top: '#2a2114', big: 0.95, head: 28 },
+    healer: { rim: '#4fb58c', top: '#16241e', big: 1, head: 33 },
+    boar: { rim: '#9a6238', top: '#241910', big: 1.15, head: 24 }
   };
   function ell(x, y, rx, ry) { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
   function circ(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); }
@@ -3536,12 +3820,131 @@
     ctx.fillStyle = '#ff5040'; ctx.fillRect(-3.4, -27, 2.4, 1.8); ctx.fillRect(1.2, -27, 2.4, 1.8);
   }
 
-  function drawFigure(type, t, spearOn) {
+  // The foes of the deeper floors
+  function drawGuardFigure(open) {
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.lineJoin = 'round';
+    ctx.fillStyle = '#39424c'; ctx.fillRect(-5, -2, 3.6, 8); ctx.fillRect(1.6, -2, 3.6, 8);
+    ctx.beginPath(); ctx.moveTo(-6.5, -16); ctx.lineTo(6, -16); ctx.lineTo(7.5, 0); ctx.lineTo(-7.5, 0); ctx.closePath(); fillStroke('#4f6d8c');
+    circ(-0.5, -21, 5.5); fillStroke('#a9b6c4');
+    ctx.fillStyle = INK; ctx.fillRect(1.2, -21.6, 4, 1.7);
+    ctx.beginPath(); ctx.moveTo(-4, -26); ctx.quadraticCurveTo(0, -33, 5, -27); ctx.quadraticCurveTo(0, -28, -4, -26); ctx.closePath(); fillStroke('#e8edf2');
+    // the tower shield, held high or knocked down
+    ctx.save();
+    if (open) { ctx.translate(9, 1); ctx.rotate(1.15); } else ctx.translate(7.5, -9);
+    roundRectPath(ctx, -6.5, -12, 13, 24, 4); fillStroke('#3f5872');
+    ctx.strokeStyle = '#d6e2ee'; ctx.lineWidth = 1.5; roundRectPath(ctx, -4.4, -9.8, 8.8, 19.6, 3); ctx.stroke();
+    ctx.fillStyle = '#f0c05a'; circ(0, 0, 2.6); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+  }
+
+  function drawBomberFigure(t) {
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.lineJoin = 'round';
+    ctx.fillStyle = '#4a3a1c'; ctx.fillRect(-5, -2, 3.6, 8); ctx.fillRect(1.6, -2, 3.6, 8);
+    ell(0, -7, 7, 7.5); fillStroke('#a87f24');
+    ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-5, -12); ctx.lineTo(5, -2); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+    // big ears and a grin
+    ctx.beginPath(); ctx.moveTo(-4, -20); ctx.lineTo(-13, -24); ctx.lineTo(-5, -16); ctx.closePath(); fillStroke('#7fa04a');
+    ctx.beginPath(); ctx.moveTo(4, -20); ctx.lineTo(12, -25); ctx.lineTo(6, -16); ctx.closePath(); fillStroke('#7fa04a');
+    circ(0.5, -19, 5.8); fillStroke('#8fb256');
+    ctx.fillStyle = '#fff3c8'; circ(2.8, -20.4, 1.7); ctx.fill(); ctx.fillStyle = INK; circ(3.3, -20.4, 0.8); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.arc(2.2, -17.6, 2.6, 0.1, 1.9); ctx.stroke();
+    // the bomb in hand, its fuse alight
+    ctx.lineWidth = 1.4; circ(10, -10, 5); fillStroke('#2b2a30');
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)'; circ(8.4, -11.8, 1.3); ctx.fill();
+    ctx.strokeStyle = '#c9a77a'; ctx.beginPath(); ctx.moveTo(11.5, -14.6); ctx.quadraticCurveTo(14, -18, 12.5, -20); ctx.stroke();
+    ctx.fillStyle = '#ffd36a'; circ(12.5, -20.6, 1.5 + Math.sin(t * 17) * 0.6); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+  }
+
+  function drawHealerFigure(t) {
+    ctx.strokeStyle = '#7a5a2c'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(9.5, 6); ctx.lineTo(9.5, -24); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(0, -29); ctx.quadraticCurveTo(6, -18, 9, 6); ctx.lineTo(-9, 6); ctx.quadraticCurveTo(-6, -18, 0, -29); ctx.closePath(); fillStroke('#e9e4d2');
+    ctx.fillStyle = '#4fb58c'; ctx.fillRect(-1.6, -14, 3.2, 11); ctx.fillRect(-5, -10.4, 10, 3.2);
+    ctx.fillStyle = '#16241e'; ell(1.4, -21, 3.3, 3); ctx.fill();
+    ctx.fillStyle = '#9ff0c8'; ctx.fillRect(2, -21.6, 1.3, 1.3);
+    const pulse = 0.8 + Math.sin(t * 5) * 0.2;
+    ctx.fillStyle = '#7ff0bc'; circ(9.5, -27, 3.6 * pulse); ctx.fill();
+    ctx.fillStyle = '#f2fff8'; circ(8.8, -27.8, 1.2); ctx.fill();
+  }
+
+  function drawBoarFigure() {
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.lineJoin = 'round';
+    ctx.fillStyle = '#4a2f1c'; for (const x of [-10, -5.5, 2, 6.5]) ctx.fillRect(x, -2, 3, 8);
+    ell(-2, -8, 12, 8); fillStroke('#8a5832');
+    // bristles along the back
+    ctx.beginPath(); ctx.moveTo(-12, -13); for (let k = 0; k < 6; k++) { ctx.lineTo(-10 + k * 3.4, -20 + Math.abs(k - 3)); ctx.lineTo(-8.4 + k * 3.4, -14.5); } ctx.closePath(); fillStroke('#4a2f1c');
+    ell(10, -8, 6.6, 5.8); fillStroke('#9c6840');
+    ell(15, -6, 3, 2.6); fillStroke('#d69a78');
+    ctx.fillStyle = INK; circ(15.6, -6.4, 0.7); ctx.fill();
+    ctx.fillStyle = '#ff5a3a'; ctx.fillRect(10.5, -11, 1.8, 1.8);
+    ctx.strokeStyle = '#f6ecd2'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(12.5, -4); ctx.quadraticCurveTo(17, -3, 17.5, -9); ctx.stroke();
+    ctx.lineCap = 'butt'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(6, -13); ctx.lineTo(4.5, -18); ctx.lineTo(9.5, -14); ctx.closePath(); fillStroke('#8a5832');
+  }
+
+  function drawCyclopsFigure(t) {
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.lineJoin = 'round';
+    ctx.fillStyle = '#7a4c28'; ctx.fillRect(-7, -2, 5, 8); ctx.fillRect(2, -2, 5, 8);
+    // a rock ready in the raised hand
+    circ(12.5, -28, 5.4); fillStroke('#8d8375');
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)'; circ(11, -30, 1.8); ctx.fill();
+    ctx.lineWidth = 4.4; ctx.strokeStyle = INK; ctx.beginPath(); ctx.moveTo(7, -16); ctx.lineTo(12, -23); ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#c98a4a'; ctx.beginPath(); ctx.moveTo(7, -16); ctx.lineTo(12, -23); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+    ell(0, -10, 10.5, 10.5); fillStroke('#c98a4a');
+    ctx.beginPath(); ctx.moveTo(-9.5, -6); ctx.lineTo(9.5, -6); ctx.lineTo(8, 1); ctx.lineTo(-8, 1); ctx.closePath(); fillStroke('#6b3f22');
+    ctx.fillStyle = 'rgba(255, 230, 190, 0.28)'; ell(-3.6, -13, 3.4, 4.6); ctx.fill();
+    circ(0, -25, 7); fillStroke('#d59a58');
+    ctx.beginPath(); ctx.moveTo(-1.8, -31.4); ctx.lineTo(0, -37); ctx.lineTo(1.8, -31.4); ctx.closePath(); fillStroke('#efe4c8');
+    // one great eye that looks about
+    ctx.lineWidth = 1.2; ell(1, -25.5, 3.9, 3.4); fillStroke('#fff6df');
+    ctx.fillStyle = '#b8321e'; circ(1.6 + Math.sin(t * 1.3) * 1.1, -25.5, 1.8); ctx.fill();
+    ctx.fillStyle = INK; circ(1.6 + Math.sin(t * 1.3) * 1.1, -25.5, 0.8); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-1.6, -20.4); ctx.lineTo(4, -20.8); ctx.stroke();
+    ctx.lineWidth = 1.5;
+  }
+
+  function drawGorgonFigure(t) {
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.lineJoin = 'round';
+    // a coiled tail instead of legs
+    ell(0, 2.5, 11, 4.4); fillStroke('#2f7a50');
+    ell(1, -1.5, 8, 3.8); fillStroke('#3f9a66');
+    ctx.beginPath(); ctx.moveTo(-6, -18); ctx.lineTo(6, -18); ctx.lineTo(7, -2); ctx.lineTo(-7, -2); ctx.closePath(); fillStroke('#d9a443');
+    ctx.fillStyle = 'rgba(255, 244, 200, 0.4)'; ell(-2.5, -13, 2, 4); ctx.fill();
+    // snakes for hair
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 7; k++) {
+      const a = -Math.PI + (k / 6) * Math.PI, sway = Math.sin(t * 3 + k * 1.7) * 2.4;
+      const x = Math.cos(a) * 5, y = -25 + Math.sin(a) * 4.6, ex = Math.cos(a) * 12 + sway, ey = -26 + Math.sin(a) * 11 + Math.abs(sway) * 0.4;
+      ctx.strokeStyle = INK; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sway * 1.4, (y + ey) / 2, ex, ey); ctx.stroke();
+      ctx.strokeStyle = k % 2 ? '#3f9a66' : '#58c084'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sway * 1.4, (y + ey) / 2, ex, ey); ctx.stroke();
+      ctx.fillStyle = '#ffe07a'; circ(ex, ey, 0.8); ctx.fill();
+    }
+    ctx.lineCap = 'butt'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+    circ(0, -24, 5.8); fillStroke('#8fcf9a');
+    const glow = 0.6 + Math.sin(t * 5) * 0.4;
+    ctx.fillStyle = `rgba(190, 255, 214, ${0.35 * glow})`; circ(1, -24.6, 5); ctx.fill();
+    ctx.fillStyle = '#f4ffe0'; ctx.fillRect(-2.8, -25.6, 2.6, 1.9); ctx.fillRect(2, -25.6, 2.6, 1.9);
+    ctx.fillStyle = '#0c2216'; ctx.fillRect(-1.9, -25.6, 0.9, 1.9); ctx.fillRect(2.9, -25.6, 0.9, 1.9);
+  }
+
+  function drawFigure(type, t, spearOn, open) {
     if (type === 'player') drawHeroFigure(spearOn, t);
     else if (type === 'archer') drawArcherFigure();
     else if (type === 'mage') drawMageFigure(t);
     else if (type === 'brute') drawBruteFigure();
     else if (type === 'boss') drawBossFigure(t);
+    else if (type === 'cyclops') drawCyclopsFigure(t);
+    else if (type === 'gorgon') drawGorgonFigure(t);
+    else if (type === 'guard') drawGuardFigure(open);
+    else if (type === 'bomber') drawBomberFigure(t);
+    else if (type === 'healer') drawHealerFigure(t);
+    else if (type === 'boar') drawBoarFigure();
     else drawFootmanFigure();
   }
 
@@ -3572,7 +3975,7 @@
     const sq = spring ? spring.x : 1;
     ctx.scale(sq * a.faceS, (2 - sq));
     ctx.translate(0, -6 + bob * 0.25);
-    drawFigure(type, t, opts ? opts.spear : true);
+    drawFigure(type, t, opts ? opts.spear : true, Boolean(opts && opts.open));
     if (a.flash > 0) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = `rgba(255, 236, 200, ${a.flash * 0.55})`;
@@ -3611,7 +4014,7 @@
       const bx = x + 15 * s * f.big, by = top - 12 * s;
       const pulse = 1 + Math.sin(t * 7) * 0.08;
       const br = 8.5 * s * pulse;
-      ctx.fillStyle = '#9e2418';
+      ctx.fillStyle = e.actionIntent.type === 'heal' ? '#1f7a56' : '#9e2418';
       circ(bx, by, br); ctx.fill();
       ctx.strokeStyle = '#ffd9a0'; ctx.lineWidth = Math.max(1, 1.4 * s); ctx.stroke();
       ctx.strokeStyle = '#fff3dc'; ctx.fillStyle = '#fff3dc'; ctx.lineWidth = Math.max(1.2, 1.8 * s);
@@ -3621,6 +4024,14 @@
       } else if (e.actionIntent.type === 'shoot') {
         ctx.beginPath(); ctx.moveTo(bx - k, by + k); ctx.lineTo(bx + k, by - k); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(bx + k, by - k); ctx.lineTo(bx + k * 0.1, by - k); ctx.lineTo(bx + k, by - k * 0.1); ctx.closePath(); ctx.fill();
+      } else if (e.actionIntent.type === 'heal') {
+        ctx.beginPath(); ctx.moveTo(bx, by - k); ctx.lineTo(bx, by + k); ctx.moveTo(bx - k, by); ctx.lineTo(bx + k, by); ctx.stroke();
+      } else if (e.actionIntent.kind === 'stare') {
+        ctx.beginPath(); ctx.ellipse(bx, by, k * 1.2, k * 0.75, 0, 0, Math.PI * 2); ctx.stroke(); circ(bx, by, k * 0.35); ctx.fill();
+      } else if (e.actionIntent.kind === 'charge') {
+        ctx.beginPath(); ctx.moveTo(bx - k, by - k); ctx.lineTo(bx, by); ctx.lineTo(bx - k, by + k); ctx.moveTo(bx, by - k); ctx.lineTo(bx + k, by); ctx.lineTo(bx, by + k); ctx.stroke();
+      } else if (e.actionIntent.type === 'area') {
+        circ(bx, by + k * 0.15, k * 0.75); ctx.fill(); ctx.beginPath(); ctx.moveTo(bx + k * 0.4, by - k * 0.4); ctx.lineTo(bx + k, by - k); ctx.stroke();
       } else {
         ctx.beginPath(); ctx.moveTo(bx, by - k * 1.1); ctx.quadraticCurveTo(bx + k, by, bx, by + k); ctx.quadraticCurveTo(bx - k, by, bx, by - k * 1.1); ctx.fill();
       }
@@ -3813,7 +4224,7 @@
     const sp = getSprites();
 
     // 2. Flat board features: lava pits and the stairs
-    const bossAlive = floorNumber === 10 && enemies.some(e => e.type === 'boss' && e.hp > 0);
+    const bossAlive = Boolean(rulerAlive());
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const type = grid[r][c].type;
@@ -3972,7 +4383,7 @@
       } else if (sl.kind === 10) {
         const e = sl.ref;
         if (e.type === 'mage') drawGlow(sp.glowGold, e.anim.dx - 9 * L.s * e.anim.faceS, e.anim.dy - e.anim.hop - 24 * L.s, 0.35 + Math.sin(t * 6) * 0.1, 0.5);
-        drawMini(e.type, e.anim, e.spring, t, null);
+        drawMini(e.type, e.anim, e.spring, t, e.open > 0 ? { spear: true, open: true } : null);
       } else if (sl.kind === 11) {
         drawMini('player', player.anim, player.spring, t, { spear: player.spearEquipped, ring: playing && player.anim.mt >= 1 });
       } else if (sl.kind === 12) {
@@ -4013,6 +4424,11 @@
       if (s2.kind === 'fire') {
         drawGlow(sp.glowLava, x, y, 0.8, 0.45);
         ctx.fillStyle = '#ffd36a'; circ(x, y, R * 0.16); ctx.fill();
+      } else if (s2.kind === 'bomb' || s2.kind === 'rock') {
+        const yy = y - Math.sin(k * Math.PI) * R * 0.9;
+        ctx.fillStyle = s2.kind === 'bomb' ? '#2b2a30' : '#8d8375'; circ(x, yy, R * (s2.kind === 'bomb' ? 0.2 : 0.3)); ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+        if (s2.kind === 'bomb') { ctx.fillStyle = '#ffd36a'; circ(x + R * 0.14, yy - R * 0.2, R * 0.07); ctx.fill(); }
       } else {
         const len = (s2.kind === 'spear' ? 30 : 18) * L.s;
         ctx.save();
@@ -4067,7 +4483,7 @@
     const boardTop = Math.max(safeTop, L.oy - R * 1.15);
 
     if (floorBanner > 0 && (playing || gameState === 'PAUSED')) {
-      const k = floorBanner > 2.0 ? (2.4 - floorBanner) / 0.4 : Math.min(1, floorBanner / 0.6);
+      const k = floorBanner > (foeTip ? 3.6 : 2.0) ? ((foeTip ? 4 : 2.4) - floorBanner) / 0.4 : Math.min(1, floorBanner / 0.6);
       const a = Math.max(0, Math.min(1, k));
       const fs = Math.max(30, Math.round(48 * Math.min(1.3, L.s)));
       ctx.globalAlpha = a;
@@ -4084,13 +4500,16 @@
       ctx.fillStyle = ln; ctx.fillRect(rx, rt, rw, 1.5); ctx.fillRect(rx, rb - 1.5, rw, 1.5);
       ctx.lineJoin = 'round';
       ctx.strokeStyle = 'rgba(20, 10, 4, 0.9)'; ctx.lineWidth = fs * 0.12;
-      const title = floorNumber === 10 ? 'Final floor' : `Floor ${floorNumber}`;
+      const ruler = rulerAlive();
+      const title = ruler ? ruler.name : `Floor ${floorNumber}`;
       ctx.strokeText(title, L.cx, by);
       ctx.fillStyle = '#f3c766';
       ctx.fillText(title, L.cx, by);
-      const sub = bossAliveNow() ? 'Defeat the Overlord to open the stairs' : 'Reach the stairs';
-      const ss = Math.max(15, Math.round(18 * Math.min(1.2, L.s)));
+      const sub = ruler ? RULERS[ruler.type].open : foeTip || 'Reach the stairs';
+      let ss = Math.max(15, Math.round(18 * Math.min(1.2, L.s)));
       ctx.font = `700 ${ss}px 'Plus Jakarta Sans', system-ui, sans-serif`;
+      const wide = ctx.measureText(sub).width;
+      if (wide > GW - 24) { ss = Math.max(11, Math.floor(ss * (GW - 24) / wide)); ctx.font = `700 ${ss}px 'Plus Jakarta Sans', system-ui, sans-serif`; }
       ctx.lineWidth = ss * 0.3;
       ctx.strokeText(sub, L.cx, by + fs * 0.85);
       ctx.fillStyle = '#fbefd5';
@@ -4175,7 +4594,7 @@
     }
   }
   function bossAliveNow() {
-    return floorNumber === 10 && enemies.some(e => e.type === 'boss' && e.hp > 0);
+    return Boolean(rulerAlive());
   }
 
   // ── Fixed Delta-Time Loop (60fps Clamped) ───────────────────────────

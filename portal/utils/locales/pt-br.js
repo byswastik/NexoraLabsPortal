@@ -580,7 +580,7 @@ export default {
       "neon-chess": "Xadrez contra o computador, um amigo ao lado ou um amigo distante por link, e 200 desafios de xeque-mate.",
       "retro-blocks": "Quebra-cabeça de blocos que caem: gire e solte as peças para fechar linhas e emende jogadas grandes.",
       "laser-path": "Desvie a luz com espelhos, prismas e portais até todos os cristais brilharem. Sempre há quebra-cabeças novos.",
-      "cyber-rogue": "Batalhas por turnos em grade hexagonal. Ataque, empurre com o escudo e salte até o chefe final.",
+      "cyber-rogue": "Batalhas por turnos em grade hexagonal. Ataque, empurre com o escudo e salte. A cada dez andares espera um chefe.",
       "cyber-drifter-2099": "Faça drift com um carrinho de rali em seis pistas ao pôr do sol. Drifts longos enchem o nitro para passar os rivais.",
       "quantum-pinball": "Pinball clássico com bumpers, alvos e luzes. Mantenha a bola em jogo e busque o recorde.",
       "stickman-rope": "Balance pelo cânion num gancho, aproveite o vento, desvie das serras e libere novas capas.",

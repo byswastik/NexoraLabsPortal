@@ -578,7 +578,7 @@ export default {
       "neon-chess": "Bilgisayara, yanındaki ya da bağlantıyla uzaktaki bir arkadaşına karşı satranç ve 200 mat bulmacası.",
       "retro-blocks": "Düşen bloklar: parçaları çevirip bırakarak sıraları temizle, büyük temizlemeleri peş peşe getir.",
       "laser-path": "Her kristal parlayana kadar ışığı aynalar, prizmalar ve portallarla yönlendir. Yeni bulmacalar hiç bitmez.",
-      "cyber-rogue": "Altıgen ızgarada sıra tabanlı savaşlar. Saldır, kalkanla it ve son boss'a kadar canavarların üstünden atla.",
+      "cyber-rogue": "Altıgen ızgarada sıra tabanlı savaşlar. Saldır, kalkanla it, üstlerinden atla. Her on katta bir boss bekler.",
       "cyber-drifter-2099": "Küçük bir ralli arabasıyla gün batımındaki altı pistte drift yap. Uzun driftler nitronu doldurur, rakiplerini geçersin.",
       "quantum-pinball": "Tamponlar, hedefler ve ışıklarla klasik langırt. Topu oyunda tut, rekoru kovala.",
       "stickman-rope": "Bir kanyonda kancalı iple sallan, rüzgârı kullan, testerelerden kaç ve yeni pelerinler aç.",

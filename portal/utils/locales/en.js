@@ -583,7 +583,7 @@ export default {
       "neon-chess": "Chess against the computer, a friend beside you or a friend far away by link, plus 200 checkmate puzzles.",
       "retro-blocks": "Falling-block puzzle: turn and drop the pieces to clear lines, and chain big clears for more points.",
       "laser-path": "Bend light with mirrors, prisms and portals until every crystal glows. New puzzles never run out.",
-      "cyber-rogue": "Turn-based battles on a hex grid. Stab, shield-bash and leap past monsters to reach the final boss.",
+      "cyber-rogue": "Turn-based battles on a hex grid. Stab, shield-bash and leap past monsters. A boss waits on every tenth floor.",
       "cyber-drifter-2099": "Drift a small rally car around six sunset tracks. Long drifts fill your nitro so you can pass rivals.",
       "quantum-pinball": "Classic pinball with bumpers, drop targets and rollover lights. Keep the ball alive and chase the high score.",
       "stickman-rope": "Swing across a canyon on a grapple line, ride the wind, dodge spinning saws and unlock new capes.",

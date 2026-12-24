@@ -98,6 +98,9 @@ export const SCENES = {
   ],
   'cyber-rogue': [
     ...range([3, 6, 10], (n) => [`floor-${n}`, `window.startGame(); floorNumber = ${n}; score = ${n * 640}; generateFloor(${n}); updateHUD();`, 1800]),
+    // the deeper floors: guards, a bomb thrower, a healer and a boar at once, then the Cyclops and the Gorgon
+    ['floor-17', `window.startGame(); floorNumber = 17; player.maxHp = player.hp = 7; generateFloor(17); enemies = [['guard', 5, 3], ['guard', 6, 5], ['bomber', 6, 2], ['healer', 7, 4], ['boar', 4, 1]].map(([k, c, r]) => { grid[r][c].type = 0; return createEnemy(k, c, r, 17); }); enemies[1].open = 3; enemies[0].hp = 2; telegraphs = []; updateTelegraphs(); updateHUD();`, 1800],
+    ...range([20, 30], (n) => [`floor-${n}`, `window.startGame(); floorNumber = ${n}; score = 21000; player.maxHp = player.hp = 8; generateFloor(${n}); player.c = 4; grid[player.r][4].type = 0; telegraphs = []; updateTelegraphs(); updateHUD();`, 4600]),
     ['shrine', `window.startGame(); ${wait(500)} openAltar();`, 1000],
     ['cleared', `window.startGame(); ${wait(500)} score = 1840; completeFloor();`, 3400]
   ],

@@ -230,6 +230,40 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log(`✔ [PASS] Trick Dungeon: all ${out.rooms} rooms walked from door to door`);
 }
 
+// 2c. Hex Phalanx: the foes of the deeper floors warn a turn ahead and always leave one good step
+{
+  const run = boot('cyber-rogue');
+  const out = ask(run, `
+    startGame();
+    let plans = 0;
+    const kinds = {}, bad = [];
+    for (let i = 0; i < 600; i++) {
+      floorNumber = 8 + (i % 33);
+      generateFloor(floorNumber);
+      player.c = 2 + (i % 6); player.r = i % ROWS;
+      grid[player.r][player.c].type = 0;
+      enemies = enemies.filter((e) => e.c !== player.c || e.r !== player.r);
+      // what the older foes threaten is theirs; here only the wide attacks are asked about
+      enemies = enemies.filter((e) => ['guard', 'bomber', 'healer', 'boar', 'cyclops', 'gorgon'].includes(e.type));
+      telegraphs = [];
+      updateTelegraphs();
+      const wide = enemies.filter((e) => e.actionIntent && e.actionIntent.type === 'area');
+      wide.forEach((e) => { kinds[e.actionIntent.kind] = 1; });
+      if (!wide.length) continue;
+      plans++;
+      const red = (c, r) => telegraphs.some((q) => q.targetC === c && q.targetR === r);
+      const out = hexNeighbors(player.c, player.r).some((p) => p.c >= 0 && p.c < COLS && p.r >= 0 && p.r < ROWS
+        && grid[p.r][p.c].type !== 1 && grid[p.r][p.c].type !== 2 && !red(p.c, p.r)
+        && !enemies.some((e) => e.c === p.c && e.r === p.r));
+      if (!out) bad.push(floorNumber);
+    }
+    return { plans, kinds: Object.keys(kinds).sort(), bad, rulers: [10, 20, 30, 40].map((n) => { floorNumber = n; generateFloor(n); return enemies[0].type; }) };`);
+  assert.deepStrictEqual([...out.bad], [], 'floors where a wide attack left no way out');
+  assert.deepStrictEqual([...out.kinds], ['bomb', 'charge', 'rock', 'stare'], 'every wide attack was seen');
+  assert.deepStrictEqual([...out.rulers], ['boss', 'cyclops', 'gorgon', 'boss'], 'the bosses take turns');
+  console.log(`✔ [PASS] Hex Phalanx: ${out.plans} wide attacks, each with a way out; three bosses take turns`);
+}
+
 // 3. Color Fluid Lab: every rack can be sorted
 {
   const run = boot('water-sort');

@@ -580,7 +580,7 @@ export default {
       "neon-chess": "Schach gegen den Computer, neben einem Freund oder per Link mit einem weit weg, dazu 200 Mattaufgaben.",
       "retro-blocks": "Fallende Blöcke: drehe und setze die Teile, um Reihen zu leeren, und verkette große Abräumer.",
       "laser-path": "Lenke Licht mit Spiegeln, Prismen und Portalen, bis jeder Kristall leuchtet. Neue Rätsel gehen nie aus.",
-      "cyber-rogue": "Rundenkämpfe auf einem Sechseckfeld. Stich zu, stoß mit dem Schild und spring bis zum Endgegner.",
+      "cyber-rogue": "Rundenkämpfe auf einem Sechseckfeld. Stich zu, stoß mit dem Schild und spring. Alle zehn Etagen wartet ein Boss.",
       "cyber-drifter-2099": "Drifte mit einem kleinen Rallyeauto über sechs Strecken im Abendlicht. Lange Drifts füllen dein Nitro, damit du Gegner überholst.",
       "quantum-pinball": "Klassischer Flipper mit Bumpern, Fallzielen und Lichtern. Halte die Kugel im Spiel und jag den Rekord.",
       "stickman-rope": "Schwing dich mit einem Greifseil durch einen Canyon, nutze den Wind, weich Sägen aus und schalte Umhänge frei.",
