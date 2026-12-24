@@ -332,7 +332,7 @@
   /* ---------- Title screen ---------- */
   .modal-overlay.title-screen {
     flex-direction: column; justify-content: space-between; align-items: stretch;
-    background: linear-gradient(180deg, rgba(13, 8, 5, 0.92) 0%, rgba(13, 8, 5, 0.6) 24%, rgba(13, 8, 5, 0.16) 46%, rgba(13, 8, 5, 0.22) 58%, rgba(13, 8, 5, 0.82) 80%, rgba(13, 8, 5, 0.95) 100%);
+    background: radial-gradient(ellipse min(46vw, 460px) 78vh at 50% 50%, rgba(13, 8, 5, 0.74) 0%, rgba(13, 8, 5, 0.6) 55%, rgba(13, 8, 5, 0.12) 100%);
     backdrop-filter: none; -webkit-backdrop-filter: none;
     padding: calc(var(--safe-t) + 5vh) calc(var(--safe-r) + 22px) calc(var(--safe-b) + 5vh) calc(var(--safe-l) + 22px);
   }
@@ -1854,6 +1854,7 @@ let boardStyle = 'walnut';
 // Every master sets the board down somewhere of their own: a kitchen, a meadow, a pond, a mountain, a wood, a burrow, a frozen lake, a raked garden.
 // Puzzles and games for two keep the walnut table, with a candle and tea on it.
 function seatNow() {
+  if (gameState === 'TITLE' && store.get('neon_chess_level', null) === null) return 'tama'; // a first visit opens on the raked garden
   return !vsAI || puzzleMode || linkMode ? 'table' : SEATS[aiDifficulty] ? aiDifficulty : 'pepper';
 }
 const SEAT_TINT = { table: '#4d3424', pip: '#48697a', momo: '#4c8544', gus: '#1f6f6e', pepper: '#6f7885', kiko: '#5a3821', bodo: '#574f49', sora: '#7fa8c4', tama: '#b7a27c' };
@@ -2916,7 +2917,7 @@ function drawScene(now) {
     c.fillRect(ox, oy, bs, bs);
   }
 
-  drawPlayerCards(now);
+  if (gameState !== 'TITLE') drawPlayerCards(now);
   drawHint(now);
   drawFoeLine();
 
