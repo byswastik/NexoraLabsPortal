@@ -592,7 +592,7 @@ const LEFT_OPEN = {
   'cyber-rogue': ["startGame(); floorNumber = 3; score = 870; generateFloor(3); enemies.forEach((e) => { e.actionIntent = null; }); executeTurn()", '#btn-play', '#btn-title-new', '[floorNumber, score, turnCount, player.hp].join()'],
   'retro-blocks': ["setPlayMode('marathon'); resetGame(); for (let i = 0; i < 6; i += 1) hardDrop()", '#btn-play', '#btn-title-new', '[score, piecesUsed, grid.flat().filter(Boolean).length].join()'],
   'word-block': ["startNewGame(); grid.forEach((row) => row.forEach((x, c) => { x.char = 'CATSCATS'[c % 8]; })); selectedPath = [0, 1, 2].map((c) => ({ r: 0, c })); submitSelectedWord()", '#startGameBtn', '#newGameBtn', '[score, movesRemaining, wordsFoundCount].join()'],
-  'water-sort': ["startLevel(3); { const [src, dst] = Object.values(solveTubes(tubes)[0]); activePour = { src, dst, count: 1, color: tubes[src].at(-1) }; finishPour(); }", '#btn-start', null, '[currentLevel, levelMoves].join()']
+  'water-sort': ["startLevel(1); { const [src, dst] = Object.values(solveTubes(tubes)[0]); activePour = { src, dst, count: 1, color: tubes[src].at(-1) }; finishPour(); }", '#btn-start', null, '[currentLevel, levelMoves].join()']
 };
 
 /** A game left in the middle offers to go on when it is opened again, in German on the narrowest phone, and does. */
@@ -619,7 +619,7 @@ async function goesOn(browser) {
       frame = await open();
       await shot(page, `goes-on-${id}`);
       const label = (await frame.textContent(goOn)).trim();
-      if (!/^Weiter|Level 3/.test(label)) wrong.push(`${id} offers "${label}"`);
+      if (!/^Weiter|Level 1/.test(label)) wrong.push(`${id} offers "${label}"`);
       const out = await frame.evaluate((all) => all.filter(Boolean).filter((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return !r.width || r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight; }), [goOn, fresh]);
       if (out.length) wrong.push(`${id} has ${out.join(', ')} out of view`);
       await frame.tap(goOn, { force: true }); // it breathes, and a check would wait for it to stand still
@@ -657,7 +657,12 @@ async function narrow(browser) {
         }).filter((b) => {
           const r = b.getBoundingClientRect(), strip = b.closest('[class*="row"], [class*="list"], [class*="strip"]');
           const slides = strip && strip.scrollWidth > strip.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(strip).overflowX);
-          return (!slides && (r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)) || b.scrollWidth > b.clientWidth + 2;
+          let rolls = b.parentElement;
+          while (rolls && !(rolls.scrollHeight > rolls.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(rolls).overflowY))) rolls = rolls.parentElement;
+          const words = document.createRange();
+          words.selectNodeContents(b);
+          const w = words.getBoundingClientRect();
+          return !b.classList.contains('sr-only') && ((!slides && (r.left < -1 || r.right > innerWidth + 1 || (!rolls && r.bottom > innerHeight + 1))) || (w.width > 0 && (w.left < r.left - 1 || w.right > r.right + 1)));
         }).map((b) => (b.id || b.textContent).trim().slice(0, 24)));
         const out = await misfits();
         if (out.length) wrong.push(`${id} ${lang}: ${out.join(', ')}`);
@@ -668,7 +673,11 @@ async function narrow(browser) {
           [...document.querySelectorAll('button')].sort((a, b) => size(b) - size(a))[0].click();
         });
         await page.waitForTimeout(1300);
-        await page.keyboard.press('Escape');
+        const running = await misfits();
+        if (running.length) { wrong.push(`${id} ${lang} in play: ${running.join(', ')}`); await shot(page, `narrow-play-${lang}-${id}`); }
+        // By the button on the screen: a key would call up the layout for keyboards
+        const pressed = await frame.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /pause|menu/i.test(`${x.id} ${x.getAttribute('aria-label')}`) && x.getBoundingClientRect().width && getComputedStyle(x).visibility !== 'hidden'); b?.click(); return Boolean(b); });
+        if (!pressed) await page.keyboard.press('Escape');
         await page.waitForTimeout(700);
         const more = await misfits();
         if (more.length) wrong.push(`${id} ${lang} paused: ${more.join(', ')}`);

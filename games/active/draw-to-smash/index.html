@@ -299,6 +299,9 @@
     /* three buttons in one row: the two everyone knows keep only their icon */
     .hud-tools:has(.hint-btn:not([hidden])) .tool-btn:not(.hint-btn) .btn-label { display: none; }
   }
+  @media (max-width: 345px) {
+    .hud-tools .tool-btn:not(.hint-btn) .btn-label { display: none; }
+  }
   @media (max-width: 520px) {
     .hud-header { gap: 10px; }
     .hud-level { font-size: 20px; }

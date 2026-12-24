@@ -620,6 +620,10 @@
     .result-secondary { margin-top: 10px; }
     .hint.at-nitro { bottom: calc(100px + var(--safe-b)); }
   }
+  @media (max-height: 440px) and (max-width: 480px) {
+    .title-secondary { max-width: none; }
+    .title-secondary .btn-sub { flex: 1 1 40%; }
+  }
   @media (max-height: 440px) and (hover: none) and (pointer: coarse) {
     #dash, body.input-touch #dash { top: calc(8px + var(--safe-t)); padding: 4px 12px 10px; width: 204px; margin-left: -102px; border-radius: 12px; background: rgba(21, 12, 32, 0.6); }
     .hud-center { margin-top: 62px; }

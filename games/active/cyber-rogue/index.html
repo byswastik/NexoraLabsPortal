@@ -414,6 +414,14 @@
   @media (max-height: 300px) {
     .card-sub, .key-tip { display: none; }
   }
+  @media (max-width: 345px) {
+    #hud, .hud-group { gap: 4px; }
+    .hud-chip { padding: 4px 6px 5px; }
+    .hud-label { font-size: 12px; }
+    .hud-val { font-size: 18px; }
+    .icon-btn { width: 46px; height: 46px; }
+    body.kbd .ability-btn { width: 68px; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .game-title, .title-line, .title-bottom { animation: none; opacity: 1; transform: none; }
     .play-wrap.breathe, .new-best.show, .hud-val.pop, .hud-chip.hurt { animation: none; }

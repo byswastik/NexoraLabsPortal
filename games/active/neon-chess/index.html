@@ -382,6 +382,12 @@
     .setting-row { min-height: 46px; }
   }
 
+  @media (max-width: 345px) {
+    .setting-row { flex-wrap: wrap; gap: 4px 12px; padding: 4px 0; }
+    .setting-row .seg { flex: 0 1 auto; }
+    .seg button { padding: 0 9px; }
+  }
+
   @media (max-height: 560px) and (min-width: 480px) {
     .title-secondary { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
     #titleNewBtn { grid-column: auto; }

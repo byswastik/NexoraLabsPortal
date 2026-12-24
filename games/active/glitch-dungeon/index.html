@@ -530,6 +530,12 @@
     .title-line { display: none; }
     .title-bottom { padding-top: 0; margin-top: -26px; gap: 6px; }
   }
+  /* The shortest upright phones: the name at the top and Play at the bottom, whatever of the room is left between */
+  @media (orientation: portrait) and (max-aspect-ratio: 4/5) and (max-height: 500px) {
+    .title-screen { grid-template-rows: auto 1fr auto; }
+    .title-top { align-self: start; padding: calc(10px + var(--safe-t)) 0 0; }
+    .title-bottom { align-self: end; margin-top: 0; padding-bottom: calc(12px + var(--safe-b)); }
+  }
   @media (prefers-reduced-motion: reduce) {
     .logo-trick, .new-best.show, .tBtn.hint { animation: none; }
     .new-best.show { transform: scale(1) rotate(-3deg); }

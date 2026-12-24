@@ -397,6 +397,12 @@
     .title-side .title-row { margin-top: 0; }
     .title-side .track-label { flex: 0 0 100%; }
   }
+  /* Too short for three rows of tracks: they slide sideways in one */
+  @media (max-height: 500px) and (max-width: 420px) {
+    #circuitPicker { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding: 4px 20px; }
+    #circuitPicker::-webkit-scrollbar { display: none; }
+    #circuitPicker > * { flex: none; }
+  }
   @media (max-height: 500px) and (max-width: 560px) {
     .end-stats { grid-template-columns: 1fr 1fr; }
   }
