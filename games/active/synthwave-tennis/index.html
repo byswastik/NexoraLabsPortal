@@ -34,6 +34,7 @@
     --ease-back: cubic-bezier(0.2, 1.5, 0.4, 1);
   }
   /* Two people wear the colors they have in all our games: the first red, the second blue */
+  body.live #pause-restart { display: none; }
   body.for-two {
     --p1: #fb7185;
     --p2: #38bdf8;
@@ -888,7 +889,7 @@ function resize() {
 // the ball, both players and the marks change ends, so everything that draws the court for the
 // near player draws it for the second one too.
 let split = null;
-const wantsHalves = () => gameMode === '2p' && gameState !== 'START' && !IS_PREVIEW;
+const wantsHalves = () => gameMode === '2p' && !LIVE && gameState !== 'START' && !IS_PREVIEW;
 function layoutEnds() {
   if (!wantsHalves()) { split = null; return; }
   if (!split) split = { particles: [], rings: [], popups: [] };
@@ -1315,6 +1316,8 @@ function playSound(type, extra = 0) { if (window.NexoraFeel) NexoraFeel.cue(type
 }
 
 // ── 4. Game Modes, Court Surfaces & Entities ───────────────────────────
+// A friend on another device (NexoraSDK.live): on each device you play the near end, and the friend the far one
+const LIVE = window.NexoraSDK?.live || null;
 let gameMode = 'tour'; // 'tour' | 'ai_novice' | 'ai_pro' | '2p'
 let courtSurface = 'hard';  // 'hard' | 'clay' | 'grass'
 const COURT_SURFACES = {
@@ -1450,7 +1453,8 @@ function aimShot(hitter, pace, depth, sideX, netExtra = 0) {
 const VS_AIM = 250, VS_SPEED = 0.72; // legs a little slower than against the computer, so corners count
 function versusAim(pl, left, right) {
   if (gameMode !== '2p') return 0;
-  if (keys[left] !== keys[right]) return keys[left] ? -VS_AIM : keys[right] ? VS_AIM : 0;
+  const l = keys[left] || (LIVE && keys.ArrowLeft), r = keys[right] || (LIVE && keys.ArrowRight);
+  if (Boolean(l) !== Boolean(r)) return l ? -VS_AIM : VS_AIM;
   return pl.goalX === null ? 0 : Math.max(-1, Math.min(1, (pl.goalX - pl.x) / 60)) * VS_AIM;
 }
 function versusLegs() { return gameMode === '2p' ? VS_SPEED : 1; }
@@ -1761,7 +1765,8 @@ function drawMachine() {
   ctx.restore();
 }
 
-const WHO = window.NexoraNames || ['Player 1', 'Player 2']; // on a game night: their own names
+const WHO = [...(window.NexoraNames || ['Player 1', 'Player 2'])]; // on a game night and from another device: their own names
+if (LIVE && LIVE.seat) WHO.reverse();
 function sideName(side) {
   if (gameMode === 'drill') return side === 'p1' ? 'Points' : 'Time';
   if (side === 'p1') return gameMode === '2p' ? WHO[0] : 'You';
@@ -1869,6 +1874,7 @@ function serveBall(towardsP2 = true) {
   ball.passedNet = false;
   ball.isSmashEligible = false;
   lastPointWinner = towardsP2 ? 'p1' : 'p2'; // who hit it last: decides an out call
+  if (LIVE && gameState === 'PLAYING' && towardsP2) tellHit(true);
   trails = [];
   server.swingTimer = 0.24;
   server.swingSide = 1;
@@ -1941,7 +1947,8 @@ function startMatch() {
   gameState = 'PLAYING';
   if (split) for (const list of [split.particles, split.rings, split.popups]) list.length = 0;
   if (split || wantsHalves()) resize();
-  if (gameMode === 'drill') { startDrill(); serveBall(false); } else serveBall(true);
+  if (LIVE) { nextServeTowardsP2 = LIVE.seat === 0; roundState = 'POINT_OVER'; serveDelayTimer = 1.4; Object.assign(ball, { x: 0, y: 0, z: nextServeTowardsP2 ? player1.z + 60 : player2.z - 60, vx: 0, vy: 0, vz: 0 }); }
+  else if (gameMode === 'drill') { startDrill(); serveBall(false); } else serveBall(true);
 
   document.getElementById('modal-start').classList.remove('active');
   if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
@@ -1967,7 +1974,9 @@ function startMatch() {
   }
 }
 
-function awardPoint(p1Won, reason) {
+/** Do I, at the near end, wear red? The first of two people does. */
+const meRed = () => gameMode === '2p' && !(LIVE && LIVE.seat);
+function awardPoint(p1Won, reason, called) {
   if (roundState !== 'LIVE') return;
   if (gameState === 'START') {
     // Title-screen rally: no score, just reset after a beat
@@ -1979,6 +1988,7 @@ function awardPoint(p1Won, reason) {
   }
   if (gameState !== 'PLAYING') return;
   if (gameMode === 'drill') { nextBall(p1Won ? '' : reason); return; }
+  if (LIVE && !called) { if (!judgesPoint()) return; LIVE.send({ t: 'p', won: !p1Won, why: reason }); } // the one it flew to makes the call
   roundState = 'POINT_OVER';
   popups.length = 0;
   rallyCount = 0;
@@ -1993,7 +2003,7 @@ function awardPoint(p1Won, reason) {
   playSound(humanWon ? 'cheer' : 'groan', humanWon ? 1 : 0);
   if (p1Won && gameMode !== '2p') playSound('point', p1Score);
   if (!REDUCED_MOTION && humanWon) flashAlpha = Math.max(flashAlpha, 0.12);
-  showBanner(pointTitle(p1Won), reason || '', p1Won !== (gameMode === '2p') ? '#38bdf8' : '#fb7185');
+  showBanner(pointTitle(p1Won), reason || '', p1Won !== meRed() ? '#38bdf8' : '#fb7185');
 
   // Burst at the winner's feet
   const w = p1Won ? player1 : player2;
@@ -2007,10 +2017,88 @@ function awardPoint(p1Won, reason) {
     triggerMatchOver(p1Score > p2Score);
   } else {
     // Two people take turns to serve; against the computer the loser of the point serves
-    nextServeTowardsP2 = gameMode === '2p' ? (p1Score + p2Score) % 2 === 0 : !p1Won;
+    nextServeTowardsP2 = gameMode === '2p' ? ((p1Score + p2Score) % 2 === 0) === (!LIVE || LIVE.seat === 0) : !p1Won;
     serveDelayTimer = 1.15;
     updateScoreboard();
   }
+}
+
+// ── Live: a friend on another device ──
+// The ball belongs to whoever it flies towards: they hit it or miss it and say so. On the way over it flies a
+// touch slower here, by the time a word takes to go there and back, so it arrives when the answer does.
+let theirPace = 1, roundTrip = 0.12, askedAt = 0, toldAt = 0;
+const theirs = { x: 0, spin: 0 }, slip = { x: 0, y: 0, z: 0 };
+function slipBall(on) { for (const k in slip) ball[k] += on ? slip[k] : -slip[k]; }
+const judgesPoint = () => { if (lastPointWinner === 'p2') return true; ball.done = true; return false; };
+function tellHit(serve) {
+  ball.done = false;
+  theirPace = 1;
+  const way = Math.abs(player2.z - ball.z) / Math.max(300, Math.abs(ball.vz));
+  theirPace = way / (way + Math.min(0.5, roundTrip));
+  LIVE.send({ t: 'h', b: [ball.x, ball.y, ball.z, ball.vx, ball.vy, ball.vz].map((v) => Math.round(v * 10) / 10), s: ball.spin, n: rallyCount, sv: serve, at: Math.round(player1.x) });
+}
+/** What the friend says is told from their end of the court: left is right and far is near. */
+function hearFriend(m) {
+  if (m.t === 'x') { if (Number.isFinite(m.x)) theirs.x = Math.max(-TRAMLINE_X - 40, Math.min(TRAMLINE_X + 40, -m.x)); theirs.spin = Number(m.s) || 0; return; }
+  if (m.t === 'q') { LIVE.send({ t: 'a', q: m.q }, true); return; }
+  if (m.t === 'a') { if (m.q === askedAt) roundTrip += (Math.min(1, (performance.now() - askedAt) / 1000) - roundTrip) * 0.3; return; }
+  if (gameState !== 'PLAYING') return;
+  if (m.t === 'h' && Array.isArray(m.b) && m.b.length === 6 && m.b.every(Number.isFinite)) {
+    const [x, y, z, vx, vy, vz] = m.b, was = roundState === 'LIVE' && !m.sv ? { x: ball.x, y: ball.y, z: ball.z } : null;
+    Object.assign(ball, { x: -x, y, z: COURT_LENGTH - z, vx: -vx, vy, vz: -Math.min(MAX_BALL_VZ * 2, Math.abs(vz)), spin: Math.max(-1, Math.min(1, Number(m.s) || 0)), bounces: 0, weak: false, passedNet: false, done: false });
+    if (was) for (const k in slip) slip[k] = Math.max(-420, Math.min(420, was[k] - ball[k])); // it glides over to where the friend hit it
+    lastPointWinner = 'p2';
+    roundState = 'LIVE';
+    trails = [];
+    rallyCount = Math.max(0, Math.min(9999, Math.round(m.n) || 0));
+    if (rallyCount > maxRally) maxRally = rallyCount;
+    if (Number.isFinite(m.at)) theirs.x = -m.at;
+    player2.swingTimer = 0.24;
+    player2.swingSide = ball.x >= player2.x ? 1 : -1;
+    player2.hitFlash = 1;
+    if (m.sv) { setServer(false); playSound('serve'); }
+    playSound('hit', ball.spin);
+    const cp = project(ball.x, ball.y, ball.z);
+    if (cp.visible) { spawnParticles(cp.x, cp.y, '#fda4af', 10, 110); addRing(cp.x, cp.y, '#fecdd3', 30 * view.sprite * cp.scale + 10, 0.26); }
+    updateScoreboard();
+  } else if (m.t === 'p' && roundState === 'LIVE') {
+    const why = ['Ball out', 'Into the net'].includes(m.why) ? m.why : WHO[m.won ? 1 : 0] + ' missed it';
+    ball.done = false;
+    awardPoint(m.won === true, why, true);
+  }
+}
+function followFriend(dt) {
+  player2.x += (theirs.x - player2.x) * Math.min(1, dt * 14);
+  player2.spin = theirs.spin;
+  const now = performance.now();
+  if (now - toldAt < 40) return;
+  toldAt = now;
+  LIVE.send({ t: 'x', x: Math.round(player1.x), s: player1.spin }, true);
+  if (now - askedAt > 1500) { askedAt = Math.round(now); LIVE.send({ t: 'q', q: askedAt }, true); }
+}
+function startLive(seed) {
+  setSurface(['hard', 'clay', 'grass'][(seed || 0) % 3]);
+  setMode('2p');
+  startMatch();
+}
+/** A rematch begins when both want it. */
+function askRematch() {
+  if (LIVE.over || LIVE.asked) return;
+  window.NexoraScreens?.close?.(true);
+  document.getElementById('modal-over').classList.remove('active');
+  LIVE.meet(startLive);
+  if (LIVE.asked) showBanner('Rematch', 'Waiting for ' + WHO[1], '#38bdf8');
+  if (LIVE.asked && banner) banner.dur = 600;
+}
+function drawHeld() {
+  const text = WHO[1] + ' has paused', fs = Math.max(16, Math.min(26, width * 0.045));
+  ctx.save();
+  ctx.fillStyle = 'rgba(8, 14, 40, 0.5)'; ctx.fillRect(0, 0, width, height);
+  ctx.font = `800 ${fs}px 'Plus Jakarta Sans', system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = Math.min(width - 24, ctx.measureText(text).width + fs * 2);
+  ctx.fillStyle = '#0d1a4a'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect((width - w) / 2, height / 2 - fs * 1.3, w, fs * 2.6, fs * 0.6); else ctx.rect((width - w) / 2, height / 2 - fs * 1.3, w, fs * 2.6); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.fillText(text, width / 2, height / 2 + 1, w - fs);
+  ctx.restore();
 }
 
 let overFocusTimer = 0;
@@ -2033,7 +2121,7 @@ function triggerMatchOver(p1Won) {
   }
   playSound(humanWon ? 'cheer' : 'groan', 1);
   playSound(humanWon ? 'win' : 'lose');
-  if (humanWon) spawnConfetti(REDUCED_MOTION ? 40 : 160);
+  if (LIVE ? p1Won : humanWon) spawnConfetti(REDUCED_MOTION ? 40 : 160);
 
   const winnerEl = document.getElementById('go-winner');
   const subEl = document.getElementById('go-sub');
@@ -2109,7 +2197,7 @@ function triggerMatchOver(p1Won) {
       goal: tour ? 'round-' + (TOUR.indexOf(tourMatch) + 1) : solo ? 'exhibition' : undefined, goalCount: TOUR.length + 2,
       score: solo ? finalScore : undefined, best: solo ? prevBest : undefined, newBest: solo && isNewBest,
       stats: [['Longest rally', String(maxRally)], ['Smashes', String(smashCount)]],
-      tip: tour ? tourTip : solo && (!humanWon || margin < 5) ? 'Win by five points for three stars' : '',
+      tip: LIVE ? 'Hit it on the run and the ball goes that way' : tour ? tourTip : solo && (!humanWon || margin < 5) ? 'Win by five points for three stars' : '',
       primary: { label: tour ? (tourChampion ? 'New tour' : p1Won ? 'Next match' : 'Try again') : 'Rematch', run: () => document.getElementById('btn-rematch').click() },
       secondary: [{ label: 'Menu', run: () => document.getElementById('btn-menu')?.click() }]
     });
@@ -2142,6 +2230,7 @@ function pauseGame(by) {
   if (gameState !== 'PLAYING' || isPaused || IS_PREVIEW) return;
   isPaused = true;
   pausedBy = by || 'user';
+  if (LIVE) LIVE.pause(true);
   for (const k in keys) keys[k] = false;
   activePointers.clear();
   activeTouches.clear();
@@ -2159,6 +2248,7 @@ function resumeGame() {
   if (!isPaused) return;
   isPaused = false;
   pausedBy = null;
+  if (LIVE) LIVE.pause(false);
   lastFrameTime = null;
   document.getElementById('modal-pause')?.classList.remove('active');
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (_) {}
@@ -2187,7 +2277,8 @@ window.addEventListener('keydown', e => {
   if (e.key && e.key.length) setInputMode('keys');
   const isGo = e.code === 'Space' || e.code === 'Enter' || e.key === ' ' || e.key === 'Enter';
   if (gameState === 'START' || gameState === 'GAMEOVER') {
-    if (e.code === 'KeyM' || e.key === 'm' || e.key === 'M') {
+    if (LIVE && gameState === 'START') return;
+    if (!LIVE && (e.code === 'KeyM' || e.key === 'm' || e.key === 'M')) {
       if (!e.repeat) {
         setMode(gameMode === '2p' ? 'tour' : '2p');
         playSound('toggle');
@@ -2261,7 +2352,7 @@ function flickSpin(side) {
 }
 
 function resolveCourtSide(clientX, clientY) {
-  if (gameMode !== '2p') return 'p1';
+  if (gameMode !== '2p' || LIVE) return 'p1';
   if (split) return onHalf(clientX, clientY).side;
   const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { left: 0, top: 0, width, height };
   const relY = clientY - (rect.top || 0);
@@ -2357,7 +2448,7 @@ canvas.addEventListener('touchcancel', releaseCourtTouches, { passive: true });
 // Mode Selection Buttons
 function setMode(mode) {
   gameMode = mode;
-  document.body.classList.toggle('for-two', mode === '2p');
+  document.body.classList.toggle('for-two', mode === '2p' && !(LIVE && LIVE.seat)); // whoever opened the link is the second one: blue, as in the usual colors
   ['tour', 'ai-novice', 'ai-pro', '2p', 'drill'].forEach(m => {
     const btn = document.getElementById(`btn-mode-${m}`);
     if (btn) btn.classList.toggle('active', mode === m.replace('-', '_'));
@@ -2408,16 +2499,17 @@ setSurface(String(store.get('surface', 'hard') || 'hard'));
 document.getElementById('btn-start').addEventListener('click', uiClick(() => { playSound('start'); startMatch(); }));
 document.getElementById('btn-rematch').addEventListener('click', uiClick(() => {
   if (gameState !== 'GAMEOVER') return;
+  if (LIVE) { askRematch(); return; }
   playSound('start');
   startMatch();
 }));
-document.getElementById('btn-menu')?.addEventListener('click', uiClick(() => { playSound('click'); showTitle(); }));
+document.getElementById('btn-menu')?.addEventListener('click', uiClick(() => { playSound('click'); if (LIVE) { LIVE.leave(); return; } showTitle(); }));
 document.getElementById('btn-sound-title')?.addEventListener('click', uiClick(() => toggleMute()));
 document.getElementById('pause-btn')?.addEventListener('click', uiClick(() => pauseGame('user')));
 document.getElementById('pause-resume')?.addEventListener('click', uiClick(() => resumeGame()));
 document.getElementById('pause-restart')?.addEventListener('click', uiClick(() => { playSound('start'); startMatch(); }));
 document.getElementById('pause-sound')?.addEventListener('click', uiClick(() => toggleMute()));
-document.getElementById('pause-title')?.addEventListener('click', uiClick(() => { playSound('click'); window.NexoraSDK?.gameplayStop?.(); showTitle(); }));
+document.getElementById('pause-title')?.addEventListener('click', uiClick(() => { playSound('click'); if (LIVE) { LIVE.leave(); return; } window.NexoraSDK?.gameplayStop?.(); showTitle(); }));
 refreshSoundLabels();
 
 // Pause on hidden tab and on portal pause
@@ -2443,7 +2535,7 @@ function updatePlayers(dt, attract) {
   if (player2.swingTimer > 0) player2.swingTimer = Math.max(0, player2.swingTimer - dt);
 
   const autoP1 = attract || IS_PREVIEW;
-  const solo = gameMode !== '2p' || attract;
+  const solo = gameMode !== '2p' || attract || LIVE !== null; // one person at this keyboard
 
   // 1. Player 1 Movement (Desktop Keyboard; arrows also steer in solo play)
   if (autoP1) {
@@ -2475,7 +2567,8 @@ function updatePlayers(dt, attract) {
   player1.x = Math.max(-TRAMLINE_X - 40, Math.min(TRAMLINE_X + 40, player1.x));
 
   // 2. Player 2 Movement (Human-curve AI or Local Player 2)
-  if (gameMode === '2p' && !attract) {
+  if (LIVE && !attract) followFriend(dt);
+  else if (gameMode === '2p' && !attract) {
     // Left is left as player 2 sees it, from the far end
     const before = player2.x;
     if (keys['ArrowLeft']) player2.x += player2.speed * dt * versusLegs();
@@ -2580,7 +2673,7 @@ function updatePhysics(dt) {
   if (roundState === 'POINT_OVER') {
     deadBallStep(dt);
     serveDelayTimer -= dt;
-    if (serveDelayTimer <= 0) {
+    if (serveDelayTimer <= 0 && (!LIVE || attract || nextServeTowardsP2)) {
       serveBall(nextServeTowardsP2);
     }
     camera.targetX = ball.x * 0.1;
@@ -2589,6 +2682,10 @@ function updatePhysics(dt) {
   }
   const isLob = (Boolean(keys['KeyQ']) || Boolean(flicked.p1 && flicked.p1.lob && gameClock < flicked.p1.until)) && !(attract || IS_PREVIEW);
 
+  if (LIVE && !attract) {
+    if (ball.done) { deadBallStep(dt); camera.x += (ball.x * 0.1 - camera.x) * dt * 3; return; } // the friend makes the call, it is on its way
+    if (lastPointWinner === 'p1') dt *= theirPace;
+  }
   // 3. 3D Ball Kinematics & Parabolic Gravity
   ball.vy -= GRAVITY * dt;
   ball.vy -= ball.spin * 320 * dt;
@@ -2670,7 +2767,7 @@ function updatePhysics(dt) {
   }
 
   // Smash Opportunity Check (Ball high above 160 units in P1 smash window)
-  ball.isSmashEligible = (ball.y > 160 && ball.y <= 255 && Math.abs(ball.z - player1.z) < 320 && ball.vz < 0 && !split);
+  ball.isSmashEligible = (ball.y > 160 && ball.y <= 255 && Math.abs(ball.z - player1.z) < 320 && ball.vz < 0 && !split && !LIVE);
 
   // 4. 3D Racket Collisions (Enforce Altitude Y Window!)
   // Player 1 Return (Near Court: $Z \approx player1.z$, $0 \le ball.y \le 255$)
@@ -2738,6 +2835,7 @@ function updatePhysics(dt) {
       flicked.p1 = null;
       ball.bounces = 0;
       rallyCount++;
+      if (LIVE && !attract) tellHit(false);
       if (rallyCount > maxRally) maxRally = rallyCount;
       if (rallyCount > 0 && rallyCount % 10 === 0 && gameState === 'PLAYING') {
         addPopup('Rally ' + rallyCount + '!', width / 2, height * 0.3, '#ffffff', 28);
@@ -2752,7 +2850,7 @@ function updatePhysics(dt) {
   }
 
   // Player 2 Return (Far Court: $Z \approx player2.z$, $0 \le ball.y \le 240$)
-  if (!inDrill() && ball.vz > 0 && ball.z >= player2.z - 44 && ball.z <= player2.z + 64 && ball.y <= 255) {
+  if (!inDrill() && (!LIVE || attract) && ball.vz > 0 && ball.z >= player2.z - 44 && ball.z <= player2.z + 64 && ball.y <= 255) {
     const dx = ball.x - player2.x;
     if (Math.abs(dx) <= player2.width / 2 + ball.radius) {
       player2.swingTimer = 0.24;
@@ -3152,7 +3250,7 @@ function drawStands(surf) {
         ctx.fillStyle = '#d9f93b';
         ctx.fillText(String(drill.score), sTL.x + w / 2, sBR.y + h * 0.54);
       } else {
-        const two = gameMode === '2p';
+        const two = meRed();
         ctx.fillStyle = two ? '#fda4af' : '#7dd3fc';
         ctx.fillText(String(p1Score), sTL.x + w * 0.3, sBR.y + h * 0.54);
         ctx.fillStyle = '#ffffff';
@@ -4005,7 +4103,7 @@ function drawCourtView(surf) {
   drawBallShadow();
 
   // 3. Depth-sorted actors: far player, ball beyond the net, net, ball on the near side, near player
-  const two = gameMode === '2p', RED = ['#e11d48', '#9f1239', '#fecdd3'], BLUE = ['#0284c7', '#075985', '#d9f93b'];
+  const two = meRed(), RED = ['#e11d48', '#9f1239', '#fecdd3'], BLUE = ['#0284c7', '#075985', '#d9f93b'];
   const near = eye ? player2 : player1, far = eye ? player1 : player2, nearInRed = two && !eye;
   if (inDrill()) drawMachine(); else drawAthlete(far, ...(nearInRed || (two && !split) ? BLUE : RED), true);
   const ballFar = ball.z > NET_Z;
@@ -4066,7 +4164,7 @@ function drawCourtView(surf) {
   if (gameState === 'PLAYING' && !IS_PREVIEW) {
     if (hint.move > 0.01) {
       drawMoveHint(near, hint.move, eye ? ['←', '→'] : ['A', 'D'], false);
-      if (two && !split) drawMoveHint(player2, hint.move, ['←', '→'], true);
+      if (two && !split && !LIVE) drawMoveHint(player2, hint.move, ['←', '→'], true);
     }
     if (hint.shots > 0.01) drawShotHint(hint.shots);
   }
@@ -4182,7 +4280,7 @@ function mainLoop(timestamp) {
   const dt = Math.max(0, Math.min(Number.isFinite(rawDt) ? rawDt : 0, 0.05)); // Clamped dt
   lastFrameTime = timestamp;
 
-  if (!isPaused) {
+  if (!isPaused && !(LIVE && (LIVE.held || LIVE.over) && gameState === 'PLAYING')) {
     gameClock += dt;
     // Trauma decay
     if (cameraTrauma > 0) {
@@ -4196,7 +4294,10 @@ function mainLoop(timestamp) {
       updatePhysics(dt);
     }
   }
+  if (LIVE) { for (const k in slip) slip[k] *= Math.exp(-14 * dt); slipBall(true); }
   render();
+  if (LIVE) slipBall(false);
+  if (LIVE && LIVE.held && gameState === 'PLAYING' && !isPaused) drawHeld();
   notifyGameReadyOnce();
 }
 
@@ -4225,8 +4326,8 @@ if (window.NexoraSDK) {
     if (isPaused && pausedBy === 'system' && !document.hidden) resumeGame();
     else if (gameState === 'PLAYING' && !isPaused) window.NexoraSDK?.gameplayStart?.();
   });
-  NexoraSDK.onRestart?.(() => { startMatch(); });
-  NexoraSDK.onChallenge?.(() => { if (gameState === 'PLAYING') startMatch(); });
+  NexoraSDK.onRestart?.(() => { if (!LIVE) startMatch(); });
+  NexoraSDK.onChallenge?.(() => { if (gameState === 'PLAYING' && !LIVE) startMatch(); });
   NexoraSDK.onDestroy(destroySynthwaveTennis);
 }
 
@@ -4262,6 +4363,14 @@ resize();
 refreshSoundLabels();
 setBodyState('title');
 if (!IS_PREVIEW) serveBall(true); // the title screen plays a quiet demo rally behind the logo
+if (LIVE) {
+  document.body.classList.add('live');
+  document.getElementById('modal-start').classList.remove('active');
+  LIVE.onMessage(hearFriend);
+  LIVE.onAsk(() => { if (gameState === 'GAMEOVER') { const tip = document.querySelector('.nx-tip'); if (tip) tip.textContent = WHO[1] + ' wants a rematch'; } });
+  LIVE.onEnd(() => { if (isPaused) resumeGame(); window.NexoraSDK?.gameplayStop?.(); });
+  LIVE.meet(startLive);
+}
 if (IS_PREVIEW) {
   document.body.classList.add('preview-mode');
   startMatch();

@@ -4995,7 +4995,7 @@ document.addEventListener('fullscreenchange', tell); tell();
       }
     });
 
-    await step('Playing a friend on another device: a link, four games live, a pause, a rematch, and one who leaves', async () => {
+    await step('Playing a friend on another device: a link, five games live, a pause, a rematch, and one who leaves', async () => {
       const open = async (phone) => {
         const ctx = await browser.newContext(phone
           ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, isMobile: ENGINE !== 'firefox', hasTouch: true, serviceWorkers: 'block' }
@@ -5096,6 +5096,20 @@ document.addEventListener('fullscreenchange', tell); tell();
         await blacks.evaluate(() => { document.getElementById('menuBtn').click(); document.getElementById('restartBtn').click(); });
         await inGame(ann.p, 'neon-chess', () => gameState === 'GAMEOVER' && isResultOpen() && liveWins[0] === 1);
         await shot(ann.p, 'live-chess-won');
+        await invite('synthwave-tennis');
+        const court = () => gameState === 'PLAYING' && roundState === 'LIVE';
+        const near = await inGame(ann.p, 'synthwave-tennis', court), far = await inGame(ben.p, 'synthwave-tennis', court);
+        // Both run to every ball: a rally goes back and forth over the line
+        const run2 = () => { setInterval(() => { if (ball.vz < 0) player1.x = Math.max(-430, Math.min(430, ball.x + ball.vx * Math.max(0, (ball.z - player1.z) / Math.abs(ball.vz)))); }, 16); };
+        await near.evaluate(run2); await far.evaluate(run2);
+        await inGame(ann.p, 'synthwave-tennis', () => rallyCount >= 4);
+        await inGame(ben.p, 'synthwave-tennis', () => rallyCount >= 4);
+        await shot(ann.p, 'live-tennis');
+        await shot(ben.p, 'live-tennis-phone');
+        await far.evaluate(() => { p1Score = 6; p2Score = 5; });
+        await near.evaluate(() => { p1Score = 5; p2Score = 6; player1.width = 0; });
+        await inGame(ann.p, 'synthwave-tennis', () => gameState === 'GAMEOVER' && p2Score === 7);
+        await inGame(ben.p, 'synthwave-tennis', () => gameState === 'GAMEOVER' && p1Score === 7);
         await invite('cyber-drifter-2099');
         const road = () => gameState === 'PLAYING' && duel && raceCountdown <= 0;
         await inGame(ann.p, 'cyber-drifter-2099', road);
@@ -5110,7 +5124,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await ann.p.click('[data-live-alone]');
         await inGame(ann.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
         await inGame(ben.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
-        return 'blocks, wire, chess and road';
+        return 'blocks, wire, chess, tennis and road';
       } finally {
         await ann.ctx.close().catch(() => {});
         await ben.ctx.close().catch(() => {});
