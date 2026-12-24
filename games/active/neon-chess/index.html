@@ -126,7 +126,7 @@
   .score-label { font-size: 13px; font-weight: 600; color: var(--ink-3); letter-spacing: 0.04em; }
   .score-val {
     font-family: var(--serif); font-size: 26px; font-weight: 700; color: var(--brass);
-    font-variant-numeric: tabular-nums; display: inline-block; transform-origin: 100% 60%;
+    font-variant-numeric: lining-nums tabular-nums; display: inline-block; transform-origin: 100% 60%;
   }
   .score-val.pop { animation: scorePop 0.42s var(--ease-spring); }
   @keyframes scorePop { 0% { transform: scale(1); } 35% { transform: scale(1.28); color: #fff3d0; } 100% { transform: scale(1); } }
@@ -297,7 +297,7 @@
     background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(255, 228, 190, 0.08);
   }
   .result-label { font-size: 13px; font-weight: 700; color: var(--ink-3); letter-spacing: 0.04em; }
-  .result-val { font-family: var(--serif); font-size: 30px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .result-val { font-family: var(--serif); font-size: 30px; font-weight: 700; color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
   .result-val.gold { color: var(--brass); }
   .newbest {
     align-self: center; padding: 7px 16px; border-radius: 999px;

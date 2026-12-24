@@ -60,6 +60,8 @@
 }
 
 /* A bookish serif for the storybook games, so titles look the same on every phone and computer */
+/* Alegreya's digits dance above and below the line by themselves; scores and levels stand level */
+:root { font-variant-numeric: lining-nums; }
 @font-face {
   font-family: 'Alegreya';
   src: url('/fonts/alegreya-latin.woff2') format('woff2');
