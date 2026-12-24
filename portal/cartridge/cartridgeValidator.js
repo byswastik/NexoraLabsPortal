@@ -751,6 +751,8 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
     `<meta name="referrer" content="no-referrer">`,
     // Phones that darken every site would repaint a light game: it is shown as its maker drew it
     ...(/color-scheme/.test(validation.sanitizedHtml) ? [] : ['<meta name="color-scheme" content="only light">']),
+    // Quick taps do not zoom the page, and a finger held down selects nothing. Whatever the game says itself wins
+    '<style>:where(html){touch-action:manipulation;-webkit-tap-highlight-color:transparent}:where(canvas,button,img,svg,[onclick],[role=button]){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}</style>',
     `<script type="importmap">\n${importMapJson}\n</script>`,
     STAND_INS_SCRIPT,
     buildPostMessageBridgeScript(safeTitleJson)

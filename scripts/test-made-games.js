@@ -549,6 +549,11 @@ await check('a game that asks for the whole screen or for new addresses gets an 
   f.run('history.pushState({}, "", "/level/2"); history.back()');
 });
 
+await check('quick taps do not zoom a game, and what it says about touches itself comes later and wins', () => {
+  const html = compileSandboxedCartridge(PAGE.replace('</head>', '<style>html{touch-action:pan-y}</style></head>')).compiledHtml;
+  assert.ok(html.indexOf(':where(html){touch-action:manipulation') > 0 && html.indexOf(':where(html)') < html.indexOf('html{touch-action:pan-y}'));
+});
+
 await check('a game that counts pictures runs at one speed on every screen', () => {
   for (const [hertz, want, busy = 0] of [[60, 60], [75, 60], [90, 60], [120, 60], [144, 60], [240, 60], [30, 60], [30, 30, 9], [20, 20]]) {
     let queue = [];
