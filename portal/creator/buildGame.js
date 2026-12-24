@@ -4,6 +4,7 @@
  * finished code, so players download neither a compiler nor a style generator.
  * Loaded only when a game needs it, see prepareGame.js.
  */
+import { amongPages, joinPages } from '../cartridge/morePages.js';
 import { withoutMirrors } from '../../shared/mirrors.js';
 import { GameProblem, localLinks } from './prepareGame.js';
 import { GAME_MODULES, moduleForUrl, tidySpecifier } from '../../shared/game-modules.js';
@@ -713,6 +714,27 @@ function nextFonts(project) {
   }
 }
 
+const baseName = (f) => f.name.split('/').pop();
+
+/** A start page that goes on in game.html: every page it leads to is made ready and travels along. Null for one page. */
+async function fromPages(files, pages) {
+  const others = files.filter((f) => !pages.includes(f));
+  const script = others.filter((f) => /\.(?:jsx?|mjs|tsx?)$/i.test(f.name)).map((f) => f.text).join('\n');
+  const leadsTo = (text, name) => new RegExp(`(?:href|location|assign|replace|open|url|action|page|go\\w*|navigate\\w*)\\b[^;\\n]{0,40}["'\`=/](?:\\.{0,2}/)?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[?#"'\`&\\s>]|$)`, 'i').test(text);
+  const found = [pages[0]];
+  for (const page of found) {
+    for (const next of pages) if (!found.some((f) => baseName(f) === baseName(next)) && leadsTo(`${page.text}\n${script}`, baseName(next))) found.push(next);
+  }
+  if (found.length < 2) return null;
+  const known = found.map(baseName);
+  const made = {};
+  for (const page of found) {
+    made[baseName(page)] = amongPages((await buildGame([...others, page])).html, known, baseName(page));
+  }
+  const { [known[0]]: first, ...rest } = made;
+  return { html: joinPages(first, known[0], rest), title: '' };
+}
+
 /** See prepareGame(): several files, or one that is not a plain page. */
 export async function buildGame(files) {
   const older = !files.some((f) => /@tailwindcss\/browser|@import\s+["']tailwindcss/.test(f.text || ''));
@@ -726,10 +748,8 @@ export async function buildGame(files) {
   nextFonts(project);
   if (pages.length) {
     project.home = dirOf(pages[0].name).replace(/(?:^|\/)public$/, '');
-    // A start page that hands over to game.html would leave its frame empty: one game is one page here
-    const code = files.filter((f) => /\.(?:html?|jsx?|mjs|tsx?)$/i.test(f.name)).map((f) => f.text).join('\n');
-    const next = pages.slice(1).map((f) => f.name.split('/').pop()).find((n) => n !== pages[0].name.split('/').pop() && new RegExp(`(?:href|location|assign|replace|open)\\b[^;\\n]{0,30}["'\`](?:\\.?/)?${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:[?#][^"'\`]*)?["'\`]`, 'i').test(code));
-    if (next) throw new GameProblem('many_pages', { name: next });
+    const more = await fromPages(files, pages);
+    if (more) return more;
     const made = await fromPage(project, pages[0]);
     const list = project.filesScript();
     if (list) made.html = /<head\b[^>]*>/i.test(made.html) ? made.html.replace(/<head\b[^>]*>/i, (all) => `${all}\n${list}`) : made.html.replace(/^(\s*(?:<!doctype[^>]*>)?\s*(?:<html\b[^>]*>)?)/i, (all) => `${all}\n${list}\n`);

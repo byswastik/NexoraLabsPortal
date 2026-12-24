@@ -21,7 +21,8 @@ import { fingerFor, fitFor, growFor, keysInGame, paceFor, readsTouch, shareOf } 
 import { ownSounds } from '../portal/cartridge/ownSounds.js';
 import { drawPicture, ownPictures } from '../portal/cartridge/ownPictures.js';
 import { makerKits } from '../portal/cartridge/makerKits.js';
-import { compileSandboxedCartridge, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
+import { pagesOf, tidyPlace } from '../portal/cartridge/morePages.js';
+import { compileSandboxedCartridge, gameAsFile, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { normalizeCdnLibraries } from '../shared/cdn-libraries.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
@@ -793,9 +794,49 @@ await check('Vue and Svelte files become plain modules', async () => {
   assert.equal((await prepareGame({ text: PAGE })).html, PAGE);
 });
 
-await check('a start page that opens a second page is said to be one too many', async () => {
+await check('a start page that opens a second page takes it along, and the game goes from one to the other', async () => {
   const page = (body) => `<!DOCTYPE html><html><head><title>T</title></head><body>${body}</body></html>`;
-  await assert.rejects(prepareGame({ files: [{ name: 'index.html', text: page('<button onclick="location.href=\'game.html?level=1\'">Play</button>') }, { name: 'game.html', text: page('<canvas></canvas>') }] }), (err) => err.code === 'many_pages' && err.params.name === 'game.html');
+  const picture = `data:image/png;base64,${'iVBORw0KGgo'.repeat(60)}`;
+  const several = await prepareGame({ files: [
+    { name: 'menu/index.html', text: page('<button onclick="window.location.href=\'game.html?level=1\'">Play</button><a href="scores.html">Scores</a>') },
+    { name: 'menu/game.html', text: page('<link rel="stylesheet" href="look.css"><img src="hero.png"><script src="game.js"></script><meta http-equiv="refresh" content="9;url=scores.html">') },
+    { name: 'menu/scores.html', text: page('<img src="hero.png"><script>document.title = location.search; const location2 = 1;</script>') },
+    { name: 'menu/other.html', text: page('nobody leads here') },
+    { name: 'menu/look.css', text: 'body{color:#fed}' }, { name: 'menu/hero.png', dataUrl: picture },
+    { name: 'menu/game.js', text: "const level = new URLSearchParams(window.location.search).get('level');\nfunction over() { sessionStorage.setItem('score', 9); location.href = `index.html?from=${level}`; }" }
+  ] });
+  const pages = pagesOf(several.html);
+  assert.deepEqual(Object.keys(pages), ['index.html', 'game.html', 'scores.html']);
+  assert.match(pages['index.html'], /onclick="__nexoraPlace\.href='game\.html\?level=1'"/);
+  assert.match(pages['game.html'], /URLSearchParams\(__nexoraPlace\.search\)/);
+  assert.ok(pages['game.html'].includes('__nexoraPlace.href = `index.html?from=${level}`') && pages['game.html'].includes('color:#fed') && pages['game.html'].includes(picture));
+  assert.match(pages['game.html'], /<meta data-nexora-go="9;url=scores\.html">/);
+  assert.ok(pages['scores.html'].includes(picture));
+  assert.equal(several.html.split(picture.slice(60)).length - 1, 1, 'a picture three pages have is kept once');
+
+  assert.ok(pagesOf(validateCartridgeHtml(several.html).sanitizedHtml), 'publishing leaves the other pages in');
+  const chat = await prepareGame({ text: '**index.html**\n```html\n' + page('<a href="play.html">Go</a>') + '\n```\n**play.html**\n```html\n' + page(`<canvas></canvas><script>${'draw();'.repeat(40)}</script>`) + '\n```\n' });
+  assert.deepEqual(Object.keys(pagesOf(chat.html) || {}), ['index.html', 'play.html']);
+
+  // What the frame gets, and what its wayfinder says
+  const at = tidyPlace(several.html, { page: 'game.html', search: '?level=1', session: { a: 1 }, trail: ['index.html'] });
+  assert.equal(tidyPlace(several.html, { page: '../me' }), null);
+  assert.equal(tidyPlace(PAGE, { page: 'game.html' }), null);
+  const first = compileSandboxedCartridge(several.html, {}).compiledHtml, second = compileSandboxedCartridge(several.html, { at }).compiledHtml;
+  assert.ok(first.includes("game.html?level=1") && !first.includes('nexora-more-pages'));
+  assert.ok(second.includes('window.__nexoraAt={"page":"game.html"') && second.includes('color:#fed'));
+  const told = [];
+  const box = { location: { origin: 'null', hash: '', reload() {} }, sessionStorage: {}, document: { addEventListener() {} }, history: {}, parent: { postMessage: (m) => told.push(m.payload) }, URLSearchParams, addEventListener() {}, open() {}, __nexoraAt: at };
+  box.window = box;
+  vm.runInNewContext(/<script>(\(function wayfinder[\s\S]*?)<\/script>/.exec(pages['game.html'])[1], box);
+  box.__nexoraPlace.href = 'index.html?from=1';
+  assert.equal(box.__nexoraPlace.search, '?level=1');
+  assert.equal(box.__nexoraGo('https://game.invalid/scores.html#top'), true);
+  for (const no of ['https://a.example/game.html', 'nothere.html', '']) assert.equal(box.__nexoraGo(no), false, no);
+  box.history.back();
+  assert.deepEqual(told.map((t) => [t.page + t.search + t.hash, t.trail.join(' ')]), [['index.html?from=1', 'index.html game.html?level=1'], ['scores.html#top', 'index.html game.html?level=1'], ['index.html', '']]);
+  assert.ok((await gameAsFile({ html: several.html, title: 'T' }, 'https://x.test').catch((e) => e)).html?.includes('const pages = {"index.html"'));
+
   const { html } = await prepareGame({ files: [{ name: 'index.html', text: page('<canvas></canvas>') }, { name: 'docs/index.html', text: page('about') }, { name: 'old.html', text: page('old') }] });
   assert.match(html, /<canvas>/);
 });

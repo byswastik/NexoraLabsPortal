@@ -56,6 +56,7 @@ import { capFor, takesTyping } from '../utils/keyLayout.js';
 import { fingerFor, fitFor, growFor, isTouchScreen, keyFor, keysInGame, labelFor, paceFor, PLAIN_KEYS, readsTouch, shareOf } from '../cartridge/gameControls.js';
 import { mountTouchPad } from '../cartridge/touchPad.js';
 import { brokenLine, withSavedState, tidySave, saveSlotFor } from '../cartridge/browserStandIns.js';
+import { pageCode, tidyPlace, wholeCode } from '../cartridge/morePages.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
 import { getGame, getGameHtml, getCreator, countPlay, likeGame, listGames, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
@@ -608,7 +609,7 @@ export class CartridgePlayView {
       this._note = null;
       // A new query each time makes Restart load a fresh host document.
       this._hostLoadCount += 1;
-      const { search, hash } = linkPart(window.location);
+      const { search, hash } = linkPart(this._at || window.location);
       iframe.src = `${CARTRIDGE_HOST_URL}?${search}run=${this._hostLoadCount}${hash}`;
     };
     loadIntoFrame();
@@ -678,7 +679,7 @@ export class CartridgePlayView {
           this._reloads.push(now);
           const note = this._note && now - this._note.at < 3000 ? this._note.text : '';
           this._note = null;
-          this._sentHtml = withSavedState(this._pendingCartridgeHtml, this._save, note, isTouchScreen() ? fingerFor(this.cartridge?.html) : null, paceFor(this.cartridge?.html), this._gameLink(), takesTyping(this.cartridge?.html));
+          this._sentHtml = withSavedState(this._pendingCartridgeHtml, this._save, note, isTouchScreen() ? fingerFor(pageCode(this.cartridge?.html, this._at)) : null, paceFor(pageCode(this.cartridge?.html, this._at)), this._gameLink(), takesTyping(pageCode(this.cartridge?.html, this._at)));
           postToCartridge({ type: 'NEXORA_CARTRIDGE_HOST_LOAD', html: this._sentHtml });
           watched = true;
           askedAt = 0;
@@ -694,6 +695,17 @@ export class CartridgePlayView {
           this.scoreTracker?.report(best);
         }
         if (saveKey && !this._saveUnread) StorageVault.set('game_saves', saveKey, { data: this._save }).catch(() => {});
+        return;
+      }
+      if (data.type === 'NEXORA_CARTRIDGE_GO') {
+        const at = tidyPlace(this.cartridge.html, data.payload);
+        if (!at) return;
+        const page = compileSandboxedCartridge(this.cartridge.html, { portalOrigin: window.location.origin, title: this.cartridge.title, at });
+        if (!page.valid) return;
+        this._at = at;
+        this.compiled = page;
+        watched = false;
+        loadIntoFrame();
         return;
       }
       if (data.type === 'NEXORA_CARTRIDGE_PROBLEM') {
@@ -762,7 +774,7 @@ export class CartridgePlayView {
           countPlay(game.id).then((res) => { if (res?.counted && getCreatorId() === game.creatorId) ownPlay(game.id); }).catch(() => {});
         }
         this._handKeys();
-        if (!this._holdTold && isTouchScreen() && fingerFor(this.cartridge?.html)?.hold) {
+        if (!this._holdTold && isTouchScreen() && fingerFor(pageCode(this.cartridge?.html, this._at))?.hold) {
           this._holdTold = true;
           showToast(cp('hold_hint'));
         }
@@ -944,6 +956,10 @@ export class CartridgePlayView {
       restartBtn.addEventListener('click', () => {
         if (this.scoreTracker) this.scoreTracker.newRun();
         postToCartridge({ type: 'NEXORA_CARTRIDGE_DESTROY' });
+        if (this._at) {
+          this._at = null;
+          this.compiled = compileSandboxedCartridge(this.cartridge.html, { portalOrigin: window.location.origin, title: this.cartridge.title });
+        }
         watched = false;
         if (this._stuck) {
           this._sayStuck(false);
@@ -1025,7 +1041,7 @@ export class CartridgePlayView {
 
     // Standard Gamepad relay -> PostMessage bridge (zero idle CPU burn when disconnected)
     // A game that reads the controller itself gets it untouched, not every press twice
-    if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function' && !/getGamepads\s*\(/.test(this.cartridge?.html || '')) {
+    if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function' && !/getGamepads\s*\(/.test(wholeCode(this.cartridge?.html) || '')) {
       const hasConnectedPad = () => {
         try {
           const pads = navigator.getGamepads();
@@ -1035,7 +1051,7 @@ export class CartridgePlayView {
         }
       };
 
-      const read = keysInGame(this.cartridge?.html);
+      const read = keysInGame(wholeCode(this.cartridge?.html));
       // Two players at one keyboard: the second controller is the second player's
       const hands = [{ move: read?.second ? read.move : { ...PLAIN_KEYS.move, ...read?.move }, act: read?.act.length ? read.act : PLAIN_KEYS.act }, read?.second].filter(Boolean);
       const aside = read?.aside || PLAIN_KEYS.aside;
@@ -1111,7 +1127,7 @@ export class CartridgePlayView {
 
   /** For people with a keyboard: which keys do something in this game. */
   _keysLine() {
-    const keys = keysInGame(this.cartridge?.html);
+    const keys = keysInGame(wholeCode(this.cartridge?.html));
     if (!keys) return '';
     const hand = ({ move, act }) => [[move.left, move.up, move.down, move.right].filter(Boolean), ...act.map((c) => [c])];
     const groups = [...hand(keys), ...(keys.second ? hand(keys.second) : []), ...keys.aside.map((c) => [c])].filter((g) => g.length);
@@ -1124,7 +1140,7 @@ export class CartridgePlayView {
     const btn = document.getElementById('cartridge-touch-btn');
     const overlay = document.getElementById('cartridge-touch-overlay');
     if (!btn || !overlay || !stage) return;
-    const html = String(this.cartridge?.html || '');
+    const html = wholeCode(this.cartridge?.html || '');
     const keys = keysInGame(html);
     const show = (on) => {
       if (on && !this._pad) {
@@ -1148,7 +1164,7 @@ export class CartridgePlayView {
   /** A game steered by tilting the phone: the page hears the sensors for it, on an iPhone after a yes. */
   _initTilt(postToCartridge, stage) {
     this._answerTilt = null;
-    if (!stage || !usesTilt(this.cartridge?.html)) return;
+    if (!stage || !usesTilt(wholeCode(this.cartridge?.html))) return;
     let known = null; // what the player has said, once they have
     const answer = () => { if (known !== null) postToCartridge({ type: 'NEXORA_CARTRIDGE_TILT_ANSWER', payload: { on: known } }); };
     let held = { beta: 0, gamma: 0 };
@@ -1444,7 +1460,7 @@ export class CartridgePlayView {
     const at = document.activeElement;
     const free = !at || at === document.body || at.id === 'cartridge-restart-btn' || (at.tabIndex < 0 && !at.matches('input, textarea, select'));
     const windowOpen = [...document.querySelectorAll('[aria-modal="true"]')].some((el) => el.getClientRects().length > 0);
-    if (!free || windowOpen || isTouchScreen() || !keysInGame(this.cartridge?.html)) return;
+    if (!free || windowOpen || isTouchScreen() || !keysInGame(wholeCode(this.cartridge?.html))) return;
     document.getElementById('nexora-cartridge-frame')?.focus({ preventScroll: true });
   }
 

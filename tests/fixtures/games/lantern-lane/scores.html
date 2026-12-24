@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lantern Lane: best walks</title><link rel="stylesheet" href="css/style.css"></head>
+<body>
+  <h1>Best walks</h1>
+  <form id="sign" action="scores.html"><input name="name" placeholder="Your name" required><input type="hidden" name="time"><button>Sign</button></form>
+  <ol id="list"></ol>
+  <div class="row"><a id="home" href="index.html">Home</a></div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const list = JSON.parse(localStorage.getItem('walks') || '[]');
+    if (params.get('name')) { list.push({ name: params.get('name'), time: Number(params.get('time')) }); list.sort((a, b) => a.time - b.time); localStorage.setItem('walks', JSON.stringify(list)); }
+    const form = document.getElementById('sign');
+    form.hidden = !params.get('time') || params.has('name');
+    form.elements.time.value = params.get('time') || '';
+    document.getElementById('list').innerHTML = list.slice(0, 5).map((w) => `<li>${w.name}: ${w.time} s</li>`).join('') || '<p>Nobody has walked here yet.</p>';
+  </script>
+</body>
+</html>

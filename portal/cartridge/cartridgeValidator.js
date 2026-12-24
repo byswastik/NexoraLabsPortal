@@ -20,6 +20,7 @@ import { STAND_INS_SCRIPT } from './browserStandIns.js';
 import { makerKits } from './makerKits.js';
 import { ownSounds } from './ownSounds.js';
 import { ownPictures } from './ownPictures.js';
+import { pagesAsFile, pagesOf, placeScript } from './morePages.js';
 import { inlineClassicLibraries, inlineFonts, inlineModules, moduleAddresses } from './libraryLoader.js';
 
 export const MAX_CARTRIDGE_BYTES = 512 * 1024;
@@ -775,6 +776,9 @@ function buildPostMessageBridgeScript(safeTitleJson) {
  * scanner in Node/headless environments so comments/RCDATA cannot bypass CSP injection.
  */
 export function compileSandboxedCartridge(rawHtml, options = {}) {
+  // A game of several pages: the first, or the one it went to (`options.at`)
+  const pages = pagesOf(rawHtml);
+  if (pages) rawHtml = pages[options.at?.page] || Object.values(pages)[0];
   const validation = validateCartridgeHtml(rawHtml, options);
   if (!validation.valid) {
     return { ...validation, compiledHtml: '' };
@@ -799,6 +803,7 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
     // Quick taps do not zoom the page, and a finger held down selects nothing. Whatever the game says itself wins
     '<style>:where(html){touch-action:manipulation;-webkit-tap-highlight-color:transparent}:where(canvas,button,img,svg,[onclick],[role=button]){-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}</style>',
     `<script type="importmap">\n${importMapJson}\n</script>`,
+    placeScript(options.at),
     STAND_INS_SCRIPT,
     makerKits(validation.sanitizedHtml),
     ownSounds(validation.sanitizedHtml),
@@ -884,6 +889,13 @@ export async function resolveCartridgeLibraries(compiledHtml, portalOrigin) {
  * libraries, fonts and icons written in, and none of the wrapping it gets on this site.
  */
 export async function gameAsFile(cartridge, portalOrigin) {
+  const pages = pagesOf(cartridge?.html);
+  if (pages) {
+    const made = {};
+    let name = 'game.html';
+    for (const [file, html] of Object.entries(pages)) ({ html: made[file], name } = await gameAsFile({ ...cartridge, html }, portalOrigin));
+    return { html: pagesAsFile(sanitizeCartridgeTitle(cartridge.title), made), name };
+  }
   const origin = normalizePortalOrigin(portalOrigin);
   const checked = validateCartridgeHtml(cartridge?.html || '', { fallbackTitle: cartridge?.title });
   if (!checked.valid) throw new Error(checked.error || 'Cannot download this game.');

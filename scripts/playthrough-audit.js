@@ -880,6 +880,33 @@ async function run() {
       return `${got}; ${stars} stars`;
     });
 
+    await step('A game of three pages: menu, walk and list, with what it keeps on the way', async () => {
+      const dir = path.join(fixtures, 'lantern-lane');
+      const files = fs.readdirSync(dir, { recursive: true }).filter((f) => fs.statSync(path.join(dir, f)).isFile());
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.setInputFiles('#byog-hero-file', { name: 'lantern-lane.zip', mimeType: 'application/zip', buffer: zipped(files.map((f) => [`lantern-lane/${f}`, fs.readFileSync(path.join(dir, f), 'utf8')])) });
+      await page.waitForURL(/\/cartridge\//, { timeout: 30000 });
+      await inFrame().locator('#long').click({ timeout: 20000 });
+      await inFrame().locator('body[data-count="9"]').waitFor({ timeout: 15000 });
+      await inFrame().getByRole('button', { name: 'Back' }).click();
+      await inFrame().locator('#easy').click({ timeout: 15000 });
+      await inFrame().locator('body[data-count="5"]').waitFor({ timeout: 15000 });
+      const lane = await inFrame().locator('#lane').boundingBox();
+      for (let i = 0; i < 5; i += 1) {
+        if (i === 4) await shot(page, 'made-lantern-lane');
+        await page.mouse.click(lane.x + ((i + 0.5) * lane.width) / 5, lane.y + lane.height / 2);
+      }
+      await inFrame().locator('input[name="name"]').fill('Mira', { timeout: 15000 });
+      await inFrame().getByRole('button', { name: 'Sign' }).click();
+      await inFrame().getByText(/^Mira: [\d.]+ s$/).waitFor({ timeout: 15000 });
+      await shot(page, 'made-lantern-list');
+      await inFrame().locator('#home').click();
+      await inFrame().getByText(/^Last walk: 5 lanterns/).waitFor({ timeout: 15000 });
+      await page.locator('#cartridge-restart-btn').click();
+      await inFrame().getByText('Your first walk').waitFor({ timeout: 15000 });
+      return 'out, back, five lanterns, a name on the list and home again';
+    });
+
     await step('Icons and letters by name, a chess board and a touch stick that games fetch elsewhere', async () => {
       await bring('icon-shelf.html');
       const icons = JSON.parse(await inFrame().locator('body[data-done]').getAttribute('data-done', { timeout: 30000 }));

@@ -111,10 +111,13 @@ function filesFromText(text) {
     // A whole page wins; the other blocks matter only when the page asks for them by name.
     const names = new Set();
     const files = [];
-    const main = pages.length ? longest(pages) : null;
+    // Two pages by name, and the first leads to the other: a game of several pages
+    const start = pages.length > 1 && pages.every((b) => b.name) ? pages.filter((b) => /(?:^|\/)index\.html?$/i.test(b.name)).pop() : null;
+    const several = start && pages.some((b) => b.name !== start.name && start.code.includes(b.name.split('/').pop()));
+    const main = several ? start : pages.length ? longest(pages) : null;
     for (const b of blocks) {
-      if (b.ext === 'html' && b !== main) continue;
-      let name = b === main ? 'index.html' : b.name || { css: 'style.css', js: 'script.js', vue: 'App.vue', svelte: 'App.svelte' }[b.ext] || `game.${b.ext}`;
+      if (b.ext === 'html' && b !== main && !several) continue;
+      let name = b === main && !several ? 'index.html' : b.name || { css: 'style.css', js: 'script.js', vue: 'App.vue', svelte: 'App.svelte' }[b.ext] || `game.${b.ext}`;
       const twice = files.find((f) => f.name === name);
       if (twice) {
         // The same file given again is a corrected one; without a name keep the longer.

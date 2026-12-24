@@ -88,7 +88,8 @@ export const STAND_INS_SCRIPT = `<script>
   }
   var local = makeStorage(${SAVE_SLOT}, keep);
   put(window, 'localStorage', local);
-  put(window, 'sessionStorage', makeStorage({}, function () {}));
+  // A game of several pages takes this along from the page it came from
+  put(window, 'sessionStorage', makeStorage(Object.assign({}, window.__nexoraAt && window.__nexoraAt.session), function () {}));
 
   // What AI tools like to write and phones a few years old do not know yet. A game would stop there.
   function lacks(target, name, value) { if (target && !(name in target)) put(target, name, value); }
@@ -500,6 +501,8 @@ ${GAME_DATABASE_SCRIPT}
     if (!link || e.defaultPrevented) return;
     if (saves(link)) { e.preventDefault(); return; }
     if (intent(link.href)) { e.preventDefault(); return; }
+    // Another page of the same game, see morePages.js
+    if (window.__nexoraGo && !/^#/.test(link.getAttribute('href')) && window.__nexoraGo(link.getAttribute('href'))) { e.preventDefault(); return; }
     var here = new URL(location.href), to;
     try { to = new URL(link.href); } catch (_) { return; }
     // Its own address, with another level or place behind it, works as it always did
