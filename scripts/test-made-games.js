@@ -22,7 +22,7 @@ import { ownSounds } from '../portal/cartridge/ownSounds.js';
 import { drawPicture, ownPictures } from '../portal/cartridge/ownPictures.js';
 import { makerKits } from '../portal/cartridge/makerKits.js';
 import { pagesOf, tidyPlace } from '../portal/cartridge/morePages.js';
-import { compileSandboxedCartridge, gameAsFile, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
+import { compileSandboxedCartridge, extractCartridgeTitle, gameAsFile, validateCartridgeHtml } from '../portal/cartridge/cartridgeValidator.js';
 import { normalizeCdnLibraries } from '../shared/cdn-libraries.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
@@ -792,6 +792,16 @@ await check('Vue and Svelte files become plain modules', async () => {
   await assert.rejects(prepareGame({ text: '<template><b></template>\n<script setup>\nconst n = 1\n</script>' }), (err) => err.code === 'code_broken');
   // Ordinary pages stay pages
   assert.equal((await prepareGame({ text: PAGE })).html, PAGE);
+});
+
+await check('a pen from CodePen: the finished half counts, and the site leaves its name out of the title', async () => {
+  const { html } = await prepareGame({ files: [
+    { name: 'star-hop/dist/index.html', text: '<!DOCTYPE html><html><head><title>CodePen - Star Hop</title></head><body><div id="app"></div><script src="./script.js"></script></body></html>' },
+    { name: 'star-hop/dist/script.js', text: 'app.textContent = "finished";' },
+    { name: 'star-hop/src/index.html', text: '<div id="app"></div>' }, { name: 'star-hop/src/script.ts', text: 'let half: string = "written";' }
+  ] });
+  assert.ok(html.includes('"finished"') && !html.includes('written'));
+  assert.equal(extractCartridgeTitle(html), 'Star Hop');
 });
 
 await check('a start page that opens a second page takes it along, and the game goes from one to the other', async () => {

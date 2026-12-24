@@ -321,6 +321,9 @@ export async function prepareGame({ text, files }) {
     all = null;
   }
   if (!all) all = filesFromText(String(text ?? ''));
+  // CodePen hands out both the finished pen (dist) and what it was written in (src)
+  const pen = all.map((f) => /^(.*\/|)dist\/index\.html$/.exec(f.name)?.[1]).find((dir) => dir !== undefined && all.some((f) => f.name === `${dir}src/index.html`));
+  if (pen !== undefined && !all.some((f) => f.name === `${pen}package.json`)) all = all.filter((f) => !f.name.startsWith(`${pen}src/`));
   // Tailwind 2 as one finished sheet: the same class names, made here for those the game uses
   all = all.map((f) => (/\.html?$/i.test(f.name) && TAILWIND_SHEET.test(f.text || '') ? { ...f, text: f.text.replace(TAILWIND_SHEETS, '<script src="https://cdn.tailwindcss.com"></script>') } : f));
   if (all.some((f) => /\.html?$/i.test(f.name) && typeof f.text === 'string' && stopsHalfway(f.text))) throw new GameProblem('cut_off');

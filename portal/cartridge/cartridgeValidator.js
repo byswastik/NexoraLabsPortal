@@ -273,7 +273,8 @@ export function extractCartridgeTitle(rawHtml, fallback = 'Untitled AI Cartridge
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'");
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/^\s*CodePen - (?=\S)/, '');
   return sanitizeCartridgeTitle(decoded, fallback);
 }
 
