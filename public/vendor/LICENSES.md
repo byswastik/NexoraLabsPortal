@@ -372,6 +372,7 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | sheets/terminal.css | terminal.css | 0.7.5 | MIT, Copyright Jonas Duri |
 | sheets/props.css | open-props | 1.7.23 | MIT, Copyright Adam Argyle |
 | classic/ammo.min.js | ammo.js (from ammojs-typed) | 1.1.0 | zlib, Copyright ammo.js contributors; Bullet Physics, zlib, Copyright Erwin Coumans |
+| maker/tailwind/daisyui.json | daisyui | 5.8.3 | MIT, Copyright Pouya Saadeghi |
 | classic/phaser.min.js | Phaser | 3.90.0 | MIT, Copyright Phaser Studio Inc. |
 | classic/p5.min.js | p5.js | 1.11.13 | LGPL-2.1, Processing Foundation and p5.js contributors. Served unmodified; source at https://github.com/processing/p5.js |
 | classic/matter.min.js | Matter.js | 0.20.0 | MIT, Copyright Liam Brummitt and contributors |

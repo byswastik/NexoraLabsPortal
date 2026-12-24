@@ -590,7 +590,7 @@ async function fromPage(project, file) {
 
   const late = [];
   const pieces = [];
-  let hasTailwind = /cdn\.tailwindcss\.com|@tailwindcss\/browser/i.test(html);
+  let hasTailwind = /cdn\.tailwindcss\.com|@tailwindcss\/browser|\/daisyui/i.test(html);
   const v4 = /@tailwindcss\/browser/i.test(html);
   let lucide = false;
   // Tags are replaced one after another because most of the work waits for something.
@@ -683,7 +683,8 @@ async function finishStyles(project, code, { hasTailwind, v4 = false }) {
   if (!tailwind) return sheets + (own.trim() ? `<style>\n${own.replace(/<\/style/gi, '<\\/style')}\n</style>` : '');
   let config = project.config;
   for (const f of project.files.values()) if (/(?:^|\/)tailwind\.config\.\w+$/i.test(f.name)) config += `\n${f.text}`;
-  const css = await buildTailwind({ code: [code, ...project.sources].join('\n'), styles: own, config, v4: v4 || /@import\s+["']tailwindcss/.test(own), loadBabel });
+  const daisy = /daisyui/i.test(`${code.slice(0, 20000)}\n${own}\n${config}`);
+  const css = await buildTailwind({ code: [code, ...project.sources].join('\n'), styles: own, config, v4: v4 || /@import\s+["']tailwindcss/.test(own), daisy, loadBabel });
   return `${sheets}<style>\n${css.replace(/<\/style/gi, '<\\/style')}\n</style>`;
 }
 

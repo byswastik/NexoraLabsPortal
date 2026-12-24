@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CHESS_PIECES, chessPiece } from './vendor-src/chess-pieces.mjs';
 import vm from 'node:vm';
+import { daisyRules } from './vendor-src/daisy.mjs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -269,6 +270,9 @@ for (const f of fs.readdirSync(path.join(vendor, 'sheets'))) {
   const own = css.replace(/@font-face\s*\{[^}]*\}/g, (face) => (/url\(\s*["']?(?!["']?data:)/.test(face) ? '' : face)).replace(/url\(\s*(["']?)(?!["']?(?:data:|#|%23))[^)]*\)/g, 'none');
   if (own !== css) fs.writeFileSync(file, own);
 }
+
+// daisyUI's looks, picked by class name in portal/creator/buildStyles.js
+fs.writeFileSync(path.join(vendor, 'maker/tailwind/daisyui.json'), JSON.stringify(daisyRules(path.join(from, 'x-daisyui/package'))));
 
 // chessboard.js with men of our own, which any other chess game gets too (see inlineChessmen in portal/cartridge/libraryLoader.js)
 const men = Object.fromEntries(Object.keys(CHESS_PIECES).map((n) => [n, chessPiece(n)]));

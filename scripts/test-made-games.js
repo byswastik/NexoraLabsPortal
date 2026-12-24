@@ -13,7 +13,7 @@ import { leftOut, prepareGame, readFiles } from '../portal/creator/prepareGame.j
 import { loadCompiler } from '../portal/creator/buildComponents.js';
 import { buildGame, iconFor, loadBabel, loadIcons } from '../portal/creator/buildGame.js';
 import { SHIMS } from '../portal/creator/buildShims.js';
-import { loadMoves, loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
+import { loadDaisy, loadMoves, loadTailwind, modernOpacity, themeFrom } from '../portal/creator/buildStyles.js';
 import { bestIn, keepsBest } from '../portal/creator/savedBest.js';
 import { nameFromFile, toolOf } from '../portal/creator/takeGame.js';
 import { LINE_MARK, brokenLine, STAND_INS_SCRIPT, tidySave, withSavedState, saveSlotFor } from '../portal/cartridge/browserStandIns.js';
@@ -43,6 +43,7 @@ loadIcons(JSON.parse(text('lucide-icons.json')));
 const { compile } = await import(path.join(maker, 'tailwind/lib.mjs'));
 loadTailwind({ compile, theme: text('tailwind/theme.css'), preflight: text('tailwind/preflight.css') });
 loadMoves(text('tailwind/animate.css'));
+loadDaisy(JSON.parse(text('tailwind/daisyui.json')));
 
 let passed = 0;
 async function check(name, fn) {
@@ -1172,6 +1173,18 @@ await check('a game with megabytes of pictures opens at once: nobody searches th
   assert.equal(ownSounds(page), '');
   const took = performance.now() - start;
   assert.ok(took < 600, `took ${Math.round(took)} ms`);
+});
+
+await check('daisyUI: buttons, cards and themes of the classes in use, for Tailwind 3 pages and Tailwind 4 projects', async () => {
+  const page = await prepareGame({ text: '<!DOCTYPE html><html data-theme="cupcake"><head><title>D</title><link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet"><script src="https://cdn.tailwindcss.com"></script></head><body class="bg-base-200 text-primary/50"><button class="btn btn-primary p-2">Go</button><div class="card card-bordered"></div></body></html>' });
+  for (const part of ['.btn{', '.btn-primary{--btn-color:var(--color-primary)', '.card-bordered', '[data-theme="cupcake"]', '.bg-base-200', '.p-2']) assert.ok(page.html.replace(/\s*([{:;,])\s*/g, '$1').includes(part), part);
+  assert.ok(!/\.navbar|\[data-theme="dracula"\]/.test(page.html), 'only what is used');
+  const flat = page.html.replace(/\s+/g, ' ');
+  assert.ok(flat.indexOf('--btn-p') < flat.indexOf('.p-2'), 'a class of Tailwind wins over the button');
+  const project = await buildGame([{ name: 'src/App.jsx', text: 'import "./index.css";export default function App(){return <button className="btn btn-ghost">Go</button>}' }, { name: 'src/index.css', text: '@import "tailwindcss";\n@plugin "daisyui";' }]);
+  assert.ok(/@layer components/.test(project.html) && /btn-ghost/.test(project.html));
+  const own = await buildGame([{ name: 'src/App.jsx', text: 'import "./index.css";export default function App(){return <button className="btn p-3">Go</button>}' }, { name: 'src/index.css', text: '@import "tailwindcss";\n@plugin "daisyui" {\n themes: light --default;\n}\n@plugin "daisyui/theme" {\n name: "moss";\n default: true;\n --color-primary: oklch(55% 0.3 140);\n}\n.mine { color: red; }' }]);
+  assert.ok(/\[data-theme="moss"\]/.test(own.html) && /55% 0\.3 140/.test(own.html) && /\.mine/.test(own.html) && /\.p-3/.test(own.html));
 });
 
 await check('icons by path and by name, looks by package, pictures from Figma', async () => {

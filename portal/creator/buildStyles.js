@@ -30,6 +30,14 @@ export function loadMoves(given) {
   return movesReady;
 }
 
+/** daisyUI's looks, one rule after another with the class each belongs to: scripts/vendor-src/daisy.mjs. */
+let daisyReady = null;
+export function loadDaisy(given) {
+  if (given) daisyReady = Promise.resolve(given);
+  daisyReady ||= fetch(`${DIR}daisyui.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error('daisyui')))).catch(() => { daisyReady = null; throw new GameProblem('try_again'); });
+  return daisyReady;
+}
+
 export const usesTailwindSource = (css = '') => /@tailwind\b|@import\s+["']tailwindcss|@apply\b|@theme\b/.test(css);
 
 /** What version 3 had and 4 changed: sizes that moved by one step, the ring, the grey border. */
@@ -142,16 +150,49 @@ export function themeFrom(config) {
   return lines.length || frames.length ? `@theme {\n${lines.join('\n')}\n${frames.join('\n')}\n}` : '';
 }
 
-export async function buildTailwind({ code, styles, config, v4, loadBabel }) {
+/** Older names of daisyUI's looks that answers still use, with the newer ones. */
+const DAISY_NAMES = { 'card-bordered': 'card-border', 'tabs-boxed': 'tabs-box', 'tabs-lifted': 'tabs-lift', 'tabs-bordered': 'tabs-border', 'btm-nav': 'dock', 'badge-outline': 'badge-outline' };
+
+/** The part of daisyUI a game uses: its themes, and the rules of the classes that stand in the code. */
+function daisyFor({ base, rules, themes: kept }, names, v4, own) {
+  const themes = { ...kept };
+  for (const t of own) { themes[t.name] = `${kept[t.name] || kept.light}${t.rules}`; names.add(t.name); }
+  for (const [old, now] of Object.entries(DAISY_NAMES)) if (names.has(old)) names.add(now);
+  const used = rules.filter(([name]) => !name || names.has(name)).map(([, rule]) => rule);
+  for (const [old, now] of Object.entries(DAISY_NAMES)) if (old !== now && names.has(old)) used.push(...rules.filter(([name]) => name === now).map(([, rule]) => rule.replaceAll(`.${now}`, `.${old}`)));
+  const asked = Object.keys(themes).filter((n) => names.has(n));
+  const first = own.find((t) => t.first)?.name || own[0]?.name || (asked.length && !names.has('light') ? asked[0] : 'light');
+  const colors = /--color-[^;]+;/g;
+  const looks = `:root{${themes[first]}}\n${asked.length ? '' : `@media (prefers-color-scheme:dark){:root:not([data-theme]){${themes.dark}}}\n`}${asked.map((n) => `[data-theme="${n}"]{${themes[n]}}`).join('\n')}\n${base}\n.form-control{display:flex;flex-direction:column}.label-text{font-size:.875rem}\n${used.join('\n')}`;
+  return `@theme reference {\n${themes.light.match(colors).join('\n')}\n}\n${v4 ? `@layer components {\n${looks}\n}` : looks}`;
+}
+
+/** Themes of the project's own: version 5 writes them as a block in the style sheet, version 4 in the config. */
+function daisyThemes(styles, config) {
+  const clean = (rules) => rules.replace(/[{}<]/g, '');
+  const out = [...styles.matchAll(/@plugin\s+["']daisyui\/theme["']\s*\{([^}]*)\}/g)].map(([, body]) => ({
+    name: /\bname\s*:\s*["']?([\w-]+)/.exec(body)?.[1] || 'own', first: /\bdefault\s*:\s*true/.test(body), rules: clean([...body.matchAll(/(?:--[\w-]+|color-scheme)\s*:[^;]+;/g)].map((m) => m[0]).join(''))
+  }));
+  for (const t of Array.isArray(config?.daisyui?.themes) ? config.daisyui.themes : []) {
+    if (!t || typeof t !== 'object') continue;
+    for (const [name, colors] of Object.entries(t)) if (/^[\w-]+$/.test(name) && colors && typeof colors === 'object') out.push({ name, first: !out.length, rules: clean(Object.entries(colors).map(([k, v]) => `${k.startsWith('--') ? k : `--color-${k}`}:${v};`).join('')) });
+  }
+  return out;
+}
+
+export async function buildTailwind({ code, styles, config, v4, daisy, loadBabel }) {
   const { compile, theme, preflight } = await loadTailwind();
   // Fonts from elsewhere are fetched later, see shared/page-links.js; the generator must not see them.
   const fetched = [];
+  const read = config ? await readConfig(config, loadBabel) : null;
   const own = styles
+    .replace(/@plugin\s+[^;{]+\{[^}]*\}/g, '')
     .replace(/@import\s+(?:url\(\s*)?["']?(?:[^"'();]|;[\d.])+["']?\s*\)?[^;]*;/g, (line) => { if (/\/\//.test(line)) fetched.push(line); return ''; })
     .replace(/@tailwind\s+[\w-]+\s*;/g, '')
     .replace(/@(?:config|plugin|source)\s+[^;]+;/g, '');
   const moves = /\banimate-(?:in|out|accordion|collapsible)\b/.test(code) ? await loadMoves() : '';
-  const extra = `${moves}\n${config ? themeFrom(await readConfig(config, loadBabel)) : ''}`;
+  const names = new Set(code.split(/[\s"'`<>=\\]+/).concat(code.split(/[\s"'`<>=\\;,{}()]+/)).filter((n) => n && n.length < 120 && /^[!@*\-a-z[]/.test(n)));
+  const extra = `${daisy ? daisyFor(await loadDaisy(), names, v4, daisyThemes(styles, read)) : ''}\n${moves}\n${read ? themeFrom(read) : ''}`;
   // Version 3 put no layers around its styles. With them, a game's own `* { padding: 0 }`, which
   // half of all pages start with, would win over every p-4.
   const base = v4
@@ -165,6 +206,5 @@ export async function buildTailwind({ code, styles, config, v4, loadBabel }) {
     // One rule Tailwind cannot read must not cost the game all its looks.
     built = await make(false).catch(() => { throw new GameProblem('try_again'); });
   }
-  const names = new Set(code.split(/[\s"'`<>=\\]+/).concat(code.split(/[\s"'`<>=\\;,{}()]+/)).filter((n) => n && n.length < 120 && /^[!@*\-a-z[]/.test(n)));
   return `${fetched.join('\n')}\n${built.build([...names]).replace(/^\s*\n/gm, '')}`.trim();
 }

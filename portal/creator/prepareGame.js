@@ -274,7 +274,7 @@ export async function readFiles(list) {
 
 const TAILWIND_SHEETS = /<link\b[^>]*\btailwindcss(?:@[^"'/]*|\/[\d.]+)?\/(?:dist\/)?tailwind(?:\.min)?\.css[^>]*>/gi;
 const TAILWIND_SHEET = new RegExp(TAILWIND_SHEETS.source, 'i');
-const NEEDS_BUILD = /type\s*=\s*["']?text\/(?:babel|jsx|typescript|tailwindcss)|cdn\.tailwindcss\.com|@tailwindcss\/browser|\/lucide(?:@[^"'/]*)?(?:\/|["'])/i;
+const NEEDS_BUILD = /type\s*=\s*["']?text\/(?:babel|jsx|typescript|tailwindcss)|cdn\.tailwindcss\.com|@tailwindcss\/browser|\/daisyui|\/lucide(?:@[^"'/]*)?(?:\/|["'])/i;
 
 /** Files of the same folder a page points at: they have to come along, a game is one file here. */
 export function localLinks(html) {
