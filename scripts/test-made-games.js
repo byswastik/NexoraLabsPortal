@@ -499,6 +499,22 @@ await check('the cover of a tall game is cut where the most is going on, and an 
   assert.deepEqual(cover(720, 960, (x, y) => y > 0.99).told, [], 'nothing to see');
 });
 
+await check('a game on a timer keeps its speed where the timer rings only half as often', () => {
+  for (const [wait, busy, want] of [[16, 1, 1], [30, 1, 2], [30, 9, 1], [60, 1, 1]]) {
+    let clock = 0;
+    let bell = null;
+    const f = frame({}, '', {}, { more: { setInterval: (fn) => { bell = fn; return 7; }, clearInterval: () => {}, performance: { now: () => clock }, spend: () => { clock += busy; } } });
+    assert.equal(f.run('var steps = 0; setInterval(function (n) { steps += n; spend(); }, 1000 / 60, 1)'), 7);
+    let before = 0;
+    for (let i = 0; i < 300; i += 1) { const from = clock; if (i === 100) before = f.run('steps'); bell(); clock = Math.max(clock, from + wait); }
+    assert.equal((f.run('steps') - before) / 200, want, `rings every ${wait} ms, ${busy} ms of work`);
+    f.run('clearInterval(7)');
+    const end = f.run('steps');
+    bell();
+    assert.equal(f.run('steps') - end, 1, 'a game that stops its timer gets no second step');
+  }
+});
+
 await check('a link starts the game anew or says where it leads, and never empties the frame', () => {
   const heard = {};
   let reloads = 0;

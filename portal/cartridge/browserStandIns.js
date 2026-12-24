@@ -323,6 +323,25 @@ ${GAME_DATABASE_SCRIPT}
       if (id in ids) { forget.call(window, ids[id]); delete ids[id]; }
     });
   })();
+  // The same for a game that runs on a timer of 60 times a second: saving power, Safari lets such timers
+  // ring only every 30 milliseconds. Once that has gone on for a while, each ring counts for two.
+  var ring = window.setInterval, watch = window.performance || Date;
+  var hush = window.clearInterval, rings = {};
+  if (ring && hush) put(window, 'clearInterval', function (id) { delete rings[id]; return hush.call(window, id); });
+  if (ring && hush) put(window, 'setInterval', function (fn, ms) {
+    if (typeof fn !== 'function' || !(ms >= 14 && ms <= 20)) return ring.apply(window, arguments);
+    var with_ = Array.prototype.slice.call(arguments, 2), last = 0, late = 0, work = 0;
+    var id = ring.call(window, function () {
+      var now = watch.now(), wait = last ? now - last : ms;
+      last = now;
+      if (wait < 200) late = wait > 27 && wait < 38 ? late + 1 : Math.max(0, late - 4);
+      fn.apply(window, with_);
+      work = work * 0.9 + (watch.now() - now) * 0.1;
+      if (late > 45 && work < 6 && rings[id]) fn.apply(window, with_);
+    }, ms);
+    rings[id] = true;
+    return id;
+  });
   // Three dots of the screen for every one of the picture is more than an eye sees and a phone can paint
   if (window.devicePixelRatio > 2) try { Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: function () { return 2; } }); } catch (_) {}
 
