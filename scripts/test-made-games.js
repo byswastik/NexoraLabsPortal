@@ -495,7 +495,7 @@ await check('the cover of a tall game is cut where the most is going on, and an 
   const middle = cover(400, 800, (x, y) => Math.abs(y - 0.5) < 0.1 && x > 0.2);
   assert.ok(Math.abs(middle.cuts[0][0] + 128 - 400) < 50, `the middle stays the middle: ${middle.cuts}`);
   const wide = cover(640, 360, (x) => x > 0.5);
-  assert.ok(!wide.cuts.length && Math.abs(wide.told[0] - 0.5) < 0.03, 'a wide one is kept whole');
+  assert.ok(!wide.cuts.length && Math.abs(wide.told[0] - 0.625) < 0.03, 'a wide one is kept whole: half of it stands out, in one shade');
   assert.deepEqual(cover(720, 960, (x, y) => y > 0.99).told, [], 'nothing to see');
 });
 
