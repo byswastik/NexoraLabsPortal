@@ -682,6 +682,21 @@ async function narrow(browser) {
         const more = await misfits();
         if (more.length) wrong.push(`${id} ${lang} paused: ${more.join(', ')}`);
         if (more.length || lang === 'de') await shot(page, `narrow-pause-${lang}-${id}`);
+        if (lang === 'de') {
+          // The card at the end of a run, with words as long as they get
+          await frame.evaluate(() => window.NexoraScreens?.close?.(true));
+          const ended = await frame.evaluate(() => window.NexoraScreens?.end && (window.NexoraScreens.end({
+            outcome: 'win', kicker: 'Alpen-Serpentinen', title: 'Neue Bestleistung', line: 'Noch 1.240 Punkte bis zur Silbermedaille',
+            stars: 3, score: 1248000, best: 902000, newBest: true, stats: [['Zeit', '12:42'], ['Kombination', 'x18'], ['Genauigkeit', '100 %']],
+            primary: { label: 'Nächstes Level', run: () => {} }, secondary: [{ label: 'Neu starten', run: () => {} }, { label: 'Hauptmenü', run: () => {} }]
+          }), true)).catch(() => false);
+          if (ended) {
+            await page.waitForTimeout(2000);
+            const last = await misfits();
+            if (last.length) wrong.push(`${id} ${lang} at the end: ${last.join(', ')}`);
+            await shot(page, `narrow-end-${lang}-${id}`);
+          }
+        }
       } catch (err) {
         wrong.push(`${id} ${lang}: ${String(err.message || err).split('\n')[0].slice(0, 120)}`);
       } finally { await context.close(); }
