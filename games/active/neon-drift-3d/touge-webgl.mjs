@@ -7,7 +7,6 @@ const ROAD_HALF_WIDTH = 7.4;
 const RIBBON_STEPS = 54;
 const STEP_Z = 3.9;
 const MAX_TRAFFIC_POOL = 14;
-const MAX_TUNNEL_ARCHES = 10;
 const MAX_BRIDGE_PYLONS = 8;
 
 const SUN_DIR = [0.08, 0.2, -0.976];
@@ -1504,23 +1503,105 @@ export async function initTougeWebGL(options = {}) {
   finishArch.visible = false;
   scene.add(finishArch);
 
-  // Tunnel arches: walls and roof merged into one mesh, plus a sodium lamp
-  const tunnelPool = [];
-  const tunnelWallMat = new THREE.MeshStandardMaterial({ color: '#2a2f3d', roughness: 0.85, metalness: 0.1 });
-  const sodiumLightMat = new THREE.MeshBasicMaterial({ color: '#ffc04a', toneMapped: false });
-  const tunnelShellGeo = mergeColoredParts(THREE, [
-    { geo: boxAt(THREE, 1.1, 7.6, 8.2, -ROAD_HALF_WIDTH - 1.2, 3.8, 0) },
-    { geo: boxAt(THREE, 1.1, 7.6, 8.2, ROAD_HALF_WIDTH + 1.2, 3.8, 0) },
-    { geo: boxAt(THREE, ROAD_HALF_WIDTH * 2 + 3.5, 1.1, 8.2, 0, 7.6, 0) }
-  ]);
-  const tunnelLampGeo = boxAt(THREE, 3.2, 0.22, 1.8, 0, 7.0, 0);
-  for (let i = 0; i < MAX_TUNNEL_ARCHES; i++) {
-    const tg = new THREE.Group();
-    tg.add(new THREE.Mesh(tunnelShellGeo, tunnelWallMat), new THREE.Mesh(tunnelLampGeo, sodiumLightMat));
-    tg.visible = false;
-    scene.add(tg);
-    tunnelPool.push(tg);
+  // The tunnel: one closed tube that follows the road, under a grassy hill, with a stone mouth.
+  // Its light is painted into the walls, so nothing flickers past however fast the car goes.
+  const TUBE = ROAD_HALF_WIDTH + 1.7;
+  const TUBE_RING = [[-TUBE, -0.1], [-TUBE, 2.1], [-TUBE, 2.4], [-TUBE, 5.0], [-TUBE + 2.7, 7.5],
+    [TUBE - 2.7, 7.5], [TUBE, 5.0], [TUBE, 2.4], [TUBE, 2.1], [TUBE, -0.1]];
+  const TUBE_STRIPS = [
+    [[0.2, 0.125, 0.062], [0.4, 0.27, 0.14]], [[0.8, 0.6, 0.32], [0.8, 0.6, 0.32]],
+    [[0.36, 0.23, 0.11], [0.3, 0.185, 0.085]], [[0.3, 0.185, 0.085], [0.085, 0.055, 0.035]],
+    [[0.07, 0.046, 0.032], [0.07, 0.046, 0.032]], [[0.085, 0.055, 0.035], [0.3, 0.185, 0.085]],
+    [[0.3, 0.185, 0.085], [0.36, 0.23, 0.11]], [[0.8, 0.6, 0.32], [0.8, 0.6, 0.32]],
+    [[0.4, 0.27, 0.14], [0.2, 0.125, 0.062]]
+  ];
+  const HILL_FOOT = 27;
+  const HILL_RING = [[-HILL_FOOT, -1.2], [-TUBE - 4, 8.4], [-TUBE + 1, 10.6], [TUBE - 1, 10.6], [TUBE + 4, 8.4], [HILL_FOOT, -1.2]];
+  const HILL_SHADE = [0.62, 0.95, 1.15, 1.15, 0.95, 0.62];
+  const tubeGeo = createRibbonGeometry(THREE, RIBBON_STEPS, TUBE_STRIPS.length);
+  const hillGeo = createRibbonGeometry(THREE, RIBBON_STEPS, HILL_RING.length - 1);
+  setStripNormals(hillGeo, 0, RIBBON_STEPS, -0.55, 0.83, 0);
+  setStripNormals(hillGeo, 1, RIBBON_STEPS, -0.35, 0.94, 0);
+  setStripNormals(hillGeo, 3, RIBBON_STEPS, 0.35, 0.94, 0);
+  setStripNormals(hillGeo, 4, RIBBON_STEPS, 0.55, 0.83, 0);
+  const tubeMesh = new THREE.Mesh(tubeGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false }));
+  const hillMesh = new THREE.Mesh(hillGeo, groundMat);
+  const sodiumLightMat = new THREE.MeshBasicMaterial({ color: '#ffd487', toneMapped: false });
+  const lampInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.12, 2.1), sodiumLightMat, RIBBON_STEPS * 2);
+  lampInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  lampInst.count = 0;
+  // Where the road goes on past what is drawn, the tube ends in the dark and not in the sky
+  const tubeEnd = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(TUBE_RING.map(([x, y]) => new THREE.Vector2(x, y)))),
+    new THREE.MeshBasicMaterial({ color: '#2b1c10', side: THREE.DoubleSide, fog: false }));
+  tubeEnd.visible = false;
+  for (const m of [tubeMesh, hillMesh, lampInst, tubeEnd]) { m.frustumCulled = false; scene.add(m); }
+
+  const mouth = new THREE.Group();
+  {
+    const face = new THREE.Shape();
+    face.moveTo(-HILL_FOOT - 1, -2.4);
+    face.lineTo(-TUBE - 4.6, 9);
+    face.lineTo(-TUBE + 0.6, 11.6);
+    face.lineTo(TUBE - 0.6, 11.6);
+    face.lineTo(TUBE + 4.6, 9);
+    face.lineTo(HILL_FOOT + 1, -2.4);
+    face.lineTo(TUBE, -2.4);
+    for (let k = TUBE_RING.length - 1; k >= 0; k--) face.lineTo(TUBE_RING[k][0], TUBE_RING[k][1]);
+    face.lineTo(-TUBE, -2.4);
+    const wall = new THREE.ExtrudeGeometry(face, { depth: 1.1, bevelEnabled: false });
+    const stone = [0.42, 0.4, 0.4], pale = [0.72, 0.69, 0.66], dark = [0.26, 0.25, 0.27];
+    const parts = [{ geo: wall, color: stone }];
+    // Pale stones around the opening and a coping along the top
+    const ring = TUBE_RING.map(([x, y]) => [x, Math.max(0, y)]).filter((q, k) => k !== 1 && k !== 2 && k !== 7 && k !== 8);
+    for (let k = 0; k < ring.length - 1; k++) {
+      const [ax, ay] = ring[k], [bx, by] = ring[k + 1];
+      const len = Math.hypot(bx - ax, by - ay), n = Math.max(2, Math.round(len / 1.5));
+      const ang = Math.atan2(by - ay, bx - ax), ox = -Math.sin(ang) * 0.42, oy = Math.cos(ang) * 0.42;
+      for (let j = 0; j < n; j++) {
+        const f = (j + 0.5) / n;
+        parts.push({ geo: boxAt(THREE, len / n - 0.08, 0.95, 0.5, 0, 0, 0, 0, 0, ang).translate(ax + (bx - ax) * f + ox, ay + (by - ay) * f + oy, 1.25), color: j % 2 ? pale : [0.6, 0.57, 0.55] });
+      }
+    }
+    parts.push({ geo: boxAt(THREE, TUBE * 2 - 0.6, 0.6, 2, 0, 11.7, 0.6), color: pale });
+    for (const s of [-1, 1]) {
+      parts.push({ geo: boxAt(THREE, 5.9, 0.6, 2, s * (TUBE + 2), 10.4, 0.6, 0, 0, -s * 0.464), color: pale });
+      parts.push({ geo: boxAt(THREE, 0.9, 12, 0.7, s * (TUBE + 4.4), 3.4, 1.2), color: dark });
+    }
+    // The name board, and the yellow and black warning stripes a driver looks for
+    parts.push({ geo: boxAt(THREE, 6.4, 1.3, 0.3, 0, 9.85, 1.3), color: [0.03, 0.16, 0.12] });
+    parts.push({ geo: boxAt(THREE, 5.2, 0.16, 0.1, 0, 10.05, 1.5), color: [0.85, 0.85, 0.8] });
+    parts.push({ geo: boxAt(THREE, 3.4, 0.16, 0.1, 0, 9.65, 1.5), color: [0.85, 0.85, 0.8] });
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 5; k++) {
+        parts.push({ geo: boxAt(THREE, 0.7, 0.42, 0.2, s * (TUBE - 0.2), 1.1 + k * 0.42, 1.6), color: k % 2 ? [0.02, 0.02, 0.025] : [1, 0.62, 0.03] });
+      }
+    }
+    mouth.add(new THREE.Mesh(mergeColoredParts(THREE, parts), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
   }
+  mouth.visible = false;
+  scene.add(mouth);
+
+  // Only the steps that lie in the tunnel are drawn
+  const tubeIndexAll = Array.from(tubeGeo.index.array);
+  const hillIndexAll = Array.from(hillGeo.index.array);
+  let tunnelKey = '';
+  const inTunnel = new Uint8Array(RIBBON_STEPS + 1);
+  function cutToTunnel(geo, all, strips) {
+    const out = geo.index.array;
+    let n = 0;
+    for (let st = 0; st < strips; st++) {
+      for (let i = 0; i < RIBBON_STEPS; i++) {
+        if (!inTunnel[i] || !inTunnel[i + 1]) continue;
+        const o = (st * RIBBON_STEPS + i) * 6;
+        for (let k = 0; k < 6; k++) out[n++] = all[o + k];
+      }
+    }
+    geo.index.needsUpdate = true;
+    geo.setDrawRange(0, n);
+  }
+  const tubeFog = new THREE.Color();
+  const sodiumGlow = new THREE.Color('#ffb866');
+  let inside = 0; // 0 in the open, 1 under the lamps
 
   // Boost bridge gantries: towers and crossbeam merged, glowing pad on the road
   const bridgePool = [];
@@ -1765,6 +1846,8 @@ export async function initTougeWebGL(options = {}) {
 
   // The look of the current stage, sent by the game: only touched when it changes
   let lookKey = '';
+  let baseSun = sunLight.intensity, baseRim = rimLight.intensity, baseHead = 0;
+  const baseHemi = hemiLight.color.clone();
   let broad = 0;
   const verge = new THREE.Color('#899365');
   const outer = new THREE.Color('#4b6c55');
@@ -1789,13 +1872,13 @@ export async function initTougeWebGL(options = {}) {
     scene.fog.color.set(g.fog);
     scene.fog.density = g.fogD;
     scene.background.set(g.fog);
-    hemiLight.color.set(g.hemiSky);
+    baseHemi.set(g.hemiSky);
     hemiLight.groundColor.set(g.hemiGround);
     hemiLight.intensity = g.hemiI;
     sunLight.color.set(g.sun);
-    sunLight.intensity = g.sunI;
+    baseSun = g.sunI;
     rimLight.color.set(g.rim);
-    rimLight.intensity = g.rimI;
+    baseRim = g.rimI;
     [farRidge, midRidge, nearRidge].forEach((ring, i) => ring.userData.paint(...g.ridges[i]));
     valleyFloor.material.color.set(g.valley);
     pineMat.emissive.set(g.pineGlow);
@@ -1806,8 +1889,7 @@ export async function initTougeWebGL(options = {}) {
     pineTints.forEach((h, i) => pineTintCols[i].set(h).multiply(pineMul));
     rockTints.forEach((h, i) => rockTintCols[i].set(h).multiply(rockMul));
     g.leaves.forEach((h, i) => leafTintCols[i].set(h));
-    headMat.opacity = (state.night || 0) * 0.5;
-    headPool.visible = headMat.opacity > 0.05;
+    baseHead = (state.night || 0) * 0.5;
   }
 
   function placeInstance(inst, idx, x, y, z, rotY, sx, sy, sz, tiltZ) {
@@ -1818,6 +1900,67 @@ export async function initTougeWebGL(options = {}) {
     inst.setMatrixAt(idx, dummyObj.matrix);
   }
 
+  function drawTunnel(baseSegIdx, numSegments, segments, dt) {
+    const here = segments[baseSegIdx];
+    inside += ((here && here.tunnel ? 1 : 0) - inside) * (1 - Math.exp(-dt * 6));
+    if (inside < 0.002) inside = 0;
+    const key = inTunnel.join('');
+    if (key !== tunnelKey) {
+      tunnelKey = key;
+      cutToTunnel(tubeGeo, tubeIndexAll, TUBE_STRIPS.length);
+      cutToTunnel(hillGeo, hillIndexAll, HILL_RING.length - 1);
+    }
+    const any = key.includes('1');
+    tubeMesh.visible = hillMesh.visible = any;
+    // Eyes and lights: the evening stays outside, the lamps take over
+    sunLight.intensity = baseSun * (1 - inside * 0.6);
+    rimLight.intensity = baseRim * (1 - inside * 0.5);
+    hemiLight.color.copy(baseHemi).lerp(sodiumGlow, inside * 0.7);
+    headMat.opacity = Math.max(baseHead, inside * 0.3);
+    headPool.visible = headMat.opacity > 0.05;
+    let first = -1;
+    for (let i = 1; i <= RIBBON_STEPS && first < 0; i++) if (inTunnel[i] && !inTunnel[i - 1]) first = i;
+    mouth.visible = first > 0;
+    if (first > 0) {
+      mouth.position.set(splineX[first], splineY[first], splineZ[first]);
+      mouth.rotation.y = splineYaw[first];
+    }
+    tubeEnd.visible = !!inTunnel[RIBBON_STEPS];
+    tubeEnd.position.set(splineX[RIBBON_STEPS], splineY[RIBBON_STEPS], splineZ[RIBBON_STEPS]);
+    if (!any) return;
+    const open = (i) => { const s = segments[((baseSegIdx + i - 4) % numSegments + numSegments) % numSegments]; return !(s && s.tunnel); };
+    tubeFog.copy(scene.fog.color);
+    const thick = scene.fog.density * (1 - inside * 0.7);
+    for (let i = 0; i <= RIBBON_STEPS; i++) {
+      if (!inTunnel[i]) continue;
+      const x = splineX[i], y = splineY[i], z = splineZ[i];
+      // Daylight reaches a few steps in from either end
+      let day = 0;
+      for (let k = 1; k <= 7 && !day; k++) if (open(i - k) || open(i + k)) day = Math.exp(-(k - 1) * 0.55) * 0.4;
+      const depth = Math.max(0, camZ - z) * thick;
+      const haze = 1 - Math.exp(-depth * depth);
+      const lamp = ((baseSegIdx + i - 4) % numSegments + numSegments) % numSegments % 3 === 0 ? 0.8 : 0.74;
+      const paint = lamp * (1 - haze), air = day * (1 - haze) + haze;
+      const airR = tubeFog.r * air, airG = tubeFog.g * air, airB = tubeFog.b * air;
+      for (let s = 0; s < TUBE_STRIPS.length; s++) {
+        const a = TUBE_RING[s], b = TUBE_RING[s + 1], ca = TUBE_STRIPS[s][0], cb = TUBE_STRIPS[s][1];
+        writeStrip(tubeGeo, s, i, x + a[0], y + a[1], z, x + b[0], y + b[1], z,
+          ca[0] * paint + airR, ca[1] * paint + airG, ca[2] * paint + airB,
+          cb[0] * paint + airR, cb[1] * paint + airG, cb[2] * paint + airB, 0);
+      }
+      const v = (baseSegIdx + i - 4) * 0.27;
+      for (let s = 0; s < HILL_RING.length - 1; s++) {
+        const a = HILL_RING[s], b = HILL_RING[s + 1], sa = HILL_SHADE[s], sb = HILL_SHADE[s + 1];
+        writeStrip(hillGeo, s, i, x + a[0], y + a[1], z, x + b[0], y + b[1], z,
+          verge.r * sa, verge.g * sa, verge.b * sa, verge.r * sb, verge.g * sb, verge.b * sb, v);
+      }
+    }
+    for (const g of [tubeGeo, hillGeo]) {
+      g.attributes.position.needsUpdate = true;
+      g.attributes.color.needsUpdate = true;
+      g.attributes.uv.needsUpdate = true;
+    }
+  }
   let destroyed = false;
   let lastGuardrailImpulse = 0;
   let elapsed = 0;
@@ -1930,6 +2073,7 @@ export async function initTougeWebGL(options = {}) {
       const absSeg = segAbsBase + forwardIdx;
       const band = (((Math.floor(absSeg / 3) % 2) + 2) % 2) === 0;
       const isTunnel = !!seg.tunnel;
+      inTunnel[i] = isTunnel ? 1 : 0;
       const isBridge = !!seg.bridge;
       const isBoost = !!seg.boost;
 
@@ -1937,7 +2081,7 @@ export async function initTougeWebGL(options = {}) {
       let roadG = band ? 0.185 : 0.17;
       let roadB = band ? 0.225 : 0.208;
       if (isTunnel) {
-        roadR *= 0.7; roadG *= 0.7; roadB *= 0.8;
+        roadR *= 0.95; roadG *= 0.8; roadB *= 0.6;
       } else if (isBoost) {
         roadR = band ? 0.12 : 0.16;
         roadG = band ? 0.36 : 0.26;
@@ -1994,7 +2138,7 @@ export async function initTougeWebGL(options = {}) {
     }
 
     // Roadside: guardrail posts, reflectors, trees, rocks, tunnels, bridges, finish arch
-    let tunnelUsed = 0;
+    let lampsUsed = 0;
     let bridgeUsed = 0;
     let archPlaced = false;
     let postUsed = 0;
@@ -2031,11 +2175,21 @@ export async function initTougeWebGL(options = {}) {
         archPlaced = true;
       }
 
-      if (seg.tunnel && (segIdx % 5 === 0) && tunnelUsed < MAX_TUNNEL_ARCHES) {
-        const tg = tunnelPool[tunnelUsed++];
-        tg.visible = true;
-        tg.position.set(x, y, z);
-        tg.rotation.y = yaw;
+      if (seg.tunnel) {
+        if (segIdx % 3 === 0) {
+          for (const side of [-1, 1]) placeInstance(lampInst, lampsUsed++, x + side * (TUBE - 1.9), y + 6.62, z, yaw, 1, 1, 1, side * 0.75);
+        }
+        // Pines on the hill, and the forest behind it
+        for (const side of [-1, 1]) {
+          const salt = segIdx * 8 + (side > 0 ? 1 : 0);
+          const h = ihash(salt * 13 + 5);
+          if (ihash(salt * 3 + 1) < 0.5 && pineUsed < MAX_PINES) {
+            const lat = TUBE + 5 + h * 11;
+            const sc = 0.8 + ihash(salt * 11 + 4) * 0.6;
+            pineInst.setColorAt(pineUsed, pineTintCols[Math.floor(h * 40) % pineTintCols.length]);
+            placeInstance(pineInst, pineUsed++, x + side * lat, y + 8.2 - (lat - TUBE - 4) * 0.69, z, h * 6.283, sc, sc, sc, 0);
+          }
+        }
       }
 
       if (seg.bridge && (segIdx % 7 === 0) && bridgeUsed < MAX_BRIDGE_PYLONS) {
@@ -2107,7 +2261,9 @@ export async function initTougeWebGL(options = {}) {
     }
 
     if (!archPlaced) finishArch.visible = false;
-    for (let i = tunnelUsed; i < tunnelPool.length; i++) tunnelPool[i].visible = false;
+    lampInst.count = lampsUsed;
+    if (lampsUsed) lampInst.instanceMatrix.needsUpdate = true;
+    drawTunnel(baseSegIdx, numSegments, segments, dt);
     for (let i = bridgeUsed; i < bridgePool.length; i++) bridgePool[i].visible = false;
     postInst.count = postUsed;
     reflectorInst.count = reflUsed;

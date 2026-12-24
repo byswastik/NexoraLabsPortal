@@ -455,6 +455,24 @@ html[data-pad] .nx-pad-on.nx-pad-on { outline: 3px solid #fff; outline-offset: 4
   .nx-screen--end .nx-btn:not(.nx-btn--primary) { min-height: 44px; padding: 0 15px; font-size: 15px; }
   .nx-screen--end .nx-actions { gap: 8px; }
 }
+/* The smallest phones, upright inside the page: the main button is in view without scrolling */
+@media (max-height: 460px) and (max-width: 520px) {
+  .nx-screen--end { padding: 8px 10px; }
+  .nx-screen--end .nx-card { padding: 12px 12px 10px; }
+  .nx-screen--end .nx-title { font-size: 22px; }
+  .nx-screen--end .nx-line { margin-top: 2px; font-size: 13px; line-height: 1.3; }
+  .nx-screen--end .nx-stars { margin: 4px 0 0; }
+  .nx-screen--end .nx-star { width: 28px; height: 28px; }
+  .nx-screen--end .nx-star--mid { width: 36px; height: 36px; margin-bottom: 5px; }
+  .nx-screen--end .nx-cup { width: 50px; margin-bottom: 2px; }
+  .nx-screen--end .nx-score { margin-top: 6px; padding: 6px 12px 8px; }
+  .nx-screen--end .nx-score-value { font-size: 28px; }
+  .nx-screen--end .nx-stats { gap: 6px; margin-top: 6px; }
+  .nx-screen--end .nx-stat { flex: 1 1 0; min-width: 0; padding: 5px 4px; }
+  .nx-screen--end .nx-stat dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nx-screen--end .nx-stat dd { font-size: 16px; }
+  .nx-screen--end .nx-actions { margin-top: 8px; }
+}
 /* A phone held sideways: the result on the left, the score and the buttons on the right */
 @media (max-height: 520px) and (min-width: 521px) {
   .nx-screen--end .nx-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 8px 24px; width: min(720px, 100%); }

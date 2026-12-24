@@ -592,7 +592,7 @@ const LEFT_OPEN = {
   'cyber-rogue': ["startGame(); floorNumber = 3; score = 870; generateFloor(3); enemies.forEach((e) => { e.actionIntent = null; }); executeTurn()", '#btn-play', '#btn-title-new', '[floorNumber, score, turnCount, player.hp].join()'],
   'retro-blocks': ["setPlayMode('marathon'); resetGame(); for (let i = 0; i < 6; i += 1) hardDrop()", '#btn-play', '#btn-title-new', '[score, piecesUsed, grid.flat().filter(Boolean).length].join()'],
   'word-block': ["startNewGame(); grid.forEach((row) => row.forEach((x, c) => { x.char = 'CATSCATS'[c % 8]; })); selectedPath = [0, 1, 2].map((c) => ({ r: 0, c })); submitSelectedWord()", '#startGameBtn', '#newGameBtn', '[score, movesRemaining, wordsFoundCount].join()'],
-  'water-sort': ["startLevel(1); { const [src, dst] = Object.values(solveTubes(tubes)[0]); activePour = { src, dst, count: 1, color: tubes[src].at(-1) }; finishPour(); }", '#btn-start', null, '[currentLevel, levelMoves].join()']
+  'water-sort': ["startLevel(1); { const [src, dst] = Object.values(solveTubes(tubes)[0]); activePour = { src, dst, count: 1, color: tubes[src].at(-1) }; finishPour(); keepLevel(); }", '#btn-start', null, '[currentLevel, levelMoves].join()']
 };
 
 /** A game left in the middle offers to go on when it is opened again, in German on the narrowest phone, and does. */
@@ -622,10 +622,15 @@ async function goesOn(browser) {
       if (!/^Weiter|Level 1/.test(label)) wrong.push(`${id} offers "${label}"`);
       const out = await frame.evaluate((all) => all.filter(Boolean).filter((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return !r.width || r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight; }), [goOn, fresh]);
       if (out.length) wrong.push(`${id} has ${out.join(', ')} out of view`);
+      const under = await frame.evaluate((sel) => { const q = document.querySelector(sel).getBoundingClientRect(); const e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return e ? `${e.tagName}#${e.id}.${e.className}` : 'nothing'; }, goOn);
       await frame.tap(goOn, { force: true }); // it breathes, and a check would wait for it to stand still
       await page.waitForTimeout(900);
       const now = await frame.evaluate((c) => window.__at(c), state);
-      if (!was || now !== was) wrong.push(`${id} was at ${was} and goes on at ${now}`);
+      if (!was || now !== was) {
+        const how = await frame.evaluate((sel) => `${document.body.className}, button ${document.querySelector(sel).checkVisibility?.({ opacityProperty: true }) ? 'still there' : 'gone'}`, goOn);
+        wrong.push(`${id} was at ${was} and goes on at ${now} (${how}; the finger met ${under})`);
+        await shot(page, `goes-on-${id}-stuck`);
+      }
     } catch (err) {
       wrong.push(`${id}: ${String(err.message || err).split('\n')[0].slice(0, 160)}`);
       await shot(page, `goes-on-${id}-stuck`).catch(() => {});
@@ -661,7 +666,8 @@ async function narrow(browser) {
           while (rolls && !(rolls.scrollHeight > rolls.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(rolls).overflowY))) rolls = rolls.parentElement;
           const words = document.createRange();
           words.selectNodeContents(b);
-          const w = words.getBoundingClientRect();
+          const badge = [...b.children].some((x) => getComputedStyle(x).position === 'absolute' && x.getClientRects().length); // a count on the corner may stick out
+          const w = badge ? r : words.getBoundingClientRect();
           return !b.classList.contains('sr-only') && ((!slides && (r.left < -1 || r.right > innerWidth + 1 || (!rolls && r.bottom > innerHeight + 1))) || (w.width > 0 && (w.left < r.left - 1 || w.right > r.right + 1)));
         }).map((b) => (b.id || b.textContent).trim().slice(0, 24)));
         const out = await misfits();
@@ -694,6 +700,8 @@ async function narrow(browser) {
             await page.waitForTimeout(2000);
             const last = await misfits();
             if (last.length) wrong.push(`${id} ${lang} at the end: ${last.join(', ')}`);
+            const low = await frame.evaluate(() => { const b = document.querySelector('.nx-btn--primary'), c = document.querySelector('.nx-card'); return b && c ? Math.round(b.getBoundingClientRect().bottom - Math.min(innerHeight, c.getBoundingClientRect().bottom)) : 0; });
+            if (low > 0) wrong.push(`${id} ${lang} at the end: the main button hangs ${low} pixels out of view`);
             await shot(page, `narrow-end-${lang}-${id}`);
           }
         }
