@@ -2097,7 +2097,7 @@ let endScoreShown = 0;
 let endScoreTarget = 0;
 
 // Layout (computed in resize)
-let W = 0, H = 0;
+let W = 0, H = 0, LH = 0; // LH: how far down the stadium goes; on a low screen that is further than the screen
 let lastShakeX = 0, lastShakeY = 0;
 let layoutMode = 'bottom';
 let FB = { hudClearance: 64, endzoneTop: 64, endzoneH: 56, fieldTop: 120, fieldBottom: 600, fieldLen: 480, sideMargin: 14, fieldW: 360, ps: 1 };
@@ -2154,6 +2154,36 @@ let fgLocked = false;
 let mobileSteer = 0; // -1 left, +1 right
 let runnerTouchX = null;
 
+// ── Camera ─────────────────────────────────────────────────────────
+// The field is worked out as a whole; the camera shows the part where the play is, closer when somebody runs.
+// (sx, sy) is the point of the screen that (x, y) of the field lies under.
+const lens = { x: 0, y: 0, sx: 0, sy: 0, z: 1, fresh: true };
+function aimLens(dt) {
+  const inPlay = gamePhase === 'play' && !IS_PREVIEW;
+  const side = layoutMode === 'side';
+  const top = FB.hudClearance, foot = H - FB.dockH, free = foot - top;
+  const panel = side && playState === 'presnap' && inPlay ? Math.min(260, FB.sideMargin) + 14 : 0;
+  // Never so close that the wide receivers or fifty yards up the field are out of sight
+  const near = Math.max(side ? (LH > H ? 1.15 : 1) : 1.2, Math.min((W - panel - 24) / FB.fieldW, free / (FB.fieldLen * 0.64), 1.75));
+  let z = 1, x = W / 2, y = yardToY(ballYardline), sx = W / 2, sy = top + free * 0.72;
+  if (inPlay && playState !== 'fieldgoal') {
+    z = near;
+    sx = panel + (W - panel) / 2;
+    if (playState === 'passing' && football.active) { y = Math.min(y, football.y); x += (football.x - x) * 0.5; sy = top + free * 0.6; }
+    else if (ballCarrier && (playState === 'running' || playState === 'ended')) {
+      z = Math.min(2, Math.max(near * 1.08, 1.32));
+      x = W / 2 + (ballCarrier.x - W / 2) * 0.8; y = ballCarrier.y; sy = top + free * 0.64;
+    }
+  }
+  const k = lens.fresh ? 1 : 1 - Math.exp(-dt * (playState === 'running' ? 5 : 3.4));
+  lens.fresh = false;
+  lens.z += (z - lens.z) * k; lens.x += (x - lens.x) * k; lens.y += (y - lens.y) * k; lens.sx += (sx - lens.sx) * k; lens.sy += (sy - lens.sy) * k;
+  // The picture ends where the stadium ends
+  const hold = (at, on, size, seen) => { const lo = on / lens.z, hi = size - (seen - on) / lens.z; return lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, at)); };
+  lens.x = hold(lens.x, lens.sx, W, W); lens.y = hold(lens.y, lens.sy, LH, H);
+}
+const throughLens = (p) => ({ x: lens.x + (p.x - lens.sx) / lens.z, y: lens.y + (p.y - lens.sy) / lens.z });
+
 // ── Layout & HiDPI canvas ──────────────────────────────────────────
 function computeLayout() {
   const narrow = W <= 520;
@@ -2185,17 +2215,19 @@ function computeLayout() {
   const endzoneTop = hudClearance;
   const fieldTop = endzoneTop + endzoneH;
   const bottomReserve = layoutMode === 'bottom' ? dockH : (H < 520 ? 16 : 28);
-  const fieldBottom = Math.max(fieldTop + 120, H - bottomReserve);
+  // A low screen does not squeeze the hundred yards: the camera goes along instead
+  const fieldBottom = Math.max(fieldTop + 540, H - bottomReserve);
+  LH = fieldBottom > H - bottomReserve ? fieldBottom + endzoneH + 24 : H;
   const fieldLen = Math.max(120, fieldBottom - fieldTop);
   const ps = Math.max(0.85, Math.min(1.25, fieldW / 470, fieldLen / 300));
-  FB = { hudClearance, endzoneTop, endzoneH, fieldTop, fieldBottom, fieldLen, sideMargin: (W - fieldW) / 2, fieldW, ps };
+  FB = { hudClearance, endzoneTop, endzoneH, fieldTop, fieldBottom, fieldLen, sideMargin: (W - fieldW) / 2, fieldW, ps, dockH };
 
   vignetteGrad = ctx.createRadialGradient(W / 2, H * 0.48, Math.min(W, H) * 0.35, W / 2, H * 0.5, Math.max(W, H) * 0.78);
   vignetteGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
   vignetteGrad.addColorStop(1, 'rgba(0, 0, 0, 0.5)');
 
   if (msgEl && msgEl.style) {
-    msgEl.style.top = Math.round(fieldTop + fieldLen * 0.28) + 'px';
+    msgEl.style.top = Math.round(fieldTop + (Math.min(fieldBottom, H - bottomReserve) - fieldTop) * 0.28) + 'px';
     msgEl.style.left = Math.round(FB.sideMargin) + 'px';
     msgEl.style.right = Math.round(FB.sideMargin) + 'px';
   }
@@ -2224,6 +2256,7 @@ function resize() {
   }
   const oldFB = FB;
   computeLayout();
+  lens.fresh = true;
   if (prevW > 0 && prevH > 0 && (Math.abs(W - prevW) > 2 || Math.abs(H - prevH) > 2)) {
     if (playState === 'presnap') {
       setupPlay();
@@ -2732,8 +2765,8 @@ function endDrill() {
   if (isBest) {
     playSound('newBest');
     crowdSwell(0.9, 1.6);
-    emitConfetti(W * 0.2, H, 50, 0.6, 0.9);
-    emitConfetti(W * 0.8, H, 50, -0.6, 0.9);
+    emitConfetti(W * 0.2, throughLens({ x: 0, y: H }).y, 50, 0.6, 0.9);
+    emitConfetti(W * 0.8, throughLens({ x: 0, y: H }).y, 50, -0.6, 0.9);
   }
   showEl(gameoverModal, true);
   const shared = window.NexoraScreens;
@@ -2807,8 +2840,8 @@ function endGame() {
   if (isNewBest) {
     playSound('newBest');
     crowdSwell(0.9, 1.6);
-    emitConfetti(W * 0.2, H, 50, 0.6, 0.9);
-    emitConfetti(W * 0.8, H, 50, -0.6, 0.9);
+    emitConfetti(W * 0.2, throughLens({ x: 0, y: H }).y, 50, 0.6, 0.9);
+    emitConfetti(W * 0.8, throughLens({ x: 0, y: H }).y, 50, -0.6, 0.9);
   }
 
   showEl(gameoverModal, true);
@@ -3094,9 +3127,9 @@ function toLogicalPointer(e) {
   const rawX = (e.clientX - (rect.left || 0)) * (W / (rect.width || W || 1));
   const rawY = (e.clientY - (rect.top || 0)) * (H / (rect.height || H || 1));
   if (window.NexoraSDK && typeof NexoraSDK.unprojectPoint === 'function') {
-    return NexoraSDK.unprojectPoint(rawX, rawY);
+    return throughLens(NexoraSDK.unprojectPoint(rawX, rawY));
   }
-  return { x: rawX - lastShakeX, y: rawY - lastShakeY };
+  return throughLens({ x: rawX - lastShakeX, y: rawY - lastShakeY });
 }
 
 function notePointerType(e) {
@@ -3116,7 +3149,7 @@ canvas.addEventListener('pointerdown', e => {
     aimOrigin = { x: pt.x, y: pt.y };
     targetReticle = { x: pt.x, y: pt.y, active: true };
   } else if (playState === 'running') {
-    runnerTouchX = pt.x;
+    runnerTouchX = e.clientX;
   }
 }, evOpts);
 
@@ -3127,7 +3160,7 @@ canvas.addEventListener('pointermove', e => {
     targetReticle.x = pt.x;
     targetReticle.y = pt.y;
   } else if (runnerTouchX !== null && playState === 'running') {
-    runnerTouchX = pt.x;
+    runnerTouchX = e.clientX;
   }
 }, evOpts);
 
@@ -3141,7 +3174,7 @@ canvas.addEventListener('pointerup', e => {
     // Deep field click or sustained drag launches touch pass (lob); short snap throws crisp bullet
     const dragDist = Math.hypot(pt.x - aimOrigin.x, pt.y - aimOrigin.y);
     const throwDist = Math.hypot(pt.x - qb.x, pt.y - qb.y);
-    const isLob = dragDist > 130 || throwDist > H * 0.42;
+    const isLob = dragDist * lens.z > 130 || throwDist > Math.max(H * 0.42, FB.fieldLen * 0.5);
     // A tap on a receiver is a pass to them, thrown to where they are running
     let to = pt;
     let nearest = 46 * Math.max(1, FB.ps);
@@ -3434,7 +3467,7 @@ function update(dt) {
       ballCarrier.x += Math.sign(dxGap) * Math.min(Math.abs(dxGap), cut * 0.8 * dt);
     }
     if (runnerTouchX !== null) {
-      const dxThumb = runnerTouchX - ballCarrier.x;
+      const dxThumb = toLogicalPointer({ clientX: runnerTouchX, clientY: 0 }).x - ballCarrier.x; // the field moves under a resting thumb
       if (Math.abs(dxThumb) > 6) {
         ballCarrier.x += Math.sign(dxThumb) * Math.min(Math.abs(dxThumb), cut * dt);
       }
@@ -3633,7 +3666,7 @@ function updateAmbient(dt, t) {
       const left = cosmeticRand() < 0.5;
       const sideW = FB.sideMargin - 30;
       f.x = left ? 8 + cosmeticRand() * sideW : W - 8 - cosmeticRand() * sideW;
-      f.y = 6 + cosmeticRand() * (H - 12);
+      f.y = 6 + cosmeticRand() * (LH - 12);
     } else {
       f.x = cosmeticRand() * W;
       f.y = 4 + cosmeticRand() * Math.max(10, FB.endzoneTop - 14);
@@ -3849,25 +3882,25 @@ function drawFloodlight(x, y, s, t) {
 
 function drawStadium(t) {
   const fl = FB.sideMargin, fr = W - FB.sideMargin;
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  const bg = ctx.createLinearGradient(0, 0, 0, LH);
   bg.addColorStop(0, '#050a14');
   bg.addColorStop(1, '#0a1424');
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, W, LH);
 
   const apron = Math.max(10, Math.min(46, FB.sideMargin * 0.32));
   // Stands behind the far end zone and along both sidelines
   drawCrowdBlock(0, 0, W, FB.endzoneTop - 16, t, 3, 'top');
   if (fl - apron > 24) {
-    drawCrowdBlock(0, FB.endzoneTop - 16, fl - apron - 8, H, t, 7, 'left');
-    drawCrowdBlock(fr + apron + 8, FB.endzoneTop - 16, W, H, t, 13, 'right');
+    drawCrowdBlock(0, FB.endzoneTop - 16, fl - apron - 8, LH, t, 7, 'left');
+    drawCrowdBlock(fr + apron + 8, FB.endzoneTop - 16, W, LH, t, 13, 'right');
     // Padded wall in front of the stands
     ctx.fillStyle = '#13294b';
-    ctx.fillRect(fl - apron - 8, FB.endzoneTop - 16, 8, H);
-    ctx.fillRect(fr + apron, FB.endzoneTop - 16, 8, H);
+    ctx.fillRect(fl - apron - 8, FB.endzoneTop - 16, 8, LH);
+    ctx.fillRect(fr + apron, FB.endzoneTop - 16, 8, LH);
     ctx.fillStyle = '#ffc425';
-    ctx.fillRect(fl - apron - 8, FB.endzoneTop - 16, 2, H);
-    ctx.fillRect(fr + apron + 6, FB.endzoneTop - 16, 2, H);
+    ctx.fillRect(fl - apron - 8, FB.endzoneTop - 16, 2, LH);
+    ctx.fillRect(fr + apron + 6, FB.endzoneTop - 16, 2, LH);
   }
   ctx.fillStyle = '#13294b';
   ctx.fillRect(0, FB.endzoneTop - 16, W, 8);
@@ -3895,7 +3928,7 @@ function drawStadium(t) {
 
   // Sideline apron (track and bench area)
   ctx.fillStyle = '#0f3b22';
-  ctx.fillRect(fl - apron, FB.endzoneTop - 8, (fr - fl) + apron * 2, H);
+  ctx.fillRect(fl - apron, FB.endzoneTop - 8, (fr - fl) + apron * 2, LH);
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
   ctx.lineWidth = 2;
   ctx.setLineDash([10, 8]);
@@ -3912,8 +3945,8 @@ function drawStadium(t) {
   if (fl - apron > 90) {
     drawFloodlight(fl * 0.3, FB.endzoneTop * 0.55 + 10, s, t);
     drawFloodlight(W - fl * 0.3, FB.endzoneTop * 0.55 + 10, s, t);
-    drawFloodlight(fl * 0.3, H - 40, s, t);
-    drawFloodlight(W - fl * 0.3, H - 40, s, t);
+    drawFloodlight(fl * 0.3, LH - 40, s, t);
+    drawFloodlight(W - fl * 0.3, LH - 40, s, t);
   } else {
     drawFloodlight(30, 18, 0.55, t);
     drawFloodlight(W - 30, 18, 0.55, t);
@@ -3935,16 +3968,16 @@ const weatherNow = () => WEATHER[Math.max(0, Math.min(WEATHER.length - 1, season
 function drawLight(t) {
   const now = weatherNow();
   if (now.sky) {
-    const g = ctx.createLinearGradient(0, 0, 0, H);
+    const g = ctx.createLinearGradient(0, 0, 0, LH);
     g.addColorStop(0, now.sky[0]);
     g.addColorStop(1, now.sky[1]);
     ctx.fillStyle = g;
-    ctx.fillRect(-20, -20, W + 40, H + 40);
+    ctx.fillRect(-20, -20, W + 40, LH + 40);
   }
   if (now.falls === 'mist') {
     // Two slow banks drifting over the grass
     for (let i = 0; i < 2; i++) {
-      const y = H * (0.3 + i * 0.36), h = H * 0.16;
+      const y = LH * (0.3 + i * 0.36), h = LH * 0.16;
       const x = Math.sin((reduceMotion ? 0 : t * 0.07) + i * 2.4) * W * 0.18;
       const g = ctx.createLinearGradient(0, y - h, 0, y + h);
       g.addColorStop(0, 'rgba(222, 234, 246, 0)');
@@ -3963,8 +3996,8 @@ function drawLight(t) {
     for (const [x, dir] of [[FB.sideMargin, -1], [W - FB.sideMargin, 1]]) {
       ctx.beginPath();
       ctx.moveTo(x + dir * 3, FB.endzoneTop);
-      for (let y = FB.endzoneTop; y <= H + 20; y += 18) ctx.lineTo(x + dir * (3 + side * (0.6 + 0.16 * Math.sin(y * 0.05 + dir) + 0.12 * Math.sin(y * 0.131))), y);
-      ctx.lineTo(x + dir * 3, H + 20);
+      for (let y = FB.endzoneTop; y <= LH + 20; y += 18) ctx.lineTo(x + dir * (3 + side * (0.6 + 0.16 * Math.sin(y * 0.05 + dir) + 0.12 * Math.sin(y * 0.131))), y);
+      ctx.lineTo(x + dir * 3, LH + 20);
       ctx.fill();
     }
   }
@@ -3974,15 +4007,15 @@ function drawLight(t) {
 function drawFalling(t) {
   const kind = weatherNow().falls;
   if (reduceMotion || (kind !== 'rain' && kind !== 'snow')) return;
-  const n = Math.min(90, Math.round(W * H / 6500));
+  const n = Math.min(110, Math.round(W * LH / 6500));
   if (kind === 'rain') {
     ctx.strokeStyle = 'rgba(206, 226, 250, 0.3)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     for (let i = 0; i < n; i++) {
       const speed = 620 + (i * 53) % 260;
-      const y = ((i * 197.3) + t * speed) % (H + 40) - 20;
-      const x = ((i * 131.7) + Math.floor((i * 197.3 + t * speed) / (H + 40)) * 89 + W * 4 - y * 0.16) % (W + 20) - 10;
+      const y = ((i * 197.3) + t * speed) % (LH + 40) - 20;
+      const x = ((i * 131.7) + Math.floor((i * 197.3 + t * speed) / (LH + 40)) * 89 + W * 4 - y * 0.16) % (W + 20) - 10;
       ctx.moveTo(x, y); ctx.lineTo(x - 2.6, y + 15);
     }
     ctx.stroke();
@@ -3991,7 +4024,7 @@ function drawFalling(t) {
   ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
   ctx.beginPath();
   for (let i = 0; i < n; i++) {
-    const y = ((i * 197.3) + t * (34 + (i * 17) % 38)) % (H + 20) - 10;
+    const y = ((i * 197.3) + t * (34 + (i * 17) % 38)) % (LH + 20) - 10;
     const x = ((i * 131.7) + Math.sin(t * 0.7 + i) * 16 + t * 9) % (W + 20) - 10;
     const s = 1 + (i % 4) * 0.55;
     ctx.moveTo(x + s, y); ctx.arc(x, y, s, 0, Math.PI * 2);
@@ -4015,7 +4048,7 @@ function drawField(t) {
   for (let i = 0; i < bands; i += 2) ctx.fillRect(fl + (fw / bands) * i, fieldTop, fw / bands, FB.fieldLen);
 
   // Home end zone below the goal line (under the play caller on phones)
-  const homeH = Math.min(FB.endzoneH, H - fieldBottom);
+  const homeH = Math.min(FB.endzoneH, LH - fieldBottom);
   if (homeH > 4) {
     ctx.fillStyle = '#7a1414';
     ctx.fillRect(fl, fieldBottom, fw, homeH);
@@ -4516,11 +4549,14 @@ function drawBall(t) {
 
 function drawHintBubble(x, y, text, t) {
   const bob = reduceMotion ? 0 : Math.sin(t * 4) * 3;
+  // Written for the screen, not for the field: the same size however close the camera is
+  ctx.save();
+  ctx.translate(x, y); ctx.scale(1 / lens.z, 1 / lens.z); ctx.translate(-x, -y);
   ctx.font = '700 15px "Plus Jakarta Sans", "Inter", sans-serif';
   const tw = ctx.measureText(text).width || text.length * 8;
   const bw = tw + 24, bh = 32;
-  let bx = x - bw / 2;
-  bx = Math.max(FB.sideMargin + 4, Math.min(W - FB.sideMargin - bw - 4, bx));
+  const onScreen = lens.sx + (x - lens.x) * lens.z;
+  const bx = x - bw / 2 + Math.max(0, bw / 2 + 6 - onScreen) - Math.max(0, onScreen + bw / 2 + 6 - W);
   const by = y - bh + bob;
   ctx.fillStyle = 'rgba(5, 11, 20, 0.88)';
   ctx.strokeStyle = '#ffc425';
@@ -4542,6 +4578,7 @@ function drawHintBubble(x, y, text, t) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, bx + bw / 2, by + bh / 2 + 1);
+  ctx.restore();
 }
 
 function drawFinger(x, y, t) {
@@ -4610,6 +4647,10 @@ function draw(t) {
     NexoraSDK.juice.setShakeTransform(shakeX, shakeY);
   }
   ctx.translate(shakeX, shakeY);
+  ctx.save();
+  ctx.translate(lens.sx, lens.sy);
+  ctx.scale(lens.z, lens.z);
+  ctx.translate(-lens.x, -lens.y);
 
   drawStadium(t);
   drawField(t);
@@ -4653,6 +4694,7 @@ function draw(t) {
   for (let i = 0; i < floatingScores.length; i++) floatingScores[i].draw(ctx);
 
   drawHints(t);
+  ctx.restore();
 
   // Lens vignette and impact flash
   if (vignetteGrad) {
@@ -4701,6 +4743,7 @@ function loop(t) {
       for (let i = 0; i < floatingScores.length; i++) floatingScores[i].update(dt);
     }
     updateAmbient(dt, ts);
+    aimLens(dt);
   }
 
   draw(ts);
