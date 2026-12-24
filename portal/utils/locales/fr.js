@@ -570,7 +570,7 @@ export default {
     "pause_banner": "Mettre la bannière en pause",
     "resume_banner": "Relancer la bannière",
     "lines": {
-      "neon-drift-3d": "Fais déraper un coupé classique dans les lacets brumeux de la montagne. Lance la glisse tôt et garde la nitro pour les lignes droites.",
+      "neon-drift-3d": "Dévale un col de montagne : bats un rival à chaque étape, dérape pour gagner du nitro et construis ta propre route.",
       "neon-knight": "Tiens cinq remparts contre squelettes, gargouilles et chiens de guerre. Chacun finit par un boss qui se bat à sa façon.",
       "synthwave-tennis": "Du tennis sous les projecteurs : une tournée de six rivaux au style bien à eux, des cibles à toucher, ou un ami sur le même clavier.",
       "grid-overload": "Pilote un petit sous-marin dans cinq mers pleines de méduses, de calmars et de boss. Tes armes tirent toutes seules : ramasse des perles et deviens plus fort.",

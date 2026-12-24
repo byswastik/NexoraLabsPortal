@@ -425,6 +425,12 @@
   @media (orientation: portrait) and (min-width: 700px) {
     body.input-touch .mobile-controls { width: 100%; max-width: 680px; margin-inline: auto; }
   }
+  /* The stage list takes room: a small laptop or phone gives up part of the logo for it */
+  @media (min-height: 561px) and (max-height: 800px) {
+    body.stages-on .logo-mark { display: none; }
+    body.stages-on .logo-word { font-size: clamp(40px, 9vh, 66px); }
+    body.stages-on .title-actions { gap: 10px; }
+  }
   @media (max-height: 620px) and (orientation: portrait) {
     .logo-mark { display: none; }
   }

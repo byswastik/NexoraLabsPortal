@@ -570,7 +570,7 @@ export default {
     "pause_banner": "Banner anhalten",
     "resume_banner": "Banner fortsetzen",
     "lines": {
-      "neon-drift-3d": "Drifte mit einem klassischen Coupé durch neblige Bergkehren. Beginne den Drift früh und spar dir das Nitro für die Geraden.",
+      "neon-drift-3d": "Rase einen Bergpass hinab: schlag auf jeder Etappe einen Rivalen, drifte für Nitro und bau deine eigene Straße.",
       "neon-knight": "Halte fünf Burgmauern gegen Skelette, Gargoyles und Kriegshunde. Am Ende jeder Mauer wartet ein Boss mit eigenen Tricks.",
       "synthwave-tennis": "Tennis unter Flutlicht: eine Tour gegen sechs Gegner mit eigenem Stil, Zielübungen oder ein Freund an derselben Tastatur.",
       "grid-overload": "Steuere ein kleines U-Boot durch fünf Meere voller Quallen, Kalmare und Bosse. Deine Waffen feuern von selbst, also sammle Perlen und werde stärker.",

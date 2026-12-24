@@ -93,3 +93,10 @@ Press {0} for nitro | Pulsa {0} para usar nitro | Aperte {0} para usar nitro | {
 Steer: Stick | Giro: stick | Direção: analógico | Lenken: Stick | Conduite : stick | Direksiyon: çubuk | التوجيه: العصا | ハンドル：スティック
 Steer: Tilt | Giro: inclinar | Direção: inclinar | Lenken: Kippen | Conduite : inclinaison | Direksiyon: eğme | التوجيه: الإمالة | ハンドル：傾き
 Tilt your phone to steer | Inclina el móvil para girar | Incline o celular para virar | Kippe das Handy zum Lenken | Incline le téléphone pour diriger | Yönlendirmek için telefonu eğ | أمِل هاتفك للتوجيه | スマホを傾けてハンドル操作
+{0} is ahead | {0} va delante | {0} está à frente | {0} liegt vorn | {0} est devant | {0} önde | {0} في المقدمة | {0}が前にいる
+Pass before the gate | Adelanta antes de la meta | Ultrapasse antes do portão | Überhol vor dem Tor | Double avant le portique | Kapıdan önce geç | تجاوزه قبل البوابة | ゲートまでに抜こう
+You passed {0} | Adelantaste a {0} | Você passou {0} | Du hast {0} überholt | Tu as doublé {0} | {0} geçildi | تجاوزت {0} | {0}を抜いた
+{0} is back in front | {0} vuelve a ir delante | {0} voltou à frente | {0} ist wieder vorn | {0} repasse devant | {0} yine önde | {0} عاد إلى المقدمة | {0}に抜き返された
+You beat {0} +# | Ganaste a {0} +# | Você venceu {0} +# | Du hast {0} geschlagen +# | Tu as battu {0} +# | {0} yenildi +# | هزمت {0} +# | {0}に勝った +#
+{0} was faster | {0} fue más rápido | {0} foi mais rápido | {0} war schneller | {0} a été plus rapide | {0} daha hızlıydı | {0} كان أسرع | {0}の方が速かった
+Rivals beaten | Rivales vencidos | Rivais vencidos | Rivalen geschlagen | Rivaux battus | Yenilen rakipler | المنافسون المهزومون | 倒したライバル

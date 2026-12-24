@@ -573,7 +573,7 @@ export default {
     "pause_banner": "Pause the banner",
     "resume_banner": "Play the banner",
     "lines": {
-      "neon-drift-3d": "Drift a classic coupe down misty mountain hairpins. Start the slide early and save nitro for the straights.",
+      "neon-drift-3d": "Race down a mountain pass at night: beat a rival on every stage, drift for nitro, and build your own road.",
       "neon-knight": "Hold five castle walls against skeletons, gargoyles and war hounds. Each wall ends with a master who fights his own way.",
       "synthwave-tennis": "Tennis under the stadium lights: a tour of six rivals who each play their own way, target practice, or a friend on the same keyboard.",
       "grid-overload": "Steer a little submarine through five seas full of jellyfish, squids and bosses. Your weapons fire on their own, so grab pearls and grow stronger.",

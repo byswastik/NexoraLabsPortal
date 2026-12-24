@@ -570,7 +570,7 @@ export default {
     "pause_banner": "Pausar el banner",
     "resume_banner": "Reanudar el banner",
     "lines": {
-      "neon-drift-3d": "Derrapa con un cupé clásico por curvas de montaña entre la niebla. Empieza el derrape pronto y guarda el nitro para las rectas.",
+      "neon-drift-3d": "Baja a toda velocidad por un puerto de montaña: vence a un rival en cada etapa, derrapa para ganar nitro y construye tu propia carretera.",
       "neon-knight": "Defiende cinco murallas de esqueletos, gárgolas y perros de guerra. Cada una termina con un jefe que lucha a su manera.",
       "synthwave-tennis": "Tenis bajo los focos: una gira con seis rivales de estilos distintos, práctica de dianas o un amigo en el mismo teclado.",
       "grid-overload": "Guía un pequeño submarino por cinco mares llenos de medusas, calamares y jefes. Tus armas disparan solas: recoge perlas y hazte más fuerte.",

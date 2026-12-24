@@ -1531,6 +1531,14 @@ export async function initTougeWebGL(options = {}) {
     scene.add(visual.group);
     trafficPool.push({ group: visual.group, brakeMat: visual.glowMat });
   }
+  // The driver to beat on this stage: a sports car in their own color with a gold arrow over it
+  const rivalPaint = withEnv(new THREE.MeshStandardMaterial({ color: '#f4efe2', metalness: 0.45, roughness: 0.3 }));
+  const rivalVisual = makeCarVisual('gt', rivalPaint, trafficTrimMat, '#ff1a2e');
+  const rivalArrow = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.8, 4), new THREE.MeshBasicMaterial({ color: '#ffc43d', fog: false, toneMapped: false }));
+  rivalArrow.rotation.x = Math.PI;
+  rivalVisual.group.add(rivalArrow);
+  rivalVisual.group.visible = false;
+  scene.add(rivalVisual.group);
 
   // Finish Gantry Arch
   const finishArch = assetTemplates.arch ? assetTemplates.arch.clone(true) : createProceduralArch(THREE);
@@ -2497,6 +2505,7 @@ export async function initTougeWebGL(options = {}) {
     // Traffic: placed by track distance on the same spline (passed cars stay visible)
     const trafficCars = state.trafficCars || [];
     let trafficUsed = 0;
+    rivalVisual.group.visible = false;
     for (let c = 0; c < trafficCars.length && trafficUsed < MAX_TRAFFIC_POOL; c++) {
       const car = trafficCars[c];
       let relZWorld = ((car.z - modPos) % totalTrackLen + totalTrackLen) % totalTrackLen;
@@ -2504,6 +2513,16 @@ export async function initTougeWebGL(options = {}) {
       const stepFloat = (relZWorld / segLen) + baseFrac + BEHIND_STEPS;
       if (stepFloat >= 0.5 && stepFloat < RIBBON_STEPS - 1) {
         const sp = sampleSpline(stepFloat);
+        if (car.rival) {
+          rivalVisual.group.visible = true;
+          rivalVisual.group.position.set(sp.x + car.offset * ROAD_HALF_WIDTH, sp.y + 0.04, sp.z);
+          rivalVisual.group.rotation.y = sp.yaw - ((car.targetOffset || 0) - car.offset) * 0.18;
+          rivalVisual.glowMat.opacity = car.braking ? 1.0 : 0.42;
+          rivalPaint.color.set(car.color);
+          rivalArrow.position.y = 2.9 + Math.sin(elapsed * 6) * 0.14;
+          rivalArrow.rotation.y = elapsed * 2.2;
+          continue;
+        }
         const slot = trafficPool[trafficUsed++];
         slot.group.visible = true;
         slot.group.position.set(sp.x + car.offset * ROAD_HALF_WIDTH, sp.y + 0.04, sp.z);

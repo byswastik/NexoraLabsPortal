@@ -568,7 +568,7 @@ export default {
     "pause_banner": "Afişi durdur",
     "resume_banner": "Afişi oynat",
     "lines": {
-      "neon-drift-3d": "Klasik bir kupeyle sisli dağ virajlarında drift at. Kaymaya erken başla, nitroyu düzlüklere sakla.",
+      "neon-drift-3d": "Dağ geçidinden aşağı yarış: her etapta bir rakibi yen, nitro için drift yap ve kendi yolunu kur.",
       "neon-knight": "Beş kale surunu iskeletlere, gargoylelere ve savaş köpeklerine karşı koru. Her surun sonunda kendi tarzıyla dövüşen bir boss var.",
       "synthwave-tennis": "Stat ışıkları altında tenis: her biri farklı oynayan altı rakiple tur, hedef çalışması ya da aynı klavyede bir arkadaş.",
       "grid-overload": "Küçük bir denizaltıyı denizanaları, kalamarlar ve patronlarla dolu beş denizde yönet. Silahların kendiliğinden ateş eder; inci topla ve güçlen.",

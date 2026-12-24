@@ -39,6 +39,8 @@ export const SCENES = {
     ['stage-1', 'window.startGame();', 2200],
     ...range([1, 2, 3, 4], (s) => [`stage-${s + 1}`, `window.startGame(); ${wait(500)} stagesCleared = ${s}; position = (${s} * STAGE_SEGMENTS + 260) * SEGMENT_LENGTH; speed = 280;`, 1400]),
     ['finish', `window.startGame(); ${wait(500)} stagesCleared = STAGES - 1; distanceTraveled = 48200; position = (NUM_SEGMENTS - 90) * SEGMENT_LENGTH; speed = 340;`, 6500],
+    // the driver to beat on a stage, a little way ahead under the gold arrow
+    ['rival', `window.startGame(); ${wait(500)} trafficCars.length = 0; stagesCleared = 2; position = (2 * STAGE_SEGMENTS + 90) * SEGMENT_LENGTH; speed = 240; setInterval(() => { if (!duelCar) return; duelCar.offset = duelCar.targetOffset = 0.5; duelCar.z = (position + 1900) % (NUM_SEGMENTS * SEGMENT_LENGTH); duelCar.speed = speed; }, 8);`, 2400],
     ['garage', `driftCredits = 640; window.openShop();`, 900],
     // A race against a friend's ghost, won by two seconds
     ['duel', `rivalGhostFrames = Array.from({ length: 301 }, (_, i) => ({ t: i / 10, zProgress: i * 1700, xOffset: 0, yawAngle: 0, driftFlag: false, end: i === 300 })); rivalIsFriend = true; ghostTrackKey = trackKey(); document.getElementById('btn-start').click(); setTimeout(() => { rivalIsFriend = true; raceElapsedSec = 28; position = 510000; triggerFinishLap(); }, 700);`, 2600],

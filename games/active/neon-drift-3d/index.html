@@ -3303,6 +3303,7 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
       document.getElementById('start-modal')?.classList.add('show');
       isGameOver = true;
       if (!sharedTrackLoaded) activeTrackPieces = null;
+      resetDuels();
       buildTrack();
       position = 0; playerX = 0; speed = 120; raceElapsedSec = 0; driftMultiplier = 1; distanceTraveled = 0; stagesCleared = 0;
       activeNitroTier = 0;
@@ -3361,6 +3362,7 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
       chromaticFlash = 0;
 
       // Reset Traffic & Track
+      resetDuels();
       buildTrack();
       if (ghostTrackKey !== trackKey()) {
         ghostTrackKey = trackKey();
@@ -3444,7 +3446,7 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
             stars: kind === 'finish' ? 3 : custom ? 1 : stagesCleared >= 3 ? 2 : stagesCleared >= 1 ? 1 : 0,
             goal: custom ? undefined : 'descent', goalCount: 1,
             score: finalDist, best: custom ? undefined : prevBest, newBest: isNewBest,
-            stats: duel ? [['Your time', raceElapsedSec.toFixed(1) + ' s'], ['Credits', '+' + earned]] : [['Credits', '+' + earned]],
+            stats: duel ? [['Your time', raceElapsedSec.toFixed(1) + ' s'], ['Credits', '+' + earned]] : [['Credits', '+' + earned], ...(custom ? [] : [['Rivals beaten', `${duelsWon} / ${RIVALS.length}`]])],
             tip: kind === 'finish' || custom ? '' : 'Clear all five stages for three stars',
             primary: { label: 'Race again', run: () => document.getElementById('btn-play-again')?.click() },
             secondary: [
@@ -3544,8 +3546,120 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
       }
     }
 
+    // Five drivers live on this mountain, one on each stage. Be ahead at the gate and you have beaten them.
+    const RIVALS = [
+      { name: 'Hana', color: '#f4efe2', pace: 0.88 },
+      { name: 'Goro', color: '#2f6fd0', pace: 0.93 },
+      { name: 'Mika', color: '#f07fb4', pace: 0.965 },
+      { name: 'Tetsu', color: '#28a36a', pace: 0.995 },
+      { name: 'Ren', color: '#e8b21e', pace: 1.02 }
+    ];
+    const M = 178; // units of road to a metre on the score
+    let duelCar = null, duelStage = -1, duelsWon = 0;
+    function resetDuels() { duelCar = null; duelStage = -1; duelsWon = 0; }
+    const duelOn = () => !!duelCar && !duelCar.leaving;
+    function roadGap(car) { // how far ahead of you, below nothing when behind
+      const L = NUM_SEGMENTS * SEGMENT_LENGTH;
+      let d = (car.z - ((position % L) + L) % L) % L;
+      if (d > L / 2) d -= L; else if (d < -L / 2) d += L;
+      return d;
+    }
+    function offerDuel() {
+      if (isCustomTrack() || rivalIsFriend || isPreviewMode) return;
+      const len = STAGE_SEGMENTS * SEGMENT_LENGTH, stage = Math.floor(position / len);
+      if (stage >= STAGES || stage === duelStage || position - stage * len < (stage ? 90 : 420) * SEGMENT_LENGTH || position - stage * len > len * 0.55) return;
+      duelStage = stage;
+      const who = RIVALS[stage], old = trafficCars.findIndex((c) => c.rival);
+      if (old >= 0) trafficCars.splice(old, 1);
+      duelCar = {
+        id: 9000 + stage, rival: true, name: who.name, color: who.color, type: 'sports', pace: who.pace, stage,
+        z: (position + 7600) % (NUM_SEGMENTS * SEGMENT_LENGTH), offset: playerX > 0 ? -0.6 : 0.6, targetOffset: 0,
+        speed: 300, baseSpeed: 300, braking: false, honkCooldown: 0, laneChangeCooldown: 0, nearMissed: true, passed: false, bump: 0, leaving: false
+      };
+      trafficCars.push(duelCar);
+      spawnScore(`${who.name} is ahead`, who.color, W / 2, H * 0.36);
+      if (!duelsWon) spawnScore('Pass before the gate', '#fff3dc', W / 2, H * 0.36 + 40);
+      playHorn();
+    }
+    // Quick, watches the road, waits a little when far ahead and pushes when passed
+    function driveRival(car, dt, attract) {
+      const gap = roadGap(car), seg = segments[Math.floor(car.z / SEGMENT_LENGTH) % NUM_SEGMENTS];
+      let want = 340 * car.pace + (upgrades.engine || 0) * 12;
+      if (car.leaving) want = gap > 0 ? 470 : 130;
+      else if (gap > 9000) want *= 0.86;
+      else if (gap < -9000) want *= 1.13;
+      else if (gap < -1500) want *= 1.05;
+      car.braking = Math.abs(seg.curve) > 3.9 && gap > 0;
+      if (car.braking) want *= 0.95;
+      car.speed += Math.max(-190 * dt, Math.min(150 * dt, want - car.speed));
+      car.bump = Math.max(0, car.bump - dt);
+      car.laneChangeCooldown -= dt;
+      if (car.laneChangeCooldown <= 0) {
+        car.laneChangeCooldown = 0.25;
+        const L = NUM_SEGMENTS * SEGMENT_LENGTH;
+        let best = -Infinity;
+        for (const lane of AI_LANES) {
+          let worth = -Math.abs(lane - car.offset) * 0.7;
+          for (const o of trafficCars) {
+            if (o === car || Math.abs(o.offset - lane) > 0.42) continue;
+            const d = (o.z - car.z + L) % L;
+            if (d < 5200) worth -= 4 - d / 1500;
+          }
+          if (gap < 500 && gap > -3200 && Math.abs(playerX - lane) < 0.5) worth -= 3;
+          if (worth > best) { best = worth; car.targetOffset = lane; }
+        }
+      }
+      car.offset += (car.targetOffset - car.offset) * Math.min(1, dt * 3.2);
+      if (!car.passed && gap < 0 && !attract) {
+        car.passed = true;
+        if (!car.leaving) spawnScore(`You passed ${car.name}`, '#7ee0c3', W / 2, H * 0.4);
+      } else if (car.passed && gap > 400 && !car.leaving) {
+        car.passed = false;
+        spawnScore(`${car.name} is back in front`, '#ff8a5c', W / 2, H * 0.4);
+      }
+    }
+    function touchRival(car) {
+      if (car.bump > 0) return;
+      car.bump = 0.6;
+      const side = playerX >= car.offset ? 1 : -1;
+      playerX = Math.max(-1, Math.min(1, playerX + side * 0.16));
+      car.offset -= side * 0.1;
+      speed *= 0.93; car.speed *= 0.96;
+      triggerTrauma(0.3);
+      playScrape();
+    }
+    let duelShown = '';
+    function showDuelChip() {
+      if (!hudDom.ghostChip || !hudDom.ghostVal) return;
+      const on = duelOn();
+      if (!on && !duelShown) return;
+      const gap = on ? Math.round(roadGap(duelCar) / M) : 0, text = on ? `${duelCar.name}|${gap}` : '';
+      if (text === duelShown) return;
+      duelShown = text;
+      const label = hudDom.ghostChip.querySelector?.('.hud-label');
+      if (label) label.textContent = on ? duelCar.name : 'Rival';
+      hudDom.ghostChip.classList.toggle('active', on);
+      hudDom.lastGhostAhead = null; hudDom.ghostCs = NaN;
+      if (!on) return;
+      hudDom.ghostVal.textContent = `${gap > 0 ? '+' : '-'}${Math.abs(gap)} m`;
+      hudDom.ghostVal.classList.toggle('ghost-ahead', gap <= 0);
+      hudDom.ghostVal.classList.toggle('ghost-behind', gap > 0);
+    }
+    function settleDuel() {
+      if (!duelOn()) return;
+      const won = roadGap(duelCar) < 0, k = duelCar.stage + 1;
+      duelCar.leaving = true;
+      if (won) {
+        duelsWon++;
+        distanceTraveled += 1000 * k;
+        runCredits += 30 * k;
+        spawnScore(`You beat ${duelCar.name} +${1000 * k}`, '#ffd76a', W / 2, H * 0.4 + 80);
+      } else spawnScore(`${duelCar.name} was faster`, '#ff8a5c', W / 2, H * 0.4 + 80);
+    }
+
     // A gate between stages: a bonus, a splash of nitro and quicker traffic, without lifting off
     function clearStage() {
+      settleDuel();
       stagesCleared++;
       bumper = true;
       showBumper();
@@ -3553,7 +3667,7 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
       distanceTraveled += bonus;
       runCredits += 50 * stagesCleared;
       nitro = Math.min(maxNitro, nitro + maxNitro * 0.35);
-      for (const car of trafficCars) car.baseSpeed += 8;
+      for (const car of trafficCars) if (!car.rival) car.baseSpeed += 8;
       playFinishFanfare();
       triggerFlash(0.35);
       addParticles(W * 0.3, H * 0.35, '#ffb547', 22, 240);
@@ -3566,6 +3680,7 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
 
     function triggerFinishLap() {
       if (isPreviewMode || isGameOver || gamePhase !== 'play') return;
+      settleDuel();
       isGameOver = true;
       crashTimestamp = performance.now();
       idleBackdropDirty = true;
@@ -4273,6 +4388,11 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
       ctx.fill();
       drawCarBody(car.color, null, car.type, car.braking);
       drawTailGlow(car.braking);
+      if (car.rival) { // a gold arrow over the one to beat
+        const hop = Math.sin(performance.now() / 180) * 5;
+        ctx.fillStyle = '#ffc43d'; ctx.strokeStyle = '#5a3408'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(-20, -112 + hop); ctx.lineTo(20, -112 + hop); ctx.lineTo(0, -84 + hop); ctx.closePath(); ctx.stroke(); ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -4987,8 +5107,8 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
       const currentGhostSample = !attract && rivalGhostFrames.length >= 2 && raceElapsedSec <= ghostEnd + 0.5
         ? TougeGhostCodec.sampleGhostAtTime(rivalGhostFrames, raceElapsedSec)
         : null;
-      if (!currentGhostSample && hudDom.ghostChip) hudDom.ghostChip.classList.remove('active');
-      if (currentGhostSample && hudDom.ghostChip && hudDom.ghostVal) {
+      if (!currentGhostSample && !duelOn() && hudDom.ghostChip) hudDom.ghostChip.classList.remove('active');
+      if (currentGhostSample && !duelOn() && hudDom.ghostChip && hudDom.ghostVal) {
         if (!hudDom.ghostChip.classList.contains('active')) {
           hudDom.ghostChip.classList.add('active');
         }
@@ -5009,6 +5129,8 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
         }
       }
 
+      if (!attract) offerDuel();
+      showDuelChip();
       updateHud(dt, attract);
 
       if (!attract) updateEngineSound(speed / baseMaxSpeed, isPowerDrifting, activeNitroTier);
@@ -5020,11 +5142,17 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
 
       for (let c = 0; c < trafficCars.length; c++) {
         const aiCar = trafficCars[c];
+        if (aiCar.rival) driveRival(aiCar, dt, attract);
         // Track advancement
         aiCar.z = (aiCar.z + aiCar.speed * dt * 50) % totalTrackLen;
 
         const aiSegIdx = Math.floor(aiCar.z / SEGMENT_LENGTH) % NUM_SEGMENTS;
         const aiSeg = segments[aiSegIdx];
+        if (aiCar.rival) {
+          aiCar._next = segTrafficHeads.get(aiSegIdx) || null;
+          segTrafficHeads.set(aiSegIdx, aiCar);
+          continue;
+        }
 
         // Cornering braking: brake if approaching sharp curve
         if (Math.abs(aiSeg.curve) > 2.8) {
@@ -5094,7 +5222,8 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
           let aiCar = segTrafficHeads.get(checkIdx);
           while (aiCar) {
             const latDiff = Math.abs(playerX - aiCar.offset);
-            if (latDiff < CRASH_GAP) {
+            if (latDiff < CRASH_GAP && aiCar.rival) touchRival(aiCar);
+            else if (latDiff < CRASH_GAP) {
               triggerCrash();
               break;
             } else if (latDiff < 0.72 && !aiCar.nearMissed && !attract) {
@@ -5189,7 +5318,8 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
           if (entry.n > 0 && entry.n <= 2) {
             let aiCar = segTrafficHeads.get(entry.segIdx);
             while (aiCar) {
-              if (Math.abs(playerX - aiCar.offset) < CRASH_GAP) {
+              if (Math.abs(playerX - aiCar.offset) < CRASH_GAP && aiCar.rival) touchRival(aiCar);
+              else if (Math.abs(playerX - aiCar.offset) < CRASH_GAP) {
                 triggerCrash();
                 break;
               }
@@ -5323,7 +5453,8 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
           // Near Collision & Near-Miss check (tight physical n <= 2 hitbox)
           if (entry.n <= 2) {
             const latDiff = Math.abs(playerX - aiCar.offset);
-            if (latDiff < CRASH_GAP) {
+            if (latDiff < CRASH_GAP && aiCar.rival) touchRival(aiCar);
+            else if (latDiff < CRASH_GAP) {
               triggerCrash();
               break;
             } else if (latDiff < 0.72 && !aiCar.nearMissed && !attract) {

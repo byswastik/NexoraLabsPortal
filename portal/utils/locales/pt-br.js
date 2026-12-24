@@ -570,7 +570,7 @@ export default {
     "pause_banner": "Pausar o banner",
     "resume_banner": "Retomar o banner",
     "lines": {
-      "neon-drift-3d": "Faça drift com um cupê clássico nas curvas de montanha cobertas de névoa. Comece a derrapagem cedo e guarde o nitro para as retas.",
+      "neon-drift-3d": "Desça a serra em alta velocidade: vença um rival em cada etapa, faça drift para ganhar nitro e construa sua própria estrada.",
       "neon-knight": "Defenda cinco muralhas de esqueletos, gárgulas e cães de guerra. Cada uma termina com um chefe que luta do seu jeito.",
       "synthwave-tennis": "Tênis sob os refletores: uma turnê com seis rivais de estilos diferentes, treino de alvos ou um amigo no mesmo teclado.",
       "grid-overload": "Guie um pequeno submarino por cinco mares cheios de águas-vivas, lulas e chefes. Suas armas atiram sozinhas: pegue pérolas e fique mais forte.",
