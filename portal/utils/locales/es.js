@@ -575,7 +575,7 @@ export default {
       "synthwave-tennis": "Tenis nocturno bajo los focos del estadio, contra la máquina o contra un amigo en el mismo teclado.",
       "grid-overload": "Guía un pequeño submarino por un arrecife lleno de medusas. Tus armas disparan solas: recoge perlas y hazte más fuerte.",
       "glitch-dungeon": "Veinticinco salas a la luz de las antorchas donde el suelo, los puentes y hasta las puertas pueden mentirte. Encuentra la salida de verdad.",
-      "draw-to-smash": "Dibuja una forma, déjala caer y úsala para aplastar a los huevos malos. Quince fases de puzles de física.",
+      "draw-to-smash": "Dibuja una forma, déjala caer y úsala para aplastar a los huevos malos. Veinticinco puzles de física.",
       "pixel-gridiron": "Fútbol americano retro: lee la defensa, lanza a un receptor libre y esquiva hasta el touchdown.",
       "neon-chess": "Ajedrez contra el ordenador, un amigo a tu lado o uno lejano por enlace, y puzles de mate en uno.",
       "retro-blocks": "Puzle de bloques que caen: gira y suelta las piezas para hacer líneas y encadena grandes jugadas.",

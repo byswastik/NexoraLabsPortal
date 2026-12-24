@@ -267,6 +267,17 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log(`✔ [PASS] The games read all ${read} keys their pages list.`);
 }
 
+// Draw & Smash: the count its saves, stars and unlocking go by is the number of machines there are
+{
+  const source = fs.readFileSync(path.join(GAMES, 'draw-to-smash', 'index.html'), 'utf8');
+  const defs = source.slice(source.indexOf('const LEVEL_DEFS = ['), source.indexOf('// Entity Spawners'));
+  const count = Number(source.match(/const LEVEL_COUNT = (\d+)/)[1]);
+  assert.strictEqual((defs.match(/^    name: "/gm) || []).length, count, 'LEVEL_COUNT must be the number of levels');
+  for (const part of ['tip: "', 'how: (w, h) =>', 'budget: ', 'setup: (w, h) =>']) assert.strictEqual(defs.split(`\n    ${part}`).length - 1, count, `every level needs ${part}`);
+  assert.ok(source.includes(`>/${count * 3}</span>`), 'the star badge counts three stars a level');
+  console.log(`✔ [PASS] Draw & Smash saves and counts all ${count} levels`);
+}
+
 // Phones that darken every site leave a page alone that names its colours
 for (const id of fs.readdirSync(GAMES)) assert.match(fs.readFileSync(path.join(GAMES, id, 'index.html'), 'utf8').slice(0, 1500), /<meta name="color-scheme" content="only light">/, `${id} may be repainted by a phone's dark mode`);
 console.log('✔ [PASS] Every game names its colour scheme');

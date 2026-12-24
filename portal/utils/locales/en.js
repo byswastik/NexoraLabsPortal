@@ -578,7 +578,7 @@ export default {
       "synthwave-tennis": "Night tennis under the stadium lights, against the computer or a friend on the same keyboard.",
       "grid-overload": "Steer a little submarine through a reef full of jellyfish. Your weapons fire on their own, so grab pearls and grow stronger.",
       "glitch-dungeon": "Twenty-five torchlit rooms where the floor, the bridges and even the doors can lie to you. Find the real way out.",
-      "draw-to-smash": "Draw a shape, let it fall, and use it to smash the bad eggs. Fifteen stages of physics puzzles.",
+      "draw-to-smash": "Draw a shape, let it fall, and use it to smash the bad eggs. Twenty-five physics puzzles.",
       "pixel-gridiron": "Retro football: read the defense, throw to an open receiver and dodge your way to a touchdown.",
       "neon-chess": "Chess against the computer, a friend beside you or a friend far away by link, plus checkmate-in-one puzzles.",
       "retro-blocks": "Falling-block puzzle: turn and drop the pieces to clear lines, and chain big clears for more points.",

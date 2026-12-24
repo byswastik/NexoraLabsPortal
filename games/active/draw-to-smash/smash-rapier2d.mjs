@@ -307,6 +307,16 @@ export async function initSmashRapier2D() {
       });
     },
 
+    // The string is cut, the body stays
+    cutRopes(id) {
+      if (destroyed || !world) return;
+      for (const jEntry of jointsByTarget.get(id) || []) {
+        try { world.removeImpulseJoint(jEntry.joint, true); } catch (_) {}
+        try { world.removeRigidBody(jEntry.anchorRb); } catch (_) {}
+      }
+      jointsByTarget.delete(id);
+    },
+
     removeBody(id) {
       if (destroyed || !world) return;
       const attached = jointsByTarget.get(id);

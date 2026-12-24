@@ -53,7 +53,7 @@ export const SCENES = {
     ...range([0, 2, 4], (k) => [`boss-${k + 1}`, `rampartPick = ${k}; startQuest(); wave = ${k * 5 + 5}; enemies = []; spawnWaveEnemies();`, 3600])
   ],
   'draw-to-smash': [
-    ...range([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], (i) => [`level-${i + 1}`, `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(${i});`, 1400]),
+    ...range([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], (i) => [`level-${i + 1}`, `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(${i});`, 1400]),
     ['levels', `unlockedLevels = 9; openLevelSelect();`, 900],
     // A friend's level solved with less ink than they used
     ['duel', `document.querySelector('.btn-play').click(); ${wait(600)} loadCustomPuzzle({ name: "A friend's puzzle", budget: 1300, toBeat: 72, items: [{ type: 'egg', nx: 0.4, ny: 1 }, { type: 'wood', nx: 0.4, ny: 0.5, nw: 0.2, nh: 0.04, angle: 0 }] }, false); setTimeout(() => { inkRemaining = maxInkBudget * 0.8; handleVictory(); }, 500);`, 3200],
@@ -62,6 +62,8 @@ export const SCENES = {
     ['builder', `document.getElementById('btn-open-builder').click(); pbReplace(PB_SAMPLE); pbPicked = 2; pbRotate();`, 900],
     ['own-level', `document.getElementById('btn-open-builder').click(); pbReplace(PB_SAMPLE); document.getElementById('pb-test-btn').click();`, 1500],
     ['hint-button', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(6); countMiss(); countMiss();`, 1400],
+    // the long chain, started by its own hint: wind, balloon, boulder, button, gate, barrel
+    ['machine', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(23); ${wait(700)} for (const s of LEVEL_DEFS[23].how(W, H)) { currentPath = s.map(([x, y]) => ({ x, y })); currentStrokeLen = 160; finalizeStroke(); }`, 1500],
     // the built-in solution of the blast level, drawn for real: both eggs should be gone
     ['solved', `document.querySelector('.btn-play').click(); ${wait(600)} createLevel(8); ${wait(700)} for (const s of LEVEL_DEFS[8].how(W, H)) { currentPath = s.map(([x, y]) => ({ x, y })); currentStrokeLen = 160; finalizeStroke(); }`, 3200]
   ],

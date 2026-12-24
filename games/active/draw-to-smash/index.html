@@ -914,7 +914,7 @@
       </div>
       <div class="hud-stars-block" id="hud-stars-block" aria-label="Stars earned">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5L2.6 9.4l6.5-.8z"/></svg>
-        <span id="hud-total-stars">0</span><span class="hud-small">/45</span>
+        <span id="hud-total-stars">0</span><span class="hud-small">/75</span>
       </div>
       <button class="hud-btn" id="btn-pause" aria-label="Pause">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.6"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.6"/></svg>
@@ -1086,7 +1086,7 @@ let isGraphicsLost = false;
     }
 /**
  * Draw & Smash: draw a shape, let it fall, crack every bad egg.
- * Fifteen machines, a level builder, and a known solution for each level (LEVEL_DEFS[].how).
+ * Twenty-five machines, a level builder, and a known solution for each level (LEVEL_DEFS[].how).
  */
 
 const cosmeticRand = () => (window.NexoraSDK && typeof NexoraSDK.cosmeticRandom === 'function')
@@ -1928,7 +1928,7 @@ function eggShatterFx(x, y, r) {
 }
 
 // --- 4. Matter.js Physics Engine & Viewport Setup ---
-const { Engine, Bodies, Composite, Body, Events, Constraint } = Matter;
+const { Engine, Bodies, Composite, Body, Events, Constraint, Query } = Matter;
 const engine = Engine.create({ enableSleeping: false });
 engine.gravity.y = 1.2;
 
@@ -1993,12 +1993,13 @@ if (window.NexoraSDK && typeof window.NexoraSDK.observeResize === 'function') {
   window.addEventListener('resize', resize, { signal: gameEventsAc.signal });
 }
 
-// --- 5. Handcrafted 15 Level Designs ---
+// --- 5. Handcrafted level designs ---
 let currentLevelIdx = 0;
 let gameState = 'START'; // START, DRAWING, SIMULATING, VICTORY, FAILED, LEVEL_SELECT
 let totalScore = 0;
-let levelStars = new Array(15).fill(0);
-let levelBest = new Array(15).fill(0);
+const LEVEL_COUNT = 25; // as many as LEVEL_DEFS holds
+let levelStars = new Array(LEVEL_COUNT).fill(0);
+let levelBest = new Array(LEVEL_COUNT).fill(0);
 let unlockedLevels = 1;
 let displayScore = 0;
 let levelRunScore = 0;
@@ -2011,7 +2012,7 @@ function syncTotalScore() {
 // Load persisted progression
 function _hydrateProgression() {
   try {
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < LEVEL_COUNT; i++) {
       const b = parseInt(store.get(`dts_lvl_best_${i}`, '0'), 10);
       if (!isNaN(b) && b > levelBest[i]) levelBest[i] = b;
     }
@@ -2020,11 +2021,13 @@ function _hydrateProgression() {
     hintDone = hintDone || flagOn(store.get('dts_hint_done', '0'));
     if (typeof applyUserMute === 'function') applyUserMute();
     const savedUnlocked = parseInt(store.get('dts_unlocked_level', '1'), 10);
-    if (!isNaN(savedUnlocked)) unlockedLevels = Math.min(15, Math.max(unlockedLevels, savedUnlocked));
-    for (let i = 0; i < 15; i++) {
+    if (!isNaN(savedUnlocked)) unlockedLevels = Math.min(LEVEL_COUNT, Math.max(unlockedLevels, savedUnlocked));
+    for (let i = 0; i < LEVEL_COUNT; i++) {
       const s = parseInt(store.get(`dts_lvl_stars_${i}`, '0'), 10);
       if (!isNaN(s) && s > levelStars[i]) levelStars[i] = s;
     }
+    // Whoever beat the king when he was the last level goes on to the windy ones
+    while (unlockedLevels < LEVEL_COUNT && levelStars[unlockedLevels - 1] > 0) unlockedLevels++;
     if (typeof updateStarTotalBadge === 'function') updateStarTotalBadge();
     updatePlayLabel();
   } catch(e){}
@@ -2190,6 +2193,59 @@ function dominoRow(w) {
   const after = 8 + r + Math.max(14, 26 * sc), run = gap * (n - 1) + after + r * 3 + 3;
   const first = (w - (slide + 24 + run)) / 2 + slide + 24;
   return { n, gap, slide, first, egg: first + gap * (n - 1) + after, end: first + run + 14 };
+}
+
+// Where a boulder of radius br lands when it has rolled down a slope of this length and falls on by `drop`
+function rollsTo(len, a, br, drop) {
+  const v = Math.sqrt(2 * PAPER_GRAVITY * Math.sin(a) * Math.max(20, len - 14 - br) * 0.6667), vy = v * Math.sin(a);
+  const t = (Math.sqrt(vy * vy + 2 * PAPER_GRAVITY * Math.max(1, drop)) - vy) / PAPER_GRAVITY;
+  return Math.cos(a) * len + Math.sin(a) * br + v * Math.cos(a) * t;
+}
+// A slope that runs to the right (side 1) or the left (-1), a boulder on it and the gate that holds it
+function gateSlope(x0, y0, len, a, side, br, bx, by) {
+  const cos = Math.cos(a), sin = Math.sin(a), at = 14 + br, gd = at + br + 9;
+  const on = (d, up) => [x0 + side * (cos * d + sin * up), y0 + sin * d - cos * up];
+  const [sx, sy] = on(len / 2, 0), [ox, oy] = on(at, 11 + br), [gx, gy] = on(gd, 11 + br);
+  staticObstacles.push(
+    Bodies.rectangle(sx, sy, len, 22, { isStatic: true, angle: side * a, label: 'wood', friction: 0.5 }),
+    Bodies.rectangle(x0 - side * 6, y0 - 26, 18, 76, { isStatic: true, label: 'stone' })
+  );
+  spawnBoulder(ox, oy, br);
+  return spawnGate(bx, by, gx, gy, 14, br * 2 + 10);
+}
+
+// The windy levels share one path: a shape let go 80 px above the fan is 165 px further on when it
+// has crossed the wind, and flies on from there (px of a full-width sheet across, real ones down)
+function gust(w, h, from, at) {
+  const sc = levelScale(w), fan = Math.max(172, h * at), x = w * 0.5 + from * sc;
+  return { sc, k: Math.max(0.8, sc), fan, x, y: fan - 80, reach: 640 * sc, fanX: Math.max(30, w * 0.5 - 330 * sc), hitX: x + 160 * sc, hitY: fan + 58 };
+}
+const blow = (g, half = 60) => spawnFan(g.fanX, g.fan, 0, g.reach, half, 2300 * g.sc);
+
+// Slope, gate, button and egg of the button level
+function gateRun(w, h) {
+  const sc = levelScale(w), a = 0.3, br = Math.round(28 * Math.max(0.78, sc)), len = Math.round((w < 520 ? 160 : 230) * sc);
+  const bx = Math.max(64, w * 0.5 - 330 * sc), x0 = bx + 74 * Math.max(0.9, sc), y0 = h * 0.84 - 250;
+  return { a, br, len, bx, x0, y0, ex: x0 + rollsTo(len, a, br, 250 - 12 - 40 - br - Math.sin(a) * len) };
+}
+// Two slopes, the first boulder lands on the button of the second
+function chain(w, h) {
+  const sc = levelScale(w), k = Math.max(0.8, sc), bx = Math.max(64, w * 0.5 - 330 * sc), x0 = bx + 70, br = Math.round(26 * Math.max(0.74, sc)), r = Math.round(24 * k);
+  const len = Math.round(210 * sc), y0 = h * 0.5 - 130, b2 = x0 + rollsTo(len, 0.24, br, 140 - br - Math.sin(0.24) * len);
+  const x1 = b2 - 70, y1 = h * 0.5 + 40, len1 = Math.round(150 * sc), floor = h * 0.5 + 215;
+  return { sc, k, bx, x0, y0, len, b2, x1, y1, len1, br, r, floor, ex: x1 - rollsTo(len1, 0.22, br, floor - 12 - r - br - y1 - Math.sin(0.22) * len1) };
+}
+// Dominoes, a button behind them, and an egg behind a wall that only a boulder from above can reach
+function longRow(w, h) {
+  const sc = levelScale(w), small = w < 520, r = Math.round(23 * Math.max(0.8, sc)), br = Math.round(26 * Math.max(0.78, sc)), n = small ? 3 : 5, gap = small ? 24 : Math.round(46 * sc), slide = small ? 100 : Math.round(190 * sc);
+  const all = slide + 24 + gap * (n - 1) + 150 + r + 14, first = (w - all) / 2 + slide + 24, last = first + gap * (n - 1), egg = last + 130 + r * 0.4;
+  const len = Math.round(170 * sc), y0 = h * 0.84 - 320;
+  return { r, br, n, gap, slide, first, button: last + 52, wall: last + 98, egg, end: egg + r + 14, len, y0, x0: egg - rollsTo(len, 0.26, br, 320 - 12 - r - br - Math.sin(0.26) * len) };
+}
+// Two boulders above the king, their balloons both on the path of one gust
+function kingSky(w, h) {
+  const g = gust(w, h, -170, 0.24), x = g.hitX + 48 * g.sc;
+  return { g, sc: g.sc, k: g.k, x, half: 125 * g.sc, br: Math.round(24 * Math.max(0.78, g.sc)), r: Math.round(22 * g.k), gl: Math.max(24 + 34 * g.k, x - 250 * g.sc), gr: Math.min(w - 24 - 34 * g.k, x + 250 * g.sc) };
 }
 
 const LEVEL_DEFS = [
@@ -2529,7 +2585,187 @@ const LEVEL_DEFS = [
       spawnEgg(w * 0.5 - tower, h * 0.65 - high - rGuard - 1, { size: rGuard });
       spawnEgg(w * 0.5 + tower, h * 0.65 - high - rGuard - 1, { size: rGuard });
     }
-  }
+  },
+  {
+    name: "Fresh Breeze",
+    tip: "The fan carries falling shapes along. Let go upwind of the egg.",
+    how: (w, h) => [inkBox(w * 0.5 - 150 * levelScale(w), h * 0.2, 20 * sizeOf(w))],
+    budget: 1000,
+    keepOut: (w, h) => [{ x: w * 0.5 - 20 * levelScale(w), y: 0, w: w * 0.5 + 20 * levelScale(w), h: h * 0.62 }],
+    setup: (w, h) => {
+      const sc = levelScale(w), r = Math.round(26 * Math.max(0.8, sc));
+      const x = w * 0.5 + 120 * sc;
+      staticObstacles.push(Bodies.rectangle(x, h * 0.78, Math.round(170 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 }));
+      spawnFan(Math.max(30, w * 0.5 - 330 * sc), h * 0.42, 0, 560 * sc, 62 * Math.max(0.8, sc), 2300 * sc);
+      spawnEgg(x, h * 0.78 - 12 - r - 1, { size: r });
+    }
+  },
+  {
+    name: "Balloon Fair",
+    tip: "Eggs are afraid of heights. Pop the balloons and let them drop.",
+    how: (w, h) => [inkBar(w * 0.5 - 118 * levelScale(w), h * 0.17, w * 0.5 + 118 * levelScale(w), h * 0.17)],
+    budget: 1100,
+    setup: (w, h) => {
+      const sc = levelScale(w), r = Math.round(23 * Math.max(0.8, sc)), br = Math.round(30 * Math.max(0.78, sc));
+      staticObstacles.push(Bodies.rectangle(w * 0.5, h * 0.88, Math.round(420 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 }));
+      [[-1, '#d6402a'], [1, '#2563eb']].forEach(([side, color]) => {
+        const x = w * 0.5 + side * 100 * sc, y = h * 0.3 + side * 14 * sc;
+        spawnBalloon(x, y, spawnEgg(x, y + br + 44 + r, { size: r }), color, br);
+      });
+    }
+  },
+  {
+    name: "The Red Button",
+    tip: "Put a weight on the red button. The gate opens and the boulder does the rest.",
+    how: (w, h) => (() => { const g = gateRun(w, h); return [inkBox(g.bx, h * 0.4, 20 * sizeOf(w))]; })(),
+    budget: 1000,
+    keepOut: (w, h) => { const g = gateRun(w, h); return [{ x: g.bx + 44, y: 0, w: w - g.bx - 44, h: h * 0.76 }]; },
+    setup: (w, h) => {
+      const sc = levelScale(w), r = Math.round(26 * Math.max(0.8, sc)), g = gateRun(w, h);
+      const slope = Bodies.rectangle(g.x0 + Math.cos(g.a) * g.len / 2, g.y0 + Math.sin(g.a) * g.len / 2, g.len, 22, { isStatic: true, angle: g.a, label: 'wood', friction: 0.5 });
+      const back = Bodies.rectangle(g.x0 - 6, g.y0 - 30, 18, 84, { isStatic: true, label: 'stone' });
+      const plinth = Bodies.rectangle(g.bx, h * 0.84, 84, 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const pit = Bodies.rectangle(g.ex, h * 0.84, Math.round(180 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 });
+      const stop = Bodies.rectangle(g.ex + Math.round(90 * sc), h * 0.76, 22, Math.round(140 * Math.max(0.8, sc)), { isStatic: true, label: 'stone' });
+      staticObstacles.push(slope, back, plinth, pit, stop);
+      const nx = Math.sin(g.a), ny = -Math.cos(g.a), at = 14 + g.br;
+      spawnBoulder(g.x0 + Math.cos(g.a) * at + nx * (11 + g.br), g.y0 + Math.sin(g.a) * at + ny * (11 + g.br), g.br);
+      const gd = at + g.br + 9;
+      spawnGate(g.bx, h * 0.84 - 12, g.x0 + Math.cos(g.a) * gd + nx * (11 + g.br), g.y0 + Math.sin(g.a) * gd + ny * (11 + g.br), 14, g.br * 2 + 10);
+      spawnEgg(g.ex, h * 0.84 - 12 - r - 1, { size: r });
+    }
+  },
+  {
+    name: "Updraft",
+    tip: "The wind lifts whatever has its middle in it. A long line can reach in from outside.",
+    how: (w, h) => [inkBar(w * 0.5 - 200 * levelScale(w), h * 0.3, w * 0.5 + 24 * levelScale(w), h * 0.3)],
+    budget: 1000,
+    setup: (w, h) => {
+      const sc = levelScale(w), r = Math.round(25 * Math.max(0.8, sc));
+      staticObstacles.push(Bodies.rectangle(w * 0.5, h * 0.8, Math.round(120 * sc), 24, { isStatic: true, label: 'stone', friction: 0.85 }));
+      spawnFan(w * 0.5, h * 0.8 + 34, -Math.PI / 2, h * 0.8 - 40, 58 * Math.max(0.8, sc), 2300);
+      spawnEgg(w * 0.5, h * 0.8 - 12 - r - 1, { size: r });
+    }
+  },
+  {
+    name: "Carried Away",
+    tip: "Let the wind take a shape to the balloon. The boulder hangs right above the egg.",
+    how: (w, h) => (() => { const g = gust(w, h, -90, 0.28); return [inkBox(g.x, g.y, 18 * sizeOf(w))]; })(),
+    budget: 900,
+    keepOut: (w, h) => { const x = gust(w, h, -90, 0.28).hitX - 105 * levelScale(w); return [{ x, y: 0, w: w - x, h: h * 0.74 }]; },
+    setup: (w, h) => {
+      const g = gust(w, h, -90, 0.28), r = Math.round(25 * g.k), br = Math.round(30 * Math.max(0.78, g.sc)), x = g.hitX;
+      blow(g);
+      spawnBalloon(x, g.hitY, spawnBoulder(x, g.hitY + br * 2 + 26, br), '#e0a526', Math.round(32 * g.k));
+      staticObstacles.push(
+        Bodies.rectangle(x, h * 0.88, Math.round(150 * g.k), 24, { isStatic: true, label: 'stone', friction: 0.85 }),
+        Bodies.rectangle(x - Math.round(86 * g.k), h * 0.88 - 60, 20, 144, { isStatic: true, label: 'stone' })
+      );
+      spawnEgg(x, h * 0.88 - 12 - r - 1, { size: r });
+    }
+  },
+  {
+    name: "Chain of Command",
+    tip: "One boulder opens the gate for the next. All you need is the first button.",
+    how: (w, h) => (() => { const c = chain(w, h); return [inkBox(c.bx, h * 0.5 - 130, 19 * sizeOf(w))]; })(),
+    budget: 900,
+    keepOut: (w, h) => { const c = chain(w, h); return [{ x: c.bx + 42, y: 0, w: w - c.bx - 42, h }, { x: 0, y: h * 0.56, w: c.bx + 42, h: h * 0.44 }]; },
+    setup: (w, h) => {
+      const c = chain(w, h);
+      gateSlope(c.x0, c.y0, c.len, 0.24, 1, c.br, c.bx, h * 0.5 - 12);
+      gateSlope(c.x1, c.y1, c.len1, 0.22, -1, c.br, c.b2, h * 0.5 + 10);
+      staticObstacles.push(
+        Bodies.rectangle(c.bx, h * 0.5, 84, 24, { isStatic: true, label: 'stone', friction: 0.85 }),
+        Bodies.rectangle(c.b2, h * 0.5 + 22, 96, 24, { isStatic: true, label: 'stone', friction: 0.85 }),
+        Bodies.rectangle(c.b2 + 56, h * 0.5 - 24, 18, 116, { isStatic: true, label: 'stone' }),
+        Bodies.rectangle(c.ex, c.floor, Math.round(150 * c.k), 24, { isStatic: true, label: 'stone', friction: 0.85 }),
+        Bodies.rectangle(c.ex - Math.round(76 * c.k), c.floor - 44, 20, 112, { isStatic: true, label: 'stone' })
+      );
+      spawnEgg(c.ex, c.floor - 12 - c.r - 1, { size: c.r });
+    }
+  },
+  {
+    name: "The Long Way Round",
+    tip: "The last domino falls on the button.",
+    how: (w, h) => (() => { const d = longRow(w, h); return [inkBall(d.first - 24 - 0.5 * d.slide, h * 0.84 - 12 - 54 - 0.5 * d.slide * 0.47 - 80 * sizeOf(w), 23 * sizeOf(w))]; })(),
+    budget: 1100,
+    keepOut: (w, h) => { const d = longRow(w, h); return [{ x: d.first - 34, y: 0, w: w - d.first + 34, h: h * 0.84 - 40 }]; },
+    setup: (w, h) => {
+      const d = longRow(w, h), top = h * 0.84 - 12;
+      staticObstacles.push(
+        Bodies.rectangle((d.first - 26 + d.end) / 2, h * 0.84, d.end - d.first + 26, 24, { isStatic: true, label: 'stone', friction: 0.85 }),
+        Bodies.rectangle(d.first - 24 - Math.cos(0.44) * d.slide / 2, top - 54 - Math.sin(0.44) * d.slide / 2, d.slide, 18, { isStatic: true, angle: 0.44, label: 'wood' }),
+        Bodies.rectangle(d.wall, top - 34, 16, 68, { isStatic: true, label: 'stone' })
+      );
+      for (let i = 0; i < d.n; i++) {
+        const dom = Bodies.rectangle(d.first + i * d.gap, top - 46, 16, 90, { isStatic: false, density: 0.02, friction: 0.6, label: 'domino' });
+        Composite.add(engine.world, dom);
+        dynamicProps.push(dom);
+      }
+      gateSlope(d.x0, d.y0, d.len, 0.26, 1, d.br, d.button, top);
+      spawnEgg(d.egg, top - d.r - 1, { size: d.r });
+    }
+  },
+  {
+    name: "Wind Tunnel",
+    tip: "Ride the wind into the blue ring. The orange one waits above the egg.",
+    how: (w, h) => (() => { const g = gust(w, h, -150, 0.3); return [inkBall(g.x, g.y, 18 * sizeOf(w))]; })(),
+    budget: 900,
+    keepOut: (w, h) => { const g = gust(w, h, -150, 0.3), x = w * 0.5 - 50 * g.sc, y = g.fan + 100; return [{ x, y: 0, w: w - x, h: g.fan + 230 }, { x: 0, y, w: x, h: h - y }]; },
+    setup: (w, h) => {
+      const g = gust(w, h, -150, 0.3), r = Math.round(25 * g.k), x = Math.max(24 + 85 * g.k, w * 0.5 - 170 * g.sc);
+      blow(g);
+      spawnPortalPair(g.x + 322 * g.sc, g.fan + 150, x, h * 0.88 - 170);
+      staticObstacles.push(
+        Bodies.rectangle(x, h * 0.88 - 222, Math.round(190 * g.k), 20, { isStatic: true, label: 'stone' }),
+        Bodies.rectangle(x, h * 0.88, Math.round(150 * g.k), 24, { isStatic: true, label: 'stone', friction: 0.85 })
+      );
+      spawnEgg(x, h * 0.88 - 12 - r - 1, { size: r });
+    }
+  },
+  {
+    name: "The Great Machine",
+    tip: "Wind, balloon, boulder, button, gate, barrel. You only have to start it.",
+    how: (w, h) => (() => { const g = gust(w, h, -90, 0.26); return [inkBox(g.x, g.y, 18 * sizeOf(w))]; })(),
+    budget: 900,
+    keepOut: (w, h) => { const g = gust(w, h, -90, 0.26), x = g.hitX - 105 * g.sc, y = g.fan + 90; return [{ x, y: 0, w: w - x, h }, { x: 0, y, w: x, h: h - y }]; },
+    setup: (w, h) => {
+      const g = gust(w, h, -90, 0.26), r = Math.round(23 * g.k), br = Math.round(26 * Math.max(0.78, g.sc)), x = g.hitX, floor = h * 0.9, by = floor - 138;
+      blow(g);
+      spawnBalloon(x, g.hitY, spawnBoulder(x, g.hitY + br * 2 + 20, br), '#7a5ad0', Math.round(30 * g.k));
+      staticObstacles.push(
+        Bodies.rectangle(x, by, 96, 24, { isStatic: true, label: 'stone', friction: 0.85 }),
+        Bodies.rectangle(x + 57, by - 34, 18, 92, { isStatic: true, label: 'stone' })
+      );
+      // The barrel waits where the second boulder comes down; on a narrow sheet the eggs stand on its inner side
+      const len = Math.round((w < 520 ? 130 : 160) * g.sc), bx = x - 66 - 12 * g.sc - rollsTo(len, 0.3, br, 138 + 22 - 51 - br - Math.sin(0.3) * len);
+      gateSlope(x - 66, by - 22, len, 0.3, -1, br, x, by - 12);
+      const out = bx - 62 - r * 4 < 24 ? 1 : -1, end = bx + out * (62 + r * 4);
+      staticObstacles.push(Bodies.rectangle((end + bx - out * 30) / 2, floor, Math.abs(end - bx) + 30, 24, { isStatic: true, label: 'stone', friction: 0.85 }));
+      spawnBarrel(bx, floor - 33, 30);
+      spawnEgg(bx + out * (30 + r), floor - 12 - r - 1, { size: r });
+      spawnEgg(bx + out * (40 + r * 3), floor - 12 - r - 1, { size: r });
+    }
+  },
+  {
+    name: "The King Takes Off",
+    tip: "Two boulders hang above the king. One gust can reach both balloons.",
+    how: (w, h) => (() => { const k = kingSky(w, h), s = sizeOf(w), y = Math.max(h * 0.72 - 190, k.g.fan + 94); return [inkBox(k.g.x, k.g.y, 18 * s), inkBox(k.gl, y, 18 * s), inkBox(k.gr, y, 18 * s)]; })(),
+    budget: 2200,
+    keepOut: (w, h) => { const k = kingSky(w, h); return [{ x: k.x - k.half, y: 0, w: k.half * 2, h: h * 0.62 }]; },
+    setup: (w, h) => {
+      const k = kingSky(w, h), rKing = Math.round(32 * Math.max(0.78, k.sc)), floor = h * 0.9;
+      blow(k.g, 58);
+      [[k.g.hitX, k.g.hitY, '#d6402a'], [k.g.hitX + 96 * k.sc, k.g.hitY + 52, '#2563eb']].forEach(([x, y, color]) => spawnBalloon(x, y, spawnBoulder(x, y + k.br * 2 + 14, k.br), color, Math.round(28 * k.k)));
+      staticObstacles.push(Bodies.rectangle(k.x, floor, Math.round(210 * k.k), 28, { isStatic: true, label: 'stone', friction: 0.85 }));
+      for (const side of [-1, 1]) staticObstacles.push(Bodies.rectangle(k.x + side * Math.round(96 * k.k), floor - 44, 16, 60, { isStatic: true, label: 'stone' }));
+      spawnEgg(k.x, floor - 14 - rKing - 1, { size: rKing, isKing: true, hp: 2 });
+      for (const x of [k.gl, k.gr]) {
+        staticObstacles.push(Bodies.rectangle(x, h * 0.72, Math.round(84 * k.k), 24, { isStatic: true, label: 'stone', friction: 0.85 }));
+        spawnEgg(x, h * 0.72 - 12 - k.r - 1, { size: k.r });
+      }
+    }
+  },
 ];
 
 // Entity Spawners
@@ -2697,6 +2933,92 @@ function shatterBeam(beam) {
   if (idx !== -1) dynamicProps.splice(idx, 1);
 }
 
+// --- Fans, balloons and gates (levels 16 and up) ---
+let fans = [], balloons = [], gates = [];
+// Wind carries whatever moves through it; eggs sit tight in their shells
+function spawnFan(x, y, angle, reach, half, power) {
+  const fan = { x, y, angle, reach, half, power, spin: 0 };
+  fans.push(fan);
+  return fan;
+}
+// A balloon holds an egg or a boulder on a string until something touches it
+function spawnBalloon(x, y, body, color, r = 30) {
+  const balloon = { x, y, r, body, color, popped: false, sway: balloons.length * 1.7, tie: null };
+  balloon.tie = Constraint.create({ pointA: { x, y: y + r + 4 }, bodyB: body, stiffness: 0.95 });
+  balloon.sensor = Bodies.circle(x, y, r, { isStatic: true, isSensor: true });
+  Composite.add(engine.world, balloon.tie);
+  balloons.push(balloon);
+  return balloon;
+}
+// A red button on the ground: a weight on it draws the gate back, once and for all
+function spawnGate(bx, by, x, y, w, h) {
+  const body = Bodies.rectangle(x, y, w, h, { isStatic: true, label: 'gate', friction: 0.4 });
+  staticObstacles.push(body);
+  const gate = { bx, by, w: 60, body, x, y, gw: w, gh: h, open: false, t: 0 };
+  gate.sensor = Bodies.rectangle(bx, by - 7, gate.w - 8, 12, { isStatic: true, isSensor: true });
+  gates.push(gate);
+  return gate;
+}
+function touchedBy(sensor, bodies) {
+  for (const b of bodies) {
+    if (b.shattered || b.detonated) continue;
+    const m = b.bounds.max, n = b.bounds.min, s = sensor.bounds;
+    if (n.x > s.max.x || m.x < s.min.x || n.y > s.max.y || m.y < s.min.y) continue;
+    if (Query.collides(sensor, [b]).length) return b;
+  }
+  return null;
+}
+function popBalloon(balloon) {
+  balloon.popped = true;
+  simulationTimer = Math.min(simulationTimer, 1);
+  Composite.remove(engine.world, balloon.tie);
+  const j = levelJoints.findIndex((x) => x.body === balloon.body);
+  if (j !== -1) levelJoints.splice(j, 1);
+  const rapier = getActiveRapier();
+  if (rapier && balloon.body.__rapierId) rapier.cutRopes(balloon.body.__rapierId);
+  playSound('pop', 1.2);
+  addHitStop(0.03);
+  addRing(balloon.x, balloon.y, 34, balloon.color);
+  addFloatText('Pop!', balloon.color, balloon.x, balloon.y - 24);
+  spawnParticles(balloon.x, balloon.y, 16, { color: balloon.color, shape: 'shard', size: 6, speedScale: 1.2 });
+}
+function openGate(gate) {
+  gate.open = true;
+  simulationTimer = Math.min(simulationTimer, 1); // the machine has only just started
+  const rapier = getActiveRapier();
+  if (rapier && gate.body.__rapierId) rapier.removeBody(gate.body.__rapierId);
+  Composite.remove(engine.world, gate.body);
+  const i = staticObstacles.indexOf(gate.body);
+  if (i !== -1) staticObstacles.splice(i, 1);
+  playSound('wood');
+  addTrauma(0.12);
+  addFloatText('Open!', '#2f7a3a', gate.x, gate.y - gate.gh / 2 - 10);
+  spawnParticles(gate.bx, gate.by - 8, 8, { color: '#d6402a', shape: 'rect', size: 3 });
+}
+function stepGadgets(dt) {
+  if (!fans.length && !balloons.length && !gates.length) return;
+  const rapier = getActiveRapier();
+  const moving = [...drawnBodies, ...dynamicProps];
+  for (const fan of fans) {
+    const dx = Math.cos(fan.angle), dy = Math.sin(fan.angle);
+    for (const b of moving) {
+      if (b.shattered || b.detonated || b.label === 'plank') continue;
+      const px = b.position.x - fan.x, py = b.position.y - fan.y, along = px * dx + py * dy;
+      if (along < 0 || along > fan.reach || Math.abs(px * dy - py * dx) > fan.half) continue;
+      const push = fan.power * (1 - 0.45 * along / fan.reach) * dt;
+      const vx = b.velocity.x * 60 + dx * push, vy = b.velocity.y * 60 + dy * push;
+      Body.setVelocity(b, { x: vx / 60, y: vy / 60 });
+      if (rapier && b.__rapierId) rapier.setVelocity(b.__rapierId, vx, vy);
+    }
+  }
+  for (const balloon of balloons) {
+    if (!balloon.popped && touchedBy(balloon.sensor, moving.filter((b) => b !== balloon.body))) popBalloon(balloon);
+  }
+  for (const gate of gates) {
+    if (!gate.open && touchedBy(gate.sensor, moving)) openGate(gate);
+  }
+}
+
 // Level Initialization
 function createLevel(idx, keepStartState = false) {
   if (activeCustomPuzzle && idx === -1) {
@@ -2720,6 +3042,7 @@ function createLevel(idx, keepStartState = false) {
   drawnSegments = [];
   levelJoints = [];
   portalPairs = [];
+  fans = []; balloons = []; gates = [];
   keepOut = [];
   currentPath = [];
   isPointerDown = false;
@@ -2941,6 +3264,7 @@ function loadCustomPuzzle(puzzleObj, keepStartState = false) {
   drawnSegments = [];
   levelJoints = [];
   portalPairs = [];
+  fans = []; balloons = []; gates = [];
   keepOut = [];
   currentPath = [];
   isPointerDown = false;
@@ -3582,6 +3906,8 @@ function checkSimulationState(dt) {
     if (prop.__fuse > 0 && (prop.__fuse -= dt) <= 0) detonateBarrel(prop);
   }
 
+  stepGadgets(dt);
+
   // Portal Transportation check
   const rapierPortal = getActiveRapier();
   portalPairs.forEach(pair => {
@@ -3670,7 +3996,7 @@ function handleVictory() {
       syncTotalScore();
     }
 
-    if (currentLevelIdx + 1 >= unlockedLevels && unlockedLevels < 15) {
+    if (currentLevelIdx + 1 >= unlockedLevels && unlockedLevels < LEVEL_COUNT) {
       unlockedLevels = currentLevelIdx + 2;
       store.set('dts_unlocked_level', unlockedLevels);
     }
@@ -3962,7 +4288,8 @@ function drawCountryside(pctx, sx, sy, sw, sh, hills) {
   pctx.restore();
 }
 // The sketchbook has five painted pages, three levels each: a summer meadow, the seaside, harvest
-// time, a snowy valley and, last, the Egg King's land at sunset. The meadow is drawn above.
+// time, a snowy valley and, last, the Egg King's land at sunset. The windy levels after them turn
+// the same five pages again, two levels each. The meadow is drawn above.
 const PAGES = [
   { id: 'meadow', moss: ['#6f9e44', '#9cc865'], tuft: ['#4f8a3c', '#86c062'], flowers: true, mote: '#fff1c8' },
   { id: 'seaside', moss: ['#d9b56a', '#f3dc9c'], tuft: ['#8f9a4a', '#c4cc7a'], mote: '#ffffff',
@@ -3980,7 +4307,7 @@ const PAGES = [
 ];
 let page = PAGES[0];
 function turnToPage(idx) {
-  const next = PAGES[Math.max(0, Math.min(PAGES.length - 1, Math.floor(idx / 3)))];
+  const next = PAGES[Math.max(0, Math.min(PAGES.length - 1, idx < 15 ? Math.floor(idx / 3) : Math.floor((idx - 15) / 2)))];
   if (next === page) return;
   page = next;
   if (paperCacheCanvas && paperCacheCanvas.width > 0) {
@@ -4880,19 +5207,19 @@ function ensureLevelCache() {
   art.level = false;
   for (let i = 0; i < staticObstacles.length; i++) {
     const o = staticObstacles[i];
-    o.__tufts = o.label === 'trampoline' ? null : buildTufts(o, bodyLocal(o));
+    o.__tufts = o.label === 'trampoline' || o.label === 'gate' ? null : buildTufts(o, bodyLocal(o));
   }
   if (W <= 0 || H <= 0) return;
   const L = makeArtCanvas(W, H, artScale(), levelArtCanvases);
   if (!L) return;
   for (let i = 0; i < staticObstacles.length; i++) {
     const o = staticObstacles[i];
-    if (o.label === 'trampoline') continue;
+    if (o.label === 'trampoline' || o.label === 'gate') continue;
     paintBodyShadow(L.g, bodyLocal(o), o.position.x, o.position.y, o.angle);
   }
   for (let i = 0; i < staticObstacles.length; i++) {
     const o = staticObstacles[i];
-    if (o.label !== 'trampoline') paintStaticObstacle(L.g, o);
+    if (o.label !== 'trampoline' && o.label !== 'gate') paintStaticObstacle(L.g, o);
   }
   art.level = L;
 }
@@ -5207,12 +5534,16 @@ framePacer = new NexoraEngine({
       drawPortalRing(ctx, pair.p2.x, pair.p2.y, pair.p2.radius, pair.p2.color, now + 1000);
     }
 
+    drawWind(ctx);
     // Static props (cached layer) + live trampolines and swaying grass
     drawStaticObstacles(ctx);
+    drawFans(ctx);
+    drawGates(ctx);
     // Pendulum twine behind the props, brass pins in front
     drawJoints(ctx, alpha, 0);
     drawDynamicProps(ctx, alpha);
     drawJoints(ctx, alpha, 1);
+    drawBalloons(ctx);
     drawHint(ctx, dt);
     drawDrawnBodies(ctx, alpha);
     drawBadEggs(ctx, now, alpha, worldDt);
@@ -5338,7 +5669,7 @@ function drawStaticObstacles(c) {
     // No offscreen layer available: paint the props live (same look, just slower)
     for (let i = 0; i < staticObstacles.length; i++) {
       const o = staticObstacles[i];
-      if (o.label === 'trampoline') continue;
+      if (o.label === 'trampoline' || o.label === 'gate') continue;
       paintBodyShadow(c, bodyLocal(o), o.position.x, o.position.y, o.angle);
       paintStaticObstacle(c, o);
     }
@@ -5472,6 +5803,7 @@ function drawJoints(c, alpha, pass) {
       c.setLineDash([]);
       c.restore();
     } else {
+      if (balloons.length && balloons.some((q) => q.body === b)) continue; // tied to a balloon, not to a pin
       const x = j.anchorX, y = j.anchorY;
       c.fillStyle = 'rgba(52, 32, 12, 0.25)';
       c.beginPath(); c.arc(x + 2.5, y + 3.5, 6, 0, TAU); c.fill();
@@ -5960,6 +6292,137 @@ function drawKeepOut(c, dt) {
     c.restore();
   }
 }
+// Pencilled gusts that run through the wind, and the fan that makes them
+function drawWind(c) {
+  for (const fan of fans) {
+    c.save();
+    c.translate(fan.x, fan.y);
+    c.rotate(fan.angle);
+    const wash = c.createLinearGradient(0, 0, fan.reach, 0);
+    wash.addColorStop(0, 'rgba(120, 180, 230, 0.4)');
+    wash.addColorStop(1, 'rgba(96, 150, 200, 0)');
+    c.fillStyle = wash;
+    c.fillRect(0, -fan.half, fan.reach, fan.half * 2);
+    c.lineCap = 'round';
+    c.lineWidth = 2.6;
+    const rows = Math.max(3, Math.round(fan.half / 14)), clock = reduceMotion ? 0.3 : artTime;
+    for (let i = 0; i < rows * 4; i++) {
+      const q = (clock * (0.42 + (i % 3) * 0.07) + i * 0.381) % 1;
+      const y = ((i % rows) / (rows - 1) - 0.5) * fan.half * 1.7, x = q * fan.reach * 0.94, len = Math.min(fan.reach - x, 26 + (i % 4) * 12);
+      c.globalAlpha = Math.sin(q * Math.PI) * 0.9;
+      c.strokeStyle = i % 2 ? '#ffffff' : '#3f78ac';
+      c.beginPath();
+      c.moveTo(x, y);
+      c.bezierCurveTo(x + len * 0.35, y - 5, x + len * 0.65, y + 5, x + len, y);
+      if (i % 4 === 0) c.bezierCurveTo(x + len + 12, y - 4, x + len + 8, y - 13, x + len, y - 9);
+      c.stroke();
+    }
+    c.restore();
+  }
+}
+function drawFans(c) {
+  for (const fan of fans) {
+    if (!reduceMotion) fan.spin += artDt * 16;
+    const R = Math.min(34, fan.half * 0.62);
+    c.save();
+    c.translate(fan.x, fan.y);
+    c.rotate(fan.angle);
+    c.fillStyle = 'rgba(52, 32, 12, 0.18)';
+    c.beginPath(); c.ellipse(LIGHT_DX * 0.8, LIGHT_DY * 0.8, R * 0.5, R + 4, 0, 0, TAU); c.fill();
+    // Housing behind, cage seen from the side, blades turning in it
+    c.fillStyle = '#7b8794';
+    c.strokeStyle = '#2b3440';
+    c.lineWidth = 2.4;
+    c.beginPath(); c.roundRect ? c.roundRect(-R * 0.95, -R * 0.36, R * 0.8, R * 0.72, 6) : c.rect(-R * 0.95, -R * 0.36, R * 0.8, R * 0.72); c.fill(); c.stroke();
+    c.fillStyle = 'rgba(226, 236, 244, 0.85)';
+    c.beginPath(); c.ellipse(0, 0, R * 0.42, R, 0, 0, TAU); c.fill(); c.stroke();
+    c.save();
+    c.beginPath(); c.ellipse(0, 0, R * 0.36, R * 0.92, 0, 0, TAU); c.clip();
+    for (let i = 0; i < 3; i++) {
+      const y = Math.sin(fan.spin + i * TAU / 3), z = Math.cos(fan.spin + i * TAU / 3);
+      c.fillStyle = z > 0 ? '#e9553a' : '#b43a26';
+      c.beginPath(); c.ellipse(z * 3, y * R * 0.48, R * 0.2, Math.max(2, Math.abs(y) * R * 0.46), 0, 0, TAU); c.fill();
+    }
+    c.restore();
+    c.lineWidth = 1.2;
+    c.strokeStyle = 'rgba(43, 52, 64, 0.55)';
+    for (const k of [0.5, 0.78]) { c.beginPath(); c.ellipse(R * 0.06, 0, R * 0.42 * k, R * k, 0, 0, TAU); c.stroke(); }
+    c.fillStyle = '#f2c14e';
+    c.strokeStyle = '#2b3440';
+    c.lineWidth = 1.6;
+    c.beginPath(); c.arc(R * 0.14, 0, R * 0.16, 0, TAU); c.fill(); c.stroke();
+    c.restore();
+  }
+}
+function drawBalloons(c) {
+  for (const b of balloons) {
+    if (b.popped) continue;
+    const dx = reduceMotion ? 0 : Math.sin(artTime * 1.3 + b.sway) * 2.2;
+    c.save();
+    c.translate(b.x, b.y);
+    c.fillStyle = 'rgba(52, 32, 12, 0.14)';
+    c.beginPath(); c.ellipse(LIGHT_DX + dx, LIGHT_DY + 2, b.r * 0.94, b.r * 1.08, 0, 0, TAU); c.fill();
+    c.strokeStyle = '#8b6a3e';
+    c.lineWidth = 1.6;
+    c.beginPath(); c.moveTo(dx, b.r * 1.08); c.lineTo(0, b.r + 6); c.stroke();
+    c.translate(dx, 0);
+    c.rotate(dx * 0.012);
+    c.fillStyle = b.color;
+    c.strokeStyle = 'rgba(40, 26, 10, 0.75)';
+    c.lineWidth = 2.2;
+    c.beginPath(); c.moveTo(-5, b.r * 1.16); c.lineTo(0, b.r * 0.98); c.lineTo(5, b.r * 1.16); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(0, -1, b.r * 0.92, b.r * 1.06, 0, 0, TAU); c.fill();
+    const shade = c.createRadialGradient(-b.r * 0.35, -b.r * 0.45, b.r * 0.1, 0, 0, b.r * 1.15);
+    shade.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
+    shade.addColorStop(0.4, 'rgba(255, 255, 255, 0.05)');
+    shade.addColorStop(1, 'rgba(50, 10, 30, 0.32)');
+    c.fillStyle = shade; c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+    c.lineWidth = 3;
+    c.lineCap = 'round';
+    c.beginPath(); c.arc(0, 0, b.r * 0.66, Math.PI * 1.06, Math.PI * 1.36); c.stroke();
+    c.restore();
+  }
+}
+function drawGates(c) {
+  for (const g of gates) {
+    g.t = Math.min(1, Math.max(0, g.t + (g.open ? 1 : -1) * artDt * (reduceMotion ? 20 : 3.4)));
+    // The button: down and green once it has done its work
+    const down = g.t * 5;
+    c.save();
+    c.fillStyle = '#3a3f4b';
+    c.strokeStyle = '#1d2129';
+    c.lineWidth = 2;
+    c.fillStyle = g.open ? '#3f9a4a' : '#e0402c';
+    c.beginPath(); c.moveTo(g.bx - g.w * 0.34, g.by - 4); c.lineTo(g.bx - g.w * 0.34, g.by - 9 + down * 0.8);
+    c.quadraticCurveTo(g.bx, g.by - 17 + down * 1.6, g.bx + g.w * 0.34, g.by - 9 + down * 0.8); c.lineTo(g.bx + g.w * 0.34, g.by - 4); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    c.beginPath(); c.moveTo(g.bx - g.w * 0.2, g.by - 11 + down); c.quadraticCurveTo(g.bx - g.w * 0.05, g.by - 13.5 + down, g.bx + g.w * 0.08, g.by - 12.5 + down); c.stroke();
+    c.fillStyle = '#4a5160';
+    c.strokeStyle = '#1d2129';
+    c.beginPath(); c.roundRect ? c.roundRect(g.bx - g.w / 2, g.by - 5, g.w, 7, 3) : c.rect(g.bx - g.w / 2, g.by - 5, g.w, 7); c.fill(); c.stroke();
+    // The gate: an iron grille that slides up and out of the way
+    if (g.t < 1) {
+      const e = g.t * g.t;
+      c.globalAlpha = 1 - e;
+      c.translate(g.x, g.y - e * g.gh * 0.9);
+      const hw = g.gw / 2, hh = g.gh / 2;
+      c.fillStyle = 'rgba(52, 32, 12, 0.2)';
+      c.fillRect(-hw + LIGHT_DX * 0.6, -hh + LIGHT_DY * 0.6, g.gw, g.gh);
+      const iron = c.createLinearGradient(-hw, 0, hw, 0);
+      iron.addColorStop(0, '#8d97a6'); iron.addColorStop(0.45, '#5d6675'); iron.addColorStop(1, '#3a414d');
+      c.fillStyle = iron;
+      c.strokeStyle = '#1d2129';
+      c.fillRect(-hw, -hh, g.gw, g.gh); c.strokeRect(-hw, -hh, g.gw, g.gh);
+      c.fillStyle = '#e0402c';
+      for (let y = -hh + 6; y < hh - 8; y += 18) c.fillRect(-hw + 2, y, g.gw - 4, 7);
+      c.fillStyle = '#c9d1dc';
+      for (const y of [-hh + 2.5, hh - 2.5]) { c.beginPath(); c.arc(0, y, 1.8, 0, TAU); c.fill(); }
+    }
+    c.restore();
+  }
+}
+
 function drawPortalRing(c, x, y, radius, color, time) {
   const blue = color === '#00f3ff';
   const glow = blue

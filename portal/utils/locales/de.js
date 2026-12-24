@@ -575,7 +575,7 @@ export default {
       "synthwave-tennis": "Nachttennis unter Stadionlicht, gegen den Computer oder einen Freund an derselben Tastatur.",
       "grid-overload": "Steuere ein kleines U-Boot durch ein Riff voller Quallen. Deine Waffen feuern von selbst, also sammle Perlen und werde stärker.",
       "glitch-dungeon": "Fünfundzwanzig Räume im Fackelschein, in denen dich Boden, Brücken und sogar Türen täuschen. Finde den echten Ausgang.",
-      "draw-to-smash": "Zeichne eine Form, lass sie fallen und zerschmettere damit die bösen Eier. Fünfzehn Physik-Rätsel.",
+      "draw-to-smash": "Zeichne eine Form, lass sie fallen und zerschmettere damit die bösen Eier. Fünfundzwanzig Physik-Rätsel.",
       "pixel-gridiron": "Retro-Football: lies die Verteidigung, wirf zum freien Receiver und weiche bis zum Touchdown aus.",
       "neon-chess": "Schach gegen den Computer, neben einem Freund oder per Link mit einem weit weg, dazu Matt-in-eins-Aufgaben.",
       "retro-blocks": "Fallende Blöcke: drehe und setze die Teile, um Reihen zu leeren, und verkette große Abräumer.",
