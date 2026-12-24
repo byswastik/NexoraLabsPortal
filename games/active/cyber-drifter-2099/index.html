@@ -874,6 +874,11 @@ function teardownGame() {
     try { skidCanvas.width = 0; skidCanvas.height = 0; } catch (_) {}
     skidCanvas = null;
   }
+  if (mapArt) {
+    try { mapArt.canvas.width = 0; mapArt.canvas.height = 0; } catch (_) {}
+    mapArt = null;
+    mapArtKey = '';
+  }
 }
 
 if (window.NexoraSDK) {
