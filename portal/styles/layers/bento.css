@@ -1040,6 +1040,29 @@
     color: var(--text-dim);
   }
 
+  .empty-wall-link {
+    display: block;
+    width: min(420px, 100%);
+    margin: -14px auto 14px;
+    border-radius: var(--radius-md);
+    transition: transform 220ms var(--ease-out-expo);
+  }
+
+  .empty-wall-link:hover {
+    transform: translateY(-3px);
+  }
+
+  .empty-wall-link:focus-visible {
+    outline: 3px solid var(--accent-primary);
+    outline-offset: 4px;
+  }
+
+  .empty-wall {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
   .empty-state-panel > .btn-cyber {
     margin-top: 14px;
   }

@@ -6,6 +6,7 @@
  * archive. There are no prizes and no invented entries: an empty week says so.
  */
 
+import { emptyWall } from '../creator/emptyWall.js';
 import { showFailed } from '../components/FailedPanel.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
@@ -160,6 +161,7 @@ export class JamView {
     if (!games.length) {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel jam-empty">
+          ${emptyWall(escapeAttribute(i18n.t('creator.add_your_game')))}
           <h3 class="player-section-subhead">${escapeHtml(this.isCurrent ? jt('empty_now', undefined, 'No entries yet. Yours can be the first.') : jt('empty_past', undefined, 'Nobody entered a game that week.'))}</h3>
         </div>
         ${this.isCurrent ? renderStarters({ panel: true }) : ''}`;

@@ -5,6 +5,7 @@
  * (shared with the edge Function that prerenders the page for search engines).
  */
 
+import { emptyWall } from '../creator/emptyWall.js';
 import { showToast } from '../components/Toast.js';
 import { showFailed } from '../components/FailedPanel.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
@@ -284,6 +285,7 @@ export class ExploreView {
     if (this.games.length === 0) {
       target.innerHTML = `
         <div class="glass-panel empty-state-panel">
+          ${emptyWall(escapeAttribute(i18n.t('creator.add_your_game')))}
           <h2 class="player-section-subhead">${escapeHtml(this.following ? ct('following_empty') : this.remixable ? i18n.t('remix.filter_empty') : ct(this.sort === 'picks' ? 'picks_empty' : (this.prompts ? 'prompts_empty' : (this.tool ? 'tool_empty' : 'gallery_empty'))))}</h2>
           <p class="player-sheet-body">${escapeHtml(ct('gallery_empty_desc'))}</p>
           ${bare ? '' : `<a href="/" data-link class="btn-cyber">${escapeHtml(ct('add_your_game'))}</a>`}
