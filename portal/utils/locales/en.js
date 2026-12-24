@@ -577,7 +577,7 @@ export default {
       "neon-knight": "Hold the castle wall against waves of skeletons and bats, one night at a time.",
       "synthwave-tennis": "Night tennis under the stadium lights, against the computer or a friend on the same keyboard.",
       "grid-overload": "Steer a little submarine through a reef full of jellyfish. Your weapons fire on their own, so grab pearls and grow stronger.",
-      "glitch-dungeon": "Twenty-five torchlit rooms where the floor, the bridges and even the doors can lie to you. Find the real way out.",
+      "glitch-dungeon": "Thirty-five torchlit rooms where the floor, the bridges and even the doors can lie to you. Find the real way out.",
       "draw-to-smash": "Draw a shape, let it fall, and use it to smash the bad eggs. Twenty-five physics puzzles.",
       "pixel-gridiron": "Retro football: read the defense, throw to an open receiver and dodge your way to a touchdown.",
       "neon-chess": "Chess against the computer, a friend beside you or a friend far away by link, plus 200 checkmate puzzles.",

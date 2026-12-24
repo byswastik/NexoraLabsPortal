@@ -574,7 +574,7 @@ export default {
       "neon-knight": "Defiende la muralla del castillo de oleadas de esqueletos y murciélagos, noche tras noche.",
       "synthwave-tennis": "Tenis nocturno bajo los focos del estadio, contra la máquina o contra un amigo en el mismo teclado.",
       "grid-overload": "Guía un pequeño submarino por un arrecife lleno de medusas. Tus armas disparan solas: recoge perlas y hazte más fuerte.",
-      "glitch-dungeon": "Veinticinco salas a la luz de las antorchas donde el suelo, los puentes y hasta las puertas pueden mentirte. Encuentra la salida de verdad.",
+      "glitch-dungeon": "Treinta y cinco salas a la luz de las antorchas donde el suelo, los puentes y hasta las puertas pueden mentirte. Encuentra la salida de verdad.",
       "draw-to-smash": "Dibuja una forma, déjala caer y úsala para aplastar a los huevos malos. Veinticinco puzles de física.",
       "pixel-gridiron": "Fútbol americano retro: lee la defensa, lanza a un receptor libre y esquiva hasta el touchdown.",
       "neon-chess": "Ajedrez contra el ordenador, un amigo a tu lado o uno lejano por enlace, y 200 puzles de jaque mate.",

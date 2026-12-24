@@ -22,7 +22,7 @@
     "retro-blocks": { "maxScore": 10000000, "maxPps": 5000 },
     "laser-path": { "maxScore": 1000000, "maxPps": 20000 },
     "cyber-rogue": { "maxScore": 500000, "maxPps": 800 },
-    "glitch-dungeon": { "maxScore": 25000, "maxPps": 5000 },
+    "glitch-dungeon": { "maxScore": 35000, "maxPps": 5000 },
     "grid-overload": { "maxScore": 5000000, "maxPps": 5000 },
     "synthwave-tennis": { "maxScore": 50000, "maxPps": 300 },
     "cyber-drifter-2099": { "maxScore": 500000, "maxPps": 600 },

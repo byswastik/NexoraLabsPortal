@@ -559,7 +559,7 @@
 <div id="dungeon-stage">
 <canvas id="gc"></canvas>
 <div id="hud">
-  <div class="hud-chip hud-room"><span class="hud-label">Room</span><b id="roomDisp">1/25</b></div>
+  <div class="hud-chip hud-room"><span class="hud-label">Room</span><b id="roomDisp">1/35</b></div>
   <div class="hud-chip hud-time"><b id="timerDisp">0:00.0</b></div>
   <div class="hud-right">
     <div class="hud-chip hud-deaths"><span class="hud-label">Deaths</span><b id="deathDisp">0</b></div>
@@ -577,7 +577,7 @@
     </div>
     <div class="title-gap"></div>
     <div class="title-bottom">
-      <p class="title-line">Get through 25 rooms that are out to trick you.</p>
+      <p class="title-line">Get through 35 rooms that are out to trick you.</p>
       <button type="button" id="btnPlay" class="btn-play">Play</button>
       <div class="title-sub">
         <button type="button" id="btnNewRun" class="btn-ghost" hidden>New run</button>
@@ -715,7 +715,9 @@ const ROOM_NAMES = [
   'Upside Down', 'Wrong Door', 'Thin Ice', 'Vanishing Steps', 'The Chase',
   'Backwards', 'Lights Out', 'Springs', 'The Crusher', 'Halfway?',
   'Jumpy Spikes', 'Spot the Fake', 'Mirror Walk', 'Tumble Dryer', 'Cold and Dark',
-  'Incoming', 'Mind the Gap', 'Rush Hour', 'Everything Breaks', 'Last Trick'
+  'Incoming', 'Mind the Gap', 'Rush Hour', 'Everything Breaks', 'Last Trick',
+  'Treadmill', 'Copycat', 'Tick Tock', 'Assembly Line', 'Run!',
+  'Free Treasure', 'Light as a Feather', 'Followed', 'Patience', 'One More Thing'
 ];
 function flash(color, amt) { flashColor = color; flashT = Math.max(flashT, amt); }
 // End-of-run tablet
@@ -734,7 +736,7 @@ let deaths = 0;
 let roomDeaths = 0;          // in the room being played
 const SKIP_AFTER = 8, SKIP_COST = 5;
 let currentRoom = 0;
-const TOTAL_ROOMS = 25;
+const TOTAL_ROOMS = 35;
 let cleanStreak = 0;
 let speedrunTimer = 0;
 let roomTimer = 0;
@@ -1498,6 +1500,10 @@ let torches = [];
 let door = { x: 560, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
 let fakeDoors = [];
 let roomFlags = {};
+let darts = [];     // slits in the wall and the bolts that fly out of them
+let mimics = [];    // chests, most of them hungry
+let boulder = null;
+let trail = [];     // where the hero has been, for the one who follows
 
 function makePlayer(x, y) {
   return {
@@ -1509,13 +1515,14 @@ function makePlayer(x, y) {
   };
 }
 
-// ── 15 Handcrafted Troll Rooms ─────────────────────────────────────
+// ── 35 Handcrafted Troll Rooms ─────────────────────────────────────
 function loadRoom(n) {
   setFloor(n);
   if (deathRespawnTimer) { clearTimeout(deathRespawnTimer); deathRespawnTimer = null; }
   roomTimer = 0;
   spikes = []; platforms = []; springs = []; buttons = []; torches = [];
   fakeDoors = [];
+  darts = []; mimics = []; boulder = null; trail = [];
   invertedControls = false;
   jumpCut = false;
   squishDeathTimer = 0;
@@ -1918,6 +1925,148 @@ function loadRoom(n) {
       roomFlags.lastTrick = true;
       door = { x: -200, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
       break;
+
+    // Room 26: "Treadmill" - the floor has its own plans
+    case 25:
+      platforms = [
+        { x: 0, y: GH - 20, w: 90, h: 20, type: 'static' },
+        { x: 90, y: GH - 20, w: 200, h: 20, type: 'belt', speed: -112 },
+        { x: 350, y: GH - 20, w: 190, h: 20, type: 'belt', speed: 128 },
+        { x: 540, y: GH - 20, w: 100, h: 20, type: 'static' },
+        wl, wr, ceil
+      ];
+      spikes.push({ x: 200, y: GH - 20, w: 26, h: 18, active: true, type: 'floor' });
+      for (let i = 0; i < 2; i++) spikes.push({ x: 292 + i * 29, y: GH - 2, w: 26, h: 16, active: true, type: 'floor' });
+      spikes.push({ x: 446, y: GH - 20, w: 26, h: 18, active: true, type: 'floor' });
+      spikes.push({ x: 540, y: GH - 20, w: 26, h: 18, active: true, type: 'floor' });
+      door = { x: 588, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 27: "Copycat" - the door jumps when you jump, but it never falls with you
+    case 26:
+      platforms = [
+        fl, wl, wr, ceil,
+        { x: 150, y: GH - 70, w: 70, h: 14, type: 'static' },
+        { x: 290, y: GH - 120, w: 90, h: 14, type: 'static' },
+        { x: 120, y: GH - 170, w: 110, h: 14, type: 'static' },
+        { x: 290, y: GH - 220, w: 120, h: 14, type: 'static' }
+      ];
+      door = { x: 446, y: GH - 170, w: 26, h: 44, glow: 0, locked: false };
+      roomFlags.copycat = GH - 170;
+      break;
+
+    // Room 28: "Tick Tock" - the walls keep time
+    case 27:
+      platforms = [
+        fl, wl, wr, ceil,
+        { x: 250, y: GH - 72, w: 110, h: 14, type: 'static' },
+        { x: 440, y: GH - 122, w: 200, h: 14, type: 'static' }
+      ];
+      darts.push({ x: GW - 14, y: GH - 38, dir: -1, every: 1.5, t: 0.9 });
+      darts.push({ x: GW - 14, y: GH - 140, dir: -1, every: 1.5, t: 0.2 });
+      darts.push({ x: 14, y: GH - 92, dir: 1, every: 1.9, t: 0.4 });
+      spikes.push({ x: 180, y: GH - 20, w: 30, h: 18, active: true, type: 'floor' });
+      spikes.push({ x: 400, y: GH - 20, w: 30, h: 18, active: true, type: 'floor' });
+      door = { x: 572, y: GH - 166, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 29: "Assembly Line" - belts below, a press above
+    case 28:
+      platforms = [
+        { x: 0, y: GH - 20, w: 110, h: 20, type: 'static' },
+        { x: 160, y: GH - 20, w: 120, h: 20, type: 'belt', speed: -90 },
+        { x: 330, y: GH - 20, w: 120, h: 20, type: 'belt', speed: 90 },
+        { x: 500, y: GH - 20, w: 140, h: 20, type: 'static' },
+        { x: 110, y: GH - 5, w: 50, h: 5, type: 'static' },
+        { x: 280, y: GH - 5, w: 50, h: 5, type: 'static' },
+        { x: 450, y: GH - 5, w: 50, h: 5, type: 'static' },
+        wl, wr, ceil
+      ];
+      roomFlags.crusher = 3.1;
+      door = { x: 578, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 30: "Run!" - no need to look back
+    case 29:
+      platforms = [
+        { x: 0, y: GH - 20, w: 240, h: 20, type: 'static' },
+        { x: 290, y: GH - 20, w: 150, h: 20, type: 'static' },
+        { x: 490, y: GH - 20, w: 150, h: 20, type: 'static' },
+        wl, wr, ceil
+      ];
+      for (const x of [241, 265, 441, 465]) spikes.push({ x, y: GH - 2, w: 23, h: 16, active: true, type: 'floor' });
+      spikes.push({ x: 350, y: GH - 20, w: 24, h: 18, active: true, type: 'floor' });
+      roomFlags.boulder = { at: 96 };
+      door = { x: 588, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 31: "Free Treasure" - help yourself
+    case 30:
+      platforms = [
+        fl, wl, wr, ceil,
+        { x: 262, y: GH - 74, w: 100, h: 14, type: 'static' }
+      ];
+      for (const [x, y, real] of [[140, GH - 20, 0], [222, GH - 20, 0], [298, GH - 74, 0], [400, GH - 20, 0], [476, GH - 20, 1]]) {
+        mimics.push({ x, y: y - 20, w: 28, h: 20, real: !!real, phase: 'asleep', t: 0, jaw: 0 });
+      }
+      door = { x: 570, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 32: "Light as a Feather" - long flights under low spikes: small hops, not big ones
+    case 31:
+      platforms = [
+        { x: 0, y: GH - 20, w: 110, h: 20, type: 'static' },
+        { x: 230, y: GH - 70, w: 70, h: 14, type: 'static' },
+        { x: 430, y: GH - 100, w: 60, h: 14, type: 'static' },
+        { x: 560, y: GH - 20, w: 80, h: 20, type: 'static' },
+        wl, wr
+      ];
+      roomFlags.moon = true;
+      for (let row = 0; row < 8; row++) platforms.push({ x: 14 - (row % 2) * 30, y: 24 + row * 20, w: GW, h: 20, type: 'static' });
+      for (let i = 0; i < 14; i++) spikes.push({ x: 40 + i * 42, y: 184, w: 34, h: 20, active: true, type: 'ceiling' });
+      for (let i = 0; i < 11; i++) spikes.push({ x: 114 + i * 40, y: GH - 2, w: 32, h: 18, active: true, type: 'floor' });
+      door = { x: 590, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 33: "Followed" - somebody walks in your steps, and you have to come back
+    case 32:
+      platforms = [
+        fl, wl, wr, ceil,
+        { x: 150, y: GH - 72, w: 90, h: 14, type: 'static' },
+        { x: 300, y: GH - 118, w: 90, h: 14, type: 'static' },
+        { x: 450, y: GH - 72, w: 90, h: 14, type: 'static' }
+      ];
+      roomFlags.follow = true;
+      roomFlags.shut = true;
+      buttons.push({ x: 576, y: GH - 26, w: 24, h: 6, pressed: false, id: 'open' });
+      door = { x: 60, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 34: "Patience" - both doors are lying; the third one comes to you
+    case 33:
+      platforms = [
+        fl, wl, wr, ceil,
+        { x: 440, y: GH - 72, w: 100, h: 14, type: 'static' }
+      ];
+      fakeDoors.push({ x: 477, y: GH - 116, w: 26, h: 44 });
+      fakeDoors.push({ x: 578, y: GH - 64, w: 26, h: 44 });
+      roomFlags.patience = true;
+      door = { x: 306, y: -70, w: 26, h: 44, glow: 0, locked: false };
+      break;
+
+    // Room 35: "One More Thing" - out, and back again
+    case 34:
+      platforms = [
+        { x: 0, y: GH - 20, w: 210, h: 20, type: 'static' },
+        { x: 260, y: GH - 20, w: 130, h: 20, type: 'belt', speed: -70 },
+        { x: 440, y: GH - 20, w: 200, h: 20, type: 'static' },
+        wl, wr, ceil
+      ];
+      for (const x of [211, 235, 391, 415]) spikes.push({ x, y: GH - 2, w: 23, h: 16, active: true, type: 'floor' });
+      spikes.push({ x: 490, y: GH - 20, w: 24, h: 18, active: true, type: 'floor' });
+      roomFlags.encore = 0;
+      door = { x: 130, y: GH - 64, w: 26, h: 44, glow: 0, locked: false };
+      break;
   }
 
   const roomText = `${n + 1}/${TOTAL_ROOMS}`;
@@ -2061,14 +2210,14 @@ function completeRoom() {
     $('goTime').textContent = timeFormatted;
 
     let rank = 'S+';
-    if (deaths > 40) rank = 'D';
-    else if (deaths > 24) rank = 'C';
-    else if (deaths > 12) rank = 'B';
-    else if (deaths > 4) rank = 'A';
+    if (deaths > 56) rank = 'D';
+    else if (deaths > 34) rank = 'C';
+    else if (deaths > 17) rank = 'B';
+    else if (deaths > 6) rank = 'A';
     else if (deaths > 0) rank = 'S';
     $('goRating').textContent = rank;
 
-    const finalScore = Math.max(100, Math.floor(25000 - deaths * 150 - totalSeconds * 18));
+    const finalScore = Math.max(100, Math.floor(35000 - deaths * 150 - totalSeconds * 18));
     const prevBest = Number(Storage.get('bestScore', 0)) || 0;
     endNewBest = finalScore > prevBest;
     if (endNewBest) Storage.set('bestScore', finalScore);
@@ -2111,6 +2260,94 @@ const CRUSH_LOW = GH - 54; // lowest point of the crusher's plate; its teeth han
 
 function rectOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+// ── The tricks of the last ten rooms ──────────────────────────────
+const DART_SPEED = 250, FOLLOW = 1.15;
+function mimicMouth(m) { return { x: m.x - 8, y: m.y - 14, w: m.w + 16, h: m.h + 14 }; }
+function stepTricks(dt) {
+  // Slits in the wall: they glow, then a bolt flies out at knee height
+  for (const d of darts) {
+    if (d.bolt) {
+      d.bolt.x += d.dir * DART_SPEED * dt;
+      if (rectOverlap(player, { x: d.bolt.x, y: d.y + 2, w: 22, h: 5 })) die();
+      if (d.bolt.x < -30 || d.bolt.x > GW + 10) d.bolt = null;
+    }
+    d.t += dt;
+    if (d.t >= d.every) { d.t -= d.every; d.bolt = { x: d.dir > 0 ? d.x : d.x - 22 }; sfxSnap(); }
+  }
+  // Chests that bite whoever comes close, once they have opened their eyes
+  for (const m of mimics) {
+    const near = Math.abs(player.x + player.w / 2 - m.x - m.w / 2) < 44 && player.y + player.h > m.y - 26 && player.y < m.y + m.h;
+    if (m.real) {
+      if (near && !m.open) { m.open = true; sfxRune(); spawnScore(m.x + m.w / 2, m.y - 14, 'Fool\'s gold!', '#ffd27a'); emitParticles(m.x + m.w / 2, m.y, '#ffd27a', 16, 120, 200); }
+      continue;
+    }
+    if (m.phase === 'asleep') { if (near) { m.phase = 'warn'; m.t = 0.14; sfxTick(0.2); } }
+    else {
+      m.t -= dt;
+      if (m.phase === 'warn' && m.t <= 0) { m.phase = 'bite'; m.t = 0.55; sfxSnap(); if (!m.told) { m.told = true; spawnScore(m.x + m.w / 2, m.y - 30, 'Chomp!', '#ff8a5c'); } }
+      else if (m.phase === 'bite' && m.t <= 0) { m.phase = 'rest'; m.t = 0.9; }
+      else if (m.phase === 'rest' && m.t <= 0) m.phase = 'asleep';
+    }
+    m.jaw += ((m.phase === 'bite' ? 1 : m.phase === 'warn' ? 0.3 : 0) - m.jaw) * Math.min(1, dt * 24);
+    if (m.phase === 'bite' && m.jaw > 0.45 && rectOverlap(player, mimicMouth(m))) die();
+  }
+  // The boulder waits until you are well on your way
+  if (roomFlags.boulder && !boulder && player.x > roomFlags.boulder.at) launchBoulder(1);
+  if (boulder) {
+    boulder.v = Math.min(boulder.max, boulder.v + 60 * dt);
+    boulder.x += boulder.dir * boulder.v * dt;
+    boulder.rot += boulder.dir * boulder.v * dt / boulder.r;
+    boulder.thud -= dt;
+    if (boulder.thud <= 0) { boulder.thud = 0.28; addTrauma(0.09); emitDust(boulder.x, GH - 20, 4, boulder.r, -30); }
+    const nx = Math.max(player.x, Math.min(boulder.x, player.x + player.w)), ny = Math.max(player.y, Math.min(boulder.y, player.y + player.h));
+    if (Math.hypot(nx - boulder.x, ny - boulder.y) < boulder.r - 3) die();
+  }
+  // Somebody repeats every step you took a moment ago
+  if (roomFlags.follow) {
+    trail.push(player.x, player.y, player.facing);
+    const late = Math.round(FOLLOW / Math.max(dt, 1 / 240)) * 3;
+    if (trail.length > late + 3) trail.splice(0, trail.length - late - 3);
+    roomFlags.after = trail.length > late ? { x: trail[0], y: trail[1], facing: trail[2] } : null;
+    const a = roomFlags.after;
+    if (a && Math.abs(a.x - 36) + Math.abs(a.y - (GH - 64)) > 26 && rectOverlap(player, { x: a.x + 4, y: a.y + 4, w: 12, h: 14 })) die();
+  }
+  // A door that copies your jumps, but not your falls
+  if (roomFlags.copycat) {
+    const up = player.vy < -20 && !player.grounded;
+    door.y = up ? Math.max(24, door.y + player.vy * 1.25 * dt) : Math.min(roomFlags.copycat, door.y + 95 * dt);
+    if (up && !roomFlags.copied) { roomFlags.copied = true; sfxShy(); spawnScore(door.x + door.w / 2, door.y - 30, 'Jump? Me too!', '#ffd27a'); }
+  }
+  // The way out comes down to whoever stands still
+  if (roomFlags.patience) {
+    const still = player.grounded && Math.abs(player.vx) < 1 && roomTimer > 0.4;
+    roomFlags.calm = Math.max(0, Math.min(2.4, (roomFlags.calm || 0) + (still ? dt : -dt * 5)));
+    if (roomFlags.calm >= 2.4 && !roomFlags.here) { roomFlags.here = true; sfxDoor(1); addTrauma(0.2); spawnScore(door.x + door.w / 2, 120, 'Good things come to those who wait.', '#9ad07a'); }
+    if (roomFlags.here) door.y += (GH - 64 - door.y) * Math.min(1, dt * 5);
+  }
+  // The very last door runs off, and comes home again
+  if (roomFlags.encore !== undefined && Math.hypot(player.x - door.x, player.y - door.y - 12) < 62) {
+    if (roomFlags.encore === 0) {
+      roomFlags.encore = 1;
+      door.x = 578;
+      spawnScore(130, GH - 110, 'You did not think it was that easy?', '#ffd27a');
+    } else if (roomFlags.encore === 1) {
+      roomFlags.encore = 2;
+      door.x = 34;
+      spawnScore(GW - 130, GH - 110, 'Back you go!', '#ffd27a');
+      launchBoulder(-1);
+    } else return;
+    sfxShy();
+    addTrauma(0.25);
+    emitDust(door.x + door.w / 2, door.y + door.h, 12, door.w + 10, -40);
+  }
+}
+function launchBoulder(dir) {
+  boulder = { x: dir > 0 ? -30 : GW + 44, y: GH - 20 - 27, r: 27, dir, v: 120, max: dir > 0 ? 176 : 168, rot: 0, thud: 0 };
+  sfxGrind();
+  sfxSlam();
+  addTrauma(0.3);
 }
 
 // ── Physics Simulation Step ────────────────────────────────────────
@@ -2186,7 +2423,7 @@ function update(dt) {
 
   const runSpd = 175;
   const jumpForce = -330;
-  const grav = 920;
+  const grav = roomFlags.moon ? 330 : 920;
 
   let wantVx = 0;
   if (ml) { wantVx = -runSpd; player.facing = -1; }
@@ -2263,7 +2500,7 @@ function update(dt) {
 
   const prevX = player.x;
   const prevY = player.y;
-  player.x += player.vx * dt;
+  player.x += (player.vx + (player.grounded ? player.belt || 0 : 0)) * dt;
   player.y += player.vy * dt;
 
   const wasGrounded = player.grounded;
@@ -2282,6 +2519,7 @@ function update(dt) {
       player.grounded = true;
       player.vy = 0;
       player.slick = p.type === 'ice';
+      player.belt = p.type === 'belt' ? p.speed : 0;
       if (p.type === 'elevator') p.rider = 0.05;
 
       // Platform special triggers
@@ -2333,8 +2571,9 @@ function update(dt) {
     }
     // Lateral wall collision
     else {
-      if (player.vx > 0) player.x = p.x - player.w;
-      else if (player.vx < 0) player.x = p.x + p.w;
+      const push = player.x - prevX;
+      if (push > 0) player.x = p.x - player.w;
+      else if (push < 0) player.x = p.x + p.w;
       player.vx = 0;
     }
   }
@@ -2396,6 +2635,11 @@ function update(dt) {
         door.locked = true;
         door.x = 480;
         door.y = GH - 64;
+      }
+      if (btn.id === 'open') {
+        roomFlags.shut = false;
+        sfxGrind();
+        emitDust(door.x + door.w / 2, door.y + door.h, 10, door.w, -40);
       }
       if (btn.id === 'lockDoor') {
         roomFlags.switchPressed = true;
@@ -2506,6 +2750,9 @@ function update(dt) {
     if (player.y < roomFlags.ceilY + 14) die();
   }
 
+  stepTricks(dt);
+  if (!player.alive) return;
+
   // ── Fake Door Troll Check ────────────────────────────────────────
   const fakeDoor = fakeDoors.find((d) => rectOverlap(player, d));
   if (fakeDoor) {
@@ -2538,7 +2785,7 @@ function update(dt) {
   if (player.y > GH + 40 || player.y < -40) die();
 
   // ── Real Door Reach ──────────────────────────────────────────────
-  if (rectOverlap(player, door)) {
+  if (!roomFlags.shut && rectOverlap(player, door)) {
     completeRoom();
   }
 
@@ -2573,9 +2820,9 @@ function currentCacheK() {
   const dpr = (C && C.__nexoraDpr) || Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
   return Math.max(1, Math.min(2.5, Math.round(scale * dpr * 4) / 4));
 }
-// ── Five floors of the dungeon, five rooms each ───────────────────
+// ── Seven floors of the dungeon, five rooms each ───────────────────
 // The rooms go down through an old cellar, frozen vaults, a haunted library and a sunken crypt to
-// the furnace. `stone` recolours all masonry while keeping how light or dark each stone is.
+// the furnace, then up through the clockworks to the treasury. `stone` recolours all masonry while keeping how light or dark each stone is.
 const FLOORS = [
   { id: 'cellar', name: 'The Old Cellar', stone: null, glow: ['255, 196, 110', '255, 130, 40'], flame: ['#c2410c', '#f97316', '#fde68a', '#fff7e0'], spark: '#ffb35c', mote: '#ffd9a0', air: 'dust', beam: '255, 226, 180',
     cloth: ['#3f110e', '#73211b', 'rgba(214, 160, 60, 0.75)'], cloth2: ['#0f2620', '#1d4a3b', 'rgba(200, 186, 140, 0.7)'] },
@@ -2586,7 +2833,11 @@ const FLOORS = [
   { id: 'crypt', name: 'The Sunken Crypt', stone: [0.72, 1.2, 1.02], glow: ['190, 255, 206', '40, 200, 130'], flame: ['#0b7a4b', '#28c981', '#c9ffdf', '#ffffff'], spark: '#8dffc4', mote: '#b8ffdc', air: 'drips', beam: '196, 255, 224',
     cloth: ['#0a2a2a', '#15585a', 'rgba(190, 240, 200, 0.75)'], cloth2: ['#1f2c10', '#40591f', 'rgba(220, 236, 170, 0.7)'] },
   { id: 'furnace', name: 'The Furnace', stone: [1.42, 0.82, 0.7], glow: ['255, 170, 90', '255, 60, 20'], flame: ['#a81607', '#ff4d14', '#ffd05a', '#fff2c8'], spark: '#ff8a3a', mote: '#ff9a4a', air: 'embers', beam: '255, 150, 80',
-    cloth: ['#1c0c0c', '#3a1614', 'rgba(255, 150, 60, 0.85)'], cloth2: ['#3a0f08', '#7a2010', 'rgba(255, 200, 110, 0.75)'] }
+    cloth: ['#1c0c0c', '#3a1614', 'rgba(255, 150, 60, 0.85)'], cloth2: ['#3a0f08', '#7a2010', 'rgba(255, 200, 110, 0.75)'] },
+  { id: 'clock', name: 'The Clockworks', stone: [1.2, 1.02, 0.66], glow: ['255, 224, 150', '226, 150, 50'], flame: ['#9a5a10', '#e8a02c', '#ffe9a8', '#fffbe8'], spark: '#ffd66e', mote: '#ffe7a8', air: 'dust', beam: '255, 234, 170',
+    cloth: ['#1d2f33', '#2f5a5c', 'rgba(255, 214, 120, 0.8)'], cloth2: ['#3a2a10', '#7a5a1e', 'rgba(255, 236, 180, 0.7)'] },
+  { id: 'treasury', name: 'The Treasury', stone: [0.86, 0.9, 1.5], glow: ['255, 222, 140', '120, 110, 255'], flame: ['#7a4a10', '#ffb52e', '#fff0b8', '#ffffff'], spark: '#ffe08a', mote: '#ffe9a8', air: 'dust', beam: '214, 220, 255',
+    cloth: ['#3a0f2c', '#8a1f5a', 'rgba(255, 220, 120, 0.85)'], cloth2: ['#141a4a', '#2a3a9a', 'rgba(255, 226, 150, 0.75)'] }
 ];
 let floorNow = FLOORS[0];
 function floorOf(n) { return FLOORS[Math.min(FLOORS.length - 1, Math.floor(n / 5))]; }
@@ -2690,6 +2941,51 @@ function paintFloorHall(c, LW) {
     c.fillStyle = fl; c.fillRect(0, GH - 46, LW, 46);
     c.fillStyle = 'rgba(70, 12, 8, 0.6)';
     for (let i = 0; i < 40; i++) { c.beginPath(); c.ellipse(hash2(i, 651) * LW, GH - 40 + hash2(i, 653) * 34, 8 + hash2(i, 657) * 20, 2.4, 0, 0, Math.PI * 2); c.fill(); }
+  } else if (id === 'clock') {
+    // clock faces as tall as a man, their wheels, and pendulums hanging between them
+    const cg = c.createLinearGradient(0, 110, 0, GH);
+    cg.addColorStop(0, 'rgba(255, 214, 120, 0.10)'); cg.addColorStop(1, 'rgba(255, 190, 90, 0.34)');
+    c.fillStyle = cg; c.fillRect(0, 110, LW, GH - 110);
+    for (const [gx, gy, gr, n] of [[150, 214, 46, 14], [226, 262, 26, 9], [404, 208, 46, 14], [484, 258, 28, 9], [624, 214, 44, 14], [312, 280, 22, 8]]) {
+      c.fillStyle = '#4a3514'; c.beginPath();
+      for (let k = 0; k < n * 2; k++) { const a0 = (k / (n * 2)) * Math.PI * 2, rr = k % 2 ? gr : gr - 6; c.lineTo(gx + Math.cos(a0) * rr, gy + Math.sin(a0) * rr); c.lineTo(gx + Math.cos(a0 + Math.PI / n * 0.8) * rr, gy + Math.sin(a0 + Math.PI / n * 0.8) * rr); }
+      c.closePath(); c.fill(); c.strokeStyle = 'rgba(255, 220, 140, 0.6)'; c.lineWidth = 1.4; c.stroke();
+      if (gr > 40) {
+        c.fillStyle = '#e9d9ae'; c.beginPath(); c.arc(gx, gy, gr - 14, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#4a3514'; c.lineWidth = 2;
+        for (let h = 0; h < 12; h++) { const a = h * Math.PI / 6; c.beginPath(); c.moveTo(gx + Math.cos(a) * (gr - 21), gy + Math.sin(a) * (gr - 21)); c.lineTo(gx + Math.cos(a) * (gr - 17), gy + Math.sin(a) * (gr - 17)); c.stroke(); }
+        const at = hash2(gx, 661) * 6; c.lineWidth = 3; c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx + Math.cos(at) * 14, gy + Math.sin(at) * 14); c.moveTo(gx, gy); c.lineTo(gx + Math.cos(at + 2.2) * 20, gy + Math.sin(at + 2.2) * 20); c.stroke();
+      } else { c.fillStyle = '#7a5a22'; c.beginPath(); c.arc(gx, gy, gr * 0.4, 0, Math.PI * 2); c.fill(); }
+    }
+    c.strokeStyle = '#8a6a2c'; c.lineWidth = 2.4;
+    for (const [x, len, lean] of [[262, 150, 0.12], [350, 170, -0.1], [540, 150, 0.09]]) {
+      const bx = x + Math.sin(lean) * len, by = 116 + Math.cos(lean) * len;
+      c.beginPath(); c.moveTo(x, 110); c.lineTo(bx, by); c.stroke();
+      c.fillStyle = '#e2b24a'; c.beginPath(); c.arc(bx, by, 11, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(255, 246, 210, 0.7)'; c.beginPath(); c.arc(bx - 3, by - 3, 3.4, 0, Math.PI * 2); c.fill();
+    }
+  } else if (id === 'treasury') {
+    // hills of coins, crowns and cups under hanging lamps
+    const tg = c.createLinearGradient(0, 150, 0, GH);
+    tg.addColorStop(0, 'rgba(255, 210, 110, 0)'); tg.addColorStop(1, 'rgba(255, 200, 90, 0.5)');
+    c.fillStyle = tg; c.fillRect(0, 150, LW, GH - 150);
+    for (const [x, w, h] of [[60, 120, 80], [200, 140, 116], [330, 120, 74], [450, 150, 122], [600, 130, 92]]) {
+      const pg = c.createLinearGradient(0, GH - 20 - h, 0, GH);
+      pg.addColorStop(0, '#ffe08a'); pg.addColorStop(0.4, '#d99a2c'); pg.addColorStop(1, '#6e4312');
+      c.fillStyle = pg;
+      c.beginPath(); c.moveTo(x - w * 0.6, GH - 16); c.quadraticCurveTo(x - w * 0.2, GH - 20 - h * 0.7, x, GH - 20 - h); c.quadraticCurveTo(x + w * 0.25, GH - 20 - h * 0.66, x + w * 0.6, GH - 16); c.closePath(); c.fill();
+      for (let k = 0; k < 46; k++) {
+        const u = hash2(k + x, 671) - 0.5, v = hash2(k, x + 673), px = x + u * w * 0.95 * v, py = GH - 20 - h * (1 - v) + 6;
+        c.fillStyle = k % 3 ? 'rgba(255, 240, 180, 0.65)' : 'rgba(120, 74, 20, 0.5)';
+        c.beginPath(); c.ellipse(px, py, 3.6, 1.8, 0, 0, Math.PI * 2); c.fill();
+      }
+      // a jewel or a cup on top
+      const top = GH - 22 - h;
+      if (h > 100) {
+        c.fillStyle = '#ffd66e'; c.beginPath(); c.moveTo(x - 13, top + 6); c.lineTo(x - 15, top - 10); c.lineTo(x - 7, top - 3); c.lineTo(x, top - 14); c.lineTo(x + 7, top - 3); c.lineTo(x + 15, top - 10); c.lineTo(x + 13, top + 6); c.closePath(); c.fill();
+        c.fillStyle = '#e23b5a'; c.beginPath(); c.arc(x, top + 1, 2.6, 0, Math.PI * 2); c.fill();
+      } else { c.fillStyle = ['#58c7ff', '#7be08a', '#ff7aa8'][(x / 10 | 0) % 3]; c.beginPath(); c.moveTo(x, top - 9); c.lineTo(x + 8, top - 1); c.lineTo(x, top + 9); c.lineTo(x - 8, top - 1); c.closePath(); c.fill(); }
+    }
   }
 }
 // Small things on the room's own wall, kept flat and dim so nothing looks like a ledge or a spike
@@ -2738,6 +3034,22 @@ function paintFloorWall(c) {
     const ht = c.createLinearGradient(0, GH - 130, 0, GH);
     ht.addColorStop(0, 'rgba(255, 70, 20, 0)'); ht.addColorStop(1, 'rgba(255, 70, 20, 0.26)');
     c.fillStyle = ht; c.fillRect(0, GH - 130, GW, 130);
+  } else if (id === 'clock') {
+    // small flat wheels let into the wall
+    for (let i = 0; i < 11; i++) {
+      const x = 30 + hash2(i, 761) * (GW - 60), y = 40 + hash2(i, 763) * (GH - 130), rr = 9 + hash2(i, 767) * 13, n = 8;
+      c.strokeStyle = 'rgba(255, 220, 140, 0.2)'; c.lineWidth = 3;
+      c.setLineDash([rr * Math.PI / n, rr * Math.PI / n]); c.beginPath(); c.arc(x, y, rr, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
+      c.lineWidth = 1.4; c.beginPath(); c.arc(x, y, rr - 3, 0, Math.PI * 2); c.moveTo(x - rr + 3, y); c.lineTo(x + rr - 3, y); c.moveTo(x, y - rr + 3); c.lineTo(x, y + rr - 3); c.stroke();
+    }
+  } else if (id === 'treasury') {
+    // a gilded border and inlaid jewels
+    c.strokeStyle = 'rgba(255, 214, 120, 0.4)'; c.lineWidth = 2; c.strokeRect(24, 24, GW - 48, GH - 62);
+    c.lineWidth = 1; c.strokeRect(29, 29, GW - 58, GH - 72);
+    for (let i = 0; i < 9; i++) {
+      const x = 60 + i * 65, y = 44; c.fillStyle = ['rgba(88, 199, 255, 0.5)', 'rgba(255, 122, 168, 0.5)', 'rgba(123, 224, 138, 0.5)'][i % 3];
+      c.beginPath(); c.moveTo(x, y - 6); c.lineTo(x + 5, y); c.lineTo(x, y + 6); c.lineTo(x - 5, y); c.closePath(); c.fill();
+    }
   }
 }
 
@@ -4004,6 +4316,161 @@ function drawCrusher() {
   }
 }
 
+// ── What the last ten rooms are made of ───────────────────────────
+function drawBelt(p) {
+  const run = ((animT * p.speed) % 18 + 18) % 18;
+  X.fillStyle = '#17110c';
+  X.fillRect(p.x, p.y, p.w, p.h);
+  X.save();
+  X.beginPath(); X.rect(p.x + 1, p.y + 1, p.w - 2, p.h - 2); X.clip();
+  X.fillStyle = '#4b4038';
+  X.fillRect(p.x, p.y, p.w, 8);
+  // Arrows painted on the moving band say which way it goes
+  X.fillStyle = '#f0b03c';
+  const s = Math.sign(p.speed);
+  for (let x = p.x - 18 + run; x < p.x + p.w + 18; x += 18) {
+    X.beginPath();
+    X.moveTo(x - 3 * s, p.y + 1.6); X.lineTo(x + 3 * s, p.y + 4.4); X.lineTo(x - 3 * s, p.y + 7.2); X.lineTo(x, p.y + 4.4);
+    X.closePath(); X.fill();
+  }
+  X.fillStyle = '#2b2420';
+  X.fillRect(p.x, p.y + 8, p.w, p.h - 8);
+  for (let x = p.x + 10; x < p.x + p.w; x += 20) {
+    X.fillStyle = '#8a8f96';
+    X.beginPath(); X.arc(x, p.y + 14, 4.6, 0, Math.PI * 2); X.fill();
+    X.strokeStyle = '#33373c'; X.lineWidth = 1.4;
+    const a = animT * p.speed / 5;
+    X.beginPath(); X.moveTo(x - Math.cos(a) * 3.6, p.y + 14 - Math.sin(a) * 3.6); X.lineTo(x + Math.cos(a) * 3.6, p.y + 14 + Math.sin(a) * 3.6); X.stroke();
+  }
+  X.restore();
+  X.fillStyle = 'rgba(255, 236, 200, 0.35)';
+  X.fillRect(p.x + 1, p.y + 1, p.w - 2, 1.2);
+}
+
+function drawDart(d) {
+  // The slit, set in an iron plate
+  const px = d.dir > 0 ? d.x - 12 : d.x - 2;
+  X.fillStyle = '#23262b'; X.fillRect(px, d.y - 9, 14, 26);
+  X.fillStyle = '#565d66'; X.fillRect(px + 1, d.y - 8, 12, 24);
+  X.fillStyle = '#0d0906'; X.fillRect(px + 3, d.y + 0.5, 8, 7);
+  const left = d.every - d.t;
+  if (left < 0.4) {
+    X.globalCompositeOperation = 'lighter';
+    X.globalAlpha = clamp01(1 - left / 0.4) * 0.9;
+    X.drawImage(getRedGlow(), d.x - 26, d.y - 14, 52, 36);
+    X.globalAlpha = 1;
+    X.globalCompositeOperation = 'source-over';
+  }
+  if (d.bolt) {
+    const x = d.bolt.x, y = d.y + 4.5, tip = d.dir > 0 ? x + 22 : x, tail = d.dir > 0 ? x : x + 22;
+    X.fillStyle = 'rgba(255, 226, 170, 0.2)';
+    X.fillRect(Math.min(tail, tail - d.dir * 26), y - 1, 26, 2);
+    X.strokeStyle = '#17110c'; X.lineWidth = 4; X.beginPath(); X.moveTo(tail, y); X.lineTo(tip, y); X.stroke();
+    X.strokeStyle = '#a9743c'; X.lineWidth = 2.2; X.beginPath(); X.moveTo(tail, y); X.lineTo(tip, y); X.stroke();
+    X.fillStyle = '#dfe5ea'; X.beginPath(); X.moveTo(tip + d.dir * 5, y); X.lineTo(tip - d.dir * 4, y - 4); X.lineTo(tip - d.dir * 4, y + 4); X.closePath(); X.fill();
+    X.fillStyle = '#c8412c'; X.beginPath(); X.moveTo(tail, y); X.lineTo(tail - d.dir * 5, y - 4); X.lineTo(tail + d.dir * 4, y - 4); X.lineTo(tail + d.dir * 7, y); X.lineTo(tail + d.dir * 4, y + 4); X.lineTo(tail - d.dir * 5, y + 4); X.closePath(); X.fill();
+  }
+}
+
+function drawMimic(m) {
+  const cx = m.x + m.w / 2, base = m.y + m.h, open = m.real ? (m.open ? 0.8 : 0) : m.jaw, grow = 1 + (m.real ? 0 : m.jaw * 0.34);
+  X.save();
+  X.translate(cx, base);
+  X.scale(grow, grow);
+  const w = m.w, h = m.h;
+  // Inside: gold in the honest one, a throat in the others
+  if (open > 0.05) {
+    X.fillStyle = m.real ? '#ffd66e' : '#5a0f16';
+    X.fillRect(-w / 2 + 2, -h * 0.62 - open * 12, w - 4, open * 12 + 6);
+    if (!m.real) { X.fillStyle = '#d8455a'; X.beginPath(); X.ellipse(0, -h * 0.5, w * 0.28, 3 + open * 3, 0, 0, Math.PI * 2); X.fill(); }
+  }
+  X.fillStyle = '#17110c'; X.fillRect(-w / 2 - 1, -h * 0.62 - 1, w + 2, h * 0.62 + 1);
+  X.fillStyle = '#8a5528'; X.fillRect(-w / 2, -h * 0.62, w, h * 0.62);
+  X.fillStyle = '#6b3f1c'; X.fillRect(-w / 2, -h * 0.3, w, 2);
+  X.fillStyle = '#e2b24a'; for (const x of [-w / 2, -2.5, w / 2 - 4]) X.fillRect(x, -h * 0.62, x === -2.5 ? 5 : 4, h * 0.62);
+  // The lid swings up on its hinge
+  X.save();
+  X.translate(0, -h * 0.62 - open * 11);
+  X.rotate(-open * 0.12);
+  X.fillStyle = '#17110c'; X.beginPath(); X.moveTo(-w / 2 - 1, 0); X.lineTo(-w / 2 - 1, -4); X.quadraticCurveTo(0, -14, w / 2 + 1, -4); X.lineTo(w / 2 + 1, 0); X.closePath(); X.fill();
+  X.fillStyle = '#9c6430'; X.beginPath(); X.moveTo(-w / 2, -1); X.lineTo(-w / 2, -4); X.quadraticCurveTo(0, -12.4, w / 2, -4); X.lineTo(w / 2, -1); X.closePath(); X.fill();
+  X.fillStyle = '#e2b24a'; X.fillRect(-2.5, -8.4, 5, 7.6);
+  if (!m.real && open > 0.2) {
+    X.fillStyle = '#fff6dc';
+    for (let k = 0; k < 6; k++) { const x = -w / 2 + 2 + k * (w - 4) / 6; X.beginPath(); X.moveTo(x, -1); X.lineTo(x + (w - 4) / 12, 5); X.lineTo(x + (w - 4) / 6, -1); X.closePath(); X.fill(); }
+    X.fillStyle = '#ffd23a'; for (const x of [-7, 7]) { X.beginPath(); X.arc(x, -5.5, 3, 0, Math.PI * 2); X.fill(); }
+    X.fillStyle = '#17110c'; for (const x of [-7, 7]) { X.beginPath(); X.arc(x + player.facing * -0.8, -5.5, 1.4, 0, Math.PI * 2); X.fill(); }
+  }
+  X.restore();
+  if (!m.real && open > 0.2) {
+    X.fillStyle = '#fff6dc';
+    for (let k = 0; k < 6; k++) { const x = -w / 2 + 2 + k * (w - 4) / 6; X.beginPath(); X.moveTo(x, -h * 0.62 + 1); X.lineTo(x + (w - 4) / 12, -h * 0.62 - 5); X.lineTo(x + (w - 4) / 6, -h * 0.62 + 1); X.closePath(); X.fill(); }
+  } else {
+    // The lock; a hungry chest blinks now and then through its keyhole
+    X.fillStyle = '#17110c'; X.beginPath(); X.arc(0, -h * 0.5, 2.2, 0, Math.PI * 2); X.fill();
+    if (!m.real && Math.sin(animT * 0.9 + m.x) > 0.86) { X.fillStyle = '#ffd23a'; X.beginPath(); X.arc(0, -h * 0.5, 1.3, 0, Math.PI * 2); X.fill(); }
+  }
+  X.restore();
+}
+
+function drawBoulder(b) {
+  X.fillStyle = 'rgba(0, 0, 0, 0.4)';
+  X.beginPath(); X.ellipse(b.x, GH - 19, b.r * 0.9, 5, 0, 0, Math.PI * 2); X.fill();
+  X.save();
+  X.translate(b.x, b.y);
+  X.rotate(b.rot);
+  X.fillStyle = '#1a120c'; X.beginPath(); X.arc(0, 0, b.r + 1.4, 0, Math.PI * 2); X.fill();
+  X.fillStyle = Q('#8f7c66'); X.beginPath(); X.arc(0, 0, b.r, 0, Math.PI * 2); X.fill();
+  X.strokeStyle = 'rgba(26, 18, 12, 0.75)'; X.lineWidth = 1.8;
+  X.beginPath(); X.moveTo(-18, -12); X.lineTo(-6, -4); X.lineTo(-10, 9); X.lineTo(2, 20); X.moveTo(-6, -4); X.lineTo(9, -9); X.lineTo(20, -2); X.moveTo(9, -9); X.lineTo(7, -23); X.stroke();
+  X.fillStyle = 'rgba(26, 18, 12, 0.3)'; for (const [x, y, q] of [[12, 10, 5], [-15, 3, 3.4], [-2, -17, 3]]) { X.beginPath(); X.arc(x, y, q, 0, Math.PI * 2); X.fill(); }
+  X.restore();
+  // The light on it does not turn with it
+  X.fillStyle = 'rgba(255, 236, 200, 0.16)'; X.beginPath(); X.arc(b.x - 6, b.y - 8, b.r * 0.6, 0, Math.PI * 2); X.fill();
+}
+
+// The one who follows: a dark copy with two pale eyes
+function drawFollower(a) {
+  if (Math.abs(a.x - 36) + Math.abs(a.y - (GH - 64)) <= 26 && roomTimer < 3) return;
+  const cx = a.x + 10, cy = a.y + 11 + Math.sin(animT * 6) * 0.8;
+  X.globalAlpha = 0.5; X.drawImage(getVioletGlow(), cx - 30, cy - 30, 60, 60); X.globalAlpha = 0.9;
+  X.fillStyle = '#120a1c';
+  X.beginPath(); X.moveTo(cx - 9, cy + 11); X.lineTo(cx - 10, cy - 3); X.arc(cx, cy - 3, 10, Math.PI, 0); X.lineTo(cx + 9, cy + 11);
+  for (let k = 0; k < 4; k++) X.lineTo(cx + 9 - (k + 0.5) * 4.5, cy + (k % 2 ? 11 : 7));
+  X.closePath(); X.fill();
+  X.fillStyle = '#efe2ff';
+  for (const e of [-3.2, 3.2]) { X.beginPath(); X.ellipse(cx + e + a.facing * 1.6, cy - 4, 1.7, 2.4, 0, 0, Math.PI * 2); X.fill(); }
+  X.globalAlpha = 1;
+}
+
+function drawBars(d) {
+  X.fillStyle = 'rgba(12, 8, 6, 0.62)';
+  X.fillRect(d.x, d.y + 8, d.w, d.h - 8);
+  for (let x = d.x + 3; x < d.x + d.w; x += 7) {
+    X.fillStyle = '#17110c'; X.fillRect(x - 1, d.y + 2, 4.4, d.h - 2);
+    X.fillStyle = '#9aa1a8'; X.fillRect(x, d.y + 2, 2.2, d.h - 2);
+  }
+  X.fillStyle = '#6b7178'; X.fillRect(d.x - 1, d.y + 14, d.w + 2, 3); X.fillRect(d.x - 1, d.y + 32, d.w + 2, 3);
+}
+
+// Sand runs only while the hero stands still
+function drawHourglass() {
+  const u = clamp01((roomFlags.calm || 0) / 2.4), x = GW / 2, y = 196;
+  X.save();
+  X.translate(x, y);
+  X.fillStyle = '#17110c'; X.fillRect(-21, -34, 42, 7); X.fillRect(-21, 27, 42, 7);
+  X.fillStyle = '#e2b24a'; X.fillRect(-19, -32.6, 38, 4.2); X.fillRect(-19, 28.4, 38, 4.2);
+  X.fillStyle = 'rgba(214, 232, 255, 0.2)'; X.strokeStyle = 'rgba(232, 244, 255, 0.75)'; X.lineWidth = 1.6;
+  X.beginPath(); X.moveTo(-15, -27); X.quadraticCurveTo(-15, -8, -2, 0); X.quadraticCurveTo(-15, 8, -15, 27); X.lineTo(15, 27); X.quadraticCurveTo(15, 8, 2, 0); X.quadraticCurveTo(15, -8, 15, -27); X.closePath(); X.fill(); X.stroke();
+  X.save(); X.clip();
+  X.fillStyle = '#ffd27a';
+  X.fillRect(-16, -24 + u * 22, 32, 24 - u * 22);
+  X.beginPath(); X.moveTo(-15, 28); X.quadraticCurveTo(0, 28 - u * 38, 15, 28); X.closePath(); X.fill();
+  if (u > 0 && u < 1) X.fillRect(-0.8, 0, 1.6, 27);
+  X.restore();
+  X.restore();
+}
+
 function drawGravityHint() {
   const a = 0.25 + 0.2 * Math.sin(animT * 4);
   X.strokeStyle = `rgba(195, 155, 255, ${a})`;
@@ -4459,7 +4926,11 @@ function draw() {
     else if (p.type === 'elevator') drawLift(p);
     else if (p.type === 'ice') drawIce(p);
     else if (p.type === 'rune') drawRune(p);
+    else if (p.type === 'belt') drawBelt(p);
   }
+
+  if (roomFlags.patience) drawHourglass();
+  for (const m of mimics) drawMimic(m);
 
   // 5. Springs and pressure plates
   for (const sp of springs) drawSpring(sp);
@@ -4476,6 +4947,10 @@ function draw() {
   // 7. Doors (the fake one has a crooked sign and a nervous light)
   for (const d of fakeDoors) drawDoorShape(d, true);
   drawDoorShape(door, false);
+  if (roomFlags.shut) drawBars(door);
+  for (const d of darts) drawDart(d);
+  if (boulder) drawBoulder(boulder);
+  if (roomFlags.after) drawFollower(roomFlags.after);
 
   // 8. Hero, or the little ghost after a mistake
   if (player && player.alive) { drawHeroShadow(); drawHero(ddt); }

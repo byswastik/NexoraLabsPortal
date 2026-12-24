@@ -596,7 +596,7 @@ export const GAMES_DATABASE = [
     "title": "Trick Dungeon",
     "category": "arcade",
     "creator": "NexoraPlay",
-    "description": "25 torchlit rooms where the floor, the bridges and even the doors can lie to you. Die, laugh, learn the trick and try again.",
+    "description": "35 torchlit rooms where the floor, the bridges and even the doors can lie to you. Die, laugh, learn the trick and try again.",
     "howToPlay": "Reach the real exit of each room. Move with A and D or the arrow keys and jump with Space, W or Up; a short press makes a short hop. R restarts the room at once, and your run is saved, so you can come back to the same room later. Fewer deaths and a quicker run give a better score. Stuck in a room? After eight falls you can skip it for five extra deaths.",
     "thumbnail": "/thumbs/glitch-dungeon.webp",
     "screenshots": [

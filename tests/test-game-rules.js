@@ -202,6 +202,34 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log(`✔ [PASS] Prism Logic: ${out.levels} levels and 165 Endless puzzles solved with their own answers, ${out.asleep} of them past an owl`);
 }
 
+// 2b. Trick Dungeon: every room can be walked. The ways were found by a bot and are pressed again here,
+// key for key: [left or right, jump held, frames]
+{
+  const run = boot('glitch-dungeon');
+  const ways = JSON.parse(fs.readFileSync(path.join(GAMES, '..', '..', 'tests', 'trick-dungeon-ways.json'), 'utf8'));
+  const out = ask(run, `
+    let through = false;
+    completeRoom = () => { through = true; player.alive = false; };
+    die = () => { player.alive = false; };
+    startGame();
+    const stuck = [], ways = ${JSON.stringify(ways)};
+    for (let n = 0; n < TOTAL_ROOMS; n++) {
+      through = false;
+      loadRoom(n);
+      jumpBufferTimer = coyoteTimer = 0;
+      for (const [way, jump, frames] of ways[n] || []) {
+        keys.ArrowLeft = way < 0; keys.ArrowRight = way > 0; keys[' '] = !!jump;
+        if (jump) jumpBufferTimer = 0.15;
+        for (let i = 0; i < frames && player.alive; i++) update(1 / 60);
+      }
+      if (!through) stuck.push((n + 1) + ' ' + ROOM_NAMES[n]);
+    }
+    return { stuck, rooms: TOTAL_ROOMS, names: ROOM_NAMES.length };`);
+  assert.deepStrictEqual(out.stuck, [], 'Trick Dungeon rooms whose known way no longer works');
+  assert.strictEqual(out.names, out.rooms, 'every room has a name');
+  console.log(`✔ [PASS] Trick Dungeon: all ${out.rooms} rooms walked from door to door`);
+}
+
 // 3. Color Fluid Lab: every rack can be sorted
 {
   const run = boot('water-sort');

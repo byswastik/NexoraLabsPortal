@@ -1,7 +1,7 @@
 Room | Sala | Sala | Raum | Salle | Oda | الغرفة | 部屋
 Room # | Sala # | Sala # | Raum # | Salle # | Oda # | الغرفة # | 部屋#
 Deaths | Muertes | Mortes | Tode | Morts | Ölüm | الوفيات | ミス
-Get through 25 rooms that are out to trick you. | Cruza 25 salas que quieren engañarte. | Passe por 25 salas que querem enganar você. | Schaff 25 Räume, die dich reinlegen wollen. | Traverse 25 salles qui veulent te piéger. | Seni kandırmak isteyen 25 odadan geç. | اعبر 25 غرفة تحاول خداعك. | だまそうとしてくる25の部屋を突破しよう。
+Get through 35 rooms that are out to trick you. | Cruza 35 salas que quieren engañarte. | Passe por 35 salas que querem enganar você. | Schaff 35 Räume, die dich reinlegen wollen. | Traverse 35 salles qui veulent te piéger. | Seni kandırmak isteyen 35 odadan geç. | اعبر 35 غرفة تحاول خداعك. | だまそうとしてくる35の部屋を突破しよう。
 Press R in a room to try it again. | Pulsa R en una sala para repetirla. | Aperte R numa sala para tentar de novo. | Drücke R, um einen Raum neu zu starten. | Appuie sur R pour recommencer une salle. | Odayı yeniden denemek için R'ye bas. | اضغط R لإعادة الغرفة. | 部屋の中でRを押すとやり直し。
 You escaped! | ¡Has escapado! | Você escapou! | Entkommen! | Tu t'es échappé ! | Kaçtın! | لقد هربت! | 脱出成功！
 You escaped | Has escapado | Você escapou | Entkommen | Tu t'es échappé | Kaçtın | لقد هربت | 脱出成功
@@ -59,3 +59,21 @@ The Furnace | El horno | A fornalha | Der Schmelzofen | La fournaise | Ocak | ا
 Skip this room | Saltar esta sala | Pular esta sala | Raum überspringen | Passer cette salle | Bu odayı atla | تخطَّ هذه الغرفة | この部屋を飛ばす
 +# deaths | +# muertes | +# mortes | +# Tode | +# morts | +# ölüm | +# وفيات | ミス+#
 Press {0} in a room to try it again. | Pulsa {0} en una sala para repetirla. | Aperte {0} numa sala para tentar de novo. | Drücke {0}, um einen Raum neu zu starten. | Appuie sur {0} pour recommencer une salle. | Odayı yeniden denemek için {0} düğmesine bas. | اضغط {0} لإعادة الغرفة. | 部屋の中で{0}を押すとやり直し。
+Treadmill | La cinta | A esteira | Laufband | Tapis roulant | Koşu bandı | السير المتحرك | ベルトの上
+Copycat | El imitador | O imitador | Nachmacher | Copieur | Taklitçi | المقلِّد | まねっこ
+Tick Tock | Tictac | Tique-taque | Tick, tack | Tic-tac | Tik tak | تيك تاك | チクタク
+Assembly Line | Cadena de montaje | Linha de montagem | Am Fließband | À la chaîne | Üretim bandı | خط التجميع | 流れ作業
+Run! | ¡Corre! | Corra! | Lauf! | Cours ! | Koş! | اركض! | 走れ！
+Free Treasure | Tesoro gratis | Tesouro grátis | Schatz geschenkt | Trésor gratuit | Bedava hazine | كنز مجاني | お宝ご自由に
+Light as a Feather | Ligero como una pluma | Leve como uma pena | Federleicht | Léger comme une plume | Tüy gibi hafif | خفيف كالريشة | 羽のように軽く
+Followed | Te siguen | Seguido | Verfolgt | Suivi | Takip | هناك من يتبعك | ついてくる影
+Patience | Paciencia | Paciência | Geduld | Patience | Sabır | صبر | がまん
+One More Thing | Una cosa más | Só mais uma coisa | Eins noch | Encore une chose | Bir şey daha | شيء أخير | あと一つだけ
+The Clockworks | El reloj | O relógio | Das Uhrwerk | L'horlogerie | Saat odası | غرفة الساعات | 時計じかけの間
+The Treasury | La cámara del tesoro | A sala do tesouro | Die Schatzkammer | La salle du trésor | Hazine odası | غرفة الكنز | 宝物庫
+Fool's gold! | ¡Oro de tontos! | Ouro de tolo! | Katzengold! | De l'or en toc ! | Sahte altın! | ذهب زائف! | にせ金だ！
+Chomp! | ¡Ñam! | Nhac! | Haps! | Miam ! | Hart! | قضمة! | ガブッ！
+Jump? Me too! | ¿Saltas? ¡Yo también! | Pulou? Eu também! | Du springst? Ich auch! | Tu sautes ? Moi aussi ! | Zıplıyor musun? Ben de! | تقفز؟ وأنا أيضًا! | 跳ぶの？ぼくも！
+Good things come to those who wait. | Lo bueno se hace esperar. | Quem espera sempre alcança. | Gut Ding will Weile haben. | Tout vient à point à qui sait attendre. | Sabrın sonu selamettir. | في التأني السلامة. | 果報は寝て待て。
+You did not think it was that easy? | ¿Creías que era tan fácil? | Achou que seria tão fácil? | Hast du gedacht, das wird so leicht? | Tu croyais que c'était si facile ? | Bu kadar kolay mı sandın? | هل ظننت أن الأمر بهذه السهولة؟ | そんなに簡単だと思った？
+Back you go! | ¡Media vuelta! | De volta! | Zurück mit dir! | Demi-tour ! | Hadi geri! | عُد من حيث أتيت! | さあ、戻って！

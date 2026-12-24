@@ -572,7 +572,7 @@ export default {
       "neon-knight": "Kale surunu iskelet ve yarasa dalgalarına karşı her gece yeniden savun.",
       "synthwave-tennis": "Stadyum ışıkları altında gece tenisi; bilgisayara ya da aynı klavyedeki bir arkadaşına karşı.",
       "grid-overload": "Küçük bir denizaltıyı denizanalarıyla dolu bir resifte yönet. Silahların kendiliğinden ateş eder; inci topla ve güçlen.",
-      "glitch-dungeon": "Zeminin, köprülerin ve hatta kapıların seni kandırabildiği, meşaleyle aydınlanan yirmi beş oda. Gerçek çıkışı bul.",
+      "glitch-dungeon": "Zeminin, köprülerin ve hatta kapıların seni kandırabildiği, meşaleyle aydınlanan otuz beş oda. Gerçek çıkışı bul.",
       "draw-to-smash": "Bir şekil çiz, düşmesine izin ver ve kötü yumurtaları ez. Yirmi beş fizik bulmacası.",
       "pixel-gridiron": "Retro Amerikan futbolu: savunmayı oku, boştaki oyuncuya at ve touchdown'a kadar sıyrıl.",
       "neon-chess": "Bilgisayara, yanındaki ya da bağlantıyla uzaktaki bir arkadaşına karşı satranç ve 200 mat bulmacası.",

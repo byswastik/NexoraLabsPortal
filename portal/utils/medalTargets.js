@@ -5,10 +5,10 @@
  */
 export const MEDAL_TARGETS = {
   'neon-chess': [500, 1800, 3300],
-  'glitch-dungeon': [5000, 15000, 21000],
+  'glitch-dungeon': [7000, 21000, 29500],
   'water-sort': [1500, 10000, 60000],
-  'laser-path': [4000, 20000, 60000],
-  'draw-to-smash': [600, 3000, 8000],
+  'laser-path': [4000, 30000, 120000],
+  'draw-to-smash': [600, 4500, 13000],
   'stickman-rope': [150, 400, 1000],
   'synthwave-tennis': [800, 1500, 2400],
   'cyber-rogue': [1500, 4000, 8000],
