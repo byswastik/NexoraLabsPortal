@@ -875,6 +875,16 @@ await check('a thread of its own (a chess computer) runs beside the game, and qu
   assert.deepEqual([g.run('prompt("How many players (2 to 4)?")'), g.run('prompt("Your name?")')], ['2', 'Player']);
 });
 
+await check('camera and microphone: the game hears the no at once, and the page is told one time', async () => {
+  class SpeechRecognition extends EventTarget { start() { throw new Error('the real one'); } }
+  const f = frame({}, '', {}, { more: { SpeechRecognition, navigator: { mediaDevices: { getUserMedia() { throw new Error('the real one'); } }, webkitGetUserMedia() {} } } });
+  f.sent.length = 0;
+  assert.equal(await f.run("navigator.mediaDevices.getUserMedia({ video: true }).catch((e) => e.name)"), 'NotAllowedError');
+  assert.equal(await f.run("new Promise((r) => navigator.webkitGetUserMedia({ audio: true }, () => r('yes'), (e) => r(e.name)))"), 'NotAllowedError');
+  assert.equal(await f.run("new Promise((r) => { const ear = new SpeechRecognition(); ear.addEventListener('error', (e) => r(e.error)); ear.start(); })"), 'not-allowed');
+  assert.equal(f.sent.filter((m) => m.type === 'NEXORA_CARTRIDGE_DENIED').length, 1);
+});
+
 await check('a button that would tweet a score shares it instead', () => {
   const f = frame({}, '', {}, { more: { URL, navigator: {} } });
   f.sent.length = 0;

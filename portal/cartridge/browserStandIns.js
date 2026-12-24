@@ -504,6 +504,32 @@ ${GAME_DATABASE_SCRIPT}
     return ctx;
   };
 
+  // Camera and microphone are never given to a game. It hears the no at once, and the page says why.
+  var denied = false;
+  function deny() {
+    if (!denied) { denied = true; tell('NEXORA_CARTRIDGE_DENIED', {}); }
+    var no = new Error('Permission denied');
+    no.name = 'NotAllowedError';
+    return no;
+  }
+  var pilot = window.navigator || {}, media = pilot.mediaDevices;
+  ['getUserMedia', 'getDisplayMedia'].forEach(function (name) {
+    if (media && media[name]) put(media, name, function () { return Promise.reject(deny()); });
+  });
+  ['getUserMedia', 'webkitGetUserMedia', 'mozGetUserMedia'].forEach(function (name) {
+    if (pilot[name]) put(pilot, name, function (what, yes, no) { var why = deny(); setTimeout(function () { if (no) no(why); }, 0); });
+  });
+  ['SpeechRecognition', 'webkitSpeechRecognition'].forEach(function (name) {
+    var Listens = window[name];
+    if (Listens && Listens.prototype) put(Listens.prototype, 'start', function () {
+      var ear = this;
+      deny();
+      setTimeout(function () {
+        [Object.assign(new Event('error'), { error: 'not-allowed' }), new Event('end')].forEach(function (e) { ear.dispatchEvent(e); });
+      }, 0);
+    });
+  });
+
   // What goes wrong in the game, for the person who made it. Three are enough to know.
   var problems = 0;
   // Browsers count lines in a page like this one from different places: this line says from where.

@@ -734,6 +734,10 @@ export class CartridgePlayView {
         showToast(cp('no_3d'));
         return;
       }
+      if (data.type === 'NEXORA_CARTRIDGE_DENIED') {
+        this._sayDenied();
+        return;
+      }
       if (data.type === 'NEXORA_CARTRIDGE_NOTE') {
         this._note = { text: String(data.payload?.text || '').slice(0, 240), at: Date.now() };
         return;
@@ -1629,6 +1633,17 @@ export class CartridgePlayView {
       document.getElementById('cartridge-problem-text').textContent = message.slice(0, 300);
       panel.classList.remove('hidden');
     }, 900);
+  }
+
+  /** The game wants to see or hear the player. Its maker gets the question for the AI, a player the reason. */
+  _sayDenied() {
+    const panel = document.getElementById('cartridge-problem');
+    if (!panel) { showToast(cp('denied_toast')); return; }
+    if (this._outside) return;
+    this._outside = 'denied';
+    panel.querySelector('h2').textContent = cp('denied_title');
+    document.getElementById('cartridge-problem-text').textContent = cp('denied_body');
+    panel.classList.remove('hidden');
   }
 
   /** The game no longer answers, or answers again. Its maker gets the question for the AI, a player the way out. */

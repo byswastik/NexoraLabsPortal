@@ -711,6 +711,19 @@ async function run() {
       return await page.title();
     });
 
+    await step('A game that asks for the camera is told no, and its maker why', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.setInputFiles('#byog-hero-file', { name: 'wave.html', mimeType: 'text/html', buffer: Buffer.from('<!DOCTYPE html><html><head><title>Wave Hello</title></head><body><h1>Wave Hello</h1><p id="say">Allow the camera to play</p><script>navigator.mediaDevices.getUserMedia({ video: true }).then(() => { document.getElementById("say").textContent = "I see you"; }, (e) => { document.getElementById("say").textContent = "No camera: " + e.name; });</script></body></html>') });
+      await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
+      await page.waitForSelector('#cartridge-problem:not(.hidden)', { timeout: 12000 });
+      expect((await page.locator('#cartridge-problem h2').innerText()).includes('camera'), 'the page does not say why');
+      const said = await inFrame().locator('#say').innerText();
+      expect(said === 'No camera: NotAllowedError', `the game says: ${said}`);
+      await page.locator('#cartridge-problem').scrollIntoViewIfNeeded();
+      await shot(page, 'made-camera');
+      return said;
+    });
+
     await step('Publish the Phaser game unlisted', async () => {
       games.phaser = await publish(page, {
         title: 'Star Catcher', author: 'Playthrough', tool: 'chatgpt',
