@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marble Tray</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #3b2417; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ----- Change these first -----
+const SETTINGS = {
+  name: 'Marble Tray',
+  hint: 'Tilt your phone, drag, or use the arrow keys',
+  seconds: 40,       // for the first maze
+  secondsBack: 18,   // for each maze done; one less every time, never under 5
+  fallCosts: 4,      // seconds lost in a hole
+  pull: 15,          // how fast the marble picks up speed
+  roll: 0.985,       // how well it keeps rolling
+  tiltFull: 22       // degrees of tilt for full strength
+};
+const COLORS = { table: '#3b2417', frame: '#b06f42', floor: '#e2b578', wall: '#8a4f2c', shade: 'rgba(40, 20, 8, 0.35)', hole: '#1a0f0a', holeEdge: '#c08f57', goal: '#2fa36b', goalLight: '#7fe0ac', marble: '#4aa8ff', marbleDark: '#1c5fb0', text: '#fff3df', soft: '#e9c9a0', warn: '#ff8a5c' };
+
+// ----- The screen: the tray is always shown whole -----
+const canvas = document.getElementById('game');
+const g = canvas.getContext('2d');
+let W = 0, H = 0, cell = 60, sharp = 1;
+function resize() {
+  sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  canvas.width = Math.round(W * sharp);
+  canvas.height = Math.round(H * sharp);
+  cell = Math.min((W - 52) / maze.wide, (H - 116) / maze.high);
+}
+addEventListener('resize', resize);
+
+// ----- Sound -----
+let audio = null;
+function beep(from, to, seconds, volume = 0.12, type = 'triangle') {
+  if (!audio) return;
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + seconds);
+  v.gain.setValueAtTime(volume, t);
+  v.gain.linearRampToValueAtTime(0, t + seconds);
+  o.connect(v).connect(audio.destination);
+  o.start(t); o.stop(t + seconds);
+}
+
+// ----- The maze: new every time, and there is always a way through -----
+let maze;
+function makeMaze(level) {
+  const short = Math.min(7, 4 + Math.floor(level / 2)), long = Math.min(10, 5 + Math.floor(level * 0.67));
+  const [wide, high] = innerWidth > innerHeight * 1.1 ? [long, short] : [short, long];
+  const at = (x, y) => y * wide + x;
+  // Walk to a fresh neighbour while there is one, else back
+  const from = [-1], doors = {}, opened = new Set(), trail = [[0, 0]];
+  while (trail.length) {
+    const [x, y] = trail[trail.length - 1], here = at(x, y);
+    const ways = [[x + 1, y], [x, y + 1], [x - 1, y], [x, y - 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < wide && b < high && from[at(a, b)] === undefined);
+    if (!ways.length) { trail.pop(); continue; }
+    const [a, b] = ways[Math.floor(Math.random() * ways.length)], next = at(a, b);
+    opened.add(Math.min(here, next) + (a === x ? 'down' : 'right'));
+    for (const c of [here, next]) doors[c] = (doors[c] || 0) + 1;
+    from[next] = here;
+    trail.push([a, b]);
+  }
+  // No holes on the way to the goal; blind alleys may end in one
+  const safe = [];
+  for (let c = at(wide - 1, high - 1); c !== -1; c = from[c]) safe.push(c);
+  const holes = from.map((f, c) => c).filter((c) => doors[c] === 1 && !safe.includes(c)).sort(() => Math.random() - 0.5)
+    .slice(0, 1 + level).map((c) => ({ x: (c % wide) + 0.5, y: Math.floor(c / wide) + 0.5 }));
+  const t = 0.07, inner = [];
+  for (let y = 0; y < high; y++) for (let x = 0; x < wide; x++) {
+    if (x < wide - 1 && !opened.has(at(x, y) + 'right')) inner.push([x + 1 - t, y - t, t * 2, 1 + t * 2]);
+    if (y < high - 1 && !opened.has(at(x, y) + 'down')) inner.push([x - t, y + 1 - t, 1 + t * 2, t * 2]);
+  }
+  const walls = [[-1, -1, 1, high + 2], [wide, -1, 1, high + 2], [-1, -1, wide + 2, 1], [-1, high, wide + 2, 1], ...inner];
+  return { wide, high, holes, walls, inner, goal: { x: wide - 0.5, y: high - 0.5 } };
+}
+
+// ----- The run -----
+const R = 0.24;
+let state = 'start', best = 0, level = 0, score = 0, clock = 0, overAt = -999, ball, fall = 0, note = '', noteFor = 0;
+try { best = Number(localStorage.getItem('marbleTrayBest')) || 0; } catch (e) { /* no storage */ }
+const putBall = () => { ball = { x: 0.5, y: 0.5, vx: 0, vy: 0 }; };
+
+function nextMaze() { maze = makeMaze(level); putBall(); resize(); }
+function start() {
+  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  level = score = fall = noteFor = 0;
+  clock = SETTINGS.seconds; state = 'play'; flat = null;
+  nextMaze();
+  beep(330, 660, 0.18);
+}
+function say(seconds) { note = (seconds > 0 ? '+' : '') + seconds + ' seconds'; noteFor = 1.4; }
+function finishMaze() {
+  const back = Math.max(5, SETTINGS.secondsBack - level);
+  score += 100 + Math.round(clock) * 2;
+  clock = Math.min(60, clock + back);
+  level += 1;
+  say(back);
+  beep(520, 1040, 0.25);
+  if (window.NexoraCartridge) window.NexoraCartridge.reportScore(score); // the daily score board
+  nextMaze();
+}
+function gameOver() {
+  state = 'over'; overAt = performance.now();
+  best = Math.max(best, score);
+  try { localStorage.setItem('marbleTrayBest', best); } catch (e) { /* no storage */ }
+  beep(300, 90, 0.5, 0.14, 'sawtooth');
+}
+
+// ----- Steering: tilting, keys or a finger -----
+const keys = new Set();
+let tilt = null, flat = null, drag = null;
+const clamp = (v) => Math.max(-1, Math.min(1, v));
+
+// The way the phone is held at the start counts as flat
+function hearTilt(e) {
+  if (e.beta === null || e.gamma === null) return;
+  const turned = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  let x = e.gamma, y = e.beta;
+  if (turned === 90) { x = e.beta; y = -e.gamma; }
+  if (turned === 270 || turned === -90) { x = -e.beta; y = e.gamma; }
+  if (flat === null) flat = y;
+  tilt = { x: clamp(x / SETTINGS.tiltFull), y: clamp((y - flat) / SETTINGS.tiltFull) };
+}
+let listening = false;
+function askForTilt() {
+  if (listening || !('DeviceOrientationEvent' in window)) return;
+  listening = true;
+  const listen = () => addEventListener('deviceorientation', hearTilt);
+  if (DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().then((a) => a === 'granted' && listen(), () => {}); // iPhone
+  else listen();
+}
+function pull() {
+  const on = (a, b) => (keys.has(a) || keys.has(b) ? 1 : 0);
+  const x = on('ArrowRight', 'KeyD') - on('ArrowLeft', 'KeyA'),
+    y = on('ArrowDown', 'KeyS') - on('ArrowUp', 'KeyW');
+  if (x || y) return { x, y };
+  if (drag) return { x: clamp((drag.x - drag.x0) / 70), y: clamp((drag.y - drag.y0) / 70) };
+  return tilt || { x: 0, y: 0 };
+}
+function press() {
+  if (performance.now() - overAt > 500) { askForTilt(); start(); }
+}
+addEventListener('keydown', (e) => {
+  if (/^(Arrow|Space|Enter)/.test(e.code)) e.preventDefault();
+  if (state !== 'play' && !e.repeat) press();
+  keys.add(e.code);
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+canvas.addEventListener('pointerdown', (e) => {
+  if (state !== 'play') { press(); return; }
+  drag = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
+});
+addEventListener('pointermove', (e) => { if (drag) { drag.x = e.clientX; drag.y = e.clientY; } });
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { drag = null; });
+addEventListener('blur', () => { keys.clear(); drag = null; });
+
+// ----- One step of the game -----
+function bump(nx, ny) {
+  const into = ball.vx * nx + ball.vy * ny;
+  if (into >= 0) return;
+  ball.vx -= 1.35 * into * nx;
+  ball.vy -= 1.35 * into * ny;
+  if (into < -1.2) beep(180 + Math.random() * 40, 120, 0.06, Math.min(0.12, -into * 0.03));
+}
+function step(dt) {
+  const p = pull();
+  ball.vx = (ball.vx + p.x * SETTINGS.pull * dt) * Math.pow(SETTINGS.roll, dt * 60);
+  ball.vy = (ball.vy + p.y * SETTINGS.pull * dt) * Math.pow(SETTINGS.roll, dt * 60);
+  ball.x += ball.vx * dt;
+  ball.y += ball.vy * dt;
+  for (const [x, y, w, h] of maze.walls) {
+    const nearX = Math.max(x, Math.min(ball.x, x + w)), nearY = Math.max(y, Math.min(ball.y, y + h));
+    const far = Math.hypot(ball.x - nearX, ball.y - nearY);
+    if (far >= R || !far) continue;
+    const nx = (ball.x - nearX) / far, ny = (ball.y - nearY) / far;
+    ball.x = nearX + nx * R;
+    ball.y = nearY + ny * R;
+    bump(nx, ny);
+  }
+  for (const h of maze.holes) if (Math.hypot(ball.x - h.x, ball.y - h.y) < 0.24) {
+    fall = 0.55;
+    ball = { x: h.x, y: h.y, vx: 0, vy: 0 };
+    clock = Math.max(0, clock - SETTINGS.fallCosts);
+    say(-SETTINGS.fallCosts);
+    beep(420, 80, 0.45, 0.14);
+    return;
+  }
+  if (Math.hypot(ball.x - maze.goal.x, ball.y - maze.goal.y) < 0.28) finishMaze();
+}
+function update(dt) {
+  noteFor -= dt;
+  if (state !== 'play') return;
+  clock = Math.max(0, clock - dt);
+  if (!clock) { gameOver(); return; }
+  if (fall > 0) { fall = Math.max(0, fall - dt); if (!fall) putBall(); return; }
+  for (let i = 0; i < 4 && state === 'play' && fall <= 0; i++) step(dt / 4);
+}
+
+// ----- Drawing -----
+function box(x, y, w, h, r, color) { g.fillStyle = color; g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.fill(); }
+function round(x, y, r, color) { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+function write(text, x, y, size, color, align = 'center') {
+  g.font = '800 ' + size + 'px system-ui, "Segoe UI", sans-serif';
+  g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = color;
+  g.fillText(text, x, y);
+}
+function draw(now) {
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  g.fillStyle = COLORS.table; g.fillRect(0, 0, W, H);
+  const p = pull(), w = maze.wide * cell, h = maze.high * cell;
+  g.save();
+  g.translate((W - w) / 2 + p.x * 3, 32 + (H - h) / 2 + p.y * 3);
+  box(-14 - p.x * 8, -4 - p.y * 8, w + 28, h + 28, 20, COLORS.shade);
+  box(-14, -14, w + 28, h + 28, 18, COLORS.frame);
+  box(-2, -2, w + 4, h + 4, 6, COLORS.floor);
+  for (let y = 9; y < h; y += 23) box(0, y, w, 2, 1, 'rgba(160, 100, 40, 0.16)');
+  [0.36 + Math.sin(now / 260) * 0.02, 0.26, 0.13].forEach((r, i) => round(maze.goal.x * cell, maze.goal.y * cell, cell * r, i === 1 ? COLORS.goalLight : COLORS.goal));
+  for (const o of maze.holes) { round(o.x * cell, o.y * cell, cell * 0.31, COLORS.holeEdge); round(o.x * cell, o.y * cell, cell * 0.27, COLORS.hole); }
+  for (const [move, color] of [[5, COLORS.shade], [0, COLORS.wall]]) for (const [x, y, a, b] of maze.inner) box(x * cell, y * cell + move, a * cell, b * cell, 4, color);
+  const size = R * cell * (fall > 0 ? fall / 0.55 : 1), bx = ball.x * cell, by = ball.y * cell;
+  if (fall <= 0) round(bx + 3, by + 5, size, COLORS.shade);
+  round(bx, by, size, COLORS.marbleDark);
+  round(bx - size * 0.08, by - size * 0.1, size * 0.88, COLORS.marble);
+  round(bx - size * 0.34, by - size * 0.38, size * 0.24, '#ffffff');
+  g.restore();
+  const mid = W / 2;
+  if (state === 'play') {
+    write(String(score), 22, 32, 28, COLORS.text, 'left');
+    write('Maze ' + (level + 1), mid, 32, 18, COLORS.soft);
+    write(Math.ceil(clock) + ' s', W - 22, 32, 28, clock < 10 ? COLORS.warn : COLORS.text, 'right');
+    if (noteFor > 0) write(note, mid, 58, 18, note[0] === '+' ? COLORS.goalLight : COLORS.warn);
+    return;
+  }
+  g.fillStyle = 'rgba(30, 16, 8, 0.72)'; g.fillRect(0, 0, W, H);
+  const big = Math.min(64, W / 7), first = state === 'start';
+  write(first ? SETTINGS.name : String(score), mid, H / 2 - big * 0.9, first ? big : big * 1.3, COLORS.goalLight);
+  write(first ? 'Roll the marble to the green ring' : 'Mazes: ' + level, mid, H / 2 + 4, Math.min(20, W / 19), COLORS.text);
+  write(first ? SETTINGS.hint : 'Best ' + best, mid, H / 2 + 34, Math.min(17, W / 24), COLORS.soft);
+  write(first ? 'Press to start' : 'Press to play again', mid, H / 2 + 88, Math.min(24, W / 15), COLORS.marble);
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0);
+  last = now;
+  update(dt);
+  draw(now);
+  requestAnimationFrame(frame);
+}
+maze = makeMaze(2);
+putBall();
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

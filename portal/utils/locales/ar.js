@@ -799,6 +799,7 @@ export default {
     "kind_run": "اركض واقفز",
     "kind_ball": "كرة ومضرب",
     "kind_cards": "بطاقات الذاكرة",
+    "kind_tilt": "أمِل هاتفك",
     "kind_link": "لاعبان عبر رابط",
     "own_btn": "غيّرها بالذكاء الاصطناعي",
     "own_title": "غيّر {title}",

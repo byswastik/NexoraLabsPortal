@@ -805,6 +805,7 @@ export default {
     "kind_run": "Jump and run",
     "kind_ball": "Ball and paddle",
     "kind_cards": "Memory cards",
+    "kind_tilt": "Tilt your phone",
     "kind_link": "Two players by link",
     "own_btn": "Change with AI",
     "own_title": "Change {title}",

@@ -801,6 +801,7 @@ export default {
     "kind_run": "Course et sauts",
     "kind_ball": "Balle et raquette",
     "kind_cards": "Cartes mémoire",
+    "kind_tilt": "Incline ton téléphone",
     "kind_link": "À deux par lien",
     "own_btn": "Modifier avec l’IA",
     "own_title": "Modifier {title}",

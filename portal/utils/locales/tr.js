@@ -799,6 +799,7 @@ export default {
     "kind_run": "Koş ve zıpla",
     "kind_ball": "Top ve raket",
     "kind_cards": "Hafıza kartları",
+    "kind_tilt": "Telefonu eğ",
     "kind_link": "Bağlantıyla iki kişi",
     "own_btn": "Yapay zekâyla değiştir",
     "own_title": "{title} oyununu değiştir",

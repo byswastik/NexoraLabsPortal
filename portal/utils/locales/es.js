@@ -801,6 +801,7 @@ export default {
     "kind_run": "Correr y saltar",
     "kind_ball": "Bola y paleta",
     "kind_cards": "Cartas de memoria",
+    "kind_tilt": "Inclina el móvil",
     "kind_link": "Dos jugadores por enlace",
     "own_btn": "Cambiar con IA",
     "own_title": "Cambiar {title}",

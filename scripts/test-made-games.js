@@ -821,7 +821,7 @@ await check('a file started as a thread comes along inside the game', async () =
 });
 
 await check('the five starters are whole games that fit into a chat and pass the check', async () => {
-  assert.equal(STARTERS.length, 5);
+  assert.equal(STARTERS.length, 6);
   for (const { id, title } of STARTERS) {
     const html = fs.readFileSync(path.join(root, `public/starters/${id}.txt`), 'utf8');
     const checked = validateCartridgeHtml(html);

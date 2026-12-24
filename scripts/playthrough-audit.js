@@ -1693,9 +1693,9 @@ async function run() {
       await p2.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await p2.locator('.starters').scrollIntoViewIfNeeded();
       await p2.waitForTimeout(700);
-      expect((await p2.locator('.starter-card').count()) === 5, 'the home page does not show five starters');
+      expect((await p2.locator('.starter-card').count()) === 6, 'the home page does not show six starters');
       await shot(p2, 'starters');
-      for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['four-in-line', 0], ['cave-bat', 1]]) {
+      for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['marble-tray', 1], ['four-in-line', 0], ['cave-bat', 1]]) {
         await p2.goto(`${ORIGIN}/cartridge/starter-${id}`, { waitUntil: 'domcontentloaded' });
         await p2.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
         await p2.waitForTimeout(1500);

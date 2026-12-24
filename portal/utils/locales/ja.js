@@ -799,6 +799,7 @@ export default {
     "kind_run": "ジャンプ＆ラン",
     "kind_ball": "ブロックくずし",
     "kind_cards": "神経衰弱",
+    "kind_tilt": "スマホを傾ける",
     "kind_link": "リンクで2人対戦",
     "own_btn": "AIで変える",
     "own_title": "{title} を変える",
