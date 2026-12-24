@@ -730,6 +730,8 @@ export function compileSandboxedCartridge(rawHtml, options = {}) {
     `<meta charset="utf-8">`,
     `<meta http-equiv="Content-Security-Policy" content="${cspContent}">`,
     `<meta name="referrer" content="no-referrer">`,
+    // Phones that darken every site would repaint a light game: it is shown as its maker drew it
+    ...(/color-scheme/.test(validation.sanitizedHtml) ? [] : ['<meta name="color-scheme" content="only light">']),
     `<script type="importmap">\n${importMapJson}\n</script>`,
     STAND_INS_SCRIPT,
     buildPostMessageBridgeScript(safeTitleJson)

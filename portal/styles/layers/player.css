@@ -201,6 +201,7 @@
   }
 
   .game-iframe {
+    color-scheme: only light; /* as the games say of themselves: a frame of another scheme loses its see-through ground */
     width: 100%;
     height: 100%;
     border: none;

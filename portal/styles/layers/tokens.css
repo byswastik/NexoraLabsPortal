@@ -100,8 +100,11 @@
     unicode-range: U+011E-011F, U+0130, U+015E-015F;
   }
 
+  /* Phones that darken every site (Samsung Internet, Chrome's dark theme for sites) leave a page alone that names its
+     colours. It also gives lists and scroll bars the right shade. */
   :root,
   html[data-theme="sunlit"] {
+    color-scheme: only light;
     --font-display: 'Plus Jakarta Sans', 'Noto Sans Arabic', 'Tahoma', 'Arial', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-body: 'Inter', 'Noto Sans Arabic', 'Tahoma', 'Arial', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -169,6 +172,7 @@
   }
 
   html[data-theme="oled"] {
+    color-scheme: dark;
     /* Master Theme 2: Night Arcade (default). Deep violet-black with a warm play colour. */
     --bg: #0a0912;
     --bg-canvas: #0a0912;

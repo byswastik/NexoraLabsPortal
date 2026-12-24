@@ -197,6 +197,7 @@ function applySavedTheme() {
   document.body.setAttribute('data-theme', normalized);
   document.body.classList.forEach(cls => { if (cls.startsWith('theme-')) document.body.classList.remove(cls); });
   document.body.classList.add(`theme-${normalized}`);
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', normalized === 'oled' ? 'dark' : 'only light');
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.setAttribute('content', normalized === 'oled' ? '#0a0912' : '#f4f6fb');
 }
