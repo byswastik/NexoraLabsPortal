@@ -4323,8 +4323,10 @@
           if (e.isTrusted && lay[e.type] === at && !e.movementX && !e.movementY) { e.stopImmediatePropagation(); return; }
           lay[e.type] = at;
         };
-        window.addEventListener('pointermove', still, { capture: true, passive: true });
-        window.addEventListener('mousemove', still, { capture: true, passive: true });
+        for (const type of ['pointermove', 'mousemove']) {
+          window.addEventListener(type, still, { capture: true, passive: true });
+          this.eventListeners.push({ target: window, type, fn: still, options: { capture: true } });
+        }
       }
 
       // Establish trusted origin and session nonce if present
