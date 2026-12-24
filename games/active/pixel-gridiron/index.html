@@ -445,6 +445,9 @@
   .layout-side .play-desc {
     display: block;
   }
+  .side-slim .play-desc {
+    display: none;
+  }
   .layout-side .play-key {
     position: absolute;
     top: 6px;
@@ -505,7 +508,12 @@
   }
   #fgOverlay.show {
     display: flex;
-    animation: boardIn 0.4s cubic-bezier(0.2, 1.2, 0.3, 1) both;
+    animation: kickIn 0.4s cubic-bezier(0.2, 1.2, 0.3, 1) both;
+  }
+  /* The card is centered by its transform, so its entrance carries the same one */
+  @keyframes kickIn {
+    0% { opacity: 0; transform: translate(-50%, calc(-50% + 26px)) scale(0.92); }
+    100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   }
   .fg-title {
     font-size: 24px;
@@ -2159,7 +2167,9 @@ function computeLayout() {
     else { shellEl.classList.add('layout-bottom'); shellEl.classList.remove('layout-side'); }
   }
   if (shellEl && shellEl.style && typeof shellEl.style.setProperty === 'function') {
-    shellEl.style.setProperty('--side-w', Math.round(Math.min(250, sideSpace - 28)) + 'px');
+    const side = Math.round(Math.min(250, sideSpace - 28));
+    shellEl.style.setProperty('--side-w', side + 'px');
+    shellEl.classList.toggle('side-slim', side < 180); // no room for a line under each name
   }
   let hudBottom = 0;
   if (hudEl && typeof hudEl.offsetTop === 'number' && typeof hudEl.offsetHeight === 'number' && hudEl.offsetHeight > 0) {

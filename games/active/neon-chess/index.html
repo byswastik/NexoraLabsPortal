@@ -2800,7 +2800,7 @@ const MASTERS = [
   { id: 'gus', name: 'Gus', says: 'I trade whatever I can.', wins: 'Your king for mine. Fair trade.', loses: 'Nothing left to trade.', worth: 900, play: { depth: 2, slip: 0.16, loose: 40, taste: 'trade', book: [[12, 28], [11, 27]] } },
   { id: 'pepper', name: 'Pepper', says: 'Here come my pawns.', wins: 'Pawns first, king last.', loses: 'My pawns ran too far.', worth: 1200, play: { depth: 2, slip: 0.05, loose: 25, taste: 'storm', book: [[15, 31], [12, 28]] } },
   { id: 'kiko', name: 'Kiko', says: 'I go straight for your king.', wins: 'Got you. You never saw it.', loses: 'I ran into my own trap.', worth: 1500, play: { depth: 3, clock: 500, loose: 25, taste: 'hunt', book: [[10, 26], [12, 28]] } },
-  { id: 'bodo', name: 'Bodo', says: 'My wall holds. Be patient.', wins: 'The wall still stands.', loses: 'You found the gap.', worth: 1900, play: { depth: 4, clock: 600, loose: 8, taste: 'wall', book: [[12, 20], [11, 27], [6, 21]] } },
+  { id: 'bodo', name: 'Bodo', says: 'My wall holds. Be patient.', wins: 'The wall still stands.', loses: 'You found the gap.', worth: 1900, play: { depth: 3, clock: 600, loose: 6, taste: 'wall', book: [[12, 20], [11, 27], [6, 21]] } },
   { id: 'sora', name: 'Sora', says: 'I see every trade to its end.', wins: 'I saw this coming for a while.', loses: 'That one I did not see.', worth: 2400, play: { depth: 5, clock: 900, book: [[12, 28], [1, 18], [6, 21]] } },
   { id: 'tama', name: 'Tama', says: 'Slow is fine. Deep is better.', wins: 'No hurry. Try again.', loses: 'At last, someone patient.', worth: 3000, play: { depth: 8, clock: 1500, book: [[10, 18], [11, 27]] } }
 ];
@@ -2875,17 +2875,23 @@ function drawFoeLine() {
   const c = ctx, a = Math.min(1, foeLine.t / 0.4, (4.2 - foeLine.t) / 0.25);
   c.save();
   c.globalAlpha = Math.max(0, a);
-  c.font = `600 15px ${UI_FONT}`;
-  const words = foeLine.text.split(' '), lines = [''], room = Math.min(250, width - r.x - 40);
+  // Beside a big card there is room under the face. On a phone the bubble sits on the card itself, so it never hides a piece
+  const slim = r.compact, px = slim ? 13 : 15, step = slim ? 16 : 20;
+  c.font = `600 ${px}px ${UI_FONT}`;
+  const words = foeLine.text.split(' '), lines = [''], room = slim ? r.w - 50 - 6 - 24 : Math.min(250, width - r.x - 40);
   for (const w of words) { const next = lines[lines.length - 1] ? `${lines[lines.length - 1]} ${w}` : w; if (c.measureText(next).width > room && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = next; }
-  const bw = Math.max(...lines.map((l) => c.measureText(l).width)) + 26, bh = lines.length * 20 + 16, x = r.x + 6, y = r.y + (r.compact ? r.h : 58) + 9;
+  const bw = Math.max(...lines.map((l) => c.measureText(l).width)) + 26;
+  const bh = slim ? r.h - 8 : lines.length * 20 + 16, x = slim ? r.x + 49 : r.x + 6, y = slim ? r.y + 4 : r.y + 67;
   c.shadowColor = 'rgba(0, 0, 0, 0.45)'; c.shadowBlur = 14; c.shadowOffsetY = 5;
   c.fillStyle = '#fbf1de';
-  roundRectPath(c, x, y, bw, bh, 13); c.fill();
+  roundRectPath(c, x, y, bw, bh, slim ? 9 : 13); c.fill();
   c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
-  c.beginPath(); c.moveTo(x + 15, y + 1); c.lineTo(x + 22, y - 8); c.lineTo(x + 31, y + 1); c.closePath(); c.fill();
+  c.beginPath();
+  if (slim) { c.moveTo(x + 1, y + bh / 2 - 7); c.lineTo(x - 7, y + bh / 2); c.lineTo(x + 1, y + bh / 2 + 7); }
+  else { c.moveTo(x + 15, y + 1); c.lineTo(x + 22, y - 8); c.lineTo(x + 31, y + 1); }
+  c.closePath(); c.fill();
   c.fillStyle = '#3a2416'; c.textAlign = 'left'; c.textBaseline = 'middle';
-  lines.forEach((l, i) => c.fillText(l, x + 13, y + 18 + i * 20));
+  lines.forEach((l, i) => c.fillText(l, x + 13, y + bh / 2 + (i - (lines.length - 1) / 2) * step + 0.5));
   c.restore();
 }
 

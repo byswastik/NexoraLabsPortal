@@ -151,6 +151,35 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log(`✔ [PASS] Chess by link: ${out.same.length} games came back move for move, with ${out.kinds.promo} promotions, ${out.kinds.castle} castlings and ${out.kinds.passant} en passant`);
 }
 
+// 1b. The eight masters: each thinks in a worker of its own, where only what the game packs is there,
+//     and each answers with a legal move. A level saved before the masters came still finds its master.
+{
+  const run = boot('neon-chess');
+
+  run(`globalThis.__src = ''; globalThis.Blob = function (parts) { globalThis.__src = parts.join(''); };
+    globalThis.URL = { createObjectURL: () => 'blob:x', revokeObjectURL() {} };
+    globalThis.Worker = function () { this.postMessage = () => {}; this.terminate = () => {}; }; aiWorker = null; getOrCreateAIWorker();`);
+  const source = run('globalThis.__src');
+  assert(source.length > 4000, 'the thinking worker was not packed');
+  const masters = ask(run, 'return MASTERS.map((m) => ({ id: m.id, play: m.play }))');
+  const start = ask(run, `
+    let b = createInitialBoard(), r = { white: { k: true, q: true }, black: { k: true, q: true } };
+    b = executeMove(b, getLegalMovesForPosition(b, WHITE, r, null).find((m) => m.from === 52 && m.to === 36));
+    const c = b.slice(); c[1] = 0; c[42] = BLACK | KNIGHT; // out of every book: the search itself has to answer
+    return { b: c, r, moves: getLegalMovesForPosition(c, BLACK, r, null).map((m) => m.from + '-' + m.to) };`);
+  assert.equal(masters.length, 8);
+  for (const { id, play } of masters) {
+    const said = [];
+    const ctx = vm.createContext({ self: { postMessage: (d) => said.push(d) } });
+    vm.runInContext(source, ctx);
+    ctx.self.onmessage({ data: { epoch: 1, board: start.b, cRights: start.r, epSq: null, how: play, thinkMs: 60, seen: {} } });
+    const m = said[0] && said[0].move;
+    assert(m && start.moves.includes(`${m.from}-${m.to}`), `${id} did not answer with a legal move`);
+  }
+  assert.deepEqual(ask(run, `return ['Novice', 'Intermediate', 'Master', 'kiko', 'nobody'].map(knownMaster)`), ['pip', 'pepper', 'tama', 'kiko', '']);
+  console.log('✔ [PASS] Chess: eight masters think in their worker and answer with legal moves');
+}
+
 // 2. Prism Logic: each puzzle's own answer lights every crystal, and an empty bench never does
 {
   const run = boot('laser-path');
