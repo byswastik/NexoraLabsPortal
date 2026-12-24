@@ -28,6 +28,7 @@ import { offerTools } from '../creator/toolLinks.js';
 import { i18n } from '../utils/i18n.js';
 import { STARTER_PROMPT } from '../creator/starterPrompt.js';
 import { copyText } from '../utils/clipboard.js';
+import { downloadText } from '../utils/download.js';
 import { rememberPlayedGame, forgetPlayedGame } from '../creator/playedGames.js';
 import { isGameSaved, saveGame, unsaveGame } from '../creator/savedGames.js';
 import {
@@ -78,6 +79,13 @@ import {
   formatCount,
   formatScore
 } from '../creator/creatorGamePanel.js';
+
+/** What a game may put on the player's disk, and the ending it gets: nothing a computer would run. */
+const GAME_FILES = {
+  'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif',
+  'video/webm': 'webm', 'video/mp4': 'mp4', 'audio/wav': 'wav', 'audio/webm': 'weba', 'audio/mpeg': 'mp3',
+  'application/json': 'json', 'text/plain': 'txt', 'text/csv': 'csv'
+};
 
 // Same-site host page for cartridges (served with the /games/* CSP, see public/_headers).
 const CARTRIDGE_HOST_URL = '/games/shared/cartridge-host.html';
@@ -701,6 +709,10 @@ export class CartridgePlayView {
       }
       if (data.type === 'NEXORA_CARTRIDGE_SHARE') {
         if (navigator.userActivation?.isActive !== false) this._shareFromGame(data.payload || {});
+        return;
+      }
+      if (data.type === 'NEXORA_CARTRIDGE_FILE') {
+        this._saveFromGame(data.payload || {});
         return;
       }
       if (data.type === 'NEXORA_CARTRIDGE_FULLSCREEN') {
@@ -1426,6 +1438,20 @@ export class CartridgePlayView {
     }
     if (await copyText([words, url].filter(Boolean).join('\n'))) showToast(cp('result_copied'));
     document.getElementById('nexora-cartridge-frame')?.focus({ preventScroll: true });
+  }
+
+  /** A picture, a clip or a save the player asked the game for. Nothing that could run, and only right after a press. */
+  _saveFromGame({ name, file }) {
+    if (!(file instanceof Blob) || navigator.userActivation?.isActive === false || Date.now() - (this._fileAt || 0) < 800) return;
+    this._fileAt = Date.now();
+    const said = String(name || '').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim();
+    const ending = /\.([a-z0-9]{2,5})$/i.exec(said)?.[1].toLowerCase();
+    const type = file.type.split(';')[0].toLowerCase();
+    const kind = GAME_FILES[type] ? type : Object.keys(GAME_FILES).find((k) => (!type || type === 'application/octet-stream') && GAME_FILES[k] === ending);
+    if (!kind || file.size > 25_000_000) { showToast(cp('file_refused')); return; }
+    const full = `${said.replace(/(?:\.[a-z0-9]{2,5})+$/i, '').replace(/^[. ]+/, '').slice(0, 60) || 'game'}.${GAME_FILES[kind]}`;
+    downloadText(full, file, kind);
+    showToast(cp('file_saved', { file: full }));
   }
 
   _fillsScreen(stage) {

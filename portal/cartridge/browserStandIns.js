@@ -411,9 +411,30 @@ ${GAME_DATABASE_SCRIPT}
   }
   var popup = window.open;
   put(window, 'open', function (u) { return intent(String(u || '')) || !popup ? null : popup.apply(window, arguments); });
+  // "Save picture": a frame may not put files on anybody's disk, so the file goes to the page, which looks at it first
+  var files = new Map(), makeUrl = URL.createObjectURL, dropUrl = URL.revokeObjectURL;
+  URL.createObjectURL = function (what) { var u = makeUrl.apply(URL, arguments); if (what instanceof Blob) files.set(u, what); return u; };
+  URL.revokeObjectURL = function (u) { files.delete(String(u)); return dropUrl.apply(URL, arguments); };
+  function saves(link) {
+    if (!link.hasAttribute('download') || !/^(?:blob|data):/.test(link.href)) return false;
+    var blob = files.get(link.href), data = /^data:([^,]*?)(;base64)?,([^]*)$/i.exec(link.href);
+    try {
+      if (data) {
+        var body = data[2] ? Uint8Array.from(atob(decodeURIComponent(data[3])), function (c) { return c.charCodeAt(0); }) : decodeURIComponent(data[3]);
+        blob = new Blob([body], { type: data[1] || 'text/plain' });
+      }
+    } catch (_) {}
+    if (blob) tell('NEXORA_CARTRIDGE_FILE', { name: String(link.download || '').slice(0, 120), file: blob });
+    return true;
+  }
+  ['click', 'dispatchEvent'].forEach(function (way) {
+    var own = HTMLAnchorElement.prototype[way];
+    HTMLAnchorElement.prototype[way] = function (e) { return (way === 'click' || (e && e.type === 'click')) && saves(this) ? true : own.apply(this, arguments); };
+  });
   window.addEventListener('click', function (e) {
     var link = e.target && e.target.closest && e.target.closest('a[href]');
     if (!link || e.defaultPrevented) return;
+    if (saves(link)) { e.preventDefault(); return; }
     if (intent(link.href)) { e.preventDefault(); return; }
     var here = new URL(location.href), to;
     try { to = new URL(link.href); } catch (_) { return; }

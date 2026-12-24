@@ -2062,7 +2062,7 @@ setInterval(() => { document.getElementById('say').textContent = ctx.state; cons
       await pasteGame(page, `<!DOCTYPE html><html><head><title>Guess It</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"></head><body class="container py-4">
 <form id="guess"><input id="word" class="form-control mb-3" required placeholder="Your guess"></form>
 <form id="name" class="input-group mb-3"><input id="who" class="form-control"><button class="btn btn-primary">OK</button></form>
-<button id="copy" class="btn btn-success">Copy result</button> <button id="share" class="btn btn-outline-secondary">Share</button><p id="say"></p><p id="thought"></p><script>
+<button id="copy" class="btn btn-success">Copy result</button> <button id="share" class="btn btn-outline-secondary">Share</button> <button id="photo" class="btn btn-link">Save picture</button> <a id="notes" download="my notes.exe" href="data:text/plain,five%20letters">Notes</a><p id="say"></p><p id="thought"></p><script>
 const mind = new Worker(URL.createObjectURL(new Blob(['onmessage = (e) => { let n = 0; for (let i = 0; i <= e.data; i++) n += i; self.postMessage({ sum: n, page: typeof document }); };'], { type: 'text/javascript' })));
 mind.onmessage = (e) => { document.getElementById('thought').textContent = 'thought ' + e.data.sum + ' ' + e.data.page; }; mind.postMessage(100);
 const said = []; const say = (t) => { said.push(t); document.getElementById('say').textContent = said.join('|'); };
@@ -2070,6 +2070,7 @@ document.getElementById('guess').addEventListener('submit', (e) => { e.preventDe
 document.getElementById('name').addEventListener('submit', (e) => { e.preventDefault(); say('name ' + document.getElementById('who').value); });
 document.getElementById('copy').onclick = () => navigator.clipboard.writeText('Guess It 3/6').then(() => say('copied'), (err) => say(err.name));
 document.getElementById('share').onclick = () => navigator.share({ title: 'Guess It', text: 'I got it in 3', url: location.href }).then(() => say('shared'));
+document.getElementById('photo').onclick = () => { const c = document.createElement('canvas'); c.width = 80; c.height = 60; c.getContext('2d').fillRect(9, 9, 40, 40); c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'my board.png'; a.click(); URL.revokeObjectURL(a.href); }); };
 </script></body></html>`);
       const game = page.frameLocator('#nexora-cartridge-frame');
       await game.locator('#word').click();
@@ -2089,6 +2090,12 @@ document.getElementById('share').onclick = () => navigator.share({ title: 'Guess
       expect(look === 'rgb(25, 135, 84)', `the Bootstrap button is ${look}`);
       expect(await game.locator('#thought').innerText() === 'thought 5050 undefined', `its thread says: ${await game.locator('#thought').innerText()}`);
       await shot(page, 'word-game');
+      const saved = async (sel) => { const [file] = await Promise.all([page.waitForEvent('download', { timeout: 9000 }), game.locator(sel).click()]); return { name: file.suggestedFilename(), size: fs.statSync(await file.path()).size }; };
+      const photo = await saved('#photo');
+      expect(photo.name === 'my board.png' && photo.size > 60, `its picture is saved as ${JSON.stringify(photo)}`);
+      await page.waitForTimeout(1000);
+      const notes = await saved('#notes');
+      expect(notes.name === 'my notes.txt' && notes.size === 12, `its notes are saved as ${JSON.stringify(notes)}`);
       await game.locator('#copy').click();
       await page.waitForTimeout(400);
       expect((await game.locator('#say').innerText()).endsWith('|copied'), `copying: ${await game.locator('#say').innerText()}`);

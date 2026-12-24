@@ -835,6 +835,8 @@ export default {
     "lacking_title": "Dem Spiel fehlen Dateien",
     "lacking_body": "Es braucht {file}, und das kam nicht mit. Füge den ganzen Ordner oder eine .zip hinzu statt nur der einen Seite, oder bitte deine KI, alles in eine Datei zu packen.",
     "lacking_prompt": "Mein Spiel braucht diese Dateien, ich habe aber nur die eine Seite:\n\n{error}\n\nÄndere es so, dass es keine anderen Dateien braucht: Zeichne die Bilder mit Canvas oder SVG, mach die Töne mit der Web Audio API und gib mir die vollständige Datei.",
+    "file_saved": "Gespeichert: {file}",
+    "file_refused": "Ein Spiel kann hier nur Bilder, Videos, Töne und Textdateien speichern.",
     "stuck_toast": "Dieses Spiel antwortet nicht mehr. „Neu starten“ holt es zurück.",
     "stuck_title": "Das Spiel antwortet nicht mehr",
     "stuck_body": "Wahrscheinlich steckt es in einer Schleife ohne Ende. Deine KI kann sie finden.",

@@ -835,6 +835,8 @@ export default {
     "lacking_title": "Il manque des fichiers au jeu",
     "lacking_body": "Il demande {file}, qui n'était pas fourni. Ajoute le dossier entier ou un .zip au lieu de la seule page, ou demande à ton IA de tout mettre dans un fichier.",
     "lacking_prompt": "Mon jeu demande ces fichiers, mais je n'ai que la page :\n\n{error}\n\nModifie-le pour qu'il n'ait besoin d'aucun autre fichier : dessine les images avec canvas ou SVG, crée les sons avec la Web Audio API et donne-moi le fichier complet.",
+    "file_saved": "Enregistré : {file}",
+    "file_refused": "Ici, un jeu ne peut enregistrer que des images, des vidéos, des sons et des fichiers texte.",
     "stuck_toast": "Ce jeu ne répond plus. Appuie sur Recommencer pour le relancer.",
     "stuck_title": "Le jeu ne répond plus",
     "stuck_body": "Il est sans doute pris dans une boucle sans fin. Ton IA peut la trouver.",

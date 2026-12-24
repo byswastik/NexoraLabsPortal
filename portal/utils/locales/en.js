@@ -839,6 +839,8 @@ export default {
     "lacking_title": "The game is missing files",
     "lacking_body": "It asks for {file}, which did not come along. Add the whole folder or a .zip instead of the one page, or ask your AI to put everything into one file.",
     "lacking_prompt": "My game asks for these files, but I only have the one page:\n\n{error}\n\nPlease change it so it needs no other files: draw the pictures with canvas or SVG, make the sounds with the Web Audio API, and give me the complete file.",
+    "file_saved": "Saved: {file}",
+    "file_refused": "A game can only save pictures, clips, sounds and plain text files here.",
     "stuck_toast": "This game has stopped answering. Restart brings it back.",
     "stuck_title": "The game has stopped answering",
     "stuck_body": "It is most likely caught in a loop that never ends. Your AI can find it.",

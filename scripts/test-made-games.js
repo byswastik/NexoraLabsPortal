@@ -328,8 +328,15 @@ console.log('The frame a made game runs in');
 /** The stand-ins in a make-believe frame whose own storage throws, as in the real one. */
 function frame(save, note, heard = {}, { pace = 0, more = {}, link = '' } = {}) {
   const sent = [];
+  class HTMLAnchorElement {
+    constructor(href, download) { Object.assign(this, { href, download }); }
+    hasAttribute(name) { return name === 'download' && this.download !== undefined; }
+    click() { sent.push({ followed: this.href }); }
+    dispatchEvent(e) { sent.push({ followed: this.href, by: e.type }); return true; }
+  }
   const win = {
-    parent: { postMessage: (m) => sent.push(JSON.parse(JSON.stringify(m))) },
+    parent: { postMessage: (m) => sent.push({ ...JSON.parse(JSON.stringify(m)), ...(m.payload?.file && { file: m.payload.file }) }) },
+    HTMLAnchorElement, Blob, atob, decodeURIComponent, Uint8Array, Map, URL: class extends URL {},
     addEventListener(type, fn) { heard[type] = fn; (heard.all ||= []).push([type, fn]); },
     document: { addEventListener() {}, body: null, dispatchEvent(e) { sent.push({ heard: e.type }); } },
     history: { pushState() { throw new Error('SecurityError'); }, back() { throw new Error('left the page'); } },
@@ -341,6 +348,19 @@ function frame(save, note, heard = {}, { pace = 0, more = {}, link = '' } = {}) 
   vm.runInContext(script, vm.createContext(win));
   return { win, sent, run: (code) => vm.runInContext(code, win) };
 }
+
+await check('"Save picture" hands the file to the page, however the game goes about it', async () => {
+  const f = frame({});
+  f.run(`const u = URL.createObjectURL(new Blob(['abc'], { type: 'image/png' })); new HTMLAnchorElement(u, 'board.png').click(); URL.revokeObjectURL(u);`);
+  f.run(`new HTMLAnchorElement('data:text/plain;base64,aGVsbG8=', 'note.txt').dispatchEvent({ type: 'click' });`);
+  f.run(`new HTMLAnchorElement('data:application/json,%7B%22a%22%3A1%7D', 'save.json').click();`);
+  f.run(`new HTMLAnchorElement('https://a.example/x.exe', 'x.exe').click(); new HTMLAnchorElement('https://a.example/').click();`);
+  const files = f.sent.filter((m) => m.type === 'NEXORA_CARTRIDGE_FILE');
+  assert.deepEqual(files.map((m) => m.payload.name), ['board.png', 'note.txt', 'save.json']);
+  assert.deepEqual(await Promise.all(files.map((m) => m.file.text())), ['abc', 'hello', '{"a":1}']);
+  assert.equal(files[2].file.type, 'application/json');
+  assert.equal(f.sent.filter((m) => m.followed).length, 2, 'every other link is a link');
+});
 
 await check('localStorage works, starts with what was saved, and tells the page about changes', async () => {
   const f = frame({ best: '42' });

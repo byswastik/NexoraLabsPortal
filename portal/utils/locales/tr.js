@@ -833,6 +833,8 @@ export default {
     "lacking_title": "Oyunun dosyaları eksik",
     "lacking_body": "{file} dosyasını istiyor ama bu dosya birlikte gelmedi. Tek sayfa yerine klasörün tamamını veya bir .zip ekle ya da yapay zekândan her şeyi tek dosyada toplamasını iste.",
     "lacking_prompt": "Oyunum şu dosyaları istiyor ama bende yalnızca tek sayfa var:\n\n{error}\n\nOyunu başka dosyaya ihtiyaç duymayacak şekilde değiştir: resimleri canvas veya SVG ile çiz, sesleri Web Audio API ile üret ve bana dosyanın tamamını ver.",
+    "file_saved": "Kaydedildi: {file}",
+    "file_refused": "Bir oyun burada yalnızca resim, video, ses ve metin dosyası kaydedebilir.",
     "stuck_toast": "Bu oyun yanıt vermiyor. Geri getirmek için Yeniden başlat'a bas.",
     "stuck_title": "Oyun yanıt vermiyor",
     "stuck_body": "Büyük olasılıkla hiç bitmeyen bir döngüye takıldı. Yapay zekân bunu bulabilir.",
