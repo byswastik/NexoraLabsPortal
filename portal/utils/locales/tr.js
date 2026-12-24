@@ -1155,6 +1155,9 @@ export default {
       "rork": "Rork ile telefon uygulaması olarak yapılan oyunlar. Burada telefonda da bilgisayarda da doğrudan tarayıcında, ücretsiz çalışır.",
       "manus": "Projenin tamamını yazan yapay zekâ aracı Manus'un yaptığı oyunlar. Tarayıcında ücretsiz, hesap gerekmez.",
       "deepseek": "DeepSeek ile sohbet ederek yapılan oyunlar. Tarayıcında ücretsiz, indirme yok.",
+      "kimi": "Moonshot'ın yapay zekâsı Kimi ile sohbet ederek yapılan oyunlar. Tarayıcında ücretsiz, indirme yok.",
+      "qwen": "Alibaba'nın yapay zekâsı Qwen ile sohbet ederek yapılan oyunlar. Tarayıcında ücretsiz, hesap gerekmez.",
+      "websim": "Bir cümlenin web sayfasına dönüştüğü Websim'de yapılan oyunlar. Tarayıcında ücretsiz, indirme yok.",
       "other": "Diğer yapay zeka araçlarıyla yapılan oyunlar. Hepsi tarayıcında ücretsiz, hesap gerekmez."
     }
   },

@@ -1157,6 +1157,9 @@ export default {
       "rork": "Spiele, die mit Rork als Handy-Apps entstanden sind. Hier laufen sie direkt im Browser, kostenlos, am Handy oder am Computer.",
       "manus": "Spiele, gebaut von Manus, einem KI-Agenten, der das ganze Projekt schreibt. Kostenlos im Browser, ohne Konto.",
       "deepseek": "Spiele, entstanden im Chat mit DeepSeek. Kostenlos im Browser, ohne Download.",
+      "kimi": "Spiele, entstanden im Chat mit Kimi, der KI von Moonshot. Kostenlos im Browser, ohne Download.",
+      "qwen": "Spiele, entstanden im Chat mit Qwen, der KI von Alibaba. Kostenlos im Browser, ohne Konto.",
+      "websim": "Spiele von Websim, wo aus einem Satz eine Webseite wird. Kostenlos im Browser, ohne Download.",
       "other": "Spiele, gemacht mit anderen KI-Tools. Alle laufen kostenlos im Browser, ohne Konto."
     }
   },

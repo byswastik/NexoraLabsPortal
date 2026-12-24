@@ -28,6 +28,7 @@ const SIGNS = [
   ['replit', /@replit\/|replit-dev-banner|replit\.com\/public/],
   ['base44', /@base44\/|base44\.(?:app|com)/],
   ['rork', /\brork\.(?:com|app)|@rork(?:-ai)?\//],
+  ['websim', /\bWebsimSocket\b|\bwebsim\s*\.\s*\w|esm\.websim\.(?:com|ai)/],
   ['manus', /vite-plugin-manus|manuscdn\.com|\bmanus\.(?:im|space)\b/],
   ['bolt', /\bbolt\.new\b/],
   ['gemini', /\b__firebase_config\b|aistudiocdn\.com|ai\.studio\/apps/],

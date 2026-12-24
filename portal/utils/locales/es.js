@@ -1157,6 +1157,9 @@ export default {
       "rork": "Juegos hechos como apps de móvil con Rork. Aquí funcionan directamente en tu navegador, gratis, en el móvil o en el ordenador.",
       "manus": "Juegos creados por Manus, un agente de IA que escribe el proyecto entero. Gratis en tu navegador, sin cuenta.",
       "deepseek": "Juegos hechos conversando con DeepSeek. Gratis en tu navegador, sin descargas.",
+      "kimi": "Juegos hechos conversando con Kimi, la IA de Moonshot. Gratis en tu navegador, sin descargas.",
+      "qwen": "Juegos hechos conversando con Qwen, la IA de Alibaba. Gratis en tu navegador, sin cuenta.",
+      "websim": "Juegos hechos en Websim, donde una frase se convierte en una página web. Gratis en tu navegador, sin descargas.",
       "other": "Juegos hechos con otras herramientas de IA. Todos funcionan gratis en tu navegador, sin cuenta."
     }
   },

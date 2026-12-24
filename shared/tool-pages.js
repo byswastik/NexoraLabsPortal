@@ -64,6 +64,18 @@ export const TOOL_PAGES = Object.freeze({
     name: 'DeepSeek',
     intro: 'Games people made by chatting with DeepSeek. Free to play in your browser, with no download.'
   },
+  kimi: {
+    name: 'Kimi',
+    intro: 'Games people made by chatting with Kimi, the AI from Moonshot. Free to play in your browser, with no download.'
+  },
+  qwen: {
+    name: 'Qwen',
+    intro: 'Games people made by chatting with Qwen, Alibaba\'s AI. Free to play in your browser, with no account.'
+  },
+  websim: {
+    name: 'Websim',
+    intro: 'Games made on Websim, where a sentence becomes a web page. Free to play in your browser, with no download.'
+  },
   other: {
     name: 'other AI tools',
     intro: 'Games made with AI tools beyond the big names. Each one runs in your browser, free, with no account.'

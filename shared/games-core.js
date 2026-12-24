@@ -45,6 +45,9 @@ export const GAME_TOOLS = Object.freeze([
   'rork',
   'manus',
   'deepseek',
+  'kimi',
+  'qwen',
+  'websim',
   'other'
 ]);
 

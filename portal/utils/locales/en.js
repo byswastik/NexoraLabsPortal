@@ -1161,6 +1161,9 @@ export default {
       "rork": "Games made as phone apps with Rork. Here they run right in your browser, free, on a phone or a computer.",
       "manus": "Games built by Manus, an AI agent that writes the whole project. Free to play in your browser, with no account.",
       "deepseek": "Games people made by chatting with DeepSeek. Free to play in your browser, with no download.",
+      "kimi": "Games people made by chatting with Kimi, the AI from Moonshot. Free to play in your browser, with no download.",
+      "qwen": "Games people made by chatting with Qwen, Alibaba's AI. Free to play in your browser, with no account.",
+      "websim": "Games made on Websim, where a sentence becomes a web page. Free to play in your browser, with no download.",
       "other": "Games made with AI tools beyond the big names. Each one runs in your browser, free, with no account."
     }
   },

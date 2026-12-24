@@ -20,7 +20,7 @@ function clampText(text, max) {
 
 export const TOOL_NAMES = {
   claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', cursor: 'Cursor',
-  antigravity: 'Antigravity', grok: 'Grok', copilot: 'Copilot', lovable: 'Lovable', bolt: 'Bolt', v0: 'v0', replit: 'Replit', base44: 'Base44', rork: 'Rork', manus: 'Manus', deepseek: 'DeepSeek', other: 'AI'
+  antigravity: 'Antigravity', grok: 'Grok', copilot: 'Copilot', lovable: 'Lovable', bolt: 'Bolt', v0: 'v0', replit: 'Replit', base44: 'Base44', rork: 'Rork', manus: 'Manus', deepseek: 'DeepSeek', kimi: 'Kimi', qwen: 'Qwen', websim: 'Websim', other: 'AI'
 };
 
 export async function onRequestGet(context) {
