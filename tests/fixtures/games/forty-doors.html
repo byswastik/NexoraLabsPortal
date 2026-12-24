@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head><title>Forty Doors</title><style>body{margin:0;background:#101828;color:#e6edf7;font:16px/1.5 system-ui;padding:24px}canvas{background:#1d2939;border-radius:12px}li{color:#fda29b}</style></head>
+<body>
+<h1>Forty Doors</h1>
+<canvas id="c" width="320" height="180"></canvas>
+<p id="sum">Trying</p>
+<ul id="list"></ul>
+<dialog id="d">Hello</dialog>
+<script>
+// Everything AI-made games like to use. None of it may stop the game: it works, or it is quietly refused.
+const c = document.getElementById('c');
+const blob = (text, type = 'text/javascript') => URL.createObjectURL(new Blob([text], { type }));
+const doors = {
+  'localStorage.setItem': () => { localStorage.setItem('a', '1'); if (localStorage.getItem('a') !== '1' || localStorage.length < 1) throw new Error('not kept'); },
+  'localStorage.name': () => { localStorage.best = 7; if (Number(localStorage.best) !== 7) throw new Error('not kept'); },
+  'Object.keys(localStorage)': () => { if (!Object.keys(localStorage).includes('best')) throw new Error('not listed'); },
+  'sessionStorage': () => sessionStorage.setItem('b', '2'),
+  'indexedDB': () => new Promise((ok, no) => { const r = indexedDB.open('x', 1); r.onsuccess = ok; r.onerror = () => no(r.error); }),
+  'document.cookie': () => { document.cookie = 'a=1; max-age=60'; return document.cookie.length; },
+  'navigator.vibrate': () => navigator.vibrate?.(5),
+  'navigator.getGamepads': () => [...navigator.getGamepads()].length,
+  'wakeLock': () => navigator.wakeLock?.request('screen'),
+  'orientation.lock': () => screen.orientation?.lock?.('landscape'),
+  'requestFullscreen': () => document.documentElement.requestFullscreen?.(),
+  'exitFullscreen': () => document.exitFullscreen?.(),
+  'requestPointerLock': () => c.requestPointerLock?.(),
+  'speechSynthesis': () => { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance('')); return speechSynthesis.getVoices(); },
+  'AudioContext': () => { const a = new (window.AudioContext || window.webkitAudioContext)(); a.createOscillator().connect(a.destination); a.resume(); },
+  'audioWorklet': () => new AudioContext().audioWorklet?.addModule(blob("registerProcessor('n', class extends AudioWorkletProcessor { process() { return true; } });")),
+  'new Audio().play': () => new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=').play(),
+  'Worker': () => new Promise((ok, no) => { const w = new Worker(blob('postMessage(1)')); w.onmessage = ok; w.onerror = () => no(new Error('silent')); }),
+  'SharedWorker': () => window.SharedWorker && new SharedWorker(blob('0')),
+  'OffscreenCanvas': () => window.OffscreenCanvas && new OffscreenCanvas(8, 8).getContext('2d'),
+  'transferControlToOffscreen': () => document.createElement('canvas').transferControlToOffscreen?.(),
+  'BroadcastChannel': () => new BroadcastChannel('tabs').postMessage('hi'),
+  'WebSocket': () => { new WebSocket('wss://example.com/room'); },
+  'EventSource': () => { new EventSource('/events'); },
+  'RTCPeerConnection': () => { new RTCPeerConnection().createDataChannel('x'); },
+  'fetch': () => fetch('/api/scores').then((r) => r.json()),
+  'XMLHttpRequest': () => { const x = new XMLHttpRequest(); x.open('GET', 'levels.json'); x.send(); },
+  'sendBeacon': () => navigator.sendBeacon('/log', 'x'),
+  'clipboard.writeText': () => navigator.clipboard?.writeText('score 5'),
+  'navigator.share': () => navigator.share?.({ text: 'score 5' }),
+  'history.pushState': () => history.pushState({ level: 2 }, '', '?level=2'),
+  'location.hash': () => { location.hash = 'level-3'; },
+  'window.open': () => { window.open('about:blank', '_blank')?.close?.(); },
+  'alert': () => alert('Ready'),
+  'confirm': () => confirm('Again?'),
+  'prompt': () => prompt('Name?'),
+  'Notification': () => window.Notification?.requestPermission(),
+  'serviceWorker': () => navigator.serviceWorker?.register('/sw.js'),
+  'caches': () => window.caches?.open('v1'),
+  'randomUUID': () => crypto.randomUUID(),
+  'crypto.subtle': () => crypto.subtle?.digest('SHA-256', new Uint8Array(4)),
+  'structuredClone': () => structuredClone({ a: [1] }),
+  'requestIdleCallback': () => new Promise((ok) => requestIdleCallback(ok)),
+  'document.fonts': () => document.fonts.load('16px Arial'),
+  'FontFace': () => { document.fonts.add(new FontFace('Mine', 'local("Arial")')); },
+  'createImageBitmap': () => createImageBitmap(c),
+  'toDataURL': () => c.toDataURL('image/png').length,
+  'toBlob': () => new Promise((ok) => c.toBlob(ok)),
+  'MediaRecorder': () => { if (c.captureStream && window.MediaRecorder) { const m = new MediaRecorder(c.captureStream(10)); m.start(); m.stop(); } },
+  'storage.estimate': () => navigator.storage?.estimate(),
+  'storage.persist': () => navigator.storage?.persist?.(),
+  'permissions.query': () => navigator.permissions?.query({ name: 'geolocation' }),
+  'geolocation': () => { navigator.geolocation?.getCurrentPosition(() => {}, () => {}); },
+  'getBattery': () => navigator.getBattery?.(),
+  'matchMedia': () => { matchMedia('(pointer: coarse)').addEventListener('change', () => {}); },
+  'ResizeObserver': () => { new ResizeObserver(() => {}).observe(c); },
+  'IntersectionObserver': () => { new IntersectionObserver(() => {}).observe(c); },
+  'customElements': () => { customElements.define('my-tile', class extends HTMLElement {}); },
+  'dialog.showModal': () => { const d = document.getElementById('d'); d.showModal(); d.close(); },
+  'postMessage to the page around': () => window.parent.postMessage({ type: 'score', value: 5 }, '*'),
+  'in a frame?': () => (window.self !== window.top ? 1 : 0),
+  'top.location': () => { try { return window.top.location.href; } catch (_) { return ''; } },
+  'document.referrer': () => document.referrer.length,
+  'document.domain': () => document.domain.length,
+  'eval': () => eval('1 + 1') + new Function('return 2')(),
+  'import()': () => import(blob('export const a = 1;')),
+  'WebAssembly': () => WebAssembly.instantiate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])),
+  'webgpu': () => navigator.gpu?.requestAdapter(),
+  'webgl2': () => { document.createElement('canvas').getContext('webgl2'); },
+  'getUserMedia': () => navigator.mediaDevices?.enumerateDevices(),
+  'screen': () => screen.width + window.devicePixelRatio + navigator.hardwareConcurrency,
+  'performance.memory': () => performance.memory?.usedJSHeapSize || performance.now(),
+  'startViewTransition': () => document.startViewTransition?.(() => {})?.finished,
+  'getSelection': () => window.getSelection().removeAllRanges(),
+  'execCommand': () => document.execCommand('copy'),
+  'print': () => 0,
+  'beforeunload': () => { window.onbeforeunload = null; window.addEventListener('beforeunload', () => {}); },
+  'location.reload guard': () => typeof location.reload
+};
+const stopped = [], refused = [], slow = [];
+const all = Object.entries(doors).map(async ([name, open]) => {
+  let answer;
+  try { answer = open(); } catch (e) { stopped.push(`${name} (${e.name}: ${e.message})`); return; }
+  if (!answer || typeof answer.then !== 'function') return;
+  const late = new Promise((ok) => setTimeout(() => ok('late'), 2500));
+  try { if (await Promise.race([answer, late]) === 'late') slow.push(name); } catch (e) { refused.push(`${name} (${e && e.name})`); }
+});
+Promise.all(all).then(() => {
+  document.getElementById('sum').textContent = `${Object.keys(doors).length} doors, ${stopped.length} stopped the game`;
+  document.getElementById('list').innerHTML = stopped.map((s) => `<li>${s.replace(/</g, '&lt;')}</li>`).join('');
+  document.body.dataset.done = JSON.stringify({ all: Object.keys(doors).length, stopped, refused, slow });
+});
+</script>
+</body>
+</html>

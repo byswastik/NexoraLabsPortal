@@ -711,6 +711,17 @@ async function run() {
       return await page.title();
     });
 
+    await step('Everything AI games like to use: it works or is quietly refused, nothing stops the game', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.setInputFiles('#byog-hero-file', path.join(fixtures, 'forty-doors.html'));
+      await page.waitForURL(/\/cartridge\//, { timeout: 15000 });
+      const found = JSON.parse(await inFrame().locator('body[data-done]').getAttribute('data-done', { timeout: 20000 }));
+      await shot(page, 'made-forty-doors');
+      for (const kind of ['stopped', 'refused', 'slow']) if (found[kind].length) log(`  ${kind}: ${found[kind].join(', ')}`);
+      expect(!found.stopped.length, `these stop a game: ${found.stopped.join(', ')}`);
+      return `${found.all} tried, ${found.refused.length} refused`;
+    });
+
     await step('A game that asks for the camera is told no, and its maker why', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await page.setInputFiles('#byog-hero-file', { name: 'wave.html', mimeType: 'text/html', buffer: Buffer.from('<!DOCTYPE html><html><head><title>Wave Hello</title></head><body><h1>Wave Hello</h1><p id="say">Allow the camera to play</p><script>navigator.mediaDevices.getUserMedia({ video: true }).then(() => { document.getElementById("say").textContent = "I see you"; }, (e) => { document.getElementById("say").textContent = "No camera: " + e.name; });</script></body></html>') });
