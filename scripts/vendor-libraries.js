@@ -173,6 +173,7 @@ const FILES = {
   'classic/proton.min.js': pkg('proton-engine', 'build/proton.min.js'),
   'classic/cash.min.js': pkg('cash-dom', 'dist/cash.min.js'),
   'classic/crisp-game-lib.js': pkg('crisp-game-lib', 'docs/bundle.js'),
+  'classic/ink-full.min.js': pkg('inkjs', 'dist/ink-full.js'),
   'classic/sounds-some-sounds.js': pkg('sounds-some-sounds', 'build/index.js'),
   'classic/gif-capture-canvas.js': pkg('gif-capture-canvas', 'build/index.js'),
   'classic/clone-deep.js': pkg('lodash.clonedeep', 'index.js'),

@@ -39,6 +39,8 @@ const REX = `virtualjoystick ui bbcodetext roundrectangle outlinepipeline glowfi
 export const GAME_MODULES = {
   ...Object.fromEntries(REX.map((part) => [`phaser3-rex-plugins/${part}`, { name: 'Rex plugins', umd: `/vendor/classic/rex/rex${part}plugin.min.js`, needs: ['phaser'], gives: `rex${part}plugin` }])),
   ...Object.fromEntries(PACKED.map((name) => [name, { name, esm: `/vendor/esm/${name.replace(/^@/, '').replace(/\//g, '-')}.mjs` }])),
+  // The one with the compiler does for both
+  ...Object.fromEntries(['inkjs', 'inkjs/full'].map((name) => [name, { name: 'inkjs', esm: '/vendor/esm/inkjs-full.mjs' }])),
   'svelte/all': { name: 'Svelte', esm: '/vendor/esm/svelte.mjs' },
   'jotai/utils': { name: 'jotai', same: 'jotai', needs: ['jotai'] },
   'valtio/utils': { name: 'valtio', same: 'valtio', needs: ['valtio'] },

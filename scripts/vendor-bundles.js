@@ -161,10 +161,11 @@ const BUNDLES = {
   'react-query': `export * from '@tanstack/react-query';`,
   'radix-ui': `export * from 'radix-ui';`,
   recharts: `export * from 'recharts';`,
+  'inkjs-full': `import * as ink from 'inkjs/full'; export * from 'inkjs/full'; export default ink;`,
   sonner: `export * from 'sonner';`,
   'next-themes': `export * from 'next-themes';`
 };
-const JOBS = { 'chart.js': ['chart.js'], postprocessing: ['postprocessing'], 'react-three-fiber': ['@react-three/fiber'], 'three-tsl': ['three/tsl'], 'react-three-drei': ['@react-three/drei'], 'react-three-rapier': ['@react-three/rapier'] };
+const JOBS = { 'inkjs-full': ['inkjs/full'], 'chart.js': ['chart.js'], postprocessing: ['postprocessing'], 'react-three-fiber': ['@react-three/fiber'], 'three-tsl': ['three/tsl'], 'react-three-drei': ['@react-three/drei'], 'react-three-rapier': ['@react-three/rapier'] };
 // Small things around a React project, each as its own file. `+` when the package has a default export,
 // `=` when it has nothing else.
 for (const one of `zod+ date-fns react-hook-form immer @emotion/react @emotion/styled+ styled-components+ @react-spring/web @react-spring/three @use-gesture/react react-dnd react-dnd-html5-backend

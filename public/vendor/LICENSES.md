@@ -466,8 +466,10 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | esm/react-flip-toolkit.mjs | react-flip-toolkit | 7.2.4 | MIT, Alex Holachek |
 | esm/react-flip-move.mjs | react-flip-move | 3.0.5 | MIT, Copyright 2016-present Joshua Comeau |
 | esm/compromise.mjs | compromise | 14.22.0 | MIT, Copyright 2026 Spencer Kelly |
+| esm/inkjs-full.mjs | inkjs | 2.4.1 | MIT, Copyright Yannick Lohse and contributors |
 | classic/phaser-raycaster.min.js | phaser-raycaster | 0.11.1 | ISC, Copyright 2026 Marcin Walczak |
 | classic/crisp-game-lib.js | crisp-game-lib | 1.5.0 | MIT, Copyright 2022 ABA Games |
+| classic/ink-full.min.js | inkjs | 2.4.1 | MIT, Copyright Yannick Lohse and contributors |
 | classic/sounds-some-sounds.js | sounds-some-sounds | 3.1.1 | MIT, Copyright 2016 ABA Games |
 | classic/gif-capture-canvas.js | gif-capture-canvas | 1.1.0 | MIT, ABA Games |
 | classic/clone-deep.js | lodash.clonedeep | 4.5.0 | MIT, Copyright jQuery Foundation and other contributors |

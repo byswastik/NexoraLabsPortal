@@ -1440,6 +1440,22 @@ await check('packages by web address, in every spelling the AI tools use', async
   assert.equal(await left("import { Heart } from 'lucide-react'; import React from 'react'; console.log(React.createElement(Heart));", '<script type="importmap">{"imports":{"react":"https://esm.sh/react@18","lucide-react":"https://esm.sh/lucide-react@0.263.1"}}</script>'), 'react');
 });
 
+await check('a story written in ink: its engine by address and by name, and the story is told', async () => {
+  const page = (head, script) => `<!DOCTYPE html><html><head><title>Cave</title>${head}</head><body><div id="story"></div>${script}</body></html>`;
+  const { html } = await prepareGame({ text: page('<script src="https://unpkg.com/inkjs/dist/ink.js"></script>', '<script>const story = new inkjs.Story(told); story.Continue();</script>') });
+  assert.match(validateCartridgeHtml(html, {}).sanitizedHtml, /src="\/vendor\/classic\/ink-full\.min\.js"/);
+  const box = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(root, 'public/vendor/classic/ink-full.min.js'), 'utf8'), box);
+  const ink = await import(pathToFileURL(path.join(root, 'public/vendor/esm/inkjs-full.mjs')));
+  const words = 'You wake in a cave.\n* Light the lamp\n  It burns.\n-> END';
+  for (const { Compiler, Story } of [box.inkjs, ink, ink.default]) {
+    const story = new Story(new Compiler(words).Compile().ToJson());
+    assert.equal(story.Continue().trim(), 'You wake in a cave.');
+    story.ChooseChoiceIndex(0);
+    assert.match(story.ContinueMaximally(), /It burns/);
+  }
+});
+
 await check('the code for the phone is still the one a reader read right', () => {
   // Every length from 1 to 213 bytes was read back with an outside reader; these stand for that drawing
   const print = (text) => createHash('sha256').update(qrMatrix(text).map((row) => row.join('')).join()).digest('hex').slice(0, 16);

@@ -153,6 +153,8 @@ export const VENDORED_CLASSIC_LIBRARIES = [
   plain('Proton', 'classic/proton.min.js', 'proton-engine|proton-js', { dir: 'proton-engine' }),
   plain('Cash', 'classic/cash.min.js', 'cash-dom', { dir: 'cash' }),
   plain('crisp-game-lib', 'classic/crisp-game-lib.js', 'crisp-game-lib'),
+  // Stories written in ink, with or without its compiler: the full one has both
+  plain('inkjs', 'classic/ink-full.min.js', 'inkjs', { dir: 'inkjs' }),
   plain('sounds-some-sounds', 'classic/sounds-some-sounds.js', 'sounds-some-sounds'),
   // crisp-game-lib asks for either of the two; this one fetches parts of itself from its own site
   plain('sounds-some-sounds', 'classic/sounds-some-sounds.js', 'algo-chip', { only: 'packages\\/core\\/dist\\/[\\w.-]+' }),
