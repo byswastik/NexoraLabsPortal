@@ -73,7 +73,7 @@ export const GAMES_DATABASE = [
         "keys": { "left": "KeyA", "right": "KeyD", "A": "Space", "RB": "Space", "B": "ShiftLeft", "RT": "ShiftLeft", "X": "ShiftLeft", "LT": "KeyS" },
         "rows": [["Stick", 1], ["A", 3], ["B RT", 2], ["LT", 0]]
       },
-      "touch": "On-screen stick, plus drift, nitro and brake buttons",
+      "touch": "On-screen stick or tilt your phone, plus drift, nitro and brake buttons",
       "summary": "Steer with WASD or the arrow keys, hold Shift or Z to drift for points, and press Space for nitro."
     }
   },

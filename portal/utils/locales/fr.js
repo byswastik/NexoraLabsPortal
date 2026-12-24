@@ -773,6 +773,7 @@ export default {
     "idea_boss": "Ajoute un boss à la fin",
     "idea_two": "Ajoute un mode à deux joueurs",
     "idea_link": "Permettre de jouer à deux par lien",
+    "idea_tilt": "Dirige-le en inclinant le téléphone",
     "copy": "Copier pour ton IA",
     "copy_file": "Enregistrer le jeu et copier la demande",
     "copy_file_sub": "Ce jeu est long. Joins le fichier enregistré dans ton IA, puis colle la demande.",
@@ -1193,7 +1194,7 @@ export default {
         "Drifter",
         "Nitro"
       ],
-      "touch": "Stick à l'écran, plus boutons drift, nitro et frein",
+      "touch": "Stick à l'écran ou téléphone incliné, plus boutons drift, nitro et frein",
       "summary": "Dirige avec WASD ou les flèches, maintiens Shift ou Z pour drifter et marquer des points, et appuie sur Espace pour la nitro."
     },
     "neon-knight": {

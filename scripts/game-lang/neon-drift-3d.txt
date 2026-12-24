@@ -90,3 +90,6 @@ Your friend's ghost car is waiting on the pass. | El coche fantasma de tu amigo 
 Steer with the stick | Gira con el stick | Vire com o analógico | Lenke mit dem Stick | Dirige avec le stick | Çubukla yönlendir | وجّه بالعصا | スティックでハンドル
 Hold {0} to drift through corners | Mantén {0} para derrapar en las curvas | Segure {0} para derrapar nas curvas | Halte {0}, um durch Kurven zu driften | Maintiens {0} pour déraper dans les virages | Virajlarda kaymak için {0} düğmesine basılı tut | اضغط مطولًا {0} للانزلاق في المنعطفات | {0}長押しでコーナーをドリフト
 Press {0} for nitro | Pulsa {0} para usar nitro | Aperte {0} para usar nitro | {0} für Nitro | {0} pour la nitro | Nitro için {0} düğmesine bas | اضغط {0} للنيترو | {0}でニトロ
+Steer: Stick | Giro: stick | Direção: analógico | Lenken: Stick | Conduite : stick | Direksiyon: çubuk | التوجيه: العصا | ハンドル：スティック
+Steer: Tilt | Giro: inclinar | Direção: inclinar | Lenken: Kippen | Conduite : inclinaison | Direksiyon: eğme | التوجيه: الإمالة | ハンドル：傾き
+Tilt your phone to steer | Inclina el móvil para girar | Incline o celular para virar | Kippe das Handy zum Lenken | Incline le téléphone pour diriger | Yönlendirmek için telefonu eğ | أمِل هاتفك للتوجيه | スマホを傾けてハンドル操作

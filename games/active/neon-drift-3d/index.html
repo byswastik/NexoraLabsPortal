@@ -349,6 +349,9 @@
     font-family: var(--nx-font-display, 'Plus Jakarta Sans', system-ui, sans-serif); font-size: 15px; font-weight: 700;
     transition: background 0.15s ease-out, border-color 0.15s ease-out, transform 0.1s ease-out;
   }
+  /* Only a phone or tablet can be tilted */
+  .steer-toggle { display: none; }
+  body.input-touch.can-tilt .steer-toggle { display: inline-flex; align-items: center; justify-content: center; }
   .btn-sub:hover { border-color: var(--amber); background: rgba(46, 24, 54, 0.78); }
   .btn-sub:active, .btn-sub.pressed { transform: translateY(2px) scale(0.97); }
   .btn-sub:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
@@ -603,6 +606,13 @@
     .hud-stat { padding: 5px 10px 6px; }
     .hud-num { font-size: 22px; }
     .touring-card, .menu-card { padding: 16px 16px 14px; }
+    /* Two buttons to a row, so the whole pause card is in view on a phone held sideways */
+    .pause-card { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-width: 540px; }
+    .pause-card .menu-title, .pause-card .btn-main { grid-column: 1 / -1; justify-self: center; }
+    .pause-card .btn-main, .pause-card .btn-sub.wide, .pause-card .pause-pair { max-width: none; margin-top: 0; }
+    .pause-card .menu-title { margin: 0; }
+    .pause-card .pause-hint { display: none; }
+    body:not(.input-touch) .pause-card #pause-title-btn { grid-column: 1 / -1; }
     .result-title { font-size: 28px; }
     .result-num { font-size: 48px; }
     .result-stats { margin: 10px 0 12px; }
@@ -783,6 +793,7 @@
       <button type="button" class="btn-sub" id="btn-open-garage">Garage</button>
       <button type="button" class="btn-sub" id="track-builder-btn">Track builder</button>
       <button type="button" class="btn-sub sound-toggle" id="title-sound">Sound: On</button>
+      <button type="button" class="btn-sub steer-toggle" id="title-steer">Steer: Stick</button>
     </div>
     <div class="title-best" id="title-best"></div>
     <div id="shared-challenge-banner" class="challenge-banner"></div>
@@ -870,6 +881,7 @@
       <div class="pause-pair">
         <button type="button" class="btn-sub sound-toggle" id="pause-sound">Sound: On</button>
       </div>
+      <button type="button" class="btn-sub wide steer-toggle" id="pause-steer">Steer: Stick</button>
       <button type="button" class="btn-sub wide" id="pause-title-btn">Main menu</button>
       <p class="pause-hint" id="pause-hint">Esc or P to resume</p>
     </div>
@@ -2504,13 +2516,15 @@
       if (!visible || hintStep < 0 || hintStep > 2) return;
       if (touch) {
         if (hintDom.keys) hintDom.keys.innerHTML = '';
-        if (hintStep === 0) {
+        if (hintStep === 0 && !tiltOn) {
           box.classList.add('at-stick');
           if (hintDom.finger) hintDom.finger.classList.add('show');
+        } else if (hintStep === 0) {
+          // Tilting needs no spot on the screen: the line stands in the middle
         } else {
           box.classList.add('at-button', hintStep === 1 ? 'at-drift' : 'at-nitro');
         }
-        if (hintDom.text) hintDom.text.textContent = HINT_TOUCH_TEXT[hintStep];
+        if (hintDom.text) hintDom.text.textContent = hintStep === 0 && tiltOn ? 'Tilt your phone to steer' : HINT_TOUCH_TEXT[hintStep];
       } else if (pad('A')) {
         if (hintDom.keys) hintDom.keys.innerHTML = '';
         if (hintDom.text) hintDom.text.textContent = ['Steer with the stick', `Hold ${pad('B')} to drift through corners`, `Press ${pad('A')} for nitro`][hintStep];
@@ -2718,6 +2732,53 @@
     }
     stickZone.addEventListener('touchend', resetStick, { passive: false });
     stickZone.addEventListener('touchcancel', resetStick, { passive: false });
+
+    // ── Steering by tilting the phone ─────────────────────────────────
+    // What counts is how far the phone leans to one side on screen, however it is held or turned.
+    let tiltOn = false;       // the player wants it
+    let tiltHeard = false;    // and this phone has the sensor for it
+    let tiltSteer = 0;
+    const canTilt = typeof window.DeviceOrientationEvent !== 'undefined';
+    if (canTilt) document.body.classList.add('can-tilt');
+    function leanOf(e, angle) {
+      const b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+      const across = Math.cos(b) * Math.sin(g), along = Math.sin(b);
+      return angle === 90 ? along : angle === 270 ? -along : angle === 180 ? -across : across;
+    }
+    function hearTilt(e) {
+      if (!Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) return;
+      tiltHeard = true;
+      const turned = window.screen?.orientation?.angle ?? window.orientation ?? 0;
+      const lean = leanOf(e, (turned + 360) % 360);
+      const size = Math.min(1, Math.max(0, Math.abs(lean) - 0.035) / 0.36); // full lock at about 23 degrees
+      tiltSteer = Math.sign(lean) * Math.pow(size, 1.25);
+    }
+    function refreshSteerLabels() {
+      ['title-steer', 'pause-steer'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = tiltOn ? 'Steer: Tilt' : 'Steer: Stick';
+        el.setAttribute('aria-pressed', tiltOn ? 'true' : 'false');
+      });
+      hintRendered = -2;
+    }
+    let tiltAsked = false;
+    /** Called from a press: an iPhone hands out its sensors only then, and asks its player. */
+    async function setTilt(on) {
+      tiltOn = Boolean(on) && canTilt;
+      tiltSteer = 0;
+      if (tiltOn && !tiltAsked) {
+        const ask = window.DeviceOrientationEvent.requestPermission;
+        const said = typeof ask === 'function' ? await ask.call(window.DeviceOrientationEvent).catch(() => 'denied') : 'granted';
+        if (said === 'granted' && !tiltAsked) {
+          tiltAsked = true;
+          window.addEventListener('deviceorientation', hearTilt);
+          setTimeout(() => { if (!tiltHeard && !isDestroyed) setTilt(false); }, 2500); // no such sensor
+        } else if (said !== 'granted') tiltOn = false;
+      }
+      store.set('touge_tilt', tiltOn ? '1' : '0');
+      refreshSteerLabels();
+    }
 
     // Mobile Action Buttons
     const mDriftBtn = document.getElementById('m-drift');
@@ -3510,7 +3571,7 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
       el.addEventListener('pointercancel', up);
       el.addEventListener('pointerleave', up);
     }
-    bindButton('btn-start', () => { if (!sharedTrackLoaded) activeTrackPieces = null; window.startGame(); }, 1.3);
+    bindButton('btn-start', () => { if (tiltOn && !tiltAsked) setTilt(true); if (!sharedTrackLoaded) activeTrackPieces = null; window.startGame(); }, 1.3);
     bindButton('btn-open-garage', () => { window.openShop(); });
     bindButton('track-builder-btn', () => { window.openTrackBuilder(); });
     bindButton('shop-close-btn', () => { window.closeShop(); });
@@ -3535,6 +3596,15 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
         toggleMute();
       });
     });
+    ['title-steer', 'pause-steer'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', (e) => {
+        if (!isEventFor(el, e)) return;
+        e?.stopPropagation?.();
+        playUiClick(1.1);
+        setTilt(!tiltOn);
+      });
+    });
     const pauseBtnEl = document.getElementById('pause-btn');
     if (pauseBtnEl) {
       pauseBtnEl.addEventListener('pointerdown', (e) => { if (e && e.stopPropagation) e.stopPropagation(); });
@@ -3545,6 +3615,8 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
       });
     }
     refreshSoundLabels();
+    tiltOn = canTilt && store.get('touge_tilt', '0') === '1'; // listened to from the press on Play
+    refreshSteerLabels();
     updateTitleBest();
 
     // ── 3D Projection Engine with FoV Velocity Dilation ───────────────
@@ -4626,6 +4698,7 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
         if (keys.right) steer += 1;
         if (stickActive) steer = stickSteer;
         else if (padSteer) steer = padSteer;
+        else if (tiltOn && inputMode === 'touch' && !steer) steer = tiltSteer;
       }
       if (autopilot) {
         const previewTrackLen = NUM_SEGMENTS * SEGMENT_LENGTH;

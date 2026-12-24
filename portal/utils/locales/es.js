@@ -773,6 +773,7 @@ export default {
     "idea_boss": "Añade un jefe al final",
     "idea_two": "Añade un modo para dos jugadores",
     "idea_link": "Que dos personas jueguen por enlace",
+    "idea_tilt": "Muévelo inclinando el móvil",
     "copy": "Copiar para tu IA",
     "copy_file": "Guardar el juego y copiar el pedido",
     "copy_file_sub": "Este juego es largo. Adjunta el archivo guardado en tu IA y luego pega el pedido.",
@@ -1193,7 +1194,7 @@ export default {
         "Derrapar",
         "Nitro"
       ],
-      "touch": "Palanca en pantalla, más botones de derrape, nitro y freno",
+      "touch": "Palanca en pantalla o inclinando el móvil, más botones de derrape, nitro y freno",
       "summary": "Gira con WASD o las flechas, mantén Shift o Z para derrapar y sumar puntos, y pulsa Espacio para el nitro."
     },
     "neon-knight": {

@@ -777,6 +777,7 @@ export default {
     "idea_boss": "Add a boss at the end",
     "idea_two": "Add a mode for two players",
     "idea_link": "Let two people play it by link",
+    "idea_tilt": "Steer it by tilting the phone",
     "copy": "Copy it for your AI tool",
     "copy_file": "Save the game and copy the request",
     "copy_file_sub": "This game is long. Attach the saved file in your AI tool, then paste the request.",
@@ -1197,7 +1198,7 @@ export default {
         "Drift",
         "Nitro boost"
       ],
-      "touch": "On-screen stick, plus drift, nitro and brake buttons",
+      "touch": "On-screen stick or tilt your phone, plus drift, nitro and brake buttons",
       "summary": "Steer with WASD or the arrow keys, hold Shift or Z to drift for points, and press Space for nitro."
     },
     "neon-knight": {

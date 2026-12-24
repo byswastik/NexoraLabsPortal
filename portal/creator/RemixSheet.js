@@ -64,7 +64,7 @@ export class RemixSheet {
             <textarea id="remix-wish" rows="3" maxlength="2000" dir="auto" placeholder="${escapeAttribute(rt('wish_ph'))}">${escapeHtml(wish)}</textarea>
           </label>
           ${wish ? '' : `<div class="creator-tool-chips remix-ideas" role="group" aria-label="${escapeAttribute(rt('ideas'))}">
-            ${['idea_space', 'idea_hard', 'idea_boss', 'idea_two', 'idea_link'].map((k) => `<button type="button" class="creator-filter-chip" data-idea="${escapeAttribute(rt(k))}">${escapeHtml(rt(k))}</button>`).join('')}
+            ${['idea_space', 'idea_hard', 'idea_boss', 'idea_two', 'idea_link', 'idea_tilt'].map((k) => `<button type="button" class="creator-filter-chip" data-idea="${escapeAttribute(rt(k))}">${escapeHtml(rt(k))}</button>`).join('')}
           </div>`}
           <button type="button" class="btn-cyber" id="remix-copy">${escapeHtml(rt(long ? 'copy_file' : 'copy'))}</button>
           <p class="creator-sheet-status" id="remix-copied" role="status" aria-live="polite" data-kind="hint">${long ? escapeHtml(rt('copy_file_sub')) : ''}</p>

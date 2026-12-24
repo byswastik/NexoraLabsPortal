@@ -39,7 +39,7 @@ const PLAY = {
 };
 // The first hint of each game while a controller is in use, and the pad it is tried with
 const SAYS = {
-  'neon-chess': /^Stick to aim, ✕ to pick up$/, 'water-sort': /^Stick to choose, ✕ to pick up$/, 'neon-knight': /^Stick$/,
+  'neon-chess': /^Stick to aim, ✕|^✕ to pick up$/, 'water-sort': /^Stick to choose, ✕ to pick up$/, 'neon-knight': /^Stick$/,
   'cyber-rogue': /^Move with the stick$/, 'grid-overload': /^Move with the stick$/, 'retro-blocks': /^Move with the stick$/,
   'word-block': /^A picks (letters|a letter)/, 'stickman-rope': /^Hold A to grab$/, 'glitch-dungeon': /^Stick$/,
   'pixel-gridiron': /^Pick with X Y LB RB, then A$/, 'laser-path': /^Press B to place a mirror$/, 'synthwave-tennis': /^Stick$/
@@ -263,10 +263,11 @@ async function pair(browser) {
   let now = null;
   try {
     const chess = now = await open('neon-chess', MADE_BY['neon-chess']);
-    await chess.page.evaluate(() => document.querySelector('.controls-diagram-card')?.scrollIntoView());
+    await chess.page.evaluate(() => document.querySelector('.controls-diagram-card')?.scrollIntoView({ behavior: 'instant' }));
     const named = await chess.page.evaluate(() => [...document.querySelectorAll('.controls-diagram-card [data-pad-key]')].map((k) => k.textContent.trim()));
     if (!named.includes('✕') || named.includes('A')) throw new Error(`the page lists ${named.join(' ')} for a PlayStation pad`);
-    await chess.page.waitForTimeout(900); // the page glides there
+    await chess.page.evaluate(() => document.getElementById('nexora-game-frame').scrollIntoView({ behavior: 'instant', block: 'center' }));
+    await chess.page.waitForTimeout(500);
     await chess.frame.click('#titleTwoBtn');
     await chess.page.waitForTimeout(1500);
     // Someone who scrolled down to read the buttons gets the game back with the first press
@@ -317,6 +318,68 @@ async function pair(browser) {
   } catch (err) {
     if (now) { await shot(now.page, 'pair-stuck').catch(() => {}); await now.context.close(); }
     lines.push(`BAD   two people: ${step}: ${String(err.message || err).split('\n')[0].slice(0, 300)}`);
+    return false;
+  }
+}
+
+/** Touge steered by leaning the phone, upright and on its side, with a yes asked for as an iPhone does. */
+async function tilt(browser) {
+  let page = null;
+  const said = [];
+  try {
+    for (const [how, view, angle] of [['upright', { width: 390, height: 780 }, 0], ['sideways', { width: 780, height: 360 }, 90]]) {
+      const context = await browser.newContext({ viewport: view, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+      await context.addInitScript(([turned]) => {
+        window.__NEXORA_FIXED_SHARPNESS = true;
+        window.DeviceOrientationEvent = window.DeviceOrientationEvent || class extends Event {};
+        window.DeviceOrientationEvent.requestPermission = async () => { window.__asked = (window.__asked || 0) + 1; return 'granted'; };
+        try { Object.defineProperty(screen.orientation, 'angle', { configurable: true, get: () => turned }); } catch (_) { /* its own angle */ }
+      }, [angle]);
+      page = await context.newPage();
+      await page.goto(`${ORIGIN}/game/neon-drift-3d`, { waitUntil: 'load' });
+      await page.waitForSelector('#nexora-game-frame', { timeout: 15000 });
+      const frame = await (await page.$('#nexora-game-frame')).contentFrame();
+      await frame.waitForFunction(() => window.NexoraSDK && window.NexoraSDK._gameReadySent && window.__at, null, { timeout: 20000 });
+      await page.waitForTimeout(800);
+      const at = (code) => frame.evaluate((c) => window.__at(c), code);
+      await frame.tap('#title-steer');
+      await page.waitForTimeout(200);
+      const label = await frame.locator('#title-steer').innerText();
+      if (label !== 'Steer: Tilt' || !(await frame.evaluate(() => window.__asked === 1))) throw new Error(`${how}: the button says "${label}"`);
+      await shot(page, `tilt-title-${how}`);
+      await frame.tap('#btn-start');
+      const lean = async (right) => {
+        for (let i = 0; i < 14; i += 1) {
+          await frame.evaluate(([deg, side]) => {
+            const e = new Event('deviceorientation');
+            Object.assign(e, side ? { alpha: 0, beta: deg, gamma: -60 } : { alpha: 0, beta: 40, gamma: deg * 1.3 });
+            window.dispatchEvent(e);
+          }, [right ? 18 : -18, angle === 90]);
+          await page.waitForTimeout(80);
+        }
+        return at('tiltSteer');
+      };
+      await page.waitForTimeout(1200);
+      const first = await lean(true);
+      const x = await at('playerX');
+      const then = await lean(false);
+      const back = await at('playerX');
+      if (!(first > 0.3 && then < -0.3 && back < x)) throw new Error(`${how}: leaning right gives ${first}, left ${then}, and the car goes from ${x} to ${back}`);
+      await shot(page, `tilt-drive-${how}`);
+      await frame.tap('#pause-btn');
+      await page.waitForTimeout(500);
+      const cut = await frame.evaluate(() => [...document.querySelectorAll('#pause-menu button')].filter((b) => { const r = b.getBoundingClientRect(); return r.height && (r.top < 0 || r.bottom > innerHeight); }).map((b) => b.innerText));
+      if (cut.length) throw new Error(`${how}: out of view on the pause card: ${cut.join(', ')}`);
+      await shot(page, `tilt-pause-${how}`);
+      said.push(`${how} ${first.toFixed(2)} and ${then.toFixed(2)}`);
+      await context.close();
+      page = null;
+    }
+    lines.push(`OK    Touge steered by tilting the phone: ${said.join(', ')}`);
+    return true;
+  } catch (err) {
+    if (page) { await shot(page, 'tilt-stuck').catch(() => {}); await page.context().close(); }
+    lines.push(`BAD   Touge steered by tilting the phone: ${String(err.message || err).split('\n')[0].slice(0, 300)}`);
     return false;
   }
 }
@@ -426,7 +489,7 @@ let bad = unknown.length;
 for (const id of unknown) lines.push(`BAD   ${id}  has no controller turn in this check`);
 const work = queue.filter((id) => PLAY[id]);
 await Promise.all([0, 1].map(async () => { while (work.length) if (!(await play(browser, work.shift()))) bad += 1; }));
-if (!ONLY.length) for (const ok of await Promise.all([site(browser), two(browser), pair(browser)])) if (!ok) bad += 1;
+if (!ONLY.length) for (const ok of await Promise.all([site(browser), two(browser), pair(browser), tilt(browser)])) if (!ok) bad += 1;
 await browser.close();
 server.close();
 for (const l of lines.sort()) console.log(l);

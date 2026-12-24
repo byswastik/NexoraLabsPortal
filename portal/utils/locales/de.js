@@ -773,6 +773,7 @@ export default {
     "idea_boss": "Füge am Ende einen Boss hinzu",
     "idea_two": "Füge einen Modus für zwei Spieler hinzu",
     "idea_link": "Zu zweit per Link spielbar machen",
+    "idea_tilt": "Steuere es durch Kippen des Handys",
     "copy": "Für dein KI-Tool kopieren",
     "copy_file": "Spiel speichern und Auftrag kopieren",
     "copy_file_sub": "Dieses Spiel ist lang. Hänge die gespeicherte Datei in deinem KI-Tool an und füge dann den Auftrag ein.",
@@ -1193,7 +1194,7 @@ export default {
         "Driften",
         "Nitro"
       ],
-      "touch": "Stick auf dem Bildschirm, dazu Drift-, Nitro- und Bremstasten",
+      "touch": "Stick auf dem Bildschirm oder Handy kippen, dazu Drift-, Nitro- und Bremstasten",
       "summary": "Lenke mit WASD oder den Pfeiltasten, halte Shift oder Z zum Driften für Punkte und drücke Leertaste für Nitro."
     },
     "neon-knight": {

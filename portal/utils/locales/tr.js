@@ -771,6 +771,7 @@ export default {
     "idea_boss": "Sona bir boss ekle",
     "idea_two": "İki kişilik bir mod ekle",
     "idea_link": "İki kişi bağlantıyla oynayabilsin",
+    "idea_tilt": "Telefonu eğerek yönet",
     "copy": "Yapay zekâ aracın için kopyala",
     "copy_file": "Oyunu kaydet ve isteği kopyala",
     "copy_file_sub": "Bu oyun uzun. Kaydedilen dosyayı yapay zekâ aracına ekle, sonra isteği yapıştır.",
@@ -1191,7 +1192,7 @@ export default {
         "Drift yap",
         "Nitro"
       ],
-      "touch": "Ekranda çubuk, ayrıca drift, nitro ve fren düğmeleri",
+      "touch": "Ekranda çubuk ya da telefonu eğme, ayrıca drift, nitro ve fren düğmeleri",
       "summary": "WASD ya da ok tuşlarıyla dön, puan için Shift ya da Z'yi basılı tutup drift yap, nitro için Boşluk'a bas."
     },
     "neon-knight": {

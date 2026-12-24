@@ -773,6 +773,7 @@ export default {
     "idea_boss": "Coloque um chefão no final",
     "idea_two": "Adicione um modo para dois jogadores",
     "idea_link": "Deixar duas pessoas jogarem por link",
+    "idea_tilt": "Controle inclinando o celular",
     "copy": "Copiar para a sua IA",
     "copy_file": "Salvar o jogo e copiar o pedido",
     "copy_file_sub": "Este jogo é longo. Anexe o arquivo salvo na sua IA e depois cole o pedido.",
@@ -1193,7 +1194,7 @@ export default {
         "Drift",
         "Nitro"
       ],
-      "touch": "Direcional na tela, mais botões de drift, nitro e freio",
+      "touch": "Direcional na tela ou inclinando o celular, mais botões de drift, nitro e freio",
       "summary": "Vire com WASD ou as setas, segure Shift ou Z para fazer drift e ganhar pontos, e aperte Espaço para o nitro."
     },
     "neon-knight": {
