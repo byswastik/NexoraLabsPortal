@@ -3077,6 +3077,7 @@ window.addEventListener('keydown', (e) => {
   const stepDir = viewFlip ? -1 : 1;
   const navKeys = ['w', 'a', 's', 'd', 'i', 'j', 'k', 'l', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'enter'];
   if (navKeys.indexOf(k) !== -1 || isConfirm) inputMode = 'keyboard';
+  if (isConfirm && e.repeat) { pd(); return; } // a key held a little long must not put the piece straight down again
 
   // One controller handed back and forth sends the first player's keys for both
   const shared = isP2Turn && !!(window.NexoraSDK && NexoraSDK.padLabel && NexoraSDK.padLabel('A')) && !e.isTrusted;

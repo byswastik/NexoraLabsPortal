@@ -111,9 +111,11 @@ async function withPad(browser, id = 'Test pad') {
 async function site(browser) {
   const { context, page, press, tap, plugIn } = await withPad(browser);
   let step = 'a controller that is only plugged in changes nothing';
-  // Looked at once the page has stopped gliding, 3 seconds at the most
+  // Looked at once the page has stopped gliding with the marker on it. A machine without a graphics card
+  // glides in jumps, and the site itself looks again after 0.7 seconds, so up to 6 seconds
   const marker = () => page.evaluate(async () => {
-    for (let i = 0, still = 0, y = -1; i < 30 && still < 4; i += 1) { await new Promise((done) => setTimeout(done, 100)); still = scrollY === y ? still + 1 : 0; y = scrollY; }
+    const onPage = () => { const r = document.querySelector('.gamepad-focused')?.getBoundingClientRect(); return !r || (r.bottom > 0 && r.top < innerHeight); };
+    for (let i = 0, still = 0, y = -1; i < 60 && (still < 4 || !onPage()); i += 1) { await new Promise((done) => setTimeout(done, 100)); still = scrollY === y ? still + 1 : 0; y = scrollY; }
     const el = document.querySelector('.gamepad-focused');
     if (!el || !document.body.classList.contains('gamepad-mode-active')) return null;
     const card = el.closest('.game-card, .ugc-card') || el;
