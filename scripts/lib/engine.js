@@ -28,9 +28,9 @@ function tellWhatKeepsItBusy(context) {
   });
 }
 
-export async function launchBrowser() {
+export async function launchBrowser({ args = [] } = {}) {
   if (ENGINE === 'chromium') {
-    const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+    const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', ...args] });
     const plain = browser.newContext.bind(browser);
     browser.newContext = async (options) => {
       const context = await plain(options);

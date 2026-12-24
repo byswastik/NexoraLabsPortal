@@ -2181,38 +2181,49 @@ fetch('https://labs.example.com/assets/level1.json').then((r) => r.json()).then(
     });
 
     await step('A game caught in a loop: the page says so, and Restart brings it back', async () => {
-      await pasteGame(page, `<!DOCTYPE html><html><head><title>Round and Round</title></head><body style="background:#2b2d42;color:#fff;font:24px sans-serif">
+      // Chrome keeps such a frame in a process of its own; the small browser of this check has to be told to
+      const alone = ENGINE === 'chromium' ? await launchBrowser({ args: ['--site-per-process', '--enable-features=IsolateSandboxedIframes,CDPScreenshotNewSurface'] }) : null;
+      const page2 = alone ? await (await alone.newContext({ viewport: { width: 1280, height: 800 } })).newPage() : page;
+      try {
+        return await caught(page2);
+      } finally {
+        await alone?.close().catch(() => {});
+      }
+      async function caught(page) {
+        if (alone) await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+        await pasteGame(page, `<!DOCTYPE html><html><head><title>Round and Round</title></head><body style="background:#2b2d42;color:#fff;font:24px sans-serif">
 <button id="long">Fourteen seconds</button> <button id="ever">For ever</button> <b id="say">0</b><script>
 let n = 0; setInterval(() => { document.getElementById('say').textContent = ++n; }, 100);
 document.getElementById('long').onclick = () => setTimeout(() => { const end = performance.now() + 14000; while (performance.now() < end); }, 50);
 document.getElementById('ever').onclick = () => setTimeout(() => { let x = 1; while (x) x = x % 7 + 1; }, 50);
 </script></body></html>`);
-      const game = page.frameLocator('#nexora-cartridge-frame');
-      await game.locator('#long').waitFor();
-      await page.waitForTimeout(2500);
-      const from = Date.now();
-      await game.locator('#long').click();
-      const said = await page.waitForSelector('#cartridge-problem:not(.hidden)', { timeout: 13000 }).then(() => Date.now() - from, () => 0);
-      const apart = said && said < 13500;
-      if (apart) {
-        expect((await page.locator('#cartridge-problem').innerText()).includes('stopped answering'), await page.locator('#cartridge-problem').innerText());
-        await shot(page, 'game-stuck');
+        const game = page.frameLocator('#nexora-cartridge-frame');
+        await game.locator('#long').waitFor();
+        await page.waitForTimeout(2500);
+        const from = Date.now();
+        await game.locator('#long').click();
+        const said = await page.waitForSelector('#cartridge-problem:not(.hidden)', { timeout: 13000 }).then(() => Date.now() - from, () => 0);
+        const apart = said && said < 13500;
+        if (apart) {
+          expect((await page.locator('#cartridge-problem').innerText()).includes('stopped answering'), await page.locator('#cartridge-problem').innerText());
+          await shot(page, 'game-stuck');
+        }
+        await page.waitForFunction(() => document.getElementById('cartridge-problem').classList.contains('hidden'), null, { timeout: 25000 });
+        const count = async () => Number(await game.locator('#say').innerText({ timeout: 8000 }));
+        await page.waitForTimeout(2500);
+        expect(await count() > 0, 'the game does not go on after the pause');
+        expect(await page.locator('#cartridge-problem').isHidden(), 'the page still says it is stuck');
+        if (!apart) return 'this browser runs game and page together: the page stood still too, and goes on';
+        await game.locator('#ever').click();
+        await page.waitForSelector('#cartridge-problem:not(.hidden)', { timeout: 16000 });
+        await page.click('#cartridge-restart-btn');
+        await page.waitForTimeout(4000);
+        const back = await count().catch(() => -1);
+        log(`  after Restart the game counts ${back}`);
+        expect(back > 0, 'Restart does not bring it back');
+        expect(await page.locator('#cartridge-problem').isHidden(), 'the page still says it is stuck after Restart');
+        return `said so after ${Math.round(said / 1000)} seconds, Restart brought it back`;
       }
-      await page.waitForFunction(() => document.getElementById('cartridge-problem').classList.contains('hidden'), null, { timeout: 25000 });
-      const count = async () => Number(await game.locator('#say').innerText({ timeout: 8000 }));
-      await page.waitForTimeout(2500);
-      expect(await count() > 0, 'the game does not go on after the pause');
-      expect(await page.locator('#cartridge-problem').isHidden(), 'the page still says it is stuck');
-      if (!apart) return 'this browser runs game and page together: the page stood still too, and goes on';
-      await game.locator('#ever').click();
-      await page.waitForSelector('#cartridge-problem:not(.hidden)', { timeout: 16000 });
-      await page.click('#cartridge-restart-btn');
-      await page.waitForTimeout(4000);
-      const back = await count().catch(() => -1);
-      log(`  after Restart the game counts ${back}`);
-      expect(back > 0, 'Restart does not bring it back');
-      expect(await page.locator('#cartridge-problem').isHidden(), 'the page still says it is stuck after Restart');
-      return `said so after ${Math.round(said / 1000)} seconds, Restart brought it back`;
     });
 
     await step('A made game can fill the screen, and its keys never move the page', async () => {
