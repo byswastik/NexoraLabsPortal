@@ -371,6 +371,7 @@ library files itself. Games that link to them on jsDelivr, unpkg, cdnjs or esm.s
 | sheets/spectre.css | spectre.css | 0.5.9 | MIT, Copyright Yan Zhu |
 | sheets/terminal.css | terminal.css | 0.7.5 | MIT, Copyright Jonas Duri |
 | sheets/props.css | open-props | 1.7.23 | MIT, Copyright Adam Argyle |
+| classic/havok.min.js | Havok Physics for the web (@babylonjs/havok) | 1.3.14 | MIT, Copyright 2023 Babylon.js |
 | classic/ammo.min.js | ammo.js (from ammojs-typed) | 1.1.0 | zlib, Copyright ammo.js contributors; Bullet Physics, zlib, Copyright Erwin Coumans |
 | maker/tailwind/daisyui.json | daisyui | 5.8.3 | MIT, Copyright Pouya Saadeghi |
 | esm/pixi-react.mjs | @pixi/react | 8.0.5 | MIT, Copyright 2018 Patrick Brouwer |

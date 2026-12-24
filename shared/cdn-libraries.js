@@ -91,6 +91,7 @@ export const VENDORED_CLASSIC_LIBRARIES = [
   plain('Preact', 'classic/preact.min.js', 'preact', { dir: 'preact', major: '10', only: '(?:dist\\/)?preact(?:\\.min)?(?:\\.umd)?(?:\\.min)?' }),
   plain('htm', 'classic/htm.min.js', 'htm', { dir: 'htm', only: '(?:dist\\/)?htm(?:\\.umd)?(?:\\.min)?' }),
   plain('Babylon.js loaders', 'classic/babylon-loaders.min.js', 'babylonjs-loaders', { extra: ['(?:cdn|preview)\\.babylonjs\\.com\\/(?:v?[0-9.]+\\/)?loaders\\/babylonjs?\\.[\\w.]*\\.js'] }),
+  plain('Havok', 'classic/havok.min.js', '@babylonjs\\/havok', { extra: ['(?:cdn|preview)\\.babylonjs\\.com\\/(?:v?[0-9.]+\\/)?havok\\/HavokPhysics_umd(?:\\.min)?\\.js'] }),
   plain('Babylon.js GUI', 'classic/babylon-gui.min.js', 'babylonjs-gui', { extra: ['(?:cdn|preview)\\.babylonjs\\.com\\/(?:v?[0-9.]+\\/)?gui\\/babylon\\.gui(?:\\.min)?\\.js'] }),
   plain('particles.js', 'classic/particles.min.js', 'particles\\.js', { dir: 'particles\\.js' }),
   plain('SortableJS', 'classic/sortable.min.js', 'sortablejs', { dir: 'Sortable' }),

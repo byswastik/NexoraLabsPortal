@@ -283,6 +283,11 @@ fs.writeFileSync(path.join(vendor, 'icons/chess.json'), JSON.stringify(men));
 // glMatrix 2 put mat4 and vec3 straight on the page, glMatrix 3 keeps them in one object: here both hold
 fs.writeFileSync(path.join(vendor, 'classic/gl-matrix.min.js'), `${fs.readFileSync(pkg('gl-matrix', 'gl-matrix-min.js'), 'utf8')}\n;(function(g){var m=g.glMatrix;for(var k in m)if(k!=='glMatrix'&&!(k in g))g[k]=m[k]})(self);\n`);
 
+// Babylon's physics comes as code and a program beside it; here both travel in one file
+const havok = (f) => pkg('_babylonjs_havok', `lib/umd/${f}`);
+fs.writeFileSync(path.join(vendor, 'classic/havok.min.js'), `${fs.readFileSync(havok('HavokPhysics_umd.js'), 'utf8').trimEnd()}
+(function(){var make=typeof module==="object"&&module.exports?module.exports:self.HavokPhysics,own=function(o){var t=atob("${fs.readFileSync(havok('HavokPhysics.wasm')).toString('base64')}"),b=new Uint8Array(t.length);for(var i=0;i<t.length;i++)b[i]=t.charCodeAt(i);return make(Object.assign({},o,{wasmBinary:b}));};if(typeof module==="object"&&module.exports)module.exports=own;self.HavokPhysics=own;})();\n`);
+
 // The jsx-runtime ships as CommonJS only; it is small enough to stand here as a wrapper around it
 const runtime = fs.readFileSync(pkg('react-18.3.1', 'cjs/react-jsx-runtime.production.min.js'), 'utf8');
 fs.writeFileSync(path.join(vendor, 'classic/react-jsx-runtime.min.js'), `${runtime.trimEnd()}\n(function(fix){if(fix){var own=exports.jsx;exports.jsx=exports.jsxs=function(t,p,k){return fix(own(t,p,k))}}})(require("react").__nexoraFix);\n`);

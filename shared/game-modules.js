@@ -81,6 +81,7 @@ export const GAME_MODULES = {
   '@babylonjs/core': { name: 'Babylon.js', same: 'babylonjs', needs: ['babylonjs'] },
   '@babylonjs/gui': { name: 'Babylon.js GUI', umd: '/vendor/classic/babylon-gui.min.js', needs: ['babylonjs'] },
   'babylonjs-gui': { name: 'Babylon.js GUI', same: '@babylonjs/gui', needs: ['@babylonjs/gui'] },
+  '@babylonjs/havok': { name: 'Havok', umd: '/vendor/classic/havok.min.js', gives: 'HavokPhysics' },
   '@babylonjs/loaders': { name: 'Babylon.js loaders', umd: '/vendor/classic/babylon-loaders.min.js', needs: ['babylonjs'] },
   'babylonjs-loaders': { name: 'Babylon.js loaders', same: '@babylonjs/loaders', needs: ['@babylonjs/loaders'] },
   '@tweenjs/tween.js': { name: 'tween.js', umd: '/vendor/classic/tween.min.js' },

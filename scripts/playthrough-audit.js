@@ -883,6 +883,20 @@ async function run() {
       return `${got}; ${stars} stars`;
     });
 
+    await step('Babylon.js with Havok: marbles roll down the stairs', async () => {
+      if (no3d) return 'this test browser has no 3D graphics';
+      await bring('marble-stairs.html');
+      await inFrame().locator('body[data-low]').waitFor({ timeout: 30000 });
+      const box = await inFrame().locator('#game').boundingBox();
+      for (let i = 0; i < 4; i += 1) { await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await page.waitForTimeout(400); }
+      await shot(page, 'made-marble-stairs');
+      await inFrame().getByText('Marbles 5').waitFor({ timeout: 5000 });
+      const low = async () => Number(await inFrame().locator('body').getAttribute('data-low'));
+      for (let i = 0; i < 20 && await low() > 3; i += 1) await page.waitForTimeout(500);
+      expect(await low() <= 3, `no marble rolled down: ${await low()}`);
+      return `five marbles, the first at ${await low()}`;
+    });
+
     await step('A game made for a social app, with accounts and an online table of its own', async () => {
       await bring('raft-club.tsx');
       for (let i = 0; i < 4; i += 1) await inFrame().locator('#paddle').click({ timeout: 20000 });
