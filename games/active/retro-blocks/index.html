@@ -3632,6 +3632,7 @@ function gauge() {
 // Both wells run on the same code. What belongs to one player sits in the variables that code
 // reads, and swapSeats() puts the other player's set in their place. Between two steps it is
 // always the first player who sits there.
+const WHO = window.NexoraNames || ['Player 1', 'Player 2']; // on a game night: their own names
 const DUEL_COLS = ['#e8503a', '#3b82f6'];
 const DUEL_KEYS = {
   KeyA: [0, 'left'], KeyD: [0, 'right'], KeyW: [0, 'turn'], KeyS: [0, 'soft'], Space: [0, 'drop'], ShiftLeft: [0, 'hold'], KeyQ: [0, 'hold'],
@@ -3742,7 +3743,7 @@ function startDuel() {
     bag = []; nextQueue = [];
   });
   resize();
-  for (const i of [0, 1]) atSeat(i, () => { spawnPiece(); addCallout(i ? 'Player 2' : 'Player 1', { sub: 'Get ready', color: '#fff3dc', edge: DUEL_COLS[i], size: 1, life: 1.7 }); });
+  for (const i of [0, 1]) atSeat(i, () => { spawnPiece(); addCallout(WHO[i], { sub: 'Get ready', color: '#fff3dc', edge: DUEL_COLS[i], size: 1, life: 1.7 }); });
   playSfx('start');
   if (!IS_PREVIEW) window.NexoraSDK?.gameplayStart?.();
 }
@@ -3875,7 +3876,7 @@ function finishDuel() {
 function showDuelEnd() {
   endShown = true;
   endShownAt = elapsed;
-  const won = duel.lost ^ 1, title = won ? 'Player 2 wins' : 'Player 1 wins', shared = window.NexoraScreens, modal = document.getElementById('gameover-modal');
+  const won = duel.lost ^ 1, title = WHO[won] + ' wins', shared = window.NexoraScreens, modal = document.getElementById('gameover-modal');
   setText('gameover-title', title);
   setText('gameover-sub', '');
   modal?.classList.add('active');
@@ -3883,7 +3884,7 @@ function showDuelEnd() {
   if (!shared) return;
   shared.end({
     outcome: 'win', kicker: 'Two players', title,
-    stats: [['Player 1', String(duelWins[0])], ['Player 2', String(duelWins[1])], ['Time', clock(duel.time)]],
+    stats: [[WHO[0], String(duelWins[0])], [WHO[1], String(duelWins[1])], ['Time', clock(duel.time)]],
     tip: 'Two rows or more at once send rows to the other side',
     primary: { label: 'Rematch', run: () => document.getElementById('btn-restart').click() },
     secondary: [{ label: 'Main menu', run: goToTitle }]
@@ -3918,7 +3919,7 @@ function drawDuel() {
 function seatPoint(i, x, y) { return i && duel.facing ? { x: VW - x, y: VH - y } : { x, y }; }
 
 function drawSeatMarks() {
-  const c = CELL_SIZE, col = DUEL_COLS[seat], coming = duel.pending[seat], name = seat ? 'Player 2' : 'Player 1';
+  const c = CELL_SIZE, col = DUEL_COLS[seat], coming = duel.pending[seat], name = WHO[seat];
   // Whose well it is: a coloured rail along the bottom, with the name under the panel on the left
   ctx.fillStyle = col;
   pathRound(ctx, BOARD_X, BOARD_Y + BOARD_H + Math.max(2, c * 0.1), BOARD_W, Math.max(3, c * 0.16), 2); ctx.fill();
@@ -3928,8 +3929,8 @@ function drawSeatMarks() {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     ctx.font = `800 ${fs}px ${FONT_UI}`;
     ctx.strokeStyle = 'rgba(12, 18, 48, 0.85)'; ctx.lineWidth = 4;
-    ctx.strokeText(name, g.x + g.w / 2, ny);
-    ctx.fillStyle = seat ? '#9cc4ff' : '#ffb3a3'; ctx.fillText(name, g.x + g.w / 2, ny);
+    ctx.strokeText(name, g.x + g.w / 2, ny, Math.max(g.w, SIDE_W));
+    ctx.fillStyle = seat ? '#9cc4ff' : '#ffb3a3'; ctx.fillText(name, g.x + g.w / 2, ny, Math.max(g.w, SIDE_W));
     for (let i = 0; i < Math.min(5, duelWins[seat]); i++) {
       ctx.fillStyle = '#ffd257'; ctx.beginPath(); ctx.arc(g.x + g.w / 2 + (i - (Math.min(5, duelWins[seat]) - 1) / 2) * 14, ny + fs * 1.2, 4.5, 0, Math.PI * 2); ctx.fill();
     }

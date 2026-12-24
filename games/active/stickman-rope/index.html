@@ -2183,6 +2183,7 @@ function startRunFromPause() {
 // land) lives in the names the game reads anyway; swapSeats() puts the other runner's set in their place.
 // Between two steps the first player's set is always the one in place.
 const DUEL_LEN = 15000;
+const WHO = window.NexoraNames || ['Player 1', 'Player 2']; // on a game night: their own names
 const DUEL_SKINS = [{ color: '#ef4444', cloak: '#ffd166' }, { color: '#2fa8ff', cloak: '#7dffb2' }];
 const DUEL_KEYS = { KeyW: 0, KeyA: 0, KeyS: 0, KeyD: 0, Space: 0, ShiftLeft: 0, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Enter: 1, NumpadEnter: 1, ShiftRight: 1 };
 
@@ -2401,7 +2402,7 @@ function finishDuel(won) {
   gameState = 'GAMEOVER';
   gameOverAt = performance.now();
   endCountT = -1;
-  const title = won ? 'Player 2 wins' : 'Player 1 wins';
+  const title = WHO[won] + ' wins';
   showStunt(title, 'gold', 9);
   sfx.newBest();
   addShake(0.25);
@@ -2420,7 +2421,7 @@ function finishDuel(won) {
     if (!shared) { focusEl(btnRestart); return; }
     shared.end({
       outcome: 'win', kicker: 'Race to the flag', title, line,
-      stats: [['Player 1', String(duelWins[0])], ['Player 2', String(duelWins[1])], ['Race time', time.toFixed(1) + 's']],
+      stats: [[WHO[0], String(duelWins[0])], [WHO[1], String(duelWins[1])], ['Race time', time.toFixed(1) + 's']],
       tip: 'Whoever is behind has the wind at their back',
       primary: { label: 'Rematch', run: () => btnRestart && btnRestart.click() },
       secondary: [{ label: 'Main menu', run: () => window.NexoraScreens.toTitle() }]
@@ -2458,7 +2459,7 @@ function drawSeatHud(v) {
   const mine = player.x, theirs = duel.other.player.x, ahead = mine >= theirs - 40;
   const left = Math.max(0, Math.round((DUEL_LEN - mine) / 10));
   ctx.textBaseline = 'alphabetic';
-  const name = seat ? 'Player 2' : 'Player 1', place = ahead ? '1st' : '2nd', go = `${fmtNum(left)} m to go`;
+  const name = WHO[seat], place = ahead ? '1st' : '2nd', go = `${fmtNum(left)} m to go`;
   ctx.font = duelFont(13 * u); const wName = ctx.measureText(name).width;
   ctx.font = duelFont(15 * u); const wGo = ctx.measureText(`${fmtNum(DUEL_LEN / 10)} m to go`).width;
   ctx.font = duelFont(34 * u, 900); const wPlace = Math.max(ctx.measureText('1st').width, ctx.measureText('2nd').width);

@@ -1757,14 +1757,15 @@ function drawMachine() {
   ctx.restore();
 }
 
+const WHO = window.NexoraNames || ['Player 1', 'Player 2']; // on a game night: their own names
 function sideName(side) {
   if (gameMode === 'drill') return side === 'p1' ? 'Points' : 'Time';
-  if (side === 'p1') return gameMode === '2p' ? 'Player 1' : 'You';
-  return gameMode === '2p' ? 'Player 2' : rivalName();
+  if (side === 'p1') return gameMode === '2p' ? WHO[0] : 'You';
+  return gameMode === '2p' ? WHO[1] : rivalName();
 }
 
 function pointTitle(p1Won) {
-  if (gameMode === '2p') return p1Won ? "Player 1's point" : "Player 2's point";
+  if (gameMode === '2p') return WHO[p1Won ? 0 : 1] + "'s point";
   return p1Won ? 'Your point' : rivalName() + "'s point";
 }
 
@@ -2041,7 +2042,7 @@ function triggerMatchOver(p1Won) {
 
   if (winnerEl) {
     winnerEl.textContent = gameMode === '2p'
-      ? (p1Won ? 'Player 1 wins!' : 'Player 2 wins!')
+      ? WHO[p1Won ? 0 : 1] + ' wins!'
       : tour ? (tourChampion ? 'Tour champion!' : p1Won ? 'You beat ' + tourMatch.name + '!' : tourMatch.name + ' wins')
       : (p1Won ? 'You win!' : 'Computer wins');
     winnerEl.classList.toggle('lost', !humanWon);
@@ -2634,9 +2635,9 @@ function updatePhysics(dt) {
     // If ball bounces twice without return, point is awarded
     if (ball.bounces >= 2) {
       if (ball.z > NET_Z) {
-        awardPoint(true, gameMode === '2p' ? 'Player 2 missed it' : 'Winner'); // P1 wins point
+        awardPoint(true, gameMode === '2p' ? WHO[1] + ' missed it' : 'Winner'); // P1 wins point
       } else {
-        awardPoint(false, gameMode === '2p' ? 'Player 1 missed it' : 'Missed it'); // P2 wins point
+        awardPoint(false, gameMode === '2p' ? WHO[0] + ' missed it' : 'Missed it'); // P2 wins point
       }
       return;
     }
@@ -2787,10 +2788,10 @@ function updatePhysics(dt) {
     awardPoint(ball.z < 0, 'Ball out');
   } else if (ball.z < -160) {
     // Ball passed Player 1
-    awardPoint(false, gameMode === '2p' ? 'Player 1 missed it' : 'Missed it');
+    awardPoint(false, gameMode === '2p' ? WHO[0] + ' missed it' : 'Missed it');
   } else if (ball.z > COURT_LENGTH + 160) {
     // Ball passed Player 2
-    awardPoint(true, gameMode === '2p' ? 'Player 2 missed it' : 'Winner');
+    awardPoint(true, gameMode === '2p' ? WHO[1] + ' missed it' : 'Winner');
   }
 
   // Dynamic Camera tracking ball
@@ -3798,7 +3799,7 @@ function drawMoveHint(pl, alpha, keysLabel, isFar) {
     ctx.strokeStyle = `rgba(10, 16, 48, ${alpha})`;
     ctx.lineWidth = 2;
     ctx.stroke();
-    drawHintPill(g.x, isFar ? y - 34 : y - 150 * u - 40 + bob, isFar ? 'Player 2: drag here' : 'Drag to move', alpha);
+    drawHintPill(g.x, isFar ? y - 34 : y - 150 * u - 40 + bob, isFar ? WHO[1] + ': drag here' : 'Drag to move', alpha);
     return;
   }
   const y = g.y - 150 * u - 26 + bob;

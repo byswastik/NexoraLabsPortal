@@ -1156,6 +1156,7 @@ let carPick = 0;
 // that code reads, and swapSeats() puts the other driver's set in their place. Between two frames
 // it is always the first player who sits there.
 const DUEL_LAPS = 3;
+const WHO = window.NexoraNames || ['Player 1', 'Player 2']; // on a game night: their own names
 const DUEL_CARS = [Object.assign({}, CARS[0]), Object.assign({}, CARS[0], { body: '#2563eb', stripe: '#e0f2fe' })];
 const DUEL_KEYS = {
   KeyA: [0, 'left'], KeyD: [0, 'right'], KeyS: [0, 'drift'], KeyW: [0, 'nitro'],
@@ -3587,7 +3588,7 @@ function finishDuel(won) {
   const time = lapTimes.reduce((a, b) => a + b, 0);
   seat = 0;
   endDuel();
-  const title = won ? 'Player 2 wins' : 'Player 1 wins';
+  const title = WHO[won] + ' wins';
   setBodyClass('duel-over', true);
   showCallout(title, '', 'tone-gold', 'wide');
   sfxFinish(1);
@@ -3607,7 +3608,7 @@ function finishDuel(won) {
     if (!shared) { focusEl(restartBtn); return; }
     shared.end({
       outcome: 'win', kicker: place, title,
-      stats: [['Player 1', String(duelWins[0])], ['Player 2', String(duelWins[1])], ['Race time', time.toFixed(2) + 's']],
+      stats: [[WHO[0], String(duelWins[0])], [WHO[1], String(duelWins[1])], ['Race time', time.toFixed(2) + 's']],
       tip: 'Whoever is behind fills their nitro faster',
       primary: { label: 'Rematch', run: () => restartBtn.click() },
       secondary: [{ label: 'Change track', run: () => document.getElementById('menuBtn')?.click() }]
@@ -3664,7 +3665,7 @@ function duelBox(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundR
 function drawSeatHud(v) {
   const w = v.w, h = v.h, u = Math.max(0.78, Math.min(1.3, Math.min(w, h * 1.3) / 520)), look = DUEL_CARS[seat];
   ctx.textBaseline = 'alphabetic';
-  const name = seat ? 'Player 2' : 'Player 1', lapText = 'Lap ' + Math.min(currentLap, TOTAL_LAPS) + ' / ' + TOTAL_LAPS, place = ordinal(playerPosRank);
+  const name = WHO[seat], lapText = 'Lap ' + Math.min(currentLap, TOTAL_LAPS) + ' / ' + TOTAL_LAPS, place = ordinal(playerPosRank);
   ctx.font = duelFont(13 * u); const wName = ctx.measureText(name).width;
   ctx.font = duelFont(15 * u); const wLap = ctx.measureText(lapText).width;
   ctx.font = '900 ' + 34 * u + 'px "Plus Jakarta Sans", system-ui, sans-serif'; const wPlace = ctx.measureText(place).width;

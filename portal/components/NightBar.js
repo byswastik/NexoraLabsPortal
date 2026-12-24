@@ -26,6 +26,12 @@ export function nightSeed(gameId) {
   return round?.game === gameId ? round.seed : '';
 }
 
+/** Both names for the game's own signs, as a piece of its address. */
+export function nightNames(gameId) {
+  const night = loadNight();
+  return current(night)?.game === gameId ? night.names.map((n, i) => `&p${i + 1}=${encodeURIComponent(n)}`).join('') : '';
+}
+
 /** The night's hold on one game page. Null when this game is not the round that is up. */
 export function openNight(view) {
   let night = loadNight();

@@ -1583,6 +1583,7 @@ async function run() {
       let frame = await gameFrame(plan.rounds[0].game);
       await frame.waitForFunction(() => /\b(?:duel|for-two)\b/.test(document.body.className), null, { timeout: 15000 });
       expect(/Ann/.test(await page.locator('.night-strip').innerText()), 'the score is not beside the way back');
+      expect(await frame.evaluate(() => window.NexoraNames.join()) === 'Ann,Ben', 'the game does not know the two by name');
       await page.waitForTimeout(1200);
       await shot(page, 'night-round-1');
       await frame.evaluate((gameId) => window.NexoraSDK.gameOver({ score: 0, gameId, winner: 1 }), plan.rounds[0].game);

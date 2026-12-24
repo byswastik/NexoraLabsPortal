@@ -375,7 +375,7 @@ export class GamePlayerView {
       } catch (_) {}
     }
 
-    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}&muted=${isMuted ? '1' : '0'}${gameLangParam()}${initialStateParam}${forwardedShareParams}`;
+    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}&muted=${isMuted ? '1' : '0'}${gameLangParam()}${initialStateParam}${forwardedShareParams}${this._nightNames || ''}`;
   }
 
   /**
@@ -513,6 +513,7 @@ export class GamePlayerView {
     if (new URLSearchParams(window.location?.search || '').get('night') === '1') {
       this._nightPart = await part(() => import('../components/NightBar.js')).catch(() => null);
       this.currentSessionSeed = this._nightPart?.nightSeed(this.game.id) || this.currentSessionSeed;
+      this._nightNames = this._nightPart?.nightNames(this.game.id) || '';
     }
 
     // The six most alike stand under the game, all the others beside it: no cover shows twice

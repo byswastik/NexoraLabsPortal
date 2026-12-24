@@ -62,6 +62,15 @@
 
   const LANGS = ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
   const query = (global.location && global.location.search) || '';
+  // Two people on one screen: their names on a game night (portal/pages/Night.js), or Player 1 and 2
+  const named = new Set();
+  global.NexoraNames = [1, 2].map((n) => {
+    const given = new RegExp('[?&]p' + n + '=([^&]{1,200})').exec(query);
+    let name = '';
+    try { name = given ? Array.from(decodeURIComponent(given[1]).replace(/[\u0000-\u001f<>]/g, '').trim()).slice(0, 14).join('') : ''; } catch (_) { /* a broken link: no name */ }
+    if (name) named.add(name);
+    return name || 'Player ' + n;
+  });
   const m = /[?&]lang=([a-z-]{2,5})(?:&|$)/i.exec(query);
   const lang = m ? m[1].toLowerCase() : 'en';
   const api = global.NexoraLang = { lang: LANGS.includes(lang) ? lang : 'en', t: (s) => s, add() {} };
@@ -112,7 +121,7 @@
       const figures = [];
       p.order.forEach((slot, n) => {
         if (slot === '#') figures.push(hit[n + 1]);
-        else { const w = find(hit[n + 1].trim()); words[slot] = w === undefined ? hit[n + 1] : w; }
+        else { const w = named.has(hit[n + 1]) ? undefined : find(hit[n + 1].trim()); words[slot] = w === undefined ? hit[n + 1] : w; }
       });
       let f = 0;
       return p.out.replace(/\{\d\}|#/g, (slot) => (slot === '#' ? (figures[f++] || '') : words[slot]));
@@ -131,7 +140,7 @@
 
   /** The player's words for an English line, or the line itself. */
   api.t = function (text) {
-    if (typeof text !== 'string' || text.length < 2 || text.length > 400) return text;
+    if (typeof text !== 'string' || text.length < 2 || text.length > 400 || named.has(text)) return text;
     if (seen.has(text)) return seen.get(text);
     let out = text;
     if (/[A-Za-z]{2}/.test(text)) {
