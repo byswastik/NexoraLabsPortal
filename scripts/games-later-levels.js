@@ -40,6 +40,10 @@ const played = (moves) => `clearTimeout(aiTimeoutId); for (const m of '${moves}'
 // Words for the library of Cipher Blocks
 const shelf = (n) => `library = 'GARDEN RIVER LANTERN STORM APPLE VIOLET HARBOR MOON TIGER CANDLE BRAVE WINTER MAPLE THUNDER PEARL FOREST COMET SUGAR DRAGON ISLAND QUILT ROCKET LEMON SHADOW OCEAN MARBLE HONEY FALCON BREEZE TREASURE KITE PUZZLE SPARK MEADOW CRYSTAL FROST PLANET WHISPER CORAL TEAPOT MAGIC ORBIT COTTAGE SWAN GINGER ECHO MOUNTAIN VELVET RAIN SADDLE FLUTE NOBLE CACTUS DAWN BASKET PIRATE STAR WILLOW COOKIE ANCHOR JUNGLE TULIP CASTLE FOX SILVER ORCHARD BELL MIRROR PANDA CLOUD FEATHER TOAST ROBIN BUTTON GLACIER HAT PEPPER SUNRISE OTTER WAGON MELODY DESERT INK CIRCUS LILY NUTMEG PARADE SAIL EMBER POLAR TURTLE BLOSSOM TREE COMPASS HAZEL PICNIC RIDDLE SNOW ZEBRA CHERRY LAGOON OAK STARDUST MITTEN PRAIRIE GOLD KETTLE RAVEN SEASHELL'.split(' ').slice(0, ${n}); libraryHas = new Set(library);`;
 // Two people at the wheel, each following the road
+const STEER_TWO = `setInterval(() => {
+  if (!crew || gameState !== 'PLAY') return;
+  for (const p of crew) { const to = p.autoPilot(), o = crew[1 - p.seat]; let x = to.x + (p.seat ? 0.5 : -0.5), y = to.y; if (o.down) { x = (o.x - p.x) / 60; y = (o.y - p.y) / 60; } crewPads[p.seat].x = x; crewPads[p.seat].y = y; }
+}, 16);`;
 const SWING_TWO = `duel.count = 0.6; setInterval(() => {
   if (!duel || gameState !== 'PLAY' || duel.count > 0) return;
   for (const i of [0, 1]) atSeat(i, () => {
@@ -169,6 +173,12 @@ export const SCENES = {
   ],
   'glitch-dungeon': [...range([4, 7, 12, 16, 20, 24, 25, 27, 29, 30, 32, 33], (n) => [`room-${n + 1}`, `startGame(); ${wait(300)} currentRoom = ${n}; loadRoom(${n});`, 1500, ['ArrowRight']]), ['stuck', `startGame(); ${wait(300)} currentRoom = 12; loadRoom(12); roomDeaths = 8; showSkip();`, 1500]],
   'grid-overload': [
+    ['two-players-title', ``, 1200],
+    // two subs in one dive: the start, a rescue, whose turn it is to pick, and the end
+    ['two-players', `document.getElementById('duoBtn').click(); ${STEER_TWO}`, 3600],
+    ['two-players-rescue', `depthOpen = 4; depthPick = 1; document.getElementById('duoBtn').click(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); player.weapons.orbital.level = 3; player.weapons.pilot.level = 4; player.survivalTime = 58; ${STEER_TWO} ${wait(1800)} crew[1].hp = 1; crew[1].invulnTimer = 0; crew[1].x = player.x + 70; hurtSub(20, crew[1]);`, 1300],
+    ['two-players-pick', `document.getElementById('duoBtn').click(); ${wait(500)} player.xp = 60; checkLevelUp();`, 1300],
+    ['two-players-end', `document.getElementById('duoBtn').click(); ${wait(500)} player.survivalTime = 143; player.level = 9; runKills = 412; crewSaves = 3; sinkSub(crew[0]); crew[1].hp = 1; crew[1].invulnTimer = 0; hurtSub(20, crew[1]);`, 2600],
     ['levelup', `startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); ${wait(600)} player.level = 7; player.weapons.wand.level = 5; player.passives.magnet = 1; player.weapons.lightning.level = 2; showLevelUpScreen();`, 1200],
     ...range([1, 2, 3, 4], (d) => [`dive-${d + 1}`, `depthOpen = 4; depthPick = ${d}; startGame(); while (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); player.maxHp = player.hp = 900;`, 4200, ['ArrowRight']]),
     // the four that come with the depth, with dolphins, charges and a swelling pufferfish

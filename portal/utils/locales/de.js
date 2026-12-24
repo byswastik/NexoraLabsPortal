@@ -613,7 +613,7 @@ export default {
       "neon-drift-3d": "Rase einen Bergpass hinab: schlag auf jeder Etappe einen Rivalen, drifte für Nitro und bau deine eigene Straße.",
       "neon-knight": "Halte fünf Burgmauern gegen Skelette, Gargoyles und Kriegshunde. Am Ende jeder Mauer wartet ein Boss mit eigenen Tricks.",
       "synthwave-tennis": "Tennis unter Flutlicht: eine Tour gegen sechs Gegner mit eigenem Stil, Zielübungen oder ein Freund an derselben Tastatur.",
-      "grid-overload": "Steuere ein kleines U-Boot durch fünf Meere voller Quallen, Kalmare und Bosse. Deine Waffen feuern von selbst, also sammle Perlen und werde stärker.",
+      "grid-overload": "Steuere ein kleines U-Boot durch fünf Meere voller Quallen, Kalmare und Bosse. Deine Waffen feuern von selbst, also sammle Perlen und werde stärker. Oder tauch mit Freunden auf einem Bildschirm.",
       "glitch-dungeon": "Fünfunddreißig Räume im Fackelschein, in denen dich Boden, Brücken und sogar Türen täuschen. Finde den echten Ausgang.",
       "draw-to-smash": "Zeichne eine Form, lass sie fallen und zerschmettere damit die bösen Eier. Vierzig Physik-Rätsel mit Ventilatoren, Ballons und Kanonen.",
       "pixel-gridiron": "Retro-Football: lies die Verteidigung, wirf zum freien Receiver und weiche bis zum Touchdown aus.",
@@ -1342,7 +1342,7 @@ export default {
         "Upgrade wählen"
       ],
       "touch": "Ziehe irgendwo, um zu steuern",
-      "summary": "Steuere mit WASD, den Pfeilen oder dem Touch-Stick. Die Waffen zielen und feuern selbst."
+      "summary": "Steuere mit WASD, den Pfeilen oder dem Touch-Stick. Die Waffen zielen und feuern selbst. Zu zweit steuert der erste Spieler mit WASD, der zweite mit den Pfeilen."
     },
     "synthwave-tennis": {
       "bindings": [
@@ -1416,7 +1416,7 @@ export default {
     "word-block": "Bilde englische Wörter aus Buchstaben, die sich berühren. Spiele mit begrenzten Zügen oder gegen eine 60-Sekunden-Uhr. Lange Wörter und Serien zählen mehr; Mischen kostet einen Zug. Spätere Level lassen dich Eis schmelzen, Steine zerbrechen oder Sternbuchstaben benutzen."
   },
   "tag_about": {
-    "2-player": "Tennis und Schach zu zweit an einem Bildschirm, oder Schach per Link mit einem Freund weit weg.",
+    "2-player": "Sechs Spiele zu zweit an einem Bildschirm: Wettrennen am Seil oder im Auto, Blockduell, Tauchen im Team, Tennis und Schach, auch per Link mit einem Freund weit weg.",
     "action": "Kämpfe, Schwärme und enge Kurven: Runden, die leicht anfangen und es nicht bleiben.",
     "arcade": "Schnell gelernt, schwer wegzulegen: Flipper, Tennis, Rennen und noch ein Versuch.",
     "board": "Schach auf einem Holzbrett: gegen den Computer, gegen Freunde oder ein Matt nach dem anderen.",

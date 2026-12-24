@@ -406,6 +406,46 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log('✔ [PASS] Sunset Micro-Drift: two people race on one screen');
 }
 
+// ── Swarm Survivor: two subs in one dive, one set of upgrades, and a rescue ──
+{
+  const out = ask(boot('grid-overload'), `
+    const kept = () => [Storage.get('highScore', 0), Storage.get('swarm_depth_open', 0)].join();
+    const before = kept();
+    crewMode = true; startGame();
+    const [a, b] = crew, start = [crew.length, a === player, a.seat, b.seat, Math.round(b.x - a.x)].join();
+    b.weapons.wand.timer = 0.2; player.weapons.wand.level = 3; player.passives.boots = 2;
+    const shared = [b.weapons.wand.level, b.passives.boots, b.weapons.wand.timer === a.weapons.wand.timer].join();
+    // each steers their own, and neither leaves the picture
+    keys.KeyA = true; keys.ArrowRight = true;
+    for (let k = 0; k < 60 * 8; k++) { for (const e of enemyPool) e.active = false; for (const p of crew) p.invulnTimer = 1; hitStopTimer = 0; update(1 / 60); if (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); }
+    keys.KeyA = keys.ArrowRight = false;
+    const apart = b.x - a.x, held = apart > 200 && apart <= W - 119 && Math.abs((a.x + b.x) / 2 - camera.x) < 40;
+    // a foe goes for whoever is nearest
+    const foe = takeEnemy(); foe.init('crawler', b.x + 120, b.y); const goes = Math.abs(foe.heading) > 3 ? 'b' : 'a';
+    foe.active = false;
+    // one goes down, the other brings them back; both down ends the dive
+    b.invulnTimer = 0; b.hp = 4; hurtSub(20, b);
+    const down = [b.down, gameState, nearSub(b.x, b.y) === a].join();
+    a.x = b.x - 40; a.y = b.y;
+    for (let k = 0; k < 60 * 3; k++) { for (const e of enemyPool) e.active = false; a.x = b.x - 40; a.y = b.y; hitStopTimer = 0; update(1 / 60); if (gameState === 'LEVELUP') selectUpgrade(currentLevelChoices[0]); }
+    const back = [b.down, b.hp > 0, crewSaves, b.invulnTimer > 0].join();
+    const turn = crewTurn; player.xp = player.xpNext; checkLevelUp(); const who = document.getElementById('lvl-sub').textContent; selectUpgrade(currentLevelChoices[0]);
+    for (const p of [a, b]) { p.invulnTimer = 0; p.hp = 1; hurtSub(20, p); }
+    const end = [gameState, kept() === before, Number(Storage.get('swarm_crew_best', 0)) > 5].join();
+    crewMode = false; startGame();
+    return { start, shared, held, goes, down, back, turns: who === 'Player ' + (turn + 1) + ' picks for both' && crewTurn !== turn, end, solo: [crew === null, subs().length, gameState].join() };`);
+  assert.strictEqual(out.start, '2,true,0,1,96', 'two subs start side by side');
+  assert.strictEqual(out.shared, '3,2,false', 'upgrades count for both, each with clocks of their own');
+  assert.ok(out.held, 'the two never leave one picture');
+  assert.strictEqual(out.goes, 'b', 'the swarm goes for whoever is nearest');
+  assert.strictEqual(out.down, 'true,PLAY,true', 'one sub down does not end the dive');
+  assert.strictEqual(out.back, 'false,true,1,true', 'staying close brings it back');
+  assert.ok(out.turns, 'they take turns to pick');
+  assert.strictEqual(out.end, 'GAMEOVER,true,true', 'both down ends it, and the record for one stays as it was');
+  assert.strictEqual(out.solo, 'true,1,PLAY', 'the dive for one starts as before');
+  console.log('✔ [PASS] Swarm Survivor: two subs, one dive');
+}
+
 // ── Grapple Wire: two people race on one screen, over the same course, first to the flag ──
 {
   const out = ask(boot('stickman-rope'), `

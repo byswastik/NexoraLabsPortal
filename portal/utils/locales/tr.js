@@ -611,7 +611,7 @@ export default {
       "neon-drift-3d": "Dağ geçidinden aşağı yarış: her etapta bir rakibi yen, nitro için drift yap ve kendi yolunu kur.",
       "neon-knight": "Beş kale surunu iskeletlere, gargoylelere ve savaş köpeklerine karşı koru. Her surun sonunda kendi tarzıyla dövüşen bir boss var.",
       "synthwave-tennis": "Stat ışıkları altında tenis: her biri farklı oynayan altı rakiple tur, hedef çalışması ya da aynı klavyede bir arkadaş.",
-      "grid-overload": "Küçük bir denizaltıyı denizanaları, kalamarlar ve patronlarla dolu beş denizde yönet. Silahların kendiliğinden ateş eder; inci topla ve güçlen.",
+      "grid-overload": "Küçük bir denizaltıyı denizanaları, kalamarlar ve patronlarla dolu beş denizde yönet. Silahların kendiliğinden ateş eder; inci topla ve güçlen. Ya da aynı ekranda bir arkadaşınla dal.",
       "glitch-dungeon": "Zeminin, köprülerin ve hatta kapıların seni kandırabildiği, meşaleyle aydınlanan otuz beş oda. Gerçek çıkışı bul.",
       "draw-to-smash": "Bir şekil çiz, düşmesine izin ver ve kötü yumurtaları ez. Vantilatörlü, balonlu ve toplu kırk fizik bulmacası.",
       "pixel-gridiron": "Retro Amerikan futbolu: savunmayı oku, boştaki oyuncuya at ve touchdown'a kadar sıyrıl.",
@@ -1340,7 +1340,7 @@ export default {
         "Geliştirme seç"
       ],
       "touch": "Yön vermek için herhangi bir yeri sürükle",
-      "summary": "WASD, oklar ya da dokunmatik çubukla yön ver. Silahlar kendi nişan alıp ateş eder."
+      "summary": "WASD, oklar ya da dokunmatik çubukla yön ver. Silahlar kendi nişan alıp ateş eder. İki kişide ilk oyuncu WASD, ikincisi oklarla yön verir."
     },
     "synthwave-tennis": {
       "bindings": [
@@ -1414,7 +1414,7 @@ export default {
     "word-block": "Birbirine değen harflerden İngilizce kelimeler kur. Hamle sınırıyla ya da 60 saniyelik saate karşı oyna. Uzun ve art arda kelimeler daha çok puan verir; karıştırmak bir hamleye mal olur. İleride buz eritmen, taş kırman ya da yıldızlı harfleri kullanman istenir."
   },
   "tag_about": {
-    "2-player": "Aynı ekranda arkadaşınla tenis ve satranç, ya da uzaktaki arkadaşınla bağlantıyla satranç.",
+    "2-player": "Tek ekranda iki kişilik altı oyun: ipte ya da arabayla yarış, blok düellosu, takım dalışı, tenis ve satranç; uzaktaki arkadaşınla da bağlantıyla satranç.",
     "action": "Dövüşler, sürüler ve keskin virajlar: kolay başlayıp kolay kalmayan turlar.",
     "arcade": "Çabuk öğrenilir, zor bırakılır: tilt, tenis, yarış ve bir deneme daha.",
     "board": "Ahşap tahtada satranç: bilgisayara karşı, arkadaşına karşı ya da tek hamlede mat.",

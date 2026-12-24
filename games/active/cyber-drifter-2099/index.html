@@ -123,6 +123,7 @@
     filter: drop-shadow(0 4px 0 rgba(58, 15, 36, 0.95)) drop-shadow(0 12px 22px rgba(0, 0, 0, 0.4));
   }
   .callout.big .callout-main { font-size: clamp(88px, 20vw, 180px); }
+  .callout.wide .callout-main { font-size: clamp(30px, 9vw, 110px); }
   .callout-sub { margin-top: 6px; font-size: 19px; font-weight: 800; color: var(--gold); filter: drop-shadow(0 2px 0 rgba(58, 15, 36, 0.9)); }
   .callout.tone-go .callout-main { color: #7dffb2; }
   .callout.tone-gold .callout-main { color: var(--gold); }
@@ -252,7 +253,9 @@
   .btn-duo:active { transform: scale(0.96); }
   .btn-duo:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
   /* Two players: each half has its own readings, only Pause stays, on the line between them */
-  body.duel .hud-panel, body.duel .nitro-gauge, body.duel #touch-controls { display: none; }
+  body.duel .hud-panel, body.duel .nitro-gauge, body.duel.duel #touch-controls { display: none; }
+  /* Nor do they fit the winner's lap after it */
+  body.duel-over .hud, body.duel-over .nitro-gauge, body.duel-over.duel-over #touch-controls { display: none; }
   body.duel .hud { display: block; }
   body.duel .pause-btn { position: fixed; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 5; }
   body.duel .pause-btn:active { transform: translateX(-50%) scale(0.9); }
@@ -3491,6 +3494,7 @@ function startDuel() {
 }
 
 function endDuel() {
+  setBodyClass('duel-over', false);
   if (seat) swapSeats();
   duel = null;
   setBodyClass('duel', false);
@@ -3584,7 +3588,8 @@ function finishDuel(won) {
   seat = 0;
   endDuel();
   const title = won ? 'Player 2 wins' : 'Player 1 wins';
-  showCallout(title, '', 'tone-gold', 'big');
+  setBodyClass('duel-over', true);
+  showCallout(title, '', 'tone-gold', 'wide');
   sfxFinish(1);
   emitConfetti(car.x, car.y, reduceMotion ? 30 : 90);
   triggerTrauma(0.2);

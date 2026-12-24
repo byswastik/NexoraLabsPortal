@@ -613,7 +613,7 @@ export default {
       "neon-drift-3d": "Dévale un col de montagne : bats un rival à chaque étape, dérape pour gagner du nitro et construis ta propre route.",
       "neon-knight": "Tiens cinq remparts contre squelettes, gargouilles et chiens de guerre. Chacun finit par un boss qui se bat à sa façon.",
       "synthwave-tennis": "Du tennis sous les projecteurs : une tournée de six rivaux au style bien à eux, des cibles à toucher, ou un ami sur le même clavier.",
-      "grid-overload": "Pilote un petit sous-marin dans cinq mers pleines de méduses, de calmars et de boss. Tes armes tirent toutes seules : ramasse des perles et deviens plus fort.",
+      "grid-overload": "Pilote un petit sous-marin dans cinq mers pleines de méduses, de calmars et de boss. Tes armes tirent toutes seules : ramasse des perles et deviens plus fort. Ou plonge avec un ami sur le même écran.",
       "glitch-dungeon": "Trente-cinq salles éclairées aux torches où le sol, les ponts et même les portes peuvent te mentir. Trouve la vraie sortie.",
       "draw-to-smash": "Dessine une forme, laisse-la tomber et écrase les méchants œufs. Quarante puzzles physiques avec ventilateurs, ballons et canons.",
       "pixel-gridiron": "Football américain rétro : lis la défense, lance au receveur démarqué et esquive jusqu'au touchdown.",
@@ -1342,7 +1342,7 @@ export default {
         "Choisir une amélioration"
       ],
       "touch": "Glisse n'importe où pour diriger",
-      "summary": "Dirige avec WASD, les flèches ou le stick tactile. Les armes visent et tirent seules."
+      "summary": "Dirige avec WASD, les flèches ou le stick tactile. Les armes visent et tirent seules. À deux, le premier joueur dirige avec WASD, le second avec les flèches."
     },
     "synthwave-tennis": {
       "bindings": [
@@ -1416,7 +1416,7 @@ export default {
     "word-block": "Forme des mots anglais avec des lettres qui se touchent. Joue avec un nombre de coups limité ou contre un chrono de 60 secondes. Les mots longs et les séries rapportent plus ; mélanger coûte un coup. Plus loin, il faut faire fondre la glace, casser des pierres ou utiliser des lettres étoilées."
   },
   "tag_about": {
-    "2-player": "Tennis et échecs avec un ami sur un même écran, ou échecs par lien avec un ami au loin.",
+    "2-player": "Six jeux à deux sur un même écran : course au grappin ou en voiture, duel de blocs, plongée en équipe, tennis et échecs, aussi par lien avec un ami au loin.",
     "action": "Combats, essaims et virages serrés : des manches qui commencent faciles et ne le restent pas.",
     "arcade": "Vite appris, durs à lâcher : flipper, tennis, course et encore un essai.",
     "board": "Les échecs sur un plateau en bois : contre l’ordinateur, un ami, ou un mat à la fois.",

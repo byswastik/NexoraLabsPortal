@@ -613,7 +613,7 @@ export default {
       "neon-drift-3d": "Baja a toda velocidad por un puerto de montaña: vence a un rival en cada etapa, derrapa para ganar nitro y construye tu propia carretera.",
       "neon-knight": "Defiende cinco murallas de esqueletos, gárgolas y perros de guerra. Cada una termina con un jefe que lucha a su manera.",
       "synthwave-tennis": "Tenis bajo los focos: una gira con seis rivales de estilos distintos, práctica de dianas o un amigo en el mismo teclado.",
-      "grid-overload": "Guía un pequeño submarino por cinco mares llenos de medusas, calamares y jefes. Tus armas disparan solas: recoge perlas y hazte más fuerte.",
+      "grid-overload": "Guía un pequeño submarino por cinco mares llenos de medusas, calamares y jefes. Tus armas disparan solas: recoge perlas y hazte más fuerte. O sumérgete con un amigo en la misma pantalla.",
       "glitch-dungeon": "Treinta y cinco salas a la luz de las antorchas donde el suelo, los puentes y hasta las puertas pueden mentirte. Encuentra la salida de verdad.",
       "draw-to-smash": "Dibuja una forma, déjala caer y úsala para aplastar a los huevos malos. Cuarenta puzles de física con ventiladores, globos y cañones.",
       "pixel-gridiron": "Fútbol americano retro: lee la defensa, lanza a un receptor libre y esquiva hasta el touchdown.",
@@ -1342,7 +1342,7 @@ export default {
         "Elegir mejora"
       ],
       "touch": "Arrastra en cualquier parte para dirigir",
-      "summary": "Dirige con WASD, las flechas o la palanca táctil. Las armas disparan y apuntan solas."
+      "summary": "Dirige con WASD, las flechas o la palanca táctil. Las armas disparan y apuntan solas. Para dos jugadores, el primero usa WASD y el segundo las flechas."
     },
     "synthwave-tennis": {
       "bindings": [
@@ -1416,7 +1416,7 @@ export default {
     "word-block": "Forma palabras en inglés con letras que se toquen. Juega con un límite de movimientos o contra un reloj de 60 segundos. Las palabras largas y seguidas dan más; mezclar cuesta un movimiento. Más adelante hay que derretir hielo, romper piedras o usar letras con estrella."
   },
   "tag_about": {
-    "2-player": "Peloteos de tenis y ajedrez con un amigo en una pantalla, o ajedrez por enlace con uno que está lejos.",
+    "2-player": "Seis juegos para dos en una pantalla: carreras con ganchos o coches, batalla de bloques, inmersión en equipo, tenis y ajedrez, también por enlace con quien está lejos.",
     "action": "Peleas, enjambres y curvas cerradas: rondas que empiezan fáciles y dejan de serlo.",
     "arcade": "Se aprenden rápido y cuesta soltarlos: pinball, tenis, carreras y un intento más.",
     "board": "Ajedrez en un tablero de madera: contra el ordenador, un amigo o un jaque mate cada vez.",

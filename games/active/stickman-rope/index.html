@@ -344,6 +344,7 @@
   .btn-duo i { width: 12px; height: 12px; border-radius: 50%; background: #ef4444; box-shadow: 9px 0 0 #2fa8ff; margin-right: 9px; }
   /* Two players: each half has its own readings, only Pause stays, on the line between them */
   body.duel .hud-dist, body.duel .hud-chip, body.duel .callout { display: none; }
+  body.duel-over .hud-top { display: none; }
   body.duel #pause-btn { position: fixed; top: calc(24px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 5; }
   body.duel #pause-btn:active { transform: translateX(-50%) scale(0.9); }
   body.duel.duel-stack #pause-btn { top: 50%; left: auto; right: 12px; transform: translateY(-50%); }
@@ -1692,6 +1693,7 @@ let openingGraceTimer = 0;
 
 function resetGame() {
   endDuel();
+  document.body.classList.remove('duel-over');
   winner = -1;
   finishLedge = null;
   downT = safeT = 0;
@@ -2377,6 +2379,7 @@ function finishDuel(won) {
   letGoOfAll();
   rope.attached = false; rope.node = null;
   endDuel();
+  document.body.classList.add('duel-over');
   gameState = 'GAMEOVER';
   gameOverAt = performance.now();
   endCountT = -1;

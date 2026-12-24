@@ -96,3 +96,17 @@ Squids spit ink. Keep moving! | Los calamares escupen tinta. ¡No pares! | Lulas
 Mother jellies split into four | Las medusas madre se dividen en cuatro | Águas-vivas mães se dividem em quatro | Mutterquallen teilen sich in vier | Les méduses mères se divisent en quatre | Ana denizanaları dörde bölünür | القناديل الأم تنقسم إلى أربعة | 母クラゲは4匹に分かれる
 They are closing in! | ¡Te están rodeando! | Eles estão cercando você! | Sie kreisen dich ein! | Ils t'encerclent ! | Etrafını sarıyorlar! | إنهم يطوقونك! | 囲まれるぞ！
 A shoal is racing in! | ¡Se acerca un banco a toda velocidad! | Um cardume vem a toda! | Ein Schwarm rast heran! | Un banc fonce sur toi ! | Bir sürü hızla geliyor! | سرب يندفع نحوك! | 群れが突っ込んでくる！
+Player 1 | Jugador 1 | Jogador 1 | Spieler 1 | Joueur 1 | 1. oyuncu | اللاعب 1 | プレイヤー1
+Player 2 | Jugador 2 | Jogador 2 | Spieler 2 | Joueur 2 | 2. oyuncu | اللاعب 2 | プレイヤー2
+2 players | 2 jugadores | 2 jogadores | 2 Spieler | 2 joueurs | 2 oyuncu | لاعبان | 2人で協力
+Player 1 picks for both | El jugador 1 elige para los dos | O jogador 1 escolhe para os dois | Spieler 1 wählt für beide | Le joueur 1 choisit pour les deux | 1. oyuncu ikiniz için seçiyor | اللاعب 1 يختار للاثنين | プレイヤー1が2人分えらぶ
+Player 2 picks for both | El jugador 2 elige para los dos | O jogador 2 escolhe para os dois | Spieler 2 wählt für beide | Le joueur 2 choisit pour les deux | 2. oyuncu ikiniz için seçiyor | اللاعب 2 يختار للاثنين | プレイヤー2が2人分えらぶ
+Player 1 is down! Stay close | ¡Cayó el jugador 1! Quédate cerca | O jogador 1 caiu! Fique perto | Spieler 1 ist raus! Bleib nah dran | Le joueur 1 est à terre ! Reste près | 1. oyuncu düştü! Yakınında kal | سقط اللاعب 1! ابقَ قريبًا | プレイヤー1がダウン！そばにいて
+Player 2 is down! Stay close | ¡Cayó el jugador 2! Quédate cerca | O jogador 2 caiu! Fique perto | Spieler 2 ist raus! Bleib nah dran | Le joueur 2 est à terre ! Reste près | 2. oyuncu düştü! Yakınında kal | سقط اللاعب 2! ابقَ قريبًا | プレイヤー2がダウン！そばにいて
+Back in the water! | ¡De vuelta al agua! | De volta à água! | Wieder im Wasser! | De retour dans l'eau ! | Tekrar suda! | عاد إلى الماء! | 復活！
+The swarm got you both | El enjambre os atrapó a los dos | O enxame pegou vocês dois | Der Schwarm hat euch beide erwischt | L'essaim vous a eus tous les deux | Sürü ikinizi de yakaladı | نال منكما السرب | 2人とも群れにやられた
+Your longest dive together | Vuestra inmersión más larga juntos | O mergulho mais longo de vocês | Euer längster Tauchgang zu zweit | Votre plus longue plongée ensemble | Birlikte en uzun dalışınız | أطول غوصة لكما معًا | 2人での最長ダイブ
+Your longest dive together: # | Vuestra inmersión más larga juntos: # | O mergulho mais longo de vocês: # | Euer längster Tauchgang zu zweit: # | Votre plus longue plongée ensemble : # | Birlikte en uzun dalışınız: # | أطول غوصة لكما معًا: # | 2人での最長ダイブ：#
+Rescues | Rescates | Resgates | Rettungen | Sauvetages | Kurtarma | عمليات الإنقاذ | 救助
+Whoever is out comes back when the other one stays close | Quien cae vuelve si el otro se queda cerca | Quem cai volta quando o outro fica perto | Wer raus ist, kommt zurück, wenn der andere nah dran bleibt | Qui est à terre revient quand l'autre reste près | Düşen, diğeri yakınında kalınca geri döner | من يسقط يعود إذا بقي الآخر قريبًا | ダウンしても、相棒がそばにいれば復活できる
+Each drags on their own half to steer | Cada uno arrastra en su mitad para dirigir | Cada um arrasta na sua metade para guiar | Jeder zieht auf seiner Hälfte zum Steuern | Chacun glisse sur sa moitié pour diriger | Herkes kendi yarısında sürükleyerek yönetir | كل واحد يسحب في نصفه للتوجيه | それぞれ自分の側をドラッグして操縦

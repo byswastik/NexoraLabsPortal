@@ -663,8 +663,8 @@ export const GAMES_DATABASE = [
     "title": "Swarm Survivor",
     "category": "action",
     "creator": "NexoraPlay",
-    "description": "Steer a little submarine through five seas that fill with jellyfish, crabs and bosses. Your weapons fire on their own, so grab pearls, pick from eight weapons and outlast the swarm.",
-    "howToPlay": "Move with WASD, the arrow keys or by dragging anywhere on the screen. Firing is automatic, and weapons pick their own targets. Collect pearls to level up, then pick one of three upgrades with a tap or the 1, 2 and 3 keys. The sub carries five of the eight weapons, and each has a partner upgrade that turns it into something bigger. R or a tap on Other cards deals three new ones. The deeper you dive, the stranger it gets: needlefish charge along a red lane, pufferfish burst, squids spit ink and mother jellies split into four.",
+    "description": "Steer a little submarine through five seas that fill with jellyfish, crabs and bosses. Your weapons fire on their own, so grab pearls, pick from eight weapons and outlast the swarm. Or dive together on one screen: two subs, one swarm, and whoever goes down comes back when the other one stays close.",
+    "howToPlay": "Move with WASD, the arrow keys or by dragging anywhere on the screen. Firing is automatic, and weapons pick their own targets. Collect pearls to level up, then pick one of three upgrades with a tap or the 1, 2 and 3 keys. The sub carries five of the eight weapons, and each has a partner upgrade that turns it into something bigger. R or a tap on Other cards deals three new ones. The deeper you dive, the stranger it gets: needlefish charge along a red lane, pufferfish burst, squids spit ink and mother jellies split into four. For two players, the first one steers with WASD and the second one with the arrows, and on a phone or tablet each drags on their own half. Pearls and upgrades count for both, and you take turns picking.",
     "thumbnail": "/thumbs/grid-overload.webp",
     "screenshots": [
       "/thumbs/grid-overload.webp"
@@ -673,8 +673,10 @@ export const GAMES_DATABASE = [
       "shooter",
       "action",
       "arcade",
-      "boss"
+      "boss",
+      "2-player"
     ],
+    "players": 2,
     "src": "/games/active/grid-overload/index.html",
     "mobile": true,
     "orientation": "any",

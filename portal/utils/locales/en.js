@@ -616,7 +616,7 @@ export default {
       "neon-drift-3d": "Race down a mountain pass at night: beat a rival on every stage, drift for nitro, and build your own road.",
       "neon-knight": "Hold five castle walls against skeletons, gargoyles and war hounds. Each wall ends with a master who fights his own way.",
       "synthwave-tennis": "Tennis under the stadium lights: a tour of six rivals who each play their own way, target practice, or a friend on the same keyboard.",
-      "grid-overload": "Steer a little submarine through five seas full of jellyfish, squids and bosses. Your weapons fire on their own, so grab pearls and grow stronger.",
+      "grid-overload": "Steer a little submarine through five seas full of jellyfish, squids and bosses. Your weapons fire on their own, so grab pearls and grow stronger. Or dive with a friend on one screen.",
       "glitch-dungeon": "Thirty-five torchlit rooms where the floor, the bridges and even the doors can lie to you. Find the real way out.",
       "draw-to-smash": "Draw a shape, let it fall, and use it to smash the bad eggs. Forty physics puzzles with fans, balloons and cannons.",
       "pixel-gridiron": "Retro football: read the defense, throw to an open receiver and dodge your way to a touchdown.",
@@ -1346,7 +1346,7 @@ export default {
         "Pick an upgrade"
       ],
       "touch": "Drag anywhere to steer",
-      "summary": "Steer with WASD, the arrows or the touch stick. Weapons fire and aim by themselves."
+      "summary": "Steer with WASD, the arrows or the touch stick. Weapons fire and aim by themselves. For two players, the first one steers with WASD, the second one with the arrows."
     },
     "synthwave-tennis": {
       "bindings": [
@@ -1420,7 +1420,7 @@ export default {
     "word-block": "Spell words from letters that touch. Play against a move limit or a 60-second clock. Long words and words in a row score more; shuffling costs one move. Later levels ask you to melt ice, break stones or use starred letters."
   },
   "tag_about": {
-    "2-player": "Tennis rallies and chess with a friend on one screen, or chess by link with a friend far away.",
+    "2-player": "Six games for two on one screen: race on two wires or two tracks, battle with blocks, dive as a team, rally at tennis or play chess, also by link with a friend far away.",
     "action": "Fights, swarms and tight corners: rounds that start easy and stop being easy.",
     "arcade": "Quick to learn and hard to put down: pinball, tennis, racing and one more try.",
     "board": "Chess on a wooden board: against the computer, a friend, or one checkmate at a time.",

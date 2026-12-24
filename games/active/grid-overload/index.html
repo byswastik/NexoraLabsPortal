@@ -222,6 +222,10 @@
   .chip-btn:hover { background: rgba(13, 58, 74, 0.9); }
   .chip-btn:active { transform: scale(0.95); }
   .title-best { font-size: 15px; font-weight: 700; color: var(--sand); font-variant-numeric: tabular-nums; }
+  .btn-duo { display: inline-flex; align-items: center; gap: 9px; }
+  .btn-duo i { width: 12px; height: 12px; border-radius: 50%; background: #ffc83d; box-shadow: 9px 0 0 #ff6a52; margin-right: 9px; }
+  /* Two subs carry their own hull readings, right under them */
+  body.crew .health-plate { display: none; }
   .depth-pick { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 18px; }
   .depth-row { display: flex; gap: 6px; }
   .depth-row .chip-btn { min-height: 40px; min-width: 44px; padding: 0 12px; }
@@ -493,6 +497,7 @@
       <p class="depth-line" id="depthLine">Shallows: last 2:00 to open the Kelp Forest</p>
     </div>
     <div class="title-row">
+      <button type="button" class="chip-btn btn-duo" id="duoBtn"><i aria-hidden="true"></i>2 players</button>
       <button type="button" class="chip-btn" id="title-sound">Sound: On</button>
       <span class="title-best" id="title-best"></span>
     </div>
@@ -550,6 +555,8 @@
   let screenDirty = true;
 
   let VIEW_ZOOM = 1;
+  // Two people in one dive: both subs while it lasts, and whether the next dive is one again
+  let crew = null, crewMode = false, crewTurn = 0, crewSaves = 0;
   function resizeCanvas() {
     const wrap = document.getElementById('game-wrapper');
     const rect = wrap ? wrap.getBoundingClientRect() : canvas.getBoundingClientRect();
@@ -558,6 +565,7 @@
     // On big screens the camera moves in closer, so the sub and the sea life stay a
     // readable size instead of shrinking into a huge empty ocean. Phones keep 1:1.
     VIEW_ZOOM = Math.max(1, Math.min(1.6, Math.min(cssW, cssH) / 560));
+    if (crew) VIEW_ZOOM = Math.max(0.74, Math.min(1.3, Math.min(cssW, cssH) / 660)); // room for two
     if (window.NexoraSDK && typeof NexoraSDK.setupCanvas === 'function') {
       const m = NexoraSDK.setupCanvas(canvas, { context: ctx, width: cssW, height: cssH, preserveCssSize: true, maxDpr: 2 });
       W = (m.cssWidth || m.width || cssW) / VIEW_ZOOM;
@@ -2147,7 +2155,7 @@
   // ── Your submarine, pre-rendered once (hull, pods, tower, dome) ──
   const SUB_VIS = 1.45;   // drawn larger than its hit circle so it reads clearly
   const SUB_RES = 3;      // sprite pixels per world unit
-  function buildSubSprite() {
+  function buildSubSprite(red) {
     const r = 16, W2 = r * 3.2, H2 = r * 2.4;
     const c = makeCanvas(W2 * SUB_RES, H2 * SUB_RES);
     const g = c.getContext('2d');
@@ -2239,6 +2247,17 @@
     g.beginPath(); g.arc(r * 1.1, 0, r * 0.2, 0, TAU); g.fill();
     g.fillStyle = '#fffbe0';
     g.beginPath(); g.arc(r * 1.12, 0, r * 0.12, 0, TAU); g.fill();
+    if (red) {
+      // The second sub: the same hull in red, its glass left clear
+      const o = makeCanvas(c.width, c.height), og = o.getContext('2d');
+      og.drawImage(c, 0, 0);
+      g.save();
+      g.beginPath(); g.rect(-W2, -H2, W2 * 2, H2 * 2); g.arc(r * 0.58, 0, r * 0.41, 0, TAU, true); g.clip();
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = '#ff6450'; g.fillRect(-W2, -H2, W2 * 2, H2 * 2);
+      g.restore();
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(o, 0, 0); g.restore();
+      o.width = o.height = 0;
+    }
     // white silhouette for hurt flashes
     const f = makeCanvas(c.width, c.height);
     const fg = f.getContext('2d');
@@ -2254,9 +2273,9 @@
 
   // Foam wake: recent stern positions (fixed ring buffer, no allocation)
   const WAKE_N = 26;
-  const wakeBuf = new Float32Array(WAKE_N * 3); // x, y, age
-  let wakeHead = 0, wakeAcc = 0, lastDrawT = 0;
-  function resetWake() { for (let i = 0; i < WAKE_N; i++) wakeBuf[i * 3 + 2] = 99; }
+  const wakes = [0, 1].map(() => ({ buf: new Float32Array(WAKE_N * 3), head: 0, acc: 0 })); // x, y, age; one for each sub
+  let lastDrawT = 0;
+  function resetWake() { for (const w of wakes) for (let i = 0; i < WAKE_N; i++) w.buf[i * 3 + 2] = 99; }
   resetWake();
   const levelBurst = { t: 0, x: 0, y: 0 };
 
@@ -2373,6 +2392,7 @@
     s.vent = buildVent();
     s.fronds = [buildFrond(11), buildFrond(12), buildFrond(13)];
     s.sub = buildSubSprite();
+    s.sub2 = buildSubSprite(true);
     s.clam = buildSimple(64, 48, (g) => {
       g.fillStyle = 'rgba(0, 8, 12, 0.4)';
       g.beginPath(); g.ellipse(5, 9, 25, 14, 0, 0, TAU); g.fill();
@@ -2678,7 +2698,7 @@
     calloutRest -= dt;
     if (calloutRest > 0 || !calloutLine.length || !player) return;
     const [text, color] = calloutLine.splice(0, 2);
-    spawnScore(player.x, player.y - 56, text, color, 26, 1.5);
+    if (crew) spawnScore(camera.x, camera.y - H * 0.2, text, color, 26, 1.5); else spawnScore(player.x, player.y - 56, text, color, 26, 1.5);
     calloutRest = 1.15;
   }
 
@@ -2720,6 +2740,7 @@
     dx: 0, dy: 0,
     maxRadius: 60
   };
+  const sticks = [joystick, Object.assign({}, joystick)]; // the second one only when two play
 
   let inputMode = (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ? 'touch' : 'keys';
   function setInputMode(mode) {
@@ -2742,6 +2763,8 @@
       if (gameState === 'PAUSED') { if (e.preventDefault) e.preventDefault(); resumeGame(); return; }
     }
     if (gameState === 'PAUSED') return;
+    // Keys made up from a controller are left alone while two steer: each controller is read by itself
+    if (crew && gameState === 'PLAY' && e.isTrusted === false && MOVE_KEYS[e.code]) return;
     keys[e.code] = true;
     if (MOVE_KEYS[e.code] && gameState === 'PLAY' && e.preventDefault) e.preventDefault();
     if (gameState === 'LEVELUP' && MOVE_KEYS[e.code]) {
@@ -2773,6 +2796,7 @@
         if (e.preventDefault) e.preventDefault();
         initAudio();
         SoundSys.click();
+        if (gameState === 'START') crewMode = Boolean(document.activeElement && document.activeElement.id === 'duoBtn');
         startGame();
       }
     }
@@ -2780,12 +2804,14 @@
   window.addEventListener('keyup', e => { if (e && e.code) keys[e.code] = false; }, { signal: gameEventsAc.signal });
   window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; }, { signal: gameEventsAc.signal });
 
-  // Touch & pointer: press anywhere on the sea and drag to steer
+  // Touch & pointer: press anywhere on the sea and drag to steer; two people each have their half
+  const stickAt = (x) => sticks[crew && x > window.innerWidth / 2 ? 1 : 0];
   window.addEventListener('pointerdown', (e) => {
     if (!e) return;
     if (e.pointerType === 'touch' || e.pointerType === 'pen') setInputMode('touch');
     else if (e.pointerType === 'mouse') setInputMode('keys');
     if (gameState !== 'PLAY' || e.target !== canvas) return;
+    const joystick = stickAt(e.clientX);
     if (joystick.active) return;
     joystick.active = true;
     joystick.touchId = e.pointerId;
@@ -2797,7 +2823,8 @@
   }, { signal: gameEventsAc.signal });
 
   window.addEventListener('pointermove', (e) => {
-    if (!e || !joystick.active || e.pointerId !== joystick.touchId) return;
+    const joystick = e && sticks.find((s) => s.active && s.touchId === e.pointerId);
+    if (!joystick) return;
     joystick.curX = e.clientX;
     joystick.curY = e.clientY;
     let diffX = joystick.curX - joystick.originX;
@@ -2822,10 +2849,11 @@
   }, { signal: gameEventsAc.signal });
 
   const clearJoystick = (e) => {
-    if (joystick.active && (!e || e.pointerId === joystick.touchId)) {
-      joystick.active = false;
-      joystick.touchId = null;
-      joystick.dx = 0; joystick.dy = 0;
+    for (const s of sticks) {
+      if (!s.active || (e && e.pointerId !== s.touchId)) continue;
+      s.active = false;
+      s.touchId = null;
+      s.dx = 0; s.dy = 0;
     }
   };
   window.addEventListener('pointerup', clearJoystick, { signal: gameEventsAc.signal });
@@ -2834,6 +2862,8 @@
   // ── Player & Arsenal ───────────────────────────────────────────────
   class Player {
     constructor() {
+      this.seat = 0;       // 1 for the second sub of a dive for two
+      this.down = false; this.help = 0;
       this.x = WORLD_SIZE / 2;
       this.y = WORLD_SIZE / 2;
       this.vx = 0; this.vy = 0;
@@ -2891,6 +2921,7 @@
     readInput() {
       let moveX = 0, moveY = 0;
       if (attractMode) return this.autoPilot();
+      if (crew) return crewInput(this);
       if (keys['KeyW'] || keys['ArrowUp']) moveY -= 1;
       if (keys['KeyS'] || keys['ArrowDown']) moveY += 1;
       if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
@@ -2929,6 +2960,7 @@
       if (this.invulnTimer > 0) this.invulnTimer = Math.max(0, this.invulnTimer - dt);
       if (this.hurtT > 0) this.hurtT = Math.max(0, this.hurtT - dt * 4);
       if (this.recoil > 0) this.recoil = Math.max(0, this.recoil - dt * 8);
+      if (this.down) { this.survivalTime += dt; this.vx = this.vy = 0; return; }
       const mv = this.readInput();
       const moveX = mv.x, moveY = mv.y;
 
@@ -2948,6 +2980,8 @@
       this.vy += (moveY * currentSpeed - this.vy) * k;
       this.x = Math.max(this.radius + 20, Math.min(WORLD_SIZE - this.radius - 20, this.x + this.vx * dt));
       this.y = Math.max(this.radius + 20, Math.min(WORLD_SIZE - this.radius - 20, this.y + this.vy * dt));
+
+      if (crew) holdTogether(this);
 
       // Turn the hull smoothly toward the heading
       const target = Math.atan2(this.facingY, this.facingX);
@@ -3151,7 +3185,7 @@
       for (let i = 0; i < count; i++) {
         const a = (i * TAU / count) + (this.facingX > 0 ? 0 : Math.PI);
         const bm = takeFromPool(boomerangs);
-        if (bm) bm.reset(this.x, this.y, a, evolved ? 45 : 28, evolved);
+        if (bm) bm.reset(this.x, this.y, a, evolved ? 45 : 28, evolved, this);
       }
     }
 
@@ -3201,6 +3235,190 @@
   const _mv = { x: 0, y: 0 };
   const _targets = new Array(200);
 
+  // ── Two subs, one dive ─────────────────────────────────────────────
+  // The first sub keeps the books for both (level, experience, score, time, weapons, passives), so whatever
+  // one of them picks works on both. Each has a hull, a course and weapon clocks of its own.
+  const CREW_KEYS = [['KeyW', 'KeyS', 'KeyA', 'KeyD'], ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']];
+  const CREW_COLS = ['#ffc83d', '#ff6a52'];
+  const HELP_TIME = 2.4;
+  const crewPads = [{ x: 0, y: 0, used: false }, { x: 0, y: 0, used: false }];
+  const _solo = [null];
+  function subs() { if (crew) return crew; _solo[0] = player; return _solo; }
+  /** The sub that is nearest to a place, of those still afloat. */
+  function nearSub(x, y) {
+    if (!crew) return player;
+    const a = crew[0], b = crew[1];
+    if (a.down) return b;
+    if (b.down) return a;
+    return (a.x - x) ** 2 + (a.y - y) ** 2 <= (b.x - x) ** 2 + (b.y - y) ** 2 ? a : b;
+  }
+  function joinCrew() {
+    const a = player, b = new Player();
+    for (const k in a.weapons) {
+      const w = a.weapons[k];
+      b.weapons[k] = { timer: 0.3, get level() { return w.level; }, get evolved() { return w.evolved; } };
+    }
+    b.passives = a.passives;
+    b.seat = 1;
+    a.x -= 48; b.x += 48;
+    b.facingX = 1; a.facingX = -1; a.angle = Math.PI;
+    crew = [a, b];
+    crewTurn = 0; crewSaves = 0;
+  }
+  function setCrewLook() {
+    if (document.body && document.body.classList) document.body.classList.toggle('crew', Boolean(crew));
+    resizeCanvas();
+  }
+  function crewInput(p) {
+    const k = CREW_KEYS[p.seat], s = sticks[p.seat], pad = crewPads[p.seat];
+    let x = (keys[k[3]] ? 1 : 0) - (keys[k[2]] ? 1 : 0), y = (keys[k[1]] ? 1 : 0) - (keys[k[0]] ? 1 : 0);
+    if (s.active) { x = s.dx; y = s.dy; } else if (!x && !y) { x = pad.x; y = pad.y; }
+    const len = Math.hypot(x, y);
+    _mv.x = len > 1 ? x / len : x; _mv.y = len > 1 ? y / len : y;
+    return _mv;
+  }
+  window.NexoraSDK?.onGamepad?.((s, i) => {
+    if (!s || i > 1) return;
+    const p = crewPads[i];
+    p.x = (s.right ? 1 : 0) - (s.left ? 1 : 0); p.y = (s.down ? 1 : 0) - (s.up ? 1 : 0);
+    if (Math.hypot(s.x || 0, s.y || 0) > 0.25) { p.x = s.x; p.y = s.y; }
+    if (p.x || p.y) p.used = true;
+  });
+  /** Both stay in the picture: the one who swims off is held at its edge. */
+  function holdTogether(p) {
+    const o = crew[1 - p.seat], mx = W - 120, my = H - 200;
+    if (Math.abs(p.x - o.x) > mx) { p.x = o.x + Math.sign(p.x - o.x) * mx; p.vx = 0; }
+    if (Math.abs(p.y - o.y) > my) { p.y = o.y + Math.sign(p.y - o.y) * my; p.vy = 0; }
+  }
+  /** Out of hull: the sub floats in a bubble until the other one has stayed close for a moment. */
+  function sinkSub(p) {
+    p.down = true; p.help = 0; p.hp = 0; p.mates.length = 0;
+    SoundSys.gameOver();
+    addTrauma(0.6);
+    emitChunks(p.x, p.y, CREW_COLS[p.seat], 18, 300);
+    emitBubbles(p.x, p.y, 22, 34);
+    emitRing(p.x, p.y, '#bff3ff', 170, 0.6);
+    callout(p.seat ? 'Player 2 is down! Stay close' : 'Player 1 is down! Stay close', '#ffb199');
+  }
+  function crewHelp(dt) {
+    // Two hulls never lie on top of each other
+    const gx = crew[1].x - crew[0].x, gy = crew[1].y - crew[0].y, gap = Math.hypot(gx, gy) || 1;
+    if (gap < 46 && !crew[0].down && !crew[1].down) {
+      const push = (46 - gap) * Math.min(0.5, dt * 8), ux = gap > 1 ? gx / gap : 1, uy = gap > 1 ? gy / gap : 0;
+      crew[0].x -= ux * push; crew[0].y -= uy * push; crew[1].x += ux * push; crew[1].y += uy * push;
+    }
+    for (const p of crew) {
+      if (!p.down) continue;
+      const o = crew[1 - p.seat], near = Math.hypot(o.x - p.x, o.y - p.y) < 86;
+      p.help = Math.max(0, Math.min(1, p.help + (near ? dt / HELP_TIME : -dt * 0.12)));
+      if (near && cosmeticRand() < dt * 22) emitBubbles(p.x + (cosmeticRand() - 0.5) * 50, p.y + (cosmeticRand() - 0.5) * 50, 1, 8);
+      if (p.help < 1) continue;
+      p.down = false; p.help = 0; p.hp = Math.round(p.maxHp * 0.5); p.invulnTimer = 2;
+      crewSaves++;
+      SoundSys.shrine();
+      emitRing(p.x, p.y, '#7dffb0', 200, 0.6);
+      emitParticles(p.x, p.y, '#7dffb0', 26, 240, 4);
+      // a breath of room for the one who is back
+      for (let i = 0; i < ENEMY_POOL_SIZE; i++) {
+        const e = enemyPool[i], dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
+        if (e.active && d < 220) { e.kbx += (dx / (d || 1)) * 520; e.kby += (dy / (d || 1)) * 520; }
+      }
+      callout('Back in the water!', '#7dffb0');
+    }
+  }
+  function crewOver() {
+    const last = Math.floor(player.survivalTime), best = parseInt(Storage.get('swarm_crew_best', 0), 10) || 0, record = last > best;
+    if (record) Storage.set('swarm_crew_best', last);
+    const lab = $('end-label'); if (lab) lab.textContent = 'The swarm got you both';
+    const fs = $('finalScore'); if (fs) fs.textContent = fmtTime(last);
+    const bs = $('bestScore'); if (bs) bs.textContent = '';
+    const nb = $('new-best'); if (nb && nb.classList) nb.classList.remove('show');
+    const st = $('stat-time'); if (st) st.textContent = fmtTime(last);
+    const sl = $('stat-level'); if (sl) sl.textContent = String(player.level);
+    const sk = $('stat-kills'); if (sk) sk.textContent = fmt(runKills);
+    hideEl($('hud-layer'));
+    hideEl($('pauseMenu'));
+    if (endTimer) clearTimeout(endTimer);
+    endTimer = setTimeout(() => {
+      endTimer = null;
+      if (gameState !== 'GAMEOVER' || __nexoraDestroyed) return;
+      showEl($('gameOverScreen'));
+      const shared = window.NexoraScreens;
+      $('gameOverScreen').classList.toggle('nx-replaced', Boolean(shared));
+      if (!shared) { if (inputMode === 'keys') focusEl($('restartBtn')); return; }
+      shared.end({
+        outcome: depthCleared ? 'win' : 'over',
+        kicker: DEPTHS[depthRun].name + ', survived ' + fmtTime(last),
+        title: depthCleared ? DEPTHS[depthRun].name + ' cleared' : 'The swarm got you both',
+        line: depthOpenedRun ? `The ${DEPTHS[depthOpen].name} is open.` : record && best > 0 ? 'Your longest dive together' : best > last ? `Your longest dive together: ${fmtTime(best)}` : '',
+        stats: [['Level', String(player.level)], ['Defeated', fmt(runKills)], ['Rescues', String(crewSaves)]],
+        tip: 'Whoever is out comes back when the other one stays close',
+        primary: depthOpenedRun
+          ? { label: 'Dive deeper', run: () => { depthPick = depthRun + 1; Storage.set('swarm_depth_pick', depthPick); refreshDepths(); $('restartBtn').click(); } }
+          : { label: 'Dive again', run: () => $('restartBtn').click() },
+        secondary: [{ label: 'Main menu', run: goToTitle }]
+      });
+    }, 900);
+    try { window.NexoraSDK?.gameplayStop?.(); window.NexoraSDK?.gameOver?.({ score: 0, gameId: 'grid-overload' }); } catch (e) {}
+  }
+
+  /** Under each sub its hull, and a ring round one that waits for help. */
+  function drawCrewMarks(t) {
+    worldBase();
+    for (const p of crew) {
+      const col = CREW_COLS[p.seat];
+      if (p.down) {
+        const r = 44 + Math.sin(t * 3) * 2;
+        ctx.fillStyle = 'rgba(190, 240, 255, 0.13)'; ctx.strokeStyle = 'rgba(215, 247, 255, 0.75)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(p.x, p.y, r - 9, Math.PI * 1.08, Math.PI * 1.32); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)'; ctx.lineWidth = 2; ctx.setLineDash([9, 9]); ctx.lineDashOffset = -t * 22;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 86, 0, TAU); ctx.stroke();
+        ctx.setLineDash([]); ctx.lineDashOffset = 0;
+        if (p.help > 0) { ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(p.x, p.y, 86, -Math.PI / 2, -Math.PI / 2 + p.help * TAU); ctx.stroke(); }
+        continue;
+      }
+      const w = 54, h = 8, x = p.x - w / 2, y = p.y + 36, k = Math.max(0, p.hp / p.maxHp), low = k < 0.3;
+      ctx.fillStyle = 'rgba(4, 19, 28, 0.8)'; rrect(x - 3, y - 3, w + 6, h + 6, 7); ctx.fill();
+      ctx.fillStyle = low && Math.sin(t * 10) > 0 ? '#ffffff' : low ? '#ff4d5e' : col;
+      if (k > 0) { rrect(x, y, Math.max(h, w * k), h, 4); ctx.fill(); }
+    }
+    // Whose is whose, and how to steer, while the dive begins
+    const a = Math.max(0, Math.min(1, 7 - player.survivalTime));
+    if (a <= 0 || gameState !== 'PLAY') return;
+    ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const p of crew) {
+      const cx = p.x, top = p.y + 62, col = CREW_COLS[p.seat], name = p.seat ? 'Player 2' : 'Player 1';
+      ctx.font = fontFor(15);
+      const nw = ctx.measureText(name).width;
+      ctx.fillStyle = 'rgba(4, 19, 28, 0.8)'; rrect(cx - nw / 2 - 10, top - 1, nw + 20, 24, 11); ctx.fill();
+      ctx.fillStyle = col; ctx.fillText(name, cx, top + 12);
+      if (crewPads[p.seat].used || inputMode === 'touch') continue;
+      const caps = p.seat ? ['↑', '←', '↓', '→'] : ['W', 'A', 'S', 'D'], s = 23, g = 4;
+      caps.forEach((c, i) => {
+        const x = cx + (i ? (i - 2) * (s + g) : 0), y = top + 42 + (i ? s + g : 0), on = keys[CREW_KEYS[p.seat][[0, 2, 1, 3][i]]];
+        ctx.fillStyle = on ? col : 'rgba(4, 19, 28, 0.85)'; ctx.strokeStyle = '#fff4dc'; ctx.lineWidth = 1.6;
+        rrect(x - s / 2, y - s / 2, s, s, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = on ? '#04131c' : '#fff4dc'; ctx.font = fontFor(13);
+        ctx.fillText(p.seat ? c : window.NexoraSDK?.keyLabel?.(c) || c, x, y + 1);
+      });
+    }
+    if (inputMode === 'touch' && !crewPads[0].used) {
+      screenBase();
+      const words = 'Each drags on their own half to steer';
+      let px = 17; ctx.font = fontFor(px);
+      const room = W - 60, wide = ctx.measureText(words).width;
+      if (wide > room) { px = Math.max(11, Math.floor(px * room / wide)); ctx.font = fontFor(px); }
+      const tw = ctx.measureText(words).width;
+      ctx.fillStyle = 'rgba(4, 19, 28, 0.8)'; rrect(W / 2 - tw / 2 - 14, H - 92, tw + 28, 34, 14); ctx.fill();
+      ctx.fillStyle = '#fff4dc'; ctx.fillText(words, W / 2, H - 74);
+      ctx.strokeStyle = 'rgba(255, 244, 220, 0.3)'; ctx.lineWidth = 2; ctx.setLineDash([8, 10]);
+      ctx.beginPath(); ctx.moveTo(W / 2, H * 0.3); ctx.lineTo(W / 2, H - 104); ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
+  }
+
   // ── Projectiles (pooled) ───────────────────────────────────────────
   class Bullet {
     constructor() {
@@ -3234,7 +3452,8 @@
       this.reset(0, 0, 0, 0, false);
       this.active = false;
     }
-    reset(x, y, angle, dmg, evolved=false) {
+    reset(x, y, angle, dmg, evolved=false, owner=null) {
+      this.owner = owner;
       this.active = true;
       this.x = x; this.y = y;
       this.dmg = dmg; this.evolved = evolved;
@@ -3255,7 +3474,8 @@
         this.y += Math.sin(this.angle) * this.speed * dt;
       } else {
         // Return toward player
-        const returnAngle = Math.atan2(player.y - this.y, player.x - this.x);
+        const home = this.owner && !this.owner.down ? this.owner : nearSub(this.x, this.y);
+        const returnAngle = Math.atan2(home.y - this.y, home.x - this.x);
         this.x += Math.cos(returnAngle) * (this.speed * 1.3) * dt;
         this.y += Math.sin(returnAngle) * (this.speed * 1.3) * dt;
       }
@@ -3288,7 +3508,8 @@
       this.x = x; this.y = y;
       this.phase = cosmeticRand() * ANIM_FRAMES;
       this.hitFlash = 0; this.hitFx = 0; this.kbx = 0; this.kby = 0; this.spawnT = 0;
-      this.heading = Math.atan2(player.y - y, player.x - x);
+      const near = nearSub(x, y);
+      this.heading = Math.atan2(near.y - y, near.x - x);
       this.driftT = 0; this.warnT = 0; this.dashT = 0; this.dashes = 0; this.isElite = false;
 
       const kind = DEEP_FOES[type];
@@ -3329,7 +3550,8 @@
         this.x += this.dvx * dt; this.y += this.dvy * dt;
         this.heading = Math.atan2(this.dvy, this.dvx);
       }
-      // Seek toward player
+      // Seek toward player, the nearest of two
+      const player = nearSub(this.x, this.y);
       const dx = player.x - this.x;
       const dy = player.y - this.y;
       const dist = Math.hypot(dx, dy);
@@ -3368,25 +3590,25 @@
       if (!attractMode && dist < this.radius + player.radius && player.invulnTimer <= 0) {
         // Push the attacker back so a hit never chains instantly
         if (dist > 0.01) { this.kbx -= (dx / dist) * 260; this.kby -= (dy / dist) * 260; }
-        hurtSub(this.damage);
+        hurtSub(this.damage, player);
       }
     }
   }
-  function hurtSub(damage) {
-    if (attractMode || player.invulnTimer > 0 || gameState !== 'PLAY') return false;
+  function hurtSub(damage, who = player) {
+    if (attractMode || who.invulnTimer > 0 || gameState !== 'PLAY') return false;
     const hitDmg = Math.max(6, Math.round(damage * 0.55));
-    player.hp = Math.max(0, player.hp - hitDmg);
-    player.invulnTimer = 0.4;
-    player.hurtT = 1;
+    who.hp = Math.max(0, who.hp - hitDmg);
+    who.invulnTimer = 0.4;
+    who.hurtT = 1;
     addTrauma(0.16 + Math.min(0.3, hitDmg / 40));
     hitStop(0.05);
     screenFlash('#ff3344', 0.22);
-    emitParticles(player.x, player.y, '#ff6b6b', 10, 150);
-    emitBubbles(player.x, player.y, 6, 20);
-    spawnScore(player.x, player.y - 26, '-' + hitDmg, '#ff6b6b', 18, 0.6);
+    emitParticles(who.x, who.y, '#ff6b6b', 10, 150);
+    emitBubbles(who.x, who.y, 6, 20);
+    spawnScore(who.x, who.y - 26, '-' + hitDmg, '#ff6b6b', 18, 0.6);
     SoundSys.hurt();
     hudHurt();
-    if (player.hp <= 0) triggerGameOver();
+    if (who.hp <= 0) { if (crew && !crew[1 - who.seat].down) sinkSub(who); else triggerGameOver(); }
     return true;
   }
 
@@ -3480,15 +3702,15 @@
           const dx = e.x - b.x, dy = e.y - b.y, rr = b.r + e.radius;
           if (dx * dx + dy * dy < rr * rr) damageEnemy(e, b.dmg, dx, dy, 1.2);
         }
-        if (b.puffer && Math.hypot(player.x - b.x, player.y - b.y) < b.r + player.radius * 0.6) hurtSub(18);
+        if (b.puffer) for (const p of subs()) if (!p.down && Math.hypot(p.x - b.x, p.y - b.y) < b.r + p.radius * 0.6) hurtSub(18, p);
       } else if ((b.show -= dt) <= 0) b.active = false;
     }
     for (const b of inkBlobs) {
       if (!b.active) continue;
       b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
       if (cosmeticRand() < dt * 14) emitParticles(b.x, b.y, '#7a4ab8', 1, 30, 2);
-      const hit = Math.hypot(b.x - player.x, b.y - player.y) < player.radius + 9;
-      if (hit) { hurtSub(11); emitChunks(b.x, b.y, '#3a1f66', 10, 200); }
+      const p = nearSub(b.x, b.y), hit = Math.hypot(b.x - p.x, b.y - p.y) < p.radius + 9;
+      if (hit) { hurtSub(11, p); emitChunks(b.x, b.y, '#3a1f66', 10, 200); }
       if (hit || b.life <= 0) b.active = false;
     }
   }
@@ -3496,6 +3718,7 @@
   // Now and then the sea does something at once: a shoal races across, or a ring closes in
   let nextRushAt = 50, rushTurn = 0;
   function rush() {
+    const mid = crew ? camera : player;
     const ring = rushTurn++ % 2 === 1 && (depthRun > 0 || depthCleared), turn = Math.random() * TAU, hp = 1 + waveDifficulty * 0.08;
     const n = ring ? 12 + depthRun * 3 : 9 + depthRun * 3, fast = 210 + depthRun * 15;
     const far = ring ? Math.max(300, Math.min(W, H) * 0.5 + 90) : Math.max(W, H) * 0.5 + 180;
@@ -3505,12 +3728,12 @@
       if (!e) break;
       if (ring) {
         const a = turn + (i / n) * TAU;
-        e.init(depthRun > 1 ? 'crawler' : 'swarmer', player.x + Math.cos(a) * far, player.y + Math.sin(a) * far, hp);
+        e.init(depthRun > 1 ? 'crawler' : 'swarmer', mid.x + Math.cos(a) * far, mid.y + Math.sin(a) * far, hp);
         e.speed = 46 + depthRun * 4; e.hp = e.maxHp *= 0.7;
       } else {
         const row = Math.floor(i / 3) * 34, side = (i % 3 - 1) * 34 + (Math.floor(i / 3) % 2) * 12;
         const cx = Math.cos(turn), cy = Math.sin(turn);
-        e.init('swarmer', player.x - cx * (far + row) - cy * side, player.y - cy * (far + row) + cx * side, hp);
+        e.init('swarmer', mid.x - cx * (far + row) - cy * side, mid.y - cy * (far + row) + cx * side, hp);
         e.driftT = (far * 2 + row) / fast; e.dvx = cx * fast; e.dvy = cy * fast;
       }
     }
@@ -3860,7 +4083,7 @@
       player.level++;
       player.xp -= player.xpNext;
       player.xpNext = Math.floor(player.xpNext * 1.45 + 5);
-      player.hp = Math.min(player.maxHp, player.hp + 20);
+      for (const p of subs()) if (!p.down) p.hp = Math.min(p.maxHp, p.hp + 20);
 
       emitParticles(player.x, player.y, '#ffd24a', 30, 260, 4);
       emitRing(player.x, player.y, '#ffd24a', 220, 0.55);
@@ -3961,7 +4184,7 @@
     levelUpShownAt = performance.now();
     clearJoystick();
     window.NexoraSDK?.gameplayStop?.();
-    if (!again && typeof window.NexoraSDK?.levelComplete === 'function') {
+    if (!again && !crew && typeof window.NexoraSDK?.levelComplete === 'function') {
       window.NexoraSDK.levelComplete({ level: player.level - 1, score: player.score });
     }
     const screen = document.getElementById('levelUpScreen');
@@ -3969,6 +4192,8 @@
     container.innerHTML = '';
     const head = document.getElementById('lvl-head');
     if (head) head.textContent = 'Level ' + player.level + '!';
+    const who = $('lvl-sub');
+    if (who) who.textContent = !crew ? 'Pick one upgrade' : crewTurn ? 'Player 2 picks for both' : 'Player 1 picks for both';
 
     let picked = buildChoices();
     // Other cards means other cards, as far as there are any
@@ -4007,6 +4232,7 @@
 
   function selectUpgrade(choice) {
     if (gameState !== 'LEVELUP') return;
+    crewTurn ^= 1;
     if (choice.isEvo) {
       SoundSys.evolution();
       addTrauma(0.45);
@@ -4015,10 +4241,9 @@
     } else if (choice.type === 'overdrive') {
       SoundSys.pick();
       if (choice.id === 'overdrive_hull') {
-        player.maxHp += 30;
-        player.hp = player.maxHp;
+        for (const p of subs()) { p.maxHp += 30; if (!p.down) p.hp = p.maxHp; }
       } else if (choice.id === 'overdrive_haste') {
-        player.speed += 20;
+        for (const p of subs()) p.speed += 20;
         player.magnetRadius += 35;
       } else {
         player.score += 500;
@@ -4030,7 +4255,7 @@
     } else if (choice.type === 'passive') {
       player.passives[choice.id]++;
       if (choice.id === 'armor') {
-        player.maxHp += 25; player.hp += 25;
+        for (const p of subs()) { p.maxHp += 25; if (!p.down) p.hp += 25; }
       }
       SoundSys.pick();
     }
@@ -4042,7 +4267,7 @@
     if (choice.isEvo || player.survivalTime > 0.5) callout(choice.name + (choice.isEvo ? '!' : ''), choice.isEvo ? '#ffd24a' : '#fff4dc');
     gameState = 'PLAY';
     lastTime = performance.now();
-    player.invulnTimer = Math.max(player.invulnTimer, 0.6); // a beat to get your bearings
+    for (const p of subs()) p.invulnTimer = Math.max(p.invulnTimer, 0.6); // a beat to get your bearings
     updateHUD();
     renderWeaponsTray();
     if (player.xp >= player.xpNext) { checkLevelUp(); return; } // another pick is waiting
@@ -4071,11 +4296,12 @@
   let _lastEventRunCheck = 0;
 
   function spawnMiniBossEvent(elapsedSec) {
+    const mid = crew ? camera : player;
     const bossEnemy = takeEnemy();
     if (!bossEnemy) return;
     const angle = Math.random() * TAU;
     const dist = Math.max(W, H) * 0.45 + 90;
-    bossEnemy.init('leviathan', player.x + Math.cos(angle) * dist, player.y + Math.sin(angle) * dist, 1.0 + waveDifficulty * 0.12);
+    bossEnemy.init('leviathan', mid.x + Math.cos(angle) * dist, mid.y + Math.sin(angle) * dist, 1.0 + waveDifficulty * 0.12);
     if (attractMode) return;
     SoundSys.bossHorn();
     addTrauma(0.4);
@@ -4083,10 +4309,11 @@
   }
 
   function spawnRelicShrineEvent() {
+    const mid = crew ? camera : player;
     const angle = Math.random() * TAU;
     const dist = 260 + Math.random() * 140;
-    const sx = Math.max(80, Math.min(WORLD_SIZE - 80, player.x + Math.cos(angle) * dist));
-    const sy = Math.max(80, Math.min(WORLD_SIZE - 80, player.y + Math.sin(angle) * dist));
+    const sx = Math.max(80, Math.min(WORLD_SIZE - 80, mid.x + Math.cos(angle) * dist));
+    const sy = Math.max(80, Math.min(WORLD_SIZE - 80, mid.y + Math.sin(angle) * dist));
     relicShrines.push({ x: sx, y: sy, radius: 56, progress: 0, life: 26 });
     if (!attractMode) callout('Shrine nearby: stand in it', '#8fd8ff');
   }
@@ -4116,7 +4343,8 @@
     if (spawnTimer <= 0) {
       if (attractMode) waveDifficulty = Math.min(waveDifficulty + 0.05, 4.2);
       else waveDifficulty = diveDifficulty(DEPTHS[depthRun], player.survivalTime);
-      const count = Math.min(18, Math.floor(4 + waveDifficulty * 1.5));
+      const mid = crew ? camera : player;
+      const count = Math.min(crew ? 26 : 18, Math.floor((4 + waveDifficulty * 1.5) * (crew ? 1.6 : 1)));
 
       for (let i = 0; i < count; i++) {
         const enemy = takeEnemy();
@@ -4125,8 +4353,8 @@
         // Spawn on ring just outside visible screen
         const angle = Math.random() * TAU;
         const dist = Math.max(W, H) / 2 + 100 + Math.random() * 80;
-        const sx = player.x + Math.cos(angle) * dist;
-        const sy = player.y + Math.sin(angle) * dist;
+        const sx = mid.x + Math.cos(angle) * dist;
+        const sy = mid.y + Math.sin(angle) * dist;
 
         // Determine enemy archetype
         let type = 'swarmer';
@@ -4137,7 +4365,7 @@
 
         if (type !== 'leviathan' && !attractMode) type = pickDeepFoe() || type;
 
-        enemy.init(type, sx, sy, 1.0 + waveDifficulty * 0.08);
+        enemy.init(type, sx, sy, (1.0 + waveDifficulty * 0.08) * (crew ? 1.35 : 1));
       }
 
       spawnTimer = Math.max(0.35, 1.3 - waveDifficulty * 0.03);
@@ -4182,13 +4410,13 @@
     for (let i = relicShrines.length - 1; i >= 0; i--) {
       const sh = relicShrines[i];
       sh.life -= dt;
-      const dxs = player.x - sh.x, dys = player.y - sh.y;
+      const at = nearSub(sh.x, sh.y), dxs = at.x - sh.x, dys = at.y - sh.y;
       if (dxs * dxs + dys * dys < sh.radius * sh.radius) {
         sh.progress += dt / 1.4;
         if (cosmeticRand() < dt * 20) emitParticles(sh.x + (cosmeticRand() - 0.5) * 60, sh.y + (cosmeticRand() - 0.5) * 60, '#8fd8ff', 1, 40, 2);
         if (sh.progress >= 1.0) {
           SoundSys.shrine();
-          player.hp = Math.min(player.maxHp, player.hp + 25);
+          for (const p of subs()) if (!p.down) p.hp = Math.min(p.maxHp, p.hp + 25);
           player.xp += 45;
           player.score += 500;
           emitParticles(sh.x, sh.y, '#ffd24a', 28, 220, 4);
@@ -4206,15 +4434,21 @@
     if (gameState === 'LEVELUP') return;
 
     buildGrid();
-    player.update(dt);
+    for (const p of subs()) p.update(dt);
+    if (crew) crewHelp(dt);
     // Eased camera that leads a little in the direction you are moving
     const lead = reduceMotion ? 0.1 : 0.22;
     const ck = 1 - Math.exp(-dt * 6);
     // Behind the title the sub swims where no button covers it: above on a tall screen, to the right on a wide one
     const title = gameState === 'START', tall = H > W * 1.1;
     const asideX = title && !tall ? -W * 0.15 : 0, asideY = title && tall ? H * 0.37 : 0;
-    camera.x += (player.x + asideX + player.vx * lead - camera.x) * ck;
-    camera.y += (player.y + asideY + player.vy * lead - camera.y) * ck;
+    if (crew) {
+      camera.x += ((crew[0].x + crew[1].x) / 2 - camera.x) * ck;
+      camera.y += ((crew[0].y + crew[1].y) / 2 - 14 - camera.y) * ck;
+    } else {
+      camera.x += (player.x + asideX + player.vx * lead - camera.x) * ck;
+      camera.y += (player.y + asideY + player.vy * lead - camera.y) * ck;
+    }
 
     spawnEnemies(dt);
 
@@ -4279,7 +4513,7 @@
         g.vx *= f; g.vy *= f;
         if (Math.abs(g.vx) + Math.abs(g.vy) < 3) { g.vx = 0; g.vy = 0; }
       }
-      const dx = player.x - g.x, dy = player.y - g.y;
+      const p = nearSub(g.x, g.y), dx = p.x - g.x, dy = p.y - g.y;
       const d2 = dx * dx + dy * dy;
       if (d2 > 1e-4 && (d2 < pr2 || g.magnetized)) {
         const dist = Math.sqrt(d2);
@@ -4288,7 +4522,7 @@
         g.x += (dx / dist) * step;
         g.y += (dy / dist) * step;
       }
-      const rr = player.radius + g.radius;
+      const rr = p.radius + g.radius;
       if (d2 < rr * rr) {
         g.active = false;
         if (attractMode) continue;
@@ -4307,7 +4541,7 @@
     // Magnets
     for (let i = magnets.length - 1; i >= 0; i--) {
       const m = magnets[i];
-      const dx = player.x - m.x, dy = player.y - m.y, rr = player.radius + m.radius;
+      const p = nearSub(m.x, m.y), dx = p.x - m.x, dy = p.y - m.y, rr = p.radius + m.radius;
       if (dx * dx + dy * dy < rr * rr) {
         magnets.splice(i, 1);
         if (!attractMode) triggerVacuumMagnet();
@@ -4445,14 +4679,14 @@
   }
 
   function drawWake(S, p, dt) {
-    const speed = Math.hypot(p.vx, p.vy);
+    const speed = Math.hypot(p.vx, p.vy), wake = wakes[p.seat], wakeBuf = wake.buf;
     for (let i = 0; i < WAKE_N; i++) wakeBuf[i * 3 + 2] += dt;
-    wakeAcc += dt;
-    if (wakeAcc > 0.035) {
-      wakeAcc = 0;
-      if (speed > 40) {
-        wakeHead = (wakeHead + 1) % WAKE_N;
-        const k = wakeHead * 3, back = p.radius * SUB_VIS * 1.45;
+    wake.acc += dt;
+    if (wake.acc > 0.035) {
+      wake.acc = 0;
+      if (speed > 40 && !p.down) {
+        wake.head = (wake.head + 1) % WAKE_N;
+        const k = wake.head * 3, back = p.radius * SUB_VIS * 1.45;
         wakeBuf[k] = p.x - Math.cos(p.angle) * back;
         wakeBuf[k + 1] = p.y - Math.sin(p.angle) * back;
         wakeBuf[k + 2] = 0;
@@ -4479,8 +4713,8 @@
     const speed = Math.hypot(p.vx, p.vy);
     const stretch = Math.min(0.1, speed / 2000) + p.hurtT * 0.12;
     const bob = Math.sin(t * 3) * 1.5;
-    const tilt = Math.sin(t * 1.7) * 0.03;
-    const blink = p.invulnTimer > 0 ? 0.74 + 0.2 * Math.sin(p.invulnTimer * 17) : 1;
+    const tilt = p.down ? Math.sin(t * 1.1) * 0.5 : Math.sin(t * 1.7) * 0.03;
+    const blink = p.down ? 0.55 : p.invulnTimer > 0 ? 0.74 + 0.2 * Math.sin(p.invulnTimer * 17) : 1;
     // soft shadow on the sea floor, cast away from the surface light
     worldXform(p.x + 12, p.y + 20, p.angle, 1, 1);
     ctx.globalAlpha = 0.85;
@@ -4490,7 +4724,7 @@
     ctx.globalAlpha = blink;
     // tail fins
     ctx.lineJoin = 'round';
-    ctx.fillStyle = '#d98a0b'; ctx.strokeStyle = '#2e1c00'; ctx.lineWidth = 1.8;
+    ctx.fillStyle = p.seat ? '#b8321f' : '#d98a0b'; ctx.strokeStyle = '#2e1c00'; ctx.lineWidth = 1.8;
     const fin = Math.sin(t * 6) * r * 0.05;
     ctx.beginPath(); ctx.moveTo(-r * 0.95, -r * 0.42); ctx.lineTo(-r * 1.55, -r * 0.98 - fin); ctx.lineTo(-r * 1.38, -r * 0.18); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-r * 0.95, r * 0.42); ctx.lineTo(-r * 1.55, r * 0.98 + fin); ctx.lineTo(-r * 1.38, r * 0.18); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -4506,7 +4740,7 @@
     ctx.fillStyle = '#5a4a30';
     ctx.beginPath(); ctx.arc(-r * 1.42, 0, r * 0.14, 0, TAU); ctx.fill();
     // hull sprite
-    const sub = S.sub;
+    const sub = p.seat ? S.sub2 : S.sub;
     if (sub && sub.c && sub.c.width) {
       ctx.drawImage(sub.c, -sub.w / 2, -sub.h / 2, sub.w, sub.h);
       if (p.hurtT > 0 && sub.flash && sub.flash.width) {
@@ -4976,7 +5210,7 @@
     }
 
     // Sting Cloud around the sub
-    if (player && player.weapons.garlic.level > 0) {
+    if (player) for (const player of subs()) if (!player.down && player.weapons.garlic.level > 0) {
       const ev = player.weapons.garlic.evolved;
       const rad = (70 + player.weapons.garlic.level * 15) * (1.0 + player.passives.candel * 0.2);
       const pr = rad * (0.95 + Math.sin(t * 5) * 0.05);
@@ -5184,13 +5418,13 @@
     worldBase();
 
     // The sub and its Bubble Shield
-    if (player && gameState !== 'GAMEOVER') {
+    if (player && gameState !== 'GAMEOVER') for (const player of subs()) {
       drawWake(S, player, gameState === 'PLAY' || attractMode ? fdt : 0);
       worldBase();
       drawSub(player, t);
       drawMates(player, t);
       worldBase();
-      if (player.weapons.orbital.level > 0) {
+      if (!player.down && player.weapons.orbital.level > 0) {
         const ev = player.weapons.orbital.evolved;
         const orbCount = ev ? 6 : (player.weapons.orbital.level + 1);
         const orbRadius = (55 + (ev ? 25 : 0)) * (1.0 + player.passives.candel * 0.2);
@@ -5215,6 +5449,8 @@
         }
       }
     }
+
+    if (crew && gameState !== 'GAMEOVER') drawCrewMarks(t);
 
     // Lightning bolts
     ctx.globalCompositeOperation = 'lighter';
@@ -5303,7 +5539,8 @@
     if (fx && fx.width) ctx.drawImage(fx, 0, 0, W, H);
 
     // Your lamp
-    if (player && gameState !== 'GAMEOVER') {
+    if (player && gameState !== 'GAMEOVER') for (const player of subs()) {
+      if (player.down) continue;
       ctx.globalCompositeOperation = 'lighter';
       worldXform(player.x, player.y, 0, 1, 1);
       ctx.globalAlpha = Math.min(1, 0.55 * sea.lamp);
@@ -5358,7 +5595,7 @@
     drawHints(t);
 
     // Touch stick
-    if (joystick.active && gameState === 'PLAY') {
+    for (const joystick of sticks) if (joystick.active && gameState === 'PLAY') {
       // The stick follows the finger in page pixels, so draw it without the camera zoom.
       ctx.setTransform(BSX / VIEW_ZOOM, 0, 0, BSY / VIEW_ZOOM, 0, 0);
       const kx = joystick.originX + joystick.dx * joystick.maxRadius;
@@ -5368,7 +5605,7 @@
       ctx.strokeStyle = 'rgba(255, 244, 220, 0.45)';
       ctx.lineWidth = 3;
       ctx.stroke();
-      ctx.fillStyle = 'rgba(255, 200, 61, 0.85)';
+      ctx.fillStyle = joystick === sticks[1] ? 'rgba(255, 106, 82, 0.9)' : 'rgba(255, 200, 61, 0.85)';
       ctx.strokeStyle = 'rgba(4, 19, 28, 0.8)';
       ctx.beginPath(); ctx.arc(kx, ky, 28, 0, TAU); ctx.fill(); ctx.stroke();
     }
@@ -5454,7 +5691,7 @@
   const hint = { on: false, stage: 0, alpha: 0, t: 0, fading: false };
   function startHints() {
     const done = Storage.get('swarm_survivor_hints_done', false);
-    hint.on = !(done === true || done === 'true');
+    hint.on = !crew && !(done === true || done === 'true');
     hint.stage = 0; hint.alpha = 0; hint.t = 0; hint.fading = false;
   }
   function updateHints(dt) {
@@ -5485,6 +5722,11 @@
     SoundSys.gameOver();
     addTrauma(0.8);
     screenFlash('#ff3344', 0.4);
+    if (crew) {
+      for (const p of crew) { emitChunks(p.x, p.y, CREW_COLS[p.seat], 20, 320); emitBubbles(p.x, p.y, 18, 30); emitRing(p.x, p.y, '#ffd24a', 180, 0.6); }
+      crewOver();
+      return;
+    }
     // The sub bursts apart
     emitChunks(player.x, player.y, '#ffc12e', 22, 320);
     emitChunks(player.x, player.y, '#7fd6ea', 8, 260);
@@ -5629,6 +5871,7 @@
   }
 
   function startAttract(warm = true) {
+    if (crew) { crew = null; setCrewLook(); }
     resetWorld();
     spawnTimer = 0.2;
     hitStopTimer = 0;
@@ -5673,7 +5916,11 @@
       gameLoopId = null;
     }
 
+    const wasCrew = Boolean(crew);
+    crew = null;
     resetWorld();
+    if (crewMode && !IS_PREVIEW) joinCrew();
+    if (wasCrew !== Boolean(crew)) setCrewLook();
     depthRun = depthPick;
     depthCleared = false;
     depthOpenedRun = false;
@@ -5722,7 +5969,8 @@
       fn(e);
     }, evOpts);
   }
-  wireButton('startBtn', () => { if (gameState !== 'START') return; SoundSys.click(); startGame(); });
+  wireButton('startBtn', () => { if (gameState !== 'START') return; crewMode = false; SoundSys.click(); startGame(); });
+  wireButton('duoBtn', () => { if (gameState !== 'START') return; crewMode = true; SoundSys.click(); startGame(); });
   wireButton('restartBtn', () => {
     if (gameState !== 'GAMEOVER' || performance.now() - gameOverAt < 450) return;
     SoundSys.click();
