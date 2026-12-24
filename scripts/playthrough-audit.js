@@ -3539,8 +3539,10 @@ document.addEventListener('fullscreenchange', tell); tell();
           const p = await ctx.newPage();
           ctx.on('page', (other) => { if (other !== p) other.close().catch(() => {}); });
           p.on('dialog', (d) => { wrong.push(`a grey browser box: ${d.message().slice(0, 80)}`); d.dismiss().catch(() => {}); });
-          p.on('pageerror', (e) => { if (!/Service worker is disabled/i.test(e.message)) wrong.push(String(e.message).slice(0, 200)); });
+          let flat = false; // this test browser has no 3D graphics, so a 3D game cannot start in it
+          p.on('pageerror', (e) => { if (!/Service worker is disabled/i.test(e.message) && !(flat && /creating WebGL context/i.test(e.message))) wrong.push(String(e.message).slice(0, 200)); });
           await p.goto(`${ORIGIN}/`, { waitUntil: 'load' });
+          flat = await p.evaluate(() => !document.createElement('canvas').getContext('webgl2'));
           const until = Date.now() + (ENGINE === 'chromium' ? 45000 : 28000);
           let moves = 0;
           while (Date.now() < until && !wrong.length) {
