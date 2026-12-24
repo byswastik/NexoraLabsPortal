@@ -1165,7 +1165,7 @@ await check('sounds linked on other sites are played by ones of ours, by what th
 await check('a game with megabytes of pictures opens at once: nobody searches the pictures for links', async () => {
   let seed = 7;
   const run = Array.from({ length: 1_500_000 }, () => 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'[(seed = (seed * 16807) % 2147483647) & 63]).join('');
-  const page = `<!DOCTYPE html><html><head><title>Heavy</title></head><body><img src="data:image/png;base64,${run}"><script>let a = 1;</script></body></html>`;
+  const page = `<!DOCTYPE html><html><head><title>Heavy</title></head><body><img src="data:image/png;base64,${run}"><script>let a = 1;</script><p title="${'//a/b/'.repeat(50000)}"></p></body></html>`;
   const start = performance.now();
   const linked = normalizeCdnLibraries(page, { drop: true }).html;
   assert.equal(await inlineFonts(linked, 'https://x.example'), page);

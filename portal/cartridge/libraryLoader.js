@@ -198,11 +198,20 @@ function drawPlates(html) {
 const CHESSMEN = { k: 'K', q: 'Q', r: 'R', b: 'B', n: 'N', p: 'P' };
 /** Chess men that a game takes from Wikipedia or a chess site by their full address: drawn here instead. */
 async function inlineChessmen(html, origin) {
-  const re = /(?:https?:)?\/\/[^"'`\s)<>]+\/(?:Chess_([kqrbnp])([ld])t\d+\.svg|(?:[^"'`\s)<>/]*\/)*([wb])([KQRBNP])\.(?:png|svg))(?:\/[^"'`\s)<>]*)?/g;
-  if (!re.test(html)) return html;
-  const men = JSON.parse(await read(`${origin}/vendor/icons/chess.json`) || '{}');
-  re.lastIndex = 0;
-  return html.replace(re, (all, kind, shade, side, man) => men[kind ? `${shade === 'l' ? 'w' : 'b'}${CHESSMEN[kind]}` : side + man] || all);
+  // Address by address, and each looked at once from its end: a long run of slashes must not hold up a game
+  const man = (url) => {
+    const wiki = /\/Chess_([kqrbnp])([ld])t\d+\.svg(?:\/[^/]*)?$/.exec(url);
+    const club = !wiki && /\/([wb])([KQRBNP])\.(?:png|svg)$/.exec(url);
+    return wiki ? `${wiki[2] === 'l' ? 'w' : 'b'}${CHESSMEN[wiki[1]]}` : club ? club[1] + club[2] : '';
+  };
+  const re = /(?:https?:)?\/\/[^"'`\s)<>]+/g;
+  let men = null;
+  for (const m of html.matchAll(re)) {
+    if (!man(m[0].slice(-120))) continue;
+    men = JSON.parse(await read(`${origin}/vendor/icons/chess.json`) || '{}');
+    break;
+  }
+  return men ? html.replace(re, (all) => men[man(all.slice(-120))] || all) : html;
 }
 
 /** Whole looks a page is built on, like Bootstrap's: written in where the page asked for them. */
