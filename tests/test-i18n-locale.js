@@ -231,6 +231,8 @@ assert.strictEqual(german('3, 4 or 12,34 and 1.61'), '3, 4 or 12,34 and 1.61', '
 assert.strictEqual(gameInLanguage('fr')('Best 12,480'), 'Record 12\u00a0480');
 assert.strictEqual(gameInLanguage('ja')('12,480'), '12,480');
 assert.strictEqual(gameInLanguage('en')('12,480'), '12,480');
+assert.strictEqual(gameInLanguage('hi')('+1,234,567'), '+12,34,567', 'India counts in lakhs');
+assert.strictEqual(gameInLanguage('hi')('12,480 9,020'), '12,480 9,020');
 assert.strictEqual(german('Anything new'), 'Anything new', 'a line without a translation stays as it is');
 assert.strictEqual(german('Draw'), 'Remis', 'a game may give a word its own meaning');
 assert.strictEqual(gameInLanguage('de', 'draw-to-smash')('Draw'), 'Zeichnen');

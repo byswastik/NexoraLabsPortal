@@ -138,8 +138,9 @@
   // The games write 8,450. In half of these languages that reads as eight and a bit.
   const THOUSANDS = { es: '.', 'pt-br': '.', de: '.', tr: '.', fr: '\u00a0' }[api.lang];
   const GROUPED = /(^|[^\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,]|\.\d)/g;
-  const localNumbers = (s) => (THOUSANDS && s.indexOf(',') > 0
-    ? s.replace(GROUPED, (all, before, figure) => before + figure.replace(/,/g, THOUSANDS)) : s);
+  // India counts in lakhs: 12,34,567
+  const grouped = api.lang === 'hi' ? (n) => n.replace(/,/g, '').replace(/\B(?=(?:\d\d)*\d{3}$)/g, ',') : THOUSANDS && ((n) => n.replace(/,/g, THOUSANDS));
+  const localNumbers = (s) => (grouped && s.indexOf(',') > 0 ? s.replace(GROUPED, (all, before, figure) => before + grouped(figure)) : s);
 
   const SWAPPED = { W: 'Z', A: 'Q', Z: 'W' };
   const frenchKeys = (s) => s.replace(/\bWASD\b/g, 'ZQSD').replace(/(^|[^A-Za-z\u00c0-\u017f])([WAZ])(?![A-Za-z\u00c0-\u017f])/g, (all, before, k) => before + SWAPPED[k]);
