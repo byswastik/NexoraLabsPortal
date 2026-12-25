@@ -28,6 +28,17 @@ for (const [file, code] of sources) {
     missing.push(`${file}: ${name}()`);
   }
 }
+// The same for constants, which are used without brackets: SITE_CONFIG.url, STARTERS.map(...)
+const siteConfig = fs.readFileSync(path.join(root, 'site.config.js'), 'utf8');
+for (const m of siteConfig.matchAll(/^export const (\w+)/gm)) offered.add(m[1]);
+for (const [file, code] of sources) {
+  const words = code.replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, "''");
+  for (const m of words.matchAll(/(?<![\w$.#-])([A-Z][A-Z0-9]*_[A-Z0-9_]+|STARTERS)(?=\.|\[|\)|,|;| )/g)) {
+    const name = m[1];
+    if (!offered.has(name) || new RegExp(`(?:const|let|var)\\s+${name}\\b|import[^;]*\\b${name}\\b|[{,]\\s*${name}\\s*[,}=:]`).test(code)) continue;
+    missing.push(`${file}: ${name}`);
+  }
+}
 if (missing.length) {
   console.error(`✘ Called but never imported:\n  ${[...new Set(missing)].join('\n  ')}`);
   process.exit(1);
