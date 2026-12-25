@@ -230,7 +230,7 @@ global.CustomEvent = class CustomEvent {
   const notFound = new NotFoundView({ attemptedPath: '/game/non-existent-drift-game' });
   assert.strictEqual(notFound.attemptedPath, '/game/non-existent-drift-game', 'attemptedPath captured');
   
-  const suggestions = notFound._getSuggestedGames();
+  const suggestions = await notFound._getSuggestedGames();
   assert(Array.isArray(suggestions), 'Suggestions returned as array');
   assert(suggestions.length > 0 && suggestions.length <= 4, 'Suggestions clamped to max 4');
   

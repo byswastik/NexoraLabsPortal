@@ -13,7 +13,6 @@ import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { analytics } from '../utils/analytics.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { i18n } from '../utils/i18n.js';
-import { fuzzySearch } from '../utils/fuzzySearch.js';
 import { SITE_CONFIG } from '../../site.config.js';
 
 export class NotFoundView {
@@ -25,7 +24,9 @@ export class NotFoundView {
   }
 
   /** Up to four games: whatever the end of the address sounds like, or else some to start with. */
-  _getSuggestedGames() {
+  async _getSuggestedGames() {
+    // Part of every page's code, so the search itself comes only here; without it the trending games do
+    const { fuzzySearch } = await import('../utils/fuzzySearch.js').catch(() => ({ fuzzySearch: () => [] }));
     let slug = (this.attemptedPath || '').split('/').filter(Boolean).pop() || '';
     try { slug = decodeURIComponent(slug); } catch { /* a broken address: search it as it is */ }
     const words = slug.replace(/\.\w{2,4}$/, '').replace(/[-_+.]+/g, ' ').trim();
@@ -40,7 +41,7 @@ export class NotFoundView {
   }
 
   async render() {
-    const suggested = this._getSuggestedGames();
+    const suggested = await this._getSuggestedGames();
     const suggestedCardsMarkup = suggested.map((g, idx) => renderGameCard(g, { staggerIndex: idx })).join('');
 
     return `
