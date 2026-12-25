@@ -359,6 +359,8 @@ export default {
     "faq_a3": "Oui. Le jeu marche sur téléphone, tablette et ordinateur. Une fois {title} ouvert, il fonctionne sans internet, dans le train comme dans l'avion.",
     "faq_q4": "Puis-je jouer à {title} avec une manette ?",
     "faq_a4": "Oui. Branche une manette par câble ou Bluetooth sur ton ordinateur et appuie sur un bouton. Le stick et A marchent dans tous les menus, et les boutons de {title} sont indiqués sous le jeu.",
+    "faq_live_q": "Puis-je jouer à {title} en direct avec un ami en ligne ?",
+    "faq_live_a": "Oui. Appuie sur « {button} » sous le jeu et envoie le lien. Ton ami l'ouvre sur son téléphone ou son ordinateur et vous jouez en direct. Ensuite, vous pouvez changer de jeu sans nouveau lien. Gratuit et sans compte.",
     "faq_friend_q": "Puis-je jouer aux échecs avec un ami en ligne ?",
     "faq_friend_a": "Oui, et personne n'a besoin de compte. Choisis Avec un ami, joue ton coup et envoie le lien. Ton ami l'ouvre, joue et t'en renvoie un. Un coup peut prendre des minutes ou des jours.",
     "more_free_games": "Plus de jeux de {cat} gratuits",

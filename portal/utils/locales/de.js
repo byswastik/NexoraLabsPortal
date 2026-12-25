@@ -359,6 +359,8 @@ export default {
     "faq_a3": "Ja. Es läuft auf Handys, Tablets und Laptops. Wenn du {title} einmal geöffnet hast, geht es auch ohne Internet weiter, etwa im Zug oder im Flugzeug.",
     "faq_q4": "Kann ich {title} mit einem Controller spielen?",
     "faq_a4": "Ja. Verbinde einen Controller per Kabel oder Bluetooth mit deinem Computer und drück eine Taste. Stick und A bedienen jedes Menü, und die Tasten für {title} stehen unter dem Spiel.",
+    "faq_live_q": "Kann ich {title} online live mit einem Freund spielen?",
+    "faq_live_a": "Ja. Drück unter dem Spiel auf „{button}“ und schick den Link. Dein Freund öffnet ihn auf dem eigenen Handy oder Computer, und ihr spielt live. Danach geht es ohne neuen Link mit einem anderen Spiel weiter. Kostenlos und ohne Konto.",
     "faq_friend_q": "Kann ich online mit einem Freund Schach spielen?",
     "faq_friend_a": "Ja, und niemand braucht ein Konto. Drück Mit Freunden, zieh und schick den Link. Dein Freund öffnet ihn, zieht und schickt dir einen zurück. Ein Zug darf Minuten oder Tage dauern.",
     "more_free_games": "Mehr kostenlose {cat}-Spiele",

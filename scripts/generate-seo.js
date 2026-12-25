@@ -11,6 +11,7 @@ import { fileURLToPath } from 'url';
 import { minifyGamesUnlessReadable } from './minify-games.js';
 import { GAMES_DATABASE, GAME_TAGS } from '../portal/metadata/games-db.js';
 import { CATEGORY_IDS, listingOf, listingSchema } from '../portal/metadata/listing.js';
+import { isLiveGame } from '../portal/components/liveGames.js';
 import { SITE_CONFIG } from '../site.config.js';
 import { gameShots, generateGameSchema, linkPicture, normalizeCanonical } from '../portal/metadata/seo-manager.js';
 import { HomeView } from '../portal/pages/Home.js';
@@ -802,6 +803,7 @@ async function generatePreRenderedRoutes() {
         i18n.t(`seo.faq_q${n}`, { title: game.title }),
         i18n.t(`seo.faq_a${n}`, { title: game.title, cat: catName, controls: localControlsText.replace(/[.。]+$/, '') })
       ]);
+      if (isLiveGame(game.id)) faq.unshift([i18n.t('seo.faq_live_q', { title: game.title }), i18n.t('seo.faq_live_a', { button: i18n.t('live.button') })]);
       if (game.id === 'neon-chess') faq.unshift([i18n.t('seo.faq_friend_q'), i18n.t('seo.faq_friend_a')]);
 
       const schema = getLocalizedSchema(generateGameSchema(game, faq), loc, canonical, {

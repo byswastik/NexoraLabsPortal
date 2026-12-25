@@ -359,6 +359,8 @@ export default {
     "faq_a3": "Sim. Funciona em celulares, tablets e notebooks. Depois de abrir {title} uma vez, ele continua funcionando sem internet, então dá para jogar no trem ou no avião.",
     "faq_q4": "Posso jogar {title} com controle?",
     "faq_a4": "Sim. Conecte um controle por cabo ou Bluetooth ao computador e aperte qualquer botão. O analógico e A funcionam em todos os menus, e os botões de {title} estão logo abaixo do jogo.",
+    "faq_live_q": "Posso jogar {title} ao vivo com um amigo online?",
+    "faq_live_a": "Sim. Aperte “{button}” abaixo do jogo e envie o link. Seu amigo abre no celular ou computador dele e vocês jogam ao vivo. Depois dá para trocar de jogo sem mandar outro link. Grátis, sem conta.",
     "faq_friend_q": "Posso jogar xadrez com um amigo online?",
     "faq_friend_a": "Sim, e ninguém precisa de conta. Aperte Com um amigo, faça seu lance e envie o link. Seu amigo abre, joga e manda outro de volta. Cada lance pode levar minutos ou dias.",
     "more_free_games": "Mais jogos de {cat} grátis",

@@ -359,6 +359,8 @@ export default {
     "faq_a3": "Evet. Telefonda, tablette ve dizüstünde çalışır. {title} oyununu bir kez açtıktan sonra internet olmadan da çalışır; trende ya da uçakta oynayabilirsin.",
     "faq_q4": "{title} oyun koluyla oynanabilir mi?",
     "faq_a4": "Evet. Bilgisayarına kabloyla ya da Bluetooth ile bir oyun kolu bağla ve bir tuşa bas. Çubuk ve A her menüde çalışır; {title} tuşları oyunun altında yazar.",
+    "faq_live_q": "{title} oyununu bir arkadaşımla internetten canlı oynayabilir miyim?",
+    "faq_live_a": "Evet. Oyunun altındaki “{button}” düğmesine bas ve bağlantıyı gönder. Arkadaşın onu kendi telefonunda ya da bilgisayarında açar ve canlı oynarsınız. Sonra yeni bağlantı olmadan başka bir oyuna geçebilirsiniz. Ücretsiz ve hesapsız.",
     "faq_friend_q": "Bir arkadaşımla internetten satranç oynayabilir miyim?",
     "faq_friend_a": "Evet, ikinizin de hesaba ihtiyacı yok. Arkadaşınla düğmesine bas, hamleni yap ve bağlantıyı gönder. Arkadaşın açar, oynar ve sana yenisini yollar. Bir hamle dakikalar da sürebilir günler de.",
     "more_free_games": "Daha fazla ücretsiz {cat} oyunu",

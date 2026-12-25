@@ -362,6 +362,8 @@ export default {
     "faq_a3": "Yes. It works on phones, tablets and laptops. After you open {title} once, it keeps working without internet, so you can play on a train or a plane.",
     "faq_q4": "Can I play {title} with a controller?",
     "faq_a4": "Yes. Connect a game controller by cable or Bluetooth on a computer and press any button. The stick and A work every menu, and the buttons for {title} are listed under the game.",
+    "faq_live_q": "Can I play {title} live with a friend online?",
+    "faq_live_a": "Yes. Press {button} under the game and send the link. Your friend opens it on their own phone or computer, and you two play live. Afterwards you can go on to another game without a new link. Free, no account.",
     "faq_friend_q": "Can I play chess with a friend online?",
     "faq_friend_a": "Yes, and neither of you needs an account. Press Play a friend, make your move and send the link. Your friend opens it, moves and sends one back. Take minutes or days for each move.",
     "more_free_games": "More free {cat} games",

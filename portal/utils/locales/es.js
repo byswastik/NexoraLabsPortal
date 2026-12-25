@@ -359,6 +359,8 @@ export default {
     "faq_a3": "Sí. Funciona en móviles, tabletas y portátiles. Después de abrir {title} una vez, sigue funcionando sin internet, así que puedes jugar en el tren o en el avión.",
     "faq_q4": "¿Puedo jugar a {title} con mando?",
     "faq_a4": "Sí. Conecta un mando por cable o Bluetooth a tu ordenador y pulsa cualquier botón. El stick y A sirven en todos los menús, y los botones de {title} están debajo del juego.",
+    "faq_live_q": "¿Puedo jugar a {title} en vivo con un amigo en línea?",
+    "faq_live_a": "Sí. Pulsa «{button}» debajo del juego y envía el enlace. Tu amigo lo abre en su móvil u ordenador y jugáis en vivo. Después podéis pasar a otro juego sin otro enlace. Gratis y sin cuenta.",
     "faq_friend_q": "¿Puedo jugar al ajedrez con un amigo en línea?",
     "faq_friend_a": "Sí, y nadie necesita una cuenta. Pulsa Con un amigo, haz tu jugada y envía el enlace. Tu amigo lo abre, mueve y te manda otro. Cada jugada puede tardar minutos o días.",
     "more_free_games": "Más juegos de {cat} gratis",

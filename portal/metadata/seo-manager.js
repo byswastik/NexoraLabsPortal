@@ -5,6 +5,7 @@
  */
 
 import { SITE_CONFIG } from '../../site.config.js';
+import { isLiveGame } from '../components/liveGames.js';
 
 /**
  * Normalizes canonical path: strips query params, hash, and trailing slashes (except root)
@@ -132,7 +133,7 @@ export function generateGameSchema(game, faq = []) {
   const descriptionText = `Play ${game.title} for free instantly on NexoraPlay. ${game.description || 'A high-performance HTML5 browser game with instant play and no downloads.'}`;
   const imageUrl = game.thumbnail.startsWith('http') ? game.thumbnail : `${SITE_CONFIG.url}${game.thumbnail}`;
   const pictureUrl = `${SITE_CONFIG.url}${linkPicture(game)}`;
-  const isMultiplayer = Array.isArray(game.tags) && game.tags.some(t => t.toLowerCase() === '2-player');
+  const isMultiplayer = isLiveGame(game.id) || (Array.isArray(game.tags) && game.tags.some(t => t.toLowerCase() === '2-player'));
 
 
   const gameNode = {
