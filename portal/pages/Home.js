@@ -19,6 +19,7 @@ import { NEW_DAY } from '../utils/newDay.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 import { StarRoad } from '../utils/starRoad.js';
+import { part } from '../utils/part.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import { renderMakerNews, refreshMakerNews } from '../creator/makerNews.js';
 import { renderHomeHero, initHomeHero, loadFreshStrip, initPlayedStrip } from '../creator/homeHero.js';
@@ -174,6 +175,7 @@ function renderBuilders() {
             </a>
           </li>`).join('')}
       </ul>
+      <ul class="builds-grid builds-grid--row builds-grid--home" id="home-builds" hidden></ul>
       <a class="home-build-all" href="/builds" data-link>${escapeHtml(i18n.t('builds.see'))}</a>
     </section>`;
 }
@@ -767,6 +769,17 @@ export class HomeView {
     }
     this._crewCleanup = initCrew(isCrewCode(invited) ? invited : '');
 
+    // What players built lately: asked for only when somebody scrolls that far
+    const section = document.querySelector('.home-build');
+    if (section && typeof IntersectionObserver === 'function') {
+      this._buildsWatch = new IntersectionObserver((seen) => {
+        if (!seen.some((s) => s.isIntersecting)) return;
+        this._buildsWatch.disconnect();
+        part(() => import('../components/buildCards.js')).then((m) => m.fillHome(document.getElementById('home-builds'))).catch(() => {});
+      }, { rootMargin: '200px' });
+      this._buildsWatch.observe(section);
+    }
+
     updatePageSEO(
       'NexoraPlay | Free browser games, and a home for games you made with AI',
       'Play free browser games with no download: racing, puzzle, action and 2-player games. Made a game with Claude, ChatGPT or Gemini? Drop the HTML file and get a link to share.',
@@ -1010,6 +1023,7 @@ export class HomeView {
   }
 
   unmount() {
+    this._buildsWatch?.disconnect();
     if (typeof this._stageCleanup === 'function') {
       this._stageCleanup();
       this._stageCleanup = null;

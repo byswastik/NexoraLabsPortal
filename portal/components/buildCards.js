@@ -2,7 +2,7 @@
 import { BUILD_KINDS, roadFacts, trapFacts } from '../../shared/builds.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
-import { hasOwnBuilds, myBuilds } from '../creator/builds.js';
+import { hasOwnBuilds, listBuilds, myBuilds } from '../creator/builds.js';
 import { buildPicture } from './buildPicture.js';
 
 export const ROADS = 'neon-drift-3d';
@@ -40,6 +40,16 @@ function newsOf({ finished, likes, record } = {}) {
     ...(finished ? [bt('news_finished', { count: finished })] : []),
     ...(likes ? [bt('news_likes', { count: likes })] : [])
   ].join(' · ');
+}
+
+/** On the home page: the two newest roads and the two newest traps. */
+export async function fillHome(el) {
+  if (!el) return;
+  const [roads, traps] = await Promise.all([listBuilds(ROADS, 'new'), listBuilds(TRAPS, 'new')]);
+  const pick = [0, 1].flatMap((i) => [roads.builds?.[i], traps.builds?.[i]]).filter(Boolean);
+  if (pick.length < 4 || !el.isConnected) return;
+  el.innerHTML = pick.map(buildCard).join('');
+  el.hidden = false;
 }
 
 /** On /me and /builds: what this browser has put up, once there is something. */

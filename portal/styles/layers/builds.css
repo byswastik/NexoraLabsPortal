@@ -106,6 +106,33 @@
     }
   }
 
+  .builds-grid--home {
+    margin-top: 16px;
+  }
+
+  @media (max-width: 1000px) {
+    /* One row to swipe, like the cards above it */
+    .builds-grid--home {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: min(62%, 280px);
+      gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      padding: 4px 2px 12px;
+      padding-inline-end: 28px;
+    }
+
+    .builds-grid--home::-webkit-scrollbar {
+      display: none;
+    }
+
+    .builds-grid--home > li {
+      scroll-snap-align: start;
+    }
+  }
+
   .builds-grid[aria-busy="true"] {
     opacity: 0.6;
   }
@@ -331,7 +358,7 @@
       justify-content: center;
     }
 
-    .builds-grid {
+    .builds-grid:not(.builds-grid--home) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
@@ -350,7 +377,7 @@
   }
 
   @media (max-width: 380px) {
-    .builds-grid {
+    .builds-grid:not(.builds-grid--home) {
       grid-template-columns: minmax(0, 1fr);
     }
   }
