@@ -973,6 +973,16 @@ export default {
     "empty": "Nothing to count yet",
     "empty_body": "The list begins with the first game in the gallery."
   },
+  "clip": {
+    "button": "Record a clip",
+    "stop": "Stop",
+    "title": "Your clip",
+    "share": "Share",
+    "save": "Save",
+    "saved": "Saved to your downloads.",
+    "note": "The clip stays on your device until you share it.",
+    "failed": "The clip could not be recorded."
+  },
   "phone": {
     "title": "Play on your phone",
     "how": "Point your phone's camera at the code and open the link.",

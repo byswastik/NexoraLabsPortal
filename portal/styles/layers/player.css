@@ -482,6 +482,34 @@
     white-space: nowrap;
   }
 
+  /* While a clip is filmed the button counts the seconds, on every width */
+  .control-bar .control-btn.control-btn--clip[data-filming] {
+    width: auto;
+    padding-inline: 14px;
+    background: #c81e3a;
+    color: #ffffff;
+  }
+
+  .control-bar .control-btn.control-btn--clip[data-filming] span {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .clip-film {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 56dvh;
+    object-fit: contain;
+    border-radius: var(--radius-md);
+    background: #000000;
+  }
+
   /* The way to the phone is only for people who are not on one */
   @media (pointer: coarse), (max-width: 640px) {
     .control-bar .control-btn.control-btn--phone {

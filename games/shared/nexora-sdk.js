@@ -565,6 +565,7 @@
           } else {
             this.masterGain.connect(this.ctx.destination);
           }
+          (this.ctx.__nexoraOuts = this.ctx.__nexoraOuts || []).push(this.compressor || this.masterGain);
 
           this.masterGain.gain.setValueAtTime(this.isMuted ? 0.0001 : this.masterVolume, this.ctx.currentTime);
           this.sfxGain.gain.setValueAtTime(0.8, this.ctx.currentTime);
@@ -5946,9 +5947,26 @@
           level.connect(limit);
           limit.connect(ctx.destination);
           ctx.__nexoraSpeakers = level;
+          (ctx.__nexoraOuts = ctx.__nexoraOuts || []).push(limit);
         } catch (_) { return ctx.destination; }
       }
       return ctx.__nexoraSpeakers;
+    }
+
+    /** What the game sounds like, one stream for each of its sound engines, for a clip (portal/components/clipRecorder.js). */
+    soundStreams() {
+      const streams = [];
+      this.audioContexts.forEach((ctx) => {
+        try {
+          if (!ctx.__nexoraOuts || typeof ctx.createMediaStreamDestination !== 'function') return;
+          if (!ctx.__nexoraTap) {
+            ctx.__nexoraTap = ctx.createMediaStreamDestination();
+            ctx.__nexoraOuts.forEach((out) => out.connect(ctx.__nexoraTap));
+          }
+          streams.push(ctx.__nexoraTap.stream);
+        } catch (_) { /* the clip is silent then */ }
+      });
+      return streams;
     }
 
     registerAudioContext(ctx) {

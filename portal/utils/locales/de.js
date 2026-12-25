@@ -970,6 +970,16 @@ export default {
     "empty": "Noch nichts zu zählen",
     "empty_body": "Die Liste beginnt mit dem ersten Spiel in der Galerie."
   },
+  "clip": {
+    "button": "Clip aufnehmen",
+    "stop": "Stopp",
+    "title": "Dein Clip",
+    "share": "Teilen",
+    "save": "Speichern",
+    "saved": "In deinen Downloads gespeichert.",
+    "note": "Der Clip bleibt auf deinem Gerät, bis du ihn teilst.",
+    "failed": "Der Clip konnte nicht aufgenommen werden."
+  },
   "phone": {
     "title": "Auf dem Handy spielen",
     "how": "Richte die Kamera deines Handys auf den Code und öffne den Link.",

@@ -122,6 +122,8 @@ function sanitizeInitialStateValue(val, depth = 0, allowJson = true) {
   return undefined;
 }
 
+const canFilm = () => typeof MediaRecorder === 'function' && typeof HTMLCanvasElement !== 'undefined' && typeof HTMLCanvasElement.prototype.captureStream === 'function';
+
 export class GamePlayerView {
   constructor(params, router) {
     this.params = params;
@@ -300,7 +302,7 @@ export class GamePlayerView {
   }
 
   _isAnyPaused() {
-    return Boolean(this._isTabHidden || this._isScrolledOut || this._gamepadHudActive || this._inAdBreak);
+    return Boolean(this._isTabHidden || this._isScrolledOut || this._gamepadHudActive || this._inAdBreak || this._clipOpen);
   }
 
   _syncPauseState({ allowResume = true, breakPayload = null } = {}) {
@@ -818,6 +820,10 @@ export class GamePlayerView {
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.share'))}</span>
                 </button>
+                ${canFilm() ? `<button class="control-btn control-btn--icon control-btn--clip" id="ctrl-clip-btn" title="${escapeAttribute(i18n.t('clip.button'))}" aria-label="${escapeAttribute(i18n.t('clip.button'))}">
+                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+                  <span>${escapeHtml(i18n.t('clip.button'))}</span>
+                </button>` : ''}
                 <button class="control-btn control-btn--icon control-btn--phone" id="ctrl-phone-btn" title="${escapeAttribute(i18n.t('phone.title'))}">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M17 1H7c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm0 17H7V4h10v14zm-3.5 3h-3v-1h3v1z"/></svg>
                   <span>${escapeHtml(i18n.t('phone.title'))}</span>
@@ -1236,6 +1242,7 @@ export class GamePlayerView {
       openPhoneCode(this.game.title);
     });
 
+    document.getElementById('ctrl-clip-btn')?.addEventListener('click', () => this._film());
     document.getElementById('ctrl-live-btn')?.addEventListener('click', () => this.openLive());
     if (isLiveGame(this.game.id)) {
       if (invitedTo()) this.openLive(invitedTo());
@@ -2407,6 +2414,32 @@ export class GamePlayerView {
       ? document.activeElement
       : (document.getElementById('ctrl-share-btn') || this.iframeElement);
     this._openShareModal(capturedTrigger);
+  }
+
+  /** The first press starts filming the game, the second one ends it and shows the film (components/clipRecorder.js). */
+  async _film() {
+    const button = document.getElementById('ctrl-clip-btn'), clips = await part(() => import('../components/clipRecorder.js')).catch(() => null);
+    if (!clips || !button) return;
+    const words = button.querySelector('span');
+    if (button.dataset.filming) { clips.stopClip(); return; }
+    const ok = clips.startClip(this, {
+      tick: (s) => { words.textContent = `${i18n.t('clip.stop')} 0:${String(s).padStart(2, '0')}`; },
+      done: (film) => {
+        delete button.dataset.filming;
+        words.textContent = i18n.t('clip.button');
+        button.setAttribute('aria-label', i18n.t('clip.button'));
+        if (this._isDisposed || !button.isConnected) return;
+        if (film) {
+          this._clipOpen = true;
+          this._syncPauseState({ allowResume: false });
+          clips.showClip(this, film, () => { this._clipOpen = false; if (!this._isDisposed) this._syncPauseState({ allowResume: true }); });
+        } else showToast(i18n.t('clip.failed'));
+      }
+    });
+    if (!ok) { showToast(i18n.t('clip.failed')); return; }
+    button.dataset.filming = '1';
+    button.setAttribute('aria-label', i18n.t('clip.stop'));
+    this.focusGameFrame();
   }
 
   _extractRawBitPackToken() {

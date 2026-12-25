@@ -970,6 +970,16 @@ export default {
     "empty": "Rien à compter pour l’instant",
     "empty_body": "La liste commence avec le premier jeu de la galerie."
   },
+  "clip": {
+    "button": "Filmer un extrait",
+    "stop": "Arrêter",
+    "title": "Ton extrait",
+    "share": "Partager",
+    "save": "Enregistrer",
+    "saved": "Enregistré dans tes téléchargements.",
+    "note": "L'extrait reste sur ton appareil tant que tu ne le partages pas.",
+    "failed": "L'extrait n'a pas pu être filmé."
+  },
   "phone": {
     "title": "Joue sur ton téléphone",
     "how": "Vise le code avec l'appareil photo de ton téléphone et ouvre le lien.",

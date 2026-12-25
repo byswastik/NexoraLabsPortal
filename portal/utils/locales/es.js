@@ -970,6 +970,16 @@ export default {
     "empty": "Aún no hay nada que contar",
     "empty_body": "La lista empieza con el primer juego de la galería."
   },
+  "clip": {
+    "button": "Grabar un clip",
+    "stop": "Parar",
+    "title": "Tu clip",
+    "share": "Compartir",
+    "save": "Guardar",
+    "saved": "Guardado en tus descargas.",
+    "note": "El clip se queda en tu dispositivo hasta que lo compartas.",
+    "failed": "No se pudo grabar el clip."
+  },
   "phone": {
     "title": "Juega en tu móvil",
     "how": "Apunta al código con la cámara del móvil y abre el enlace.",

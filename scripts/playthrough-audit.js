@@ -1865,6 +1865,28 @@ async function run() {
       return `${roads} roads, a like, a record and a lap record, and a road put up and taken down`;
     });
 
+    await step('A clip of the game: filmed, shown and ready to share', async () => {
+      const said = [];
+      for (const id of fs.readdirSync(path.join(rootDir, 'games', 'active')).sort()) {
+        await page.goto(`${ORIGIN}/game/${id}`, { waitUntil: 'networkidle' });
+        const frame = await gameFrame(id);
+        if (!await page.locator('#ctrl-clip-btn').count()) return 'this browser cannot film';
+        await frame.locator('button:visible', { hasText: /^\s*Play\s*$/ }).first().click({ timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(1500);
+        await page.locator('#ctrl-clip-btn').click();
+        await page.waitForFunction(() => /0:02/.test(document.getElementById('ctrl-clip-btn').innerText), null, { timeout: 15000 });
+        if (id === 'neon-drift-3d') await shot(page, 'clip-filming');
+        await page.locator('#ctrl-clip-btn').click();
+        await page.waitForSelector('#clip-sheet video', { timeout: 10000 });
+        const film = await page.waitForFunction(() => { const v = document.querySelector('.clip-film'); return v.readyState >= 2 && v.currentTime > 0.6 && `${v.videoWidth}x${v.videoHeight}`; }, null, { timeout: 10000 }).then((h) => h.jsonValue());
+        const kb = await page.evaluate(() => fetch(document.querySelector('.clip-film').src).then((r) => r.blob()).then((b) => `${b.type} ${Math.round(b.size / 1024)} KB`));
+        await shot(page, `clip-${id}`);
+        said.push(`${id} ${film} ${kb}`);
+        await page.locator('[data-clip="close"]').click();
+      }
+      return said.join(', ');
+    });
+
     await step("A friend's score link: the end card says who is ahead", async () => {
       const run = async (metres, name) => {
         const frame = await gameFrame('neon-drift-3d');

@@ -970,6 +970,16 @@ export default {
     "empty": "Ainda não há o que contar",
     "empty_body": "A lista começa com o primeiro jogo da galeria."
   },
+  "clip": {
+    "button": "Gravar um clipe",
+    "stop": "Parar",
+    "title": "Seu clipe",
+    "share": "Compartilhar",
+    "save": "Salvar",
+    "saved": "Salvo nos seus downloads.",
+    "note": "O clipe fica no seu aparelho até você compartilhar.",
+    "failed": "Não deu para gravar o clipe."
+  },
   "phone": {
     "title": "Jogue no celular",
     "how": "Aponte a câmera do celular para o código e abra o link.",

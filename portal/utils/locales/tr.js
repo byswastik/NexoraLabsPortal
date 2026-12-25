@@ -967,6 +967,16 @@ export default {
     "empty": "Henüz sayılacak bir şey yok",
     "empty_body": "Liste, galerideki ilk oyunla başlar."
   },
+  "clip": {
+    "button": "Klip kaydet",
+    "stop": "Durdur",
+    "title": "Klibin",
+    "share": "Paylaş",
+    "save": "Kaydet",
+    "saved": "İndirilenlere kaydedildi.",
+    "note": "Klip, sen paylaşana kadar cihazında kalır.",
+    "failed": "Klip kaydedilemedi."
+  },
   "phone": {
     "title": "Telefonunda oyna",
     "how": "Telefonunun kamerasını koda tut ve bağlantıyı aç.",

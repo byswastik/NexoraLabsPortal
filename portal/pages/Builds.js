@@ -35,7 +35,7 @@ export class BuildsView {
           <a class="btn-cyber builds-make" id="builds-make" data-link href="/game/${this.game}?build=1">${escapeHtml(bt(KINDS[this.game].make))}</a>
         </div>
         <p class="builds-even" id="builds-even">${escapeHtml(bt(KINDS[this.game].note))}</p>
-        <ul class="builds-grid" id="builds-grid" aria-live="polite" aria-busy="true">${waiting}</ul>
+        <ul class="builds-grid" id="builds-grid" aria-busy="true">${waiting}</ul>
         <div class="load-more-wrapper"><button type="button" class="btn-cyber-outline" id="builds-more" hidden>${escapeHtml(bt('more'))}</button></div>
       </div>`;
   }
