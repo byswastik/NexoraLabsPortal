@@ -43,7 +43,28 @@ export async function putUp(game, { plan, result, ghost }) {
   }
   return res;
 }
-export const finished = (id, { result, ghost }) => tell({ do: 'done', id, result, ghost });
+export async function finished(id, { result, ghost }) {
+  const res = await tell({ do: 'done', id, result, ghost });
+  if (res.ok) note('done', id);
+  return res;
+}
+export const beatenBuild = (id) => has('done', id);
+/** The next build after this one: the best liked that this browser has neither beaten, nor opened, nor built. */
+export async function nextBuild(game, id) {
+  note('met', id);
+  const all = [];
+  for (let page = 0; page < 4; page += 1) {
+    const res = await listBuilds(game, 'liked', page);
+    if (!res.ok) break;
+    all.push(...res.builds);
+    const fresh = res.builds.find((b) => b.id !== id && !myBuild(b.id) && !has('done', b.id) && !has('met', b.id));
+    if (fresh) return fresh;
+    if (!res.more) break;
+  }
+  // Every one was seen: round again from here, first those still to be beaten
+  const at = all.findIndex((b) => b.id === id), round = [...all.slice(at + 1), ...all.slice(0, Math.max(0, at))];
+  return round.find((b) => !myBuild(b.id) && !has('done', b.id)) || round[0] || null;
+}
 export async function likeBuild(id, on) {
   const res = await tell({ do: on ? 'like' : 'unlike', id });
   if (res.ok) note('liked', id, on);

@@ -132,13 +132,23 @@
     return performance.now() - openedAt < 300;
   }
 
+  function onPress(b, s) {
+    b.addEventListener('click', () => {
+      if (tooSoon()) return;
+      pressFeel();
+      if (!s.stay) { close(); s.run && s.run(); return; }
+      // Copying a link leaves the card open: the button says how it went
+      Promise.resolve(s.run && s.run()).then((said) => { if (said) { b.textContent = said; b.classList.add('nx-btn--said'); } }).catch(() => {});
+    });
+  }
+
   function buttons(card, primary, secondary) {
     const row = el('div', 'nx-actions');
     const all = [];
     if (primary && primary.label) {
       const b = el('button', 'nx-btn nx-btn--primary', primary.label);
       b.type = 'button';
-      b.addEventListener('click', () => { if (tooSoon()) return; pressFeel(); close(); primary.run && primary.run(); });
+      onPress(b, primary);
       row.appendChild(b);
       all.push(b);
     }
@@ -147,13 +157,7 @@
       const b = el('button', 'nx-btn', s.label);
       b.type = 'button';
       if (s.key) b.setAttribute('aria-keyshortcuts', s.key);
-      b.addEventListener('click', (e) => {
-        if (tooSoon()) return;
-        pressFeel();
-        if (!s.stay) { close(); s.run && s.run(); return; }
-        // Copying a link leaves the card open: the button says how it went
-        Promise.resolve(s.run && s.run()).then((said) => { if (said) { b.textContent = said; b.classList.add('nx-btn--said'); } }).catch(() => {});
-      });
+      onPress(b, s);
       row.appendChild(b);
       all.push(b);
     });

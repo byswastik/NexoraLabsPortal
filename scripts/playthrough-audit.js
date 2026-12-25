@@ -1891,6 +1891,22 @@ async function run() {
         await page.waitForTimeout(1200);
         await shot(page, `build-puzzle-${i + 1}-solved`);
       }
+      // From the end card straight on to the next one, in the same page
+      const solved = await page.evaluate(() => new URLSearchParams(location.search).get('b'));
+      await frame.click('.nx-card .nx-btn:has-text("Next puzzle")');
+      await page.waitForFunction((was) => new URLSearchParams(location.search).get('b') !== was, solved, { timeout: 10000 });
+      frame = await gameFrame('laser-path');
+      await frame.waitForFunction(() => gameState === 'playing' && made && made.by, null, { timeout: 8000 });
+      await page.waitForTimeout(500);
+      await shot(page, 'build-puzzle-next');
+      const onward = await page.evaluate(() => new URLSearchParams(location.search).get('b'));
+      await page.locator('[data-build="next"]').click();
+      await page.waitForFunction((was) => new URLSearchParams(location.search).get('b') !== was, onward, { timeout: 10000 });
+      await gameFrame('laser-path');
+      await page.goto(`${ORIGIN}/builds?of=puzzles`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('.build-beaten', { timeout: 10000 });
+      expect(await page.locator('.build-beaten').count() === 2, `${await page.locator('.build-beaten').count()} puzzles marked as beaten, not 2`);
+      await shot(page, 'builds-beaten');
 
       await page.goto(`${ORIGIN}/game/laser-path?build=1`, { waitUntil: 'networkidle' });
       frame = await gameFrame('laser-path');

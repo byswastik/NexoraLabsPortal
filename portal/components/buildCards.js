@@ -2,7 +2,7 @@
 import { BUILD_KINDS, puzzleFacts, roadFacts, trapFacts } from '../../shared/builds.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
-import { hasOwnBuilds, listBuilds, myBuilds } from '../creator/builds.js';
+import { beatenBuild, hasOwnBuilds, listBuilds, myBuilds } from '../creator/builds.js';
 import { buildPicture } from './buildPicture.js';
 
 export const ROADS = 'neon-drift-3d';
@@ -12,16 +12,17 @@ export const PUZZLES = 'laser-path';
 export const ROOMS = 'glitch-dungeon';
 // The kinds: the word in the address of the gallery, and the names of their texts
 export const KINDS = {
-  [ROADS]: { of: '', tab: 'roads', make: 'make_road', note: 'even', more: 'more_roads' },
-  [ROOMS]: { of: 'rooms', tab: 'rooms', make: 'make_room', note: 'out', more: 'more_rooms' },
-  [TRAPS]: { of: 'traps', tab: 'traps', make: 'make_trap', note: 'ink', more: 'more_traps' },
-  [PUZZLES]: { of: 'puzzles', tab: 'puzzles', make: 'make_puzzle', note: 'few', more: 'more_puzzles' },
-  [LAPS]: { of: 'laps', tab: 'laps', make: 'make_lap', note: 'even_lap', more: 'more_laps' }
+  [ROADS]: { of: '', tab: 'roads', make: 'make_road', note: 'even', more: 'more_roads', next: 'next_road' },
+  [ROOMS]: { of: 'rooms', tab: 'rooms', make: 'make_room', note: 'out', more: 'more_rooms', next: 'next_room' },
+  [TRAPS]: { of: 'traps', tab: 'traps', make: 'make_trap', note: 'ink', more: 'more_traps', next: 'next_trap' },
+  [PUZZLES]: { of: 'puzzles', tab: 'puzzles', make: 'make_puzzle', note: 'few', more: 'more_puzzles', next: 'next_puzzle' },
+  [LAPS]: { of: 'laps', tab: 'laps', make: 'make_lap', note: 'even_lap', more: 'more_laps', next: 'next_lap' }
 };
 export const galleryOf = (game) => `/builds${KINDS[game].of ? `?of=${KINDS[game].of}` : ''}`;
 /** "Road by Ana", or for a lap the name of its circuit. */
 export const nameOf = (b) => (b.game === LAPS ? bt('lap_on', { place: bt(`places.${b.plan}`) }) : bt({ [ROADS]: 'road_by', [ROOMS]: 'room_by', [PUZZLES]: 'puzzle_by' }[b.game] || 'trap_by', { name: b.by }));
 export const bt = (key, params) => i18n.t(`builds.${key}`, params);
+const CHECK = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19.5 7"/></svg>';
 export const HEART = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 21.4l-1.5-1.4C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.5 11.5z"/></svg>';
 
 /** "21.08 s" for a road or a lap, "64%" of the ink for a trap, "3 pieces" for a puzzle. */
@@ -72,6 +73,7 @@ export function buildCard(b) {
     <li>
       <a class="build-card" href="/game/${escapeAttribute(b.game)}?b=${escapeAttribute(b.id)}" data-link>
         ${buildPicture(b.game, b.plan)}
+        ${beatenBuild(b.id) ? `<span class="build-beaten">${CHECK}${escapeHtml(bt('beaten'))}</span>` : ''}
         <span class="build-copy">
           <span class="build-best">${escapeHtml(bestText(b))}</span>
           ${newsOf(b.news) ? `<span class="build-news">${escapeHtml(newsOf(b.news))}</span>` : ''}

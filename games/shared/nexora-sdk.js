@@ -6752,6 +6752,11 @@
     /** A finished run on somebody's build; the page keeps the record and the ghost. */
     buildDone(build) { return this._tellBuild('done', build); }
 
+    /** From one player's build to the next: the page opens it in this same frame. Resolves with a line only when that failed. */
+    nextBuild() {
+      return this._tellBuild('next').then((said) => (said.ok ? '' : 'That did not work. Try again in a moment.'));
+    }
+
     _tellBuild(what, build) {
       if (typeof window === 'undefined' || !window.parent || window.parent === window) return Promise.resolve({ ok: false });
       const { plan, result, ghost = '' } = build || {};

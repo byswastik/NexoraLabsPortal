@@ -146,6 +146,7 @@
   }
 
   .build-card {
+    position: relative;
     display: block;
     height: 100%;
     border-radius: var(--radius-md);
@@ -172,6 +173,20 @@
     display: block;
     width: 100%;
     height: auto;
+  }
+
+  .build-beaten {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-end: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px 5px 9px;
+    border-radius: var(--radius-pill);
+    background: #14532d;
+    color: #ffffff;
+    font: 700 0.82rem/1.2 var(--font-body);
   }
 
   .build-copy {
@@ -324,6 +339,15 @@
 
   .build-bar-acts :is(a, button):focus-visible {
     outline-color: #ffffff;
+  }
+
+  .build-bar-acts .is-next {
+    background: #ffd166;
+    color: #2b1330;
+  }
+
+  .build-bar-acts .is-next:hover {
+    background: #ffe09a;
   }
 
   .build-bar-acts .is-quiet {

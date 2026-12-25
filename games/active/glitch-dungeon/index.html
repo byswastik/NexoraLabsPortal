@@ -5451,14 +5451,17 @@ function madeDone() {
     if (__nexoraDestroyed || state !== 'gameover' || made !== room) return;
     const shared = window.NexoraScreens;
     if (!shared) { playRoom(room); return; }
+    const again = { label: 'Play again', run: () => playRoom({ ...room, best: best ? Math.min(best, time) : time }) };
+    const more = room.by && window.parent !== window && window.NexoraSDK?.nextBuild ? { label: 'Next room', stay: true, run: () => window.NexoraSDK.nextBuild() } : null;
     shared.end({
       outcome: 'win', kicker: room.by ? `Built by ${room.by}` : 'Your own room',
       title: 'You got out',
       line: falls === 0 ? 'Not a single trap caught you.' : `${falls} ${falls === 1 ? 'fall' : 'falls'} on the way out.`,
       newBest: record && Boolean(room.by),
       stats: [['Time', seconds(time)], ...(best ? [['Record', seconds(Math.min(best, time))]] : [])],
-      primary: { label: 'Play again', run: () => playRoom({ ...room, best: best ? Math.min(best, time) : time }) },
+      primary: more || again,
       secondary: [
+        ...(more ? [again] : []),
         ...(room.own && window.parent !== window && window.NexoraSDK?.showBuild ? [{ label: 'Let everybody try it', stay: true, run: () => putRoomUp(room.plan, time) }] : []),
         { label: room.by ? 'Build your own' : 'Edit room', run: () => openMaker() },
         { label: 'Main menu', run: () => leaveMade() }

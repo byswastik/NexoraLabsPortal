@@ -3494,9 +3494,12 @@
         const shared = window.NexoraScreens;
         if (goModal) goModal.classList.toggle('nx-replaced', Boolean(shared));
         if (shared) {
+          const theirs = galleryRoad?.by && galleryRoad.plan === activeTrackPieces?.join('');
+          const again = { label: 'Race again', run: () => document.getElementById('btn-play-again')?.click() };
+          const more = theirs && kind === 'finish' && window.parent !== window && window.NexoraSDK?.nextBuild ? { label: 'Next road', stay: true, run: () => window.NexoraSDK.nextBuild() } : null;
           shared.end({
             outcome: kind === 'finish' ? 'win' : 'lose', cup: kind === 'finish' && !custom,
-            kicker: galleryRoad?.by && galleryRoad.plan === activeTrackPieces?.join('') ? `Built by ${galleryRoad.by}` : custom ? 'Your track' : kind === 'finish' ? 'All five stages' : `Stage ${stagesCleared + 1} of ${STAGES}`,
+            kicker: theirs ? `Built by ${galleryRoad.by}` : custom ? 'Your track' : kind === 'finish' ? 'All five stages' : `Stage ${stagesCleared + 1} of ${STAGES}`,
             title: duel && duel.won ? 'You win' : kind === 'finish' ? 'Finish' : 'Crashed',
             line: sub ? sub.innerText : '',
             stars: kind === 'finish' ? 3 : custom ? 1 : stagesCleared >= 3 ? 2 : stagesCleared >= 1 ? 1 : 0,
@@ -3504,8 +3507,9 @@
             score: finalDist, best: custom ? undefined : prevBest, newBest: isNewBest,
             stats: duel ? [['Your time', raceElapsedSec.toFixed(1) + ' s'], ['Credits', '+' + earned]] : [['Credits', '+' + earned], ...(custom ? [] : [['Rivals beaten', `${duelsWon} / ${RIVALS.length}`]])],
             tip: kind === 'finish' || custom ? '' : 'Clear all five stages for three stars',
-            primary: { label: 'Race again', run: () => document.getElementById('btn-play-again')?.click() },
+            primary: more || again,
             secondary: [
+              ...(more ? [again] : []),
               ...(kind === 'finish' && custom && ownTrack && !rivalIsFriend && window.parent !== window && window.NexoraSDK?.showBuild ? [{ label: 'Let everybody race it', stay: true, run: putRoadUp }] : []),
               custom ? { label: 'Edit track', run: () => { goToTitle(); window.openTrackBuilder(); } }
                 : { label: 'Garage', run: () => { goToTitle(); window.openShop(); } },

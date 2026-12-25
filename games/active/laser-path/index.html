@@ -3190,13 +3190,15 @@ function showMadeResult() {
   const { best, who, by } = made, used = lastUsedCount, fewer = !hintsUsed && used < best;
   const shared = window.NexoraScreens;
   if (!shared) { goToTitle(); return; }
+  const again = { label: 'Play again', run: () => { if (fewer) { made.best = made.level.par = used; } replayLevel(); } };
+  const more = by && window.parent !== window && window.NexoraSDK?.nextBuild ? { label: 'Next puzzle', stay: true, run: () => window.NexoraSDK.nextBuild() } : null;
   shared.end({
     outcome: 'win', kicker: by ? `Built by ${by}` : 'Your own puzzle', title: 'Beam connected',
     line: fewer ? 'Fewer pieces than anybody before you!' : used === best ? 'As few pieces as the record.' : `It can be done with ${best} piece${best === 1 ? '' : 's'}.`,
     newBest: fewer && Boolean(who),
     stats: [['Pieces', String(used)], ['Record', String(Math.min(best, hintsUsed ? best : used))]],
-    primary: { label: 'Play again', run: () => { if (fewer) { made.best = made.level.par = used; } replayLevel(); } },
-    secondary: [{ label: by ? 'Make your own' : 'Back to the maker', run: () => openMaker() }, { label: 'Main menu', run: () => goToTitle() }]
+    primary: more || again,
+    secondary: [...(more ? [again] : []), { label: by ? 'Make your own' : 'Back to the maker', run: () => openMaker() }, { label: 'Main menu', run: () => goToTitle() }]
   });
 }
 

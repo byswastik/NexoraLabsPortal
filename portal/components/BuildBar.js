@@ -10,7 +10,7 @@ import { friendlyError } from '../utils/friendlyErrors.js';
 import { showToast } from './Toast.js';
 import { askFirst } from './AskSheet.js';
 import { HEART, KINDS, bestText, bt, buildCard, galleryOf, nameOf, resultText } from './buildCards.js';
-import { finished, flagBuild, flaggedBuild, getBuild, isBuildId, likeBuild, likedBuild, listBuilds, myBuild, putUp, takeDown } from '../creator/builds.js';
+import { finished, flagBuild, flaggedBuild, getBuild, isBuildId, likeBuild, likedBuild, listBuilds, myBuild, nextBuild, putUp, takeDown } from '../creator/builds.js';
 
 export class BuildBar {
   constructor(view, build) {
@@ -39,6 +39,7 @@ export class BuildBar {
       </div>
       <div class="build-bar-acts">
         <button type="button" class="build-like" data-build="like" aria-pressed="${likedBuild(b.id)}" aria-label="${escapeAttribute(bt('like'))}">${HEART}<span>${i18n.formatNumber(b.likes)}</span></button>
+        <button type="button" class="is-next" data-build="next">${escapeHtml(bt(KINDS[this.game].next))}</button>
         <button type="button" data-build="copy">${escapeHtml(bt('copy'))}</button>
         <a href="${galleryOf(this.game)}" data-link>${escapeHtml(bt(KINDS[this.game].more))}</a>
         ${mine ? `<button type="button" class="is-quiet" data-build="remove">${escapeHtml(bt('remove'))}</button>`
@@ -59,6 +60,26 @@ export class BuildBar {
     if (res.ok) b.likes = res.likes; else showToast(res.error);
     this.show();
     this.el.querySelector('[data-build="like"]')?.focus();
+  }
+
+  /** Straight on to the next one, in the same frame: a game in full screen stays there. */
+  async _next() {
+    if (this._going) return true;
+    this._going = true;
+    try { return await this._go(); } finally { this._going = false; }
+  }
+
+  async _go() {
+    const next = await nextBuild(this.game, this.build.id), res = next && await getBuild(next.id);
+    if (!res?.ok) { showToast(res?.error || friendlyError('')); return false; }
+    this.build = res.build;
+    this.line = '';
+    const to = new URLSearchParams(location.search);
+    to.set('b', next.id);
+    history.replaceState(history.state, '', `${location.pathname}?${to}`);
+    this.show();
+    setTimeout(() => this.view.reloadGame(), 0); // the game's question is answered first
+    return true;
   }
 
   async _copy() {
@@ -83,9 +104,9 @@ export class BuildBar {
 
   /** A run on this build is over: is it the best one, or the player's own best? */
   async ran({ result, ghost }) {
-    const res = await finished(this.build.id, { result, ghost });
-    if (!res.ok) return;
-    Object.assign(this.build, { best: res.best, bestBy: res.bestBy, finished: res.finished, ...(res.record && ghost ? { ghost } : {}) });
+    const here = this.build, res = await finished(here.id, { result, ghost });
+    if (!res.ok || this.build !== here) return; // gone on to the next one meanwhile
+    Object.assign(here, { best: res.best, bestBy: res.bestBy, finished: res.finished, ...(res.record && ghost ? { ghost } : {}) });
     if (res.record && !myBuild(this.build.id)) window.dispatchEvent(new CustomEvent('nexora:feat', { detail: 'RECORD' }));
     this.line = res.record ? bt('record', { result: resultText(this.game, res.best) }) : `${bestText(this.build)} · ${bt('yours', { result: resultText(this.game, res.yours) })}`;
     this.show();
@@ -119,6 +140,7 @@ export async function buildFromGame(view, { do: what, plan, result, ghost }) {
     if (view._build?.build.plan === run.plan) await view._build.ran(run);
     return { ok: true };
   }
+  if (what === 'next') return { ok: Boolean(await view._build?._next()) };
   if (what !== 'add') return { ok: false };
   const res = await putUp(view.game.id, run);
   if (!res.ok) return { ok: false, error: res.error || friendlyError('') };
