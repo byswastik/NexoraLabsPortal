@@ -286,7 +286,7 @@
   .circuit-btn.medal-1::after { background: #fbbf24; }
   .circuit-btn.medal-2::after { background: #e2e8f0; }
   .circuit-btn.medal-3::after { background: #d97706; }
-  .circuit-btn.locked { opacity: 0.42; border-style: dashed; cursor: not-allowed; }
+  .circuit-btn.locked { opacity: 0.6; border-style: dashed; cursor: not-allowed; }
   .circuit-btn.locked:hover { border-color: rgba(255, 244, 224, 0.28); }
   .cup-line { text-wrap: balance; margin-top: 10px; min-height: 20px; font-size: 14px; font-weight: 700; color: rgba(255, 244, 224, 0.78); pointer-events: none; }
   .cup-line.nudge { color: var(--gold); }
@@ -399,7 +399,13 @@
     .title-two { display: flex; }
     .btn-duo { flex: 1 1 0; min-width: 0; padding: 0 10px; margin: 12px 0 0; min-height: 50px; line-height: 1.1; }
     .title-row { margin-top: 16px; gap: 6px; }
-    .circuit-btn { padding: 0 12px; font-size: 14px; }
+    /* The track races on behind these words, so they get a ground of their own; six tracks make two even rows */
+    .tagline { padding: 9px 13px; border-radius: 12px; background: rgba(29, 11, 26, 0.6); }
+    .title-side { margin-top: 12px; padding: 12px; border-radius: 18px; background: rgba(29, 11, 26, 0.72); }
+    .title-side .title-row { margin-top: 0; }
+    #circuitPicker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #circuitPicker .track-label { display: none; }
+    .circuit-btn { padding: 0 6px; font-size: 14px; line-height: 1.1; }
     .glass-card { padding: 20px 18px; }
     .podium { height: 140px; }
     .podium-col { width: 84px; }
@@ -437,7 +443,7 @@
   }
   /* Too short for three rows of tracks: they slide sideways in one */
   @media (max-height: 500px) and (max-width: 420px) {
-    #circuitPicker { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding: 4px 20px; }
+    #circuitPicker { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding: 4px 12px; }
     #circuitPicker::-webkit-scrollbar { display: none; }
     #circuitPicker > * { flex: none; }
   }
