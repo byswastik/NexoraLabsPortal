@@ -1982,6 +1982,8 @@ async function run() {
       await p2.route('**/api/leaderboard?*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, entries: Array.from({ length: 10 }, (_, i) => ({ rank: i + 1, playerName: `Player${i + 1}`, score: 12000 - i * 1000 })) }) }));
       await p2.reload({ waitUntil: 'networkidle' });
       await board(p2);
+      // On the day that this is today's game its board opens on "Today", and the way to the top 10 is for all time
+      await p2.locator('.lb-scope-btn[data-scope="all"]').click();
       const gap = await p2.locator('.lb-gap').innerText({ timeout: 4000 }).catch(() => 'nothing');
       await p2.locator('.leaderboard-container').first().scrollIntoViewIfNeeded().catch(() => {});
       await p2.waitForTimeout(400);
