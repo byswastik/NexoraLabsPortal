@@ -1393,6 +1393,7 @@ document.addEventListener('keydown', e => {
   const onButton = !!(ae && ae.tagName === 'BUTTON');
   if (k !== 'Escape' && k !== 'Shift' && k !== 'Control' && k !== 'Alt' && k !== 'Meta') setInputMode('keyboard');
   if ((k === 'm' || k === 'M') && !e.repeat) { toggleUserMute(); prevent(); return; }
+  if (state === 'make' && !isPaused && byKeys && (k === 'Escape' || (!onButton && (k === 'Enter' || k === ' ')))) { if (!e.repeat) putDown(); prevent(); return; }
   if (k === 'Escape' || k === 'p' || k === 'P') {
     if (!e.repeat) {
       if (isPaused) closePause();
@@ -5487,7 +5488,7 @@ function openMaker() {
   parts = rowsOf(made && made.own ? made.plan : String(Storage.get('maker_room', '') || ''));
   if (!parts.length) parts = [[PART.door, 28, 18, 2], [PART.ledge, 12, 17, 5]];
   state = 'make';
-  picked = -1; grab = null; clearAt = 0; respawnIn = 0; hitStop = 0; deaths = 0;
+  picked = -1; grab = null; byKeys = null; clearAt = 0; respawnIn = 0; hitStop = 0; deaths = 0;
   setClass(document.body, 'playing', false);
   setClass(document.body, 'testing', false);
   setClass(document.body, 'making', true);
@@ -5520,11 +5521,23 @@ function fillTools() {
     b.className = 'mk-part';
     b.dataset.part = k;
     b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${p.icon}</svg><span>${p.name}</span>`;
-    b.addEventListener('click', () => pickTool(k), { signal: gameEventsAc.signal });
+    b.addEventListener('click', (e) => pickTool(k, e.detail === 0 ? b : null), { signal: gameEventsAc.signal });
     box.appendChild(b);
   });
 }
-function pickTool(k) {
+// Without a pointer (keys, a controller) a part comes to the middle of the room, walks with the arrows and is
+// put down with Enter; then its button has the focus again.
+let byKeys = null;
+function putDown() {
+  const b = byKeys;
+  byKeys = null;
+  if (!b) return;
+  sfxLand(0.3);
+  window.NexoraSDK?.gameplayStop?.(); // a controller walks the buttons again
+  try { b.focus({ preventScroll: true }); } catch (_) {}
+}
+function pickTool(k, button) {
+  byKeys = null;
   initAudio();
   sfxUi();
   const at = parts.findIndex((t) => t[0] === k);
@@ -5545,6 +5558,18 @@ function pickTool(k) {
   }
   tool = k;
   picked = -1;
+  if (button) {
+    const p = PARTS[k];
+    picked = k === PART.door ? parts.findIndex((t) => t[0] === k) : -1;
+    if (picked < 0) { parts.push(fit([k, 16 - ((p.grow || p.wide) >> 1), 10, p.grow || p.wide])); picked = parts.length - 1; }
+    byKeys = button;
+    button.blur();
+    window.NexoraSDK?.gameplayStart?.();
+    rebuild();
+    const pad = (name) => window.NexoraSDK?.padLabel?.(name) || '';
+    say(pad('A') ? `The stick moves it. ${pad('A')}: put it down, ${pad('Y')}: wider, ${pad('X')}: delete` : 'Arrows move it, Enter puts it down.');
+    return;
+  }
   say(HOW[PARTS[k].id] || '');
   showTools();
 }
@@ -5586,6 +5611,7 @@ function squareAt(e) {
 C.addEventListener('pointerdown', (e) => {
   if (state !== 'make' || isPaused) return;
   initAudio();
+  if (byKeys) { byKeys = null; window.NexoraSDK?.gameplayStop?.(); }
   const [c, y] = squareAt(e);
   // The smallest part under the finger, so a spike on a wide ledge can be picked
   let hit = -1;
@@ -5633,11 +5659,15 @@ function clearRoom() {
 }
 function tryRoom() {
   if (state !== 'make') return;
+  byKeys = null;
   playRoom({ plan: planOf(parts), own: true });
 }
 function makerKey(k) {
-  const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  // The letters are a controller's stick and buttons (games-db.js, controls.pad)
+  const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], i: [0, -1], k: [0, 1] };
   if (moves[k] && parts[picked]) { movePart(...moves[k]); return true; }
+  if (byKeys && k === 'n') { deletePart(); putDown(); return true; }
+  if (byKeys && k === 'r') { if (PARTS[parts[picked]?.[0]]?.grow) widen(1); return true; }
   if (k === 'Delete' || k === 'Backspace') { deletePart(); return true; }
   if (k === '+' || k === '=') { widen(1); return true; }
   if (k === '-') { widen(-1); return true; }

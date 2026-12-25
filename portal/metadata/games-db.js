@@ -654,7 +654,7 @@ export const GAMES_DATABASE = [
         }
       ],
       "pad": {
-        "keys": { "left": "KeyA", "right": "KeyD", "A": "Space", "B": "Space", "Y": "KeyR", "X": "KeyN" },
+        "keys": { "left": "KeyA", "right": "KeyD", "up": "KeyI", "down": "KeyK", "A": "Space", "B": "Space", "Y": "KeyR", "X": "KeyN" },
         "rows": [["Stick", 0], ["A", 1], ["Y", 2]]
       },
       "touch": "Left, right and jump buttons under the game",

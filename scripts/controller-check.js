@@ -807,6 +807,56 @@ async function narrow(browser) {
   return !wrong.length;
 }
 
+/** A dungeon room built with a controller alone: a part is fetched, walked into place, put down, and the room is tried. */
+async function rooms(browser) {
+  const { context, page, tap, plugIn } = await withPad(browser);
+  let step = 'the maker opens';
+  try {
+    await page.goto(`${ORIGIN}/game/glitch-dungeon?build=1`, { waitUntil: 'load' });
+    await page.waitForSelector('#nexora-game-frame', { timeout: 15000 });
+    const frame = await (await page.$('#nexora-game-frame')).contentFrame();
+    await frame.waitForFunction(() => window.__at && window.__at('state') === 'make', null, { timeout: 20000 });
+    await plugIn();
+    await page.waitForTimeout(900);
+    const at = (code) => frame.evaluate((c) => window.__at(c), code);
+    const on = () => frame.evaluate(() => (document.activeElement?.innerText || '').trim());
+    const walk = async (label, ways) => {
+      for (const way of ways) for (let i = 0; i < 24; i += 1) {
+        const was = await on();
+        if (was === label) return;
+        await tap(way, 160);
+        if (await on() === was && i > 1) break; // the end of the row
+      }
+      if (await on() !== label) throw new Error(`the marker stops at "${await on()}", not at "${label}"`);
+    };
+    step = 'Spikes are fetched';
+    await walk('Spikes', ['up', 'left', 'right']);
+    await tap('A', 400);
+    const before = JSON.parse(await at('JSON.stringify([parts.length, ...parts[picked]])'));
+    await shot(page, 'pad-room-maker');
+    step = 'the stick moves them';
+    await tap('left', 250);
+    await tap('down', 250);
+    const after = JSON.parse(await at('JSON.stringify([parts.length, ...parts[picked]])'));
+    if (!(after[2] < before[2] && after[3] > before[3])) throw new Error(`${before} to ${after}`);
+    step = 'A puts them down';
+    await tap('A', 500);
+    if (await at('!!byKeys') || await on() !== 'Spikes') throw new Error(`the marker is on "${await on()}"`);
+    step = 'the room is tried';
+    await walk('Try it', ['down', 'left', 'right']);
+    await tap('A', 900);
+    if (await at('state') !== 'play') throw new Error(await at('state'));
+    lines.push(`OK    a dungeon room built with a controller: spikes from ${before.slice(2, 4)} to ${after.slice(2, 4)}`);
+    await context.close();
+    return true;
+  } catch (err) {
+    await shot(page, 'pad-room-stuck').catch(() => {});
+    lines.push(`BAD   a dungeon room built with a controller, ${step}: ${String(err.message || err).split('\n')[0].slice(0, 300)}`);
+    await context.close();
+    return false;
+  }
+}
+
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
 const server = await serve();
@@ -817,7 +867,7 @@ let bad = unknown.length;
 for (const id of unknown) lines.push(`BAD   ${id}  has no controller turn in this check`);
 const work = queue.filter((id) => PLAY[id]);
 await Promise.all([0, 1].map(async () => { while (work.length) if (!(await play(browser, work.shift()))) bad += 1; }));
-if (!ONLY.length) for (const ok of await Promise.all([site(browser), two(browser), pair(browser), tilt(browser), thumb(browser), goesOn(browser), reached(browser)])) if (!ok) bad += 1;
+if (!ONLY.length) for (const ok of await Promise.all([site(browser), two(browser), pair(browser), tilt(browser), thumb(browser), goesOn(browser), reached(browser), rooms(browser)])) if (!ok) bad += 1;
 if (!ONLY.length && !(await narrow(browser))) bad += 1;
 await browser.close();
 server.close();
