@@ -192,7 +192,7 @@ export class LivePlay {
 
   _hear(word) {
     if (Number.isInteger(word.e)) this._cheer(word.e, true);
-    if (typeof word.go === 'string') { this._follow(word.go); return; }
+    if (typeof word.go === 'string') { this._follow(word.go, word.g); return; }
     if (!word.m || (word.g !== undefined && word.g !== this._tag)) return; // still from the game before
     if (this.view.hearLive) this.view.hearLive(word.m); else if (this._ready) this._toGame({ m: word.m }); else this._queue.push(word.m);
   }
@@ -222,7 +222,7 @@ export class LivePlay {
       </div>`;
     el.addEventListener('click', (e) => {
       const go = e.target.closest('[data-live-go]');
-      if (go) { const id = go.dataset.liveGo; this._shutChoice(); this.line?.say({ go: id }); this._move(id); } else if (e.target === el || e.target.closest('[data-live-close]')) this._shutChoice();
+      if (go) { const id = go.dataset.liveGo; this._shutChoice(); this.line?.say({ go: id, g: this._tag }); this._move(id); } else if (e.target === el || e.target.closest('[data-live-close]')) this._shutChoice();
     });
     document.body.appendChild(el);
     this.sheet = el;
@@ -236,20 +236,22 @@ export class LivePlay {
     this.view.focusGameFrame?.();
   }
 
-  /** The friend picked. Should both have picked at once, the choice of whoever made the link holds. */
-  _follow(id) {
+  /**
+   * The friend picked, from the game with the number `from`. Is that not the game open here, both picked at
+   * once: then the choice of whoever made the link holds.
+   */
+  _follow(id, from) {
     if (this.view.livePath || !isLiveGame(id) || id === this.view.game.id) return;
-    if (this.seat === 0 && Date.now() - (liveMove.pickedAt || 0) < 8000) { this.line?.say({ go: this.view.game.id }); return; }
+    if (this.seat === 0 && from !== undefined && from !== this._tag) { this.line?.say({ go: this.view.game.id }); return; }
     const game = GAMES_DATABASE.find((g) => g.id === id);
     showToast(lt('picked', { ...named(this.names[1 - this.seat]), game: game?.title || '' }));
-    this._move(id, true);
+    this._move(id);
   }
 
-  _move(id, asked = false) {
+  _move(id) {
     const router = this.view.router;
     if (!this.line || !router?.navigateTo) return;
     const { line, room, code, seat, names, me } = this;
-    if (!asked) liveMove.pickedAt = Date.now();
     if (this.sheet) this._shutChoice();
     this.line = null; this.room = null; // the page that closes now has nothing left to hang up
     const early = [];
