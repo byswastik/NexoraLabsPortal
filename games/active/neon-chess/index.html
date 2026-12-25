@@ -442,6 +442,16 @@
     #menuModal .sheet > :not(.settings, .sr-only) { grid-column: 1; }
   }
 
+  /* Longer words for "Computer" and "Two players" have to fit beside their label on a small phone */
+  @media (max-width: 400px) {
+    .settings { padding: 10px 9px; }
+    .setting-row { gap: 6px; }
+    .setting-row > span { font-size: 14px; }
+    .setting-row .seg { min-width: 0; gap: 2px; padding: 3px; }
+    .setting-row .seg button { min-width: 0; padding: 0 7px; font-size: 13px; line-height: 1.15; }
+    .setting-row .seg button.board-pick { width: 39px; padding: 0; }
+  }
+
   @media (max-width: 345px) {
     .hud-sub { display: none; }
     #turnLabel { white-space: normal; font-size: 15px; line-height: 1.15; }
