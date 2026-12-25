@@ -10,7 +10,7 @@ import { friendlyError } from '../utils/friendlyErrors.js';
 import { showToast } from './Toast.js';
 import { askFirst } from './AskSheet.js';
 import { HEART, KINDS, bestText, bt, buildCard, galleryOf, nameOf, resultText } from './buildCards.js';
-import { finished, flagBuild, flaggedBuild, getBuild, isBuildId, likeBuild, likedBuild, listBuilds, myBuild, nextBuild, putUp, takeDown } from '../creator/builds.js';
+import { beatenBuild, finished, flagBuild, flaggedBuild, getBuild, isBuildId, likeBuild, likedBuild, listBuilds, myBuild, nextBuild, putUp, takeDown } from '../creator/builds.js';
 
 export class BuildBar {
   constructor(view, build) {
@@ -23,7 +23,7 @@ export class BuildBar {
   /** What the game frame is told: numbers from our own server, and two names it only ever writes as text. */
   get address() {
     const b = this.build;
-    const words = { plan: b.plan, by: b.by, who: b.bestBy, best: b.best, ...(b.ghost ? { g: b.ghost } : {}) };
+    const words = { plan: b.plan, by: b.by, who: b.bestBy, best: b.best, ...(b.ghost ? { g: b.ghost } : {}), ...(beatenBuild(b.id) ? { out: 1 } : {}) };
     return Object.entries(words).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('');
   }
 

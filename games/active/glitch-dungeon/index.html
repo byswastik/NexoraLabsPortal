@@ -1581,6 +1581,7 @@ function loadRoom(n) {
   setFloor(n);
   if (deathRespawnTimer) { clearTimeout(deathRespawnTimer); deathRespawnTimer = null; }
   roomTimer = 0;
+  tread = [];
   spikes = []; platforms = []; springs = []; buttons = []; torches = [];
   fakeDoors = [];
   darts = []; mimics = []; boulder = null; trail = [];
@@ -2420,6 +2421,7 @@ function update(dt) {
 
   roomTimer += dt;
   speedrunTimer += dt;
+  if (made && !demo && tread.length <= roomTimer * TREAD_HZ * 2) tread.push(Math.round(player.x), Math.round(player.y));
   door.glow = (Math.sin(roomTimer * 4.5) + 1) / 2;
   squash.update(dt);
 
@@ -4507,6 +4509,37 @@ function drawFollower(a) {
   X.globalAlpha = 1;
 }
 
+/** The best run in a player's room: a pale figure runs along where it went. Only for somebody who has been out once, or it would give the room's tricks away. */
+function drawRecord(run, who) {
+  const at = roomTimer * run.hz, i = Math.floor(at), last = run.way.length / 2 - 1;
+  if (i >= last) return;
+  const w = run.way, k = Math.abs(w[i * 2 + 2] - w[i * 2]) > 120 ? 1 : at - i, cx = w[i * 2] + (w[i * 2 + 2] - w[i * 2]) * k + 10, cy = w[i * 2 + 1] + (w[i * 2 + 3] - w[i * 2 + 1]) * k + 11;
+  const dx = w[i * 2 + 2] - w[i * 2], turn = dx < -1 ? -1 : dx > 1 ? 1 : run.turn || 1, near = player ? Math.hypot(cx - player.x - 10, cy - player.y - 11) : 99;
+  run.turn = turn;
+  X.save();
+  X.globalAlpha = Math.min(0.6, 0.22 + near / 160); // fainter when it is right where you are
+  X.translate(cx, cy);
+  X.scale(turn * 1.2, 1.2);
+  X.fillStyle = '#bfe4ff';
+  X.beginPath(); X.moveTo(-5, 1); X.quadraticCurveTo(-13, 0 + Math.sin(animT * 12) * 2, -19, 3); X.lineTo(-16, 8); X.quadraticCurveTo(-10, 5, -4, 5); X.closePath(); X.fill();
+  roundedRectPath(X, -7.5, -2, 15, 13, 4); X.fill();
+  X.beginPath(); X.arc(1, -7, 8.6, 0, Math.PI * 2); X.fill();
+  X.beginPath(); X.moveTo(1, -15); X.quadraticCurveTo(-4, -22, -10, -18); X.quadraticCurveTo(-5, -16, -2, -14); X.closePath(); X.fill();
+  X.fillStyle = '#12324a';
+  for (const e of [-0.6, 4.4]) { X.beginPath(); X.ellipse(e, -5, 1.4, 2.3, 0, 0, Math.PI * 2); X.fill(); }
+  X.restore();
+  if (who && roomTimer < 2.4) {
+    X.save();
+    X.globalAlpha = Math.min(1, (2.4 - roomTimer) * 2);
+    X.font = "700 12px 'Plus Jakarta Sans', system-ui, sans-serif";
+    X.textAlign = 'center';
+    X.lineWidth = 3.5; X.lineJoin = 'round'; X.strokeStyle = 'rgba(14, 9, 6, 0.85)'; X.fillStyle = '#dff1ff';
+    const x = Math.max(60, Math.min(GW - 60, cx));
+    X.strokeText(who, x, cy - 32); X.fillText(who, x, cy - 32);
+    X.restore();
+  }
+}
+
 function drawBars(d) {
   X.fillStyle = 'rgba(12, 8, 6, 0.62)';
   X.fillRect(d.x, d.y + 8, d.w, d.h - 8);
@@ -5015,6 +5048,7 @@ function draw() {
   for (const d of darts) drawDart(d);
   if (boulder) drawBoulder(boulder);
   if (roomFlags.after) drawFollower(roomFlags.after);
+  if (made && made.run && made.out && state === 'play') drawRecord(made.run, made.who);
 
   // 8. Hero, or the little ghost after a mistake
   if (player && player.alive) { drawHeroShadow(); drawHero(ddt); }
@@ -5406,6 +5440,42 @@ function layMade(shell) {
 }
 function lookOf(plan) { const look = rowsOf(plan).find((t) => t[0] === PART.look); return look ? Math.min(FLOORS.length - 1, look[1]) * 5 : 0; }
 
+// The way through a room as a short text, "1.time.every.steps": where the hero was, fifteen times a second, told
+// as how much each step differs from the one before. The same letters carry the laps of Sunset Micro-Drift.
+const TREAD_HZ = 15, LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+let tread = [];
+function packRun(way, time) {
+  for (let every = 1; every < 5; every++) {
+    let out = '', px = 0, py = 0, dx = 0, dy = 0;
+    const put = (v) => { let n = v < 0 ? -v * 2 - 1 : v * 2; do { const low = n & 31; n >>= 5; out += LETTERS[low | (n ? 32 : 0)]; } while (n); };
+    for (let i = 0; i + 1 < way.length; i += every * 2) {
+      const x = way[i], y = way[i + 1];
+      put(x - px - dx); put(y - py - dy);
+      dx = x - px; dy = y - py; px = x; py = y;
+    }
+    if (out.length <= 1600) return `1.${(time * 10).toString(36)}.${every}.${out}`;
+  }
+  return '';
+}
+function unpackRun(text) {
+  const [v, , step, data] = String(text || '').slice(0, 1700).split('.'), every = Number(step), way = [];
+  if (v !== '1' || !(every >= 1 && every < 5) || !data) return null;
+  let n = 0, shift = 0, odd = 0, x = 0, y = 0, dx = 0, dy = 0;
+  for (const c of data) {
+    const l = LETTERS.indexOf(c);
+    if (l < 0 || shift > 20) return null;
+    n |= (l & 31) << shift; shift += 5;
+    if (l & 32) continue;
+    const d = n & 1 ? -(n + 1) / 2 : n / 2;
+    n = shift = 0;
+    if (odd ^= 1) { dx += d; x += dx; continue; }
+    dy += d; y += dy;
+    if (Math.abs(x) > 900 || Math.abs(y) > 900) return null;
+    way.push(x, y);
+  }
+  return way.length > 6 ? { way, hz: TREAD_HZ / every } : null;
+}
+
 function playRoom(room) {
   made = room;
   if (isPaused) { isPaused = false; autoPaused = false; setClass(pauseScr, 'active', false); }
@@ -5432,7 +5502,7 @@ function playRoom(room) {
 }
 
 function madeDone() {
-  const time = Math.max(1, Math.round(roomTimer * 100)), falls = deaths, room = made;
+  const time = Math.max(1, Math.round(roomTimer * 100)), falls = deaths, room = made, ghost = packRun(tread, time);
   state = 'gameover';
   endShowIn = 0; endCountT = -1;
   player.alive = false;
@@ -5446,13 +5516,13 @@ function madeDone() {
   sfxVictory();
   window.NexoraSDK?.gameplayStop?.();
   const best = room.best || 0, record = !best || time < best;
-  if (room.by && window.NexoraSDK?.buildDone) window.NexoraSDK.buildDone({ plan: room.plan, result: time });
+  if (room.by && window.NexoraSDK?.buildDone) window.NexoraSDK.buildDone({ plan: room.plan, result: time, ghost });
   const seconds = (n) => `${(n / 100).toFixed(2)} s`;
   setTimeout(() => {
     if (__nexoraDestroyed || state !== 'gameover' || made !== room) return;
     const shared = window.NexoraScreens;
     if (!shared) { playRoom(room); return; }
-    const again = { label: 'Play again', run: () => playRoom({ ...room, best: best ? Math.min(best, time) : time }) };
+    const again = { label: 'Play again', run: () => playRoom({ ...room, best: best ? Math.min(best, time) : time, out: true, ...(record ? { run: unpackRun(ghost), who: '' } : {}) }) };
     const more = room.by && window.parent !== window && window.NexoraSDK?.nextBuild ? { label: 'Next room', stay: true, run: () => window.NexoraSDK.nextBuild() } : null;
     shared.end({
       outcome: 'win', kicker: room.by ? `Built by ${room.by}` : 'Your own room',
@@ -5460,24 +5530,25 @@ function madeDone() {
       line: falls === 0 ? 'Not a single trap caught you.' : `${falls} ${falls === 1 ? 'fall' : 'falls'} on the way out.`,
       newBest: record && Boolean(room.by),
       stats: [['Time', seconds(time)], ...(best ? [['Record', seconds(Math.min(best, time))]] : [])],
+      tip: room.run && !room.out && !record ? 'Now that you know the way: play again and race the record' : '',
       primary: more || again,
       secondary: [
         ...(more ? [again] : []),
-        ...(room.own && window.parent !== window && window.NexoraSDK?.showBuild ? [{ label: 'Let everybody try it', stay: true, run: () => putRoomUp(room.plan, time) }] : []),
+        ...(room.own && window.parent !== window && window.NexoraSDK?.showBuild ? [{ label: 'Let everybody try it', stay: true, run: () => putRoomUp(room.plan, time, ghost) }] : []),
         { label: room.by ? 'Build your own' : 'Edit room', run: () => openMaker() },
         { label: 'Main menu', run: () => leaveMade() }
       ]
     });
   }, 700);
 }
-async function putRoomUp(plan, result) {
-  const said = await window.NexoraSDK.showBuild({ plan, result });
+async function putRoomUp(plan, result, ghost) {
+  const said = await window.NexoraSDK.showBuild({ plan, result, ghost });
   return said.ok ? (said.twin ? 'This room is up already.' : 'Your room is up. Everybody can play it now.') : said.error || 'That did not work. Try again in a moment.';
 }
 
 /** Back to the title: the page opens again, without the room or the maker in its address. */
 function leaveMade() {
-  const plain = String(window.location.search || '').replace(/[?&](?:build|plan|by|who|best|g)=[^&]*/g, '').replace(/^&/, '?');
+  const plain = String(window.location.search || '').replace(/[?&](?:build|plan|by|who|best|g|out)=[^&]*/g, '').replace(/^&/, '?');
   if (plain === (window.location.search || '')) { window.NexoraScreens?.toTitle(); return; }
   window.NexoraSDK?.gameplayStop?.();
   window.location.replace(window.location.pathname + plain);
@@ -5699,7 +5770,7 @@ function openFromAddress() {
   if (rowsOf(plan).some((t) => t[0] === PART.door)) {
     titleScr.classList.remove('active');
     const best = Math.max(0, Math.min(12000, Math.round(Number(q.get('best'))) || 0));
-    playRoom({ plan, by: (q.get('by') || '').slice(0, 24) || 'Player', who: (q.get('who') || '').slice(0, 24), best });
+    playRoom({ plan, by: (q.get('by') || '').slice(0, 24) || 'Player', who: (q.get('who') || '').slice(0, 24), best, run: unpackRun(q.get('g')), out: q.get('out') === '1' });
   } else if (q.get('build') === '1') openMaker();
 }
 

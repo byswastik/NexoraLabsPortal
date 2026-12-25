@@ -26,7 +26,7 @@ import {
   putEdgeCache,
   readBodyWithLimit
 } from '../../shared/edge-security.js';
-import { beats, BUILD_ID_RE, BUILD_KINDS, cleanGhost, cleanPlan, cleanResult, lapIsTrue } from '../../shared/builds.js';
+import { beats, BUILD_ID_RE, BUILD_KINDS, cleanGhost, cleanPlan, cleanResult, lapIsTrue, roomIsTrue } from '../../shared/builds.js';
 import { randomId } from '../../shared/games-core.js';
 import { sanitizePlayerName } from './scores.js';
 
@@ -129,7 +129,8 @@ export async function onRequestPost(context) {
       if (BUILD_KINDS[game]?.kind === 'lap') return answer({ error: 'Nobody adds circuits.' }, 400);
       const plan = cleanPlan(game, said.plan);
       const result = plan ? cleanResult(game, plan, said.result) : null;
-      if (result === null) return answer({ error: 'A build needs a finished run.' }, 400);
+      const way = cleanGhost(game, said.ghost);
+      if (result === null || (BUILD_KINDS[game].kind === 'room' && !(way && roomIsTrue(plan, result, way)))) return answer({ error: 'A build needs a finished run.' }, 400);
       const twin = await db.prepare('SELECT id, state FROM builds WHERE game_id = ? AND plan = ?').bind(game, plan).first();
       if (twin) return twin.state === 2 ? answer({ error: 'This build was taken down.' }, 403) : answer({ ok: true, id: twin.id, twin: true });
       const mine = await db.prepare('SELECT COUNT(*) AS n FROM builds WHERE device_id = ?').bind(device).first();
@@ -137,7 +138,7 @@ export async function onRequestPost(context) {
       const fresh = randomId(8);
       await db.batch([
         db.prepare('INSERT INTO builds (id, game_id, plan, device_id, player_name, made_at, best, best_name, ghost, first, first_ghost, finished) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?7, ?9, 1)')
-          .bind(fresh, game, plan, device, name, Date.now(), result, name, cleanGhost(game, said.ghost)),
+          .bind(fresh, game, plan, device, name, Date.now(), result, name, way),
         db.prepare('INSERT INTO build_marks (build, device_id, result) VALUES (?, ?, ?)').bind(fresh, device, result)
       ]);
       await purgeEdgeCacheUrls(env, [cacheUrl(origin, `${game}-new-0`)]);
@@ -152,8 +153,9 @@ export async function onRequestPost(context) {
     if (what === 'done') {
       const result = cleanResult(build.game_id, build.plan, said.result);
       const ghost = cleanGhost(build.game_id, said.ghost);
-      const lap = BUILD_KINDS[build.game_id].kind === 'lap';
-      if (result === null || (lap && !(ghost && lapIsTrue(build.plan, result, ghost)))) return answer({ error: 'That result cannot be.' }, 400);
+      // A lap and a run through a room bring the way they went, and it has to fit
+      const wayIsTrue = { lap: lapIsTrue, room: roomIsTrue }[BUILD_KINDS[build.game_id].kind];
+      if (result === null || (wayIsTrue && !(ghost && wayIsTrue(build.plan, result, ghost)))) return answer({ error: 'That result cannot be.' }, 400);
       const first = mark?.result === null || mark?.result === undefined;
       const record = beats(build.game_id, result, build.best);
       const better = beats(build.game_id, result, mark?.result);

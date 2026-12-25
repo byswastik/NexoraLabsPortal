@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { onRequestGet, onRequestPost, FLAGS_TO_HIDE, PAGE_SIZE } from '../functions/api/builds.js';
 import { onRequestGet as linkGet } from '../functions/b/[[id]].js';
 import { onRequest as adminRoute } from '../functions/api/admin/[[path]].js';
-import { cleanGhost, cleanPlan, cleanResult, LAP_TRACKS, lapIsTrue, roadFacts, trapFacts } from '../shared/builds.js';
+import { cleanGhost, cleanPlan, cleanResult, LAP_TRACKS, lapIsTrue, roomIsTrue, roadFacts, trapFacts } from '../shared/builds.js';
 import { buildPicture } from '../portal/components/buildPicture.js';
 
 const ORIGIN = 'https://nexoraplay.pages.dev';
@@ -193,6 +193,16 @@ assert.equal((await admin()).builds[0].id, canyon.id);
 await admin({ id: canyon.id, action: 'undo' });
 const again = (await see(`id=${canyon.id}`)).build;
 assert.deepEqual([again.best, again.bestBy, again.ghost], [canyon.best, 'NexoraPlay', canyon.ghost]);
+
+// A room brings the way through it, and the way has to fit
+const den = (await see(`game=${ROOM}`)).builds.at(-1), { ghost: trod } = (await see(`id=${den.id}`)).build;
+for (const b of own.filter((x) => x.game_id === ROOM)) assert.ok(roomIsTrue(b.plan, b.best, b.ghost), `${b.id} was run`);
+const retold = (n) => trod.replace(/^1\.[a-z0-9]+/, `1.${(n * 10).toString(36)}`);
+for (const [why, result, ghost] of [['no way', den.best - 10, ''], ['another time in it', den.best - 10, trod], ['a way that ends in the middle', den.best, trod.slice(0, -40)], ['a way too long for its time', den.best - 90, retold(den.best - 90)]]) {
+  assert.equal((await ask({ do: 'done', id: den.id, result, ghost, deviceId: BEN })).status, 400, why);
+}
+assert.equal((await ask({ do: 'done', id: den.id, result: den.best - 5, ghost: retold(den.best - 5), deviceId: BEN, playerName: 'Ben' })).record, true);
+assert.equal((await ask({ do: 'add', game: ROOM, plan: room, result: 400, deviceId: ANA }, { ip: '203.0.113.44' })).status, 400, 'a room nobody got out of');
 
 // Somebody who holds records asks how they stand; at most twenty, and nothing taken down
 const held = (await see(`ids=${pz.id},${canyon.id},nonsense!,${own[0].id}`)).builds;

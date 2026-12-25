@@ -108,7 +108,8 @@ export const beats = (game, a, b) => (b === null || b === undefined ? true : BUI
 
 /** A ghost car as the game packs it for a link. */
 export function cleanGhost(game, raw) {
-  const re = BUILD_KINDS[game]?.kind === 'lap' ? /^1\.[a-z0-9]{1,6}\.[0-4]\.[1-4]\.[A-Za-z0-9_-]{60,1700}$/ : /^[dr]\.[A-Za-z0-9_-]{8,1800}$/;
+  const kind = BUILD_KINDS[game]?.kind;
+  const re = kind === 'room' ? /^1\.[a-z0-9]{1,6}\.[1-4]\.[A-Za-z0-9_-]{12,1650}$/ : kind === 'lap' ? /^1\.[a-z0-9]{1,6}\.[0-4]\.[1-4]\.[A-Za-z0-9_-]{60,1700}$/ : /^[dr]\.[A-Za-z0-9_-]{8,1800}$/;
   return typeof raw === 'string' && re.test(raw) ? raw : '';
 }
 
@@ -139,6 +140,32 @@ export function lapIsTrue(plan, result, ghost) {
   }
   const seconds = (steps * Number(every)) / 15;
   return steps > 20 && Math.abs(seconds - result / 100) < 0.5 && way > circuitOf(plan)[1] * 0.8 && way < circuitOf(plan)[1] * 1.25 && longest < 70 * Number(every) && Math.hypot(x - first[0], y - first[1]) < 160;
+}
+
+/**
+ * Whether a room was really run through: as long as the time says, from the hero's place to the door, and
+ * nowhere faster than the hero can go. Two numbers for each step, fifteen steps a second.
+ */
+export function roomIsTrue(plan, result, ghost) {
+  const [, time, every, data] = ghost.split('.');
+  if (parseInt(time, 36) !== result * 10) return false;
+  let n = 0, shift = 0, odd = 0, x = 0, y = 0, dx = 0, dy = 0, steps = 0;
+  for (const c of data) {
+    const v = LETTERS.indexOf(c);
+    n |= (v & 31) << shift;
+    shift += 5;
+    if (v & 32) { if (shift > 20) return false; continue; }
+    const d = n & 1 ? -(n + 1) / 2 : n / 2;
+    n = shift = 0;
+    if (odd ^= 1) { dx += d; x += dx; continue; }
+    dy += d; y += dy;
+    // A false door throws the hero back to the start in one step
+    if ((!steps || Math.abs(dx) > 34 * every || Math.abs(dy) > 72 * every) && Math.abs(x - 36) + Math.abs(y - 336) > 40 + (steps ? 34 * every : 0)) return false;
+    steps += 1;
+  }
+  const [, column, row] = roomRows(plan).find((t) => t[0] === 0);
+  const far = 40 + 34 * every;
+  return Math.abs((steps * every) / 15 - result / 100) < 0.5 && Math.abs(x - column * 20 - 10) < far && Math.abs(y - row * 20) < far + 40;
 }
 
 /** What a road holds, for the line under its picture. */
