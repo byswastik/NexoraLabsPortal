@@ -785,6 +785,7 @@ export default {
     "intro": "Chaque jeu a des étapes, circuits ou niveaux qui rapportent jusqu'à trois étoiles. Gagne-les n'importe où, elles s'ajoutent sur une seule route.",
     "start_here": "Commence ici",
     "more_for": "Encore {count} étoile pour {title}.",
+    "more_for_plural": "Encore {count} étoiles pour {title}.",
     "all_titles": "Tous les titres de la route sont à toi.",
     "progress_label": "Étoiles avant le titre suivant",
     "hint": "Il reste des étoiles à gagner dans {count} autre jeu.",

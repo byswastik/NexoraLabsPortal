@@ -785,6 +785,7 @@ export default {
     "intro": "Cada juego tiene fases, pistas o niveles que dan hasta tres estrellas. Gánalas donde quieras y se suman en un solo camino.",
     "start_here": "Empieza aquí",
     "more_for": "Falta {count} estrella para {title}.",
+    "more_for_plural": "Faltan {count} estrellas para {title}.",
     "all_titles": "Todos los títulos del camino son tuyos.",
     "progress_label": "Estrellas para el siguiente título",
     "hint": "Hay {count} juego más con estrellas por ganar.",

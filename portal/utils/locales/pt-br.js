@@ -785,6 +785,7 @@ export default {
     "intro": "Cada jogo tem fases, pistas ou níveis que valem até três estrelas. Ganhe em qualquer um e todas somam numa só estrada.",
     "start_here": "Comece aqui",
     "more_for": "Falta {count} estrela para {title}.",
+    "more_for_plural": "Faltam {count} estrelas para {title}.",
     "all_titles": "Todos os títulos da estrada são seus.",
     "progress_label": "Estrelas até o próximo título",
     "hint": "Há mais {count} jogo com estrelas para ganhar.",

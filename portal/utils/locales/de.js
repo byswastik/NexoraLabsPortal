@@ -785,6 +785,7 @@ export default {
     "intro": "Jedes Spiel hier hat Stufen, Strecken oder Level mit bis zu drei Sternen. Sammle sie überall, sie zählen auf einer Straße zusammen.",
     "start_here": "Hier starten",
     "more_for": "Noch {count} Stern bis {title}.",
+    "more_for_plural": "Noch {count} Sterne bis {title}.",
     "all_titles": "Alle Titel der Straße gehören dir.",
     "progress_label": "Sterne bis zum nächsten Titel",
     "hint": "In {count} weiteren Spiel gibt es noch Sterne zu holen.",
