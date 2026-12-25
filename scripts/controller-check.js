@@ -566,8 +566,10 @@ async function play(browser, id) {
     if (await page.evaluate(() => /Keys now move/.test(document.querySelector('.toast-container')?.innerText || ''))) throw new Error('Start handed the keyboard to the page');
 
     step = 'B goes back to the game';
-    await tap('B', 700);
-    if ((await menu()).length) await tap('B', 1500); // a busy test machine can sleep through one short press
+    // A second press while a slow machine still draws the card away would open it again: look for two seconds first
+    const shut = async () => { for (let k = 0; k < 20; k++) { if (!(await menu()).length) return true; await page.waitForTimeout(100); } return false; };
+    await tap('B', 500);
+    if (!await shut()) { await tap('B', 500); await shut(); } // a busy test machine can sleep through one short press
     if ((await menu()).length) throw new Error('the menu is still open');
     if (!(await counts())) throw new Error('the page is not told that the game goes on');
 
