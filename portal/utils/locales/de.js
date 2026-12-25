@@ -365,6 +365,8 @@ export default {
     "faq_trap_a": "Ja. Öffne den Levelbauer, stell Stein, Glas, TNT und Ventilatoren um die Eier und löse das Level einmal selbst. Ein Druck auf der Endkarte veröffentlicht es für alle.",
     "faq_puzzle_q": "Kann ich eigene Rätsel bauen?",
     "faq_puzzle_a": "Ja. Öffne den Rätselbauer, stell Lampen, Kristalle und Wände auf und bring einmal selbst alle Kristalle zum Leuchten. Ein Druck, und das Rätsel ist für alle online.",
+    "faq_room_q": "Kann ich eigene Räume bauen?",
+    "faq_room_a": "Ja. Öffne den Raumbauer, stell Vorsprünge, Stacheln, Aufzüge, falsche Türen und andere Tricks hinein und entkomm einmal selbst. Ein Druck auf der Endkarte, und der Raum ist für alle online.",
     "faq_live_q": "Kann ich {title} online live mit einem Freund spielen?",
     "faq_live_a": "Ja. Drück unter dem Spiel auf „{button}“ und schick den Link. Dein Freund öffnet ihn auf dem eigenen Handy oder Computer, und ihr spielt live. Danach geht es ohne neuen Link mit einem anderen Spiel weiter. Kostenlos und ohne Konto.",
     "faq_friend_q": "Kann ich online mit einem Freund Schach spielen?",
@@ -1719,7 +1721,7 @@ export default {
   },
   "builds": {
     "title": "Von Spielern gebaut",
-    "sub": "Fahr Strecken, knack Fallen, löse Lichträtsel und jag die schnellsten Runden anderer Spieler. Alles hier hat zuerst geschafft, wer es gebaut hat.",
+    "sub": "Fahr Strecken, entkomm aus Räumen, knack Fallen, löse Lichträtsel und jag die schnellsten Runden anderer Spieler. Alles hier hat zuerst geschafft, wer es gebaut hat.",
     "order": "Sortieren nach",
     "roads": "Strecken",
     "traps": "Fallen",
@@ -1743,6 +1745,11 @@ export default {
     "crystals_plural": "{count} Kristalle",
     "walls": "{count} Wand",
     "walls_plural": "{count} Wände",
+    "rooms": "Räume",
+    "make_room": "Raum bauen",
+    "out": "Lauf so schnell wie möglich zur Tür. Hier ist auf nichts Verlass.",
+    "more_rooms": "Mehr Räume",
+    "room_by": "Raum von {name}",
     "places": {
       "canyon": "Canyon-Schleifen",
       "canyon2": "Canyon-Sandsturm",
@@ -1800,7 +1807,7 @@ export default {
     "news_likes": "{count} neuer Like",
     "news_likes_plural": "{count} neue Likes",
     "gone": "Die gibt es nicht mehr. Du kannst das Spiel ganz normal spielen.",
-    "seo_title": "Von Spielern gebaut: Strecken, Fallen und Rätsel | NexoraPlay",
-    "seo_desc": "Fahr Bergstrecken, löse Eierfallen und Lichträtsel anderer Spieler, schlag den Rekord oder bau eigene und stell sie für alle online. Kostenlos, ohne Anmeldung."
+    "seo_title": "Von Spielern gebaut: Strecken, Räume und Fallen | NexoraPlay",
+    "seo_desc": "Fahr Bergstrecken, entkomm aus Verliesen und löse Eierfallen und Lichträtsel anderer Spieler, oder bau eigene und stell sie für alle online. Kostenlos, ohne Anmeldung."
   }
 };

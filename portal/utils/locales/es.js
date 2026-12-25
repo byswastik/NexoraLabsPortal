@@ -365,6 +365,8 @@ export default {
     "faq_trap_a": "Sí. Abre el creador de niveles, coloca piedra, vidrio, TNT y ventiladores alrededor de los huevos y resuélvelo una vez. Con un toque en la pantalla final lo publicas para todos.",
     "faq_puzzle_q": "¿Puedo crear mis propios puzzles?",
     "faq_puzzle_a": "Sí. Abre el creador, coloca lámparas, cristales y muros, y enciende tú todos los cristales una vez. Con un toque, el puzzle queda publicado para todos.",
+    "faq_room_q": "¿Puedo crear mis propias salas?",
+    "faq_room_a": "Sí. Abre el creador, pon repisas, pinchos, ascensores, puertas falsas y otros trucos, y escapa tú una vez. Con un toque en la tarjeta final, la sala queda publicada para todos.",
     "faq_live_q": "¿Puedo jugar a {title} en vivo con un amigo en línea?",
     "faq_live_a": "Sí. Pulsa «{button}» debajo del juego y envía el enlace. Tu amigo lo abre en su móvil u ordenador y jugáis en vivo. Después podéis pasar a otro juego sin otro enlace. Gratis y sin cuenta.",
     "faq_friend_q": "¿Puedo jugar al ajedrez con un amigo en línea?",
@@ -1719,7 +1721,7 @@ export default {
   },
   "builds": {
     "title": "Creados por jugadores",
-    "sub": "Corre carreteras, resuelve trampas y puzzles de luz y persigue las vueltas más rápidas de otros jugadores. Todo lo de aquí lo superó antes quien lo creó.",
+    "sub": "Corre carreteras, escapa de salas, resuelve trampas y puzzles de luz y persigue las vueltas más rápidas de otros jugadores. Todo lo de aquí lo superó antes quien lo creó.",
     "order": "Ordenar por",
     "roads": "Carreteras",
     "traps": "Trampas",
@@ -1743,6 +1745,11 @@ export default {
     "crystals_plural": "{count} cristales",
     "walls": "{count} muro",
     "walls_plural": "{count} muros",
+    "rooms": "Salas",
+    "make_room": "Crear una sala",
+    "out": "Llega a la puerta lo más rápido que puedas. Aquí no te puedes fiar de nada.",
+    "more_rooms": "Más salas",
+    "room_by": "Sala de {name}",
     "places": {
       "canyon": "Curvas del Cañón",
       "canyon2": "Tormenta del Cañón",
@@ -1800,7 +1807,7 @@ export default {
     "news_likes": "{count} me gusta nuevo",
     "news_likes_plural": "{count} me gusta nuevos",
     "gone": "Esa ya no está aquí. Puedes jugar como siempre.",
-    "seo_title": "Creado por jugadores: carreteras, trampas y puzzles | NexoraPlay",
-    "seo_desc": "Corre carreteras de montaña, resuelve trampas de huevos y puzzles de luz de otros jugadores, bate el récord o crea los tuyos y publícalos para todos. Gratis, sin registro."
+    "seo_title": "Creado por jugadores: carreteras, salas y trampas | NexoraPlay",
+    "seo_desc": "Corre carreteras de montaña, escapa de salas de mazmorra y resuelve trampas y puzzles de luz de otros jugadores, o crea los tuyos y publícalos para todos. Gratis, sin registro."
   }
 };

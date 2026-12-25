@@ -365,6 +365,8 @@ export default {
     "faq_trap_a": "Evet. Bölüm yapıcıyı aç, yumurtaların çevresine taş, cam, TNT ve vantilatör koy, bölümü bir kez kendin çöz. Bitiş kartındaki tek dokunuş onu herkese açar.",
     "faq_puzzle_q": "Kendi bulmacamı yapabilir miyim?",
     "faq_puzzle_a": "Evet. Bulmaca atölyesini aç, lambaları, kristalleri ve duvarları yerleştir, sonra tüm kristalleri bir kez kendin yak. Tek dokunuşla bulmaca herkese açılır.",
+    "faq_room_q": "Kendi odamı yapabilir miyim?",
+    "faq_room_a": "Evet. Oda atölyesini aç; çıkıntılar, dikenler, asansörler, sahte kapılar ve başka tuzaklar koy, sonra bir kez kendin kaç. Bitiş kartında tek dokunuşla oda herkese açılır.",
     "faq_live_q": "{title} oyununu bir arkadaşımla internetten canlı oynayabilir miyim?",
     "faq_live_a": "Evet. Oyunun altındaki “{button}” düğmesine bas ve bağlantıyı gönder. Arkadaşın onu kendi telefonunda ya da bilgisayarında açar ve canlı oynarsınız. Sonra yeni bağlantı olmadan başka bir oyuna geçebilirsiniz. Ücretsiz ve hesapsız.",
     "faq_friend_q": "Bir arkadaşımla internetten satranç oynayabilir miyim?",
@@ -1716,7 +1718,7 @@ export default {
   },
   "builds": {
     "title": "Oyuncuların yaptıkları",
-    "sub": "Yollarda yarış, tuzakları ve ışık bulmacalarını çöz, diğer oyuncuların en hızlı turlarını kovala. Buradaki her şeyi önce yapan kişi geçti.",
+    "sub": "Yollarda yarış, odalardan kaç, tuzakları ve ışık bulmacalarını çöz, diğer oyuncuların en hızlı turlarını kovala. Buradaki her şeyi önce yapan kişi geçti.",
     "order": "Sırala",
     "roads": "Yollar",
     "traps": "Tuzaklar",
@@ -1740,6 +1742,11 @@ export default {
     "crystals_plural": "{count} kristal",
     "walls": "{count} duvar",
     "walls_plural": "{count} duvar",
+    "rooms": "Odalar",
+    "make_room": "Oda yap",
+    "out": "Kapıya olabildiğince çabuk ulaş. Burada hiçbir şeye güven olmaz.",
+    "more_rooms": "Diğer odalar",
+    "room_by": "Oda: {name}",
     "places": {
       "canyon": "Kanyon Turları",
       "canyon2": "Kanyon Fırtınası",
@@ -1797,7 +1804,7 @@ export default {
     "news_likes": "{count} yeni beğeni",
     "news_likes_plural": "{count} yeni beğeni",
     "gone": "Bu artık burada değil. Oyunu her zamanki gibi oynayabilirsin.",
-    "seo_title": "Oyuncuların yaptıkları: yollar, tuzaklar, bulmacalar | NexoraPlay",
-    "seo_desc": "Diğer oyuncuların dağ yollarında yarış, yumurta tuzaklarını ve ışık bulmacalarını çöz, rekoru kır ya da kendininkini yapıp herkese aç. Ücretsiz, kayıt yok."
+    "seo_title": "Oyuncuların yaptıkları: yollar, odalar, tuzaklar | NexoraPlay",
+    "seo_desc": "Diğer oyuncuların dağ yollarında yarış, zindan odalarından kaç, tuzakları ve ışık bulmacalarını çöz ya da kendininkini yapıp herkese aç. Ücretsiz, kayıt yok."
   }
 };

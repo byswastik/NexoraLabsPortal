@@ -712,6 +712,23 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log(`✔ [PASS] Prism Logic: ${plans.length} players' puzzles open and can be solved`);
 }
 
+// Trick Dungeon: every starter room opens, the hero stands safely at its start, and the door is where the plan says
+{
+  const plans = [...fs.readFileSync(path.join(GAMES, '..', '..', 'migrations', '0018_builds.sql'), 'utf8').matchAll(/'glitch-dungeon', '([^']+)'/g)].map((m) => m[1]);
+  assert.ok(plans.length >= 9, `${plans.length} rooms`);
+  const run = boot('glitch-dungeon');
+  for (const plan of plans) {
+    run(`playRoom({ plan: '${plan}', by: 'Ana', best: 400 }); hitStop = 0; for (let i = 0; i < 90; i++) update(1 / 60)`);
+    const [, column, row] = plan.split(';')[0].split(',').map(Number);
+    assert.deepStrictEqual([run('state'), run('player.alive'), run('door.x'), run('door.y')], ['play', true, column * 20 + 7, (row + 1) * 20 - 44], plan);
+    assert.strictEqual(run(`planOf(rowsOf('${plan}'))`), plan);
+  }
+  run("openMaker(); parts = [[PART.door, 28, 18, 2]]; tool = PART.spikes; for (let i = 0; i < 20; i++) if (countOf(tool) < PARTS[tool].most) parts.push(fit([tool, i * 9, 40, 99])); rebuild()");
+  assert.ok(run('parts.every((t) => t[1] >= 1 && t[1] + t[3] <= 31 && t[2] <= 18)'), 'the maker lets a part leave the room');
+  run("made = null; for (const bad of ['', '<b>', '1,1,1,1', '99,1,1,1;0,1']) rowsOf(bad)");
+  console.log(`✔ [PASS] Trick Dungeon: ${plans.length} players' rooms open`);
+}
+
 // Phones that darken every site leave a page alone that names its colours
 for (const id of fs.readdirSync(GAMES)) assert.match(fs.readFileSync(path.join(GAMES, id, 'index.html'), 'utf8').slice(0, 1500), /<meta name="color-scheme" content="only light">/, `${id} may be repainted by a phone's dark mode`);
 console.log('✔ [PASS] Every game names its colour scheme');

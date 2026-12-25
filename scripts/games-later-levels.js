@@ -196,7 +196,11 @@ export const SCENES = {
     ['shrine', `window.startGame(); ${wait(500)} openAltar();`, 1000],
     ['cleared', `window.startGame(); ${wait(500)} score = 1840; completeFloor();`, 3400]
   ],
-  'glitch-dungeon': [...range([4, 7, 12, 16, 20, 24, 25, 27, 29, 30, 32, 33], (n) => [`room-${n + 1}`, `startGame(); ${wait(300)} currentRoom = ${n}; loadRoom(${n});`, 1500, ['ArrowRight']]), ['stuck', `startGame(); ${wait(300)} currentRoom = 12; loadRoom(12); roomDeaths = 8; showSkip();`, 1500]],
+  'glitch-dungeon': [
+    // the room maker with a lift picked, and a player's room
+    ['builder', `openMaker(); parts = rowsOf('0,28,5,2;1,3,17,4;1,4,13,3;1,9,13,3;1,25,6,6;2,21,8,3;3,9,15,3;5,14,10,6;7,14,18,16;11,9,12,2;15,20,17,4;19,4,0,1'); picked = 10; rebuild();`, 1200],
+    ['made', `playRoom({ plan: '0,3,8,2;1,2,9,5;1,8,11,5;1,13,17,5;1,14,13,5;1,20,15,5;13,25,18,2;14,23,14,2;14,28,18,2;19,3,0,1', by: 'Ana', best: 432 });`, 1300],
+    ...range([4, 7, 12, 16, 20, 24, 25, 27, 29, 30, 32, 33], (n) => [`room-${n + 1}`, `startGame(); ${wait(300)} currentRoom = ${n}; loadRoom(${n});`, 1500, ['ArrowRight']]), ['stuck', `startGame(); ${wait(300)} currentRoom = 12; loadRoom(12); roomDeaths = 8; showSkip();`, 1500]],
   'grid-overload': [
     ['two-players-title', ``, 1200],
     // two subs in one dive: the start, a rescue, whose turn it is to pick, and the end

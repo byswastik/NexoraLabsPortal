@@ -52,7 +52,7 @@ export const SEARCH_WORDS = {
     taktik, rundenbasiert, strategie, verlies, monster, speer, tactique, tour par tour, donjon, monstres, lance, taktik, sira tabanli, strateji, zindan, canavar, mizrak,
     تكتيك, استراتيجية, زنزانة, وحوش, رمح, ローグライク, 戦術, ターン制, ダンジョン, 戦略, 槍, モンスター,
     रणनीति, राक्षस, भाला, ढाल, बारी, लड़ाई, rakshas, bhala, ladai`,
-  'glitch-dungeon': `platformer, platform, jump, jumping, jump and run, run, trap, traps, spikes, troll, trick, hard, impossible, rage, funny, dungeon, rooms, doors, die,
+  'glitch-dungeon': `platformer, platform, level editor, level maker, build, jump, jumping, jump and run, run, trap, traps, spikes, troll, trick, hard, impossible, rage, funny, dungeon, rooms, doors, die,
     plataformas, saltar, salto, trampa, trampas, dificil, imposible, mazmorra, pular, pulo, armadilha, armadilhas, impossivel, masmorra,
     huepfen, springen, huepfspiel, falle, fallen, schwer, unmoeglich, verlies, plateforme, sauter, saut, piege, pieges, difficile, impossible, donjon, platform, ziplama, zipla, tuzak, tuzaklar, zor, imkansiz, zindan,
     قفز, منصات, فخ, فخاخ, صعبة, زنزانة, ジャンプ, 罠, トラップ, ダンジョン, 鬼畜, 難しい,

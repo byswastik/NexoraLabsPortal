@@ -368,6 +368,8 @@ export default {
     "faq_trap_a": "Yes. Open the level builder, set stone, glass, TNT and fans around the eggs, and solve it once yourself. One press on the end card puts it up for everybody to try.",
     "faq_puzzle_q": "Can I make my own puzzles?",
     "faq_puzzle_a": "Yes. Open the puzzle maker, put down lamps, crystals and walls, and light every crystal once yourself. One press puts the puzzle up for everybody to solve.",
+    "faq_room_q": "Can I build my own rooms?",
+    "faq_room_a": "Yes. Open the room maker, put in ledges, spikes, lifts, false doors and other tricks, and get out once yourself. One press on the end card puts the room up for everybody.",
     "faq_live_q": "Can I play {title} live with a friend online?",
     "faq_live_a": "Yes. Press {button} under the game and send the link. Your friend opens it on their own phone or computer, and you two play live. Afterwards you can go on to another game without a new link. Free, no account.",
     "faq_friend_q": "Can I play chess with a friend online?",
@@ -1722,7 +1724,7 @@ export default {
   },
   "builds": {
     "title": "Built by players",
-    "sub": "Race roads, crack traps, solve light puzzles and chase the fastest laps of other players. Everything here was beaten by its maker first.",
+    "sub": "Race roads, escape rooms, crack traps, solve light puzzles and chase the fastest laps of other players. Everything here was beaten by its maker first.",
     "order": "Sort by",
     "roads": "Roads",
     "traps": "Traps",
@@ -1746,6 +1748,11 @@ export default {
     "crystals_plural": "{count} crystals",
     "walls": "{count} wall",
     "walls_plural": "{count} walls",
+    "rooms": "Rooms",
+    "make_room": "Build a room",
+    "out": "Get to the door as fast as you can. Nothing in here can be trusted.",
+    "more_rooms": "More rooms",
+    "room_by": "Room by {name}",
     "places": {
       "canyon": "Canyon Loops",
       "canyon2": "Canyon Sandstorm",
@@ -1803,7 +1810,7 @@ export default {
     "news_likes": "{count} new like",
     "news_likes_plural": "{count} new likes",
     "gone": "That one is no longer here. You can play the game as usual.",
-    "seo_title": "Built by players: roads, traps and puzzles to beat | NexoraPlay",
-    "seo_desc": "Race mountain roads, solve egg traps and light puzzles that other players built, beat the record, or build your own and put it up for everybody. Free, no sign-up."
+    "seo_title": "Built by players: roads, rooms, traps and puzzles | NexoraPlay",
+    "seo_desc": "Race mountain roads, escape dungeon rooms and solve egg traps and light puzzles that other players built, or build your own and put it up for everybody. Free, no sign-up."
   }
 };

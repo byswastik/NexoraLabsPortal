@@ -1937,6 +1937,65 @@ async function run() {
       return `${there} puzzles, two of them solved, and one made, put up and taken down`;
     });
 
+    await step('A dungeon room of your own: built with the mouse, escaped once, put up, and raced from the gallery', async () => {
+      await page.goto(`${ORIGIN}/builds?of=rooms`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('a.build-card[href*="glitch-dungeon"]', { timeout: 10000 });
+      const there = await page.locator('a.build-card').count();
+      expect(there >= 9, `${there} rooms in the gallery`);
+      await shot(page, 'builds-rooms', { fullPage: true });
+      await page.locator('a.build-card').nth(2).click();
+      let frame = await gameFrame('glitch-dungeon');
+      await frame.waitForFunction(() => document.body.classList.contains('playing') && !document.getElementById('titleScreen').classList.contains('active'), null, { timeout: 8000 });
+      await page.waitForTimeout(700);
+      await shot(page, 'build-room');
+
+      await page.goto(`${ORIGIN}/game/glitch-dungeon?build=1`, { waitUntil: 'networkidle' });
+      frame = await gameFrame('glitch-dungeon');
+      await frame.waitForSelector('body.making #mkParts .mk-part', { timeout: 8000 });
+      const stage = await frame.locator('#gc').boundingBox();
+      const at = (c, r) => [stage.x + ((c + 0.5) / 32) * stage.width, stage.y + ((r + 0.5) / 20) * stage.height];
+      const put = async (name, c, r) => { await frame.locator('.mk-part', { hasText: new RegExp(`^${name}$`) }).click(); await page.mouse.click(...at(c, r)); await page.waitForTimeout(120); };
+      await put('Spikes', 6, 17);
+      await put('Ledge', 20, 15);
+      await put('Spring', 24, 16);
+      // A part is dragged, made wider and thrown away
+      await put('Chest', 5, 8);
+      await page.mouse.move(...at(5, 8));
+      await page.mouse.down();
+      await page.mouse.move(...at(10, 6), { steps: 6 });
+      await page.mouse.up();
+      await frame.click('#mkDelete');
+      await put('Plank', 12, 13);
+      await frame.click('#mkMore');
+      await shot(page, 'room-maker');
+      const plan = await frame.evaluate(() => { const got = JSON.parse(localStorage.getItem('nexora_store_glitch-dungeon_maker_room') || '""'); return typeof got === 'string' ? got : got.value || ''; });
+      const was = page.viewportSize();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(900);
+      await shot(page, 'phone-room-maker');
+      await page.setViewportSize(was);
+      await page.waitForTimeout(600);
+
+      // Tried with the keyboard: to the right, over the spikes, and through the door
+      await frame.click('#mkTry');
+      await frame.waitForSelector('body.playing', { timeout: 5000 });
+      await page.waitForTimeout(500);
+      await page.keyboard.down('ArrowRight');
+      for (let i = 0; i < 60 && !await frame.locator('.nx-card .nx-btn').count(); i++) { await page.keyboard.press('ArrowUp', { delay: 130 }); await page.waitForTimeout(60); }
+      await page.keyboard.up('ArrowRight');
+      await frame.waitForSelector('.nx-card .nx-btn:has-text("Let everybody try it")', { timeout: 15000 });
+      await page.waitForTimeout(900);
+      await shot(page, 'room-maker-done');
+      await frame.click('.nx-card .nx-btn:has-text("Let everybody try it")');
+      await page.waitForSelector('.build-bar', { timeout: 10000 });
+      await frame.waitForSelector('.nx-card :text("Your room is up")', { timeout: 8000 });
+      await shot(page, 'room-maker-up');
+      await page.locator('[data-build="remove"]').click();
+      await page.locator('#ask-sheet button[type="submit"]').click();
+      await page.waitForFunction(() => location.pathname.endsWith('/builds'), null, { timeout: 8000 });
+      return `${there} rooms, and one built, escaped, put up and taken down (${plan.slice(0, 60)})`;
+    });
+
     await step('A clip of the game: filmed, shown and ready to share', async () => {
       const said = [];
       for (const id of fs.readdirSync(path.join(rootDir, 'games', 'active')).sort()) {

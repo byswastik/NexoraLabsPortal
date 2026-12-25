@@ -365,6 +365,8 @@ export default {
     "faq_trap_a": "Oui. Ouvre le créateur de niveaux, place pierre, verre, TNT et ventilateurs autour des œufs, puis réussis-le une fois. Une pression sur l'écran de fin le publie pour tous.",
     "faq_puzzle_q": "Puis-je créer mes propres énigmes ?",
     "faq_puzzle_a": "Oui. Ouvre l'atelier, pose des lampes, des cristaux et des murs, et allume toi-même tous les cristaux une fois. Une pression, et l'énigme est en ligne pour tout le monde.",
+    "faq_room_q": "Puis-je créer mes propres salles ?",
+    "faq_room_a": "Oui. Ouvre l'atelier, place des corniches, des pics, des ascenseurs, de fausses portes et d'autres ruses, et évade-toi une fois toi-même. Une pression sur la carte de fin, et la salle est en ligne pour tout le monde.",
     "faq_live_q": "Puis-je jouer à {title} en direct avec un ami en ligne ?",
     "faq_live_a": "Oui. Appuie sur « {button} » sous le jeu et envoie le lien. Ton ami l'ouvre sur son téléphone ou son ordinateur et vous jouez en direct. Ensuite, vous pouvez changer de jeu sans nouveau lien. Gratuit et sans compte.",
     "faq_friend_q": "Puis-je jouer aux échecs avec un ami en ligne ?",
@@ -1719,7 +1721,7 @@ export default {
   },
   "builds": {
     "title": "Créés par les joueurs",
-    "sub": "Fonce sur des routes, déjoue des pièges, résous des énigmes de lumière et chasse les meilleurs tours d'autres joueurs. Tout ici a d'abord été réussi par son créateur.",
+    "sub": "Fonce sur des routes, évade-toi de salles, déjoue des pièges, résous des énigmes de lumière et chasse les meilleurs tours d'autres joueurs. Tout ici a d'abord été réussi par son créateur.",
     "order": "Trier par",
     "roads": "Routes",
     "traps": "Pièges",
@@ -1743,6 +1745,11 @@ export default {
     "crystals_plural": "{count} cristaux",
     "walls": "{count} mur",
     "walls_plural": "{count} murs",
+    "rooms": "Salles",
+    "make_room": "Créer une salle",
+    "out": "Atteins la porte le plus vite possible. Ici, on ne peut se fier à rien.",
+    "more_rooms": "Plus de salles",
+    "room_by": "Salle de {name}",
     "places": {
       "canyon": "Boucles du Canyon",
       "canyon2": "Tempête du Canyon",
@@ -1800,7 +1807,7 @@ export default {
     "news_likes": "{count} nouveau j'aime",
     "news_likes_plural": "{count} nouveaux j'aime",
     "gone": "Cette création n'est plus là. Tu peux jouer comme d'habitude.",
-    "seo_title": "Créé par les joueurs : routes, pièges et énigmes | NexoraPlay",
-    "seo_desc": "Roule sur des routes de montagne, déjoue des pièges à œufs et résous des énigmes de lumière d'autres joueurs, bats le record ou publie tes créations. Gratuit, sans inscription."
+    "seo_title": "Créé par les joueurs : routes, salles et pièges | NexoraPlay",
+    "seo_desc": "Roule sur des routes de montagne, évade-toi de donjons et résous des pièges et des énigmes de lumière d'autres joueurs, ou publie tes créations. Gratuit, sans inscription."
   }
 };

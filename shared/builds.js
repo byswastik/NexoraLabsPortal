@@ -1,17 +1,19 @@
 /**
- * What players build and show to everybody: roads for Touge Legends, traps for Draw & Smash, light puzzles for Prism Logic. The fastest
+ * What players build and show to everybody: roads for Touge Legends, traps for Draw & Smash, light puzzles for Prism Logic, rooms for Trick Dungeon. The fastest
  * lap in the world on each circuit of Sunset Micro-Drift is kept the same way, though nobody adds circuits.
  *
  * A plan is plain numbers, so there is nothing in it to read or to run:
  *   a road   one digit for each piece, "0146578 9" without the space
  *   a lap    the name of the circuit, "canyon2"
  *   a puzzle one row for each thing, "kind,x,y,turn,extra", with the pieces its maker solved it with among them
+ *   a room   one row for each part, "part,column,row,width", on squares, 32 across and 20 down
  *   a trap   one row for each thing, "type,x,y,width,height,degrees" with ";" between them, in thousandths of the sheet
  */
 
 export const BUILD_KINDS = {
   'neon-drift-3d': { kind: 'road', less: true, low: 300, high: 90000 },   // the time in hundredths of a second
   'cyber-drifter-2099': { kind: 'lap', less: true, low: 300, high: 12000 },
+  'glitch-dungeon': { kind: 'room', less: true, low: 50, high: 12000 },   // the time in hundredths of a second
   'laser-path': { kind: 'puzzle', less: true, low: 1, high: 15 },         // the pieces on the bench
   'draw-to-smash': { kind: 'trap', less: false, low: 0, high: 99 }        // the ink left over, in percent
 };
@@ -32,6 +34,7 @@ export function cleanPlan(game, raw) {
   }
   if (game === 'cyber-drifter-2099') return LAP_TRACKS.includes(plan) ? plan : '';
   if (game === 'laser-path') return cleanPuzzle(plan);
+  if (game === 'glitch-dungeon') return cleanRoom(plan);
   if (game !== 'draw-to-smash' || plan.length > 1200) return '';
   const rows = plan.split(';');
   if (rows.length < 2 || rows.length > MAX_THINGS) return '';
@@ -46,6 +49,27 @@ export function cleanPlan(game, raw) {
   }
   return eggs ? out.join(';') : '';
 }
+
+// The parts of a room in Trick Dungeon: the width (0 when the maker chooses it), the highest and the lowest row, how many
+const ROOM_PARTS = [
+  [2, 3, 18, 1], [0, 3, 18, 14], [0, 3, 19, 8], [0, 3, 18, 8], [0, 3, 19, 8], [0, 3, 19, 6], [0, 3, 19, 6], [0, 2, 18, 14], [0, 1, 17, 10], [1, 1, 14, 8],
+  [2, 2, 18, 8], [2, 2, 18, 6], [1, 2, 18, 6], [2, 2, 18, 5], [2, 3, 18, 4], [4, 8, 18, 4], [0, 19, 19, 6], [1, 0, 0, 1], [1, 0, 0, 1], [1, 0, 0, 1]
+];
+export const ROOM_LOOKS = 7;
+export const roomRows = (plan) => plan.split(';').map((row) => row.split(',').map(Number));
+
+function cleanRoom(plan) {
+  if (plan.length > 900 || !/^\d{1,2}(,\d{1,2}){3}(;\d{1,2}(,\d{1,2}){3})*$/.test(plan)) return '';
+  const rows = roomRows(plan), count = ROOM_PARTS.map(() => 0);
+  for (const [part, column, row, width] of rows) {
+    const rule = ROOM_PARTS[part];
+    if (!rule || row < rule[1] || row > rule[2] || (rule[0] ? width !== rule[0] : width < 1 || width > 30) || ++count[part] > rule[3]) return '';
+    if (part === 12 ? column !== 0 && column !== 31 : part === 19 ? column >= ROOM_LOOKS : part > 16 ? column : column < 1 || column + width > 31) return '';
+  }
+  return count[0] && rows.length > 1 ? rows.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]).map((row) => row.join(',')).join(';') : '';
+}
+// The hero starts at the left wall and runs 175 a second, on a belt 285
+const quickestRoom = (plan) => { const door = roomRows(plan).find((t) => t[0] === 0); return Math.round((Math.max(0, door[1] * 20 - 49) / 290) * 100); };
 
 // What stands on the bench of Prism Logic, how many of each there can be, and the last value of its `extra`
 export const PUZZLE_THINGS = ['lamp', 'gem', 'wall', 'mirror', 'prism', 'filter', 'portal'];
@@ -76,7 +100,7 @@ export function cleanResult(game, plan, raw) {
   const n = Math.round(Number(raw));
   if (!rule || !Number.isFinite(n) || n > rule.high) return null;
   if (rule.kind === 'puzzle') return n >= 1 && n <= puzzlePieces(plan) + 1 ? n : null; // one mirror to spare
-  const least = rule.kind === 'road' ? plan.length * 120 : rule.kind === 'lap' ? Math.round(circuitOf(plan)[0] * 0.68) : rule.low;
+  const least = rule.kind === 'room' ? quickestRoom(plan) : rule.kind === 'road' ? plan.length * 120 : rule.kind === 'lap' ? Math.round(circuitOf(plan)[0] * 0.68) : rule.low;
   return n >= Math.max(rule.low, least) ? n : null;
 }
 

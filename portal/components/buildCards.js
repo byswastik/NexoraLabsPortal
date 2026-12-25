@@ -1,4 +1,4 @@
-/** One road, trap or light puzzle from the players' gallery as a card: its picture, its maker, and what there is to beat. */
+/** One road, room, trap or light puzzle from the players' gallery as a card: its picture, its maker, and what there is to beat. */
 import { BUILD_KINDS, puzzleFacts, roadFacts, trapFacts } from '../../shared/builds.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
@@ -9,16 +9,18 @@ export const ROADS = 'neon-drift-3d';
 export const TRAPS = 'draw-to-smash';
 export const LAPS = 'cyber-drifter-2099';
 export const PUZZLES = 'laser-path';
-// The four kinds: the word in the address of the gallery, and the names of their texts
+export const ROOMS = 'glitch-dungeon';
+// The kinds: the word in the address of the gallery, and the names of their texts
 export const KINDS = {
   [ROADS]: { of: '', tab: 'roads', make: 'make_road', note: 'even', more: 'more_roads' },
+  [ROOMS]: { of: 'rooms', tab: 'rooms', make: 'make_room', note: 'out', more: 'more_rooms' },
   [TRAPS]: { of: 'traps', tab: 'traps', make: 'make_trap', note: 'ink', more: 'more_traps' },
   [PUZZLES]: { of: 'puzzles', tab: 'puzzles', make: 'make_puzzle', note: 'few', more: 'more_puzzles' },
   [LAPS]: { of: 'laps', tab: 'laps', make: 'make_lap', note: 'even_lap', more: 'more_laps' }
 };
 export const galleryOf = (game) => `/builds${KINDS[game].of ? `?of=${KINDS[game].of}` : ''}`;
 /** "Road by Ana", or for a lap the name of its circuit. */
-export const nameOf = (b) => (b.game === LAPS ? bt('lap_on', { place: bt(`places.${b.plan}`) }) : bt({ [ROADS]: 'road_by', [PUZZLES]: 'puzzle_by' }[b.game] || 'trap_by', { name: b.by }));
+export const nameOf = (b) => (b.game === LAPS ? bt('lap_on', { place: bt(`places.${b.plan}`) }) : bt({ [ROADS]: 'road_by', [ROOMS]: 'room_by', [PUZZLES]: 'puzzle_by' }[b.game] || 'trap_by', { name: b.by }));
 export const bt = (key, params) => i18n.t(`builds.${key}`, params);
 export const HEART = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 21.4l-1.5-1.4C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.5 11.5z"/></svg>';
 
@@ -33,6 +35,7 @@ function facts(b) {
   if (b.game === LAPS) return [];
   if (b.game === TRAPS) { const f = trapFacts(b.plan); return [...count('eggs', f.eggs), ...count('pieces', f.pieces)]; }
   if (b.game === PUZZLES) { const f = puzzleFacts(b.plan); return [...count('crystals', f.crystals), ...count('walls', f.walls)]; }
+  if (b.game === ROOMS) return count('pieces', b.plan.split(';').filter((row) => Number(row.split(',')[0]) < 17).length);
   const f = roadFacts(b.plan);
   return [...count('pieces', f.pieces), ...count('hairpins', f.hairpins), ...count('tunnels', f.tunnels), ...count('drops', f.drops)].slice(0, 3);
 }
@@ -45,10 +48,10 @@ function newsOf({ finished, likes, record } = {}) {
   ].join(' · ');
 }
 
-/** On the home page: the newest road, trap and puzzle, and one more road. */
+/** On the home page: the newest road, room, trap and puzzle. */
 export async function fillHome(el) {
   if (!el) return;
-  const kinds = await Promise.all([ROADS, TRAPS, PUZZLES].map((g) => listBuilds(g, 'new')));
+  const kinds = await Promise.all([ROADS, ROOMS, TRAPS, PUZZLES].map((g) => listBuilds(g, 'new')));
   const pick = [0, 1].flatMap((i) => kinds.map((k) => k.builds?.[i])).filter(Boolean).slice(0, 4);
   if (pick.length < 4 || !el.isConnected) return;
   el.innerHTML = pick.map(buildCard).join('');

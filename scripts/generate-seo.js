@@ -817,6 +817,7 @@ async function generatePreRenderedRoutes() {
       if (BUILD_KINDS[game.id]?.kind === 'road') faq.unshift([i18n.t('seo.faq_road_q'), i18n.t('seo.faq_road_a')]);
       if (BUILD_KINDS[game.id]?.kind === 'trap') faq.unshift([i18n.t('seo.faq_trap_q'), i18n.t('seo.faq_trap_a')]);
       if (BUILD_KINDS[game.id]?.kind === 'puzzle') faq.unshift([i18n.t('seo.faq_puzzle_q'), i18n.t('seo.faq_puzzle_a')]);
+      if (BUILD_KINDS[game.id]?.kind === 'room') faq.unshift([i18n.t('seo.faq_room_q'), i18n.t('seo.faq_room_a')]);
       if (game.id === 'neon-chess') faq.unshift([i18n.t('seo.faq_friend_q'), i18n.t('seo.faq_friend_a')]);
 
       const schema = getLocalizedSchema(generateGameSchema(game, faq), loc, canonical, {

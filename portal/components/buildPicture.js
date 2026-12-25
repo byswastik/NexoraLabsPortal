@@ -1,8 +1,9 @@
 /**
  * Draws what a player built from its plan alone (shared/builds.js), so no picture has to be kept or sent:
- * a road as a map with its bends, tunnels and drops, a trap as it stands on the sheet, a light puzzle as its bench without the maker's pieces.
+ * a road as a map with its bends, tunnels and drops, a trap as it stands on the sheet, a light puzzle as its bench without the maker's
+ * pieces, a dungeon room from the side.
  */
-import { puzzleRows, trapThings } from '../../shared/builds.js';
+import { puzzleRows, roomRows, trapThings } from '../../shared/builds.js';
 
 const W = 320, H = 190;
 const n1 = (v) => Math.round(v * 10) / 10;
@@ -182,4 +183,38 @@ export function puzzlePicture(plan) {
 <g stroke-linecap="round" fill="none">${walls.map((w) => { const [ax, ay] = at(w[0], w[1]), [bx, by] = at(w[2], w[3]), d = `M${n1(ax)} ${n1(ay)}L${n1(bx)} ${n1(by)}`; return `<path d="${d}" stroke="#0a0c26" stroke-width="8"/><path d="${d}" stroke="#7d86b4" stroke-width="5"/>`; }).join('')}${rows.filter((t) => t[0] === 0).map(beam).join('')}</g>${rows.filter((t) => t[0] === 1).map(gem).join('')}</svg>`;
 }
 
-export const buildPicture = (game, plan) => ({ 'neon-drift-3d': roadPicture, 'laser-path': puzzlePicture, 'cyber-drifter-2099': lapPicture }[game] || trapPicture)(plan);
+// The seven floors of the dungeon: wall, stone, light
+const DUNGEONS = [['#2a1e16', '#8a6c4e', '#ffb35c'], ['#17263a', '#7d9cc0', '#a8dcff'], ['#251830', '#8a6ba4', '#d9a8ff'], ['#152a24', '#649a84', '#8dffc4'], ['#30150f', '#a3543c', '#ff8a3a'], ['#2b2412', '#a08a50', '#ffd66e'], ['#1f1f2c', '#80809c', '#ffd27a']];
+
+export function roomPicture(plan) {
+  const rows = roomRows(plan), look = (rows.find((t) => t[0] === 19) || [])[1] || 0, [wall, stone, light] = DUNGEONS[look], q = 9.5, x0 = 8, glow = `d${hash(plan)}`;
+  const at = (c, r) => [x0 + c * q, r * q], gone = new Set();
+  for (const [part, c, r, w] of rows) if (r === 19 && part !== 19) for (let i = c; i < c + w; i++) gone.add(i);
+  const box = (c, r, w, h, fill, more = '') => { const [x, y] = at(c, r); return `<rect x="${n1(x)}" y="${n1(y)}" width="${n1(w * q)}" height="${n1(h * q)}" fill="${fill}"${more}/>`; };
+  const teeth = (c, foot, w, up) => { let d = ''; for (let i = 0; i < w; i++) { const [x, y] = at(c + i, foot); d += `M${n1(x + 0.6)} ${n1(y)}l${n1(q / 2 - 0.6)} ${up ? -8 : 8}l${n1(q / 2 - 0.6)} ${up ? 8 : -8}z`; } return `<path d="${d}" fill="#dfe3ea" stroke="#0c0906" stroke-width="0.7"/>`; };
+  const gate = (c, r, off) => { const [x, y] = at(c, r + 1); return `<g transform="translate(${n1(x + q)} ${n1(y)})"><circle cy="-9" r="30" fill="url(#${glow})" opacity="${off ? 0.3 : 0.9}"/><path d="M-6.5 0v-14a6.5 6.5 0 0 1 13 0v14z" fill="${off ? '#5c4632' : '#7a4a22'}" stroke="${off ? '#2c2018' : '#ffd27a'}" stroke-width="1.6"/>${off ? '<path d="M-3-12l6 6M3-12l-6 6" stroke="#e0503c" stroke-width="1.6"/>' : '<circle cx="3" cy="-7" r="1.2" fill="#ffd27a"/>'}</g>`; };
+  let floor = '';
+  for (let c = 0; c < 32; c++) if (!gone.has(c)) floor += box(c, 19, 1.02, 1, stone);
+  const drawn = rows.map(([part, c, r, w]) => {
+    const [x, y] = at(c, r);
+    const slab = (fill, more) => box(c, r, w, r === 19 ? 1 : 0.7, fill, more);
+    return [
+      () => gate(c, r), () => slab(stone), () => slab(stone, ' opacity="0.72" stroke="#0c0906" stroke-width="1" stroke-dasharray="3 2.5"'), () => slab('#a06c36'),
+      () => slab('#bfe9ff'), () => slab('#59616e') + `<path d="M${n1(x + 6)} ${n1(y + 1.2)}l-3.5 2.3 3.5 2.3" stroke="#ffd27a" fill="none" stroke-width="1.4"/>`,
+      () => slab('#59616e') + `<path d="M${n1(x + w * q - 6)} ${n1(y + 1.2)}l3.5 2.3-3.5 2.3" stroke="#ffd27a" fill="none" stroke-width="1.4"/>`,
+      () => teeth(c, r + 1, w, true), () => teeth(c, r === 1 ? 0.7 : r, w, false), () => `<path d="M${n1(x - 1.5)} ${n1(r === 1 ? 6.6 : y)}h12l-6 12z" fill="${stone}" stroke="#0c0906" stroke-width="0.8"/>`,
+      () => `<path d="M${n1(x)} ${n1(y + q)}h19" stroke="#e0503c" stroke-width="2.6" stroke-dasharray="3 2"/>`,
+      () => `<path d="M${n1(x + 2)} ${n1(y + q - 5)}h15M${n1(x + 4)} ${n1(y + q - 4)}l11 2-11 2" stroke="#ffb43a" stroke-width="2" fill="none"/>`,
+      () => `<path d="M${c ? n1(x + 2) : 14} ${n1(y + 4)}h${c ? -13 : 13}" stroke="#ff8a5c" stroke-width="2.2" stroke-linecap="round"/>`,
+      () => `<rect x="${n1(x + 3)}" y="${n1(y + q - 8)}" width="13" height="8" rx="2" fill="#8a4f22" stroke="#ffd27a" stroke-width="1"/>`,
+      () => gate(c, r, true), () => slab('#8c7a5a') + `<path d="M${n1(x + 2 * q)} ${n1(y - 2)}v-12m-3 3l3-3 3 3" stroke="#9ad07a" stroke-width="1.4" fill="none"/>`,
+      () => teeth(c, 20, w, true)
+    ][part]?.() || '';
+  }).join('');
+  const torch = [84, 320, 556].map((x) => `<circle cx="${n1(x0 + x * 0.475)}" cy="58" r="52" fill="url(#${glow})" opacity="0.7"/><circle cx="${n1(x0 + x * 0.475)}" cy="58" r="2.6" fill="${light}"/>`).join('');
+  return `<svg class="build-picture" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><defs><radialGradient id="${glow}"><stop stop-color="${light}" stop-opacity="0.5"/><stop offset="1" stop-color="${light}" stop-opacity="0"/></radialGradient></defs><rect width="${W}" height="${H}" fill="#0e0a07"/><rect x="${x0}" width="${W - 2 * x0}" height="${H}" fill="${wall}"/>${torch}
+<path d="M0 0h${W}v${H}h-10V7H10v${H - 7}H0z" fill="${stone}" opacity="0.8"/>${floor}${drawn}
+<g transform="translate(30 180.5)"><rect x="-4.5" y="-10" width="9" height="10" rx="2" fill="#e88a2a" stroke="#0c0906" stroke-width="0.8"/><rect x="-4.5" y="-10" width="9" height="4.5" rx="2" fill="#c9d1da"/></g>${rows.some((t) => t[0] === 17) ? `<rect width="${W}" height="${H}" fill="#05040a" opacity="0.42"/>` : ''}</svg>`;
+}
+
+export const buildPicture = (game, plan) => ({ 'neon-drift-3d': roadPicture, 'glitch-dungeon': roomPicture, 'laser-path': puzzlePicture, 'cyber-drifter-2099': lapPicture }[game] || trapPicture)(plan);

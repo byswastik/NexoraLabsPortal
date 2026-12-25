@@ -1,5 +1,6 @@
 /**
- * `/builds`: roads for Touge Legends, traps for Draw & Smash and light puzzles for Prism Logic that players built, open to everybody, and
+ * `/builds`: roads for Touge Legends, rooms for Trick Dungeon, traps for Draw & Smash and light puzzles for
+ * Prism Logic that players built, open to everybody, and
  * the fastest lap in the world on each circuit of Sunset Micro-Drift.
  * Newest first or most liked first; the address keeps which of them is showing (?of=traps&by=likes).
  */

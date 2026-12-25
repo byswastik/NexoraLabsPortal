@@ -546,6 +546,46 @@
     .hud-chip b.pop, .hud-chip b.hit { animation: none; }
     .tablet { transition: none; transform: none; }
   }
+  /* ── Room maker ── */
+  #maker, #btnEdit { display: none; }
+  .title-sub { flex-wrap: wrap; justify-content: center; }
+  body.testing.playing #btnEdit { display: block; position: absolute; left: 50%; top: calc(var(--safe-t) + 58px); transform: translateX(-50%); z-index: 12; }
+  body.making { justify-content: flex-start; }
+  body.making #dungeon-stage { height: auto; aspect-ratio: 8 / 5; width: min(100vw, calc((100vh - 150px) * 1.6)); max-width: none; margin-top: var(--safe-t); cursor: crosshair; }
+  body.making #hud, body.making #touchControls, body.making #btnSkip { display: none; }
+  body.making #maker {
+    display: flex; flex: 1; min-height: 0; flex-direction: column; justify-content: center; gap: 8px;
+    width: 100%; max-width: 1180px; padding: 8px calc(10px + var(--safe-r)) calc(8px + var(--safe-b)) calc(10px + var(--safe-l));
+  }
+  .mk-say { min-height: 20px; font-size: 14px; font-weight: 600; line-height: 1.35; text-align: center; color: var(--parch); }
+  .mk-parts { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+  .mk-parts::-webkit-scrollbar { display: none; }
+  .mk-parts > :first-child { margin-inline-start: auto; }
+  .mk-parts > :last-child { margin-inline-end: auto; }
+  .mk-part {
+    flex: none; min-width: 58px; min-height: 58px; padding: 5px 6px 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    border: 2px solid rgba(243, 227, 195, 0.2); border-radius: 9px; background: #241a12;
+    color: var(--parch); font: 700 12px/1.1 'Plus Jakarta Sans', system-ui, sans-serif; white-space: nowrap; cursor: pointer; touch-action: pan-x;
+  }
+  .mk-part svg { width: 28px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .mk-part[aria-pressed="true"] { border-color: var(--amber); background: #4a2f14; color: #fff2d6; }
+  .mk-part:disabled { opacity: 0.35; cursor: default; }
+  .mk-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .mk-acts .btn-ghost { min-height: 44px; padding: 6px 14px; }
+  .mk-acts .btn-ghost[hidden] { display: none; }
+  .mk-acts .btn-play { min-width: 0; min-height: 48px; padding: 4px 26px 6px; font-size: 19px; }
+  .mk-part:focus-visible, .mk-acts button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  /* On its side a phone has its room beside the stage, not under it */
+  @media (max-height: 520px) and (orientation: landscape) {
+    body.making { flex-direction: row; align-items: stretch; }
+    body.making #dungeon-stage { width: min(66vw, 160vh); align-self: center; margin: 0; flex: none; }
+    .mk-parts { flex-wrap: wrap; overflow: hidden auto; touch-action: pan-y; justify-content: center; }
+    .mk-parts > :first-child { margin-inline-start: 0; }
+    .mk-parts > :last-child { margin-inline-end: 0; }
+    .mk-part { min-width: 52px; min-height: 48px; touch-action: pan-y; }
+  }
+
   body.preview-mode #hud,
   body.preview-mode #touchControls,
   body.preview-mode #ui {
@@ -569,6 +609,22 @@
   </div>
 </div>
 <button type="button" id="btnSkip" class="btn-ghost" tabindex="-1"><kbd data-pad-button="X">N</kbd><span>Skip this room</span><small>+5 deaths</small></button>
+<button type="button" id="btnEdit" class="btn-ghost" tabindex="-1">Edit room</button>
+</div>
+
+<!-- Room maker: the stage above shows the room, this is what goes into it -->
+<div id="maker">
+  <p class="mk-say" id="mkSay" role="status"></p>
+  <div class="mk-parts" id="mkParts" role="group" aria-label="Parts"></div>
+  <div class="mk-acts">
+    <button type="button" class="btn-ghost" id="mkLess" hidden>Narrower</button>
+    <button type="button" class="btn-ghost" id="mkMore" hidden>Wider</button>
+    <button type="button" class="btn-ghost" id="mkTurn" hidden>Turn around</button>
+    <button type="button" class="btn-ghost" id="mkDelete" hidden>Delete</button>
+    <button type="button" class="btn-ghost" id="mkClear">Clear</button>
+    <button type="button" class="btn-ghost" id="mkLeave">Main menu</button>
+    <button type="button" class="btn-play" id="mkTry">Try it</button>
+  </div>
 </div>
 
 <div id="ui">
@@ -583,6 +639,7 @@
       <button type="button" id="btnPlay" class="btn-play">Play</button>
       <div class="title-sub">
         <button type="button" id="btnNewRun" class="btn-ghost" hidden>New run</button>
+        <button type="button" id="btnMake" class="btn-ghost">Build a room</button>
         <button type="button" id="btnTitleSound" class="btn-ghost">Sound: On</button>
         <span id="titleBest" class="title-best" hidden>Best <b id="titleBestNum">0</b></span>
       </div>
@@ -1237,7 +1294,7 @@ function resize() {
   // 1.5x larger and let the camera follow the hero sideways (panX).
   // The stage itself is never portrait (CSS gives it 16:15 on upright phones),
   // so key off the same media query the CSS uses.
-  portraitZoom = !/(?:^|[?&])preview=1(?:&|$)/.test(window?.location?.search || '') && !!(portraitMQ && portraitMQ.matches);
+  portraitZoom = !/(?:^|[?&])preview=1(?:&|$)/.test(window?.location?.search || '') && !!(portraitMQ && portraitMQ.matches) && state !== 'make'; // the maker shows the whole room
   scale = portraitZoom ? Math.min(W / GW * PORTRAIT_ZOOM, H / GH) : Math.min(W / GW, H / GH);
   offX = (W - GW * scale) / 2;
   offY = (H - GH * scale) / 2;
@@ -1358,6 +1415,7 @@ document.addEventListener('keydown', e => {
   }
   if (isPaused) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (state === 'make') { if (makerKey(k)) prevent(); return; }
   keys[keyName(k)] = true;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(k)) prevent();
   if (!e.repeat && ['ArrowUp', 'w', 'W', ' '].includes(k)) {
@@ -1555,7 +1613,8 @@ function loadRoom(n) {
   torches.push({ x: GW * 0.5, y: 112, flameTime: cosmeticRand() * 10 });
   torches.push({ x: GW - 84, y: 128, flameTime: cosmeticRand() * 10 });
 
-  switch (n) {
+  if (made) layMade([wl, wr, ceil]);
+  else switch (n) {
     // Room 1: Intro / Warmup - Sculpted plinth & archway warmup
     case 0:
       platforms = [
@@ -2071,7 +2130,7 @@ function loadRoom(n) {
       break;
   }
 
-  const roomText = `${n + 1}/${TOTAL_ROOMS}`;
+  const roomText = made ? '\u2605' : `${n + 1}/${TOTAL_ROOMS}`;
   if (roomDisp.textContent !== roomText) {
     roomDisp.textContent = roomText;
     if (state === 'play') bump(roomDisp, 'pop');
@@ -2131,7 +2190,7 @@ function die() {
 
 // After eight falls in one room there is a way past it, paid for in deaths so the rank stays honest.
 // The last room has to be escaped.
-function canSkip() { return state === 'play' && roomDeaths >= SKIP_AFTER && currentRoom < TOTAL_ROOMS - 1; }
+function canSkip() { return !made && state === 'play' && roomDeaths >= SKIP_AFTER && currentRoom < TOTAL_ROOMS - 1; }
 function showSkip() {
   const on = canSkip(), b = $('btnSkip');
   setClass(b, 'show', on);
@@ -2178,6 +2237,7 @@ function completeRoom() {
     respawnIn = 0.9;
     return;
   }
+  if (made) { madeDone(); return; }
   cleanStreak++;
   sfxDoor(cleanStreak);
   addTrauma(0.25);
@@ -2395,9 +2455,10 @@ function update(dt) {
 
   // Run clock display update
   if (!demo) {
-    const m = Math.floor(speedrunTimer / 60);
-    const s = Math.floor(speedrunTimer % 60);
-    const ds = Math.floor((speedrunTimer * 10) % 10);
+    const clock = made ? roomTimer : speedrunTimer; // in a player's room only the run that gets out counts
+    const m = Math.floor(clock / 60);
+    const s = Math.floor(clock % 60);
+    const ds = Math.floor((clock * 10) % 10);
     timerDisp.textContent = `${m}:${s.toString().padStart(2, '0')}.${ds}`;
   }
 
@@ -3441,7 +3502,7 @@ function drawPitFloor(c) {
 }
 
 function getRoomLayer(k) {
-  const key = currentRoom + '|' + k;
+  const key = (made ? made.plan : currentRoom) + '|' + k;
   if (roomLayerCanvas && roomLayerKey === key && cacheK === k) return roomLayerCanvas;
   const bg = getMasonryCache(k);
   if (!roomLayerCanvas) roomLayerCanvas = makeCanvas(GW * k, GH * k);
@@ -4708,7 +4769,7 @@ function drawKeycap(x, y, label, w) {
 }
 function padKey(b, who) { return window.NexoraSDK?.padLabel?.(b, who) || ''; } // a controller's button, '' without one
 function drawKeyHints(dt) {
-  const show = !IS_PREVIEW && state === 'play' && (inputMode === 'keyboard' || padKey('A')) && !hintsDone && currentRoom === 0;
+  const show = !IS_PREVIEW && state === 'play' && (inputMode === 'keyboard' || padKey('A')) && !hintsDone && !made && currentRoom === 0;
   hintMoveA += ((show && !hintMoveDone ? 1 : 0) - hintMoveA) * Math.min(1, dt * 8);
   hintJumpA += ((show && hintMoveDone && !hintJumpDone ? 1 : 0) - hintJumpA) * Math.min(1, dt * 8);
   if (hintMoveA < 0.02 && hintJumpA < 0.02) return;
@@ -4990,6 +5051,7 @@ function draw() {
   X.globalAlpha = 1;
   for (let i = 0; i < floatingScores.length; i++) floatingScores[i].draw(X);
   if (player && player.alive) drawKeyHints(ddt);
+  if (state === 'make') drawMaker();
 
   X.restore();
 
@@ -5028,7 +5090,7 @@ function draw() {
   }
 
   // Room name card
-  if (state === 'play' && roomIntroT < 2.2) {
+  if (state === 'play' && roomIntroT < 2.2 && !(made && made.own)) {
     const t = roomIntroT;
     const a = t < 0.35 ? easeOutCubic(t / 0.35) : (t > 1.8 ? 1 - (t - 1.8) / 0.4 : 1);
     const drop = (1 - (t < 0.35 ? easeOutBack(t / 0.35) : 1)) * 14;
@@ -5038,7 +5100,7 @@ function draw() {
     X.globalAlpha = clamp01(a);
     // A dark ribbon, so torches and banners on the wall never shine through the name
     const rw = Math.min(W, nameSize * 13), rx = (W - rw) / 2;
-    const rt = cy - nameSize * 1.85, rh = nameSize * (currentRoom % 5 === 0 ? 3.15 : 2.4);
+    const rt = cy - nameSize * 1.85, rh = nameSize * (!made && currentRoom % 5 === 0 ? 3.15 : 2.4);
     const shade = X.createLinearGradient(rx, 0, rx + rw, 0);
     for (const [at, al] of [[0, 0], [0.25, 0.72], [0.75, 0.72], [1, 0]]) shade.addColorStop(at, `rgba(12, 8, 6, ${al})`);
     X.fillStyle = shade; X.fillRect(rx, rt, rw, rh);
@@ -5050,16 +5112,16 @@ function draw() {
     X.font = `800 ${smallSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
     X.strokeStyle = 'rgba(14, 10, 7, 0.9)';
     X.lineWidth = 4;
-    const roomLabel = `Room ${currentRoom + 1}`;
+    const roomLabel = made ? 'Built by' : `Room ${currentRoom + 1}`, roomName = made ? made.by : ROOM_NAMES[currentRoom] || '';
     X.strokeText(roomLabel, W / 2, cy - nameSize * 0.95);
     X.fillStyle = '#ffb43a';
     X.fillText(roomLabel, W / 2, cy - nameSize * 0.95);
     X.font = `800 ${nameSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
     X.lineWidth = 6;
-    X.strokeText(ROOM_NAMES[currentRoom] || '', W / 2, cy);
+    X.strokeText(roomName, W / 2, cy);
     X.fillStyle = '#f3e3c3';
-    X.fillText(ROOM_NAMES[currentRoom] || '', W / 2, cy);
-    if (currentRoom % 5 === 0) {
+    X.fillText(roomName, W / 2, cy);
+    if (!made && currentRoom % 5 === 0) {
       // the first room of a floor also names the floor
       X.font = `800 ${smallSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
       X.lineWidth = 4;
@@ -5219,6 +5281,7 @@ function saveRun() {
 function clearRun() { Storage.set('run', null); }
 
 function startGame(resume) {
+  if (made && !IS_PREVIEW) { playRoom(made); return; } // Restart, in a player's room
   const run = resume === true ? savedRun() : null;
   resetChallengeSeedIfPresent();
   if (isPaused) {
@@ -5258,6 +5321,355 @@ function startGame(resume) {
   sfxStart();
 }
 
+// ── Rooms that players build ──────────────────────────────────────
+// A room is plain numbers, "part,column,row,width" with ";" between them, on squares of 20 (32 across, 20
+// down). The floor, the walls and the hero's place are always the same; a pit takes floor away.
+// Each part: its name, how wide it starts (0 when its width is fixed), how many squares it covers across and
+// up, the highest and lowest row for it, and how many of them a room can hold.
+const SQ = 20;
+const PARTS = [
+  { id: 'door', name: 'Door', wide: 2, up: 2, rows: [3, 18], most: 1, icon: '<path d="M7 21V8a5 5 0 0 1 10 0v13zM14 14v1"/>' },
+  { id: 'ledge', name: 'Ledge', grow: 4, rows: [3, 18], most: 14, icon: '<path d="M2 9h20v7H2zM9 9v7M16 9v7"/>' },
+  { id: 'crumble', name: 'Crumbling', grow: 4, rows: [3, 19], most: 8, icon: '<path d="M2 7h20v5l-4-1-3 2-3-2-4 2-3-2-3 1zM6 17v2M12 17v4M18 17v2"/>' },
+  { id: 'plank', name: 'Plank', grow: 3, rows: [3, 18], most: 8, icon: '<path d="M2 9h20v5H2zM5 14v4M19 14v4" stroke-dasharray="3 2.4"/>' },
+  { id: 'ice', name: 'Ice', grow: 6, rows: [3, 19], most: 8, icon: '<path d="M2 9h20v7H2zM6 12h4M14 13h5"/>' },
+  { id: 'beltL', name: 'Belt', grow: 6, rows: [3, 19], most: 6, icon: '<path d="M5 8h14a4 4 0 0 1 0 8H5a4 4 0 0 1 0-8zM14 10l-3 2 3 2"/>' },
+  { id: 'beltR', name: '', grow: 6, rows: [3, 19], most: 6 },
+  { id: 'spikes', name: 'Spikes', grow: 2, rows: [2, 18], most: 14, icon: '<path d="M2 20l4-13 4 13 4-13 4 13 4-13"/>' },
+  { id: 'hang', name: 'Hanging', grow: 2, rows: [1, 17], most: 10, icon: '<path d="M2 4l4 13 4-13 4 13 4-13 4 13"/>' },
+  { id: 'fall', name: 'Falling', wide: 1, rows: [1, 14], most: 8, icon: '<path d="M7 3h10l-5 12zM7 18l5 4 5-4"/>' },
+  { id: 'pop', name: 'Jumpy', wide: 2, rows: [2, 18], most: 8, icon: '<path d="M2 20h20M7 20l5-9 5 9M12 7V3M8 8L6 5M16 8l2-3"/>' },
+  { id: 'spring', name: 'Spring', wide: 2, rows: [2, 18], most: 6, icon: '<path d="M4 6h16M6 6l12 4-12 4 12 4M4 21h16"/>' },
+  { id: 'dart', name: 'Dart', wide: 1, rows: [2, 18], most: 6, icon: '<path d="M21 5v14M18 12H4M8 8l-4 4 4 4"/>' },
+  { id: 'chest', name: 'Chest', wide: 2, rows: [2, 18], most: 5, icon: '<path d="M3 11h18v9H3zM3 11V9a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v2M7 11l2 4 3-4 3 4 2-4"/>' },
+  { id: 'fake', name: 'False door', wide: 2, up: 2, rows: [3, 18], most: 4, icon: '<path d="M7 21V8a5 5 0 0 1 10 0v13zM10 11l4 4M14 11l-4 4"/>' },
+  { id: 'lift', name: 'Lift', wide: 4, rows: [8, 18], most: 4, icon: '<path d="M3 13h18v5H3zM12 9V2M9 5l3-3 3 3"/>' },
+  { id: 'pit', name: 'Pit', grow: 3, rows: [19, 19], most: 6, icon: '<path d="M1 8h5v13M23 8h-5v13M8 20l2-5 2 5 2-5 2 5"/>' },
+  { id: 'dark', name: 'Dark', most: 1, whole: true, icon: '<path d="M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z"/>' },
+  { id: 'swap', name: 'Left is right', most: 1, whole: true, icon: '<path d="M4 8h15l-4-4M20 16H5l4 4"/>' },
+  { id: 'look', name: 'Look', most: 1, whole: true, icon: '<path d="M3 9h18M3 15h18M9 3v6M15 9v6M9 15v6M3 3h18v18H3z"/>' }
+];
+const PART = Object.fromEntries(PARTS.map((p, i) => [p.id, i]));
+let made = null;        // the room on the stage is a player's: { plan, by, who, best, own }
+let parts = [];         // the maker's room, as rows of numbers
+let picked = -1;        // the part that is picked up
+let tool = PART.ledge;  // what the next press puts down
+let grab = null;        // a part under the finger
+let clearAt = 0;
+
+const planOf = (rows) => rows.map((row) => row.slice()).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]).map((row) => row.join(',')).join(';');
+function rowsOf(plan) {
+  if (!/^\d{1,2}(,\d{1,2}){3}(;\d{1,2}(,\d{1,2}){3}){0,79}$/.test(plan || '')) return [];
+  return plan.split(';').map((row) => row.split(',').map(Number)).filter((row) => PARTS[row[0]]);
+}
+
+function layMade(shell) {
+  const rows = rowsOf(made.plan), row = (id) => rows.find((t) => t[0] === PART[id]);
+  door.x = -200;
+  // The floor, without its pits, crumbling places, ice and belts
+  const gone = new Array(32).fill(false);
+  for (const [k, c, y, w] of rows) if (y === 19 && k !== PART.look) for (let i = c; i < c + w; i++) gone[i] = true;
+  const floor = [];
+  for (let c = 0, from = 0; c <= 32; c++) {
+    if (c < 32 && !gone[c]) continue;
+    if (c > from) floor.push({ x: from * SQ, y: GH - 20, w: (c - from) * SQ, h: 20, type: 'static' });
+    from = c + 1;
+  }
+  platforms = [...floor, ...shell];
+  for (const [k, c, y, w] of rows) {
+    const x = c * SQ, top = y * SQ, foot = top + SQ, wide = w * SQ, thick = y === 19 ? 20 : 14;
+    const slab = (type, more) => platforms.push({ x, y: top, w: wide, h: thick, type, ...more });
+    switch (PARTS[k].id) {
+      case 'door': door.x = x + 7; door.y = foot - 44; break;
+      case 'ledge': slab('static'); break;
+      case 'crumble': slab('crumble', { timer: 0, dropped: false, vy: 0, oy: top }); break;
+      case 'plank': slab('disappear', { timer: 0, gone: false }); break;
+      case 'ice': slab('ice'); break;
+      case 'beltL': slab('belt', { speed: -110 }); break;
+      case 'beltR': slab('belt', { speed: 110 }); break;
+      case 'lift': slab('elevator', { vy: -75, minY: Math.max(60, top - 140), maxY: top, dropTrap: false }); break;
+      case 'spikes': for (let i = 0; i < w; i++) spikes.push({ x: x + i * SQ + 1, y: foot, w: 18, h: 16, active: true, type: 'floor' }); break;
+      case 'pit': for (let i = 0; i < w; i++) spikes.push({ x: x + i * SQ + 1, y: GH - 2, w: 18, h: 14, active: true, type: 'floor' }); break;
+      case 'hang': for (let i = 0; i < w; i++) spikes.push({ x: x + i * SQ + 1, y: y === 1 ? 14 : top, w: 18, h: 17, active: true, type: 'ceiling' }); break;
+      case 'fall': spikes.push({ x: x - 2, y: y === 1 ? 14 : top, w: 24, h: 22, active: true, type: 'ceilingDrop', triggered: false, shakeTimer: 0, vy: 0 }); break;
+      case 'pop': spikes.push({ x, y: foot, w: 40, h: 20, type: 'pop', phase: 'in', t: 0, wait: 0, out: 0 }); break;
+      case 'spring': springs.push({ x: x + 3, y: foot - 6, w: 34, h: 10, power: -600 }); break;
+      case 'dart': darts.push({ x: c < 16 ? 14 : GW - 14, y: top + 4, dir: c < 16 ? 1 : -1, every: 1.6, t: (y % 4) * 0.4 }); break;
+      case 'chest': mimics.push({ x: x + 6, y: foot - 20, w: 28, h: 20, real: false, phase: 'asleep', t: 0, jaw: 0 }); break;
+      case 'fake': fakeDoors.push({ x: x + 7, y: foot - 44, w: 26, h: 44 }); break;
+      case 'dark': roomFlags.darkness = state !== 'make'; break;
+      case 'swap': invertedControls = true; break;
+    }
+  }
+  if (row('look')) setFloor(row('look')[1] * 5);
+}
+function lookOf(plan) { const look = rowsOf(plan).find((t) => t[0] === PART.look); return look ? Math.min(FLOORS.length - 1, look[1]) * 5 : 0; }
+
+function playRoom(room) {
+  made = room;
+  if (isPaused) { isPaused = false; autoPaused = false; setClass(pauseScr, 'active', false); }
+  const ae = document.activeElement;
+  if (ae && ae.blur && ae.tagName === 'BUTTON') { try { ae.blur(); } catch (_) {} }
+  lastTime = performance.now();
+  state = 'play';
+  deaths = 0; roomDeaths = 0; cleanStreak = 0; speedrunTimer = 0;
+  currentRoom = lookOf(made.plan);
+  respawnIn = 0; hitStop = 0; endShowIn = 0; endCountT = -1; introRoom = -1;
+  jumpBufferTimer = 0;
+  setClass(document.body, 'making', false);
+  setClass(document.body, 'playing', true);
+  setClass(document.body, 'testing', !!made.own);
+  hudDim = false;
+  setClass(hud, 'is-dim', false);
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
+  titleScr.classList.remove('active');
+  resize();
+  loadRoom(currentRoom);
+  window.NexoraSDK?.gameplayStart?.();
+  updateTouchHints();
+  sfxStart();
+}
+
+function madeDone() {
+  const time = Math.max(1, Math.round(roomTimer * 100)), falls = deaths, room = made;
+  state = 'gameover';
+  endShowIn = 0; endCountT = -1;
+  player.alive = false;
+  player.exited = true;
+  setClass(document.body, 'playing', false);
+  releaseTouch();
+  gameOverAt = performance.now();
+  hitStop = 0.08;
+  addTrauma(0.4);
+  emitParticles(door.x + door.w / 2, door.y + door.h / 2, '#ffd27a', 40, 260, 120);
+  sfxVictory();
+  window.NexoraSDK?.gameplayStop?.();
+  const best = room.best || 0, record = !best || time < best;
+  if (room.by && window.NexoraSDK?.buildDone) window.NexoraSDK.buildDone({ plan: room.plan, result: time });
+  const seconds = (n) => `${(n / 100).toFixed(2)} s`;
+  setTimeout(() => {
+    if (__nexoraDestroyed || state !== 'gameover' || made !== room) return;
+    const shared = window.NexoraScreens;
+    if (!shared) { playRoom(room); return; }
+    shared.end({
+      outcome: 'win', kicker: room.by ? `Built by ${room.by}` : 'Your own room',
+      title: 'You got out',
+      line: falls === 0 ? 'Not a single trap caught you.' : `${falls} ${falls === 1 ? 'fall' : 'falls'} on the way out.`,
+      newBest: record && Boolean(room.by),
+      stats: [['Time', seconds(time)], ...(best ? [['Record', seconds(Math.min(best, time))]] : [])],
+      primary: { label: 'Play again', run: () => playRoom({ ...room, best: best ? Math.min(best, time) : time }) },
+      secondary: [
+        ...(room.own && window.parent !== window && window.NexoraSDK?.showBuild ? [{ label: 'Let everybody try it', stay: true, run: () => putRoomUp(room.plan, time) }] : []),
+        { label: room.by ? 'Build your own' : 'Edit room', run: () => openMaker() },
+        { label: 'Main menu', run: () => leaveMade() }
+      ]
+    });
+  }, 700);
+}
+async function putRoomUp(plan, result) {
+  const said = await window.NexoraSDK.showBuild({ plan, result });
+  return said.ok ? (said.twin ? 'This room is up already.' : 'Your room is up. Everybody can play it now.') : said.error || 'That did not work. Try again in a moment.';
+}
+
+/** Back to the title: the page opens again, without the room or the maker in its address. */
+function leaveMade() {
+  const plain = String(window.location.search || '').replace(/[?&](?:build|plan|by|who|best|g)=[^&]*/g, '').replace(/^&/, '?');
+  if (plain === (window.location.search || '')) { window.NexoraScreens?.toTitle(); return; }
+  window.NexoraSDK?.gameplayStop?.();
+  window.location.replace(window.location.pathname + plain);
+}
+
+// ── The maker ──
+function openMaker() {
+  parts = rowsOf(made && made.own ? made.plan : String(Storage.get('maker_room', '') || ''));
+  if (!parts.length) parts = [[PART.door, 28, 18, 2], [PART.ledge, 12, 17, 5]];
+  state = 'make';
+  picked = -1; grab = null; clearAt = 0; respawnIn = 0; hitStop = 0; deaths = 0;
+  setClass(document.body, 'playing', false);
+  setClass(document.body, 'testing', false);
+  setClass(document.body, 'making', true);
+  titleScr.classList.remove('active');
+  if (window.NexoraScreens && window.NexoraScreens.isOpen()) window.NexoraScreens.close(true);
+  window.NexoraSDK?.gameplayStop?.();
+  fillTools();
+  rebuild();
+  resize();
+  say('Pick a part, then press in the room. Drag it where you want it.');
+}
+function say(text) { const el = $('mkSay'); if (el) el.textContent = text; }
+const countOf = (k) => parts.filter((t) => t[0] === k || (k === PART.beltL && t[0] === PART.beltR)).length;
+function rebuild() {
+  made = { plan: planOf(parts), own: true };
+  Storage.set('maker_room', made.plan);
+  currentRoom = lookOf(made.plan);
+  player = null;
+  loadRoom(currentRoom);
+  if (!rowsOf(made.plan).some((t) => t[0] === PART.look)) setFloor(0);
+  showTools();
+}
+function fillTools() {
+  const box = $('mkParts');
+  if (!box || box.children.length) return;
+  PARTS.forEach((p, k) => {
+    if (!p.name) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mk-part';
+    b.dataset.part = k;
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${p.icon}</svg><span>${p.name}</span>`;
+    b.addEventListener('click', () => pickTool(k), { signal: gameEventsAc.signal });
+    box.appendChild(b);
+  });
+}
+function pickTool(k) {
+  initAudio();
+  sfxUi();
+  const at = parts.findIndex((t) => t[0] === k);
+  if (k === PART.look) {
+    const next = at < 0 ? 1 : (parts[at][1] + 1) % FLOORS.length;
+    if (at >= 0) parts.splice(at, 1);
+    if (next) parts.push([k, next, 0, 1]);
+    picked = -1;
+    rebuild();
+    return;
+  }
+  if (PARTS[k].whole) {
+    if (at >= 0) parts.splice(at, 1); else parts.push([k, 0, 0, 1]);
+    picked = -1;
+    rebuild();
+    if (k === PART.dark && at < 0) say('It is dark once you try the room.');
+    return;
+  }
+  tool = k;
+  picked = -1;
+  say(HOW[PARTS[k].id] || '');
+  showTools();
+}
+const HOW = {
+  door: 'The way out. There is one.', ledge: 'Solid stone. The hero jumps two squares high.', crumble: 'Falls as soon as somebody stands on it.',
+  plank: 'Holds for a moment, then it is gone.', ice: 'Slippery.', beltL: 'Pushes whoever stands on it.', spikes: 'Sharp. Put them on the floor or on a ledge.',
+  hang: 'Spikes that hang down.', fall: 'Drops when somebody walks under it.', pop: 'Hidden until somebody comes near.', spring: 'Throws the hero up.',
+  dart: 'A slit in the wall that shoots.', chest: 'It bites.', fake: 'Looks like the door. It is not.', lift: 'Goes up and down.', pit: 'A hole in the floor with spikes in it.'
+};
+function showTools() {
+  for (const b of document.querySelectorAll('#mkParts .mk-part')) {
+    const k = Number(b.dataset.part), p = PARTS[k];
+    b.setAttribute('aria-pressed', String(p.whole ? parts.some((t) => t[0] === k) : k === tool));
+    b.disabled = !p.whole && k !== PART.door && countOf(k) >= p.most;
+  }
+  const t = parts[picked], p = t && PARTS[t[0]];
+  const show = (id, on) => { const el = $(id); if (el) el.hidden = !on; };
+  show('mkLess', p && p.grow);
+  show('mkMore', p && p.grow);
+  show('mkTurn', t && (t[0] === PART.beltL || t[0] === PART.beltR));
+  show('mkDelete', p && t[0] !== PART.door);
+}
+/** Keeps a part inside the room. */
+function fit(t) {
+  const p = PARTS[t[0]];
+  t[3] = p.grow ? Math.max(1, Math.min(30, t[3])) : p.wide;
+  t[2] = Math.max(p.rows[0], Math.min(p.rows[1], t[2]));
+  if (t[0] === PART.dart) t[1] = t[1] < 16 ? 0 : 31;
+  else t[1] = Math.max(1, Math.min(31 - t[3], t[1]));
+  return t;
+}
+const covers = (t, c, y) => c >= t[1] && c < t[1] + t[3] && y <= t[2] && y > t[2] - (PARTS[t[0]].up || 1);
+function squareAt(e) {
+  const box = C.getBoundingClientRect();
+  const wx = (((e.clientX - box.left) - offX - panX) / scale - GW / 2) / CAM_ZOOM + camX + GW / 2;
+  const wy = (((e.clientY - box.top) - offY) / scale - GH / 2) / CAM_ZOOM + camY + GH / 2;
+  return [Math.floor(wx / SQ), Math.floor(wy / SQ)];
+}
+C.addEventListener('pointerdown', (e) => {
+  if (state !== 'make' || isPaused) return;
+  initAudio();
+  const [c, y] = squareAt(e);
+  // The smallest part under the finger, so a spike on a wide ledge can be picked
+  let hit = -1;
+  parts.forEach((t, i) => { if (!PARTS[t[0]].whole && covers(t, c, y) && (hit < 0 || t[3] <= parts[hit][3])) hit = i; });
+  if (hit < 0) {
+    const p = PARTS[tool];
+    if (tool === PART.door) hit = parts.findIndex((t) => t[0] === PART.door);
+    if (hit < 0) {
+      if (countOf(tool) >= p.most) { say('There is no room for more of these.'); sfxUi(); return; }
+      parts.push([tool, 0, 0, p.grow || p.wide]);
+      hit = parts.length - 1;
+    }
+    const t = parts[hit];
+    t[1] = c - Math.floor(t[3] / 2); t[2] = y;
+    fit(t);
+    sfxLand(0.3);
+  }
+  picked = hit;
+  grab = { dc: parts[hit][1] - c, dy: parts[hit][2] - y };
+  if (C.setPointerCapture) { try { C.setPointerCapture(e.pointerId); } catch (_) {} }
+  rebuild();
+}, { signal: gameEventsAc.signal });
+C.addEventListener('pointermove', (e) => {
+  if (state !== 'make' || !grab || !parts[picked]) return;
+  const [c, y] = squareAt(e), t = parts[picked], was = t.join();
+  t[1] = t[0] === PART.dart ? c : c + grab.dc;
+  t[2] = y + grab.dy;
+  fit(t);
+  if (t.join() !== was) rebuild();
+}, { signal: gameEventsAc.signal });
+for (const type of ['pointerup', 'pointercancel']) C.addEventListener(type, () => { grab = null; }, { signal: gameEventsAc.signal });
+
+function movePart(dc, dy) { const t = parts[picked]; if (!t) return; t[1] += t[0] === PART.dart ? dc * 31 : dc; t[2] += dy; fit(t); rebuild(); }
+function widen(by) { const t = parts[picked]; if (!t || !PARTS[t[0]].grow) return; t[3] += by; if (t[1] + t[3] > 31) t[1] -= 1; fit(t); sfxUi(); rebuild(); }
+function turnPart() { const t = parts[picked]; if (!t || (t[0] !== PART.beltL && t[0] !== PART.beltR)) return; t[0] = t[0] === PART.beltL ? PART.beltR : PART.beltL; sfxUi(); rebuild(); }
+function deletePart() { const t = parts[picked]; if (!t || t[0] === PART.door) return; parts.splice(picked, 1); picked = -1; sfxUi(); rebuild(); }
+function clearRoom() {
+  if (performance.now() - clearAt > 4000) { clearAt = performance.now(); say('Press again to clear the room'); return; }
+  clearAt = 0;
+  parts = [[PART.door, 28, 18, 2]];
+  picked = -1;
+  sfxCrumble();
+  rebuild();
+  say('');
+}
+function tryRoom() {
+  if (state !== 'make') return;
+  playRoom({ plan: planOf(parts), own: true });
+}
+function makerKey(k) {
+  const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (moves[k] && parts[picked]) { movePart(...moves[k]); return true; }
+  if (k === 'Delete' || k === 'Backspace') { deletePart(); return true; }
+  if (k === '+' || k === '=') { widen(1); return true; }
+  if (k === '-') { widen(-1); return true; }
+  return false;
+}
+
+// The squares, where the hero starts, and a frame around the part in hand
+function drawMaker() {
+  X.strokeStyle = 'rgba(243, 227, 195, 0.09)';
+  X.lineWidth = 1;
+  X.beginPath();
+  for (let x = SQ; x < GW; x += SQ) { X.moveTo(x, 14); X.lineTo(x, GH); }
+  for (let y = SQ; y < GH; y += SQ) { X.moveTo(14, y); X.lineTo(GW - 14, y); }
+  X.stroke();
+  const t = parts[picked];
+  if (!t) return;
+  const up = PARTS[t[0]].up || 1, x = t[1] * SQ, y = (t[2] - up + 1) * SQ;
+  X.strokeStyle = '#ffd27a';
+  X.lineWidth = 2;
+  X.setLineDash([6, 4]);
+  X.strokeRect(x - 2, y - 2, t[3] * SQ + 4, up * SQ + 4);
+  X.setLineDash([]);
+}
+
+// The page opens a player's room with its plan in the address, and the maker with ?build=1
+function openFromAddress() {
+  if (typeof URLSearchParams !== 'function') return;
+  const q = new URLSearchParams(window.location?.search || ''), plan = q.get('plan') || '';
+  if (rowsOf(plan).some((t) => t[0] === PART.door)) {
+    titleScr.classList.remove('active');
+    const best = Math.max(0, Math.min(12000, Math.round(Number(q.get('best'))) || 0));
+    playRoom({ plan, by: (q.get('by') || '').slice(0, 24) || 'Player', who: (q.get('who') || '').slice(0, 24), best });
+  } else if (q.get('build') === '1') openMaker();
+}
+
 window.gameInstance = {
   startGame,
   loadRoom
@@ -5285,8 +5697,17 @@ onTap('btnAgain', () => { if (state === 'gameover') startGame(); });
 onTap('btnSkip', () => { const b = $('btnSkip'); if (b && b.blur) b.blur(); skipRoom(); });
 onTap('btnPause', () => { if (isPaused) closePause(); else openPause(false); });
 onTap('btnResume', () => closePause());
-onTap('btnPauseTitle', () => window.NexoraScreens?.toTitle());
+onTap('btnPauseTitle', () => leaveMade());
+onTap('btnMake', () => { if (state === 'title') openMaker(); });
+onTap('btnEdit', () => openMaker());
 onTap('btnRestart', () => { sfxUi(); startGame(); });
+onTap('mkTry', () => tryRoom());
+onTap('mkClear', () => clearRoom());
+onTap('mkLeave', () => leaveMade());
+onTap('mkLess', () => widen(-1));
+onTap('mkMore', () => widen(1));
+onTap('mkTurn', () => turnPart());
+onTap('mkDelete', () => deletePart());
 onTap('btnPauseSound', () => toggleUserMute());
 onTap('btnTitleSound', () => toggleUserMute());
 updateSoundUI();
@@ -5304,6 +5725,7 @@ function showTitleBest() {
 showTitleBest();
 
 loadRoom(0);
+if (!IS_PREVIEW) openFromAddress();
 if (IS_PREVIEW) {
   document.body.classList.add('preview-mode');
   startGame();

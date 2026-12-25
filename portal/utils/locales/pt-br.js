@@ -365,6 +365,8 @@ export default {
     "faq_trap_a": "Sim. Abra o criador de fases, coloque pedra, vidro, TNT e ventiladores em volta dos ovos e resolva uma vez. Um toque na tela final publica para todos.",
     "faq_puzzle_q": "Posso criar meus próprios puzzles?",
     "faq_puzzle_a": "Sim. Abra o criador, coloque lâmpadas, cristais e paredes e acenda você mesmo todos os cristais uma vez. Com um toque, o puzzle fica no ar para todos.",
+    "faq_room_q": "Posso criar minhas próprias salas?",
+    "faq_room_a": "Sim. Abra o criador, coloque plataformas, espinhos, elevadores, portas falsas e outros truques e escape você mesmo uma vez. Com um toque no cartão final, a sala fica no ar para todos.",
     "faq_live_q": "Posso jogar {title} ao vivo com um amigo online?",
     "faq_live_a": "Sim. Aperte “{button}” abaixo do jogo e envie o link. Seu amigo abre no celular ou computador dele e vocês jogam ao vivo. Depois dá para trocar de jogo sem mandar outro link. Grátis, sem conta.",
     "faq_friend_q": "Posso jogar xadrez com um amigo online?",
@@ -1719,7 +1721,7 @@ export default {
   },
   "builds": {
     "title": "Criados por jogadores",
-    "sub": "Corra em estradas, resolva armadilhas e puzzles de luz e persiga as voltas mais rápidas de outros jogadores. Tudo aqui foi vencido antes por quem criou.",
+    "sub": "Corra em estradas, escape de salas, resolva armadilhas e puzzles de luz e persiga as voltas mais rápidas de outros jogadores. Tudo aqui foi vencido antes por quem criou.",
     "order": "Ordenar por",
     "roads": "Estradas",
     "traps": "Armadilhas",
@@ -1743,6 +1745,11 @@ export default {
     "crystals_plural": "{count} cristais",
     "walls": "{count} parede",
     "walls_plural": "{count} paredes",
+    "rooms": "Salas",
+    "make_room": "Criar uma sala",
+    "out": "Chegue à porta o mais rápido que puder. Aqui não dá para confiar em nada.",
+    "more_rooms": "Mais salas",
+    "room_by": "Sala de {name}",
     "places": {
       "canyon": "Voltas do Cânion",
       "canyon2": "Tempestade do Cânion",
@@ -1800,7 +1807,7 @@ export default {
     "news_likes": "{count} curtida nova",
     "news_likes_plural": "{count} curtidas novas",
     "gone": "Essa não está mais aqui. Você pode jogar normalmente.",
-    "seo_title": "Criado por jogadores: estradas, armadilhas e puzzles | NexoraPlay",
-    "seo_desc": "Corra em estradas de montanha, resolva armadilhas de ovos e puzzles de luz de outros jogadores, bata o recorde ou crie os seus e publique para todos. Grátis, sem cadastro."
+    "seo_title": "Criado por jogadores: estradas, salas e armadilhas | NexoraPlay",
+    "seo_desc": "Corra em estradas de montanha, escape de salas de masmorra e resolva armadilhas e puzzles de luz de outros jogadores, ou crie os seus e publique para todos. Grátis, sem cadastro."
   }
 };
