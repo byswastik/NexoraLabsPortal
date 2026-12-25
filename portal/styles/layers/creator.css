@@ -205,6 +205,10 @@
     gap: 14px;
   }
 
+  .search-small {
+    margin-top: 28px;
+  }
+
   .starter-card {
     display: grid;
     gap: 2px;

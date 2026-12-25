@@ -6,7 +6,9 @@
 
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
+import { SMALL_GAMES } from '../metadata/small-games.js';
 import { fuzzySearch } from '../utils/fuzzySearch.js';
+import { starterCard } from '../creator/starters.js';
 import { pickGamesToPlay } from '../components/MoreToPlay.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
@@ -27,6 +29,9 @@ export class SearchView {
     this.router = router;
     this.query = this.params.query ? this.params.query.trim().slice(0, 64) : '';
   }
+
+  /** The small starter games that fit the words; none without words. */
+  _small() { return this.query ? fuzzySearch(this.query, SMALL_GAMES).map((r) => r.game) : []; }
 
   _renderResultCards(results) {
     return results.map((res, i) => {
@@ -134,19 +139,25 @@ export class SearchView {
 
   async render() {
     const results = fuzzySearch(this.query, GAMES_DATABASE);
-    this._builtInCount = results.length;
+    const small = this._small();
+    this._builtInCount = results.length + small.length;
     this._creatorCount = this.query.length < 2 ? 0 : null;
 
     return `
       <div class="page-container search-page">
         <h1 class="section-title">
-          <span id="search-title-text">${escapeHtml(this._titleText(results.length))}</span>
+          <span id="search-title-text">${escapeHtml(this._titleText(this._builtInCount))}</span>
           <span class="section-meta-count" id="search-count"${results.length === 0 || this.query ? ' hidden' : ''}>${escapeHtml(i18n.t('pages.games_count', { count: results.length }))}</span>
         </h1>
 
         <div class="game-grid" id="search-grid">
           ${results.length > 0 ? this._renderResultCards(results) : ''}
         </div>
+
+        <section class="search-small${small.length ? '' : ' hidden'}" id="search-small">
+          <h2 class="section-title"><span>${escapeHtml(i18n.t('pages.search_small'))}</span></h2>
+          <div class="starters-row">${small.map(starterCard).join('')}</div>
+        </section>
 
         <section class="search-creator-results hidden" id="search-creator-results" aria-live="polite">
           <h2 class="section-title"><span>${escapeHtml(i18n.t('pages.search_made_with_ai'))}</span></h2>
@@ -272,7 +283,12 @@ export class SearchView {
     }
 
     const results = fuzzySearch(this.query, GAMES_DATABASE);
-    this._builtInCount = results.length;
+    const small = this._small(), row = document.getElementById('search-small');
+    if (row) {
+      row.classList.toggle('hidden', !small.length);
+      row.querySelector('.starters-row').innerHTML = small.map(starterCard).join('');
+    }
+    this._builtInCount = results.length + small.length;
     // The creator gallery is asked again below; until it answers, the empty state waits.
     this._creatorCount = this.query.length < 2 ? 0 : null;
 
@@ -288,7 +304,7 @@ export class SearchView {
 
     announcer.announce(
       this.query
-        ? i18n.t('pages.search_announce', { count: results.length, query: this.query })
+        ? i18n.t('pages.search_announce', { count: this._builtInCount, query: this.query })
         : i18n.t('pages.search_announce_all', { count: results.length }),
       'polite'
     );

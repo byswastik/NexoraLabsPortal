@@ -1,5 +1,5 @@
-import { GAMES_DATABASE } from '../metadata/games-db.js';
-import { fuzzySearch } from '../utils/fuzzySearch.js';
+import { playPath } from '../metadata/small-games.js';
+import { SEARCHED, fuzzySearch } from '../utils/fuzzySearch.js';
 import { currentAvatar, PERSON_ICON } from '../utils/playerProfile.js';
 import { showToast } from './Toast.js';
 import { XPManager } from '../utils/xpManager.js';
@@ -10,6 +10,7 @@ import { announcer, isModalOpen, isWriting, onBack } from '../utils/a11y.js';
 import { icon } from '../utils/icons.js';
 
 function categoryName(category) {
+  if (category === '2-player') return i18n.t('navigation.two_player');
   const key = `common.categories.${String(category || '').toLowerCase()}`;
   const name = i18n.t(key);
   return name === key ? String(category || '') : name;
@@ -406,7 +407,7 @@ export function initHeader(routerInstance) {
       return;
     }
 
-    currentMatches = fuzzySearch(trimmed, GAMES_DATABASE).slice(0, 6);
+    currentMatches = fuzzySearch(trimmed, SEARCHED).slice(0, 6);
     selectedIndex = -1;
     if (searchInput) {
       searchInput.setAttribute('aria-expanded', 'true');
@@ -463,7 +464,7 @@ export function initHeader(routerInstance) {
           const gameId = item.dataset.gameId;
           if (gameId) {
             hideDropdown();
-            routerInstance.navigateTo(`/game/${gameId}`);
+            routerInstance.navigateTo(playPath(gameId));
           }
         });
       });
@@ -480,7 +481,7 @@ export function initHeader(routerInstance) {
       if (selectedIndex >= 0 && currentMatches[selectedIndex]) {
         const gameId = currentMatches[selectedIndex].game.id;
         hideDropdown();
-        routerInstance.navigateTo(`/game/${gameId}`);
+        routerInstance.navigateTo(playPath(gameId));
         return;
       }
       const query = searchInput.value.trim();
@@ -541,7 +542,7 @@ export function initHeader(routerInstance) {
           e.preventDefault();
           const gameId = currentMatches[selectedIndex].game.id;
           hideDropdown();
-          routerInstance.navigateTo(`/game/${gameId}`);
+          routerInstance.navigateTo(playPath(gameId));
         }
       }
     });

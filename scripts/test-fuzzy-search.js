@@ -3,6 +3,9 @@ import { GAMES_DATABASE, GAME_TAGS } from '../portal/metadata/games-db.js';
 import { CATEGORY_IDS, listingOf } from '../portal/metadata/listing.js';
 import { i18n } from '../portal/utils/i18n.js';
 import { SEARCH_WORDS } from '../portal/metadata/search-words.js';
+import { SMALL_GAMES, playPath } from '../portal/metadata/small-games.js';
+import { STARTERS } from '../portal/creator/starters.js';
+import { SEARCHED } from '../portal/utils/fuzzySearch.js';
 import { fuzzySearch, scoreField } from '../portal/utils/fuzzySearch.js';
 
 // Verify production module exports
@@ -57,6 +60,23 @@ for (const [query, id] of Object.entries({
 });
 for (const id of Object.keys(SEARCH_WORDS)) assert.ok(GAMES_DATABASE.some(g => g.id === id), `search words for a game that is gone: ${id}`);
 assert.equal(Object.keys(SEARCH_WORDS).length, GAMES_DATABASE.length, 'every game has search words');
+
+console.log('\nThe small games are found by what they are:');
+assert.deepEqual(SMALL_GAMES.map((g) => [g.id, g.title]).sort(), STARTERS.map((s) => [`starter-${s.id}`, s.title]).sort());
+assert.deepEqual([playPath('starter-pairs'), playPath('neon-chess')], ['/cartridge/starter-pairs', '/game/neon-chess']);
+for (const [query, id] of Object.entries({
+  memory: 'pairs', 'memory game': 'pairs', cards: 'pairs', 'air hockey': 'puck-duel', 'four in a row': 'four-in-line', '4 in a row': 'four-in-line', 'vier gewinnt': 'four-in-line',
+  'brick breaker': 'brick-pop', 'endless runner': 'roof-runner', labyrinth: 'marble-tray', laberinto: 'marble-tray', 'paper airplane': 'paper-plane', bird: 'cave-bat',
+  '神経衰弱': 'pairs', 'ブロック崩し': 'brick-pop', 'ذاكرة': 'pairs', 'casse briques': 'brick-pop', hafiza: 'pairs', 'कंचा': 'marble-tray', 'कार्ड वाला गेम': 'pairs'
+})) {
+  const top = fuzzySearch(query, SEARCHED)[0]?.game.id;
+  assert.equal(top, `starter-${id}`, `"${query}" must find ${id} (got ${top || 'nothing'})`);
+}
+// They do not push the larger games aside
+for (const [query, id] of Object.entries({ jump: 'glitch-dungeon', puzzle: null, car: null, chess: 'neon-chess', 'two players': null })) {
+  const top = fuzzySearch(query, SEARCHED)[0].game;
+  assert.ok(!top.small && (!id || top.id === id), `"${query}" leads with ${top.id}`);
+}
 
 console.log('\nEvery tag and category page has games and its own words:');
 for (const locale of ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi']) {

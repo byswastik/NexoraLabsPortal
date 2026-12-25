@@ -432,6 +432,7 @@ export default {
     "recommended_games": "आज़माने लायक गेम",
     "back_home": "होम पर लौटें",
     "search_made_with_ai": "लोगों के AI से बनाए गेम",
+    "search_small": "छोटे गेम, तुरंत तैयार",
     "search_announce": "\"{query}\" के लिए {count} गेम मिला",
     "search_announce_plural": "\"{query}\" के लिए {count} गेम मिले",
     "search_announce_all": "सभी {count} गेम दिख रहे हैं",

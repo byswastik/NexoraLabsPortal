@@ -429,6 +429,7 @@ export default {
     "recommended_games": "Jogos para experimentar",
     "back_home": "Voltar ao início",
     "search_made_with_ai": "Jogos que as pessoas fizeram com IA",
+    "search_small": "Jogos pequenos, prontos na hora",
     "search_announce": "{count} jogo encontrado para \"{query}\"",
     "search_announce_plural": "{count} jogos encontrados para \"{query}\"",
     "search_announce_all": "Mostrando todos os {count} jogos",

@@ -432,6 +432,7 @@ export default {
     "recommended_games": "Games to try",
     "back_home": "Back to home",
     "search_made_with_ai": "Games people made with AI",
+    "search_small": "Small games, ready at once",
     "search_announce": "{count} game found for \"{query}\"",
     "search_announce_plural": "{count} games found for \"{query}\"",
     "search_announce_all": "Showing all {count} games",

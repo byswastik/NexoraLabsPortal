@@ -429,6 +429,7 @@ export default {
     "recommended_games": "Spiele zum Ausprobieren",
     "back_home": "Zurück zur Startseite",
     "search_made_with_ai": "Spiele, die Leute mit KI gemacht haben",
+    "search_small": "Kleine Spiele, sofort bereit",
     "search_announce": "{count} Spiel gefunden für „{query}“",
     "search_announce_plural": "{count} Spiele gefunden für „{query}“",
     "search_announce_all": "Alle {count} Spiele",

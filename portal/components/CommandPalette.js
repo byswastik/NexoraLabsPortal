@@ -6,6 +6,7 @@
  */
 
 import { GAMES_DATABASE } from '../metadata/games-db.js';
+import { SMALL_GAMES, playPath } from '../metadata/small-games.js';
 import { fuzzySearch } from '../utils/fuzzySearch.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer, isWriting } from '../utils/a11y.js';
@@ -220,7 +221,8 @@ export class CommandPalette {
       );
     }
 
-    const searchMatches = fuzzySearch(q, pool);
+    const small = q ? SMALL_GAMES.filter((g) => this.activeCategory === 'All' || g.category === this.activeCategory.toLowerCase()) : [];
+    const searchMatches = fuzzySearch(q, [...pool, ...small]);
 
     this.filteredResults = searchMatches;
     this.selectedIndex = 0;
@@ -336,7 +338,7 @@ export class CommandPalette {
 
   launchSelected() {
     const match = this.filteredResults[this.selectedIndex];
-    if (match?.game) this._goTo(`/game/${match.game.id}`);
+    if (match?.game) this._goTo(playPath(match.game.id));
   }
 
   _syncTriggerExpanded(expanded) {

@@ -427,6 +427,7 @@ export default {
     "recommended_games": "ألعاب تستحق التجربة",
     "back_home": "العودة إلى الرئيسية",
     "search_made_with_ai": "ألعاب صنعها الناس بالذكاء الاصطناعي",
+    "search_small": "ألعاب صغيرة جاهزة فورًا",
     "search_announce": "تم العثور على {count} لعبة لـ \"{query}\"",
     "search_announce_plural": "تم العثور على {count} ألعاب لـ \"{query}\"",
     "search_announce_all": "عرض كل الألعاب ({count})",

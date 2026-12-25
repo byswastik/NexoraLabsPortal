@@ -33,6 +33,17 @@ export async function loadStarter(starter) {
   return { id: PATH + starter.id, title: starter.title, author: 'NexoraPlay', html, byteSize: html.length, source: 'starter' };
 }
 
+/** One of them as a card, by its own id or by the one its address has. */
+export function starterCard({ id }) {
+  const s = STARTERS.find((x) => x.id === id || PATH + x.id === id);
+  return `
+          <a class="starter-card" href="/cartridge/${PATH}${s.id}" data-link aria-label="${escapeAttribute(`${s.title}, ${rt(s.kind)}`)}">
+            <img src="/starters/${s.id}.webp" alt="" width="480" height="300" loading="lazy" decoding="async">
+            <span class="starter-name">${escapeHtml(s.title)}</span>
+            <span class="starter-kind">${escapeHtml(rt(s.kind))}</span>
+          </a>`;
+}
+
 /** @param {{ panel?: boolean }} [how] on a panel of its own, for pages with nothing to list yet */
 export function renderStarters({ panel = false } = {}) {
   const row = `
@@ -40,12 +51,7 @@ export function renderStarters({ panel = false } = {}) {
       <h3 class="starters-title" id="starters-title">${escapeHtml(rt('starters_title'))}</h3>
       <p class="starters-body">${escapeHtml(rt('starters_body'))}</p>
       <div class="starters-row">
-        ${STARTERS.map((s) => `
-          <a class="starter-card" href="/cartridge/${PATH}${s.id}" data-link aria-label="${escapeAttribute(`${s.title}, ${rt(s.kind)}`)}">
-            <img src="/starters/${s.id}.webp" alt="" width="480" height="300" loading="lazy" decoding="async">
-            <span class="starter-name">${escapeHtml(s.title)}</span>
-            <span class="starter-kind">${escapeHtml(rt(s.kind))}</span>
-          </a>`).join('')}
+        ${STARTERS.map((s) => starterCard(s)).join('')}
       </div>
     </section>`;
   return panel ? `<div class="glass-panel starters-panel">${row.replaceAll('h3', 'h2')}</div>` : row;

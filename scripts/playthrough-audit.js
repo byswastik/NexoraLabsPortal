@@ -1372,6 +1372,18 @@ async function run() {
       await shot(page, 'palette-nothing');
       await page.press('#cp-search', 'Enter');
       await page.waitForURL('**/search?q=zombie');
+      // A small game has its own row on the page and opens straight from the box
+      await page.goto(`${ORIGIN}/search?q=air%20hockey`, { waitUntil: 'networkidle' });
+      expect(await page.locator('#search-small:not(.hidden) .starter-card[href$="/cartridge/starter-puck-duel"]').count() === 1, '"air hockey" does not find Puck Duel');
+      expect(/1/.test(await textOf(page, '#search-title-text')), `the heading says "${await textOf(page, '#search-title-text')}"`);
+      await shot(page, 'search-small');
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.fill('#global-search-input', 'memory game');
+      await page.waitForSelector('#header-search-dropdown:not(.hidden) .search-dropdown-item[data-game-id="starter-pairs"]', { timeout: 5000 });
+      await shot(page, 'search-small-box');
+      await page.press('#global-search-input', 'ArrowDown');
+      await page.press('#global-search-input', 'Enter');
+      await page.waitForURL('**/cartridge/starter-pairs');
       return 'four languages, quick Enter in both search boxes, and a way on when nothing fits';
     });
 

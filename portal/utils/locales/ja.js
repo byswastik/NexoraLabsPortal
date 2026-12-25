@@ -427,6 +427,7 @@ export default {
     "recommended_games": "おすすめのゲーム",
     "back_home": "ホームに戻る",
     "search_made_with_ai": "みんながAIで作ったゲーム",
+    "search_small": "すぐ遊べる小さなゲーム",
     "search_announce": "「{query}」で{count}件のゲームが見つかりました",
     "search_announce_plural": "「{query}」で{count}件のゲームが見つかりました",
     "search_announce_all": "全{count}件のゲームを表示中",

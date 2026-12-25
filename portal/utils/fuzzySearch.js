@@ -8,6 +8,7 @@
 
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { SEARCH_WORDS } from '../metadata/search-words.js';
+import { SMALL_GAMES } from '../metadata/small-games.js';
 import { escapeHtml } from './escapeHtml.js';
 
 // Pre-computed lowercase normalization helper
@@ -121,7 +122,7 @@ const KINDS = new Map();
 for (const [kind, text] of Object.entries(KIND_WORDS)) {
   for (const w of splitWords(text)) KINDS.set(w, [...(KINDS.get(w) || []), kind]);
 }
-const GAME_WORDS = new Map(Object.entries(SEARCH_WORDS).map(([id, text]) => [id, [...new Set(splitWords(text))]]));
+const GAME_WORDS = new Map([...Object.entries(SEARCH_WORDS), ...SMALL_GAMES.map((g) => [g.id, g.words])].map(([id, text]) => [id, [...new Set(splitWords(text))]]));
 
 const isLatin = (q) => /^[\u0000-\u024f]+$/.test(q);
 
@@ -315,6 +316,9 @@ function scoreTerm(q, game) {
   return { score, ranges: title.ranges };
 }
 
+/** What the search in the header looks through: the sixteen games and the eight small ones. */
+export const SEARCHED = [...GAMES_DATABASE, ...SMALL_GAMES];
+
 /**
  * Finds our own games by name, by kind, or by what is in them, in any of the site's languages.
  * Forgives typos and accents, takes the words of a longer search in any order, and ignores words
@@ -359,7 +363,7 @@ export function fuzzySearch(query, gamesList = GAMES_DATABASE) {
     if (score >= 45) {
       results.push({
         game,
-        score: score + popularity(game) * 0.005,
+        score: score * (game.small ? 0.9 : 1) + popularity(game) * 0.005, // between two that fit alike, the larger game stands first
         matches: ranges,
         highlightedTitle: highlightRanges(game.title, ranges)
       });
