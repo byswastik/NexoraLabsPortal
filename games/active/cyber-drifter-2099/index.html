@@ -243,13 +243,16 @@
     50% { box-shadow: 0 6px 0 #b4452a, 0 18px 40px rgba(255, 138, 61, 0.55); }
   }
   .btn-duo {
-    display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin-left: 14px; min-height: 58px; padding: 0 22px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 0 22px;
     border-radius: 14px; cursor: pointer; pointer-events: auto; touch-action: manipulation; vertical-align: top;
     background: rgba(29, 11, 26, 0.72); border: 2px solid rgba(255, 244, 224, 0.5); color: var(--cream); font-size: 18px; font-weight: 800;
     transition: transform 0.1s var(--ease-out), border-color 0.15s, background 0.15s;
   }
   .title-two { display: inline-flex; vertical-align: top; gap: 10px; }
-  .btn-trial { margin-left: 0; }
+  /* When Play is a longer word, the two beside it start a row of their own */
+  .title-block > .btn-play { margin: 0 14px 10px 0; }
+  /* A ghost waits on its own track: the others, and the games for two, would only crowd the page */
+  body.ghost :is(.title-two, #circuitPicker, #cupLine) { display: none; }
   .btn-duo i { width: 13px; height: 13px; border-radius: 50%; background: #e11d48; box-shadow: 10px 0 0 #2563eb; margin-right: 10px; }
   .btn-duo:hover { border-color: var(--gold); background: rgba(60, 22, 44, 0.86); }
   .btn-duo:active { transform: scale(0.96); }
@@ -266,7 +269,7 @@
   body.duel .pause-btn { position: fixed; top: calc(10px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 5; }
   body.duel .pause-btn:active { transform: translateX(-50%) scale(0.9); }
   body.duel.duel-stack .pause-btn { top: 50%; left: auto; right: 12px; transform: translateY(-50%); }
-  .title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 22px; pointer-events: auto; }
+  .title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; pointer-events: auto; }
   /* Six tracks as two even rows, not five and a leftover */
   @media (min-width: 600px) and (min-height: 501px) { #circuitPicker { max-width: 400px; } }
   .track-label { font-size: 14px; font-weight: 800; color: rgba(255, 244, 224, 0.7); margin-right: 2px; }
@@ -396,6 +399,7 @@
     .sun-disc { left: 50%; top: -48%; width: clamp(110px, 34vw, 160px); }
     .tagline { font-size: 16px; margin: 14px 0 18px; }
     .btn-play { width: 100%; }
+    .title-block > .btn-play { margin: 0; }
     .title-two { display: flex; }
     .btn-duo { flex: 1 1 0; min-width: 0; padding: 0 10px; margin: 12px 0 0; min-height: 50px; line-height: 1.1; }
     .title-row { margin-top: 16px; gap: 6px; }
@@ -436,6 +440,7 @@
     .title-block { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); column-gap: 26px; align-content: center; width: 100%; max-width: none; }
     .title-block > .game-title, .title-block > .tagline, .title-block > .btn-play, .title-block > .title-two { grid-column: 1; justify-self: start; }
     .btn-duo { margin: 10px 0 0; min-height: 46px; }
+    .title-block > .btn-play { margin: 0; }
     .t-sunset { font-size: clamp(54px, 11vw, 88px); }
     .title-side { grid-column: 2; grid-row: 1 / span 4; align-self: center; padding: 14px 16px; border-radius: 18px; background: rgba(29, 11, 26, 0.72); }
     .title-side .title-row { margin-top: 0; }
@@ -4228,6 +4233,7 @@ function drawGhost() {
 }
 /** The line under the name: with a friend's lap in the link, it says what there is to beat. */
 function titleLine() {
+  setBodyClass('ghost', friendLap);
   const line = document.getElementById('tagline');
   if (line) line.textContent = friendLap && friendLap.who ? `${friendLap.who} drove the fastest lap here in ${friendLap.time.toFixed(2)}s. Can you beat their ghost?` : friendLap ? `A friend drove a lap in ${friendLap.time.toFixed(2)}s. Can you beat their ghost?` : 'Five laps against three rivals. Slide through corners to charge your nitro.';
   const play = document.querySelector('#startBtn span');
