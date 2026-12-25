@@ -19,11 +19,12 @@ const ALL_GAMES = {
   fr: 'Tous les jeux',
   tr: 'Tüm oyunlar',
   ar: 'كل الألعاب',
-  ja: 'すべてのゲーム'
+  ja: 'すべてのゲーム',
+  hi: 'सभी गेम'
 };
 
 // The portal's other languages. Each has its own built home page, so its own ready-made shell.
-const SHELL_LANGUAGES = ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
+const SHELL_LANGUAGES = ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi'];
 
 /** `/de/g/abc` -> { lang: 'de', path: '/g/abc' }; an address without a language has lang ''. */
 export function splitLanguage(pathname) {

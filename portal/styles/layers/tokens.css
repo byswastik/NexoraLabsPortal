@@ -27,12 +27,12 @@
     text-wrap: balance;
   }
 
-  /* Large letters stand closer than running text; Arabic needs room for its marks */
+  /* Large letters stand closer than running text; Arabic and Hindi need room for their marks */
   h1, h2 {
     line-height: 1.2;
   }
 
-  :is(h1, h2):lang(ar) {
+  :is(h1, h2):is(:lang(ar), :lang(hi)) {
     line-height: 1.4;
   }
 
@@ -114,8 +114,8 @@
   :root,
   html[data-theme="sunlit"] {
     color-scheme: only light;
-    --font-display: 'Plus Jakarta Sans', 'Noto Sans Arabic', 'Tahoma', 'Arial', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-body: 'Inter', 'Noto Sans Arabic', 'Tahoma', 'Arial', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Plus Jakarta Sans', 'Noto Sans Arabic', 'Tahoma', 'Arial', 'Noto Sans JP', 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: 'Inter', 'Noto Sans Arabic', 'Tahoma', 'Arial', 'Noto Sans JP', 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
     --spring-snappy: linear(0, 0.45, 0.88, 1.03, 1.01, 1);

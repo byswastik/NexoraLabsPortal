@@ -36,14 +36,15 @@ console.log('\nTesting typos:');
   console.log(`  Query "${typo}": ${res.length} matches. Top: ${res[0]?.game.title}`);
 });
 
-console.log('\nTesting what people call a game, in eight languages:');
+console.log('\nTesting what people call a game, in nine languages:');
 for (const [query, id] of Object.entries({
   'car games': 'neon-drift-3d', 'juegos de coches': 'neon-drift-3d', 'jeux de voiture': 'neon-drift-3d', 'araba oyunu': 'neon-drift-3d',
   'لعبة سيارات': 'neon-drift-3d', '車のゲーム': 'neon-drift-3d', 'autorennen': 'neon-drift-3d', 'corridas': 'neon-drift-3d',
   schach: 'neon-chess', echecs: 'neon-chess', 'ÉCHECS': 'neon-chess', satranc: 'neon-chess', 'チェス': 'neon-chess', 'شطرنج': 'neon-chess',
   'falling blocks': 'retro-blocks', 'word search': 'word-block', mots: 'word-block', kelime: 'word-block', palabras: 'word-block',
   flipper: 'quantum-pinball', castle: 'neon-knight', submarne: 'grid-overload', platformer: 'glitch-dungeon', mirror: 'laser-path',
-  drawing: 'draw-to-smash', 'american football': 'pixel-gridiron', 'turn based': 'cyber-rogue', 'テニス': 'synthwave-tennis', cuerda: 'stickman-rope', agua: 'water-sort'
+  drawing: 'draw-to-smash', 'american football': 'pixel-gridiron', 'turn based': 'cyber-rogue', 'テニス': 'synthwave-tennis', cuerda: 'stickman-rope', agua: 'water-sort',
+  'गाड़ी वाला गेम': 'neon-drift-3d', 'gaadi wala game': 'neon-drift-3d', 'शतरंज': 'neon-chess', shatranj: 'neon-chess', 'मछली': 'grid-overload', 'रस्सी': 'stickman-rope', 'टेनिस': 'synthwave-tennis'
 })) {
   const top = fuzzySearch(query, GAMES_DATABASE).slice(0, 2).map(r => r.game.id);
   assert.ok(top.includes(id), `"${query}" must find ${id} (got ${top.join(', ') || 'nothing'})`);
@@ -51,14 +52,14 @@ for (const [query, id] of Object.entries({
 ['zombie', 'cards', 'cooking', 'golf', 'snake', 'io games'].forEach(query => {
   assert.equal(fuzzySearch(query, GAMES_DATABASE).length, 0, `"${query}": we have no such game, so none may be shown as one`);
 });
-['games', 'free games', 'juegos gratis', 'ゲーム', 'no wifi'].forEach(query => {
+['games', 'free games', 'juegos gratis', 'ゲーム', 'no wifi', 'मुफ़्त गेम', 'बिना इंटरनेट'].forEach(query => {
   assert.equal(fuzzySearch(query, GAMES_DATABASE).length, GAMES_DATABASE.length, `"${query}" means any of our games`);
 });
 for (const id of Object.keys(SEARCH_WORDS)) assert.ok(GAMES_DATABASE.some(g => g.id === id), `search words for a game that is gone: ${id}`);
 assert.equal(Object.keys(SEARCH_WORDS).length, GAMES_DATABASE.length, 'every game has search words');
 
 console.log('\nEvery tag and category page has games and its own words:');
-for (const locale of ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja']) {
+for (const locale of ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi']) {
   await i18n.setLocale(locale);
   for (const [kind, id] of [...CATEGORY_IDS.map(c => ['category', c]), ...GAME_TAGS.map(t => ['tag', t])]) {
     const page = listingOf(kind, id);

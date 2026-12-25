@@ -32,7 +32,8 @@ const INVITES = {
   fr: ["Rejoins l'équipe de {name}", 'Jouer entre amis', 'Un jeu par jour, gratuit dans le navigateur, sans compte. Qui fera le meilleur score ?'],
   tr: ['{name} seni ekibine çağırıyor', 'Arkadaşlarla oyna', 'Günde bir oyun, tarayıcıda ücretsiz, hesapsız. En yüksek skoru kim yapacak?'],
   ar: ['انضم إلى فريق {name}', 'العب مع أصدقائك', 'لعبة كل يوم، مجانًا في المتصفح وبلا حساب. من يحقق أعلى نتيجة؟'],
-  ja: ['{name}のチームに参加しよう', '友だちと遊ぶ', '1日1ゲーム、ブラウザで無料、アカウント不要。最高スコアは誰？']
+  ja: ['{name}のチームに参加しよう', '友だちと遊ぶ', '1日1ゲーム、ブラウザで無料、アカウント不要。最高スコアは誰？'],
+  hi: ['{name} की टोली में आओ', 'दोस्तों के साथ खेलें', 'रोज़ एक गेम, ब्राउज़र में मुफ़्त, बिना अकाउंट। सबसे ऊँचा स्कोर किसका?']
 };
 
 export function invitePreview(lang, name) {

@@ -3530,7 +3530,7 @@ document.addEventListener('fullscreenchange', tell); tell();
     await step('Every page of a language can be reloaded and shared', async () => {
       const bad = [];
       const paths = ['/explore', '/jam', '/night', '/advertise', '/made-with/claude', '/me', '/create', '/search', '/favorites', '/privacy', '/game/neon-chess', '/category/puzzle', `/g/${games.nova}`];
-      for (const lang of ['de', 'pt-br', 'ar']) {
+      for (const lang of ['de', 'pt-br', 'ar', 'hi']) {
         const answers = await Promise.all(paths.map(async path => [path, await fetch(`${ORIGIN}/${lang}${path}`, { redirect: 'manual' })]));
         for (const [path, res] of answers) {
           const html = await res.text();
@@ -3890,7 +3890,7 @@ document.addEventListener('fullscreenchange', tell); tell();
     await step('Share card shows the game, the score and a dare', async () => {
       const seen = [];
       for (const [lang, game, score, viewport] of [['en', 'neon-knight', 8450, { width: 1280, height: 860 }], ['tr', 'neon-drift-3d', 1284500, { width: 390, height: 844 }],
-        ['ar', 'quantum-pinball', 96300, { width: 1280, height: 860 }], ['en', 'laser-path', 0, { width: 390, height: 844 }]]) {
+        ['ar', 'quantum-pinball', 96300, { width: 1280, height: 860 }], ['hi', 'stickman-rope', 2140, { width: 390, height: 844 }], ['en', 'laser-path', 0, { width: 390, height: 844 }]]) {
         const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: viewport.width < 500, hasTouch: viewport.width < 500 });
         try {
           await ctx.addInitScript(([l, g, n]) => {
@@ -5509,7 +5509,7 @@ document.addEventListener('fullscreenchange', tell); tell();
 
     await step('Every language: no cut words, no page wider than the screen', async () => {
       const cut = [];
-      for (const lang of ['de', 'fr', 'es', 'pt-br', 'tr', 'ja', 'ar']) {
+      for (const lang of ['de', 'fr', 'es', 'pt-br', 'tr', 'ja', 'ar', 'hi']) {
         for (const [device, viewport] of [['phone', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 800 }]]) {
           const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: device === 'phone', hasTouch: device === 'phone' });
           try {
@@ -5532,7 +5532,7 @@ document.addEventListener('fullscreenchange', tell); tell();
                 return [...new Set(out)].slice(0, 6);
               });
               if (found.length) cut.push(`${lang} ${device} ${url}: ${found.join('; ')}`);
-              if (['de', 'ja'].includes(lang) && label !== 'explore') await shot(p, `${lang}-${device}-${label}`);
+              if (['de', 'ja', 'hi'].includes(lang) && label !== 'explore') await shot(p, `${lang}-${device}-${label}`);
             }
           } finally {
             await ctx.close().catch(() => {});

@@ -1,97 +1,97 @@
-Rally # | Peloteo # | Troca # | Ballwechsel # | Échange # | Ralli # | تبادل # | ラリー #
-Rally | Peloteo | Troca | Ballwechsel | Échange | Ralli | تبادل | ラリー
-Match point | Punto de partido | Match point | Matchball | Balle de match | Maç sayısı | نقطة المباراة | マッチポイント
-First to # points, win by #. | Gana quien llegue a # puntos, con # de ventaja. | Vence quem fizer # pontos, com # de vantagem. | Wer zuerst # Punkte hat, mit # Vorsprung. | Premier à # points, avec # d'écart. | İlk # sayıya ulaşan, # farkla kazanır. | أول من يبلغ # نقاط بفارق #. | #点先取、#点差で勝ち。
-Tour | Circuito | Circuito | Tour | Circuit | Tur | البطولة | ツアー
-# Players | # jugadores | # jogadores | # Spieler | # joueurs | # oyuncu | لاعبان (#) | #人で対戦
-QF | CF | QF | VF | QF | ÇF | ربع | 準々
-SF | SF | SF | HF | DF | YF | نصف | 準決
-First round: | Primera ronda: | Primeira rodada: | Erste Runde: | Premier tour : | İlk tur: | الجولة الأولى: | 1回戦：
-First round | Primera ronda | Primeira rodada | Erste Runde | Premier tour | İlk tur | الجولة الأولى | 1回戦
-Second round | Segunda ronda | Segunda rodada | Zweite Runde | Deuxième tour | İkinci tur | الجولة الثانية | 2回戦
-Round of # | Octavos (#) | Oitavas (#) | Achtelfinale (#) | Huitièmes (#) | Son # | دور الـ# | ベスト#
-Quarterfinal | Cuartos de final | Quartas de final | Viertelfinale | Quart de finale | Çeyrek final | ربع النهائي | 準々決勝
-Semifinal | Semifinal | Semifinal | Halbfinale | Demi-finale | Yarı final | نصف النهائي | 準決勝
-, hard court | , pista dura | , quadra dura | , Hartplatz | , surface dure | , sert kort | ، ملعب صلب | 、ハードコート
-, clay court | , tierra batida | , saibro | , Sandplatz | , terre battue | , toprak kort | ، ملعب ترابي | 、クレーコート
-, grass court | , hierba | , grama | , Rasenplatz | , gazon | , çim kort | ، ملعب عشبي | 、芝コート
-Court | Pista | Quadra | Platz | Court | Kort | الملعب | コート
-Clay | Tierra batida | Saibro | Sand | Terre battue | Toprak | ترابي | クレー
-Grass | Hierba | Grama | Rasen | Gazon | Çim | عشبي | 芝
-Match over | Fin del partido | Fim da partida | Match vorbei | Match terminé | Maç bitti | انتهت المباراة | 試合終了
-Longest rally: # | Peloteo más largo: # | Maior troca: # | Längster Ballwechsel: # | Plus long échange : # | En uzun ralli: # | أطول تبادل: # | 最長ラリー：#
-Longest rally: # · Smashes: # | Peloteo más largo: # · Remates: # | Maior troca: # · Smashes: # | Längster Ballwechsel: # · Schmetterbälle: # | Plus long échange : # · Smashs : # | En uzun ralli: # · Smaç: # | أطول تبادل: # · الضربات الساحقة: # | 最長ラリー：#・スマッシュ：#
-Change mode | Cambiar modo | Trocar modo | Modus wechseln | Changer de mode | Mod değiştir | تغيير الوضع | モードを変える
-Player # | Jugador # | Jogador # | Spieler # | Joueur # | #. oyuncu | اللاعب # | プレイヤー#
-Player 1's point | Punto del jugador 1 | Ponto do jogador 1 | Punkt für Spieler 1 | Point pour le joueur 1 | Sayı 1. oyuncunun | نقطة للاعب 1 | プレイヤー1の得点
-Player 2's point | Punto del jugador 2 | Ponto do jogador 2 | Punkt für Spieler 2 | Point pour le joueur 2 | Sayı 2. oyuncunun | نقطة للاعب 2 | プレイヤー2の得点
-Your point | Punto tuyo | Ponto seu | Dein Punkt | Ton point | Sayı senin | نقطة لك | あなたの得点
-Player # wins! | ¡Gana el jugador #! | Jogador # venceu! | Spieler # gewinnt! | Le joueur # gagne ! | #. oyuncu kazandı! | فاز اللاعب #! | プレイヤー#の勝ち！
-Tour champion! | ¡Campeón del circuito! | Campeão do circuito! | Tour-Sieger! | Champion du circuit ! | Tur şampiyonu! | بطل البطولة! | ツアー優勝！
-You beat {0} in the final. | Ganaste a {0} en la final. | Você venceu {0} na final. | Du hast {0} im Finale geschlagen. | Tu as battu {0} en finale. | Finalde {0} karşısında kazandın. | تغلبت على {0} في النهائي. | 決勝で{0}に勝った！
-You beat {0} | Ganaste a {0} | Você venceu {0} | Du hast {0} besiegt | Tu as battu {0} | {0} yenildi | هزمت {0} | {0}に勝った
-{0} wins | Gana {0} | {0} venceu | {0} gewinnt | {0} gagne | {0} kazandı | فاز {0} | {0}の勝ち
-{0} wins! | ¡Gana {0}! | {0} venceu! | {0} gewinnt! | {0} gagne ! | {0} kazandı! | فاز {0}! | {0}の勝ち！
-Computer wins | Gana la máquina | O computador venceu | Computer gewinnt | L'ordinateur gagne | Bilgisayar kazandı | فاز الحاسوب | コンピューターの勝ち
-Match won | Partido ganado | Partida vencida | Match gewonnen | Match gagné | Maç kazanıldı | فزت بالمباراة | 試合に勝った
-Match lost | Partido perdido | Partida perdida | Match verloren | Match perdu | Maç kaybedildi | خسرت المباراة | 試合に負けた
-Titles won: # | Títulos: # | Títulos: # | Titel: # | Titres : # | Kupa: # | الألقاب: # | 優勝回数：#
-Win this match to reach the {0} | Gana este partido para llegar a: {0} | Vença esta partida para chegar a: {0} | Gewinne dieses Match für: {0} | Gagne ce match pour atteindre : {0} | Bu maçı kazan, sıradaki: {0} | افز بهذه المباراة لتبلغ: {0} | この試合に勝つと{0}へ
-{0} · # - # | {0} · # - # | {0} · # - # | {0} · # - # | {0} · # - # | {0} · # - # | {0} · # - # | {0}・# - #
-second round | segunda ronda | segunda rodada | zweite Runde | deuxième tour | ikinci tur | الجولة الثانية | 2回戦
-round of # | octavos (#) | oitavas (#) | Achtelfinale (#) | huitièmes (#) | son # | دور الـ# | ベスト#
-quarterfinal | cuartos de final | quartas de final | Viertelfinale | quart de finale | çeyrek final | ربع النهائي | 準々決勝
-semifinal | semifinal | semifinal | Halbfinale | demi-finale | yarı final | نصف النهائي | 準決勝
-final | final | final | Finale | finale | final | النهائي | 決勝
-Final score # - # | Resultado # - # | Placar # - # | Endstand # - # | Score final # - # | Sonuç # - # | النتيجة # - # | 最終スコア # - #
-Longest rally | Peloteo más largo | Maior troca | Längster Ballwechsel | Plus long échange | En uzun ralli | أطول تبادل | 最長ラリー
-Smashes | Remates | Smashes | Schmetterbälle | Smashs | Smaç | الضربات الساحقة | スマッシュ
-Smash! | ¡Remate! | Smash! | Schmetterball! | Smash ! | Smaç! | ضربة ساحقة! | スマッシュ！
-Win by five points for three stars | Gana por cinco puntos para tres estrellas | Vença por cinco pontos para três estrelas | Gewinne mit fünf Punkten Vorsprung für drei Sterne | Gagne de cinq points pour trois étoiles | Üç yıldız için beş sayı farkla kazan | افز بفارق خمس نقاط لثلاث نجوم | 5点差で勝つと星3つ
-New tour | Nuevo circuito | Novo circuito | Neue Tour | Nouveau circuit | Yeni tur | بطولة جديدة | 新しいツアー
-Next match | Siguiente partido | Próxima partida | Nächstes Match | Match suivant | Sonraki maç | المباراة التالية | 次の試合
-Rematch | Revancha | Revanche | Revanche | Revanche | Rövanş | مباراة إعادة | 再戦
-Ball out | Bola fuera | Bola fora | Ball im Aus | Balle dehors | Top dışarıda | الكرة خارج الملعب | アウト
-Player # missed it | El jugador # falló | O jogador # errou | Spieler # hat verfehlt | Le joueur # l'a ratée | #. oyuncu kaçırdı | أخطأها اللاعب # | プレイヤー#が空振り
-{0} missed it | {0} falló | {0} errou | {0} hat verfehlt | {0} l'a ratée | {0} kaçırdı | أخطأها {0} | {0}が空振り
-Missed it | Se te escapó | Você errou | Verfehlt | Raté | Kaçırdın | أخطأتها | 空振り
-Into the net | A la red | Na rede | Ins Netz | Dans le filet | Fileye takıldı | في الشبكة | ネット
-Stretch! | ¡Estirada! | Esticou! | Gestreckt! | Extension ! | Uzandın! | امتداد! | 必死の返球！
-Player #: drag here | Jugador #: arrastra aquí | Jogador #: arraste aqui | Spieler #: hier ziehen | Joueur # : glisse ici | #. oyuncu: burada sürükle | اللاعب #: اسحب هنا | プレイヤー#：ここをドラッグ
-Topspin | Topspin | Topspin | Topspin | Lift | Topspin | لف علوي | トップスピン
-Slice | Cortada | Slice | Slice | Slice | Kesik | قطع | スライス
-Lob | Globo | Lob | Lob | Lob | Aşırtma | لوب | ロブ
-You beat | Ganaste a | Você venceu | Besiegt: | Tu as battu | Yendiğin rakip: | هزمت | 勝った相手：
-Titles won: | Títulos: | Títulos: | Titel: | Titres : | Kupa: | الألقاب: | 優勝回数：
-Win this match to reach the | Gana este partido para llegar a: | Vença esta partida para chegar a: | Gewinne dieses Match für: | Gagne ce match pour atteindre : | Bu maçı kazan, sıradaki: | افز بهذه المباراة لتبلغ: | この試合に勝つと進める：
-First round: {0} | Primera ronda: {0} | Primeira rodada: {0} | Erste Runde: {0} | Premier tour : {0} | Birinci tur: {0} | الجولة الأولى: {0} | 1回戦：{0}
-Second round: {0} | Segunda ronda: {0} | Segunda rodada: {0} | Zweite Runde: {0} | Deuxième tour : {0} | İkinci tur: {0} | الجولة الثانية: {0} | 2回戦：{0}
-Round of #: {0} | Ronda de #: {0} | Rodada de #: {0} | Runde der letzten #: {0} | Tour des # : {0} | Son #: {0} | دور الـ#: {0} | ベスト#：{0}
-Quarterfinal: {0} | Cuartos de final: {0} | Quartas de final: {0} | Viertelfinale: {0} | Quart de finale : {0} | Çeyrek final: {0} | ربع النهائي: {0} | 準々決勝：{0}
-Semifinal: {0} | Semifinal: {0} | Semifinal: {0} | Halbfinale: {0} | Demi-finale : {0} | Yarı final: {0} | نصف النهائي: {0} | 準決勝：{0}
-Final: {0} | Final: {0} | Final: {0} | Finale: {0} | Finale : {0} | Final: {0} | النهائي: {0} | 決勝：{0}
-{0}'s point | Punto de {0} | Ponto de {0} | Punkt für {0} | Point pour {0} | Sayı: {0} | نقطة لـ{0} | {0}のポイント
-Pro | Pro | Pro | Profi | Pro | Pro | محترف | プロ
-Targets | Dianas | Alvos | Ziele | Cibles | Hedefler | الأهداف | まと当て
-Target practice | Práctica de dianas | Treino de alvos | Zielübung | Entraînement aux cibles | Hedef çalışması | تدريب الأهداف | まと当て練習
-One minute to land the ball on the rings. | Un minuto para meter la bola en los aros. | Um minuto para acertar a bola nos anéis. | Eine Minute, um den Ball auf die Ringe zu setzen. | Une minute pour poser la balle sur les anneaux. | Topu halkalara düşürmek için bir dakika. | دقيقة واحدة لإسقاط الكرة على الحلقات. | 1分間、ボールを輪に落とそう。
-Points | Puntos | Pontos | Punkte | Points | Puan | النقاط | 得点
-Streak # | Racha # | Sequência # | Serie # | Série # | Seri # | سلسلة # | 連続#
-Streak ×# | Racha ×# | Sequência ×# | Serie ×# | Série ×# | Seri ×# | سلسلة ×# | 連続×#
-Beside it | Al lado | Ao lado | Daneben | À côté | Yanına düştü | بجانبها | はずれ
-Again | Otra vez | De novo | Noch mal | Encore | Tekrar | مرة أخرى | もう一度
-Time is up | Se acabó el tiempo | O tempo acabou | Die Zeit ist um | Temps écoulé | Süre doldu | انتهى الوقت | 時間切れ
-Rings hit: # | Aros acertados: # | Anéis acertados: # | Getroffene Ringe: # | Anneaux touchés : # | Vurulan halka: # | الحلقات المصابة: # | 当てた輪：#
-Rings | Aros | Anéis | Ringe | Anneaux | Halka | الحلقات | 輪
-Best streak | Mejor racha | Melhor sequência | Beste Serie | Meilleure série | En iyi seri | أفضل سلسلة | 最長連続
-Balls | Bolas | Bolas | Bälle | Balles | Top | الكرات | ボール
-# points for two stars | # puntos para dos estrellas | # pontos para duas estrelas | # Punkte für zwei Sterne | # points pour deux étoiles | İki yıldız için # puan | # نقطة لنجمتين | 星2つまで#点
-# points for three stars | # puntos para tres estrellas | # pontos para três estrelas | # Punkte für drei Sterne | # points pour trois étoiles | Üç yıldız için # puan | # نقطة لثلاث نجوم | 星3つまで#点
-Topspin goes deep, slice stays short | El liftado va largo, el cortado se queda corto | O topspin vai fundo, o slice fica curto | Topspin geht tief, Slice bleibt kurz | Le lift va loin, le slice reste court | Topspin derine gider, slice kısa kalır | الضربة العلوية تذهب عميقًا، والمقطوعة تبقى قصيرة | トップスピンは深く、スライスは浅く
-Leo plays it safe. Take your chances. | Leo juega seguro. Aprovecha tus ocasiones. | Leo joga seguro. Aproveite suas chances. | Leo spielt auf Sicherheit. Nutze deine Chancen. | Leo joue prudemment. Saisis ta chance. | Leo güvenli oynar. Fırsatları kullan. | يلعب Leo بأمان. اغتنم فرصك. | Leoは安全第一。チャンスを生かそう。
-Ana runs down every ball. Change sides. | Ana llega a todas. Cambia de lado. | Ana alcança todas. Mude de lado. | Ana erläuft jeden Ball. Wechsle die Seite. | Ana court sur toutes les balles. Change de côté. | Ana her topa yetişir. Taraf değiştir. | تلحق Ana بكل كرة. بدّل الجهة. | Anaはどの球にも追いつく。左右に振ろう。
-Kofi storms the net. Pass wide or lob. | Kofi sube a la red. Pásale por el lado o con globo. | Kofi sobe à rede. Passe pelo lado ou por cima. | Kofi stürmt ans Netz. Spiel vorbei oder darüber. | Kofi monte au filet. Passe sur le côté ou lobe. | Kofi fileye koşar. Yanından geçir ya da lob at. | يندفع Kofi إلى الشبكة. مرر على الجانب أو ارفعها. | Kofiはネットに出る。横を抜くかロブで。
-Mei hunts the corners. Get back to the middle. | Mei busca las esquinas. Vuelve al centro. | Mei busca os cantos. Volte ao meio. | Mei zielt in die Ecken. Lauf zurück zur Mitte. | Mei vise les coins. Reviens au milieu. | Mei köşeleri arar. Ortaya geri dön. | تستهدف Mei الزوايا. عد إلى الوسط. | Meiは隅を狙う。打ったら真ん中へ戻ろう。
-Ivan hits high topspin. Smash the high ones. | Ivan liga alto. Remata las altas. | Ivan bate com topspin alto. Finalize as altas. | Ivan spielt hohen Topspin. Schmettere die hohen Bälle. | Ivan lifte haut. Smashe les balles hautes. | Ivan yüksek topspin vurur. Yüksekleri smaçla. | يضرب Ivan كرات عالية. اسحق العالية منها. | Ivanの球は高く弾む。高い球はスマッシュ。
-Sofia can do it all. Expect anything. | Sofia lo sabe todo. Espera cualquier cosa. | Sofia faz de tudo. Espere qualquer coisa. | Sofia kann alles. Rechne mit allem. | Sofia sait tout faire. Attends-toi à tout. | Sofia her şeyi yapar. Her şeye hazır ol. | تجيد Sofia كل شيء. توقع أي شيء. | Sofiaは何でもできる。油断は禁物。
-Hit it on the run and the ball goes that way | Golpea en carrera y la bola irá hacia ese lado | Bata correndo e a bola vai para aquele lado | Triff den Ball im Laufen, dann fliegt er in diese Richtung | Frappe en courant et la balle part de ce côté | Koşarken vur, top o yöne gider | اضرب وأنت تركض فتذهب الكرة في ذلك الاتجاه | 走りながら打つと、ボールはその方向へ飛びます
+Rally # | Peloteo # | Troca # | Ballwechsel # | Échange # | Ralli # | تبادل # | ラリー # | रैली #
+Rally | Peloteo | Troca | Ballwechsel | Échange | Ralli | تبادل | ラリー | रैली
+Match point | Punto de partido | Match point | Matchball | Balle de match | Maç sayısı | نقطة المباراة | マッチポイント | मैच पॉइंट
+First to # points, win by #. | Gana quien llegue a # puntos, con # de ventaja. | Vence quem fizer # pontos, com # de vantagem. | Wer zuerst # Punkte hat, mit # Vorsprung. | Premier à # points, avec # d'écart. | İlk # sayıya ulaşan, # farkla kazanır. | أول من يبلغ # نقاط بفارق #. | #点先取、#点差で勝ち。 | पहले # अंक, # के अंतर से जीत।
+Tour | Circuito | Circuito | Tour | Circuit | Tur | البطولة | ツアー | दौरा
+# Players | # jugadores | # jogadores | # Spieler | # joueurs | # oyuncu | لاعبان (#) | #人で対戦 | # खिलाड़ी
+QF | CF | QF | VF | QF | ÇF | ربع | 準々 | क्वा.
+SF | SF | SF | HF | DF | YF | نصف | 準決 | सेमी
+First round: | Primera ronda: | Primeira rodada: | Erste Runde: | Premier tour : | İlk tur: | الجولة الأولى: | 1回戦： | पहला दौर:
+First round | Primera ronda | Primeira rodada | Erste Runde | Premier tour | İlk tur | الجولة الأولى | 1回戦 | पहला दौर
+Second round | Segunda ronda | Segunda rodada | Zweite Runde | Deuxième tour | İkinci tur | الجولة الثانية | 2回戦 | दूसरा दौर
+Round of # | Octavos (#) | Oitavas (#) | Achtelfinale (#) | Huitièmes (#) | Son # | دور الـ# | ベスト# | आखिरी #
+Quarterfinal | Cuartos de final | Quartas de final | Viertelfinale | Quart de finale | Çeyrek final | ربع النهائي | 準々決勝 | क्वार्टर फ़ाइनल
+Semifinal | Semifinal | Semifinal | Halbfinale | Demi-finale | Yarı final | نصف النهائي | 準決勝 | सेमी फ़ाइनल
+, hard court | , pista dura | , quadra dura | , Hartplatz | , surface dure | , sert kort | ، ملعب صلب | 、ハードコート | , हार्ड कोर्ट
+, clay court | , tierra batida | , saibro | , Sandplatz | , terre battue | , toprak kort | ، ملعب ترابي | 、クレーコート | , क्ले कोर्ट
+, grass court | , hierba | , grama | , Rasenplatz | , gazon | , çim kort | ، ملعب عشبي | 、芝コート | , घास का कोर्ट
+Court | Pista | Quadra | Platz | Court | Kort | الملعب | コート | कोर्ट
+Clay | Tierra batida | Saibro | Sand | Terre battue | Toprak | ترابي | クレー | क्ले
+Grass | Hierba | Grama | Rasen | Gazon | Çim | عشبي | 芝 | घास
+Match over | Fin del partido | Fim da partida | Match vorbei | Match terminé | Maç bitti | انتهت المباراة | 試合終了 | मैच खत्म
+Longest rally: # | Peloteo más largo: # | Maior troca: # | Längster Ballwechsel: # | Plus long échange : # | En uzun ralli: # | أطول تبادل: # | 最長ラリー：# | सबसे लंबी रैली: #
+Longest rally: # · Smashes: # | Peloteo más largo: # · Remates: # | Maior troca: # · Smashes: # | Längster Ballwechsel: # · Schmetterbälle: # | Plus long échange : # · Smashs : # | En uzun ralli: # · Smaç: # | أطول تبادل: # · الضربات الساحقة: # | 最長ラリー：#・スマッシュ：# | सबसे लंबी रैली: # · स्मैश: #
+Change mode | Cambiar modo | Trocar modo | Modus wechseln | Changer de mode | Mod değiştir | تغيير الوضع | モードを変える | मोड बदलें
+Player # | Jugador # | Jogador # | Spieler # | Joueur # | #. oyuncu | اللاعب # | プレイヤー# | खिलाड़ी #
+Player 1's point | Punto del jugador 1 | Ponto do jogador 1 | Punkt für Spieler 1 | Point pour le joueur 1 | Sayı 1. oyuncunun | نقطة للاعب 1 | プレイヤー1の得点 | अंक खिलाड़ी 1 का
+Player 2's point | Punto del jugador 2 | Ponto do jogador 2 | Punkt für Spieler 2 | Point pour le joueur 2 | Sayı 2. oyuncunun | نقطة للاعب 2 | プレイヤー2の得点 | अंक खिलाड़ी 2 का
+Your point | Punto tuyo | Ponto seu | Dein Punkt | Ton point | Sayı senin | نقطة لك | あなたの得点 | अंक आपका
+Player # wins! | ¡Gana el jugador #! | Jogador # venceu! | Spieler # gewinnt! | Le joueur # gagne ! | #. oyuncu kazandı! | فاز اللاعب #! | プレイヤー#の勝ち！ | खिलाड़ी # की जीत!
+Tour champion! | ¡Campeón del circuito! | Campeão do circuito! | Tour-Sieger! | Champion du circuit ! | Tur şampiyonu! | بطل البطولة! | ツアー優勝！ | दौरे के चैंपियन!
+You beat {0} in the final. | Ganaste a {0} en la final. | Você venceu {0} na final. | Du hast {0} im Finale geschlagen. | Tu as battu {0} en finale. | Finalde {0} karşısında kazandın. | تغلبت على {0} في النهائي. | 決勝で{0}に勝った！ | फ़ाइनल में आपने {0} को हराया।
+You beat {0} | Ganaste a {0} | Você venceu {0} | Du hast {0} besiegt | Tu as battu {0} | {0} yenildi | هزمت {0} | {0}に勝った | आपने {0} को हराया
+{0} wins | Gana {0} | {0} venceu | {0} gewinnt | {0} gagne | {0} kazandı | فاز {0} | {0}の勝ち | {0} की जीत
+{0} wins! | ¡Gana {0}! | {0} venceu! | {0} gewinnt! | {0} gagne ! | {0} kazandı! | فاز {0}! | {0}の勝ち！ | {0} की जीत!
+Computer wins | Gana la máquina | O computador venceu | Computer gewinnt | L'ordinateur gagne | Bilgisayar kazandı | فاز الحاسوب | コンピューターの勝ち | कंप्यूटर की जीत
+Match won | Partido ganado | Partida vencida | Match gewonnen | Match gagné | Maç kazanıldı | فزت بالمباراة | 試合に勝った | मैच जीता
+Match lost | Partido perdido | Partida perdida | Match verloren | Match perdu | Maç kaybedildi | خسرت المباراة | 試合に負けた | मैच हारा
+Titles won: # | Títulos: # | Títulos: # | Titel: # | Titres : # | Kupa: # | الألقاب: # | 優勝回数：# | जीते खिताब: #
+Win this match to reach the {0} | Gana este partido para llegar a: {0} | Vença esta partida para chegar a: {0} | Gewinne dieses Match für: {0} | Gagne ce match pour atteindre : {0} | Bu maçı kazan, sıradaki: {0} | افز بهذه المباراة لتبلغ: {0} | この試合に勝つと{0}へ | यह मैच जीतें और {0} में पहुँचें
+{0} · # - # | {0} · # - # | {0} · # - # | {0} · # - # | {0} · # - # | {0} · # - # | {0} · # - # | {0}・# - # | {0} · # - #
+second round | segunda ronda | segunda rodada | zweite Runde | deuxième tour | ikinci tur | الجولة الثانية | 2回戦 | दूसरा दौर
+round of # | octavos (#) | oitavas (#) | Achtelfinale (#) | huitièmes (#) | son # | دور الـ# | ベスト# | आखिरी #
+quarterfinal | cuartos de final | quartas de final | Viertelfinale | quart de finale | çeyrek final | ربع النهائي | 準々決勝 | क्वार्टर फ़ाइनल
+semifinal | semifinal | semifinal | Halbfinale | demi-finale | yarı final | نصف النهائي | 準決勝 | सेमी फ़ाइनल
+final | final | final | Finale | finale | final | النهائي | 決勝 | फ़ाइनल
+Final score # - # | Resultado # - # | Placar # - # | Endstand # - # | Score final # - # | Sonuç # - # | النتيجة # - # | 最終スコア # - # | अंतिम स्कोर # - #
+Longest rally | Peloteo más largo | Maior troca | Längster Ballwechsel | Plus long échange | En uzun ralli | أطول تبادل | 最長ラリー | सबसे लंबी रैली
+Smashes | Remates | Smashes | Schmetterbälle | Smashs | Smaç | الضربات الساحقة | スマッシュ | स्मैश
+Smash! | ¡Remate! | Smash! | Schmetterball! | Smash ! | Smaç! | ضربة ساحقة! | スマッシュ！ | स्मैश!
+Win by five points for three stars | Gana por cinco puntos para tres estrellas | Vença por cinco pontos para três estrelas | Gewinne mit fünf Punkten Vorsprung für drei Sterne | Gagne de cinq points pour trois étoiles | Üç yıldız için beş sayı farkla kazan | افز بفارق خمس نقاط لثلاث نجوم | 5点差で勝つと星3つ | तीन तारों के लिए पाँच अंक से जीतें
+New tour | Nuevo circuito | Novo circuito | Neue Tour | Nouveau circuit | Yeni tur | بطولة جديدة | 新しいツアー | नया दौरा
+Next match | Siguiente partido | Próxima partida | Nächstes Match | Match suivant | Sonraki maç | المباراة التالية | 次の試合 | अगला मैच
+Rematch | Revancha | Revanche | Revanche | Revanche | Rövanş | مباراة إعادة | 再戦 | फिर मुकाबला
+Ball out | Bola fuera | Bola fora | Ball im Aus | Balle dehors | Top dışarıda | الكرة خارج الملعب | アウト | गेंद बाहर
+Player # missed it | El jugador # falló | O jogador # errou | Spieler # hat verfehlt | Le joueur # l'a ratée | #. oyuncu kaçırdı | أخطأها اللاعب # | プレイヤー#が空振り | खिलाड़ी # चूक गया
+{0} missed it | {0} falló | {0} errou | {0} hat verfehlt | {0} l'a ratée | {0} kaçırdı | أخطأها {0} | {0}が空振り | {0} से गेंद चूकी
+Missed it | Se te escapó | Você errou | Verfehlt | Raté | Kaçırdın | أخطأتها | 空振り | चूक गए
+Into the net | A la red | Na rede | Ins Netz | Dans le filet | Fileye takıldı | في الشبكة | ネット | नेट में
+Stretch! | ¡Estirada! | Esticou! | Gestreckt! | Extension ! | Uzandın! | امتداد! | 必死の返球！ | पहुँचो!
+Player #: drag here | Jugador #: arrastra aquí | Jogador #: arraste aqui | Spieler #: hier ziehen | Joueur # : glisse ici | #. oyuncu: burada sürükle | اللاعب #: اسحب هنا | プレイヤー#：ここをドラッグ | खिलाड़ी #: यहाँ घसीटें
+Topspin | Topspin | Topspin | Topspin | Lift | Topspin | لف علوي | トップスピン | टॉपस्पिन
+Slice | Cortada | Slice | Slice | Slice | Kesik | قطع | スライス | स्लाइस
+Lob | Globo | Lob | Lob | Lob | Aşırtma | لوب | ロブ | लॉब
+You beat | Ganaste a | Você venceu | Besiegt: | Tu as battu | Yendiğin rakip: | هزمت | 勝った相手： | आपने हराया:
+Titles won: | Títulos: | Títulos: | Titel: | Titres : | Kupa: | الألقاب: | 優勝回数： | जीते खिताब:
+Win this match to reach the | Gana este partido para llegar a: | Vença esta partida para chegar a: | Gewinne dieses Match für: | Gagne ce match pour atteindre : | Bu maçı kazan, sıradaki: | افز بهذه المباراة لتبلغ: | この試合に勝つと進める： | यह मैच जीतें, अगला पड़ाव:
+First round: {0} | Primera ronda: {0} | Primeira rodada: {0} | Erste Runde: {0} | Premier tour : {0} | Birinci tur: {0} | الجولة الأولى: {0} | 1回戦：{0} | पहला दौर: {0}
+Second round: {0} | Segunda ronda: {0} | Segunda rodada: {0} | Zweite Runde: {0} | Deuxième tour : {0} | İkinci tur: {0} | الجولة الثانية: {0} | 2回戦：{0} | दूसरा दौर: {0}
+Round of #: {0} | Ronda de #: {0} | Rodada de #: {0} | Runde der letzten #: {0} | Tour des # : {0} | Son #: {0} | دور الـ#: {0} | ベスト#：{0} | आखिरी #: {0}
+Quarterfinal: {0} | Cuartos de final: {0} | Quartas de final: {0} | Viertelfinale: {0} | Quart de finale : {0} | Çeyrek final: {0} | ربع النهائي: {0} | 準々決勝：{0} | क्वार्टर फ़ाइनल: {0}
+Semifinal: {0} | Semifinal: {0} | Semifinal: {0} | Halbfinale: {0} | Demi-finale : {0} | Yarı final: {0} | نصف النهائي: {0} | 準決勝：{0} | सेमी फ़ाइनल: {0}
+Final: {0} | Final: {0} | Final: {0} | Finale: {0} | Finale : {0} | Final: {0} | النهائي: {0} | 決勝：{0} | फ़ाइनल: {0}
+{0}'s point | Punto de {0} | Ponto de {0} | Punkt für {0} | Point pour {0} | Sayı: {0} | نقطة لـ{0} | {0}のポイント | अंक {0} का
+Pro | Pro | Pro | Profi | Pro | Pro | محترف | プロ | प्रो
+Targets | Dianas | Alvos | Ziele | Cibles | Hedefler | الأهداف | まと当て | निशाने
+Target practice | Práctica de dianas | Treino de alvos | Zielübung | Entraînement aux cibles | Hedef çalışması | تدريب الأهداف | まと当て練習 | निशाने का अभ्यास
+One minute to land the ball on the rings. | Un minuto para meter la bola en los aros. | Um minuto para acertar a bola nos anéis. | Eine Minute, um den Ball auf die Ringe zu setzen. | Une minute pour poser la balle sur les anneaux. | Topu halkalara düşürmek için bir dakika. | دقيقة واحدة لإسقاط الكرة على الحلقات. | 1分間、ボールを輪に落とそう。 | गेंद छल्लों पर गिराने के लिए एक मिनट।
+Points | Puntos | Pontos | Punkte | Points | Puan | النقاط | 得点 | अंक
+Streak # | Racha # | Sequência # | Serie # | Série # | Seri # | سلسلة # | 連続# | लगातार #
+Streak ×# | Racha ×# | Sequência ×# | Serie ×# | Série ×# | Seri ×# | سلسلة ×# | 連続×# | लगातार ×#
+Beside it | Al lado | Ao lado | Daneben | À côté | Yanına düştü | بجانبها | はずれ | बगल में
+Again | Otra vez | De novo | Noch mal | Encore | Tekrar | مرة أخرى | もう一度 | फिर से
+Time is up | Se acabó el tiempo | O tempo acabou | Die Zeit ist um | Temps écoulé | Süre doldu | انتهى الوقت | 時間切れ | समय खत्म
+Rings hit: # | Aros acertados: # | Anéis acertados: # | Getroffene Ringe: # | Anneaux touchés : # | Vurulan halka: # | الحلقات المصابة: # | 当てた輪：# | लगे छल्ले: #
+Rings | Aros | Anéis | Ringe | Anneaux | Halka | الحلقات | 輪 | छल्ले
+Best streak | Mejor racha | Melhor sequência | Beste Serie | Meilleure série | En iyi seri | أفضل سلسلة | 最長連続 | सबसे लंबा सिलसिला
+Balls | Bolas | Bolas | Bälle | Balles | Top | الكرات | ボール | गेंदें
+# points for two stars | # puntos para dos estrellas | # pontos para duas estrelas | # Punkte für zwei Sterne | # points pour deux étoiles | İki yıldız için # puan | # نقطة لنجمتين | 星2つまで#点 | दो तारों के लिए # अंक
+# points for three stars | # puntos para tres estrellas | # pontos para três estrelas | # Punkte für drei Sterne | # points pour trois étoiles | Üç yıldız için # puan | # نقطة لثلاث نجوم | 星3つまで#点 | तीन तारों के लिए # अंक
+Topspin goes deep, slice stays short | El liftado va largo, el cortado se queda corto | O topspin vai fundo, o slice fica curto | Topspin geht tief, Slice bleibt kurz | Le lift va loin, le slice reste court | Topspin derine gider, slice kısa kalır | الضربة العلوية تذهب عميقًا، والمقطوعة تبقى قصيرة | トップスピンは深く、スライスは浅く | टॉपस्पिन दूर जाता है, स्लाइस पास रहता है
+Leo plays it safe. Take your chances. | Leo juega seguro. Aprovecha tus ocasiones. | Leo joga seguro. Aproveite suas chances. | Leo spielt auf Sicherheit. Nutze deine Chancen. | Leo joue prudemment. Saisis ta chance. | Leo güvenli oynar. Fırsatları kullan. | يلعب Leo بأمان. اغتنم فرصك. | Leoは安全第一。チャンスを生かそう。 | Leo संभलकर खेलता है। मौका मिले तो मारें।
+Ana runs down every ball. Change sides. | Ana llega a todas. Cambia de lado. | Ana alcança todas. Mude de lado. | Ana erläuft jeden Ball. Wechsle die Seite. | Ana court sur toutes les balles. Change de côté. | Ana her topa yetişir. Taraf değiştir. | تلحق Ana بكل كرة. بدّل الجهة. | Anaはどの球にも追いつく。左右に振ろう。 | Ana हर गेंद तक पहुँचती है। दिशा बदलते रहें।
+Kofi storms the net. Pass wide or lob. | Kofi sube a la red. Pásale por el lado o con globo. | Kofi sobe à rede. Passe pelo lado ou por cima. | Kofi stürmt ans Netz. Spiel vorbei oder darüber. | Kofi monte au filet. Passe sur le côté ou lobe. | Kofi fileye koşar. Yanından geçir ya da lob at. | يندفع Kofi إلى الشبكة. مرر على الجانب أو ارفعها. | Kofiはネットに出る。横を抜くかロブで。 | Kofi नेट पर चढ़ आता है। किनारे से निकालें या लॉब दें।
+Mei hunts the corners. Get back to the middle. | Mei busca las esquinas. Vuelve al centro. | Mei busca os cantos. Volte ao meio. | Mei zielt in die Ecken. Lauf zurück zur Mitte. | Mei vise les coins. Reviens au milieu. | Mei köşeleri arar. Ortaya geri dön. | تستهدف Mei الزوايا. عد إلى الوسط. | Meiは隅を狙う。打ったら真ん中へ戻ろう。 | Mei कोने ढूँढती है। बीच में लौटते रहें।
+Ivan hits high topspin. Smash the high ones. | Ivan liga alto. Remata las altas. | Ivan bate com topspin alto. Finalize as altas. | Ivan spielt hohen Topspin. Schmettere die hohen Bälle. | Ivan lifte haut. Smashe les balles hautes. | Ivan yüksek topspin vurur. Yüksekleri smaçla. | يضرب Ivan كرات عالية. اسحق العالية منها. | Ivanの球は高く弾む。高い球はスマッシュ。 | Ivan ऊँचा टॉपस्पिन मारता है। ऊँची गेंदों पर स्मैश करें।
+Sofia can do it all. Expect anything. | Sofia lo sabe todo. Espera cualquier cosa. | Sofia faz de tudo. Espere qualquer coisa. | Sofia kann alles. Rechne mit allem. | Sofia sait tout faire. Attends-toi à tout. | Sofia her şeyi yapar. Her şeye hazır ol. | تجيد Sofia كل شيء. توقع أي شيء. | Sofiaは何でもできる。油断は禁物。 | Sofia सब कुछ कर सकती है। हर चीज़ के लिए तैयार रहें।
+Hit it on the run and the ball goes that way | Golpea en carrera y la bola irá hacia ese lado | Bata correndo e a bola vai para aquele lado | Triff den Ball im Laufen, dann fliegt er in diese Richtung | Frappe en courant et la balle part de ce côté | Koşarken vur, top o yöne gider | اضرب وأنت تركض فتذهب الكرة في ذلك الاتجاه | 走りながら打つと、ボールはその方向へ飛びます | दौड़ते हुए मारें, गेंद उसी ओर जाएगी

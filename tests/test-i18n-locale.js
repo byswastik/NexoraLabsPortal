@@ -14,7 +14,7 @@ const rootDir = path.resolve(__dirname, '..');
 console.log('--- RUNNING DOMAIN 26 i18n & RTL VERIFICATION SUITE ---');
 
 // 1. Verify 8 core locales exist
-const expectedLocales = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
+const expectedLocales = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi'];
 expectedLocales.forEach(loc => {
   assert(SUPPORTED_LOCALES[loc], `Missing supported locale: ${loc}`);
   assert(TRANSLATIONS[loc], `Missing translations dictionary for: ${loc}`);
@@ -31,7 +31,7 @@ assert.strictEqual(i18n.isRTL(), false, 'isRTL() must return false for English')
 assert.strictEqual(i18n.getDirection(), 'ltr', 'getDirection() must return "ltr" for English');
 console.log('✓ RTL direction handling validated for Arabic and English.');
 
-// 3. Verify core keys across all 8 languages
+// 3. Verify core keys across all 9 languages
 const requiredKeys = [
   'navigation.dashboard', 'navigation.collection', 'navigation.arcade',
   'navigation.action', 'navigation.puzzle', 'navigation.racing',
@@ -49,7 +49,7 @@ expectedLocales.forEach(loc => {
     assert(val && val !== k, `Missing translation for ${k} in locale ${loc}`);
   });
 });
-console.log(`✓ All ${requiredKeys.length} required keys verified across all 8 languages (${requiredKeys.length * 8} checks).`);
+console.log(`✓ All ${requiredKeys.length} required keys verified across all 9 languages (${requiredKeys.length * 9} checks).`);
 
 // 4. Shorthand lookups
 i18n.setLocale('es');
@@ -149,7 +149,7 @@ console.log('✓ ShareCardModal typography stack and BiDi direction verified.');
 // 11. Verify Real Multi-Locale Pre-rendered Filesystem Presence (DEF-12-01 & DEF-26-01)
 const distDir = path.join(rootDir, 'dist');
 if (fs.existsSync(distDir)) {
-  const verifiedLocales = ['es', 'ar', 'ja', 'de', 'fr', 'pt-br', 'tr'];
+  const verifiedLocales = ['es', 'ar', 'ja', 'de', 'fr', 'pt-br', 'tr', 'hi'];
   verifiedLocales.forEach(loc => {
     const locHome = path.join(distDir, loc, 'index.html');
     assert(fs.existsSync(locHome), `Localized home route must exist on disk: dist/${loc}/index.html`);

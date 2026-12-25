@@ -57,7 +57,7 @@ function generateSitemap() {
   const categories = ['arcade', 'action', 'puzzle', 'racing', '2-player'];
   const legalPages = ['privacy', 'terms', 'about', 'contact', 'dmca'];
   const today = new Date().toISOString().split('T')[0];
-  const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
+  const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi'];
 
   function buildHreflangLinks(basePath) {
     let links = `    <xhtml:link rel="alternate" hreflang="x-default" href="${domain}${basePath}" />\n`;
@@ -539,7 +539,7 @@ function applyMetaReplacements(html, { title, desc: fullDesc, canonical, image =
 
   // Cleanly replace or inject route-specific reciprocal hreflang links (DEF-12-01, DEF-26-01)
   updated = updated.replace(/\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*">/g, '');
-  const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
+  const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi'];
   try {
     const u = new URL(canonical);
     let basePath = u.pathname;
@@ -653,9 +653,9 @@ async function generatePreRenderedRoutes() {
     /<link rel="preload" as="style" href="(\/assets\/main\.[^"]+\.css)" onload="[^"]*">\s*(?:<noscript><link rel="stylesheet" href="\1"><\/noscript>)?/g,
     '<link rel="stylesheet" crossorigin href="$1">'
   );
-  const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
+  const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi'];
 
-  // 1. Generate for Legal Pages across all 8 locales
+  // 1. Generate for Legal Pages across all 9 locales
   const legalPages = [
     { slug: 'privacy', key: 'seo.legal_privacy' },
     { slug: 'terms', key: 'seo.legal_terms' },
@@ -718,7 +718,7 @@ async function generatePreRenderedRoutes() {
     });
   });
 
-  // 2. Categories and tags across all 8 locales, from the same words the pages themselves use
+  // 2. Categories and tags across all 9 locales, from the same words the pages themselves use
   const categories = CATEGORY_IDS;
   for (const [kind, id] of [...CATEGORY_IDS.map(c => ['category', c]), ...GAME_TAGS.map(t => ['tag', t])]) {
     for (const loc of LOCALES) {
@@ -769,7 +769,7 @@ async function generatePreRenderedRoutes() {
     }
   }
 
-  // 3. Generate for Games across all 8 locales (with visible FAQ section matching schema DEF-12-02)
+  // 3. Generate for Games across all 9 locales (with visible FAQ section matching schema DEF-12-02)
   GAMES_DATABASE.forEach(game => {
     const relatedGames = GAMES_DATABASE
       .filter(g => g.category === game.category && g.id !== game.id)
@@ -933,7 +933,7 @@ async function generatePreRenderedRoutes() {
     });
   });
   
-  // 4. Pre-render Search and Favorites Shells across all 8 locales
+  // 4. Pre-render Search and Favorites Shells across all 9 locales
   LOCALES.forEach(loc => {
     i18n.setLocale(loc);
     const isEn = loc === 'en';
@@ -974,7 +974,7 @@ async function generatePreRenderedRoutes() {
     writePage(nightDir, nightHtml);
   }
 
-  // 5. Pre-render Root Homepage Shell across all 8 locales (DEF-BOOT-03, DEF-01-01, DEF-01-02, DEF-26-01)
+  // 5. Pre-render Root Homepage Shell across all 9 locales (DEF-BOOT-03, DEF-01-01, DEF-01-02, DEF-26-01)
   console.log('[ Pre-render ] Compiling instant-boot root homepage shells into dist/ and localized subdirectories...');
   for (const loc of LOCALES) {
     i18n.setLocale(loc);

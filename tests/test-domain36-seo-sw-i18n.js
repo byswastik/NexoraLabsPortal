@@ -39,7 +39,7 @@ await runCheck('DEF-36-03: index.html has zero inline event handlers and public/
 
   const headers = fs.readFileSync(path.join(rootDir, 'public', '_headers'), 'utf8');
   assert(/\/tag\/\*\s+[\s\S]*?Content-Security-Policy:/m.test(headers), 'public/_headers must include CSP for /tag/*');
-  for (const loc of ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja']) {
+  for (const loc of ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi']) {
     assert(headers.includes(`\n/${loc}\n`) || headers.includes(`\n/${loc}\r\n`), `public/_headers must include /${loc} route`);
     assert(headers.includes(`\n/${loc}/*\n`) || headers.includes(`\n/${loc}/*\r\n`), `public/_headers must include /${loc}/* route`);
   }

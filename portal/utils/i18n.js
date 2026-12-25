@@ -17,13 +17,14 @@ export const SUPPORTED_LOCALES = {
   fr: { code: 'fr', name: 'Français', dir: 'ltr', flag: '🇫🇷', label: 'FR' },
   tr: { code: 'tr', name: 'Türkçe', dir: 'ltr', flag: '🇹🇷', label: 'TR' },
   ar: { code: 'ar', name: 'العربية', dir: 'rtl', flag: '🇸🇦', label: 'AR' },
-  ja: { code: 'ja', name: '日本語', dir: 'ltr', flag: '🇯🇵', label: 'JA' }
+  ja: { code: 'ja', name: '日本語', dir: 'ltr', flag: '🇯🇵', label: 'JA' },
+  hi: { code: 'hi', name: 'हिन्दी', dir: 'ltr', flag: '🇮🇳', label: 'HI' }
 };
 
 export const DEFAULT_LOCALE = 'en';
 
 /**
- * Normalizes any BCP-47 locale tag onto NexoraPlay's 8 canonical locales.
+ * Normalizes any BCP-47 locale tag onto NexoraPlay's 9 canonical locales.
  * Maps Portuguese ('pt', 'pt-PT', 'pt-BR', etc.) to 'pt-br'.
  * @param {string} raw
  * @returns {string|null}
@@ -49,7 +50,8 @@ const LOCALE_LOADERS = {
   fr: () => import('./locales/fr.js'),
   tr: () => import('./locales/tr.js'),
   ar: () => import('./locales/ar.js'),
-  ja: () => import('./locales/ja.js')
+  ja: () => import('./locales/ja.js'),
+  hi: () => import('./locales/hi.js')
 };
 
 const pendingLoads = new Map();

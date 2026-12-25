@@ -60,6 +60,7 @@
 /tr/tag/runner                   /tr/tag/platformer                   301
 /ar/tag/runner                   /ar/tag/platformer                   301
 /ja/tag/runner                   /ja/tag/platformer                   301
+/hi/tag/runner                   /hi/tag/platformer                   301
 /tag/merge                       /tag/puzzle                          301
 /es/tag/merge                    /es/tag/puzzle                       301
 /pt-br/tag/merge                 /pt-br/tag/puzzle                    301
@@ -68,6 +69,7 @@
 /tr/tag/merge                    /tr/tag/puzzle                       301
 /ar/tag/merge                    /ar/tag/puzzle                       301
 /ja/tag/merge                    /ja/tag/puzzle                       301
+/hi/tag/merge                    /hi/tag/puzzle                       301
 /tag/rhythm                      /tag/arcade                          301
 /es/tag/rhythm                   /es/tag/arcade                       301
 /pt-br/tag/rhythm                /pt-br/tag/arcade                    301
@@ -76,6 +78,7 @@
 /tr/tag/rhythm                   /tr/tag/arcade                       301
 /ar/tag/rhythm                   /ar/tag/arcade                       301
 /ja/tag/rhythm                   /ja/tag/arcade                       301
+/hi/tag/rhythm                   /hi/tag/arcade                       301
 
 # Unified Web App Manifest canonical redirect
 /manifest.json                   /manifest.webmanifest              301
@@ -89,6 +92,7 @@
 /tr/cartridge/*                  /tr/app-shell/           200
 /ar/cartridge/*                  /ar/app-shell/           200
 /ja/cartridge/*                  /ja/app-shell/           200
+/hi/cartridge/*                  /hi/app-shell/           200
 
 /category/offline-ready          /app-shell/              200
 /es/category/offline-ready       /es/app-shell/           200
@@ -98,6 +102,7 @@
 /tr/category/offline-ready       /tr/app-shell/           200
 /ar/category/offline-ready       /ar/app-shell/           200
 /ja/category/offline-ready       /ja/app-shell/           200
+/hi/category/offline-ready       /hi/app-shell/           200
 
 /legal/*                         /app-shell/              200
 /es/legal/*                      /es/app-shell/           200
@@ -107,6 +112,7 @@
 /tr/legal/*                      /tr/app-shell/           200
 /ar/legal/*                      /ar/app-shell/           200
 /ja/legal/*                      /ja/app-shell/           200
+/hi/legal/*                      /hi/app-shell/           200
 
 # /create has no pre-rendered page, so a direct load or refresh needs the SPA shell too.
 /create                          /                        200
@@ -117,6 +123,7 @@
 /tr/create                       /tr/                     200
 /ar/create                       /ar/                     200
 /ja/create                       /ja/                     200
+/hi/create                       /hi/                     200
 
 # Creator games: gallery, "my games" and moderation are client-side pages.
 /es/me                           /es/app-shell/           200
@@ -126,6 +133,7 @@
 /tr/me                           /tr/app-shell/           200
 /ar/me                           /ar/app-shell/           200
 /ja/me                           /ja/app-shell/           200
+/hi/me                           /hi/app-shell/           200
 /me                              /app-shell/              200
 /admin                           /app-shell/              200
 
@@ -139,6 +147,7 @@
 /tr/g/*                          /tr/app-shell/           200
 /ar/g/*                          /ar/app-shell/           200
 /ja/g/*                          /ja/app-shell/           200
+/hi/g/*                          /hi/app-shell/           200
 /u/*                             /app-shell/              200
 /es/u/*                          /es/app-shell/           200
 /pt-br/u/*                       /pt-br/app-shell/        200
@@ -147,6 +156,7 @@
 /tr/u/*                          /tr/app-shell/           200
 /ar/u/*                          /ar/app-shell/           200
 /ja/u/*                          /ja/app-shell/           200
+/hi/u/*                          /hi/app-shell/           200
 /made-with/*                     /app-shell/              200
 /es/made-with/*                  /es/app-shell/           200
 /pt-br/made-with/*               /pt-br/app-shell/        200
@@ -155,6 +165,7 @@
 /tr/made-with/*                  /tr/app-shell/           200
 /ar/made-with/*                  /ar/app-shell/           200
 /ja/made-with/*                  /ja/app-shell/           200
+/hi/made-with/*                  /hi/app-shell/           200
 /jam/*                           /app-shell/              200
 /es/jam/*                        /es/app-shell/           200
 /pt-br/jam/*                     /pt-br/app-shell/        200
@@ -163,6 +174,7 @@
 /tr/jam/*                        /tr/app-shell/           200
 /ar/jam/*                        /ar/app-shell/           200
 /ja/jam/*                        /ja/app-shell/           200
+/hi/jam/*                        /hi/app-shell/           200
 /jam                             /app-shell/              200
 /es/jam                          /es/app-shell/           200
 /pt-br/jam                       /pt-br/app-shell/        200
@@ -171,6 +183,7 @@
 /tr/jam                          /tr/app-shell/           200
 /ar/jam                          /ar/app-shell/           200
 /ja/jam                          /ja/app-shell/           200
+/hi/jam                          /hi/app-shell/           200
 /explore                         /app-shell/              200
 /es/explore                      /es/app-shell/           200
 /pt-br/explore                   /pt-br/app-shell/        200
@@ -179,6 +192,7 @@
 /tr/explore                      /tr/app-shell/           200
 /ar/explore                      /ar/app-shell/           200
 /ja/explore                      /ja/app-shell/           200
+/hi/explore                      /hi/app-shell/           200
 /best-ai-for-games               /app-shell/              200
 /es/best-ai-for-games            /es/app-shell/           200
 /pt-br/best-ai-for-games         /pt-br/app-shell/        200
@@ -187,6 +201,7 @@
 /tr/best-ai-for-games            /tr/app-shell/           200
 /ar/best-ai-for-games            /ar/app-shell/           200
 /ja/best-ai-for-games            /ja/app-shell/           200
+/hi/best-ai-for-games            /hi/app-shell/           200
 /advertise                       /app-shell/              200
 /es/advertise                    /es/app-shell/           200
 /pt-br/advertise                 /pt-br/app-shell/        200
@@ -195,6 +210,7 @@
 /tr/advertise                    /tr/app-shell/           200
 /ar/advertise                    /ar/app-shell/           200
 /ja/advertise                    /ja/app-shell/           200
+/hi/advertise                    /hi/app-shell/           200
 /crew/*                          /                        200
 /es/crew/*                       /es/                     200
 /pt-br/crew/*                    /pt-br/                  200
@@ -203,3 +219,4 @@
 /tr/crew/*                       /tr/                     200
 /ar/crew/*                       /ar/                     200
 /ja/crew/*                       /ja/                     200
+/hi/crew/*                       /hi/                     200

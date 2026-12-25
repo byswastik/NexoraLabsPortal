@@ -2,7 +2,7 @@
  * Nexora Unified Fuzzy Search & Information Retrieval Engine (v2.0)
  * Solves: DEF-17-01, DEF-17-02, DEF-17-03, DEF-17-04, DEF-17-10
  * High-performance, memory-efficient string retrieval with exact-phrase priority,
- * edit distance, word-boundary protection, and the words people use for a game in eight languages
+ * edit distance, word-boundary protection, and the words people use for a game in nine languages
  * (metadata/search-words.js).
  */
 
@@ -81,29 +81,30 @@ export function fastLevenshtein(a, b, maxDist = 2) {
 export function fold(str) {
   return String(str || '').toLowerCase()
     .replace(/ı/g, 'i').replace(/ß/g, 'ss').replace(/œ/g, 'oe').replace(/æ/g, 'ae')
-    .normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652\u0640]/g, '').normalize('NFC')
+    .normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652\u0640\u093c]/g, '').normalize('NFC').replace(/\u0901/g, '\u0902')
     .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
     .replace(/\s+/g, ' ').trim();
 }
 
 /** Kinds of games as people name them, and the category or tag that holds them. */
 const KIND_WORDS = {
-  puzzle: 'puzzle, puzzles, puzle, puzles, rompecabezas, acertijo, quebra-cabeca, quebra cabeca, enigma, ratsel, raetsel, enigme, enigmes, casse-tete, bulmaca, الغاز, لغز, パズル',
-  action: 'action, accion, acao, aksiyon, اكشن, アクション',
-  arcade: 'arcade, اركيد, アーケード',
-  racing: 'race, racing',
-  sports: 'sport, sports, deporte, deportes, esporte, esportes, spor, رياضه, スポーツ',
-  strategy: 'strategy, estrategia, strategie, strateji, استراتيجيه, 戦略',
-  casual: 'casual, easy, relaxing, chill, facil, faciles, casuel, leicht, einfach, facile, kolay, سهله, カジュアル, 簡単',
-  physics: 'physics, fisica, physik, physique, fizik, فيزياء, 物理',
-  '2-player': '2p, 2 player, 2 players, two player, two players, multiplayer, local multiplayer, co-op, coop, versus, vs, 1v1, multijugador, 2 jugadores, dos jugadores, jogadores, 2 jogadores, dois jogadores, multijogador, mehrspieler, 2 spieler, zwei spieler, multijoueur, 2 joueurs, deux joueurs, 2 kisilik, iki kisilik, cok oyunculu, ثنائي, لاعبين, لاعبان, 2人, 二人'
+  puzzle: 'puzzle, puzzles, puzle, puzles, rompecabezas, acertijo, quebra-cabeca, quebra cabeca, enigma, ratsel, raetsel, enigme, enigmes, casse-tete, bulmaca, الغاز, لغز, パズル, पहेली, पहेलियाँ, paheli',
+  action: 'action, accion, acao, aksiyon, اكشن, アクション, एक्शन, लड़ाई',
+  arcade: 'arcade, اركيد, アーケード, आर्केड',
+  racing: 'race, racing, रेस, रेसिंग',
+  sports: 'sport, sports, deporte, deportes, esporte, esportes, spor, رياضه, スポーツ, खेल कूद, स्पोर्ट्स',
+  strategy: 'strategy, estrategia, strategie, strateji, استراتيجيه, 戦略, रणनीति',
+  casual: 'casual, easy, relaxing, chill, facil, faciles, casuel, leicht, einfach, facile, kolay, سهله, カジュアル, 簡単, आसान, सुकून',
+  physics: 'physics, fisica, physik, physique, fizik, فيزياء, 物理, भौतिकी, फिजिक्स',
+  '2-player': '2p, 2 player, 2 players, two player, two players, multiplayer, local multiplayer, co-op, coop, versus, vs, 1v1, multijugador, 2 jugadores, dos jugadores, jogadores, 2 jogadores, dois jogadores, multijogador, mehrspieler, 2 spieler, zwei spieler, multijoueur, 2 joueurs, deux joueurs, 2 kisilik, iki kisilik, cok oyunculu, ثنائي, لاعبين, لاعبان, 2人, 二人, दो खिलाड़ी, 2 खिलाड़ी, दोस्त के साथ, do khiladi, dost ke sath'
 };
 
 /** Words that say "a game" or "a good one" and nothing about which: left out of a longer search. */
 const FILLER_WORDS = new Set(('game, games, play, online, free, best, top, good, fun, cool, new, popular, kid, kids, for, the, a, of, and, with, to, '
   + 'juego, juegos, jogo, jogos, gratis, jugar, jogar, de, del, da, do, para, con, com, mejores, melhores, spiel, spiele, spielen, kostenlos, '
   + 'jeu, jeux, jouer, gratuit, gratuits, des, du, la, le, les, oyun, oyunu, oyunlar, oyunlari, oyna, ucretsiz, bedava, en iyi, '
-  + 'لعبه, العاب, لعب, مجانا, ゲーム, 無料, の').split(', '));
+  + 'لعبه, العاب, لعب, مجانا, ゲーム, 無料, の, गेम, गेम्स, खेल, खेलें, खेलना, मुफ्त, फ्री, ऑनलाइन, का, की, के, वाला, वाले, वाली, '
+  + 'wala, wale, wali, ka, ki, ke, khel, khelo, khelna, muft').split(', '));
 
 /** Real words for things we do not have. They must not pass for a typo of something we do. */
 const NOT_A_TYPO = new Set(['cards', 'card', 'cartas', 'karten', 'cartes', 'candy', 'snake', 'space', 'zombie', 'zombies', 'horror', 'cooking', 'parking', 'fishing', 'hockey', 'boxing', 'girls', 'pizza', 'train', 'trains', 'truck', 'trucks', 'tanks', 'poker', 'bingo', 'farming', 'golf']);
@@ -111,7 +112,8 @@ const NOT_A_TYPO = new Set(['cards', 'card', 'cartas', 'karten', 'cartes', 'cand
 const OFFLINE_INTENT_QUERIES = new Set([
   'offline', 'offline-vault', 'cached', 'no wifi', 'no internet', 'without internet', 'without wifi',
   'sin conexion', 'sin internet', 'sem internet', 'sem conexao', 'ohne internet', 'sans internet', 'hors ligne', 'internetsiz', 'cevrimdisi',
-  'بدون نت', 'بدون انترنت', 'اوفلاين', 'オフライン'
+  'بدون نت', 'بدون انترنت', 'اوفلاين', 'オフライン',
+  'ऑफलाइन', 'बिना इंटरनेट', 'बिना नेट', 'bina internet', 'bina net'
 ]);
 
 const splitWords = (text) => text.split(',').map(fold).filter(Boolean);

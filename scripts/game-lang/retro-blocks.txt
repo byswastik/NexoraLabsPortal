@@ -1,125 +1,125 @@
-Lines | Líneas | Linhas | Reihen | Lignes | Satır | الصفوف | ライン
-The stack reached the top. | La pila llegó arriba. | A pilha chegou ao topo. | Der Stapel ist oben angekommen. | La pile a atteint le haut. | Yığın tepeye ulaştı. | وصلت الكومة إلى الأعلى. | 積み上がってしまった。
-#-line clears | Líneas de # | Linhas de # | #er-Reihen | Lignes de # | #'lü satır | صفوف رباعية | #ライン消し
-T-spins | T-spins | T-spins | T-Spins | T-spins | T-spin | T-spin | Tスピン
-T-spin | T-spin | T-spin | T-Spin | T-spin | T-spin | T-spin | Tスピン
-T-spin mini | T-spin mini | T-spin mini | T-Spin Mini | T-spin mini | Mini T-spin | T-spin صغير | Tスピンミニ
-Hold | Guardar | Guardar | Halten | Garder | Sakla | احتفظ | ホールド
-Drop | Soltar | Soltar | Fallen | Lâcher | Bırak | إسقاط | 落とす
-Fill rows to clear them. Every one adds a floor to your city. | Completa filas para borrarlas. Cada una suma un piso a tu ciudad. | Complete linhas para limpá-las. Cada uma soma um andar à sua cidade. | Fülle Reihen, um sie zu räumen. Jede baut deiner Stadt ein Stockwerk dazu. | Remplis des lignes pour les effacer. Chacune ajoute un étage à ta ville. | Satırları doldurup temizle. Her biri şehrine bir kat ekler. | املأ الصفوف لتمسحها. كل صف يضيف طابقًا إلى مدينتك. | 横一列をそろえて消そう。1列ごとに、きみの街が1階ぶん高くなる。
-Marathon | Maratón | Maratona | Marathon | Marathon | Maraton | ماراثون | マラソン
-Stages | Etapas | Etapas | Etappen | Étapes | Etaplar | المراحل | ステージ
-Stage | Etapa | Etapa | Etappe | Étape | Etap | المرحلة | ステージ
-Stage # | Etapa # | Etapa # | Etappe # | Étape # | #. etap | المرحلة # | ステージ#
-: clear | : borra | : limpe | : räume | : efface | : temizle | : امسح | ：消す
-stone rows | filas de piedra | linhas de pedra | Steinreihen | lignes de pierre | taş satır | صفوف حجرية | 石の列
-Single | Simple | Simples | Einfach | Simple | Tekli | مفرد | シングル
-Double | Doble | Duplo | Doppelt | Double | İkili | مزدوج | ダブル
-Triple | Triple | Triplo | Dreifach | Triple | Üçlü | ثلاثي | トリプル
-Back-to-back | Seguidos | Em sequência | Back-to-back | D'affilée | Art arda | على التوالي | 連続ボーナス
-Combo | Combo | Combo | Combo | Combo | Kombo | سلسلة | コンボ
-Combo ×# | Combo ×# | Combo ×# | Combo ×# | Combo ×# | Kombo ×# | سلسلة ×# | コンボ ×#
-Faster now | Más rápido | Mais rápido | Jetzt schneller | Plus vite | Artık daha hızlı | أسرع الآن | スピードアップ
-Stage clear! | ¡Etapa superada! | Etapa concluída! | Etappe geschafft! | Étape réussie ! | Etap tamam! | اكتملت المرحلة! | ステージクリア！
-Your best run yet. | Tu mejor partida hasta ahora. | Sua melhor partida até agora. | Dein bislang bester Lauf. | Ta meilleure partie. | Şimdiye kadarki en iyi oyunun. | أفضل جولة لك حتى الآن. | これまでで最高の結果。
-All stages cleared | Todas las etapas superadas | Todas as etapas concluídas | Alle Etappen geschafft | Toutes les étapes réussies | Bütün etaplar tamam | اكتملت كل المراحل | 全ステージクリア
-Stage cleared | Etapa superada | Etapa concluída | Etappe geschafft | Étape réussie | Etap tamam | اكتملت المرحلة | ステージクリア
-Every stone row is gone. Marathon is waiting. | No queda piedra. Te espera el maratón. | Não sobrou pedra. A maratona espera. | Alle Steinreihen sind weg. Der Marathon wartet. | Plus aucune pierre. Le marathon t'attend. | Taş satır kalmadı. Maraton bekliyor. | اختفت كل الصفوف الحجرية. الماراثون بانتظارك. | 石の列はすべて消えた。次はマラソン。
-Stage # is open: # stone rows. | Etapa # abierta: # filas de piedra. | Etapa # aberta: # linhas de pedra. | Etappe # ist offen: # Steinreihen. | Étape # ouverte : # lignes de pierre. | #. etap açıldı: # taş satır. | المرحلة # مفتوحة: # صفوف حجرية. | ステージ#が開いた：石の列#。
-Stone rows | Filas de piedra | Linhas de pedra | Steinreihen | Lignes de pierre | Taş satır | الصفوف الحجرية | 石の列
-Use # pieces or fewer for three stars | Usa # piezas o menos para tres estrellas | Use até # peças para três estrelas | Nimm höchstens # Teile für drei Sterne | Utilise # pièces au plus pour trois étoiles | Üç yıldız için en çok # parça kullan | استخدم # قطعة أو أقل لثلاث نجوم | #個以内で星3つ
-Next stage | Siguiente etapa | Próxima etapa | Nächste Etappe | Étape suivante | Sonraki etap | المرحلة التالية | 次のステージ
-The stack topped out | La pila llegó arriba | A pilha chegou ao topo | Der Stapel ist voll | La pile a débordé | Yığın taştı | امتلأت الكومة | 積み上がった
-Stack topped out | La pila llegó arriba | A pilha chegou ao topo | Der Stapel ist voll | La pile a débordé | Yığın taştı | امتلأت الكومة | 積み上がった
-# stone row left to clear. | Queda # fila de piedra. | Resta # linha de pedra. | Noch # Steinreihe. | Il reste # ligne de pierre. | # taş satır kaldı. | بقي صف حجري واحد (#). | 石の列はあと#。
-# stone rows left to clear. | Quedan # filas de piedra. | Restam # linhas de pedra. | Noch # Steinreihen. | Il reste # lignes de pierre. | # taş satır kaldı. | بقيت # صفوف حجرية. | 石の列はあと#。
-Stone left | Piedra restante | Pedra restante | Stein übrig | Pierre restante | Kalan taş | الحجر المتبقي | 残りの石
-Drop pieces into the gaps to break the stone | Encaja piezas en los huecos para romper la piedra | Encaixe peças nos vãos para quebrar a pedra | Lass Teile in die Lücken fallen, um den Stein zu brechen | Pose des pièces dans les trous pour casser la pierre | Taşı kırmak için boşluklara parça bırak | أسقط القطع في الفجوات لتكسر الحجر | すき間にブロックを入れて石を壊そう
-Fours | Cuádruples | Quádruplos | Vierer | Quadruples | Dörtlü | رباعيات | 4ライン
-Clear # lines for two stars | Borra # líneas para dos estrellas | Limpe # linhas para duas estrelas | Räume # Reihen für zwei Sterne | Efface # lignes pour deux étoiles | İki yıldız için # satır temizle | امسح # صفًا لنجمتين | #ラインで星2つ
-Clear # lines for three stars | Borra # líneas para tres estrellas | Limpe # linhas para três estrelas | Räume # Reihen für drei Sterne | Efface # lignes pour trois étoiles | Üç yıldız için # satır temizle | امسح # صفًا لثلاث نجوم | #ラインで星3つ
-Clear # stone rows | Borra # filas de piedra | Limpe # linhas de pedra | Räume # Steinreihen | Efface # lignes de pierre | # taş satır temizle | امسح # صفوف حجرية | 石の列を#消そう
-Space drop | Espacio soltar | Espaço soltar | Leertaste fallen | Espace lâcher | Boşluk bırak | المسافة إسقاط | スペース 落とす
-C hold a piece | C guardar pieza | C guardar peça | C Teil halten | C garder une pièce | C parça sakla | C احتفظ بقطعة | C ホールド
-Drag or tap the arrows to move | Arrastra o toca las flechas para mover | Arraste ou toque nas setas para mover | Ziehen oder Pfeile tippen zum Bewegen | Glisse ou touche les flèches pour bouger | Sürükle ya da oklara dokun | اسحب أو اضغط الأسهم للتحريك | ドラッグか矢印タップで移動
-Tap the board to rotate | Toca el tablero para girar | Toque no tabuleiro para girar | Tippe aufs Feld zum Drehen | Touche le plateau pour tourner | Döndürmek için tahtaya dokun | اضغط على اللوح للتدوير | 盤をタップで回転
-Swipe down to drop | Desliza abajo para soltar | Deslize para baixo para soltar | Nach unten wischen zum Fallenlassen | Glisse vers le bas pour lâcher | Bırakmak için aşağı kaydır | مرر للأسفل للإسقاط | 下にスワイプで落とす
-Hold saves a piece for later | Guardar reserva una pieza | Guardar reserva uma peça | Halten hebt ein Teil für später auf | Garder met une pièce de côté | Sakla bir parçayı sonraya ayırır | «احتفظ» يحفظ قطعة لوقت لاحق | ホールドでブロックを取っておける
-Stage #, locked | Etapa #, bloqueada | Etapa #, bloqueada | Etappe #, gesperrt | Étape #, verrouillée | #. etap, kilitli | المرحلة #، مقفلة | ステージ#、ロック中
-Stage #, # of 3 stars | Etapa #, # de 3 estrellas | Etapa #, # de 3 estrelas | Etappe #, # von 3 Sternen | Étape #, # étoiles sur 3 | #. etap, 3 yıldızdan # | المرحلة #، # من 3 نجوم | ステージ#、星3つ中#つ
-Level up | Nivel siguiente | Próximo nível | Nächstes Level | Niveau suivant | Seviye atlama | المستوى القادم | 次のレベル
-This run | Esta partida | Esta partida | Dieser Lauf | Cette partie | Bu oyun | هذه الجولة | 今回
-# lines | # líneas | # linhas | # Reihen | # lignes | # satır | # صفوف | #ライン
-# line | # línea | # linha | # Reihe | # ligne | # satır | # صف | #ライン
-T-spin mini {0} | T-spin mini {0} | T-spin mini {0} | T-Spin Mini {0} | T-spin mini {0} | Mini T-spin {0} | T-spin صغير {0} | Tスピンミニ・{0}
-T-spin {0} | T-spin {0} | T-spin {0} | T-Spin {0} | T-spin {0} | T-spin {0} | T-spin {0} | Tスピン・{0}
-single | simple | simples | einfach | simple | tekli | مفرد | シングル
-double | doble | duplo | doppelt | double | ikili | مزدوج | ダブル
-triple | triple | triplo | dreifach | triple | üçlü | ثلاثي | トリプル
-Hold piece | Guardar pieza | Guardar peça | Stein halten | Garder la pièce | Parçayı tut | احتفظ بالقطعة | ピースをホールド
-Next | Próxima | Próxima | Weiter | Suivant | Sıradaki | التالي | 次
-Press {0} to rotate | Pulsa {0} para girar | Aperte {0} para girar | {0} zum Drehen | {0} pour tourner | Döndürmek için {0} düğmesine bas | اضغط {0} للتدوير | {0}で回転
-Press {0} to drop | Pulsa {0} para soltar | Aperte {0} para soltar | {0} zum Fallenlassen | {0} pour lâcher | Bırakmak için {0} düğmesine bas | اضغط {0} للإسقاط | {0}で落とす
-Press {0} to hold a piece | Pulsa {0} para guardar pieza | Aperte {0} para guardar peça | {0} hält ein Teil | {0} pour garder une pièce | Parça saklamak için {0} düğmesine bas | اضغط {0} للاحتفاظ بقطعة | {0}でホールド
-Lines left | Filas restantes | Linhas restantes | Reihen übrig | Lignes restantes | Kalan satır | الصفوف المتبقية | 残りの列
-Jewels | Joyas | Joias | Juwelen | Joyaux | Mücevher | الجواهر | 宝石
-Iron and jewels | Hierro y joyas | Ferro e joias | Eisen und Juwelen | Fer et joyaux | Demir ve mücevher | الحديد والجواهر | 鉄と宝石
-Embers | Brasas | Brasas | Glut | Braises | Korlar | الجمر | 残り火
-Clear # lines while the floor rises | Borra # filas mientras sube el suelo | Limpe # linhas enquanto o chão sobe | Räume # Reihen, während der Boden steigt | Efface # lignes pendant que le sol monte | Zemin yükselirken # satır temizle | امسح # صفًا بينما ترتفع الأرضية | せり上がる床に負けず#列消そう
-Free # jewels | Libera # joyas | Liberte # joias | Befreie # Juwelen | Libère # joyaux | # mücevheri kurtar | حرر # جواهر | 宝石を#個取り出そう
-Iron rows need two clears | Las filas de hierro se borran dos veces | Linhas de ferro precisam de duas limpezas | Eisenreihen musst du zweimal räumen | Les lignes de fer s'effacent en deux fois | Demir satırlar iki kez temizlenmeli | صفوف الحديد تحتاج مسحتين | 鉄の列は2回消す
-Embers burn the row below too | Las brasas queman también la fila de abajo | As brasas queimam também a linha de baixo | Glut verbrennt auch die Reihe darunter | Les braises brûlent aussi la ligne du dessous | Korlar alttaki satırı da yakar | الجمر يحرق الصف الذي تحته أيضًا | 残り火は下の列も燃やす
-A new row every # pieces | Una fila nueva cada # piezas | Uma linha nova a cada # peças | Alle # Teile eine neue Reihe | Une nouvelle ligne toutes les # pièces | Her # parçada yeni bir satır | صف جديد كل # قطع | #ピースごとに新しい列
-Burned through! | ¡Quemado! | Queimou tudo! | Durchgebrannt! | Tout brûlé ! | Yanıp gitti! | احترق كله! | 燃え抜けた！
-Forty lines! | ¡Cuarenta filas! | Quarenta linhas! | Vierzig Reihen! | Quarante lignes ! | Kırk satır! | أربعون صفًا! | 40列達成！
-As fast as you can | Lo más rápido que puedas | O mais rápido que puder | So schnell du kannst | Le plus vite possible | Olabildiğince hızlı | بأسرع ما يمكنك | できるだけ速く
-Done in # | Hecho en # | Feito em # | Geschafft in # | Fini en # | # sürede bitti | أنجزت في # | #で達成
-Your fastest forty yet. | Tus cuarenta más rápidas. | Suas quarenta mais rápidas. | Deine schnellsten vierzig bisher. | Tes quarante les plus rapides. | Şimdiye kadarki en hızlı kırkın. | أسرع أربعين لك حتى الآن. | 自己最速の40列。
-Your best is #. | Tu mejor tiempo es #. | Seu melhor é #. | Deine Bestzeit ist #. | Ton record est #. | En iyi süren #. | أفضل وقت لك #. | ベストは#。
-Under # for two stars | Menos de # para dos estrellas | Menos de # para duas estrelas | Unter # für zwei Sterne | Moins de # pour deux étoiles | İki yıldız için # altında | أقل من # لنجمتين | #を切ると星2つ
-Under # for three stars | Menos de # para tres estrellas | Menos de # para três estrelas | Unter # für drei Sterne | Moins de # pour trois étoiles | Üç yıldız için # altında | أقل من # لثلاث نجوم | #を切ると星3つ
-# lines short. | Faltaron # filas. | Faltaram # linhas. | Es fehlten # Reihen. | Il manquait # lignes. | # satır kaldı. | تبقى # صفوف. | あと#列だった。
-Speed comes from neat stacks, not from hurry | La velocidad viene del orden, no de la prisa | A velocidade vem da ordem, não da pressa | Tempo kommt vom sauberen Stapeln, nicht vom Hetzen | La vitesse vient de l'ordre, pas de la hâte | Hız aceleden değil, düzenden gelir | السرعة من الترتيب لا من العجلة | 速さはきれいな積み方から
-Stage #: Clear # stone rows | Etapa #: borra # filas de piedra | Etapa #: limpe # linhas de pedra | Etappe #: Räume # Steinreihen | Étape # : efface # lignes de pierre | #. etap: # taş satır temizle | المرحلة #: امسح # صفوف حجرية | ステージ#：石の列を#消そう
-Stage #: Free # jewels | Etapa #: libera # joyas | Etapa #: liberte # joias | Etappe #: Befreie # Juwelen | Étape # : libère # joyaux | #. etap: # mücevheri kurtar | المرحلة #: حرر # جواهر | ステージ#：宝石を#個取り出そう
-Stage #: Clear # lines while the floor rises | Etapa #: borra # filas mientras sube el suelo | Etapa #: limpe # linhas enquanto o chão sobe | Etappe #: Räume # Reihen, während der Boden steigt | Étape # : efface # lignes pendant que le sol monte | #. etap: zemin yükselirken # satır temizle | المرحلة #: امسح # صفًا بينما ترتفع الأرضية | ステージ#：せり上がる床に負けず#列消そう
-Jewels still in the stone: # | Joyas aún en la piedra: # | Joias ainda na pedra: # | Juwelen noch im Stein: # | Joyaux encore dans la pierre : # | Taşta kalan mücevher: # | جواهر ما زالت في الحجر: # | 石に残った宝石：#
-Fill the single gap in the lowest rows first | Llena primero el hueco de las filas más bajas | Preencha primeiro o vão das linhas mais baixas | Fülle zuerst die Lücke in den untersten Reihen | Bouche d'abord le trou des lignes les plus basses | Önce en alt satırlardaki boşluğu doldur | املأ أولًا فجوة الصفوف السفلى | まず一番下の列のすき間を埋めよう
-Earlier stages | Etapas anteriores | Etapas anteriores | Frühere Etappen | Étapes précédentes | Önceki etaplar | المراحل السابقة | 前のステージ
-Later stages | Etapas siguientes | Próximas etapas | Spätere Etappen | Étapes suivantes | Sonraki etaplar | المراحل التالية | 次のステージ
-Stone | Piedra | Pedra | Stein | Pierre | Taş | الحجر | 石
-To go | Faltan | Faltam | Noch | Reste | Kalan | المتبقي | 残り
-New row | Fila nueva | Nova linha | Neue Reihe | Nouvelle ligne | Yeni satır | صف جديد | 新しい列
-# piece | # pieza | # peça | # Teil | # pièce | # parça | قطعة واحدة (#) | #ピース
-# pieces | # piezas | # peças | # Teile | # pièces | # parça | # قطع | #ピース
-Your city | Tu ciudad | Sua cidade | Deine Stadt | Ta ville | Şehrin | مدينتك | きみの街
-Your city: +# | Tu ciudad: +# | Sua cidade: +# | Deine Stadt: +# | Ta ville : +# | Şehrin: +# | مدينتك: +# | きみの街：+#
-# floor | # piso | # andar | # Stockwerk | # étage | # kat | طابق واحد (#) | #階
-# floors | # pisos | # andares | # Stockwerke | # étages | # kat | # من الطوابق | #階
-Every row you clear adds a floor | Cada fila que borras suma un piso | Cada linha limpa soma um andar | Jede geräumte Reihe baut ein Stockwerk | Chaque ligne effacée ajoute un étage | Temizlediğin her satır bir kat ekler | كل صف تمسحه يضيف طابقًا | 1列消すごとに1階ふえる
-Back | Volver | Voltar | Zurück | Retour | Geri | رجوع | 戻る
-2 players | 2 jugadores | 2 jogadores | 2 Spieler | 2 joueurs | 2 oyuncu | لاعبان | 2人で対戦
-Player 1 | Jugador 1 | Jogador 1 | Spieler 1 | Joueur 1 | 1. oyuncu | اللاعب 1 | プレイヤー1
-Player 2 | Jugador 2 | Jogador 2 | Spieler 2 | Joueur 2 | 2. oyuncu | اللاعب 2 | プレイヤー2
-Player 1 wins | Gana el jugador 1 | O jogador 1 venceu | Spieler 1 gewinnt | Le joueur 1 gagne | 1. oyuncu kazandı | فاز اللاعب 1 | プレイヤー1の勝ち
-Player 2 wins | Gana el jugador 2 | O jogador 2 venceu | Spieler 2 gewinnt | Le joueur 2 gagne | 2. oyuncu kazandı | فاز اللاعب 2 | プレイヤー2の勝ち
-Two players | Dos jugadores | Dois jogadores | Zwei Spieler | Deux joueurs | İki oyuncu | لاعبان | 2人で対戦
-Get ready | Prepárate | Prepare-se | Mach dich bereit | Prépare-toi | Hazırlan | استعد | 準備して
-Go! | ¡Ya! | Já! | Los! | Partez ! | Başla! | انطلق! | スタート！
-Blocked! | ¡Bloqueado! | Bloqueado! | Abgewehrt! | Bloqué ! | Engellendi! | تم الصد! | 防いだ！
-row coming up | fila en camino | linha a caminho | Reihe kommt | ligne arrive | satır geliyor | صف قادم | 列がせり上がる
-rows coming up | filas en camino | linhas a caminho | Reihen kommen | lignes arrivent | satır geliyor | صفوف قادمة | 列がせり上がる
-Coming up | En camino | A caminho | Im Anflug | En route | Yolda | قادم | せり上がり
-# row | # fila | # linha | # Reihe | # ligne | # satır | # صف | #列
-# rows | # filas | # linhas | # Reihen | # lignes | # satır | # صفوف | #列
-Rows sent | Enviadas | Enviadas | Geschickt | Envoyées | Gönderilen | المُرسلة | 送った列
-Sent | Envío | Envio | Gesch. | Envoi | Giden | أُرسل | 送信
-Winner! | ¡Ganador! | Venceu! | Gewonnen! | Gagné ! | Kazandı! | الفائز! | 勝ち！
-Rematch | Revancha | Revanche | Revanche | Revanche | Rövanş | مباراة إعادة | 再戦
-Two rows or more at once send rows to the other side | Dos filas o más a la vez envían filas al rival | Duas linhas ou mais de uma vez mandam linhas ao rival | Zwei Reihen oder mehr auf einmal schicken Reihen zur anderen Seite | Deux lignes ou plus d'un coup envoient des lignes en face | Aynı anda iki satır ya da daha fazlası rakibe satır gönderir | صفان أو أكثر دفعة واحدة ترسل صفوفًا إلى الخصم | 2列以上を同時に消すと相手に列を送る
-move | mover | mover | bewegen | bouger | hareket | تحريك | 移動
-turn | girar | girar | drehen | tourner | döndür | تدوير | 回転
-drop | soltar | soltar | fallen lassen | lâcher | bırak | إسقاط | 落とす
-hold | guardar | guardar | halten | garder | sakla | حفظ | ホールド
-Drag to move, tap to turn | Arrastra para mover, toca para girar | Arraste para mover, toque para girar | Ziehen bewegt, Tippen dreht | Glisse pour bouger, touche pour tourner | Sürükle: hareket, dokun: döndür | اسحب للتحريك وانقر للتدوير | ドラッグで移動、タップで回転
-Flick down to drop | Desliza hacia abajo para soltar | Deslize para baixo para soltar | Nach unten wischen lässt fallen | Glisse vite vers le bas pour lâcher | Bırakmak için aşağı kaydır | مرر لأسفل للإسقاط | 下にはじいて落とす
+Lines | Líneas | Linhas | Reihen | Lignes | Satır | الصفوف | ライン | कतारें
+The stack reached the top. | La pila llegó arriba. | A pilha chegou ao topo. | Der Stapel ist oben angekommen. | La pile a atteint le haut. | Yığın tepeye ulaştı. | وصلت الكومة إلى الأعلى. | 積み上がってしまった。 | ढेर ऊपर तक पहुँच गया।
+#-line clears | Líneas de # | Linhas de # | #er-Reihen | Lignes de # | #'lü satır | صفوف رباعية | #ライン消し | # कतारें एक साथ
+T-spins | T-spins | T-spins | T-Spins | T-spins | T-spin | T-spin | Tスピン | T-spin
+T-spin | T-spin | T-spin | T-Spin | T-spin | T-spin | T-spin | Tスピン | T-spin
+T-spin mini | T-spin mini | T-spin mini | T-Spin Mini | T-spin mini | Mini T-spin | T-spin صغير | Tスピンミニ | छोटा T-spin
+Hold | Guardar | Guardar | Halten | Garder | Sakla | احتفظ | ホールド | बचाएँ
+Drop | Soltar | Soltar | Fallen | Lâcher | Bırak | إسقاط | 落とす | गिराएँ
+Fill rows to clear them. Every one adds a floor to your city. | Completa filas para borrarlas. Cada una suma un piso a tu ciudad. | Complete linhas para limpá-las. Cada uma soma um andar à sua cidade. | Fülle Reihen, um sie zu räumen. Jede baut deiner Stadt ein Stockwerk dazu. | Remplis des lignes pour les effacer. Chacune ajoute un étage à ta ville. | Satırları doldurup temizle. Her biri şehrine bir kat ekler. | املأ الصفوف لتمسحها. كل صف يضيف طابقًا إلى مدينتك. | 横一列をそろえて消そう。1列ごとに、きみの街が1階ぶん高くなる。 | कतारें भरकर हटाएँ। हर कतार आपके शहर में एक मंज़िल जोड़ती है।
+Marathon | Maratón | Maratona | Marathon | Marathon | Maraton | ماراثون | マラソン | मैराथन
+Stages | Etapas | Etapas | Etappen | Étapes | Etaplar | المراحل | ステージ | स्टेज
+Stage | Etapa | Etapa | Etappe | Étape | Etap | المرحلة | ステージ | स्टेज
+Stage # | Etapa # | Etapa # | Etappe # | Étape # | #. etap | المرحلة # | ステージ# | स्टेज #
+: clear | : borra | : limpe | : räume | : efface | : temizle | : امسح | ：消す | : हटाएँ
+stone rows | filas de piedra | linhas de pedra | Steinreihen | lignes de pierre | taş satır | صفوف حجرية | 石の列 | पत्थर की कतारें
+Single | Simple | Simples | Einfach | Simple | Tekli | مفرد | シングル | एक कतार
+Double | Doble | Duplo | Doppelt | Double | İkili | مزدوج | ダブル | दो कतारें
+Triple | Triple | Triplo | Dreifach | Triple | Üçlü | ثلاثي | トリプル | तीन कतारें
+Back-to-back | Seguidos | Em sequência | Back-to-back | D'affilée | Art arda | على التوالي | 連続ボーナス | लगातार
+Combo | Combo | Combo | Combo | Combo | Kombo | سلسلة | コンボ | कॉम्बो
+Combo ×# | Combo ×# | Combo ×# | Combo ×# | Combo ×# | Kombo ×# | سلسلة ×# | コンボ ×# | कॉम्बो ×#
+Faster now | Más rápido | Mais rápido | Jetzt schneller | Plus vite | Artık daha hızlı | أسرع الآن | スピードアップ | अब और तेज़
+Stage clear! | ¡Etapa superada! | Etapa concluída! | Etappe geschafft! | Étape réussie ! | Etap tamam! | اكتملت المرحلة! | ステージクリア！ | स्टेज पूरा!
+Your best run yet. | Tu mejor partida hasta ahora. | Sua melhor partida até agora. | Dein bislang bester Lauf. | Ta meilleure partie. | Şimdiye kadarki en iyi oyunun. | أفضل جولة لك حتى الآن. | これまでで最高の結果。 | अब तक की आपकी सबसे अच्छी पारी।
+All stages cleared | Todas las etapas superadas | Todas as etapas concluídas | Alle Etappen geschafft | Toutes les étapes réussies | Bütün etaplar tamam | اكتملت كل المراحل | 全ステージクリア | सभी स्टेज पूरे
+Stage cleared | Etapa superada | Etapa concluída | Etappe geschafft | Étape réussie | Etap tamam | اكتملت المرحلة | ステージクリア | स्टेज पूरा
+Every stone row is gone. Marathon is waiting. | No queda piedra. Te espera el maratón. | Não sobrou pedra. A maratona espera. | Alle Steinreihen sind weg. Der Marathon wartet. | Plus aucune pierre. Le marathon t'attend. | Taş satır kalmadı. Maraton bekliyor. | اختفت كل الصفوف الحجرية. الماراثون بانتظارك. | 石の列はすべて消えた。次はマラソン。 | पत्थर की हर कतार हट गई। मैराथन इंतज़ार में है।
+Stage # is open: # stone rows. | Etapa # abierta: # filas de piedra. | Etapa # aberta: # linhas de pedra. | Etappe # ist offen: # Steinreihen. | Étape # ouverte : # lignes de pierre. | #. etap açıldı: # taş satır. | المرحلة # مفتوحة: # صفوف حجرية. | ステージ#が開いた：石の列#。 | स्टेज # खुला: पत्थर की # कतारें।
+Stone rows | Filas de piedra | Linhas de pedra | Steinreihen | Lignes de pierre | Taş satır | الصفوف الحجرية | 石の列 | पत्थर की कतारें
+Use # pieces or fewer for three stars | Usa # piezas o menos para tres estrellas | Use até # peças para três estrelas | Nimm höchstens # Teile für drei Sterne | Utilise # pièces au plus pour trois étoiles | Üç yıldız için en çok # parça kullan | استخدم # قطعة أو أقل لثلاث نجوم | #個以内で星3つ | तीन तारों के लिए # या कम ब्लॉक लगाएँ
+Next stage | Siguiente etapa | Próxima etapa | Nächste Etappe | Étape suivante | Sonraki etap | المرحلة التالية | 次のステージ | अगला स्टेज
+The stack topped out | La pila llegó arriba | A pilha chegou ao topo | Der Stapel ist voll | La pile a débordé | Yığın taştı | امتلأت الكومة | 積み上がった | ढेर ऊपर तक भर गया
+Stack topped out | La pila llegó arriba | A pilha chegou ao topo | Der Stapel ist voll | La pile a débordé | Yığın taştı | امتلأت الكومة | 積み上がった | ढेर ऊपर तक भरा
+# stone row left to clear. | Queda # fila de piedra. | Resta # linha de pedra. | Noch # Steinreihe. | Il reste # ligne de pierre. | # taş satır kaldı. | بقي صف حجري واحد (#). | 石の列はあと#。 | पत्थर की # कतार बाकी।
+# stone rows left to clear. | Quedan # filas de piedra. | Restam # linhas de pedra. | Noch # Steinreihen. | Il reste # lignes de pierre. | # taş satır kaldı. | بقيت # صفوف حجرية. | 石の列はあと#。 | पत्थर की # कतारें बाकी।
+Stone left | Piedra restante | Pedra restante | Stein übrig | Pierre restante | Kalan taş | الحجر المتبقي | 残りの石 | बचे पत्थर
+Drop pieces into the gaps to break the stone | Encaja piezas en los huecos para romper la piedra | Encaixe peças nos vãos para quebrar a pedra | Lass Teile in die Lücken fallen, um den Stein zu brechen | Pose des pièces dans les trous pour casser la pierre | Taşı kırmak için boşluklara parça bırak | أسقط القطع في الفجوات لتكسر الحجر | すき間にブロックを入れて石を壊そう | पत्थर तोड़ने के लिए खाली जगह में ब्लॉक गिराएँ
+Fours | Cuádruples | Quádruplos | Vierer | Quadruples | Dörtlü | رباعيات | 4ライン | चार एक साथ
+Clear # lines for two stars | Borra # líneas para dos estrellas | Limpe # linhas para duas estrelas | Räume # Reihen für zwei Sterne | Efface # lignes pour deux étoiles | İki yıldız için # satır temizle | امسح # صفًا لنجمتين | #ラインで星2つ | दो तारों के लिए # कतारें हटाएँ
+Clear # lines for three stars | Borra # líneas para tres estrellas | Limpe # linhas para três estrelas | Räume # Reihen für drei Sterne | Efface # lignes pour trois étoiles | Üç yıldız için # satır temizle | امسح # صفًا لثلاث نجوم | #ラインで星3つ | तीन तारों के लिए # कतारें हटाएँ
+Clear # stone rows | Borra # filas de piedra | Limpe # linhas de pedra | Räume # Steinreihen | Efface # lignes de pierre | # taş satır temizle | امسح # صفوف حجرية | 石の列を#消そう | पत्थर की # कतारें हटाएँ
+Space drop | Espacio soltar | Espaço soltar | Leertaste fallen | Espace lâcher | Boşluk bırak | المسافة إسقاط | スペース 落とす | स्पेस: गिराएँ
+C hold a piece | C guardar pieza | C guardar peça | C Teil halten | C garder une pièce | C parça sakla | C احتفظ بقطعة | C ホールド | C: ब्लॉक बचाएँ
+Drag or tap the arrows to move | Arrastra o toca las flechas para mover | Arraste ou toque nas setas para mover | Ziehen oder Pfeile tippen zum Bewegen | Glisse ou touche les flèches pour bouger | Sürükle ya da oklara dokun | اسحب أو اضغط الأسهم للتحريك | ドラッグか矢印タップで移動 | हिलाने के लिए घसीटें या तीर दबाएँ
+Tap the board to rotate | Toca el tablero para girar | Toque no tabuleiro para girar | Tippe aufs Feld zum Drehen | Touche le plateau pour tourner | Döndürmek için tahtaya dokun | اضغط على اللوح للتدوير | 盤をタップで回転 | घुमाने के लिए बोर्ड पर टैप करें
+Swipe down to drop | Desliza abajo para soltar | Deslize para baixo para soltar | Nach unten wischen zum Fallenlassen | Glisse vers le bas pour lâcher | Bırakmak için aşağı kaydır | مرر للأسفل للإسقاط | 下にスワイプで落とす | गिराने के लिए नीचे स्वाइप करें
+Hold saves a piece for later | Guardar reserva una pieza | Guardar reserva uma peça | Halten hebt ein Teil für später auf | Garder met une pièce de côté | Sakla bir parçayı sonraya ayırır | «احتفظ» يحفظ قطعة لوقت لاحق | ホールドでブロックを取っておける | बचाया ब्लॉक बाद में काम आता है
+Stage #, locked | Etapa #, bloqueada | Etapa #, bloqueada | Etappe #, gesperrt | Étape #, verrouillée | #. etap, kilitli | المرحلة #، مقفلة | ステージ#、ロック中 | स्टेज #, बंद है
+Stage #, # of 3 stars | Etapa #, # de 3 estrellas | Etapa #, # de 3 estrelas | Etappe #, # von 3 Sternen | Étape #, # étoiles sur 3 | #. etap, 3 yıldızdan # | المرحلة #، # من 3 نجوم | ステージ#、星3つ中#つ | स्टेज #, # तारे (3 में से)
+Level up | Nivel siguiente | Próximo nível | Nächstes Level | Niveau suivant | Seviye atlama | المستوى القادم | 次のレベル | लेवल बढ़ा
+This run | Esta partida | Esta partida | Dieser Lauf | Cette partie | Bu oyun | هذه الجولة | 今回 | यह पारी
+# lines | # líneas | # linhas | # Reihen | # lignes | # satır | # صفوف | #ライン | # कतारें
+# line | # línea | # linha | # Reihe | # ligne | # satır | # صف | #ライン | # कतार
+T-spin mini {0} | T-spin mini {0} | T-spin mini {0} | T-Spin Mini {0} | T-spin mini {0} | Mini T-spin {0} | T-spin صغير {0} | Tスピンミニ・{0} | छोटा T-spin, {0}
+T-spin {0} | T-spin {0} | T-spin {0} | T-Spin {0} | T-spin {0} | T-spin {0} | T-spin {0} | Tスピン・{0} | T-spin, {0}
+single | simple | simples | einfach | simple | tekli | مفرد | シングル | एक कतार
+double | doble | duplo | doppelt | double | ikili | مزدوج | ダブル | दो कतारें
+triple | triple | triplo | dreifach | triple | üçlü | ثلاثي | トリプル | तीन कतारें
+Hold piece | Guardar pieza | Guardar peça | Stein halten | Garder la pièce | Parçayı tut | احتفظ بالقطعة | ピースをホールド | बचाया ब्लॉक
+Next | Próxima | Próxima | Weiter | Suivant | Sıradaki | التالي | 次 | अगला
+Press {0} to rotate | Pulsa {0} para girar | Aperte {0} para girar | {0} zum Drehen | {0} pour tourner | Döndürmek için {0} düğmesine bas | اضغط {0} للتدوير | {0}で回転 | घुमाने के लिए {0}
+Press {0} to drop | Pulsa {0} para soltar | Aperte {0} para soltar | {0} zum Fallenlassen | {0} pour lâcher | Bırakmak için {0} düğmesine bas | اضغط {0} للإسقاط | {0}で落とす | गिराने के लिए {0}
+Press {0} to hold a piece | Pulsa {0} para guardar pieza | Aperte {0} para guardar peça | {0} hält ein Teil | {0} pour garder une pièce | Parça saklamak için {0} düğmesine bas | اضغط {0} للاحتفاظ بقطعة | {0}でホールド | ब्लॉक बचाने के लिए {0}
+Lines left | Filas restantes | Linhas restantes | Reihen übrig | Lignes restantes | Kalan satır | الصفوف المتبقية | 残りの列 | बाकी कतारें
+Jewels | Joyas | Joias | Juwelen | Joyaux | Mücevher | الجواهر | 宝石 | रत्न
+Iron and jewels | Hierro y joyas | Ferro e joias | Eisen und Juwelen | Fer et joyaux | Demir ve mücevher | الحديد والجواهر | 鉄と宝石 | लोहा और रत्न
+Embers | Brasas | Brasas | Glut | Braises | Korlar | الجمر | 残り火 | अंगारे
+Clear # lines while the floor rises | Borra # filas mientras sube el suelo | Limpe # linhas enquanto o chão sobe | Räume # Reihen, während der Boden steigt | Efface # lignes pendant que le sol monte | Zemin yükselirken # satır temizle | امسح # صفًا بينما ترتفع الأرضية | せり上がる床に負けず#列消そう | फ़र्श ऊपर उठता है, # कतारें हटाएँ
+Free # jewels | Libera # joyas | Liberte # joias | Befreie # Juwelen | Libère # joyaux | # mücevheri kurtar | حرر # جواهر | 宝石を#個取り出そう | # रत्न छुड़ाएँ
+Iron rows need two clears | Las filas de hierro se borran dos veces | Linhas de ferro precisam de duas limpezas | Eisenreihen musst du zweimal räumen | Les lignes de fer s'effacent en deux fois | Demir satırlar iki kez temizlenmeli | صفوف الحديد تحتاج مسحتين | 鉄の列は2回消す | लोहे की कतार दो बार हटानी पड़ती है
+Embers burn the row below too | Las brasas queman también la fila de abajo | As brasas queimam também a linha de baixo | Glut verbrennt auch die Reihe darunter | Les braises brûlent aussi la ligne du dessous | Korlar alttaki satırı da yakar | الجمر يحرق الصف الذي تحته أيضًا | 残り火は下の列も燃やす | अंगारे नीचे की कतार भी जला देते हैं
+A new row every # pieces | Una fila nueva cada # piezas | Uma linha nova a cada # peças | Alle # Teile eine neue Reihe | Une nouvelle ligne toutes les # pièces | Her # parçada yeni bir satır | صف جديد كل # قطع | #ピースごとに新しい列 | हर # ब्लॉक पर नई कतार
+Burned through! | ¡Quemado! | Queimou tudo! | Durchgebrannt! | Tout brûlé ! | Yanıp gitti! | احترق كله! | 燃え抜けた！ | जलकर निकल गया!
+Forty lines! | ¡Cuarenta filas! | Quarenta linhas! | Vierzig Reihen! | Quarante lignes ! | Kırk satır! | أربعون صفًا! | 40列達成！ | चालीस कतारें!
+As fast as you can | Lo más rápido que puedas | O mais rápido que puder | So schnell du kannst | Le plus vite possible | Olabildiğince hızlı | بأسرع ما يمكنك | できるだけ速く | जितनी तेज़ हो सके
+Done in # | Hecho en # | Feito em # | Geschafft in # | Fini en # | # sürede bitti | أنجزت في # | #で達成 | # में पूरा
+Your fastest forty yet. | Tus cuarenta más rápidas. | Suas quarenta mais rápidas. | Deine schnellsten vierzig bisher. | Tes quarante les plus rapides. | Şimdiye kadarki en hızlı kırkın. | أسرع أربعين لك حتى الآن. | 自己最速の40列。 | आपकी अब तक की सबसे तेज़ चालीस कतारें।
+Your best is #. | Tu mejor tiempo es #. | Seu melhor é #. | Deine Bestzeit ist #. | Ton record est #. | En iyi süren #. | أفضل وقت لك #. | ベストは#。 | आपका रिकॉर्ड # है।
+Under # for two stars | Menos de # para dos estrellas | Menos de # para duas estrelas | Unter # für zwei Sterne | Moins de # pour deux étoiles | İki yıldız için # altında | أقل من # لنجمتين | #を切ると星2つ | दो तारों के लिए # से कम
+Under # for three stars | Menos de # para tres estrellas | Menos de # para três estrelas | Unter # für drei Sterne | Moins de # pour trois étoiles | Üç yıldız için # altında | أقل من # لثلاث نجوم | #を切ると星3つ | तीन तारों के लिए # से कम
+# lines short. | Faltaron # filas. | Faltaram # linhas. | Es fehlten # Reihen. | Il manquait # lignes. | # satır kaldı. | تبقى # صفوف. | あと#列だった。 | # कतारें रह गईं।
+Speed comes from neat stacks, not from hurry | La velocidad viene del orden, no de la prisa | A velocidade vem da ordem, não da pressa | Tempo kommt vom sauberen Stapeln, nicht vom Hetzen | La vitesse vient de l'ordre, pas de la hâte | Hız aceleden değil, düzenden gelir | السرعة من الترتيب لا من العجلة | 速さはきれいな積み方から | रफ़्तार हड़बड़ी से नहीं, सलीके से आती है
+Stage #: Clear # stone rows | Etapa #: borra # filas de piedra | Etapa #: limpe # linhas de pedra | Etappe #: Räume # Steinreihen | Étape # : efface # lignes de pierre | #. etap: # taş satır temizle | المرحلة #: امسح # صفوف حجرية | ステージ#：石の列を#消そう | स्टेज #: पत्थर की # कतारें हटाएँ
+Stage #: Free # jewels | Etapa #: libera # joyas | Etapa #: liberte # joias | Etappe #: Befreie # Juwelen | Étape # : libère # joyaux | #. etap: # mücevheri kurtar | المرحلة #: حرر # جواهر | ステージ#：宝石を#個取り出そう | स्टेज #: # रत्न छुड़ाएँ
+Stage #: Clear # lines while the floor rises | Etapa #: borra # filas mientras sube el suelo | Etapa #: limpe # linhas enquanto o chão sobe | Etappe #: Räume # Reihen, während der Boden steigt | Étape # : efface # lignes pendant que le sol monte | #. etap: zemin yükselirken # satır temizle | المرحلة #: امسح # صفًا بينما ترتفع الأرضية | ステージ#：せり上がる床に負けず#列消そう | स्टेज #: फ़र्श ऊपर उठता है, # कतारें हटाएँ
+Jewels still in the stone: # | Joyas aún en la piedra: # | Joias ainda na pedra: # | Juwelen noch im Stein: # | Joyaux encore dans la pierre : # | Taşta kalan mücevher: # | جواهر ما زالت في الحجر: # | 石に残った宝石：# | पत्थर में बचे रत्न: #
+Fill the single gap in the lowest rows first | Llena primero el hueco de las filas más bajas | Preencha primeiro o vão das linhas mais baixas | Fülle zuerst die Lücke in den untersten Reihen | Bouche d'abord le trou des lignes les plus basses | Önce en alt satırlardaki boşluğu doldur | املأ أولًا فجوة الصفوف السفلى | まず一番下の列のすき間を埋めよう | पहले सबसे नीचे की कतारों की इकलौती खाली जगह भरें
+Earlier stages | Etapas anteriores | Etapas anteriores | Frühere Etappen | Étapes précédentes | Önceki etaplar | المراحل السابقة | 前のステージ | पिछले स्टेज
+Later stages | Etapas siguientes | Próximas etapas | Spätere Etappen | Étapes suivantes | Sonraki etaplar | المراحل التالية | 次のステージ | अगले स्टेज
+Stone | Piedra | Pedra | Stein | Pierre | Taş | الحجر | 石 | पत्थर
+To go | Faltan | Faltam | Noch | Reste | Kalan | المتبقي | 残り | बाकी
+New row | Fila nueva | Nova linha | Neue Reihe | Nouvelle ligne | Yeni satır | صف جديد | 新しい列 | नई कतार
+# piece | # pieza | # peça | # Teil | # pièce | # parça | قطعة واحدة (#) | #ピース | # ब्लॉक
+# pieces | # piezas | # peças | # Teile | # pièces | # parça | # قطع | #ピース | # ब्लॉक
+Your city | Tu ciudad | Sua cidade | Deine Stadt | Ta ville | Şehrin | مدينتك | きみの街 | आपका शहर
+Your city: +# | Tu ciudad: +# | Sua cidade: +# | Deine Stadt: +# | Ta ville : +# | Şehrin: +# | مدينتك: +# | きみの街：+# | आपका शहर: +#
+# floor | # piso | # andar | # Stockwerk | # étage | # kat | طابق واحد (#) | #階 | # मंज़िल
+# floors | # pisos | # andares | # Stockwerke | # étages | # kat | # من الطوابق | #階 | # मंज़िलें
+Every row you clear adds a floor | Cada fila que borras suma un piso | Cada linha limpa soma um andar | Jede geräumte Reihe baut ein Stockwerk | Chaque ligne effacée ajoute un étage | Temizlediğin her satır bir kat ekler | كل صف تمسحه يضيف طابقًا | 1列消すごとに1階ふえる | हर हटाई कतार एक मंज़िल जोड़ती है
+Back | Volver | Voltar | Zurück | Retour | Geri | رجوع | 戻る | पीछे
+2 players | 2 jugadores | 2 jogadores | 2 Spieler | 2 joueurs | 2 oyuncu | لاعبان | 2人で対戦 | 2 खिलाड़ी
+Player 1 | Jugador 1 | Jogador 1 | Spieler 1 | Joueur 1 | 1. oyuncu | اللاعب 1 | プレイヤー1 | खिलाड़ी 1
+Player 2 | Jugador 2 | Jogador 2 | Spieler 2 | Joueur 2 | 2. oyuncu | اللاعب 2 | プレイヤー2 | खिलाड़ी 2
+Player 1 wins | Gana el jugador 1 | O jogador 1 venceu | Spieler 1 gewinnt | Le joueur 1 gagne | 1. oyuncu kazandı | فاز اللاعب 1 | プレイヤー1の勝ち | खिलाड़ी 1 की जीत
+Player 2 wins | Gana el jugador 2 | O jogador 2 venceu | Spieler 2 gewinnt | Le joueur 2 gagne | 2. oyuncu kazandı | فاز اللاعب 2 | プレイヤー2の勝ち | खिलाड़ी 2 की जीत
+Two players | Dos jugadores | Dois jogadores | Zwei Spieler | Deux joueurs | İki oyuncu | لاعبان | 2人で対戦 | दो खिलाड़ी
+Get ready | Prepárate | Prepare-se | Mach dich bereit | Prépare-toi | Hazırlan | استعد | 準備して | तैयार हो जाएँ
+Go! | ¡Ya! | Já! | Los! | Partez ! | Başla! | انطلق! | スタート！ | चलो!
+Blocked! | ¡Bloqueado! | Bloqueado! | Abgewehrt! | Bloqué ! | Engellendi! | تم الصد! | 防いだ！ | रोक लिया!
+row coming up | fila en camino | linha a caminho | Reihe kommt | ligne arrive | satır geliyor | صف قادم | 列がせり上がる | कतार आ रही है
+rows coming up | filas en camino | linhas a caminho | Reihen kommen | lignes arrivent | satır geliyor | صفوف قادمة | 列がせり上がる | कतारें आ रही हैं
+Coming up | En camino | A caminho | Im Anflug | En route | Yolda | قادم | せり上がり | आ रही हैं
+# row | # fila | # linha | # Reihe | # ligne | # satır | # صف | #列 | # कतार
+# rows | # filas | # linhas | # Reihen | # lignes | # satır | # صفوف | #列 | # कतारें
+Rows sent | Enviadas | Enviadas | Geschickt | Envoyées | Gönderilen | المُرسلة | 送った列 | भेजी कतारें
+Sent | Envío | Envio | Gesch. | Envoi | Giden | أُرسل | 送信 | भेजीं
+Winner! | ¡Ganador! | Venceu! | Gewonnen! | Gagné ! | Kazandı! | الفائز! | 勝ち！ | विजेता!
+Rematch | Revancha | Revanche | Revanche | Revanche | Rövanş | مباراة إعادة | 再戦 | फिर मुकाबला
+Two rows or more at once send rows to the other side | Dos filas o más a la vez envían filas al rival | Duas linhas ou mais de uma vez mandam linhas ao rival | Zwei Reihen oder mehr auf einmal schicken Reihen zur anderen Seite | Deux lignes ou plus d'un coup envoient des lignes en face | Aynı anda iki satır ya da daha fazlası rakibe satır gönderir | صفان أو أكثر دفعة واحدة ترسل صفوفًا إلى الخصم | 2列以上を同時に消すと相手に列を送る | एक साथ दो या ज़्यादा कतारें हटाने पर कतारें सामने वाले के पास जाती हैं
+move | mover | mover | bewegen | bouger | hareket | تحريك | 移動 | हिलाएँ
+turn | girar | girar | drehen | tourner | döndür | تدوير | 回転 | घुमाएँ
+drop | soltar | soltar | fallen lassen | lâcher | bırak | إسقاط | 落とす | गिराएँ
+hold | guardar | guardar | halten | garder | sakla | حفظ | ホールド | बचाएँ
+Drag to move, tap to turn | Arrastra para mover, toca para girar | Arraste para mover, toque para girar | Ziehen bewegt, Tippen dreht | Glisse pour bouger, touche pour tourner | Sürükle: hareket, dokun: döndür | اسحب للتحريك وانقر للتدوير | ドラッグで移動、タップで回転 | हिलाने के लिए घसीटें, घुमाने के लिए टैप करें
+Flick down to drop | Desliza hacia abajo para soltar | Deslize para baixo para soltar | Nach unten wischen lässt fallen | Glisse vite vers le bas pour lâcher | Bırakmak için aşağı kaydır | مرر لأسفل للإسقاط | 下にはじいて落とす | गिराने के लिए नीचे झटकें

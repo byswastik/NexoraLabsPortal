@@ -60,7 +60,7 @@
   }
   if (global.addEventListener) steadyKeys(global, Boolean(doc.documentElement && doc.documentElement.hasAttribute && doc.documentElement.hasAttribute('data-typed')));
 
-  const LANGS = ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
+  const LANGS = ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi'];
   const query = (global.location && global.location.search) || '';
   // Two people on one screen: their names on a game night (portal/pages/Night.js), or Player 1 and 2
   const named = new Set();
@@ -78,6 +78,8 @@
 
   const FRENCH_KEYS = api.lang === 'fr' && /[?&]kb=azerty(?:&|$)/.test(query);
   const RTL = api.lang === 'ar';
+  // Arabic letters join and Hindi letters hang on one line, so neither takes letter spacing
+  const JOINED = RTL || api.lang === 'hi';
   const RLM = '\u200f';
   const NUM = /\d+(?:[.,:]\d+)*/g;
   const exact = new Map();
@@ -218,7 +220,7 @@
         const out = api.t(typeof text === 'string' ? text : String(text));
         arguments[0] = out;
         // Spaced letters would pull joined Arabic writing apart
-        if (RTL && out !== text && this.letterSpacing && this.letterSpacing !== '0px') {
+        if (JOINED && out !== text && this.letterSpacing && this.letterSpacing !== '0px') {
           const was = this.letterSpacing;
           this.letterSpacing = '0px';
           try { return own.apply(this, arguments); } finally { this.letterSpacing = was; }
@@ -236,7 +238,9 @@
     ar: ':lang(ar), :lang(ar) *:not(.logo):not(.logo *):not(.game-title):not(.game-title *) { letter-spacing: 0 !important; }'
       + ':lang(ar) :is(p, h2, h3, li, button, div) { unicode-bidi: plaintext; }',
     ja: ':lang(ja) { word-break: auto-phrase; }'
-      + ':lang(ja) :is(button, label, h1, h2, h3, li, [class*="label"], [class*="hud"], [class*="chip"]) { word-break: keep-all; overflow-wrap: break-word; }'
+      + ':lang(ja) :is(button, label, h1, h2, h3, li, [class*="label"], [class*="hud"], [class*="chip"]) { word-break: keep-all; overflow-wrap: break-word; }',
+    // The line along the top of Hindi letters must not break between them
+    hi: ':lang(hi), :lang(hi) *:not(.logo):not(.logo *):not(.game-title):not(.game-title *) { letter-spacing: 0 !important; }'
   }[api.lang];
   if (CSS) {
     const st = doc.createElement('style');

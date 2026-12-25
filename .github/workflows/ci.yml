@@ -110,11 +110,11 @@ jobs:
           node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
             || npx playwright install --with-deps chromium
 
-      - name: Letters for the Japanese pictures
+      - name: Letters for the Japanese and Hindi pictures
         # A small font: the big one took over three minutes from a slow mirror
         continue-on-error: true
         timeout-minutes: 3
-        run: sudo apt-get install -y --no-install-recommends fonts-ipafont-gothic
+        run: sudo apt-get install -y --no-install-recommends fonts-ipafont-gothic fonts-lohit-deva
 
       - name: Play the site
         env:
@@ -243,15 +243,15 @@ jobs:
           node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
             || npx playwright install --with-deps chromium
 
-      - name: Fetch a Japanese font for the pictures
+      - name: Fetch Japanese and Hindi letters for the pictures
         # Phones and computers bring their own; without one here the pictures show boxes
         continue-on-error: true
         timeout-minutes: 3
-        run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+        run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-lohit-deva
 
       - name: Play every built-in game in other languages
         env:
-          GAMES_LANGS: fr,tr,es,pt-br
+          GAMES_LANGS: hi,fr,tr,es
           NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
         run: node scripts/games-review.js
 

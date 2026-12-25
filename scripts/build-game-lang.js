@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const srcDir = path.join(root, 'scripts/game-lang');
 const outDir = path.join(root, 'games/shared/lang');
-export const GAME_LANGS = ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
+export const GAME_LANGS = ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi'];
 
 export function readTables() {
   const rows = new Map();

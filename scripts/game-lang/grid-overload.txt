@@ -1,118 +1,118 @@
-Steer your little sub. It fires on its own. | Guía tu pequeño submarino. Dispara solo. | Guie seu pequeno submarino. Ele atira sozinho. | Steuere dein kleines U-Boot. Es schießt von allein. | Pilote ton petit sous-marin. Il tire tout seul. | Küçük denizaltını yönet. Kendi kendine ateş eder. | قد غواصتك الصغيرة. إنها تطلق النار وحدها. | 小さな潜水艦を操縦しよう。攻撃は自動だ。
-Shallows: last 2:00 to open the Kelp Forest | Aguas bajas: aguanta 2:00 para abrir el Bosque de algas | Águas rasas: aguente 2:00 para abrir a Floresta de algas | Flachwasser: halte 2:00 durch, um den Tangwald zu öffnen | Hauts-fonds : tiens 2:00 pour ouvrir la Forêt d'algues | Sığlıklar: Yosun Ormanı için 2:00 dayan | المياه الضحلة: اصمد 2:00 لفتح غابة الأعشاب | 浅瀬：2:00生き残るとコンブの森が開く
-Level up! | ¡Subes de nivel! | Subiu de nível! | Aufgestiegen! | Niveau supérieur ! | Seviye atladın! | مستوى جديد! | レベルアップ！
-Pick one upgrade | Elige una mejora | Escolha uma melhoria | Wähle ein Upgrade | Choisis une amélioration | Bir yükseltme seç | اختر ترقية واحدة | 強化を1つ選ぼう
-Survived | Aguantado | Sobreviveu | Überlebt | Survie | Dayandın | مدة الصمود | 生存時間
-Defeated | Vencidos | Derrotados | Besiegt | Vaincus | Yenilen | المهزومون | 撃破数
-Shallows | Aguas bajas | Águas rasas | Flachwasser | Hauts-fonds | Sığlıklar | المياه الضحلة | 浅瀬
-Kelp Forest | Bosque de algas | Floresta de algas | Tangwald | Forêt d'algues | Yosun Ormanı | غابة الأعشاب | コンブの森
-Coral Shelf | Arrecife de coral | Recife de coral | Korallenriff | Récif de corail | Mercan resifi | حافة المرجان | サンゴ棚
-Twilight Zone | Zona crepuscular | Zona crepuscular | Dämmerzone | Zone crépusculaire | Alacakaranlık | منطقة الشفق | 薄明の海
-Abyss | Abismo | Abismo | Tiefsee | Abysses | Uçurum | الهاوية | 深海
-Boss down! +# | ¡Jefe vencido! +# | Chefe derrotado! +# | Boss besiegt! +# | Boss vaincu ! +# | Patron yenildi! +# | سقط الزعيم! +# | ボス撃破！+#
-Magnet! | ¡Imán! | Ímã! | Magnet! | Aimant ! | Mıknatıs! | مغناطيس! | マグネット！
-Harpoon | Arpón | Arpão | Harpune | Harpon | Zıpkın | الحربة | モリ
-Shoots the nearest enemy. | Dispara al enemigo más cercano. | Atira no inimigo mais próximo. | Trifft den nächsten Gegner. | Tire sur l'ennemi le plus proche. | En yakın düşmanı vurur. | تصيب أقرب عدو. | 一番近い敵を撃つ。
-Bubble Shield | Escudo de burbujas | Escudo de bolhas | Blasenschild | Bouclier de bulles | Baloncuk kalkanı | درع الفقاعات | 泡のシールド
-Bubbles circle you and hurt what they touch. | Las burbujas giran a tu alrededor y dañan lo que tocan. | As bolhas giram ao seu redor e ferem o que tocam. | Blasen umkreisen dich und verletzen, was sie berühren. | Des bulles tournent autour de toi et blessent ce qu'elles touchent. | Baloncuklar çevrende döner, dokunduğuna zarar verir. | فقاعات تدور حولك وتؤذي ما تلمسه. | 周りを回る泡が触れた敵を傷つける。
-Lightning | Rayo | Raio | Blitz | Éclair | Yıldırım | البرق | 稲妻
-Zaps random enemies near you. | Electrocuta a enemigos cercanos al azar. | Eletrocuta inimigos próximos ao acaso. | Trifft zufällige Gegner in der Nähe. | Foudroie des ennemis proches au hasard. | Yakındaki rastgele düşmanları çarpar. | يصعق أعداء قريبين عشوائيًا. | 近くの敵をランダムに攻撃。
-Starfish | Estrella de mar | Estrela-do-mar | Seestern | Étoile de mer | Denizyıldızı | نجم البحر | ヒトデ
-Throws a spinning starfish that comes back. | Lanza una estrella giratoria que vuelve. | Lança uma estrela giratória que volta. | Wirft einen Seestern, der zurückkommt. | Lance une étoile qui revient. | Geri dönen bir denizyıldızı fırlatır. | يرمي نجم بحر دوارًا ثم يعود. | 戻ってくるヒトデを投げる。
-Fin Slash | Corte de aleta | Corte de barbatana | Flossenhieb | Coup de nageoire | Yüzgeç darbesi | ضربة الزعنفة | ヒレ斬り
-A spinning slash hits everything around you. | Un corte giratorio golpea todo a tu alrededor. | Um corte giratório acerta tudo ao redor. | Ein Rundumhieb trifft alles um dich. | Un coup tournant frappe tout autour de toi. | Dönen darbe çevrendeki her şeye vurur. | ضربة دوارة تصيب كل ما حولك. | 回転斬りで周りの敵を攻撃。
-Sting Cloud | Nube urticante | Nuvem urticante | Nesselwolke | Nuage urticant | Isırgan bulutu | سحابة لاسعة | 毒の雲
-A cloud around you keeps hurting enemies. | Una nube a tu alrededor daña a los enemigos. | Uma nuvem ao redor fere os inimigos. | Eine Wolke um dich verletzt Gegner. | Un nuage autour de toi blesse les ennemis. | Çevrendeki bulut düşmanlara zarar verir. | سحابة حولك تؤذي الأعداء باستمرار. | 周りの雲が敵を傷つけ続ける。
-Thicker Hull | Casco reforzado | Casco reforçado | Dickere Hülle | Coque renforcée | Kalın gövde | هيكل أسمك | 船体強化
-+# max health, healed right away. | +# de vida máxima, curada al instante. | +# de vida máxima, curada na hora. | +# maximales Leben, sofort geheilt. | +# vie max, soignée aussitôt. | +# azami can, hemen iyileşir. | +# للصحة القصوى تُشفى فورًا. | 最大体力+#、すぐ回復。
-Faster Engine | Motor más rápido | Motor mais rápido | Schnellerer Motor | Moteur rapide | Hızlı motor | محرك أسرع | 高速エンジン
-Move #% faster. | Te mueves un #% más rápido. | Mova-se #% mais rápido. | Bewege dich #% schneller. | Avance #% plus vite. | #% daha hızlı git. | تحرك أسرع بنسبة #%. | 移動速度+#%。
-Wider Reach | Mayor alcance | Maior alcance | Größere Reichweite | Portée élargie | Geniş menzil | مدى أوسع | 範囲拡大
-Weapons cover #% more area. | Las armas cubren un #% más. | As armas cobrem #% mais área. | Waffen decken #% mehr Fläche ab. | Les armes couvrent #% de zone en plus. | Silahlar #% daha geniş alanı vurur. | الأسلحة تغطي مساحة أكبر بنسبة #%. | 武器の範囲+#%。
-Quick Reload | Recarga rápida | Recarga rápida | Schnelles Nachladen | Recharge rapide | Hızlı doldurma | تلقيم سريع | 高速リロード
-Weapons fire #% more often. | Las armas disparan un #% más. | As armas atiram #% mais. | Waffen feuern #% öfter. | Les armes tirent #% plus souvent. | Silahlar #% daha sık ateş eder. | الأسلحة تطلق أكثر بنسبة #%. | 攻撃頻度+#%。
-Pearl Magnet | Imán de perlas | Ímã de pérolas | Perlenmagnet | Aimant à perles | İnci mıknatısı | مغناطيس اللؤلؤ | 真珠マグネット
-Pick up pearls from #% farther. | Recoge perlas desde un #% más lejos. | Pegue pérolas de #% mais longe. | Sammle Perlen aus #% größerer Entfernung. | Ramasse les perles #% plus loin. | İncileri #% daha uzaktan topla. | اجمع اللؤلؤ من مسافة أبعد بنسبة #%. | 真珠の回収範囲+#%。
-Triple Harpoon | Arpón triple | Arpão triplo | Dreifachharpune | Triple harpon | Üçlü zıpkın | حربة ثلاثية | 三連モリ
-Fires three fast harpoons at once. | Dispara tres arpones rápidos a la vez. | Atira três arpões rápidos de uma vez. | Feuert drei schnelle Harpunen zugleich. | Tire trois harpons rapides à la fois. | Aynı anda üç hızlı zıpkın atar. | تطلق ثلاث حراب سريعة معًا. | 速いモリを3本同時に撃つ。
-Golden Shield | Escudo dorado | Escudo dourado | Goldschild | Bouclier doré | Altın kalkan | الدرع الذهبي | 黄金のシールド
-Six big golden bubbles in a wider ring. | Seis grandes burbujas doradas en un anillo más ancho. | Seis grandes bolhas douradas num anel maior. | Sechs große goldene Blasen in weiterem Ring. | Six grosses bulles dorées en cercle plus large. | Daha geniş halkada altı büyük altın baloncuk. | ست فقاعات ذهبية كبيرة في حلقة أوسع. | 大きな金の泡6個が広く回る。
-Thunderstorm | Tormenta | Tempestade | Gewitter | Orage | Fırtına | عاصفة رعدية | 雷雨
-Zaps eight enemies, three times as often. | Electrocuta a ocho enemigos, el triple de seguido. | Eletrocuta oito inimigos, três vezes mais. | Trifft acht Gegner, dreimal so oft. | Foudroie huit ennemis, trois fois plus souvent. | Sekiz düşmanı üç kat sık çarpar. | يصعق ثمانية أعداء بثلاثة أضعاف التكرار. | 敵8体を3倍の頻度で攻撃。
-Star Storm | Lluvia de estrellas | Chuva de estrelas | Sternensturm | Tempête d'étoiles | Yıldız fırtınası | عاصفة النجوم | スターストーム
-Four big starfish fly out every second. | Cuatro estrellas grandes salen cada segundo. | Quatro estrelas grandes saem a cada segundo. | Jede Sekunde fliegen vier große Seesterne. | Quatre grosses étoiles partent chaque seconde. | Her saniye dört büyük denizyıldızı çıkar. | أربعة نجوم بحر كبيرة تنطلق كل ثانية. | 毎秒、大きなヒトデ4匹を放つ。
-Whirlpool | Remolino | Redemoinho | Strudel | Tourbillon | Girdap | الدوامة | 渦潮
-A bigger slash that hits harder and more often. | Un corte mayor, más fuerte y más frecuente. | Um corte maior, mais forte e mais frequente. | Ein größerer Hieb, härter und öfter. | Un coup plus grand, plus fort et plus fréquent. | Daha büyük, daha sert ve daha sık darbe. | ضربة أكبر وأقوى وأكثر تكرارًا. | より大きく強く、頻繁な回転斬り。
-Healing Cloud | Nube curativa | Nuvem curativa | Heilwolke | Nuage soignant | Şifa bulutu | سحابة الشفاء | 癒やしの雲
-Stronger cloud that heals you on every kill. | Nube más fuerte que te cura con cada baja. | Nuvem mais forte que cura a cada inimigo vencido. | Stärkere Wolke, die dich pro Sieg heilt. | Nuage plus fort qui soigne à chaque ennemi vaincu. | Her düşmanda seni iyileştiren güçlü bulut. | سحابة أقوى تشفيك مع كل عدو تهزمه. | 敵を倒すたびに回復する強い雲。
-Repair Hull | Reparar casco | Reparar casco | Hülle reparieren | Réparer la coque | Gövdeyi onar | إصلاح الهيكل | 船体修理
-+# max health and a full repair. | +# de vida máxima y reparación total. | +# de vida máxima e reparo total. | +# maximales Leben und volle Reparatur. | +# vie max et réparation complète. | +# azami can ve tam onarım. | +# للصحة القصوى وإصلاح كامل. | 最大体力+#と全回復。
-Engine Boost | Motor potenciado | Motor turbinado | Motorschub | Moteur boosté | Motor takviyesi | تعزيز المحرك | エンジン強化
-Move faster and pull pearls from farther. | Muévete más rápido y atrae perlas desde más lejos. | Mova-se mais rápido e puxe pérolas de mais longe. | Schneller fahren und Perlen von weiter her anziehen. | Avance plus vite et attire les perles de plus loin. | Daha hızlı git, incileri daha uzaktan çek. | تحرك أسرع واجذب اللؤلؤ من أبعد. | 速く動き、遠くの真珠も引き寄せる。
-Pearl Rain | Lluvia de perlas | Chuva de pérolas | Perlenregen | Pluie de perles | İnci yağmuru | مطر اللؤلؤ | 真珠の雨
-+# score and pull in every pearl. | +# puntos y atrae todas las perlas. | +# pontos e puxa todas as pérolas. | +# Punkte und zieht jede Perle an. | +# points et attire toutes les perles. | +# puan ve bütün incileri çeker. | +# نقطة وجذب كل اللؤلؤ. | +#点、すべての真珠を回収。
-Evolution | Evolución | Evolução | Evolution | Évolution | Evrim | تطور | 進化
-New weapon | Arma nueva | Nova arma | Neue Waffe | Nouvelle arme | Yeni silah | سلاح جديد | 新しい武器
-New | Nuevo | Novo | Neu | Nouveau | Yeni | جديد | 新
-The manta is coming | Llega la manta | A arraia está vindo | Der Manta kommt | La raie manta arrive | Manta geliyor | المانتا قادمة | マンタ接近
-The moray is coming | Llega la morena | A moreia está vindo | Die Muräne kommt | La murène arrive | Müren geliyor | الموراي قادمة | ウツボ接近
-The anglerfish is coming | Llega el rape abisal | O peixe-pescador está vindo | Der Anglerfisch kommt | La baudroie arrive | Fener balığı geliyor | سمكة الصياد قادمة | アンコウ接近
-The octopus is coming | Llega el pulpo | O polvo está vindo | Der Krake kommt | Le poulpe arrive | Ahtapot geliyor | الأخطبوط قادم | タコ接近
-The fire crab is coming | Llega el cangrejo de fuego | O caranguejo de fogo está vindo | Die Feuerkrabbe kommt | Le crabe de feu arrive | Ateş yengeci geliyor | سلطعون النار قادم | 火ガニ接近
-Shrine nearby: stand in it | Santuario cerca: entra en él | Santuário perto: entre nele | Schrein in der Nähe: stell dich hinein | Sanctuaire proche : entre dedans | Yakında tapınak var: içinde dur | مزار قريب: قف داخله | 近くに祠：中に入ろう
-{0} cleared! {1} is open | ¡{0} superado! Se abre {1} | {0} concluído! {1} abriu | {0} geschafft! {1} ist offen | {0} : réussi ! {1} est ouvert | {0} geçildi! {1} açıldı | اكتمل {0}! {1} مفتوح الآن | {0}クリア！{1}が開いた
-The Abyss is cleared! | ¡Abismo superado! | Abismo concluído! | Die Tiefsee ist geschafft! | Les Abysses sont vaincus ! | Uçurum geçildi! | اكتملت الهاوية! | 深海クリア！
-Healed! +# | ¡Curado! +# | Curado! +# | Geheilt! +# | Soigné ! +# | İyileştin! +# | شُفيت! +# | 回復！+#
-Move with WASD or arrow keys | Muévete con WASD o las flechas | Mova com WASD ou as setas | Bewege dich mit WASD oder Pfeiltasten | Bouge avec WASD ou les flèches | WASD veya ok tuşlarıyla hareket et | تحرك بمفاتيح WASD أو الأسهم | WASDか矢印キーで移動
-Your weapons fire on their own | Tus armas disparan solas | Suas armas atiram sozinhas | Deine Waffen feuern von allein | Tes armes tirent toutes seules | Silahların kendiliğinden ateş eder | أسلحتك تطلق النار وحدها | 武器は自動で攻撃する
-Grab pearls to level up | Recoge perlas para subir de nivel | Pegue pérolas para subir de nível | Sammle Perlen, um aufzusteigen | Ramasse des perles pour monter de niveau | Seviye atlamak için inci topla | اجمع اللؤلؤ لترتقي | 真珠を集めてレベルアップ
-Old best | Récord anterior | Recorde anterior | Alter Rekord | Ancien record | Eski rekor | الرقم السابق | 前のベスト
-Your first score! | ¡Tu primera puntuación! | Sua primeira pontuação! | Dein erster Wert! | Ton premier score ! | İlk skorun! | أول نتيجة لك! | はじめての記録！
-You beat your best | Has superado tu récord | Você bateu seu recorde | Du hast deinen Rekord geschlagen | Tu as battu ton record | Rekorunu kırdın | لقد حطمت رقمك | 自己ベスト更新
-The swarm got you | El enjambre te atrapó | O enxame pegou você | Der Schwarm hat dich erwischt | L'essaim t'a eu | Sürü seni yakaladı | أمسك بك السرب | 群れにやられた
-The {0} is open. | Se abre {0}. | {0} abriu. | {0} ist offen. | {0} est ouvert. | {0} açıldı. | {0} مفتوح الآن. | {0}が開いた。
-Reached level | Nivel alcanzado | Nível alcançado | Erreichtes Level | Niveau atteint | Ulaşılan seviye | المستوى الذي بلغته | 到達レベル
-# short of clearing the {0}. | Faltaron # para superar {0}. | Faltaram # para concluir {0}. | Es fehlten # bis zum Ziel: {0}. | Il manquait # pour finir {0}. | {0} için # kaldı. | تبقى # لإكمال {0}. | {0}クリアまであと#。
-Last # for three stars | Aguanta # para tres estrellas | Aguente # para três estrelas | Halte # durch für drei Sterne | Tiens # pour trois étoiles | Üç yıldız için # dayan | اصمد # لثلاث نجوم | #生き残ると星3つ
-Last # to clear the dive | Aguanta # para superar la inmersión | Aguente # para concluir o mergulho | Halte # durch, um den Tauchgang zu schaffen | Tiens # pour finir la plongée | Dalışı bitirmek için # dayan | اصمد # لإكمال الغوصة | #生き残るとクリア
-Dive deeper | Más profundo | Mais fundo | Tiefer tauchen | Plonger plus bas | Daha derine | أعمق | もっと深く
-Dive again | Otra inmersión | Mergulhar de novo | Noch ein Tauchgang | Replonger | Tekrar dal | اغطس مجددًا | もう一度もぐる
-Same dive | Misma inmersión | Mesmo mergulho | Gleicher Tauchgang | Même plongée | Aynı dalış | الغوصة نفسها | 同じ深さ
-{0}: last # to open the {1} | {0}: aguanta # para abrir {1} | {0}: aguente # para abrir {1} | {0}: halte # durch, dann öffnet {1} | {0} : tiens # pour ouvrir {1} | {0}: {1} için # dayan | {0}: اصمد # لفتح {1} | {0}：#生き残ると{1}が開く
-{0}: last # | {0}: aguanta # | {0}: aguente # | {0}: halte # durch | {0} : tiens # | {0}: # dayan | {0}: اصمد # | {0}：#生き残ろう
-Dive depth | Profundidad | Profundidade | Tauchtiefe | Profondeur | Dalış derinliği | عمق الغوص | 潜る深さ
-Depth Charge | Carga de profundidad | Carga de profundidade | Wasserbombe | Grenade sous-marine | Su bombası | قنبلة أعماق | 爆雷
-Sinks behind you and blows up under what follows. | Se hunde detrás de ti y explota bajo lo que te sigue. | Afunda atrás de você e explode sob quem segue. | Sinkt hinter dir und explodiert unter Verfolgern. | Coule derrière toi et explose sous ce qui te suit. | Arkanda batar ve peşindekilerin altında patlar. | تغوص خلفك وتنفجر تحت من يتبعك. | 後ろに沈み、追ってくる敵の下で爆発する。
-Pilot Fish | Peces piloto | Peixes-piloto | Lotsenfische | Poissons pilotes | Kılavuz balıklar | أسماك مرشدة | パイロットフィッシュ
-Little fish swim along and bite whatever comes near. | Pececitos te acompañan y muerden lo que se acerca. | Peixinhos acompanham você e mordem quem chega perto. | Kleine Fische schwimmen mit und beißen, was näher kommt. | De petits poissons te suivent et mordent ce qui approche. | Küçük balıklar yanında yüzer, yaklaşanı ısırır. | أسماك صغيرة ترافقك وتعض كل من يقترب. | 小魚が一緒に泳ぎ、近づく敵にかみつく。
-Cluster Charge | Carga múltiple | Carga múltipla | Streubombe | Grenade en grappe | Salkım bombası | قنبلة عنقودية | 連鎖爆雷
-Every blast throws out three more. | Cada explosión lanza tres más. | Cada explosão solta mais três. | Jede Explosion löst drei weitere aus. | Chaque explosion en lance trois autres. | Her patlama üç patlama daha saçar. | كل انفجار يطلق ثلاثة أخرى. | 爆発するたびに3つ飛び散る。
-Dolphins | Delfines | Golfinhos | Delfine | Dauphins | Yunuslar | الدلافين | イルカ
-Three dolphins hit hard and bring you pearls. | Tres delfines golpean fuerte y te traen perlas. | Três golfinhos batem forte e trazem pérolas. | Drei Delfine schlagen hart zu und bringen dir Perlen. | Trois dauphins frappent fort et t'apportent des perles. | Üç yunus sert vurur ve sana inci getirir. | ثلاثة دلافين تضرب بقوة وتجلب لك اللؤلؤ. | 3頭のイルカが強く攻撃し、真珠も運んでくれる。
-Other cards (#) | Otras cartas (#) | Outras cartas (#) | Andere Karten (#) | Autres cartes (#) | Başka kartlar (#) | بطاقات أخرى (#) | 引き直す (#)
-Needlefish! Leave the red lane | ¡Peces aguja! Sal del carril rojo | Peixes-agulha! Saia da faixa vermelha | Hornhechte! Raus aus der roten Bahn | Aiguilles de mer ! Quitte la bande rouge | Zargana! Kırmızı şeritten çık | أسماك إبرية! ابتعد عن المسار الأحمر | ダツだ！赤い帯から出よう
-Pufferfish burst. Keep away! | Los peces globo explotan. ¡Aléjate! | Baiacus explodem. Fique longe! | Kugelfische platzen. Halte Abstand! | Les poissons-globes éclatent. Éloigne-toi ! | Balon balıkları patlar. Uzak dur! | السمك المنتفخ ينفجر. ابتعد! | フグは破裂する。離れよう！
-Squids spit ink. Keep moving! | Los calamares escupen tinta. ¡No pares! | Lulas cospem tinta. Não pare! | Kalmare spucken Tinte. Bleib in Bewegung! | Les calmars crachent de l'encre. Bouge ! | Kalamarlar mürekkep atar. Durma! | الحبار يبصق الحبر. لا تتوقف! | イカが墨を吐く。動き続けよう！
-Mother jellies split into four | Las medusas madre se dividen en cuatro | Águas-vivas mães se dividem em quatro | Mutterquallen teilen sich in vier | Les méduses mères se divisent en quatre | Ana denizanaları dörde bölünür | القناديل الأم تنقسم إلى أربعة | 母クラゲは4匹に分かれる
-They are closing in! | ¡Te están rodeando! | Eles estão cercando você! | Sie kreisen dich ein! | Ils t'encerclent ! | Etrafını sarıyorlar! | إنهم يطوقونك! | 囲まれるぞ！
-A shoal is racing in! | ¡Se acerca un banco a toda velocidad! | Um cardume vem a toda! | Ein Schwarm rast heran! | Un banc fonce sur toi ! | Bir sürü hızla geliyor! | سرب يندفع نحوك! | 群れが突っ込んでくる！
-Player 1 | Jugador 1 | Jogador 1 | Spieler 1 | Joueur 1 | 1. oyuncu | اللاعب 1 | プレイヤー1
-Player 2 | Jugador 2 | Jogador 2 | Spieler 2 | Joueur 2 | 2. oyuncu | اللاعب 2 | プレイヤー2
-2 players | 2 jugadores | 2 jogadores | 2 Spieler | 2 joueurs | 2 oyuncu | لاعبان | 2人で協力
-Player 1 picks for both | El jugador 1 elige para los dos | O jogador 1 escolhe para os dois | Spieler 1 wählt für beide | Le joueur 1 choisit pour les deux | 1. oyuncu ikiniz için seçiyor | اللاعب 1 يختار للاثنين | プレイヤー1が2人分えらぶ
-Player 2 picks for both | El jugador 2 elige para los dos | O jogador 2 escolhe para os dois | Spieler 2 wählt für beide | Le joueur 2 choisit pour les deux | 2. oyuncu ikiniz için seçiyor | اللاعب 2 يختار للاثنين | プレイヤー2が2人分えらぶ
-Player 1 is down! Stay close | ¡Cayó el jugador 1! Quédate cerca | O jogador 1 caiu! Fique perto | Spieler 1 ist raus! Bleib nah dran | Le joueur 1 est à terre ! Reste près | 1. oyuncu düştü! Yakınında kal | سقط اللاعب 1! ابقَ قريبًا | プレイヤー1がダウン！そばにいて
-Player 2 is down! Stay close | ¡Cayó el jugador 2! Quédate cerca | O jogador 2 caiu! Fique perto | Spieler 2 ist raus! Bleib nah dran | Le joueur 2 est à terre ! Reste près | 2. oyuncu düştü! Yakınında kal | سقط اللاعب 2! ابقَ قريبًا | プレイヤー2がダウン！そばにいて
-{0} picks for both | {0} elige para los dos | {0} escolhe para os dois | {0} wählt für beide | {0} choisit pour les deux | {0} ikiniz için seçiyor | {0} يختار للاثنين | {0}さんが2人分えらぶ
-You pick for both | Eliges para los dos | Você escolhe para os dois | Du wählst für beide | Tu choisis pour les deux | İkiniz için sen seçiyorsun | تختار أنت للاثنين | あなたが2人分えらぶ
-{0} is down! Stay close | ¡Cayó {0}! Quédate cerca | {0} caiu! Fique perto | {0} ist raus! Bleib nah dran | {0} est à terre ! Reste près | {0} düştü! Yakınında kal | سقط {0}! ابقَ قريبًا | {0}さんがダウン！そばにいて
-You are down! Wait for your friend | ¡Caíste! Espera a tu amigo | Você caiu! Espere pela ajuda | Du bist raus! Warte auf Hilfe | Tu es à terre ! Attends de l'aide | Düştün! Arkadaşını bekle | سقطت! انتظر صديقك | ダウン！仲間を待とう
-Help {0}! | ¡Ayuda a {0}! | Ajude {0}! | Hilf {0}! | Aide {0} ! | {0} için yardım! | ساعد {0}! | {0}さんを助けて！
-{0} wants to dive again | {0} quiere otra inmersión | {0} quer mergulhar de novo | {0} will noch mal tauchen | {0} veut replonger | {0} yeniden dalmak istiyor | {0} يريد الغوص من جديد | {0}さんがもう一度潜りたがっています
-Back in the water! | ¡De vuelta al agua! | De volta à água! | Wieder im Wasser! | De retour dans l'eau ! | Tekrar suda! | عاد إلى الماء! | 復活！
-The swarm got you both | El enjambre os atrapó a los dos | O enxame pegou vocês dois | Der Schwarm hat euch beide erwischt | L'essaim vous a eus tous les deux | Sürü ikinizi de yakaladı | نال منكما السرب | 2人とも群れにやられた
-Your longest dive together | Vuestra inmersión más larga juntos | O mergulho mais longo de vocês | Euer längster Tauchgang zu zweit | Votre plus longue plongée ensemble | Birlikte en uzun dalışınız | أطول غوصة لكما معًا | 2人での最長ダイブ
-Your longest dive together: # | Vuestra inmersión más larga juntos: # | O mergulho mais longo de vocês: # | Euer längster Tauchgang zu zweit: # | Votre plus longue plongée ensemble : # | Birlikte en uzun dalışınız: # | أطول غوصة لكما معًا: # | 2人での最長ダイブ：#
-Rescues | Rescates | Resgates | Rettungen | Sauvetages | Kurtarma | عمليات الإنقاذ | 救助
-Whoever is out comes back when the other one stays close | Quien cae vuelve si el otro se queda cerca | Quem cai volta quando o outro fica perto | Wer raus ist, kommt zurück, wenn der andere nah dran bleibt | Qui est à terre revient quand l'autre reste près | Düşen, diğeri yakınında kalınca geri döner | من يسقط يعود إذا بقي الآخر قريبًا | ダウンしても、相棒がそばにいれば復活できる
-Each drags on their own half to steer | Cada uno arrastra en su mitad para dirigir | Cada um arrasta na sua metade para guiar | Jeder zieht auf seiner Hälfte zum Steuern | Chacun glisse sur sa moitié pour diriger | Herkes kendi yarısında sürükleyerek yönetir | كل واحد يسحب في نصفه للتوجيه | それぞれ自分の側をドラッグして操縦
+Steer your little sub. It fires on its own. | Guía tu pequeño submarino. Dispara solo. | Guie seu pequeno submarino. Ele atira sozinho. | Steuere dein kleines U-Boot. Es schießt von allein. | Pilote ton petit sous-marin. Il tire tout seul. | Küçük denizaltını yönet. Kendi kendine ateş eder. | قد غواصتك الصغيرة. إنها تطلق النار وحدها. | 小さな潜水艦を操縦しよう。攻撃は自動だ。 | अपनी छोटी पनडुब्बी चलाएँ। वह खुद गोली चलाती है।
+Shallows: last 2:00 to open the Kelp Forest | Aguas bajas: aguanta 2:00 para abrir el Bosque de algas | Águas rasas: aguente 2:00 para abrir a Floresta de algas | Flachwasser: halte 2:00 durch, um den Tangwald zu öffnen | Hauts-fonds : tiens 2:00 pour ouvrir la Forêt d'algues | Sığlıklar: Yosun Ormanı için 2:00 dayan | المياه الضحلة: اصمد 2:00 لفتح غابة الأعشاب | 浅瀬：2:00生き残るとコンブの森が開く | उथला पानी: शैवाल वन खोलने के लिए 2:00 टिकें
+Level up! | ¡Subes de nivel! | Subiu de nível! | Aufgestiegen! | Niveau supérieur ! | Seviye atladın! | مستوى جديد! | レベルアップ！ | लेवल बढ़ा!
+Pick one upgrade | Elige una mejora | Escolha uma melhoria | Wähle ein Upgrade | Choisis une amélioration | Bir yükseltme seç | اختر ترقية واحدة | 強化を1つ選ぼう | एक अपग्रेड चुनें
+Survived | Aguantado | Sobreviveu | Überlebt | Survie | Dayandın | مدة الصمود | 生存時間 | टिके रहे
+Defeated | Vencidos | Derrotados | Besiegt | Vaincus | Yenilen | المهزومون | 撃破数 | हराए
+Shallows | Aguas bajas | Águas rasas | Flachwasser | Hauts-fonds | Sığlıklar | المياه الضحلة | 浅瀬 | उथला पानी
+Kelp Forest | Bosque de algas | Floresta de algas | Tangwald | Forêt d'algues | Yosun Ormanı | غابة الأعشاب | コンブの森 | शैवाल वन
+Coral Shelf | Arrecife de coral | Recife de coral | Korallenriff | Récif de corail | Mercan resifi | حافة المرجان | サンゴ棚 | मूँगे की चट्टान
+Twilight Zone | Zona crepuscular | Zona crepuscular | Dämmerzone | Zone crépusculaire | Alacakaranlık | منطقة الشفق | 薄明の海 | धुंधला इलाका
+Abyss | Abismo | Abismo | Tiefsee | Abysses | Uçurum | الهاوية | 深海 | अथाह गहराई
+Boss down! +# | ¡Jefe vencido! +# | Chefe derrotado! +# | Boss besiegt! +# | Boss vaincu ! +# | Patron yenildi! +# | سقط الزعيم! +# | ボス撃破！+# | बॉस गिरा! +#
+Magnet! | ¡Imán! | Ímã! | Magnet! | Aimant ! | Mıknatıs! | مغناطيس! | マグネット！ | चुंबक!
+Harpoon | Arpón | Arpão | Harpune | Harpon | Zıpkın | الحربة | モリ | हारपून
+Shoots the nearest enemy. | Dispara al enemigo más cercano. | Atira no inimigo mais próximo. | Trifft den nächsten Gegner. | Tire sur l'ennemi le plus proche. | En yakın düşmanı vurur. | تصيب أقرب عدو. | 一番近い敵を撃つ。 | सबसे पास के दुश्मन पर चलता है।
+Bubble Shield | Escudo de burbujas | Escudo de bolhas | Blasenschild | Bouclier de bulles | Baloncuk kalkanı | درع الفقاعات | 泡のシールド | बुलबुला ढाल
+Bubbles circle you and hurt what they touch. | Las burbujas giran a tu alrededor y dañan lo que tocan. | As bolhas giram ao seu redor e ferem o que tocam. | Blasen umkreisen dich und verletzen, was sie berühren. | Des bulles tournent autour de toi et blessent ce qu'elles touchent. | Baloncuklar çevrende döner, dokunduğuna zarar verir. | فقاعات تدور حولك وتؤذي ما تلمسه. | 周りを回る泡が触れた敵を傷つける。 | बुलबुले आपके चारों ओर घूमते हैं और छूने वाले को चोट देते हैं।
+Lightning | Rayo | Raio | Blitz | Éclair | Yıldırım | البرق | 稲妻 | बिजली
+Zaps random enemies near you. | Electrocuta a enemigos cercanos al azar. | Eletrocuta inimigos próximos ao acaso. | Trifft zufällige Gegner in der Nähe. | Foudroie des ennemis proches au hasard. | Yakındaki rastgele düşmanları çarpar. | يصعق أعداء قريبين عشوائيًا. | 近くの敵をランダムに攻撃。 | आपके पास के किसी भी दुश्मन पर गिरती है।
+Starfish | Estrella de mar | Estrela-do-mar | Seestern | Étoile de mer | Denizyıldızı | نجم البحر | ヒトデ | तारा मछली
+Throws a spinning starfish that comes back. | Lanza una estrella giratoria que vuelve. | Lança uma estrela giratória que volta. | Wirft einen Seestern, der zurückkommt. | Lance une étoile qui revient. | Geri dönen bir denizyıldızı fırlatır. | يرمي نجم بحر دوارًا ثم يعود. | 戻ってくるヒトデを投げる。 | घूमती तारा मछली फेंकता है, जो लौट आती है।
+Fin Slash | Corte de aleta | Corte de barbatana | Flossenhieb | Coup de nageoire | Yüzgeç darbesi | ضربة الزعنفة | ヒレ斬り | पंख का वार
+A spinning slash hits everything around you. | Un corte giratorio golpea todo a tu alrededor. | Um corte giratório acerta tudo ao redor. | Ein Rundumhieb trifft alles um dich. | Un coup tournant frappe tout autour de toi. | Dönen darbe çevrendeki her şeye vurur. | ضربة دوارة تصيب كل ما حولك. | 回転斬りで周りの敵を攻撃。 | घूमता वार आसपास सबको लगता है।
+Sting Cloud | Nube urticante | Nuvem urticante | Nesselwolke | Nuage urticant | Isırgan bulutu | سحابة لاسعة | 毒の雲 | डंक का बादल
+A cloud around you keeps hurting enemies. | Una nube a tu alrededor daña a los enemigos. | Uma nuvem ao redor fere os inimigos. | Eine Wolke um dich verletzt Gegner. | Un nuage autour de toi blesse les ennemis. | Çevrendeki bulut düşmanlara zarar verir. | سحابة حولك تؤذي الأعداء باستمرار. | 周りの雲が敵を傷つけ続ける。 | आपके चारों ओर का बादल दुश्मनों को चोट देता रहता है।
+Thicker Hull | Casco reforzado | Casco reforçado | Dickere Hülle | Coque renforcée | Kalın gövde | هيكل أسمك | 船体強化 | मज़बूत ढाँचा
++# max health, healed right away. | +# de vida máxima, curada al instante. | +# de vida máxima, curada na hora. | +# maximales Leben, sofort geheilt. | +# vie max, soignée aussitôt. | +# azami can, hemen iyileşir. | +# للصحة القصوى تُشفى فورًا. | 最大体力+#、すぐ回復。 | कुल जान +#, तुरंत भर जाती है।
+Faster Engine | Motor más rápido | Motor mais rápido | Schnellerer Motor | Moteur rapide | Hızlı motor | محرك أسرع | 高速エンジン | तेज़ इंजन
+Move #% faster. | Te mueves un #% más rápido. | Mova-se #% mais rápido. | Bewege dich #% schneller. | Avance #% plus vite. | #% daha hızlı git. | تحرك أسرع بنسبة #%. | 移動速度+#%。 | #% तेज़ चलें।
+Wider Reach | Mayor alcance | Maior alcance | Größere Reichweite | Portée élargie | Geniş menzil | مدى أوسع | 範囲拡大 | बड़ा घेरा
+Weapons cover #% more area. | Las armas cubren un #% más. | As armas cobrem #% mais área. | Waffen decken #% mehr Fläche ab. | Les armes couvrent #% de zone en plus. | Silahlar #% daha geniş alanı vurur. | الأسلحة تغطي مساحة أكبر بنسبة #%. | 武器の範囲+#%。 | हथियार #% ज़्यादा जगह तक पहुँचते हैं।
+Quick Reload | Recarga rápida | Recarga rápida | Schnelles Nachladen | Recharge rapide | Hızlı doldurma | تلقيم سريع | 高速リロード | झटपट लोड
+Weapons fire #% more often. | Las armas disparan un #% más. | As armas atiram #% mais. | Waffen feuern #% öfter. | Les armes tirent #% plus souvent. | Silahlar #% daha sık ateş eder. | الأسلحة تطلق أكثر بنسبة #%. | 攻撃頻度+#%。 | हथियार #% ज़्यादा बार चलते हैं।
+Pearl Magnet | Imán de perlas | Ímã de pérolas | Perlenmagnet | Aimant à perles | İnci mıknatısı | مغناطيس اللؤلؤ | 真珠マグネット | मोती चुंबक
+Pick up pearls from #% farther. | Recoge perlas desde un #% más lejos. | Pegue pérolas de #% mais longe. | Sammle Perlen aus #% größerer Entfernung. | Ramasse les perles #% plus loin. | İncileri #% daha uzaktan topla. | اجمع اللؤلؤ من مسافة أبعد بنسبة #%. | 真珠の回収範囲+#%。 | #% ज़्यादा दूर से मोती खींचें।
+Triple Harpoon | Arpón triple | Arpão triplo | Dreifachharpune | Triple harpon | Üçlü zıpkın | حربة ثلاثية | 三連モリ | तिहरा हारपून
+Fires three fast harpoons at once. | Dispara tres arpones rápidos a la vez. | Atira três arpões rápidos de uma vez. | Feuert drei schnelle Harpunen zugleich. | Tire trois harpons rapides à la fois. | Aynı anda üç hızlı zıpkın atar. | تطلق ثلاث حراب سريعة معًا. | 速いモリを3本同時に撃つ。 | एक साथ तीन तेज़ हारपून चलाता है।
+Golden Shield | Escudo dorado | Escudo dourado | Goldschild | Bouclier doré | Altın kalkan | الدرع الذهبي | 黄金のシールド | सुनहरी ढाल
+Six big golden bubbles in a wider ring. | Seis grandes burbujas doradas en un anillo más ancho. | Seis grandes bolhas douradas num anel maior. | Sechs große goldene Blasen in weiterem Ring. | Six grosses bulles dorées en cercle plus large. | Daha geniş halkada altı büyük altın baloncuk. | ست فقاعات ذهبية كبيرة في حلقة أوسع. | 大きな金の泡6個が広く回る。 | बड़े घेरे में छह बड़े सुनहरे बुलबुले।
+Thunderstorm | Tormenta | Tempestade | Gewitter | Orage | Fırtına | عاصفة رعدية | 雷雨 | तूफ़ानी बिजली
+Zaps eight enemies, three times as often. | Electrocuta a ocho enemigos, el triple de seguido. | Eletrocuta oito inimigos, três vezes mais. | Trifft acht Gegner, dreimal so oft. | Foudroie huit ennemis, trois fois plus souvent. | Sekiz düşmanı üç kat sık çarpar. | يصعق ثمانية أعداء بثلاثة أضعاف التكرار. | 敵8体を3倍の頻度で攻撃。 | आठ दुश्मनों पर, तीन गुना ज़्यादा बार।
+Star Storm | Lluvia de estrellas | Chuva de estrelas | Sternensturm | Tempête d'étoiles | Yıldız fırtınası | عاصفة النجوم | スターストーム | तारों का तूफ़ान
+Four big starfish fly out every second. | Cuatro estrellas grandes salen cada segundo. | Quatro estrelas grandes saem a cada segundo. | Jede Sekunde fliegen vier große Seesterne. | Quatre grosses étoiles partent chaque seconde. | Her saniye dört büyük denizyıldızı çıkar. | أربعة نجوم بحر كبيرة تنطلق كل ثانية. | 毎秒、大きなヒトデ4匹を放つ。 | हर सेकंड चार बड़ी तारा मछलियाँ निकलती हैं।
+Whirlpool | Remolino | Redemoinho | Strudel | Tourbillon | Girdap | الدوامة | 渦潮 | भँवर
+A bigger slash that hits harder and more often. | Un corte mayor, más fuerte y más frecuente. | Um corte maior, mais forte e mais frequente. | Ein größerer Hieb, härter und öfter. | Un coup plus grand, plus fort et plus fréquent. | Daha büyük, daha sert ve daha sık darbe. | ضربة أكبر وأقوى وأكثر تكرارًا. | より大きく強く、頻繁な回転斬り。 | बड़ा वार, जो ज़्यादा ज़ोर से और ज़्यादा बार लगता है।
+Healing Cloud | Nube curativa | Nuvem curativa | Heilwolke | Nuage soignant | Şifa bulutu | سحابة الشفاء | 癒やしの雲 | मरहम का बादल
+Stronger cloud that heals you on every kill. | Nube más fuerte que te cura con cada baja. | Nuvem mais forte que cura a cada inimigo vencido. | Stärkere Wolke, die dich pro Sieg heilt. | Nuage plus fort qui soigne à chaque ennemi vaincu. | Her düşmanda seni iyileştiren güçlü bulut. | سحابة أقوى تشفيك مع كل عدو تهزمه. | 敵を倒すたびに回復する強い雲。 | और ताकतवर बादल, जो हर शिकार पर आपको ठीक करता है।
+Repair Hull | Reparar casco | Reparar casco | Hülle reparieren | Réparer la coque | Gövdeyi onar | إصلاح الهيكل | 船体修理 | ढाँचे की मरम्मत
++# max health and a full repair. | +# de vida máxima y reparación total. | +# de vida máxima e reparo total. | +# maximales Leben und volle Reparatur. | +# vie max et réparation complète. | +# azami can ve tam onarım. | +# للصحة القصوى وإصلاح كامل. | 最大体力+#と全回復。 | कुल जान +# और पूरी मरम्मत।
+Engine Boost | Motor potenciado | Motor turbinado | Motorschub | Moteur boosté | Motor takviyesi | تعزيز المحرك | エンジン強化 | इंजन बूस्ट
+Move faster and pull pearls from farther. | Muévete más rápido y atrae perlas desde más lejos. | Mova-se mais rápido e puxe pérolas de mais longe. | Schneller fahren und Perlen von weiter her anziehen. | Avance plus vite et attire les perles de plus loin. | Daha hızlı git, incileri daha uzaktan çek. | تحرك أسرع واجذب اللؤلؤ من أبعد. | 速く動き、遠くの真珠も引き寄せる。 | तेज़ चलें और दूर से मोती खींचें।
+Pearl Rain | Lluvia de perlas | Chuva de pérolas | Perlenregen | Pluie de perles | İnci yağmuru | مطر اللؤلؤ | 真珠の雨 | मोतियों की बारिश
++# score and pull in every pearl. | +# puntos y atrae todas las perlas. | +# pontos e puxa todas as pérolas. | +# Punkte und zieht jede Perle an. | +# points et attire toutes les perles. | +# puan ve bütün incileri çeker. | +# نقطة وجذب كل اللؤلؤ. | +#点、すべての真珠を回収。 | स्कोर +# और सारे मोती खिंच आते हैं।
+Evolution | Evolución | Evolução | Evolution | Évolution | Evrim | تطور | 進化 | विकास
+New weapon | Arma nueva | Nova arma | Neue Waffe | Nouvelle arme | Yeni silah | سلاح جديد | 新しい武器 | नया हथियार
+New | Nuevo | Novo | Neu | Nouveau | Yeni | جديد | 新 | नया
+The manta is coming | Llega la manta | A arraia está vindo | Der Manta kommt | La raie manta arrive | Manta geliyor | المانتا قادمة | マンタ接近 | मांटा आ रही है
+The moray is coming | Llega la morena | A moreia está vindo | Die Muräne kommt | La murène arrive | Müren geliyor | الموراي قادمة | ウツボ接近 | मोरे ईल आ रही है
+The anglerfish is coming | Llega el rape abisal | O peixe-pescador está vindo | Der Anglerfisch kommt | La baudroie arrive | Fener balığı geliyor | سمكة الصياد قادمة | アンコウ接近 | ऐंगलर मछली आ रही है
+The octopus is coming | Llega el pulpo | O polvo está vindo | Der Krake kommt | Le poulpe arrive | Ahtapot geliyor | الأخطبوط قادم | タコ接近 | ऑक्टोपस आ रहा है
+The fire crab is coming | Llega el cangrejo de fuego | O caranguejo de fogo está vindo | Die Feuerkrabbe kommt | Le crabe de feu arrive | Ateş yengeci geliyor | سلطعون النار قادم | 火ガニ接近 | अग्नि केकड़ा आ रहा है
+Shrine nearby: stand in it | Santuario cerca: entra en él | Santuário perto: entre nele | Schrein in der Nähe: stell dich hinein | Sanctuaire proche : entre dedans | Yakında tapınak var: içinde dur | مزار قريب: قف داخله | 近くに祠：中に入ろう | पास में मंदिर है: उसमें खड़े रहें
+{0} cleared! {1} is open | ¡{0} superado! Se abre {1} | {0} concluído! {1} abriu | {0} geschafft! {1} ist offen | {0} : réussi ! {1} est ouvert | {0} geçildi! {1} açıldı | اكتمل {0}! {1} مفتوح الآن | {0}クリア！{1}が開いた | {0} पार! {1} खुल गया
+The Abyss is cleared! | ¡Abismo superado! | Abismo concluído! | Die Tiefsee ist geschafft! | Les Abysses sont vaincus ! | Uçurum geçildi! | اكتملت الهاوية! | 深海クリア！ | अथाह गहराई पार!
+Healed! +# | ¡Curado! +# | Curado! +# | Geheilt! +# | Soigné ! +# | İyileştin! +# | شُفيت! +# | 回復！+# | ठीक हुए! +#
+Move with WASD or arrow keys | Muévete con WASD o las flechas | Mova com WASD ou as setas | Bewege dich mit WASD oder Pfeiltasten | Bouge avec WASD ou les flèches | WASD veya ok tuşlarıyla hareket et | تحرك بمفاتيح WASD أو الأسهم | WASDか矢印キーで移動 | WASD या तीर वाले बटनों से चलें
+Your weapons fire on their own | Tus armas disparan solas | Suas armas atiram sozinhas | Deine Waffen feuern von allein | Tes armes tirent toutes seules | Silahların kendiliğinden ateş eder | أسلحتك تطلق النار وحدها | 武器は自動で攻撃する | आपके हथियार खुद चलते हैं
+Grab pearls to level up | Recoge perlas para subir de nivel | Pegue pérolas para subir de nível | Sammle Perlen, um aufzusteigen | Ramasse des perles pour monter de niveau | Seviye atlamak için inci topla | اجمع اللؤلؤ لترتقي | 真珠を集めてレベルアップ | लेवल बढ़ाने के लिए मोती बटोरें
+Old best | Récord anterior | Recorde anterior | Alter Rekord | Ancien record | Eski rekor | الرقم السابق | 前のベスト | पुराना रिकॉर्ड
+Your first score! | ¡Tu primera puntuación! | Sua primeira pontuação! | Dein erster Wert! | Ton premier score ! | İlk skorun! | أول نتيجة لك! | はじめての記録！ | आपका पहला स्कोर!
+You beat your best | Has superado tu récord | Você bateu seu recorde | Du hast deinen Rekord geschlagen | Tu as battu ton record | Rekorunu kırdın | لقد حطمت رقمك | 自己ベスト更新 | आपने अपना रिकॉर्ड तोड़ा
+The swarm got you | El enjambre te atrapó | O enxame pegou você | Der Schwarm hat dich erwischt | L'essaim t'a eu | Sürü seni yakaladı | أمسك بك السرب | 群れにやられた | झुंड ने आपको घेर लिया
+The {0} is open. | Se abre {0}. | {0} abriu. | {0} ist offen. | {0} est ouvert. | {0} açıldı. | {0} مفتوح الآن. | {0}が開いた。 | {0} खुल गया।
+Reached level | Nivel alcanzado | Nível alcançado | Erreichtes Level | Niveau atteint | Ulaşılan seviye | المستوى الذي بلغته | 到達レベル | लेवल तक पहुँचे
+# short of clearing the {0}. | Faltaron # para superar {0}. | Faltaram # para concluir {0}. | Es fehlten # bis zum Ziel: {0}. | Il manquait # pour finir {0}. | {0} için # kaldı. | تبقى # لإكمال {0}. | {0}クリアまであと#。 | {0} पार करने में # बाकी था।
+Last # for three stars | Aguanta # para tres estrellas | Aguente # para três estrelas | Halte # durch für drei Sterne | Tiens # pour trois étoiles | Üç yıldız için # dayan | اصمد # لثلاث نجوم | #生き残ると星3つ | तीन तारों के लिए # टिकें
+Last # to clear the dive | Aguanta # para superar la inmersión | Aguente # para concluir o mergulho | Halte # durch, um den Tauchgang zu schaffen | Tiens # pour finir la plongée | Dalışı bitirmek için # dayan | اصمد # لإكمال الغوصة | #生き残るとクリア | गोता पूरा करने के लिए # टिकें
+Dive deeper | Más profundo | Mais fundo | Tiefer tauchen | Plonger plus bas | Daha derine | أعمق | もっと深く | और गहरे जाएँ
+Dive again | Otra inmersión | Mergulhar de novo | Noch ein Tauchgang | Replonger | Tekrar dal | اغطس مجددًا | もう一度もぐる | फिर गोता लगाएँ
+Same dive | Misma inmersión | Mesmo mergulho | Gleicher Tauchgang | Même plongée | Aynı dalış | الغوصة نفسها | 同じ深さ | वही गोता
+{0}: last # to open the {1} | {0}: aguanta # para abrir {1} | {0}: aguente # para abrir {1} | {0}: halte # durch, dann öffnet {1} | {0} : tiens # pour ouvrir {1} | {0}: {1} için # dayan | {0}: اصمد # لفتح {1} | {0}：#生き残ると{1}が開く | {0}: # टिकें और {1} खोलें
+{0}: last # | {0}: aguanta # | {0}: aguente # | {0}: halte # durch | {0} : tiens # | {0}: # dayan | {0}: اصمد # | {0}：#生き残ろう | {0}: # टिकें
+Dive depth | Profundidad | Profundidade | Tauchtiefe | Profondeur | Dalış derinliği | عمق الغوص | 潜る深さ | गोते की गहराई
+Depth Charge | Carga de profundidad | Carga de profundidade | Wasserbombe | Grenade sous-marine | Su bombası | قنبلة أعماق | 爆雷 | गहराई बम
+Sinks behind you and blows up under what follows. | Se hunde detrás de ti y explota bajo lo que te sigue. | Afunda atrás de você e explode sob quem segue. | Sinkt hinter dir und explodiert unter Verfolgern. | Coule derrière toi et explose sous ce qui te suit. | Arkanda batar ve peşindekilerin altında patlar. | تغوص خلفك وتنفجر تحت من يتبعك. | 後ろに沈み、追ってくる敵の下で爆発する。 | आपके पीछे डूबता है और पीछा करने वालों के नीचे फटता है।
+Pilot Fish | Peces piloto | Peixes-piloto | Lotsenfische | Poissons pilotes | Kılavuz balıklar | أسماك مرشدة | パイロットフィッシュ | साथी मछलियाँ
+Little fish swim along and bite whatever comes near. | Pececitos te acompañan y muerden lo que se acerca. | Peixinhos acompanham você e mordem quem chega perto. | Kleine Fische schwimmen mit und beißen, was näher kommt. | De petits poissons te suivent et mordent ce qui approche. | Küçük balıklar yanında yüzer, yaklaşanı ısırır. | أسماك صغيرة ترافقك وتعض كل من يقترب. | 小魚が一緒に泳ぎ、近づく敵にかみつく。 | छोटी मछलियाँ साथ तैरती हैं और पास आने वालों को काटती हैं।
+Cluster Charge | Carga múltiple | Carga múltipla | Streubombe | Grenade en grappe | Salkım bombası | قنبلة عنقودية | 連鎖爆雷 | गुच्छा बम
+Every blast throws out three more. | Cada explosión lanza tres más. | Cada explosão solta mais três. | Jede Explosion löst drei weitere aus. | Chaque explosion en lance trois autres. | Her patlama üç patlama daha saçar. | كل انفجار يطلق ثلاثة أخرى. | 爆発するたびに3つ飛び散る。 | हर धमाका तीन और बम फेंकता है।
+Dolphins | Delfines | Golfinhos | Delfine | Dauphins | Yunuslar | الدلافين | イルカ | डॉल्फ़िन
+Three dolphins hit hard and bring you pearls. | Tres delfines golpean fuerte y te traen perlas. | Três golfinhos batem forte e trazem pérolas. | Drei Delfine schlagen hart zu und bringen dir Perlen. | Trois dauphins frappent fort et t'apportent des perles. | Üç yunus sert vurur ve sana inci getirir. | ثلاثة دلافين تضرب بقوة وتجلب لك اللؤلؤ. | 3頭のイルカが強く攻撃し、真珠も運んでくれる。 | तीन डॉल्फ़िन ज़ोर से मारती हैं और मोती लाती हैं।
+Other cards (#) | Otras cartas (#) | Outras cartas (#) | Andere Karten (#) | Autres cartes (#) | Başka kartlar (#) | بطاقات أخرى (#) | 引き直す (#) | दूसरे कार्ड (#)
+Needlefish! Leave the red lane | ¡Peces aguja! Sal del carril rojo | Peixes-agulha! Saia da faixa vermelha | Hornhechte! Raus aus der roten Bahn | Aiguilles de mer ! Quitte la bande rouge | Zargana! Kırmızı şeritten çık | أسماك إبرية! ابتعد عن المسار الأحمر | ダツだ！赤い帯から出よう | सुई मछली! लाल रास्ते से हटें
+Pufferfish burst. Keep away! | Los peces globo explotan. ¡Aléjate! | Baiacus explodem. Fique longe! | Kugelfische platzen. Halte Abstand! | Les poissons-globes éclatent. Éloigne-toi ! | Balon balıkları patlar. Uzak dur! | السمك المنتفخ ينفجر. ابتعد! | フグは破裂する。離れよう！ | पफ़रफ़िश फटती हैं। दूर रहें!
+Squids spit ink. Keep moving! | Los calamares escupen tinta. ¡No pares! | Lulas cospem tinta. Não pare! | Kalmare spucken Tinte. Bleib in Bewegung! | Les calmars crachent de l'encre. Bouge ! | Kalamarlar mürekkep atar. Durma! | الحبار يبصق الحبر. لا تتوقف! | イカが墨を吐く。動き続けよう！ | स्क्विड स्याही थूकते हैं। चलते रहें!
+Mother jellies split into four | Las medusas madre se dividen en cuatro | Águas-vivas mães se dividem em quatro | Mutterquallen teilen sich in vier | Les méduses mères se divisent en quatre | Ana denizanaları dörde bölünür | القناديل الأم تنقسم إلى أربعة | 母クラゲは4匹に分かれる | बड़ी जेलीफ़िश चार में बँट जाती हैं
+They are closing in! | ¡Te están rodeando! | Eles estão cercando você! | Sie kreisen dich ein! | Ils t'encerclent ! | Etrafını sarıyorlar! | إنهم يطوقونك! | 囲まれるぞ！ | वे घेर रहे हैं!
+A shoal is racing in! | ¡Se acerca un banco a toda velocidad! | Um cardume vem a toda! | Ein Schwarm rast heran! | Un banc fonce sur toi ! | Bir sürü hızla geliyor! | سرب يندفع نحوك! | 群れが突っ込んでくる！ | एक झुंड दौड़ा आ रहा है!
+Player 1 | Jugador 1 | Jogador 1 | Spieler 1 | Joueur 1 | 1. oyuncu | اللاعب 1 | プレイヤー1 | खिलाड़ी 1
+Player 2 | Jugador 2 | Jogador 2 | Spieler 2 | Joueur 2 | 2. oyuncu | اللاعب 2 | プレイヤー2 | खिलाड़ी 2
+2 players | 2 jugadores | 2 jogadores | 2 Spieler | 2 joueurs | 2 oyuncu | لاعبان | 2人で協力 | 2 खिलाड़ी
+Player 1 picks for both | El jugador 1 elige para los dos | O jogador 1 escolhe para os dois | Spieler 1 wählt für beide | Le joueur 1 choisit pour les deux | 1. oyuncu ikiniz için seçiyor | اللاعب 1 يختار للاثنين | プレイヤー1が2人分えらぶ | दोनों के लिए खिलाड़ी 1 चुनेगा
+Player 2 picks for both | El jugador 2 elige para los dos | O jogador 2 escolhe para os dois | Spieler 2 wählt für beide | Le joueur 2 choisit pour les deux | 2. oyuncu ikiniz için seçiyor | اللاعب 2 يختار للاثنين | プレイヤー2が2人分えらぶ | दोनों के लिए खिलाड़ी 2 चुनेगा
+Player 1 is down! Stay close | ¡Cayó el jugador 1! Quédate cerca | O jogador 1 caiu! Fique perto | Spieler 1 ist raus! Bleib nah dran | Le joueur 1 est à terre ! Reste près | 1. oyuncu düştü! Yakınında kal | سقط اللاعب 1! ابقَ قريبًا | プレイヤー1がダウン！そばにいて | खिलाड़ी 1 गिर गया! पास रहें
+Player 2 is down! Stay close | ¡Cayó el jugador 2! Quédate cerca | O jogador 2 caiu! Fique perto | Spieler 2 ist raus! Bleib nah dran | Le joueur 2 est à terre ! Reste près | 2. oyuncu düştü! Yakınında kal | سقط اللاعب 2! ابقَ قريبًا | プレイヤー2がダウン！そばにいて | खिलाड़ी 2 गिर गया! पास रहें
+{0} picks for both | {0} elige para los dos | {0} escolhe para os dois | {0} wählt für beide | {0} choisit pour les deux | {0} ikiniz için seçiyor | {0} يختار للاثنين | {0}さんが2人分えらぶ | दोनों के लिए {0} चुनेंगे
+You pick for both | Eliges para los dos | Você escolhe para os dois | Du wählst für beide | Tu choisis pour les deux | İkiniz için sen seçiyorsun | تختار أنت للاثنين | あなたが2人分えらぶ | दोनों के लिए आप चुनेंगे
+{0} is down! Stay close | ¡Cayó {0}! Quédate cerca | {0} caiu! Fique perto | {0} ist raus! Bleib nah dran | {0} est à terre ! Reste près | {0} düştü! Yakınında kal | سقط {0}! ابقَ قريبًا | {0}さんがダウン！そばにいて | {0} गिर गए! पास रहें
+You are down! Wait for your friend | ¡Caíste! Espera a tu amigo | Você caiu! Espere pela ajuda | Du bist raus! Warte auf Hilfe | Tu es à terre ! Attends de l'aide | Düştün! Arkadaşını bekle | سقطت! انتظر صديقك | ダウン！仲間を待とう | आप गिर गए! दोस्त का इंतज़ार करें
+Help {0}! | ¡Ayuda a {0}! | Ajude {0}! | Hilf {0}! | Aide {0} ! | {0} için yardım! | ساعد {0}! | {0}さんを助けて！ | {0} को बचाएँ!
+{0} wants to dive again | {0} quiere otra inmersión | {0} quer mergulhar de novo | {0} will noch mal tauchen | {0} veut replonger | {0} yeniden dalmak istiyor | {0} يريد الغوص من جديد | {0}さんがもう一度潜りたがっています | {0} फिर गोता लगाना चाहते हैं
+Back in the water! | ¡De vuelta al agua! | De volta à água! | Wieder im Wasser! | De retour dans l'eau ! | Tekrar suda! | عاد إلى الماء! | 復活！ | पानी में वापस!
+The swarm got you both | El enjambre os atrapó a los dos | O enxame pegou vocês dois | Der Schwarm hat euch beide erwischt | L'essaim vous a eus tous les deux | Sürü ikinizi de yakaladı | نال منكما السرب | 2人とも群れにやられた | झुंड ने दोनों को घेर लिया
+Your longest dive together | Vuestra inmersión más larga juntos | O mergulho mais longo de vocês | Euer längster Tauchgang zu zweit | Votre plus longue plongée ensemble | Birlikte en uzun dalışınız | أطول غوصة لكما معًا | 2人での最長ダイブ | साथ में आपका सबसे लंबा गोता
+Your longest dive together: # | Vuestra inmersión más larga juntos: # | O mergulho mais longo de vocês: # | Euer längster Tauchgang zu zweit: # | Votre plus longue plongée ensemble : # | Birlikte en uzun dalışınız: # | أطول غوصة لكما معًا: # | 2人での最長ダイブ：# | साथ में आपका सबसे लंबा गोता: #
+Rescues | Rescates | Resgates | Rettungen | Sauvetages | Kurtarma | عمليات الإنقاذ | 救助 | बचाव
+Whoever is out comes back when the other one stays close | Quien cae vuelve si el otro se queda cerca | Quem cai volta quando o outro fica perto | Wer raus ist, kommt zurück, wenn der andere nah dran bleibt | Qui est à terre revient quand l'autre reste près | Düşen, diğeri yakınında kalınca geri döner | من يسقط يعود إذا بقي الآخر قريبًا | ダウンしても、相棒がそばにいれば復活できる | जो गिर जाए, वह दूसरे के पास रहने पर लौट आता है
+Each drags on their own half to steer | Cada uno arrastra en su mitad para dirigir | Cada um arrasta na sua metade para guiar | Jeder zieht auf seiner Hälfte zum Steuern | Chacun glisse sur sa moitié pour diriger | Herkes kendi yarısında sürükleyerek yönetir | كل واحد يسحب في نصفه للتوجيه | それぞれ自分の側をドラッグして操縦 | दोनों अपने-अपने आधे हिस्से में घसीटकर चलाएँ

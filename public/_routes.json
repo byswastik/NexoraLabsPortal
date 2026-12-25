@@ -84,7 +84,17 @@
     "/ja/advertise",
     "/ja/jam",
     "/ja/jam/*",
-    "/ja/crew/*"
+    "/ja/crew/*",
+    "/hi/g/*",
+    "/hi/c/*",
+    "/hi/u/*",
+    "/hi/made-with/*",
+    "/hi/explore",
+    "/hi/best-ai-for-games",
+    "/hi/advertise",
+    "/hi/jam",
+    "/hi/jam/*",
+    "/hi/crew/*"
   ],
   "exclude": []
 }

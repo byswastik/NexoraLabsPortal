@@ -1,104 +1,104 @@
-// English | es | pt-br | de | fr | tr | ar | ja      # stands for a number, {0} {1} for any words
-Play | Jugar | Jogar | Spielen | Jouer | Oyna | العب | プレイ
-Paused | En pausa | Pausado | Pause | En pause | Duraklatıldı | متوقفة مؤقتًا | 一時停止中
-Pause | Pausa | Pausa | Pause | Pause | Duraklat | إيقاف مؤقت | 一時停止
-Resume | Seguir | Continuar | Weiter | Reprendre | Devam et | متابعة | 再開
-Restart | Reiniciar | Recomeçar | Neu starten | Recommencer | Yeniden başlat | إعادة البدء | 最初から
-Main menu | Menú principal | Menu principal | Hauptmenü | Menu principal | Ana menü | القائمة الرئيسية | メインメニュー
-Menu | Menú | Menu | Menü | Menu | Menü | القائمة | メニュー
-Back | Volver | Voltar | Zurück | Retour | Geri | رجوع | 戻る
-Close | Cerrar | Fechar | Schließen | Fermer | Kapat | إغلاق | 閉じる
-Done | Listo | Pronto | Fertig | Terminé | Tamam | تم | 完了
-Start | Empezar | Começar | Start | Commencer | Başla | ابدأ | スタート
-Play again | Jugar otra vez | Jogar de novo | Noch einmal | Rejouer | Tekrar oyna | العب مجددًا | もう一度
-Try again | Intentar de nuevo | Tentar de novo | Noch einmal | Réessayer | Tekrar dene | حاول مجددًا | もう一度
-Replay | Repetir | Repetir | Wiederholen | Rejouer | Yeniden oyna | إعادة | もう一度
-New run | Nueva partida | Nova partida | Neuer Lauf | Nouvelle partie | Yeni oyun | جولة جديدة | 新しく始める
-New game | Partida nueva | Novo jogo | Neues Spiel | Nouvelle partie | Yeni oyun | لعبة جديدة | 新しいゲーム
-Next | Siguiente | Próximo | Weiter | Suivant | Sıradaki | التالي | 次
-Next level | Siguiente nivel | Próxima fase | Nächstes Level | Niveau suivant | Sonraki seviye | المستوى التالي | 次のレベル
-Levels | Niveles | Fases | Level | Niveaux | Seviyeler | المستويات | レベル一覧
-Pick a level | Elige un nivel | Escolha uma fase | Level wählen | Choisis un niveau | Bir seviye seç | اختر مستوى | レベルを選ぶ
-Level | Nivel | Fase | Level | Niveau | Seviye | المستوى | レベル
-Level # | Nivel # | Fase # | Level # | Niveau # | Seviye # | المستوى # | レベル#
-Level #, locked | Nivel #, bloqueado | Fase #, bloqueada | Level #, gesperrt | Niveau #, verrouillé | Seviye #, kilitli | المستوى #، مقفل | レベル#、ロック中
-Level #, # of 3 stars | Nivel #, # de 3 estrellas | Fase #, # de 3 estrelas | Level #, # von 3 Sternen | Niveau #, # étoiles sur 3 | Seviye #, 3 yıldızdan # | المستوى #، # من 3 نجوم | レベル#、星3つ中#つ
-Level # of # | Nivel # de # | Fase # de # | Level # von # | Niveau # sur # | Seviye # / # | المستوى # من # | レベル#/#
-Play level # | Jugar nivel # | Jogar fase # | Level # spielen | Jouer au niveau # | #. seviyeyi oyna | العب المستوى # | レベル#をプレイ
-# of # stars | # de # estrellas | # de # estrelas | # von # Sternen | # étoiles sur # | # / # yıldız | # من # نجمة | 星 #/#
-# of 3 stars | # de 3 estrellas | # de 3 estrelas | # von 3 Sternen | # étoiles sur 3 | 3 yıldızdan # | # من 3 نجوم | 星3つ中#つ
-Locked | Bloqueado | Bloqueado | Gesperrt | Verrouillé | Kilitli | مقفل | ロック中
-Score | Puntos | Pontos | Punkte | Score | Skor | النقاط | スコア
-Best score | Mejor puntuación | Melhor pontuação | Bestwert | Meilleur score | En yüksek skor | أفضل نتيجة | ベストスコア
-Best | Récord | Recorde | Rekord | Record | Rekor | الأفضل | ベスト
-Best # | Récord # | Recorde # | Rekord # | Record # | Rekor # | الأفضل # | ベスト #
-Best #: | Récord #: | Recorde #: | Rekord #: | Record # : | Rekor #: | الأفضل #: | ベスト #：
-New best | Nuevo récord | Novo recorde | Neuer Rekord | Nouveau record | Yeni rekor | رقم قياسي | 自己ベスト
-New best! | ¡Nuevo récord! | Novo recorde! | Neuer Rekord! | Nouveau record ! | Yeni rekor! | رقم قياسي جديد! | 自己ベスト！
-New best score | Nuevo récord | Novo recorde | Neuer Bestwert | Nouveau record | Yeni en yüksek skor | أفضل نتيجة جديدة | ベストスコア更新
-New best score! | ¡Nuevo récord! | Novo recorde! | Neuer Bestwert! | Nouveau record ! | Yeni en yüksek skor! | أفضل نتيجة جديدة! | ベストスコア更新！
-Time | Tiempo | Tempo | Zeit | Temps | Süre | الوقت | タイム
-Best time | Mejor tiempo | Melhor tempo | Bestzeit | Meilleur temps | En iyi süre | أفضل وقت | ベストタイム
-Total | Total | Total | Gesamt | Total | Toplam | المجموع | 合計
-Moves | Jugadas | Jogadas | Züge | Coups | Hamle | الحركات | 手数
-Game over | Fin del juego | Fim de jogo | Spiel vorbei | Partie terminée | Oyun bitti | انتهت اللعبة | ゲームオーバー
-Run over | Fin de la partida | Fim da partida | Lauf vorbei | Partie finie | Oyun bitti | انتهت الجولة | 終了
-Cleared | Superado | Concluído | Geschafft | Réussi | Tamamlandı | اكتمل | クリア
-Bonus | Bonus | Bônus | Bonus | Bonus | Bonus | مكافأة | ボーナス
-On | Sí | Sim | An | Oui | Açık | تشغيل | オン
-Off | No | Não | Aus | Non | Kapalı | إيقاف | オフ
-Sound | Sonido | Som | Ton | Son | Ses | الصوت | サウンド
-Music | Música | Música | Musik | Musique | Müzik | الموسيقى | 音楽
-Sound: On | Sonido: sí | Som: ligado | Ton: an | Son : oui | Ses: açık | الصوت: يعمل | サウンド：オン
-Sound: Off | Sonido: no | Som: desligado | Ton: aus | Son : non | Ses: kapalı | الصوت: متوقف | サウンド：オフ
-Sound on | Con sonido | Com som | Ton an | Son activé | Ses açık | الصوت يعمل | サウンドオン
-Sound off | Sin sonido | Sem som | Ton aus | Son coupé | Ses kapalı | الصوت متوقف | サウンドオフ
-Undo | Deshacer | Desfazer | Zurück | Annuler | Geri al | تراجع | 元に戻す
-Hint | Pista | Dica | Tipp | Indice | İpucu | تلميح | ヒント
-Health | Vida | Vida | Leben | Vie | Can | الصحة | 体力
-Goal | Meta | Meta | Ziel | Objectif | Hedef | الهدف | 目標
-Next: | Siguiente: | Próximo: | Als Nächstes: | Ensuite : | Sırada: | التالي: | 次：
-You | Tú | Você | Du | Toi | Sen | أنت | あなた
-You win | Has ganado | Você venceu | Gewonnen | Tu as gagné | Kazandın | فزت | あなたの勝ち
-You win! | ¡Has ganado! | Você venceu! | Gewonnen! | Tu as gagné ! | Kazandın! | لقد فزت! | あなたの勝ち！
-Enter or Space to play again | Enter o Espacio para jugar otra vez | Enter ou Espaço para jogar de novo | Enter oder Leertaste für eine neue Runde | Entrée ou Espace pour rejouer | Tekrar oynamak için Enter veya Boşluk | اضغط Enter أو المسافة للعب مجددًا | Enterかスペースでもう一度
-Space or Enter to play again | Espacio o Enter para jugar otra vez | Espaço ou Enter para jogar de novo | Leertaste oder Enter für eine neue Runde | Espace ou Entrée pour rejouer | Tekrar oynamak için Boşluk veya Enter | اضغط المسافة أو Enter للعب مجددًا | スペースかEnterでもう一度
-Space | Espacio | Espaço | Leertaste | Espace | Boşluk | المسافة | スペース
-Move | Mover | Mover | Bewegen | Bouger | Hareket | تحرك | 移動
-Mute | Silenciar | Silenciar | Ton aus | Couper le son | Sesi kapat | كتم | 消音
-Drag to move | Arrastra para moverte | Arraste para mover | Ziehen zum Bewegen | Glisse pour bouger | Hareket için sürükle | اسحب للتحرك | ドラッグで移動
-Drag anywhere to move | Arrastra donde quieras para moverte | Arraste em qualquer lugar para mover | Irgendwo ziehen, um dich zu bewegen | Glisse n'importe où pour bouger | Hareket için istediğin yerde sürükle | اسحب في أي مكان للتحرك | どこでもドラッグして移動
-Hold the arrows to move | Mantén las flechas para moverte | Segure as setas para mover | Pfeile halten zum Laufen | Maintiens les flèches pour bouger | Hareket için oklara basılı tut | اضغط مطولًا على الأسهم للتحرك | 矢印を長押しで移動
-Hold to move | Mantén para moverte | Segure para mover | Halten zum Laufen | Maintiens pour bouger | Hareket için basılı tut | اضغط مطولًا للتحرك | 長押しで移動
-Medium | Medio | Médio | Mittel | Moyen | Orta | متوسط | ふつう
-Easy | Fácil | Fácil | Leicht | Facile | Kolay | سهل | かんたん
-Hard | Difícil | Difícil | Schwer | Difficile | Zor | صعب | むずかしい
-Music: On | Música: sí | Música: ligada | Musik: an | Musique : oui | Müzik: açık | الموسيقى: تعمل | 音楽：オン
-Music: Off | Música: no | Música: desligada | Musik: aus | Musique : non | Müzik: kapalı | الموسيقى: متوقفة | 音楽：オフ
-Move left | Mover a la izquierda | Mover para a esquerda | Nach links | Aller à gauche | Sola git | تحرك يسارًا | 左へ
-Move right | Mover a la derecha | Mover para a direita | Nach rechts | Aller à droite | Sağa git | تحرك يمينًا | 右へ
-Move up | Mover arriba | Mover para cima | Nach oben | Aller en haut | Yukarı git | تحرك لأعلى | 上へ
-Move down | Mover abajo | Mover para baixo | Nach unten | Aller en bas | Aşağı git | تحرك لأسفل | 下へ
-Steer left | Girar a la izquierda | Virar à esquerda | Nach links lenken | Tourner à gauche | Sola kır | انعطف يسارًا | 左にハンドル
-Steer right | Girar a la derecha | Virar à direita | Nach rechts lenken | Tourner à droite | Sağa kır | انعطف يمينًا | 右にハンドル
-Turn left | Girar a la izquierda | Girar para a esquerda | Nach links drehen | Pivoter à gauche | Sola döndür | أدر يسارًا | 左に回す
-Turn right | Girar a la derecha | Girar para a direita | Nach rechts drehen | Pivoter à droite | Sağa döndür | أدر يمينًا | 右に回す
-Rotate left | Girar a la izquierda | Girar para a esquerda | Links drehen | Pivoter à gauche | Sola döndür | أدر يسارًا | 左回転
-Rotate right | Girar a la derecha | Girar para a direita | Rechts drehen | Pivoter à droite | Sağa döndür | أدر يمينًا | 右回転
-Restart level | Reiniciar nivel | Recomeçar fase | Level neu starten | Recommencer le niveau | Seviyeyi yeniden başlat | أعد المستوى | レベルをやり直す
-Sound on or off | Sonido sí o no | Som ligado ou desligado | Ton an oder aus | Son activé ou coupé | Sesi aç veya kapat | تشغيل الصوت أو إيقافه | サウンドのオン・オフ
-Choose a level | Elige un nivel | Escolha uma fase | Level wählen | Choisir un niveau | Seviye seç | اختر مستوى | レベルを選ぶ
-Show a hint | Ver una pista | Mostrar uma dica | Tipp zeigen | Voir un indice | İpucu göster | أظهر تلميحًا | ヒントを見る
-Stars earned | Estrellas ganadas | Estrelas ganhas | Verdiente Sterne | Étoiles gagnées | Kazanılan yıldızlar | النجوم المكتسبة | 獲得した星
-Mode | Modo | Modo | Modus | Mode | Mod | الوضع | モード
-Switch game mode | Cambiar de modo | Trocar de modo | Spielmodus wechseln | Changer de mode | Oyun modunu değiştir | غيّر وضع اللعب | モードを切り替える
-Menu (Esc) | Menú (Esc) | Menu (Esc) | Menü (Esc) | Menu (Échap) | Menü (Esc) | القائمة (Esc) | メニュー（Esc）
-your friend | tu amigo | seu amigo | deinen Freund | ton ami | arkadaşın | صديقك | 友だち
-You beat {0}, # to #. | Ganaste a {0}: # a #. | Você venceu {0}: # a #. | Du hast {0} geschlagen: # zu #. | Tu bats {0} : # à #. | Sen: # · {0}: #. Kazandın! | تغلبت على {0}: # مقابل #. | {0}に勝ったよ！ # 対 #
-# more to beat {0}. | Te faltan # para ganar a {0}. | Faltam # para vencer {0}. | Noch #, dann hast du {0} geschlagen. | Encore # pour battre {0}. | {0} önde. Geçmek için # daha. | بقي # لتتغلب على {0}. | {0}に勝つまであと#！
-Stick | Stick | Analógico | Stick | Stick | Çubuk | العصا | スティック
-Move with the stick | Muévete con el stick | Mova com o analógico | Bewege dich mit dem Stick | Bouge avec le stick | Çubukla hareket et | تحرك بالعصا | スティックで移動
-Continue | Continuar | Continuar | Weiterspielen | Reprendre | Devam et | متابعة | 続きから
-{0} has paused | {0} está en pausa | {0} pausou | {0} hat pausiert | {0} a mis en pause | {0} duraklattı | أوقف {0} اللعبة مؤقتًا | {0}さんが一時停止中
-Waiting for {0} | Esperando a {0} | Esperando {0} | Warten auf {0} | En attente de {0} | {0} bekleniyor | في انتظار {0} | {0}さんを待っています
-{0} wants a rematch | {0} quiere la revancha | {0} quer revanche | {0} will eine Revanche | {0} veut une revanche | {0} rövanş istiyor | {0} يريد مباراة إعادة | {0}さんが再戦を希望しています
+// English | es | pt-br | de | fr | tr | ar | ja | hi      # stands for a number, {0} {1} for any words
+Play | Jugar | Jogar | Spielen | Jouer | Oyna | العب | プレイ | खेलें
+Paused | En pausa | Pausado | Pause | En pause | Duraklatıldı | متوقفة مؤقتًا | 一時停止中 | रुका हुआ है
+Pause | Pausa | Pausa | Pause | Pause | Duraklat | إيقاف مؤقت | 一時停止 | रोकें
+Resume | Seguir | Continuar | Weiter | Reprendre | Devam et | متابعة | 再開 | जारी रखें
+Restart | Reiniciar | Recomeçar | Neu starten | Recommencer | Yeniden başlat | إعادة البدء | 最初から | फिर से शुरू
+Main menu | Menú principal | Menu principal | Hauptmenü | Menu principal | Ana menü | القائمة الرئيسية | メインメニュー | मुख्य मेन्यू
+Menu | Menú | Menu | Menü | Menu | Menü | القائمة | メニュー | मेन्यू
+Back | Volver | Voltar | Zurück | Retour | Geri | رجوع | 戻る | पीछे
+Close | Cerrar | Fechar | Schließen | Fermer | Kapat | إغلاق | 閉じる | बंद करें
+Done | Listo | Pronto | Fertig | Terminé | Tamam | تم | 完了 | हो गया
+Start | Empezar | Começar | Start | Commencer | Başla | ابدأ | スタート | शुरू करें
+Play again | Jugar otra vez | Jogar de novo | Noch einmal | Rejouer | Tekrar oyna | العب مجددًا | もう一度 | फिर खेलें
+Try again | Intentar de nuevo | Tentar de novo | Noch einmal | Réessayer | Tekrar dene | حاول مجددًا | もう一度 | फिर कोशिश करें
+Replay | Repetir | Repetir | Wiederholen | Rejouer | Yeniden oyna | إعادة | もう一度 | दोबारा खेलें
+New run | Nueva partida | Nova partida | Neuer Lauf | Nouvelle partie | Yeni oyun | جولة جديدة | 新しく始める | नई पारी
+New game | Partida nueva | Novo jogo | Neues Spiel | Nouvelle partie | Yeni oyun | لعبة جديدة | 新しいゲーム | नया गेम
+Next | Siguiente | Próximo | Weiter | Suivant | Sıradaki | التالي | 次 | अगला
+Next level | Siguiente nivel | Próxima fase | Nächstes Level | Niveau suivant | Sonraki seviye | المستوى التالي | 次のレベル | अगला लेवल
+Levels | Niveles | Fases | Level | Niveaux | Seviyeler | المستويات | レベル一覧 | लेवल
+Pick a level | Elige un nivel | Escolha uma fase | Level wählen | Choisis un niveau | Bir seviye seç | اختر مستوى | レベルを選ぶ | लेवल चुनें
+Level | Nivel | Fase | Level | Niveau | Seviye | المستوى | レベル | लेवल
+Level # | Nivel # | Fase # | Level # | Niveau # | Seviye # | المستوى # | レベル# | लेवल #
+Level #, locked | Nivel #, bloqueado | Fase #, bloqueada | Level #, gesperrt | Niveau #, verrouillé | Seviye #, kilitli | المستوى #، مقفل | レベル#、ロック中 | लेवल #, बंद है
+Level #, # of 3 stars | Nivel #, # de 3 estrellas | Fase #, # de 3 estrelas | Level #, # von 3 Sternen | Niveau #, # étoiles sur 3 | Seviye #, 3 yıldızdan # | المستوى #، # من 3 نجوم | レベル#、星3つ中#つ | लेवल #, # तारे (3 में से)
+Level # of # | Nivel # de # | Fase # de # | Level # von # | Niveau # sur # | Seviye # / # | المستوى # من # | レベル#/# | लेवल # / #
+Play level # | Jugar nivel # | Jogar fase # | Level # spielen | Jouer au niveau # | #. seviyeyi oyna | العب المستوى # | レベル#をプレイ | लेवल # खेलें
+# of # stars | # de # estrellas | # de # estrelas | # von # Sternen | # étoiles sur # | # / # yıldız | # من # نجمة | 星 #/# | # / # तारे
+# of 3 stars | # de 3 estrellas | # de 3 estrelas | # von 3 Sternen | # étoiles sur 3 | 3 yıldızdan # | # من 3 نجوم | 星3つ中#つ | 3 में से # तारे
+Locked | Bloqueado | Bloqueado | Gesperrt | Verrouillé | Kilitli | مقفل | ロック中 | बंद है
+Score | Puntos | Pontos | Punkte | Score | Skor | النقاط | スコア | स्कोर
+Best score | Mejor puntuación | Melhor pontuação | Bestwert | Meilleur score | En yüksek skor | أفضل نتيجة | ベストスコア | रिकॉर्ड स्कोर
+Best | Récord | Recorde | Rekord | Record | Rekor | الأفضل | ベスト | रिकॉर्ड
+Best # | Récord # | Recorde # | Rekord # | Record # | Rekor # | الأفضل # | ベスト # | रिकॉर्ड #
+Best #: | Récord #: | Recorde #: | Rekord #: | Record # : | Rekor #: | الأفضل #: | ベスト #： | रिकॉर्ड #:
+New best | Nuevo récord | Novo recorde | Neuer Rekord | Nouveau record | Yeni rekor | رقم قياسي | 自己ベスト | नया रिकॉर्ड
+New best! | ¡Nuevo récord! | Novo recorde! | Neuer Rekord! | Nouveau record ! | Yeni rekor! | رقم قياسي جديد! | 自己ベスト！ | नया रिकॉर्ड!
+New best score | Nuevo récord | Novo recorde | Neuer Bestwert | Nouveau record | Yeni en yüksek skor | أفضل نتيجة جديدة | ベストスコア更新 | नया रिकॉर्ड स्कोर
+New best score! | ¡Nuevo récord! | Novo recorde! | Neuer Bestwert! | Nouveau record ! | Yeni en yüksek skor! | أفضل نتيجة جديدة! | ベストスコア更新！ | नया रिकॉर्ड स्कोर!
+Time | Tiempo | Tempo | Zeit | Temps | Süre | الوقت | タイム | समय
+Best time | Mejor tiempo | Melhor tempo | Bestzeit | Meilleur temps | En iyi süre | أفضل وقت | ベストタイム | रिकॉर्ड समय
+Total | Total | Total | Gesamt | Total | Toplam | المجموع | 合計 | कुल
+Moves | Jugadas | Jogadas | Züge | Coups | Hamle | الحركات | 手数 | चालें
+Game over | Fin del juego | Fim de jogo | Spiel vorbei | Partie terminée | Oyun bitti | انتهت اللعبة | ゲームオーバー | गेम ओवर
+Run over | Fin de la partida | Fim da partida | Lauf vorbei | Partie finie | Oyun bitti | انتهت الجولة | 終了 | पारी खत्म
+Cleared | Superado | Concluído | Geschafft | Réussi | Tamamlandı | اكتمل | クリア | पूरा हुआ
+Bonus | Bonus | Bônus | Bonus | Bonus | Bonus | مكافأة | ボーナス | बोनस
+On | Sí | Sim | An | Oui | Açık | تشغيل | オン | चालू
+Off | No | Não | Aus | Non | Kapalı | إيقاف | オフ | बंद
+Sound | Sonido | Som | Ton | Son | Ses | الصوت | サウンド | आवाज़
+Music | Música | Música | Musik | Musique | Müzik | الموسيقى | 音楽 | संगीत
+Sound: On | Sonido: sí | Som: ligado | Ton: an | Son : oui | Ses: açık | الصوت: يعمل | サウンド：オン | आवाज़: चालू
+Sound: Off | Sonido: no | Som: desligado | Ton: aus | Son : non | Ses: kapalı | الصوت: متوقف | サウンド：オフ | आवाज़: बंद
+Sound on | Con sonido | Com som | Ton an | Son activé | Ses açık | الصوت يعمل | サウンドオン | आवाज़ चालू
+Sound off | Sin sonido | Sem som | Ton aus | Son coupé | Ses kapalı | الصوت متوقف | サウンドオフ | आवाज़ बंद
+Undo | Deshacer | Desfazer | Zurück | Annuler | Geri al | تراجع | 元に戻す | वापस लें
+Hint | Pista | Dica | Tipp | Indice | İpucu | تلميح | ヒント | इशारा
+Health | Vida | Vida | Leben | Vie | Can | الصحة | 体力 | जान
+Goal | Meta | Meta | Ziel | Objectif | Hedef | الهدف | 目標 | लक्ष्य
+Next: | Siguiente: | Próximo: | Als Nächstes: | Ensuite : | Sırada: | التالي: | 次： | अगला:
+You | Tú | Você | Du | Toi | Sen | أنت | あなた | आप
+You win | Has ganado | Você venceu | Gewonnen | Tu as gagné | Kazandın | فزت | あなたの勝ち | आप जीते
+You win! | ¡Has ganado! | Você venceu! | Gewonnen! | Tu as gagné ! | Kazandın! | لقد فزت! | あなたの勝ち！ | आप जीते!
+Enter or Space to play again | Enter o Espacio para jugar otra vez | Enter ou Espaço para jogar de novo | Enter oder Leertaste für eine neue Runde | Entrée ou Espace pour rejouer | Tekrar oynamak için Enter veya Boşluk | اضغط Enter أو المسافة للعب مجددًا | Enterかスペースでもう一度 | फिर खेलने के लिए Enter या स्पेस
+Space or Enter to play again | Espacio o Enter para jugar otra vez | Espaço ou Enter para jogar de novo | Leertaste oder Enter für eine neue Runde | Espace ou Entrée pour rejouer | Tekrar oynamak için Boşluk veya Enter | اضغط المسافة أو Enter للعب مجددًا | スペースかEnterでもう一度 | फिर खेलने के लिए स्पेस या Enter
+Space | Espacio | Espaço | Leertaste | Espace | Boşluk | المسافة | スペース | स्पेस
+Move | Mover | Mover | Bewegen | Bouger | Hareket | تحرك | 移動 | चलें
+Mute | Silenciar | Silenciar | Ton aus | Couper le son | Sesi kapat | كتم | 消音 | आवाज़ बंद करें
+Drag to move | Arrastra para moverte | Arraste para mover | Ziehen zum Bewegen | Glisse pour bouger | Hareket için sürükle | اسحب للتحرك | ドラッグで移動 | चलने के लिए घसीटें
+Drag anywhere to move | Arrastra donde quieras para moverte | Arraste em qualquer lugar para mover | Irgendwo ziehen, um dich zu bewegen | Glisse n'importe où pour bouger | Hareket için istediğin yerde sürükle | اسحب في أي مكان للتحرك | どこでもドラッグして移動 | चलने के लिए कहीं भी घसीटें
+Hold the arrows to move | Mantén las flechas para moverte | Segure as setas para mover | Pfeile halten zum Laufen | Maintiens les flèches pour bouger | Hareket için oklara basılı tut | اضغط مطولًا على الأسهم للتحرك | 矢印を長押しで移動 | चलने के लिए तीर दबाए रखें
+Hold to move | Mantén para moverte | Segure para mover | Halten zum Laufen | Maintiens pour bouger | Hareket için basılı tut | اضغط مطولًا للتحرك | 長押しで移動 | चलने के लिए दबाए रखें
+Medium | Medio | Médio | Mittel | Moyen | Orta | متوسط | ふつう | मध्यम
+Easy | Fácil | Fácil | Leicht | Facile | Kolay | سهل | かんたん | आसान
+Hard | Difícil | Difícil | Schwer | Difficile | Zor | صعب | むずかしい | मुश्किल
+Music: On | Música: sí | Música: ligada | Musik: an | Musique : oui | Müzik: açık | الموسيقى: تعمل | 音楽：オン | संगीत: चालू
+Music: Off | Música: no | Música: desligada | Musik: aus | Musique : non | Müzik: kapalı | الموسيقى: متوقفة | 音楽：オフ | संगीत: बंद
+Move left | Mover a la izquierda | Mover para a esquerda | Nach links | Aller à gauche | Sola git | تحرك يسارًا | 左へ | बाएँ चलें
+Move right | Mover a la derecha | Mover para a direita | Nach rechts | Aller à droite | Sağa git | تحرك يمينًا | 右へ | दाएँ चलें
+Move up | Mover arriba | Mover para cima | Nach oben | Aller en haut | Yukarı git | تحرك لأعلى | 上へ | ऊपर चलें
+Move down | Mover abajo | Mover para baixo | Nach unten | Aller en bas | Aşağı git | تحرك لأسفل | 下へ | नीचे चलें
+Steer left | Girar a la izquierda | Virar à esquerda | Nach links lenken | Tourner à gauche | Sola kır | انعطف يسارًا | 左にハンドル | बाएँ मोड़ें
+Steer right | Girar a la derecha | Virar à direita | Nach rechts lenken | Tourner à droite | Sağa kır | انعطف يمينًا | 右にハンドル | दाएँ मोड़ें
+Turn left | Girar a la izquierda | Girar para a esquerda | Nach links drehen | Pivoter à gauche | Sola döndür | أدر يسارًا | 左に回す | बाएँ मुड़ें
+Turn right | Girar a la derecha | Girar para a direita | Nach rechts drehen | Pivoter à droite | Sağa döndür | أدر يمينًا | 右に回す | दाएँ मुड़ें
+Rotate left | Girar a la izquierda | Girar para a esquerda | Links drehen | Pivoter à gauche | Sola döndür | أدر يسارًا | 左回転 | बाएँ घुमाएँ
+Rotate right | Girar a la derecha | Girar para a direita | Rechts drehen | Pivoter à droite | Sağa döndür | أدر يمينًا | 右回転 | दाएँ घुमाएँ
+Restart level | Reiniciar nivel | Recomeçar fase | Level neu starten | Recommencer le niveau | Seviyeyi yeniden başlat | أعد المستوى | レベルをやり直す | लेवल फिर से शुरू करें
+Sound on or off | Sonido sí o no | Som ligado ou desligado | Ton an oder aus | Son activé ou coupé | Sesi aç veya kapat | تشغيل الصوت أو إيقافه | サウンドのオン・オフ | आवाज़ चालू या बंद
+Choose a level | Elige un nivel | Escolha uma fase | Level wählen | Choisir un niveau | Seviye seç | اختر مستوى | レベルを選ぶ | कोई लेवल चुनें
+Show a hint | Ver una pista | Mostrar uma dica | Tipp zeigen | Voir un indice | İpucu göster | أظهر تلميحًا | ヒントを見る | इशारा दिखाएँ
+Stars earned | Estrellas ganadas | Estrelas ganhas | Verdiente Sterne | Étoiles gagnées | Kazanılan yıldızlar | النجوم المكتسبة | 獲得した星 | मिले तारे
+Mode | Modo | Modo | Modus | Mode | Mod | الوضع | モード | मोड
+Switch game mode | Cambiar de modo | Trocar de modo | Spielmodus wechseln | Changer de mode | Oyun modunu değiştir | غيّر وضع اللعب | モードを切り替える | गेम का मोड बदलें
+Menu (Esc) | Menú (Esc) | Menu (Esc) | Menü (Esc) | Menu (Échap) | Menü (Esc) | القائمة (Esc) | メニュー（Esc） | मेन्यू (Esc)
+your friend | tu amigo | seu amigo | deinen Freund | ton ami | arkadaşın | صديقك | 友だち | आपका दोस्त
+You beat {0}, # to #. | Ganaste a {0}: # a #. | Você venceu {0}: # a #. | Du hast {0} geschlagen: # zu #. | Tu bats {0} : # à #. | Sen: # · {0}: #. Kazandın! | تغلبت على {0}: # مقابل #. | {0}に勝ったよ！ # 対 # | आपने {0} को हराया, # - #।
+# more to beat {0}. | Te faltan # para ganar a {0}. | Faltam # para vencer {0}. | Noch #, dann hast du {0} geschlagen. | Encore # pour battre {0}. | {0} önde. Geçmek için # daha. | بقي # لتتغلب على {0}. | {0}に勝つまであと#！ | {0} को हराने के लिए # और।
+Stick | Stick | Analógico | Stick | Stick | Çubuk | العصا | スティック | स्टिक
+Move with the stick | Muévete con el stick | Mova com o analógico | Bewege dich mit dem Stick | Bouge avec le stick | Çubukla hareket et | تحرك بالعصا | スティックで移動 | स्टिक से चलें
+Continue | Continuar | Continuar | Weiterspielen | Reprendre | Devam et | متابعة | 続きから | आगे बढ़ें
+{0} has paused | {0} está en pausa | {0} pausou | {0} hat pausiert | {0} a mis en pause | {0} duraklattı | أوقف {0} اللعبة مؤقتًا | {0}さんが一時停止中 | {0} ने गेम रोका है
+Waiting for {0} | Esperando a {0} | Esperando {0} | Warten auf {0} | En attente de {0} | {0} bekleniyor | في انتظار {0} | {0}さんを待っています | {0} का इंतज़ार
+{0} wants a rematch | {0} quiere la revancha | {0} quer revanche | {0} will eine Revanche | {0} veut une revanche | {0} rövanş istiyor | {0} يريد مباراة إعادة | {0}さんが再戦を希望しています | {0} फिर मुकाबला चाहते हैं

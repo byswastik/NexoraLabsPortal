@@ -1,97 +1,97 @@
-Mission # | Misión # | Missão # | Mission # | Mission # | Görev # | المهمة # | ミッション#
-Mission # of #: | Misión # de #: | Missão # de #: | Mission # von #: | Mission # sur # : | Görev # / #: | المهمة # من #: | ミッション#/#：
-Light the A B C lanes | Ilumina los carriles A B C | Acenda as pistas A B C | Beleuchte die Bahnen A B C | Allume les couloirs A B C | A B C şeritlerini yak | أضئ الممرات A B C | A・B・Cのレーンを点灯
-Balls | Bolas | Bolas | Kugeln | Billes | Top | الكرات | ボール
-Keep the ball in play and light up the table. | Mantén la bola en juego e ilumina la mesa. | Mantenha a bola em jogo e acenda a mesa. | Halte die Kugel im Spiel und bring den Tisch zum Leuchten. | Garde la bille en jeu et illumine la table. | Topu oyunda tut ve masayı aydınlat. | أبقِ الكرة في اللعب وأضئ الطاولة. | ボールを落とさず、台を光らせよう。
-Rookie | Novato | Novato | Neuling | Débutant | Çaylak | مبتدئ | ルーキー
-Regular | Habitual | Regular | Stammgast | Habitué | Müdavim | معتاد | 常連
-Pro | Pro | Pro | Profi | Pro | Profesyonel | محترف | プロ
-Ace | As | Ás | Ass | As | As | بطل | エース
-Drop the P I N targets | Derriba los blancos P I N | Derrube os alvos P I N | Triff die Ziele P I N | Abats les cibles P I N | P I N hedeflerini düşür | أسقط أهداف P I N | P・I・Nの的を落とす
-Hit the bumpers # times | Golpea los bumpers # veces | Acerte os bumpers # vezes | Triff die Bumper # Mal | Touche les bumpers # fois | Tamponlara # kez vur | اضرب المصدات # مرة | バンパーに#回当てる
-Make a skill shot | Haz un tiro de precisión | Faça um tiro certeiro | Schaffe einen Skill Shot | Réussis un tir précis | Hassas atış yap | نفّذ رمية دقيقة | スキルショットを決める
-Reach the ×# multiplier | Llega al multiplicador ×# | Chegue ao multiplicador ×# | Erreiche den Multiplikator ×# | Atteins le multiplicateur ×# | ×# çarpanına ulaş | صل إلى المضاعف ×# | 倍率×#に到達
-Score # in one game | Consigue # en una partida | Faça # em um jogo | Erziele # in einem Spiel | Marque # en une partie | Tek oyunda # puan yap | سجّل # في لعبة واحدة | 1ゲームで#点
-Light the lanes # times in one game | Ilumina los carriles # veces en una partida | Acenda as pistas # vezes em um jogo | Beleuchte die Bahnen # Mal in einem Spiel | Allume les couloirs # fois en une partie | Tek oyunda şeritleri # kez yak | أضئ الممرات # مرات في لعبة واحدة | 1ゲームでレーンを#回点灯
-Hit the slingshots # times | Golpea los slingshots # veces | Acerte os slingshots # vezes | Triff die Slingshots # Mal | Touche les slingshots # fois | Sapanlara # kez vur | اضرب المقاليع # مرة | スリングショットに#回当てる
-#× bumper streak | Racha de bumpers ×# | Sequência de bumpers ×# | Bumper-Serie ×# | Série de bumpers ×# | Tampon serisi ×# | سلسلة مصدات ×# | バンパー連続 ×#
-Tilt! | ¡Falta! | Tilt! | Tilt! | Tilt ! | Tilt! | إمالة! | ティルト！
-Tilt warning | Aviso de falta | Aviso de tilt | Tilt-Warnung | Attention, tilt | Tilt uyarısı | تحذير إمالة | ティルト警告
-Nudge | Empujón | Empurrão | Schubs | Secousse | Dürtme | هزة | 揺らし
-Mission complete +# | Misión cumplida +# | Missão concluída +# | Mission erfüllt +# | Mission réussie +# | Görev tamam +# | اكتملت المهمة +# | ミッション達成 +#
-Table master! | ¡Maestro de la mesa! | Mestre da mesa! | Meister des Tischs! | Maître de la table ! | Masanın ustası! | سيد الطاولة! | 台の達人！
-Multiball! | ¡Multibola! | Multibola! | Multiball! | Multibille ! | Çoklu top! | كرات متعددة! | マルチボール！
-All three balls drained | Se fueron las tres bolas | As três bolas se foram | Alle drei Kugeln weg | Les trois billes sont perdues | Üç top da gitti | ضاعت الكرات الثلاث | 3球すべて終了
-New table record | Nuevo récord de la mesa | Novo recorde da mesa | Neuer Tischrekord | Nouveau record de la table | Masanın yeni rekoru | رقم قياسي للطاولة | 台の新記録
-The best score this table has seen from you. | Tu mejor puntuación en esta mesa. | Sua melhor pontuação nesta mesa. | Dein bester Wert an diesem Tisch. | Ton meilleur score sur cette table. | Bu masadaki en iyi skorun. | أفضل نتيجة لك على هذه الطاولة. | この台での自己ベスト。
-The table keeps playing while you decide. | La mesa sigue jugando mientras decides. | A mesa continua enquanto você decide. | Der Tisch spielt weiter, während du überlegst. | La table joue pendant que tu choisis. | Sen karar verirken masa oynamaya devam eder. | الطاولة تواصل اللعب ريثما تقرر. | 選んでいる間も台は動いている。
-Missions done this game: #. Next: {0} | Misiones en esta partida: #. Siguiente: {0} | Missões neste jogo: #. Próxima: {0} | Missionen in diesem Spiel: #. Nächste: {0} | Missions de cette partie : #. Suivante : {0} | Bu oyunda görev: #. Sıradaki: {0} | مهام هذه اللعبة: #. التالية: {0} | 達成ミッション：#。次：{0}
-Lit mission: {0} | Misión activa: {0} | Missão ativa: {0} | Aktive Mission: {0} | Mission en cours : {0} | Aktif görev: {0} | المهمة الحالية: {0} | 現在のミッション：{0}
-You earned a new table: the next game is played on it. | Ganaste una mesa nueva: la próxima partida se juega en ella. | Você ganhou uma mesa nova: o próximo jogo será nela. | Du hast einen neuen Tisch verdient: Das nächste Spiel läuft darauf. | Tu as gagné une nouvelle table : la prochaine partie s'y joue. | Yeni bir masa kazandın: sonraki oyun onda oynanacak. | ربحت طاولة جديدة: ستلعب عليها في المرة القادمة. | 新しい台を獲得！次のゲームはこの台で遊べます。
-Light the A B C lanes. | Ilumina los carriles A B C. | Acenda as pistas A B C. | Beleuchte die Bahnen A B C. | Allume les couloirs A B C. | A B C şeritlerini yak. | أضئ الممرات A B C. | A・B・Cのレーンを点灯。
-Drop the P I N targets. | Derriba los blancos P I N. | Derrube os alvos P I N. | Triff die Ziele P I N. | Abats les cibles P I N. | P I N hedeflerini düşür. | أسقط أهداف P I N. | P・I・Nの的を落とす。
-Hit the bumpers # times. | Golpea los bumpers # veces. | Acerte os bumpers # vezes. | Triff die Bumper # Mal. | Touche les bumpers # fois. | Tamponlara # kez vur. | اضرب المصدات # مرة. | バンパーに#回当てる。
-Make a skill shot. | Haz un tiro de precisión. | Faça um tiro certeiro. | Schaffe einen Skill Shot. | Réussis un tir précis. | Hassas atış yap. | نفّذ رمية دقيقة. | スキルショットを決める。
-Reach the ×# multiplier. | Llega al multiplicador ×#. | Chegue ao multiplicador ×#. | Erreiche den Multiplikator ×#. | Atteins le multiplicateur ×#. | ×# çarpanına ulaş. | صل إلى المضاعف ×#. | 倍率×#に到達。
-Score # in one game. | Consigue # en una partida. | Faça # em um jogo. | Erziele # in einem Spiel. | Marque # en une partie. | Tek oyunda # puan yap. | سجّل # في لعبة واحدة. | 1ゲームで#点。
-Light the lanes # times in one game. | Ilumina los carriles # veces en una partida. | Acenda as pistas # vezes em um jogo. | Beleuchte die Bahnen # Mal in einem Spiel. | Allume les couloirs # fois en une partie. | Tek oyunda şeritleri # kez yak. | أضئ الممرات # مرات في لعبة واحدة. | 1ゲームでレーンを#回点灯。
-Hit the slingshots # times. | Golpea los slingshots # veces. | Acerte os slingshots # vezes. | Triff die Slingshots # Mal. | Touche les slingshots # fois. | Sapanlara # kez vur. | اضرب المقاليع # مرة. | スリングショットに#回当てる。
-Skill shot +# | Tiro de precisión +# | Tiro certeiro +# | Skill Shot +# | Tir précis +# | Hassas atış +# | رمية دقيقة +# | スキルショット +#
-All targets down! ×# | ¡Todos los blancos! ×# | Todos os alvos! ×# | Alle Ziele gefallen! ×# | Toutes les cibles ! ×# | Bütün hedefler düştü! ×# | سقطت كل الأهداف! ×# | 的をすべて撃破！×#
-All lanes lit! ×# | ¡Carriles iluminados! ×# | Pistas acesas! ×# | Alle Bahnen leuchten! ×# | Couloirs allumés ! ×# | Bütün şeritler yandı! ×# | أضيئت كل الممرات! ×# | 全レーン点灯！×#
-Ball saved | Bola salvada | Bola salva | Kugel gerettet | Bille sauvée | Top kurtarıldı | أُنقذت الكرة | ボールセーブ
-Ball save | Salvabolas | Salva-bola | Kugelschutz | Bille protégée | Top koruma | حماية الكرة | ボールセーブ
-Last ball | Última bola | Última bola | Letzte Kugel | Dernière bille | Son top | الكرة الأخيرة | 最後のボール
-Ball # | Bola # | Bola # | Kugel # | Bille # | #. top | الكرة # | ボール#
-Table goals | Objetivos | Objetivos | Tischziele | Objectifs | Masa hedefleri | أهداف الطاولة | 台の目標
-Light A B C | Ilumina A B C | Acenda A B C | A B C beleuchten | Allume A B C | A B C'yi yak | أضئ A B C | A B Cを点灯
-Spell PIN | Forma PIN | Forme PIN | PIN bilden | Épelle PIN | PIN yaz | كوّن PIN | PINをそろえる
-Multiplier | Multiplicador | Multiplicador | Multiplikator | Multiplicateur | Çarpan | المضاعف | 倍率
-Best to beat | Récord a batir | Recorde a bater | Zu schlagen | Record à battre | Geçilecek rekor | الرقم المطلوب | 目標ベスト
-None yet, set one now | Aún no hay, márcalo tú | Ainda não há, marque um | Noch keiner, leg los | Aucun, à toi de jouer | Henüz yok, şimdi yap | لا يوجد بعد، سجّل واحدًا | まだなし。今すぐ記録しよう
-Hold the right side, let go to launch | Mantén el lado derecho y suelta para lanzar | Segure o lado direito e solte para lançar | Rechte Seite halten, loslassen zum Start | Maintiens à droite, relâche pour lancer | Sağ tarafa basılı tut, bırakınca fırlar | اضغط مطولًا على اليمين ثم أفلت للإطلاق | 右側を長押しし、離して発射
-Hold, then let go to launch | Mantén y suelta para lanzar | Segure e solte para lançar | Halten, dann loslassen zum Start | Maintiens puis relâche pour lancer | Basılı tut, bırakınca fırlar | اضغط مطولًا ثم أفلت للإطلاق | 長押しして離すと発射
-Tap left | Toca a la izquierda | Toque à esquerda | Links tippen | Touche à gauche | Sola dokun | اضغط يسارًا | 左をタップ
-Tap right | Toca a la derecha | Toque à direita | Rechts tippen | Touche à droite | Sağa dokun | اضغط يمينًا | 右をタップ
-Click left | Clic a la izquierda | Clique à esquerda | Links klicken | Clique à gauche | Sola tıkla | انقر يسارًا | 左をクリック
-Click right | Clic a la derecha | Clique à direita | Rechts klicken | Clique à droite | Sağa tıkla | انقر يمينًا | 右をクリック
-Left flipper | Flipper izquierdo | Palheta esquerda | Linker Flipper | Flipper gauche | Sol kanat | المضرب الأيسر | 左フリッパー
-Right flipper | Flipper derecho | Palheta direita | Rechter Flipper | Flipper droit | Sağ kanat | المضرب الأيمن | 右フリッパー
-Turn the spinner # times | Gira el molinete # veces | Gire o molinete # vezes | Dreh den Spinner #-mal | Fais tourner le tourniquet # fois | Çarkı # kez döndür | أدر الدوّار # مرة | スピナーを#回まわす
-Knock down # ducks | Derriba # patos | Derrube # patos | Triff # Enten | Abats # canards | # ördek devir | أسقط # بطة | アヒルを#羽倒す
-Bring # gems to the temple | Lleva # gemas al templo | Leve # gemas ao templo | Bring # Edelsteine zum Tempel | Apporte # gemmes au temple | Tapınağa # mücevher götür | أحضر # جواهر إلى المعبد | 神殿に宝石を#個届ける
-Break the castle gate # times | Rompe la puerta del castillo # veces | Quebre o portão do castelo # vezes | Durchbrich das Burgtor #-mal | Brise la porte du château # fois | Kale kapısını # kez kır | اكسر بوابة القلعة # مرات | 城門を#回破る
-Take the crown # times | Toma la corona # veces | Pegue a coroa # vezes | Hol dir die Krone #-mal | Prends la couronne # fois | Tacı # kez al | خذ التاج # مرات | 王冠を#回取る
-Shoot up the right lane and turn the spinner | Sube por el carril derecho y gira el molinete | Suba pela pista direita e gire o molinete | Schieß durch die rechte Bahn und dreh den Spinner | Tire dans le couloir de droite et fais tourner le tourniquet | Sağ şeritten vur ve çarkı döndür | سدد في الممر الأيمن وأدر الدوّار | 右のレーンを通してスピナーを回そう
-Knock down all four ducks | Derriba los cuatro patos | Derrube os quatro patos | Triff alle vier Enten | Abats les quatre canards | Dört ördeğin hepsini devir | أسقط البطات الأربع | 4羽のアヒルを全部倒そう
-Bring three gems to the temple | Lleva tres gemas al templo | Leve três gemas ao templo | Bring drei Edelsteine zum Tempel | Apporte trois gemmes au temple | Tapınağa üç mücevher götür | أحضر ثلاث جواهر إلى المعبد | 神殿に宝石を3つ届けよう
-Break the gate, then take the crown | Rompe la puerta y toma la corona | Quebre o portão e pegue a coroa | Durchbrich das Tor und hol dir die Krone | Brise la porte, puis prends la couronne | Kapıyı kır, sonra tacı al | اكسر البوابة ثم خذ التاج | 門を破って王冠を取ろう
-Midnight | Medianoche | Meia-noite | Mitternacht | Minuit | Gece yarısı | منتصف الليل | 真夜中
-Carnival | Feria | Parque | Jahrmarkt | Fête foraine | Lunapark | الملاهي | カーニバル
-Jungle | Selva | Selva | Dschungel | Jungle | Orman | الأدغال | ジャングル
-Royal | Real | Real | Königlich | Royal | Kraliyet | ملكي | ロイヤル
-Free play | Juego libre | Jogo livre | Freies Spiel | Jeu libre | Serbest oyun | لعب حر | フリープレイ
-New table | Mesa nueva | Mesa nova | Neuer Tisch | Nouvelle table | Yeni masa | طاولة جديدة | 新しい台
-A harder round is waiting | Te espera una ronda más difícil | Uma rodada mais difícil espera você | Eine schwerere Runde wartet | Une manche plus dure t'attend | Daha zor bir tur bekliyor | جولة أصعب بانتظارك | もっと難しい周回が待っている
-Choose a table | Elige una mesa | Escolha uma mesa | Wähle einen Tisch | Choisis une table | Bir masa seç | اختر طاولة | 台を選ぶ
-Locked table | Mesa bloqueada | Mesa bloqueada | Gesperrter Tisch | Table verrouillée | Kilitli masa | طاولة مقفلة | ロック中の台
-Table master ×# | Maestro de la mesa ×# | Mestre da mesa ×# | Tischmeister ×# | Maître de la table ×# | Masa ustası ×# | سيد الطاولة ×# | 台の達人×#
-You earned a new table! | ¡Ganaste una mesa nueva! | Você ganhou uma mesa nova! | Du hast einen neuen Tisch verdient! | Tu as gagné une nouvelle table ! | Yeni bir masa kazandın! | حصلت على طاولة جديدة! | 新しい台を手に入れた！
-Duck +# | Pato +# | Pato +# | Ente +# | Canard +# | Ördek +# | بطة +# | アヒル +#
-All ducks down! +# | ¡Todos los patos! +# | Todos os patos! +# | Alle Enten getroffen! +# | Tous les canards ! +# | Bütün ördekler! +# | سقط كل البط! +# | アヒル全滅！ +#
-Gem # +# | Gema # +# | Gema # +# | Edelstein # +# | Gemme # +# | Mücevher # +# | الجوهرة # +# | 宝石# +#
-The temple opens! +# | ¡Se abre el templo! +# | O templo se abre! +# | Der Tempel öffnet sich! +# | Le temple s'ouvre ! +# | Tapınak açılıyor! +# | المعبد ينفتح! +# | 神殿が開く！ +#
-The gate cracks +# | La puerta cruje +# | O portão racha +# | Das Tor bekommt Risse +# | La porte se fend +# | Kapı çatlıyor +# | البوابة تتشقق +# | 門にひびが！ +#
-One more +# | Una más +# | Mais uma +# | Noch einmal +# | Encore une +# | Bir tane daha +# | مرة أخرى +# | あと一撃 +#
-The gate is down! +# | ¡Cayó la puerta! +# | O portão caiu! +# | Das Tor ist gefallen! +# | La porte est tombée ! +# | Kapı yıkıldı! +# | سقطت البوابة! +# | 門を破った！ +#
-The crown is yours! +# | ¡La corona es tuya! +# | A coroa é sua! +# | Die Krone gehört dir! +# | La couronne est à toi ! +# | Taç senin! +# | التاج لك! +# | 王冠を手に入れた！ +#
-Spinner +# | Molinete +# | Molinete +# | Spinner +# | Tourniquet +# | Çark +# | الدوّار +# | スピナー +#
-Spinner | Molinete | Molinete | Spinner | Tourniquet | Çark | الدوّار | スピナー
-Ducks | Patos | Patos | Enten | Canards | Ördekler | البط | アヒル
-Gems | Gemas | Gemas | Edelsteine | Gemmes | Mücevherler | الجواهر | 宝石
-Castle gate | Puerta del castillo | Portão do castelo | Burgtor | Porte du château | Kale kapısı | بوابة القلعة | 城門
-Turn the spinner # times. | Gira el molinete # veces. | Gire o molinete # vezes. | Dreh den Spinner #-mal. | Fais tourner le tourniquet # fois. | Çarkı # kez döndür. | أدر الدوّار # مرة. | スピナーを#回まわす。
-Knock down # ducks. | Derriba # patos. | Derrube # patos. | Triff # Enten. | Abats # canards. | # ördek devir. | أسقط # بطة. | アヒルを#羽倒す。
-Bring # gems to the temple. | Lleva # gemas al templo. | Leve # gemas ao templo. | Bring # Edelsteine zum Tempel. | Apporte # gemmes au temple. | Tapınağa # mücevher götür. | أحضر # جواهر إلى المعبد. | 神殿に宝石を#個届ける。
-Break the castle gate # times. | Rompe la puerta del castillo # veces. | Quebre o portão do castelo # vezes. | Durchbrich das Burgtor #-mal. | Brise la porte du château # fois. | Kale kapısını # kez kır. | اكسر بوابة القلعة # مرات. | 城門を#回破る。
-Take the crown # times. | Toma la corona # veces. | Pegue a coroa # vezes. | Hol dir die Krone #-mal. | Prends la couronne # fois. | Tacı # kez al. | خذ التاج # مرات. | 王冠を#回取る。
+Mission # | Misión # | Missão # | Mission # | Mission # | Görev # | المهمة # | ミッション# | मिशन #
+Mission # of #: | Misión # de #: | Missão # de #: | Mission # von #: | Mission # sur # : | Görev # / #: | المهمة # من #: | ミッション#/#： | मिशन # / #:
+Light the A B C lanes | Ilumina los carriles A B C | Acenda as pistas A B C | Beleuchte die Bahnen A B C | Allume les couloirs A B C | A B C şeritlerini yak | أضئ الممرات A B C | A・B・Cのレーンを点灯 | A B C की लेन जलाएँ
+Balls | Bolas | Bolas | Kugeln | Billes | Top | الكرات | ボール | गेंदें
+Keep the ball in play and light up the table. | Mantén la bola en juego e ilumina la mesa. | Mantenha a bola em jogo e acenda a mesa. | Halte die Kugel im Spiel und bring den Tisch zum Leuchten. | Garde la bille en jeu et illumine la table. | Topu oyunda tut ve masayı aydınlat. | أبقِ الكرة في اللعب وأضئ الطاولة. | ボールを落とさず、台を光らせよう。 | गेंद को खेल में रखें और टेबल जगमगाएँ।
+Rookie | Novato | Novato | Neuling | Débutant | Çaylak | مبتدئ | ルーキー | नौसिखिया
+Regular | Habitual | Regular | Stammgast | Habitué | Müdavim | معتاد | 常連 | नियमित
+Pro | Pro | Pro | Profi | Pro | Profesyonel | محترف | プロ | प्रो
+Ace | As | Ás | Ass | As | As | بطل | エース | उस्ताद
+Drop the P I N targets | Derriba los blancos P I N | Derrube os alvos P I N | Triff die Ziele P I N | Abats les cibles P I N | P I N hedeflerini düşür | أسقط أهداف P I N | P・I・Nの的を落とす | P I N के निशाने गिराएँ
+Hit the bumpers # times | Golpea los bumpers # veces | Acerte os bumpers # vezes | Triff die Bumper # Mal | Touche les bumpers # fois | Tamponlara # kez vur | اضرب المصدات # مرة | バンパーに#回当てる | बंपर पर # बार मारें
+Make a skill shot | Haz un tiro de precisión | Faça um tiro certeiro | Schaffe einen Skill Shot | Réussis un tir précis | Hassas atış yap | نفّذ رمية دقيقة | スキルショットを決める | स्किल शॉट लगाएँ
+Reach the ×# multiplier | Llega al multiplicador ×# | Chegue ao multiplicador ×# | Erreiche den Multiplikator ×# | Atteins le multiplicateur ×# | ×# çarpanına ulaş | صل إلى المضاعف ×# | 倍率×#に到達 | ×# गुणक तक पहुँचें
+Score # in one game | Consigue # en una partida | Faça # em um jogo | Erziele # in einem Spiel | Marque # en une partie | Tek oyunda # puan yap | سجّل # في لعبة واحدة | 1ゲームで#点 | एक गेम में # अंक बनाएँ
+Light the lanes # times in one game | Ilumina los carriles # veces en una partida | Acenda as pistas # vezes em um jogo | Beleuchte die Bahnen # Mal in einem Spiel | Allume les couloirs # fois en une partie | Tek oyunda şeritleri # kez yak | أضئ الممرات # مرات في لعبة واحدة | 1ゲームでレーンを#回点灯 | एक गेम में # बार लेन जलाएँ
+Hit the slingshots # times | Golpea los slingshots # veces | Acerte os slingshots # vezes | Triff die Slingshots # Mal | Touche les slingshots # fois | Sapanlara # kez vur | اضرب المقاليع # مرة | スリングショットに#回当てる | स्लिंगशॉट पर # बार मारें
+#× bumper streak | Racha de bumpers ×# | Sequência de bumpers ×# | Bumper-Serie ×# | Série de bumpers ×# | Tampon serisi ×# | سلسلة مصدات ×# | バンパー連続 ×# | #× लगातार बंपर
+Tilt! | ¡Falta! | Tilt! | Tilt! | Tilt ! | Tilt! | إمالة! | ティルト！ | टिल्ट!
+Tilt warning | Aviso de falta | Aviso de tilt | Tilt-Warnung | Attention, tilt | Tilt uyarısı | تحذير إمالة | ティルト警告 | टिल्ट की चेतावनी
+Nudge | Empujón | Empurrão | Schubs | Secousse | Dürtme | هزة | 揺らし | धक्का
+Mission complete +# | Misión cumplida +# | Missão concluída +# | Mission erfüllt +# | Mission réussie +# | Görev tamam +# | اكتملت المهمة +# | ミッション達成 +# | मिशन पूरा +#
+Table master! | ¡Maestro de la mesa! | Mestre da mesa! | Meister des Tischs! | Maître de la table ! | Masanın ustası! | سيد الطاولة! | 台の達人！ | टेबल के उस्ताद!
+Multiball! | ¡Multibola! | Multibola! | Multiball! | Multibille ! | Çoklu top! | كرات متعددة! | マルチボール！ | मल्टीबॉल!
+All three balls drained | Se fueron las tres bolas | As três bolas se foram | Alle drei Kugeln weg | Les trois billes sont perdues | Üç top da gitti | ضاعت الكرات الثلاث | 3球すべて終了 | तीनों गेंदें गईं
+New table record | Nuevo récord de la mesa | Novo recorde da mesa | Neuer Tischrekord | Nouveau record de la table | Masanın yeni rekoru | رقم قياسي للطاولة | 台の新記録 | टेबल का नया रिकॉर्ड
+The best score this table has seen from you. | Tu mejor puntuación en esta mesa. | Sua melhor pontuação nesta mesa. | Dein bester Wert an diesem Tisch. | Ton meilleur score sur cette table. | Bu masadaki en iyi skorun. | أفضل نتيجة لك على هذه الطاولة. | この台での自己ベスト。 | इस टेबल पर आपका अब तक का सबसे अच्छा स्कोर।
+The table keeps playing while you decide. | La mesa sigue jugando mientras decides. | A mesa continua enquanto você decide. | Der Tisch spielt weiter, während du überlegst. | La table joue pendant que tu choisis. | Sen karar verirken masa oynamaya devam eder. | الطاولة تواصل اللعب ريثما تقرر. | 選んでいる間も台は動いている。 | आप सोचें, टेबल तब तक खुद खेलती रहेगी।
+Missions done this game: #. Next: {0} | Misiones en esta partida: #. Siguiente: {0} | Missões neste jogo: #. Próxima: {0} | Missionen in diesem Spiel: #. Nächste: {0} | Missions de cette partie : #. Suivante : {0} | Bu oyunda görev: #. Sıradaki: {0} | مهام هذه اللعبة: #. التالية: {0} | 達成ミッション：#。次：{0} | इस गेम में पूरे मिशन: #। अगला: {0}
+Lit mission: {0} | Misión activa: {0} | Missão ativa: {0} | Aktive Mission: {0} | Mission en cours : {0} | Aktif görev: {0} | المهمة الحالية: {0} | 現在のミッション：{0} | चालू मिशन: {0}
+You earned a new table: the next game is played on it. | Ganaste una mesa nueva: la próxima partida se juega en ella. | Você ganhou uma mesa nova: o próximo jogo será nela. | Du hast einen neuen Tisch verdient: Das nächste Spiel läuft darauf. | Tu as gagné une nouvelle table : la prochaine partie s'y joue. | Yeni bir masa kazandın: sonraki oyun onda oynanacak. | ربحت طاولة جديدة: ستلعب عليها في المرة القادمة. | 新しい台を獲得！次のゲームはこの台で遊べます。 | नई टेबल मिली: अगला गेम उसी पर होगा।
+Light the A B C lanes. | Ilumina los carriles A B C. | Acenda as pistas A B C. | Beleuchte die Bahnen A B C. | Allume les couloirs A B C. | A B C şeritlerini yak. | أضئ الممرات A B C. | A・B・Cのレーンを点灯。 | A B C की लेन जलाएँ।
+Drop the P I N targets. | Derriba los blancos P I N. | Derrube os alvos P I N. | Triff die Ziele P I N. | Abats les cibles P I N. | P I N hedeflerini düşür. | أسقط أهداف P I N. | P・I・Nの的を落とす。 | P I N के निशाने गिराएँ।
+Hit the bumpers # times. | Golpea los bumpers # veces. | Acerte os bumpers # vezes. | Triff die Bumper # Mal. | Touche les bumpers # fois. | Tamponlara # kez vur. | اضرب المصدات # مرة. | バンパーに#回当てる。 | बंपर पर # बार मारें।
+Make a skill shot. | Haz un tiro de precisión. | Faça um tiro certeiro. | Schaffe einen Skill Shot. | Réussis un tir précis. | Hassas atış yap. | نفّذ رمية دقيقة. | スキルショットを決める。 | स्किल शॉट लगाएँ।
+Reach the ×# multiplier. | Llega al multiplicador ×#. | Chegue ao multiplicador ×#. | Erreiche den Multiplikator ×#. | Atteins le multiplicateur ×#. | ×# çarpanına ulaş. | صل إلى المضاعف ×#. | 倍率×#に到達。 | ×# गुणक तक पहुँचें।
+Score # in one game. | Consigue # en una partida. | Faça # em um jogo. | Erziele # in einem Spiel. | Marque # en une partie. | Tek oyunda # puan yap. | سجّل # في لعبة واحدة. | 1ゲームで#点。 | एक गेम में # अंक बनाएँ।
+Light the lanes # times in one game. | Ilumina los carriles # veces en una partida. | Acenda as pistas # vezes em um jogo. | Beleuchte die Bahnen # Mal in einem Spiel. | Allume les couloirs # fois en une partie. | Tek oyunda şeritleri # kez yak. | أضئ الممرات # مرات في لعبة واحدة. | 1ゲームでレーンを#回点灯。 | एक गेम में # बार लेन जलाएँ।
+Hit the slingshots # times. | Golpea los slingshots # veces. | Acerte os slingshots # vezes. | Triff die Slingshots # Mal. | Touche les slingshots # fois. | Sapanlara # kez vur. | اضرب المقاليع # مرة. | スリングショットに#回当てる。 | स्लिंगशॉट पर # बार मारें।
+Skill shot +# | Tiro de precisión +# | Tiro certeiro +# | Skill Shot +# | Tir précis +# | Hassas atış +# | رمية دقيقة +# | スキルショット +# | स्किल शॉट +#
+All targets down! ×# | ¡Todos los blancos! ×# | Todos os alvos! ×# | Alle Ziele gefallen! ×# | Toutes les cibles ! ×# | Bütün hedefler düştü! ×# | سقطت كل الأهداف! ×# | 的をすべて撃破！×# | सारे निशाने गिरे! ×#
+All lanes lit! ×# | ¡Carriles iluminados! ×# | Pistas acesas! ×# | Alle Bahnen leuchten! ×# | Couloirs allumés ! ×# | Bütün şeritler yandı! ×# | أضيئت كل الممرات! ×# | 全レーン点灯！×# | सारी लेन जलीं! ×#
+Ball saved | Bola salvada | Bola salva | Kugel gerettet | Bille sauvée | Top kurtarıldı | أُنقذت الكرة | ボールセーブ | गेंद बची
+Ball save | Salvabolas | Salva-bola | Kugelschutz | Bille protégée | Top koruma | حماية الكرة | ボールセーブ | बॉल सेव
+Last ball | Última bola | Última bola | Letzte Kugel | Dernière bille | Son top | الكرة الأخيرة | 最後のボール | आखिरी गेंद
+Ball # | Bola # | Bola # | Kugel # | Bille # | #. top | الكرة # | ボール# | गेंद #
+Table goals | Objetivos | Objetivos | Tischziele | Objectifs | Masa hedefleri | أهداف الطاولة | 台の目標 | टेबल के लक्ष्य
+Light A B C | Ilumina A B C | Acenda A B C | A B C beleuchten | Allume A B C | A B C'yi yak | أضئ A B C | A B Cを点灯 | A B C जलाएँ
+Spell PIN | Forma PIN | Forme PIN | PIN bilden | Épelle PIN | PIN yaz | كوّن PIN | PINをそろえる | PIN पूरा करें
+Multiplier | Multiplicador | Multiplicador | Multiplikator | Multiplicateur | Çarpan | المضاعف | 倍率 | गुणक
+Best to beat | Récord a batir | Recorde a bater | Zu schlagen | Record à battre | Geçilecek rekor | الرقم المطلوب | 目標ベスト | तोड़ने वाला रिकॉर्ड
+None yet, set one now | Aún no hay, márcalo tú | Ainda não há, marque um | Noch keiner, leg los | Aucun, à toi de jouer | Henüz yok, şimdi yap | لا يوجد بعد، سجّل واحدًا | まだなし。今すぐ記録しよう | अभी कोई नहीं, एक बनाएँ
+Hold the right side, let go to launch | Mantén el lado derecho y suelta para lanzar | Segure o lado direito e solte para lançar | Rechte Seite halten, loslassen zum Start | Maintiens à droite, relâche pour lancer | Sağ tarafa basılı tut, bırakınca fırlar | اضغط مطولًا على اليمين ثم أفلت للإطلاق | 右側を長押しし、離して発射 | दाईं ओर दबाए रखें, छोड़ते ही गेंद चलेगी
+Hold, then let go to launch | Mantén y suelta para lanzar | Segure e solte para lançar | Halten, dann loslassen zum Start | Maintiens puis relâche pour lancer | Basılı tut, bırakınca fırlar | اضغط مطولًا ثم أفلت للإطلاق | 長押しして離すと発射 | दबाए रखें, छोड़ते ही गेंद चलेगी
+Tap left | Toca a la izquierda | Toque à esquerda | Links tippen | Touche à gauche | Sola dokun | اضغط يسارًا | 左をタップ | बाएँ टैप
+Tap right | Toca a la derecha | Toque à direita | Rechts tippen | Touche à droite | Sağa dokun | اضغط يمينًا | 右をタップ | दाएँ टैप
+Click left | Clic a la izquierda | Clique à esquerda | Links klicken | Clique à gauche | Sola tıkla | انقر يسارًا | 左をクリック | बाएँ क्लिक
+Click right | Clic a la derecha | Clique à direita | Rechts klicken | Clique à droite | Sağa tıkla | انقر يمينًا | 右をクリック | दाएँ क्लिक
+Left flipper | Flipper izquierdo | Palheta esquerda | Linker Flipper | Flipper gauche | Sol kanat | المضرب الأيسر | 左フリッパー | बायाँ फ़्लिपर
+Right flipper | Flipper derecho | Palheta direita | Rechter Flipper | Flipper droit | Sağ kanat | المضرب الأيمن | 右フリッパー | दायाँ फ़्लिपर
+Turn the spinner # times | Gira el molinete # veces | Gire o molinete # vezes | Dreh den Spinner #-mal | Fais tourner le tourniquet # fois | Çarkı # kez döndür | أدر الدوّار # مرة | スピナーを#回まわす | स्पिनर # बार घुमाएँ
+Knock down # ducks | Derriba # patos | Derrube # patos | Triff # Enten | Abats # canards | # ördek devir | أسقط # بطة | アヒルを#羽倒す | # बत्तखें गिराएँ
+Bring # gems to the temple | Lleva # gemas al templo | Leve # gemas ao templo | Bring # Edelsteine zum Tempel | Apporte # gemmes au temple | Tapınağa # mücevher götür | أحضر # جواهر إلى المعبد | 神殿に宝石を#個届ける | # रत्न मंदिर तक पहुँचाएँ
+Break the castle gate # times | Rompe la puerta del castillo # veces | Quebre o portão do castelo # vezes | Durchbrich das Burgtor #-mal | Brise la porte du château # fois | Kale kapısını # kez kır | اكسر بوابة القلعة # مرات | 城門を#回破る | किले का फाटक # बार तोड़ें
+Take the crown # times | Toma la corona # veces | Pegue a coroa # vezes | Hol dir die Krone #-mal | Prends la couronne # fois | Tacı # kez al | خذ التاج # مرات | 王冠を#回取る | ताज # बार लें
+Shoot up the right lane and turn the spinner | Sube por el carril derecho y gira el molinete | Suba pela pista direita e gire o molinete | Schieß durch die rechte Bahn und dreh den Spinner | Tire dans le couloir de droite et fais tourner le tourniquet | Sağ şeritten vur ve çarkı döndür | سدد في الممر الأيمن وأدر الدوّار | 右のレーンを通してスピナーを回そう | दाईं लेन में गेंद भेजें और स्पिनर घुमाएँ
+Knock down all four ducks | Derriba los cuatro patos | Derrube os quatro patos | Triff alle vier Enten | Abats les quatre canards | Dört ördeğin hepsini devir | أسقط البطات الأربع | 4羽のアヒルを全部倒そう | चारों बत्तखें गिराएँ
+Bring three gems to the temple | Lleva tres gemas al templo | Leve três gemas ao templo | Bring drei Edelsteine zum Tempel | Apporte trois gemmes au temple | Tapınağa üç mücevher götür | أحضر ثلاث جواهر إلى المعبد | 神殿に宝石を3つ届けよう | तीन रत्न मंदिर तक पहुँचाएँ
+Break the gate, then take the crown | Rompe la puerta y toma la corona | Quebre o portão e pegue a coroa | Durchbrich das Tor und hol dir die Krone | Brise la porte, puis prends la couronne | Kapıyı kır, sonra tacı al | اكسر البوابة ثم خذ التاج | 門を破って王冠を取ろう | फाटक तोड़ें, फिर ताज लें
+Midnight | Medianoche | Meia-noite | Mitternacht | Minuit | Gece yarısı | منتصف الليل | 真夜中 | आधी रात
+Carnival | Feria | Parque | Jahrmarkt | Fête foraine | Lunapark | الملاهي | カーニバル | मेला
+Jungle | Selva | Selva | Dschungel | Jungle | Orman | الأدغال | ジャングル | जंगल
+Royal | Real | Real | Königlich | Royal | Kraliyet | ملكي | ロイヤル | शाही
+Free play | Juego libre | Jogo livre | Freies Spiel | Jeu libre | Serbest oyun | لعب حر | フリープレイ | खुला खेल
+New table | Mesa nueva | Mesa nova | Neuer Tisch | Nouvelle table | Yeni masa | طاولة جديدة | 新しい台 | नई टेबल
+A harder round is waiting | Te espera una ronda más difícil | Uma rodada mais difícil espera você | Eine schwerere Runde wartet | Une manche plus dure t'attend | Daha zor bir tur bekliyor | جولة أصعب بانتظارك | もっと難しい周回が待っている | एक मुश्किल दौर इंतज़ार में है
+Choose a table | Elige una mesa | Escolha uma mesa | Wähle einen Tisch | Choisis une table | Bir masa seç | اختر طاولة | 台を選ぶ | टेबल चुनें
+Locked table | Mesa bloqueada | Mesa bloqueada | Gesperrter Tisch | Table verrouillée | Kilitli masa | طاولة مقفلة | ロック中の台 | बंद टेबल
+Table master ×# | Maestro de la mesa ×# | Mestre da mesa ×# | Tischmeister ×# | Maître de la table ×# | Masa ustası ×# | سيد الطاولة ×# | 台の達人×# | टेबल के उस्ताद ×#
+You earned a new table! | ¡Ganaste una mesa nueva! | Você ganhou uma mesa nova! | Du hast einen neuen Tisch verdient! | Tu as gagné une nouvelle table ! | Yeni bir masa kazandın! | حصلت على طاولة جديدة! | 新しい台を手に入れた！ | नई टेबल मिली!
+Duck +# | Pato +# | Pato +# | Ente +# | Canard +# | Ördek +# | بطة +# | アヒル +# | बत्तख +#
+All ducks down! +# | ¡Todos los patos! +# | Todos os patos! +# | Alle Enten getroffen! +# | Tous les canards ! +# | Bütün ördekler! +# | سقط كل البط! +# | アヒル全滅！ +# | सारी बत्तखें गिरीं! +#
+Gem # +# | Gema # +# | Gema # +# | Edelstein # +# | Gemme # +# | Mücevher # +# | الجوهرة # +# | 宝石# +# | रत्न # +#
+The temple opens! +# | ¡Se abre el templo! +# | O templo se abre! +# | Der Tempel öffnet sich! +# | Le temple s'ouvre ! +# | Tapınak açılıyor! +# | المعبد ينفتح! +# | 神殿が開く！ +# | मंदिर खुला! +#
+The gate cracks +# | La puerta cruje +# | O portão racha +# | Das Tor bekommt Risse +# | La porte se fend +# | Kapı çatlıyor +# | البوابة تتشقق +# | 門にひびが！ +# | फाटक चटका +#
+One more +# | Una más +# | Mais uma +# | Noch einmal +# | Encore une +# | Bir tane daha +# | مرة أخرى +# | あと一撃 +# | एक और +#
+The gate is down! +# | ¡Cayó la puerta! +# | O portão caiu! +# | Das Tor ist gefallen! +# | La porte est tombée ! +# | Kapı yıkıldı! +# | سقطت البوابة! +# | 門を破った！ +# | फाटक टूटा! +#
+The crown is yours! +# | ¡La corona es tuya! +# | A coroa é sua! +# | Die Krone gehört dir! +# | La couronne est à toi ! +# | Taç senin! +# | التاج لك! +# | 王冠を手に入れた！ +# | ताज आपका! +#
+Spinner +# | Molinete +# | Molinete +# | Spinner +# | Tourniquet +# | Çark +# | الدوّار +# | スピナー +# | स्पिनर +#
+Spinner | Molinete | Molinete | Spinner | Tourniquet | Çark | الدوّار | スピナー | स्पिनर
+Ducks | Patos | Patos | Enten | Canards | Ördekler | البط | アヒル | बत्तखें
+Gems | Gemas | Gemas | Edelsteine | Gemmes | Mücevherler | الجواهر | 宝石 | रत्न
+Castle gate | Puerta del castillo | Portão do castelo | Burgtor | Porte du château | Kale kapısı | بوابة القلعة | 城門 | किले का फाटक
+Turn the spinner # times. | Gira el molinete # veces. | Gire o molinete # vezes. | Dreh den Spinner #-mal. | Fais tourner le tourniquet # fois. | Çarkı # kez döndür. | أدر الدوّار # مرة. | スピナーを#回まわす。 | स्पिनर # बार घुमाएँ।
+Knock down # ducks. | Derriba # patos. | Derrube # patos. | Triff # Enten. | Abats # canards. | # ördek devir. | أسقط # بطة. | アヒルを#羽倒す。 | # बत्तखें गिराएँ।
+Bring # gems to the temple. | Lleva # gemas al templo. | Leve # gemas ao templo. | Bring # Edelsteine zum Tempel. | Apporte # gemmes au temple. | Tapınağa # mücevher götür. | أحضر # جواهر إلى المعبد. | 神殿に宝石を#個届ける。 | # रत्न मंदिर तक पहुँचाएँ।
+Break the castle gate # times. | Rompe la puerta del castillo # veces. | Quebre o portão do castelo # vezes. | Durchbrich das Burgtor #-mal. | Brise la porte du château # fois. | Kale kapısını # kez kır. | اكسر بوابة القلعة # مرات. | 城門を#回破る。 | किले का फाटक # बार तोड़ें।
+Take the crown # times. | Toma la corona # veces. | Pegue a coroa # vezes. | Hol dir die Krone #-mal. | Prends la couronne # fois. | Tacı # kez al. | خذ التاج # مرات. | 王冠を#回取る。 | ताज # बार लें।

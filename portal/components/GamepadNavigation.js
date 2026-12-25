@@ -566,7 +566,7 @@ export class GamepadNavigation {
       const rawPath = String(window.location.pathname || '/');
       const cleanPath = (this.router && typeof this.router._decomposeLocalePath === 'function')
         ? (this.router._decomposeLocalePath(rawPath)?.cleanPath || '/')
-        : (rawPath.replace(/^\/(?:en|es|pt-br|de|fr|tr|ar|ja)(?=\/|$)/i, '') || '/');
+        : (rawPath.replace(/^\/(?:en|es|pt-br|de|fr|tr|ar|ja|hi)(?=\/|$)/i, '') || '/');
       const normalizedClean = cleanPath.replace(/\/+$/, '') || '/';
       if (normalizedClean !== '/') {
         if (this.router && typeof this.router.navigateTo === 'function') {
