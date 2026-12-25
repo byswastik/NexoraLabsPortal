@@ -2784,7 +2784,11 @@ function syncLaserToggleUI() {
 }
 let laserOnAt = 0;
 function toggleLaser() {
-  if (!canPlay() || making) return; // the maker always sees the light
+  if (!canPlay()) return;
+  if (making) { // the light is always on there: the key changes a lamp, crystal or wall, or says that the puzzle is done
+    if (selectedComponent && isFixture(selectedComponent)) restyle(); else makerDone();
+    return;
+  }
   isLaserActive = !isLaserActive;
   syncLaserToggleUI();
   if (isLaserActive) {

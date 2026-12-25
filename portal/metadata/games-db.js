@@ -469,7 +469,7 @@ export const GAMES_DATABASE = [
     "title": "Prism Logic",
     "category": "puzzle",
     "creator": "NexoraPlay",
-    "description": "Bend a beam of light with mirrors, prisms, filters and portals until every crystal glows. 48 hand-made levels, then endless puzzles that can always be solved.",
+    "description": "Bend a beam of light with mirrors, prisms, filters and portals until every crystal glows. 48 hand-made levels, endless puzzles that can always be solved, and a maker for your own.",
     "howToPlay": "Drag a piece from the tray onto the bench and turn it by its gold knob, then fire the laser and adjust while the beam is on. A prism splits white light into red, green and blue, a filter lets one color through, and light that enters a portal leaves from its twin. Two-color crystals need both of their colors at once. Match par to earn three stars. On a keyboard, 1 to 6 pick a piece, Q and E turn it (hold Shift for small steps), Space fires and H shows a hint.",
     "thumbnail": "/thumbs/laser-path.webp",
     "screenshots": [
@@ -478,7 +478,8 @@ export const GAMES_DATABASE = [
     "tags": [
       "puzzle",
       "physics",
-      "casual"
+      "casual",
+      "builder"
     ],
     "src": "/games/active/laser-path/index.html",
     "mobile": true,

@@ -180,6 +180,9 @@ export const SCENES = {
     // an owl in the light, and the last bench solved piece by piece
     ['owl-awake', `startRun(24, false); toggleLaser();`, 1600],
     ['last-bench', `for (let k = 0; k < 47; k++) levelStars[k] = 3; startRun(47, false); for (const p of levelSolution) { const w = solutionPiece(p); if (w.fixed) components.find((c) => c.fixed === w.fixed).angle = w.angle; else components.push({ ...w, angle: w.angle || 0, dispAngle: w.angle || 0, pop: 1, lift: 0, size: 56, portalId: 1 }); } toggleLaser();`, 2600],
+    // the puzzle maker with a lamp picked, and a player's puzzle on its bench
+    ['builder', `startMaking('0,90,110,0,1;0,90,490,0,2;1,500,300,0,3;2,330,300,900,2;3,760,110,1620,0;3,760,490,180,0'); selectedComponent = components[0]; showActionMenu(selectedComponent);`, 1500],
+    ['made', `playMade({ plan: '0,90,323,0,0;1,484,91,0,0;1,764,459,0,2;1,834,89,0,1;2,411,125,900,2;2,593,362,0,1;2,598,221,0,1;2,766,142,900,2;2,857,371,0,2;3,473,261,2198,0;3,791,323,2302,0;4,246,323,0,0', by: 'Ana', who: 'Ben', best: 3 }); toggleLaser();`, 1500],
     ['endless', `startRun(0, true);`, 1300],
     ['levels', `document.getElementById('levelsBtn').click();`, 900]
   ],
