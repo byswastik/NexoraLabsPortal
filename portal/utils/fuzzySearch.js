@@ -9,6 +9,7 @@
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { SEARCH_WORDS } from '../metadata/search-words.js';
 import { SMALL_GAMES } from '../metadata/small-games.js';
+import { SMALL_WORDS } from '../metadata/small-words.js';
 import { escapeHtml } from './escapeHtml.js';
 
 // Pre-computed lowercase normalization helper
@@ -122,7 +123,7 @@ const KINDS = new Map();
 for (const [kind, text] of Object.entries(KIND_WORDS)) {
   for (const w of splitWords(text)) KINDS.set(w, [...(KINDS.get(w) || []), kind]);
 }
-const GAME_WORDS = new Map([...Object.entries(SEARCH_WORDS), ...SMALL_GAMES.map((g) => [g.id, g.words])].map(([id, text]) => [id, [...new Set(splitWords(text))]]));
+const GAME_WORDS = new Map(Object.entries({ ...SEARCH_WORDS, ...SMALL_WORDS }).map(([id, text]) => [id, [...new Set(splitWords(text))]]));
 
 const isLatin = (q) => /^[\u0000-\u024f]+$/.test(q);
 

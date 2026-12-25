@@ -1,5 +1,4 @@
 import { playPath } from '../metadata/small-games.js';
-import { SEARCHED, fuzzySearch } from '../utils/fuzzySearch.js';
 import { currentAvatar, PERSON_ICON } from '../utils/playerProfile.js';
 import { showToast } from './Toast.js';
 import { XPManager } from '../utils/xpManager.js';
@@ -370,7 +369,12 @@ export function initHeader(routerInstance) {
   let selectedIndex = -1;
   let currentMatches = [];
 
+  // The search with its words in nine languages comes when somebody goes to the box, not with every page
+  let search = null, turn = 0;
+  const fetchSearch = () => (search ||= import('../utils/fuzzySearch.js').catch(() => { search = null; return null; }));
+
   const hideDropdown = () => {
+    turn += 1;
     if (searchDropdown) {
       searchDropdown.classList.add('hidden');
       searchDropdown.innerHTML = '';
@@ -399,7 +403,7 @@ export function initHeader(routerInstance) {
     if (searchInput) searchInput.setAttribute('aria-activedescendant', activeOptId);
   };
 
-  const renderDropdown = (query) => {
+  const renderDropdown = async (query) => {
     if (!searchDropdown) return;
     const trimmed = query.trim();
     if (!trimmed) {
@@ -407,7 +411,10 @@ export function initHeader(routerInstance) {
       return;
     }
 
-    currentMatches = fuzzySearch(trimmed, SEARCHED).slice(0, 6);
+    const now = (turn += 1);
+    const found = await fetchSearch();
+    if (!found || now !== turn) return; // closed, sent off or typed on meanwhile
+    currentMatches = found.fuzzySearch(trimmed, found.SEARCHED).slice(0, 6);
     selectedIndex = -1;
     if (searchInput) {
       searchInput.setAttribute('aria-expanded', 'true');
@@ -506,6 +513,7 @@ export function initHeader(routerInstance) {
     };
     window.addEventListener('keydown', window._nexoraHeaderKeyHandler);
 
+    searchInput.addEventListener('focus', fetchSearch, { once: true });
     searchInput.addEventListener('input', () => {
       clearTimeout(headerSearchDebounce);
       const query = searchInput.value.trim().slice(0, 64);

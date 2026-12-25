@@ -186,6 +186,8 @@ export default defineConfig({
           const localeMatch = id.match(/\/portal\/utils\/locales\/([a-z-]+)\.js$/);
           if (localeMatch && localeMatch[1] !== 'en') return `locale-${localeMatch[1]}`;
           if (id.includes('node_modules')) return 'vendor';
+          // The search and its words in nine languages: only for people who search
+          if (/\/(?:utils\/fuzzySearch|metadata\/(?:search|small)-words)\.js$/.test(id)) return 'search';
           if (id.includes('/metadata/')) return 'metadata';
           if (
             (id.includes('/portal/utils/') && !id.includes('/utils/cryptoVerify') && !id.includes('/utils/challengeManager') && !id.includes('/utils/qr')) ||

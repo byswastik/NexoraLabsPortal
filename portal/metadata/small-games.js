@@ -1,35 +1,15 @@
-/**
- * The eight small starter games (portal/creator/starters.js) for the search: somebody who types "memory" or
- * "air hockey" wants to play now. The same rules as in search-words.js: only words that are true of the game,
- * and no other company's names.
- */
-const small = (id, title, category, words) => ({ id: `starter-${id}`, title, category, tags: [], small: true, thumbnail: `/starters/${id}.webp`, words });
+/** The eight small starter games (portal/creator/starters.js), as the search and the category pages list them. */
+const small = (id, title, category) => ({ id: `starter-${id}`, title, category, tags: [], small: true, thumbnail: `/starters/${id}.webp` });
 
 export const SMALL_GAMES = [
-  small('cave-bat', 'Cave Bat', 'arcade', `bat, cave, fly, flying, flap, wings, bird, one button, one tap, murcielago, cueva, volar, alas, pajaro, un boton, morcego, caverna, voar, asas, passaro, um botao,
-    fledermaus, hoehle, fliegen, fluegel, vogel, ein knopf, chauve-souris, grotte, voler, ailes, oiseau, un bouton, yarasa, magara, ucmak, kanat, kus, tek tus,
-    خفاش, كهف, طيران, أجنحة, طائر, زر واحد, コウモリ, 洞窟, 飛ぶ, 羽, 鳥, ワンボタン, चमगादड़, गुफा, उड़ना, पंख, चिड़िया, एक बटन, chamgadar, udna, chidiya`),
-  small('roof-runner', 'Roof Runner', 'arcade', `run, runner, running, endless runner, endless, jump, roof, roofs, city, correr, corredor, sin fin, saltar, tejado, ciudad, corrida infinita, pular, telhado, cidade,
-    laufen, laeufer, rennen, endlos, springen, dach, daecher, stadt, courir, coureur, sans fin, sauter, toit, ville, kosu, kosmak, sonsuz, ziplamak, cati, sehir,
-    جري, ركض, بلا نهاية, قفز, سطح, مدينة, 走る, ランナー, エンドレス, ジャンプ, 屋根, 街, दौड़, दौड़ना, कूदना, छत, शहर, daud, daudna, kudna`),
-  small('brick-pop', 'Brick Pop', 'arcade', `brick, bricks, brick breaker, block breaker, breaker, paddle, ball, bounce, ladrillo, ladrillos, romper ladrillos, pelota, bola, rebotar, tijolo, tijolos, quebrar tijolos, bolinha,
-    ziegel, steine, schlaeger, ball, abprallen, brique, briques, casse briques, casse-briques, raquette, balle, rebond, tugla, tugla kirma, raket, top,
-    طوب, كسر الطوب, مضرب, كرة, ブロック崩し, レンガ, ボール, ईंट, ईंटें तोड़ना, गेंद, बल्ला, eent, gend`),
-  small('pairs', 'Pairs', 'puzzle', `memory, memory game, matching, match, pairs, pair, cards, card, remember, concentration, memoria, parejas, cartas, recordar, pares, jogo da memoria, lembrar,
-    gedaechtnis, paare, karten, merken, memoire, paires, cartes, hafiza, eslestirme, eslesme, kart, kartlar, ذاكرة, مطابقة, أزواج, بطاقات, 神経衰弱, 記憶, 記憶ゲーム, カード, ペア,
-    याददाश्त, जोड़ी, जोड़े, कार्ड, मिलाना, yaaddasht, jodi`),
-  small('marble-tray', 'Marble Tray', 'puzzle', `marble, marbles, labyrinth, maze, tilt, tilting, balance, ball, wooden, canica, canicas, laberinto, inclinar, equilibrio, bolinha de gude, labirinto,
-    murmel, murmeln, labyrinth, irrgarten, kippen, balance, bille, billes, labyrinthe, pencher, equilibre, misket, bilye, labirent, egmek, denge,
-    كرة زجاجية, متاهة, إمالة, توازن, ビー玉, 迷路, 傾ける, バランス, कंचा, कंचे, भूलभुलैया, झुकाना, संतुलन, kancha, bhulbhulaiya`),
-  small('four-in-line', 'Four in Line', '2-player', `four in a row, 4 in a row, four in line, four, 4, discs, row, line, board game, two players, friend, cuatro en raya, cuatro en linea, fichas, juego de mesa, dos jugadores, quatro em linha, 4 em linha, jogo de tabuleiro, dois jogadores,
-    vier gewinnt, 4 gewinnt, vier in einer reihe, brettspiel, zwei spieler, quatre a la suite, jeu de societe, deux joueurs, dortlu, dort tas, masa oyunu, iki oyuncu,
-    أربعة في صف, أربعة, لعبة لوحية, لاعبان, 四目並べ, 4目並べ, ボードゲーム, 二人, चार की कतार, चार, बोर्ड गेम, दो खिलाड़ी, char`),
-  small('puck-duel', 'Puck Duel', '2-player', `air hockey, hockey, table hockey, puck, two players, friend, live, online, hockey de aire, disco, dos jugadores, amigo, hoquei de mesa, dois jogadores, amigo,
-    airhockey, lufthockey, tischhockey, zwei spieler, freund, hockey sur table, palet, deux joueurs, ami, hava hokeyi, hokey, iki oyuncu, arkadas,
-    هوكي, هوكي الهواء, لاعبان, صديق, エアホッケー, ホッケー, 二人, 友だち, एयर हॉकी, हॉकी, दो खिलाड़ी, दोस्त, dost`),
-  small('paper-plane', 'Paper Plane', 'arcade', `paper plane, plane, airplane, aeroplane, fly, flying, flight, glide, 3d, sky, avion de papel, avion, volar, vuelo, planear, cielo, aviao de papel, aviao, voar, voo, planar,
-    papierflieger, flugzeug, fliegen, flug, gleiten, himmel, avion en papier, voler, vol, planer, ciel, kagit ucak, ucak, ucmak, ucus, gokyuzu,
-    طائرة ورقية, طائرة, طيران, سماء, 紙飛行機, 飛行機, 飛ぶ, 空, काग़ज़ का जहाज़, हवाई जहाज़, उड़ना, आसमान, jahaz, udna`)
+  small('cave-bat', 'Cave Bat', 'arcade'),
+  small('roof-runner', 'Roof Runner', 'arcade'),
+  small('brick-pop', 'Brick Pop', 'arcade'),
+  small('pairs', 'Pairs', 'puzzle'),
+  small('marble-tray', 'Marble Tray', 'puzzle'),
+  small('four-in-line', 'Four in Line', '2-player'),
+  small('puck-duel', 'Puck Duel', '2-player'),
+  small('paper-plane', 'Paper Plane', 'arcade')
 ];
 
 export const isSmallGame = (id) => SMALL_GAMES.some((g) => g.id === id);
