@@ -533,7 +533,17 @@ function boot() {
   }
 
   syncGamePageBodyClass();
-  
+
+  // A translated page arrives with the language in its links, for search engines and for a press before
+  // this code is here. From now on the router adds it, and everything that reads a link expects it plain.
+  const language = window.location.pathname.match(/^\/(es|pt-br|de|fr|tr|ar|ja|hi)(?=\/|$)/)?.[0];
+  if (language) {
+    document.querySelectorAll(`a[data-link][href^="${language}"]`).forEach((a) => {
+      const to = a.getAttribute('href').slice(language.length);
+      if (/^([/?#]|$)/.test(to)) a.setAttribute('href', to.startsWith('/') ? to : `/${to}`);
+    });
+  }
+
   // Initialize observability listeners, Core Web Vitals observers, and restore local telemetry ring buffer
   analytics.init();
   analytics.loadPersistedRingBuffer?.().catch?.(() => {});

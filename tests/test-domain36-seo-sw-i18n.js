@@ -272,6 +272,28 @@ await runCheck('DEF-36-01 / DEF-36-03 / DEF-36-04: dist/ non-EN routes, truthful
   }
 });
 
+// ── 5. A translated page leads to translated pages, and every one of them is there ─
+await runCheck('Translated pages link to translated pages that exist, and the small games have pages of their own', () => {
+  const lines = (file) => fs.readFileSync(path.join(distDir, file), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  const answered = [...lines('_redirects').map((l) => l.split(/\s+/)[0]), ...JSON.parse(fs.readFileSync(path.join(distDir, '_routes.json'), 'utf8')).include];
+  const isThere = (to) => fs.existsSync(path.join(distDir, `${to}.html`)) || fs.existsSync(path.join(distDir, to, 'index.html'))
+    || answered.some((rule) => (rule.endsWith('*') ? to.startsWith(rule.slice(0, -1)) : rule === to));
+  for (const loc of Object.keys(SUPPORTED_LOCALES)) {
+    const base = loc === 'en' ? '' : `/${loc}`;
+    for (const page of ['', '/mini/pairs', '/category/puzzle', '/night', '/builds', '/privacy', '/app-shell']) {
+      const html = fs.readFileSync(path.join(distDir, base, page, 'index.html'), 'utf8');
+      const links = [...html.matchAll(/<a\b[^>]*>/g)].map(([tag]) => tag).filter((tag) => /\sdata-link[\s>=]/.test(tag)).map((tag) => tag.match(/\shref="([^"]*)"/)?.[1]).filter(Boolean);
+      assert(links.length > 5, `${base}${page} has ${links.length} links`);
+      for (const link of links) {
+        const to = link.split(/[?#]/)[0];
+        assert(loc === 'en' || to === base || to.startsWith(`${base}/`), `${base}${page} leads out of its language: ${link}`);
+        assert(to === '/' || isThere(to), `${base}${page} leads to ${link}, which is not there`);
+      }
+    }
+    assert(/class="glass-panel small-about"/.test(fs.readFileSync(path.join(distDir, base, 'mini/pairs.html'), 'utf8')), `${base}/mini/pairs says nothing about the game`);
+  }
+});
+
 console.log('\n===============================================================');
 console.log(`🎉 DOMAIN 36 VERIFICATION PASSED (${passed} / ${passed} checks)`);
 console.log('===============================================================');

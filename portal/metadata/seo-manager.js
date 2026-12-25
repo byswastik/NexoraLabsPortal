@@ -20,6 +20,8 @@ export function normalizeCanonical(pathname = (typeof window !== 'undefined' ? w
   if (cleanPath.length > 1 && cleanPath.endsWith('/')) {
     cleanPath = cleanPath.slice(0, -1);
   }
+  // Two addresses for nearly the same page: search engines keep the one named here
+  cleanPath = cleanPath.replace(/\/tag\/(arcade|action|puzzle|racing|2-player)$/, '/category/$1').replace(/\/cartridge\/starter-([a-z-]+)$/, '/mini/$1');
   return `${origin}${cleanPath}`;
 }
 

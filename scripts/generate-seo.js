@@ -137,7 +137,7 @@ ${buildHreflangLinks(`/category/${cat}`)}  </url>\n`;
   });
 
   // Render controlled tag landing pages (P2-26) with granular latest updatedAt
-  GAME_TAGS.forEach(tag => {
+  GAME_TAGS.filter(tag => !CATEGORY_IDS.includes(tag)).forEach(tag => {
     const tagGames = listingOf('tag', tag).games;
     const latestTagMod = tagGames.reduce((latest, g) => {
       const d = g.updatedAt || g.releaseDate || '2025-02-15';
@@ -389,7 +389,7 @@ function wrapInPortalShell(innerHtml, currentPath = '/', locale = 'en') {
   i18n.setLocale(prevLocale);
   const isRtl = locale === 'ar';
 
-  return `
+  return linksIn(locale, `
     <div class="portal-container${isRtl ? ' rtl-mode' : ''}" data-prerendered="true"${isRtl ? ' dir="rtl"' : ''}>
       <div id="portal-sidebar-mount">${sidebarHtml}</div>
       <main class="main-viewport">
@@ -401,7 +401,18 @@ function wrapInPortalShell(innerHtml, currentPath = '/', locale = 'en') {
       </main>
     </div>
     <div id="portal-mobile-nav-mount">${mobileNavHtml}</div>
-  `;
+  `);
+}
+
+/**
+ * A translated page leads to translated pages, also for a search engine and for a press before the page's
+ * code is there. The code itself writes plain addresses and adds the language on a press, so main.js takes
+ * the language off these again when it starts.
+ */
+export function linksIn(locale, html) {
+  if (locale === 'en') return html;
+  return html.replace(/<a\b[^>]*>/g, (tag) => (!/\sdata-link[\s>=]/.test(tag) ? tag
+    : tag.replace(/(\shref=")(\/[^"]*)"/, (all, before, to) => (to === `/${locale}` || to.startsWith(`/${locale}/`) ? all : `${before}/${locale}${to === '/' ? '' : to}"`))));
 }
 
 function addBodyClass(htmlString, className) {
@@ -777,7 +788,7 @@ async function generatePreRenderedRoutes() {
       let html = applyMetaReplacements(template, {
         title: listing.seoTitle,
         desc: listing.seoDesc,
-        canonical: `${domain}${routePath}`,
+        canonical: normalizeCanonical(routePath, domain),
         image: listing.games[0]?.thumbnail || null,
         pageChunk: kind === 'category' ? 'Category' : 'Tag'
       }, loc);
