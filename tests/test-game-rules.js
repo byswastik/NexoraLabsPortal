@@ -687,6 +687,31 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log(`✔ [PASS] Draw & Smash saves and counts all ${count} levels`);
 }
 
+// Prism Logic: the puzzles in the players' gallery open on their bench, are solved by their maker's pieces and by
+// nothing less than one, and the maker writes down what stands on the bench without losing anything
+{
+  const plans = [...fs.readFileSync(path.join(GAMES, '..', '..', 'migrations', '0018_builds.sql'), 'utf8').matchAll(/'laser-path', '([^']+)'/g)].map((m) => m[1]);
+  assert.ok(plans.length >= 8, `${plans.length} puzzles`);
+  const run = boot('laser-path');
+  for (const plan of plans) {
+    run(`playMade({ plan: '${plan}', by: 'Ana', who: 'Ben', best: 2 })`);
+    assert.deepStrictEqual([run('gameState'), run('made.by'), run('currentLevelPar')], ['playing', 'Ana', 2]);
+    const lit = (pieces) => run(`(() => {
+      components = readPlan('${plan}').filter((c) => ${pieces} && !isFixture(c));
+      isLaserActive = true; beamReveal = 1e6;
+      traceOptics(0);
+      return targets.every(isCrystalFed);
+    })()`);
+    assert.strictEqual(lit(true), true, `the maker's pieces do not solve ${plan}`);
+    assert.strictEqual(lit(false), false, `${plan} is solved before anybody does anything`);
+    assert.strictEqual(run(`making = true; components = readPlan('${plan}'); layFixtures(); packBench()`), plan);
+    run('leaveMade()');
+  }
+  for (const bad of ['', '<b>', '0,90,300,0,0', '9,1,1,1,1;9,2,2,2,2']) run(`playMade({ plan: '${bad}', by: '', best: 1 })`);
+  assert.strictEqual(run('made'), null, 'a damaged address opens no puzzle');
+  console.log(`✔ [PASS] Prism Logic: ${plans.length} players' puzzles open and can be solved`);
+}
+
 // Phones that darken every site leave a page alone that names its colours
 for (const id of fs.readdirSync(GAMES)) assert.match(fs.readFileSync(path.join(GAMES, id, 'index.html'), 'utf8').slice(0, 1500), /<meta name="color-scheme" content="only light">/, `${id} may be repainted by a phone's dark mode`);
 console.log('✔ [PASS] Every game names its colour scheme');
