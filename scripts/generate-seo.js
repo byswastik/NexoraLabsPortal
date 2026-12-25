@@ -16,6 +16,7 @@ import { SITE_CONFIG } from '../site.config.js';
 import { gameShots, generateGameSchema, linkPicture, normalizeCanonical } from '../portal/metadata/seo-manager.js';
 import { HomeView } from '../portal/pages/Home.js';
 import { NightView } from '../portal/pages/Night.js';
+import { BuildsView } from '../portal/pages/Builds.js';
 import { LegalView } from '../portal/pages/Legal.js';
 import { renderSidebar } from '../portal/components/Sidebar.js';
 import { renderHeader } from '../portal/components/Header.js';
@@ -98,6 +99,14 @@ ${buildHreflangLinks(`/${page}`)}  </url>\n`;
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
 ${buildHreflangLinks('/night')}  </url>\n`;
+
+  // Roads and traps that players built
+  xml += `  <url>
+    <loc>${domain}/builds</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+${buildHreflangLinks('/builds')}  </url>\n`;
 
   // Render static category portals with granular latest updatedAt
   categories.forEach(cat => {
@@ -961,6 +970,18 @@ async function generatePreRenderedRoutes() {
     if (!fs.existsSync(favDir)) fs.mkdirSync(favDir, { recursive: true });
     writePage(favDir, favHtml);
   });
+
+  // The players' roads and traps: the frame of the page, the list itself comes from the server
+  for (const loc of LOCALES) {
+    i18n.setLocale(loc);
+    const base = loc === 'en' ? '' : `/${loc}`;
+    const buildsDir = path.join(distDir, loc === 'en' ? '' : loc, 'builds');
+    const buildsHtml = replaceAppMount(applyMetaReplacements(template, {
+      title: i18n.t('builds.seo_title'), desc: i18n.t('builds.seo_desc'), canonical: `${domain}${base}/builds`, pageChunk: 'Builds'
+    }, loc), wrapInPortalShell(await new BuildsView().render(), `${base}/builds`, loc));
+    if (!fs.existsSync(buildsDir)) fs.mkdirSync(buildsDir, { recursive: true });
+    writePage(buildsDir, buildsHtml);
+  }
 
   // Game night: its first screen, the way a newcomer finds it
   for (const loc of LOCALES) {

@@ -1,0 +1,146 @@
+/** Roads and traps built by players, open to everybody: against real SQLite and every migration. */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { onRequestGet, onRequestPost, FLAGS_TO_HIDE, PAGE_SIZE } from '../functions/api/builds.js';
+import { onRequest as adminRoute } from '../functions/api/admin/[[path]].js';
+import { cleanGhost, cleanPlan, cleanResult, roadFacts, trapFacts } from '../shared/builds.js';
+import { buildPicture } from '../portal/components/buildPicture.js';
+
+const ORIGIN = 'https://nexoraplay.pages.dev';
+const sqlite = new DatabaseSync(':memory:');
+for (const f of fs.readdirSync(new URL('../migrations/', import.meta.url)).sort()) sqlite.exec(fs.readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
+const statement = (sql, binds = []) => ({
+  bind: (...b) => statement(sql, b),
+  first: async () => sqlite.prepare(sql).get(...binds) || null,
+  all: async () => ({ results: sqlite.prepare(sql).all(...binds) }),
+  run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...binds).changes) } })
+});
+const DB = { prepare: (sql) => statement(sql), batch: async (list) => { for (const s of list) await s.run(); } };
+const env = { DB, RATE_LIMIT_SALT: 'a-salt-for-the-builds-test-0123456789' };
+let ip = 0;
+const ask = async (body, opts = {}) => {
+  ip += 1;
+  const res = await onRequestPost({ env, request: new Request(`${ORIGIN}/api/builds`, { method: 'POST', headers: { Origin: opts.origin || ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': opts.ip || `198.51.100.${ip % 250}` }, body: JSON.stringify(body) }) });
+  return { status: res.status, ...(await res.json()) };
+};
+const see = async (query) => {
+  const res = await onRequestGet({ env, waitUntil() {}, request: new Request(`${ORIGIN}/api/builds?${query}`) });
+  return { status: res.status, ...(await res.json()) };
+};
+const ROAD = 'neon-drift-3d', TRAP = 'draw-to-smash';
+const [ANA, BEN, CEM, DEE] = ['ana-0001', 'ben-0002', 'cem-0003', 'dee-0004'].map((d) => `device-${d}`);
+
+// What a plan may be
+assert.equal(cleanPlan(ROAD, '0134652'), '0134652');
+for (const bad of ['', '0000', '012', '01234567890123456', '01a4', '<b>1</b>']) assert.equal(cleanPlan(ROAD, bad), '', bad);
+const trap = '0,500,957,55,90,0;2,500,763,380,42,0';
+assert.equal(cleanPlan(TRAP, trap), trap);
+for (const bad of ['2,500,763,380,42,0;1,500,763,380,42,0', '0,500,957,55,90,0', '0,1500,957,55,90,0;1,1,1,20,20,0', '99,1,1,20,20,0;0,1,1,20,20,0', 'x', `${'0,1,1,20,20,0;'.repeat(41)}`]) assert.equal(cleanPlan(TRAP, bad), '', bad.slice(0, 30));
+assert.equal(cleanPlan('neon-chess', '0134'), '');
+assert.equal(cleanResult(ROAD, '0134652', 800), null, 'faster than the road allows');
+assert.equal(cleanResult(ROAD, '0134652', 3350), 3350);
+assert.equal(cleanResult(TRAP, trap, 100), null);
+assert.equal(cleanResult(TRAP, trap, 0), 0);
+assert.equal(cleanGhost('d.<script>alert(1)'), '');
+assert.deepEqual(roadFacts('0134671'), { pieces: 7, hairpins: 2, tunnels: 1, drops: 1 });
+assert.deepEqual(trapFacts(trap), { pieces: 2, eggs: 1 });
+for (const [g, p] of [[ROAD, '0134652789'], [TRAP, trap]]) { const svg = buildPicture(g, p); assert.match(svg, /^<svg class="build-picture"/); assert.doesNotMatch(svg, /NaN|undefined/); }
+
+const seeds = (await see(`game=${ROAD}`)).builds.length;
+const made = await ask({ do: 'add', game: ROAD, plan: '0143652', result: 3350, ghost: 'd.abcdefghij', deviceId: ANA, playerName: 'Ana' });
+assert.equal(made.status, 200);
+assert.match(made.id, /^[A-Za-z0-9_-]{8}$/);
+// Nothing without a finished run, from another site, or in place of a plan
+assert.equal((await ask({ do: 'add', game: ROAD, plan: '01436522', deviceId: ANA })).status, 400);
+assert.equal((await ask({ do: 'add', game: ROAD, plan: 'hello', result: 3350, deviceId: ANA })).status, 400);
+assert.equal((await ask({ do: 'add', game: ROAD, plan: '01436522', result: 3350, deviceId: ANA }, { origin: 'https://evil.example' })).status, 403);
+assert.equal((await ask({ do: 'add', game: ROAD, plan: '01436522', result: 3350 })).status, 400);
+// The same road twice is the road that is there
+const twin = await ask({ do: 'add', game: ROAD, plan: '0143652', result: 3000, deviceId: BEN, playerName: 'Ben' });
+assert.deepEqual([twin.id, twin.twin], [made.id, true]);
+
+let one = (await see(`id=${made.id}`)).build;
+assert.deepEqual([one.game, one.plan, one.by, one.best, one.bestBy, one.ghost, one.finished, one.likes], [ROAD, '0143652', 'Ana', 3350, 'Ana', 'd.abcdefghij', 1, 0]);
+assert.equal(JSON.stringify(one).includes('device'), false, 'no device ids go out');
+const list = await see(`game=${ROAD}`);
+assert.equal(list.builds.length, seeds + 1);
+assert.equal('ghost' in list.builds[0], false);
+assert.equal((await see('game=neon-chess')).status, 404);
+assert.equal((await see("id=a'--bcde")).status, 404);
+
+// A slower run counts as finished, a faster one takes the record and leaves its ghost
+let run = await ask({ do: 'done', id: made.id, result: 4000, deviceId: BEN, playerName: 'Ben' });
+assert.deepEqual([run.record, run.best, run.bestBy, run.finished, run.yours], [false, 3350, 'Ana', 2, 4000]);
+run = await ask({ do: 'done', id: made.id, result: 3200, ghost: 'r.klmnopqrst', deviceId: BEN, playerName: 'Ben' });
+assert.deepEqual([run.record, run.best, run.bestBy, run.finished], [true, 3200, 'Ben', 2]);
+run = await ask({ do: 'done', id: made.id, result: 5000, deviceId: BEN, playerName: 'Ben' });
+assert.deepEqual([run.record, run.yours], [false, 3200]);
+assert.equal((await ask({ do: 'done', id: made.id, result: 100, deviceId: BEN })).status, 400);
+one = (await see(`id=${made.id}`)).build;
+assert.deepEqual([one.best, one.bestBy, one.ghost, one.finished], [3200, 'Ben', 'r.klmnopqrst', 2]);
+
+// For traps more ink saved is better
+const t1 = await ask({ do: 'add', game: TRAP, plan: trap, result: 40, deviceId: ANA, playerName: 'Ana' });
+assert.equal((await ask({ do: 'done', id: t1.id, result: 30, deviceId: BEN })).record, false);
+assert.equal((await ask({ do: 'done', id: t1.id, result: 55, deviceId: BEN, playerName: 'Ben' })).record, true);
+
+// A like is one like, however often it is pressed
+assert.equal((await ask({ do: 'like', id: made.id, deviceId: BEN })).likes, 1);
+assert.equal((await ask({ do: 'like', id: made.id, deviceId: BEN })).likes, 1);
+assert.equal((await ask({ do: 'like', id: made.id, deviceId: CEM })).likes, 2);
+assert.equal((await ask({ do: 'unlike', id: made.id, deviceId: CEM })).likes, 1);
+assert.equal((await see(`game=${ROAD}&sort=liked`)).builds[0].id, made.id);
+
+// One person cannot hide a build, a few different people do; its link still works and a kept one stays
+for (const d of [BEN, BEN, BEN, CEM]) await ask({ do: 'flag', id: made.id, deviceId: d });
+assert.equal((await see(`game=${ROAD}`)).builds.length, seeds + 1);
+assert.equal(FLAGS_TO_HIDE, 3);
+await ask({ do: 'flag', id: made.id, deviceId: DEE });
+assert.equal((await see(`game=${ROAD}`)).builds.length, seeds);
+assert.equal((await see(`id=${made.id}`)).status, 200);
+const TOKEN = 'admin-token-for-tests-0123456789abcdef';
+const admin = async (body, token = TOKEN) => {
+  const res = await adminRoute({ env: { ...env, ADMIN_TOKEN: TOKEN }, params: { path: ['builds'] }, request: new Request(`${ORIGIN}/api/admin/builds`, { method: body ? 'POST' : 'GET', headers: { Origin: ORIGIN, Authorization: `Bearer ${token}` }, ...(body && { body: JSON.stringify(body) }) }) });
+  return { status: res.status, ...(await res.json()) };
+};
+assert.equal((await admin(null, 'wrong')).status, 401);
+const queue = await admin();
+assert.deepEqual([queue.builds.length, queue.builds[0].by, queue.builds[0].flags, queue.waiting.builds], [1, 'Ana', 3, 1]);
+await admin({ id: made.id, action: 'names' });
+assert.equal((await see(`id=${made.id}`)).build.bestBy, 'Player');
+await admin({ id: made.id, action: 'keep' });
+assert.equal((await admin()).builds.length, 0);
+await ask({ do: 'flag', id: made.id, deviceId: 'device-eve-0005' });
+assert.equal((await see(`game=${ROAD}`)).builds.length, seeds + 1);
+assert.equal((await admin({ id: made.id, action: 'down' })).ok, true);
+assert.equal((await see(`id=${made.id}`)).status, 404);
+assert.equal((await ask({ do: 'add', game: ROAD, plan: '0143652', result: 3350, deviceId: ANA })).status, 403, 'what was taken down stays down');
+
+// Only its maker takes it down, with everything that belongs to it
+assert.equal((await ask({ do: 'remove', id: t1.id, deviceId: BEN })).status, 403);
+assert.equal((await ask({ do: 'remove', id: t1.id, deviceId: ANA })).ok, true);
+assert.equal((await see(`id=${t1.id}`)).status, 404);
+assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM build_marks WHERE build = ?').get(t1.id).n, 0);
+
+// Pages
+for (let i = 0; i < PAGE_SIZE + 2; i++) await ask({ do: 'add', game: TRAP, plan: `0,${100 + i},957,55,90,0;2,500,763,380,42,0`, result: 40, deviceId: `device-many-${i}` });
+const p0 = await see(`game=${TRAP}`), p1 = await see(`game=${TRAP}&page=1`);
+assert.deepEqual([p0.builds.length, p0.more, p1.more], [PAGE_SIZE, true, false]);
+assert.ok(p1.builds.length >= 2 && !p1.builds.some((b) => p0.builds.some((a) => a.id === b.id)));
+
+// Someone pouring builds in is stopped
+let stopped = 0;
+for (let i = 0; i < 16; i++) stopped += (await ask({ do: 'add', game: ROAD, plan: `1234${String(i).padStart(3, '0')}`, result: 3350, deviceId: ANA }, { ip: '203.0.113.9' })).status === 429 ? 1 : 0;
+assert.ok(stopped >= 3, `stopped ${stopped}`);
+
+// The roads and traps we built ourselves are whole, and say so
+const own = sqlite.prepare("SELECT * FROM builds WHERE device_id = '*nexoraplay'").all();
+assert.equal(own.length, 15);
+assert.equal((await ask({ do: 'remove', id: own[0].id, deviceId: '*nexoraplay' })).status, 400, 'nobody can pass for us');
+for (const b of own) {
+  assert.equal(cleanPlan(b.game_id, b.plan), b.plan, b.id);
+  assert.equal(cleanResult(b.game_id, b.plan, b.best), b.best, b.id);
+  assert.equal(b.player_name, 'NexoraPlay');
+}
+console.log('Builds: plans, results, records with ghosts, likes, reports, removal and pages work.');

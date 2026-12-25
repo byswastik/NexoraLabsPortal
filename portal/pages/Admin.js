@@ -7,7 +7,8 @@
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from '../components/Toast.js';
-import { adminList, adminAction, adminFind, adminMakers, adminRemoveScore, adminScores, toolLabel } from '../creator/gamesApi.js';
+import { adminList, adminAction, adminBuildAction, adminBuilds, adminFind, adminMakers, adminRemoveScore, adminScores, toolLabel } from '../creator/gamesApi.js';
+import { buildPicture } from '../components/buildPicture.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 import { JAM_THEME_WORDS_EN } from '../../shared/jams.js';
 
@@ -82,6 +83,7 @@ export class AdminView {
           <button type="button" class="creator-seg-btn" role="radio" data-queue="changed" aria-checked="false">New and changed</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="reported" aria-checked="false">Reported</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="listed" aria-checked="false">To pick</button>
+          <button type="button" class="creator-seg-btn" role="radio" data-queue="builds" aria-checked="false">Roads and traps</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="scores" aria-checked="false">Score boards</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="makers" aria-checked="false">Do makers come back?</button>
         </div>
@@ -143,6 +145,15 @@ export class AdminView {
         showToast(res.ok ? 'Score removed.' : res.error || 'That did not work.');
         if (res.ok) this._load();
         else score.disabled = false;
+        return;
+      }
+      const build = e.target.closest('[data-build-action]');
+      if (build) {
+        build.disabled = true;
+        const res = await adminBuildAction(getToken(), build.dataset.id, build.dataset.buildAction);
+        showToast(res.ok ? `Done: ${build.textContent.trim()}` : res.error || 'That did not work.');
+        if (res.ok) this._load();
+        else build.disabled = false;
         return;
       }
       const q = e.target.closest('[data-queue]');
@@ -264,6 +275,10 @@ export class AdminView {
       this._renderMakers(target, await adminMakers(token));
       return;
     }
+    if (this.state === 'builds') {
+      this._renderBuilds(target, await adminBuilds(token));
+      return;
+    }
     if (this.state === 'scores') {
       this._renderBoard(target, await adminScores(token, this.board.game, this.board.scope));
       return;
@@ -338,6 +353,28 @@ export class AdminView {
             <button type="button" class="creator-danger-btn" data-remove-score="${escapeAttribute(r.device)}" aria-label="${escapeAttribute(`Remove ${r.name}`)}">Remove</button>
           </div>
         </li>`).join('')}</ul>`}`;
+  }
+
+  /** Roads and traps with a report: three different people hide one from the lists until it is looked at here. */
+  _renderBuilds(target, res) {
+    if (!res.ok) {
+      if (res.status === 401) setToken('');
+      target.innerHTML = `<p class="player-sheet-body">${escapeHtml(res.status === 401 ? 'That token is not right.' : res.error)}</p>`;
+      return;
+    }
+    this._showWaiting(res.waiting);
+    const rows = res.builds || [];
+    const act = (b, action, label, danger = false) => `<button type="button" class="${danger ? 'creator-danger-btn' : 'btn-cyber-outline'}" data-build-action="${action}" data-id="${escapeAttribute(b.id)}">${label}</button>`;
+    target.innerHTML = rows.length === 0 ? '<p class="player-sheet-body">No reported roads or traps.</p>' : `
+      <ul class="admin-list">${rows.map(b => `
+        <li class="glass-panel admin-row">
+          <span class="admin-row-cover">${buildPicture(b.game, b.plan)}</span>
+          <div class="admin-row-main">
+            <a href="/game/${escapeAttribute(b.game)}?b=${escapeAttribute(b.id)}" target="_blank" rel="noopener" class="admin-row-title">By ${escapeHtml(b.by)}, best by ${escapeHtml(b.bestBy)}</a>
+            <span class="admin-row-meta">${escapeHtml([plural(b.flags, 'report', 'reports'), b.state === 1 ? 'Hidden from the lists' : 'Still in the lists', plural(b.likes, 'like', 'likes'), plural(b.finished, 'finish', 'finishes')].join(' · '))}</span>
+          </div>
+          <div class="admin-row-actions">${act(b, 'keep', 'Looks fine')}${act(b, 'names', 'Hide the names')}${act(b, 'down', 'Take down', true)}</div>
+        </li>`).join('')}</ul>`;
   }
 
   /** The numbers that say whether Nexora is working: makers who come back, not visits. */

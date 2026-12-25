@@ -174,6 +174,7 @@ function renderBuilders() {
             </a>
           </li>`).join('')}
       </ul>
+      <a class="home-build-all" href="/builds" data-link>${escapeHtml(i18n.t('builds.see'))}</a>
     </section>`;
 }
 

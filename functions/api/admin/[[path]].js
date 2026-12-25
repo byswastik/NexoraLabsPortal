@@ -12,8 +12,12 @@
  *                                                  (block: this game's maker can publish nothing more)
  *  GET  /api/admin/scores?game=&scope=all|daily    the top 25 of a board, to take a row out
  *  POST /api/admin/scores { game, device }         takes that player's scores off that game's boards
+ *  GET  /api/admin/builds                          players' roads and traps that somebody reported
+ *  POST /api/admin/builds { id, action }           keep | names (hide them) | down
  */
 
+import { cacheUrl } from '../builds.js';
+import { BUILD_ID_RE } from '../../../shared/builds.js';
 import { isAllowedOrigin, jsonResponse, purgeEdgeCacheUrls, purgeLeaderboardCaches, readBodyWithLimit } from '../../../shared/edge-security.js';
 import { BUILTIN_GAME_IDS } from '../../../shared/builtin-games.js';
 import { currentJam, pastJams } from '../../../shared/jams.js';
@@ -160,8 +164,35 @@ export async function onRequest(context) {
   }
 
   if (p.length === 1 && p[0] === 'scores') return scoreBoards(context, db, method);
+  if (p.length === 1 && p[0] === 'builds') return builds(context, db, method);
 
   return jsonResponse({ error: 'Not found.' }, 404);
+}
+
+/** Players' roads and traps that somebody reported: keep one, hide the names on it, or take it down for good. */
+async function builds(context, db, method) {
+  const { request: req, env } = context;
+  if (method === 'GET') {
+    const { results = [] } = await db.prepare(
+      'SELECT id, game_id AS game, plan, player_name AS "by", best, best_name AS bestBy, finished, likes, flags, state FROM builds WHERE flags > 0 AND state IN (0, 1) ORDER BY state DESC, flags DESC LIMIT 100'
+    ).all();
+    return jsonResponse({ ok: true, builds: results, waiting: await waitingCounts(db) });
+  }
+  if (method !== 'POST') return jsonResponse({ error: 'Not found.' }, 404);
+  if (!isAllowedOrigin(req, env)) return jsonResponse({ error: 'Cross-origin requests are not permitted.' }, 403);
+  const body = await readBodyWithLimit(req, 1024);
+  if (!body.ok) return jsonResponse({ error: body.error }, body.status);
+  let said = {};
+  try { said = JSON.parse(body.text) || {}; } catch (_) {}
+  const id = String(said.id || '');
+  const change = { keep: 'state = 3, flags = 0', names: "player_name = 'Player', best_name = 'Player'", down: "state = 2, ghost = ''" }[said.action];
+  if (!BUILD_ID_RE.test(id) || !change) return jsonResponse({ error: 'Unknown action.' }, 400);
+  const row = await db.prepare('SELECT game_id FROM builds WHERE id = ?').bind(id).first();
+  if (!row) return jsonResponse({ error: 'No such build.' }, 404);
+  await db.prepare(`UPDATE builds SET ${change} WHERE id = ?`).bind(id).run();
+  const origin = new URL(req.url).origin;
+  await purgeEdgeCacheUrls(env, [id, `${row.game_id}-new-0`, `${row.game_id}-liked-0`].map((of) => cacheUrl(origin, of)));
+  return jsonResponse({ ok: true });
 }
 
 /** How many games wait in each queue, for the numbers on the tabs. */
@@ -171,7 +202,8 @@ async function waitingCounts(db) {
     + "SUM(visibility = 'listed' AND COALESCE(changed_at, listed_at, 0) > COALESCE(looked_at, 0)) AS changed "
     + "FROM games WHERE status = 'active' AND (visibility IN ('pending', 'listed') OR report_count > 0)"
   ).first();
-  return { pending: Number(row?.pending) || 0, changed: Number(row?.changed) || 0, reported: Number(row?.reported) || 0 };
+  const builds = await db.prepare('SELECT COUNT(*) AS n FROM builds WHERE flags > 0 AND state IN (0, 1)').first();
+  return { pending: Number(row?.pending) || 0, changed: Number(row?.changed) || 0, reported: Number(row?.reported) || 0, builds: Number(builds?.n) || 0 };
 }
 
 /** One game a moderator asked for by its link, with what is needed to decide about its maker. */

@@ -1470,12 +1470,13 @@
     // A friend on another device (NexoraSDK.live): you drive here, their car is where their device says it is.
     // Both cars drive the same, whatever the garage holds: only their looks are the player's own.
     const LIVE = window.NexoraSDK?.live || null;
-    const tuned = (id) => (LIVE ? 0 : upgrades[id] || 0);
-    let liveCar = null;
+    // So do all cars on roads that players built, where a time is there to be beaten by everybody.
+    let evenCars = Boolean(LIVE), evenCar = null;
+    const tuned = (id) => (evenCars ? 0 : upgrades[id] || 0);
     function getSelectedCar() {
       const car = CAR_MODELS.find(c => c.id === selectedCarId) || CAR_MODELS[0];
-      if (!LIVE) return car;
-      return liveCar || (liveCar = { ...car, speedBonus: 25, steerBonus: 1.15, nitroBonus: 1.1 });
+      if (!evenCars) return car;
+      return evenCar && evenCar.id === car.id ? evenCar : (evenCar = { ...car, speedBonus: 25, steerBonus: 1.15, nitroBonus: 1.1 });
     }
 
     function saveEconomy() {
@@ -2225,6 +2226,9 @@
     let bestGhostFrames = [];
     let rivalGhostFrames = [];
     let rivalIsFriend = false;      // the ghost came with a link: the end card says who won
+    let rivalName = '';             // whose it is, on a road from the players' gallery
+    let ownTrack = false;           // raced from the builder on this device, so it may be shown to everybody
+    let galleryRoad = null;         // { plan, by } when this road came from the gallery
     // Of two runs on the same road: one that finished beats one that did not, then the quicker, then the longer
     function betterGhost(a, b) {
       if (b.length < 2) return a.length >= 2;
@@ -2246,13 +2250,14 @@
       const them = rivalGhostFrames[rivalGhostFrames.length - 1];
       if (finished && them.end) {
         const gap = them.t - raceElapsedSec;
-        if (Math.abs(gap) < 0.05) return { won: false, text: 'A dead heat with your friend.' };
+        if (Math.abs(gap) < 0.05) return { won: false, text: rivalName ? `A dead heat with ${rivalName}.` : 'A dead heat with your friend.' };
+        if (rivalName) return gap > 0 ? { won: true, text: `You beat ${rivalName} by ${gap.toFixed(1)} s.` } : { won: false, text: `${rivalName} was ${(-gap).toFixed(1)} s faster.` };
         return gap > 0
           ? { won: true, text: `You beat your friend by ${gap.toFixed(1)} s.` }
           : { won: false, text: `Your friend was ${(-gap).toFixed(1)} s faster.` };
       }
       if (finished) return { won: true, text: 'You finished, and your friend did not.' };
-      if (them.end) return { won: false, text: 'Your friend made it to the finish.' };
+      if (them.end) return { won: false, text: rivalName ? `${rivalName} made it to the finish.` : 'Your friend made it to the finish.' };
       return position > them.zProgress
         ? { won: true, text: 'You got further than your friend.' }
         : { won: false, text: 'Your friend got further.' };
@@ -3217,6 +3222,7 @@
       }
       activeTrackPieces = builderPieces.slice(0, 16);
       store.set('nexora_touge_custom_track', JSON.stringify(activeTrackPieces));
+      ownTrack = !galleryRoad || galleryRoad.plan !== activeTrackPieces.join('');
       closeTrackBuilder();
       window.startGame();
     };
@@ -3268,6 +3274,22 @@
       }
     };
 
+    // Your own road goes up for everybody, with the best run on it as the one to beat
+    async function putRoadUp() {
+      const last = bestGhostFrames[bestGhostFrames.length - 1];
+      if (!last || !last.end) return '';
+      const said = await window.NexoraSDK.showBuild({
+        plan: activeTrackPieces.join(''), result: Math.round(last.t * 100), ghost: await TougeGhostCodec.encodeGhost(bestGhostFrames, 1500)
+      });
+      if (said.ok) { galleryRoad = { plan: activeTrackPieces.join(''), by: '' }; ownTrack = false; }
+      return said.ok ? (said.twin ? 'This road is up already.' : 'Your road is up. Everybody can race it now.') : said.error || 'That did not work. Try again in a moment.';
+    }
+    async function tellGallery() {
+      if (!galleryRoad || galleryRoad.plan !== (activeTrackPieces || []).join('')) return;
+      const run = recordedGhostFrames.slice(), last = run[run.length - 1];
+      if (last && last.end) window.NexoraSDK?.buildDone?.({ plan: galleryRoad.plan, result: Math.round(last.t * 100), ghost: await TougeGhostCodec.encodeGhost(run, 1500) });
+    }
+
     // Hydrate shared ?t=...&g=... Track & Rival Ghost on boot
     (async function hydrateSharedTougeChallenge() {
       try {
@@ -3275,8 +3297,15 @@
           ? (window.location.search || window.location.hash || '')
           : '';
         if (/[?&]build=1(&|$)/.test(searchStr) && !/[?&][tg]=/.test(searchStr)) { window.openTrackBuilder(); return; }
-        if (!searchStr || (!searchStr.includes('t=') && !searchStr.includes('g='))) return;
+        if (!searchStr || !/[?&](t|g|plan)=/.test(searchStr)) return;
         const decoded = await TougeGhostCodec.decodeShareParams(searchStr);
+        // From the players' gallery (/builds): the pieces as digits, the maker and whoever drove it best
+        const asked = new URLSearchParams(searchStr), plan = asked.get('plan') || '';
+        if (/^\d{4,16}$/.test(plan)) {
+          decoded.pieces = plan.split('').map(Number);
+          galleryRoad = { plan, by: (asked.get('by') || '').slice(0, 24) };
+          rivalName = (asked.get('who') || '').slice(0, 24);
+        }
         let bannerParts = [];
         if (decoded.pieces && decoded.pieces.length >= 4) {
           activeTrackPieces = decoded.pieces.slice();
@@ -3289,11 +3318,11 @@
           rivalGhostFrames = decoded.frames;
           rivalIsFriend = true;
           ghostTrackKey = trackKey();
-const ghostEnd = decoded.frames[decoded.frames.length - 1];
+          const ghostEnd = decoded.frames[decoded.frames.length - 1];
           const pieces = decoded.pieces && decoded.pieces.length;
           bannerParts.length = 0;
           bannerParts.push(ghostEnd.end
-            ? `Your friend drove ${pieces ? `this ${pieces}-piece track` : 'the whole pass'} in ${ghostEnd.t.toFixed(1)} s. Can you beat them?`
+            ? rivalName ? `${rivalName} drove this ${pieces}-piece track in ${ghostEnd.t.toFixed(1)} s. Can you beat them?` : `Your friend drove ${pieces ? `this ${pieces}-piece track` : 'the whole pass'} in ${ghostEnd.t.toFixed(1)} s. Can you beat them?`
             : `Your friend's ghost car is waiting on ${pieces ? `this ${pieces}-piece track` : 'the pass'}.`);
         }
         const banner = document.getElementById('shared-challenge-banner');
@@ -3372,6 +3401,7 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
       ghostSampleAccum = 0;
       recordedGhostFrames = [{ t: 0, zProgress: 0, xOffset: 0, yawAngle: 0, driftFlag: false }];
 
+      evenCars = Boolean(LIVE) || isCustomTrack();
       const activeCar = getSelectedCar();
       maxNitro = 100 * (1 + tuned('nitroTank') * 0.25);
       nitro = maxNitro * 0.5;
@@ -3466,7 +3496,7 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
         if (shared) {
           shared.end({
             outcome: kind === 'finish' ? 'win' : 'lose', cup: kind === 'finish' && !custom,
-            kicker: custom ? 'Your track' : kind === 'finish' ? 'All five stages' : `Stage ${stagesCleared + 1} of ${STAGES}`,
+            kicker: galleryRoad?.by && galleryRoad.plan === activeTrackPieces?.join('') ? `Built by ${galleryRoad.by}` : custom ? 'Your track' : kind === 'finish' ? 'All five stages' : `Stage ${stagesCleared + 1} of ${STAGES}`,
             title: duel && duel.won ? 'You win' : kind === 'finish' ? 'Finish' : 'Crashed',
             line: sub ? sub.innerText : '',
             stars: kind === 'finish' ? 3 : custom ? 1 : stagesCleared >= 3 ? 2 : stagesCleared >= 1 ? 1 : 0,
@@ -3476,6 +3506,7 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
             tip: kind === 'finish' || custom ? '' : 'Clear all five stages for three stars',
             primary: { label: 'Race again', run: () => document.getElementById('btn-play-again')?.click() },
             secondary: [
+              ...(kind === 'finish' && custom && ownTrack && !rivalIsFriend && window.parent !== window && window.NexoraSDK?.showBuild ? [{ label: 'Let everybody race it', stay: true, run: putRoadUp }] : []),
               custom ? { label: 'Edit track', run: () => { goToTitle(); window.openTrackBuilder(); } }
                 : { label: 'Garage', run: () => { goToTitle(); window.openShop(); } },
               // The link carries this road and the ghost of the best run on it
@@ -3936,6 +3967,7 @@ const ghostEnd = decoded.frames[decoded.frames.length - 1];
       activeNitroTier = 0;
       if (!isCustomTrack()) { distanceTraveled += 1000 * STAGES; runCredits += 300; } else runCredits += 40;
       keepGhost(true);
+      tellGallery();
       if (engineGain && audioCtx) engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
       if (tireScreechGain && audioCtx) tireScreechGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
       playFinishFanfare();

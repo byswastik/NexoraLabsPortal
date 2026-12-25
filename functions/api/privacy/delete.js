@@ -129,6 +129,13 @@ export async function onRequestPost(context) {
       }
 
       await db.prepare('DELETE FROM crew_members WHERE device_id = ?').bind(deviceId).run().catch(() => {});
+      // What it built, its marks on other builds, and its name on the records it holds there
+      for (const sql of [
+        "UPDATE builds SET best_name = 'Player', ghost = '' WHERE id IN (SELECT m.build FROM build_marks m JOIN builds b ON b.id = m.build WHERE m.device_id = ? AND m.result = b.best)",
+        'DELETE FROM build_marks WHERE build IN (SELECT id FROM builds WHERE device_id = ?)',
+        'DELETE FROM builds WHERE device_id = ?',
+        'DELETE FROM build_marks WHERE device_id = ?'
+      ]) await db.prepare(sql).bind(deviceId).run().catch(() => {});
 
       const deleted = {
         bestScores: Number(results[0]?.meta?.changes || 0),

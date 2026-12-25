@@ -347,6 +347,15 @@ export function adminMakers(token) {
   return request('/api/admin/makers', { headers: { Authorization: `Bearer ${token}` } });
 }
 
+/** Players' roads and traps that somebody reported. */
+export function adminBuilds(token) {
+  return request('/api/admin/builds', { headers: { Authorization: `Bearer ${token}` } });
+}
+
+export function adminBuildAction(token, id, action) {
+  return request('/api/admin/builds', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: { id, action } });
+}
+
 export function adminScores(token, game, scope) {
   return request(`/api/admin/scores?game=${enc(game)}&scope=${enc(scope)}`, { headers: { Authorization: `Bearer ${token}` } });
 }

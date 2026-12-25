@@ -6720,41 +6720,48 @@
       if (!inPortalIframe) {
         return Promise.resolve({ ok: true, url: fallbackUrl, query: normQuery });
       }
+      const otherwise = { ok: true, url: fallbackUrl, query: normQuery };
+      return this._askPage('NEXORA_SHARE_GAME_URL', { query: normQuery, text: String(text || '').slice(0, 160), seed: this.seed, dailySeed: this.dailySeed }, timeoutMs)
+        .then((said) => said || { ...otherwise, ok: said === undefined });   // no word from the page: nothing was copied
+    }
+
+    /**
+     * A road or trap this player built and has just finished: puts it up on the portal for everybody
+     * (`/builds`). Resolves with { ok, id, twin, error }; `error` is a sentence for the player.
+     */
+    showBuild(build) { return this._tellBuild('add', build); }
+
+    /** A finished run on somebody's build; the page keeps the record and the ghost. */
+    buildDone(build) { return this._tellBuild('done', build); }
+
+    _tellBuild(what, build) {
+      if (typeof window === 'undefined' || !window.parent || window.parent === window) return Promise.resolve({ ok: false });
+      const { plan, result, ghost = '' } = build || {};
+      return this._askPage('NEXORA_BUILD', { do: what, plan: String(plan || ''), result: Number(result), ghost: String(ghost || '') }, 15000).then((said) => said || { ok: false });
+    }
+
+    /** Asks the page something and waits for its answer: the answer's payload, undefined when it is empty, null when none comes. */
+    _askPage(type, payload, timeoutMs) {
       return new Promise((resolve) => {
-        let settled = false;
-        let timer = null;
-        const cleanup = () => {
-          if (typeof window !== 'undefined') {
-            try { window.removeEventListener('message', onResult); } catch (_) {}
-          }
-          if (timer !== null) {
-            clearTimeout(timer);
-            this.activeTimeouts.delete(timer);
-            timer = null;
-          }
+        const finish = (said) => {
+          try { window.removeEventListener('message', onResult); } catch (_) {}
+          clearTimeout(timer);
+          this.activeTimeouts.delete(timer);
+          resolve(said);
         };
         const onResult = (ev) => {
-          if (settled || !ev || !ev.data || ev.data.type !== 'NEXORA_SHARE_GAME_URL_RESULT') return;
+          if (!ev || !ev.data || ev.data.type !== `${type}_RESULT`) return;
           if (ev.source !== undefined && ev.source !== window.parent) return;
           if (this.trustedOrigin !== '*' && (!ev.origin || ev.origin !== this.trustedOrigin)) return;
           const evNonce = ev.data.nonce || (ev.data.payload && ev.data.payload.nonce);
           if (this.sessionNonce && (!evNonce || evNonce !== this.sessionNonce)) return;
-          settled = true;
-          cleanup();
-          resolve(ev.data.payload || { ok: true, url: fallbackUrl, query: normQuery });
+          finish(ev.data.payload);
         };
-        if (typeof window !== 'undefined') {
-          window.addEventListener('message', onResult);
-          this.eventListeners.push({ target: window, type: 'message', fn: onResult });
-        }
-        timer = setTimeout(() => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          resolve({ ok: false, url: fallbackUrl, query: normQuery });   // no word from the page: nothing was copied
-        }, timeoutMs);
+        const timer = setTimeout(() => finish(null), timeoutMs);
+        window.addEventListener('message', onResult);
+        this.eventListeners.push({ target: window, type: 'message', fn: onResult });
         this.activeTimeouts.add(timer);
-        this._postToParent('NEXORA_SHARE_GAME_URL', { query: normQuery, text: String(text || '').slice(0, 160), seed: this.seed, dailySeed: this.dailySeed });
+        this._postToParent(type, payload);
       });
     }
 

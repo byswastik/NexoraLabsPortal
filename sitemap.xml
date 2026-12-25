@@ -116,6 +116,22 @@
     <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/night" />
   </url>
   <url>
+    <loc>https://nexoraplay.pages.dev/builds</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/builds" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.pages.dev/builds" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.pages.dev/es/builds" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.pages.dev/pt-br/builds" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.pages.dev/de/builds" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.pages.dev/fr/builds" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.pages.dev/tr/builds" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.pages.dev/ar/builds" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.pages.dev/ja/builds" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/builds" />
+  </url>
+  <url>
     <loc>https://nexoraplay.pages.dev/category/arcade</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>

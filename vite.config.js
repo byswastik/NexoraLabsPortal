@@ -199,6 +199,7 @@ export default defineConfig({
             // comes first, and every other page would then fetch that whole page.
             id.includes('/creator/coverPack') ||
             id.includes('/shared/today-order') ||
+            id.endsWith('/shared/builds.js') ||
             id.includes('/components/liveGames') ||
             id.includes('/components/nightBand') ||
             id.endsWith('/site.config.js')

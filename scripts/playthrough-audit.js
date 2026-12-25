@@ -1751,6 +1751,81 @@ async function run() {
       return 'two seconds quicker than the ghost, and the card stays open while the link is copied';
     });
 
+    await step("Players' roads and traps: race a record, put your own up, and find it in the gallery", async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await comeTo(page.locator('.home-build-all'));
+      await page.locator('.home-build-all').click();
+      await page.waitForSelector('a.build-card .build-picture', { timeout: 10000 });
+      const roads = await page.locator('a.build-card').count();
+      expect(roads >= 8, `the gallery opens with ${roads} roads`);
+      await page.waitForTimeout(500);
+      await shot(page, 'builds-roads', { fullPage: true });
+      await page.locator('[data-kind="draw-to-smash"]').click();
+      await page.waitForSelector('a.build-card[href*="draw-to-smash"]', { timeout: 8000 });
+      expect(/of=traps/.test(page.url()), 'the address does not say that traps are showing');
+      await shot(page, 'builds-traps', { fullPage: true });
+
+      // Somebody's trap: its best result stands on the title, and a better one is a record
+      await page.locator('a.build-card[href*="draw-to-smash"]').first().click();
+      let frame = await gameFrame('draw-to-smash');
+      await frame.waitForSelector('#shared-puzzle-banner.show', { timeout: 8000 });
+      expect(/NexoraPlay saved \d+% of the ink/.test(await frame.evaluate(() => document.getElementById('shared-puzzle-banner').textContent)), 'the title does not name the result to beat');
+      await page.waitForSelector('.build-bar', { timeout: 8000 });
+      await shot(page, 'build-trap');
+      await page.locator('[data-build="like"]').click();
+      await page.waitForFunction(() => document.querySelector('[data-build="like"]')?.innerText.trim() === '1', null, { timeout: 8000 });
+      await frame.evaluate(() => document.getElementById('btn-play-game').click());
+      await page.waitForTimeout(900);
+      await shot(page, 'build-trap-play');
+      await frame.evaluate(() => { inkRemaining = maxInkBudget * 0.95; handleVictory(); });
+      await page.waitForFunction(() => /New record: 95/.test(document.querySelector('.build-bar')?.innerText || ''), null, { timeout: 8000 });
+      await frame.waitForSelector('.nx-card .nx-btn', { timeout: 8000 });
+      await page.waitForTimeout(1200);
+      await shot(page, 'build-trap-record');
+
+      // A road of your own goes up, with your ghost on it
+      await page.goto(`${ORIGIN}/game/neon-drift-3d?build=1`, { waitUntil: 'networkidle' });
+      frame = await gameFrame('neon-drift-3d');
+      await frame.waitForSelector('#track-builder-modal.show', { timeout: 8000 });
+      const plan = await frame.evaluate(() => {
+        builderPieces = [0, 1, 1, 4, 6, 3, 5, 7, 2, 9];
+        window.raceCustomTrack();
+        return builderPieces.join('');
+      });
+      await page.waitForTimeout(1500);
+      await frame.evaluate(() => {
+        recordedGhostFrames = Array.from({ length: 280 }, (_, i) => ({ t: i / 10, zProgress: i * 1700, xOffset: Math.sin(i / 9) * 0.5, yawAngle: 0, driftFlag: false }));
+        raceElapsedSec = 28;
+        triggerFinishLap();
+      });
+      await frame.waitForSelector('.nx-card .nx-btn', { timeout: 8000 });
+      await page.waitForTimeout(1200);
+      await shot(page, 'build-own-road');
+      await frame.click('.nx-card .nx-btn:has-text("Let everybody race it")');
+      await page.waitForSelector('.build-bar', { timeout: 10000 });
+      await frame.waitForSelector('.nx-card :text("Your road is up")', { timeout: 8000 });
+      await shot(page, 'build-own-road-up');
+      await page.goto(`${ORIGIN}/builds`, { waitUntil: 'networkidle' });
+      const mine = page.locator('a.build-card').first();
+      await mine.waitFor({ timeout: 10000 });
+      const card = await mine.innerText();
+      expect(/28\.00 s/.test(card), `the newest road is not the one just put up: ${card.replace(/\s+/g, ' ')}`);
+      await mine.click();
+      frame = await gameFrame('neon-drift-3d');
+      await frame.waitForSelector('#shared-challenge-banner.show', { timeout: 8000 });
+      const seen = await frame.evaluate(() => ({ plan: activeTrackPieces.join(''), ghost: rivalGhostFrames.length }));
+      expect(seen.plan === plan && seen.ghost > 100, `the road came back as ${JSON.stringify(seen)}`);
+      await frame.click('#btn-start');
+      await page.waitForTimeout(2500);
+      await shot(page, 'build-road-race');
+
+      // And comes down again, only for its maker
+      await page.locator('[data-build="remove"]').click();
+      await page.locator('#ask-sheet button[type="submit"]').click();
+      await page.waitForFunction(() => location.pathname.endsWith('/builds'), null, { timeout: 8000 });
+      return `${roads} roads, a like, a record and a road put up and taken down`;
+    });
+
     await step("A friend's score link: the end card says who is ahead", async () => {
       const run = async (metres, name) => {
         const frame = await gameFrame('neon-drift-3d');
@@ -3447,7 +3522,7 @@ document.addEventListener('fullscreenchange', tell); tell();
     await step('Phone: my games, maker page, search, advertise and 404 fit the screen', async () => {
       await m.goto(`${ORIGIN}/g/${games.nova}`, { waitUntil: 'networkidle' });
       const maker = await m.locator('a[href^="/u/"]').first().getAttribute('href').catch(() => null);
-      const pages = [['/me', 'phone-mygames'], [maker || '/explore', 'phone-maker'], ['/search?q=dash', 'phone-search'], ['/best-ai-for-games', 'phone-ranking'], ['/night', 'phone-night'], ['/advertise', 'phone-advertise'], ['/no-such-page', 'phone-404']];
+      const pages = [['/me', 'phone-mygames'], [maker || '/explore', 'phone-maker'], ['/search?q=dash', 'phone-search'], ['/best-ai-for-games', 'phone-ranking'], ['/night', 'phone-night'], ['/builds', 'phone-builds'], ['/advertise', 'phone-advertise'], ['/no-such-page', 'phone-404']];
       const notes = [];
       for (const [url, name] of pages) {
         await m.goto(`${ORIGIN}${url}`, { waitUntil: 'networkidle' });
@@ -3529,7 +3604,7 @@ document.addEventListener('fullscreenchange', tell); tell();
     // Links inside a language keep its prefix, so every such address has to answer a reload too.
     await step('Every page of a language can be reloaded and shared', async () => {
       const bad = [];
-      const paths = ['/explore', '/jam', '/night', '/advertise', '/made-with/claude', '/me', '/create', '/search', '/favorites', '/privacy', '/game/neon-chess', '/category/puzzle', `/g/${games.nova}`];
+      const paths = ['/explore', '/jam', '/night', '/builds', '/advertise', '/made-with/claude', '/me', '/create', '/search', '/favorites', '/privacy', '/game/neon-chess', '/category/puzzle', `/g/${games.nova}`];
       for (const lang of ['de', 'pt-br', 'ar', 'hi']) {
         const answers = await Promise.all(paths.map(async path => [path, await fetch(`${ORIGIN}/${lang}${path}`, { redirect: 'manual' })]));
         for (const [path, res] of answers) {
@@ -3931,7 +4006,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         return res?.games?.[0]?.creatorId || '';
       }).catch(() => '');
       const found = await readableCheck(browser, ORIGIN, [
-        ['/'], ['/explore'], ['/category/puzzle'], ['/jam'], ['/night'], ['/me'], ['/favorites'], ['/search?q=dash'], ['/game/neon-knight'], [`/g/${games.nova}`],
+        ['/'], ['/explore'], ['/category/puzzle'], ['/jam'], ['/night'], ['/builds'], ['/me'], ['/favorites'], ['/search?q=dash'], ['/game/neon-knight'], [`/g/${games.nova}`],
         ...(maker ? [[`/u/${maker}`]] : []), ['/advertise'], ['/about'], ['/privacy'], ['/made-with/claude'], ['/best-ai-for-games'], ['/no-such-page'],
         ['/cartridge/starter-pairs'],
         [`/g/${games.nova}`, () => document.getElementById('cartridge-report-btn')?.click()],
@@ -5569,7 +5644,7 @@ document.addEventListener('fullscreenchange', tell); tell();
             });
             if (found.length) { cut.push(`${lang} ${name}: ${found.join('; ')}`); await shot(p, `tiny-${lang}-${name}`); }
           };
-          for (const [name, href] of [['home', '/'], ['gallery', '/explore'], ['game', '/game/water-sort'], ['made-game', `/g/${games.nova}`], ['mine', '/me'], ['theme', '/jam'], ['night', '/night'], ['ranking', '/best-ai-for-games'], ['category', '/category/racing'], ['saved', '/favorites'], ['search', '/search?q=zombie'], ['contact', '/contact'], ['missing', '/nowhere-at-all']]) {
+          for (const [name, href] of [['home', '/'], ['gallery', '/explore'], ['game', '/game/water-sort'], ['made-game', `/g/${games.nova}`], ['mine', '/me'], ['theme', '/jam'], ['night', '/night'], ['builds', '/builds?of=traps'], ['ranking', '/best-ai-for-games'], ['category', '/category/racing'], ['saved', '/favorites'], ['search', '/search?q=zombie'], ['contact', '/contact'], ['missing', '/nowhere-at-all']]) {
             await p.goto(`${ORIGIN}${href}`, { waitUntil: 'load' });
             await p.waitForTimeout(1000);
             await look(name);

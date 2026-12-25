@@ -11,6 +11,8 @@ const RULES = [
   [/form ?action|formaction/i, 'external_form'],
   [/<base>|http-equiv/i, 'blocked_tag'],
   [/keep up to (\d+) games/i, 'limit_games', (m) => ({ max: m[1] })],
+  [/up to (\d+) builds/i, 'build_limit', (m) => ({ max: m[1] })],
+  [/build was taken down/i, 'build_down'],
   [/crew has room for (\d+)/i, 'crew_full', (m) => ({ max: m[1] })],
   [/quarantined/i, 'quarantined'],
   [/url|short-link|64 kb/i, 'share_too_big'],
@@ -27,7 +29,7 @@ const RULES = [
   [/took this game down/i, 'taken_down'],
   [/no score board/i, 'no_board'],
   [/whole number above zero/i, 'bad_score'],
-  [/not found/i, 'not_found'],
+  [/not found|no such build/i, 'not_found'],
   [/something went wrong on the server|unable to (read|save|delete|query)|could not do that/i, 'server']
 ];
 

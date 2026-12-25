@@ -360,7 +360,7 @@ await check('the queue tells how many games wait', async () => {
   const id = (await publish({ title: 'Quiet', html: GAME_HTML.replace('Comet', 'Quiet') })).json.game.id;
   await call('POST', [id, 'report'], { reason: 'broken' }, { ip: nextIp() });
   const res = await adminCall('GET', ['games'], undefined, { query: '?state=pending' });
-  assert.deepEqual(res.json.waiting, { pending: 1, changed: 0, reported: 1 });
+  assert.deepEqual(res.json.waiting, { pending: 1, changed: 0, reported: 1, builds: 0 });
 });
 
 await check('a moderator can take one player off a board, and only that one', async () => {

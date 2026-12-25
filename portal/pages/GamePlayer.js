@@ -38,6 +38,7 @@ import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';
 import { analytics } from '../utils/analytics.js';
 import { GAME_TO_PORTAL, PORTAL_TO_GAME } from '../../games/shared/protocol.js';
+import { BUILD_KINDS } from '../../shared/builds.js';
 import { canPlayLive, invitedTo, isLiveGame, liveMove } from '../components/liveGames.js';
 import { isModalOpen } from '../utils/a11y.js';
 import { StorageVault } from '../utils/storageEngine.js';
@@ -377,7 +378,7 @@ export class GamePlayerView {
       } catch (_) {}
     }
 
-    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}&muted=${isMuted ? '1' : '0'}${gameLangParam()}${initialStateParam}${forwardedShareParams}${this._nightNames || ''}${this._live?.address || ''}`;
+    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}&muted=${isMuted ? '1' : '0'}${gameLangParam()}${initialStateParam}${forwardedShareParams}${this._nightNames || ''}${this._build?.address || ''}${this._live?.address || ''}`;
   }
 
   /**
@@ -520,6 +521,10 @@ export class GamePlayerView {
 
     // Two friends who go from one game to the next bring their line along (components/livePlay.js)
     this._live = liveMove.take?.(this) || null;
+
+    // Somebody's road or trap from the players' gallery (/builds)
+    const asked = new URLSearchParams(window.location?.search || '').get('b');
+    if (asked && !this._live) this._build = await part(() => import('../components/BuildBar.js')).then((m) => m.openBuild(this, asked)).catch(() => null);
 
     // The six most alike stand under the game, all the others beside it: no cover shows twice
     const sameKind = (g) => (g.category === this.game.category ? 0 : 1);
@@ -854,6 +859,8 @@ export class GamePlayerView {
         </div>
         ` : ''}
 
+        ${BUILD_KINDS[this.game.id] ? '<section class="glass-panel related-section-card" id="player-builds-row" hidden></section><div id="player-builds-near"></div>' : ''}
+
         <!-- Pictures taken inside the game, further in than its first screen -->
         <section class="glass-panel related-section-card" aria-labelledby="game-shots-title">
           <h2 class="player-section-heading" id="game-shots-title">${escapeHtml(i18n.t('common.player_controls.pictures'))}</h2>
@@ -1032,6 +1039,16 @@ export class GamePlayerView {
     this._barRoom = roomForBar(document.querySelector('.player-wrapper'));
     this._night = this._nightPart?.openNight(this) || null;
     this._live?.show();
+    this._build?.show();
+    const near = document.getElementById('player-builds-near');
+    if (near && typeof IntersectionObserver === 'function') {
+      const watch = new IntersectionObserver((seen) => {
+        if (!seen.some((s) => s.isIntersecting)) return;
+        watch.disconnect();
+        part(() => import('../components/BuildBar.js')).then((m) => m.fillBuildsRow(document.getElementById('player-builds-row'), this.game.id)).catch(() => {});
+      }, { rootMargin: '300px' });
+      watch.observe(near);
+    }
     const loadingOverlay = document.getElementById('player-loading-overlay');
 
     // P1-40: Track privacy-compliant game open event
@@ -3272,6 +3289,10 @@ export class GamePlayerView {
       case 'NEXORA_TRIGGER_HAPTIC':
         this._triggerHostHaptic(data.payload || {});
         break;
+      case 'NEXORA_BUILD':
+        part(() => import('../components/BuildBar.js')).then((m) => m.buildFromGame(this, data.payload || {})).catch(() => ({ ok: false }))
+          .then((said) => this.iframeElement?.contentWindow?.postMessage({ type: 'NEXORA_BUILD_RESULT', payload: said, nonce: this.sessionNonce }, '*'));
+        break;
       case 'NEXORA_SHARE_GAME_URL':
         {
           const rawQuery = String(data.payload?.query || '').trim();
@@ -3284,7 +3305,7 @@ export class GamePlayerView {
             : 'https://nexoraplay.pages.dev';
           const portalShareUrl = `${baseOrigin}/game/${encodeURIComponent(this.game.id)}${normalizedQuery}`;
           try {
-            if (typeof window !== 'undefined' && window.history && typeof window.history.replaceState === 'function') {
+            if (!this._build && typeof window !== 'undefined' && window.history && typeof window.history.replaceState === 'function') {
               const cleanPath = `/game/${encodeURIComponent(this.game.id)}`;
               const localizedPath = typeof this.router?.localizePath === 'function' ? this.router.localizePath(cleanPath) : cleanPath;
               window.history.replaceState(window.history.state || {}, '', `${localizedPath}${normalizedQuery}`);

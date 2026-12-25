@@ -1,0 +1,97 @@
+/**
+ * `/builds`: roads for Touge Legends and traps for Draw & Smash that players built, open to everybody.
+ * Newest first or most liked first; the address keeps which of them is showing (?of=traps&by=likes).
+ */
+import { updatePageSEO } from '../metadata/seo-manager.js';
+import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
+import { listBuilds } from '../creator/builds.js';
+import { ROADS, TRAPS, bt, buildCard } from '../components/buildCards.js';
+
+export class BuildsView {
+  constructor() {
+    const asked = new URLSearchParams(globalThis.location?.search || '');
+    this.game = asked.get('of') === 'traps' ? TRAPS : ROADS;
+    this.sort = asked.get('by') === 'likes' ? 'liked' : 'new';
+    this.page = 0;
+  }
+
+  async render() {
+    const waiting = Array.from({ length: 6 }, () => '<li class="build-card build-card--waiting" aria-hidden="true"></li>').join('');
+    return `
+      <div class="page-container builds-page" id="builds-page">
+        <header class="builds-head">
+          <h1>${escapeHtml(bt('title'))}</h1>
+          <p>${escapeHtml(bt('sub'))}</p>
+        </header>
+        <div class="builds-bar">
+          <div class="builds-kinds" role="group" aria-label="${escapeAttribute(bt('title'))}">
+            ${this._button('kind', ROADS, bt('roads'), this.game === ROADS)}${this._button('kind', TRAPS, bt('traps'), this.game === TRAPS)}
+          </div>
+          <div class="builds-sorts" role="group" aria-label="${escapeAttribute(bt('order'))}">
+            ${this._button('sort', 'new', bt('new'), this.sort === 'new')}${this._button('sort', 'liked', bt('liked'), this.sort === 'liked')}
+          </div>
+          <a class="btn-cyber builds-make" id="builds-make" data-link href="/game/${this.game}?build=1">${escapeHtml(bt(this.game === ROADS ? 'make_road' : 'make_trap'))}</a>
+        </div>
+        <p class="builds-even" id="builds-even">${escapeHtml(bt(this.game === ROADS ? 'even' : 'ink'))}</p>
+        <ul class="builds-grid" id="builds-grid" aria-live="polite" aria-busy="true">${waiting}</ul>
+        <div class="load-more-wrapper"><button type="button" class="btn-cyber-outline" id="builds-more" hidden>${escapeHtml(bt('more'))}</button></div>
+      </div>`;
+  }
+
+  _button(what, value, words, on) {
+    return `<button type="button" data-${what}="${value}" aria-pressed="${on}">${escapeHtml(words)}</button>`;
+  }
+
+  async init() {
+    updatePageSEO(bt('seo_title'), bt('seo_desc'));
+    this.el = document.getElementById('builds-page');
+    this.el?.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.id === 'builds-more' || b.hasAttribute('data-again')) { this._load(b.id === 'builds-more'); return; }
+      if (b.dataset.kind) this.game = b.dataset.kind;
+      if (b.dataset.sort) this.sort = b.dataset.sort;
+      this._switch();
+    });
+    await this._load();
+  }
+
+  _switch() {
+    for (const b of this.el.querySelectorAll('[data-kind], [data-sort]')) b.setAttribute('aria-pressed', String(b.dataset.kind ? b.dataset.kind === this.game : b.dataset.sort === this.sort));
+    const make = this.el.querySelector('#builds-make');
+    make.setAttribute('href', `/game/${this.game}?build=1`);
+    make.textContent = bt(this.game === ROADS ? 'make_road' : 'make_trap');
+    this.el.querySelector('#builds-even').textContent = bt(this.game === ROADS ? 'even' : 'ink');
+    const q = new URLSearchParams();
+    if (this.game === TRAPS) q.set('of', 'traps');
+    if (this.sort === 'liked') q.set('by', 'likes');
+    try { history.replaceState(history.state, '', `${location.pathname}${q.size || String(q) ? `?${q}` : ''}`); } catch (_) {}
+    this._load();
+  }
+
+  async _load(more = false) {
+    const turn = this._turn = (this._turn || 0) + 1;
+    const grid = this.el.querySelector('#builds-grid'), next = this.el.querySelector('#builds-more');
+    this.page = more ? this.page + 1 : 0;
+    grid.setAttribute('aria-busy', 'true');
+    next.disabled = true;
+    const res = await listBuilds(this.game, this.sort, this.page);
+    if (turn !== this._turn || !grid.isConnected) return;
+    grid.setAttribute('aria-busy', 'false');
+    next.disabled = false;
+    if (!res.ok) {
+      if (more) this.page -= 1;
+      else grid.innerHTML = `<li class="builds-none"><p>${escapeHtml(res.error)}</p><button type="button" class="btn-cyber-outline" data-again>${escapeHtml(bt('again'))}</button></li>`;
+      next.hidden = !more;
+      return;
+    }
+    // Someone may put a road up between two pages: the same one is not shown twice
+    const there = new Set(more ? [...grid.querySelectorAll('a')].map((a) => a.getAttribute('href').split('b=')[1]) : []);
+    const cards = res.builds.filter((b) => !there.has(b.id)).map(buildCard).join('');
+    if (more) grid.insertAdjacentHTML('beforeend', cards);
+    else grid.innerHTML = cards || `<li class="builds-none"><p>${escapeHtml(bt('none'))}</p></li>`;
+    next.hidden = !res.more;
+  }
+
+  unmount() { this._turn = -1; }
+}
