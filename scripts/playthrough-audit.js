@@ -1822,6 +1822,10 @@ async function run() {
       await page.waitForSelector('.build-bar', { timeout: 10000 });
       await frame.waitForSelector('.nx-card :text("Your road is up")', { timeout: 8000 });
       await shot(page, 'build-own-road-up');
+      await page.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('#mygames-builds a.build-card', { timeout: 10000 });
+      await comeTo(page.locator('#mygames-builds'));
+      await shot(page, 'build-own-list');
       await page.goto(`${ORIGIN}/builds`, { waitUntil: 'networkidle' });
       const mine = page.locator('a.build-card').first();
       await mine.waitFor({ timeout: 10000 });

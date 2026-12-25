@@ -1769,6 +1769,12 @@ export default {
     "removed": "Kaldırıldı.",
     "record": "Yeni rekor: {result}!",
     "yours": "en iyi sonucun: {result}",
+    "yours_title": "Senin yolların ve tuzakların",
+    "news_record": "Rekor artık {name} adlı oyuncuda",
+    "news_finished": "{count} kişi daha bitirdi",
+    "news_finished_plural": "{count} kişi daha bitirdi",
+    "news_likes": "{count} yeni beğeni",
+    "news_likes_plural": "{count} yeni beğeni",
     "gone": "Bu artık burada değil. Oyunu her zamanki gibi oynayabilirsin.",
     "seo_title": "Oyuncuların yaptıkları: yollar ve tuzaklar | NexoraPlay",
     "seo_desc": "Başka oyuncuların yaptığı dağ yollarında yarış, yumurta tuzaklarını çöz, rekor sahibinin hayalet arabasını geç ya da kendi yaptığını yayınla. Ücretsiz, kayıt yok."

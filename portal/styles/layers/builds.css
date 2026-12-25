@@ -160,6 +160,23 @@
     color: var(--text-medium);
   }
 
+  .build-news {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--good-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .builds-mine {
+    margin: 0 0 30px;
+  }
+
+  .builds-mine .player-section-heading {
+    margin-bottom: 12px;
+  }
+
   .build-facts {
     display: flex;
     flex-wrap: wrap;

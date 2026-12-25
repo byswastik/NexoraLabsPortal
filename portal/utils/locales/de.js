@@ -1772,6 +1772,12 @@ export default {
     "removed": "Sie ist gelöscht.",
     "record": "Neuer Rekord: {result}!",
     "yours": "deine Bestleistung: {result}",
+    "yours_title": "Deine Strecken und Fallen",
+    "news_record": "{name} hat jetzt den Rekord",
+    "news_finished": "{count} weitere Person hat sie geschafft",
+    "news_finished_plural": "{count} weitere haben sie geschafft",
+    "news_likes": "{count} neuer Like",
+    "news_likes_plural": "{count} neue Likes",
     "gone": "Die gibt es nicht mehr. Du kannst das Spiel ganz normal spielen.",
     "seo_title": "Von Spielern gebaut: Strecken und Fallen | NexoraPlay",
     "seo_desc": "Fahr Bergstrecken und löse Eierfallen, die andere Spieler gebaut haben, schlag das Geisterauto mit dem Rekord oder veröffentliche deine eigenen. Kostenlos, ohne Anmeldung."

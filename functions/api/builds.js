@@ -9,6 +9,7 @@
  *  GET  ?id=abcdefgh                                  one, with the best driver's ghost car
  *  POST { do: 'add', game, plan, result, ghost?, deviceId, playerName }
  *  POST { do: 'done', id, result, ghost?, deviceId, playerName }      a finished run on somebody's build
+ *  POST { do: 'mine', deviceId }                                       what this device has put up
  *  POST { do: 'like' | 'unlike' | 'flag' | 'remove', id, deviceId }
  */
 
@@ -32,7 +33,7 @@ import { sanitizePlayerName } from './scores.js';
 export const PAGE_SIZE = 24;
 export const MAX_BUILDS = 40;
 export const FLAGS_TO_HIDE = 3;
-const LIMITS = { add: 12, done: 120, like: 90, flag: 20 };
+const LIMITS = { add: 12, done: 120, like: 90, flag: 20, mine: 90 };
 const FRESH = 'public, max-age=30, s-maxage=60';
 const DEVICE_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 const SHOWN = 'id, game_id AS game, plan, player_name AS by, made_at AS at, best, best_name AS bestBy, finished, likes';
@@ -95,9 +96,9 @@ export async function onRequestPost(context) {
   const what = String(said.do || '');
   const device = typeof said.deviceId === 'string' ? said.deviceId.trim() : '';
   if (!DEVICE_ID_RE.test(device)) return answer({ error: 'Invalid or missing deviceId.' }, 400);
-  if (!['add', 'done', 'like', 'unlike', 'flag', 'remove'].includes(what)) return answer({ error: 'Unknown request.' }, 400);
+  if (!['add', 'done', 'like', 'unlike', 'flag', 'remove', 'mine'].includes(what)) return answer({ error: 'Unknown request.' }, 400);
   const id = typeof said.id === 'string' ? said.id : '';
-  if (what !== 'add' && !BUILD_ID_RE.test(id)) return answer({ error: 'No such build.' }, 404);
+  if (what !== 'add' && what !== 'mine' && !BUILD_ID_RE.test(id)) return answer({ error: 'No such build.' }, 404);
   const name = sanitizePlayerName(said.playerName) || 'Player';
   const origin = new URL(req.url).origin;
 
@@ -105,6 +106,11 @@ export async function onRequestPost(context) {
     const scope = what === 'unlike' ? 'like' : what === 'remove' ? 'add' : what;
     const rate = await checkAndIncrementRateLimit(db, getClientIp(req, env), env, { scope: `build_${scope}`, maxPerHour: LIMITS[scope], req });
     if (!rate.allowed) return answer({ error: 'Too many requests. Please try again in an hour.' }, 429);
+
+    if (what === 'mine') {
+      const { results = [] } = await db.prepare(`SELECT ${SHOWN} FROM builds WHERE device_id = ? AND state != 2 ORDER BY made_at DESC LIMIT ${MAX_BUILDS}`).bind(device).all();
+      return answer({ ok: true, builds: results });
+    }
 
     if (what === 'add') {
       const game = String(said.game || '');

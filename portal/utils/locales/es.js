@@ -1772,6 +1772,12 @@ export default {
     "removed": "Ya no está publicada.",
     "record": "¡Nuevo récord: {result}!",
     "yours": "tu mejor marca: {result}",
+    "yours_title": "Tus carreteras y trampas",
+    "news_record": "{name} se llevó el récord",
+    "news_finished": "{count} más la completó",
+    "news_finished_plural": "{count} más la completaron",
+    "news_likes": "{count} me gusta nuevo",
+    "news_likes_plural": "{count} me gusta nuevos",
     "gone": "Esa ya no está aquí. Puedes jugar como siempre.",
     "seo_title": "Creados por jugadores: carreteras y trampas | NexoraPlay",
     "seo_desc": "Corre carreteras de montaña y resuelve trampas de huevos creadas por otros jugadores, vence al coche fantasma del récord o publica las tuyas. Gratis y sin registro."

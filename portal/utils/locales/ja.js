@@ -1769,6 +1769,12 @@ export default {
     "removed": "公開をやめました。",
     "record": "新記録：{result}！",
     "yours": "自己ベスト：{result}",
+    "yours_title": "あなたのコースとわな",
+    "news_record": "{name}が記録を更新",
+    "news_finished": "新たに{count}人がクリア",
+    "news_finished_plural": "新たに{count}人がクリア",
+    "news_likes": "新しいいいね{count}件",
+    "news_likes_plural": "新しいいいね{count}件",
     "gone": "この作品はもうありません。ゲームはいつもどおり遊べます。",
     "seo_title": "みんなの作品：コースとわなに挑戦 | NexoraPlay",
     "seo_desc": "ほかのプレイヤーが作った峠のコースやたまごのわなに挑戦。記録保持者のゴーストカーに勝つのも、自分の作品を公開するのも無料。登録もいりません。"

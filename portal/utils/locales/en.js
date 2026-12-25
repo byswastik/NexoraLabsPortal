@@ -1775,6 +1775,12 @@ export default {
     "removed": "It is taken down.",
     "record": "New record: {result}!",
     "yours": "your best: {result}",
+    "yours_title": "Your roads and traps",
+    "news_record": "{name} took the record",
+    "news_finished": "{count} more finished it",
+    "news_finished_plural": "{count} more finished it",
+    "news_likes": "{count} new like",
+    "news_likes_plural": "{count} new likes",
     "gone": "That one is no longer here. You can play the game as usual.",
     "seo_title": "Built by players: roads and traps to beat | NexoraPlay",
     "seo_desc": "Race mountain roads and solve egg traps that other players built, beat the record holder's ghost car, or build your own and put it up for everybody. Free, no sign-up."

@@ -126,6 +126,11 @@ assert.equal((await admin({ id: made.id, action: 'down' })).ok, true);
 assert.equal((await see(`id=${made.id}`)).status, 404);
 assert.equal((await ask({ do: 'add', game: ROAD, plan: '0143652', result: 3350, deviceId: ANA })).status, 403, 'what was taken down stays down');
 
+// What a device has put up, for the page of its own things
+const own1 = await ask({ do: 'mine', deviceId: ANA });
+assert.deepEqual([own1.builds.map((b) => b.id), own1.builds[0].bestBy, JSON.stringify(own1).includes('device')], [[t1.id], 'Ben', false]);
+assert.deepEqual((await ask({ do: 'mine', deviceId: DEE })).builds, []);
+
 // Only its maker takes it down, with everything that belongs to it
 assert.equal((await ask({ do: 'remove', id: t1.id, deviceId: BEN })).status, 403);
 assert.equal((await ask({ do: 'remove', id: t1.id, deviceId: ANA })).ok, true);

@@ -52,6 +52,7 @@ export class MyGamesView {
           `}
         </div>
 
+        <section class="builds-mine" id="mygames-builds" hidden></section>
         <section class="mygames-saved hidden" id="mygames-saved" aria-labelledby="mygames-saved-title">
           <h2 class="player-section-heading" id="mygames-saved-title">${escapeHtml(pt('mg_saved_title'))}</h2>
           <p class="player-sheet-body">${escapeHtml(pt('mg_saved_body'))}</p>
@@ -74,6 +75,7 @@ export class MyGamesView {
   }
 
   async init() {
+    part(() => import('../components/buildCards.js')).then((m) => m.fillMine(document.getElementById('mygames-builds'))).catch(() => {});
     updatePageSEO(pt('mg_seo_title'), pt('mg_seo_desc'));
     document.getElementById('mygames-backup-btn')?.addEventListener('click', async () => {
       const { saveKeyBackupFile } = await part(() => import('../creator/GameDetailsSheet.js'));

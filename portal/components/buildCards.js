@@ -2,6 +2,7 @@
 import { BUILD_KINDS, roadFacts, trapFacts } from '../../shared/builds.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
+import { hasOwnBuilds, myBuilds } from '../creator/builds.js';
 import { buildPicture } from './buildPicture.js';
 
 export const ROADS = 'neon-drift-3d';
@@ -33,6 +34,23 @@ function facts(b) {
   return [...count('pieces', f.pieces), ...count('hairpins', f.hairpins), ...count('tunnels', f.tunnels), ...count('drops', f.drops)].slice(0, 3);
 }
 
+function newsOf({ finished, likes, record } = {}) {
+  return [
+    ...(record ? [bt('news_record', { name: record })] : []),
+    ...(finished ? [bt('news_finished', { count: finished })] : []),
+    ...(likes ? [bt('news_likes', { count: likes })] : [])
+  ].join(' · ');
+}
+
+/** On /me and /builds: what this browser has put up, once there is something. */
+export async function fillMine(el) {
+  if (!el || !hasOwnBuilds()) return;
+  const res = await myBuilds();
+  if (!res.ok || !res.builds.length || !el.isConnected) return;
+  el.innerHTML = `<h2 class="player-section-heading">${escapeHtml(bt('yours_title'))}</h2><ul class="builds-grid builds-grid--row">${res.builds.map(buildCard).join('')}</ul>`;
+  el.hidden = false;
+}
+
 export function buildCard(b) {
   return `
     <li>
@@ -40,6 +58,7 @@ export function buildCard(b) {
         ${buildPicture(b.game, b.plan)}
         <span class="build-copy">
           <span class="build-best">${escapeHtml(bestText(b))}</span>
+          ${newsOf(b.news) ? `<span class="build-news">${escapeHtml(newsOf(b.news))}</span>` : ''}
           <span class="build-by">${escapeHtml(b.game === LAPS ? bt(`places.${b.plan}`) : bt('by', { name: b.by }))}</span>
           <span class="build-facts">${facts(b).map((f) => `<span>${escapeHtml(f)}</span>`).join('')}</span>
           <span class="build-counts"><span class="build-likes" aria-label="${escapeAttribute(bt('likes', { count: b.likes }))}">${HEART}${i18n.formatNumber(b.likes)}</span><span>${escapeHtml(bt('finished', { count: b.finished }))}</span></span>

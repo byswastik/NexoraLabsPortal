@@ -35,7 +35,12 @@ export const getBuild = (id) => request(`/api/builds?id=${encodeURIComponent(id)
 
 export async function putUp(game, { plan, result, ghost }) {
   const res = await tell({ do: 'add', game, plan, result, ghost });
-  if (res.ok && !res.twin) note('mine', res.id);
+  if (res.ok && !res.twin) {
+    note('mine', res.id);
+    const m = memory(); // its news counts from its first moment
+    m.seen = { ...(m.seen || {}), [res.id]: [1, 0, getPlayerName()] };
+    try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (_) {}
+  }
   return res;
 }
 export const finished = (id, { result, ghost }) => tell({ do: 'done', id, result, ghost });
@@ -47,6 +52,21 @@ export async function likeBuild(id, on) {
 export async function flagBuild(id) {
   const res = await tell({ do: 'flag', id });
   if (res.ok) note('flagged', id);
+  return res;
+}
+/** What this browser has put up, with what happened to each since the last look: `news` holds the differences. */
+export const hasOwnBuilds = () => { const { mine } = memory(); return Array.isArray(mine) && mine.length > 0; };
+export async function myBuilds() {
+  const res = await tell({ do: 'mine' });
+  if (!res.ok) return res;
+  const m = memory(), seen = m.seen && typeof m.seen === 'object' ? m.seen : {};
+  for (const b of res.builds) {
+    const was = seen[b.id];
+    b.news = was ? { finished: Math.max(0, b.finished - was[0]), likes: Math.max(0, b.likes - was[1]), record: b.bestBy !== was[2] && b.bestBy !== b.by ? b.bestBy : '' } : {};
+  }
+  m.seen = Object.fromEntries(res.builds.map((b) => [b.id, [b.finished, b.likes, b.bestBy]]));
+  m.mine = res.builds.map((b) => b.id);
+  try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (_) { /* told again next time */ }
   return res;
 }
 export async function takeDown(id) {

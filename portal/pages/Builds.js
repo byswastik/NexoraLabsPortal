@@ -6,7 +6,7 @@
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { listBuilds } from '../creator/builds.js';
-import { KINDS, LAPS, ROADS, bt, buildCard, galleryOf } from '../components/buildCards.js';
+import { KINDS, LAPS, ROADS, bt, buildCard, fillMine, galleryOf } from '../components/buildCards.js';
 
 export class BuildsView {
   constructor() {
@@ -24,6 +24,7 @@ export class BuildsView {
           <h1>${escapeHtml(bt('title'))}</h1>
           <p>${escapeHtml(bt('sub'))}</p>
         </header>
+        <section class="builds-mine" id="builds-mine" hidden></section>
         <div class="builds-bar">
           <div class="builds-kinds" role="group" aria-label="${escapeAttribute(bt('title'))}">
             ${Object.keys(KINDS).map((g) => this._button('kind', g, bt(KINDS[g].tab), this.game === g)).join('')}
@@ -54,6 +55,7 @@ export class BuildsView {
       if (b.dataset.sort) this.sort = b.dataset.sort;
       this._switch();
     });
+    fillMine(this.el.querySelector('#builds-mine'));
     await this._load();
   }
 

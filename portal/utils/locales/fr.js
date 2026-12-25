@@ -1772,6 +1772,12 @@ export default {
     "removed": "C'est retiré.",
     "record": "Nouveau record : {result} !",
     "yours": "ton record : {result}",
+    "yours_title": "Tes routes et tes pièges",
+    "news_record": "{name} a pris le record",
+    "news_finished": "{count} joueur de plus a réussi",
+    "news_finished_plural": "{count} joueurs de plus ont réussi",
+    "news_likes": "{count} nouveau j'aime",
+    "news_likes_plural": "{count} nouveaux j'aime",
     "gone": "Cette création n'est plus là. Tu peux jouer comme d'habitude.",
     "seo_title": "Créés par les joueurs : routes et pièges | NexoraPlay",
     "seo_desc": "Roule sur des routes de montagne et résous des pièges à œufs créés par d'autres joueurs, bats la voiture fantôme du record ou publie les tiens. Gratuit, sans inscription."

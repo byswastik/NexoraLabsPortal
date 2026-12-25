@@ -1772,6 +1772,12 @@ export default {
     "removed": "Saiu do ar.",
     "record": "Novo recorde: {result}!",
     "yours": "seu melhor: {result}",
+    "yours_title": "Suas estradas e armadilhas",
+    "news_record": "{name} pegou o recorde",
+    "news_finished": "mais {count} completou",
+    "news_finished_plural": "mais {count} completaram",
+    "news_likes": "{count} curtida nova",
+    "news_likes_plural": "{count} curtidas novas",
     "gone": "Essa não está mais aqui. Você pode jogar normalmente.",
     "seo_title": "Criados por jogadores: estradas e armadilhas | NexoraPlay",
     "seo_desc": "Corra em estradas de montanha e resolva armadilhas de ovos criadas por outros jogadores, vença o carro fantasma do recorde ou publique as suas. Grátis e sem cadastro."
