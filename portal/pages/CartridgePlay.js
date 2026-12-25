@@ -62,7 +62,7 @@ import { StorageVault } from '../utils/storageEngine.js';
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
 import { getGame, getGameHtml, getCreator, countPlay, likeGame, listGames, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
 import { renderCreatorGrid } from '../creator/creatorCards.js';
-import { starterFor, loadStarter } from '../creator/starters.js';
+import { aboutSmall, loadStarter, smallPath, smallWords, starterFor } from '../creator/starters.js';
 import { jamById } from '../../shared/jams.js';
 import { jt, themeTitle } from '../creator/jamText.js';
 import { ownPlay } from '../creator/makerNews.js';
@@ -192,7 +192,7 @@ export class CartridgePlayView {
       return this._resolveCreatorGame(gameId);
     }
 
-    const id = String(this.params.id || '').trim();
+    const id = this.params.mini ? `starter-${this.params.mini}` : String(this.params.id || '').trim();
     // Only cartridges served by the edge (/api/cart/:id) can be reported; set below when one loads.
     this.cartridgeId = null;
     const hash = typeof window !== 'undefined' ? String(window.location.hash || '') : '';
@@ -219,7 +219,8 @@ export class CartridgePlayView {
     const starter = starterFor(id);
     if (starter) {
       this.starter = starter;
-      const cartridge = await loadStarter(starter).catch(() => null);
+      const [cartridge, words] = await Promise.all([loadStarter(starter).catch(() => null), smallWords(starter.id)]);
+      this.smallWords = words;
       return cartridge ? { cartridge, savedLocally: false } : { error: cp('load_body'), again: true };
     }
 
@@ -486,6 +487,7 @@ export class CartridgePlayView {
           <div id="cartridge-sponsor-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" role="region" aria-label="${escapeAttribute(cp('sponsor'))}"></div>
         </div>` : ''}
         ${this.starter ? `
+          ${this.smallWords ? aboutSmall(this.starter.id, this.smallWords) : ''}
           <section class="glass-panel creator-publish-nudge">
             <div>
               <h2 class="player-section-subhead">${escapeHtml(i18n.t('remix.make_title'))}</h2>
@@ -568,6 +570,8 @@ export class CartridgePlayView {
         cp('seo_game_title', { title: game.title, author: game.author, tool: toolLabel(game.tool) }),
         game.description || cp('seo_game_desc', { title: game.title, author: game.author, tool: toolLabel(game.tool) })
       );
+    } else if (this.starter && this.smallWords) {
+      updatePageSEO(`${this.smallWords.seo} | NexoraPlay`, this.smallWords.about, `/starters/${this.starter.id}.webp`);
     } else {
       updatePageSEO(
         cp('seo_private_title', { title: this.cartridge.title }),
@@ -1535,7 +1539,7 @@ export class CartridgePlayView {
   _gameLink() {
     if (this.creatorGame) return `${window.location.origin}/g/${encodeURIComponent(this.creatorGame.id)}`;
     const id = String(this.cartridge?.id || '');
-    return id.startsWith('starter-') ? `${window.location.origin}/cartridge/${id}` : '';
+    return id.startsWith('starter-') ? `${window.location.origin}${smallPath(id)}` : '';
   }
 
   /** The game's own Share button: its words, with the address of the game and no other. */

@@ -1374,7 +1374,7 @@ async function run() {
       await page.waitForURL('**/search?q=zombie');
       // A small game has its own row on the page and opens straight from the box
       await page.goto(`${ORIGIN}/search?q=air%20hockey`, { waitUntil: 'networkidle' });
-      expect(await page.locator('#search-small:not(.hidden) .starter-card[href$="/cartridge/starter-puck-duel"]').count() === 1, '"air hockey" does not find Puck Duel');
+      expect(await page.locator('#search-small:not(.hidden) .starter-card[href$="/mini/puck-duel"]').count() === 1, '"air hockey" does not find Puck Duel');
       expect(/1/.test(await textOf(page, '#search-title-text')), `the heading says "${await textOf(page, '#search-title-text')}"`);
       await shot(page, 'search-small');
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
@@ -1383,7 +1383,7 @@ async function run() {
       await shot(page, 'search-small-box');
       await page.press('#global-search-input', 'ArrowDown');
       await page.press('#global-search-input', 'Enter');
-      await page.waitForURL('**/cartridge/starter-pairs');
+      await page.waitForURL('**/mini/pairs');
       return 'four languages, quick Enter in both search boxes, and a way on when nothing fits';
     });
 
@@ -2556,7 +2556,7 @@ async function run() {
       expect((await p2.locator('.starter-card').count()) === 8, 'the home page does not show eight starters');
       await shot(p2, 'starters');
       for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['marble-tray', 1], ['four-in-line', 0], ['puck-duel', 0], ['paper-plane', 0], ['cave-bat', 1]]) {
-        await p2.goto(`${ORIGIN}/cartridge/starter-${id}`, { waitUntil: 'domcontentloaded' });
+        await p2.goto(`${ORIGIN}/mini/${id}`, { waitUntil: 'domcontentloaded' });
         await p2.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
         await p2.waitForTimeout(1500);
         const box = await p2.locator('#nexora-cartridge-frame').boundingBox();
@@ -2564,6 +2564,13 @@ async function run() {
         await p2.waitForTimeout(900);
         await shot(p2, `starter-${id}`);
         expect(!(await p2.locator('#cartridge-problem').isVisible()), `${id} stopped: ${await textOf(p2, '#cartridge-problem-text')}`);
+        if (id === 'pairs') { // the page says what the game is, for a reader and for a search engine that runs no code
+          expect((await textOf(p2, '.small-about')).includes('Turn over two cards') && await p2.locator('.small-more .starter-card').count() === 4, 'the page of Pairs says nothing about it');
+          expect((await p2.title()).startsWith('Pairs: memory card game'), `its title is "${await p2.title()}"`);
+          await shot(p2, 'mini-pairs', { fullPage: true });
+          const plain = await (await p2.request.get(`${ORIGIN}/de/mini/pairs`)).text();
+          expect(plain.includes('Dreh zwei Karten um') && /<title>Pairs: Memory-Kartenspiel/.test(plain) && !/noindex/.test(plain), 'the German page of Pairs is empty without its code');
+        }
         if (id === 'paper-plane') { // in the air as well: its card shows the flight
           await p2.keyboard.press('Enter');
           await p2.waitForTimeout(2600);
@@ -3025,7 +3032,7 @@ document.getElementById('photo').onclick = () => { const c = document.createElem
       await game.getByText('Send my move').click();
       await page.waitForFunction(() => window.__what, null, { timeout: 8000 });
       const { url } = await page.evaluate(() => window.__what);
-      expect(url === `${ORIGIN}/cartridge/starter-four-in-line?match=3`, `the page hands over ${url}`);
+      expect(url === `${ORIGIN}/mini/four-in-line?match=3`, `the page hands over ${url}`);
       await p2.goto(url, { waitUntil: 'load' });
       const theirs = p2.frameLocator('#nexora-cartridge-frame');
       await theirs.locator('#say', { hasText: 'You are Red' }).waitFor({ timeout: 15000 });
@@ -4251,9 +4258,9 @@ document.addEventListener('fullscreenchange', tell); tell();
       const found = await readableCheck(browser, ORIGIN, [
         ['/'], ['/explore'], ['/category/puzzle'], ['/jam'], ['/night'], ['/builds'], ['/me'], ['/favorites'], ['/search?q=dash'], ['/game/neon-knight'], [`/g/${games.nova}`],
         ...(maker ? [[`/u/${maker}`]] : []), ['/advertise'], ['/about'], ['/privacy'], ['/made-with/claude'], ['/best-ai-for-games'], ['/no-such-page'],
-        ['/cartridge/starter-pairs'],
+        ['/mini/pairs'],
         [`/g/${games.nova}`, () => document.getElementById('cartridge-report-btn')?.click()],
-        ['/cartridge/starter-pairs', () => document.getElementById('cartridge-remix-btn')?.click()],
+        ['/mini/pairs', () => document.getElementById('cartridge-remix-btn')?.click()],
         ['/', () => window.openProfileModal()],
         ['/', () => (window.dailyQuestsModal ? window.dailyQuestsModal.open() : window.openDailyQuests?.())],
         ['/', () => window.openCartridgeStudio?.()],
@@ -4280,7 +4287,7 @@ document.addEventListener('fullscreenchange', tell); tell();
           ['quick search', '/', '#home-cmd-palette-btn'],
           ['crew', '/', '#home-today [data-crew-open]'],
           ['privacy', '/', '[data-action="open-consent"]'],
-          ['remix', '/cartridge/starter-pairs', '#cartridge-remix-btn'],
+          ['remix', '/mini/pairs', '#cartridge-remix-btn'],
           ['report', `/g/${games.nova}`, '#cartridge-report-btn'],
           ['share card', '/game/word-block', '#ctrl-share-btn'],
           ['phone code', '/game/word-block', '#ctrl-phone-btn']
@@ -5578,7 +5585,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         await ann.p.fill('#live-name', 'Ann');
         await ann.p.click('#live-sheet button[type="submit"]');
         const url = await ann.p.locator('.live-link input').inputValue({ timeout: 10_000 });
-        expect(url.startsWith(`${ORIGIN}/cartridge/starter-puck-duel?live=`), `the link leads to ${url}`);
+        expect(url.startsWith(`${ORIGIN}/mini/puck-duel?live=`), `the link leads to ${url}`);
         await ben.p.goto(url, { waitUntil: 'networkidle' });
         await ben.p.fill('#live-name', 'Ben', { timeout: 15_000 });
         await shot(ben.p, 'made-live-invited');

@@ -1,0 +1,40 @@
+{
+ "seo": "{title}: {what}, ücretsiz online",
+ "heading": "{title} hakkında",
+ "keep": "Ücretsiz, indirme ya da hesap gerekmez; rekorun bu cihazda kalır.",
+ "more": "Daha çok küçük oyun",
+ "games": {
+  "cave-bat": {
+   "what": "tek tuşlu mağara oyunu",
+   "about": "Yükselmek için basılı tut, alçalmak için bırak. Mağara gittikçe hızlanır ve daralır; yoldaki her mücevher on puan eder. Tek parmakla, fareyle ya da boşluk tuşuyla oyna."
+  },
+  "roof-runner": {
+   "what": "çatılarda sonsuz koşu",
+   "about": "Bir şehrin çatılarında kendiliğinden koşarsın; sana yalnızca zıplamak kalır, boşluk genişse havada bir kez daha. Dikenlere dikkat et, paraları topla ve hız seni yenmeden ne kadar gidebildiğini gör."
+  },
+  "brick-pop": {
+   "what": "tuğla kırma oyunu",
+   "about": "Raketi oynat, topu düşürme ve duvarı temizle. Bazı tuğlalar birden çok vuruş ister, bazıları hediye bırakır: daha geniş raket ya da iki top daha. Üç canın var ve her bölüm biraz daha hızlı."
+  },
+  "pairs": {
+   "what": "kartlarla hafıza oyunu",
+   "about": "İki kart çevir ve aynı olanları bul. İlk bölümde dört çift var, sonraki her bölümde iki çift daha. Yanlış deneme sonraki çiftin değerini düşürür, bu yüzden çevirmeden önce iyi bak."
+  },
+  "marble-tray": {
+   "what": "bilyeli eğme labirenti",
+   "about": "Telefonunu eğ, sürükle ya da ok tuşlarını kullan ve bilyeyi labirentin sonuna götür. Her delik dört saniyeye mal olur, bitirdiğin her labirent biraz süre geri verir. Süre dolmadan kaç tane yapabilirsin?"
+  },
+  "four-in-line": {
+   "what": "iki kişilik dörtlü sıra",
+   "about": "Taşlarını yedi sütuna bırak ve yatay, dikey ya da çapraz dördü ilk sıralayan sen ol. Bilgisayara karşı oyna ya da bir arkadaşına bağlantı gönder: her hamle bağlantının içinde gider, ne zaman isterseniz oynarsınız."
+  },
+  "puck-duel": {
+   "what": "bir ya da iki kişilik hava hokeyi",
+   "about": "Diski parmağınla, fareyle ya da ok tuşlarıyla karşı kaleye at. Yedi gol atan kazanır. Sen yendikçe hızlanan bilgisayara karşı oyna ya da bir bağlantı gönderip arkadaşınla canlı oyna."
+  },
+  "paper-plane": {
+   "what": "3D kağıt uçak oyunu",
+   "about": "Kağıt uçağını halkalardan geçir: her biri birkaç saniye ekler, onlar olmadan süren biter. Kayalardan kaç. Ne kadar çok halka alırsan o kadar hızlı uçarsın."
+  }
+ }
+}

@@ -205,6 +205,28 @@
     gap: 14px;
   }
 
+  .small-about p {
+    max-width: 68ch;
+    margin: 8px 0 0;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  .small-more .starters-row {
+    margin-top: 12px;
+  }
+
+  .small-first {
+    display: block;
+    width: 100%;
+    max-width: 960px;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    margin: 16px 0;
+    border-radius: var(--radius-md);
+    object-fit: cover;
+  }
+
   .search-small {
     margin-top: 28px;
   }

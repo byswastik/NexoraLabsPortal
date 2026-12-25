@@ -1,0 +1,40 @@
+{
+ "seo": "{title}: {what}, gratis en línea",
+ "heading": "Sobre {title}",
+ "keep": "Es gratis, sin descargas ni cuenta, y tu récord se guarda en este dispositivo.",
+ "more": "Más juegos pequeños",
+ "games": {
+  "cave-bat": {
+   "what": "juego de cueva con un solo botón",
+   "about": "Mantén pulsado para subir y suelta para bajar. La cueva va cada vez más rápido y se estrecha, y cada gema del camino vale diez puntos. Juega con un dedo, el ratón o la barra espaciadora."
+  },
+  "roof-runner": {
+   "what": "carrera sin fin por los tejados",
+   "about": "Corres solo por los tejados de una ciudad; tú solo saltas, y una vez más en el aire si el hueco es ancho. Cuidado con los pinchos, recoge las monedas y mira hasta dónde llegas antes de que gane la velocidad."
+  },
+  "brick-pop": {
+   "what": "rompeladrillos",
+   "about": "Mueve la pala, mantén la bola en juego y limpia el muro. Algunos ladrillos aguantan más de un golpe y otros sueltan un regalo: una pala más ancha o dos bolas más. Tienes tres vidas, y cada nivel va un poco más rápido."
+  },
+  "pairs": {
+   "what": "juego de memoria con cartas",
+   "about": "Da la vuelta a dos cartas y encuentra las que son iguales. El primer nivel tiene cuatro parejas y cada nivel siguiente, dos más. Un fallo hace que la próxima pareja valga menos, así que fíjate bien antes de girar."
+  },
+  "marble-tray": {
+   "what": "laberinto con canica",
+   "about": "Inclina el móvil, arrastra o usa las flechas para llevar la canica por el laberinto hasta el final. Un agujero te cuesta cuatro segundos y cada laberinto terminado te devuelve algunos. ¿Cuántos harás antes de que se acabe el tiempo?"
+  },
+  "four-in-line": {
+   "what": "cuatro en raya para dos",
+   "about": "Deja caer tus fichas en las siete columnas y sé el primero con cuatro en línea, en horizontal, vertical o diagonal. Juega contra la máquina o envía un enlace: cada jugada viaja en el enlace, así que jugáis cuando os venga bien."
+  },
+  "puck-duel": {
+   "what": "hockey de aire para uno o dos",
+   "about": "Mete el disco en la otra portería con un dedo, el ratón o las flechas. Gana quien marque siete goles. Juega contra la máquina, que es más rápida cada vez que le ganas, o envía un enlace y juega en directo con alguien."
+  },
+  "paper-plane": {
+   "what": "juego 3D de avión de papel",
+   "about": "Pasa con tu avión de papel por los aros: cada uno suma unos segundos, y sin ellos se te acaba el tiempo. Esquiva las rocas. Cuantos más aros cojas, más rápido vuelas."
+  }
+ }
+}

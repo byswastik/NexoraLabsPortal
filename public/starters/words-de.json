@@ -1,0 +1,40 @@
+{
+ "seo": "{title}: {what}, kostenlos online",
+ "heading": "Über {title}",
+ "keep": "Es kostet nichts, braucht keinen Download und kein Konto, und dein Rekord bleibt auf diesem Gerät.",
+ "more": "Noch mehr kleine Spiele",
+ "games": {
+  "cave-bat": {
+   "what": "Höhlenspiel mit einer Taste",
+   "about": "Halten heißt steigen, loslassen heißt sinken. Die Höhle wird immer schneller und enger, und jeder Edelstein am Weg bringt zehn Punkte. Du spielst mit einem Finger, der Maus oder der Leertaste."
+  },
+  "roof-runner": {
+   "what": "endloser Lauf über Dächer",
+   "about": "Du läufst von selbst über die Dächer einer Stadt und musst nur springen, und in der Luft noch einmal, wenn die Lücke breit ist. Pass auf die Stacheln auf, sammle Münzen und schau, wie weit du kommst, bevor das Tempo gewinnt."
+  },
+  "brick-pop": {
+   "what": "Steine zerschlagen mit Ball",
+   "about": "Bewege den Schläger, halte den Ball im Spiel und räume die Mauer ab. Manche Steine brauchen mehr als einen Treffer, manche lassen ein Geschenk fallen: einen breiteren Schläger oder zwei Bälle mehr. Du hast drei Leben, und jedes Level ist etwas schneller."
+  },
+  "pairs": {
+   "what": "Memory-Kartenspiel",
+   "about": "Dreh zwei Karten um und finde die gleichen. Das erste Level hat vier Paare, jedes weitere zwei mehr. Nach einem Fehlversuch ist das nächste Paar weniger wert, also schau genau hin."
+  },
+  "marble-tray": {
+   "what": "Kipplabyrinth mit Murmel",
+   "about": "Kippe dein Handy, zieh oder nimm die Pfeiltasten und rolle die Murmel durch das Labyrinth ans Ziel. Ein Loch kostet vier Sekunden, jedes geschaffte Labyrinth gibt dir welche zurück. Wie viele schaffst du, bevor die Zeit um ist?"
+  },
+  "four-in-line": {
+   "what": "vier in einer Reihe für zwei",
+   "about": "Lass deine Steine in die sieben Spalten fallen und hab als Erstes vier in einer Reihe, waagrecht, senkrecht oder schräg. Spiel gegen den Computer oder schick jemandem einen Link: Jeder Zug steckt im Link, ihr spielt also, wann es euch passt."
+  },
+  "puck-duel": {
+   "what": "Airhockey für eine oder zwei Personen",
+   "about": "Schlag den Puck mit dem Finger, der Maus oder den Pfeiltasten ins andere Tor. Wer sieben Tore hat, gewinnt. Spiel gegen den Computer, der nach jedem deiner Siege schneller wird, oder schick einen Link und spiel live gegen jemanden."
+  },
+  "paper-plane": {
+   "what": "3D-Spiel mit Papierflieger",
+   "about": "Flieg mit deinem Papierflieger durch die Ringe: Jeder bringt ein paar Sekunden, ohne sie läuft die Zeit ab. Weich den Felsen aus. Je mehr Ringe du nimmst, desto schneller fliegst du."
+  }
+ }
+}

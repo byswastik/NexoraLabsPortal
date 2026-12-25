@@ -1,0 +1,40 @@
+{
+ "seo": "{title} : {what}, gratuit en ligne",
+ "heading": "À propos de {title}",
+ "keep": "C'est gratuit, sans téléchargement ni compte, et ton record reste sur cet appareil.",
+ "more": "D'autres petits jeux",
+ "games": {
+  "cave-bat": {
+   "what": "jeu de grotte à un bouton",
+   "about": "Appuie pour monter, relâche pour descendre. La grotte va de plus en plus vite et se resserre, et chaque gemme en chemin vaut dix points. Joue avec un doigt, la souris ou la barre d'espace."
+  },
+  "roof-runner": {
+   "what": "course sans fin sur les toits",
+   "about": "Tu cours sans t'arrêter sur les toits d'une ville : il ne te reste qu'à sauter, et une fois de plus en l'air quand le vide est large. Attention aux pointes, ramasse les pièces et vois jusqu'où tu vas avant que la vitesse gagne."
+  },
+  "brick-pop": {
+   "what": "casse-briques",
+   "about": "Déplace la raquette, garde la balle en jeu et casse tout le mur. Certaines briques demandent plusieurs coups, d'autres lâchent un cadeau : une raquette plus large ou deux balles de plus. Tu as trois vies, et chaque niveau va un peu plus vite."
+  },
+  "pairs": {
+   "what": "jeu de mémoire avec des cartes",
+   "about": "Retourne deux cartes et trouve celles qui vont ensemble. Le premier niveau a quatre paires, chaque niveau suivant deux de plus. Une erreur fait baisser la valeur de la paire suivante, alors regarde bien avant de retourner."
+  },
+  "marble-tray": {
+   "what": "labyrinthe à bille",
+   "about": "Penche ton téléphone, fais glisser ou prends les flèches pour mener la bille jusqu'au bout du labyrinthe. Un trou te coûte quatre secondes, et chaque labyrinthe terminé t'en rend. Combien en feras-tu avant la fin du temps ?"
+  },
+  "four-in-line": {
+   "what": "quatre à la suite à deux",
+   "about": "Lâche tes jetons dans les sept colonnes et sois le premier à en aligner quatre, à plat, debout ou en diagonale. Joue contre l'ordinateur ou envoie un lien : chaque coup voyage dans le lien, vous jouez donc quand vous voulez."
+  },
+  "puck-duel": {
+   "what": "hockey sur table à un ou deux",
+   "about": "Envoie le palet dans l'autre but avec un doigt, la souris ou les flèches. Sept buts et c'est gagné. Joue contre l'ordinateur, plus rapide à chacune de tes victoires, ou envoie un lien et joue en direct avec quelqu'un."
+  },
+  "paper-plane": {
+   "what": "jeu d'avion en papier en 3D",
+   "about": "Passe dans les anneaux avec ton avion en papier : chacun ajoute quelques secondes, et sans eux le temps s'épuise. Évite les rochers. Plus tu prends d'anneaux, plus tu voles vite."
+  }
+ }
+}

@@ -1,0 +1,40 @@
+{
+ "seo": "{title}: {what}, free online",
+ "heading": "About {title}",
+ "keep": "It is free, needs no download and no account, and your best stays on this device.",
+ "more": "More small games",
+ "games": {
+  "cave-bat": {
+   "what": "one-button cave game",
+   "about": "Hold to fly up, let go to sink. The cave comes faster and gets narrower as you go, and every gem on the way is worth ten points. Play with one finger, the mouse or the space bar."
+  },
+  "roof-runner": {
+   "what": "endless rooftop runner",
+   "about": "You run by yourself across the roofs of a city; all you do is jump, and once more in the air when the gap is wide. Mind the spikes, pick up the coins and see how far you get before the speed wins."
+  },
+  "brick-pop": {
+   "what": "brick breaker",
+   "about": "Move the paddle, keep the ball in play and clear the wall. Some bricks take more than one hit, and some drop a gift: a wider paddle, or two more balls. You have three lives, and every level is a little faster."
+  },
+  "pairs": {
+   "what": "memory card game",
+   "about": "Turn over two cards and find the ones that match. The first level has four pairs, each level after it two more. A wrong try makes the next pair worth less, so look closely before you turn."
+  },
+  "marble-tray": {
+   "what": "tilt maze with a marble",
+   "about": "Tilt your phone, drag, or use the arrow keys to roll the marble through the maze to its end. A hole costs you four seconds, and every maze you finish gives you some back. How many can you do before the clock runs out?"
+  },
+  "four-in-line": {
+   "what": "four in a row for two",
+   "about": "Drop your discs into the seven columns and be the first with four in a line, across, up or slanting. Play the computer, or send a friend a link: each move travels in the link, so you can play whenever you both have time."
+  },
+  "puck-duel": {
+   "what": "air hockey for one or two",
+   "about": "Hit the puck into the other goal with a finger, the mouse or the arrow keys. Seven goals win. Play the computer, which gets quicker every time you beat it, or send a link and play a friend live."
+  },
+  "paper-plane": {
+   "what": "3D paper plane game",
+   "about": "Fly your paper plane through the rings: each one adds a few seconds, and without them your time runs out. Steer around the rocks. The more rings you take, the faster you fly."
+  }
+ }
+}

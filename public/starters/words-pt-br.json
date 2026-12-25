@@ -1,0 +1,40 @@
+{
+ "seo": "{title}: {what}, grátis online",
+ "heading": "Sobre {title}",
+ "keep": "É grátis, sem baixar nada e sem conta, e seu recorde fica neste aparelho.",
+ "more": "Mais jogos pequenos",
+ "games": {
+  "cave-bat": {
+   "what": "jogo de caverna com um botão",
+   "about": "Segure para subir e solte para descer. A caverna vem cada vez mais rápido e fica mais estreita, e cada gema no caminho vale dez pontos. Jogue com um dedo, o mouse ou a barra de espaço."
+  },
+  "roof-runner": {
+   "what": "corrida sem fim pelos telhados",
+   "about": "Você corre sozinho pelos telhados de uma cidade; só precisa pular, e mais uma vez no ar quando o vão é largo. Cuidado com os espinhos, pegue as moedas e veja até onde chega antes que a velocidade vença."
+  },
+  "brick-pop": {
+   "what": "quebra-tijolos",
+   "about": "Mova a raquete, mantenha a bola em jogo e limpe o muro. Alguns tijolos aguentam mais de uma batida e outros soltam um presente: uma raquete mais larga ou mais duas bolas. São três vidas, e cada fase é um pouco mais rápida."
+  },
+  "pairs": {
+   "what": "jogo da memória com cartas",
+   "about": "Vire duas cartas e ache as que combinam. A primeira fase tem quatro pares, e cada fase seguinte tem mais dois. Um erro faz o próximo par valer menos, então olhe bem antes de virar."
+  },
+  "marble-tray": {
+   "what": "labirinto com bolinha de gude",
+   "about": "Incline o celular, arraste ou use as setas para levar a bolinha pelo labirinto até o fim. Um buraco custa quatro segundos, e cada labirinto terminado devolve alguns. Quantos você faz antes de o tempo acabar?"
+  },
+  "four-in-line": {
+   "what": "quatro em linha para dois",
+   "about": "Solte suas fichas nas sete colunas e seja o primeiro a fazer quatro em linha, na horizontal, na vertical ou na diagonal. Jogue contra o computador ou mande um link: cada jogada vai no link, então vocês jogam quando der."
+  },
+  "puck-duel": {
+   "what": "hóquei de mesa para um ou dois",
+   "about": "Acerte o disco no outro gol com um dedo, o mouse ou as setas. Vence quem fizer sete gols. Jogue contra o computador, que fica mais rápido a cada vitória sua, ou mande um link e jogue ao vivo com alguém."
+  },
+  "paper-plane": {
+   "what": "jogo 3D de avião de papel",
+   "about": "Passe com seu avião de papel pelos anéis: cada um dá alguns segundos, e sem eles o tempo acaba. Desvie das pedras. Quanto mais anéis você pega, mais rápido voa."
+  }
+ }
+}

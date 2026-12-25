@@ -105,6 +105,7 @@ installGlobalErrorBoundaries();
 const ROUTES = [
   { path: '/', loader: () => import('./pages/Home.js').then(m => m.HomeView) },
   { path: '/game/:id', loader: () => import('./pages/GamePlayer.js').then(m => m.GamePlayerView) },
+  { path: '/mini/:mini', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
   { path: '/cartridge/:id', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
   { path: '/c/:id', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
   { path: '/g/:gameId', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
@@ -171,6 +172,7 @@ window.addEventListener('nexora:route', (e) => {
   const hasGameIframe = !!document.querySelector('iframe');
   const isGameRoute = (e.detail?.path || '').startsWith('/game/') ||
     (e.detail?.path || '').startsWith('/cartridge/') ||
+    (e.detail?.path || '').startsWith('/mini/') ||
     (e.detail?.path || '').startsWith('/c/') ||
     (e.detail?.path || '').startsWith('/g/') ||
     (typeof window !== 'undefined' && (window.location.hash || window.location.pathname || '').includes('/game/')) ||

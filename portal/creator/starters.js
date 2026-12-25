@@ -19,11 +19,51 @@ export const STARTERS = [
   { id: 'paper-plane', title: 'Paper Plane', kind: 'kind_3d' }
 ];
 const PATH = 'starter-';
+/** Where one of them stands: a page of its own that search engines may show. /cartridge/starter-<id> still opens it too. */
+export const smallPath = (id) => `/mini/${String(id).replace(PATH, '')}`;
 
 /** The starter a play page asks for by its address, or null. */
 export function starterFor(cartridgeId) {
   const id = String(cartridgeId || '');
   return id.startsWith(PATH) ? STARTERS.find((s) => s.id === id.slice(PATH.length)) || null : null;
+}
+
+/** What the page of a small game says about it, in the reader's language; null when it cannot be had. */
+export async function smallWords(id, locale = i18n.currentLocale) {
+  const words = await fetch(`/starters/words-${locale}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  return words?.games?.[id] ? wordsOf(words, id) : null;
+}
+export function wordsOf(words, id) {
+  const { title } = STARTERS.find((s) => s.id === id), { what, about } = words.games[id];
+  return { heading: words.heading.replace('{title}', title), seo: words.seo.replace('{title}', title).replace('{what}', what), about, keep: words.keep, more: words.more };
+}
+
+/** The part of the page under the game: what it is, and four others like it. */
+export function aboutSmall(id, w) {
+  const at = STARTERS.findIndex((s) => s.id === id);
+  const others = [1, 2, 3, 4].map((n) => STARTERS[(at + n) % STARTERS.length]);
+  return `
+          <section class="glass-panel small-about">
+            <h2 class="player-section-subhead">${escapeHtml(w.heading)}</h2>
+            <p>${escapeHtml(w.about)}</p>
+            <p>${escapeHtml(w.keep)}</p>
+          </section>
+          <section class="glass-panel small-more">
+            <h2 class="player-section-subhead">${escapeHtml(w.more)}</h2>
+            <div class="starters-row">${others.map(starterCard).join('')}</div>
+          </section>`;
+}
+
+/** The page as a search engine or a slow phone first gets it, before the game itself is there. */
+export function smallFrame(id, w) {
+  const s = STARTERS.find((x) => x.id === id);
+  return `
+        <div class="page-container player-wrapper">
+          <h1 class="player-title">${escapeHtml(s.title)}</h1>
+          <p class="player-sheet-body">${escapeHtml(rt(s.kind))}</p>
+          <img class="small-first" src="/starters/${id}.webp" alt="" width="480" height="300" fetchpriority="high">
+          ${aboutSmall(id, w)}
+        </div>`;
 }
 
 export async function loadStarter(starter) {
@@ -37,7 +77,7 @@ export async function loadStarter(starter) {
 export function starterCard({ id }) {
   const s = STARTERS.find((x) => x.id === id || PATH + x.id === id);
   return `
-          <a class="starter-card" href="/cartridge/${PATH}${s.id}" data-link aria-label="${escapeAttribute(`${s.title}, ${rt(s.kind)}`)}">
+          <a class="starter-card" href="${smallPath(s.id)}" data-link aria-label="${escapeAttribute(`${s.title}, ${rt(s.kind)}`)}">
             <img src="/starters/${s.id}.webp" alt="" width="480" height="300" loading="lazy" decoding="async">
             <span class="starter-name">${escapeHtml(s.title)}</span>
             <span class="starter-kind">${escapeHtml(rt(s.kind))}</span>

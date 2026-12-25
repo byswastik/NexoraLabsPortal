@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { GAMES_DATABASE, GAME_TAGS } from '../portal/metadata/games-db.js';
 import { CATEGORY_IDS, listingOf } from '../portal/metadata/listing.js';
 import { i18n } from '../portal/utils/i18n.js';
 import { SEARCH_WORDS } from '../portal/metadata/search-words.js';
 import { SMALL_GAMES, playPath } from '../portal/metadata/small-games.js';
-import { STARTERS } from '../portal/creator/starters.js';
+import { STARTERS, wordsOf } from '../portal/creator/starters.js';
 import { SEARCHED } from '../portal/utils/fuzzySearch.js';
 import { fuzzySearch, scoreField } from '../portal/utils/fuzzySearch.js';
 
@@ -63,7 +64,7 @@ assert.equal(Object.keys(SEARCH_WORDS).length, GAMES_DATABASE.length, 'every gam
 
 console.log('\nThe small games are found by what they are:');
 assert.deepEqual(SMALL_GAMES.map((g) => [g.id, g.title]).sort(), STARTERS.map((s) => [`starter-${s.id}`, s.title]).sort());
-assert.deepEqual([playPath('starter-pairs'), playPath('neon-chess')], ['/cartridge/starter-pairs', '/game/neon-chess']);
+assert.deepEqual([playPath('starter-pairs'), playPath('neon-chess')], ['/mini/pairs', '/game/neon-chess']);
 for (const [query, id] of Object.entries({
   memory: 'pairs', 'memory game': 'pairs', cards: 'pairs', 'air hockey': 'puck-duel', 'four in a row': 'four-in-line', '4 in a row': 'four-in-line', 'vier gewinnt': 'four-in-line',
   'brick breaker': 'brick-pop', 'endless runner': 'roof-runner', labyrinth: 'marble-tray', laberinto: 'marble-tray', 'paper airplane': 'paper-plane', bird: 'cave-bat',
@@ -71,6 +72,14 @@ for (const [query, id] of Object.entries({
 })) {
   const top = fuzzySearch(query, SEARCHED)[0]?.game.id;
   assert.equal(top, `starter-${id}`, `"${query}" must find ${id} (got ${top || 'nothing'})`);
+}
+for (const locale of ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi']) {
+  const words = JSON.parse(fs.readFileSync(new URL(`../public/starters/words-${locale}.json`, import.meta.url), 'utf8'));
+  for (const { id, title } of STARTERS) {
+    const w = wordsOf(words, id);
+    assert.ok(w.seo.includes(title) && w.heading.includes(title) && !/[{}]/.test(Object.values(w).join('')), `${locale} ${id}: a name is missing`);
+    assert.ok(w.about.length > 60 && w.about.length < 300 && !w.about.includes('"'), `${locale} ${id}: ${w.about.length} letters`);
+  }
 }
 // They do not push the larger games aside
 for (const [query, id] of Object.entries({ jump: 'glitch-dungeon', puzzle: null, car: null, chess: 'neon-chess', 'two players': null })) {

@@ -34,4 +34,4 @@ export const SMALL_GAMES = [
 
 export const isSmallGame = (id) => SMALL_GAMES.some((g) => g.id === id);
 /** Where a game from the search is played. */
-export const playPath = (id) => (isSmallGame(id) ? `/cartridge/${id}` : `/game/${id}`);
+export const playPath = (id) => (isSmallGame(id) ? `/mini/${id.replace('starter-', '')}` : `/game/${id}`);

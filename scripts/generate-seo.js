@@ -17,6 +17,7 @@ import { gameShots, generateGameSchema, linkPicture, normalizeCanonical } from '
 import { HomeView } from '../portal/pages/Home.js';
 import { BUILD_KINDS } from '../shared/builds.js';
 import { NightView } from '../portal/pages/Night.js';
+import { STARTERS, smallFrame, wordsOf } from '../portal/creator/starters.js';
 import { BuildsView } from '../portal/pages/Builds.js';
 import { LegalView } from '../portal/pages/Legal.js';
 import { renderSidebar } from '../portal/components/Sidebar.js';
@@ -108,6 +109,16 @@ ${buildHreflangLinks('/night')}  </url>\n`;
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
 ${buildHreflangLinks('/builds')}  </url>\n`;
+
+  // The eight small games
+  STARTERS.forEach(({ id }) => {
+    xml += `  <url>
+    <loc>${domain}/mini/${id}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+${buildHreflangLinks(`/mini/${id}`)}  </url>\n`;
+  });
 
   // Render static category portals with granular latest updatedAt
   categories.forEach(cat => {
@@ -986,6 +997,22 @@ async function generatePreRenderedRoutes() {
     }, loc), wrapInPortalShell(await new BuildsView().render(), `${base}/builds`, loc));
     if (!fs.existsSync(buildsDir)) fs.mkdirSync(buildsDir, { recursive: true });
     writePage(buildsDir, buildsHtml);
+  }
+
+  // The eight small games: what each one is, with its picture; the game itself comes with the page's own code
+  for (const loc of LOCALES) {
+    i18n.setLocale(loc);
+    const base = loc === 'en' ? '' : `/${loc}`;
+    const words = JSON.parse(fs.readFileSync(path.join(rootDir, `public/starters/words-${loc}.json`), 'utf8'));
+    const miniDir = path.join(distDir, loc === 'en' ? '' : loc, 'mini');
+    for (const { id } of STARTERS) {
+      const w = wordsOf(words, id);
+      const html = replaceAppMount(applyMetaReplacements(template, {
+        title: `${w.seo} | ${SITE_CONFIG.name}`, desc: w.about, canonical: `${domain}${base}/mini/${id}`, image: `${domain}/starters/${id}.webp`, pageChunk: 'CartridgePlay'
+      }, loc), wrapInPortalShell(smallFrame(id, w), `${base}/mini/${id}`, loc));
+      fs.mkdirSync(path.join(miniDir, id), { recursive: true });
+      writePage(path.join(miniDir, id), html);
+    }
   }
 
   // Game night: its first screen, the way a newcomer finds it
