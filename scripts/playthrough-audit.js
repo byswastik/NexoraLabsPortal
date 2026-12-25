@@ -1810,7 +1810,10 @@ async function run() {
       await mine.waitFor({ timeout: 10000 });
       const card = await mine.innerText();
       expect(/28\.00 s/.test(card), `the newest road is not the one just put up: ${card.replace(/\s+/g, ' ')}`);
-      await mine.click();
+      // Opened the way a friend does, from the link in a chat
+      const id = (await mine.getAttribute('href')).split('b=')[1];
+      await page.goto(`${ORIGIN}/b/${id}`, { waitUntil: 'commit' });
+      await page.waitForURL(new RegExp(`/game/neon-drift-3d\\?b=${id}`), { timeout: 15000 });
       frame = await gameFrame('neon-drift-3d');
       await frame.waitForSelector('#shared-challenge-banner.show', { timeout: 8000 });
       const seen = await frame.evaluate(() => ({ plan: activeTrackPieces.join(''), ghost: rivalGhostFrames.length }));

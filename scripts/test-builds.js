@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { onRequestGet, onRequestPost, FLAGS_TO_HIDE, PAGE_SIZE } from '../functions/api/builds.js';
+import { onRequestGet as linkGet } from '../functions/b/[[id]].js';
 import { onRequest as adminRoute } from '../functions/api/admin/[[path]].js';
 import { cleanGhost, cleanPlan, cleanResult, roadFacts, trapFacts } from '../shared/builds.js';
 import { buildPicture } from '../portal/components/buildPicture.js';
@@ -68,6 +69,14 @@ assert.equal(list.builds.length, seeds + 1);
 assert.equal('ghost' in list.builds[0], false);
 assert.equal((await see('game=neon-chess')).status, 404);
 assert.equal((await see("id=a'--bcde")).status, 404);
+
+// The link for a chat: the maker and the result to beat, then straight on to the game
+const link = async (id, q = '') => linkGet({ env, params: { id: [id] }, waitUntil() {}, request: new Request(`${ORIGIN}/b/${id}${q}`) });
+const sent = await (await link(made.id)).text();
+assert.match(sent, /og:title" content="Ana built this road\. Can you beat 33\.50 s\?"/);
+assert.match(sent, new RegExp(`url=/game/neon-drift-3d\\?b=${made.id}"`));
+assert.match(await (await link(made.id, '?l=hi')).text(), /url=\/hi\/game\/neon-drift-3d/);
+assert.equal((await link('nosuchid', '?l=de')).headers.get('Location'), '/de/builds');
 
 // A slower run counts as finished, a faster one takes the record and leaves its ghost
 let run = await ask({ do: 'done', id: made.id, result: 4000, deviceId: BEN, playerName: 'Ben' });

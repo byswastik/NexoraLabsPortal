@@ -62,7 +62,8 @@ export class BuildBar {
   }
 
   async _copy() {
-    const url = `${location.origin}/game/${this.game}?b=${this.build.id}`;
+    const lang = i18n.getLocale();
+    const url = `${location.origin}/b/${this.build.id}${lang === 'en' ? '' : `?l=${lang}`}`; // a chat shows the maker and the result to beat
     showToast(await copyText(url) ? i18n.t('player.challenge_copied') : url);
   }
 
