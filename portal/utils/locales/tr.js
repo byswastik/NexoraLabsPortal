@@ -1760,7 +1760,7 @@ export default {
     "walls_plural": "{count} duvar",
     "rooms": "Odalar",
     "make_room": "Oda yap",
-    "out": "Kapıya olabildiğince çabuk ulaş. Burada hiçbir şeye güven olmaz.",
+    "out": "Kapıya olabildiğince çabuk ulaş. Burada hiçbir şeye güven olmaz. Bir kez çıkınca rekor, hayalet olarak yanında koşar.",
     "more_rooms": "Diğer odalar",
     "room_by": "Oda: {name}",
     "places": {

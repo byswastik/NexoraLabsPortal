@@ -1760,7 +1760,7 @@ export default {
     "walls_plural": "壁{count}枚",
     "rooms": "部屋",
     "make_room": "部屋を作る",
-    "out": "できるだけ早くドアへ。ここでは何も信用できない。",
+    "out": "できるだけ早くドアへ。ここでは何も信用できない。一度脱出すると、記録保持者のゴーストが一緒に走ります。",
     "more_rooms": "ほかの部屋",
     "room_by": "{name}の部屋",
     "places": {

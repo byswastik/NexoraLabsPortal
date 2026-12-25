@@ -1766,7 +1766,7 @@ export default {
     "walls_plural": "{count} walls",
     "rooms": "Rooms",
     "make_room": "Build a room",
-    "out": "Get to the door as fast as you can. Nothing in here can be trusted.",
+    "out": "Get to the door as fast as you can. Nothing in here can be trusted. Once you are out, the record runs along as a ghost.",
     "more_rooms": "More rooms",
     "room_by": "Room by {name}",
     "places": {

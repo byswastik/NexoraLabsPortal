@@ -1763,7 +1763,7 @@ export default {
     "walls_plural": "{count} Wände",
     "rooms": "Räume",
     "make_room": "Raum bauen",
-    "out": "Lauf so schnell wie möglich zur Tür. Hier ist auf nichts Verlass.",
+    "out": "Lauf so schnell wie möglich zur Tür. Hier ist auf nichts Verlass. Warst du einmal draußen, läuft der Rekord als Geist mit.",
     "more_rooms": "Mehr Räume",
     "room_by": "Raum von {name}",
     "places": {

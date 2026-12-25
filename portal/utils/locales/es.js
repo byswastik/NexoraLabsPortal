@@ -1763,7 +1763,7 @@ export default {
     "walls_plural": "{count} muros",
     "rooms": "Salas",
     "make_room": "Crear una sala",
-    "out": "Llega a la puerta lo más rápido que puedas. Aquí no te puedes fiar de nada.",
+    "out": "Llega a la puerta lo más rápido que puedas. Aquí no te puedes fiar de nada. Cuando ya hayas salido una vez, el récord corre contigo como fantasma.",
     "more_rooms": "Más salas",
     "room_by": "Sala de {name}",
     "places": {
