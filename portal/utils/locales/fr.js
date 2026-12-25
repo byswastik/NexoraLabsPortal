@@ -756,7 +756,7 @@ export default {
     },
     "build": {
       "title": "Défie un ami",
-      "sub": "Construis une route ou un piège, envoie ta voiture fantôme ou joue aux échecs coup par coup. Sans compte.",
+      "sub": "Construis une route, une salle, un piège ou une énigme, envoie ta voiture fantôme ou joue aux échecs coup par coup. Sans compte.",
       "cyber-drifter-2099": {
         "title": "Course contre un fantôme",
         "text": "Fais un tour dans Sunset Micro-Drift et envoie-le. Ton ami court contre ta voiture sur son écran.",
@@ -776,6 +776,16 @@ export default {
         "title": "Échecs par lien",
         "text": "Joue ton coup et envoie-le sous forme de lien. Ton ami t'en renvoie un, tout de suite ou la semaine prochaine.",
         "open": "Jouer avec un ami"
+      },
+      "glitch-dungeon": {
+        "title": "Construis une salle",
+        "text": "Place des pics, des fantômes et un coffre qui mord. Sors-en une fois, puis défie un ami d'aller plus vite.",
+        "open": "Ouvrir l'éditeur de salles"
+      },
+      "laser-path": {
+        "title": "Pose une énigme de lumière",
+        "text": "Place lampes, miroirs et cristaux, résous-la, puis vois qui utilise le moins de pièces.",
+        "open": "Ouvrir l'éditeur d'énigmes"
       }
     },
     "games_count": "{count} jeu",
@@ -1708,7 +1718,11 @@ export default {
     "dare_title": "Défi gagné",
     "dare_desc": "Bats le score d'un ami",
     "maker_title": "Créateur de jeux",
-    "maker_desc": "Publie un jeu à toi"
+    "maker_desc": "Publie un jeu à toi",
+    "builder_title": "Bâtisseur",
+    "builder_desc": "Publie quelque chose que tu as construit dans un jeu",
+    "record_title": "Maître du record",
+    "record_desc": "Réalise le meilleur résultat sur la création d'un autre joueur"
   },
   "notices": {
     "hero": "Bronze dans {game} ! Son héros fait maintenant partie de tes avatars.",

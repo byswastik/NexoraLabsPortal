@@ -19,7 +19,9 @@ const WORDS = {
   STARS_25: ['stars', 25],
   STARS_100: ['stars', 100],
   DARE_WON: ['dare'],
-  MAKER: ['maker']
+  MAKER: ['maker'],
+  BUILDER: ['builder'],
+  RECORD: ['record']
 };
 
 export function badgeText(id, fallback = '') {

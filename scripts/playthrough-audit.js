@@ -1990,6 +1990,7 @@ async function run() {
       await page.waitForSelector('.build-bar', { timeout: 10000 });
       await frame.waitForSelector('.nx-card :text("Your room is up")', { timeout: 8000 });
       await shot(page, 'room-maker-up');
+      expect((await page.evaluate(() => localStorage.getItem('nexora_badges') || '')).includes('BUILDER'), 'no Builder badge after putting a room up');
       await page.locator('[data-build="remove"]').click();
       await page.locator('#ask-sheet button[type="submit"]').click();
       await page.waitForFunction(() => location.pathname.endsWith('/builds'), null, { timeout: 8000 });

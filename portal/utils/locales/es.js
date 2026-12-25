@@ -756,7 +756,7 @@ export default {
     },
     "build": {
       "title": "Reta a un amigo",
-      "sub": "Construye una pista o una trampa, envía tu coche fantasma o juega al ajedrez jugada a jugada. Sin cuenta.",
+      "sub": "Construye una pista, una sala, una trampa o un puzzle, envía tu coche fantasma o juega al ajedrez jugada a jugada. Sin cuenta.",
       "cyber-drifter-2099": {
         "title": "Carrera contra un fantasma",
         "text": "Da una vuelta en Sunset Micro-Drift y envíala. Tu amigo corre contra tu coche en su pantalla.",
@@ -776,6 +776,16 @@ export default {
         "title": "Ajedrez por enlace",
         "text": "Mueve y envía tu jugada como enlace. Tu amigo te manda otro, en un minuto o la semana que viene.",
         "open": "Jugar con un amigo"
+      },
+      "glitch-dungeon": {
+        "title": "Construye una sala",
+        "text": "Pon pinchos, fantasmas y un cofre que muerde. Sal tú primero y reta a un amigo a hacerlo más rápido.",
+        "open": "Abrir el editor de salas"
+      },
+      "laser-path": {
+        "title": "Crea un puzzle de luz",
+        "text": "Coloca lámparas, espejos y cristales, resuélvelo y mira quién usa menos piezas.",
+        "open": "Abrir el editor de puzzles"
       }
     },
     "games_count": "{count} juego",
@@ -1708,7 +1718,11 @@ export default {
     "dare_title": "Reto ganado",
     "dare_desc": "Supera la puntuación de un amigo",
     "maker_title": "Creador de juegos",
-    "maker_desc": "Publica un juego tuyo"
+    "maker_desc": "Publica un juego tuyo",
+    "builder_title": "Constructor",
+    "builder_desc": "Publica algo que hayas construido en un juego",
+    "record_title": "Dueño del récord",
+    "record_desc": "Consigue el mejor resultado en la creación de otro jugador"
   },
   "notices": {
     "hero": "¡Bronce en {game}! Su héroe ya es uno de tus avatares.",

@@ -33,6 +33,8 @@ export const ACHIEVEMENTS_REGISTRY = [
   // Handed out by the moment itself, see `earn` below
   { id: 'DARE_WON', icon: 'target', fact: null, need: 1 },
   { id: 'MAKER', icon: 'pencil', fact: null, need: 1 },
+  { id: 'BUILDER', icon: 'bricks', fact: null, need: 1 },
+  { id: 'RECORD', icon: 'trophy', fact: null, need: 1 },
   ...RANK_TIERS.filter((t) => t.minLevel > 1).map((t) => ({ id: `RANK_${t.minLevel}`, icon: 'crest', fact: 'level', need: t.minLevel, far: t.minLevel > 50 }))
 ];
 

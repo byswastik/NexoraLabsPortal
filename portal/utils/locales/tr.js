@@ -754,7 +754,7 @@ export default {
     },
     "build": {
       "title": "Arkadaşına meydan oku",
-      "sub": "Bir yol ya da tuzak kur, hayalet arabanı gönder veya hamle hamle satranç oyna. Hesap gerekmez.",
+      "sub": "Bir yol, oda, tuzak ya da bulmaca kur, hayalet arabanı gönder veya hamle hamle satranç oyna. Hesap gerekmez.",
       "cyber-drifter-2099": {
         "title": "Hayaletle yarış",
         "text": "Sunset Micro-Drift'te bir tur at ve gönder. Arkadaşın kendi ekranında senin arabanla yarışır.",
@@ -774,6 +774,16 @@ export default {
         "title": "Bağlantıyla satranç",
         "text": "Hamleni yap ve bağlantı olarak gönder. Arkadaşın yenisini yollar, bir dakika sonra ya da haftaya.",
         "open": "Arkadaşınla oyna"
+      },
+      "glitch-dungeon": {
+        "title": "Bir zindan odası kur",
+        "text": "Dikenler, hayaletler ve ısıran bir sandık yerleştir. Önce kendin çık, sonra arkadaşın daha hızlı çıksın.",
+        "open": "Oda yapıcıyı aç"
+      },
+      "laser-path": {
+        "title": "Işık bulmacası hazırla",
+        "text": "Lambaları, aynaları ve kristalleri yerleştir, kendin çöz, sonra kim daha az parça kullanır gör.",
+        "open": "Bulmaca yapıcıyı aç"
       }
     },
     "games_count": "{count} oyun",
@@ -1705,7 +1715,11 @@ export default {
     "dare_title": "Meydan okuma kazanıldı",
     "dare_desc": "Bir arkadaşının skorunu geç",
     "maker_title": "Oyun yapımcısı",
-    "maker_desc": "Kendi oyununu yayınla"
+    "maker_desc": "Kendi oyununu yayınla",
+    "builder_title": "Yapı ustası",
+    "builder_desc": "Bir oyunda kurduğun bir şeyi yayınla",
+    "record_title": "Rekor sahibi",
+    "record_desc": "Başka bir oyuncunun yapısında en iyi sonucu elde et"
   },
   "notices": {
     "hero": "{game} oyununda bronz! Kahramanı artık avatarlarından biri.",

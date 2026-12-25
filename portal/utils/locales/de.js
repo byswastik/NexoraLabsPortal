@@ -756,7 +756,7 @@ export default {
     },
     "build": {
       "title": "Fordere einen Freund heraus",
-      "sub": "Bau eine Strecke oder eine Falle, schick dein Geisterauto oder spiel Schach Zug um Zug. Ohne Konto.",
+      "sub": "Bau eine Strecke, einen Raum, eine Falle oder ein Rätsel, schick dein Geisterauto oder spiel Schach Zug um Zug. Ohne Konto.",
       "cyber-drifter-2099": {
         "title": "Rennen gegen einen Geist",
         "text": "Fahr eine Runde in Sunset Micro-Drift und schick sie los. Dein Freund fährt auf seinem Gerät gegen dein Auto.",
@@ -776,6 +776,16 @@ export default {
         "title": "Schach per Link",
         "text": "Zieh und schick deinen Zug als Link. Dein Freund schickt einen zurück, gleich oder nächste Woche.",
         "open": "Mit einem Freund spielen"
+      },
+      "glitch-dungeon": {
+        "title": "Bau einen Verliesraum",
+        "text": "Setz Stacheln, Geister und eine bissige Truhe. Entkomm einmal selbst, dann soll ein Freund schneller sein.",
+        "open": "Raum-Baukasten öffnen"
+      },
+      "laser-path": {
+        "title": "Stell ein Lichträtsel",
+        "text": "Setz Lampen, Spiegel und Kristalle, lös es selbst und sieh, wer weniger Teile braucht.",
+        "open": "Rätsel-Baukasten öffnen"
       }
     },
     "games_count": "{count} Spiel",
@@ -1708,7 +1718,11 @@ export default {
     "dare_title": "Duell gewonnen",
     "dare_desc": "Schlage den Punktestand eines Freundes",
     "maker_title": "Spielemacher",
-    "maker_desc": "Veröffentliche ein eigenes Spiel"
+    "maker_desc": "Veröffentliche ein eigenes Spiel",
+    "builder_title": "Baumeister",
+    "builder_desc": "Veröffentliche etwas, das du in einem Spiel gebaut hast",
+    "record_title": "Rekordhalter",
+    "record_desc": "Halte die Bestleistung auf dem Bau eines anderen Spielers"
   },
   "notices": {
     "hero": "Bronze in {game}! Der Held des Spiels ist jetzt einer deiner Avatare.",

@@ -86,6 +86,7 @@ export class BuildBar {
     const res = await finished(this.build.id, { result, ghost });
     if (!res.ok) return;
     Object.assign(this.build, { best: res.best, bestBy: res.bestBy, finished: res.finished, ...(res.record && ghost ? { ghost } : {}) });
+    if (res.record && !myBuild(this.build.id)) window.dispatchEvent(new CustomEvent('nexora:feat', { detail: 'RECORD' }));
     this.line = res.record ? bt('record', { result: resultText(this.game, res.best) }) : `${bestText(this.build)} · ${bt('yours', { result: resultText(this.game, res.yours) })}`;
     this.show();
   }
@@ -121,6 +122,7 @@ export async function buildFromGame(view, { do: what, plan, result, ghost }) {
   if (what !== 'add') return { ok: false };
   const res = await putUp(view.game.id, run);
   if (!res.ok) return { ok: false, error: res.error || friendlyError('') };
+  if (!res.twin) window.dispatchEvent(new CustomEvent('nexora:feat', { detail: 'BUILDER' }));
   // The bar comes up with the link to send
   const there = await getBuild(res.id);
   if (there.ok) {

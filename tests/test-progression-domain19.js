@@ -387,7 +387,7 @@ assert(registeredIds.includes('RANK_50'), 'RANK_50 registered in ACHIEVEMENTS_RE
 // Every badge on the wall can be earned: by a number the player's own saves hold, or by code that hands it out
 const { playerFacts } = await import('../portal/utils/achievements.js');
 const { readFileSync } = await import('node:fs');
-const givers = ['../portal/pages/GamePlayer.js', '../portal/creator/GameDetailsSheet.js'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
+const givers = ['../portal/pages/GamePlayer.js', '../portal/creator/GameDetailsSheet.js', '../portal/components/BuildBar.js'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
 const facts = playerFacts();
 for (const b of ACHIEVEMENTS_REGISTRY) {
   if (b.fact) assert(Number.isFinite(facts[b.fact]), `${b.id} counts "${b.fact}", which nothing measures`);

@@ -759,7 +759,7 @@ export default {
     },
     "build": {
       "title": "Challenge a friend",
-      "sub": "Build a road or a trap, send your ghost car, or play chess move by move. No account needed.",
+      "sub": "Build a road, a room, a trap or a puzzle, send your ghost car, or play chess move by move. No account needed.",
       "cyber-drifter-2099": {
         "title": "Race a ghost",
         "text": "Drive a lap in Sunset Micro-Drift and send it. Your friend races your car on their own screen.",
@@ -779,6 +779,16 @@ export default {
         "title": "Chess by link",
         "text": "Make your move and send it as a link. Your friend sends one back, in a minute or next week.",
         "open": "Play a friend"
+      },
+      "glitch-dungeon": {
+        "title": "Build a dungeon room",
+        "text": "Set spikes, ghosts and a chest that bites. Get out once yourself, then dare a friend to do it faster.",
+        "open": "Open the room maker"
+      },
+      "laser-path": {
+        "title": "Set a light puzzle",
+        "text": "Place lamps, mirrors and crystals, solve it yourself, then see who needs fewer pieces.",
+        "open": "Open the puzzle maker"
       }
     },
     "games_count": "{count} game",
@@ -1711,7 +1721,11 @@ export default {
     "dare_title": "Dare won",
     "dare_desc": "Beat a friend's score",
     "maker_title": "Game maker",
-    "maker_desc": "Publish a game of your own"
+    "maker_desc": "Publish a game of your own",
+    "builder_title": "Builder",
+    "builder_desc": "Put up something you built in a game",
+    "record_title": "Record holder",
+    "record_desc": "Hold the best run on another player's build"
   },
   "notices": {
     "hero": "Bronze in {game}! Its hero is now one of your avatars.",

@@ -756,7 +756,7 @@ export default {
     },
     "build": {
       "title": "Desafie um amigo",
-      "sub": "Monte uma pista ou uma armadilha, envie seu carro fantasma ou jogue xadrez lance a lance. Sem conta.",
+      "sub": "Monte uma pista, uma sala, uma armadilha ou um puzzle, envie seu carro fantasma ou jogue xadrez lance a lance. Sem conta.",
       "cyber-drifter-2099": {
         "title": "Corra contra um fantasma",
         "text": "Faça uma volta no Sunset Micro-Drift e envie. Seu amigo corre contra o seu carro na tela dele.",
@@ -776,6 +776,16 @@ export default {
         "title": "Xadrez por link",
         "text": "Faça seu lance e envie como link. Seu amigo manda outro de volta, em um minuto ou na semana que vem.",
         "open": "Jogar com um amigo"
+      },
+      "glitch-dungeon": {
+        "title": "Monte uma sala",
+        "text": "Ponha espinhos, fantasmas e um baú que morde. Saia você primeiro e desafie um amigo a ser mais rápido.",
+        "open": "Abrir o editor de salas"
+      },
+      "laser-path": {
+        "title": "Crie um puzzle de luz",
+        "text": "Posicione lâmpadas, espelhos e cristais, resolva e veja quem usa menos peças.",
+        "open": "Abrir o editor de puzzles"
       }
     },
     "games_count": "{count} jogo",
@@ -1708,7 +1718,11 @@ export default {
     "dare_title": "Desafio vencido",
     "dare_desc": "Supere a pontuação de um amigo",
     "maker_title": "Criador de jogos",
-    "maker_desc": "Publique um jogo seu"
+    "maker_desc": "Publique um jogo seu",
+    "builder_title": "Construtor",
+    "builder_desc": "Publique algo que você construiu em um jogo",
+    "record_title": "Dono do recorde",
+    "record_desc": "Tenha o melhor resultado na criação de outro jogador"
   },
   "notices": {
     "hero": "Bronze em {game}! O herói dele agora é um dos seus avatares.",

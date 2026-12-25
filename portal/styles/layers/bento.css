@@ -2224,6 +2224,14 @@
     background: radial-gradient(90% 160% at 78% 40%, #2f6a59 0%, #1c4038 45%, #122a26 100%);
   }
 
+  .home-build-card[data-game="glitch-dungeon"] {
+    background: #14302a;
+  }
+
+  .home-build-card[data-game="laser-path"] {
+    background: #2a1a44;
+  }
+
   .home-build-card:hover {
     transform: translateY(-4px);
     box-shadow: var(--shadow-card-hover);
@@ -2290,6 +2298,22 @@
     background: linear-gradient(270deg, rgba(45, 20, 60, 0.9) 0%, rgba(45, 20, 60, 0.72) 60%, transparent 100%);
   }
 
+  .home-build-card[data-game="glitch-dungeon"] .home-build-copy {
+    background: linear-gradient(90deg, rgba(14, 32, 27, 0.94) 0%, rgba(14, 32, 27, 0.86) 66%, transparent 100%);
+  }
+
+  .home-build-card[data-game="laser-path"] .home-build-copy {
+    background: linear-gradient(90deg, rgba(30, 19, 56, 0.94) 0%, rgba(30, 19, 56, 0.86) 66%, transparent 100%);
+  }
+
+  [dir="rtl"] .home-build-card[data-game="glitch-dungeon"] .home-build-copy {
+    background: linear-gradient(270deg, rgba(14, 32, 27, 0.94) 0%, rgba(14, 32, 27, 0.86) 66%, transparent 100%);
+  }
+
+  [dir="rtl"] .home-build-card[data-game="laser-path"] .home-build-copy {
+    background: linear-gradient(270deg, rgba(30, 19, 56, 0.94) 0%, rgba(30, 19, 56, 0.86) 66%, transparent 100%);
+  }
+
   [dir="rtl"] .home-build-card[data-game="draw-to-smash"] .home-build-copy {
     background: linear-gradient(270deg, rgba(255, 249, 234, 0.96) 0%, rgba(255, 249, 234, 0.82) 62%, transparent 100%);
   }
@@ -2322,8 +2346,14 @@
     background: #2746b8;
   }
 
+  @media (min-width: 1700px) {
+    .home-build-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
   @media (max-width: 1000px) {
-    /* One row to swipe: four cards on top of each other were half the page */
+    /* One row to swipe: six cards on top of each other were half the page */
     .home-build-row {
       grid-template-columns: none;
       grid-auto-flow: column;
@@ -2395,8 +2425,8 @@
       background: none;
     }
 
-    .home-build-card[data-game="draw-to-smash"] .home-build-copy,
-    [dir="rtl"] .home-build-card[data-game="draw-to-smash"] .home-build-copy {
+    .home-build-card[data-game] .home-build-copy,
+    [dir="rtl"] .home-build-card[data-game] .home-build-copy {
       background: none;
     }
 
