@@ -96,15 +96,19 @@
     const game = (/\/games\/active\/([a-z0-9-]+)\//.exec((global.location && global.location.pathname) || '') || [])[1];
     if (own && game && own[game]) words = Object.assign({}, words, own[game]);
     Object.keys(words).forEach((k) => {
-      if (!/\{\d\}/.test(k)) { exact.set(k, words[k]); return; }
+      // "# of 3 stars" keeps its own 3, so it is looked up by its shape as well, like the lines with names
+      const shaped = /\{\d\}/.test(k) || (k.indexOf('#') >= 0 && /\d/.test(k));
+      if (!shaped) { exact.set(k, words[k]); return; }
       const order = [];
       const src = k.split(/(\{\d\}|#)/).map((p) => {
         if (p === '#') { order.push('#'); return '(\\d+(?:[.,:]\\d+)*)'; }
         if (/^\{\d\}$/.test(p)) { order.push(p); return '(.+?)'; }
         return escapeRe(p);
       }).join('');
-      patterns.push({ re: new RegExp('^' + src + '$'), order, out: words[k] });
+      patterns.push({ re: new RegExp('^' + src + '$'), order, out: words[k], own: k.replace(/\{\d\}|#/g, '').length });
     });
+    // The line with the most words of its own first: "Next: {0} against the {1}" before "Next: {0}"
+    patterns.sort((a, b) => b.own - a.own);
     seen.clear();
   };
 
