@@ -67,7 +67,7 @@ async function step(name, fn) {
   const heard = noise.length;
   try {
     // A browser that never answers would eat the whole hour, and with it every later step's result
-    const limit = ENGINE === 'chromium' ? 10 : /^Every (game|page and window|language)|^An iPhone/.test(name) ? 8 : 3;
+    const limit = ENGINE === 'chromium' ? 10 : /^Every (game|page and window|language)|^An iPhone|^Playing a friend on another/.test(name) ? 8 : 3;
     let bell;
     const note = await Promise.race([fn(), new Promise((_, no) => { bell = setTimeout(() => no(new Error(`no end after ${limit} minutes`)), limit * 60_000); })]).finally(() => clearTimeout(bell));
     results.push({ name, ok: true, note: note || '' });
@@ -2248,7 +2248,7 @@ async function run() {
         expect(!(await p2.locator('#cartridge-problem').isVisible()), `${id} stopped: ${await textOf(p2, '#cartridge-problem-text')}`);
         if (id === 'paper-plane') { // in the air as well: its card shows the flight
           await p2.keyboard.press('Enter');
-          await p2.waitForTimeout(1900);
+          await p2.waitForTimeout(2600);
           await shot(p2, 'starter-paper-plane-air');
         }
       }
@@ -5144,14 +5144,14 @@ document.addEventListener('fullscreenchange', tell); tell();
         const court = () => gameState === 'PLAYING' && roundState === 'LIVE';
         const near = await inGame(ann.p, 'synthwave-tennis', court), far = await inGame(ben.p, 'synthwave-tennis', court);
         // Both run to every ball: a rally goes back and forth over the line
-        const run2 = () => { setInterval(() => { if (ball.vz < 0) player1.x = Math.max(-430, Math.min(430, ball.x + ball.vx * Math.max(0, (ball.z - player1.z) / Math.abs(ball.vz)))); }, 16); };
+        const run2 = () => { setInterval(() => { if (window.__tired) player1.x = ball.x > 0 ? -430 : 430; else if (ball.vz < 0) player1.x = Math.max(-430, Math.min(430, ball.x + ball.vx * Math.max(0, (ball.z - player1.z) / Math.abs(ball.vz)))); }, 16); };
         await near.evaluate(run2); await far.evaluate(run2);
         await inGame(ann.p, 'synthwave-tennis', () => rallyCount >= 4);
         await inGame(ben.p, 'synthwave-tennis', () => rallyCount >= 4);
         await shot(ann.p, 'live-tennis');
         await shot(ben.p, 'live-tennis-phone');
         await far.evaluate(() => { p1Score = 6; p2Score = 5; });
-        await near.evaluate(() => { p1Score = 5; p2Score = 6; player1.width = 0; });
+        await near.evaluate(() => { p1Score = 5; p2Score = 6; window.__tired = true; });
         await inGame(ann.p, 'synthwave-tennis', () => gameState === 'GAMEOVER' && p2Score === 7);
         await inGame(ben.p, 'synthwave-tennis', () => gameState === 'GAMEOVER' && p1Score === 7);
         // One sea on two devices: the same swarm, two subs, one clock
@@ -5258,6 +5258,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         expect(!(await b.evaluate(() => location.search)).includes('live='), 'the invitation reached the game');
         await b.evaluate(() => { me.aimX = 420; me.aimY = 560; });
         await until(ann, () => Math.abs(other.x - 180) < 3 && Math.abs(other.y - 340) < 3);
+        expect(await ann.p.locator('.live-strip [data-cheer]').count() === 5 && await ben.p.locator('.live-strip .night-leave').isVisible(), 'the bar with the reactions and Leave is missing');
         await shot(ann.p, 'made-live');
         await shot(ben.p, 'made-live-phone');
         const shoot = () => { me.aimX = 60; waitFor = 0; puck = { x: 300, y: 860, vx: 0, vy: 900 }; };

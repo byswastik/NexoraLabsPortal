@@ -4220,6 +4220,7 @@ function titleLine() {
 }
 function openGhostLink() {
   if (IS_PREVIEW || LIVE) return;
+  if (typeof URLSearchParams !== 'function') return;
   const q = new URLSearchParams(window.location.search), track = q.get('t') || '', lap = CIRCUITS[track] ? unpackLap(q.get('g')) : null;
   if (!lap) return;
   friendLap = Object.assign(lap, { track });

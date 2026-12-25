@@ -7,6 +7,7 @@
 import { GAMES_DATABASE } from './games-db.js';
 import { SITE_CONFIG } from '../../site.config.js';
 import { i18n } from '../utils/i18n.js';
+import { isLiveGame } from '../components/liveGames.js';
 
 export const CATEGORY_IDS = ['arcade', 'action', 'puzzle', 'racing', '2-player'];
 
@@ -37,7 +38,7 @@ export function listingOf(kind, rawId) {
   const isCategory = kind === 'category';
   const games = GAMES_DATABASE.filter(game => {
     if (!isCategory) return hasTag(game, id);
-    if (id === '2-player') return hasTag(game, id) || Number(game.players) >= 2;
+    if (id === '2-player') return hasTag(game, id) || Number(game.players) >= 2 || isLiveGame(game.id); // on one screen, or over a link
     return String(game.category || '').toLowerCase() === id;
   });
   const name = isCategory ? categoryLabel(id) : tagLabel(id);

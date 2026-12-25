@@ -85,7 +85,7 @@ plane.add(mesh(fold, paper));
 scene.add(plane);
 
 // ---------- What comes along: rings, rocks, clouds ----------
-const ringShape = new THREE.TorusGeometry(SETTINGS.ringSize, 0.22, 8, 28);
+const ringShape = new THREE.TorusGeometry(SETTINGS.ringSize, 0.3, 8, 28);
 const cloudShape = new THREE.IcosahedronGeometry(1, 1), rockPaint = paint(COLORS.rock), grassPaint = paint(COLORS.grass);
 const between = (low, high) => low + Math.random() * (high - low);
 let things = [], way = 0, nextRing = 0, nextRock = 0, last = { x: 0, y: 5 };
@@ -97,7 +97,7 @@ function put(kind, object, x, y, extra) {
 }
 function addRing() {
   last = { x: THREE.MathUtils.clamp(last.x + between(-7, 7), -WIDE + 1, WIDE - 1), y: THREE.MathUtils.clamp(last.y + between(-4, 4), 3.6, HIGH - 1) };
-  const glow = new THREE.MeshStandardMaterial({ color: COLORS.ring, emissive: COLORS.ring, emissiveIntensity: 0.45 });
+  const glow = new THREE.MeshStandardMaterial({ color: COLORS.ring, emissive: COLORS.ring, emissiveIntensity: 0.45, fog: false }); // seen from far away
   put('ring', mesh(ringShape, glow), last.x, last.y);
 }
 function addRock(x, tall, wide) {

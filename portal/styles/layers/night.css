@@ -494,6 +494,15 @@
       justify-content: space-between;
     }
 
+    /* Above a made game the word on passwords stays, and the strip takes the line below it */
+    .cartridge-top-bar:has(.live-strip) {
+      flex-wrap: wrap;
+    }
+
+    .cartridge-top-bar .live-strip {
+      flex: 1 1 100%;
+    }
+
     .night-strip .night-side b {
       position: absolute;
       width: 1px;

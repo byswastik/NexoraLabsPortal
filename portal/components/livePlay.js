@@ -218,7 +218,8 @@ export class LivePlay {
       const cheer = e.target.closest('[data-cheer]');
       if (cheer) { this._cheer(Number(cheer.dataset.cheer), false); this.view.focusGameFrame?.(); } else if (e.target.closest('.night-leave')) this.leave();
     });
-    document.querySelector('.back-btn-container')?.append(bar);
+    // A game somebody made has a bar of its own above it, with the word on passwords
+    document.querySelector('.back-btn-container, .cartridge-top-bar')?.append(bar);
     const small = document.querySelector('.pocket-hud-title');
     if (small) small.textContent = lt('with', named(this.names[1 - this.seat]));
   }
