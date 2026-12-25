@@ -561,6 +561,9 @@ export default {
     "card_dare": "Can you beat it?"
   },
   "live": {
+    "other": "Another game",
+    "next": "Which game next?",
+    "picked": "{name} picked {game}",
     "cheer": "Send a reaction",
     "tag": "Live for two",
     "filter_empty": "No live games for two here yet",

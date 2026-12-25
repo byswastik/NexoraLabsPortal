@@ -38,7 +38,7 @@ import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';
 import { analytics } from '../utils/analytics.js';
 import { GAME_TO_PORTAL, PORTAL_TO_GAME } from '../../games/shared/protocol.js';
-import { canPlayLive, invitedTo, isLiveGame } from '../components/liveGames.js';
+import { canPlayLive, invitedTo, isLiveGame, liveMove } from '../components/liveGames.js';
 import { isModalOpen } from '../utils/a11y.js';
 import { StorageVault } from '../utils/storageEngine.js';
 import { icon } from '../utils/icons.js';
@@ -516,6 +516,9 @@ export class GamePlayerView {
       this.currentSessionSeed = this._nightPart?.nightSeed(this.game.id) || this.currentSessionSeed;
       this._nightNames = this._nightPart?.nightNames(this.game.id) || '';
     }
+
+    // Two friends who go from one game to the next bring their line along (components/livePlay.js)
+    this._live = liveMove.take?.(this) || null;
 
     // The six most alike stand under the game, all the others beside it: no cover shows twice
     const sameKind = (g) => (g.category === this.game.category ? 0 : 1);
@@ -1027,6 +1030,7 @@ export class GamePlayerView {
     this.iframeElement = document.getElementById('nexora-game-frame');
     this._barRoom = roomForBar(document.querySelector('.player-wrapper'));
     this._night = this._nightPart?.openNight(this) || null;
+    this._live?.show();
     const loadingOverlay = document.getElementById('player-loading-overlay');
 
     // P1-40: Track privacy-compliant game open event

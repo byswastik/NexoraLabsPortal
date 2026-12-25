@@ -470,6 +470,44 @@
     white-space: nowrap;
   }
 
+  .live-other {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .live-next {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 10px;
+  }
+
+  .live-next button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 8px 14px 8px 8px;
+    border: var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+    color: var(--text-high);
+    font: inherit;
+    font-weight: 800;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .live-next button:hover {
+    border-color: var(--accent-primary);
+  }
+
+  .live-next img {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+
   /* On a phone the faces say who is who; the names stand in the bar right below */
   @media (max-width: 640px) {
     .night-strip {
@@ -480,7 +518,8 @@
       padding-inline-end: 0;
     }
 
-    .live-strip .live-on {
+    .live-strip .live-on,
+    .live-other span {
       display: none;
     }
 

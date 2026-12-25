@@ -558,6 +558,9 @@ export default {
     "card_dare": "Schaffst du mehr?"
   },
   "live": {
+    "other": "Anderes Spiel",
+    "next": "Welches Spiel als Nächstes?",
+    "picked": "{name} hat {game} gewählt",
     "cheer": "Reaktion senden",
     "tag": "Live zu zweit",
     "filter_empty": "Hier gibt es noch keine Spiele live zu zweit",

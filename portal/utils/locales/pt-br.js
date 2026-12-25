@@ -558,6 +558,9 @@ export default {
     "card_dare": "Consegue superar?"
   },
   "live": {
+    "other": "Outro jogo",
+    "next": "Qual é o próximo jogo?",
+    "picked": "{name} escolheu {game}",
     "cheer": "Enviar uma reação",
     "tag": "Ao vivo para dois",
     "filter_empty": "Ainda não há jogos ao vivo para dois",

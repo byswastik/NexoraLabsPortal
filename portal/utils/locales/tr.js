@@ -556,6 +556,9 @@ export default {
     "card_dare": "Geçebilir misin?"
   },
   "live": {
+    "other": "Başka oyun",
+    "next": "Sırada hangi oyun var?",
+    "picked": "{name} {game} oyununu seçti",
     "cheer": "Tepki gönder",
     "tag": "İki kişi canlı",
     "filter_empty": "Henüz iki kişilik canlı oyun yok",

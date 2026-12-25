@@ -558,6 +558,9 @@ export default {
     "card_dare": "Tu peux faire mieux ?"
   },
   "live": {
+    "other": "Autre jeu",
+    "next": "Quel jeu ensuite ?",
+    "picked": "{name} a choisi {game}",
     "cheer": "Envoyer une réaction",
     "tag": "En direct à deux",
     "filter_empty": "Pas encore de jeux en direct à deux",

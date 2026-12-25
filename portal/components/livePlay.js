@@ -9,7 +9,8 @@ import { getPlayerName, setPlayerName } from '../creator/creatorIdentity.js';
 import { i18n } from '../utils/i18n.js';
 import { qrSvg } from '../utils/qr.js';
 import { showToast } from './Toast.js';
-import { canPlayLive, invitedTo } from './liveGames.js';
+import { GAMES_DATABASE } from '../metadata/games-db.js';
+import { canPlayLive, invitedTo, isLiveGame, LIVE_GAMES, liveMove } from './liveGames.js';
 import { enterRoom, openRoom } from './liveLine.js';
 
 const lt = (key, params) => i18n.t(`live.${key}`, params);
@@ -133,6 +134,7 @@ export class LivePlay {
     });
     if (this.room !== room) { come?.line.close(); return; }
     if (!come) { this.room = null; if (this.sheet) { this._body(''); this._over('over'); } else this._gone('over'); return; }
+    if (!this.view.livePath) come.line.say({ go: this.view.game.id }); // the link may be older than the game they play now
     this._begin(come.line, 0, [this.me, tidy(come.name) || lt('friend')]);
   }
 
@@ -169,16 +171,105 @@ export class LivePlay {
   // ── The two are connected ──
   _begin(line, seat, names) {
     this.closeSheet(true);
+    this._hold(line, seat, names);
+    this._cover?.remove();
+    this.show();
+    this.view.currentSessionSeed = this.room?.code || this.code || this.view.currentSessionSeed;
+    this._restart();
+    announcer.announce(lt('with', named(names[1 - seat])), 'polite');
+  }
+
+  /** Which game a word belongs to, so that the last words of one never reach the next. */
+  get _tag() { return this.view.livePath ? undefined : LIVE_GAMES.indexOf(this.view.game.id); }
+
+  /** The line is this page's now, and so is every word that comes over it. */
+  _hold(line, seat, names) {
     this.line = line; this.seat = seat; this.names = names;
     this._ready = false; this._queue = [];
     line.onend = (why) => this._end(why);
-    line.listen((word) => { if (Number.isInteger(word.e)) this._cheer(word.e, true); if (!word.m) return; if (this.view.hearLive) this.view.hearLive(word.m); else this._ready ? this._toGame({ m: word.m }) : this._queue.push(word.m); });
-    this._cover?.remove();
+    line.listen((word) => this._hear(word));
+  }
+
+  _hear(word) {
+    if (Number.isInteger(word.e)) this._cheer(word.e, true);
+    if (typeof word.go === 'string') { this._follow(word.go); return; }
+    if (!word.m || (word.g !== undefined && word.g !== this._tag)) return; // still from the game before
+    if (this.view.hearLive) this.view.hearLive(word.m); else if (this._ready) this._toGame({ m: word.m }); else this._queue.push(word.m);
+  }
+
+  show() {
     this._strip();
-    this.view.currentSessionSeed = this.room?.code || this.code || this.view.currentSessionSeed;
     document.body.classList.add('is-live');
-    this._restart();
-    announcer.announce(lt('with', named(names[1 - seat])), 'polite');
+  }
+
+  // ── On to another game, without a new link ──
+  _choose() {
+    if (this.sheet || !this.line) return;
+    const el = document.createElement('div');
+    el.className = 'cartridge-modal-overlay creator-sheet-overlay';
+    el.id = 'live-sheet';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'live-title');
+    const games = LIVE_GAMES.filter((id) => id !== this.view.game.id).map((id) => GAMES_DATABASE.find((g) => g.id === id)).filter(Boolean);
+    el.innerHTML = `
+      <div class="creator-sheet live-sheet">
+        <div class="creator-sheet-head">
+          <h2 id="live-title">${escapeHtml(lt('next'))}</h2>
+          <button type="button" class="close-btn" data-live-close aria-label="${escapeAttribute(i18n.t('common.close'))}">&times;</button>
+        </div>
+        <div class="live-next">${games.map((g) => `<button type="button" data-live-go="${escapeAttribute(g.id)}"><img src="/avatars/${escapeAttribute(g.id)}.webp" alt="" width="44" height="44"><span>${escapeHtml(g.title)}</span></button>`).join('')}</div>
+      </div>`;
+    el.addEventListener('click', (e) => {
+      const go = e.target.closest('[data-live-go]');
+      if (go) { const id = go.dataset.liveGo; this._shutChoice(); this.line?.say({ go: id }); this._move(id); } else if (e.target === el || e.target.closest('[data-live-close]')) this._shutChoice();
+    });
+    document.body.appendChild(el);
+    this.sheet = el;
+    this._trap = new FocusTrap(el, { initialFocus: () => el.querySelector('[data-live-go]'), onEscape: () => this._shutChoice(), returnFocus: true });
+    this._trap.activate();
+  }
+
+  _shutChoice() {
+    this._trap?.deactivate(); this._trap = null;
+    this.sheet?.remove(); this.sheet = null;
+    this.view.focusGameFrame?.();
+  }
+
+  /** The friend picked. Should both have picked at once, the choice of whoever made the link holds. */
+  _follow(id) {
+    if (this.view.livePath || !isLiveGame(id) || id === this.view.game.id) return;
+    if (this.seat === 0 && Date.now() - (liveMove.pickedAt || 0) < 8000) { this.line?.say({ go: this.view.game.id }); return; }
+    const game = GAMES_DATABASE.find((g) => g.id === id);
+    showToast(lt('picked', { ...named(this.names[1 - this.seat]), game: game?.title || '' }));
+    this._move(id, true);
+  }
+
+  _move(id, asked = false) {
+    const router = this.view.router;
+    if (!this.line || !router?.navigateTo) return;
+    const { line, room, code, seat, names, me } = this;
+    if (!asked) liveMove.pickedAt = Date.now();
+    if (this.sheet) this._shutChoice();
+    this.line = null; this.room = null; // the page that closes now has nothing left to hang up
+    const early = [];
+    let gone = '';
+    line.listen((word) => early.push(word));
+    line.onend = (why) => { gone = why; };
+    const late = setTimeout(() => { liveMove.take = null; line.close('left'); room?.shut(); }, 20_000);
+    liveMove.take = (view) => {
+      if (view.game?.id !== id) return null;
+      clearTimeout(late);
+      liveMove.take = null;
+      const next = new LivePlay(view);
+      Object.assign(next, { room, code, me });
+      next._hold(line, seat, names);
+      if (gone) queueMicrotask(() => next._end(gone));
+      setTimeout(() => early.forEach((word) => next._hear(word)), 0);
+      setTimeout(() => { if (next.line && !next._bar) next.dispose(); }, 15_000); // that page never came to be
+      return next;
+    };
+    router.navigateTo(router.localizePath?.(`/game/${id}`) || `/game/${id}`);
   }
 
   /** The game starts anew at its live address. A page that is still opening it gets the address a moment later. */
@@ -202,7 +293,7 @@ export class LivePlay {
     if (payload.ready) { this._ready = true; this._queue.splice(0).forEach((m) => this._toGame({ m })); return; }
     if (payload.leave) { this.leave(); return; }
     if (!payload.m || typeof payload.m !== 'object') return;
-    this.line.say({ m: payload.m }, payload.fast === true);
+    this.line.say({ m: payload.m, g: this._tag }, payload.fast === true);
   }
 
   say(m, fast = false) { this.line?.say({ m }, fast); }
@@ -213,10 +304,11 @@ export class LivePlay {
     bar.className = 'night-strip live-strip';
     bar.innerHTML = `<span class="live-on"><i aria-hidden="true"></i>${escapeHtml(lt('with', named(this.names[1 - this.seat])))}</span>
       <span class="live-cheers" role="group" aria-label="${escapeAttribute(lt('cheer'))}">${CHEERS.map((c, i) => `<button type="button" data-cheer="${i}" aria-label="${c}">${c}</button>`).join('')}</span>
-      <button type="button" class="night-leave">${escapeHtml(lt('leave'))}</button>`;
+      ${this.view.livePath ? '' : `<button type="button" class="night-leave live-other" aria-label="${escapeAttribute(lt('other'))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>${escapeHtml(lt('other'))}</span></button>`}
+      <button type="button" class="night-leave" data-live-leave>${escapeHtml(lt('leave'))}</button>`;
     bar.addEventListener('click', (e) => {
       const cheer = e.target.closest('[data-cheer]');
-      if (cheer) { this._cheer(Number(cheer.dataset.cheer), false); this.view.focusGameFrame?.(); } else if (e.target.closest('.night-leave')) this.leave();
+      if (cheer) { this._cheer(Number(cheer.dataset.cheer), false); this.view.focusGameFrame?.(); } else if (e.target.closest('.live-other')) this._choose(); else if (e.target.closest('[data-live-leave]')) this.leave();
     });
     // A game somebody made has a bar of its own above it, with the word on passwords
     document.querySelector('.back-btn-container, .cartridge-top-bar')?.append(bar);
@@ -243,6 +335,7 @@ export class LivePlay {
 
   _end(why) {
     if (!this.line) return;
+    if (this.sheet) this._shutChoice();
     this.line = null;
     if (this.view.endLive) this.view.endLive(); else this._toGame({ end: true });
     this._bar?.remove(); this._bar = null;

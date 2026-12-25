@@ -5200,8 +5200,21 @@ document.addEventListener('fullscreenchange', tell); tell();
         expect(await phone.evaluate(() => selectedCircuitId) === 'canyon', 'the first race is not in the canyon');
         await shot(ann.p, 'live-drift');
         await shot(ben.p, 'live-drift-phone');
+        // On to another game over the same line, without a new link; and back by the friend's choice
+        await ann.p.click('.live-strip .live-other');
+        await ann.p.waitForSelector('[data-live-go="word-block"]');
+        await shot(ann.p, 'live-next');
+        await ann.p.click('[data-live-go="word-block"]');
+        await inGame(ann.p, 'word-block', () => gameState === 'PLAYING' && duel.on && WHO.join() === 'Ann,Ben');
+        await inGame(ben.p, 'word-block', () => gameState === 'PLAYING' && duel.on && WHO.join() === 'Ben,Ann');
+        expect(await ann.p.locator('.live-strip').count() === 1 && await ben.p.locator('.live-strip').count() === 1, 'the bar did not come along to the next game');
+        await ben.p.click('.live-strip .live-other');
+        await shot(ben.p, 'live-next-phone');
+        await ben.p.click('[data-live-go="cyber-drifter-2099"]');
+        await inGame(ann.p, 'cyber-drifter-2099', road);
+        await inGame(ben.p, 'cyber-drifter-2099', road);
         // Leaving takes you back to the game for one, and the other hears of it
-        await ben.p.evaluate(() => document.querySelector('.live-strip .night-leave').click());
+        await ben.p.evaluate(() => document.querySelector('.live-strip [data-live-leave]').click());
         await ann.p.waitForSelector('.live-cover', { timeout: 15_000 });
         await ann.p.click('[data-live-alone]');
         await inGame(ann.p, 'cyber-drifter-2099', () => gameState === 'START' && !NexoraSDK.live);
