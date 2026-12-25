@@ -4475,7 +4475,7 @@ function handleVictory() {
         stats: [['Ink saved', `${Math.round(inkRatio * 100)}%`], ...(activeCustomPuzzle ? [] : [['Total score', String(totalScore)]])],
         tip: stars < 3 ? 'Use less ink for three stars' : '',
         primary: activeCustomPuzzle?.by && window.parent !== window && window.NexoraSDK?.nextBuild ? { label: 'Next trap', stay: true, run: () => window.NexoraSDK.nextBuild() } : { label: activeCustomPuzzle ? 'Main levels' : (isLast ? 'All levels' : 'Next level'), run: () => document.getElementById('btn-next-level').click() },
-        secondary: [{ label: stars < 3 ? 'Try for 3 stars' : 'Replay level', run: () => document.getElementById('btn-replay-level').click() }, ...(activeCustomPuzzle?.own && window.parent !== window && window.NexoraSDK?.showBuild ? [{ label: 'Let everybody try it', stay: true, run: () => putTrapUp(activeCustomPuzzle) }] : []), ...(activeCustomPuzzle ? [{ label: 'Copy share link', stay: true, run: () => copyPuzzleLink(activeCustomPuzzle) }, { label: 'Edit level', run: editCustomPuzzle }] : [])]
+        secondary: [{ label: stars < 3 ? 'Try for 3 stars' : 'Replay level', run: () => document.getElementById('btn-replay-level').click() }, ...(activeCustomPuzzle?.own && trapPlan(activeCustomPuzzle).includes(';') && window.parent !== window && window.NexoraSDK?.showBuild ? [{ label: 'Let everybody try it', stay: true, run: () => putTrapUp(activeCustomPuzzle) }] : []), ...(activeCustomPuzzle ? [{ label: 'Copy share link', stay: true, run: () => copyPuzzleLink(activeCustomPuzzle) }, { label: 'Edit level', run: editCustomPuzzle }] : [])]
       });
       return;
     }

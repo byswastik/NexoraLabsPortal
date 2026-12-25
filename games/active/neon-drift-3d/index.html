@@ -3510,7 +3510,7 @@
             primary: more || again,
             secondary: [
               ...(more ? [again] : []),
-              ...(kind === 'finish' && custom && ownTrack && !rivalIsFriend && window.parent !== window && window.NexoraSDK?.showBuild ? [{ label: 'Let everybody race it', stay: true, run: putRoadUp }] : []),
+              ...(kind === 'finish' && custom && ownTrack && !rivalIsFriend && /[1-7]/.test(activeTrackPieces.join('')) && window.parent !== window && window.NexoraSDK?.showBuild ? [{ label: 'Let everybody race it', stay: true, run: putRoadUp }] : []),
               custom ? { label: 'Edit track', run: () => { goToTitle(); window.openTrackBuilder(); } }
                 : { label: 'Garage', run: () => { goToTitle(); window.openShop(); } },
               // The link carries this road and the ghost of the best run on it
