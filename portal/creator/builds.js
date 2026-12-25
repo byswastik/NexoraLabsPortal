@@ -4,6 +4,7 @@
  */
 import { request } from './gamesApi.js';
 import { getDeviceId, getPlayerName } from './creatorIdentity.js';
+import { holdRecord, letRecordGo } from './heldRecords.js';
 import { BUILD_ID_RE } from '../../shared/builds.js';
 
 const KEY = 'nexora_builds_v1';
@@ -37,6 +38,7 @@ export async function putUp(game, { plan, result, ghost }) {
   const res = await tell({ do: 'add', game, plan, result, ghost });
   if (res.ok && !res.twin) {
     note('mine', res.id);
+    holdRecord(res.id, result);
     const m = memory(); // its news counts from its first moment
     m.seen = { ...(m.seen || {}), [res.id]: [1, 0, getPlayerName()] };
     try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (_) {}
@@ -46,6 +48,7 @@ export async function putUp(game, { plan, result, ghost }) {
 export async function finished(id, { result, ghost }) {
   const res = await tell({ do: 'done', id, result, ghost });
   if (res.ok) note('done', id);
+  if (res.record) holdRecord(id, result);
   return res;
 }
 export const beatenBuild = (id) => has('done', id);
@@ -92,6 +95,7 @@ export async function myBuilds() {
 }
 export async function takeDown(id) {
   const res = await tell({ do: 'remove', id });
+  if (res.ok) letRecordGo(id);
   if (res.ok) note('mine', id, false);
   return res;
 }

@@ -194,4 +194,12 @@ await admin({ id: canyon.id, action: 'undo' });
 const again = (await see(`id=${canyon.id}`)).build;
 assert.deepEqual([again.best, again.bestBy, again.ghost], [canyon.best, 'NexoraPlay', canyon.ghost]);
 
+// Somebody who holds records asks how they stand; at most twenty, and nothing taken down
+const held = (await see(`ids=${pz.id},${canyon.id},nonsense!,${own[0].id}`)).builds;
+assert.deepEqual(held.map((b) => b.id).sort(), [pz.id, canyon.id, own[0].id].sort());
+assert.equal(held.find((b) => b.id === pz.id).bestBy, 'Ben');
+assert.ok(held.every((b) => !('ghost' in b)));
+assert.deepEqual((await see(`ids=${encodeURIComponent("' OR 1=1 --")}`)).builds, []);
+assert.equal((await see(`ids=${own.map((b) => b.id).join(',')}`)).builds.length, 20);
+
 console.log('Builds: plans, results, records with ghosts, likes, reports, removal and pages work.');

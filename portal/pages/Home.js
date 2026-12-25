@@ -22,6 +22,7 @@ import { StarRoad } from '../utils/starRoad.js';
 import { part } from '../utils/part.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import { renderMakerNews, refreshMakerNews } from '../creator/makerNews.js';
+import { heldRecords } from '../creator/heldRecords.js';
 import { renderHomeHero, initHomeHero, loadFreshStrip, initPlayedStrip } from '../creator/homeHero.js';
 import { renderJamStrip } from '../creator/jamStrip.js';
 
@@ -653,6 +654,7 @@ export class HomeView {
         ${renderStage()}
 
         ${renderMakerNews()}
+        <div id="record-news"></div>
 
         ${shelvesMarkup}
 
@@ -761,6 +763,7 @@ export class HomeView {
     loadBuiltRow();
     loadFreshStrip();
     refreshMakerNews();
+    if (Object.keys(heldRecords().held).length) part(() => import('../creator/lostRecords.js')).then((m) => m.showLostRecords(document.getElementById('record-news'))).catch(() => {});
     loadTodayBoard();
     this._onNewDay = () => turnTodayGame();
     window.addEventListener(NEW_DAY, this._onNewDay);

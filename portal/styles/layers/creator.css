@@ -710,6 +710,37 @@
   a.maker-news:is(:hover, :focus-visible) {
     background: var(--bg-surface-hover);
   }
+  .record-news {
+    flex-wrap: wrap;
+  }
+  .record-news .maker-news-text {
+    flex: 1 1 260px;
+  }
+  .record-news-acts {
+    display: flex;
+    gap: 8px;
+  }
+  .record-news-acts :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--text-high);
+    font: 700 0.92rem var(--font-body);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .record-news-acts .record-news-go {
+    background: #ffd166;
+    color: #2b1330;
+  }
+  .record-news-acts :is(a, button):focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
   .maker-news--page {
     margin-block: 0 14px;
   }

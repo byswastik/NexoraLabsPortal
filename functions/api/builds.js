@@ -47,6 +47,18 @@ export async function onRequestGet(context) {
   const url = new URL(req.url);
   const db = env.DB;
   if (!db) return jsonResponse({ error: 'The server has no database.' }, 503);
+  // The builds somebody holds a record on, to see whether it still stands
+  if (url.searchParams.has('ids')) {
+    const ids = [...new Set(url.searchParams.get('ids').split(','))].filter((x) => BUILD_ID_RE.test(x)).slice(0, 20);
+    if (!ids.length) return jsonResponse({ ok: true, builds: [] });
+    try {
+      const { results = [] } = await db.prepare(`SELECT ${SHOWN} FROM builds WHERE id IN (${ids.map(() => '?').join(',')}) AND state != 2`).bind(...ids).all();
+      return jsonResponse({ ok: true, builds: results }, 200, { 'Cache-Control': 'private, max-age=60' });
+    } catch (err) {
+      console.error(JSON.stringify({ level: 'error', event: 'builds_error', error: String(err?.message || err) }));
+      return jsonResponse({ error: 'Unable to read the builds.' }, 503);
+    }
+  }
   const id = url.searchParams.get('id') || '';
   const game = url.searchParams.get('game') || '';
   const liked = url.searchParams.get('sort') === 'liked';

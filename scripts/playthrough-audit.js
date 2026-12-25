@@ -1953,6 +1953,26 @@ async function run() {
       return `${there} puzzles, two of them solved, and one made, put up and taken down`;
     });
 
+    await step('Somebody took your record: the home page says so once, and leads back to it', async () => {
+      const { builds } = await (await page.request.get(`${ORIGIN}/api/builds?game=glitch-dungeon&sort=new`)).json();
+      await page.goto(`${ORIGIN}/builds`, { waitUntil: 'networkidle' });
+      await page.evaluate((held) => localStorage.setItem('nexora_held_v1', JSON.stringify({ at: 0, held, lost: [] })), { [builds[0].id]: builds[0].best + 120, [builds[1].id]: builds[1].best });
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('.record-news', { timeout: 8000 });
+      expect(await page.locator('.record-news').count() === 1, 'a record that still stands is called lost');
+      await shot(page, 'record-news');
+      const was = page.viewportSize();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(500);
+      await shot(page, 'phone-record-news');
+      await page.setViewportSize(was);
+      await page.locator('.record-news-go').click();
+      await page.waitForFunction((id) => new URLSearchParams(location.search).get('b') === id, builds[0].id, { timeout: 8000 });
+      await gameFrame('glitch-dungeon');
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      expect(await page.locator('.record-news').count() === 0, 'told twice');
+    });
+
     await step('A dungeon room of your own: built with the mouse, escaped once, put up, and raced from the gallery', async () => {
       await page.goto(`${ORIGIN}/builds?of=rooms`, { waitUntil: 'networkidle' });
       await page.waitForSelector('a.build-card[href*="glitch-dungeon"]', { timeout: 10000 });
