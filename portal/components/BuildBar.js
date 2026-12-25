@@ -5,6 +5,7 @@
  */
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
+import { QuestManager } from '../utils/questManager.js';
 import { copyText } from '../utils/clipboard.js';
 import { friendlyError } from '../utils/friendlyErrors.js';
 import { showToast } from './Toast.js';
@@ -107,6 +108,7 @@ export class BuildBar {
     const here = this.build, res = await finished(here.id, { result, ghost });
     if (!res.ok || this.build !== here) return; // gone on to the next one meanwhile
     Object.assign(here, { best: res.best, bestBy: res.bestBy, finished: res.finished, ...(res.record && ghost ? { ghost } : {}) });
+    if (!myBuild(here.id)) QuestManager.recordBuild();
     if (res.record && !myBuild(this.build.id)) window.dispatchEvent(new CustomEvent('nexora:feat', { detail: 'RECORD' }));
     this.line = res.record ? bt('record', { result: resultText(this.game, res.best) }) : `${bestText(this.build)} · ${bt('yours', { result: resultText(this.game, res.yours) })}`;
     this.show();

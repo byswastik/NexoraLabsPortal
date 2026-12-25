@@ -29,7 +29,8 @@ const QUEST_POOL = [
   { id: 'play_puzzle',     title: 'Mind Bender',            desc: 'Actively play any puzzle game for 15s+ today',           type: 'play_genre',      genres: ['puzzle'], target: 1, reward: 150 },
   { id: 'play_action',     title: 'Action Hero',            desc: 'Actively play any action or arcade game for 15s+ today', type: 'play_genre',      genres: ['action', 'arcade'], target: 1, reward: 150 },
   { id: 'beat_pb',         title: 'Record Breaker',         desc: 'Set a new personal high score in any game',              type: 'new_pb',          target: 1, reward: 300 },
-  { id: 'earn_star',       title: 'Earn a star',            desc: 'Earn a new star in any game',                            type: 'earn_star',       target: 1, reward: 200 }
+  { id: 'earn_star',       title: 'Earn a star',            desc: 'Earn a new star in any game',                            type: 'earn_star',       target: 1, reward: 200 },
+  { id: 'beat_build',      title: 'Beat what players built', desc: 'Finish a road, room, trap, puzzle or lap of another player', type: 'beat_build',    target: 1, reward: 250 }
 ];
 
 export class QuestManager {
@@ -216,9 +217,14 @@ export class QuestManager {
   }
 
   /** A new star on the Star Road, in any game. */
-  static recordStar() {
+  static recordStar() { this._recordOne('earn_star'); }
+
+  /** A run to the end on something another player built. */
+  static recordBuild() { this._recordOne('beat_build'); }
+
+  static _recordOne(type) {
     const quests = this.getQuests();
-    const q = quests.find((x) => x.type === 'earn_star' && !x.claimed && x.progress < x.target);
+    const q = quests.find((x) => x.type === type && !x.claimed && x.progress < x.target);
     if (!q) return;
     q.progress = 1;
     showToast(i18n.t('quests.done', { title: questText(q) }));

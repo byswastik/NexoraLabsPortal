@@ -25,6 +25,10 @@ export function questDoor(q, place = 0) {
     const genre = q.genres?.[0] || q.genre || 'puzzle';
     return { href: `/category/${genre}`, label: i18n.t(`common.categories.${genre}`) };
   }
+  if (q.type === 'beat_build') {
+    const of = ['rooms', 'puzzles', 'traps', 'laps', ''][Math.floor(Date.now() / 86400000) % 5]; // another kind each day
+    return { href: `/builds${of ? `?of=${of}` : ''}`, label: i18n.t('builds.title') };
+  }
   let recent = [];
   try { recent = JSON.parse(localStorage.getItem('nexora_recent_games') || '[]'); } catch (_) { /* damaged or blocked storage */ }
   recent = (Array.isArray(recent) ? recent : []).map((id) => GAMES_DATABASE.find((g) => g.id === id)).filter(Boolean);

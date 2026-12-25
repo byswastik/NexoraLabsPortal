@@ -1348,7 +1348,8 @@ export default {
       "play_puzzle": "Moment puzzle",
       "play_action": "Moment action",
       "beat_pb": "Battre son record",
-      "earn_star": "Gagner une étoile"
+      "earn_star": "Gagner une étoile",
+      "beat_build": "Viens à bout d'une création"
     },
     "desc": {
       "play_3_games": "Joue aujourd'hui à trois jeux différents, au moins 15 secondes chacun",
@@ -1357,7 +1358,8 @@ export default {
       "play_puzzle": "Joue à un jeu de puzzle pendant au moins 15 secondes",
       "play_action": "Joue à un jeu d'action ou d'arcade pendant au moins 15 secondes",
       "beat_pb": "Établis un nouveau record dans un jeu",
-      "earn_star": "Gagne une nouvelle étoile dans un jeu"
+      "earn_star": "Gagne une nouvelle étoile dans un jeu",
+      "beat_build": "Termine une route, une salle, un piège, une énigme ou un tour d'un autre joueur"
     }
   },
   "pwa": {

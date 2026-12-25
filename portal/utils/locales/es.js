@@ -1348,7 +1348,8 @@ export default {
       "play_puzzle": "Hora de puzles",
       "play_action": "Hora de acción",
       "beat_pb": "Supera tu récord",
-      "earn_star": "Gana una estrella"
+      "earn_star": "Gana una estrella",
+      "beat_build": "Supera lo que construyen otros"
     },
     "desc": {
       "play_3_games": "Juega hoy a tres juegos distintos durante al menos 15 segundos cada uno",
@@ -1357,7 +1358,8 @@ export default {
       "play_puzzle": "Juega a cualquier puzle durante al menos 15 segundos",
       "play_action": "Juega a cualquier juego de acción o arcade durante al menos 15 segundos",
       "beat_pb": "Consigue un nuevo récord en cualquier juego",
-      "earn_star": "Gana una estrella nueva en cualquier juego"
+      "earn_star": "Gana una estrella nueva en cualquier juego",
+      "beat_build": "Termina una pista, una sala, una trampa, un puzzle o una vuelta de otro jugador"
     }
   },
   "pwa": {

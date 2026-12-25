@@ -1348,7 +1348,8 @@ export default {
       "play_puzzle": "Rätselzeit",
       "play_action": "Actionzeit",
       "beat_pb": "Bestleistung schlagen",
-      "earn_star": "Einen Stern holen"
+      "earn_star": "Einen Stern holen",
+      "beat_build": "Schlag, was andere gebaut haben"
     },
     "desc": {
       "play_3_games": "Spiele heute drei verschiedene Spiele je mindestens 15 Sekunden",
@@ -1357,7 +1358,8 @@ export default {
       "play_puzzle": "Spiele ein Rätselspiel mindestens 15 Sekunden",
       "play_action": "Spiele ein Action- oder Arcadespiel mindestens 15 Sekunden",
       "beat_pb": "Stell in einem Spiel eine neue Bestleistung auf",
-      "earn_star": "Hol dir in einem Spiel einen neuen Stern"
+      "earn_star": "Hol dir in einem Spiel einen neuen Stern",
+      "beat_build": "Schaff eine Strecke, einen Raum, eine Falle, ein Rätsel oder eine Runde eines anderen Spielers"
     }
   },
   "pwa": {

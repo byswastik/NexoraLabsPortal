@@ -1348,7 +1348,8 @@ export default {
       "play_puzzle": "Hora do quebra-cabeça",
       "play_action": "Hora da ação",
       "beat_pb": "Bata seu recorde",
-      "earn_star": "Ganhe uma estrela"
+      "earn_star": "Ganhe uma estrela",
+      "beat_build": "Supere o que outros construíram"
     },
     "desc": {
       "play_3_games": "Jogue hoje três jogos diferentes por pelo menos 15 segundos cada",
@@ -1357,7 +1358,8 @@ export default {
       "play_puzzle": "Jogue qualquer quebra-cabeça por pelo menos 15 segundos",
       "play_action": "Jogue qualquer jogo de ação ou arcade por pelo menos 15 segundos",
       "beat_pb": "Faça um novo recorde em qualquer jogo",
-      "earn_star": "Ganhe uma estrela nova em qualquer jogo"
+      "earn_star": "Ganhe uma estrela nova em qualquer jogo",
+      "beat_build": "Termine uma pista, sala, armadilha, puzzle ou volta de outro jogador"
     }
   },
   "pwa": {

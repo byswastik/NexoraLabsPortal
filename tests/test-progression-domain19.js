@@ -405,6 +405,14 @@ assert.strictEqual(localStorage.getItem('nexora_user_profile'), null, 'Profile i
 const badgesList = AchievementsManager.getAchievementsList();
 const highScorerBadge = badgesList.find(b => b.id === 'HIGH_SCORER');
 assert(highScorerBadge && highScorerBadge.unlocked, 'HIGH_SCORER badge unlocked via highscore fallback');
+// A finished build of another player counts for the quest that asks for one, once
+QuestManager.saveQuests([{ id: 'beat_build', type: 'beat_build', target: 1, reward: 250, progress: 0, claimed: false, history: [] }]);
+QuestManager.recordStar();
+assert.strictEqual(QuestManager.getQuests()[0].progress, 0);
+QuestManager.recordBuild();
+QuestManager.recordBuild();
+assert.strictEqual(QuestManager.getQuests()[0].progress, 1);
+localStorage.removeItem('nexora_daily_quests');
 pass('First-time high score race condition resolved (HIGH_SCORER unlocked without profile)');
 
 // =========================================================================

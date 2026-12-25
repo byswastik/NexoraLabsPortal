@@ -1345,7 +1345,8 @@ export default {
       "play_puzzle": "Bulmaca zamanı",
       "play_action": "Aksiyon zamanı",
       "beat_pb": "Rekorunu kır",
-      "earn_star": "Yıldız kazan"
+      "earn_star": "Yıldız kazan",
+      "beat_build": "Oyuncuların kurduğunu geç"
     },
     "desc": {
       "play_3_games": "Bugün üç farklı oyunu en az 15 saniye oyna",
@@ -1354,7 +1355,8 @@ export default {
       "play_puzzle": "Herhangi bir bulmaca oyununu en az 15 saniye oyna",
       "play_action": "Herhangi bir aksiyon ya da arcade oyununu en az 15 saniye oyna",
       "beat_pb": "Herhangi bir oyunda yeni rekor kır",
-      "earn_star": "Herhangi bir oyunda yeni bir yıldız kazan"
+      "earn_star": "Herhangi bir oyunda yeni bir yıldız kazan",
+      "beat_build": "Başka bir oyuncunun yolunu, odasını, tuzağını, bulmacasını ya da turunu bitir"
     }
   },
   "pwa": {

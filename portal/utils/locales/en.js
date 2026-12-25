@@ -1351,7 +1351,8 @@ export default {
       "play_puzzle": "Puzzle time",
       "play_action": "Action time",
       "beat_pb": "Beat your best",
-      "earn_star": "Earn a star"
+      "earn_star": "Earn a star",
+      "beat_build": "Beat what players built"
     },
     "desc": {
       "play_3_games": "Play three different games for at least 15 seconds each today",
@@ -1360,7 +1361,8 @@ export default {
       "play_puzzle": "Play any puzzle game for at least 15 seconds",
       "play_action": "Play any action or arcade game for at least 15 seconds",
       "beat_pb": "Set a new best score in any game",
-      "earn_star": "Earn a new star in any game"
+      "earn_star": "Earn a new star in any game",
+      "beat_build": "Finish a road, a room, a trap, a puzzle or a lap of another player"
     }
   },
   "pwa": {
