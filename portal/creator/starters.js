@@ -54,6 +54,28 @@ export function aboutSmall(id, w) {
           </section>`;
 }
 
+/** The same for search engines. `site` is the site's address without a slash at the end. */
+export function smallSchema(id, w, { site, locale = 'en' }) {
+  const s = STARTERS.find((x) => x.id === id);
+  const url = `${site}${locale === 'en' ? '' : `/${locale}`}${smallPath(id)}`;
+  return {
+    '@context': 'https://schema.org',
+    '@type': ['WebApplication', 'VideoGame'],
+    '@id': `${url}#game`,
+    name: s.title,
+    description: w.about,
+    url,
+    image: `${site}/starters/${id}.webp`,
+    applicationCategory: 'GameApplication',
+    operatingSystem: 'Web Browser',
+    gamePlatform: ['Web Browser', 'Desktop', 'Mobile'],
+    playMode: /^kind_li/.test(s.kind) ? ['SinglePlayer', 'MultiPlayer'] : 'SinglePlayer',
+    inLanguage: locale,
+    offers: { '@type': 'Offer', price: '0.00', priceCurrency: 'USD' },
+    author: { '@type': 'Organization', name: 'NexoraPlay' }
+  };
+}
+
 /** The page as a search engine or a slow phone first gets it, before the game itself is there. */
 export function smallFrame(id, w) {
   const s = STARTERS.find((x) => x.id === id);

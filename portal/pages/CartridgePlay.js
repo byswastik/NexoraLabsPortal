@@ -20,6 +20,7 @@ import { donePlaying, stillPlaying } from '../utils/keepAwake.js';
 import { roomForBar } from '../utils/barRoom.js';
 import { listenToTilt, usesTilt } from '../cartridge/tilt.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
+import { SITE_CONFIG } from '../../site.config.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
@@ -62,7 +63,7 @@ import { StorageVault } from '../utils/storageEngine.js';
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
 import { getGame, getGameHtml, getCreator, countPlay, likeGame, listGames, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
 import { renderCreatorGrid } from '../creator/creatorCards.js';
-import { aboutSmall, loadStarter, smallPath, smallWords, starterFor } from '../creator/starters.js';
+import { aboutSmall, loadStarter, smallPath, smallSchema, smallWords, starterFor } from '../creator/starters.js';
 import { jamById } from '../../shared/jams.js';
 import { jt, themeTitle } from '../creator/jamText.js';
 import { ownPlay } from '../creator/makerNews.js';
@@ -571,7 +572,8 @@ export class CartridgePlayView {
         game.description || cp('seo_game_desc', { title: game.title, author: game.author, tool: toolLabel(game.tool) })
       );
     } else if (this.starter && this.smallWords) {
-      updatePageSEO(`${this.smallWords.seo} | NexoraPlay`, this.smallWords.about, `/starters/${this.starter.id}.webp`);
+      updatePageSEO(`${this.smallWords.seo} | NexoraPlay`, this.smallWords.about, `/starters/${this.starter.id}.webp`,
+        smallSchema(this.starter.id, this.smallWords, { site: SITE_CONFIG.url, locale: i18n.currentLocale }));
     } else {
       updatePageSEO(
         cp('seo_private_title', { title: this.cartridge.title }),

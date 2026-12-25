@@ -17,7 +17,7 @@ import { gameShots, generateGameSchema, linkPicture, normalizeCanonical } from '
 import { HomeView } from '../portal/pages/Home.js';
 import { BUILD_KINDS } from '../shared/builds.js';
 import { NightView } from '../portal/pages/Night.js';
-import { STARTERS, smallFrame, wordsOf } from '../portal/creator/starters.js';
+import { STARTERS, smallFrame, smallSchema, wordsOf } from '../portal/creator/starters.js';
 import { BuildsView } from '../portal/pages/Builds.js';
 import { LegalView } from '../portal/pages/Legal.js';
 import { renderSidebar } from '../portal/components/Sidebar.js';
@@ -1018,9 +1018,9 @@ async function generatePreRenderedRoutes() {
     const miniDir = path.join(distDir, loc === 'en' ? '' : loc, 'mini');
     for (const { id } of STARTERS) {
       const w = wordsOf(words, id);
-      const html = replaceAppMount(applyMetaReplacements(template, {
+      const html = replaceAppMount(injectDynamicSchema(applyMetaReplacements(template, {
         title: `${w.seo} | ${SITE_CONFIG.name}`, desc: w.about, canonical: `${domain}${base}/mini/${id}`, image: `${domain}/starters/${id}.webp`, pageChunk: 'CartridgePlay'
-      }, loc), wrapInPortalShell(smallFrame(id, w), `${base}/mini/${id}`, loc));
+      }, loc), smallSchema(id, w, { site: domain, locale: loc })), wrapInPortalShell(smallFrame(id, w), `${base}/mini/${id}`, loc));
       fs.mkdirSync(path.join(miniDir, id), { recursive: true });
       writePage(path.join(miniDir, id), html);
     }
