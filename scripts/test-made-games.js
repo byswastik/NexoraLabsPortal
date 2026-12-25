@@ -26,7 +26,7 @@ import { compileSandboxedCartridge, extractCartridgeTitle, gameAsFile, validateC
 import { normalizeCdnLibraries } from '../shared/cdn-libraries.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
-import { STARTERS, starterFor } from '../portal/creator/starters.js';
+import { inWords, STARTERS, starterFor } from '../portal/creator/starters.js';
 import { remixRequest } from '../portal/creator/RemixSheet.js';
 import { readSurely } from '../portal/creator/gamesApi.js';
 import { qrMatrix } from '../portal/utils/qr.js';
@@ -1107,6 +1107,11 @@ await check('the eight starters are whole games that fit into a chat and pass th
     // A page may not name a variable after these four: the whole script would be refused
     assert.ok(!/^(?:let|const)[^\n;]*\b(?:top|window|document|location) ?[=,;]/m.test(html), `${id} takes a name the browser keeps`);
     assert.ok(remixRequest({ title, author: 'NexoraPlay', wish: 'x'.repeat(1000), html }).length < 14_000, `${id} is long for a chat`);
+    for (const loc of ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi']) { // in the player's language it still has to fit
+      const { texts } = JSON.parse(fs.readFileSync(path.join(root, `public/starters/words-${loc}.json`), 'utf8'));
+      const own = inWords(html, texts, loc);
+      assert.ok(validateCartridgeHtml(own).valid && remixRequest({ title, author: 'NexoraPlay', wish: 'x'.repeat(1000), html: own }).length < 14_000, `${id} in ${loc}`);
+    }
     assert.ok(fs.statSync(path.join(root, `public/starters/${id}.webp`)).size < 15_000, `${id} has a heavy picture`);
     assert.equal(starterFor(`starter-${id}`).title, title);
   }

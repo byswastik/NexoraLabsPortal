@@ -220,8 +220,9 @@ export class CartridgePlayView {
     const starter = starterFor(id);
     if (starter) {
       this.starter = starter;
-      const [cartridge, words] = await Promise.all([loadStarter(starter).catch(() => null), smallWords(starter.id)]);
-      this.smallWords = words;
+      const coming = smallWords(starter.id);
+      const cartridge = await loadStarter(starter, coming).catch(() => null);
+      this.smallWords = await coming;
       return cartridge ? { cartridge, savedLocally: false } : { error: cp('load_body'), again: true };
     }
 

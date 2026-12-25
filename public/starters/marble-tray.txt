@@ -25,7 +25,7 @@ const SETTINGS = {
 };
 const COLORS = { table: '#3b2417', frame: '#b06f42', floor: '#e2b578', wall: '#8a4f2c', shade: 'rgba(40, 20, 8, 0.35)', hole: '#1a0f0a', holeEdge: '#c08f57', goal: '#2fa36b', goalLight: '#7fe0ac', marble: '#4aa8ff', marbleDark: '#1c5fb0', text: '#fff3df', soft: '#e9c9a0', warn: '#ff8a5c' };
 
-// ----- The screen: the tray is always shown whole -----
+// ----- The screen: always the whole tray -----
 const canvas = document.getElementById('game');
 const g = canvas.getContext('2d');
 let W = 0, H = 0, cell = 60, sharp = 1;
@@ -52,7 +52,7 @@ function beep(from, to, seconds, volume = 0.12, type = 'triangle') {
   o.start(t); o.stop(t + seconds);
 }
 
-// ----- The maze: new every time, and there is always a way through -----
+// ----- The maze: new every time, never without a way -----
 let maze;
 function makeMaze(level) {
   const short = Math.min(7, 4 + Math.floor(level / 2)), long = Math.min(10, 5 + Math.floor(level * 0.67));
@@ -87,7 +87,7 @@ function makeMaze(level) {
 // ----- The run -----
 const R = 0.24;
 let state = 'start', best = 0, level = 0, score = 0, clock = 0, overAt = -999, ball, fall = 0, note = '', noteFor = 0;
-try { best = Number(localStorage.getItem('marbleTrayBest')) || 0; } catch (e) { /* no storage */ }
+try { best = Number(localStorage.getItem('marbleTrayBest')) || 0; } catch (e) {}
 const putBall = () => { ball = { x: 0.5, y: 0.5, vx: 0, vy: 0 }; };
 
 function nextMaze() { maze = makeMaze(level); putBall(); resize(); }
@@ -113,7 +113,7 @@ function finishMaze() {
 function gameOver() {
   state = 'over'; overAt = performance.now();
   best = Math.max(best, score);
-  try { localStorage.setItem('marbleTrayBest', best); } catch (e) { /* no storage */ }
+  try { localStorage.setItem('marbleTrayBest', best); } catch (e) {}
   beep(300, 90, 0.5, 0.14, 'sawtooth');
 }
 
@@ -213,7 +213,7 @@ function round(x, y, r, color) { g.fillStyle = color; g.beginPath(); g.arc(x, y,
 function write(text, x, y, size, color, align = 'center') {
   g.font = '800 ' + size + 'px system-ui, "Segoe UI", sans-serif';
   g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = color;
-  g.fillText(text, x, y);
+  g.fillText(text, x, y, W - 24);
 }
 function draw(now) {
   g.setTransform(sharp, 0, 0, sharp, 0, 0);

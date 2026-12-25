@@ -36,7 +36,7 @@ export async function smallWords(id, locale = i18n.currentLocale) {
 }
 export function wordsOf(words, id) {
   const { title } = STARTERS.find((s) => s.id === id), { what, about } = words.games[id];
-  return { heading: words.heading.replace('{title}', title), seo: words.seo.replace('{title}', title).replace('{what}', what), about, keep: words.keep, more: words.more };
+  return { texts: words.texts, heading: words.heading.replace('{title}', title), seo: words.seo.replace('{title}', title).replace('{what}', what), about, keep: words.keep, more: words.more };
 }
 
 /** The part of the page under the game: what it is, and four others like it. */
@@ -89,10 +89,19 @@ export function smallFrame(id, w) {
         </div>`;
 }
 
-export async function loadStarter(starter) {
-  const res = await fetch(`/starters/${starter.id}.txt`);
+/**
+ * The game's own sentences in the reader's language. The files stay plain English code, made to be read and
+ * changed; each entry of `texts` is a piece of that code with its quotes on, and what stands there instead.
+ */
+export function inWords(html, texts, locale) {
+  if (!texts) return html;
+  return Object.entries(texts).reduce((code, [english, own]) => code.split(english).join(own), html).replace('<html lang="en">', `<html lang="${locale}">`);
+}
+
+export async function loadStarter(starter, coming = null) {
+  const [res, words] = await Promise.all([fetch(`/starters/${starter.id}.txt`), coming]);
   if (!res.ok) throw new Error('starter');
-  const html = await res.text();
+  const html = inWords(await res.text(), words?.texts, i18n.currentLocale);
   return { id: PATH + starter.id, title: starter.title, author: 'NexoraPlay', html, byteSize: html.length, source: 'starter' };
 }
 

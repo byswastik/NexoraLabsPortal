@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import { GAMES_DATABASE, GAME_TAGS } from '../portal/metadata/games-db.js';
 import { CATEGORY_IDS, listingOf } from '../portal/metadata/listing.js';
 import { i18n } from '../portal/utils/i18n.js';
 import { SEARCH_WORDS } from '../portal/metadata/search-words.js';
 import { SMALL_GAMES, playPath } from '../portal/metadata/small-games.js';
-import { STARTERS, wordsOf } from '../portal/creator/starters.js';
+import { STARTERS, inWords, wordsOf } from '../portal/creator/starters.js';
 import { SEARCHED } from '../portal/utils/fuzzySearch.js';
 import { fuzzySearch, scoreField } from '../portal/utils/fuzzySearch.js';
 
@@ -79,6 +80,25 @@ for (const locale of ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi']) 
     const w = wordsOf(words, id);
     assert.ok(w.seo.includes(title) && w.heading.includes(title) && !/[{}]/.test(Object.values(w).join('')), `${locale} ${id}: a name is missing`);
     assert.ok(w.about.length > 60 && w.about.length < 300 && !w.about.includes('"'), `${locale} ${id}: ${w.about.length} letters`);
+  }
+}
+// The games themselves speak the language too, and stay working code
+{
+  const codes = STARTERS.map(({ id }) => [id, fs.readFileSync(new URL(`../public/starters/${id}.txt`, import.meta.url), 'utf8')]);
+  const english = Object.keys(JSON.parse(fs.readFileSync(new URL('../public/starters/words-es.json', import.meta.url), 'utf8')).texts);
+  for (const piece of english) assert.ok(codes.some(([, code]) => code.includes(piece)), `no small game says ${piece}`);
+  for (const locale of ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi']) {
+    const { texts } = JSON.parse(fs.readFileSync(new URL(`../public/starters/words-${locale}.json`, import.meta.url), 'utf8'));
+    assert.deepEqual(Object.keys(texts), english, `${locale}: other sentences`);
+    for (const [id, code] of codes) {
+      const said = inWords(code, texts, locale);
+      assert.ok(said.includes(`<html lang="${locale}">`));
+      for (const [, script] of said.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+        try { new vm.Script(script.replace(/^\s*import [^;]+;/gm, '')); } catch (err) { assert.fail(`${id} in ${locale}: ${err.message}`); }
+      }
+      // Every sentence with a capital and a space in it is one of the translated ones, a color or a name
+      for (const [, line] of code.matchAll(/'([A-Z][a-z]+(?: [a-z]+)+[^'\n]*)'/g)) assert.ok(english.some((p) => p.includes(line)) || /^Four in Line|Segoe/.test(line), `${id} says "${line}" in English only`);
+    }
   }
 }
 // They do not push the larger games aside

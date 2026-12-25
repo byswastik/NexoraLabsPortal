@@ -2603,6 +2603,13 @@ async function run() {
           await shot(p2, 'mini-pairs', { fullPage: true });
           const plain = await (await p2.request.get(`${ORIGIN}/de/mini/pairs`)).text();
           expect(plain.includes('Dreh zwei Karten um') && /<title>Pairs: Memory-Kartenspiel/.test(plain) && !/noindex/.test(plain), 'the German page of Pairs is empty without its code');
+          await p2.goto(`${ORIGIN}/de/mini/pairs`, { waitUntil: 'networkidle' }); // and the game itself speaks German there
+          await p2.frameLocator('#nexora-cartridge-frame').getByText('Dreh zwei Karten um').waitFor({ timeout: 15000 });
+          await shot(p2, 'mini-pairs-de');
+          await p2.goto(`${ORIGIN}/ar/mini/brick-pop`, { waitUntil: 'networkidle' });
+          await p2.waitForTimeout(1200);
+          await shot(p2, 'mini-brick-pop-ar');
+          await p2.evaluate(() => localStorage.setItem('nexora_locale', 'en')); // the language stays otherwise
         }
         if (id === 'paper-plane') { // in the air as well: its card shows the flight
           await p2.keyboard.press('Enter');
