@@ -201,13 +201,14 @@ export default defineConfig({
             id.includes('/shared/today-order') ||
             id.endsWith('/shared/builds.js') ||
             id.includes('/components/liveGames') ||
+            id.includes('/creator/starters') ||
             id.includes('/components/nightBand') ||
             id.endsWith('/site.config.js')
           ) return 'shared-core';
           // The banner strip, read by the player and by three other pages
           if (id.includes('/components/SponsorSlot') || id.includes('/shared/sponsor-campaigns')) return 'comp-strip';
           // What the home page, the gallery and a made game's page have in common: cards, makers, the games API.
-          if (/\/(?:portal\/creator\/(?:creatorCards|creatorGamePanel|creatorIdentity|gamesApi|following|makerNews|heldRecords|jamText|playedGames|localCards|toolLinks|starters|starterPrompt|fileTypes|jamArt|crew)|shared\/(?:plain-line|jams))\.js$/.test(id)) return 'creator-core';
+          if (/\/(?:portal\/creator\/(?:creatorCards|creatorGamePanel|creatorIdentity|gamesApi|following|makerNews|heldRecords|jamText|playedGames|localCards|toolLinks|starterPrompt|fileTypes|jamArt|crew)|shared\/(?:plain-line|jams))\.js$/.test(id)) return 'creator-core';
           if (id.includes('/pages/GamePlayer')) return 'view-player';
           if (id.includes('/pages/Home')) return 'view-home';
           if (id.includes('/pages/Legal')) return 'view-legal';

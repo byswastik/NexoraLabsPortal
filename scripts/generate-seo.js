@@ -17,7 +17,7 @@ import { gameShots, generateGameSchema, linkPicture, normalizeCanonical } from '
 import { HomeView } from '../portal/pages/Home.js';
 import { BUILD_KINDS } from '../shared/builds.js';
 import { NightView } from '../portal/pages/Night.js';
-import { STARTERS, smallFrame, smallSchema, wordsOf } from '../portal/creator/starters.js';
+import { STARTERS, smallFrame, smallRow, smallSchema, wordsOf } from '../portal/creator/starters.js';
 import { BuildsView } from '../portal/pages/Builds.js';
 import { LegalView } from '../portal/pages/Legal.js';
 import { renderSidebar } from '../portal/components/Sidebar.js';
@@ -782,6 +782,7 @@ async function generatePreRenderedRoutes() {
               `).join('')}
             </div>
           </section>
+          ${kind === 'category' ? smallRow(id) : ''}
         </main>
       `;
 

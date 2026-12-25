@@ -5,6 +5,7 @@
  */
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
+import { SMALL_GAMES } from '../metadata/small-games.js';
 
 const rt = (key, params) => i18n.t(`remix.${key}`, params);
 
@@ -104,6 +105,16 @@ export function starterCard({ id }) {
             <span class="starter-name">${escapeHtml(s.title)}</span>
             <span class="starter-kind">${escapeHtml(rt(s.kind))}</span>
           </a>`;
+}
+
+/** The small games of one kind as a row under the larger ones; '' where there are none. */
+export function smallRow(category) {
+  const own = SMALL_GAMES.filter((g) => g.category === category);
+  return own.length ? `
+        <section class="search-small" aria-labelledby="small-row-title">
+          <h2 id="small-row-title" class="category-more-title">${escapeHtml(i18n.t('pages.search_small'))}</h2>
+          <div class="starters-row">${own.map(starterCard).join('')}</div>
+        </section>` : '';
 }
 
 /** @param {{ panel?: boolean }} [how] on a panel of its own, for pages with nothing to list yet */

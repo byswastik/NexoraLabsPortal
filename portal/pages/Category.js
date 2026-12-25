@@ -10,6 +10,7 @@ import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 import { renderLiveBand, renderNightBand } from '../components/nightBand.js';
+import { smallRow } from '../creator/starters.js';
 import { SHOWCASE_LIMIT, renderShowcase } from '../components/GameShowcase.js';
 
 const MORE_GAMES_LIMIT = 6;
@@ -89,6 +90,8 @@ export class CategoryView {
             <button type="button" id="load-more-btn" class="btn-cyber-3d">${escapeHtml(i18n.t('home.load_more'))}</button>
           </div>
         ` : ''}
+
+        ${smallRow(catKey)}
 
         ${moreGames.length ? `
           <section class="category-more" aria-labelledby="category-more-title">

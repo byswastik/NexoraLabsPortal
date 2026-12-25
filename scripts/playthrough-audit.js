@@ -1372,6 +1372,10 @@ async function run() {
       await shot(page, 'palette-nothing');
       await page.press('#cp-search', 'Enter');
       await page.waitForURL('**/search?q=zombie');
+      await page.goto(`${ORIGIN}/category/2-player`, { waitUntil: 'networkidle' });
+      expect(await page.locator('.category-page .starter-card').count() === 2, 'the two-player page does not name the two small games for two');
+      await page.locator('.category-page .search-small').scrollIntoViewIfNeeded();
+      await shot(page, 'category-small');
       // A small game has its own row on the page and opens straight from the box
       await page.goto(`${ORIGIN}/search?q=air%20hockey`, { waitUntil: 'networkidle' });
       expect(await page.locator('#search-small:not(.hidden) .starter-card[href$="/mini/puck-duel"]').count() === 1, '"air hockey" does not find Puck Duel');
