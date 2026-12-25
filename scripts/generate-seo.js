@@ -218,6 +218,17 @@ Sitemap: ${domain}/sitemap-games.xml
   if (fs.existsSync(distDir)) {
     fs.writeFileSync(path.join(distDir, 'robots.txt'), content, 'utf8');
   }
+  // Lets a browser search the site from its address bar: type the site's name, press Tab, type "chess"
+  const search = `<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>${SITE_CONFIG.name}</ShortName>
+  <Description>Find a free game on ${SITE_CONFIG.name}</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Image width="192" height="192" type="image/png">${domain}/assets/logos/icon-192.png</Image>
+  <Url type="text/html" template="${domain}/search?q={searchTerms}"/>
+</OpenSearchDescription>
+`;
+  for (const dir of [publicDir, distDir]) if (fs.existsSync(dir)) fs.writeFileSync(path.join(dir, 'opensearch.xml'), search, 'utf8');
   console.log('[ Robots ] robots.txt compiled successfully with active crawler rendering allowances.');
 }
 

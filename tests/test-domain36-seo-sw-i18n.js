@@ -225,6 +225,7 @@ await runCheck('DEF-36-01 / DEF-36-03 / DEF-36-04: dist/ non-EN routes, truthful
   assert.strictEqual(fs.existsSync(path.join(distDir, 'games', 'templates')), false, 'dist/games/templates must NOT leak into production dist/');
   assert.strictEqual(fs.existsSync(path.join(distDir, 'manifest.json')), false, 'dist/manifest.json must not exist');
   assert.strictEqual(fs.existsSync(path.join(distDir, 'manifest.webmanifest')), true, 'dist/manifest.webmanifest must exist');
+  assert(/template="https:\/\/[^"]+\/search\?q=\{searchTerms\}"/.test(fs.readFileSync(path.join(distDir, 'opensearch.xml'), 'utf8')), 'the address bar must be able to search the site');
 
   const distPrivacy = fs.readFileSync(path.join(distDir, 'privacy', 'index.html'), 'utf8');
   assert(distPrivacy.includes('nexoraplay.pages.dev'), 'dist/privacy/index.html must reference nexoraplay.pages.dev');
