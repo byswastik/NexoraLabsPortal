@@ -6,6 +6,7 @@
  * fastest lap in the world and its ghost. Results come from the game in the browser: good for bragging, not for prizes.
  *
  *  GET  ?game=neon-drift-3d&sort=new|liked&page=0     a page of them
+ *  GET  ?newest=1                                     the newest road, room, trap and puzzle, for the home page
  *  GET  ?id=abcdefgh                                  one, with the best driver's ghost car
  *  POST { do: 'add', game, plan, result, ghost?, deviceId, playerName }
  *  POST { do: 'done', id, result, ghost?, deviceId, playerName }      a finished run on somebody's build
@@ -36,6 +37,7 @@ export const FLAGS_TO_HIDE = 3;
 const LIMITS = { add: 12, done: 120, like: 90, flag: 20, mine: 90 };
 const FRESH = 'public, max-age=30, s-maxage=60';
 const DEVICE_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
+const HOME_KINDS = ['neon-drift-3d', 'glitch-dungeon', 'draw-to-smash', 'laser-path'];
 const SHOWN = 'id, game_id AS game, plan, player_name AS by, made_at AS at, best, best_name AS bestBy, finished, likes';
 
 export async function onRequestOptions(context) {
@@ -63,15 +65,21 @@ export async function onRequestGet(context) {
   const game = url.searchParams.get('game') || '';
   const liked = url.searchParams.get('sort') === 'liked';
   const page = Math.min(40, Math.max(0, Math.floor(Number(url.searchParams.get('page')) || 0)));
-  if (id ? !BUILD_ID_RE.test(id) : !BUILD_KINDS[game]) return jsonResponse({ error: 'No such build.' }, 404);
+  const newest = url.searchParams.has('newest');
+  if (!newest && (id ? !BUILD_ID_RE.test(id) : !BUILD_KINDS[game])) return jsonResponse({ error: 'No such build.' }, 404);
 
   // One question a minute for each page, however many people look at it
-  const key = cacheUrl(url.origin, id || `${game}-${liked ? 'liked' : 'new'}-${page}`);
+  const key = cacheUrl(url.origin, newest ? 'newest' : id || `${game}-${liked ? 'liked' : 'new'}-${page}`);
   const had = await matchEdgeCache(env, key);
   if (had) return had;
   try {
     let body;
-    if (id) {
+    if (newest) {
+      const each = await db.batch(HOME_KINDS.map((kind) => db.prepare(
+        `SELECT ${SHOWN} FROM builds WHERE game_id = ? AND state IN (0, 3) ORDER BY made_at DESC LIMIT 1`
+      ).bind(kind)));
+      body = { ok: true, builds: each.flatMap((r) => r.results || []) };
+    } else if (id) {
       const build = await db.prepare(`SELECT ${SHOWN}, ghost FROM builds WHERE id = ? AND state != 2`).bind(id).first();
       if (!build) return jsonResponse({ error: 'No such build.' }, 404);
       body = { ok: true, build };
@@ -141,7 +149,7 @@ export async function onRequestPost(context) {
           .bind(fresh, game, plan, device, name, Date.now(), result, name, way),
         db.prepare('INSERT INTO build_marks (build, device_id, result) VALUES (?, ?, ?)').bind(fresh, device, result)
       ]);
-      await purgeEdgeCacheUrls(env, [cacheUrl(origin, `${game}-new-0`)]);
+      await purgeEdgeCacheUrls(env, [cacheUrl(origin, `${game}-new-0`), cacheUrl(origin, 'newest')]);
       return answer({ ok: true, id: fresh });
     }
 
@@ -206,7 +214,7 @@ export async function onRequestPost(context) {
       db.prepare('DELETE FROM build_marks WHERE build = ?').bind(id),
       db.prepare('DELETE FROM builds WHERE id = ?').bind(id)
     ]);
-    await purgeEdgeCacheUrls(env, [...one, cacheUrl(origin, `${build.game_id}-new-0`), cacheUrl(origin, `${build.game_id}-liked-0`)]);
+    await purgeEdgeCacheUrls(env, [...one, cacheUrl(origin, 'newest'), cacheUrl(origin, `${build.game_id}-new-0`), cacheUrl(origin, `${build.game_id}-liked-0`)]);
     return answer({ ok: true });
   } catch (err) {
     console.error(JSON.stringify({ level: 'error', event: 'builds_error', error: String(err?.message || err) }));

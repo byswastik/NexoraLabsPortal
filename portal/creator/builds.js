@@ -32,6 +32,8 @@ async function tell(body) {
 }
 
 export const listBuilds = (game, sort, page = 0) => request(`/api/builds?game=${encodeURIComponent(game)}&sort=${sort}&page=${page}`);
+/** The newest of each kind, for the home page. */
+export const newestBuilds = () => request('/api/builds?newest=1');
 export const getBuild = (id) => request(`/api/builds?id=${encodeURIComponent(id)}`);
 
 export async function putUp(game, { plan, result, ghost }) {

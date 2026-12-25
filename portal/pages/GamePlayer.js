@@ -2424,7 +2424,8 @@ export class GamePlayerView {
     if (!clips || !button) return;
     const words = button.querySelector('span');
     if (button.dataset.filming) { clips.stopClip(); return; }
-    const ok = clips.startClip(this, {
+    button.dataset.filming = '1';
+    const ok = await clips.startClip(this, {
       tick: (s) => { words.textContent = `${i18n.t('clip.stop')} 0:${String(s).padStart(2, '0')}`; },
       done: (film) => {
         delete button.dataset.filming;
@@ -2438,8 +2439,7 @@ export class GamePlayerView {
         } else showToast(i18n.t('clip.failed'));
       }
     });
-    if (!ok) { showToast(i18n.t('clip.failed')); return; }
-    button.dataset.filming = '1';
+    if (!ok) { delete button.dataset.filming; if (!this._isDisposed) showToast(i18n.t('clip.failed')); return; }
     button.setAttribute('aria-label', i18n.t('clip.stop'));
     this.focusGameFrame();
   }

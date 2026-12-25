@@ -19,7 +19,7 @@ let running = null;
 const kindOf = () => KINDS.find((k) => MediaRecorder.isTypeSupported(k)) || '';
 
 /** Starts filming; `tick` hears the seconds, `done` the film (or null when it came to nothing). */
-export function startClip(view, { tick, done }) {
+export async function startClip(view, { tick, done }) {
   stopClip();
   const win = view.iframeElement?.contentWindow, doc = win?.document;
   const frame = doc?.documentElement?.getBoundingClientRect();
@@ -46,7 +46,7 @@ export function startClip(view, { tick, done }) {
     videos.set(c, v);
     return v;
   };
-  const back = win.getComputedStyle(doc.body).backgroundColor;
+  const back = doc.body ? win.getComputedStyle(doc.body).backgroundColor : '#000000';
   const title = view.game.title, home = location.host;
   let last = 0, over = false;
   const draw = () => {
@@ -81,11 +81,16 @@ export function startClip(view, { tick, done }) {
     const sounds = win.NexoraSDK?.soundStreams?.() || [];
     if (sounds.length) {
       mixer = new AudioContext();
+      // A film with a sound track that stays asleep never gets its first picture (a device without a
+      // loudspeaker, a browser that keeps sound shut): then it is a silent film.
+      if (mixer.state !== 'running') await Promise.race([mixer.resume(), new Promise((r) => setTimeout(r, 400))]);
+      if (mixer.state !== 'running') throw new Error('asleep');
       const out = mixer.createMediaStreamDestination();
       sounds.forEach((s) => mixer.createMediaStreamSource(s).connect(out));
       film.addTrack(out.stream.getAudioTracks()[0]);
     }
-  } catch (_) { /* a silent film */ }
+  } catch (_) { mixer?.close().catch(() => {}); mixer = null; }
+  if (!view.iframeElement?.isConnected) { over = true; film.getTracks().forEach((t) => t.stop()); mixer?.close().catch(() => {}); return false; }
 
   const parts = [];
   let rec;

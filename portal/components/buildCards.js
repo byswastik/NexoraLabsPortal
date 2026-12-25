@@ -2,7 +2,7 @@
 import { BUILD_KINDS, puzzleFacts, roadFacts, trapFacts } from '../../shared/builds.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
-import { beatenBuild, hasOwnBuilds, listBuilds, myBuilds } from '../creator/builds.js';
+import { beatenBuild, hasOwnBuilds, myBuilds, newestBuilds } from '../creator/builds.js';
 import { buildPicture } from './buildPicture.js';
 
 export const ROADS = 'neon-drift-3d';
@@ -52,8 +52,7 @@ function newsOf({ finished, likes, record } = {}) {
 /** On the home page: the newest road, room, trap and puzzle. */
 export async function fillHome(el) {
   if (!el) return;
-  const kinds = await Promise.all([ROADS, ROOMS, TRAPS, PUZZLES].map((g) => listBuilds(g, 'new')));
-  const pick = [0, 1].flatMap((i) => kinds.map((k) => k.builds?.[i])).filter(Boolean).slice(0, 4);
+  const pick = (await newestBuilds()).builds || [];
   if (pick.length < 4 || !el.isConnected) return;
   el.innerHTML = pick.map(buildCard).join('');
   el.hidden = false;

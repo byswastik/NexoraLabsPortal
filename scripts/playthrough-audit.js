@@ -1771,6 +1771,7 @@ async function run() {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await comeTo(page.locator('.home-build-all'));
       await page.locator('.home-build-all').click();
+      await page.waitForURL('**/builds**'); // the home page shows builds of its own
       await page.waitForSelector('a.build-card .build-picture', { timeout: 10000 });
       const roads = await page.locator('a.build-card').count();
       expect(roads >= 8, `the gallery opens with ${roads} roads`);
@@ -1942,6 +1943,8 @@ async function run() {
       expect(/Light every crystal yourself first/.test(await frame.evaluate(() => document.getElementById('toast').textContent)), 'the maker does not say what is missing');
       await shot(page, 'puzzle-maker');
       // Turned by its gold knob until the light goes where the crystal is
+      const mirror = await frame.evaluate(() => { const c = components.find((k) => k.type === 'mirror'); return selectedComponent === c ? null : toScreen(c.x, c.y); });
+      if (mirror) { await page.mouse.click(box.x + mirror.x, box.y + mirror.y); await page.waitForTimeout(150); }
       const knob = await frame.evaluate(() => { const c = components.find((k) => k.type === 'mirror'), d = c.size * 0.85; const [ax, ay] = [c.x + Math.cos(c.angle) * d, c.y + Math.sin(c.angle) * d]; const want = Math.atan2(130 - 300, 860 - 560) / 2 + Math.PI / 2; return [toScreen(ax, ay), toScreen(c.x + Math.cos(want) * 160, c.y + Math.sin(want) * 160)]; });
       await page.mouse.move(box.x + knob[0].x, box.y + knob[0].y);
       await page.mouse.down();
@@ -2033,7 +2036,17 @@ async function run() {
       await frame.waitForSelector('body.playing', { timeout: 5000 });
       await page.waitForTimeout(500);
       await page.keyboard.down('ArrowRight');
-      for (let i = 0; i < 60 && !await frame.locator('.nx-card .nx-btn').count(); i++) { await page.keyboard.press('ArrowUp', { delay: 130 }); await page.waitForTimeout(60); }
+      for (let i = 1; i < 90 && !await frame.locator('.nx-card .nx-btn').count(); i++) {
+        await page.keyboard.press('ArrowUp', { delay: 130 });
+        await page.waitForTimeout(60);
+        if (i % 14) continue;
+        // Jumped over the door by now, perhaps: a few steps back on foot lead through it
+        await page.keyboard.up('ArrowRight');
+        await page.keyboard.down('ArrowLeft');
+        await page.waitForTimeout(550);
+        await page.keyboard.up('ArrowLeft');
+        await page.keyboard.down('ArrowRight');
+      }
       await page.keyboard.up('ArrowRight');
       await frame.waitForSelector('.nx-card .nx-btn:has-text("Let everybody try it")', { timeout: 15000 });
       await page.waitForTimeout(900);
@@ -2057,11 +2070,26 @@ async function run() {
         if (!await page.locator('#ctrl-clip-btn').count()) return 'this browser cannot film';
         await frame.locator('button:visible', { hasText: /^\s*Play\s*$/ }).first().click({ timeout: 5000 }).catch(() => {});
         await page.waitForTimeout(1500);
+        await page.evaluate(() => { // what the browser's recorder says, for when no film comes of it
+          const Real = window.MediaRecorder;
+          if (Real.seen) return;
+          window.MediaRecorder = class extends Real {
+            constructor(film, how) {
+              super(film, how);
+              const said = window.__film = { how: how?.mimeType, tracks: film.getTracks().map((x) => `${x.kind} ${x.readyState}`), parts: [], events: [] };
+              this.addEventListener('dataavailable', (e) => said.parts.push(e.data?.size));
+              for (const type of ['start', 'stop', 'error', 'warning']) this.addEventListener(type, (e) => said.events.push(e.error ? `${type} ${e.error.name}` : type));
+            }
+          };
+          window.MediaRecorder.seen = true;
+        });
         await page.locator('#ctrl-clip-btn').click();
         await page.waitForFunction(() => /0:02/.test(document.getElementById('ctrl-clip-btn').innerText), null, { timeout: 15000 });
         if (id === 'neon-drift-3d') await shot(page, 'clip-filming');
         await page.locator('#ctrl-clip-btn').click();
-        await page.waitForSelector('#clip-sheet video', { timeout: 10000 });
+        await page.waitForSelector('#clip-sheet video', { timeout: 10000 }).catch(async () => {
+          throw new Error(`${id}: no film (${JSON.stringify(await page.evaluate(() => window.__film || 'no recorder'))})`);
+        });
         const film = await page.waitForFunction(() => { const v = document.querySelector('.clip-film'); return v.readyState >= 2 && v.currentTime > 0.6 && `${v.videoWidth}x${v.videoHeight}`; }, null, { timeout: 10000 }).then((h) => h.jsonValue());
         const kb = await page.evaluate(() => fetch(document.querySelector('.clip-film').src).then((r) => r.blob()).then((b) => `${b.type} ${Math.round(b.size / 1024)} KB`));
         await shot(page, `clip-${id}`);
@@ -2110,7 +2138,8 @@ async function run() {
       await page.click('#btn-copy-link');
       await page.waitForTimeout(300);
       const link = await page.evaluate(() => navigator.clipboard.readText());
-      expect(/[?&](challenge|c)=/.test(link), `the link carries no dare: ${link.slice(0, 120)}`);
+      const kept = await page.evaluate(() => Object.keys(localStorage).filter((k) => /^nexora_(highscore|score\w+)_neon-drift-3d$/.test(k)).map((k) => `${k.split('_')[1]} ${localStorage.getItem(k).slice(0, 24)}`).join(', '));
+      expect(/[?&](challenge|c)=/.test(link), `the link carries no dare: ${link.slice(0, 120)}; kept: ${kept}`);
       await page.goto(link, { waitUntil: 'networkidle' });
       const behind = await run(600, 'dare-behind');
       expect(/\d+ more to beat /.test(behind), `behind: ${behind.slice(0, 220)}`);

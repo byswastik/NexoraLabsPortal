@@ -12,12 +12,13 @@ const ORIGIN = 'https://nexoraplay.pages.dev';
 const sqlite = new DatabaseSync(':memory:');
 for (const f of fs.readdirSync(new URL('../migrations/', import.meta.url)).sort()) sqlite.exec(fs.readFileSync(new URL(`../migrations/${f}`, import.meta.url), 'utf8'));
 const statement = (sql, binds = []) => ({
+  reads: /^\s*SELECT/i.test(sql),
   bind: (...b) => statement(sql, b),
   first: async () => sqlite.prepare(sql).get(...binds) || null,
   all: async () => ({ results: sqlite.prepare(sql).all(...binds) }),
   run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...binds).changes) } })
 });
-const DB = { prepare: (sql) => statement(sql), batch: async (list) => { for (const s of list) await s.run(); } };
+const DB = { prepare: (sql) => statement(sql), batch: async (list) => { const out = []; for (const s of list) out.push(s.reads ? await s.all() : await s.run()); return out; } };
 const env = { DB, RATE_LIMIT_SALT: 'a-salt-for-the-builds-test-0123456789' };
 let ip = 0;
 const ask = async (body, opts = {}) => {
@@ -203,6 +204,11 @@ for (const [why, result, ghost] of [['no way', den.best - 10, ''], ['another tim
 }
 assert.equal((await ask({ do: 'done', id: den.id, result: den.best - 5, ghost: retold(den.best - 5), deviceId: BEN, playerName: 'Ben' })).record, true);
 assert.equal((await ask({ do: 'add', game: ROOM, plan: room, result: 400, deviceId: ANA }, { ip: '203.0.113.44' })).status, 400, 'a room nobody got out of');
+
+// The home page asks once for the newest of each kind
+const homeShelf = (await see('newest=1')).builds;
+assert.deepEqual(homeShelf.map((b) => b.game), ['neon-drift-3d', 'glitch-dungeon', 'draw-to-smash', 'laser-path']);
+for (const b of homeShelf) assert.equal((await see(`game=${b.game}&sort=new&page=0`)).builds[0].id, b.id, `${b.game}: another one is newer`);
 
 // Somebody who holds records asks how they stand; at most twenty, and nothing taken down
 const held = (await see(`ids=${pz.id},${canyon.id},nonsense!,${own[0].id}`)).builds;
