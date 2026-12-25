@@ -1,6 +1,6 @@
 Stage # / # | Etapa # / # | Etapa # / # | Etappe # / # | Étape # / # | Etap # / # | المرحلة # / # | ステージ # / # | स्टेज # / #
 Stage #/# | Etapa #/# | Etapa #/# | Etappe #/# | Étape #/# | Etap #/# | المرحلة #/# | ステージ #/# | स्टेज #/#
-Rival | Rival | Rival | Rivale | Rival | Rakip | المنافس | ライバル | प्रतिद्वंद्वी
+Rival | Rival | Rival | Rivale | Rival | Rakip | المنافس | ライバル | राइवल
 Credits | Créditos | Créditos | Credits | Crédits | Kredi | الرصيد | 賞金 | सिक्के
 km/h | km/h | km/h | km/h | km/h | km/s | كم/س | km/h | किमी/घं
 Brake | Freno | Freio | Bremse | Frein | Fren | فرامل | ブレーキ | ब्रेक
@@ -99,7 +99,7 @@ You passed {0} | Adelantaste a {0} | Você passou {0} | Du hast {0} überholt | 
 {0} is back in front | {0} vuelve a ir delante | {0} voltou à frente | {0} ist wieder vorn | {0} repasse devant | {0} yine önde | {0} عاد إلى المقدمة | {0}に抜き返された | {0} फिर आगे निकल गया
 You beat {0} +# | Ganaste a {0} +# | Você venceu {0} +# | Du hast {0} geschlagen +# | Tu as battu {0} +# | {0} yenildi +# | هزمت {0} +# | {0}に勝った +# | आपने {0} को हराया +#
 {0} was faster | {0} fue más rápido | {0} foi mais rápido | {0} war schneller | {0} a été plus rapide | {0} daha hızlıydı | {0} كان أسرع | {0}の方が速かった | {0} तेज़ निकला
-Rivals beaten | Rivales vencidos | Rivais vencidos | Rivalen geschlagen | Rivaux battus | Yenilen rakipler | المنافسون المهزومون | 倒したライバル | हराए प्रतिद्वंद्वी
+Rivals beaten | Rivales vencidos | Rivais vencidos | Rivalen geschlagen | Rivaux battus | Yenilen rakipler | المنافسون المهزومون | 倒したライバル | हराए राइवल
 Race time | Tiempo de carrera | Tempo da corrida | Rennzeit | Temps de course | Yarış süresi | زمن السباق | レースタイム | रेस का समय
 Player 1 wins | Gana el jugador 1 | O jogador 1 venceu | Spieler 1 gewinnt | Le joueur 1 gagne | 1. oyuncu kazandı | فاز اللاعب 1 | プレイヤー1の勝ち | खिलाड़ी 1 की जीत
 Player 2 wins | Gana el jugador 2 | O jogador 2 venceu | Spieler 2 gewinnt | Le joueur 2 gagne | 2. oyuncu kazandı | فاز اللاعب 2 | プレイヤー2の勝ち | खिलाड़ी 2 की जीत
