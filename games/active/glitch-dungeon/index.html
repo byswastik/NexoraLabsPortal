@@ -551,14 +551,14 @@
   .title-sub { flex-wrap: wrap; justify-content: center; }
   body.testing.playing #btnEdit { display: block; position: absolute; left: 50%; top: calc(var(--safe-t) + 58px); transform: translateX(-50%); z-index: 12; }
   body.making { justify-content: flex-start; }
-  body.making #dungeon-stage { height: auto; aspect-ratio: 8 / 5; width: min(100vw, calc((100vh - 150px) * 1.6)); max-width: none; margin-top: var(--safe-t); cursor: crosshair; }
+  body.making #dungeon-stage { height: auto; aspect-ratio: 8 / 5; width: min(100vw, calc((100vh - 172px) * 1.6)); max-width: none; margin-top: var(--safe-t); cursor: crosshair; }
   body.making #hud, body.making #touchControls, body.making #btnSkip { display: none; }
   body.making #maker {
     display: flex; flex: 1; min-height: 0; flex-direction: column; justify-content: center; gap: 8px;
-    width: 100%; max-width: 1180px; padding: 8px calc(10px + var(--safe-r)) calc(8px + var(--safe-b)) calc(10px + var(--safe-l));
+    width: 100%; max-width: 1280px; padding: 8px calc(10px + var(--safe-r)) calc(8px + var(--safe-b)) calc(10px + var(--safe-l));
   }
   .mk-say { min-height: 20px; font-size: 14px; font-weight: 600; line-height: 1.35; text-align: center; color: var(--parch); }
-  .mk-parts { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+  .mk-parts { display: flex; flex: none; gap: 5px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
   .mk-parts::-webkit-scrollbar { display: none; }
   .mk-parts > :first-child { margin-inline-start: auto; }
   .mk-parts > :last-child { margin-inline-end: auto; }
@@ -576,11 +576,19 @@
   .mk-acts .btn-ghost[hidden] { display: none; }
   .mk-acts .btn-play { min-width: 0; min-height: 48px; padding: 4px 26px 6px; font-size: 19px; }
   .mk-part:focus-visible, .mk-acts button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  @media (min-width: 900px) { .mk-part { min-width: 50px; padding: 5px 4px 4px; } }
+  /* Upright there is room for all the parts at once */
+  @media (max-width: 700px) and (min-height: 521px) {
+    .mk-parts { flex: 0 1 auto; min-height: 66px; flex-wrap: wrap; justify-content: center; overflow: hidden auto; touch-action: pan-y; }
+    .mk-parts > :first-child { margin-inline-start: 0; }
+    .mk-parts > :last-child { margin-inline-end: 0; }
+    .mk-part { touch-action: pan-y; }
+  }
   /* On its side a phone has its room beside the stage, not under it */
   @media (max-height: 520px) and (orientation: landscape) {
     body.making { flex-direction: row; align-items: stretch; }
     body.making #dungeon-stage { width: min(66vw, 160vh); align-self: center; margin: 0; flex: none; }
-    .mk-parts { flex-wrap: wrap; overflow: hidden auto; touch-action: pan-y; justify-content: center; }
+    .mk-parts { flex: 0 1 auto; flex-wrap: wrap; overflow: hidden auto; touch-action: pan-y; justify-content: center; }
     .mk-parts > :first-child { margin-inline-start: 0; }
     .mk-parts > :last-child { margin-inline-end: 0; }
     .mk-part { min-width: 52px; min-height: 48px; touch-action: pan-y; }
