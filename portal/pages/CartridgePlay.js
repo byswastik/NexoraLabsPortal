@@ -341,10 +341,11 @@ export class CartridgePlayView {
             <span>${escapeHtml(cp('all_games'))}</span>
           </a>
 
+          ${this.starter ? '' /* our own game: nobody to warn about */ : `
           <div class="cartridge-sandbox-pill" id="cartridge-sandbox-pill" role="status">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
             <span>${escapeHtml(cp('sandbox_pill'))}</span>
-          </div>
+          </div>`}
         </div>
 
         <div class="cartridge-stage-shell">
@@ -371,7 +372,7 @@ export class CartridgePlayView {
                 <span class="player-category-chip player-tool-chip">${escapeHtml(this.starter ? i18n.t(`remix.${this.starter.kind}`) : game ? cp('made_with', { tool: toolLabel(game.tool) }) : this.isSavedLocally ? cp('private_chip') : i18n.t('creator.state_unlisted'))}</span>
                 ${game && game.pickedAt ? `<span class="player-category-chip player-stars-chip player-pick-chip">★ ${escapeHtml(i18n.t('creator.picked'))}</span>` : ''}
                 ${this._jamChip(game)}
-                ${!game || isOwner ? `<span class="player-category-chip">${kb} KB</span>` : ''}
+                ${(!game && !this.starter) || isOwner ? `<span class="player-category-chip">${kb} KB</span>` : ''}
               </div>
               ${game
                 ? `<a class="cartridge-author-label creator-maker-link" href="/u/${escapeAttribute(encodeURIComponent(game.creatorId))}" data-link>${escapeHtml(authorLine)}</a>${followButton(game.creatorId, game.author, 'follow-chip')}`

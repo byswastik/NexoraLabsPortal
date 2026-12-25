@@ -852,6 +852,11 @@
     gap: 16px;
   }
 
+  /* These rows have a Play button of their own */
+  .genre-show .card-center-play-cue {
+    display: none;
+  }
+
   .genre-show {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
