@@ -85,7 +85,7 @@ export class BuildBar {
   async ran({ result, ghost }) {
     const res = await finished(this.build.id, { result, ghost });
     if (!res.ok) return;
-    Object.assign(this.build, { best: res.best, bestBy: res.bestBy, finished: res.finished });
+    Object.assign(this.build, { best: res.best, bestBy: res.bestBy, finished: res.finished, ...(res.record && ghost ? { ghost } : {}) });
     this.line = res.record ? bt('record', { result: resultText(this.game, res.best) }) : `${bestText(this.build)} · ${bt('yours', { result: resultText(this.game, res.yours) })}`;
     this.show();
   }

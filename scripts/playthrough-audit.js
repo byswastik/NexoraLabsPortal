@@ -1765,6 +1765,21 @@ async function run() {
       expect(/of=traps/.test(page.url()), 'the address does not say that traps are showing');
       await shot(page, 'builds-traps', { fullPage: true });
 
+      // Each starter trap stands still until somebody draws: none falls apart or breaks its own eggs
+      const traps = await page.locator('a.build-card[href*="draw-to-smash"]').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+      for (const [i, href] of traps.entries()) {
+        await page.goto(`${ORIGIN}${href}`, { waitUntil: 'networkidle' });
+        const one = await gameFrame('draw-to-smash');
+        await one.waitForFunction(() => window.drawSmashGame && drawSmashGame.getState().isCustom, null, { timeout: 8000 });
+        const eggsThen = await one.evaluate(() => { document.getElementById('btn-play-game').click(); return drawSmashGame.getState().eggsRemaining; });
+        await page.waitForTimeout(3500);
+        const now = await one.evaluate(() => drawSmashGame.getState());
+        await shot(page, `build-trap-${i + 1}`);
+        expect(now.gameState === 'PLAYING' && now.eggsRemaining === eggsThen, `trap ${href} does not wait: ${JSON.stringify(now)}`);
+      }
+      await page.goto(`${ORIGIN}/builds?of=traps`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('a.build-card[href*="draw-to-smash"]', { timeout: 8000 });
+
       // Somebody's trap: its best result stands on the title, and a better one is a record
       await page.locator('a.build-card[href*="draw-to-smash"]').first().click();
       let frame = await gameFrame('draw-to-smash');
