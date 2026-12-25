@@ -15,6 +15,7 @@ import { isLiveGame } from '../portal/components/liveGames.js';
 import { SITE_CONFIG } from '../site.config.js';
 import { gameShots, generateGameSchema, linkPicture, normalizeCanonical } from '../portal/metadata/seo-manager.js';
 import { HomeView } from '../portal/pages/Home.js';
+import { BUILD_KINDS } from '../shared/builds.js';
 import { NightView } from '../portal/pages/Night.js';
 import { BuildsView } from '../portal/pages/Builds.js';
 import { LegalView } from '../portal/pages/Legal.js';
@@ -813,6 +814,8 @@ async function generatePreRenderedRoutes() {
         i18n.t(`seo.faq_a${n}`, { title: game.title, cat: catName, controls: localControlsText.replace(/[.。]+$/, '') })
       ]);
       if (isLiveGame(game.id)) faq.unshift([i18n.t('seo.faq_live_q', { title: game.title }), i18n.t('seo.faq_live_a', { button: i18n.t('live.button') })]);
+      if (BUILD_KINDS[game.id]?.kind === 'road') faq.unshift([i18n.t('seo.faq_road_q'), i18n.t('seo.faq_road_a')]);
+      if (BUILD_KINDS[game.id]?.kind === 'trap') faq.unshift([i18n.t('seo.faq_trap_q'), i18n.t('seo.faq_trap_a')]);
       if (game.id === 'neon-chess') faq.unshift([i18n.t('seo.faq_friend_q'), i18n.t('seo.faq_friend_a')]);
 
       const schema = getLocalizedSchema(generateGameSchema(game, faq), loc, canonical, {

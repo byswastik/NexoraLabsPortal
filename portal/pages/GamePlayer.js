@@ -244,6 +244,9 @@ export class GamePlayerView {
     const words = { title: this.game.title, cat: i18n.t(`common.categories.${String(this.game.category || '').toLowerCase()}`), controls: this._faqControls() };
     const list = [1, 2, 3, 4].map((n) => [i18n.t(`seo.faq_q${n}`, words), String(i18n.t(`seo.faq_a${n}`, words)).replace(/\.{2,}/g, '.')]);
     if (isLiveGame(this.game.id)) list.unshift([i18n.t('seo.faq_live_q', words), i18n.t('seo.faq_live_a', { button: i18n.t('live.button') })]);
+    const { kind } = BUILD_KINDS[this.game.id] || {};
+    if (kind === 'road') list.unshift([i18n.t('seo.faq_road_q'), i18n.t('seo.faq_road_a')]);
+    if (kind === 'trap') list.unshift([i18n.t('seo.faq_trap_q'), i18n.t('seo.faq_trap_a')]);
     if (this.game.id === 'neon-chess') list.unshift([i18n.t('seo.faq_friend_q'), i18n.t('seo.faq_friend_a')]);
     return list;
   }
