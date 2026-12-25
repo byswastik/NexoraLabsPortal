@@ -33,7 +33,7 @@ export function startClip(view, { tick, done }) {
   const pen = canvas.getContext('2d', { alpha: false });
   const videos = new Map(); // 3D pictures are gone by the time one can copy them, so they come as a stream
   const deep = () => new Set([...(win.NexoraSDK?.glContexts || [])].map((gl) => gl.canvas));
-  const layers = () => [...doc.querySelectorAll('canvas')].filter((c) => {
+  const layers = () => [...win.document.querySelectorAll('canvas')].filter((c) => {
     const r = c.getBoundingClientRect();
     return c.width > 1 && r.width * r.height > wide * high * 0.12 && win.getComputedStyle(c).visibility !== 'hidden';
   });
@@ -50,7 +50,7 @@ export function startClip(view, { tick, done }) {
   const title = view.game.title, home = location.host;
   let last = 0, over = false;
   const draw = () => {
-    if (over) return;
+    if (over || !view.iframeElement?.isConnected || !win.document?.body) return;
     requestAnimationFrame(draw); // our own: the game's loop holds one caller only
     const now = performance.now();
     if (now - last < 1000 / FPS - 4) return;

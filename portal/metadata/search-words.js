@@ -42,7 +42,7 @@ export const SEARCH_WORDS = {
     blocke, bloecke, steine, reihen, klassiker, blocs, briques, lignes, classique, blok, bloklar, tugla, satir, klasik,
     مكعبات, كتل, طوب, صفوف, ブロック, 落ちもの, 落ちものパズル, 積む, テトロミノ,
     ब्लॉक, ब्लॉक्स, ईंट, कतार, गिरते ब्लॉक, शहर, eent`,
-  'laser-path': `laser, light, beam, mirror, mirrors, prism, crystal, portal, reflection, reflect, logic, brain, thinking, brain teaser, relaxing,
+  'laser-path': `laser, light, puzzle maker, level editor, build, beam, mirror, mirrors, prism, crystal, portal, reflection, reflect, logic, brain, thinking, brain teaser, relaxing,
     luz, rayo, espejo, espejos, prisma, cristal, logica, cerebro, ingenio, raio, espelho, espelhos,
     licht, strahl, spiegel, kristall, logik, denkspiel, lumiere, rayon, miroir, miroirs, logique, reflexion, isik, isin, ayna, kristal, mantik, zeka,
     ليزر, ضوء, مراة, مرايا, منطق, ذكاء, レーザー, 光, 鏡, プリズム, 論理, 脳トレ,

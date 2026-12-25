@@ -83,7 +83,7 @@ export class AdminView {
           <button type="button" class="creator-seg-btn" role="radio" data-queue="changed" aria-checked="false">New and changed</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="reported" aria-checked="false">Reported</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="listed" aria-checked="false">To pick</button>
-          <button type="button" class="creator-seg-btn" role="radio" data-queue="builds" aria-checked="false">Roads and traps</button>
+          <button type="button" class="creator-seg-btn" role="radio" data-queue="builds" aria-checked="false">Player builds</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="scores" aria-checked="false">Score boards</button>
           <button type="button" class="creator-seg-btn" role="radio" data-queue="makers" aria-checked="false">Do makers come back?</button>
         </div>
@@ -365,7 +365,7 @@ export class AdminView {
     this._showWaiting(res.waiting);
     const rows = res.builds || [];
     const act = (b, action, label, danger = false) => `<button type="button" class="${danger ? 'creator-danger-btn' : 'btn-cyber-outline'}" data-build-action="${action}" data-id="${escapeAttribute(b.id)}">${label}</button>`;
-    target.innerHTML = rows.length === 0 ? '<p class="player-sheet-body">No reported roads or traps.</p>' : `
+    target.innerHTML = rows.length === 0 ? '<p class="player-sheet-body">No reported builds.</p>' : `
       <ul class="admin-list">${rows.map(b => `
         <li class="glass-panel admin-row">
           <span class="admin-row-cover">${buildPicture(b.game, b.plan)}</span>

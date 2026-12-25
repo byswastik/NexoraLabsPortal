@@ -1865,6 +1865,78 @@ async function run() {
       return `${roads} roads, a like, a record and a lap record, and a road put up and taken down`;
     });
 
+    await step('A light puzzle of your own: made with the mouse, put up, and solved by somebody else', async () => {
+      await page.goto(`${ORIGIN}/builds?of=puzzles`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('a.build-card[href*="laser-path"]', { timeout: 10000 });
+      const there = await page.locator('a.build-card').count();
+      expect(there >= 8, `${there} puzzles in the gallery`);
+      await shot(page, 'builds-puzzles', { fullPage: true });
+
+      // Every one of them opens on its bench, and its maker's pieces solve it
+      const links = await page.locator('a.build-card').evaluateAll((all) => all.map((x) => x.getAttribute('href')));
+      let frame;
+      const solve = () => frame.evaluate(() => {
+        for (const p of levelSolution) { const w = solutionPiece(p), c = placeComponentAt(w.type, w.filterColor, w.x, w.y); c.angle = c.dispAngle = w.angle || 0; }
+        if (!isLaserActive) toggleLaser();
+        selectedComponent = null; hideActionMenu();
+      });
+      for (const [i, link] of [links[0], links[4]].entries()) {
+        await page.goto(`${ORIGIN}${link}`, { waitUntil: 'networkidle' });
+        frame = await gameFrame('laser-path');
+        await frame.waitForFunction(() => gameState === 'playing' && made && made.by === 'NexoraPlay', null, { timeout: 8000 });
+        await page.waitForTimeout(700);
+        await shot(page, `build-puzzle-${i + 1}`);
+        await solve();
+        await frame.waitForSelector('.nx-card .nx-btn', { timeout: 15000 });
+        await page.waitForTimeout(1200);
+        await shot(page, `build-puzzle-${i + 1}-solved`);
+      }
+
+      await page.goto(`${ORIGIN}/game/laser-path?build=1`, { waitUntil: 'networkidle' });
+      frame = await gameFrame('laser-path');
+      await frame.waitForFunction(() => making && gameState === 'playing', null, { timeout: 8000 });
+      const box = await page.locator('#nexora-game-frame').boundingBox();
+      const put = async (tool, x, y) => {
+        await frame.click(`#tool-${tool}`);
+        const at = await frame.evaluate(([bx, by]) => toScreen(bx, by), [x, y]);
+        await page.mouse.click(box.x + at.x, box.y + at.y);
+        await page.waitForTimeout(150);
+      };
+      await put('lamp', 120, 300);
+      await put('gem', 860, 130);
+      await put('wall', 720, 380);
+      await put('mirror', 560, 300);
+      await frame.click('#makerDoneBtn');
+      expect(/Light every crystal yourself first/.test(await frame.evaluate(() => document.getElementById('toast').textContent)), 'the maker does not say what is missing');
+      await shot(page, 'puzzle-maker');
+      // Turned by its gold knob until the light goes where the crystal is
+      const knob = await frame.evaluate(() => { const c = components.find((k) => k.type === 'mirror'), d = c.size * 0.85; const [ax, ay] = [c.x + Math.cos(c.angle) * d, c.y + Math.sin(c.angle) * d]; const want = Math.atan2(130 - 300, 860 - 560) / 2 + Math.PI / 2; return [toScreen(ax, ay), toScreen(c.x + Math.cos(want) * 160, c.y + Math.sin(want) * 160)]; });
+      await page.mouse.move(box.x + knob[0].x, box.y + knob[0].y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + knob[1].x, box.y + knob[1].y, { steps: 12 });
+      await page.mouse.up();
+      await frame.waitForSelector('#makerDoneBtn.ready', { timeout: 8000 });
+      await shot(page, 'puzzle-maker-lit');
+      const was = page.viewportSize();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(900);
+      await shot(page, 'phone-puzzle-maker');
+      await page.setViewportSize(was);
+      await page.waitForTimeout(600);
+      await frame.click('#makerDoneBtn');
+      await frame.waitForSelector('.nx-card .nx-btn:has-text("Let everybody try it")', { timeout: 8000 });
+      await page.waitForTimeout(900);
+      await shot(page, 'puzzle-maker-done');
+      await frame.click('.nx-card .nx-btn:has-text("Let everybody try it")');
+      await page.waitForSelector('.build-bar', { timeout: 10000 });
+      await frame.waitForSelector('.nx-card :text("Your puzzle is up")', { timeout: 8000 });
+      await shot(page, 'puzzle-maker-up');
+      await page.locator('[data-build="remove"]').click();
+      await page.locator('#ask-sheet button[type="submit"]').click();
+      await page.waitForFunction(() => location.pathname.endsWith('/builds'), null, { timeout: 8000 });
+      return `${there} puzzles, two of them solved, and one made, put up and taken down`;
+    });
+
     await step('A clip of the game: filmed, shown and ready to share', async () => {
       const said = [];
       for (const id of fs.readdirSync(path.join(rootDir, 'games', 'active')).sort()) {

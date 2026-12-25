@@ -420,7 +420,7 @@
     50% { box-shadow: 0 6px 0 #6e4a1f, 0 16px 30px rgba(0, 0, 0, 0.45), 0 0 0 14px rgba(246, 220, 156, 0); }
   }
   .btn-play:active { animation: none; }
-  .title-sub { display: flex; align-items: center; gap: 10px; }
+  .title-sub { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
   .title-sub .icon-btn { width: 56px; height: 56px; border-radius: 18px; flex: none; }
   @media (max-width: 380px) { .title-sub .btn-ghost { min-width: 0; padding: 0 16px; } }
   .btn-ghost {
@@ -431,6 +431,19 @@
   }
   .btn-ghost:hover { background: rgba(58, 66, 128, 0.92); border-color: var(--brass-hi); }
   .btn-ghost:active { transform: scale(0.95); }
+
+  /* A puzzle somebody made shows the pieces against the record; the maker shows its own tools */
+  #styleBtn, #makerDoneBtn { display: none; }
+  body.made #hudLevelBtn, body.made #scoreEl, body.made .hud-left .hud-block:nth-child(2) > .hud-label { display: none; }
+  body.made .hud-best { display: block; font-size: 15px; margin: 0; }
+  body.made .hud-best b { display: block; font-size: 24px; }
+  body.making .hud-left .hud-block:nth-child(2), body.making #hintBtn, body.making #laserToggleBtn { display: none; }
+  body.making #resetLevelBtn { display: flex; }
+  body.making #makerDoneBtn { display: flex; }
+  body.making #makerDoneBtn:not(.ready) { filter: saturate(0.35) brightness(0.72); }
+  body.making #toolbox-dock { flex-wrap: wrap; justify-content: center; }
+  @media (min-width: 601px) { body.making .tool-item { width: 58px; } }
+  @media (max-width: 1000px) and (min-width: 601px) { body.making #bottom-bar { flex-direction: column-reverse; align-items: center; } }
 
   body.state-title #hud, body.state-title #level-banner { opacity: 0; transform: translateY(-14px); pointer-events: none; }
   body.state-title #bottom-bar { opacity: 0; transform: translateY(18px); }
@@ -599,6 +612,9 @@
   <button class="action-btn" id="rotateRightBtn" type="button" title="Turn right" aria-label="Turn right">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg>
   </button>
+  <button class="action-btn" id="styleBtn" type="button" title="Change" aria-label="Change its color or length">
+    <svg viewBox="0 0 24 24"><path d="M12 2.8c3.6 4.5 6 7.6 6 10.7a6 6 0 0 1-12 0c0-3.1 2.4-6.2 6-10.7z" fill="var(--tint, #fff7e6)" stroke="currentColor" stroke-width="1.8"/></svg>
+  </button>
   <button class="action-btn del" id="deleteBtn" type="button" title="Put back" aria-label="Put the piece back">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
   </button>
@@ -610,6 +626,21 @@
 <!-- Bottom: pieces and the laser switch -->
 <div id="bottom-bar">
   <div id="toolbox-dock">
+    <button class="tool-item absent" id="tool-lamp" type="button" data-type="lamp" aria-label="Lamp">
+      <svg class="tool-icon" viewBox="0 0 32 32"><circle cx="12" cy="16" r="8" fill="#d6ad62" stroke="#6e4a1f" stroke-width="2"/><circle cx="12" cy="16" r="3.5" fill="#fff7e6"/><path d="M21 16h9" stroke="#fff7e6" stroke-width="3" stroke-linecap="round"/></svg>
+      <span class="tool-name">Lamp</span>
+      <span class="tool-count" id="count-lamp">0</span>
+    </button>
+    <button class="tool-item absent" id="tool-gem" type="button" data-type="gem" aria-label="Crystal">
+      <svg class="tool-icon" viewBox="0 0 32 32"><path d="M10 5h12l6 8-12 15L4 13z" fill="#ff8a7e" stroke="#fff0ea" stroke-width="2" stroke-linejoin="round"/><path d="M4 13h24M12 13l4 15 4-15-4-8z" fill="none" stroke="#fff0ea" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      <span class="tool-name">Crystal</span>
+      <span class="tool-count" id="count-gem">0</span>
+    </button>
+    <button class="tool-item absent" id="tool-wall" type="button" data-type="wall" aria-label="Wall">
+      <svg class="tool-icon" viewBox="0 0 32 32"><rect x="12" y="2" width="8" height="28" rx="4" fill="#5d6588" stroke="#aab2d6" stroke-width="1.6"/></svg>
+      <span class="tool-name">Wall</span>
+      <span class="tool-count" id="count-wall">0</span>
+    </button>
     <button class="tool-item" id="tool-mirror" type="button" data-type="mirror" aria-label="Mirror">
       <svg class="tool-icon" viewBox="0 0 32 32"><rect x="13" y="3" width="6" height="26" rx="2" fill="#8a6430"/><rect x="14.6" y="5" width="2.8" height="22" rx="1" fill="#eef4ff"/><path d="M15 6l2 0-1 9z" fill="#fff" opacity=".9"/></svg>
       <span class="tool-name">Mirror</span>
@@ -642,6 +673,7 @@
     </button>
   </div>
   <button class="fire-btn" id="laserToggleBtn" type="button"><span class="fire-dot"></span><span id="laserLabel">Fire laser</span></button>
+  <button class="fire-btn" id="makerDoneBtn" type="button">Done</button>
 </div>
 
 <!-- Title screen -->
@@ -672,6 +704,7 @@
     <div class="title-sub">
       <button class="btn-ghost" id="levelsBtn" type="button">Levels</button>
       <button class="btn-ghost" id="endlessStartBtn" type="button">Endless</button>
+      <button class="btn-ghost" id="makeBtn" type="button">Make a puzzle</button>
       <button class="icon-btn" id="muteBtn" type="button" aria-label="Sound on or off">
       <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
       <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="m17 9 5 6M22 9l-5 6"/></svg>
@@ -1353,6 +1386,8 @@ let inventory = {
   portal: 0
 };
 
+const TOOL_KEYS = ['lamp', 'gem', 'wall', 'mirror', 'prism', 'filter-red', 'filter-green', 'filter-blue', 'portal'];
+
 // --- 48 hand-made levels ---
 // par is the fewest pieces that solve the level with room to spare (every level was
 // solved by a search to check it), and solution is the arrangement the hint button shows.
@@ -1807,13 +1842,15 @@ function generateEndlessOpticsLevel(round) {
 // ── A bench left half built, by a call or a closed tab, is still half built afterwards ──
 const benchName = () => (isEndlessMode ? `e${endlessSave.seed}-${endlessRound}` : `l${currentLevelIdx}`);
 function keepBench() {
+  if (making) { if (gameState === 'playing') store.set('laser_path_maker', packBench()); return; }
+  if (made) return;
   if (IS_PREVIEW || challengeRun || (gameState !== 'playing' && gameState !== 'solving')) return;
   store.set('laser_path_bench', gameState !== 'playing' || !components.length ? null : {
     of: benchName(), hints: hintsUsed, pieces: components.map((c) => [c.type, c.filterColor, Math.round(c.x * 10) / 10, Math.round(c.y * 10) / 10, c.angle, c.portalId, c.fixed || 0])
   });
 }
 function layBench() {
-  const r = IS_PREVIEW || challengeRun ? null : store.get('laser_path_bench', null);
+  const r = IS_PREVIEW || challengeRun || made || making ? null : store.get('laser_path_bench', null);
   if (!r || r.of !== benchName() || !Array.isArray(r.pieces)) return;
   for (const [type, filterColor, x, y, angle, portalId, fixed] of r.pieces) {
     if (fixed) {
@@ -1833,7 +1870,10 @@ let endlessLevel = null;   // the puzzle on the bench, kept so a restart gives t
 function loadLevel(idx, endless = isEndlessMode) {
   isEndlessMode = !!endless;
   let lvl;
-  if (isEndlessMode) {
+  if (made || making) {
+    lvl = making ? EMPTY_BENCH : made.level;
+    currentLevelIdx = 0;
+  } else if (isEndlessMode) {
     endlessRound = Math.max(1, idx + 1);
     if (!endlessLevel || endlessLevel.round !== endlessRound || endlessLevel.seed !== endlessSave.seed) {
       endlessLevel = { round: endlessRound, seed: endlessSave.seed, level: generateEndlessOpticsLevel(endlessRound) };
@@ -1932,6 +1972,10 @@ function loadLevel(idx, endless = isEndlessMode) {
       ? `<span class="lb-num">Endless ${endlessRound}</span>${lvl.name}`
       : `<span class="lb-num">Level ${currentLevelIdx + 1}</span>${lvl.name}`;
   }
+  if (made && banner) banner.textContent = made.by ? `Built by ${made.by}` : 'Your own puzzle';
+  if (making && banner) banner.textContent = 'Puzzle maker';
+  setClass(document.body, 'made', !!made);
+  setClass(document.body, 'making', making);
   currentLevelDesc = lvl.desc || '';
   refreshLayout();
 }
@@ -1940,7 +1984,7 @@ let levelInventory = {};
 let doors = [];
 let owls = [];
 let owlsAwake = false, owlTold = false;
-const placed = () => components.reduce((n, c) => n + (c.fixed ? 0 : 1), 0);
+const placed = () => components.reduce((n, c) => n + (c.fixed || isFixture(c) ? 0 : 1), 0);
 let currentLevelDesc = '';
 let lastCrystalCount = -1;
 
@@ -1973,7 +2017,7 @@ function popEl(el) {
 
 function updateInventoryUI() {
   updatePiecesHUD();
-  for (const key of ['mirror', 'prism', 'filter-red', 'filter-green', 'filter-blue', 'portal']) {
+  for (const key of TOOL_KEYS) {
     const el = document.getElementById(`count-${key}`);
     const parent = document.getElementById(`tool-${key}`);
     if (el && parent) {
@@ -2120,6 +2164,7 @@ function traceOptics(dt) {
 
     // Check Placed Components
     for (const comp of components) {
+      if (isFixture(comp)) continue; // lamps, crystals and walls of the maker are in their own lists
       if (comp.type === 'mirror' || comp.type === 'half') {
         // Flat mirror segment
         const halfL = comp.size * 0.5;
@@ -2466,6 +2511,10 @@ function placeComponentAt(type, filterColor, vx, vy) {
     size: 56,
     portalId: type === 'portal' ? nextPortalPairId() : 1
   };
+  // The first lamp and the first crystal are both red, so the first mirror already does something
+  if (type === 'lamp') newComp.tint = 1 + components.filter((c) => c.type === 'lamp').length;
+  if (type === 'gem') newComp.tint = components.filter((c) => c.type === 'gem').length % 3;
+  if (type === 'wall') { newComp.tint = 1; newComp.angle = newComp.dispAngle = Math.PI / 2; }
   components.push(newComp);
   snapToHint(newComp);
   updatePiecesHUD();
@@ -2483,6 +2532,7 @@ function componentAt(mx, my) {
   for (let i = components.length - 1; i >= 0; i--) {
     const c = components[i];
     if (Math.hypot(c.x - mx, c.y - my) < Math.max(c.size * 0.65, minR)) return c;
+    if (c.type === 'wall' && segDist(mx, my, ...wallEnds(c)) < minR) return c;
   }
   return null;
 }
@@ -2667,10 +2717,16 @@ function showActionMenu(comp) {
   const W = cw || window.innerWidth || 800;
   const below = p.y - reach - 60 < layoutPad.top - 30;
   actionMenu.style.display = 'flex';
-  actionMenu.style.left = `${Math.max(96, Math.min(W - 96, p.x))}px`;
+  const room = making ? 128 : 96; // four round buttons instead of three
+  actionMenu.style.left = `${Math.max(room, Math.min(W - room, p.x))}px`;
   actionMenu.style.top = `${below ? p.y + reach : p.y - reach}px`;
   setClass(actionMenu, 'below', below);
   if (delBtn) delBtn.style.display = comp.fixed ? 'none' : '';
+  const style = $('styleBtn');
+  if (style) {
+    style.style.display = isFixture(comp) ? 'flex' : 'none';
+    style.style.setProperty?.('--tint', comp.type === 'wall' ? '#5d6588' : COLOR_MAP[tintOf(comp)]?.hex || '#fff7e6');
+  }
 }
 
 function hideActionMenu() {
@@ -2728,7 +2784,7 @@ function syncLaserToggleUI() {
 }
 let laserOnAt = 0;
 function toggleLaser() {
-  if (!canPlay()) return;
+  if (!canPlay() || making) return; // the maker always sees the light
   isLaserActive = !isLaserActive;
   syncLaserToggleUI();
   if (isLaserActive) {
@@ -2745,11 +2801,13 @@ onTap('laserToggleBtn', () => toggleLaser());
 
 function restartLevel() {
   if (gameState !== 'playing' && gameState !== 'won') return;
+  if (making && gameState === 'playing' && components.length && !clearSure()) return;
   setClass($('winModal'), 'active', false);
   score = levelStartScore;
   gameState = 'playing';
   store.set('laser_path_bench', null);
   loadLevel(currentLevelIdx);
+  if (making) { startMaking(''); return; }
   playSound('remove');
   window.NexoraSDK?.gameplayStart?.();
 }
@@ -2793,7 +2851,7 @@ function hintStillOpen() {
   return !!hintPiece && !components.some(c => matchesHint(c, hintPiece));
 }
 function showHint() {
-  if (!canPlay() || !levelSolution) return;
+  if (!canPlay() || !levelSolution || making) return;
   if (!hintStillOpen()) {
     hintPiece = nextHintPiece();
     if (!hintPiece) {
@@ -2897,6 +2955,7 @@ function updateTitleButtons() {
 }
 
 function goToTitle() {
+  leaveMade();
   hideAllModals();
   isPaused = false;
   autoPaused = false;
@@ -2910,6 +2969,7 @@ function goToTitle() {
 }
 
 function startRun(levelIdx, endless) {
+  leaveMade();
   getAudioContext();
   hideAllModals();
   isPaused = false;
@@ -2939,10 +2999,225 @@ function replayLevel() {
   restartLevel();
 }
 
+// --- Puzzles that players make on this same bench ---
+// A puzzle is plain numbers, "kind,x,y,turn,extra" for each thing with ";" between them: x and y in bench
+// units, the turn in tenths of a degree, and in `extra` the color, the length of a wall or a portal's pair.
+// The maker's own pieces are part of it: they prove that it can be solved, and the hint button shows them.
+const THINGS = ['lamp', 'gem', 'wall', 'mirror', 'prism', 'filter', 'portal'];
+const TINTS = { lamp: ['white', 'red', 'green', 'blue'], gem: ['red', 'green', 'blue', 'yellow', 'magenta', 'cyan', 'white'], filter: ['red', 'green', 'blue'] };
+const WALL_LONG = [90, 160, 260, 400];
+const MAKER_STOCK = { lamp: 3, gem: 6, wall: 10, mirror: 6, prism: 2, 'filter-red': 2, 'filter-green': 2, 'filter-blue': 2, portal: 2 };
+const EMPTY_BENCH = makeLevel('', '', 0, [], [], [], MAKER_STOCK, []);
+let making = false;   // the maker is open
+let made = null;      // the puzzle on the bench is a player's: { plan, level, by, who, best, own }
+const isFixture = (c) => c.type === 'lamp' || c.type === 'gem' || c.type === 'wall';
+const tintOf = (c) => (TINTS[c.type] || [])[c.tint || 0];
+function wallEnds(c) {
+  const half = WALL_LONG[c.tint || 0] / 2, dx = Math.cos(c.angle) * half, dy = Math.sin(c.angle) * half;
+  const on = (v, max) => Math.max(0, Math.min(max, v));
+  return [on(c.x - dx, VW), on(c.y - dy, VH), on(c.x + dx, VW), on(c.y + dy, VH)];
+}
+
+// Everything stands on whole numbers, so the puzzle others get is exactly the one that was solved here
+function layFixtures() {
+  emitters = []; targets = []; walls = [];
+  for (const c of components) {
+    c.x = Math.round(c.x); c.y = Math.round(c.y);
+    c.angle = Math.round(c.angle * 1800 / Math.PI) * Math.PI / 1800;
+    if (c.type === 'lamp') emitters.push({ x: c.x, y: c.y, angle: c.angle, color: tintOf(c) });
+    if (c.type === 'gem') {
+      c.gem = c.gem || { radius: 26, charge: 0, required: 1, glowAnim: 0, bloom: 0 };
+      targets.push(Object.assign(c.gem, { x: c.x, y: c.y, color: tintOf(c) }));
+    }
+    if (c.type === 'wall') { const [x1, y1, x2, y2] = wallEnds(c); walls.push({ x1, y1, x2, y2 }); }
+  }
+}
+
+function packBench() {
+  return components.map((c) => {
+    const turn = ((Math.round(c.angle * 1800 / Math.PI) % 3600) + 3600) % 3600;
+    const extra = c.type === 'filter' ? TINTS.filter.indexOf(c.filterColor) : c.type === 'portal' ? c.portalId : c.tint || 0;
+    return [THINGS.indexOf(c.type), Math.round(c.x), Math.round(c.y), c.type === 'gem' ? 0 : turn, extra];
+  }).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3] || a[4] - b[4]).map((row) => row.join(',')).join(';');
+}
+
+function readPlan(plan) {
+  if (!/^\d,\d{1,3},\d{1,3},\d{1,4},\d(;\d,\d{1,3},\d{1,3},\d{1,4},\d){1,39}$/.test(plan || '')) return [];
+  return plan.split(';').map((row) => row.split(',').map(Number)).filter((t) => THINGS[t[0]]).map(([kind, x, y, turn, extra]) => {
+    const type = THINGS[kind], angle = turn * Math.PI / 1800;
+    return { type, x, y, angle, dispAngle: angle, pop: 0, lift: 0, size: 56, tint: extra, filterColor: type === 'filter' ? TINTS.filter[extra] || 'red' : null, portalId: type === 'portal' ? extra : 1 };
+  });
+}
+
+function planLevel(plan) {
+  const things = readPlan(plan), pieces = things.filter((c) => !isFixture(c)), of = (type) => things.filter((c) => c.type === type);
+  const stock = { mirror: pieces.length ? 1 : 0 }; // one mirror to spare, for another way than the maker's
+  for (const c of pieces) stock[pieceKey(c)] = (stock[pieceKey(c)] || 0) + 1;
+  const deg = (c) => c.angle * 180 / Math.PI;
+  return makeLevel('', 'Light every crystal. The fewer pieces, the better.', pieces.length,
+    of('lamp').map((c) => [c.x / VW, c.y / VH, deg(c), tintOf(c) || 'white']),
+    of('gem').map((c) => [c.x / VW, c.y / VH, tintOf(c) || 'red']),
+    of('wall').map((c) => { const [x1, y1, x2, y2] = wallEnds(c); return [x1 / VW, y1 / VH, x2 / VW, y2 / VH]; }),
+    stock,
+    pieces.map((c) => [{ mirror: 'm', prism: 'p', portal: 'o' }[c.type] || `f${c.filterColor[0]}`, c.x, c.y, deg(c)]));
+}
+
+function leaveMade() {
+  made = null;
+  making = false;
+  setClass(document.body, 'made', false);
+  setClass(document.body, 'making', false);
+}
+
+function openBench() {
+  getAudioContext();
+  hideAllModals();
+  isPaused = false;
+  autoPaused = false;
+  setClass(document.body, 'state-title', false);
+  gameState = 'playing';
+  particles = [];
+  floatingTexts = [];
+  loadLevel(0, false);
+  playSound('ui');
+  window.NexoraSDK?.gameplayStart?.();
+}
+
+function playMade(puzzle) {
+  leaveMade();
+  const level = planLevel(puzzle.plan);
+  if (!level.emitters.length || !level.targets.length) return;
+  made = { best: level.par, ...puzzle, level };
+  level.par = made.best;
+  openBench();
+  showToast(made.who ? `${made.who} solved it with ${made.best} piece${made.best === 1 ? '' : 's'}. Can you?` : currentLevelDesc, 4200);
+}
+
+function openMaker() {
+  startMaking(String(store.get('laser_path_maker', '') || ''));
+}
+function startMaking(plan) {
+  leaveMade();
+  making = true;
+  openBench();
+  components = readPlan(plan);
+  for (const c of components) { const key = pieceKey(c); inventory[key] = Math.max(0, (inventory[key] || 0) - 1); }
+  isLaserActive = true;
+  beamReveal = 1e6;
+  updateInventoryUI();
+  keepBench();
+  showToast(components.length ? 'Your puzzle is as you left it' : 'Put down a lamp and a crystal, then guide the light with mirrors', 4200);
+}
+
+// Clearing the bench takes two presses
+let clearAt = 0;
+function clearSure() {
+  const sure = performance.now() - clearAt < 4000;
+  clearAt = sure ? 0 : performance.now();
+  if (!sure) { playSound('deny'); showToast('Press again to clear the bench', 3600); }
+  return sure;
+}
+
+function restyle() {
+  const c = selectedComponent;
+  if (!making || !c || !isFixture(c) || !canPlay()) return;
+  c.tint = ((c.tint || 0) + 1) % (c.type === 'wall' ? WALL_LONG : TINTS[c.type]).length;
+  playSound('rotate');
+  showActionMenu(c);
+  setTimeout(keepBench, 0);
+}
+
+// Would the light find every crystal with no piece on the bench at all?
+function litByItself() {
+  const all = components;
+  components = all.filter(isFixture);
+  traceOptics(0);
+  const lit = targets.every(isCrystalFed);
+  components = all;
+  traceOptics(0);
+  return lit;
+}
+
+function makerDone() {
+  if (!making || !canPlay()) return;
+  layFixtures();
+  const lacks = !emitters.length ? 'Put down a lamp first' : !targets.length ? 'Put down a crystal first'
+    : !targets.every((t) => t.charge >= t.required) ? 'Light every crystal yourself first'
+    : !placed() || litByItself() ? 'The crystals shine without any piece. Put a wall in the way.' : '';
+  if (lacks) { playSound('deny'); showToast(lacks, 3600); return; }
+  keepBench();
+  const plan = packBench(), used = placed();
+  gameState = 'won';
+  selectedComponent = null;
+  clearArmed();
+  hideActionMenu();
+  playSound('win');
+  for (const t of targets) { t.bloom = 1; spawnParticles(t.x, t.y, 18, COLOR_MAP[t.color].hex, 190, 'shard'); }
+  window.NexoraSDK?.gameplayStop?.();
+  const back = () => { gameState = 'playing'; window.NexoraSDK?.gameplayStart?.(); };
+  const shared = window.NexoraScreens;
+  if (!shared) { back(); return; }
+  shared.end({
+    outcome: 'win', kicker: 'Puzzle maker', title: 'Your puzzle works',
+    line: `You lit every crystal with ${used} piece${used === 1 ? '' : 's'}. Can anybody do it with fewer?`,
+    primary: { label: 'Keep building', run: back },
+    secondary: [
+      ...(window.parent !== window && window.NexoraSDK?.showBuild ? [{ label: 'Let everybody try it', stay: true, run: () => putPuzzleUp(plan, used) }] : []),
+      { label: 'Play it', run: () => playMade({ plan, by: '', best: used }) },
+      { label: 'Main menu', run: () => goToTitle() }
+    ]
+  });
+}
+
+async function putPuzzleUp(plan, used) {
+  const said = await window.NexoraSDK.showBuild({ plan, result: used });
+  return said.ok ? (said.twin ? 'This puzzle is up already.' : 'Your puzzle is up. Everybody can play it now.') : said.error || 'That did not work. Try again in a moment.';
+}
+
+function madeSolved(used) {
+  lastUsedCount = used;
+  window.NexoraSDK?.gameplayStop?.();
+  // A solution from the hint button is no record
+  if (!hintsUsed && used > 0) window.NexoraSDK?.buildDone?.({ plan: made.plan, result: used });
+}
+
+function showMadeResult() {
+  gameState = 'won';
+  const { best, who, by } = made, used = lastUsedCount, fewer = !hintsUsed && used < best;
+  const shared = window.NexoraScreens;
+  if (!shared) { goToTitle(); return; }
+  shared.end({
+    outcome: 'win', kicker: by ? `Built by ${by}` : 'Your own puzzle', title: 'Beam connected',
+    line: fewer ? 'Fewer pieces than anybody before you!' : used === best ? 'As few pieces as the record.' : `It can be done with ${best} piece${best === 1 ? '' : 's'}.`,
+    newBest: fewer && Boolean(who),
+    stats: [['Pieces', String(used)], ['Record', String(Math.min(best, hintsUsed ? best : used))]],
+    primary: { label: 'Play again', run: () => { if (fewer) { made.best = made.level.par = used; } replayLevel(); } },
+    secondary: [{ label: by ? 'Make your own' : 'Back to the maker', run: () => openMaker() }, { label: 'Main menu', run: () => goToTitle() }]
+  });
+}
+
+function drawFixtureGhost(type) {
+  ctx.fillStyle = type === 'wall' ? '#5d6588' : type === 'gem' ? '#ff8a7e' : '#d6ad62';
+  ctx.strokeStyle = '#fff7e6';
+  ctx.lineWidth = 2;
+  if (type === 'wall') roundRectPath(ctx, -7, -80, 14, 160, 7);
+  else { ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); }
+  ctx.fill(); ctx.stroke();
+}
+
+// The page opens a player's puzzle with its plan in the address, and the maker with ?build=1
+function openFromAddress() {
+  if (IS_PREVIEW || typeof URLSearchParams !== 'function') return;
+  const q = new URLSearchParams(window.location.search || ''), plan = q.get('plan');
+  if (plan) playMade({ plan, by: (q.get('by') || '').slice(0, 24), who: (q.get('who') || '').slice(0, 24), best: Math.max(1, Math.min(14, Number(q.get('best')) || 1)) });
+  else if (q.get('build') === '1') openMaker();
+}
+
 // --- Level complete: the light runs along the path, then the result card ---
 function checkLevelComplete() {
   if (levelCompleteTriggered || gameState !== 'playing' || isPaused) return;
   const allCharged = targets.length > 0 && targets.every(t => t.charge >= t.required);
+  if (making) { setClass($('makerDoneBtn'), 'ready', allCharged && placed() > 0); return; }
   if (!allCharged || owlsAwake) return;
   levelCompleteTriggered = true;
   gameState = 'solving';
@@ -2964,6 +3239,7 @@ function checkLevelComplete() {
   }
 
   const usedCount = placed();
+  if (made) { madeSolved(usedCount); return; }
   const stars = Math.min(hintsUsed ? 2 : 3, usedCount <= currentLevelPar ? 3 : (usedCount <= currentLevelPar + 1 ? 2 : 1));
   const efficiencyBonus = stars === 3 ? 500 : (stars === 2 ? 250 : 0);
   const underPar = hintsUsed ? 0 : Math.max(0, currentLevelPar - usedCount) * 250;
@@ -3036,6 +3312,7 @@ function resultLine() {
 }
 
 function showLevelResult() {
+  if (made) { showMadeResult(); return; }
   const finished = !isEndlessMode && currentLevelIdx + 1 >= LEVELS.length;
   if (finished) {
     gameState = 'victory';
@@ -3124,6 +3401,7 @@ function openPause(auto) {
   isRotating = false;
   hideActionMenu();
   updateSoundUI();
+  $('pauseRestartBtn').textContent = making ? 'Clear the bench' : 'Restart';
   setClass($('pauseModal'), 'active', true);
   focusEl('resumeBtn');
   window.NexoraSDK?.gameplayStop?.();
@@ -3243,6 +3521,9 @@ function closeLevelSelect() {
 }
 
 onTap('levelsBtn', () => openLevelSelect('title'));
+onTap('makeBtn', () => openMaker());
+onTap('styleBtn', () => restyle());
+onTap('makerDoneBtn', () => makerDone());
 onTap('hudLevelBtn', () => openLevelSelect('hud'));
 onTap('levelCloseBtn', () => closeLevelSelect());
 
@@ -3252,7 +3533,7 @@ function isModalOpen(id) {
   return !!(el && el.classList && el.classList.contains('active'));
 }
 
-const TOOL_KEYS = ['mirror', 'prism', 'filter-red', 'filter-green', 'filter-blue', 'portal'];
+
 function armToolByKey(n) {
   const visible = TOOL_KEYS.filter(k => (levelInventory[k] || 0) > 0);
   const key = visible[n];
@@ -3351,6 +3632,8 @@ window.addEventListener('keydown', (e) => {
   } else if ((key === 'delete' || key === 'backspace' || key === 'x') && !e.repeat) {
     if (e.preventDefault) e.preventDefault();
     removeSelected();
+  } else if (key === 'c' && making && !e.repeat) {
+    restyle();
   } else if (key === 'h' && !e.repeat) {
     if (e.preventDefault) e.preventDefault();
     showHint();
@@ -3375,7 +3658,7 @@ window.addEventListener('keydown', (e) => {
     selectedComponent.x = Math.max(28, Math.min(VW - 28, selectedComponent.x + dx));
     selectedComponent.y = Math.max(28, Math.min(VH - 28, selectedComponent.y + dy));
     showActionMenu(selectedComponent);
-  } else if (/^[1-6]$/.test(key) && !e.repeat) {
+  } else if (/^[1-9]$/.test(key) && !e.repeat) {
     armToolByKey(Number(key) - 1);
   }
 }, _lpSigOpts);
@@ -3386,7 +3669,7 @@ let hintKey = '';
 let hintShownAt = 0;
 
 function currentHint() {
-  if (hintsDone || IS_PREVIEW || gameState !== 'playing' || isPaused || isEndlessMode || currentLevelIdx !== 0) return null;
+  if (hintsDone || IS_PREVIEW || gameState !== 'playing' || isPaused || isEndlessMode || made || making || currentLevelIdx !== 0) return null;
   if (components.length === 0) return 'place';
   if (!isLaserActive && !hasRotatedOnce) return 'turn';
   if (!isLaserActive) return 'fire';
@@ -4251,6 +4534,7 @@ function drawTargets() {
 
 function drawPieceBody(comp, isSelected) {
   const S = comp.size;
+  if (isFixture(comp)) { drawFixtureGhost(comp.type); return; }
   if (comp.fixed) {
     // Screwed to the bench: a square brass plate with four screws, which stays put while the piece turns
     ctx.save();
@@ -4448,6 +4732,7 @@ function drawComponents(dt) {
     const sOff = 5 + comp.liftAnim * 9;
 
     // Shadow on the velvet
+    if (!isFixture(comp)) {
     ctx.save();
     ctx.translate(comp.x + sd.x * sOff, comp.y + sd.y * sOff);
     ctx.rotate(comp.dispAngle);
@@ -4465,6 +4750,7 @@ function drawComponents(dt) {
       ctx.beginPath(); ctx.arc(0, 0, comp.size * 0.5, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(comp.x, comp.y);
@@ -4503,7 +4789,7 @@ function drawComponents(dt) {
 
     ctx.rotate(comp.dispAngle);
     ctx.scale(scl, scl);
-    drawPieceBody(comp, isSelected);
+    if (!isFixture(comp)) drawPieceBody(comp, isSelected);
     ctx.restore();
   }
 }
@@ -4727,7 +5013,7 @@ function drawFloatingTexts(dt) {
 
 // Level 1 helpers drawn in the world: a glowing ring where the first mirror goes
 function drawPlacementRing(dt) {
-  if (hintsDone || gameState !== 'playing' || isEndlessMode || currentLevelIdx !== 0 || components.length > 0) return;
+  if (hintsDone || gameState !== 'playing' || isEndlessMode || made || making || currentLevelIdx !== 0 || components.length > 0) return;
   hintPulseTime += dt * 3;
   const hAlpha = 0.35 + 0.3 * Math.sin(hintPulseTime);
   ctx.save();
@@ -4860,6 +5146,7 @@ function gameLoop(time) {
   // Ray Optics Simulation
   if (isLaserActive && simDt > 0) beamReveal = Math.min(1e6, beamReveal + simDt * 2600);
   for (const t of targets) if (t.bloom > 0) t.bloom = Math.max(0, t.bloom - simDt * 1.3);
+  if (making) layFixtures();
   traceOptics(simDt);
   stepFittings(simDt);
   checkLevelComplete();
@@ -4967,6 +5254,7 @@ if (IS_PREVIEW) {
   for (const t of targets) t.charge = t.required;
 }
 updateSoundUI();
+openFromAddress();
 rafId = requestAnimationFrame(gameLoop);
 
     // ── Canvas 2D Context-Loss & Recovery Wiring (Domain 25) ──

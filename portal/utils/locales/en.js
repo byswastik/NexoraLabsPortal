@@ -366,6 +366,8 @@ export default {
     "faq_road_a": "Yes. Open the track builder, line up bends, tunnels and drops, and drive the road once to the finish. One press on the end card puts it up for everybody, with your ghost car on it.",
     "faq_trap_q": "Can I build my own levels?",
     "faq_trap_a": "Yes. Open the level builder, set stone, glass, TNT and fans around the eggs, and solve it once yourself. One press on the end card puts it up for everybody to try.",
+    "faq_puzzle_q": "Can I make my own puzzles?",
+    "faq_puzzle_a": "Yes. Open the puzzle maker, put down lamps, crystals and walls, and light every crystal once yourself. One press puts the puzzle up for everybody to solve.",
     "faq_live_q": "Can I play {title} live with a friend online?",
     "faq_live_a": "Yes. Press {button} under the game and send the link. Your friend opens it on their own phone or computer, and you two play live. Afterwards you can go on to another game without a new link. Free, no account.",
     "faq_friend_q": "Can I play chess with a friend online?",
@@ -1720,7 +1722,7 @@ export default {
   },
   "builds": {
     "title": "Built by players",
-    "sub": "Race roads, crack traps and chase the fastest laps of other players. Every road and trap was beaten by its maker first.",
+    "sub": "Race roads, crack traps, solve light puzzles and chase the fastest laps of other players. Everything here was beaten by its maker first.",
     "order": "Sort by",
     "roads": "Roads",
     "traps": "Traps",
@@ -1735,6 +1737,15 @@ export default {
     "even_lap": "The fastest lap in the world on each circuit. Everybody drives the Comet here, and the record drives along as a ghost.",
     "lap_on": "Fastest lap: {place}",
     "more_laps": "More circuits",
+    "puzzles": "Puzzles",
+    "make_puzzle": "Make a puzzle",
+    "few": "Light every crystal with as few pieces as you can.",
+    "more_puzzles": "More puzzles",
+    "puzzle_by": "Puzzle by {name}",
+    "crystals": "{count} crystal",
+    "crystals_plural": "{count} crystals",
+    "walls": "{count} wall",
+    "walls_plural": "{count} walls",
     "places": {
       "canyon": "Canyon Loops",
       "canyon2": "Canyon Sandstorm",
@@ -1785,14 +1796,14 @@ export default {
     "removed": "It is taken down.",
     "record": "New record: {result}!",
     "yours": "your best: {result}",
-    "yours_title": "Your roads and traps",
+    "yours_title": "What you built",
     "news_record": "{name} took the record",
     "news_finished": "{count} more finished it",
     "news_finished_plural": "{count} more finished it",
     "news_likes": "{count} new like",
     "news_likes_plural": "{count} new likes",
     "gone": "That one is no longer here. You can play the game as usual.",
-    "seo_title": "Built by players: roads and traps to beat | NexoraPlay",
-    "seo_desc": "Race mountain roads and solve egg traps that other players built, beat the record holder's ghost car, or build your own and put it up for everybody. Free, no sign-up."
+    "seo_title": "Built by players: roads, traps and puzzles to beat | NexoraPlay",
+    "seo_desc": "Race mountain roads, solve egg traps and light puzzles that other players built, beat the record, or build your own and put it up for everybody. Free, no sign-up."
   }
 };

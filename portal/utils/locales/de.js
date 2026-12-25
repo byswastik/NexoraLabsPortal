@@ -363,6 +363,8 @@ export default {
     "faq_road_a": "Ja. Öffne den Streckenbauer, reihe Kurven, Tunnel und Steilstücke aneinander und fahr die Strecke einmal bis ins Ziel. Ein Druck auf der Endkarte veröffentlicht sie für alle, mit deinem Geisterauto.",
     "faq_trap_q": "Kann ich eigene Level bauen?",
     "faq_trap_a": "Ja. Öffne den Levelbauer, stell Stein, Glas, TNT und Ventilatoren um die Eier und löse das Level einmal selbst. Ein Druck auf der Endkarte veröffentlicht es für alle.",
+    "faq_puzzle_q": "Kann ich eigene Rätsel bauen?",
+    "faq_puzzle_a": "Ja. Öffne den Rätselbauer, stell Lampen, Kristalle und Wände auf und bring einmal selbst alle Kristalle zum Leuchten. Ein Druck, und das Rätsel ist für alle online.",
     "faq_live_q": "Kann ich {title} online live mit einem Freund spielen?",
     "faq_live_a": "Ja. Drück unter dem Spiel auf „{button}“ und schick den Link. Dein Freund öffnet ihn auf dem eigenen Handy oder Computer, und ihr spielt live. Danach geht es ohne neuen Link mit einem anderen Spiel weiter. Kostenlos und ohne Konto.",
     "faq_friend_q": "Kann ich online mit einem Freund Schach spielen?",
@@ -1717,7 +1719,7 @@ export default {
   },
   "builds": {
     "title": "Von Spielern gebaut",
-    "sub": "Fahr Strecken, knack Fallen und jag die schnellsten Runden anderer Spieler. Jede Strecke und Falle hat zuerst ihr Erbauer geschafft.",
+    "sub": "Fahr Strecken, knack Fallen, löse Lichträtsel und jag die schnellsten Runden anderer Spieler. Alles hier hat zuerst geschafft, wer es gebaut hat.",
     "order": "Sortieren nach",
     "roads": "Strecken",
     "traps": "Fallen",
@@ -1732,6 +1734,15 @@ export default {
     "even_lap": "Die schnellste Runde der Welt auf jeder Strecke. Hier fahren alle den Comet, und der Rekord fährt als Geist mit.",
     "lap_on": "Schnellste Runde: {place}",
     "more_laps": "Mehr Rundkurse",
+    "puzzles": "Rätsel",
+    "make_puzzle": "Rätsel bauen",
+    "few": "Bring alle Kristalle mit so wenigen Teilen wie möglich zum Leuchten.",
+    "more_puzzles": "Mehr Rätsel",
+    "puzzle_by": "Rätsel von {name}",
+    "crystals": "{count} Kristall",
+    "crystals_plural": "{count} Kristalle",
+    "walls": "{count} Wand",
+    "walls_plural": "{count} Wände",
     "places": {
       "canyon": "Canyon-Schleifen",
       "canyon2": "Canyon-Sandsturm",
@@ -1782,14 +1793,14 @@ export default {
     "removed": "Sie ist gelöscht.",
     "record": "Neuer Rekord: {result}!",
     "yours": "deine Bestleistung: {result}",
-    "yours_title": "Deine Strecken und Fallen",
+    "yours_title": "Von dir gebaut",
     "news_record": "{name} hat jetzt den Rekord",
     "news_finished": "{count} weitere Person hat sie geschafft",
     "news_finished_plural": "{count} weitere haben sie geschafft",
     "news_likes": "{count} neuer Like",
     "news_likes_plural": "{count} neue Likes",
     "gone": "Die gibt es nicht mehr. Du kannst das Spiel ganz normal spielen.",
-    "seo_title": "Von Spielern gebaut: Strecken und Fallen | NexoraPlay",
-    "seo_desc": "Fahr Bergstrecken und löse Eierfallen, die andere Spieler gebaut haben, schlag das Geisterauto mit dem Rekord oder veröffentliche deine eigenen. Kostenlos, ohne Anmeldung."
+    "seo_title": "Von Spielern gebaut: Strecken, Fallen und Rätsel | NexoraPlay",
+    "seo_desc": "Fahr Bergstrecken, löse Eierfallen und Lichträtsel anderer Spieler, schlag den Rekord oder bau eigene und stell sie für alle online. Kostenlos, ohne Anmeldung."
   }
 };

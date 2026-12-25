@@ -249,6 +249,7 @@ export class GamePlayerView {
     const { kind } = BUILD_KINDS[this.game.id] || {};
     if (kind === 'road') list.unshift([i18n.t('seo.faq_road_q'), i18n.t('seo.faq_road_a')]);
     if (kind === 'trap') list.unshift([i18n.t('seo.faq_trap_q'), i18n.t('seo.faq_trap_a')]);
+    if (kind === 'puzzle') list.unshift([i18n.t('seo.faq_puzzle_q'), i18n.t('seo.faq_puzzle_a')]);
     if (this.game.id === 'neon-chess') list.unshift([i18n.t('seo.faq_friend_q'), i18n.t('seo.faq_friend_a')]);
     return list;
   }

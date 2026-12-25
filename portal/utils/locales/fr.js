@@ -363,6 +363,8 @@ export default {
     "faq_road_a": "Oui. Ouvre le créateur de pistes, enchaîne virages, tunnels et descentes, puis roule une fois jusqu'à l'arrivée. Une pression sur l'écran de fin la publie pour tous, avec ta voiture fantôme.",
     "faq_trap_q": "Puis-je créer mes propres niveaux ?",
     "faq_trap_a": "Oui. Ouvre le créateur de niveaux, place pierre, verre, TNT et ventilateurs autour des œufs, puis réussis-le une fois. Une pression sur l'écran de fin le publie pour tous.",
+    "faq_puzzle_q": "Puis-je créer mes propres énigmes ?",
+    "faq_puzzle_a": "Oui. Ouvre l'atelier, pose des lampes, des cristaux et des murs, et allume toi-même tous les cristaux une fois. Une pression, et l'énigme est en ligne pour tout le monde.",
     "faq_live_q": "Puis-je jouer à {title} en direct avec un ami en ligne ?",
     "faq_live_a": "Oui. Appuie sur « {button} » sous le jeu et envoie le lien. Ton ami l'ouvre sur son téléphone ou son ordinateur et vous jouez en direct. Ensuite, vous pouvez changer de jeu sans nouveau lien. Gratuit et sans compte.",
     "faq_friend_q": "Puis-je jouer aux échecs avec un ami en ligne ?",
@@ -1717,7 +1719,7 @@ export default {
   },
   "builds": {
     "title": "Créés par les joueurs",
-    "sub": "Roule sur des routes, déjoue des pièges et poursuis les tours les plus rapides des autres joueurs. Leur créateur les a tous réussis d'abord.",
+    "sub": "Fonce sur des routes, déjoue des pièges, résous des énigmes de lumière et chasse les meilleurs tours d'autres joueurs. Tout ici a d'abord été réussi par son créateur.",
     "order": "Trier par",
     "roads": "Routes",
     "traps": "Pièges",
@@ -1732,6 +1734,15 @@ export default {
     "even_lap": "Le tour le plus rapide du monde sur chaque circuit. Ici, tout le monde conduit la Comet, et le record roule avec toi en fantôme.",
     "lap_on": "Tour le plus rapide : {place}",
     "more_laps": "Plus de circuits",
+    "puzzles": "Énigmes",
+    "make_puzzle": "Créer une énigme",
+    "few": "Allume tous les cristaux avec le moins de pièces possible.",
+    "more_puzzles": "Plus d'énigmes",
+    "puzzle_by": "Énigme de {name}",
+    "crystals": "{count} cristal",
+    "crystals_plural": "{count} cristaux",
+    "walls": "{count} mur",
+    "walls_plural": "{count} murs",
     "places": {
       "canyon": "Boucles du Canyon",
       "canyon2": "Tempête du Canyon",
@@ -1782,14 +1793,14 @@ export default {
     "removed": "C'est retiré.",
     "record": "Nouveau record : {result} !",
     "yours": "ton record : {result}",
-    "yours_title": "Tes routes et tes pièges",
+    "yours_title": "Tes créations",
     "news_record": "{name} a pris le record",
     "news_finished": "{count} joueur de plus a réussi",
     "news_finished_plural": "{count} joueurs de plus ont réussi",
     "news_likes": "{count} nouveau j'aime",
     "news_likes_plural": "{count} nouveaux j'aime",
     "gone": "Cette création n'est plus là. Tu peux jouer comme d'habitude.",
-    "seo_title": "Créés par les joueurs : routes et pièges | NexoraPlay",
-    "seo_desc": "Roule sur des routes de montagne et résous des pièges à œufs créés par d'autres joueurs, bats la voiture fantôme du record ou publie les tiens. Gratuit, sans inscription."
+    "seo_title": "Créé par les joueurs : routes, pièges et énigmes | NexoraPlay",
+    "seo_desc": "Roule sur des routes de montagne, déjoue des pièges à œufs et résous des énigmes de lumière d'autres joueurs, bats le record ou publie tes créations. Gratuit, sans inscription."
   }
 };

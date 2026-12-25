@@ -1,8 +1,8 @@
 /**
  * Draws what a player built from its plan alone (shared/builds.js), so no picture has to be kept or sent:
- * a road as a map with its bends, tunnels and drops, a trap as it stands on the sheet.
+ * a road as a map with its bends, tunnels and drops, a trap as it stands on the sheet, a light puzzle as its bench without the maker's pieces.
  */
-import { trapThings } from '../../shared/builds.js';
+import { puzzleRows, trapThings } from '../../shared/builds.js';
 
 const W = 320, H = 190;
 const n1 = (v) => Math.round(v * 10) / 10;
@@ -144,4 +144,42 @@ export function lapPicture(plan) {
 <g transform="translate(${n1(sx)} ${n1(sy)}) rotate(${n1(turn)})"><path d="M-3-7h3v3.5h-3zM0-3.5h3V0H0zM-3 0h3v3.5h-3zM0 3.5h3V7H0z" fill="#fff"/><g transform="translate(-13 0)"><rect x="-8" y="-4.4" width="16" height="8.8" rx="2.6" fill="#e11d48" stroke="#160d1c" stroke-width="1.2"/><rect x="-2.5" y="-3.3" width="6" height="6.6" rx="1.2" fill="#160d1c" opacity="0.75"/></g></g></svg>`;
 }
 
-export const buildPicture = (game, plan) => ({ 'neon-drift-3d': roadPicture, 'cyber-drifter-2099': lapPicture }[game] || trapPicture)(plan);
+const LIGHTS = ['#fff7e6', '#ff5a4e', '#6ee77a', '#5ab4ff'];                                        // of the lamps
+const GEMS = ['#ff5a4e', '#6ee77a', '#5ab4ff', '#ffd15a', '#ff7ad9', '#6af0ee', '#fff7e6'];
+const LONG = [90, 160, 260, 400];
+
+export function puzzlePicture(plan) {
+  const seed = hash(plan), k = 0.27, x0 = (W - 1000 * k) / 2, y0 = (H - 600 * k) / 2, rows = puzzleRows(plan);
+  const at = (x, y) => [x0 + x * k, y0 + y * k];
+  const walls = rows.filter((t) => t[0] === 2).map(([, x, y, turn, extra]) => {
+    const a = turn * Math.PI / 1800, dx = Math.cos(a) * LONG[extra] / 2, dy = Math.sin(a) * LONG[extra] / 2;
+    return [x - dx, y - dy, x + dx, y + dy];
+  });
+  // The light goes straight on to the first wall, as before anybody has put a mirror down
+  const beam = ([, x, y, turn, extra]) => {
+    const dx = Math.cos(turn * Math.PI / 1800), dy = Math.sin(turn * Math.PI / 1800);
+    let far = Math.min(dx > 0 ? (1000 - x) / dx : dx < 0 ? -x / dx : 1e4, dy > 0 ? (600 - y) / dy : dy < 0 ? -y / dy : 1e4);
+    for (const [ax, ay, bx, by] of walls) {
+      const ex = bx - ax, ey = by - ay, cross = dx * ey - dy * ex;
+      if (Math.abs(cross) < 1e-6) continue;
+      const t = ((ax - x) * ey - (ay - y) * ex) / cross, u = ((ax - x) * dy - (ay - y) * dx) / cross;
+      if (t > 0 && u >= 0 && u <= 1) far = Math.min(far, t);
+    }
+    const [sx, sy] = at(x, y), [tx, ty] = at(x + dx * far, y + dy * far), line = `M${n1(sx)} ${n1(sy)}L${n1(tx)} ${n1(ty)}`, c = LIGHTS[extra];
+    return `<path d="${line}" stroke="${c}" stroke-opacity="0.28" stroke-width="7"/><path d="${line}" stroke="${c}" stroke-width="2.4"/><g transform="translate(${n1(sx)} ${n1(sy)}) rotate(${turn / 10})"><rect x="-9" y="-6.5" width="17" height="13" rx="4" fill="#d6ad62" stroke="#3b260f" stroke-width="1.4"/><circle cx="5" r="3.6" fill="${c}"/></g>`;
+  };
+  const gem = ([, x, y, , extra]) => {
+    const [gx, gy] = at(x, y), c = GEMS[extra];
+    return `<g transform="translate(${n1(gx)} ${n1(gy)})"><circle r="15" fill="${c}" opacity="0.2"/><circle r="9.6" fill="#1a1d44" stroke="#d6ad62" stroke-width="2.2"/><path d="M-4-5h8l3 4-7 7.5-7-7.5z" fill="${c}"/><path d="M-7-1h14M-2-1l2 7.5 2-7.5" stroke="#ffffff" stroke-opacity="0.65" fill="none"/></g>`;
+  };
+  let r = seed, stars = '';
+  for (let i = 0; i < 30; i++) {
+    r = (Math.imul(r, 1103515245) + 12345) >>> 0;
+    stars += `<circle cx="${(r >>> 8) % W}" cy="${(r >>> 17) % H}" r="${0.6 + (r % 3) * 0.35}"/>`;
+  }
+  return `<svg class="build-picture" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><rect width="${W}" height="${H}" fill="#10143a"/><g fill="#fff3d0" opacity="0.5">${stars}</g>
+<rect x="${n1(x0 - 5)}" y="${n1(y0 - 5)}" width="${n1(1000 * k + 10)}" height="${n1(600 * k + 10)}" rx="8" fill="#232a63" stroke="#c99c50" stroke-width="3"/>
+<g stroke-linecap="round" fill="none">${walls.map((w) => { const [ax, ay] = at(w[0], w[1]), [bx, by] = at(w[2], w[3]), d = `M${n1(ax)} ${n1(ay)}L${n1(bx)} ${n1(by)}`; return `<path d="${d}" stroke="#0a0c26" stroke-width="8"/><path d="${d}" stroke="#7d86b4" stroke-width="5"/>`; }).join('')}${rows.filter((t) => t[0] === 0).map(beam).join('')}</g>${rows.filter((t) => t[0] === 1).map(gem).join('')}</svg>`;
+}
+
+export const buildPicture = (game, plan) => ({ 'neon-drift-3d': roadPicture, 'laser-path': puzzlePicture, 'cyber-drifter-2099': lapPicture }[game] || trapPicture)(plan);

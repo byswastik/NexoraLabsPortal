@@ -363,6 +363,8 @@ export default {
     "faq_road_a": "Sí. Abre el creador de pistas, combina curvas, túneles y bajadas, y corre la carretera una vez hasta la meta. Con un toque en la pantalla final la publicas para todos, con tu coche fantasma.",
     "faq_trap_q": "¿Puedo crear mis propios niveles?",
     "faq_trap_a": "Sí. Abre el creador de niveles, coloca piedra, vidrio, TNT y ventiladores alrededor de los huevos y resuélvelo una vez. Con un toque en la pantalla final lo publicas para todos.",
+    "faq_puzzle_q": "¿Puedo crear mis propios puzzles?",
+    "faq_puzzle_a": "Sí. Abre el creador, coloca lámparas, cristales y muros, y enciende tú todos los cristales una vez. Con un toque, el puzzle queda publicado para todos.",
     "faq_live_q": "¿Puedo jugar a {title} en vivo con un amigo en línea?",
     "faq_live_a": "Sí. Pulsa «{button}» debajo del juego y envía el enlace. Tu amigo lo abre en su móvil u ordenador y jugáis en vivo. Después podéis pasar a otro juego sin otro enlace. Gratis y sin cuenta.",
     "faq_friend_q": "¿Puedo jugar al ajedrez con un amigo en línea?",
@@ -1717,7 +1719,7 @@ export default {
   },
   "builds": {
     "title": "Creados por jugadores",
-    "sub": "Corre carreteras, resuelve trampas y persigue las vueltas más rápidas de otros jugadores. Quien creó cada una la superó primero.",
+    "sub": "Corre carreteras, resuelve trampas y puzzles de luz y persigue las vueltas más rápidas de otros jugadores. Todo lo de aquí lo superó antes quien lo creó.",
     "order": "Ordenar por",
     "roads": "Carreteras",
     "traps": "Trampas",
@@ -1732,6 +1734,15 @@ export default {
     "even_lap": "La vuelta más rápida del mundo en cada circuito. Aquí todos conducen el Comet, y el récord corre contigo como fantasma.",
     "lap_on": "Vuelta más rápida: {place}",
     "more_laps": "Más circuitos",
+    "puzzles": "Puzzles",
+    "make_puzzle": "Crear un puzzle",
+    "few": "Enciende todos los cristales con las menos piezas que puedas.",
+    "more_puzzles": "Más puzzles",
+    "puzzle_by": "Puzzle de {name}",
+    "crystals": "{count} cristal",
+    "crystals_plural": "{count} cristales",
+    "walls": "{count} muro",
+    "walls_plural": "{count} muros",
     "places": {
       "canyon": "Curvas del Cañón",
       "canyon2": "Tormenta del Cañón",
@@ -1782,14 +1793,14 @@ export default {
     "removed": "Ya no está publicada.",
     "record": "¡Nuevo récord: {result}!",
     "yours": "tu mejor marca: {result}",
-    "yours_title": "Tus carreteras y trampas",
+    "yours_title": "Lo que has creado",
     "news_record": "{name} se llevó el récord",
     "news_finished": "{count} más la completó",
     "news_finished_plural": "{count} más la completaron",
     "news_likes": "{count} me gusta nuevo",
     "news_likes_plural": "{count} me gusta nuevos",
     "gone": "Esa ya no está aquí. Puedes jugar como siempre.",
-    "seo_title": "Creados por jugadores: carreteras y trampas | NexoraPlay",
-    "seo_desc": "Corre carreteras de montaña y resuelve trampas de huevos creadas por otros jugadores, vence al coche fantasma del récord o publica las tuyas. Gratis y sin registro."
+    "seo_title": "Creado por jugadores: carreteras, trampas y puzzles | NexoraPlay",
+    "seo_desc": "Corre carreteras de montaña, resuelve trampas de huevos y puzzles de luz de otros jugadores, bate el récord o crea los tuyos y publícalos para todos. Gratis, sin registro."
   }
 };

@@ -1,16 +1,18 @@
 /**
- * What players build and show to everybody: roads for Touge Legends, traps for Draw & Smash. The fastest
+ * What players build and show to everybody: roads for Touge Legends, traps for Draw & Smash, light puzzles for Prism Logic. The fastest
  * lap in the world on each circuit of Sunset Micro-Drift is kept the same way, though nobody adds circuits.
  *
  * A plan is plain numbers, so there is nothing in it to read or to run:
  *   a road   one digit for each piece, "0146578 9" without the space
  *   a lap    the name of the circuit, "canyon2"
+ *   a puzzle one row for each thing, "kind,x,y,turn,extra", with the pieces its maker solved it with among them
  *   a trap   one row for each thing, "type,x,y,width,height,degrees" with ";" between them, in thousandths of the sheet
  */
 
 export const BUILD_KINDS = {
   'neon-drift-3d': { kind: 'road', less: true, low: 300, high: 90000 },   // the time in hundredths of a second
   'cyber-drifter-2099': { kind: 'lap', less: true, low: 300, high: 12000 },
+  'laser-path': { kind: 'puzzle', less: true, low: 1, high: 15 },         // the pieces on the bench
   'draw-to-smash': { kind: 'trap', less: false, low: 0, high: 99 }        // the ink left over, in percent
 };
 export const BUILD_ID_RE = /^[A-Za-z0-9_-]{8}$/;
@@ -29,6 +31,7 @@ export function cleanPlan(game, raw) {
     return /^[0-9]{4,16}$/.test(plan) && /[1-7]/.test(plan) ? plan : '';
   }
   if (game === 'cyber-drifter-2099') return LAP_TRACKS.includes(plan) ? plan : '';
+  if (game === 'laser-path') return cleanPuzzle(plan);
   if (game !== 'draw-to-smash' || plan.length > 1200) return '';
   const rows = plan.split(';');
   if (rows.length < 2 || rows.length > MAX_THINGS) return '';
@@ -44,6 +47,22 @@ export function cleanPlan(game, raw) {
   return eggs ? out.join(';') : '';
 }
 
+// What stands on the bench of Prism Logic, how many of each there can be, and the last value of its `extra`
+export const PUZZLE_THINGS = ['lamp', 'gem', 'wall', 'mirror', 'prism', 'filter', 'portal'];
+const PUZZLE_MOST = [[3, 3], [6, 6], [10, 3], [6, 0], [2, 0], [6, 2], [2, 1]];
+export const puzzleRows = (plan) => plan.split(';').map((row) => row.split(',').map(Number));
+const puzzlePieces = (plan) => puzzleRows(plan).filter(([kind]) => kind > 2).length;
+
+function cleanPuzzle(plan) {
+  if (plan.length > 700 || !/^\d,\d{1,3},\d{1,3},\d{1,4},\d(;\d,\d{1,3},\d{1,3},\d{1,4},\d)*$/.test(plan)) return '';
+  const rows = puzzleRows(plan), count = [0, 0, 0, 0, 0, 0, 0];
+  for (const [kind, x, y, turn, extra] of rows) {
+    if (kind > 6 || x < 28 || x > 972 || y < 28 || y > 572 || turn > 3599 || extra > PUZZLE_MOST[kind][1] || ++count[kind] > PUZZLE_MOST[kind][0]) return '';
+  }
+  // The game sorts them too, so the same puzzle is always written the same way
+  return count[0] && count[1] && puzzlePieces(plan) ? rows.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3] || a[4] - b[4]).map((row) => row.join(',')).join(';') : '';
+}
+
 export function trapThings(plan) {
   return plan.split(';').map((row) => {
     const [type, x, y, w, h, turn] = row.split(',').map(Number);
@@ -56,6 +75,7 @@ export function cleanResult(game, plan, raw) {
   const rule = BUILD_KINDS[game];
   const n = Math.round(Number(raw));
   if (!rule || !Number.isFinite(n) || n > rule.high) return null;
+  if (rule.kind === 'puzzle') return n >= 1 && n <= puzzlePieces(plan) + 1 ? n : null; // one mirror to spare
   const least = rule.kind === 'road' ? plan.length * 120 : rule.kind === 'lap' ? Math.round(circuitOf(plan)[0] * 0.68) : rule.low;
   return n >= Math.max(rule.low, least) ? n : null;
 }
@@ -106,4 +126,9 @@ export function roadFacts(plan) {
 export function trapFacts(plan) {
   const things = trapThings(plan);
   return { pieces: things.length, eggs: things.filter((t) => t.type === 'egg' || t.type === 'balloon').length };
+}
+
+export function puzzleFacts(plan) {
+  const count = (kind) => puzzleRows(plan).filter((t) => t[0] === kind).length;
+  return { crystals: count(1), lamps: count(0), walls: count(2) };
 }

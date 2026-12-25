@@ -363,6 +363,8 @@ export default {
     "faq_road_a": "Evet. Pist yapıcıyı aç, virajları, tünelleri ve inişleri sırala, yolu bir kez sonuna kadar sür. Bitiş kartındaki tek dokunuş onu hayalet arabanla birlikte herkese açar.",
     "faq_trap_q": "Kendi bölümlerimi yapabilir miyim?",
     "faq_trap_a": "Evet. Bölüm yapıcıyı aç, yumurtaların çevresine taş, cam, TNT ve vantilatör koy, bölümü bir kez kendin çöz. Bitiş kartındaki tek dokunuş onu herkese açar.",
+    "faq_puzzle_q": "Kendi bulmacamı yapabilir miyim?",
+    "faq_puzzle_a": "Evet. Bulmaca atölyesini aç, lambaları, kristalleri ve duvarları yerleştir, sonra tüm kristalleri bir kez kendin yak. Tek dokunuşla bulmaca herkese açılır.",
     "faq_live_q": "{title} oyununu bir arkadaşımla internetten canlı oynayabilir miyim?",
     "faq_live_a": "Evet. Oyunun altındaki “{button}” düğmesine bas ve bağlantıyı gönder. Arkadaşın onu kendi telefonunda ya da bilgisayarında açar ve canlı oynarsınız. Sonra yeni bağlantı olmadan başka bir oyuna geçebilirsiniz. Ücretsiz ve hesapsız.",
     "faq_friend_q": "Bir arkadaşımla internetten satranç oynayabilir miyim?",
@@ -1714,7 +1716,7 @@ export default {
   },
   "builds": {
     "title": "Oyuncuların yaptıkları",
-    "sub": "Başka oyuncuların yollarında yarış, tuzaklarını çöz, en hızlı turlarını kovala. Her yolu ve tuzağı önce yapan kişi bitirdi.",
+    "sub": "Yollarda yarış, tuzakları ve ışık bulmacalarını çöz, diğer oyuncuların en hızlı turlarını kovala. Buradaki her şeyi önce yapan kişi geçti.",
     "order": "Sırala",
     "roads": "Yollar",
     "traps": "Tuzaklar",
@@ -1729,6 +1731,15 @@ export default {
     "even_lap": "Her pistte dünyanın en hızlı turu. Burada herkes Comet sürer, rekor da hayalet olarak yanında gider.",
     "lap_on": "En hızlı tur: {place}",
     "more_laps": "Diğer pistler",
+    "puzzles": "Bulmacalar",
+    "make_puzzle": "Bulmaca yap",
+    "few": "Her kristali olabildiğince az parçayla yak.",
+    "more_puzzles": "Diğer bulmacalar",
+    "puzzle_by": "Bulmaca: {name}",
+    "crystals": "{count} kristal",
+    "crystals_plural": "{count} kristal",
+    "walls": "{count} duvar",
+    "walls_plural": "{count} duvar",
     "places": {
       "canyon": "Kanyon Turları",
       "canyon2": "Kanyon Fırtınası",
@@ -1779,14 +1790,14 @@ export default {
     "removed": "Kaldırıldı.",
     "record": "Yeni rekor: {result}!",
     "yours": "en iyi sonucun: {result}",
-    "yours_title": "Senin yolların ve tuzakların",
+    "yours_title": "Yaptıkların",
     "news_record": "Rekor artık {name} adlı oyuncuda",
     "news_finished": "{count} kişi daha bitirdi",
     "news_finished_plural": "{count} kişi daha bitirdi",
     "news_likes": "{count} yeni beğeni",
     "news_likes_plural": "{count} yeni beğeni",
     "gone": "Bu artık burada değil. Oyunu her zamanki gibi oynayabilirsin.",
-    "seo_title": "Oyuncuların yaptıkları: yollar ve tuzaklar | NexoraPlay",
-    "seo_desc": "Başka oyuncuların yaptığı dağ yollarında yarış, yumurta tuzaklarını çöz, rekor sahibinin hayalet arabasını geç ya da kendi yaptığını yayınla. Ücretsiz, kayıt yok."
+    "seo_title": "Oyuncuların yaptıkları: yollar, tuzaklar, bulmacalar | NexoraPlay",
+    "seo_desc": "Diğer oyuncuların dağ yollarında yarış, yumurta tuzaklarını ve ışık bulmacalarını çöz, rekoru kır ya da kendininkini yapıp herkese aç. Ücretsiz, kayıt yok."
   }
 };

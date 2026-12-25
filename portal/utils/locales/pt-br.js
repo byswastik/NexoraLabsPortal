@@ -363,6 +363,8 @@ export default {
     "faq_road_a": "Sim. Abra o criador de pistas, combine curvas, túneis e descidas e corra a estrada uma vez até o fim. Um toque na tela final publica para todos, com o seu carro fantasma.",
     "faq_trap_q": "Posso criar minhas próprias fases?",
     "faq_trap_a": "Sim. Abra o criador de fases, coloque pedra, vidro, TNT e ventiladores em volta dos ovos e resolva uma vez. Um toque na tela final publica para todos.",
+    "faq_puzzle_q": "Posso criar meus próprios puzzles?",
+    "faq_puzzle_a": "Sim. Abra o criador, coloque lâmpadas, cristais e paredes e acenda você mesmo todos os cristais uma vez. Com um toque, o puzzle fica no ar para todos.",
     "faq_live_q": "Posso jogar {title} ao vivo com um amigo online?",
     "faq_live_a": "Sim. Aperte “{button}” abaixo do jogo e envie o link. Seu amigo abre no celular ou computador dele e vocês jogam ao vivo. Depois dá para trocar de jogo sem mandar outro link. Grátis, sem conta.",
     "faq_friend_q": "Posso jogar xadrez com um amigo online?",
@@ -1717,7 +1719,7 @@ export default {
   },
   "builds": {
     "title": "Criados por jogadores",
-    "sub": "Corra em estradas, resolva armadilhas e persiga as voltas mais rápidas de outros jogadores. Quem criou cada uma venceu primeiro.",
+    "sub": "Corra em estradas, resolva armadilhas e puzzles de luz e persiga as voltas mais rápidas de outros jogadores. Tudo aqui foi vencido antes por quem criou.",
     "order": "Ordenar por",
     "roads": "Estradas",
     "traps": "Armadilhas",
@@ -1732,6 +1734,15 @@ export default {
     "even_lap": "A volta mais rápida do mundo em cada circuito. Aqui todos dirigem o Comet, e o recorde corre junto como fantasma.",
     "lap_on": "Volta mais rápida: {place}",
     "more_laps": "Mais circuitos",
+    "puzzles": "Puzzles",
+    "make_puzzle": "Criar um puzzle",
+    "few": "Acenda todos os cristais com o mínimo de peças que puder.",
+    "more_puzzles": "Mais puzzles",
+    "puzzle_by": "Puzzle de {name}",
+    "crystals": "{count} cristal",
+    "crystals_plural": "{count} cristais",
+    "walls": "{count} parede",
+    "walls_plural": "{count} paredes",
     "places": {
       "canyon": "Voltas do Cânion",
       "canyon2": "Tempestade do Cânion",
@@ -1782,14 +1793,14 @@ export default {
     "removed": "Saiu do ar.",
     "record": "Novo recorde: {result}!",
     "yours": "seu melhor: {result}",
-    "yours_title": "Suas estradas e armadilhas",
+    "yours_title": "O que você criou",
     "news_record": "{name} pegou o recorde",
     "news_finished": "mais {count} completou",
     "news_finished_plural": "mais {count} completaram",
     "news_likes": "{count} curtida nova",
     "news_likes_plural": "{count} curtidas novas",
     "gone": "Essa não está mais aqui. Você pode jogar normalmente.",
-    "seo_title": "Criados por jogadores: estradas e armadilhas | NexoraPlay",
-    "seo_desc": "Corra em estradas de montanha e resolva armadilhas de ovos criadas por outros jogadores, vença o carro fantasma do recorde ou publique as suas. Grátis e sem cadastro."
+    "seo_title": "Criado por jogadores: estradas, armadilhas e puzzles | NexoraPlay",
+    "seo_desc": "Corra em estradas de montanha, resolva armadilhas de ovos e puzzles de luz de outros jogadores, bata o recorde ou crie os seus e publique para todos. Grátis, sem cadastro."
   }
 };

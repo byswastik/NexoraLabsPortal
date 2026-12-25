@@ -29,7 +29,7 @@ const see = async (query) => {
   const res = await onRequestGet({ env, waitUntil() {}, request: new Request(`${ORIGIN}/api/builds?${query}`) });
   return { status: res.status, ...(await res.json()) };
 };
-const ROAD = 'neon-drift-3d', TRAP = 'draw-to-smash', LAP = 'cyber-drifter-2099';
+const ROAD = 'neon-drift-3d', TRAP = 'draw-to-smash', LAP = 'cyber-drifter-2099', PUZZLE = 'laser-path';
 const [ANA, BEN, CEM, DEE] = ['ana-0001', 'ben-0002', 'cem-0003', 'dee-0004'].map((d) => `device-${d}`);
 
 // What a plan may be
@@ -38,6 +38,11 @@ for (const bad of ['', '0000', '012', '01234567890123456', '01a4', '<b>1</b>']) 
 const trap = '0,500,957,55,90,0;2,500,763,380,42,0';
 assert.equal(cleanPlan(TRAP, trap), trap);
 for (const bad of ['2,500,763,380,42,0;1,500,763,380,42,0', '0,500,957,55,90,0', '0,1500,957,55,90,0;1,1,1,20,20,0', '99,1,1,20,20,0;0,1,1,20,20,0', 'x', `${'0,1,1,20,20,0;'.repeat(41)}`]) assert.equal(cleanPlan(TRAP, bad), '', bad.slice(0, 30));
+const puzzle = '0,90,110,0,1;1,500,300,0,3;3,760,110,1620,0;3,760,490,180,0';
+assert.equal(cleanPlan(PUZZLE, puzzle), puzzle);
+assert.equal(cleanPlan(PUZZLE, puzzle.split(';').reverse().join(';')), puzzle, 'the same puzzle is written the same way');
+for (const bad of ['', '0,90,110,0,1;1,500,300,0,3', '1,500,300,0,3;3,760,110,1620,0', '0,90,110,0,4;1,500,300,0,3;3,760,110,0,0', '0,90,110,3600,1;1,500,300,0,3;3,760,110,0,0', '0,90,110,0,1;1,500,600,0,3;3,760,110,0,0', '7,90,110,0,1;' + puzzle, `${puzzle};${'3,500,100,0,0;'.repeat(5)}3,1,1,0,0`, '<b>']) assert.equal(cleanPlan(PUZZLE, bad), '', bad);
+assert.deepEqual([0, 1, 2, 3, 4].map((n) => cleanResult(PUZZLE, puzzle, n)), [null, 1, 2, 3, null], 'the maker used two pieces, one more lies ready');
 assert.equal(cleanPlan('neon-chess', '0134'), '');
 assert.equal(cleanResult(ROAD, '0134652', 800), null, 'faster than the road allows');
 assert.equal(cleanResult(ROAD, '0134652', 3350), 3350);
@@ -46,7 +51,7 @@ assert.equal(cleanResult(TRAP, trap, 0), 0);
 assert.equal(cleanGhost(ROAD, 'd.<script>alert(1)'), '');
 assert.deepEqual(roadFacts('0134671'), { pieces: 7, hairpins: 2, tunnels: 1, drops: 1 });
 assert.deepEqual(trapFacts(trap), { pieces: 2, eggs: 1 });
-for (const [g, p] of [[ROAD, '0134652789'], [TRAP, trap], ...LAP_TRACKS.map((t) => [LAP, t])]) { const svg = buildPicture(g, p); assert.match(svg, /^<svg class="build-picture"/); assert.doesNotMatch(svg, /NaN|undefined/); }
+for (const [g, p] of [[ROAD, '0134652789'], [TRAP, trap], [PUZZLE, puzzle], ...LAP_TRACKS.map((t) => [LAP, t])]) { const svg = buildPicture(g, p); assert.match(svg, /^<svg class="build-picture"/); assert.doesNotMatch(svg, /NaN|undefined/); }
 
 const seeds = (await see(`game=${ROAD}`)).builds.length;
 const made = await ask({ do: 'add', game: ROAD, plan: '0143652', result: 3350, ghost: 'd.abcdefghij', deviceId: ANA, playerName: 'Ana' });
@@ -148,9 +153,15 @@ let stopped = 0;
 for (let i = 0; i < 16; i++) stopped += (await ask({ do: 'add', game: ROAD, plan: `1234${String(i).padStart(3, '0')}`, result: 3350, deviceId: ANA }, { ip: '203.0.113.9' })).status === 429 ? 1 : 0;
 assert.ok(stopped >= 3, `stopped ${stopped}`);
 
-// The roads and traps we built ourselves are whole, and say so
+// For puzzles fewer pieces are better
+const pz = await ask({ do: 'add', game: PUZZLE, plan: puzzle, result: 2, deviceId: CEM, playerName: 'Cem' }, { ip: '203.0.113.31' });
+assert.ok(pz.id, JSON.stringify(pz));
+assert.equal((await ask({ do: 'done', id: pz.id, result: 3, deviceId: BEN, playerName: 'Ben' })).record, false);
+assert.equal((await ask({ do: 'done', id: pz.id, result: 1, deviceId: BEN, playerName: 'Ben' })).record, true);
+
+// What we built ourselves is whole, and says so
 const own = sqlite.prepare("SELECT * FROM builds WHERE device_id = '*nexoraplay'").all();
-assert.equal(own.length, 27);
+assert.equal(own.length, 35);
 assert.equal((await ask({ do: 'remove', id: own[0].id, deviceId: '*nexoraplay' })).status, 400, 'nobody can pass for us');
 for (const b of own) {
   assert.equal(cleanPlan(b.game_id, b.plan), b.plan, b.id);
