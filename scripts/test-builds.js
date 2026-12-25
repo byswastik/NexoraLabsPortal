@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { onRequestGet, onRequestPost, FLAGS_TO_HIDE, PAGE_SIZE } from '../functions/api/builds.js';
 import { onRequestGet as linkGet } from '../functions/b/[[id]].js';
 import { onRequest as adminRoute } from '../functions/api/admin/[[path]].js';
-import { cleanGhost, cleanPlan, cleanResult, roadFacts, trapFacts } from '../shared/builds.js';
+import { cleanGhost, cleanPlan, cleanResult, LAP_TRACKS, lapIsTrue, roadFacts, trapFacts } from '../shared/builds.js';
 import { buildPicture } from '../portal/components/buildPicture.js';
 
 const ORIGIN = 'https://nexoraplay.pages.dev';
@@ -29,7 +29,7 @@ const see = async (query) => {
   const res = await onRequestGet({ env, waitUntil() {}, request: new Request(`${ORIGIN}/api/builds?${query}`) });
   return { status: res.status, ...(await res.json()) };
 };
-const ROAD = 'neon-drift-3d', TRAP = 'draw-to-smash';
+const ROAD = 'neon-drift-3d', TRAP = 'draw-to-smash', LAP = 'cyber-drifter-2099';
 const [ANA, BEN, CEM, DEE] = ['ana-0001', 'ben-0002', 'cem-0003', 'dee-0004'].map((d) => `device-${d}`);
 
 // What a plan may be
@@ -43,10 +43,10 @@ assert.equal(cleanResult(ROAD, '0134652', 800), null, 'faster than the road allo
 assert.equal(cleanResult(ROAD, '0134652', 3350), 3350);
 assert.equal(cleanResult(TRAP, trap, 100), null);
 assert.equal(cleanResult(TRAP, trap, 0), 0);
-assert.equal(cleanGhost('d.<script>alert(1)'), '');
+assert.equal(cleanGhost(ROAD, 'd.<script>alert(1)'), '');
 assert.deepEqual(roadFacts('0134671'), { pieces: 7, hairpins: 2, tunnels: 1, drops: 1 });
 assert.deepEqual(trapFacts(trap), { pieces: 2, eggs: 1 });
-for (const [g, p] of [[ROAD, '0134652789'], [TRAP, trap]]) { const svg = buildPicture(g, p); assert.match(svg, /^<svg class="build-picture"/); assert.doesNotMatch(svg, /NaN|undefined/); }
+for (const [g, p] of [[ROAD, '0134652789'], [TRAP, trap], ...LAP_TRACKS.map((t) => [LAP, t])]) { const svg = buildPicture(g, p); assert.match(svg, /^<svg class="build-picture"/); assert.doesNotMatch(svg, /NaN|undefined/); }
 
 const seeds = (await see(`game=${ROAD}`)).builds.length;
 const made = await ask({ do: 'add', game: ROAD, plan: '0143652', result: 3350, ghost: 'd.abcdefghij', deviceId: ANA, playerName: 'Ana' });
@@ -145,11 +145,32 @@ assert.ok(stopped >= 3, `stopped ${stopped}`);
 
 // The roads and traps we built ourselves are whole, and say so
 const own = sqlite.prepare("SELECT * FROM builds WHERE device_id = '*nexoraplay'").all();
-assert.equal(own.length, 15);
+assert.equal(own.length, 27);
 assert.equal((await ask({ do: 'remove', id: own[0].id, deviceId: '*nexoraplay' })).status, 400, 'nobody can pass for us');
 for (const b of own) {
   assert.equal(cleanPlan(b.game_id, b.plan), b.plan, b.id);
   assert.equal(cleanResult(b.game_id, b.plan, b.best), b.best, b.id);
   assert.equal(b.player_name, 'NexoraPlay');
 }
+
+// The fastest lap on each circuit: nobody adds circuits, and a lap that was never driven is no record
+const laps = (await see(`game=${LAP}`)).builds;
+assert.deepEqual(laps.map((l) => l.plan), LAP_TRACKS);
+const canyon = (await see(`id=${laps[0].id}`)).build, alpine = (await see(`id=${laps[2].id}`)).build;
+assert.equal((await ask({ do: 'add', game: LAP, plan: 'canyon', result: 700, ghost: canyon.ghost, deviceId: ANA })).status, 400);
+for (const l of laps) { const b = (await see(`id=${l.id}`)).build; assert.ok(lapIsTrue(b.plan, b.best, b.ghost), `${b.plan} was driven`); }
+const told = (time, ghost) => ghost.replace(/^1\.[a-z0-9]+/, `1.${(time * 10).toString(36)}`);
+for (const [why, result, ghost] of [['no ghost', 700, ''], ['another time in the ghost', 700, canyon.ghost], ['a ghost too short for its time', 560, told(560, canyon.ghost)], ['a lap somewhere else', alpine.best - 1, told(alpine.best - 1, alpine.ghost)], ['faster than the car', 300, told(300, canyon.ghost)]]) {
+  assert.equal((await ask({ do: 'done', id: canyon.id, result, ghost, deviceId: BEN })).status, 400, why);
+}
+const quick = await ask({ do: 'done', id: canyon.id, result: canyon.best - 20, ghost: told(canyon.best - 20, canyon.ghost), deviceId: BEN, playerName: 'Ben' });
+assert.deepEqual([quick.record, quick.bestBy], [true, 'Ben']);
+// Reports do not take a circuit out of its list; a made-up record goes back to the first one
+for (const d of [ANA, CEM, DEE]) await ask({ do: 'flag', id: canyon.id, deviceId: d });
+assert.equal((await see(`game=${LAP}`)).builds.length, LAP_TRACKS.length);
+assert.equal((await admin()).builds[0].id, canyon.id);
+await admin({ id: canyon.id, action: 'undo' });
+const again = (await see(`id=${canyon.id}`)).build;
+assert.deepEqual([again.best, again.bestBy, again.ghost], [canyon.best, 'NexoraPlay', canyon.ghost]);
+
 console.log('Builds: plans, results, records with ghosts, likes, reports, removal and pages work.');

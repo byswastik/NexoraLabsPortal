@@ -100,4 +100,48 @@ export function trapPicture(plan) {
   return `<svg class="build-picture" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><rect width="${W}" height="${H}" fill="${['#fdf6e6', '#f6f3ea', '#fbf1ea'][seed % 3]}"/><path d="${lines}" stroke="#c9dbe6" stroke-width="1"/><path d="M0 ${H - 21}H${W}V${H}H0z" fill="#d9b98a"/><path d="M0 ${H - 21}H${W}" stroke="#3a2f2a" stroke-width="2"/>${parts}</svg>`;
 }
 
-export const buildPicture = (game, plan) => (game === 'neon-drift-3d' ? roadPicture(plan) : trapPicture(plan));
+// The six circuits of Sunset Micro-Drift from above, x and y of 44 points each; the Storm Cup drives them the other way
+const CIRCUITS = {
+  canyon: [141,33,151,32,166,32,176,33,191,35,200,37,215,40,224,45,235,54,241,62,248,75,251,85,252,99,250,109,246,123,241,132,231,143,224,150,211,157,201,158,187,153,178,149,170,144,160,133,152,128,139,128,132,134,119,142,110,147,97,152,88,151,78,141,74,132,70,118,69,108,68,93,69,83,72,68,75,59,84,47,93,43,107,38,117,36,131,34],
+  alpine: [150,33,164,33,182,33,196,32,214,33,228,35,243,45,244,58,233,72,219,76,201,77,187,77,168,77,155,78,140,88,137,101,149,115,163,117,181,118,195,117,213,119,227,121,239,127,243,144,234,153,215,156,202,157,183,158,169,158,151,158,137,157,118,157,104,156,88,148,80,136,76,118,75,105,76,86,77,72,80,54,87,42,104,35,117,33,136,32],
+  harbor: [246,97,247,111,247,121,243,134,236,146,225,155,216,157,202,156,189,150,180,139,171,135,157,133,144,138,138,145,127,154,113,157,99,157,90,154,79,146,74,133,74,119,74,109,74,95,73,81,73,72,76,58,81,45,92,35,101,33,115,32,128,37,139,46,147,50,161,53,175,51,182,45,193,37,207,33,221,33,230,36,239,47,244,60,246,74,246,83],
+  vineyard: [174,157,188,158,202,158,216,156,225,152,236,145,243,133,240,119,234,106,225,95,224,87,231,76,239,65,241,51,235,38,223,34,213,35,200,39,190,49,179,57,165,61,151,59,145,52,136,42,123,35,110,32,96,34,84,42,77,54,78,63,83,76,93,85,101,96,100,108,92,120,85,127,79,138,82,150,94,157,108,158,122,158,132,157,146,158,160,158],
+  salt: [154,32,164,32,178,32,187,33,201,33,210,34,219,37,230,45,236,52,241,60,246,73,247,82,246,96,243,105,239,114,232,125,225,132,215,141,207,146,198,150,185,154,176,157,167,158,153,158,143,157,130,152,124,145,120,137,115,124,113,115,106,104,97,100,89,96,78,87,75,79,73,65,75,56,80,48,90,38,98,34,108,33,122,33,131,32,145,32],
+  docks: [167,157,181,157,195,158,209,157,227,152,237,143,238,130,233,117,227,105,231,93,239,81,244,68,244,50,236,39,223,33,209,35,198,43,195,56,192,70,187,88,177,98,164,103,150,100,140,91,136,78,133,64,130,45,121,35,108,32,94,33,82,40,76,52,75,66,84,82,87,95,80,107,76,120,75,134,81,147,93,154,107,157,125,158,139,158,153,157]
+};
+// The land, the darker patches in it, the shoulder of the road and the kerb
+const LANDS = {
+  canyon: ['#7a3b2b', '#63302a', '#a66a43', '#e11d48'],
+  alpine: ['#4b7460', '#3a6252', '#77808f', '#cbd5e1'],
+  harbor: ['#7f8a52', '#66774a', '#b9a07a', '#0ea5e9'],
+  vineyard: ['#8d8741', '#75713a', '#9a7b56', '#7e22ce'],
+  salt: ['#b7a385', '#a89476', '#d7c7a6', '#ea580c'],
+  docks: ['#46506a', '#3a445c', '#5b6475', '#facc15'],
+  canyon2: ['#8a5a34', '#73492c', '#b98a55', '#c2410c'],
+  alpine2: ['#c3d4e2', '#afc3d4', '#a9bac9', '#38bdf8'],
+  harbor2: ['#5d6c55', '#4c5d4b', '#b9a07a', '#0d9488'],
+  vineyard2: ['#5f624a', '#515440', '#9a7b56', '#a21caf'],
+  salt2: ['#7b86a5', '#6c7795', '#98a3c0', '#f97316'],
+  docks2: ['#46506a', '#3a445c', '#5b6475', '#ef4444']
+};
+
+export function lapPicture(plan) {
+  const flat = CIRCUITS[plan.replace(/2$/, '')], [land, patch, shoulder, kerb] = LANDS[plan];
+  const pts = [];
+  for (let i = 0; i < flat.length; i += 2) pts.push([flat[i], flat[i + 1]]);
+  // Through the middle of each pair, so the bends are round
+  const mid = (i) => { const a = pts[i % 44], b = pts[(i + 1) % 44]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+  const [sx, sy] = mid(43);
+  const line = `M${n1(sx)} ${n1(sy)}${pts.map(([x, y], i) => { const m = mid(i); return `Q${x} ${y} ${n1(m[0])} ${n1(m[1])}`; }).join('')}Z`;
+  const turn = Math.atan2(mid(0)[1] - sy, mid(0)[0] - sx) * 180 / Math.PI;
+  let r = hash(plan), patches = '';
+  for (let i = 0; i < 16; i++) {
+    r = (Math.imul(r, 1103515245) + 12345) >>> 0;
+    patches += `<ellipse cx="${(r >>> 8) % W}" cy="${(r >>> 17) % H}" rx="${12 + (r % 26)}" ry="${7 + (r % 13)}"/>`;
+  }
+  return `<svg class="build-picture" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><rect width="${W}" height="${H}" fill="${land}"/><g fill="${patch}" opacity="0.75">${patches}</g>
+<g fill="none" stroke-linejoin="round"><path d="${line}" stroke="${shoulder}" stroke-width="25"/><path d="${line}" stroke="#f8f1e7" stroke-width="17.6"/><path d="${line}" stroke="${kerb}" stroke-width="17.6" stroke-dasharray="6 6"/><path d="${line}" stroke="#2a2b37" stroke-width="14"/><path d="${line}" stroke="#ffd166" stroke-opacity="0.6" stroke-width="1.2" stroke-dasharray="5 7"/></g>
+<g transform="translate(${n1(sx)} ${n1(sy)}) rotate(${n1(turn)})"><path d="M-3-7h3v3.5h-3zM0-3.5h3V0H0zM-3 0h3v3.5h-3zM0 3.5h3V7H0z" fill="#fff"/><g transform="translate(-13 0)"><rect x="-8" y="-4.4" width="16" height="8.8" rx="2.6" fill="#e11d48" stroke="#160d1c" stroke-width="1.2"/><rect x="-2.5" y="-3.3" width="6" height="6.6" rx="1.2" fill="#160d1c" opacity="0.75"/></g></g></svg>`;
+}
+
+export const buildPicture = (game, plan) => ({ 'neon-drift-3d': roadPicture, 'cyber-drifter-2099': lapPicture }[game] || trapPicture)(plan);

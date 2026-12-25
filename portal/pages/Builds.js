@@ -1,16 +1,17 @@
 /**
- * `/builds`: roads for Touge Legends and traps for Draw & Smash that players built, open to everybody.
+ * `/builds`: roads for Touge Legends and traps for Draw & Smash that players built, open to everybody, and
+ * the fastest lap in the world on each circuit of Sunset Micro-Drift.
  * Newest first or most liked first; the address keeps which of them is showing (?of=traps&by=likes).
  */
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { listBuilds } from '../creator/builds.js';
-import { ROADS, TRAPS, bt, buildCard } from '../components/buildCards.js';
+import { KINDS, LAPS, ROADS, bt, buildCard, galleryOf } from '../components/buildCards.js';
 
 export class BuildsView {
   constructor() {
     const asked = new URLSearchParams(globalThis.location?.search || '');
-    this.game = asked.get('of') === 'traps' ? TRAPS : ROADS;
+    this.game = Object.keys(KINDS).find((g) => KINDS[g].of && KINDS[g].of === asked.get('of')) || ROADS;
     this.sort = asked.get('by') === 'likes' ? 'liked' : 'new';
     this.page = 0;
   }
@@ -25,14 +26,14 @@ export class BuildsView {
         </header>
         <div class="builds-bar">
           <div class="builds-kinds" role="group" aria-label="${escapeAttribute(bt('title'))}">
-            ${this._button('kind', ROADS, bt('roads'), this.game === ROADS)}${this._button('kind', TRAPS, bt('traps'), this.game === TRAPS)}
+            ${Object.keys(KINDS).map((g) => this._button('kind', g, bt(KINDS[g].tab), this.game === g)).join('')}
           </div>
-          <div class="builds-sorts" role="group" aria-label="${escapeAttribute(bt('order'))}">
+          <div class="builds-sorts" role="group" aria-label="${escapeAttribute(bt('order'))}"${this.game === LAPS ? ' hidden' : ''}>
             ${this._button('sort', 'new', bt('new'), this.sort === 'new')}${this._button('sort', 'liked', bt('liked'), this.sort === 'liked')}
           </div>
-          <a class="btn-cyber builds-make" id="builds-make" data-link href="/game/${this.game}?build=1">${escapeHtml(bt(this.game === ROADS ? 'make_road' : 'make_trap'))}</a>
+          <a class="btn-cyber builds-make" id="builds-make" data-link href="/game/${this.game}?build=1">${escapeHtml(bt(KINDS[this.game].make))}</a>
         </div>
-        <p class="builds-even" id="builds-even">${escapeHtml(bt(this.game === ROADS ? 'even' : 'ink'))}</p>
+        <p class="builds-even" id="builds-even">${escapeHtml(bt(KINDS[this.game].note))}</p>
         <ul class="builds-grid" id="builds-grid" aria-live="polite" aria-busy="true">${waiting}</ul>
         <div class="load-more-wrapper"><button type="button" class="btn-cyber-outline" id="builds-more" hidden>${escapeHtml(bt('more'))}</button></div>
       </div>`;
@@ -60,12 +61,12 @@ export class BuildsView {
     for (const b of this.el.querySelectorAll('[data-kind], [data-sort]')) b.setAttribute('aria-pressed', String(b.dataset.kind ? b.dataset.kind === this.game : b.dataset.sort === this.sort));
     const make = this.el.querySelector('#builds-make');
     make.setAttribute('href', `/game/${this.game}?build=1`);
-    make.textContent = bt(this.game === ROADS ? 'make_road' : 'make_trap');
-    this.el.querySelector('#builds-even').textContent = bt(this.game === ROADS ? 'even' : 'ink');
-    const q = new URLSearchParams();
-    if (this.game === TRAPS) q.set('of', 'traps');
-    if (this.sort === 'liked') q.set('by', 'likes');
-    try { history.replaceState(history.state, '', `${location.pathname}${q.size || String(q) ? `?${q}` : ''}`); } catch (_) {}
+    make.textContent = bt(KINDS[this.game].make);
+    this.el.querySelector('.builds-sorts').hidden = this.game === LAPS; // twelve circuits, always in the same order
+    this.el.querySelector('#builds-even').textContent = bt(KINDS[this.game].note);
+    const q = new URLSearchParams(galleryOf(this.game).split('?')[1] || '');
+    if (this.sort === 'liked' && this.game !== LAPS) q.set('by', 'likes');
+    try { history.replaceState(history.state, '', `${location.pathname}${String(q) ? `?${q}` : ''}`); } catch (_) {}
     this._load();
   }
 
@@ -75,7 +76,7 @@ export class BuildsView {
     this.page = more ? this.page + 1 : 0;
     grid.setAttribute('aria-busy', 'true');
     next.disabled = true;
-    const res = await listBuilds(this.game, this.sort, this.page);
+    const res = await listBuilds(this.game, this.game === LAPS ? 'new' : this.sort, this.page);
     if (turn !== this._turn || !grid.isConnected) return;
     grid.setAttribute('aria-busy', 'false');
     next.disabled = false;

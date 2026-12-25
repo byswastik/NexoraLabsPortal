@@ -1783,6 +1783,23 @@ async function run() {
       await page.waitForTimeout(1200);
       await shot(page, 'build-trap-record');
 
+      // The fastest lap in the world: raced as a ghost, and beaten by a fifth of a second
+      await page.goto(`${ORIGIN}/builds?of=laps`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('a.build-card[href*="cyber-drifter-2099"]', { timeout: 8000 });
+      expect(await page.locator('a.build-card').count() === 12, `${await page.locator('a.build-card').count()} circuits in the gallery`);
+      await shot(page, 'builds-laps', { fullPage: true });
+      await page.locator('a.build-card').first().click();
+      frame = await gameFrame('cyber-drifter-2099');
+      await frame.waitForFunction(() => friendLap && friendLap.who === 'NexoraPlay', null, { timeout: 8000 });
+      await page.waitForTimeout(600);
+      await shot(page, 'build-lap');
+      await frame.evaluate(() => document.getElementById('startBtn').click());
+      await frame.waitForFunction(() => gameState === 'PLAYING' && raceCountdown <= 0, null, { timeout: 15000 });
+      await page.waitForTimeout(1200);
+      await shot(page, 'build-lap-race');
+      await frame.evaluate(() => { trial.rec = friendLap.frames.slice(); trialLap(friendLap.time - 0.2); });
+      await page.waitForFunction(() => /New record: 7\.58/.test(document.querySelector('.build-bar')?.innerText || ''), null, { timeout: 8000 });
+
       // A road of your own goes up, with your ghost on it
       await page.goto(`${ORIGIN}/game/neon-drift-3d?build=1`, { waitUntil: 'networkidle' });
       frame = await gameFrame('neon-drift-3d');
@@ -1826,7 +1843,7 @@ async function run() {
       await page.locator('[data-build="remove"]').click();
       await page.locator('#ask-sheet button[type="submit"]').click();
       await page.waitForFunction(() => location.pathname.endsWith('/builds'), null, { timeout: 8000 });
-      return `${roads} roads, a like, a record and a road put up and taken down`;
+      return `${roads} roads, a like, a record and a lap record, and a road put up and taken down`;
     });
 
     await step("A friend's score link: the end card says who is ahead", async () => {

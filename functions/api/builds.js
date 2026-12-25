@@ -2,7 +2,8 @@
  * Cloudflare Pages Function: `/api/builds`
  *
  * Roads and traps built by players, open to everybody. A build comes in only with a finished run on it, so
- * each one is known to be possible. Results come from the game in the browser: good for bragging, not for prizes.
+ * each one is known to be possible. The circuits of Sunset Micro-Drift are here from the start, each with the
+ * fastest lap in the world and its ghost. Results come from the game in the browser: good for bragging, not for prizes.
  *
  *  GET  ?game=neon-drift-3d&sort=new|liked&page=0     a page of them
  *  GET  ?id=abcdefgh                                  one, with the best driver's ghost car
@@ -24,7 +25,7 @@ import {
   putEdgeCache,
   readBodyWithLimit
 } from '../../shared/edge-security.js';
-import { beats, BUILD_ID_RE, BUILD_KINDS, cleanGhost, cleanPlan, cleanResult } from '../../shared/builds.js';
+import { beats, BUILD_ID_RE, BUILD_KINDS, cleanGhost, cleanPlan, cleanResult, lapIsTrue } from '../../shared/builds.js';
 import { randomId } from '../../shared/games-core.js';
 import { sanitizePlayerName } from './scores.js';
 
@@ -107,6 +108,7 @@ export async function onRequestPost(context) {
 
     if (what === 'add') {
       const game = String(said.game || '');
+      if (BUILD_KINDS[game]?.kind === 'lap') return answer({ error: 'Nobody adds circuits.' }, 400);
       const plan = cleanPlan(game, said.plan);
       const result = plan ? cleanResult(game, plan, said.result) : null;
       if (result === null) return answer({ error: 'A build needs a finished run.' }, 400);
@@ -116,8 +118,8 @@ export async function onRequestPost(context) {
       if (Number(mine?.n) >= MAX_BUILDS) return answer({ error: `You can show up to ${MAX_BUILDS} builds.` }, 409);
       const fresh = randomId(8);
       await db.batch([
-        db.prepare('INSERT INTO builds (id, game_id, plan, device_id, player_name, made_at, best, best_name, ghost, finished) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)')
-          .bind(fresh, game, plan, device, name, Date.now(), result, name, cleanGhost(said.ghost)),
+        db.prepare('INSERT INTO builds (id, game_id, plan, device_id, player_name, made_at, best, best_name, ghost, first, first_ghost, finished) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?7, ?9, 1)')
+          .bind(fresh, game, plan, device, name, Date.now(), result, name, cleanGhost(game, said.ghost)),
         db.prepare('INSERT INTO build_marks (build, device_id, result) VALUES (?, ?, ?)').bind(fresh, device, result)
       ]);
       await purgeEdgeCacheUrls(env, [cacheUrl(origin, `${game}-new-0`)]);
@@ -131,7 +133,9 @@ export async function onRequestPost(context) {
 
     if (what === 'done') {
       const result = cleanResult(build.game_id, build.plan, said.result);
-      if (result === null) return answer({ error: 'That result cannot be.' }, 400);
+      const ghost = cleanGhost(build.game_id, said.ghost);
+      const lap = BUILD_KINDS[build.game_id].kind === 'lap';
+      if (result === null || (lap && !(ghost && lapIsTrue(build.plan, result, ghost)))) return answer({ error: 'That result cannot be.' }, 400);
       const first = mark?.result === null || mark?.result === undefined;
       const record = beats(build.game_id, result, build.best);
       const better = beats(build.game_id, result, mark?.result);
@@ -140,7 +144,7 @@ export async function onRequestPost(context) {
         const steps = [
           db.prepare('INSERT INTO build_marks (build, device_id, result) VALUES (?, ?, ?) ON CONFLICT (build, device_id) DO UPDATE SET result = excluded.result').bind(id, device, result)
         ];
-        if (record) steps.push(db.prepare('UPDATE builds SET best = ?, best_name = ?, ghost = ?, finished = finished + ? WHERE id = ?').bind(result, name, cleanGhost(said.ghost), first ? 1 : 0, id));
+        if (record) steps.push(db.prepare('UPDATE builds SET best = ?, best_name = ?, ghost = ?, finished = finished + ? WHERE id = ?').bind(result, name, ghost, first ? 1 : 0, id));
         else if (first) steps.push(db.prepare('UPDATE builds SET finished = finished + 1 WHERE id = ?').bind(id));
         await db.batch(steps);
         if (record) await purgeEdgeCacheUrls(env, one);

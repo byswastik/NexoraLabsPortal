@@ -6,19 +6,29 @@ import { buildPicture } from './buildPicture.js';
 
 export const ROADS = 'neon-drift-3d';
 export const TRAPS = 'draw-to-smash';
+export const LAPS = 'cyber-drifter-2099';
+// The three kinds: the word in the address of the gallery, and the names of their texts
+export const KINDS = {
+  [ROADS]: { of: '', tab: 'roads', make: 'make_road', note: 'even', more: 'more_roads' },
+  [TRAPS]: { of: 'traps', tab: 'traps', make: 'make_trap', note: 'ink', more: 'more_traps' },
+  [LAPS]: { of: 'laps', tab: 'laps', make: 'make_lap', note: 'even_lap', more: 'more_laps' }
+};
+export const galleryOf = (game) => `/builds${KINDS[game].of ? `?of=${KINDS[game].of}` : ''}`;
+/** "Road by Ana", or for a lap the name of its circuit. */
+export const nameOf = (b) => (b.game === LAPS ? bt('lap_on', { place: bt(`places.${b.plan}`) }) : bt(b.game === ROADS ? 'road_by' : 'trap_by', { name: b.by }));
 export const bt = (key, params) => i18n.t(`builds.${key}`, params);
-export const isRoad = (game) => BUILD_KINDS[game]?.kind === 'road';
 export const HEART = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 21.4l-1.5-1.4C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.5 11.5z"/></svg>';
 
-/** "21.08 s" for a road, "64%" of the ink for a trap. */
-export const resultText = (game, n) => (isRoad(game)
+/** "21.08 s" for a road or a lap, "64%" of the ink for a trap. */
+export const resultText = (game, n) => (BUILD_KINDS[game].less
   ? bt('seconds', { n: i18n.formatNumber(n / 100, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })
   : i18n.formatNumber(n / 100, { style: 'percent' }));
-export const bestText = (b) => bt(isRoad(b.game) ? 'best_road' : 'best_trap', { result: resultText(b.game, b.best), name: b.bestBy });
+export const bestText = (b) => bt(BUILD_KINDS[b.game].less ? 'best_road' : 'best_trap', { result: resultText(b.game, b.best), name: b.bestBy });
 
 function facts(b) {
   const count = (key, n) => (n ? [bt(key, { count: n })] : []);
-  if (!isRoad(b.game)) { const f = trapFacts(b.plan); return [...count('eggs', f.eggs), ...count('pieces', f.pieces)]; }
+  if (b.game === LAPS) return [];
+  if (b.game === TRAPS) { const f = trapFacts(b.plan); return [...count('eggs', f.eggs), ...count('pieces', f.pieces)]; }
   const f = roadFacts(b.plan);
   return [...count('pieces', f.pieces), ...count('hairpins', f.hairpins), ...count('tunnels', f.tunnels), ...count('drops', f.drops)].slice(0, 3);
 }
@@ -30,7 +40,7 @@ export function buildCard(b) {
         ${buildPicture(b.game, b.plan)}
         <span class="build-copy">
           <span class="build-best">${escapeHtml(bestText(b))}</span>
-          <span class="build-by">${escapeHtml(bt('by', { name: b.by }))}</span>
+          <span class="build-by">${escapeHtml(b.game === LAPS ? bt(`places.${b.plan}`) : bt('by', { name: b.by }))}</span>
           <span class="build-facts">${facts(b).map((f) => `<span>${escapeHtml(f)}</span>`).join('')}</span>
           <span class="build-counts"><span class="build-likes" aria-label="${escapeAttribute(bt('likes', { count: b.likes }))}">${HEART}${i18n.formatNumber(b.likes)}</span><span>${escapeHtml(bt('finished', { count: b.finished }))}</span></span>
         </span>

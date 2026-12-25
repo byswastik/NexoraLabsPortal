@@ -373,7 +373,7 @@ export class AdminView {
             <a href="/game/${escapeAttribute(b.game)}?b=${escapeAttribute(b.id)}" target="_blank" rel="noopener" class="admin-row-title">By ${escapeHtml(b.by)}, best by ${escapeHtml(b.bestBy)}</a>
             <span class="admin-row-meta">${escapeHtml([plural(b.flags, 'report', 'reports'), b.state === 1 ? 'Hidden from the lists' : 'Still in the lists', plural(b.likes, 'like', 'likes'), plural(b.finished, 'finish', 'finishes')].join(' · '))}</span>
           </div>
-          <div class="admin-row-actions">${act(b, 'keep', 'Looks fine')}${act(b, 'names', 'Hide the names')}${act(b, 'down', 'Take down', true)}</div>
+          <div class="admin-row-actions">${act(b, 'keep', 'Looks fine')}${act(b, 'names', 'Hide the names')}${act(b, 'undo', 'Clear the record')}${act(b, 'down', 'Take down', true)}</div>
         </li>`).join('')}</ul>`;
   }
 

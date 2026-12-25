@@ -1,5 +1,5 @@
 /**
- * The bar under Touge Legends and Draw & Smash while somebody's road or trap is played: who built it, what is
+ * The bar under a game while somebody's road, trap or fastest lap is played: who built it, what is
  * to be beaten, and a like. It also carries the game's words to the server: a run that is over, or a road
  * the player puts up for everybody.
  */
@@ -9,7 +9,7 @@ import { copyText } from '../utils/clipboard.js';
 import { friendlyError } from '../utils/friendlyErrors.js';
 import { showToast } from './Toast.js';
 import { askFirst } from './AskSheet.js';
-import { HEART, TRAPS, bestText, bt, buildCard, isRoad, resultText } from './buildCards.js';
+import { HEART, KINDS, bestText, bt, buildCard, galleryOf, nameOf, resultText } from './buildCards.js';
 import { finished, flagBuild, flaggedBuild, getBuild, isBuildId, likeBuild, likedBuild, listBuilds, myBuild, putUp, takeDown } from '../creator/builds.js';
 
 export class BuildBar {
@@ -29,18 +29,18 @@ export class BuildBar {
 
   show() {
     const bar = this.el = this.el || document.createElement('section');
-    const b = this.build, road = isRoad(this.game), mine = myBuild(b.id);
+    const b = this.build, mine = myBuild(b.id);
     bar.className = 'build-bar';
-    bar.setAttribute('aria-label', bt(road ? 'road_by' : 'trap_by', { name: b.by }));
+    bar.setAttribute('aria-label', nameOf(b));
     bar.innerHTML = `
       <div class="build-bar-copy">
-        <b>${escapeHtml(bt(road ? 'road_by' : 'trap_by', { name: b.by }))}</b>
+        <b>${escapeHtml(nameOf(b))}</b>
         <span role="status">${escapeHtml(this.line || bestText(b))}</span>
       </div>
       <div class="build-bar-acts">
         <button type="button" class="build-like" data-build="like" aria-pressed="${likedBuild(b.id)}" aria-label="${escapeAttribute(bt('like'))}">${HEART}<span>${i18n.formatNumber(b.likes)}</span></button>
         <button type="button" data-build="copy">${escapeHtml(bt('copy'))}</button>
-        <a href="/builds${road ? '' : '?of=traps'}" data-link>${escapeHtml(bt(road ? 'more_roads' : 'more_traps'))}</a>
+        <a href="${galleryOf(this.game)}" data-link>${escapeHtml(bt(KINDS[this.game].more))}</a>
         ${mine ? `<button type="button" class="is-quiet" data-build="remove">${escapeHtml(bt('remove'))}</button>`
           : `<button type="button" class="is-quiet" data-build="flag"${flaggedBuild(b.id) ? ' disabled' : ''}>${escapeHtml(bt('report'))}</button>`}
       </div>`;
@@ -78,7 +78,7 @@ export class BuildBar {
     const res = await takeDown(this.build.id);
     if (!res.ok) { showToast(res.error); return; }
     showToast(bt('removed'));
-    this.view.router?.navigateTo?.(this.view.router.localizePath?.(`/builds${this.game === TRAPS ? '?of=traps' : ''}`) || '/builds');
+    this.view.router?.navigateTo?.(this.view.router.localizePath?.(galleryOf(this.game)) || '/builds');
   }
 
   /** A run on this build is over: is it the best one, or the player's own best? */
@@ -107,7 +107,7 @@ export async function fillBuildsRow(row, game) {
   row.innerHTML = `
     <h2 class="player-section-heading">${escapeHtml(bt('title'))}</h2>
     <ul class="builds-grid builds-grid--row">${res.builds.slice(0, 4).map(buildCard).join('')}</ul>
-    <a class="home-build-all" href="/builds${isRoad(game) ? '' : '?of=traps'}" data-link>${escapeHtml(bt(isRoad(game) ? 'more_roads' : 'more_traps'))}</a>`;
+    <a class="home-build-all" href="${galleryOf(game)}" data-link>${escapeHtml(bt(KINDS[game].more))}</a>`;
   row.hidden = false;
 }
 

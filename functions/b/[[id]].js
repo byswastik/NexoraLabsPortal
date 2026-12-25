@@ -22,7 +22,7 @@ export async function onRequestGet(context) {
   let build = null;
   let asleep = !env.DB;
   if (known && env.DB) {
-    build = await env.DB.prepare('SELECT game_id AS game, player_name AS "by", best FROM builds WHERE id = ? AND state != 2').bind(id).first().catch(() => { asleep = true; return null; });
+    build = await env.DB.prepare('SELECT game_id AS game, player_name AS "by", best, best_name AS bestBy FROM builds WHERE id = ? AND state != 2').bind(id).first().catch(() => { asleep = true; return null; });
   }
   // Gone, or never there: the gallery has others. A store that does not answer sends nobody away for long.
   if (!build) return new Response(null, { status: 302, headers: { Location: `${base}/builds`, 'Cache-Control': asleep ? 'no-store' : 'public, max-age=60' } });

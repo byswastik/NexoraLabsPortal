@@ -965,7 +965,7 @@ let duelMode = false; // picked on the title, kept for a rematch
 let duel = null;      // only while two people race
 let trialMode = false; // picked on the title too
 let trial = null;     // only while somebody drives against a ghost
-let friendLap = null; // { track, time, frames, … } out of a friend's link
+let friendLap = null; // { track, time, frames, … } out of a friend's link; with `who` it is the fastest lap in the world
 let seat = 0, driving = false;
 let duelWins = [0, 0];
 // A friend on another device (NexoraSDK.live): you drive here, and see them where their device says they are.
@@ -3262,7 +3262,8 @@ function driveCar(dt) {
   const wantsBrake = input.brake;
 
   const isBoostActive = car.boostTimer > 0 || wantsNitro;
-  const mine = myCar(), sky = weatherNow();
+  // Against the fastest lap in the world everybody drives the same car
+  const mine = trial && trial.theirs && trial.theirs.who ? CARS[0] : myCar(), sky = weatherNow();
   const slick = patches.length ? patches.find((q) => Math.hypot(car.x - q.x, car.y - q.y) < q.r) : null;
   const maxSpeed = (isBoostActive ? 560 : 420) * mine.top * (offRoad ? mine.off : 1.0) * (slick && sky.rain ? 0.9 : 1);
   const accelRate = (isBoostActive ? 720 : 480) * mine.pull;
@@ -4130,6 +4131,7 @@ function trialLap(time) {
   const lap = { time, frames: trial.rec, hz: GHOST_HZ, look: myCar() }, was = trial.ghost;
   const better = !trial.own || time < trial.own.time, beaten = Boolean(was) && time < was.time;
   if (!trial.best || time < trial.best.time) trial.best = lap;
+  if (beaten && trial.theirs && trial.theirs.who) tellWorld(lap);
   if (better) {
     trial.own = lap;
     store.set(ghostKey(), packLap(lap));
@@ -4154,6 +4156,7 @@ function finishTrial() {
   setEngineVolume(0.0001, 0.6);
   letGoOfAll();
   updateTouchHints();
+  if (trial.theirs && trial.theirs.who) tellWorld(trial.best);
   const t = trial, best = t.best.time, par = parOf(selectedCircuitId), place = (CIRCUITS[selectedCircuitId] || CIRCUITS.canyon).name;
   const won = t.theirs ? best < t.theirs.time : !t.before || best < t.before;
   const title = t.theirs ? (won ? 'You beat the ghost' : 'The ghost was faster') : won ? 'Your best lap here' : 'Time trial';
@@ -4179,7 +4182,7 @@ function finishTrial() {
     if (!shared) { focusEl(restartBtn); return; }
     shared.end({
       outcome: won ? 'win' : 'over', kicker: place, title, line: medal,
-      stats: [['Best lap', best.toFixed(2) + 's'], [t.theirs ? "Friend's lap" : 'Before', t.theirs ? t.theirs.time.toFixed(2) + 's' : t.before ? t.before.toFixed(2) + 's' : '--'], ['Laps', lapTimes.map((v) => v.toFixed(1)).join('  ')]],
+      stats: [['Best lap', best.toFixed(2) + 's'], [t.theirs ? (t.theirs.who ? 'Record' : "Friend's lap") : 'Before', t.theirs ? t.theirs.time.toFixed(2) + 's' : t.before ? t.before.toFixed(2) + 's' : '--'], ['Laps', lapTimes.map((v) => v.toFixed(1)).join('  ')]],
       tip: note || 'Send your ghost: a friend races it on their own screen',
       primary: { label: 'Drive again', run: () => restartBtn.click() },
       secondary: [{ label: 'Send my ghost', run: sendGhost }, { label: 'Change track', run: () => document.getElementById('menuBtn')?.click() }]
@@ -4188,6 +4191,12 @@ function finishTrial() {
   pendingFinishTimers.push(setTimeout(() => endCard(), 1150));
   window.NexoraSDK?.gameplayStop?.();
   window.NexoraSDK?.gameOver?.({ score: 0, xp: won ? 40 : 20, gameId: 'cyber-drifter-2099' });
+}
+/** The page takes the lap to the server, which keeps the fastest one of everybody. */
+function tellWorld(lap) {
+  if (trial.told && trial.told <= lap.time) return;
+  trial.told = lap.time;
+  window.NexoraSDK?.buildDone?.({ plan: selectedCircuitId, result: Math.round(lap.time * 100), ghost: packLap(lap) });
 }
 async function sendGhost() {
   const lap = trial && trial.best, text = lap ? packLap(lap) : '';
@@ -4220,16 +4229,16 @@ function drawGhost() {
 /** The line under the name: with a friend's lap in the link, it says what there is to beat. */
 function titleLine() {
   const line = document.getElementById('tagline');
-  if (line) line.textContent = friendLap ? `A friend drove a lap in ${friendLap.time.toFixed(2)}s. Can you beat their ghost?` : 'Five laps against three rivals. Slide through corners to charge your nitro.';
+  if (line) line.textContent = friendLap && friendLap.who ? `${friendLap.who} drove the fastest lap here in ${friendLap.time.toFixed(2)}s. Can you beat their ghost?` : friendLap ? `A friend drove a lap in ${friendLap.time.toFixed(2)}s. Can you beat their ghost?` : 'Five laps against three rivals. Slide through corners to charge your nitro.';
   const play = document.querySelector('#startBtn span');
   if (play) play.textContent = friendLap ? 'Race the ghost' : 'Play';
 }
 function openGhostLink() {
   if (IS_PREVIEW || LIVE) return;
   if (typeof URLSearchParams !== 'function') return;
-  const q = new URLSearchParams(window.location.search), track = q.get('t') || '', lap = CIRCUITS[track] ? unpackLap(q.get('g')) : null;
+  const q = new URLSearchParams(window.location.search), track = q.get('t') || q.get('plan') || '', lap = CIRCUITS[track] ? unpackLap(q.get('g')) : null;
   if (!lap) return;
-  friendLap = Object.assign(lap, { track });
+  friendLap = Object.assign(lap, { track, who: q.get('plan') ? (q.get('who') || '').slice(0, 24) : '' });
   selectCircuit(track);
   titleLine();
   refreshCup(CIRCUITS[track].name);

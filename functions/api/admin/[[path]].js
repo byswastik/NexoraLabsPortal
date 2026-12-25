@@ -13,7 +13,7 @@
  *  GET  /api/admin/scores?game=&scope=all|daily    the top 25 of a board, to take a row out
  *  POST /api/admin/scores { game, device }         takes that player's scores off that game's boards
  *  GET  /api/admin/builds                          players' roads and traps that somebody reported
- *  POST /api/admin/builds { id, action }           keep | names (hide them) | down
+ *  POST /api/admin/builds { id, action }           keep | names (hide them) | undo (back to the maker's run) | down
  */
 
 import { cacheUrl } from '../builds.js';
@@ -174,7 +174,7 @@ async function builds(context, db, method) {
   const { request: req, env } = context;
   if (method === 'GET') {
     const { results = [] } = await db.prepare(
-      'SELECT id, game_id AS game, plan, player_name AS "by", best, best_name AS bestBy, finished, likes, flags, state FROM builds WHERE flags > 0 AND state IN (0, 1) ORDER BY state DESC, flags DESC LIMIT 100'
+      'SELECT id, game_id AS game, plan, player_name AS "by", best, best_name AS bestBy, finished, likes, flags, state FROM builds WHERE flags > 0 AND state != 2 ORDER BY (state = 1) DESC, flags DESC LIMIT 100'
     ).all();
     return jsonResponse({ ok: true, builds: results, waiting: await waitingCounts(db) });
   }
@@ -185,11 +185,13 @@ async function builds(context, db, method) {
   let said = {};
   try { said = JSON.parse(body.text) || {}; } catch (_) {}
   const id = String(said.id || '');
-  const change = { keep: 'state = 3, flags = 0', names: "player_name = 'Player', best_name = 'Player'", down: "state = 2, ghost = ''" }[said.action];
+  const change = { keep: 'state = 3, flags = 0', names: "player_name = CASE WHEN device_id = '*nexoraplay' THEN player_name ELSE 'Player' END, best_name = 'Player'", undo: 'best = first, best_name = player_name, ghost = first_ghost', down: "state = 2, ghost = ''" }[said.action];
   if (!BUILD_ID_RE.test(id) || !change) return jsonResponse({ error: 'Unknown action.' }, 400);
   const row = await db.prepare('SELECT game_id FROM builds WHERE id = ?').bind(id).first();
   if (!row) return jsonResponse({ error: 'No such build.' }, 404);
   await db.prepare(`UPDATE builds SET ${change} WHERE id = ?`).bind(id).run();
+  // Whoever cheated may drive again, and their made-up run no longer counts as theirs
+  if (said.action === 'undo') await db.prepare('DELETE FROM build_marks WHERE build = ? AND device_id != (SELECT device_id FROM builds WHERE id = ?)').bind(id, id).run();
   const origin = new URL(req.url).origin;
   await purgeEdgeCacheUrls(env, [id, `${row.game_id}-new-0`, `${row.game_id}-liked-0`].map((of) => cacheUrl(origin, of)));
   return jsonResponse({ ok: true });
@@ -202,7 +204,7 @@ async function waitingCounts(db) {
     + "SUM(visibility = 'listed' AND COALESCE(changed_at, listed_at, 0) > COALESCE(looked_at, 0)) AS changed "
     + "FROM games WHERE status = 'active' AND (visibility IN ('pending', 'listed') OR report_count > 0)"
   ).first();
-  const builds = await db.prepare('SELECT COUNT(*) AS n FROM builds WHERE flags > 0 AND state IN (0, 1)').first();
+  const builds = await db.prepare('SELECT COUNT(*) AS n FROM builds WHERE flags > 0 AND state != 2').first();
   return { pending: Number(row?.pending) || 0, changed: Number(row?.changed) || 0, reported: Number(row?.reported) || 0, builds: Number(builds?.n) || 0 };
 }
 

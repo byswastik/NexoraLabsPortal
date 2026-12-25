@@ -1,18 +1,25 @@
 /**
- * What players build and show to everybody: roads for Touge Legends, traps for Draw & Smash.
+ * What players build and show to everybody: roads for Touge Legends, traps for Draw & Smash. The fastest
+ * lap in the world on each circuit of Sunset Micro-Drift is kept the same way, though nobody adds circuits.
  *
  * A plan is plain numbers, so there is nothing in it to read or to run:
  *   a road   one digit for each piece, "0146578 9" without the space
+ *   a lap    the name of the circuit, "canyon2"
  *   a trap   one row for each thing, "type,x,y,width,height,degrees" with ";" between them, in thousandths of the sheet
  */
 
 export const BUILD_KINDS = {
   'neon-drift-3d': { kind: 'road', less: true, low: 300, high: 90000 },   // the time in hundredths of a second
+  'cyber-drifter-2099': { kind: 'lap', less: true, low: 300, high: 12000 },
   'draw-to-smash': { kind: 'trap', less: false, low: 0, high: 99 }        // the ink left over, in percent
 };
 export const BUILD_ID_RE = /^[A-Za-z0-9_-]{8}$/;
 export const TRAP_THINGS = ['egg', 'wood', 'glass', 'stone', 'hazard', 'rock', 'spring', 'balloon', 'fan', 'belt', 'cannon'];
 const MAX_THINGS = 40;
+// The circuits in the order they open, with a gold lap in hundredths of a second and the length of the road
+const LAPS = { canyon: [790, 3888], alpine: [1000, 5516], harbor: [870, 4322], vineyard: [860, 4444], salt: [740, 3775], docks: [860, 4946] };
+const circuitOf = (plan) => LAPS[String(plan).replace(/2$/, '')];
+export const LAP_TRACKS = Object.keys(LAPS).flatMap((id) => [id, `${id}2`]);
 
 /** The plan as it is kept, or '' when it is none. */
 export function cleanPlan(game, raw) {
@@ -21,6 +28,7 @@ export function cleanPlan(game, raw) {
     // At least four pieces, and more to it than a straight line
     return /^[0-9]{4,16}$/.test(plan) && /[1-7]/.test(plan) ? plan : '';
   }
+  if (game === 'cyber-drifter-2099') return LAP_TRACKS.includes(plan) ? plan : '';
   if (game !== 'draw-to-smash' || plan.length > 1200) return '';
   const rows = plan.split(';');
   if (rows.length < 2 || rows.length > MAX_THINGS) return '';
@@ -43,18 +51,51 @@ export function trapThings(plan) {
   });
 }
 
-/** A result that can be true, or null. Nobody drives a piece of road in less than 1.2 seconds. */
+/** A result that can be true, or null. Nobody drives a piece of road in less than 1.2 seconds, or a circuit in two thirds of a gold lap. */
 export function cleanResult(game, plan, raw) {
   const rule = BUILD_KINDS[game];
   const n = Math.round(Number(raw));
   if (!rule || !Number.isFinite(n) || n > rule.high) return null;
-  return n >= (rule.less ? Math.max(rule.low, plan.length * 120) : rule.low) ? n : null;
+  const least = rule.kind === 'road' ? plan.length * 120 : rule.kind === 'lap' ? Math.round(circuitOf(plan)[0] * 0.68) : rule.low;
+  return n >= Math.max(rule.low, least) ? n : null;
 }
 
 export const beats = (game, a, b) => (b === null || b === undefined ? true : BUILD_KINDS[game].less ? a < b : a > b);
 
 /** A ghost car as the game packs it for a link. */
-export const cleanGhost = (raw) => (typeof raw === 'string' && /^[dr]\.[A-Za-z0-9_-]{8,1800}$/.test(raw) ? raw : '');
+export function cleanGhost(game, raw) {
+  const re = BUILD_KINDS[game]?.kind === 'lap' ? /^1\.[a-z0-9]{1,6}\.[0-4]\.[1-4]\.[A-Za-z0-9_-]{60,1700}$/ : /^[dr]\.[A-Za-z0-9_-]{8,1800}$/;
+  return typeof raw === 'string' && re.test(raw) ? raw : '';
+}
+
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+/**
+ * Whether a lap was really driven, as far as its ghost tells: as long as the time says, no jumps in it, and
+ * once around the whole circuit. The game packs three numbers for each step, fifteen steps a second.
+ */
+export function lapIsTrue(plan, result, ghost) {
+  const [, time, , every, data] = ghost.split('.');
+  if (Math.abs(parseInt(time, 36) / 10 - result) > 1) return false;
+  let x = 0, y = 0, dx = 0, dy = 0, way = 0, steps = 0, longest = 0, n = 0, shift = 0, at = 0;
+  const three = [0, 0, 0];
+  let first = null;
+  for (const c of data) {
+    const v = LETTERS.indexOf(c);
+    n |= (v & 31) << shift;
+    shift += 5;
+    if (v & 32) { if (shift > 20) return false; continue; }
+    three[at++] = n & 1 ? -(n + 1) / 2 : n / 2;
+    n = shift = 0;
+    if (at < 3) continue;
+    at = 0;
+    dx += three[0]; dy += three[1]; x += dx; y += dy;
+    if (first) { const step = Math.hypot(dx, dy); way += step; longest = Math.max(longest, step); } else first = [x, y];
+    steps += 1;
+  }
+  const seconds = (steps * Number(every)) / 15;
+  return steps > 20 && Math.abs(seconds - result / 100) < 0.5 && way > circuitOf(plan)[1] * 0.8 && way < circuitOf(plan)[1] * 1.25 && longest < 70 * Number(every) && Math.hypot(x - first[0], y - first[1]) < 160;
+}
 
 /** What a road holds, for the line under its picture. */
 export function roadFacts(plan) {
