@@ -1531,10 +1531,12 @@ export class CartridgePlayView {
       if (button?.hidden) {
         button.hidden = false;
         button.addEventListener('click', () => this._fromLive({ invite: true }));
+        // From the list of games to play with a friend elsewhere: that is what they came for
+        if (new URLSearchParams(window.location.search).get('online') === '1' && !this._invited) this._fromLive({ invite: true, asked: true });
       }
     }
     if (said.invite) {
-      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // nobody pressed anything yet
+      if (!said.asked && navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // nobody pressed anything yet
       if (!link) { showToast(cp('live_publish')); return; }
     }
     const invited = said.uses && this._invited ? invitedTo() : '';

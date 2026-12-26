@@ -2,7 +2,8 @@
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
-import { canPlayLive, LIVE_GAMES } from './liveGames.js';
+import { playPath, SMALL_GAMES } from '../metadata/small-games.js';
+import { canPlayLive, LIVE_GAMES, LIVE_SMALL } from './liveGames.js';
 
 export function renderNightBand() {
   const nt = (key) => escapeHtml(i18n.t(`night.${key}`));
@@ -18,10 +19,13 @@ export function renderNightBand() {
 /** For friends who are somewhere else: the games that go over a link (components/livePlay.js). */
 export function renderLiveBand() {
   if (!canPlayLive()) return '';
-  const games = LIVE_GAMES.map((id) => GAMES_DATABASE.find((g) => g.id === id)).filter(Boolean);
+  const games = [
+    ...LIVE_GAMES.map((id) => GAMES_DATABASE.find((g) => g.id === id)).filter(Boolean).map((g) => ({ title: g.title, to: `/game/${g.id}`, face: `/avatars/${g.id}.webp` })),
+    ...LIVE_SMALL.map((id) => SMALL_GAMES.find((g) => g.id === `starter-${id}`)).filter(Boolean).map((g) => ({ title: g.title, to: playPath(g.id), face: g.thumbnail }))
+  ];
   return `
     <section class="live-band" aria-labelledby="live-band-title">
       <div class="live-band-copy"><b id="live-band-title">${escapeHtml(i18n.t('live.band'))}</b><span>${escapeHtml(i18n.t('live.band_sub'))}</span></div>
-      <div class="live-band-games">${games.map((g) => `<a href="/game/${g.id}?online=1" data-link><img src="/avatars/${g.id}.webp" alt="" width="38" height="38" loading="lazy" decoding="async">${escapeHtml(g.title)}</a>`).join('')}</div>
+      <div class="live-band-games">${games.map((g) => `<a href="${g.to}?online=1" data-link><img src="${g.face}" alt="" width="38" height="38" loading="lazy" decoding="async">${escapeHtml(g.title)}</a>`).join('')}</div>
     </section>`;
 }

@@ -1,5 +1,7 @@
 /** The games two people can play live, each on a device of their own (components/livePlay.js). */
 export const LIVE_GAMES = ['neon-chess', 'retro-blocks', 'synthwave-tennis', 'stickman-rope', 'cyber-drifter-2099', 'grid-overload', 'neon-drift-3d', 'word-block'];
+/** The small ones that do the same (public/starters, tests/test-small-games.js keeps the list right). */
+export const LIVE_SMALL = ['checkers', 'tic-tac-toe', 'sea-battle', 'reversi', 'puck-duel'];
 
 /** Two friends on their way from one game to the next: the page that opens takes the line over (livePlay.js). */
 export const liveMove = { take: null };

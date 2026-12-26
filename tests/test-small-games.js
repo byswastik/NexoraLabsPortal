@@ -118,6 +118,12 @@ for (const [n, { id }] of STARTERS.entries()) {
 }
 console.log(`✔ ${STARTERS.length - 1} small games in ${LOCALES.length} languages take hundreds of random presses`);
 
+{
+  // The list of small games for two devices (home page, page for two) names those that can do it, and no other
+  const { LIVE_SMALL, speaksLive } = await import('../portal/components/liveGames.js');
+  assert.deepEqual([...LIVE_SMALL].sort(), STARTERS.map((s) => s.id).filter((id) => speaksLive(file(`${id}.txt`))).sort());
+}
+
 // ---------- Rules that can be proven ----------
 {
   // Reversi: the known numbers of ways to play the first moves, and two screens that stay each other's mirror

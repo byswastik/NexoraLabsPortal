@@ -5901,9 +5901,10 @@ document.addEventListener('fullscreenchange', tell); tell();
           ['tic-tac-toe', () => mayMove() && (press([4, 0, 8, 2].find((i) => !sideAt(marks, i))), true), () => marks.map((m) => [m.at, m.side]).join(), () => marks.map((m) => [m.at, -m.side]).join()],
           ['sea-battle', () => turn > 0 && !asked && (press(their.indexOf(0)), true), () => [their, my].join('|'), () => [my, their].join('|'), () => !asked]
         ]) {
-          await ann.p.goto(`${ORIGIN}/mini/${id}`, { waitUntil: 'networkidle' });
+          const asked = Boolean(done); // from the list of games for friends elsewhere the sheet opens by itself
+          await ann.p.goto(`${ORIGIN}/mini/${id}${asked ? '?online=1' : ''}`, { waitUntil: 'networkidle' });
           await until(ann, () => mode === 'menu');
-          await ann.p.frameLocator('#nexora-cartridge-frame').locator('#two').click();
+          if (!asked) await ann.p.frameLocator('#nexora-cartridge-frame').locator('#two').click();
           await ann.p.fill('#live-name', 'Ann');
           await ann.p.click('#live-sheet button[type="submit"]');
           await ben.p.goto(await ann.p.locator('.live-link input').inputValue({ timeout: 10_000 }), { waitUntil: 'networkidle' });

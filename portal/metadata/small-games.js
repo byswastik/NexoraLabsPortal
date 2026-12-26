@@ -31,8 +31,8 @@ export const SMALL_GAMES = [
   small('sea-battle', 'Sea Battle', '2-player'),
   small('balloon-words', 'Balloon Words', 'puzzle'),
   small('road-hop', 'Road Hop', 'arcade'),
-  small('mini-golf', 'Mini Golf', 'sports'),
-  small('pool-table', 'Pool Table', 'sports'),
+  small('mini-golf', 'Mini Golf', 'arcade'),
+  small('pool-table', 'Pool Table', 'arcade'),
   small('hedge-maze', 'Hedge Maze', 'arcade')
 ];
 
