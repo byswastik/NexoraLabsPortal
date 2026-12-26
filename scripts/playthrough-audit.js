@@ -2808,7 +2808,23 @@ async function run() {
         }
         if (id === 'word-search' || id === 'nonogram') await game.locator('#hint').click();
         if (id === 'tower-stack' || id === 'cloud-hop' || id === 'rock-storm') await p2.waitForTimeout(1500);
-        if (['reversi', 'spider', 'nonogram', 'word-search', 'cloud-hop', 'rock-storm', 'flower-pipes'].includes(id)) {
+        if (id === 'tic-tac-toe' || id === 'sea-battle') await game.locator('#one').click();
+        if (id === 'balloon-words') await game.locator('#keys button').first().click();
+        if (id === 'road-hop') for (let i = 0; i < 3; i += 1) { await p2.keyboard.press('ArrowUp'); await p2.waitForTimeout(260); }
+        if (id === 'hedge-maze') await p2.keyboard.press('ArrowLeft');
+        if (id === 'mini-golf' || id === 'pool-table') { // pull back, aim, let go
+          await p2.waitForTimeout(400);
+          const [x, y] = [box.x + box.width / 2, box.y + box.height / 2], back = id === 'mini-golf' ? [0, 40] : [-150, 6];
+          await p2.mouse.move(x, y);
+          await p2.mouse.down();
+          await p2.mouse.move(x + back[0], y + back[1], { steps: 6 });
+          await shot(p2, `starter-${id}-aim`);
+          await p2.mouse.up();
+          await p2.waitForTimeout(900);
+          const played = await (await (await p2.$('#nexora-cartridge-frame')).contentFrame()).evaluate((golf) => (golf ? strokes : shots), id === 'mini-golf');
+          expect(played === 1, `${id} counted ${played} shots after one`);
+        }
+        if (['reversi', 'spider', 'nonogram', 'word-search', 'cloud-hop', 'rock-storm', 'flower-pipes', 'freecell', 'tic-tac-toe', 'sea-battle', 'balloon-words', 'road-hop', 'mini-golf', 'pool-table', 'hedge-maze'].includes(id)) {
           await p2.setViewportSize({ width: 390, height: 844 });
           await p2.waitForTimeout(900);
           await shot(p2, `starter-${id}-phone`);
@@ -5877,10 +5893,13 @@ document.addEventListener('fullscreenchange', tell); tell();
         await until(ann, () => !friend && mode === 'menu');
         await until(ben, () => !friend && mode === 'menu');
 
-        // Checkers and Reversi send whole moves: after four of them both boards are the same one, seen from two sides
-        for (const [id, move, turned] of [
-          ['checkers', () => mayMove() && options.length > 0 && (options[0].path.slice().forEach(press), true), () => board.map((v, i) => -board[63 - i] || 0).join()],
-          ['reversi', () => mayMove() && options.length > 0 && (press(options[0].at), true), () => board.map((v, i) => -board[i ^ 7] || 0).join()]
+        // Checkers, Reversi and Tic Tac Toe send whole moves: after four of them both boards are the same one, seen from two sides.
+        // Sea Battle sends a shot and hears what it hit; whoever hits goes on.
+        for (const [id, move, seen, turned, done] of [
+          ['checkers', () => mayMove() && options.length > 0 && (options[0].path.slice().forEach(press), true), () => board.join(), () => board.map((v, i) => -board[63 - i] || 0).join()],
+          ['reversi', () => mayMove() && options.length > 0 && (press(options[0].at), true), () => board.join(), () => board.map((v, i) => -board[i ^ 7] || 0).join()],
+          ['tic-tac-toe', () => mayMove() && (press([4, 0, 8, 2].find((i) => !sideAt(marks, i))), true), () => marks.map((m) => [m.at, m.side]).join(), () => marks.map((m) => [m.at, -m.side]).join()],
+          ['sea-battle', () => turn > 0 && !asked && (press(their.indexOf(0)), true), () => [their, my].join('|'), () => [my, their].join('|'), () => !asked]
         ]) {
           await ann.p.goto(`${ORIGIN}/mini/${id}`, { waitUntil: 'networkidle' });
           await until(ann, () => mode === 'menu');
@@ -5893,15 +5912,19 @@ document.addEventListener('fullscreenchange', tell); tell();
           const begun = () => against === 'friend' && mode === 'play';
           const board1 = await until(ann, begun), board2 = await until(ben, begun);
           const order = await board1.evaluate(() => turn === 1) ? [ann, ben] : [ben, ann];
-          for (let k = 0; k < 4; k += 1) await until(order[k % 2], move);
-          await until(order[0], () => mayMove());
+          for (let k = 0; k < 4; k += 1) {
+            const who = done ? (await board1.evaluate(() => turn > 0) ? ann : ben) : order[k % 2];
+            await until(who, move);
+            if (done) await until(who, done);
+          }
+          if (!done) await until(order[0], () => mayMove());
           await until(order[1], () => typeof gliding === 'undefined' || !gliding);
-          const [seen1, seen2] = [await board1.evaluate(() => board.join()), await board2.evaluate(turned)];
+          const [seen1, seen2] = [await board1.evaluate(seen), await board2.evaluate(turned)];
           expect(seen1 === seen2, `the two boards of ${id} differ: ${seen1} | ${seen2}`);
           await shot(ann.p, `made-live-${id}`);
           await shot(ben.p, `made-live-${id}-phone`);
         }
-        return `${url.split('?')[0].split('/').pop()}, checkers, reversi`;
+        return `${url.split('?')[0].split('/').pop()}, checkers, reversi, tic-tac-toe, sea-battle`;
       } finally {
         await ann.ctx.close().catch(() => {});
         await ben.ctx.close().catch(() => {});
