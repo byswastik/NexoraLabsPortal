@@ -474,6 +474,12 @@ export class GamepadNavigation {
     let bestNode = null;
     let bestScore = Infinity;
 
+    // On a made game's page the frame parts the bar from the way back above it: up leads there from every button
+    if (direction === 'up' && this.currentFocusedElement.closest?.('.control-btn')) {
+      const back = document.querySelector('.cartridge-top-bar .player-back-link');
+      if (back && entries.some((entry) => entry.el === back)) { this.setFocus(back); return; }
+    }
+
     for (const { el: node, rect: cand } of entries) {
       let primaryDist = 0;
       let orthoDisplacement = 0;

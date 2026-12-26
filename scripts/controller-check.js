@@ -192,9 +192,9 @@ async function site(browser) {
     if (await marker() || !(await page.evaluate(() => document.activeElement?.id === 'nexora-cartridge-frame'))) throw new Error('the game does not have it');
     step = 'the way out of a made game';
     await both();
-    // Along the bar to its left end, then up: the way back stands above it
-    for (let i = 0, last = ''; i < 16; i += 1) { await tap('left', 250); const now = (await marker())?.what || ''; if (now === last) break; last = now; }
-    for (let i = 0; i < 6 && !/All games/.test((await marker())?.what || ''); i += 1) await tap('up', 300);
+    // From the bar one press up: the way back stands above the game
+    await tap('up', 400);
+    if (!/All games/.test((await marker())?.what || '')) throw new Error(`up from the bar leads to ${JSON.stringify(await marker())}`);
     await tap('A', 1200);
     if (page.url() === playing) throw new Error(`still there, on ${JSON.stringify(await marker())}`);
     step = 'the mouse takes over';
