@@ -16,6 +16,7 @@ import { showOfflineShelf } from '../components/OfflineShelf.js';
 import { isCrewCode } from '../creator/crew.js';
 import { loadTodayBoard, initCrew, renderTodayGame, turnTodayGame } from '../components/TodayGame.js';
 import { NEW_DAY } from '../utils/newDay.js';
+import { wordState } from '../utils/wordDay.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 import { StarRoad } from '../utils/starRoad.js';
@@ -159,35 +160,37 @@ const BUILDERS = [
   { id: 'neon-chess', art: '/build-art/neon-chess.webp', w: 900, h: 480 }
 ];
 
-/** Whether this browser has found today's word, and on how many days in a row; days turn over with the clock of the game. */
-function wordOfTheDay() {
-  let kept = null;
-  try { kept = JSON.parse(localStorage.getItem('nexora_store_word-block_word_block_day')); } catch (_) { /* never looked for one */ }
-  const day = Math.floor(Date.now() / 864e5), last = Number(kept?.last) || 0;
-  return { done: last === day, streak: last >= day - 1 ? Math.min(9999, Math.floor(Number(kept?.streak)) || 0) : 0 };
-}
-
-function renderBuilders() {
-  const cards = BUILDERS.filter(b => GAMES_DATABASE.some(g => g.id === b.id));
-  if (!cards.length) return '';
-  const word = wordOfTheDay();
+function builderCard(b) {
+  const word = b.to ? wordState() : null;
   return `
-    <section class="home-build" aria-labelledby="home-build-title">
-      <h2 class="home-kinds-title" id="home-build-title">${escapeHtml(hp('build.title'))}</h2>
-      <p class="home-build-sub">${escapeHtml(hp('build.sub'))}</p>
-      <ul class="home-build-row">
-        ${cards.map(b => `
           <li>
             <a class="home-build-card" data-game="${escapeAttribute(b.id)}" href="/game/${escapeAttribute(b.id)}?${b.to || 'build=1'}" data-link>
               <img class="home-build-art" src="${escapeAttribute(b.art)}" alt="" width="${b.w}" height="${b.h}" loading="lazy" decoding="async">
               <span class="home-build-copy">
                 <span class="home-build-name">${escapeHtml(hp(`build.${b.id}.title`))}</span>
-                ${b.to && word.streak > 1 ? `<span class="home-build-streak">${escapeHtml(hp(`build.${b.id}.row`, { count: i18n.formatNumber(word.streak) }))}</span>` : ''}
-                <span class="home-build-text">${escapeHtml(hp(`build.${b.id}.${b.to && word.done ? 'done' : 'text'}`))}</span>
+                ${word?.streak > 1 ? `<span class="home-build-streak">${escapeHtml(hp(`build.${b.id}.row`, { count: i18n.formatNumber(word.streak) }))}</span>` : ''}
+                <span class="home-build-text">${escapeHtml(hp(`build.${b.id}.${word?.done ? 'done' : 'text'}`))}</span>
                 <span class="home-build-open">${escapeHtml(hp(`build.${b.id}.open`))}</span>
               </span>
             </a>
-          </li>`).join('')}
+          </li>`;
+}
+
+/** At midnight the word of the day is a new one. */
+function turnWordCard() {
+  const card = document.querySelector('.home-build-card[data-game="word-block"]');
+  if (card) card.parentElement.outerHTML = builderCard(BUILDERS[0]);
+}
+
+function renderBuilders() {
+  const cards = BUILDERS.filter(b => GAMES_DATABASE.some(g => g.id === b.id));
+  if (!cards.length) return '';
+  return `
+    <section class="home-build" aria-labelledby="home-build-title">
+      <h2 class="home-kinds-title" id="home-build-title">${escapeHtml(hp('build.title'))}</h2>
+      <p class="home-build-sub">${escapeHtml(hp('build.sub'))}</p>
+      <ul class="home-build-row">
+        ${cards.map(b => builderCard(b)).join('')}
       </ul>
       <ul class="builds-grid builds-grid--row builds-grid--home" id="home-builds" hidden></ul>
       <a class="home-build-all" href="/builds" data-link>${escapeHtml(i18n.t('builds.see'))}</a>
@@ -776,7 +779,7 @@ export class HomeView {
     refreshMakerNews();
     if (Object.keys(heldRecords().held).length) part(() => import('../creator/lostRecords.js')).then((m) => m.showLostRecords(document.getElementById('record-news'))).catch(() => {});
     loadTodayBoard();
-    this._onNewDay = () => turnTodayGame();
+    this._onNewDay = () => { turnTodayGame(); turnWordCard(); };
     window.addEventListener(NEW_DAY, this._onNewDay);
     // An invite link to a crew (/crew/CODE); it opens once, and the page behind it is the home page
     const [, invited] = window.location.pathname.match(/\/crew\/([^/]+)\/?$/) || [];

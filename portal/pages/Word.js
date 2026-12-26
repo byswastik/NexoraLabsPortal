@@ -5,23 +5,12 @@
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
+import { NEW_DAY } from '../utils/newDay.js';
+import { wordState } from '../utils/wordDay.js';
 import { wordOfDay } from '../../shared/daily-words.js';
 
 const wt = (key, params) => i18n.t(`word.${key}`, params);
 const DAY = 864e5, PLAY = '/game/word-block?t=today';
-
-/** What the game keeps of the day: found or not, in how many tries, how many days in a row. */
-export function wordState(day) {
-  let kept = null;
-  try { kept = JSON.parse(localStorage.getItem('nexora_store_word-block_word_block_day')); } catch (_) { /* never played */ }
-  const here = kept?.day === day, last = Number(kept?.last) || 0;
-  return {
-    done: last === day,
-    begun: here && Array.isArray(kept.tried) && kept.tried.length > 0,
-    tries: here && Array.isArray(kept.tried) ? kept.tried.length + (Number(kept.hints) || 0) * 2 : 0,
-    streak: last >= day - 1 ? Math.max(0, Math.floor(Number(kept?.streak)) || 0) : 0
-  };
-}
 
 const dateOf = (day, options) => new Intl.DateTimeFormat(i18n.getLocale(), { timeZone: 'UTC', ...options }).format(day * DAY);
 const tiles = (letters, small = false) => `<span class="word-tiles${small ? ' word-tiles--small' : ''}" dir="ltr">${[...letters].map((c) => `<span${c === '?' ? '' : ' class="is-known"'}>${escapeHtml(c)}</span>`).join('')}</span>`;
@@ -86,8 +75,19 @@ export class WordView {
 
   async init() {
     updatePageSEO(wt('seo_title'), wt('seo_desc'), '/og/word-block.jpg');
+    this._turn = () => {
+      const today = document.getElementById('word-today');
+      if (!today) return;
+      today.innerHTML = this._today();
+      document.getElementById('word-past').innerHTML = this._past();
+    };
+    window.addEventListener(NEW_DAY, this._turn);
     const row = document.getElementById('word-players');
     const { fillBuildsRow } = await import('../components/BuildBar.js');
     if (row?.isConnected) await fillBuildsRow(row, 'word-block').catch(() => {});
+  }
+
+  unmount() {
+    window.removeEventListener(NEW_DAY, this._turn);
   }
 }
