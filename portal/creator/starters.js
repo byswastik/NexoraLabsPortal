@@ -65,11 +65,14 @@ function scoresToday() {
   return { day: dayNow() };
 }
 export const bestToday = (id) => Number(scoresToday()[id]) || 0;
+/** @returns {boolean} whether this score solved the puzzle of the day, for the first time today */
 export function noteToday(id, score) {
   const kept = scoresToday();
-  if (!(score > (kept[id] || 0))) return;
+  if (!(score > (kept[id] || 0))) return false;
   try { localStorage.setItem(TODAY, JSON.stringify({ ...kept, [id]: score })); } catch (_) { /* no storage */ }
-  if (score >= DAILY.get(id)) puzzleDays(true);
+  if (!(score >= DAILY.get(id))) return false;
+  puzzleDays(true);
+  return !(kept[id] >= DAILY.get(id));
 }
 
 /** The small games whose first round of a day is everybody's, and from how many points on it is solved. */

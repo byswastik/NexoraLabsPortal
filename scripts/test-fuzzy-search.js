@@ -72,7 +72,9 @@ for (const [query, id] of Object.entries({
   buscaminas: 'mole-patch', 'campo minado': 'mole-patch', '数独': 'sudoku', 'ソリティア': 'solitaire', 'साँप': 'garden-snake', yilan: 'garden-snake', 'ताश': 'solitaire',
   '神経衰弱': 'pairs', 'ブロック崩し': 'brick-pop', 'ذاكرة': 'pairs', 'casse briques': 'brick-pop', hafiza: 'pairs', 'कंचा': 'marble-tray', 'कार्ड वाला गेम': 'pairs',
   reversi: 'reversi', 'リバーシ': 'reversi', spider: 'spider', 'spider solitaire': 'spider', nonogram: 'nonogram', 'お絵かきロジック': 'nonogram', 'word search': 'word-search', 'sopa de letras': 'word-search', 'caça palavras': 'word-search', 'kelime bulma': 'word-search',
-  'stack tower': 'tower-stack', turm: 'tower-stack', cloud: 'cloud-hop', frog: 'cloud-hop', asteroids: 'rock-storm', spaceship: 'rock-storm', pipes: 'flower-pipes', plumber: 'flower-pipes', 'पाइप': 'flower-pipes'
+  'stack tower': 'tower-stack', turm: 'tower-stack', cloud: 'cloud-hop', frog: 'cloud-hop', asteroids: 'rock-storm', spaceship: 'rock-storm', pipes: 'flower-pipes', plumber: 'flower-pipes', 'पाइप': 'flower-pipes',
+  golf: 'mini-golf', 'ミニゴルフ': 'mini-golf', pool: 'pool-table', billiard: 'pool-table', sinuca: 'pool-table', 'ビリヤード': 'pool-table', hangman: 'balloon-words', ahorcado: 'balloon-words', 'tic tac toe': 'tic-tac-toe', 'jogo da velha': 'tic-tac-toe', morpion: 'tic-tac-toe', xox: 'tic-tac-toe',
+  'schiffe versenken': 'sea-battle', ships: 'sea-battle', freecell: 'freecell', maze: 'hedge-maze', 'cross road': 'road-hop'
 })) {
   const top = fuzzySearch(query, SEARCHED)[0]?.game.id;
   assert.equal(top, `starter-${id}`, `"${query}" must find ${id} (got ${top || 'nothing'})`);

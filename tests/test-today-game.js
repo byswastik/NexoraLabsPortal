@@ -59,7 +59,8 @@ console.log("✔ Today's game");
   assert.equal(puzzleDays(), 0, 'an unsolved deal is no solved puzzle');
   noteToday('pairs', 5000);
   assert.equal(puzzleDays(), 0, 'Pairs has no puzzle of the day');
-  noteToday('sudoku', 900);
+  assert.equal(noteToday('sudoku', 900), true, 'the first solving of the day is told');
+  assert.equal(noteToday('sudoku', 1200), false, 'a better score does not solve it again');
   assert.equal(puzzleDays(), 1);
   assert.match(renderTodayGame(), /1 of 6 solved/);
 }

@@ -31,6 +31,8 @@ import { STARTER_PROMPT } from '../creator/starterPrompt.js';
 import { copyText } from '../utils/clipboard.js';
 import { downloadText } from '../utils/download.js';
 import { rememberPlayedGame, forgetPlayedGame } from '../creator/playedGames.js';
+import { XPManager } from '../utils/xpManager.js';
+import { awardFirstPlayToday, XP_AWARDS } from '../utils/xpRules.js';
 import { isGameSaved, saveGame, unsaveGame } from '../creator/savedGames.js';
 import {
   compileSandboxedCartridge,
@@ -1465,7 +1467,11 @@ export class CartridgePlayView {
         const el = runBestEl();
         if (el) el.textContent = formatScore(score);
         if (challengeBtn) challengeBtn.disabled = false;
-        if (game.path) noteToday(this.starter.id, score);
+        if (score > 0) awardFirstPlayToday(game.id, window.addPlayerXp);
+        if (game.path && noteToday(this.starter.id, score)) {
+          const paid = window.addPlayerXp?.(XP_AWARDS.QUEST_DEFAULT);
+          if (paid) showToast(i18n.t('quests_modal.quest_claimed_toast', { reward: paid, title: game.title }));
+        }
         if (score >= 25 && !this._questScored) { this._questScored = true; QuestManager.recordScore(score); }
         if (this.challenge && score > this.challenge.beat && !this._beatAnnounced) {
           this._beatAnnounced = true;
@@ -1684,6 +1690,7 @@ export class CartridgePlayView {
 
   unmount() {
     this._isGone = true;
+    XPManager.flushPendingLevelUp();
     this._live?.dispose();
     this._live = null;
     this._barRoom?.();

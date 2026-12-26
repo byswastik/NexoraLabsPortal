@@ -501,7 +501,8 @@ export class XPManager {
     reached.forEach(t => this.unlockBadge(`RANK_${t.minLevel}`, `${t.title} (Level ${t.minLevel})`, { quiet: true }));
 
     // Never disrupt an active in-game session with a modal takeover; queue it for GAME_OVER / exit
-    const activeGameFrame = typeof document !== 'undefined' ? document.getElementById('nexora-game-frame') : null;
+    const activeGameFrame = typeof document !== 'undefined'
+      ? document.getElementById('nexora-game-frame') || document.getElementById('nexora-cartridge-frame') : null;
     if (newTier && !activeGameFrame) {
       this._pendingLevelUpRank = null;
       LevelUpModal.show(newRank);
