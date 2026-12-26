@@ -46,7 +46,7 @@
   },
   "sudoku": {
    "what": "puzle de números, tres niveles",
-   "about": "Rellena el tablero para que cada fila, columna y caja tenga los números del 1 al 9 una sola vez. Cada puzle es nuevo y tiene una única solución. Toma notas, deshaz, pide una pista y vuelve luego: un puzle sin terminar te espera. El primer puzle del día, el de la estrella, es igual para todos, así que los puntos se pueden comparar."
+   "about": "Rellena el tablero para que cada fila, columna y caja tenga los números del 1 al 9 una sola vez. El primer puzle del día, con una estrella, es igual para todos, así que los puntos se comparan. Los demás son nuevos. Toma notas, deshaz o pide una pista: un puzle sin terminar te espera."
   },
   "mole-patch": {
    "what": "buscaminas sin adivinar",

@@ -42,11 +42,11 @@
   },
   "solitaire": {
    "what": "Klondike-Kartenspiel",
-   "about": "Leg die vier Farben vom Ass bis zum König ab und Karten auf dem Tisch abwechselnd rot und schwarz an. Tipp auf eine Karte und sie geht dorthin, wo sie passt, oder zieh sie. Jedes Blatt wurde schon einmal gelöst, du kannst also jedes gewinnen, und zurücknehmen darfst du, so oft du willst. Das erste Blatt des Tages ist für alle gleich."
+   "about": "Leg die vier Farben vom Ass bis zum König ab und Karten auf dem Tisch abwechselnd rot und schwarz an. Tipp auf eine Karte und sie geht dorthin, wo sie passt, oder zieh sie. Jedes Blatt wurde schon gelöst, du kannst also jedes gewinnen. Das erste des Tages ist für alle gleich."
   },
   "sudoku": {
    "what": "Zahlenrätsel in drei Stufen",
-   "about": "Füll das Feld so, dass in jeder Zeile, jeder Spalte und jedem Kasten die Zahlen 1 bis 9 einmal stehen. Jedes Rätsel ist neu und hat genau eine Lösung. Mach dir Notizen, nimm zurück, hol dir einen Tipp und komm später wieder: Ein angefangenes Rätsel wartet auf dich. Das erste Rätsel des Tages, das mit dem Stern, ist für alle gleich, so lassen sich die Punkte vergleichen."
+   "about": "In jeder Zeile, jeder Spalte und jedem Kasten stehen die Zahlen 1 bis 9 einmal. Das erste Rätsel des Tages, das mit dem Stern, ist für alle gleich, so lassen sich Punkte vergleichen. Alle anderen sind neu. Mit Notizen, Zurück und Tipp, und ein angefangenes Rätsel wartet auf dich."
   },
   "mole-patch": {
    "what": "Minesweeper ganz ohne Raten",

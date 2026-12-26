@@ -46,7 +46,7 @@
   },
   "sudoku": {
    "what": "üç seviyeli sayı bulmacası",
-   "about": "Tahtayı her satırda, sütunda ve kutuda 1 ile 9 arası sayılar birer kez olacak şekilde doldur. Her bulmaca yenidir ve tek bir çözümü vardır. Not al, geri al, ipucu iste ve sonra dön: yarım kalan bulmaca seni bekler. Günün ilk, yıldızlı bulmacası herkes için aynıdır, böylece puanlar karşılaştırılabilir."
+   "about": "Tahtayı her satırda, sütunda ve kutuda 1 ile 9 arası sayılar birer kez olacak şekilde doldur. Günün ilk, yıldızlı bulmacası herkes için aynıdır, puanlar karşılaştırılır. Diğerleri hep yenidir. Not al, geri al, ipucu iste: yarım kalan bulmaca seni bekler."
   },
   "mole-patch": {
    "what": "tahmin gerektirmeyen mayın tarlası",

@@ -288,7 +288,7 @@ function frame(now) {
 }
 addEventListener('resize', resize);
 resize();
-newDeal(0, Math.floor(Date.now() / 864e5) * 9 % 238 + 1); // everybody's first deal of a day
+newDeal(0, Math.floor(Date.now() / 864e5) * 9 % 238 + 1); // the deal of the day
 requestAnimationFrame(frame);
 </script>
 </body>

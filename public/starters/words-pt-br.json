@@ -46,7 +46,7 @@
   },
   "sudoku": {
    "what": "jogo de números, três níveis",
-   "about": "Preencha o tabuleiro para que cada linha, coluna e caixa tenha os números de 1 a 9 uma única vez. Cada jogo é novo e tem uma só resposta. Faça anotações, desfaça, peça uma dica e volte depois: um jogo inacabado espera por você. O primeiro jogo do dia, o da estrela, é igual para todos, então dá para comparar os pontos."
+   "about": "Preencha o tabuleiro para que cada linha, coluna e caixa tenha os números de 1 a 9 uma única vez. O primeiro jogo do dia, com uma estrela, é igual para todos, então dá para comparar os pontos. Os outros são novos. Anote, desfaça, peça uma dica: um jogo inacabado espera por você."
   },
   "mole-patch": {
    "what": "campo minado sem adivinhação",
