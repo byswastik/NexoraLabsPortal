@@ -99,6 +99,7 @@ Spell any word: letters of the hidden one turn green | Forma cualquier palabra: 
 Test it | Pruébala | Testar | Testen | Teste-le | Dene | جرّبها | 試す | परखो
 Test it · Enter | Pruébala · Enter | Testar · Enter | Testen · Enter | Teste-le · Entrée | Dene · Enter | جرّبها · Enter | 試す · Enter | परखो · Enter
 Test it · Tap | Pruébala · Toca | Testar · Toque | Testen · Tippen | Teste-le · Touche | Dene · Dokun | جرّبها · المس | 試す · タップ | परखो · टैप
+Test it · {0} | Pruébala · {0} | Testar · {0} | Testen · {0} | Teste-le · {0} | Dene · {0} | جرّبها · {0} | 試す · {0} | परखो · {0}
 Test it · Click | Pruébala · Clic | Testar · Clique | Testen · Klick | Teste-le · Clic | Dene · Tıkla | جرّبها · انقر | 試す · クリック | परखो · क्लिक
 # letters are hidden here | Aquí se esconden # letras | # letras estão escondidas aqui | Hier sind # Buchstaben versteckt | # lettres se cachent ici | Burada # harf gizli | هنا # حروف مخبأة | #文字の単語が隠れている | यहाँ # अक्षर छिपे हैं
 Clue | Pista | Dica | Hinweis | Indice | İpucu | التلميح | ヒント | इशारा

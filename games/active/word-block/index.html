@@ -417,6 +417,17 @@
     body.hidden-word #scoreEl { font-size: 17px; white-space: normal; }
   }
 
+  /* A phone on its side: four rows of buttons under the logo, so everything draws in a little */
+  @media (orientation: landscape) and (max-height: 520px) {
+    .title-screen { gap: 12px; }
+    .title-screen .tagline { display: none; }
+    .title-actions { gap: 8px; }
+    .title-actions .btn-play { min-height: 54px; font-size: 22px; }
+    .title-actions .title-sub { gap: 8px; }
+    .title-actions .btn-ghost { min-height: 46px; padding: 0 14px; }
+    .title-actions .icon-btn { width: 46px; height: 46px; }
+  }
+
   /* Against a friend on another device (NexoraSDK.live) */
   body.live #resetBtn { display: none; }
   body.live .title-screen { display: none; }
