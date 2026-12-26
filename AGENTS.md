@@ -35,6 +35,7 @@ npm run setup:cloudflare   # one-time D1 + secrets setup on the owner's Cloudfla
 - `shared/games-core.js` limits and helpers shared by the games/creators/admin Functions; `shared/cdn-libraries.js` swaps CDN links to Phaser, p5, Matter, Howler and three.js for `public/vendor/` copies.
 - `portal/` the site: `router/router.js`, `pages/GamePlayer.js` (iframe lifecycle, input, mute, score messages), `pages/CartridgePlay.js`, `cartridge/cartridgeValidator.js`, `metadata/games-db.js` (catalog).
 - `games/active/<game>/index.html` bundled single-file games; `games/shared/` the SDK they all use (`nexora-sdk.js`, audio, juice, touch, `protocol.js`); `games/templates/`.
+- `public/starters/<id>.txt` the small games (`/mini/<id>`, listed on `/mini`), each one readable HTML file that players may remix; `<id>.webp` is its cover, `words-<locale>.json` its texts in nine languages.
 - `functions/` Pages Functions (`api/`, `c/`); `migrations/` D1 SQL.
 - `sw.js` service worker / offline caching; `site.config.js` shared by the browser and `scripts/generate-seo.js`.
 - `scripts/` and `tests/` the test harness; `docs/` architecture, SDK protocol, repository rules.
@@ -45,6 +46,7 @@ npm run setup:cloudflare   # one-time D1 + secrets setup on the owner's Cloudfla
 - Untrusted cartridges must never run in the bundled-game frame or same privilege path.
 - Old audits, roadmaps and masterplans now live in `_archive/plans/`; they, the rest of `_archive/` and `.agents/teamwork/` are historical and don't describe current behavior. Don't add new plan documents at the repo root.
 - `.secrets/` holds a signing key and is gitignored. Never commit, print or move it.
+- A new small game touches: `public/starters/` (game, cover under 15 KB, words in all nine files), `public/og/mini-<id>.jpg`, `portal/creator/starters.js` (`STARTERS`, `KNOWN`, `GROUPS`), `remix.kind_*` in the locales, `portal/metadata/small-games.js` and `small-words.js`, `shared/small-scores.js` (the most it can give), and the counts in `scripts/test-made-games.js` and `scripts/playthrough-audit.js`. A remix request must stay under 14,000 characters in every language, so the file stays under about 12,150. `node tests/test-small-games.js` plays all of them by itself.
 - `VITE_PUBLIC_CONTACT_EMAIL` is set at build time and is public.
 - A CDN library that a cartridge may load goes through `shared/cdn-libraries.js` and a pinned copy in `public/vendor/` with its license listed in `public/vendor/LICENSES.md`. Both the browser validator and `functions/api/cart` must call `normalizeCdnLibraries`.
 - New creator UI styles go in `@layer creator` (`portal/styles/layers/creator.css`), with an `oled` variant for anything coloured.
