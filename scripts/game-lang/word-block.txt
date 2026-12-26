@@ -89,7 +89,7 @@ Duels won: # to # | Duelos ganados: # a # | Duelos vencidos: # a # | Gewonnene D
 Words of five letters or more throw stones onto the other board | Las palabras de cinco letras o más lanzan piedras al otro tablero | Palavras de cinco letras ou mais jogam pedras no outro tabuleiro | Wörter ab fünf Buchstaben werfen Steine auf das andere Brett | Les mots de cinq lettres ou plus lancent des pierres sur l’autre plateau | Beş ve daha uzun harfli kelimeler öteki tahtaya taş atar | الكلمات من خمسة أحرف فأكثر ترمي أحجارًا على اللوح الآخر | 5文字以上の単語は相手の盤に石を落とす | पाँच या ज़्यादा अक्षरों के शब्द सामने वाले बोर्ड पर पत्थर गिराते हैं
 Word of the day | Palabra del día | Palavra do dia | Wort des Tages | Mot du jour | Günün kelimesi | كلمة اليوم | 今日の単語 | आज का शब्द
 Today's word: found | Palabra de hoy: encontrada | Palavra de hoje: achada | Wort von heute: gefunden | Mot du jour : trouvé | Bugünün kelimesi: bulundu | كلمة اليوم: وُجدت | 今日の単語：発見済み | आज का शब्द: मिल गया
-Hide a word | Esconder palabra | Esconder palavra | Wort verstecken | Cache un mot | Bir kelime sakla | خبّئ كلمة | 単語を隠す | एक शब्द छिपाओ
+Hide a word | Esconder palabra | Esconder palavra | Wort verstecken | Cache un mot | Bir kelime sakla | خبّئ كلمة | 単語を隠す | एक शब्द छिपाएँ
 Your word | Tu palabra | Sua palavra | Dein Wort | Ton mot | Kelimen | كلمتك | あなたの単語 | आपका शब्द
 One or two words as a clue | Una o dos palabras como pista | Uma ou duas palavras como dica | Ein oder zwei Wörter als Hinweis | Un ou deux mots comme indice | İpucu olarak bir ya da iki kelime | كلمة أو كلمتان كتلميح | ヒントの単語を1つか2つ | इशारे के लिए एक या दो शब्द
 Second clue | Segunda pista | Segunda dica | Zweiter Hinweis | Deuxième indice | İkinci ipucu | التلميح الثاني | 2つ目のヒント | दूसरा इशारा

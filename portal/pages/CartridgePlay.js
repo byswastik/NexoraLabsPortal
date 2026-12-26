@@ -64,7 +64,7 @@ import { getSupporterStatus } from '../cartridge/supporterKey.js';
 import { getGame, getGameHtml, getCreator, countPlay, likeGame, listGames, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
 import { renderCreatorGrid } from '../creator/creatorCards.js';
 import { saveSmallGames } from '../utils/offlineGames.js';
-import { aboutSmall, loadStarter, rememberSmall, smallPath, smallSchema, smallWords, starterFor } from '../creator/starters.js';
+import { aboutSmall, loadStarter, noteToday, rememberSmall, smallPath, smallSchema, smallWords, starterFor } from '../creator/starters.js';
 import { jamById } from '../../shared/jams.js';
 import { jt, themeTitle } from '../creator/jamText.js';
 import { ownPlay } from '../creator/makerNews.js';
@@ -1463,6 +1463,7 @@ export class CartridgePlayView {
         const el = runBestEl();
         if (el) el.textContent = formatScore(score);
         if (challengeBtn) challengeBtn.disabled = false;
+        if (game.path) noteToday(this.starter.id, score);
         if (score >= 25 && !this._questScored) { this._questScored = true; QuestManager.recordScore(score); }
         if (this.challenge && score > this.challenge.beat && !this._beatAnnounced) {
           this._beatAnnounced = true;

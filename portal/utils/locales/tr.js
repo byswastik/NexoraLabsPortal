@@ -519,7 +519,10 @@ export default {
     "play": "Günün oyununu oyna",
     "again": "Skorunu geç",
     "board": "Bugünün en iyileri",
-    "free": "Bu sıra boş"
+    "free": "Bu sıra boş",
+    "more": "Her gün yeni olanlar",
+    "same": "Bugün herkes için aynı",
+    "best": "Bugünkü en iyin: {score}"
   },
   "leaderboard": {
     "title": "En iyi skorlar",
@@ -791,9 +794,6 @@ export default {
       },
       "word-block": {
         "title": "Günün kelimesi",
-        "text": "36 harfin arasında İngilizce bir kelime gizli, herkes için aynı. Onu bul ya da bir arkadaşın için kendin sakla.",
-        "open": "Bugünün kelimesini ara",
-        "done": "Buldun. Sıradaki kelime yarın gelecek.",
         "row": "{count} gün üst üste"
       }
     },

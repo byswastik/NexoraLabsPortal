@@ -521,7 +521,10 @@ export default {
     "play": "Jugar al juego de hoy",
     "again": "Superar mi marca",
     "board": "Mejores marcas de hoy",
-    "free": "Puesto libre"
+    "free": "Puesto libre",
+    "more": "También nuevo cada día",
+    "same": "Hoy es igual para todos",
+    "best": "Tu mejor hoy: {score}"
   },
   "leaderboard": {
     "title": "Mejores puntuaciones",
@@ -793,9 +796,6 @@ export default {
       },
       "word-block": {
         "title": "Palabra del día",
-        "text": "Una palabra en inglés se esconde entre 36 letras, la misma para todos. Encuéntrala o esconde una tuya para un amigo.",
-        "open": "Buscar la palabra de hoy",
-        "done": "La encontraste. Mañana llega la siguiente.",
         "row": "{count} días seguidos"
       }
     },

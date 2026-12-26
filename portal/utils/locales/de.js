@@ -521,7 +521,10 @@ export default {
     "play": "Jetzt mitspielen",
     "again": "Bestleistung schlagen",
     "board": "Die Besten von heute",
-    "free": "Platz noch frei"
+    "free": "Platz noch frei",
+    "more": "Auch jeden Tag neu",
+    "same": "Heute für alle gleich",
+    "best": "Dein Bestes heute: {score}"
   },
   "leaderboard": {
     "title": "Bestenliste",
@@ -793,9 +796,6 @@ export default {
       },
       "word-block": {
         "title": "Wort des Tages",
-        "text": "Ein englisches Wort steckt zwischen 36 Buchstaben, für alle dasselbe. Finde es oder versteck selbst eins für einen Freund.",
-        "open": "Das Wort von heute suchen",
-        "done": "Gefunden. Morgen kommt das nächste Wort.",
         "row": "{count} Tage in Folge"
       }
     },

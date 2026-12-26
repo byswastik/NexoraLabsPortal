@@ -521,7 +521,10 @@ export default {
     "play": "Jouer au jeu du jour",
     "again": "Battre mon record",
     "board": "Meilleurs scores du jour",
-    "free": "Place libre"
+    "free": "Place libre",
+    "more": "Aussi nouveau chaque jour",
+    "same": "Pareil pour tous aujourd'hui",
+    "best": "Ton meilleur score du jour : {score}"
   },
   "leaderboard": {
     "title": "Meilleurs scores",
@@ -793,9 +796,6 @@ export default {
       },
       "word-block": {
         "title": "Mot du jour",
-        "text": "Un mot anglais se cache parmi 36 lettres, le même pour tout le monde. Trouve-le, ou caches-en un pour un ami.",
-        "open": "Chercher le mot du jour",
-        "done": "Trouvé. Le prochain mot arrive demain.",
         "row": "{count} jours d'affilée"
       }
     },

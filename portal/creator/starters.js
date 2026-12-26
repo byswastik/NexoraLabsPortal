@@ -29,6 +29,23 @@ export const STARTERS = [
 ];
 const PATH = 'starter-';
 
+// What this device scored today, for the row under "Today's game"; days turn at midnight UTC, with the boards
+const TODAY = 'nexora_small_today';
+const dayNow = () => new Date().toISOString().slice(0, 10);
+function scoresToday() {
+  try {
+    const kept = JSON.parse(localStorage.getItem(TODAY) || 'null');
+    if (kept?.day === dayNow()) return kept;
+  } catch (_) { /* nothing kept */ }
+  return { day: dayNow() };
+}
+export const bestToday = (id) => Number(scoresToday()[id]) || 0;
+export function noteToday(id, score) {
+  const kept = scoresToday();
+  if (!(score > (kept[id] || 0))) return;
+  try { localStorage.setItem(TODAY, JSON.stringify({ ...kept, [id]: score })); } catch (_) { /* no storage */ }
+}
+
 // The ones played on this device, the last one first: they lead the row on the home page
 const LATELY = 'nexora_small_played';
 export function lately() {

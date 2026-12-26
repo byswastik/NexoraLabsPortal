@@ -1977,11 +1977,13 @@ async function run() {
 
     await step('A hidden word: the word of the day from the home page, somebody else\'s word, and one of your own', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
-      const card = page.locator('.home-build-card[data-game="word-block"]');
-      await card.scrollIntoViewIfNeeded();
+      const card = page.locator('#home-daily a[href="/word"]');
+      expect(await page.locator('#home-daily .today-tile').count() === 3, 'three puzzles of the day on the home page');
+      await comeTo(page.locator('#home-daily'));
       await page.waitForTimeout(700);
       await shot(page, 'home-word-day');
       await card.click();
+      await page.locator('.word-go').click();
       await page.waitForURL(/\/game\/word-block\?t=today/, { timeout: 10000 });
       let frame = await gameFrame('word-block');
       await frame.waitForFunction(() => secret && secret.day && gameState === 'PLAYING' && boardSettled(), null, { timeout: 10000 });
@@ -2008,8 +2010,8 @@ async function run() {
       expect(await frame.evaluate(() => secret.done && dayState().streak === 1), 'the day is forgotten after a reload');
       await page.evaluate(() => { const key = 'nexora_store_word-block_word_block_day', kept = JSON.parse(localStorage.getItem(key)); kept.streak = 4; localStorage.setItem(key, JSON.stringify(kept)); });
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
-      expect(/4 days in a row/.test(await card.textContent()) && /You found it/.test(await card.textContent()), `the home page says ${(await card.textContent()).replace(/\s+/g, ' ')}`);
-      await card.scrollIntoViewIfNeeded();
+      expect(/4 days in a row/.test(await card.textContent()) && /Found in/.test(await card.textContent()), `the home page says ${(await card.textContent()).replace(/\s+/g, ' ')}`);
+      await comeTo(page.locator('#home-daily'));
       await page.waitForTimeout(600);
       await shot(page, 'home-word-found');
       await page.goto(`${ORIGIN}/word`, { waitUntil: 'networkidle' });
@@ -2740,6 +2742,14 @@ async function run() {
           await p2.setViewportSize({ width: 1440, height: 900 });
           const first = await p2.evaluate(() => JSON.parse(localStorage.getItem('nexora_small_played') || '[]')[0]);
           expect(first === 'solitaire', `the small game played last is not remembered: ${first}`);
+          await p2.setViewportSize({ width: 390, height: 844 });
+          await p2.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+          const tile = await textOf(p2, '#home-daily a[href="/mini/solitaire"]');
+          expect(/1,210/.test(tile), `the home page does not tell today's points: "${tile}"`);
+          await comeTo(p2.locator('#home-daily'));
+          await p2.waitForTimeout(500);
+          await shot(p2, 'phone-home-daily');
+          await p2.setViewportSize({ width: 1440, height: 900 });
           await p2.goto(`${ORIGIN}/mini/solitaire?beat=900&by=Sam`, { waitUntil: 'networkidle' });
           const dare = await textOf(p2, '.small-about .creator-challenge-banner');
           expect(/Sam/.test(dare) && /900/.test(dare), `the dare a friend sent is not told: "${dare}"`);
