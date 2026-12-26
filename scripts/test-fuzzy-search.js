@@ -74,7 +74,8 @@ for (const [query, id] of Object.entries({
   reversi: 'reversi', 'リバーシ': 'reversi', spider: 'spider', 'spider solitaire': 'spider', nonogram: 'nonogram', 'お絵かきロジック': 'nonogram', 'word search': 'word-search', 'sopa de letras': 'word-search', 'caça palavras': 'word-search', 'kelime bulma': 'word-search',
   'stack tower': 'tower-stack', turm: 'tower-stack', cloud: 'cloud-hop', frog: 'cloud-hop', asteroids: 'rock-storm', spaceship: 'rock-storm', pipes: 'flower-pipes', plumber: 'flower-pipes', 'पाइप': 'flower-pipes',
   golf: 'mini-golf', 'ミニゴルフ': 'mini-golf', pool: 'pool-table', billiard: 'pool-table', sinuca: 'pool-table', 'ビリヤード': 'pool-table', hangman: 'balloon-words', ahorcado: 'balloon-words', 'tic tac toe': 'tic-tac-toe', 'jogo da velha': 'tic-tac-toe', morpion: 'tic-tac-toe', xox: 'tic-tac-toe',
-  'schiffe versenken': 'sea-battle', ships: 'sea-battle', freecell: 'freecell', maze: 'hedge-maze', 'cross road': 'road-hop'
+  'schiffe versenken': 'sea-battle', ships: 'sea-battle', freecell: 'freecell', maze: 'hedge-maze', 'cross road': 'road-hop',
+  ludo: 'ludo', 'लूडो': 'ludo', dice: 'five-dice', dados: 'five-dice', watermelon: 'fruit-drop', 'スイカゲーム': 'fruit-drop', 'match 3': 'fruit-swap', candy: 'fruit-swap', '10x10': 'block-fit', ski: 'snow-slope', 'hill climb': 'hill-cart', traffic: 'traffic-run'
 })) {
   const top = fuzzySearch(query, SEARCHED)[0]?.game.id;
   assert.equal(top, `starter-${id}`, `"${query}" must find ${id} (got ${top || 'nothing'})`);

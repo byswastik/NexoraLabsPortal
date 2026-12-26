@@ -342,6 +342,8 @@ export function fuzzySearch(query, gamesList = GAMES_DATABASE) {
   const terms = full.replace(/の?(無料)?の?ゲーム/g, ' ').split(' ').filter(w => w && !FILLER_WORDS.has(w));
   if (terms.length === 0) return everyGame(gamesList);
   const phrase = terms.join(' ');
+  // Between two that fit alike the larger game stands first, and "car" is no cart
+  const share = (game) => (!game.small ? 1 : fold(game.title).split(' ').some((w) => w.startsWith(phrase) && w !== phrase) ? 0.8 : 0.9);
 
   const results = [];
   for (const game of gamesList) {
@@ -364,7 +366,7 @@ export function fuzzySearch(query, gamesList = GAMES_DATABASE) {
     if (score >= 45) {
       results.push({
         game,
-        score: score * (game.small ? 0.9 : 1) + popularity(game) * 0.005, // between two that fit alike, the larger game stands first
+        score: score * share(game) + popularity(game) * 0.005,
         matches: ranges,
         highlightedTitle: highlightRanges(game.title, ranges)
       });
