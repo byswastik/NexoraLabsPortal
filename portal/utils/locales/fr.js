@@ -524,6 +524,7 @@ export default {
     "free": "Place libre",
     "more": "Aussi nouveau chaque jour",
     "same": "Pareil pour tous aujourd'hui",
+    "solved": "{count} sur {all} résolus",
     "best": "Ton meilleur score du jour : {score}"
   },
   "leaderboard": {

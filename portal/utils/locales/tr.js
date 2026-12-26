@@ -522,6 +522,7 @@ export default {
     "free": "Bu sıra boş",
     "more": "Her gün yeni olanlar",
     "same": "Bugün herkes için aynı",
+    "solved": "{all} bulmacadan {count} tamam",
     "best": "Bugünkü en iyin: {score}"
   },
   "leaderboard": {

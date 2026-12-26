@@ -527,6 +527,7 @@ export default {
     "free": "यह जगह खाली है",
     "more": "ये भी हर दिन नए",
     "same": "आज सबके लिए एक ही",
+    "solved": "{all} में से {count} हल",
     "best": "आज का आपका सबसे अच्छा: {score}"
   },
   "leaderboard": {

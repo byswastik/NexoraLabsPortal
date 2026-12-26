@@ -522,6 +522,7 @@ export default {
     "free": "この順位は空いています",
     "more": "これも毎日新しく",
     "same": "今日は全員同じ問題",
+    "solved": "{all}問中{count}問クリア",
     "best": "今日のベスト：{score}"
   },
   "leaderboard": {

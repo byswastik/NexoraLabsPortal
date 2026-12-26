@@ -2184,7 +2184,7 @@
     }
   }
 
-  /* ── Under it: three puzzles that are the same for everybody today ─────── */
+  /* ── Under it: six puzzles that are the same for everybody today ─────── */
   .today-more {
     margin: -12px 0 28px;
   }
@@ -2194,6 +2194,16 @@
     font-size: 0.95rem;
     font-weight: 700;
     color: var(--text-secondary);
+  }
+
+  .today-more-count {
+    margin-inline-start: 8px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    background: #237a4b;
+    color: #ffffff;
+    white-space: nowrap;
   }
 
   .today-more-row {
@@ -2270,14 +2280,32 @@
     border-radius: 50%;
     font-size: 0.85rem;
     font-weight: 800;
-    background: #2f9e62;
+    background: #237a4b;
     color: #ffffff;
   }
 
+  /* Two rows to swipe sideways, like the small games */
   @media (max-width: 860px) {
     .today-more-row {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template: auto auto / none;
+      grid-auto-flow: column;
+      grid-auto-columns: min(82%, 300px);
       gap: 8px;
+      margin-inline: -2px;
+      padding: 2px;
+      padding-inline-end: 28px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+      mask-image: linear-gradient(var(--edge-fade-dir, to right), #000 calc(100% - 28px), transparent);
+    }
+
+    .today-more-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .today-more-row > li {
+      scroll-snap-align: start;
     }
 
     .today-more {

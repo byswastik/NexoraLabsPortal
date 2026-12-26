@@ -1,7 +1,7 @@
 /**
  * "Today's game" on the home page: the one game everybody plays today, and who leads it.
  * The three places come from the real board of the day; a free place says that it is free.
- * Under it stand three puzzles that are the same for everybody on that day.
+ * Under it stand six puzzles that are the same for everybody on that day.
  */
 
 import { todaysGame, untilNextGame, myBestToday } from '../utils/todayGame.js';
@@ -36,7 +36,7 @@ function places(entries) {
 const crewLabel = () => { const crew = myCrew(); return crew ? i18n.t('crew.of', { name: crew.name }) : i18n.t('crew.open'); };
 
 /** The small games whose first round of a day is everybody's, and from how many points on it is solved. */
-const DAILY = [['sudoku', 1], ['solitaire', 1040]];
+const DAILY = [['sudoku', 1], ['word-search', 1], ['nonogram', 1], ['solitaire', 1040], ['spider', 1000]];
 
 function renderDaily() {
   const word = wordState(), number = (n) => i18n.formatNumber(n);
@@ -48,9 +48,10 @@ function renderDaily() {
     const best = bestToday(id);
     return { href: smallPath(id), art: `/starters/${id}.webp`, name: STARTERS.find((s) => s.id === id).title, done: best >= solved, line: best ? tt('best', { score: number(best) }) : tt('same') };
   })];
+  const solved = tiles.filter((t) => t.done).length;
   return `
     <section class="today-more" id="home-daily" aria-labelledby="home-daily-title">
-      <h2 class="today-more-title" id="home-daily-title">${escapeHtml(tt('more'))}</h2>
+      <h2 class="today-more-title" id="home-daily-title">${escapeHtml(tt('more'))}${solved ? ` <span class="today-more-count">${escapeHtml(tt('solved', { count: number(solved), all: number(tiles.length) }))}</span>` : ''}</h2>
       <ul class="today-more-row">
         ${tiles.map((t) => `
           <li><a class="today-tile${t.done ? ' is-done' : ''}" href="${escapeAttribute(t.href)}" data-link>

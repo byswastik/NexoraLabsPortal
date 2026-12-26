@@ -524,6 +524,7 @@ export default {
     "free": "Puesto libre",
     "more": "También nuevo cada día",
     "same": "Hoy es igual para todos",
+    "solved": "{count} de {all} resueltos",
     "best": "Tu mejor hoy: {score}"
   },
   "leaderboard": {

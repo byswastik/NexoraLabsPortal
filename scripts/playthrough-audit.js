@@ -1978,7 +1978,7 @@ async function run() {
     await step('A hidden word: the word of the day from the home page, somebody else\'s word, and one of your own', async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       const card = page.locator('#home-daily a[href="/word"]');
-      expect(await page.locator('#home-daily .today-tile').count() === 3, 'three puzzles of the day on the home page');
+      expect(await page.locator('#home-daily .today-tile').count() === 6, 'six puzzles of the day on the home page');
       await comeTo(page.locator('#home-daily'));
       await page.waitForTimeout(700);
       await shot(page, 'home-word-day');

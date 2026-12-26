@@ -527,6 +527,7 @@ export default {
     "free": "This place is free",
     "more": "Also new every day",
     "same": "The same for everybody today",
+    "solved": "{count} of {all} solved",
     "best": "Your best today: {score}"
   },
   "leaderboard": {

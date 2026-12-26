@@ -522,6 +522,7 @@ export default {
     "free": "هذا المركز شاغر",
     "more": "جديد كل يوم أيضًا",
     "same": "هي نفسها للجميع اليوم",
+    "solved": "حُلّ {count} من {all}",
     "best": "أفضل نتيجة لك اليوم: {score}"
   },
   "leaderboard": {
