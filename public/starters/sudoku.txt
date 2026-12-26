@@ -175,10 +175,12 @@ button('Undo', undo, 'word');
 button('Hint', hint, 'word');
 find('level').onclick = () => { level = (level + 1) % SETTINGS.levels.length; newPuzzle(); };
 find('new').onclick = newPuzzle;
-canvas.addEventListener('pointerdown', (e) => {
+function choose(e) {
   const c = Math.floor((e.clientX - left) / size), r = Math.floor((e.clientY - top0) / size);
   if (c >= 0 && r >= 0 && c < 9 && r < 9) chosen = r * 9 + c;
-});
+}
+canvas.addEventListener('pointerdown', choose);
+canvas.addEventListener('pointermove', (e) => { if (e.buttons) choose(e); });
 addEventListener('keydown', (e) => {
   const step = { ArrowLeft: 80, ArrowRight: 1, ArrowUp: 72, ArrowDown: 9 }[e.code];
   if (step) chosen = (chosen + step) % 81;

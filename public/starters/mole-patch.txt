@@ -165,10 +165,15 @@ canvas.addEventListener('pointerdown', (e) => {
   if (e.button === 2) return plant(i);
   press = { i, hold: setTimeout(() => { press = null; plant(i); navigator.vibrate?.(20); }, SETTINGS.holdFor) };
 });
+canvas.addEventListener('pointermove', (e) => {
+  if (!press || at(e) === press.i) return;
+  clearTimeout(press.hold); // the finger went away from its square
+  press = null;
+});
 addEventListener('pointerup', (e) => {
   if (!press) return;
   clearTimeout(press.hold);
-  if (at(e) === press.i) { if (planting && !squares[press.i].open && state === 'play') plant(press.i); else dig(press.i); }
+  if (planting && !squares[press.i].open && state === 'play') plant(press.i); else dig(press.i);
   press = null;
 });
 addEventListener('contextmenu', (e) => e.preventDefault());
