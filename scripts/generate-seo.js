@@ -17,6 +17,7 @@ import { gameShots, generateGameSchema, linkPicture, normalizeCanonical } from '
 import { HomeView } from '../portal/pages/Home.js';
 import { BUILD_KINDS } from '../shared/builds.js';
 import { NightView } from '../portal/pages/Night.js';
+import { MiniView } from '../portal/pages/Mini.js';
 import { WordView } from '../portal/pages/Word.js';
 import { STARTERS, smallFrame, smallRow, smallSchema, wordsOf } from '../portal/creator/starters.js';
 import { BuildsView } from '../portal/pages/Builds.js';
@@ -119,7 +120,13 @@ ${buildHreflangLinks('/night')}  </url>\n`;
     <priority>0.7</priority>
 ${buildHreflangLinks('/builds')}  </url>\n`;
 
-  // The eight small games
+  // The small games, all on one page and each on its own
+  xml += `  <url>
+    <loc>${domain}/mini</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+${buildHreflangLinks('/mini')}  </url>\n`;
   STARTERS.forEach(({ id }) => {
     xml += `  <url>
     <loc>${domain}/mini/${id}</loc>
@@ -1032,12 +1039,16 @@ async function generatePreRenderedRoutes() {
     writePage(buildsDir, buildsHtml);
   }
 
-  // The eight small games: what each one is, with its picture; the game itself comes with the page's own code
+  // The small games: what each one is, with its picture; the game itself comes with the page's own code
   for (const loc of LOCALES) {
     i18n.setLocale(loc);
     const base = loc === 'en' ? '' : `/${loc}`;
     const words = JSON.parse(fs.readFileSync(path.join(rootDir, `public/starters/words-${loc}.json`), 'utf8'));
     const miniDir = path.join(distDir, loc === 'en' ? '' : loc, 'mini');
+    fs.mkdirSync(miniDir, { recursive: true });
+    writePage(miniDir, replaceAppMount(applyMetaReplacements(template, {
+      title: i18n.t('pages.mini_seo', { count: STARTERS.length }), desc: i18n.t('pages.mini_text'), canonical: `${domain}${base}/mini`, image: `${domain}/og/mini.jpg`, pageChunk: 'Mini'
+    }, loc), wrapInPortalShell(await new MiniView(null, null, { still: true }).render(), `${base}/mini`, loc)));
     for (const { id } of STARTERS) {
       const w = wordsOf(words, id);
       const html = replaceAppMount(injectDynamicSchema(applyMetaReplacements(template, {

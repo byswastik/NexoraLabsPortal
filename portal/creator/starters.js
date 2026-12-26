@@ -37,6 +37,12 @@ export const STARTERS = [
 ];
 // What people look for by name, in front on the home page
 const KNOWN = ['solitaire', 'sudoku', 'word-search', 'garden-snake', 'checkers', 'spider', 'double-up', 'reversi', 'mole-patch', 'nonogram', 'bubble-reef', 'tower-stack', 'tile-garden', 'cloud-hop', 'flower-pipes', 'rock-storm'];
+/** The same games by what one feels like: for the page with all of them, and for "more like this" under each. */
+export const GROUPS = [
+  ['mini_think', ['sudoku', 'word-search', 'nonogram', 'mole-patch', 'double-up', 'flower-pipes', 'pairs', 'marble-tray']],
+  ['mini_boards', ['solitaire', 'spider', 'checkers', 'reversi', 'four-in-line', 'tile-garden']],
+  ['mini_quick', ['garden-snake', 'bubble-reef', 'tower-stack', 'cloud-hop', 'rock-storm', 'brick-pop', 'cave-bat', 'roof-runner', 'paper-plane', 'puck-duel']]
+];
 const PATH = 'starter-';
 
 // What this device scored today, for the row under "Today's game"; days turn at midnight UTC, with the boards
@@ -88,8 +94,8 @@ export function wordsOf(words, id) {
 
 /** The part of the page under the game: what it is, the board of the day where there is one, and four others like it. */
 export function aboutSmall(id, w, { challenge = '', board = '' } = {}) {
-  const at = STARTERS.findIndex((s) => s.id === id);
-  const others = [1, 2, 3, 4].map((n) => STARTERS[(at + n) % STARTERS.length]);
+  const like = GROUPS.find(([, ids]) => ids.includes(id))[1], at = like.indexOf(id);
+  const others = [1, 2, 3, 4].map((n) => ({ id: like[(at + n) % like.length] }));
   return `
           <section class="glass-panel small-about">
             ${challenge}
@@ -186,6 +192,7 @@ export function smallShelf() {
           <div class="section-title"><h2 class="section-title-group" id="home-small-title">${escapeHtml(i18n.t('pages.search_small'))}</h2></div>
           <p class="home-built-sub">${escapeHtml(i18n.t('pages.small_sub', { count: STARTERS.length }))}</p>
           <div class="starters-row">${[...new Set([...lately(), ...KNOWN.map((id) => STARTERS.find((s) => s.id === id)), ...STARTERS])].map(starterCard).join('')}</div>
+          <a class="home-build-all" href="/mini" data-link>${escapeHtml(i18n.t('pages.mini_all'))}</a>
         </section>`;
 }
 

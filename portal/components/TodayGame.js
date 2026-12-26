@@ -38,7 +38,8 @@ const crewLabel = () => { const crew = myCrew(); return crew ? i18n.t('crew.of',
 /** The small games whose first round of a day is everybody's, and from how many points on it is solved. */
 const DAILY = [['sudoku', 1], ['word-search', 1], ['nonogram', 1], ['solitaire', 1040], ['spider', 1000]];
 
-function renderDaily() {
+/** Also on /mini, above all the small games. */
+export function renderDaily() {
   const word = wordState(), number = (n) => i18n.formatNumber(n);
   const tiles = [{
     href: '/word', art: '/build-art/word-block.webp', name: i18n.t('home_page.build.word-block.title'), done: word.done,

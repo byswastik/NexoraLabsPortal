@@ -105,6 +105,7 @@ installGlobalErrorBoundaries();
 const ROUTES = [
   { path: '/', loader: () => import('./pages/Home.js').then(m => m.HomeView) },
   { path: '/game/:id', loader: () => import('./pages/GamePlayer.js').then(m => m.GamePlayerView) },
+  { path: '/mini', loader: () => import('./pages/Mini.js').then(m => m.MiniView) },
   { path: '/mini/:mini', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
   { path: '/cartridge/:id', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
   { path: '/c/:id', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },

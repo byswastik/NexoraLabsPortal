@@ -26,7 +26,7 @@ import { compileSandboxedCartridge, extractCartridgeTitle, gameAsFile, validateC
 import { normalizeCdnLibraries } from '../shared/cdn-libraries.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
-import { inWords, lately, rememberSmall, STARTERS, starterFor } from '../portal/creator/starters.js';
+import { GROUPS, inWords, lately, rememberSmall, STARTERS, starterFor } from '../portal/creator/starters.js';
 import { SMALL_SCORES } from '../shared/small-scores.js';
 import { remixRequest } from '../portal/creator/RemixSheet.js';
 import { readSurely } from '../portal/creator/gamesApi.js';
@@ -1117,6 +1117,7 @@ await check('the small games are whole games that fit into a chat and pass the c
     assert.equal(starterFor(`starter-${id}`).title, title);
   }
   assert.equal(starterFor('starter-none'), null);
+  assert.deepEqual(GROUPS.flatMap(([, ids]) => ids).sort(), STARTERS.map((s) => s.id).sort(), 'every small game stands once on /mini');
   const kept = new Map();
   globalThis.localStorage ??= { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); } };
   for (const id of ['pairs', 'sudoku', 'pairs']) rememberSmall(id);

@@ -148,6 +148,22 @@
     <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/builds" />
   </url>
   <url>
+    <loc>https://nexoraplay.pages.dev/mini</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/mini" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.pages.dev/mini" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.pages.dev/es/mini" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.pages.dev/pt-br/mini" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.pages.dev/de/mini" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.pages.dev/fr/mini" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.pages.dev/tr/mini" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.pages.dev/ar/mini" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.pages.dev/ja/mini" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/mini" />
+  </url>
+  <url>
     <loc>https://nexoraplay.pages.dev/mini/cave-bat</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>

@@ -2781,7 +2781,15 @@ async function run() {
           await comeTo(p2.locator('#home-daily'));
           await p2.waitForTimeout(500);
           await shot(p2, 'phone-home-daily');
+          await p2.locator('.home-small a[href="/mini"]').click(); // all of them on one page, the one just played first
+          await p2.waitForSelector('#mini-page', { timeout: 10000 });
+          await p2.waitForTimeout(700);
+          const onPage = await p2.locator('#mini-page .starter-card').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+          expect(new Set(onPage).size === 24 && onPage[0] === '/mini/solitaire', `the page of all small games lists ${onPage.join(' ')}`);
+          await shot(p2, 'phone-mini-all', { fullPage: true });
           await p2.setViewportSize({ width: 1440, height: 900 });
+          await p2.waitForTimeout(500);
+          await shot(p2, 'mini-all', { fullPage: true });
           await p2.goto(`${ORIGIN}/mini/solitaire?beat=900&by=Sam`, { waitUntil: 'networkidle' });
           const dare = await textOf(p2, '.small-about .creator-challenge-banner');
           expect(/Sam/.test(dare) && /900/.test(dare), `the dare a friend sent is not told: "${dare}"`);
@@ -4088,7 +4096,7 @@ document.addEventListener('fullscreenchange', tell); tell();
     // Links inside a language keep its prefix, so every such address has to answer a reload too.
     await step('Every page of a language can be reloaded and shared', async () => {
       const bad = [];
-      const paths = ['/explore', '/jam', '/night', '/word', '/builds', '/advertise', '/made-with/claude', '/me', '/create', '/search', '/favorites', '/privacy', '/game/neon-chess', '/category/puzzle', `/g/${games.nova}`];
+      const paths = ['/explore', '/jam', '/night', '/word', '/mini', '/builds', '/advertise', '/made-with/claude', '/me', '/create', '/search', '/favorites', '/privacy', '/game/neon-chess', '/category/puzzle', `/g/${games.nova}`];
       for (const lang of ['de', 'pt-br', 'ar', 'hi']) {
         const answers = await Promise.all(paths.map(async path => [path, await fetch(`${ORIGIN}/${lang}${path}`, { redirect: 'manual' })]));
         for (const [path, res] of answers) {
@@ -4498,7 +4506,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         return res?.games?.[0]?.creatorId || '';
       }).catch(() => '');
       const found = await readableCheck(browser, ORIGIN, [
-        ['/'], ['/explore'], ['/category/puzzle'], ['/jam'], ['/night'], ['/word'], ['/builds'], ['/me'], ['/favorites'], ['/search?q=dash'], ['/game/neon-knight'], [`/g/${games.nova}`],
+        ['/'], ['/explore'], ['/category/puzzle'], ['/jam'], ['/night'], ['/word'], ['/mini'], ['/builds'], ['/me'], ['/favorites'], ['/search?q=dash'], ['/game/neon-knight'], [`/g/${games.nova}`],
         ...(maker ? [[`/u/${maker}`]] : []), ['/advertise'], ['/about'], ['/privacy'], ['/made-with/claude'], ['/best-ai-for-games'], ['/no-such-page'],
         ['/mini/pairs'],
         [`/g/${games.nova}`, () => document.getElementById('cartridge-report-btn')?.click()],
