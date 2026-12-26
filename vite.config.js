@@ -204,6 +204,7 @@ export default defineConfig({
             id.endsWith('/shared/builds.js') ||
             id.includes('/components/liveGames') ||
             id.includes('/creator/starters') ||
+            id.includes('/components/DailyRow') ||
             id.includes('/components/nightBand') ||
             id.endsWith('/site.config.js')
           ) return 'shared-core';

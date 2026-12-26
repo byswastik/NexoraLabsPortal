@@ -5,7 +5,7 @@ import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
 import { GROUPS, STARTERS, lately, starterCard } from '../creator/starters.js';
-import { renderDaily } from '../components/TodayGame.js';
+import { renderDaily } from '../components/DailyRow.js';
 
 const pt = (key, params) => i18n.t(`pages.${key}`, params);
 
