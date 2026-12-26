@@ -256,7 +256,9 @@ function draw() {
   }
 }
 
-let last = 0;
+// Nothing moves on its own here, so the garden is only drawn for a moment after something was pressed
+let last = 0, busy = 2;
+for (const type of ['pointerdown', 'keydown', 'click', 'resize']) addEventListener(type, () => { busy = 2; });
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
   last = now;
@@ -265,10 +267,10 @@ function frame(now) {
     if (t.shake > 0) t.shake -= dt;
     if (t.gone && t.gone !== true && (t.gone += dt * 4) >= 1) t.gone = true;
   }
-  if (done && (done -= dt) <= 0) { done = 0; build(); }
+  if (done && (done -= dt) <= 0) { done = 0; busy = 2; build(); }
   find('say').textContent = done ? 'Garden cleared!' : stuck ? 'No pair left. Shuffle!' : score || 'Find two alike with an open side';
   find('mix').className = stuck ? 'on' : '';
-  draw();
+  if ((busy -= dt) > 0) draw();
   requestAnimationFrame(frame);
 }
 addEventListener('resize', resize);
