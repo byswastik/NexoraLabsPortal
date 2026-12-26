@@ -71,7 +71,13 @@ export class BuildBar {
   }
 
   async _go() {
-    const next = await nextBuild(this.game, this.build.id), res = next && await getBuild(next.id);
+    // A list can be a minute old: one that was taken down since is passed over
+    let next = this.build, res;
+    for (let tries = 0; tries < 3 && next && !res?.ok; tries += 1) {
+      next = await nextBuild(this.game, next.id);
+      res = next && await getBuild(next.id);
+      if (res && !res.ok && res.status !== 404) break;
+    }
     if (!res?.ok) { showToast(res?.error || friendlyError('')); return false; }
     this.build = res.build;
     this.line = '';
