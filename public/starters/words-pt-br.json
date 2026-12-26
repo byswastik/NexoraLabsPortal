@@ -158,6 +158,8 @@
   ">Shuffle<": ">Embaralhar<",
   "'Garden cleared!'": "'Jardim limpo!'",
   "'No pair left. Shuffle!'": "'Sem pares. Embaralhe!'",
-  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Fácil', 2], ['Médio', 4], ['Difícil', 6]]"
+  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Fácil', 2], ['Médio', 4], ['Difícil', 6]]",
+  "'Find two alike with an open side'": "'Ache duas iguais com um lado livre'",
+  "'Swipe or use the arrow keys'": "'Deslize ou use as setas'"
  }
 }

@@ -158,6 +158,8 @@
   ">Shuffle<": ">まぜる<",
   "'Garden cleared!'": "'庭がきれいに！'",
   "'No pair left. Shuffle!'": "'ペアがない。まぜよう！'",
-  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['やさしい', 2], ['ふつう', 4], ['むずかしい', 6]]"
+  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['やさしい', 2], ['ふつう', 4], ['むずかしい', 6]]",
+  "'Find two alike with an open side'": "'横が空いた同じ牌を2枚さがそう'",
+  "'Swipe or use the arrow keys'": "'スワイプか矢印キーで動かす'"
  }
 }

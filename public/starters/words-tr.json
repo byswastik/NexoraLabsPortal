@@ -158,6 +158,8 @@
   ">Shuffle<": ">Karıştır<",
   "'Garden cleared!'": "'Bahçe temizlendi!'",
   "'No pair left. Shuffle!'": "'Çift kalmadı. Karıştır!'",
-  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Kolay', 2], ['Orta', 4], ['Zor', 6]]"
+  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Kolay', 2], ['Orta', 4], ['Zor', 6]]",
+  "'Find two alike with an open side'": "'Bir yanı açık iki aynı taşı bul'",
+  "'Swipe or use the arrow keys'": "'Kaydır ya da ok tuşlarını kullan'"
  }
 }

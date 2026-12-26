@@ -7,7 +7,7 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #1f5a56; color: #fff; font: 700 16px system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  header { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 8px; }
+  header { position: relative; display: flex; text-align: center; line-height: 1.2; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 8px; }
   button { min-width: 84px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: #123f3c; color: #fff; font: inherit; cursor: pointer; }
   button.on { background: #ffd24a; color: #1c2733; }
 </style>
@@ -259,7 +259,7 @@ function frame(now) {
     if (t.gone && t.gone !== true && (t.gone += dt * 4) >= 1) t.gone = true;
   }
   if (done && (done -= dt) <= 0) { done = 0; build(); }
-  find('say').textContent = done ? 'Garden cleared!' : stuck ? 'No pair left. Shuffle!' : score;
+  find('say').textContent = done ? 'Garden cleared!' : stuck ? 'No pair left. Shuffle!' : score || 'Find two alike with an open side';
   find('mix').className = stuck ? 'on' : '';
   draw();
   requestAnimationFrame(frame);

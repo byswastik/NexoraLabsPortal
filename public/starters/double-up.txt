@@ -7,7 +7,7 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2350; color: #fff; font: 700 17px system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  header { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; }
+  header { position: relative; display: flex; text-align: center; line-height: 1.2; gap: 6px; justify-content: space-between; align-items: center; padding: 6px 8px; }
   button { min-width: 76px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: #46398a; color: #fff; font: inherit; cursor: pointer; }
   button:disabled { opacity: 0.4; }
 </style>
@@ -23,7 +23,7 @@ const SETTINGS = {
   fours: 0.1, // how often a new tile is a 4 instead of a 2
   undos: 3 // in one game
 };
-const WORDS = { undo: 'Undo', again: 'New game', stuck: 'No move left', won: 'You made it!' };
+const WORDS = { how: 'Swipe or use the arrow keys', undo: 'Undo', again: 'New game', stuck: 'No move left', won: 'You made it!' };
 // The color of 2, 4, 8 and so on
 const COLORS = ['#5b6cf0', '#3f8df2', '#22a8d8', '#17b39a', '#3fb950', '#96b81f', '#e0a800', '#f0882a', '#ee5f3c', '#e63f66', '#d83ab0', '#a44bea', '#ffffff'];
 
@@ -203,7 +203,7 @@ function frame(now) {
     t.age += dt;
   }
   tiles = tiles.filter((t) => !t.gone || Math.hypot(t.x - t.px, t.y - t.py) > 0.08);
-  find('say').textContent = stuck ? `${WORDS.stuck}: ${score}` : won && score === best ? `${WORDS.won} ${score}` : score < best ? `${score} / ${best}` : score;
+  find('say').textContent = stuck ? `${WORDS.stuck}: ${score}` : won && score === best ? `${WORDS.won} ${score}` : score < best && score ? `${score} / ${best}` : score || WORDS.how;
   find('undo').textContent = `${WORDS.undo} ${undos}`;
   find('undo').disabled = !undos || !past.length;
   find('new').textContent = WORDS.again;

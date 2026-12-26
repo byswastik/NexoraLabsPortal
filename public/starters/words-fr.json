@@ -158,6 +158,8 @@
   ">Shuffle<": ">Mélanger<",
   "'Garden cleared!'": "'Jardin vidé !'",
   "'No pair left. Shuffle!'": "'Plus de paire. Mélange !'",
-  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Facile', 2], ['Moyen', 4], ['Difficile', 6]]"
+  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Facile', 2], ['Moyen', 4], ['Difficile', 6]]",
+  "'Find two alike with an open side'": "'Trouve deux pareilles avec un côté libre'",
+  "'Swipe or use the arrow keys'": "'Glisse le doigt ou prends les flèches'"
  }
 }
