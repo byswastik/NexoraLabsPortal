@@ -343,7 +343,7 @@ export function fuzzySearch(query, gamesList = GAMES_DATABASE) {
   if (terms.length === 0) return everyGame(gamesList);
   const phrase = terms.join(' ');
   // Between two that fit alike the larger game stands first, and "car" is no cart
-  const share = (game) => (!game.small ? 1 : fold(game.title).split(' ').some((w) => w.startsWith(phrase) && w !== phrase) ? 0.8 : 0.9);
+  const ranked = (game, score) => (!game.small ? score : fold(game.title).split(' ').some((w) => w.startsWith(phrase) && w !== phrase) ? Math.min(610, score * 0.9) : score * 0.9);
 
   const results = [];
   for (const game of gamesList) {
@@ -366,7 +366,7 @@ export function fuzzySearch(query, gamesList = GAMES_DATABASE) {
     if (score >= 45) {
       results.push({
         game,
-        score: score * share(game) + popularity(game) * 0.005,
+        score: ranked(game, score) + popularity(game) * 0.005,
         matches: ranges,
         highlightedTitle: highlightRanges(game.title, ranges)
       });
