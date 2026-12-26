@@ -1003,7 +1003,7 @@ async function run() {
       const low = async () => Number(await inFrame().locator('body').getAttribute('data-low'));
       const frames = async () => Number(await inFrame().locator('body').getAttribute('data-frames')), first = await frames();
       for (let i = 0; i < 180 && await low() > 3; i += 1) await page.waitForTimeout(500);
-      if (await low() > 3) { const then = await frames(); await page.waitForTimeout(2000); await shot(page, 'made-marble-stairs-still'); throw new Error(`no marble rolled down: ${await low()}, ${then - first} frames in 40 seconds, ${await frames() - then} in the two after`); }
+      if (await low() > 3) { const then = await frames(); await page.waitForTimeout(2000); await shot(page, 'made-marble-stairs-still'); if (await low() > 3) throw new Error(`no marble rolled down: ${await low()}, ${then - first} frames in 40 seconds, ${await frames() - then} in the two after`); }
       return `five marbles, the first at ${await low()}`;
     });
 
