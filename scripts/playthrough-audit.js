@@ -2009,6 +2009,16 @@ async function run() {
       await card.scrollIntoViewIfNeeded();
       await page.waitForTimeout(600);
       await shot(page, 'home-word-found');
+      await page.goto(`${ORIGIN}/word`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('#word-players:not([hidden]) .build-card', { timeout: 10000 });
+      expect(/Found in \d+ tries · 4 days in a row/.test(await page.locator('.word-said').textContent()), `the page of the day says ${await page.locator('.word-said').textContent()}`);
+      expect(await page.locator('.word-past li').count() === 7, 'seven words before today');
+      await shot(page, 'word-page', { fullPage: true });
+      const wide = page.viewportSize();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(500);
+      await shot(page, 'phone-word-page', { fullPage: true });
+      await page.setViewportSize(wide);
 
       await page.goto(`${ORIGIN}/builds?of=words`, { waitUntil: 'networkidle' });
       await page.waitForSelector('a.build-card[href*="word-block"]', { timeout: 10000 });
@@ -3982,7 +3992,7 @@ document.addEventListener('fullscreenchange', tell); tell();
     // Links inside a language keep its prefix, so every such address has to answer a reload too.
     await step('Every page of a language can be reloaded and shared', async () => {
       const bad = [];
-      const paths = ['/explore', '/jam', '/night', '/builds', '/advertise', '/made-with/claude', '/me', '/create', '/search', '/favorites', '/privacy', '/game/neon-chess', '/category/puzzle', `/g/${games.nova}`];
+      const paths = ['/explore', '/jam', '/night', '/word', '/builds', '/advertise', '/made-with/claude', '/me', '/create', '/search', '/favorites', '/privacy', '/game/neon-chess', '/category/puzzle', `/g/${games.nova}`];
       for (const lang of ['de', 'pt-br', 'ar', 'hi']) {
         const answers = await Promise.all(paths.map(async path => [path, await fetch(`${ORIGIN}/${lang}${path}`, { redirect: 'manual' })]));
         for (const [path, res] of answers) {
@@ -4384,7 +4394,7 @@ document.addEventListener('fullscreenchange', tell); tell();
         return res?.games?.[0]?.creatorId || '';
       }).catch(() => '');
       const found = await readableCheck(browser, ORIGIN, [
-        ['/'], ['/explore'], ['/category/puzzle'], ['/jam'], ['/night'], ['/builds'], ['/me'], ['/favorites'], ['/search?q=dash'], ['/game/neon-knight'], [`/g/${games.nova}`],
+        ['/'], ['/explore'], ['/category/puzzle'], ['/jam'], ['/night'], ['/word'], ['/builds'], ['/me'], ['/favorites'], ['/search?q=dash'], ['/game/neon-knight'], [`/g/${games.nova}`],
         ...(maker ? [[`/u/${maker}`]] : []), ['/advertise'], ['/about'], ['/privacy'], ['/made-with/claude'], ['/best-ai-for-games'], ['/no-such-page'],
         ['/mini/pairs'],
         [`/g/${games.nova}`, () => document.getElementById('cartridge-report-btn')?.click()],

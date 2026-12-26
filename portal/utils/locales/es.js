@@ -1745,6 +1745,25 @@ export default {
     "level": "Nivel {level}: {rank}",
     "reset": "Progreso borrado. Recargando…"
   },
+  "word": {
+    "title": "Palabra del día",
+    "sub": "Una palabra en inglés se esconde entre 36 letras y es la misma para todos. Cada día llega una nueva a medianoche UTC.",
+    "find": "Buscar la palabra",
+    "go_on": "Seguir buscando",
+    "see": "Ver el tablero",
+    "found": "Encontrada en {count} intento",
+    "found_plural": "Encontrada en {count} intentos",
+    "past": "Las palabras anteriores",
+    "yesterday": "Ayer",
+    "how": "Cómo funciona",
+    "how1": "Lee las pistas. Apuntan a una palabra inglesa de 4 a 8 letras.",
+    "how2": "Forma cualquier palabra en el tablero. Las letras de la palabra escondida se ponen verdes y las demás se oscurecen.",
+    "how3": "Sigue las verdes, forma la palabra escondida y vuelve mañana para mantener tu racha.",
+    "hide": "Esconde una palabra para un amigo",
+    "hide_text": "Escribe una palabra y una pista. El juego crea el tablero alrededor y recibes un enlace para enviar.",
+    "seo_title": "Palabra del día en inglés: juego diario gratis | NexoraPlay",
+    "seo_desc": "Encuentra la palabra inglesa escondida entre 36 letras con dos pistas. Una nueva cada día, igual para todos. Gratis en tu navegador, sin app ni registro."
+  },
   "builds": {
     "title": "Creados por jugadores",
     "sub": "Corre carreteras, escapa de salas, resuelve trampas y puzzles de luz, encuentra palabras escondidas y persigue las vueltas más rápidas de otros jugadores. Todo se puede lograr: su autor lo hizo primero.",

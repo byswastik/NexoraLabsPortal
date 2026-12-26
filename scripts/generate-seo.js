@@ -17,6 +17,7 @@ import { gameShots, generateGameSchema, linkPicture, normalizeCanonical } from '
 import { HomeView } from '../portal/pages/Home.js';
 import { BUILD_KINDS } from '../shared/builds.js';
 import { NightView } from '../portal/pages/Night.js';
+import { WordView } from '../portal/pages/Word.js';
 import { STARTERS, smallFrame, smallRow, smallSchema, wordsOf } from '../portal/creator/starters.js';
 import { BuildsView } from '../portal/pages/Builds.js';
 import { LegalView } from '../portal/pages/Legal.js';
@@ -93,6 +94,14 @@ ${buildHreflangLinks('/')}  </url>
     <priority>0.4</priority>
 ${buildHreflangLinks(`/${page}`)}  </url>\n`;
   });
+
+  // The word of the day
+  xml += `  <url>
+    <loc>${domain}/word</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+${buildHreflangLinks('/word')}  </url>\n`;
 
   // Game night for two
   xml += `  <url>
@@ -1037,6 +1046,17 @@ async function generatePreRenderedRoutes() {
       fs.mkdirSync(path.join(miniDir, id), { recursive: true });
       writePage(path.join(miniDir, id), html);
     }
+  }
+
+  // The word of the day, without a day: its clues come with the page's own code
+  for (const loc of LOCALES) {
+    i18n.setLocale(loc);
+    const base = loc === 'en' ? '' : `/${loc}`;
+    const wordDir = path.join(distDir, loc === 'en' ? '' : loc, 'word');
+    fs.mkdirSync(wordDir, { recursive: true });
+    writePage(wordDir, replaceAppMount(applyMetaReplacements(template, {
+      title: i18n.t('word.seo_title'), desc: i18n.t('word.seo_desc'), canonical: `${domain}${base}/word`, image: `${domain}/og/word-block.jpg`, pageChunk: 'Word'
+    }, loc), wrapInPortalShell(await new WordView(null, null, { still: true }).render(), `${base}/word`, loc)));
   }
 
   // Game night: its first screen, the way a newcomer finds it

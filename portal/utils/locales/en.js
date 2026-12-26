@@ -1748,6 +1748,25 @@ export default {
     "level": "Level {level}: {rank}",
     "reset": "Progress cleared. Reloading…"
   },
+  "word": {
+    "title": "Word of the day",
+    "sub": "One word is hidden among 36 letters, and it is the same for everybody. A new one comes every day at midnight UTC.",
+    "find": "Find the word",
+    "go_on": "Go on looking",
+    "see": "See the board",
+    "found": "Found in {count} try",
+    "found_plural": "Found in {count} tries",
+    "past": "The words before",
+    "yesterday": "Yesterday",
+    "how": "How it works",
+    "how1": "Read the clues. They point at one English word of 4 to 8 letters.",
+    "how2": "Spell any word on the board. Letters that belong to the hidden word turn green, the others go dark.",
+    "how3": "Follow the green ones, spell the hidden word, and come back tomorrow to keep your row of days.",
+    "hide": "Hide a word for a friend",
+    "hide_text": "Type a word and a clue. The game builds the board around it, and you get a link to send.",
+    "seo_title": "Word of the day: a free daily word puzzle | NexoraPlay",
+    "seo_desc": "Find the hidden word among 36 letters with two clues. A new word every day, the same for everybody. Free in your browser, no app and no sign-up."
+  },
   "builds": {
     "title": "Built by players",
     "sub": "Race roads, escape rooms, crack traps, solve light puzzles, find hidden words and chase the fastest laps of other players. Everything here can be done: its maker did it first.",

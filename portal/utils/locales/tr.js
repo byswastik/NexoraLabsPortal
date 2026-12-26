@@ -1742,6 +1742,25 @@ export default {
     "level": "Seviye {level}: {rank}",
     "reset": "İlerleme silindi. Yeniden yükleniyor…"
   },
+  "word": {
+    "title": "Günün kelimesi",
+    "sub": "36 harfin arasında İngilizce bir kelime gizli ve herkes için aynı. Her gün UTC gece yarısında yenisi gelir.",
+    "find": "Kelimeyi ara",
+    "go_on": "Aramaya devam et",
+    "see": "Tahtayı gör",
+    "found": "{count} denemede bulundu",
+    "found_plural": "{count} denemede bulundu",
+    "past": "Önceki kelimeler",
+    "yesterday": "Dün",
+    "how": "Nasıl oynanır",
+    "how1": "İpuçlarını oku. 4 ile 8 harfli bir İngilizce kelimeyi gösterirler.",
+    "how2": "Tahtada herhangi bir kelime yaz. Gizli kelimenin harfleri yeşil olur, diğerleri kararır.",
+    "how3": "Yeşilleri izle, gizli kelimeyi yaz ve gün serin sürsün diye yarın yine gel.",
+    "hide": "Bir arkadaşın için kelime sakla",
+    "hide_text": "Bir kelime ve bir ipucu yaz. Oyun tahtayı onun çevresine kurar, sana da gönderecek bir bağlantı verir.",
+    "seo_title": "Günün kelimesi: ücretsiz günlük kelime oyunu | NexoraPlay",
+    "seo_desc": "İki ipucuyla 36 harf arasındaki gizli İngilizce kelimeyi bul. Her gün yenisi, herkes için aynı. Tarayıcında ücretsiz, uygulama ve kayıt yok."
+  },
   "builds": {
     "title": "Oyuncuların yaptıkları",
     "sub": "Yollarda yarış, odalardan kaç, tuzakları ve ışık bulmacalarını çöz, gizli kelimeleri bul, diğer oyuncuların en hızlı turlarını kovala. Buradaki her şey yapılabilir: önce yapan kişi başardı.",

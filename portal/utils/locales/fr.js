@@ -1745,6 +1745,25 @@ export default {
     "level": "Niveau {level} : {rank}",
     "reset": "Progression effacée. Rechargement…"
   },
+  "word": {
+    "title": "Mot du jour",
+    "sub": "Un mot anglais se cache parmi 36 lettres, le même pour tout le monde. Un nouveau arrive chaque jour à minuit UTC.",
+    "find": "Chercher le mot",
+    "go_on": "Continuer à chercher",
+    "see": "Voir le plateau",
+    "found": "Trouvé en {count} essai",
+    "found_plural": "Trouvé en {count} essais",
+    "past": "Les mots précédents",
+    "yesterday": "Hier",
+    "how": "Comment ça marche",
+    "how1": "Lis les indices. Ils mènent à un mot anglais de 4 à 8 lettres.",
+    "how2": "Forme n'importe quel mot sur le plateau. Les lettres du mot caché deviennent vertes, les autres s'assombrissent.",
+    "how3": "Suis les vertes, forme le mot caché et reviens demain pour garder ta série de jours.",
+    "hide": "Cache un mot pour un ami",
+    "hide_text": "Tape un mot et un indice. Le jeu construit le plateau autour et tu reçois un lien à envoyer.",
+    "seo_title": "Mot du jour en anglais : jeu quotidien gratuit | NexoraPlay",
+    "seo_desc": "Trouve le mot anglais caché parmi 36 lettres avec deux indices. Un nouveau chaque jour, le même pour tous. Gratuit dans ton navigateur, sans appli ni compte."
+  },
   "builds": {
     "title": "Créés par les joueurs",
     "sub": "Fonce sur des routes, évade-toi de salles, déjoue des pièges, résous des énigmes de lumière, trouve des mots cachés et chasse les meilleurs tours d'autres joueurs. Tout est faisable : son créateur l'a fait en premier.",

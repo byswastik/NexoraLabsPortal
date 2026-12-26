@@ -115,6 +115,7 @@ const ROUTES = [
   { path: '/made-with/:tool', loader: () => import('./pages/Explore.js').then(m => m.ExploreView) },
   { path: '/best-ai-for-games', loader: () => import('./pages/ToolRanking.js').then(m => m.ToolRankingView) },
   { path: '/builds', loader: () => import('./pages/Builds.js').then(m => m.BuildsView) },
+  { path: '/word', loader: () => import('./pages/Word.js').then(m => m.WordView) },
   { path: '/night', loader: () => import('./pages/Night.js').then(m => m.NightView) },
   { path: '/me', loader: () => import('./pages/MyGames.js').then(m => m.MyGamesView) },
   { path: '/u/:creatorId', loader: () => import('./pages/CreatorProfile.js').then(m => m.CreatorProfileView) },

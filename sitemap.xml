@@ -100,6 +100,22 @@
     <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/dmca" />
   </url>
   <url>
+    <loc>https://nexoraplay.pages.dev/word</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/word" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.pages.dev/word" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.pages.dev/es/word" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.pages.dev/pt-br/word" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.pages.dev/de/word" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.pages.dev/fr/word" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.pages.dev/tr/word" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.pages.dev/ar/word" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.pages.dev/ja/word" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/word" />
+  </url>
+  <url>
     <loc>https://nexoraplay.pages.dev/night</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>

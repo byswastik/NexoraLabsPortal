@@ -1745,6 +1745,25 @@ export default {
     "level": "Level {level}: {rank}",
     "reset": "Fortschritt gelöscht. Lädt neu…"
   },
+  "word": {
+    "title": "Wort des Tages",
+    "sub": "Ein englisches Wort steckt zwischen 36 Buchstaben, für alle dasselbe. Jeden Tag um Mitternacht UTC kommt ein neues.",
+    "find": "Wort suchen",
+    "go_on": "Weitersuchen",
+    "see": "Brett ansehen",
+    "found": "In {count} Versuch gefunden",
+    "found_plural": "In {count} Versuchen gefunden",
+    "past": "Die Wörter davor",
+    "yesterday": "Gestern",
+    "how": "So geht es",
+    "how1": "Lies die Hinweise. Sie führen zu einem englischen Wort mit 4 bis 8 Buchstaben.",
+    "how2": "Bilde irgendein Wort auf dem Brett. Buchstaben des versteckten Wortes werden grün, die anderen dunkel.",
+    "how3": "Folge den grünen, bilde das versteckte Wort und komm morgen wieder, damit deine Reihe weitergeht.",
+    "hide": "Versteck ein Wort für einen Freund",
+    "hide_text": "Tipp ein Wort und einen Hinweis ein. Das Spiel baut das Brett darum herum, und du bekommst einen Link zum Verschicken.",
+    "seo_title": "Wort des Tages: tägliches Worträtsel, kostenlos | NexoraPlay",
+    "seo_desc": "Finde mit zwei Hinweisen das englische Wort zwischen 36 Buchstaben. Jeden Tag ein neues, für alle dasselbe. Kostenlos im Browser, ohne App und Anmeldung."
+  },
   "builds": {
     "title": "Von Spielern gebaut",
     "sub": "Fahr Strecken, entkomm aus Räumen, knack Fallen, löse Lichträtsel, finde versteckte Wörter und jag die schnellsten Runden anderer Spieler. Alles hier ist zu schaffen: Wer es gebaut hat, war zuerst dran.",

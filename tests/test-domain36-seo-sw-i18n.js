@@ -289,7 +289,7 @@ await runCheck('Translated pages link to translated pages that exist, and the sm
     || answered.some((rule) => (rule.endsWith('*') ? to.startsWith(rule.slice(0, -1)) : rule === to));
   for (const loc of Object.keys(SUPPORTED_LOCALES)) {
     const base = loc === 'en' ? '' : `/${loc}`;
-    for (const page of ['', '/mini/pairs', '/category/puzzle', '/night', '/builds', '/privacy', '/app-shell']) {
+    for (const page of ['', '/mini/pairs', '/category/puzzle', '/night', '/word', '/builds', '/privacy', '/app-shell']) {
       const html = fs.readFileSync(path.join(distDir, base, page, 'index.html'), 'utf8');
       const links = [...html.matchAll(/<a\b[^>]*>/g)].map(([tag]) => tag).filter((tag) => /\sdata-link[\s>=]/.test(tag)).map((tag) => tag.match(/\shref="([^"]*)"/)?.[1]).filter(Boolean);
       assert(links.length > 5, `${base}${page} has ${links.length} links`);
