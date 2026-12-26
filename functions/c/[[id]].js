@@ -23,7 +23,7 @@ const CARTRIDGE_TTL_SECONDS = Number(catalogLimits.cartridgeCacheTtlSeconds) || 
 export const CARTRIDGE_PAGE_CACHE_CONTROL = `public, max-age=${CARTRIDGE_TTL_SECONDS}, s-maxage=${CARTRIDGE_TTL_SECONDS}`;
 
 export const CARTRIDGE_SHELL_CSP =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+  "default-src 'self'; script-src 'self' 'sha256-llLjQDsWkviCYJcUckTp39lQCa/R8oElGYYMXFhqgYA='; style-src 'self' 'unsafe-inline'; " +
   "font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob:; " +
   "frame-src 'self'; connect-src 'self' data: blob:; worker-src 'self' blob:; " +
   "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self';";

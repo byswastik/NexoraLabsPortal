@@ -7,6 +7,7 @@
  */
 
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -35,6 +36,13 @@ console.log('===============================================================\n')
 // ── 1. CSP Cleanliness in index.html and public/_headers ──────────────────────
 await runCheck('DEF-36-03: index.html has zero inline event handlers and public/_headers covers /tag/* and all 7 locales', () => {
   const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const early = [...indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  assert.strictEqual(early.length, 1, 'index.html has one inline script, which sets the light look early');
+  const allowed = `script-src 'self' 'sha256-${crypto.createHash('sha256').update(early[0]).digest('base64')}';`;
+  for (const file of ['public/_headers', 'shared/page-shell.js', 'functions/c/[[id]].js']) {
+    const rules = fs.readFileSync(path.join(rootDir, file), 'utf8');
+    assert(rules.includes(allowed) && !rules.includes("script-src 'self';"), `${file} does not allow the inline script of index.html`);
+  }
   assert(!/\s(?:onload|onclick|onerror)=/i.test(indexHtml), 'index.html must not contain inline event handlers blocked by script-src self');
 
   const headers = fs.readFileSync(path.join(rootDir, 'public', '_headers'), 'utf8');

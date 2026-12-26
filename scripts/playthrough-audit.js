@@ -2480,6 +2480,14 @@ async function run() {
       await page.goto(`${ORIGIN}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1500);
       await shot(page, 'game-sunlit');
+      // The light look is there before the page's own code: no dark flash first
+      const bare = (r) => (/\/assets\/.*\.js/.test(r.request().url()) ? r.abort() : r.continue());
+      await page.route('**/*', bare);
+      await page.goto(`${ORIGIN}/category/puzzle`, { waitUntil: 'domcontentloaded' });
+      const early = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+      await page.unroute('**/*', bare);
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      expect(early === 'sunlit', `without its code the page is ${early}`);
       // Back to the default theme so later steps look as before
       await page.click('#header-prefs-btn').catch(() => {});
       await page.click('.theme-dot[data-theme="oled"]', { timeout: 4000 }).catch(() => {});

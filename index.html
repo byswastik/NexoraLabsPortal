@@ -33,6 +33,11 @@
   <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 
+  <!-- The light look, for players who chose it, before the first picture is drawn. The content rules name this
+       exact line by its hash (public/_headers, shared/page-shell.js, functions/c): change one, change all;
+       tests/test-domain36 compares them. -->
+  <script>try{if(/^(sunlit|hyperpop|cyan)$/.test(localStorage.getItem('nexora_theme')))document.documentElement.setAttribute('data-theme','sunlit')}catch(e){}</script>
+
   <!-- Critical Inline App Shell Styles (Matches @layer tokens/shell/bento for 0.00 CLS) -->
   <style id="critical-shell-css">
     @layer reset, tokens, shell, bento, player, modals, creator, utilities;
