@@ -339,6 +339,11 @@
     .tray-btn { width: 60px; padding: 0; justify-content: center; }
   }
 
+  /* The two buttons about hidden words stand side by side in every language */
+  @media (orientation: portrait) and (max-width: 420px) {
+    .title-sub { gap: 8px; }
+    .title-sub .btn-ghost { padding: 0 13px; }
+  }
   /* Small upright phones: the logo and buttons give the board its room back */
   @media (orientation: portrait) and (max-height: 640px) {
     .title-screen { padding-top: calc(12px + var(--sat)); padding-bottom: calc(12px + var(--sab)); }
