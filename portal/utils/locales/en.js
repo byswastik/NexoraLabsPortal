@@ -435,6 +435,7 @@ export default {
     "back_home": "Back to home",
     "search_made_with_ai": "Games people made with AI",
     "search_small": "Small games, ready at once",
+    "small_sub": "Open one, and all {count} play without internet from then on.",
     "search_announce": "{count} game found for \"{query}\"",
     "search_announce_plural": "{count} games found for \"{query}\"",
     "search_announce_all": "Showing all {count} games",

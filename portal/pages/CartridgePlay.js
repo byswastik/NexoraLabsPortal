@@ -63,6 +63,7 @@ import { StorageVault } from '../utils/storageEngine.js';
 import { getSupporterStatus } from '../cartridge/supporterKey.js';
 import { getGame, getGameHtml, getCreator, countPlay, likeGame, listGames, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
 import { renderCreatorGrid } from '../creator/creatorCards.js';
+import { saveSmallGames } from '../utils/offlineGames.js';
 import { aboutSmall, loadStarter, smallPath, smallSchema, smallWords, starterFor } from '../creator/starters.js';
 import { jamById } from '../../shared/jams.js';
 import { jt, themeTitle } from '../creator/jamText.js';
@@ -223,6 +224,7 @@ export class CartridgePlayView {
       const coming = smallWords(starter.id);
       const cartridge = await loadStarter(starter, coming).catch(() => null);
       this.smallWords = await coming;
+      if (cartridge && !navigator.connection?.saveData) setTimeout(() => saveSmallGames().catch(() => {}), 6000); // all of them, for the train
       return cartridge ? { cartridge, savedLocally: false } : { error: cp('load_body'), again: true };
     }
 

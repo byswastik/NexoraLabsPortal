@@ -139,6 +139,7 @@ export function smallShelf() {
   return `
         <section class="home-small" aria-labelledby="home-small-title">
           <div class="section-title"><h2 class="section-title-group" id="home-small-title">${escapeHtml(i18n.t('pages.search_small'))}</h2></div>
+          <p class="home-built-sub">${escapeHtml(i18n.t('pages.small_sub', { count: STARTERS.length }))}</p>
           <div class="starters-row">${[...STARTERS.slice(8), ...STARTERS.slice(0, 8)].map(starterCard).join('')}</div>
         </section>`;
 }

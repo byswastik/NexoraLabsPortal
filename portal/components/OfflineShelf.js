@@ -4,7 +4,7 @@
  */
 
 import { GAMES_DATABASE } from '../metadata/games-db.js';
-import { ALL_GAMES_MB, canSaveGames, isSaved, saveGames } from '../utils/offlineGames.js';
+import { ALL_GAMES_MB, canSaveGames, isSaved, saveGames, saveSmallGames } from '../utils/offlineGames.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { icon } from '../utils/icons.js';
 import { i18n } from '../utils/i18n.js';
@@ -43,6 +43,7 @@ export function showOfflineShelf(spot, onSaved) {
         if (percent !== shown) say(ht('offline_saving', { percent: shown = percent }));
       }
     }).catch(() => ({ failed: missing }));
+    await saveSmallGames().catch(() => {});
     busy = false;
     onSaved();
     if (failed.length) say(ht('offline_failed'));

@@ -8,7 +8,8 @@
     fr: ['Tu es hors ligne', 'Fais voler cet avion en papier en attendant, ou ouvre les jeux déjà enregistrés sur cet appareil.', 'Ouvrir les jeux enregistrés', 'Réessayer', 'Maintiens pour monter, lâche pour planer', 'Tu as fait {n} m', 'Touche pour repartir', 'Record {n} m', 'La connexion est revenue. Finis ton vol, puis appuie sur Réessayer.'],
     tr: ['Çevrimdışısın', 'Beklerken bu kâğıt uçağı uçur ya da bu cihazda kayıtlı oyunları aç.', 'Kayıtlı oyunları aç', 'Yeniden dene', 'Yükselmek için basılı tut, süzülmek için bırak', '{n} m uçtun', 'Yeniden uçmak için dokun', 'Rekor {n} m', 'Bağlantı geri geldi. Uçuşunu bitir, sonra Yeniden dene’ye bas.'],
     ar: ['أنت غير متصل', 'حلّق بهذه الطائرة الورقية ريثما يعود الاتصال، أو افتح الألعاب المحفوظة على هذا الجهاز.', 'فتح الألعاب المحفوظة', 'إعادة المحاولة', 'اضغط مطولًا للارتفاع، واترك للانزلاق', 'وصلت إلى {n} م', 'المس لتطير من جديد', 'أفضل نتيجة {n} م', 'عاد الاتصال. أكمل رحلتك ثم اضغط إعادة المحاولة.'],
-    ja: ['オフラインです', '待っている間に紙飛行機を飛ばそう。この端末に保存済みのゲームも開けます。', '保存済みのゲームを開く', 'もう一度試す', '押すと上昇、離すと滑空', '{n} m 飛びました', 'タップでもう一度飛ぶ', '最高 {n} m', 'オンラインに戻りました。飛び終わったら「もう一度試す」を押してください。']
+    ja: ['オフラインです', '待っている間に紙飛行機を飛ばそう。この端末に保存済みのゲームも開けます。', '保存済みのゲームを開く', 'もう一度試す', '押すと上昇、離すと滑空', '{n} m 飛びました', 'タップでもう一度飛ぶ', '最高 {n} m', 'オンラインに戻りました。飛び終わったら「もう一度試す」を押してください。'],
+    hi: ['आप ऑफ़लाइन हैं', 'इंतज़ार करते हुए यह काग़ज़ का जहाज़ उड़ाएँ, या इस डिवाइस पर सेव गेम खोलें।', 'सेव गेम खोलें', 'फिर कोशिश करें', 'ऊपर जाने के लिए दबाए रखें, नीचे आने के लिए छोड़ें', 'आप {n} मीटर उड़े', 'फिर उड़ने के लिए टैप करें', 'सबसे अच्छा {n} मीटर', 'आप फिर ऑनलाइन हैं। उड़ान पूरी होने पर “फिर कोशिश करें” दबाएँ।']
   };
   const KEYS = ['title', 'lead', 'open', 'retry', 'hint', 'over', 'again', 'best', 'back'];
   const T = { over: 'You flew {n} m', again: 'Tap to fly again', best: 'Best {n} m' };

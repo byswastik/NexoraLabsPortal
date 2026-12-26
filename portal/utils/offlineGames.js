@@ -9,6 +9,7 @@
  */
 
 import { GAMES_DATABASE } from '../metadata/games-db.js';
+import { SMALL_GAMES } from '../metadata/small-games.js';
 import { i18n } from './i18n.js';
 
 /** Loaded by every game. tests/test-offline-games.js compares this with what the games ask for. */
@@ -72,12 +73,21 @@ export function canSaveGames() {
  */
 export async function saveGames(ids, { onProgress } = {}) {
   if (!canSaveGames()) return { saved: [], failed: ids };
+  const failedUrls = await store([...new Set(ids.flatMap((id) => filesFor(id)))], onProgress);
+  const saved = ids.filter((id) => !filesFor(id).some((url) => failedUrls.has(url)));
+  try {
+    saved.forEach((id) => localStorage.setItem(flag(id), 'true'));
+    if (saved.length === GAMES_DATABASE.length) localStorage.setItem(SAVED_AT_KEY, String(Date.now()));
+  } catch { /* storage is closed: the games are saved all the same */ }
+  return { saved, failed: ids.filter((id) => !saved.includes(id)) };
+}
+
+/** The service worker fetches and keeps these files. Tells which it could not get. */
+async function store(urls, onProgress) {
   const container = navigator.serviceWorker;
   const worker = container.controller || (await container.ready).active;
   const job = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const urls = [...new Set(ids.flatMap((id) => filesFor(id)))];
-
-  const failedUrls = await new Promise((resolve) => {
+  return new Promise((resolve) => {
     const done = (list) => {
       clearTimeout(giveUp);
       container.removeEventListener('message', listen);
@@ -93,13 +103,20 @@ export async function saveGames(ids, { onProgress } = {}) {
     container.startMessages?.();
     worker.postMessage({ type: 'PRECACHE_ALL_GAMES', urls, job });
   });
+}
 
-  const saved = ids.filter((id) => !filesFor(id).some((url) => failedUrls.has(url)));
-  try {
-    saved.forEach((id) => localStorage.setItem(flag(id), 'true'));
-    if (saved.length === GAMES_DATABASE.length) localStorage.setItem(SAVED_AT_KEY, String(Date.now()));
-  } catch { /* storage is closed: the games are saved all the same */ }
-  return { saved, failed: ids.filter((id) => !saved.includes(id)) };
+/** The small games weigh little more than one picture together, so whoever plays one has them all without internet. */
+const SMALL_KEY = 'nexora_small_saved';
+export const smallFiles = (locale = i18n.getLocale()) => [
+  `/starters/words-${locale}.json`,
+  ...SMALL_GAMES.flatMap((g) => [g.thumbnail, g.thumbnail.replace('.webp', '.txt')])
+];
+export async function saveSmallGames() {
+  if (!canSaveGames()) return;
+  const what = `${i18n.getLocale()} ${SMALL_GAMES.length}`;
+  try { if (localStorage.getItem(SMALL_KEY) === what) return; } catch { return; }
+  const failed = await store(smallFiles());
+  if (!failed.size) try { localStorage.setItem(SMALL_KEY, what); } catch { /* storage is closed */ }
 }
 
 /** True when a download nobody asked for would cost this visitor money or patience. */
@@ -120,4 +137,5 @@ export async function saveAllQuietly() {
   const installed = typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
   if ((!knowsUs && !installed) || Date.now() - last < WEEK) return;
   await saveGames(GAMES_DATABASE.map((g) => g.id)).catch(() => {});
+  await saveSmallGames().catch(() => {});
 }

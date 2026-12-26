@@ -430,6 +430,7 @@ export default {
     "back_home": "Ana sayfaya dön",
     "search_made_with_ai": "İnsanların yapay zekâyla yaptığı oyunlar",
     "search_small": "Küçük oyunlar, hemen hazır",
+    "small_sub": "Birini aç, {count} oyunun hepsi artık internetsiz oynanır.",
     "search_announce": "\"{query}\" için {count} oyun bulundu",
     "search_announce_plural": "\"{query}\" için {count} oyun bulundu",
     "search_announce_all": "{count} oyunun tümü gösteriliyor",

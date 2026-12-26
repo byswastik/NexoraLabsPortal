@@ -432,6 +432,7 @@ export default {
     "back_home": "Retour à l'accueil",
     "search_made_with_ai": "Jeux créés par des joueurs avec l'IA",
     "search_small": "Petits jeux, prêts tout de suite",
+    "small_sub": "Ouvres-en un, et les {count} marchent ensuite sans internet.",
     "search_announce": "{count} jeu trouvé pour « {query} »",
     "search_announce_plural": "{count} jeux trouvés pour « {query} »",
     "search_announce_all": "Les {count} jeux",

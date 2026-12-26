@@ -449,9 +449,9 @@ self.addEventListener('fetch', (event) => {
           }
         }
 
-        // Offline SPA Route Fallback: /category/*, /tag/*, /favorites, /search, /create, /privacy, /terms, /about, /contact, /dmca (localized or unprefixed)
+        // Offline SPA Route Fallback: /category/*, /tag/*, /mini/*, /word, /favorites, /search, /create, /privacy, /terms, /about, /contact, /dmca (localized or unprefixed)
         if (!cachedShell) {
-          const spaRouteMatch = url.pathname.match(/^\/(?:([a-z]{2}(?:-[a-z]{2})?)\/)?(category\/[^/]+|tag\/[^/]+|favorites|me|search|create|privacy|terms|about|contact|dmca|)\/?$/i);
+          const spaRouteMatch = url.pathname.match(/^\/(?:([a-z]{2}(?:-[a-z]{2})?)\/)?(category\/[^/]+|tag\/[^/]+|mini\/[a-z-]+|word|favorites|me|search|create|privacy|terms|about|contact|dmca|)\/?$/i);
           if (spaRouteMatch) {
             const localePrefix = spaRouteMatch[1] ? spaRouteMatch[1].toLowerCase() : null;
             if (localePrefix) {

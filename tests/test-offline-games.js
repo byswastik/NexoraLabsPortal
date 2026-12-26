@@ -43,7 +43,7 @@ Object.defineProperty(globalThis, 'navigator', {
 globalThis.window = { matchMedia: () => ({ matches: false }) };
 
 const { GAMES_DATABASE } = await import('../portal/metadata/games-db.js');
-const { filesFor, saveGames, saveAllQuietly, isSaved, ALL_GAMES_MB } = await import('../portal/utils/offlineGames.js');
+const { filesFor, saveGames, saveAllQuietly, smallFiles, isSaved, ALL_GAMES_MB } = await import('../portal/utils/offlineGames.js');
 const onDisk = (url) => [url.slice(1), `public${url}`].find((f) => fs.existsSync(f));
 
 // 1. Every script, style and model a game names is on its list, and everything on a list exists.
@@ -87,9 +87,10 @@ for (const costly of [{ saveData: true }, { effectiveType: '3g' }, { type: 'cell
 }
 assert.equal(asked.length, 0, 'nothing is saved unasked on data saver, a slow line or mobile data');
 await saveAllQuietly();
-assert.equal(asked.length, 1, 'someone who came back gets the whole shelf');
+assert.equal(asked.length, 2, 'someone who came back gets the whole shelf, and the small games');
+assert.deepEqual(smallFiles('en').filter((url) => !fs.existsSync(path.join('public', url))), [], 'every file of the small games is there');
 await saveAllQuietly();
-assert.equal(asked.length, 1, 'and not again on the next visit');
+assert.equal(asked.length, 2, 'and not again on the next visit');
 assert.ok(GAMES_DATABASE.every((g) => isSaved(g.id)));
 
 const { gzipSync } = await import('node:zlib');

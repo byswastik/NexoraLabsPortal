@@ -4148,6 +4148,10 @@ document.addEventListener('fullscreenchange', tell); tell();
         const unplayed = await builtInFrame(p, 'water-sort');
         const whole = unplayed ? await unplayed.evaluate(() => Boolean(window.NexoraScreens && window.NexoraSDK)).catch(() => false) : false;
         expect(whole, 'a saved game that was never opened is not whole offline');
+        await p.goto(`${HERE}/mini/sudoku`, { waitUntil: 'domcontentloaded' });
+        await p.frameLocator('#nexora-cartridge-frame').locator('#pad button').last().waitFor({ timeout: 10000 })
+          .catch(async () => { throw new Error(`a small game that was never opened does not open offline: ${(await p.locator('body').innerText()).slice(0, 160)}`); });
+        await shot(p, 'phone-offline-sudoku');
         await p.goto(`${HERE}/`, { waitUntil: 'domcontentloaded' });
         await p.waitForTimeout(1500);
         await shot(p, 'phone-offline-home');

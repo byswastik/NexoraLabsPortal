@@ -306,7 +306,7 @@ function gameFilesHash() {
       else hash.update(entry.name).update(fs.readFileSync(full));
     }
   };
-  for (const dir of ['games/active', 'games/shared', 'public/vendor']) if (fs.existsSync(path.join(rootDir, dir))) walk(path.join(rootDir, dir));
+  for (const dir of ['games/active', 'games/shared', 'public/vendor', 'public/starters']) if (fs.existsSync(path.join(rootDir, dir))) walk(path.join(rootDir, dir));
   return hash.digest('hex');
 }
 

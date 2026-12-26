@@ -430,6 +430,7 @@ export default {
     "back_home": "ホームに戻る",
     "search_made_with_ai": "みんながAIで作ったゲーム",
     "search_small": "すぐ遊べる小さなゲーム",
+    "small_sub": "1つ開けば、{count}本すべてがその後はネットなしで遊べます。",
     "search_announce": "「{query}」で{count}件のゲームが見つかりました",
     "search_announce_plural": "「{query}」で{count}件のゲームが見つかりました",
     "search_announce_all": "全{count}件のゲームを表示中",

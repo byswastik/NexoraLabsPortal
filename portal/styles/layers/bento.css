@@ -526,7 +526,8 @@
   }
 
   /* What the player has made inside our games: a city, a library, a sky, eight masters */
-  .home-built .section-title {
+  .home-built .section-title,
+  .home-small .section-title {
     margin-bottom: 4px;
   }
 
