@@ -2063,8 +2063,8 @@ async function run() {
       await shot(page, 'word-hide-refused');
       await frame.fill('#hideWord', 'lantern');
       await frame.fill('#hideClueB', 'night');
+      expect(!/not on the list/.test(await frame.locator('#hideNote').textContent()), 'the card still speaks of the word before');
       await frame.press('#hideClueB', 'Enter');
-      await frame.press('#hidePutBtn', 'Enter');
       await frame.waitForSelector('#hideNote:text("Your word is up")', { timeout: 10000 });
       await page.waitForSelector('.build-bar', { timeout: 10000 });
       await shot(page, 'word-hide-up');

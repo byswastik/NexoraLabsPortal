@@ -3807,6 +3807,7 @@ onTap('resetBtn', () => { playWordSound('ui'); startNewGame(); });
 onTap('dayWordBtn', () => { getAudioContext(); playWordSound('ui'); startDay(); });
 onTap('hideWordBtn', () => { getAudioContext(); playWordSound('ui'); openHide(); });
 onTap('hidePutBtn', putWordUp);
+hideField('hideModal')?.addEventListener('input', () => { if (hideField('hideNote')?.classList.contains('is-bad')) hideSay('4 to 8 letters. The board is made around it.'); }, _wbListenerOpts);
 onTap('hideTryBtn', () => { const h = readHide(); if (h) { playWordSound('ui'); startSecret(h); } });
 onTap('hideDiceBtn', () => { playWordSound('shuffle'); surprise(); });
 onTap('hideBackBtn', () => { playWordSound('undo'); closeHide(); });
@@ -4020,7 +4021,11 @@ window.addEventListener('keydown', (e) => {
     if (code === 'Escape' && !e.repeat) { if (e.preventDefault) e.preventDefault(); closeHide(); }
     else if (code === 'Enter' && active && active.tagName === 'INPUT') {
       if (e.preventDefault) e.preventDefault();
-      focusEl({ hideWord: 'hideClueA', hideClueA: 'hideClueB' }[active.id] || 'hidePutBtn');
+      const next = { hideWord: 'hideClueA', hideClueA: 'hideClueB' }[active.id], put = hideField('hidePutBtn');
+      if (next) focusEl(next);
+      else if (e.repeat) return;
+      else if (put && !put.hidden) { focusEl('hidePutBtn'); putWordUp(); } // the last field is filled: up it goes
+      else focusEl('hideTryBtn');
     }
     return;
   }

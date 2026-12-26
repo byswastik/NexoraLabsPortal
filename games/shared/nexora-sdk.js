@@ -5146,7 +5146,10 @@
       const onKeyUp = (e) => { if (e.key === ' ' && spaceOn && e.target === spaceOn) e.stopImmediatePropagation(); if (e.key === ' ') spaceOn = null; };
       window.addEventListener('keyup', onKeyUp, true);
       this.eventListeners.push({ target: window, type: 'keyup', fn: onKeyUp, options: { capture: true } });
-      const onFocusIn = (e) => { this._focused = { el: e.target, at: performance.now(), byTab: performance.now() - tabAt < 120 }; };
+      const onFocusIn = (e) => {
+        if (e.target !== this._pointed) this._pointed = null; // the focus went on: a click from before says nothing any more
+        this._focused = { el: e.target, at: performance.now(), byTab: performance.now() - tabAt < 120 };
+      };
       const onPoint = (e) => { this._pointed = e.target && e.target.closest ? e.target.closest('button') : null; };
       window.addEventListener('focusin', onFocusIn, true);
       window.addEventListener('pointerdown', onPoint, { capture: true, passive: true });
