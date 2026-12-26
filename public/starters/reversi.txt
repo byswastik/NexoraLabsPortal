@@ -11,7 +11,7 @@
   #menu { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; background: #0a201ccc; }
   #menu[hidden], button[hidden] { display: none; }
   h1 { margin: 0; font-size: 42px; }
-  p { max-width: 310px; margin: 0 0 6px; font-weight: 500; line-height: 1.4; }
+  p { max-width: 310px; margin: 0 0 6px; line-height: 1.4; }
   button { min-width: 230px; min-height: 46px; border: 0; border-radius: 12px; background: #2c6156; color: #fff; font: inherit; cursor: pointer; }
   #one { background: #ffd24a; color: #1c2733; }
 </style>
@@ -37,13 +37,13 @@ const find = (id) => document.getElementById(id), canvas = find('game'), g = can
 // ----- The rules -----
 // 1 is a disc of the player at the bottom, -1 one of the other side
 const START = () => Array.from({ length: 64 }, (_, i) => ({ 27: -1, 28: 1, 35: 1, 36: -1 }[i] || 0));
-/** For every square the lines of squares that start beside it, in 8 directions */
+/** For every square the lines that start beside it, in 8 directions */
 const LINES = Array.from({ length: 64 }, (_, i) => [0, 1, 2, 3, 5, 6, 7, 8].map((d) => {
   const line = [], dx = d % 3 - 1, dy = Math.floor(d / 3) - 1;
   for (let x = i % 8 + dx, y = (i >> 3) + dy; x >= 0 && y >= 0 && x < 8 && y < 8; x += dx, y += dy) line.push(y * 8 + x);
   return line;
 }).filter((line) => line.length > 1));
-/** The discs that turn when this side plays here; none means it may not. */
+/** The discs that turn when this side plays here */
 function turned(board, at, side) {
   const all = [];
   if (board[at]) return all;
@@ -71,7 +71,7 @@ function after(board, move, side) {
 const count = (board, side) => board.filter((d) => d === side).length;
 
 // ----- The computer -----
-// Corners are worth a lot, the squares beside them less than nothing
+// Corners are worth a lot, the squares beside them nothing
 const EDGE = (n) => Math.min(n, 7 - n);
 const WORTH = Array.from({ length: 64 }, (_, i) => [90, -25, 10, 5, -25, -45, 1, 1, 10, 1, 3, 2, 5, 1, 2, 1][EDGE(i >> 3) * 4 + EDGE(i % 8)]);
 const lead = (board, side) => 1000 * (count(board, side) - count(board, -side));
@@ -99,7 +99,7 @@ function choose() {
 
 // ----- The match -----
 let board = START(), shown = START(), turn = 1, mode = 'menu', against = 'computer', level = 0, points = 0; // or 'here', or 'friend'
-let options = [], cursor = -1, last1 = -1, waitFor = 0, endFor = 0, coming = [], seat = 0, names = [];
+let options = [], cursor = -1, last1 = -1, waitFor = 0, endFor = 0, passed = 0, coming = [], seat = 0, names = [];
 const mayMove = () => mode === 'play' && !endFor && (against === 'here' || turn === 1);
 
 function begin(first) {
@@ -114,7 +114,8 @@ function begin(first) {
 }
 function next() {
   options = movesOf(board, turn);
-  if (!options.length) { // nothing to turn: the other side goes on, if it can
+  if (!options.length) { // nothing to turn: on goes the other side
+    passed = 2;
     turn = -turn;
     options = movesOf(board, turn);
     if (!options.length) { endFor = 1.6; return; }
@@ -154,7 +155,7 @@ if (live) {
     coming = [];
     begin(match.seed % 2 === seat ? 1 : -1);
   });
-  live.on('message', ({ at }) => { coming.push(at ^ 7); }); // seen from the other side
+  live.on('message', ({ at }) => { coming.push(at ^ 7); });
   live.on('end', () => { against = 'computer'; show(SETTINGS.name, 'Your friend is gone.'); });
 }
 
@@ -267,7 +268,8 @@ function frame(now) {
     if (endFor > 0 && (endFor -= dt) <= 0) over();
   }
   shown = shown.map((v, i) => (board[i] ? (v < board[i] ? Math.min(board[i], v + dt * 6) : Math.max(board[i], v - dt * 6)) : 0));
-  const now1 = mode === 'play' && !endFor, mine = `● ${count(board, 1)}`, theirs = `${count(board, -1)} ○`;
+  const now1 = mode === 'play' && !endFor, skip = (passed -= dt) > 0 && now1 ? ' ↷' : '';
+  const mine = `● ${count(board, 1)}${turn < 0 ? skip : ''}`, theirs = `${count(board, -1)} ○${turn > 0 ? skip : ''}`;
   find('say').textContent = mode === 'play' ? `${now1 && turn > 0 ? '▸ ' : ''}${mine}   ${theirs}${now1 && turn < 0 ? ' ◂' : ''}${against === 'friend' ? `   ${names[1 - seat]}` : ''}` : '';
   draw();
   requestAnimationFrame(frame);
