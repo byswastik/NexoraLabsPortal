@@ -24,7 +24,15 @@ const SETTINGS = {
   smallestGap: 170,    // how narrow it can get
   gemEvery: 420        // distance between two gems
 };
-const COLORS = { back: '#2b1d5e', backLow: '#150f2b', rock: '#4b358f', edge: '#8f78e8', bat: '#ffd166', gem: '#5ef0c8', text: '#ffffff' };
+const COLORS = { bat: '#ffd166', gem: '#5ef0c8', text: '#ffffff', dark: '#150f2b' };
+// The caves on the way, one every 200 points: the color of the air, the rock, its edge and its crystals
+const CAVES = [
+  ['#3a2a7a', '#4b358f', '#8f78e8', '#c9a8ff'],
+  ['#0e4d5e', '#1b5a68', '#4fc4c9', '#8ff5e4'],
+  ['#6b2a35', '#7a3230', '#ff9a5c', '#ffd27a'],
+  ['#24557f', '#3a6fa0', '#b8e6ff', '#ffffff'],
+  ['#2f5a2c', '#3c6b34', '#a5de6b', '#f6ff9c']
+];
 
 // ---------- The screen: 600 high and as wide as the window; on a narrow one there is more above and below ----------
 const canvas = document.getElementById('game');
@@ -158,26 +166,61 @@ function burst(x, y, color) {
 }
 
 // ---------- Drawing ----------
+/** A number from 0 to 1 that is always the same for the same place. */
+const rough = (i) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
 function draw() {
   g.setTransform(scale, 0, 0, scale, 0, above * scale);
-  const sky = g.createLinearGradient(0, -above, 0, H + above);
-  sky.addColorStop(0, COLORS.backLow);
-  sky.addColorStop(0.5, COLORS.back);
-  sky.addColorStop(1, COLORS.backLow);
-  g.fillStyle = sky;
+  const [air, rock, edge, crystal] = CAVES[Math.floor(score / 200) % CAVES.length];
+  g.fillStyle = COLORS.dark;
+  g.fillRect(0, -above, W, H + above * 2);
+  // The bat carries the light
+  const light = g.createRadialGradient(BAT_X, bat.y, 20, BAT_X, bat.y, 620);
+  light.addColorStop(0, edge);
+  light.addColorStop(0.3, air);
+  light.addColorStop(1, COLORS.dark);
+  g.fillStyle = light;
   g.fillRect(0, -above, W, H + above * 2);
 
+  // Far away hang and stand stones that pass more slowly
+  g.fillStyle = COLORS.dark;
+  g.globalAlpha = 0.4;
+  g.beginPath();
+  for (let i = Math.floor(way * 0.35 / 90) - 1; i * 90 - way * 0.35 < W + 90; i += 1) {
+    const x = i * 90 - way * 0.35, long = 150 + rough(i) * 170, up = i % 2 === 0;
+    g.moveTo(x - 50, up ? 0 : H);
+    g.quadraticCurveTo(x - 8, up ? long * 0.5 : H - long * 0.5, x, up ? long : H - long);
+    g.quadraticCurveTo(x + 8, up ? long * 0.5 : H - long * 0.5, x + 50, up ? 0 : H);
+  }
+  g.fill();
+  g.globalAlpha = 1;
+
   for (const side of ['roof', 'floor']) {
-    g.beginPath();
-    g.moveTo(-10, side === 'roof' ? -above - 10 : H + above + 10);
-    for (let x = -10; x <= W + 20; x += 20) g.lineTo(x, caveAt(Math.max(0, way + x))[side]);
-    g.lineTo(W + 20, side === 'roof' ? -above - 10 : H + above + 10);
-    g.closePath();
-    g.fillStyle = COLORS.rock;
-    g.fill();
-    g.lineWidth = 6;
-    g.strokeStyle = COLORS.edge;
-    g.stroke();
+    const out = side === 'roof' ? -1 : 1, end = side === 'roof' ? -above - 10 : H + above + 10;
+    // The rock grows darker the deeper it lies
+    for (const [deep, color] of [[0, rock], [34, 'rgba(10, 6, 30, 0.35)'], [90, 'rgba(10, 6, 30, 0.45)']]) {
+      g.beginPath();
+      g.moveTo(-10, end);
+      for (let x = -10; x <= W + 20; x += 20) g.lineTo(x, caveAt(Math.max(0, way + x))[side] + out * deep * (1 + 0.3 * Math.sin((way + x) / 37)));
+      g.lineTo(W + 20, end);
+      g.closePath();
+      g.fillStyle = color;
+      g.fill();
+      if (deep) continue;
+      g.lineWidth = 6;
+      g.strokeStyle = edge;
+      g.stroke();
+    }
+    // Crystals stick in it
+    g.fillStyle = crystal;
+    for (let i = Math.floor(way / 130); i * 130 < way + W + 40; i += 1) {
+      if (rough(i + out * 9) < 0.45) continue;
+      const x = i * 130 - way, y = caveAt(Math.max(0, way + x))[side] + out * 20;
+      for (const [dx, long] of [[-9, 13], [0, 22], [9, 15]]) {
+        g.globalAlpha = 0.5 + 0.3 * Math.sin(performance.now() / 500 + i + dx);
+        g.beginPath(); g.moveTo(x + dx - 5, y); g.lineTo(x + dx * 1.7, y + out * long); g.lineTo(x + dx + 5, y); g.lineTo(x + dx, y - out * 6); g.fill();
+      }
+    }
+    g.globalAlpha = 1;
   }
 
   g.fillStyle = COLORS.gem;
@@ -216,7 +259,7 @@ function drawBat(x, y) {
   }
   g.beginPath(); g.ellipse(0, 0, 14, 16, 0, 0, 7); g.fill();
   g.beginPath(); g.moveTo(-11, -9); g.lineTo(-8, -25); g.lineTo(-1, -13); g.lineTo(8, -25); g.lineTo(11, -9); g.fill();
-  g.fillStyle = COLORS.backLow;
+  g.fillStyle = COLORS.dark;
   g.beginPath(); g.arc(-5, -3, 3, 0, 7); g.arc(5, -3, 3, 0, 7); g.fill();
   g.restore();
 }
