@@ -99,6 +99,38 @@
   "flower-pipes": {
    "what": "Rohre drehen, Blumen gießen",
    "about": "Drück auf ein Rohr, um es zu drehen, bis das Wasser der Quelle jede Blume erreicht. Jeder fertige Garten gibt dir mehr Zeit, und der nächste ist größer. Es gibt immer einen Weg, denn jeder Garten entsteht aus einem gelösten."
+  },
+  "freecell": {
+   "what": "Solitär, bei dem alle Karten offen liegen",
+   "about": "Alle Karten liegen von Anfang an offen, also entscheidet Nachdenken und nicht Glück. Vier freie Plätze nehmen je eine Karte; leg abwärts im Wechsel Rot und Schwarz und bring die Farben vom Ass bis zum König heim. Ein Druck schickt eine Karte dorthin, wo sie passt."
+  },
+  "tic-tac-toe": {
+   "what": "drei in einer Reihe, mit einem Dreh",
+   "about": "Drei in einer Reihe gewinnen, aber jede Seite hat nur drei Zeichen: Setzt du das vierte, verschwindet dein ältestes. So endet es nie fade im Patt. Spiel gegen den Computer in drei Stufen, zu zweit an einem Bildschirm oder mit jemandem am eigenen Gerät."
+  },
+  "sea-battle": {
+   "what": "finde die versteckten Schiffe",
+   "about": "Zwei Meere mit je fünf Schiffen. Schieß auf ein Feld: Ein Treffer gibt noch einen Schuss, daneben wechselt der Zug. Der Computer jagt in drei Stufen, oder schick einen Link und spielt von zwei Geräten. Schiffe berühren sich nie, und das hilft beim Nachdenken."
+  },
+  "balloon-words": {
+   "what": "errate das Wort, rette die Ballons",
+   "about": "Ein Igel hängt an sechs Ballons über dem Meer, und jeder falsche Buchstabe lässt einen platzen. Finde das Wort aus seinem Thema, Buchstabe für Buchstabe, dann geht es gleich weiter. Acht Themen von Tieren bis Weltall, und lange Wörter zählen mehr."
+  },
+  "road-hop": {
+   "what": "über Straßen und Flüsse",
+   "about": "Hüpf durch den Verkehr, fahr auf Stämmen über Flüsse und sammle unterwegs Münzen. Tippen hüpft weiter, Wischen geht zur Seite, oder nimm die Pfeiltasten. Mit jeder Reihe wird es schneller, und wer zu lange wartet, den holt der Adler."
+  },
+  "mini-golf": {
+   "what": "Minigolf mit zwölf Bahnen",
+   "about": "Zieh irgendwo zurück, ziel und lass los. Zwölf Bahnen mit Ecken, Sand, Wasser und Wänden, die sich bewegen, jede mit eigenem Par. Weniger Schläge geben mehr Punkte, und ein Ass gibt etwas dazu. Jede Bahn geht in Par oder besser."
+  },
+  "pool-table": {
+   "what": "den Tisch allein abräumen",
+   "about": "Alle fünfzehn Kugeln, kein Warten und kein Gegner: Versenk sie in beliebiger Reihenfolge mit so wenig Stößen wie möglich. Eine Linie zeigt, wohin die weiße läuft und wohin die andere rollt. Mehrere hintereinander zählen immer mehr, und ein leerer Tisch bringt etwas dazu."
+  },
+  "hedge-maze": {
+   "what": "friss die Beeren, hüte dich vor Füchsen",
+   "about": "Führ einen Igel durch ein Labyrinth aus Hecken und friss alle Beeren, bevor dich drei Füchse fangen. Ein Pilz dreht es um: Sechs Sekunden lang laufen die Füchse vor dir weg. In jedem Level wächst ein neues Labyrinth ohne Sackgassen, und die Füchse werden schneller."
   }
  },
  "texts": {
@@ -213,6 +245,23 @@
   "['At sea', 'SHIP ANCHOR WAVE SHARK SAILOR CORAL BEACH ISLAND SHELL PEARL FISH SAND']": "['Am Meer', 'SCHIFF ANKER WELLE KORALLE STRAND INSEL MUSCHEL PERLE FISCH SAND HAFEN KRABBE']",
   "['Weather', 'STORM RAIN CLOUD SNOW THUNDER WIND FOG SUNNY FROST HAIL HEAT BREEZE']": "['Wetter', 'STURM REGEN WOLKE SCHNEE DONNER WIND NEBEL SONNE FROST HAGEL HITZE BLITZ']",
   "['Colors', 'YELLOW GREEN PURPLE ORANGE BLACK WHITE SILVER GOLD PINK BROWN BLUE GREY']": "['Farben', 'GELB ROT LILA ORANGE SCHWARZ SILBER GOLD ROSA BRAUN BLAU GRAU GRÜN']",
-  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['Zu Hause', 'TISCH STUHL FENSTER LAMPE TEPPICH SPIEGEL SOFA TREPPE DACH BETT REGAL SCHRANK']"
+  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['Zu Hause', 'TISCH STUHL FENSTER LAMPE TEPPICH SPIEGEL SOFA TREPPE DACH BETT REGAL SCHRANK']",
+  "'Three in a line wins: across, down or slanting.'": "'Drei in einer Reihe gewinnen: quer, senkrecht oder schräg.'",
+  "'Three in a line wins, but each side has only three marks: the oldest one goes.'": "'Drei in einer Reihe gewinnen, aber jede Seite hat nur drei Zeichen: Das älteste verschwindet.'",
+  "'Three marks each'": "'Je drei Zeichen'",
+  "'The old way'": "'Wie früher'",
+  "[['Easy', 0.4], ['Medium', 0.8], ['Hard', 1]]": "[['Leicht', 0.4], ['Mittel', 0.8], ['Schwer', 1]]",
+  "'X wins!'": "'X gewinnt!'",
+  "'O wins!'": "'O gewinnt!'",
+  ">Move my ships<": ">Schiffe neu legen<",
+  "'Find the ships of the other side before yours are found. A hit gives you another shot.'": "'Finde die Schiffe der anderen Seite, bevor deine gefunden sind. Ein Treffer gibt noch einen Schuss.'",
+  "['Easy', 'Medium', 'Hard']": "['Leicht', 'Mittel', 'Schwer']",
+  "'Next word'": "'Nächstes Wort'",
+  "'Tap to hop, swipe to go sideways'": "'Tippen hüpft, Wischen geht zur Seite'",
+  "'Pull back anywhere, aim and let go'": "'Irgendwo zurückziehen, zielen, loslassen'",
+  "'Hole in one!'": "'Ass!'",
+  "`Shots ${shots}`": "`Stöße ${shots}`",
+  "'Eat the berries, mind the foxes'": "'Friss die Beeren, Vorsicht vor Füchsen'",
+  "`Score ${points}`": "`Punkte ${points}`"
  }
 }

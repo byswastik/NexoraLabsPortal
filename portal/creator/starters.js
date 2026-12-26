@@ -33,15 +33,24 @@ export const STARTERS = [
   { id: 'tower-stack', title: 'Tower Stack', kind: 'kind_stack' },
   { id: 'cloud-hop', title: 'Cloud Hop', kind: 'kind_hop' },
   { id: 'rock-storm', title: 'Rock Storm', kind: 'kind_shoot' },
-  { id: 'flower-pipes', title: 'Flower Pipes', kind: 'kind_water' }
+  { id: 'flower-pipes', title: 'Flower Pipes', kind: 'kind_water' },
+  { id: 'freecell', title: 'FreeCell', kind: 'kind_solo' },
+  { id: 'tic-tac-toe', title: 'Tic Tac Toe', kind: 'kind_three' },
+  { id: 'sea-battle', title: 'Sea Battle', kind: 'kind_ships' },
+  { id: 'balloon-words', title: 'Balloon Words', kind: 'kind_guess' },
+  { id: 'road-hop', title: 'Road Hop', kind: 'kind_cross' },
+  { id: 'mini-golf', title: 'Mini Golf', kind: 'kind_golf' },
+  { id: 'pool-table', title: 'Pool Table', kind: 'kind_cue' },
+  { id: 'hedge-maze', title: 'Hedge Maze', kind: 'kind_maze' }
 ];
 // What people look for by name, in front on the home page
-const KNOWN = ['solitaire', 'sudoku', 'word-search', 'garden-snake', 'checkers', 'spider', 'double-up', 'reversi', 'mole-patch', 'nonogram', 'bubble-reef', 'tower-stack', 'tile-garden', 'cloud-hop', 'flower-pipes', 'rock-storm'];
+const KNOWN = ['solitaire', 'sudoku', 'word-search', 'garden-snake', 'checkers', 'pool-table', 'spider', 'double-up', 'tic-tac-toe', 'mini-golf', 'reversi', 'hedge-maze', 'mole-patch', 'freecell', 'nonogram', 'bubble-reef',
+  'road-hop', 'sea-battle', 'balloon-words', 'tower-stack', 'tile-garden', 'cloud-hop', 'flower-pipes', 'rock-storm'];
 /** The same games by what one feels like: for the page with all of them, and for "more like this" under each. */
 export const GROUPS = [
-  ['mini_think', ['sudoku', 'word-search', 'nonogram', 'mole-patch', 'double-up', 'flower-pipes', 'pairs', 'marble-tray']],
-  ['mini_boards', ['solitaire', 'spider', 'checkers', 'reversi', 'four-in-line', 'tile-garden']],
-  ['mini_quick', ['garden-snake', 'bubble-reef', 'tower-stack', 'cloud-hop', 'rock-storm', 'brick-pop', 'cave-bat', 'roof-runner', 'paper-plane', 'puck-duel']]
+  ['mini_think', ['sudoku', 'word-search', 'nonogram', 'balloon-words', 'mole-patch', 'double-up', 'flower-pipes', 'pairs', 'marble-tray']],
+  ['mini_boards', ['solitaire', 'spider', 'freecell', 'checkers', 'reversi', 'tic-tac-toe', 'sea-battle', 'four-in-line', 'tile-garden']],
+  ['mini_quick', ['garden-snake', 'pool-table', 'mini-golf', 'hedge-maze', 'road-hop', 'bubble-reef', 'tower-stack', 'cloud-hop', 'rock-storm', 'brick-pop', 'cave-bat', 'roof-runner', 'paper-plane', 'puck-duel']]
 ];
 const PATH = 'starter-';
 
@@ -145,7 +154,7 @@ export function smallSchema(id, w, { site, locale = 'en' }) {
     applicationCategory: 'GameApplication',
     operatingSystem: 'Web Browser',
     gamePlatform: ['Web Browser', 'Desktop', 'Mobile'],
-    playMode: /^kind_(li|board|flip)/.test(s.kind) ? ['SinglePlayer', 'MultiPlayer'] : 'SinglePlayer',
+    playMode: /^kind_(li|board|flip|three|ships)/.test(s.kind) ? ['SinglePlayer', 'MultiPlayer'] : 'SinglePlayer',
     inLanguage: locale,
     offers: { '@type': 'Offer', price: '0.00', priceCurrency: 'USD' },
     author: { '@type': 'Organization', name: 'NexoraPlay' }

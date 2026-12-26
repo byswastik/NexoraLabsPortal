@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road Hop</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #6fbf4a; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Road Hop',
+  hint: 'Tap to hop, swipe to go sideways',
+  carSpeed: 70,        // how fast the slowest car drives
+  faster: 1.1,         // and how much is added with every row
+  patience: 9,         // seconds without a hop until the eagle comes
+  wide: 9              // squares from side to side
+};
+const COLORS = { grass: ['#7cc954', '#72bf4b'], road: '#4b5060', line: '#8b90a3', water: '#4aa9e0', foam: '#8fd0f2', log: '#9b6a3f', logLight: '#b98452', bush: '#3f8f3a', bushLight: '#57ab4b', text: '#ffffff', gold: '#ffd24a' };
+const CARS = ['#ff6b6b', '#ffd24a', '#5ac8fa', '#b197fc', '#ff9f43', '#ffffff'];
+
+// ---------- The screen. One square is 1 wide ----------
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0, S = 50;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  S = Math.min(W / SETTINGS.wide, H / 9.5);
+}
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length, type = 'triangle') {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- The way. Row 0 is where one starts ----------
+const HALF = (SETTINGS.wide - 1) / 2;
+let state = 'start', best = 0, score, rows, hog, eye, still, coins, bits, how = '', overAt = 0;
+try { best = Number(localStorage.getItem('roadHopBest')) || 0; } catch (e) { /* no storage */ }
+function reset() {
+  rows = [];
+  score = coins = still = 0;
+  hog = { x: 0, y: 0, fromX: 0, fromY: 0, t: 1, face: 0 };
+  eye = 0;
+  bits = [];
+  how = '';
+  while (rows.length < 26) addRow();
+}
+function addRow() {
+  const y = rows.length, under = rows[y - 1], hard = Math.min(1, y / 150);
+  let kind = under?.kind || 'grass', run = (under?.run || 0) - 1;
+  if (y < 4) { kind = 'grass'; run = 4 - y; }
+  else if (run < 0) {
+    kind = kind !== 'grass' ? 'grass' : Math.random() < 0.62 ? 'road' : 'river';
+    run = kind === 'grass' ? Math.floor(Math.random() * 2) : Math.floor(Math.random() * (2 + hard * 3));
+  }
+  const row = { kind, run, at: 0, things: [], coin: null }, way = under?.way ? -under.way : Math.random() < 0.5 ? 1 : -1;
+  if (kind === 'grass') {
+    for (let x = -HALF; x <= HALF; x += 1) if (y > 1 && Math.random() < 0.22 && !(under.path === x)) row.things.push({ x, w: 1 });
+    // One square always leads on from the row before
+    row.path = Math.max(-HALF, Math.min(HALF, (under?.path || 0) + Math.floor(Math.random() * 3) - 1));
+    row.things = row.things.filter((b) => b.x !== row.path && b.x !== under?.path);
+  } else {
+    row.path = under.path;
+    row.way = way;
+    row.speed = way * (SETTINGS.carSpeed / 50 + Math.random() * 1.2 + y * SETTINGS.faster / 80) * (kind === 'river' ? 0.62 : 1);
+    row.loop = SETTINGS.wide + 8;
+    const w = kind === 'river' ? 2 + Math.floor(Math.random() * 2) : Math.random() < 0.25 ? 2.6 : 1.5;
+    const n = kind === 'river' ? 3 : 2 + Math.floor(Math.random() * (1.4 + hard));
+    for (let i = 0; i < n; i += 1) row.things.push({ x: i * row.loop / n + Math.random() * 1.2, w, color: CARS[Math.floor(Math.random() * CARS.length)] });
+  }
+  if (y > 3 && kind !== 'river' && Math.random() < 0.25) row.coin = kind === 'grass' ? row.path : Math.floor(Math.random() * SETTINGS.wide) - HALF;
+  rows.push(row);
+}
+/** The middle of a car or a log now */
+const middle = (row, thing) => ((thing.x + row.at) % row.loop + row.loop) % row.loop - row.loop / 2;
+function hop(dx, dy) {
+  if (state !== 'play' || hog.t < 0.75) return;
+  const x = dy ? hog.x + dx : Math.round(hog.x) + dx, y = hog.y + dy, row = rows[y];
+  hog.face = dx ? dx * Math.PI / 2 : dy < 0 ? Math.PI : 0;
+  if (y < Math.max(0, score - 6) || Math.abs(x) > HALF + 0.4 || (row.kind === 'grass' && row.things.some((b) => b.x === Math.round(x)))) return beep(150, 120, 0.05);
+  Object.assign(hog, { fromX: hog.x, fromY: hog.y, x: row.kind === 'river' ? x : Math.round(x), y, t: 0 });
+  beep(300, 420, 0.06);
+  while (rows.length < y + 26) addRow();
+  if (y > score) { score = y; still = 0; tell(); }
+}
+function update(dt) {
+  for (let y = Math.max(0, hog.y - 9); y < Math.min(rows.length, hog.y + 14); y += 1) if (rows[y].speed) rows[y].at += rows[y].speed * dt;
+  const row = rows[hog.y];
+  hog.t = Math.min(1, hog.t + dt * 7);
+  still += dt;
+  eye += (hog.y - eye) * Math.min(1, dt * 5);
+  if (row.coin !== null && hog.t > 0.6 && Math.abs(hog.x - row.coin) < 0.6) {
+    row.coin = null;
+    coins += 1;
+    beep(700, 1300, 0.14);
+    tell();
+    burst(COLORS.gold);
+  }
+  if (row.kind === 'road' && row.things.some((c) => Math.abs(middle(row, c) - hog.x) < c.w / 2 + 0.22)) return lose('hit');
+  if (row.kind === 'river' && hog.t > 0.8) {
+    if (!row.things.some((l) => Math.abs(middle(row, l) - hog.x) < l.w / 2 + 0.05)) return lose('wet');
+    hog.x += row.speed * dt;
+    if (Math.abs(hog.x) > HALF + 0.9) return lose('wet');
+  }
+  if (still > SETTINGS.patience) lose('eagle');
+}
+function lose(why) {
+  state = 'over';
+  how = why;
+  overAt = performance.now();
+  if (why === 'wet') beep(500, 90, 0.5); else beep(260, 60, 0.4, 'sawtooth');
+  burst(why === 'wet' ? COLORS.foam : '#8a5a3c');
+  if (total() > best) {
+    best = total();
+    try { localStorage.setItem('roadHopBest', best); } catch (e) { /* no storage */ }
+  }
+}
+const total = () => score + coins * 5, tell = () => window.NexoraCartridge?.reportScore(total());
+function burst(color) { for (let i = 0; i < 14; i += 1) bits.push({ x: hog.x, y: hog.y, vx: (Math.random() - 0.5) * 6, vy: Math.random() * 5, left: 0.6, color }); }
+
+// ---------- Fingers and keys ----------
+let touch = null;
+function press() {
+  if (state === 'play') return false;
+  if (state === 'over' && performance.now() - overAt < 600) return true;
+  reset();
+  state = 'play';
+  return true;
+}
+addEventListener('pointerdown', (e) => { touch = press() ? null : { x: e.clientX, y: e.clientY }; });
+addEventListener('pointermove', () => {});
+addEventListener('pointerup', (e) => {
+  if (!touch) return;
+  const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+  touch = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) hop(0, 1); else if (Math.abs(dx) > Math.abs(dy)) hop(Math.sign(dx), 0); else hop(0, dy < 0 ? 1 : -1);
+});
+addEventListener('keydown', (e) => {
+  const way = { ArrowUp: [0, 1], Space: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
+  if (!way && e.code !== 'Enter') return;
+  e.preventDefault();
+  if (!e.repeat && !press() && way) hop(...way);
+});
+
+// ---------- Drawing ----------
+const at = (x, y) => [W / 2 + x * S, H * 0.7 - (y - eye) * S];
+function box(x, y, w, h, r, fill) { g.fillStyle = fill; g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill(); }
+function dot(x, y, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+function drawRow(row, y) {
+  const [, top] = at(0, y), up = top - S / 2;
+  g.fillStyle = row.kind === 'grass' ? COLORS.grass[y % 2] : row.kind === 'road' ? COLORS.road : COLORS.water;
+  g.fillRect(0, up, W, S + 1);
+  if (row.kind === 'road' && rows[y + 1]?.kind === 'road') { g.fillStyle = COLORS.line; for (let x = 0; x < W; x += S) g.fillRect(x, up - S * 0.03, S * 0.5, S * 0.06); }
+  if (row.kind === 'river') { g.fillStyle = COLORS.foam; for (let k = 0; k < 7; k += 1) g.fillRect((k * 97 + y * 53) % W, up + S * (0.2 + k * 0.1), S * 0.4, 2); }
+  for (const t of row.things) {
+    const x = W / 2 + (row.loop ? middle(row, t) : t.x) * S, w = t.w * S;
+    if (row.kind === 'grass') { dot(x, top + S * 0.1, S * 0.36, COLORS.bush); dot(x - S * 0.05, top - S * 0.08, S * 0.3, COLORS.bushLight); } else if (row.kind === 'river') {
+      box(x - w / 2, top - S * 0.34, w, S * 0.68, S * 0.3, COLORS.log);
+      box(x - w / 2 + S * 0.12, top - S * 0.22, w - S * 0.24, S * 0.12, S * 0.06, COLORS.logLight);
+    } else {
+      box(x - w / 2, top - S * 0.3, w, S * 0.68, S * 0.16, '#0004');
+      box(x - w / 2, top - S * 0.36, w, S * 0.68, S * 0.16, t.color);
+      box(x + row.way * w * 0.18 - S * 0.16, top - S * 0.28, S * 0.32, S * 0.52, S * 0.08, '#2b3345');
+    }
+  }
+  if (row.coin !== null) { const x = W / 2 + row.coin * S, r = S * 0.2 * Math.abs(Math.cos(last / 350)); g.fillStyle = COLORS.gold; g.beginPath(); g.ellipse(x, top, Math.max(2, r), S * 0.2, 0, 0, 7); g.fill(); }
+}
+function drawHog() {
+  const t = hog.t, [x, y] = at(hog.fromX + (hog.x - hog.fromX) * t, hog.fromY + (hog.y - hog.fromY) * t), up = Math.sin(t * Math.PI) * S * 0.32;
+  if (/wet|eagle/.test(how)) return;
+  dot(x, y + S * 0.1, S * 0.26, '#0003');
+  g.save();
+  g.translate(x, y - up);
+  g.rotate(hog.face);
+  if (how === 'hit') g.scale(1.25, 0.45);
+  g.fillStyle = '#6b4a33';
+  g.beginPath();
+  for (let i = 0; i < 26; i += 1) { const a = i / 26 * Math.PI * 2, r = S * (i % 2 ? 0.37 : 0.29); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+  g.fill();
+  dot(0, -S * 0.17, S * 0.19, '#f0cfa5');
+  for (const k of [-1, 1]) dot(k * S * 0.08, -S * 0.22, S * 0.035, '#1c1410');
+  dot(0, -S * 0.34, S * 0.05, '#1c1410');
+  g.restore();
+}
+function words(text, y, size, fill = COLORS.text) {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.56))}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.strokeStyle = '#1b3a14';
+  g.lineWidth = size * 0.14;
+  g.lineJoin = 'round';
+  g.strokeText(text, W / 2, y);
+  g.fillStyle = fill;
+  g.fillText(text, W / 2, y);
+}
+function draw() {
+  g.fillStyle = COLORS.grass[0];
+  g.fillRect(0, 0, W, H);
+  for (let y = Math.ceil(eye + 8); y >= Math.max(0, eye - 5); y -= 1) if (rows[y]) drawRow(rows[y], y);
+  g.fillStyle = '#0002';
+  for (const x of [0, W / 2 + (HALF + 0.5) * S]) g.fillRect(x, 0, W / 2 - (HALF + 0.5) * S, H);
+  drawHog();
+  for (const b of bits) { const [x, y] = at(b.x, b.y); g.globalAlpha = Math.max(0, b.left * 2); dot(x, y, S * 0.08, b.color); g.globalAlpha = 1; }
+  if (how === 'eagle' || (state === 'play' && still > SETTINGS.patience - 2)) {
+    const [x, y] = at(hog.x, hog.y + (how ? (performance.now() - overAt) / 60 : 0));
+    g.fillStyle = how ? '#5a3a22' : '#0004';
+    for (const [w, h] of [[2, 0.36], [0.4, 0.95]]) { g.beginPath(); g.ellipse(x, y, w * S, h * S, 0, 0, 7); g.fill(); }
+    if (how) dot(x, y - S * 0.9, S * 0.27, '#ffffff');
+  }
+  if (state === 'play') return words(String(total()), 58, 44);
+  g.fillStyle = 'rgba(18, 48, 14, 0.5)';
+  g.fillRect(0, 0, W, H);
+  words(state === 'start' ? SETTINGS.name : String(total()), H * 0.36, state === 'start' ? 66 : 96, COLORS.gold);
+  words(state === 'start' ? SETTINGS.hint : total() >= best ? 'New best!' : `Best ${best}`, H * 0.36 + 44, 21);
+  words(state === 'start' ? 'Press to start' : 'Press to try again', H * 0.36 + 112, 30, COLORS.gold);
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.04, (now - last) / 1000 || 0.016);
+  last = now;
+  if (state === 'play') update(dt); else for (const row of rows) if (row.speed) row.at += row.speed * dt;
+  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy -= 14 * dt; b.left -= dt; }
+  bits = bits.filter((b) => b.left > 0);
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+reset();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

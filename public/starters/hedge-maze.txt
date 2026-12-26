@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hedge Maze</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #20351f; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Hedge Maze',
+  hint: 'Eat the berries, mind the foxes',
+  lives: 3,
+  speed: 5.2,          // squares in a second
+  foxSpeed: 3.9,       // and the foxes, a little faster on every level
+  brave: 6,            // seconds a mushroom makes the foxes run away
+  berry: 10,
+  fox: 200             // for a fox, twice as much for the next
+};
+const COLORS = { path: '#d9b984', pathDark: '#cda873', hedge: '#2f6b33', hedgeLight: '#458a45', berry: '#d6336c', cap: '#ff5a5f', text: '#ffffff', gold: '#ffd24a' };
+const FOXES = ['#f0803c', '#c9622a', '#ffa85c'];
+
+// ---------- The screen ----------
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0, S = 20, left = 0, top0 = 0, N = 15, M = 19;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  S = Math.min(W / N, (H - 48) / M);
+  left = (W - N * S) / 2;
+  top0 = 44 + (H - 46 - M * S) / 2;
+}
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length, type = 'triangle') {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- The maze: the left half is grown, the right one is its mirror ----------
+const WAYS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+let state = 'start', best = 0, score = 0, lives = 0, level = 0, open, food, hog, foxes, brave = 0, eaten = 0, pause = 0, overAt = 0, flash = 0;
+try { best = Number(localStorage.getItem('hedgeMazeBest')) || 0; } catch (e) { /* no storage */ }
+const free = (x, y) => x > 0 && y > 0 && x < N - 1 && y < M - 1 && open[y * N + x];
+function newMaze() {
+  [N, M] = innerWidth > innerHeight ? [23, 13] : [15, 19];
+  open = Array(N * M).fill(false);
+  const half = (N - 1) / 2, dig = (x, y) => { open[y * N + x] = open[y * N + N - 1 - x] = true; };
+  const list = [[1, 1]];
+  dig(1, 1);
+  while (list.length) {
+    const [x, y] = list[list.length - 1];
+    const go = WAYS.filter(([a, b]) => x + a * 2 > 0 && x + a * 2 <= half && y + b * 2 > 0 && y + b * 2 < M - 1 && !open[(y + b * 2) * N + x + a * 2]);
+    if (!go.length) { list.pop(); continue; }
+    const [a, b] = go[Math.floor(Math.random() * go.length)];
+    dig(x + a, y + b);
+    dig(x + a * 2, y + b * 2);
+    list.push([x + a * 2, y + b * 2]);
+  }
+  for (let y = 1; y < M; y += 4) dig(half, y); // the halves meet
+  // No dead ends, so there is always a way out
+  for (let y = 1; y < M - 1; y += 2) for (let x = 1; x <= half; x += 2) {
+    const shut = WAYS.filter(([a, b]) => !open[(y + b) * N + x + a] && x + a > 0 && x + a < N - 1 && y + b > 0 && y + b < M - 1);
+    if (open[y * N + x] && WAYS.filter(([a, b]) => open[(y + b) * N + x + a]).length < 2 && shut.length) { const [a, b] = shut[Math.floor(Math.random() * shut.length)]; dig(x + a, y + b); }
+  }
+  food = open.map((v) => (v ? 1 : 0));
+  for (const [x, y] of [[1, 1], [N - 2, 1], [1, M - 2], [N - 2, M - 2]]) food[y * N + x] = 2; // mushrooms
+  resize();
+  places();
+}
+function places() {
+  const home = open.map((v, i) => v && [i % N, Math.floor(i / N)]).filter(Boolean);
+  const near = (x, y) => home.slice().sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0];
+  const make = ([x, y]) => ({ x, y, fromX: x, fromY: y, t: 1, way: null, want: null });
+  hog = make(near((N - 1) / 2, M - 4));
+  food[hog.y * N + hog.x] = 0;
+  foxes = FOXES.map((color, i) => ({ ...make(near((N - 1) / 2 + (i - 1) * 2, 3)), color, home: near((N - 1) / 2, 3), scared: 0 }));
+  brave = 0;
+  pause = 1.2;
+}
+function walk(o, speed, dt, choose) {
+  o.t += dt * speed;
+  while (o.t >= 1) {
+    const way = choose(o);
+    if (!way) { o.t = 1; o.fromX = o.x; o.fromY = o.y; return; }
+    o.t -= 1;
+    o.way = way;
+    Object.assign(o, { fromX: o.x, fromY: o.y, x: o.x + way[0], y: o.y + way[1] });
+  }
+}
+const spot = (o) => [o.fromX + (o.x - o.fromX) * Math.min(1, o.t), o.fromY + (o.y - o.fromY) * Math.min(1, o.t)];
+function hunt(f, i) { // one follows, one cuts the way off, one wanders
+  const go = WAYS.filter((w) => free(f.x + w[0], f.y + w[1]) && !(f.way && w[0] === -f.way[0] && w[1] === -f.way[1]));
+  const to = f.scared ? [2 * f.x - hog.x, 2 * f.y - hog.y] : i === 1 && hog.way ? [hog.x + hog.way[0] * 4, hog.y + hog.way[1] * 4] : [hog.x, hog.y];
+  if (Math.random() < (i === 2 ? 0.6 : 0.2)) return go[Math.floor(Math.random() * go.length)];
+  return go.sort((a, b) => Math.hypot(f.x + a[0] - to[0], f.y + a[1] - to[1]) - Math.hypot(f.x + b[0] - to[0], f.y + b[1] - to[1]))[0];
+}
+function update(dt) {
+  if (pause > 0) { pause -= dt; return; }
+  brave = Math.max(0, brave - dt);
+  // One can always turn back
+  if (hog.want && hog.way && hog.t < 1 && hog.want[0] === -hog.way[0] && hog.want[1] === -hog.way[1]) { [hog.x, hog.fromX, hog.y, hog.fromY] = [hog.fromX, hog.x, hog.fromY, hog.y]; hog.t = 1 - hog.t; hog.way = hog.want; }
+  walk(hog, SETTINGS.speed, dt, () => [hog.want, hog.way].find((w) => w && free(hog.x + w[0], hog.y + w[1])));
+  const [x, y] = spot(hog), at = Math.round(y) * N + Math.round(x);
+  if (food[at]) {
+    add(food[at] === 2 ? 50 : SETTINGS.berry);
+    if (food[at] === 2) { brave = SETTINGS.brave; eaten = 0; for (const f of foxes) f.scared = 1; beep(300, 900, 0.3); } else beep(500 + at % 2 * 120, 620, 0.04);
+    food[at] = 0;
+    if (!food.some(Boolean)) { level += 1; add(200); [523, 659, 784].forEach((f, n) => setTimeout(beep, n * 110, f, f, 0.2)); return newMaze(); }
+  }
+  foxes.forEach((f, i) => {
+    if (!brave) f.scared = 0;
+    walk(f, (f.scared ? 0.6 : 1) * SETTINGS.foxSpeed * (1 + Math.min(level, 8) * 0.06), dt, () => hunt(f, i));
+    const [a, b] = spot(f);
+    if (Math.hypot(a - x, b - y) > 0.65) return;
+    if (f.scared) {
+      add(SETTINGS.fox * 2 ** eaten);
+      eaten += 1;
+      Object.assign(f, { x: f.home[0], y: f.home[1], fromX: f.home[0], fromY: f.home[1], t: -2, scared: 0 });
+      beep(200, 800, 0.25);
+    } else if (state === 'play' && pause <= 0) caught();
+  });
+}
+function add(points) { score += points; window.NexoraCartridge?.reportScore(score); }
+function caught() {
+  lives -= 1;
+  beep(400, 60, 0.7, 'sawtooth');
+  flash = 1;
+  if (lives > 0) return places();
+  state = 'over';
+  overAt = performance.now();
+  if (score > best) {
+    best = score;
+    try { localStorage.setItem('hedgeMazeBest', best); } catch (e) { /* no storage */ }
+  }
+}
+
+// ---------- Fingers and keys ----------
+let touch = null;
+function press() {
+  if (state === 'play' || (state === 'over' && performance.now() - overAt < 700)) return;
+  score = level = 0;
+  lives = SETTINGS.lives;
+  newMaze();
+  state = 'play';
+}
+addEventListener('pointerdown', (e) => { press(); touch = { x: e.clientX, y: e.clientY }; });
+addEventListener('pointermove', (e) => {
+  if (!touch) return;
+  const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+  hog.want = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+  touch = { x: e.clientX, y: e.clientY };
+});
+addEventListener('pointerup', () => { touch = null; });
+addEventListener('keydown', (e) => {
+  const i = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].indexOf(e.code);
+  if (i < 0 && !/Space|Enter/.test(e.code)) return;
+  e.preventDefault();
+  if (!e.repeat) press();
+  if (i >= 0) hog.want = WAYS[i];
+});
+
+// ---------- Drawing ----------
+function dot(x, y, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+const px = (x, y) => [left + (x + 0.5) * S, top0 + (y + 0.5) * S];
+function drawHog() {
+  const [x, y] = px(...spot(hog)), a = hog.way ? Math.atan2(hog.way[1], hog.way[0]) + Math.PI / 2 : 0;
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  g.fillStyle = brave ? '#8a4a2a' : '#6b4a33';
+  g.beginPath();
+  for (let i = 0; i < 24; i += 1) { const b = i / 24 * Math.PI * 2, r = S * (i % 2 ? 0.47 : 0.37); g.lineTo(Math.cos(b) * r, Math.sin(b) * r); }
+  g.fill();
+  dot(0, -S * 0.2, S * 0.23, '#f0cfa5');
+  for (const k of [-1, 1]) dot(k * S * 0.1, -S * 0.26, S * 0.045, '#1c1410');
+  dot(0, -S * 0.42, S * 0.06, '#1c1410');
+  g.restore();
+}
+function drawFox(f) {
+  const [x, y] = px(...spot(f)), blink = brave < 1.8 && Math.floor(brave * 6) % 2, color = f.scared ? (blink ? '#ffffff' : '#7a8bd8') : f.color;
+  g.fillStyle = color;
+  for (const k of [-1, 1]) { g.beginPath(); g.moveTo(x + k * S * 0.42, y - S * 0.46); g.lineTo(x + k * S * 0.05, y - S * 0.26); g.lineTo(x + k * S * 0.4, y); g.fill(); }
+  g.beginPath(); g.moveTo(x - S * 0.42, y - S * 0.1); g.quadraticCurveTo(x, y - S * 0.5, x + S * 0.42, y - S * 0.1); g.quadraticCurveTo(x + S * 0.2, y + S * 0.25, x, y + S * 0.42); g.quadraticCurveTo(x - S * 0.2, y + S * 0.25, x - S * 0.42, y - S * 0.1); g.fill();
+  dot(x, y + S * 0.14, S * 0.17, '#fff3e4');
+  for (const k of [-1, 1]) dot(x + k * S * 0.16, y - S * 0.1, S * 0.055, '#1c1410');
+  dot(x, y + S * 0.36, S * 0.07, '#1c1410');
+}
+function words(text, y, size, fill = COLORS.text) {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.62))}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.fillStyle = fill;
+  g.fillText(text, W / 2, y);
+}
+function draw() {
+  g.fillStyle = '#20351f';
+  g.fillRect(0, 0, W, H);
+  open.forEach((v, i) => {
+    const x = left + i % N * S, y = top0 + Math.floor(i / N) * S;
+    g.fillStyle = v ? (i % 2 ? COLORS.path : COLORS.pathDark) : COLORS.hedge;
+    g.fillRect(x, y, S + 0.6, S + 0.6);
+    if (v) return;
+    for (const [a, b] of [[0.3, 0.3], [0.72, 0.42], [0.42, 0.74]]) dot(x + a * S, y + b * S, S * 0.22, COLORS.hedgeLight);
+  });
+  food.forEach((v, i) => {
+    if (!v) return;
+    const [x, y] = px(i % N, Math.floor(i / N));
+    if (v === 1) { dot(x, y, S * 0.13, COLORS.berry); dot(x - S * 0.04, y - S * 0.04, S * 0.035, '#ffffffb0'); return; }
+    const r = S * (0.34 + Math.sin(last / 200) * 0.03);
+    g.fillStyle = '#f6ead2';
+    g.fillRect(x - r * 0.35, y - r * 0.1, r * 0.7, r * 0.95);
+    g.fillStyle = COLORS.cap;
+    g.beginPath(); g.arc(x, y, r, Math.PI, 0); g.fill();
+    for (const [a, b] of [[-0.45, -0.3], [0.1, -0.62], [0.5, -0.25]]) dot(x + a * r, y + b * r, r * 0.16, '#ffffff');
+  });
+  if (state !== 'over') drawHog();
+  foxes.forEach(drawFox);
+  if (flash > 0) { g.fillStyle = `rgba(255, 70, 50, ${flash * 0.5})`; g.fillRect(0, 0, W, H); }
+  if (state === 'play') {
+    words(String(score), 33, 30);
+    for (let i = 0; i < lives - 1; i += 1) dot(left + S * (0.6 + i), 24, S * 0.3, '#8a5a3c');
+    if (pause > 0) words(`Level ${level + 1}`, top0 + M * S / 2, 54, COLORS.gold);
+    return;
+  }
+  g.fillStyle = 'rgba(16, 32, 14, 0.66)';
+  g.fillRect(0, 0, W, H);
+  words(state === 'start' ? SETTINGS.name : String(score), H * 0.4, state === 'start' ? 70 : 96, COLORS.gold);
+  words(state === 'start' ? SETTINGS.hint : score >= best ? 'New best!' : `Best ${best}`, H * 0.4 + 44, 21);
+  words(state === 'start' ? 'Press to start' : 'Press to try again', H * 0.4 + 112, 30, COLORS.gold);
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.04, (now - last) / 1000 || 0.016);
+  last = now;
+  if (state === 'play') update(dt);
+  flash -= dt * 2;
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+newMaze();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -99,6 +99,38 @@
   "flower-pipes": {
    "what": "boruları çevir, çiçekleri sula",
    "about": "Kaynaktan çıkan su her çiçeğe ulaşana kadar borulara basıp çevir. Bitirdiğin her bahçe sana süre kazandırır ve sonraki daha büyüktür. Her zaman bir yol vardır, çünkü her bahçe çözülmüş bir bahçeden doğar."
+  },
+  "freecell": {
+   "what": "bütün kartları açık solitaire",
+   "about": "Bütün kartlar baştan açıktır, yani şans değil düşünmek belirler. Dört boş yer birer kart alır; kırmızı ve siyahı sırayla dizerek aşağı in ve renkleri astan papaza eve götür. Bir karta bas, uyduğu yere gitsin. Günün ilk dağıtımı herkes için aynıdır."
+  },
+  "tic-tac-toe": {
+   "what": "üçü bir sıraya getir, ama bir farkla",
+   "about": "Üçü bir sırada kazanır, ama her tarafın yalnızca üç işareti var: dördüncüyü koyunca en eskisi gider. Böylece kimse berabereye yatamaz. Bilgisayara karşı üç seviyede, tek ekranda iki kişi ya da kendi cihazındaki bir arkadaşınla oyna. Eski usul bir dokunuş uzakta."
+  },
+  "sea-battle": {
+   "what": "gizli gemileri bul",
+   "about": "İki deniz, her birinde beş gemi. Bir kareye ateş et: vurursan bir daha atarsın, ıskalarsan sıra geçer. Bilgisayar üç seviyede avlanır ya da bir bağlantı gönder, iki cihazdan oynayın. Gemiler birbirine hiç değmez; düşününce bu işe yarar."
+  },
+  "balloon-words": {
+   "what": "kelimeyi bul, balonları koru",
+   "about": "Bir kirpi denizin üstünde altı balona asılı, her yanlış harf birini patlatır. Kelimeyi konusundan harf harf bul ve hemen sıradakine geç. Hayvanlardan uzaya sekiz konu var ve uzun kelimeler daha çok puan verir."
+  },
+  "road-hop": {
+   "what": "yolları ve nehirleri geç",
+   "about": "Trafiğin arasından zıpla, nehirleri kütüklerin üstünde geç ve yolda para topla. İlerlemek için dokun, yana gitmek için kaydır ya da ok tuşlarını kullan. Her sırada hızlanır ve çok beklersen bir kartal seni almaya gelir."
+  },
+  "mini-golf": {
+   "what": "on iki delikli mini golf",
+   "about": "Herhangi bir yerden geri çek, nişan al ve bırak. Köşeli, kumlu, sulu ve hareketli duvarlı on iki delik, her birinin kendi parı var. Az vuruş çok puan verir, tek vuruşta girerse ek puan var. Hepsi parında ya da daha iyi biter."
+  },
+  "pool-table": {
+   "what": "masayı tek başına temizle",
+   "about": "On beş topun hepsi, sıra yok, rakip yok: istediğin sırayla ve olabildiğince az vuruşla sok. Bir çizgi beyazın nereye gideceğini ve diğerinin nereye yuvarlanacağını gösterir. Art arda olanlar giderek daha çok sayılır, boş masa ek puan verir."
+  },
+  "hedge-maze": {
+   "what": "böğürtlenleri ye, tilkilere dikkat",
+   "about": "Bir kirpiyi çitlerden bir labirentte gezdir ve üç tilki yakalamadan bütün böğürtlenleri ye. Mantar işi tersine çevirir: altı saniye boyunca tilkiler senden kaçar. Her seviyede çıkmazı olmayan yeni bir labirent çıkar ve tilkiler hızlanır."
   }
  },
  "texts": {
@@ -213,6 +245,23 @@
   "['At sea', 'SHIP ANCHOR WAVE SHARK SAILOR CORAL BEACH ISLAND SHELL PEARL FISH SAND']": "['Denizde', 'GEMİ ÇAPA DALGA MERCAN PLAJ ADA İNCİ BALIK KUM YENGEÇ LİMAN FENER']",
   "['Weather', 'STORM RAIN CLOUD SNOW THUNDER WIND FOG SUNNY FROST HAIL HEAT BREEZE']": "['Hava', 'FIRTINA YAĞMUR BULUT KAR RÜZGAR SİS GÜNEŞ DOLU SICAK ŞİMŞEK SOĞUK BUZ']",
   "['Colors', 'YELLOW GREEN PURPLE ORANGE BLACK WHITE SILVER GOLD PINK BROWN BLUE GREY']": "['Renkler', 'SARI YEŞİL MOR TURUNCU SİYAH BEYAZ GÜMÜŞ ALTIN PEMBE MAVİ GRİ KIRMIZI']",
-  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['Evde', 'MASA SANDALYE PENCERE KAPI LAMBA HALI AYNA KOLTUK MUTFAK MERDİVEN ÇATI YATAK']"
+  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['Evde', 'MASA SANDALYE PENCERE KAPI LAMBA HALI AYNA KOLTUK MUTFAK MERDİVEN ÇATI YATAK']",
+  "'Three in a line wins: across, down or slanting.'": "'Üçü bir sırada kazanır: yatay, dikey ya da çapraz.'",
+  "'Three in a line wins, but each side has only three marks: the oldest one goes.'": "'Üçü bir sırada kazanır, ama her tarafın üç işareti var: en eskisi gider.'",
+  "'Three marks each'": "'Üçer işaret'",
+  "'The old way'": "'Eski usul'",
+  "[['Easy', 0.4], ['Medium', 0.8], ['Hard', 1]]": "[['Kolay', 0.4], ['Orta', 0.8], ['Zor', 1]]",
+  "'X wins!'": "'X kazandı!'",
+  "'O wins!'": "'O kazandı!'",
+  ">Move my ships<": ">Gemileri değiştir<",
+  "'Find the ships of the other side before yours are found. A hit gives you another shot.'": "'Seninkiler bulunmadan karşı tarafın gemilerini bul. Vurursan bir daha atarsın.'",
+  "['Easy', 'Medium', 'Hard']": "['Kolay', 'Orta', 'Zor']",
+  "'Next word'": "'Sıradaki kelime'",
+  "'Tap to hop, swipe to go sideways'": "'Zıplamak için dokun, yana gitmek için kaydır'",
+  "'Pull back anywhere, aim and let go'": "'Geri çek, nişan al ve bırak'",
+  "'Hole in one!'": "'Tek vuruşta!'",
+  "`Shots ${shots}`": "`Vuruş ${shots}`",
+  "'Eat the berries, mind the foxes'": "'Böğürtlenleri ye, tilkilere dikkat'",
+  "`Score ${points}`": "`Puan ${points}`"
  }
 }

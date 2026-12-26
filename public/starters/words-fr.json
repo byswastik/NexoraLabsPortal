@@ -99,6 +99,38 @@
   "flower-pipes": {
    "what": "tourne les tuyaux, arrose les fleurs",
    "about": "Appuie sur un tuyau pour le tourner, jusqu’à ce que l’eau de la source atteigne toutes les fleurs. Chaque jardin fini te donne du temps, et le suivant est plus grand. Il y a toujours une solution, car chaque jardin naît d’un jardin résolu."
+  },
+  "freecell": {
+   "what": "solitaire où toutes les cartes se voient",
+   "about": "Toutes les cartes sont visibles dès le début : c’est la réflexion qui décide, pas la chance. Quatre places libres gardent une carte chacune ; descends en alternant rouge et noir et ramène les couleurs de l’as au roi. Appuie sur une carte et elle va où elle peut."
+  },
+  "tic-tac-toe": {
+   "what": "trois en ligne, avec une surprise",
+   "about": "Trois en ligne gagnent, mais chaque camp n’a que trois signes : pose le quatrième et ton plus ancien s’en va. Personne ne peut donc viser le match nul. Joue contre l’ordinateur sur trois niveaux, à deux sur un écran ou avec quelqu’un sur son propre appareil."
+  },
+  "sea-battle": {
+   "what": "trouve les bateaux cachés",
+   "about": "Deux mers, cinq bateaux chacune. Tire sur une case : touché, tu rejoues ; raté, c’est à l’autre. L’ordinateur chasse sur trois niveaux, ou envoie un lien et jouez sur deux appareils. Les bateaux ne se touchent jamais, et ça aide quand on y pense."
+  },
+  "balloon-words": {
+   "what": "devine le mot, garde les ballons",
+   "about": "Un hérisson pend sous six ballons au-dessus de la mer, et chaque mauvaise lettre en crève un. Trouve le mot d’après son thème, lettre après lettre, puis passe au suivant. Huit thèmes, des animaux à l’espace, et les mots longs comptent plus."
+  },
+  "road-hop": {
+   "what": "traverse routes et rivières",
+   "about": "Saute entre les voitures, passe les rivières sur des troncs et ramasse des pièces en chemin. Touche pour avancer, glisse pour aller de côté, ou prends les flèches. Chaque rangée va plus vite, et si tu attends trop, un aigle vient te chercher."
+  },
+  "mini-golf": {
+   "what": "mini-golf de douze trous",
+   "about": "Tire en arrière n’importe où, vise et lâche. Douze trous avec des coins, du sable, de l’eau et des murs qui bougent, chacun avec son par. Moins de coups donnent plus de points, et un trou en un donne un bonus. Tous se font dans le par ou mieux."
+  },
+  "pool-table": {
+   "what": "vide la table en solo",
+   "about": "Les quinze boules, sans tour ni adversaire : rentre-les dans l’ordre que tu veux et en peu de coups. Une ligne montre où va la blanche et où l’autre va rouler. Plusieurs de suite comptent de plus en plus, et une table vide donne un bonus."
+  },
+  "hedge-maze": {
+   "what": "mange les baies, gare aux renards",
+   "about": "Mène un hérisson dans un labyrinthe de haies et mange toutes les baies avant que trois renards t’attrapent. Un champignon renverse tout : pendant six secondes, les renards te fuient. Un nouveau labyrinthe pousse à chaque niveau, sans impasse, et les renards accélèrent."
   }
  },
  "texts": {
@@ -213,6 +245,23 @@
   "['At sea', 'SHIP ANCHOR WAVE SHARK SAILOR CORAL BEACH ISLAND SHELL PEARL FISH SAND']": "['En mer', 'BATEAU ANCRE VAGUE REQUIN MARIN CORAIL PLAGE PERLE POISSON SABLE CRABE PHARE']",
   "['Weather', 'STORM RAIN CLOUD SNOW THUNDER WIND FOG SUNNY FROST HAIL HEAT BREEZE']": "['Le temps', 'ORAGE PLUIE NUAGE NEIGE TONNERRE VENT BRUME SOLEIL GEL CHALEUR BRISE FROID']",
   "['Colors', 'YELLOW GREEN PURPLE ORANGE BLACK WHITE SILVER GOLD PINK BROWN BLUE GREY']": "['Couleurs', 'JAUNE VERT VIOLET ORANGE NOIR BLANC ARGENT ROSE BRUN BLEU GRIS ROUGE']",
-  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['Maison', 'TABLE CHAISE PORTE LAMPE TAPIS MIROIR CUISINE ESCALIER TOIT LIT JARDIN BUREAU']"
+  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['Maison', 'TABLE CHAISE PORTE LAMPE TAPIS MIROIR CUISINE ESCALIER TOIT LIT JARDIN BUREAU']",
+  "'Three in a line wins: across, down or slanting.'": "'Trois en ligne gagnent : en largeur, en hauteur ou en biais.'",
+  "'Three in a line wins, but each side has only three marks: the oldest one goes.'": "'Trois en ligne gagnent, mais chaque camp n’a que trois signes : le plus ancien s’en va.'",
+  "'Three marks each'": "'Trois signes chacun'",
+  "'The old way'": "'À l’ancienne'",
+  "[['Easy', 0.4], ['Medium', 0.8], ['Hard', 1]]": "[['Facile', 0.4], ['Moyen', 0.8], ['Difficile', 1]]",
+  "'X wins!'": "'X gagne !'",
+  "'O wins!'": "'O gagne !'",
+  ">Move my ships<": ">Déplacer mes bateaux<",
+  "'Find the ships of the other side before yours are found. A hit gives you another shot.'": "'Trouve les bateaux d’en face avant qu’on trouve les tiens. Touché, tu rejoues.'",
+  "['Easy', 'Medium', 'Hard']": "['Facile', 'Moyen', 'Difficile']",
+  "'Next word'": "'Mot suivant'",
+  "'Tap to hop, swipe to go sideways'": "'Touche pour sauter, glisse pour aller de côté'",
+  "'Pull back anywhere, aim and let go'": "'Tire en arrière, vise et lâche'",
+  "'Hole in one!'": "'Trou en un !'",
+  "`Shots ${shots}`": "`Coups ${shots}`",
+  "'Eat the berries, mind the foxes'": "'Mange les baies, gare aux renards'",
+  "`Score ${points}`": "`Points ${points}`"
  }
 }

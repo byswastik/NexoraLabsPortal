@@ -1098,7 +1098,7 @@ await check('score calls and live play are heard in every spelling', async () =>
 });
 
 await check('the small games are whole games that fit into a chat and pass the check', async () => {
-  assert.equal(STARTERS.length, 24);
+  assert.equal(STARTERS.length, 32);
   for (const { id, title } of STARTERS) {
     const html = fs.readFileSync(path.join(root, `public/starters/${id}.txt`), 'utf8');
     const checked = validateCartridgeHtml(html);

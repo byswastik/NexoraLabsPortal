@@ -99,6 +99,38 @@
   "flower-pipes": {
    "what": "gire os canos e regue as flores",
    "about": "Toque num cano para girar, até a água da nascente chegar a todas as flores. Cada jardim pronto dá mais tempo, e o próximo é maior. Sempre há um jeito, porque todo jardim nasce de um já resolvido."
+  },
+  "freecell": {
+   "what": "paciência com todas as cartas abertas",
+   "about": "Todas as cartas ficam abertas desde o começo, então quem decide é o raciocínio, não a sorte. Quatro lugares livres guardam uma carta cada; desça alternando vermelho e preto e leve os naipes para casa do ás ao rei. Toque numa carta e ela vai para onde cabe. A primeira mão do dia é igual para todos."
+  },
+  "tic-tac-toe": {
+   "what": "três em linha, com uma virada",
+   "about": "Três em linha vence, mas cada lado só tem três marcas: ao pôr a quarta, a mais antiga some. Assim ninguém se acomoda num empate. Jogue contra o computador em três níveis, dois na mesma tela ou com alguém no próprio aparelho. O jeito de sempre está a um toque."
+  },
+  "sea-battle": {
+   "what": "ache os navios escondidos",
+   "about": "Dois mares com cinco navios cada. Atire num quadrado: acertou, atira de novo; errou, passa a vez. O computador caça em três níveis, ou mande um link e joguem de dois aparelhos. Os navios nunca se encostam, e isso ajuda se você pensar bem."
+  },
+  "balloon-words": {
+   "what": "adivinhe a palavra, salve os balões",
+   "about": "Um ouriço fica pendurado em seis balões sobre o mar, e cada letra errada estoura um. Descubra a palavra pelo tema, letra por letra, e siga direto para a próxima. Oito temas, dos animais ao espaço, e palavras longas valem mais."
+  },
+  "road-hop": {
+   "what": "atravesse ruas e rios",
+   "about": "Pule no meio do trânsito, atravesse rios em cima de troncos e pegue moedas no caminho. Toque para avançar, deslize para ir ao lado ou use as setas. Cada fileira fica mais rápida, e se você esperar demais uma águia vem buscar você."
+  },
+  "mini-golf": {
+   "what": "minigolfe de doze buracos",
+   "about": "Puxe para trás em qualquer lugar, mire e solte. Doze buracos com curvas, areia, água e paredes que se mexem, cada um com seu par. Menos tacadas dão mais pontos, e acertar de primeira dá um bônus. Todos dá para fazer no par ou melhor."
+  },
+  "pool-table": {
+   "what": "limpe a mesa em paz",
+   "about": "As quinze bolas, sem vez e sem adversário: encaçape na ordem que quiser e com o mínimo de tacadas. Uma linha mostra para onde vai a branca e para onde a outra vai rolar. Várias seguidas valem cada vez mais, e a mesa limpa dá um bônus."
+  },
+  "hedge-maze": {
+   "what": "coma as frutinhas, fuja das raposas",
+   "about": "Leve um ouriço por um labirinto de cercas vivas e coma todas as frutinhas antes que três raposas peguem você. Um cogumelo vira o jogo: por seis segundos as raposas fogem de você. Cada nível tem um labirinto novo, sem becos sem saída, e as raposas ficam mais rápidas."
   }
  },
  "texts": {
@@ -213,6 +245,23 @@
   "['At sea', 'SHIP ANCHOR WAVE SHARK SAILOR CORAL BEACH ISLAND SHELL PEARL FISH SAND']": "['No mar', 'BARCO NAVIO ONDA PRAIA ILHA CONCHA PEIXE AREIA CORAL POLVO PIRATA FAROL']",
   "['Weather', 'STORM RAIN CLOUD SNOW THUNDER WIND FOG SUNNY FROST HAIL HEAT BREEZE']": "['O tempo', 'CHUVA NUVEM NEVE VENTO NEBLINA SOL GEADA GRANIZO CALOR BRISA RAIO FRIO']",
   "['Colors', 'YELLOW GREEN PURPLE ORANGE BLACK WHITE SILVER GOLD PINK BROWN BLUE GREY']": "['Cores', 'AMARELO VERDE ROXO LARANJA PRETO BRANCO PRATA OURO ROSA MARROM AZUL CINZA']",
-  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['Em casa', 'MESA CADEIRA JANELA PORTA TAPETE ESPELHO COZINHA ESCADA TELHADO CAMA CHAVE QUARTO']"
+  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['Em casa', 'MESA CADEIRA JANELA PORTA TAPETE ESPELHO COZINHA ESCADA TELHADO CAMA CHAVE QUARTO']",
+  "'Three in a line wins: across, down or slanting.'": "'Três em linha vencem: deitados, em pé ou na diagonal.'",
+  "'Three in a line wins, but each side has only three marks: the oldest one goes.'": "'Três em linha vencem, mas cada lado só tem três marcas: a mais antiga some.'",
+  "'Three marks each'": "'Três marcas cada'",
+  "'The old way'": "'Do jeito de sempre'",
+  "[['Easy', 0.4], ['Medium', 0.8], ['Hard', 1]]": "[['Fácil', 0.4], ['Médio', 0.8], ['Difícil', 1]]",
+  "'X wins!'": "'X venceu!'",
+  "'O wins!'": "'O venceu!'",
+  ">Move my ships<": ">Mudar meus navios<",
+  "'Find the ships of the other side before yours are found. A hit gives you another shot.'": "'Ache os navios do outro lado antes que achem os seus. Se acertar, atira de novo.'",
+  "['Easy', 'Medium', 'Hard']": "['Fácil', 'Médio', 'Difícil']",
+  "'Next word'": "'Próxima palavra'",
+  "'Tap to hop, swipe to go sideways'": "'Toque para pular, deslize para ir ao lado'",
+  "'Pull back anywhere, aim and let go'": "'Puxe para trás, mire e solte'",
+  "'Hole in one!'": "'De primeira!'",
+  "`Shots ${shots}`": "`Tacadas ${shots}`",
+  "'Eat the berries, mind the foxes'": "'Coma as frutinhas, fuja das raposas'",
+  "`Score ${points}`": "`Pontos ${points}`"
  }
 }

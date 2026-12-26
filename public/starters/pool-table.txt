@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pool Table</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1c1f2b; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Pool Table',
+  hint: 'Pull back anywhere, aim and let go',
+  strongest: 1700,     // how fast a ball can roll
+  slowDown: 0.85,
+  points: 50,          // for a ball, and once more for each one in a row
+  bonus: 1000          // for a clear table, 25 less for every shot
+};
+const COLORS = { room: '#1c1f2b', wood: '#7a4a2b', woodLight: '#96613c', cloth: '#1f8a63', clothLight: '#24976d', hole: '#0c0e14', gold: '#ffd24a' };
+const BALLS = ['#f4c430', '#2f6fde', '#e0433c', '#7a3fc0', '#f08a24', '#1f9d55', '#8f2333', '#1b1d26']; // 1 to 8; 9 to 15 are striped
+
+// ---------- The screen: the table lies or stands, as the screen does. It is 1000 long and 500 wide inside ----------
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0, S = 1, left = 0, top0 = 0, tall = false;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  tall = H > W;
+  S = tall ? Math.min(W / 610, (H - 50) / 1110) : Math.min(W / 1110, (H - 50) / 610);
+  left = (W - (tall ? 500 : 1000) * S) / 2;
+  top0 = 48 + (H - 50 - (tall ? 1000 : 500) * S) / 2;
+}
+const place = (x, y) => (tall ? [left + y * S, top0 + (1000 - x) * S] : [left + x * S, top0 + y * S]);
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length, type = 'triangle') {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- The balls ----------
+const R = 14, POCKETS = [[0, 0], [500, -8], [1000, 0], [0, 500], [500, 508], [1000, 500]];
+let state = 'start', best = 0, score = 0, shots = 0, row = 0, got = 0, balls = [], aim = null, angle = 0, wait = 0, said = '', saidFor = 0;
+try { best = Number(localStorage.getItem('poolTableBest')) || 0; } catch (e) { /* no storage */ }
+function rack() {
+  const order = [1, 9, 2, 10, 8, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15];
+  balls = [{ nr: 0, x: 250, y: 250, vx: 0, vy: 0 }];
+  for (let k = 0, i = 0; k < 5; k += 1) for (let j = 0; j <= k; j += 1, i += 1) balls.push({ nr: order[i], x: 700 + k * R * 1.76, y: 250 + (j - k / 2) * R * 2.03, vx: 0, vy: 0 });
+  angle = 0;
+  aim = null;
+}
+const white = () => balls[0];
+const rolls = () => balls.some((b) => b.vx || b.vy);
+function roll(dt) {
+  const slow = Math.exp(-dt * SETTINGS.slowDown);
+  for (const b of balls) {
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.vx *= slow;
+    b.vy *= slow;
+    if (Math.hypot(b.vx, b.vy) < 6) b.vx = b.vy = 0;
+    const pocket = POCKETS.find(([x, y]) => Math.hypot(b.x - x, b.y - y) < 31);
+    if (pocket) { b.gone = pocket; continue; }
+    if (POCKETS.some(([x, y]) => Math.hypot(b.x - x, b.y - y) < 40)) continue; // no cushion in front of a pocket
+    for (const [p, v, far] of [['x', 'vx', 1000], ['y', 'vy', 500]]) {
+      if (b[p] > R && b[p] < far - R) continue;
+      b[p] = b[p] <= R ? R : far - R;
+      if (Math.abs(b[v]) > 60) beep(150, 110, 0.05);
+      b[v] *= -0.82;
+    }
+  }
+  for (let i = 0; i < balls.length; i += 1) for (let j = i + 1; j < balls.length; j += 1) {
+    const a = balls[i], b = balls[j], dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy);
+    if (!far || far >= R * 2 || a.gone || b.gone) continue;
+    const nx = dx / far, ny = dy / far, deep = (R * 2 - far) / 2, push = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+    a.x -= nx * deep; a.y -= ny * deep;
+    b.x += nx * deep; b.y += ny * deep;
+    if (push <= 0) continue;
+    const k = push * 0.97;
+    a.vx -= k * nx; a.vy -= k * ny;
+    b.vx += k * nx; b.vy += k * ny;
+    if (push > 40) beep(900 + Math.min(500, push), 700, 0.03);
+  }
+  for (const b of balls.filter((x) => x.gone)) {
+    if (b.nr) { got += 1; beep(300, 90, 0.25); continue; }
+    said = `-${SETTINGS.points}`; // the white one comes back
+    saidFor = 1;
+    score = Math.max(0, score - SETTINGS.points);
+    got = -99;
+    beep(200, 60, 0.4);
+  }
+  balls = balls.filter((b) => !b.gone || !b.nr);
+  if (white().gone) {
+    const w = white();
+    Object.assign(w, { x: 250, y: 250, vx: 0, vy: 0, gone: null });
+    for (let t = 0; t < 40 && balls.some((b) => b !== w && Math.hypot(b.x - w.x, b.y - w.y) < R * 2.1); t += 1) { w.x = 60 + Math.random() * 380; w.y = 60 + Math.random() * 380; }
+  }
+}
+/** Everything lies still: what did the shot bring? */
+function count() {
+  if (got > 0) {
+    let points = 0;
+    for (let k = 0; k < got; k += 1) { row += 1; points += SETTINGS.points * row; }
+    score += points;
+    said = `+${points}`;
+    saidFor = 1.2;
+  } else row = 0;
+  got = 0;
+  const w = white(), near = balls.slice(1).sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y))[0];
+  if (near) angle = Math.atan2(near.y - w.y, near.x - w.x);
+  else {
+    score += Math.max(0, SETTINGS.bonus - shots * 25);
+    state = 'over';
+    [523, 659, 784, 1047].forEach((f, n) => setTimeout(beep, n * 130, f, f, 0.3));
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem('poolTableBest', best); } catch (e) { /* no storage */ }
+    }
+  }
+  window.NexoraCartridge?.reportScore(score);
+}
+function hit(power) {
+  if (power < 0.04 || rolls()) return;
+  white().vx = Math.cos(angle) * power * SETTINGS.strongest;
+  white().vy = Math.sin(angle) * power * SETTINGS.strongest;
+  shots += 1;
+  wait = 1;
+  beep(500, 300, 0.05);
+}
+
+// ---------- Fingers and keys ----------
+function start() {
+  if (state === 'play') return false;
+  score = shots = row = got = 0;
+  rack();
+  state = 'play';
+  return true;
+}
+addEventListener('pointerdown', (e) => { if (!start() && !rolls()) aim = { x: e.clientX, y: e.clientY, power: 0 }; });
+addEventListener('pointermove', (e) => {
+  if (!aim) return;
+  const dx = aim.x - e.clientX, dy = aim.y - e.clientY;
+  aim.power = Math.min(1, Math.hypot(dx, dy) / 200);
+  if (aim.power > 0.03) angle = tall ? Math.atan2(dx, -dy) : Math.atan2(dy, dx);
+});
+addEventListener('pointerup', () => { if (aim) hit(aim.power); aim = null; });
+addEventListener('keydown', (e) => {
+  if (!/^Arrow(Left|Right|Up|Down)|Space|Enter/.test(e.code)) return;
+  e.preventDefault();
+  if (start() || rolls()) return;
+  aim = aim || { x: 0, y: 0, power: 0.5 };
+  if (e.code === 'ArrowLeft') angle -= 0.015;
+  if (e.code === 'ArrowRight') angle += 0.015;
+  if (e.code === 'ArrowUp') aim.power = Math.min(1, aim.power + 0.05);
+  if (e.code === 'ArrowDown') aim.power = Math.max(0.05, aim.power - 0.05);
+  if (/Space|Enter/.test(e.code) && !e.repeat) { hit(aim.power); aim = null; }
+});
+
+// ---------- Drawing ----------
+function rect(x, y, w, h, fill) { const [a, b] = place(x, y), [c, d] = place(x + w, y + h); g.fillStyle = fill; g.fillRect(Math.min(a, c), Math.min(b, d), Math.abs(c - a), Math.abs(d - b)); }
+function dot(x, y, r, fill) { const [a, b] = place(x, y); g.fillStyle = fill; g.beginPath(); g.arc(a, b, r * S, 0, 7); g.fill(); }
+function line(x, y, a, b, wide, color) { g.strokeStyle = color; g.lineWidth = wide * S; g.lineCap = 'round'; g.beginPath(); g.moveTo(...place(x, y)); g.lineTo(...place(a, b)); g.stroke(); }
+function drawBall({ nr, x, y }) {
+  dot(x + 4, y + (tall ? -4 : 4), R, '#0004');
+  const color = nr ? BALLS[(nr - 1) % 8] : '#fbfbf5', [a, b] = place(x, y);
+  dot(x, y, R, nr > 8 ? '#fbfbf5' : color);
+  if (nr > 8) { g.save(); g.beginPath(); g.arc(a, b, R * S, 0, 7); g.clip(); g.fillStyle = color; g.fillRect(a - R * S, b - R * S * 0.55, R * S * 2, R * S * 1.1); g.restore(); }
+  if (nr) {
+    dot(x, y, 6.5, '#fbfbf5');
+    g.fillStyle = '#1b1d26';
+    g.font = `800 ${9 * S}px system-ui, sans-serif`;
+    g.textAlign = 'center';
+    g.fillText(nr, a, b + 3.2 * S);
+  }
+  g.fillStyle = '#ffffff90';
+  g.beginPath(); g.arc(a - 4.5 * S, b - 5.5 * S, 3 * S, 0, 7); g.fill();
+}
+/** Where the white ball would touch first: another ball, or a cushion */
+function ahead() {
+  const w = white(), cx = Math.cos(angle), cy = Math.sin(angle);
+  let far = Math.min(cx > 0 ? (1000 - R - w.x) / cx : cx < 0 ? (R - w.x) / cx : 1e9, cy > 0 ? (500 - R - w.y) / cy : cy < 0 ? (R - w.y) / cy : 1e9), ball = null;
+  for (const b of balls.slice(1)) {
+    const along = (b.x - w.x) * cx + (b.y - w.y) * cy, off = Math.abs((b.x - w.x) * cy - (b.y - w.y) * cx);
+    if (along <= 0 || off >= R * 2) continue;
+    const d = along - Math.sqrt(R * R * 4 - off * off);
+    if (d < far) { far = d; ball = b; }
+  }
+  return { x: w.x + cx * far, y: w.y + cy * far, ball };
+}
+function words(text, y, size, fill = '#ffffff', x = W / 2, align = 'center') {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.6))}px system-ui, sans-serif`;
+  g.textAlign = align;
+  g.fillStyle = fill;
+  g.fillText(text, x, y);
+}
+function draw() {
+  g.fillStyle = COLORS.room;
+  g.fillRect(0, 0, W, H);
+  rect(-50, -50, 1100, 600, COLORS.wood);
+  rect(-42, -42, 1084, 584, COLORS.woodLight);
+  rect(-22, -22, 1044, 544, '#17694b');
+  rect(0, 0, 1000, 500, COLORS.cloth);
+  rect(250, 0, 3, 500, COLORS.clothLight);
+  for (const [x, y] of POCKETS) dot(x, y, 29, COLORS.hole);
+  if (state === 'play' && !rolls() && !wait) {
+    const w = white(), to = ahead(), power = aim ? aim.power : 0;
+    line(w.x, w.y, to.x, to.y, 2, '#ffffff80');
+    const [a, b] = place(to.x, to.y);
+    g.beginPath(); g.arc(a, b, R * S, 0, 7); g.stroke();
+    if (to.ball) line(to.ball.x, to.ball.y, to.ball.x + (to.ball.x - to.x) * 3, to.ball.y + (to.ball.y - to.y) * 3, 2.5, COLORS.gold);
+    const back = 26 + power * 130, cx = Math.cos(angle), cy = Math.sin(angle); // the cue
+    line(w.x - cx * back, w.y - cy * back, w.x - cx * (back + 330), w.y - cy * (back + 330), 9, '#d9a866');
+    line(w.x - cx * back, w.y - cy * back, w.x - cx * (back + 14), w.y - cy * (back + 14), 8, '#eef4ff');
+  }
+  balls.forEach(drawBall);
+  if (state === 'play') {
+    words(`● ${balls.length - 1}`, 32, 22, '#ffffff', 14, 'left');
+    words(String(score), 34, 28, COLORS.gold);
+    words(`Shots ${shots}`, 32, 22, '#ffffff', W - 14, 'right');
+    if (saidFor > 0) words(said, H * 0.5, 60, COLORS.gold);
+    return;
+  }
+  g.fillStyle = 'rgba(14, 16, 26, 0.66)';
+  g.fillRect(0, 0, W, H);
+  words(state === 'start' ? SETTINGS.name : String(score), H * 0.4, state === 'start' ? 74 : 96, COLORS.gold);
+  words(state === 'start' ? SETTINGS.hint : score >= best ? 'New best!' : `Best ${best}`, H * 0.4 + 44, 21);
+  words(state === 'start' ? 'Press to start' : 'Press to play again', H * 0.4 + 112, 30, COLORS.gold);
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000 || 0.016);
+  last = now;
+  saidFor -= dt;
+  if (rolls()) for (let k = 0; k < 6; k += 1) roll(dt / 6);
+  else if (wait) { wait = 0; count(); }
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+rack();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

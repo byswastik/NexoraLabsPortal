@@ -99,6 +99,38 @@
   "flower-pipes": {
    "what": "turn the pipes, water the flowers",
    "about": "Press a pipe to turn it, until the water from the spring reaches every flower. Each garden you finish gives you more time, and the next one is larger. There is always a way, since every garden is grown from a finished one."
+  },
+  "freecell": {
+   "what": "solitaire where every card lies open",
+   "about": "Every card lies open from the start, so thinking decides, not luck. Four free places take one card each; build down in turns of red and black, and send the suits home from ace to king. A press sends a card where it fits. The first deal of the day is the same for everybody."
+  },
+  "tic-tac-toe": {
+   "what": "three in a line, with a twist",
+   "about": "Three in a line wins, but each side has only three marks: put a fourth one down and your oldest goes. So nobody can sit on a draw. Play the computer on three levels, two on one screen, or a friend on their own device. The old way is one press away."
+  },
+  "sea-battle": {
+   "what": "find the hidden ships",
+   "about": "Two seas, five ships each. Shoot at a square: a hit gives you another shot, a miss passes the turn. The computer hunts on three levels, or send a friend a link and hunt each other from two devices. Ships never touch, which helps when you think about it."
+  },
+  "balloon-words": {
+   "what": "guess the word, keep the balloons",
+   "about": "A hedgehog hangs under six balloons over the sea, and every wrong letter bursts one. Find the word from its topic, letter by letter, and go straight on to the next one. Eight topics from animals to space, and longer words count more."
+  },
+  "road-hop": {
+   "what": "cross the roads and the rivers",
+   "about": "Hop through traffic, ride logs over rivers and pick up coins on the way. Tap to hop on, swipe to go sideways, or use the arrow keys. It gets faster with every row, and if you wait too long an eagle comes for you."
+  },
+  "mini-golf": {
+   "what": "twelve holes of mini golf",
+   "about": "Pull back anywhere on the screen, aim and let go. Twelve holes with corners, sand, water and walls that move, each with its own par. Fewer strokes give more points, and a hole in one gives a bonus. Every hole can be done in par or better."
+  },
+  "pool-table": {
+   "what": "clear the table alone",
+   "about": "All fifteen balls, no turns and no other player: pot them in any order and in as few shots as you can. A line shows where the white ball goes and where the other one will roll. Several in a row count more and more, and a clear table gives a bonus."
+  },
+  "hedge-maze": {
+   "what": "eat the berries, mind the foxes",
+   "about": "Lead a hedgehog through a maze of hedges and eat every berry before three foxes catch you. A mushroom turns it round: for six seconds the foxes run from you. A new maze grows for every level, without dead ends, and the foxes get faster."
   }
  }
 }

@@ -2721,10 +2721,11 @@ async function run() {
       await comeTo(p2.locator('.starters'));
       await p2.waitForTimeout(700);
       expect((await p2.locator('.starters .starter-card').count()) === 4, 'the home page does not show four starters');
-      expect((await p2.locator('.home-small .starter-card').count()) === 24, 'the home page does not show the small games');
+      expect((await p2.locator('.home-small .starter-card').count()) === 32, 'the home page does not show the small games');
       await shot(p2, 'starters');
       for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['marble-tray', 1], ['four-in-line', 0], ['puck-duel', 0], ['paper-plane', 0], ['solitaire', 0], ['sudoku', 0], ['mole-patch', 1], ['garden-snake', 0], ['checkers', 0], ['double-up', 0], ['bubble-reef', 1], ['tile-garden', 0],
-        ['reversi', 0], ['spider', 0], ['nonogram', 0], ['word-search', 0], ['tower-stack', 1], ['cloud-hop', 1], ['rock-storm', 1], ['flower-pipes', 1], ['cave-bat', 1]]) {
+        ['reversi', 0], ['spider', 0], ['nonogram', 0], ['word-search', 0], ['tower-stack', 1], ['cloud-hop', 1], ['rock-storm', 1], ['flower-pipes', 1],
+        ['freecell', 0], ['tic-tac-toe', 0], ['sea-battle', 0], ['balloon-words', 0], ['road-hop', 1], ['mini-golf', 1], ['pool-table', 1], ['hedge-maze', 1], ['cave-bat', 1]]) {
         await p2.goto(`${ORIGIN}/mini/${id}`, { waitUntil: 'domcontentloaded' });
         await p2.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
         await p2.waitForTimeout(1500);
@@ -2785,7 +2786,7 @@ async function run() {
           await p2.waitForSelector('#mini-page', { timeout: 10000 });
           await p2.waitForTimeout(700);
           const onPage = await p2.locator('#mini-page .starter-card').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
-          expect(new Set(onPage).size === 24 && onPage[0] === '/mini/solitaire', `the page of all small games lists ${onPage.join(' ')}`);
+          expect(new Set(onPage).size === 32 && onPage[0] === '/mini/solitaire', `the page of all small games lists ${onPage.join(' ')}`);
           await shot(p2, 'phone-mini-all', { fullPage: true });
           await p2.setViewportSize({ width: 1440, height: 900 });
           await p2.waitForTimeout(500);

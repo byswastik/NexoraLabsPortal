@@ -186,3 +186,91 @@ console.log(`✔ ${STARTERS.length - 1} small games in ${LOCALES.length} languag
   }
   console.log(`✔ Reversi, Spider and Word Search keep their rules; ${pictures} pictures follow from their numbers`);
 }
+{
+  // Live games on two devices: each sees the other's shots and marks, and both end the match the same way
+  const pair = (id, begin) => {
+    const games = [0, 1].map((seat) => { const g = open(id, { seed: seat + 5 }); g.run(`against = 'friend'; names = ['A', 'B']; seat = ${seat}; coming = []; ${begin}(${seat ? -1 : 1})`); return g; });
+    return games;
+  };
+  for (let match = 0; match < 6; match += 1) {
+    const sea = pair('sea-battle', 'begin');
+    for (let n = 0; n < 400 && sea.every((g) => g.run("mode === 'play' && !endFor")); n += 1) {
+      const me = sea[sea[0].run('turn') > 0 ? 0 : 1], other = sea[sea[0].run('turn') > 0 ? 1 : 0];
+      const at = Number(me.run('their.map((v, i) => i).filter((i) => !their[i])[Math.floor(Math.random() * their.filter((v) => !v).length)]'));
+      me.run(`fire(${other.run(`JSON.stringify(suffer(${at}))`)})`);
+      assert.equal(me.run('their.join()'), other.run('my.join()'), `after ${n} shots the two seas differ`);
+    }
+    assert.ok(sea.every((g) => g.run('endFor > 0')), 'the battle ends for one side only');
+    const cross = pair('tic-tac-toe', 'begin');
+    for (let n = 0; n < 60 && cross.every((g) => g.run("mode === 'play' && !endFor")); n += 1) {
+      const first = cross[0].run('turn') === 1, me = cross[first ? 0 : 1], other = cross[first ? 1 : 0];
+      const at = me.run('open(marks)[Math.floor(Math.random() * open(marks).length)]');
+      me.run(`play(${at})`);
+      other.run(`play(${at})`);
+      const board = (g, k) => g.run(`marks.map((m) => [m.at, m.side * ${k}]).join()`);
+      assert.equal(board(cross[0], 1), board(cross[1], -1), `after ${n} marks the two boards differ`);
+      assert.ok(cross[0].run('marks.length') <= 6, 'more than three marks each');
+    }
+  }
+}
+{
+  // FreeCell: the 52 cards stay 52
+  const { run, tick, luck } = open('freecell');
+  for (let deal = 0; deal < 4; deal += 1) {
+    run('newDeal(true)');
+    for (let i = 0; i < 200; i += 1) {
+      const p = Math.floor(luck() * 12);
+      run(luck() < 0.08 ? 'undo()' : `if (piles[${p}].length) send(${p}, ${Math.floor(luck() * 60)} % piles[${p}].length)`);
+      if (i % 10 === 0) tick();
+      assert.equal(run('new Set(piles.flat()).size'), 52);
+    }
+  }
+}
+{
+  // Hedge Maze: every berry can be reached, and no way ends
+  for (const [w, h] of [[390, 640], [960, 560]]) {
+    const { run } = open('hedge-maze', { w, h });
+    for (let i = 0; i < 80; i += 1) {
+      run('newMaze()');
+      assert.ok(run('open.every((v, i) => !v || WAYS.filter(([a, b]) => free(i % N + a, Math.floor(i / N) + b)).length > 1)'), 'a way ends');
+      assert.ok(run('(() => { const seen = new Set([open.indexOf(true)]); for (const i of seen) for (const [a, b] of WAYS) if (free(i % N + a, Math.floor(i / N) + b)) seen.add(i + a + b * N); return seen.size === open.filter(Boolean).length; })()'), 'a part of the maze is shut');
+    }
+  }
+}
+{
+  // Mini Golf: every hole can be done in par, and no ball ever leaves the grass
+  const { run, luck } = open('mini-golf');
+  const holes = run('HOLES.length');
+  for (let nr = 0; nr < holes; nr += 1) {
+    run(`state = 'play'; nr = ${nr}; tee()`);
+    const par = run('course().par'), goal = JSON.parse(run('JSON.stringify(course().hole)'));
+    let lies = [JSON.parse(run('JSON.stringify([ball.x, ball.y])'))], done = false;
+    for (let stroke = 1; stroke <= par && !done; stroke += 1) {
+      const next = [];
+      for (const [x, y] of lies) for (let i = 0; i < 260 && !done; i += 1) {
+        const [bx, by, sunk, off] = JSON.parse(run(`(() => { tee(); ball.x = ${x}; ball.y = ${y}; clock = ${luck() * 4}; angle = ${i % 4 ? luck() * 6.283 : Math.round(luck() * 8) * 0.7854}; hit(${0.1 + luck() * 0.9});
+          let off = 0; for (let t = 0; t < 4000 && rolls() && !sunk; t += 1) { clock += 0.005; roll(0.005); if (!onGrass(ball.x, ball.y)) off += 1; } return JSON.stringify([ball.x, ball.y, sunk, off]); })()`));
+        assert.equal(off, 0, `the ball leaves hole ${nr + 1}`);
+        if (sunk) done = true;
+        next.push([bx, by]);
+      }
+      // go on from a few places far apart, the nearest to the hole first
+      const far = (b) => Math.hypot(b[0] - goal[0], b[1] - goal[1]);
+      lies = next.sort((a, b) => far(a) - far(b)).filter((b, i, all) => !all.slice(0, i).some((c) => Math.hypot(b[0] - c[0], b[1] - c[1]) < 14)).slice(0, 24);
+    }
+    assert.ok(done, `nobody gets hole ${nr + 1} done in par`);
+  }
+}
+{
+  // Balloon Words: in every language each word can be spelled with the letters on the screen
+  for (const locale of LOCALES) {
+    const { run } = open('balloon-words', { locale });
+    for (let i = 0; i < 60; i += 1) {
+      run('newWord()');
+      assert.ok(run('word.length > 1 && word.every((c) => keys[c])'), `${locale}: "${run('word.join("")')}" cannot be spelled`);
+      run('word.forEach(press)');
+      assert.equal(run('state'), 'won', `${locale}: "${run('word.join("")')}" was spelled and did not count`);
+    }
+  }
+  console.log('✔ Sea Battle and Tic Tac Toe agree on two devices; mazes, golf holes and words can all be finished');
+}
