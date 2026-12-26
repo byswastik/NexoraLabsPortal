@@ -546,6 +546,18 @@ await check('scores need a run ticket the server signed for this game, device an
   assert.equal((await call('POST', [noBoard, 'run'], { deviceId: dev }, { ip: nextIp() })).res.status, 404, 'no tickets for games without a board');
 });
 
+await check('the small games of the site keep a board of the day too, and take no more points than they can give', async () => {
+  freshEnv();
+  const id = 'starter-sudoku', dev = 'device-eeee-5555';
+  assert.match((await call('POST', [id, 'run'], { deviceId: dev }, { ip: nextIp() })).json.ticket, /^v1\./);
+  assert.equal((await postScore(id, { score: 2510, deviceId: dev, name: 'Eva' })).json.improved, true);
+  assert.equal((await postScore(id, { score: 3001, deviceId: dev, name: 'Eva' })).res.status, 400, 'more than a sudoku is worth');
+  assert.deepEqual((await call('GET', [id, 'board'])).json.scores.map((s) => [s.name, s.score]), [['Eva', 2510]]);
+  assert.equal((await call('GET', [id, 'payload'])).res.status, 404);
+  assert.equal((await call('POST', [id, 'like'], { deviceId: dev }, { ip: nextIp() })).res.status, 404);
+  assert.equal((await call('GET', ['starter-none', 'board'])).res.status, 404);
+});
+
 await check('creator page lists only gallery games and the creator name', async () => {
   freshEnv({ AUTO_APPROVE_LISTINGS: 'true' });
   const listed = (await publish({ title: 'Public One', requestListing: true })).json;

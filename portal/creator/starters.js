@@ -47,15 +47,21 @@ export function wordsOf(words, id) {
   return { texts: words.texts, heading: words.heading.replace('{title}', title), seo: words.seo.replace('{title}', title).replace('{what}', what), about, keep: words.keep, more: words.more };
 }
 
-/** The part of the page under the game: what it is, and four others like it. */
-export function aboutSmall(id, w) {
+/** The part of the page under the game: what it is, the board of the day where there is one, and four others like it. */
+export function aboutSmall(id, w, { challenge = '', board = '' } = {}) {
   const at = STARTERS.findIndex((s) => s.id === id);
   const others = [1, 2, 3, 4].map((n) => STARTERS[(at + n) % STARTERS.length]);
   return `
           <section class="glass-panel small-about">
-            <h2 class="player-section-subhead">${escapeHtml(w.heading)}</h2>
-            <p>${escapeHtml(w.about)}</p>
-            <p>${escapeHtml(w.keep)}</p>
+            ${challenge}
+            <div class="creator-panel-grid">
+              <div class="small-text">
+                <h2 class="player-section-subhead">${escapeHtml(w.heading)}</h2>
+                <p>${escapeHtml(w.about)}</p>
+                <p>${escapeHtml(w.keep)}</p>
+              </div>
+              ${board}
+            </div>
           </section>
           <section class="glass-panel small-more">
             <h2 class="player-section-subhead">${escapeHtml(w.more)}</h2>

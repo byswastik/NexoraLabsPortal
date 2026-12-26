@@ -2723,6 +2723,15 @@ async function run() {
           await p2.setViewportSize({ width: 1440, height: 900 });
         }
         if (id === 'solitaire') {
+          // The board of the day under the game: a run's points stand on it, and a friend is dared by a link
+          await p2.waitForTimeout(2500);
+          await (await (await p2.$('#nexora-cartridge-frame')).contentFrame()).evaluate(() => NexoraCartridge.reportScore(1210));
+          await p2.waitForFunction(() => /1,210/.test(document.querySelector('.creator-board-row')?.innerText || ''), null, { timeout: 20000 })
+            .catch(async () => { throw new Error(`no score on the board of a small game: ${await textOf(p2, '#creator-board')}`); });
+          await comeTo(p2.locator('.small-about'));
+          await p2.waitForTimeout(500);
+          await shot(p2, 'small-board');
+          await p2.evaluate(() => { document.querySelector('.main-viewport')?.scrollTo(0, 0); window.scrollTo(0, 0); });
           await p2.keyboard.press('Space'); // the stock turns a card
           await p2.frameLocator('#nexora-cartridge-frame').getByText('Moves 1').waitFor({ timeout: 5000 });
           await p2.setViewportSize({ width: 390, height: 844 });

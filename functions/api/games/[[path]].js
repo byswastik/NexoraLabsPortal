@@ -41,6 +41,7 @@ import {
 } from '../../../shared/edge-security.js';
 import { cutLine } from '../../../shared/plain-line.js';
 import { BUILTIN_GAME_IDS } from '../../../shared/builtin-games.js';
+import { SMALL_SCORES } from '../../../shared/small-scores.js';
 import { validateEdgeCartridgeHtml } from '../cart/[[id]].js';
 import {
   dayBoard,
@@ -978,10 +979,13 @@ async function handleRun(context, id) {
   return refused || jsonResponse({ ok: true, ...run });
 }
 
+/** The game when it keeps a board: one of the site's small games, or one that a player published. */
+const scoredGame = (db, id) => (SMALL_SCORES.has(id) ? { id } : db.prepare("SELECT id FROM games WHERE id = ? AND status = 'active' AND has_scores = 1").bind(id).first());
+
 /** The signed start of a run, without which no score is taken; `refused` is the answer that says why there is none. */
 async function runTicketFor(req, env, db, id, deviceId) {
   if (!DEVICE_ID_RE.test(deviceId)) return { refused: jsonResponse({ error: 'Invalid deviceId.' }, 400) };
-  const game = await db.prepare("SELECT id FROM games WHERE id = ? AND status = 'active' AND has_scores = 1").bind(id).first();
+  const game = await scoredGame(db, id);
   if (!game) return { refused: jsonResponse({ error: 'This game has no score board.' }, 404) };
   const limited = await rateLimit(db, req, env, 'game-run', MAX_RUN_TICKETS_PER_HOUR);
   if (limited) return { refused: limited };
@@ -999,8 +1003,8 @@ async function handleScore(context, id) {
   if (bodyErr) return bodyErr;
 
   const score = parsed.score;
-  if (typeof score !== 'number' || !Number.isInteger(score) || score < 1 || score > MAX_GAME_SCORE) {
-    return jsonResponse({ error: 'Score must be a whole number above zero.' }, 400);
+  if (typeof score !== 'number' || !Number.isInteger(score) || score < 1 || score > (SMALL_SCORES.get(id) || MAX_GAME_SCORE)) {
+    return jsonResponse({ error: 'Score must be a whole number above zero, and one that the game can give.' }, 400);
   }
   const deviceId = typeof parsed.deviceId === 'string' ? parsed.deviceId.trim() : '';
   if (!DEVICE_ID_RE.test(deviceId)) return jsonResponse({ error: 'Invalid deviceId.' }, 400);
@@ -1008,7 +1012,7 @@ async function handleScore(context, id) {
   const ticketProblem = await checkRunTicket(getRunHmacSecret(env, req), parsed.ticket, id, deviceId);
   if (ticketProblem) return jsonResponse({ error: ticketProblem }, 403);
 
-  const game = await db.prepare("SELECT id FROM games WHERE id = ? AND status = 'active' AND has_scores = 1").bind(id).first();
+  const game = await scoredGame(db, id);
   if (!game) return jsonResponse({ error: 'This game has no score board.' }, 404);
 
   const limited = await rateLimit(db, req, env, 'game-score', MAX_SCORE_POSTS_PER_HOUR);
@@ -1073,6 +1077,12 @@ export async function onRequest(context) {
     const id = parts[0];
     if (parts.length === 2 && parts[1] === 'like' && BUILTIN_GAME_IDS.has(id)) {
       return method === 'GET' || method === 'POST' ? await handleBuiltinLike(context, id) : jsonResponse({ error: 'Method not allowed.' }, 405);
+    }
+    if (parts.length === 2 && SMALL_SCORES.has(id)) {
+      if (parts[1] === 'board' && method === 'GET') return await handleBoard(context, id);
+      if (parts[1] === 'run' && method === 'POST') return await handleRun(context, id);
+      if (parts[1] === 'score' && method === 'POST') return await handleScore(context, id);
+      return notFound();
     }
     if (!GAME_ID_RE.test(id)) return notFound();
 

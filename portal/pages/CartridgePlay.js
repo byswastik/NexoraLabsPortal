@@ -77,6 +77,8 @@ import { ScoreTracker } from '../creator/scoreTracker.js';
 import { QuestManager } from '../utils/questManager.js';
 import { mountSponsorSlot, hasLiveBanner } from '../components/SponsorSlot.js';
 import {
+  renderBoard,
+  renderChallenge,
   renderCreatorPanel,
   refreshBoard,
   readChallenge,
@@ -332,7 +334,7 @@ export class CartridgePlayView {
     const isOwner = Boolean(game && getCreatorId() && getCreatorId() === game.creatorId);
     const liked = Boolean(game && hasLiked(game.id));
     const canPublish = !game && this.isSavedLocally && this.cartridge.id !== DEMO_CARTRIDGE_ID;
-    this.challenge = game && game.hasScores ? readChallenge() : null;
+    this.challenge = this.starter || (game && game.hasScores) ? readChallenge() : null;
     // A draft that began as the player's own published game can go back onto that game's page
     const next = canPublish && this.updated ? { title: this.updated.title } : null;
 
@@ -492,7 +494,7 @@ export class CartridgePlayView {
           <div id="cartridge-sponsor-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" role="region" aria-label="${escapeAttribute(cp('sponsor'))}"></div>
         </div>` : ''}
         ${this.starter ? `
-          ${this.smallWords ? aboutSmall(this.starter.id, this.smallWords) : ''}
+          ${this.smallWords ? aboutSmall(this.starter.id, this.smallWords, { challenge: renderChallenge(this.challenge), board: renderBoard() }) : ''}
           <section class="glass-panel creator-publish-nudge">
             <div>
               <h2 class="player-section-subhead">${escapeHtml(i18n.t('remix.make_title'))}</h2>
@@ -799,6 +801,9 @@ export class CartridgePlayView {
           this._playCounted = true;
           this._counted = countPlay(game.id, game.hasScores).then((res) => ({ ...res, at: Date.now() })).catch(() => null);
           this._counted.then((res) => { if (res?.counted && getCreatorId() === game.creatorId) ownPlay(game.id); });
+        } else if (this.starter && this.scoreTracker && !this._playCounted) { // the ticket for the board of the day
+          this._playCounted = true;
+          this._counted = startRun(`starter-${this.starter.id}`).then((res) => ({ ...res, at: Date.now() })).catch(() => null);
         }
         this._handKeys();
         if (!this._holdTold && isTouchScreen() && fingerFor(pageCode(this.cartridge?.html, this._at))?.hold) {
@@ -834,6 +839,7 @@ export class CartridgePlayView {
     window.addEventListener('message', this._messageHandler);
 
     if (game) this._initCreatorGame(game);
+    else if (this.starter && this.smallWords) this._initBoard({ id: `starter-${this.starter.id}`, title: this.starter.title, path: smallPath(this.starter.id) });
     const remix = async (wish = '') => {
       const { RemixSheet } = await part(() => import('../creator/RemixSheet.js'));
       new RemixSheet().open({
@@ -1427,8 +1433,11 @@ export class CartridgePlayView {
       });
     }
 
-    if (!game.hasScores) return;
+    if (game.hasScores) this._initBoard(game);
+  }
 
+  /** The board of the day: `game` is one that a player published, or `{ id, title, path }` of a small one. */
+  _initBoard(game) {
     const runBestEl = () => document.getElementById('creator-run-best');
     const challengeBtn = document.getElementById('creator-challenge-btn');
     // The server only takes a score with a ticket it signed when this run started.
@@ -1467,7 +1476,7 @@ export class CartridgePlayView {
       challengeBtn.addEventListener('click', async () => {
         const score = this.scoreTracker?.runBest || 0;
         if (!score) return;
-        const url = buildChallengeUrl(window.location.origin, game.id, score, getPlayerName());
+        const url = buildChallengeUrl(window.location.origin, game.id, score, getPlayerName(), game.path);
         const say = (link) => cp('challenge_text', { score: formatScore(score), title: game.title, url: link }).trim();
         if (navigator.share && window.matchMedia?.('(pointer: coarse)').matches) {
           navigator.share({ title: game.title, text: say('').replace(/\s*[:：]$/, '.'), url }).catch(() => {}); // the share window adds the link

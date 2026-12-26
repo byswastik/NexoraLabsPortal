@@ -38,11 +38,43 @@ export function readChallenge(search = typeof window !== 'undefined' ? window.lo
   }
 }
 
-export function buildChallengeUrl(origin, gameId, score, name) {
-  const url = new URL(`/g/${encodeURIComponent(gameId)}`, origin);
+/** `path` is where the game is played: one that a player published stands at /g/<id>. */
+export function buildChallengeUrl(origin, gameId, score, name, path = `/g/${encodeURIComponent(gameId)}`) {
+  const url = new URL(path, origin);
   url.searchParams.set('beat', String(Math.floor(score)));
   url.searchParams.set('by', String(name || 'Player').slice(0, 24));
   return url.toString();
+}
+
+export function renderChallenge(challenge) {
+  return challenge ? `
+        <div class="creator-challenge-banner" role="status">
+          <strong>${escapeHtml(pt('challenge_scored', { name: challenge.by, score: formatScore(challenge.beat) }))}</strong>
+          <span>${escapeHtml(pt('challenge_q'))}</span>
+        </div>` : '';
+}
+
+/** The day's best scores of a game, the player's own of this run, and the name they stand under. */
+export function renderBoard() {
+  return `
+          <div class="creator-board" id="creator-board">
+            <div class="creator-board-head">
+              <h2 class="creator-board-title">${escapeHtml(pt('board_title'))}</h2>
+              <span class="creator-board-sub">${escapeHtml(pt('board_sub', { time: turnTime(i18n.getLocale()) }))}</span>
+            </div>
+            <ol class="creator-board-list" id="creator-board-list" aria-live="polite">
+              <li class="creator-board-empty">${escapeHtml(pt('board_loading'))}</li>
+            </ol>
+            <div class="creator-board-you">
+              <span>${escapeHtml(pt('run_best'))} <strong id="creator-run-best">–</strong></span>
+              <button type="button" class="btn-cyber-outline creator-challenge-btn" id="creator-challenge-btn" disabled>${escapeHtml(pt('challenge_btn'))}</button>
+            </div>
+            <label class="creator-board-name">
+              <span>${escapeHtml(pt('board_name'))}</span>
+              <input type="text" id="creator-player-name" maxlength="24" value="${escapeAttribute(getPlayerName())}" autocomplete="nickname">
+            </label>
+            <p class="creator-board-fineprint">${escapeHtml(pt('board_fine'))}</p>
+          </div>`;
 }
 
 export function renderCreatorPanel(game, { challenge = null, isOwner = false } = {}) {
@@ -50,12 +82,7 @@ export function renderCreatorPanel(game, { challenge = null, isOwner = false } =
   const dateText = published ? published.toLocaleDateString(i18n.currentLocale || undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
   return `
     <section class="glass-panel creator-game-panel" id="creator-game-panel" aria-label="${escapeAttribute(pt('panel_aria'))}">
-      ${challenge ? `
-        <div class="creator-challenge-banner" role="status">
-          <strong>${escapeHtml(pt('challenge_scored', { name: challenge.by, score: formatScore(challenge.beat) }))}</strong>
-          <span>${escapeHtml(pt('challenge_q'))}</span>
-        </div>
-      ` : ''}
+      ${renderChallenge(challenge)}
       <div class="creator-panel-grid">
         <div class="creator-panel-about">
           <div class="creator-panel-meta">
@@ -83,26 +110,7 @@ export function renderCreatorPanel(game, { challenge = null, isOwner = false } =
               : escapeHtml(pt('panel_unlisted'))}</p>
           ` : ''}
         </div>
-        ${game.hasScores ? `
-          <div class="creator-board" id="creator-board">
-            <div class="creator-board-head">
-              <h2 class="creator-board-title">${escapeHtml(pt('board_title'))}</h2>
-              <span class="creator-board-sub">${escapeHtml(pt('board_sub', { time: turnTime(i18n.getLocale()) }))}</span>
-            </div>
-            <ol class="creator-board-list" id="creator-board-list" aria-live="polite">
-              <li class="creator-board-empty">${escapeHtml(pt('board_loading'))}</li>
-            </ol>
-            <div class="creator-board-you">
-              <span>${escapeHtml(pt('run_best'))} <strong id="creator-run-best">–</strong></span>
-              <button type="button" class="btn-cyber-outline creator-challenge-btn" id="creator-challenge-btn" disabled>${escapeHtml(pt('challenge_btn'))}</button>
-            </div>
-            <label class="creator-board-name">
-              <span>${escapeHtml(pt('board_name'))}</span>
-              <input type="text" id="creator-player-name" maxlength="24" value="${escapeAttribute(getPlayerName())}" autocomplete="nickname">
-            </label>
-            <p class="creator-board-fineprint">${escapeHtml(pt('board_fine'))}</p>
-          </div>
-        ` : ''}
+        ${game.hasScores ? renderBoard() : ''}
       </div>
     </section>
   `;

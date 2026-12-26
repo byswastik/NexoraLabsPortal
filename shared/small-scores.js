@@ -1,0 +1,24 @@
+/**
+ * The small games of the site (public/starters/) keep a board of the day like the games players publish,
+ * but have no row of their own in the database. Their ids, and the most that each of them can give:
+ * a finished sudoku on the hardest level is worth 3,000 points and no more.
+ * scripts/test-made-games.js keeps the ids equal to portal/metadata/small-games.js.
+ */
+export const SMALL_SCORES = new Map(Object.entries({
+  'starter-cave-bat': 1_000_000,
+  'starter-roof-runner': 1_000_000,
+  'starter-brick-pop': 1_000_000,
+  'starter-pairs': 1_000_000,
+  'starter-marble-tray': 10_000,
+  'starter-four-in-line': 100_000,
+  'starter-puck-duel': 1_000,
+  'starter-paper-plane': 1_000_000,
+  'starter-solitaire': 2_020,
+  'starter-sudoku': 3_000,
+  'starter-mole-patch': 4_400,
+  'starter-garden-snake': 600,
+  'starter-checkers': 100_000,
+  'starter-double-up': 3_932_100,
+  'starter-bubble-reef': 1_000_000,
+  'starter-tile-garden': 1_000_000
+}));
