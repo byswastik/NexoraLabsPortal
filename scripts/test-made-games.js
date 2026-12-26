@@ -26,7 +26,7 @@ import { compileSandboxedCartridge, extractCartridgeTitle, gameAsFile, validateC
 import { normalizeCdnLibraries } from '../shared/cdn-libraries.js';
 import { inlineFonts, inlineModules } from '../portal/cartridge/libraryLoader.js';
 import { validateEdgeCartridgeHtml } from '../functions/api/cart/[[id]].js';
-import { inWords, STARTERS, starterFor } from '../portal/creator/starters.js';
+import { inWords, lately, rememberSmall, STARTERS, starterFor } from '../portal/creator/starters.js';
 import { SMALL_SCORES } from '../shared/small-scores.js';
 import { remixRequest } from '../portal/creator/RemixSheet.js';
 import { readSurely } from '../portal/creator/gamesApi.js';
@@ -1117,6 +1117,10 @@ await check('the sixteen starters are whole games that fit into a chat and pass 
     assert.equal(starterFor(`starter-${id}`).title, title);
   }
   assert.equal(starterFor('starter-none'), null);
+  const kept = new Map();
+  globalThis.localStorage ??= { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => { kept.set(k, v); } };
+  for (const id of ['pairs', 'sudoku', 'pairs']) rememberSmall(id);
+  assert.deepEqual(lately().map((s) => s.id), ['pairs', 'sudoku'], 'the one played last comes first, and once');
   assert.deepEqual([...SMALL_SCORES.keys()].sort(), STARTERS.map((s) => `starter-${s.id}`).sort(), 'every small game has its board of the day');
   assert.equal(starterFor('cart-cave-bat-1'), null);
 });

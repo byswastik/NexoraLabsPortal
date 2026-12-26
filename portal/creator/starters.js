@@ -28,6 +28,18 @@ export const STARTERS = [
   { id: 'tile-garden', title: 'Tile Garden', kind: 'kind_match' }
 ];
 const PATH = 'starter-';
+
+// The ones played on this device, the last one first: they lead the row on the home page
+const LATELY = 'nexora_small_played';
+export function lately() {
+  let ids = [];
+  try { ids = JSON.parse(localStorage.getItem(LATELY) || '[]'); } catch (_) { /* nothing kept */ }
+  return Array.isArray(ids) ? STARTERS.filter((s) => ids.includes(s.id)).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)) : [];
+}
+export function rememberSmall(id) {
+  try { localStorage.setItem(LATELY, JSON.stringify([id, ...lately().map((s) => s.id).filter((x) => x !== id)].slice(0, 6))); } catch (_) { /* no storage */ }
+}
+
 /** Where one of them stands: a page of its own that search engines may show. /cartridge/starter-<id> still opens it too. */
 export const smallPath = (id) => `/mini/${String(id).replace(PATH, '')}`;
 
@@ -146,7 +158,7 @@ export function smallShelf() {
         <section class="home-small" aria-labelledby="home-small-title">
           <div class="section-title"><h2 class="section-title-group" id="home-small-title">${escapeHtml(i18n.t('pages.search_small'))}</h2></div>
           <p class="home-built-sub">${escapeHtml(i18n.t('pages.small_sub', { count: STARTERS.length }))}</p>
-          <div class="starters-row">${[...STARTERS.slice(8), ...STARTERS.slice(0, 8)].map(starterCard).join('')}</div>
+          <div class="starters-row">${[...new Set([...lately(), ...STARTERS.slice(8), ...STARTERS])].map(starterCard).join('')}</div>
         </section>`;
 }
 

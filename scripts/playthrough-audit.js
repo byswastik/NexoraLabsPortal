@@ -2738,6 +2738,8 @@ async function run() {
           await p2.waitForTimeout(500);
           await shot(p2, 'starter-solitaire-phone');
           await p2.setViewportSize({ width: 1440, height: 900 });
+          const first = await p2.evaluate(() => JSON.parse(localStorage.getItem('nexora_small_played') || '[]')[0]);
+          expect(first === 'solitaire', `the small game played last is not remembered: ${first}`);
           await p2.goto(`${ORIGIN}/mini/solitaire?beat=900&by=Sam`, { waitUntil: 'networkidle' });
           const dare = await textOf(p2, '.small-about .creator-challenge-banner');
           expect(/Sam/.test(dare) && /900/.test(dare), `the dare a friend sent is not told: "${dare}"`);

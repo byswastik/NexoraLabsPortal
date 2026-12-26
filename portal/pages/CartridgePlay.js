@@ -64,7 +64,7 @@ import { getSupporterStatus } from '../cartridge/supporterKey.js';
 import { getGame, getGameHtml, getCreator, countPlay, likeGame, listGames, reportGame, startRun, submitScore, toolLabel } from '../creator/gamesApi.js';
 import { renderCreatorGrid } from '../creator/creatorCards.js';
 import { saveSmallGames } from '../utils/offlineGames.js';
-import { aboutSmall, loadStarter, smallPath, smallSchema, smallWords, starterFor } from '../creator/starters.js';
+import { aboutSmall, loadStarter, rememberSmall, smallPath, smallSchema, smallWords, starterFor } from '../creator/starters.js';
 import { jamById } from '../../shared/jams.js';
 import { jt, themeTitle } from '../creator/jamText.js';
 import { ownPlay } from '../creator/makerNews.js';
@@ -803,6 +803,7 @@ export class CartridgePlayView {
           this._counted.then((res) => { if (res?.counted && getCreatorId() === game.creatorId) ownPlay(game.id); });
         } else if (this.starter && this.scoreTracker && !this._playCounted) { // the ticket for the board of the day
           this._playCounted = true;
+          rememberSmall(this.starter.id);
           this._counted = startRun(`starter-${this.starter.id}`).then((res) => ({ ...res, at: Date.now() })).catch(() => null);
         }
         this._handKeys();
